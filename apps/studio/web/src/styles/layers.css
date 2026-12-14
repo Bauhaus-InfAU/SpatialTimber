@@ -68,7 +68,7 @@
 .ly-menu .bf-seg { padding: 1px; }
 .ly-menu .bf-seg button { padding: 2px 7px; font-size: 11px; }
 .ly-menu-why { margin: 2px 0 0; font-size: 11.5px; line-height: 1.35; color: var(--ly-orange-dark); }
-.ly-menu-f { display: flex; justify-content: flex-end; margin-top: 3px; }
+.ly-menu-f { display: flex; justify-content: flex-end; gap: 6px; margin-top: 3px; }
 
 /* the layer over the plan: over both canvases, only its marks take the pointer */
 .ly-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; overflow: visible; }

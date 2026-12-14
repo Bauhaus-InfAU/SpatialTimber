@@ -71,6 +71,20 @@ export function shapesOfDoc(doc: BuildingDoc): { contour: Shape; cores: Shape[];
   };
 }
 
+/** An L that also fits the Structure Check (within 19.375 × 59.375 m, 5 storeys): a 50 × 13.75 m bar along the top and a
+ *  second leg 13.75 m wide reaching 19.375 m deep at its left end; two cores by the L rule (one at the knee, one on the
+ *  other leg), the columns placed by the engine. Not in PRESETS: an app adds it to its own list. */
+const L_OUTLINE: Pt[] = [[0, 0], [13.75, 0], [13.75, 5.625], [50, 5.625], [50, 19.375], [0, 19.375]];
+const lDoc = (): BuildingDoc => {
+  const placed = placeCores(L_OUTLINE, { count: 2, type: "stair-wrap", ...coreSize("stair-wrap") });
+  const cores = "cores" in placed ? placed.cores : [];
+  return { building: { floors: 3, contours: [{ id: "contour-1", name: "Contour 1", points: L_OUTLINE.map(([x, y]) => ({ x, y })) }],
+    cores: cores.map((c) => ({ id: c.id, name: c.name, type: c.coreType, points: c.points })),
+    supportPoints: placeColumns(L_OUTLINE, cores, "independent").map((p, i) => ({ id: `support-${i + 1}`, x: p.x, y: p.y })) } };
+};
+let lCache: BuildingDoc | null = null;
+export const L_PRESET: Preset = { key: "l", name: "L block", size: "50 × 19.38", floors: 3, get doc() { return (lCache ??= lDoc()); } };
+
 /** A preset as the building to start from: its outline, its own cores and columns. */
 export function buildingOf(p: Preset): Building {
   const { contour, cores, columns } = shapesOfDoc(p.doc);
@@ -78,7 +92,8 @@ export function buildingOf(p: Preset): Building {
   const box = cores[0] ? bboxOf(cores[0].points) : null;
   return {
     outline: facadeOutline(contour.points), cores, columns, withColumns: columns.length > 0,
-    core: { count: cores.length || 1, type, width: box ? box.w : coreSize(type).width, depth: box ? box.h : coreSize(type).depth },
+    // a first core standing turned (on an L's upright leg) still has its type's width along its facade
+    core: { count: cores.length || 1, type, ...(box && !(Math.abs(box.w - coreSize(type).depth) < 1e-6 && Math.abs(box.h - coreSize(type).width) < 1e-6) ? { width: box.w, depth: box.h } : coreSize(type)) },
     facing: "independent", handCores: 0, handColumns: 0, preset: p.key,
   };
 }

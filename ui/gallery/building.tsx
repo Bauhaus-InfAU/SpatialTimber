@@ -2,18 +2,11 @@
 // below greyed, as the Apartment Mix and the Structure Check use it.
 import { useMemo, useState } from "react";
 import { PlanDefs, ZoomCanvas } from "../src/index";
-import { BuildingGhosts, BuildingSections, PRESETS, blockedWhy, buildingOf, placeCores, stackBounds, useBuildingSetup } from "../src/building/index";
-import type { Building, BuildingPart, Preset } from "../src/building/index";
-import type { Pt } from "../src/planGeom";
+import { BuildingGhosts, BuildingSections, PRESETS, blockedWhy, buildingOf, L_PRESET, stackBounds, useBuildingSetup } from "../src/building/index";
+import type { Building, BuildingPart } from "../src/building/index";
 
-// An L for the gallery: its cores placed as any L's are (the first at the knee, the second on the other leg).
-const L_OUTLINE: Pt[] = [[0, 0], [37.5, 0], [37.5, 11.25], [11.25, 11.25], [11.25, 18.75], [0, 18.75]];
-const lCores = placeCores(L_OUTLINE, { count: 2, type: "stair-wrap", width: 5, depth: 6.25 });
-const L_PRESET: Preset = { key: "l", name: "L block", size: "37.5 × 18.75", floors: 3, doc: { building: {
-  contours: [{ points: L_OUTLINE.map(([x, y]) => ({ x, y })) }],
-  cores: "cores" in lCores ? lCores.cores.map((c) => ({ id: c.id, name: c.name, type: c.coreType, points: c.points })) : [],
-} } };
-const GALLERY_PRESETS = [...PRESETS, L_PRESET];
+// the three presets with the L in place of the long bar, as an app adds it
+const GALLERY_PRESETS = [...PRESETS.slice(0, 2), L_PRESET];
 
 export function BuildingDemo() {
   const [b, setB] = useState<Building>(() => buildingOf(L_PRESET));

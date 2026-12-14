@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Pt } from "../src/planGeom";
-import { APARTMENT_CLEAR, bboxOf, coreMovedTo, coreToward, coreWhy, placeCores, replace, rotateCore, coreEntry, buildingOf, PRESETS } from "../src/building/model";
+import { APARTMENT_CLEAR, L_PRESET, bboxOf, coreMovedTo, coreToward, coreWhy, placeCores, replace, rotateCore, coreEntry, buildingOf, PRESETS } from "../src/building/model";
 import { coreRotated } from "../src/building/cores";
 import type { EditOutline } from "../src/outlineEdit";
 
@@ -121,4 +121,43 @@ test("a core on a facade turned by 90° stays on that facade, its middle where i
   assert.ok("points" in u);
   const r = bboxOf(u.points);
   assert.ok(Math.abs(r.x + r.w / 2 - 12.5) <= 0.3125 + 1e-9 && Math.abs(r.y + r.h / 2 - 4.6875) <= 0.3125 + 1e-9);
+});
+
+test("L_PRESET: an L within the structure model's envelope, two cores by the L rule, columns, the type's size kept", () => {
+  const b = buildingOf(L_PRESET);
+  const box = bboxOf(b.outline.points.map(([x, y]) => ({ x, y })));
+  assert.ok(Math.min(box.w, box.h) <= 19.375 && Math.max(box.w, box.h) <= 59.375);
+  assert.equal(b.cores.length, 2);
+  assert.ok(b.columns.length > 0);
+  assert.deepEqual([b.core.width, b.core.depth], [5, 6.25]);
+  b.cores.forEach((s, j) => assert.equal(coreWhy(b.outline.points, b.cores, j, s.points), null));
+  // placing again gives the same cores
+  const again = replace(b, {});
+  assert.deepEqual(again.cores.map((c) => c.points), b.cores.map((c) => c.points));
+});
+
+test("an L places a core on the other leg when the leg in turn has no room (the studio's case: legs 40 and 30, 13.75 deep)", () => {
+  const big: Pt[] = [[0, 0], [40, 0], [40, 13.75], [13.75, 13.75], [13.75, 30], [0, 30]];
+  for (const count of [3, 4, 5]) {
+    const keep = Array.from({ length: count }, (_, i) => ({ id: `k${i}`, kind: "core" as const, name: `Core ${i + 1}`, points: [] as { x: number; y: number }[] }));
+    const r = placeCores(big, settings, { keep, clearance: APARTMENT_CLEAR, size: { width: 5, depth: 6.25 }, leaveOut: true });
+    assert.ok("cores" in r);
+    // the knee core and two on the long leg (26.25 m with an apartment at each end and between); the knee leg has no room for more
+    assert.equal(r.cores.length, 3, `count ${count}`);
+    assert.equal(r.dropped, count - 3);
+    r.cores.forEach((s, j) => assert.equal(coreWhy(big, r.cores, j, s.points), null));
+  }
+  // without the clearance all five find room
+  const r5 = placeCores(big, { ...settings, count: 5 });
+  assert.ok("cores" in r5 && r5.cores.length === 5);
+});
+
+test("a corner core turned twice comes back where it stood", () => {
+  const bar: Pt[] = [[0, 0], [40, 0], [40, 13.75], [0, 13.75]];
+  const core = { id: "c", name: "Core 1", points: [{ x: 0, y: 7.5 }, { x: 5, y: 7.5 }, { x: 5, y: 13.75 }, { x: 0, y: 13.75 }] };
+  const once = coreRotated(bar, [core], 0);
+  assert.ok("points" in once);
+  const twice = coreRotated(bar, [{ ...core, points: once.points }], 0);
+  assert.ok("points" in twice);
+  assert.deepEqual(bboxOf(twice.points), bboxOf(core.points));
 });

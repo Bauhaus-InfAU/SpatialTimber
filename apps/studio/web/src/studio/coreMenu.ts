@@ -5,7 +5,9 @@
 // Width runs along the core's facade edge, depth from the facade into the building (her `coreFrame`). A change keeps the
 // facade edge; a new width grows or shrinks at the core's far end along the facade, else (when that end is blocked) at
 // its near end. The core must stay wholly inside the outline and clear of the other cores (IN102 `coreFree`), else the
-// change is refused with the reason. No React here.
+// change is refused with the reason. "Rotate 90°" (the project lead, 2026-12-14) turns the core by ui's rule
+// (`coreRotateEdit`). No React here.
+import { coreRotated } from "@spatialtimber/ui/src/building/cores";
 import { CORE_TYPES, GRID_STEP, coreFrame, resizeCoreToType, toWorld } from "../building/her";
 import type { CoreTypeId, Point2D, Shape } from "../building/her";
 import type { BuildingInputs } from "../building/model";
@@ -102,6 +104,28 @@ export function coreSizeEdit(b: BuildingInputs, id: string, which: "width" | "de
     if (!why) return { points };
   }
   return { refuse: `${c.core.name} ${dimText(v)} m ${which === "width" ? "wide" : "deep"} ${why}` };
+}
+
+// ── turning a core by hand (the project lead, 2026-12-14) ──
+
+/** The core `id` turned by 90 degrees: ui's rule (`coreRotated`, decision H22: a core with a side on the outline keeps
+ *  that side on the facade line and its middle along it, a loose core turns about its centre, on the grid, nudged by up
+ *  to two grid steps, never out of the outline or into another core), or refused with the reason in the menu's words. */
+export function coreRotateEdit(b: BuildingInputs, id: string): CoreEdit {
+  const c = ctx(b, id);
+  if (!c.core) return { refuse: "No such core" };
+  if (!c.outline) return { refuse: `${c.core.name} has no outline to stand in` };
+  const k = c.core.points;
+  const xs = k.map((p) => p.x), ys = k.map((p) => p.y);
+  const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+  // her cores are upright rectangles; the rule turns a core's box
+  if (k.length !== 4 || !k.every((p, i) => { const q = k[(i + 1) % 4]; return near(p.x, q.x) || near(p.y, q.y); })) return { refuse: `${c.core.name} is not an upright rectangle: it cannot be turned` };
+  if (near(w, h)) return { refuse: `${c.core.name} is square: turning it changes nothing` };
+  const cores = b.shapes.filter((s) => s.kind === "core");
+  const r = coreRotated(c.outline.points.map((p) => [p.x, p.y] as [number, number]), cores, cores.findIndex((s) => s.id === id));
+  if ("points" in r) return { points: r.points.map(pt) };
+  const why = /leave the outline/.test(r.why) ? "would reach outside the outline" : /^it would /.test(r.why) ? r.why.replace(/^it /, "") : `has ${r.why} to turn`;
+  return { refuse: `${c.core.name} turned by 90° ${why}: not changed` };
 }
 
 // ── where the menu stands ──

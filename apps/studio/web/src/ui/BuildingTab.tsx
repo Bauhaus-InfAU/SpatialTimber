@@ -24,6 +24,7 @@ import { versionNote } from "../studio/stages";
 import type { Shown } from "../studio/stages";
 import { CORES_MAX, CORE_SIZE_MAX, CORE_SIZE_MIN, LAYERS, LAYER_NAME, OFFSET_MAX, SPAN_MAX, SPAN_MIN, paramsOf } from "../site/chain";
 import { roofDims } from "../site/plan";
+import { placementWord } from "../site/cores";
 import { tooLargeWords } from "../site/precheck";
 import type { ToolItem } from "../site/tools";
 import { CORE_TYPES, GRID_STEP } from "../building/her";
@@ -225,7 +226,7 @@ function LayerSection({ l, s, active, layer, placed, facts, onLayer }: { l: Laye
             <Row label="Count">
               <Stepper label="Cores" value={nr ? dash : cores !== p.cores && !off ? `${cores} of ${p.cores}` : p.cores} minus={!dis && p.cores > 1} plus={!dis && p.cores < CORES_MAX} onMinus={() => s.setLayerParams({ cores: p.cores - 1 })} onPlus={() => s.setLayerParams({ cores: p.cores + 1 })} />
             </Row>
-            <Row label="Placement"><span className="ly-val" title="On the facade with the least sun">{nr ? dash : "least sun"}</span></Row>
+            <Row label="Placement"><span className="ly-val" title={placementWord(b) === "inner facades" ? "On the inner facades of the L, the first at its inner corner" : "On the facade with the least sun"}>{nr ? dash : placementWord(b)}</span></Row>
             {/* IN133: her core types; a pick sets the width and depth to the type's size and places the cores again */}
             <Row label="Type">
               <span className="bf-seg ly-types" role="group" aria-label="Core type">
