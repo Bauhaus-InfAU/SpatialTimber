@@ -194,7 +194,7 @@ export function useBuildingSetup({ value: b, onChange, disabled = false, presets
     </div>;
   };
   return {
-    editor, shapes, closed, selCore, selColumn: selCol, select,
+    editor, shapes, presets, closed, selCore, selColumn: selCol, select,
     choosePreset, startDraw, setCores, setFacing, setColumns, resetColumns, resetCores, addColumnOn,
     hostProps, onPointer, onBackground, onView, layer, overlay,
   };

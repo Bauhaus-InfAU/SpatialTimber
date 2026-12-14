@@ -50,7 +50,7 @@ export function BuildingSections({ value: b, setup, open, onOpen, disabled = fal
   const reason = why === undefined ? b.why : why;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      <BuildingPresets on={setup.editor.drawing ? "own" : b.preset} onPick={setup.choosePreset} onDraw={setup.startDraw} disabled={disabled} />
+      <BuildingPresets presets={setup.presets} on={setup.editor.drawing ? "own" : b.preset} onPick={setup.choosePreset} onDraw={setup.startDraw} disabled={disabled} />
       <div>
         <LayerSection name="Outline" set={!closed} selected={open === "outline"} onSelect={sel("outline")} tag={open === "outline" ? undefined : closed ? "" : `${f2(size.w)} × ${f2(size.h)} m`}
           help="Drag a corner or a side on floor 1; double-click a side for a new corner; right-click for presets and more.">

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Pt } from "../src/planGeom";
-import { APARTMENT_CLEAR, bboxOf, coreMovedTo, coreToward, coreWhy, placeCores, replace, rotateCore, coreEntry, buildingOf, PRESETS } from "../src/building/model";
+import { APARTMENT_CLEAR, L_PRESET, bboxOf, coreMovedTo, coreToward, coreWhy, placeCores, replace, rotateCore, coreEntry, buildingOf, PRESETS } from "../src/building/model";
 import { coreRotated } from "../src/building/cores";
 import type { EditOutline } from "../src/outlineEdit";
 
@@ -121,4 +121,17 @@ test("a core on a facade turned by 90° stays on that facade, its middle where i
   assert.ok("points" in u);
   const r = bboxOf(u.points);
   assert.ok(Math.abs(r.x + r.w / 2 - 12.5) <= 0.3125 + 1e-9 && Math.abs(r.y + r.h / 2 - 4.6875) <= 0.3125 + 1e-9);
+});
+
+test("L_PRESET: an L within the structure model's envelope, two cores by the L rule, columns, the type's size kept", () => {
+  const b = buildingOf(L_PRESET);
+  const box = bboxOf(b.outline.points.map(([x, y]) => ({ x, y })));
+  assert.ok(Math.min(box.w, box.h) <= 19.375 && Math.max(box.w, box.h) <= 59.375);
+  assert.equal(b.cores.length, 2);
+  assert.ok(b.columns.length > 0);
+  assert.deepEqual([b.core.width, b.core.depth], [5, 6.25]);
+  b.cores.forEach((s, j) => assert.equal(coreWhy(b.outline.points, b.cores, j, s.points), null));
+  // placing again gives the same cores
+  const again = replace(b, {});
+  assert.deepEqual(again.cores.map((c) => c.points), b.cores.map((c) => c.points));
 });
