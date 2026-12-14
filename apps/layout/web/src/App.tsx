@@ -48,8 +48,9 @@ function snapToFacade(o: EditOutline, q: Pt): Pt | null {
   }
   return best;
 }
-/** The support points carried over an edit of the outline: a point keeps its place along its side when the side moved
- *  (same side, same direction); a point that no longer lies inside an outer wall is dropped. */
+/** The support points carried over an edit of the outline: a point keeps its relative place along its side when the
+ *  side moved or changed length (same side, same direction), snapped to the grid; a point that no longer lies inside
+ *  an outer wall is dropped. A new outline (drawn, or a starting shape) clears them (Stage: onDrawn, onPlace). */
 function carrySupports(prev: Outline, next: EditOutline): Pt[] | undefined {
   if (!prev.supports?.length) return undefined;
   const out: Pt[] = [];
@@ -57,9 +58,13 @@ function carrySupports(prev: Outline, next: EditOutline): Pt[] | undefined {
     let p = q;
     const i = sideOf(prev, q);
     if (i >= 0 && next.points.length === prev.points.length) {
-      const a = prev.points[i], na = next.points[i], nb = next.points[(i + 1) % next.points.length];
-      const horiz = near(a[1], prev.points[(i + 1) % prev.points.length][1]);
-      if (horiz && near(na[1], nb[1])) p = [q[0], na[1]]; else if (!horiz && near(na[0], nb[0])) p = [na[0], q[1]];
+      const a = prev.points[i], b = prev.points[(i + 1) % prev.points.length], na = next.points[i], nb = next.points[(i + 1) % next.points.length];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), nL = Math.hypot(nb[0] - na[0], nb[1] - na[1]);
+      const u: Pt = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], nu: Pt = [(nb[0] - na[0]) / nL, (nb[1] - na[1]) / nL];
+      if (L > 0 && nL >= 2 * G - 1e-6 && near(u[0], nu[0]) && near(u[1], nu[1])) {
+        const t = Math.hypot(q[0] - a[0], q[1] - a[1]) / L, tn = Math.min(nL - G, Math.max(G, Math.round((t * nL) / G) * G));
+        p = [+(na[0] + nu[0] * tn).toFixed(6), +(na[1] + nu[1] * tn).toFixed(6)];
+      }
     }
     if (sideOf(next, p) >= 0 && !out.some((r) => near(r[0], p[0]) && near(r[1], p[1]))) out.push(p);
   }
@@ -339,7 +344,7 @@ function GenPill({ g, open, onOpen, running, drawing, generate, stop, ready }: {
 
 const total = (d: Design) => d.sample_s + (d.processed?.seconds ?? 0) + (d.processed?.furnish_s ?? 0);
 function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop, mode, setMode, d, run, measure, brush, live, err, setErr, fitKey, setFitKey, engineReady, nav, hl, setHl }: {
-  outline: Outline; setOutline: (o: Outline) => void; gen: Gen; setGen: (g: Gen) => void; view: View | null; running: Run | null; generate: () => void; stop: () => void;
+  outline: Outline; setOutline: React.Dispatch<React.SetStateAction<Outline>>; gen: Gen; setGen: (g: Gen) => void; view: View | null; running: Run | null; generate: () => void; stop: () => void;
   mode: Mode; setMode: (m: Mode) => void; d: Design | null; run: Run | null; measure: Measure | null; brush: MeasureRange | null; live: ReturnType<typeof useLive> | null; err: string | null; setErr: (e: string | null) => void;
   fitKey: number; setFitKey: (f: (x: number) => number) => void; engineReady: boolean;
   nav: { index: number; count: number; prev: () => void; next: () => void; close: () => void } | null;
@@ -394,8 +399,8 @@ function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop
   const ed = useOutlineEditor({ value: outline, onChange: (o) => setOutline({ ...o, supports: carrySupports(latest.current, o) }), entranceLength: Infinity,
     sideEntries: (i) => ((latest.current.kinds[i] ?? "facade") === "facade" ? [{ id: "support", label: "Add a support point here", icon: "plus" }] : []),
     onSidePick: (id, i) => { if (id === "support") addSupport(i); },
-    onDrawn: () => setFitKey((f) => f + 1),
-    onPlace: (s) => { const sh = SHAPES.find((q) => q.id === s.id); if (sh) setGen({ ...gen, rooms: sh.rooms }); setFitKey((f) => f + 1); } });
+    onDrawn: () => { setOutline((o) => ({ ...o, supports: undefined })); setFitKey((f) => f + 1); },
+    onPlace: (s) => { setOutline((o) => ({ ...o, supports: undefined })); const sh = SHAPES.find((q) => q.id === s.id); if (sh) setGen({ ...gen, rooms: sh.rooms }); setFitKey((f) => f + 1); } });
   const v = d ? ver(d, mode) : null;
   const p = v?.plan ?? null;
   const fu = mode === "processed" ? v?.furniture ?? null : null;
