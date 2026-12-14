@@ -1,4 +1,4 @@
-// Server of the Furnisher app (docs/briefs/README.md, the common contract): 127.0.0.1:8774, the built page at /, and
+// Server of the Furnisher app (docs/APP_CONTRACT.md, the common contract): 127.0.0.1:8774, the built page at /, and
 //   GET  /api/health    {ok, app, engine {set, commit, cli_sha256, node}, gpu: false, workers, activity while a CLI call runs}
 //                      (the page furnishes in its own worker: that is not seen here, nor need it be)
 //   POST /api/furnish   a Furnisher request (rooms, doors, aptType) -> {answer, ms}; the engine's own CLI, unchanged
@@ -51,7 +51,7 @@ function startChild() {
 }
 function takeChild() { const c = warm && warm.exitCode === null ? warm : startChild(); warm = startChild(); return c; }
 
-// what the launcher's control panel reads (docs/briefs/README.md point 3): the CLI calls running now
+// what the launcher's control panel reads (docs/APP_CONTRACT.md point 3): the CLI calls running now
 const running = [];
 function activity() {
   if (!running.length) return undefined;
