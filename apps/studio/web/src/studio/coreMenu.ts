@@ -108,9 +108,9 @@ export function coreSizeEdit(b: BuildingInputs, id: string, which: "width" | "de
 
 // ── turning a core by hand (the project lead, 2026-12-14) ──
 
-/** The core `id` turned by 90 degrees: ui's rule (`coreRotated`, decision H22: about its centre on the grid, nudged by
- *  up to two grid steps when the turn alone does not fit, never out of the outline or into another core), or refused
- *  with the reason in the menu's words. */
+/** The core `id` turned by 90 degrees: ui's rule (`coreRotated`, decision H22: a core with a side on the outline keeps
+ *  that side on the facade line and its middle along it, a loose core turns about its centre, on the grid, nudged by up
+ *  to two grid steps, never out of the outline or into another core), or refused with the reason in the menu's words. */
 export function coreRotateEdit(b: BuildingInputs, id: string): CoreEdit {
   const c = ctx(b, id);
   if (!c.core) return { refuse: "No such core" };

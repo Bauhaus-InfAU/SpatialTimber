@@ -1,8 +1,8 @@
 /** @jsxRuntime automatic */
 // IN133 (H366): the menu a click on a core opens on the plan (the Cores layer open, or no layer open, where the click
 // opens the Cores layer and this menu): the core's name, its type (her two, studio/coreMenu.ts), its width and depth in
-// grid steps within the Cores layer's limits (IN103), Rotate 90° (ui's rule: turned about its centre on the grid, nudged
-// by up to two grid steps when the turn alone does not fit: coreRotateEdit) and Delete. A change is for that core alone, adjusted by hand
+// grid steps within the Cores layer's limits (IN103), Rotate 90° (ui's rule: a core on the outline keeps its face on its facade, a loose one turns
+// about its centre, on the grid: coreRotateEdit) and Delete. A change is for that core alone, adjusted by hand
 // (IN102), one step of the one undo (`useBuilding.editCore`); one that would leave the outline or overlap another core
 // is refused with the reason in the plan's message line (and in the menu). It stands beside the core, not over it where
 // there is room, always wholly on the screen (studio/coreMenu.ts `menuPlace`); Esc or a click elsewhere closes it.
@@ -112,7 +112,7 @@ export function CoreMenu({ s, core, svg, dy, onClose, say }: { s: Building; core
           type="button"
           className="st-btn st-btn--sm st-btn--secondary"
           disabled={locked}
-          title={"refuse" in turn ? turn.refuse : `Turn ${core.name} by 90° about its centre (Ctrl+Z turns it back)`}
+          title={"refuse" in turn ? turn.refuse : `Turn ${core.name} by 90°, a core on the outline keeping its face on its facade (Ctrl+Z turns it back)`}
           onClick={() => {
             if (!locked) apply(coreRotateEdit(s.building, core.id), `${core.name} turned by 90°`);
           }}
