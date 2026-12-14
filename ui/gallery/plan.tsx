@@ -3,7 +3,7 @@
 // Lines and text stay the same on screen at any zoom.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { DOOR_DRAWN_M, MEASURE_RAMP, ROOM_COLOUR_DARK, TYPE_COLOUR, WALL_M, PlanApartment, PlanCore, PlanDefs, PlanDimension, PlanDoor, PlanEntrance, PlanEmpty, PlanFloorTag, PlanHandles, PlanLabel, PlanOpenSides, PlanSupports, SupportLegend, PlanWalls, PlanWindow, doorShape, windowDetail, nearestEdge, outwardNormal, isExteriorAt, wallThickness, kindFromRuns, rampColour, wallBand, wallRuns, windowShape, windowWidth } from "../src/index";
+import { DOOR_DRAWN_M, MEASURE_RAMP, ROOM_COLOUR_DARK, TYPE_COLOUR, WALL_M, PlanApartment, PlanCore, PlanDefs, PlanDimension, PlanDoor, PlanEntrance, PlanEmpty, PlanFloorTag, PlanHandles, PlanLabel, PlanOpenSides, PlanSupports, PlanTooLarge, SupportLegend, PlanWalls, PlanWindow, doorShape, windowDetail, nearestEdge, outwardNormal, isExteriorAt, wallThickness, kindFromRuns, rampColour, wallBand, wallRuns, windowShape, windowWidth } from "../src/index";
 import type { KindOf, KindRun, Pt, RoomGroup } from "../src/index";
 
 type Room = { x: number; y: number; w: number; h: number; group: RoomGroup; name: string; area: string; value?: number };
@@ -189,7 +189,25 @@ export function PlanGallery() {
         </div>
       </div>
       <SupportsSample />
+      <TooLargeSample />
     </>
+  );
+}
+
+/** An input outline too large for the structure model (PlanTooLarge): 65 × 21.25 m against at most 59.38 × 19.38 m. */
+function TooLargeSample() {
+  const o: Pt[] = [[0, 0], [65, 0], [65, 21.25], [0, 21.25]], W = 900, k = 75 / W;
+  return (
+    <div style={{ marginTop: 18 }}>
+      <span className="st-label">Outline too large for a model</span>
+      <div className="st-canvas" style={{ borderRadius: 12, padding: 12, border: "1px solid var(--st-line)", marginTop: 6 }}>
+        <svg width={W} height={W * 30 / 75} viewBox="-5 -4 75 30" aria-hidden="true">
+          <path d={"M" + o.map((p) => p.join(" ")).join("L") + "Z"} fill="none" stroke="var(--st-ink)" strokeWidth={1.5 * k} strokeDasharray={`${6 * k} ${4 * k}`} />
+          <PlanTooLarge outline={o} frame={[19.375, 59.375]} k={k} />
+          <PlanHandles points={o} k={k} tone="caution" />
+        </svg>
+      </div>
+    </div>
   );
 }
 
