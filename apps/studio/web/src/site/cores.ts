@@ -9,7 +9,7 @@
 // narrowest apartment at a building's end, a full-depth unit 7 grid steps (4.375 m) wide (her layout.ts MIN_UNIT_SPAN).
 // This file applies the rule to the building: the cores keep their number, names, types and sizes; a core that cannot
 // be placed is left out (the words say how many); the supports follow the cores (her `syncCoreAnchors`). No React here.
-import { APARTMENT_CLEAR, coreFacade as uiCoreFacade, isL, placeCores as uiPlaceCores } from "@spatialtimber/ui/src/building/cores";
+import { APARTMENT_CLEAR, coreFacade as uiCoreFacade, isL, placeCores as uiPlaceCores, sideEdges, sideOfCore } from "@spatialtimber/ui/src/building/cores";
 import type { CoreFacade, CoreSize } from "@spatialtimber/ui/src/building/cores";
 import { CORE_TYPES, GRID_STEP, SUPPORT_MAX_SPACING, polygonArea, syncCoreAnchors } from "../building/her";
 import type { Point2D, Shape, SupportPoint } from "../building/her";
@@ -116,59 +116,12 @@ export function placedWords(p: CoresPlaced): string {
   return p.placed ? `${p.placed === 1 ? "the core" : `the ${p.placed} cores`} on ${where}, evenly spaced${left}` : `no room for the cores${left}`;
 }
 
-// ── the helpers of the refit below (coreFits, refitCores): an outline's sides and the side a core stands on ──
-
-type Side = "up" | "down" | "left" | "right";
-const NORMAL: Record<Side, Point2D> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
-type Edge = { a: Point2D; b: Point2D; side: Side; length: number };
-
-/** The axis-parallel edges of a ring with their outward side (a point just outside the edge's middle is not inside). */
-function sideEdges(ring: readonly Point2D[]): Edge[] {
-  const out: Edge[] = [];
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i], b = ring[(i + 1) % ring.length];
-    const dx = b.x - a.x, dy = b.y - a.y;
-    const length = Math.hypot(dx, dy);
-    if (length < EPS || (Math.abs(dx) > EPS && Math.abs(dy) > EPS)) continue;
-    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    const sides: Side[] = Math.abs(dy) < EPS ? ["up", "down"] : ["left", "right"];
-    const side = sides.find((s) => !inside(ring, { x: mid.x + NORMAL[s].x * 0.01, y: mid.y + NORMAL[s].y * 0.01 }));
-    if (side) out.push({ a, b, side, length });
-  }
-  return out;
-}
-
-function inside(ring: readonly Point2D[], p: Point2D): boolean {
-  let c = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const a = ring[i], b = ring[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) c = !c;
-  }
-  return c;
-}
+// ── the refit below (coreFits, refitCores) reads an outline's sides and the side a core stands on with ui's sideEdges and sideOfCore ──
 
 const boxOf = (pts: readonly Point2D[]) => ({
   x0: Math.min(...pts.map((p) => p.x)), x1: Math.max(...pts.map((p) => p.x)),
   y0: Math.min(...pts.map((p) => p.y)), y1: Math.max(...pts.map((p) => p.y)),
 });
-
-/** The side of the outline a core stands on: the side of its box nearest an outline edge of that side (within a
- *  quarter grid step), else null. */
-function sideOfCore(core: Shape, edges: readonly Edge[]): Side | null {
-  const k = boxOf(core.points);
-  let best: { side: Side; d: number } | null = null;
-  for (const e of edges) {
-    const horiz = e.side === "up" || e.side === "down";
-    const line = horiz ? e.a.y : e.a.x;
-    const face = e.side === "up" ? k.y0 : e.side === "down" ? k.y1 : e.side === "left" ? k.x0 : k.x1;
-    const [lo, hi] = horiz ? [Math.min(e.a.x, e.b.x), Math.max(e.a.x, e.b.x)] : [Math.min(e.a.y, e.b.y), Math.max(e.a.y, e.b.y)];
-    const [c0, c1] = horiz ? [k.x0, k.x1] : [k.y0, k.y1];
-    if (c1 < lo - EPS || c0 > hi + EPS) continue;
-    const d = Math.abs(face - line);
-    if (d <= GRID_STEP / 4 && (!best || d < best.d)) best = { side: e.side, d };
-  }
-  return best?.side ?? null;
-}
 
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
 

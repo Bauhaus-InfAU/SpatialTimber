@@ -86,14 +86,22 @@ test("an L: the first core at the knee (the shorter inner facade, its end at the
   assert.equal(placedWords(base), "the 2 cores on the inner facades of the L, the first at its inner corner");
 });
 
-test("an L: one core at the knee; a third finds no room on the knee's 16.25 m leg after the knee core and is left out; the north does not move them", () => {
+test("an L: one core at the knee; asking 3 gives 3 (the knee leg has no room for a second, so the third goes to the long leg too); asking 4 leaves 1 out; the north does not move them", () => {
   const one = placeCores(building(L0, 1), SIZE);
   assert.deepEqual(cores(one.building).map((k) => box(k.points)), [KNEE]);
   assert.equal(placedWords(one), "the core at the inner corner of the L");
   const three = placeCores(building(L0, 3), SIZE);
-  assert.deepEqual([three.placed, three.dropped], [2, 1]);
-  assert.deepEqual(cores(three.building).map((k) => k.name), ["Core 1", "Core 2"], "the last one is left out");
-  assert.equal(placedWords(three), "the 2 cores on the inner facades of the L, the first at its inner corner; 1 core left out (no room with an apartment at each end)");
+  assert.deepEqual([three.placed, three.dropped], [3, 0]);
+  const ks = cores(three.building);
+  assert.deepEqual(ks.map((k) => k.name), ["Core 1", "Core 2", "Core 3"]);
+  assert.deepEqual(box(ks[0].points), KNEE, "core 1 at the knee");
+  const long = ks.slice(1).map((k) => box(k.points)).sort((a, b) => a.x0 - b.x0);
+  for (const q of long) assert.deepEqual([q.y0, q.y1, q.x1 - q.x0], [7.5, D, 5], "cores 2 and 3 on the long leg's inner facade");
+  // an apartment clear of the inner corner, between the two, and of the far end
+  assert.ok(long[0].x0 - D >= END_CLEAR - 1e-9 && long[1].x0 - long[0].x1 >= END_CLEAR - 1e-9 && 40 - long[1].x1 >= END_CLEAR - 1e-9);
+  assert.equal(placedWords(three), "the 3 cores on the inner facades of the L, the first at its inner corner");
+  const four = placeCores(building(L0, 4), SIZE);
+  assert.deepEqual([four.placed, four.dropped], [3, 1]);
   for (const north of [0, 90, 180, 270, 317.68]) {
     const r = placeCores(building(L0, 2, "stair-wrap", { site: { northDeg: north } as never }), SIZE);
     assert.deepEqual(cores(r.building).map((k) => box(k.points)), [KNEE, OTHER], `north ${north}`);
