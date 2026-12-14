@@ -1,0 +1,16 @@
+{
+  "about": "Lines of a design file (the text between the tick box and the id) with their title, sentence and numbers (DP22). Read by tests/unit/test_brief_titles.py (stc.floorplan.designfiles) and apps/studio/web/tests/brief.test.ts (src/brief/model.ts): both must give the same answers.",
+  "cases": [
+    {"text": "**Window in every habitable room.** Every habitable room owns at least **1.25 m** of outside wall.", "title": "Window in every habitable room.", "titled": true, "sentence": "Every habitable room owns at least **1.25 m** of outside wall.", "numbers": ["1.25 m"]},
+    {"text": "**At most 8 corners.** Every room has at most **8** corners.", "title": "At most 8 corners.", "titled": true, "sentence": "Every room has at most **8** corners.", "numbers": ["8"]},
+    {"text": "**3-room apartments get a loggia?** Every **3**-room apartment has a loggia of **4 m²**.", "title": "3-room apartments get a loggia?", "titled": true, "sentence": "Every **3**-room apartment has a loggia of **4 m²**.", "numbers": ["3", "4 m²"]},
+    {"text": "**Wide bedrooms.** **2** bedrooms are at least **3.125 m** wide.", "title": "Wide bedrooms.", "titled": true, "sentence": "**2** bedrooms are at least **3.125 m** wide.", "numbers": ["2", "3.125 m"]},
+    {"text": "**Kitchen.**", "title": "Kitchen.", "titled": true, "sentence": "", "numbers": []},
+    {"text": "Every room has at most **8** corners. Rectangles are allowed.", "title": "Every room has at most 8 corners.", "titled": false, "sentence": "Every room has at most **8** corners. Rectangles are allowed.", "numbers": ["8"]},
+    {"text": "Make bedrooms wider than **2.5 m**. A bedroom only 2.5 m wide never held the bed.", "title": "Make bedrooms wider than 2.5 m.", "titled": false, "sentence": "Make bedrooms wider than **2.5 m**. A bedroom only 2.5 m wide never held the bed.", "numbers": ["2.5 m"]},
+    {"text": "**2** bathrooms in every **5**-room apartment.", "title": "2 bathrooms in every 5-room apartment.", "titled": false, "sentence": "**2** bathrooms in every **5**-room apartment.", "numbers": ["2", "5"]},
+    {"text": "**Few corners** in every room, at most **8**.", "title": "Few corners in every room, at most 8.", "titled": false, "sentence": "**Few corners** in every room, at most **8**.", "numbers": ["8"]},
+    {"text": "**12.** rooms at most, a bold part without a letter is no title.", "title": "12. rooms at most, a bold part without a letter is no title.", "titled": false, "sentence": "**12.** rooms at most, a bold part without a letter is no title.", "numbers": ["12."]},
+    {"text": "Where the brief gives the edge kinds of the outline, every living room, studio, bedroom and separate kitchen owns at least **1.25 m** of outside wall.", "title": "Where the brief gives the edge kinds of the outline, every...", "titled": false, "sentence": "Where the brief gives the edge kinds of the outline, every living room, studio, bedroom and separate kitchen owns at least **1.25 m** of outside wall.", "numbers": ["1.25 m"]}
+  ]
+}

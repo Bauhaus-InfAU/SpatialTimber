@@ -1,0 +1,145 @@
+// The Performance panel of round 2 (R17, R19, R23, IN79; H288; section 3 of the proposal): the same in every step, it
+// fills as the steps give data. Top, the building's indicators: program fit (the outlines against the goal's mix, then
+// the interiors that meet the criteria), structure, material, and the architectural quality still to come; each says
+// which step fills it while it has nothing. Then the measures: the five main ones (Daylight, Furnishability, Efficiency,
+// Proportions, Shafts), the rest folded under "more"; each with its brushable strip from good to bad (studio/perfBrush.ts,
+// IN95, H329). In Floor the ranked
+// options as dense rows with a gradient per column (`optionRows`). No React here.
+
+/** The main measures, in their order (R19; Shafts the fifth since H329). */
+export const MAIN_MEASURES: readonly string[] = ["daylight-depth", "apartment-furniture-score", "hall-share", "room-elongation", "shafts"];
+/** The main measures a variant records (studio/variantRecord.ts): the four of R19; Shafts, a main measure since H329
+ *  (the architect, chat 2026-12-04: "shaft are now main measure"), is not recorded yet. */
+export const RECORDED_MEASURES: readonly string[] = ["daylight-depth", "apartment-furniture-score", "hall-share", "room-elongation"];
+/** Their names in the panel, never cropped (R19). */
+export const MAIN_NAMES: Readonly<Record<string, string>> = {
+  "daylight-depth": "Daylight",
+  "apartment-furniture-score": "Furnishability",
+  "hall-share": "Efficiency (circulation share)",
+  "room-elongation": "Proportions",
+  shafts: "Shafts",
+};
+
+/** The storey height and the wall thickness of the timber estimate (as the proposal: 2.8 m, 0.15 m CLT). */
+export const STOREY_H = 2.8;
+export const CLT_T = 0.15;
+
+// ── the indicators ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** 1 minus half the sum of the differences between the shares of the types drawn and the goal's (DESIGN 5.10); null
+ *  without apartments or a goal. */
+export function mixFit(drawn: Readonly<Record<string, number>>, goal: readonly { name: string; share: number }[]): number | null {
+  const tot = Object.values(drawn).reduce((a, b) => a + b, 0);
+  const gt = goal.reduce((a, g) => a + Math.max(0, g.share), 0);
+  if (!tot || !gt) return null;
+  const names = new Set([...goal.map((g) => g.name), ...Object.keys(drawn)]);
+  let d = 0;
+  for (const n of names) d += Math.abs((drawn[n] ?? 0) / tot - Math.max(0, goal.find((g) => g.name === n)?.share ?? 0) / gt);
+  return 1 - 0.5 * d;
+}
+
+export type Indicator = {
+  key: "fit" | "structure" | "material" | "quality";
+  name: string;
+  value: string;
+  /** the whole sentence (behind the info icon when it is longer than the one line) */
+  line: string;
+  /** D3 round 2: the one line under the value ("" while the result waits for its step: the line is then behind the icon) */
+  short: string;
+  empty: boolean;
+  bar?: { name: string; share: number }[];
+};
+
+export type IndicatorFacts = {
+  /** the apartments of the subdivision in use, by type name; null before Floor made one */
+  drawn: Readonly<Record<string, number>> | null;
+  goal: readonly { name: string; share: number }[];
+  /** the check of the interiors in use (the Check row's counts), null before Apartments */
+  check: { counted: number; valid: number; apartments: number } | null;
+  /** the structure's numbers of the newest run: the stage it reached, the share of the slab, the wall length */
+  structure: { stage: "outlines only" | "with the interiors' walls" | "after walls left out"; p99: number | null; wallM: number | null; removedM: number | null; interiorM: number | null; current: boolean } | null;
+};
+
+const f2 = (x: number) => x.toFixed(2);
+/** The four indicators as the panel shows them. */
+export function indicatorsOf(x: IndicatorFacts): Indicator[] {
+  const out: Indicator[] = [];
+  if (x.drawn) {
+    const n = Object.values(x.drawn).reduce((a, b) => a + b, 0);
+    const fit = mixFit(x.drawn, x.goal);
+    const interiors = x.check && x.check.counted > 0 ? `; ${x.check.valid} of ${x.check.apartments} interiors meet the criteria` : "; the interiors: Apartments fills this";
+    const mixWords = `mix ${fit === null ? "not comparable" : `${Math.round(fit * 100)} % of the goal`}`;
+    out.push({
+      key: "fit",
+      name: "Program fit",
+      value: fit === null ? "-" : `${Math.round(fit * 100)} %`,
+      line: `${n} apartments drawn; ${mixWords}${interiors}`,
+      short: `${n} apartments drawn, ${mixWords}${interiors}`,
+      empty: false,
+      bar: Object.entries(x.drawn).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([name, c]) => ({ name, share: n ? c / n : 0 })),
+    });
+  } else out.push({ key: "fit", name: "Program fit", value: "after Floor", line: "Filled when the floor is cut into apartments: the outlines against the goal's mix, then the interiors that meet the criteria.", short: "", empty: true });
+  const s = x.structure;
+  if (s && s.p99 !== null) {
+    out.push({ key: "structure", name: "Structure", value: f2(s.p99), line: `99 % of the slab below ${f2(s.p99)} of its capacity (${s.stage})${s.current ? "" : "; outdated, Walls runs it again"}`, short: `99 % of the slab below ${f2(s.p99)} of its capacity${s.current ? "" : "; outdated"}`, empty: false });
+  } else out.push({ key: "structure", name: "Structure", value: "after Walls", line: "The share of the slab's capacity: from the outlines, then with the interiors' walls, then with walls left out. Walls fills this.", short: "", empty: true });
+  if (s && s.wallM !== null) {
+    const m3 = s.wallM * STOREY_H * CLT_T;
+    const left = s.removedM !== null && s.interiorM ? `; ${f2(s.removedM)} m of ${Math.round(s.interiorM)} m interior wall left out` : "";
+    out.push({ key: "material", name: "Material", value: `${Math.round(m3)} m³`, line: `cross-laminated timber of ${s.wallM.toFixed(1)} m of wall, ${STOREY_H} m high, ${CLT_T} m thick${left}; the decks and the CO2 come with the take-off`, short: `cross-laminated timber, ${Math.round(s.wallM)} m of wall`, empty: false });
+  } else out.push({ key: "material", name: "Material", value: "after Walls", line: "The timber of the walls, from the structure run in Walls.", short: "", empty: true });
+  out.push({ key: "quality", name: "Architectural quality", value: "to come", line: "The indicators we still have to agree on.", short: "", empty: true });
+  return out;
+}
+
+// ── the short value ─────────────────────────────────────────────────────────────────────────────────────────────────
+// (the strip of every measure is studio/perfBrush.ts since IN95, H329: one tick per unit; `gradientOf`, one tick per bar
+// of the 10-bar histogram, is gone)
+
+/** The short value at a row's right end: its headline up to the first " · " (the full one in the expanded row). */
+export function shortValue(headline: string): string {
+  const s = (headline || "").split(" · ")[0].trim();
+  return s.length > 34 ? `${s.slice(0, 33).trimEnd()}…` : s;
+}
+
+// ── the measures' lead sentence and their selection by the rail (D3 round 2) ────────────────────────────────────────────
+
+/** The hint under the Measures heading while no measure is kept. */
+export const MEASURES_HINT = "Point at a measure to preview it on the plan, click to keep it.";
+
+/** The sentence under the Measures heading (D3 round 2, board "Right panel: Performance"; it read "; click a measure..." with
+ *  the count missing when one apartment was the scope): what the scope covers, then what a measure does now. `status` is
+ *  the panel's (studio/perfView.ts: "7/15 designed · measuring 2", or for one apartment "", "measuring" or "no design
+ *  yet"); `scope` the scope's label ("F1-03"); `kept` the name of the measure kept, if any. */
+export function measuresLead(f: { one: boolean; status: string; scope: string; kept: string | null }): string {
+  const status = f.status.replace(/^(\d+)\/(\d+) designed/, "$1 of $2 designed");
+  // one apartment by its name: the scope's label "Selection (F1-03)" reads "F1-03 only"
+  const scope = f.scope.replace(/^Selection \((.+)\)$/, "$1");
+  const head = f.one ? [scope ? `${scope} only` : "", status].filter(Boolean).join(", ") : status;
+  const tail = f.kept ? `${f.kept} colours the plan; click it again to clear.` : MEASURES_HINT;
+  return head ? `${head}. ${tail}` : tail;
+}
+
+/** How a measure's row is drawn (D3 round 2, ui's performance set f812e3c "the selected measure"): the one pointed at
+ *  previews on the plan with a faint clay rail (45 %); a kept one (the first or the second) carries the full 3 px rail
+ *  and every other row drops to half strength, except the one pointed at. */
+export function measureLook(id: string, s: { kept: string | null; second?: string | null; pointed: string | null }): { rail: "full" | "faint" | null; dim: boolean } {
+  const kept = id === s.kept || (!!s.second && id === s.second);
+  const rail = kept ? "full" : id === s.pointed ? "faint" : null;
+  return { rail, dim: !!s.kept && !kept && id !== s.pointed };
+}
+
+// ── the options of Floor ────────────────────────────────────────────────────────────────────────────────────────────
+
+export type OptionCell = { text: string; t: number | null; title: string };
+/** One cell per column of an option: its words and where it stands among the options of the list (0 best, 1 worst). */
+export function rankCells(values: readonly (number | null)[], higherBetter = true): (number | null)[] {
+  const xs = values.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+  if (!xs.length) return values.map(() => null);
+  const lo = Math.min(...xs);
+  const hi = Math.max(...xs);
+  return values.map((v) => (typeof v !== "number" || !Number.isFinite(v) ? null : hi > lo ? (higherBetter ? (hi - v) / (hi - lo) : (v - lo) / (hi - lo)) : 0));
+}
+
+/** The step of the ten-step ramp (r0 pale, r9 dark) for a place 0 to 1 from the good end. */
+export const rampStep = (t: number | null): number | null => (t === null ? null : Math.max(0, Math.min(9, Math.floor(t * 10))));

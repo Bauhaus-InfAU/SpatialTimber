@@ -1,0 +1,48 @@
+{
+  "format": "spatialtimber-engine@1",
+  "engine": "furnisher",
+  "set": "furnisher-8130eaf",
+  "what": "Automatic furniture placement and room score (0 to 100). A self-contained Node CLI: one JSON request on stdin (rooms, doors, aptType), one JSON answer on stdout. The furniture library, the placement order and the fallback pieces are bundled inside it.",
+  "source": {
+    "repo": "https://github.com/Bauhaus-InfAU/SpatialTimber-Furnisher",
+    "commit": "8130eaf0f9c18831df6d4dfab9348dc6e5b5ba9c",
+    "built_from": "furnisher-for-rhino/engine-cli (npm run build), Node v20.11.0, esbuild 0.25.12"
+  },
+  "copied_from": {
+    "file": "repos/SpatialTimber-Building_Composer/src/stc/data/furniture_sets/furnisher-8130eaf.furnisher-cli.cjs.gz",
+    "composer_commit": "c3ef5892fd977b29321117d9039eec3f1e9b8eb8",
+    "gzip_sha256": "85b5ac7c2feed2335c56d1730d34b946ec920c5ab0bc798ca6645f11091de4cd",
+    "pinned_in": "repos/SpatialTimber-Building_Composer/src/stc/data/furniture_sets/pins.lock (sets.furnisher-8130eaf.dist)",
+    "how": "gunzip, bytes unchanged",
+    "date": "2026-12-11"
+  },
+  "files": {
+    "furnisher-cli.cjs": {
+      "sha256": "67ddb1e8b7b59d072576a06b0c5095eea2dea7df51e0f9df3b24d7a5b8019097",
+      "bytes": 807571
+    },
+    "furnisher-engine.browser.mjs": {
+      "sha256": "aed2f34ea8e89b83e2b9b6d82081582a846613b4b8c566db5a2e2928d8e7655b",
+      "bytes": 192345
+    }
+  },
+  "runtime": {
+    "node": "v20.11.0 (dot-source setup/env.ps1 first; results depend on the Node version)",
+    "command": "node furnisher-cli.cjs < request.json"
+  },
+  "authors": [
+    "Iuliia Osintseva",
+    "Martin Bielik"
+  ],
+  "authors_note": "from the commit authors of the repository up to 8130eaf; Bauhaus-Universitaet Weimar, InfAU",
+  "licence": "no licence file in the source repository at that commit; published in this hub with the authors' agreement (2026-12-11)",
+  "browser": {
+    "file": "furnisher-engine.browser.mjs",
+    "types": "furnisher-engine.browser.d.mts",
+    "exports": "furnish(request, rules?), defaults(), checkPlacement(input), levelWeights(roomName, stepCount)",
+    "commit": "0f0601aa0dae4b907dfc37f61b2cd98227704c15",
+    "built_from": "git archive of 0f0601aa0dae4b907dfc37f61b2cd98227704c15 (furnisher-engine, furnisher-for-rhino/engine-cli/src), unedited, bundled with esbuild for the browser by apps/furnisher/tools/build_browser_engine.mjs",
+    "note": "not the same commit as the CLI: furnisher-cli.cjs is from 8130eaf (furniture set furnisher-8130eaf, unchanged, the studio's); this browser build is from 0f0601a (setup/repos.lock.json browser_pin), which only adds to it: without rules it answers as the CLI",
+    "checked": "apps/furnisher/tools/check_browser_engine.mjs: equal to the studio's answers on the 52 archive apartments"
+  }
+}

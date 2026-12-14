@@ -1,0 +1,7 @@
+scratch/
+cache/
+# an stc home's data written at the package root by tests (archive/, briefs/), never the package's own folders
+/archive/
+/briefs/
+*.egg-info/
+__pycache__/

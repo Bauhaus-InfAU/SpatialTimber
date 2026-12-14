@@ -1,0 +1,16 @@
+{
+ "format": "stc-furniture-set@1",
+ "name": "pinned",
+ "title": "The Furnisher at the pinned commit, unchanged (today's results).",
+ "source": {
+  "repo": "https://github.com/Bauhaus-InfAU/SpatialTimber-Furnisher",
+  "commit": "d9d6a25ff1d32c8f653bd4d38bd7444781eb4fcd",
+  "library": "furnisher-engine/src/library/default/furniture_library.json",
+  "licence": "no licence file in the repository at this commit; a repository of the team (Bauhaus-Universitaet Weimar, InfAU), copied with the team's leave (memory: copy from the team is allowed)"
+ },
+ "origin": "H203 study (scratch/H203/proposals.md), decision IN45; edits ported from scratch/H203/mkvar.py",
+ "edits": [],
+ "library_sha256": "39c8d5850665e10d254650ff279d11ba3e051a5e90247efab6c1afc399838d6c",
+ "cli_sha256": null,
+ "built_with": null
+}

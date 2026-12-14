@@ -1,0 +1,950 @@
+"""Step 3, Interiors: "Fill the apartments" (T022, H225; docs/integration/PLAN_steps-3-4.md Task 4; decisions IN20, IN42,
+IN56).
+
+A fill run gives every apartment in scope an interior chosen by the structure engine (Patrick Schäferling's surrogate,
+`stc.structure`) among the interiors of the archive and of the project that comply with the project's brief:
+
+1. collecting: the apartments in scope grouped by their brief (`candidates.groups_of`: one judging serves the storeys
+   and mirror images of a shape), every fitting interior placed for each group (the total of the progress), then
+   judged in the search's order until 12 complying ones with distinct walls are found (`candidates.for_apartment`);
+   a group left with fewer than `candidates.ENOUGH_SHAPE` (3) complying ones also gets the placements of the outline
+   tier, at most 24 judged in full on it (`candidates.widen`, H255); `done`/`total` count the plans judged of the shape
+   tier, the message names the apartment in work; G3: with the source "generated" ticked, the apartments still without a
+   candidate (after the sources filter and the room locks) get layouts of the layout generator (`generator.step`: one
+   job on the layout service for all of them, each sample judged as it comes, the best of the right room count taken,
+   complying or not; the message "Layout generator: 3 apartments, try 2 of 5"); the service down is said in words and
+   the run goes on without it;
+2. choosing: one request `stc-structure-request@1` with stages `["fill", "reloop"]` (an apartment out of scope that has
+   a design in use enters with that design as its single `fixed` candidate; an apartment without a candidate stays
+   empty) through `stc.structure.client`; no single candidate or apartment can make the engine refuse the request
+   (H276, `request_of` with `left_out`): what the request check or the engine cannot use is left out with its reason,
+   listed per apartment in `left_out`, and the rest is filled;
+3. placing: the chosen plans laid out as one job of kind `archive` (agent `placer`, the optional key `fill: {run, by}` in
+   `job.json`, as `edits.py` lays out an edit), measured (at most 4 processes), ended done and put in use with
+   `designs.accept`;
+4. the run log `subdivisions/S<n>/fill/F<k>.json`. No structure run follows (review R21, H284): the walls that do not
+   carry are step 4's, which starts its own run (`structure.start`) on the designs the fill put in use; the log's
+   `structure` stays null (a log of an earlier fill may name the run that followed it then).
+
+Scope: `empty` (the apartments without a design in use, or whose design in use no longer fits the outline) or
+`unlocked` (also the apartments whose design in use came from a fill: IN20, a design with `fill` in its job is not
+locked, any other is). H342: a lock by hand (`locks`) counts the same: a locked apartment is never in scope, in both.
+
+    subdivisions/S<n>/fill/F<k>.json        this module: {format stc-fill-run@1, run, at, scope, own_shape (H239: way,
+                                            store, counts), facts (store, project, miss, measured, stored), job, engine,
+                                            seconds, apartments [{apartment, unit, fitting, complying, chosen, reason,
+                                            failing, own_shape, facts, outline (H255: {ran: False} or {ran,
+                                            searched, judged, complying, not_checked, beyond, failing, facts, seconds}),
+                                            candidates [{id, fit: shape or outline}], chosen_fit,
+                                            left_out [{candidate, reason}] (H276), and G3 when the generator ran for
+                                            it: generated (`generator.block_of`), chosen_complies, chosen_broken}],
+                                            generator (G3, when on: asked, received, seconds {gpu, cpu, wait, wall}),
+                                            filled, empty, failing [{id, title, count}] (also per apartment),
+                                            warnings (sentences a project lead can act on), details (the engine's
+                                            warnings as they are), structure}
+    subdivisions/S<n>/fill/F<k>/state.json  this module: the run's state (also after a restart of the server)
+    subdivisions/S<n>/fill/F<k>/engine/     the engine's run folder (`stc.structure.client`: request, progress, result)
+
+Routes: `fill_start {folder, subdivision, scope, pipeline?, by_run?}` -> {run} (`pipeline` and `by_run`: H341, the
+one-button pipeline's settings and whether its Run started the fill; kept in the log and on the variant); `fill_state {folder, subdivision}` -> {run, state (none,
+collecting, choosing, placing, done, failed), done, total, message, error, apartments, judging, counts, search} (the last
+four: H352, `STATE_KEYS`); `fill_read {folder, subdivision}` -> the
+newest F<k>.json, or {run: null}.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import threading
+import time
+from pathlib import Path
+
+from . import candidates as C
+from . import fill_search as FS
+from . import generator as GE
+from . import jobs as J
+from . import queue as Q
+
+PREFIX = J.PREFIX
+FORMAT = "stc-fill-run@1"
+STATE_FORMAT = "stc-fill-state@1"
+SCOPES = ("empty", "unlocked")
+STAGES = ["fill", "reloop"]
+REQUEST = "stc-structure-request@1"      # `stc.structure.formats.REQUEST`; the client validates the request
+WORKING = ("collecting", "choosing", "placing")
+RUN_RE = re.compile(r"^F(\d+)$")
+TOOL = "studio-next fill"
+LETTER = "A"
+POLL_S = 1.0
+OPTIONS = {"objective": "max", "tol": 0.05, "facade_walls": True, "support_exclude": True, "device": "auto", "threads": 4,
+           "budget_s": {"fill": 600, "reloop": 300, "thin": 600}}
+
+_LOCK = threading.RLock()
+_RUNS: dict = {}        # (project, sid) -> {"run", "thread", "state", ...}: the runs of this process
+
+
+class FillError(ValueError):
+    pass
+
+
+def _pj():
+    return J._pj()
+
+
+def _client():
+    from stc.structure import client as SC
+    return SC
+
+
+# ----------------------------------------------------------------------------------------------- warm-up --
+
+def warm_up(home) -> None:
+    """At the server's start (`stc.serve.app.run`, H250), returning at once: one structure worker kept for the fills and
+    the structure runs of this server (`client.keep_warm`), started now so it reads the surrogate before the first run;
+    the fills' measuring pool kept (`candidates.keep_pool`); and in a thread of its own (`candidates.warm_archive`) the
+    pool started and warmed, the own-shape judgement of the master files and the archive of the server's home read."""
+    SC = _client()
+    SC.keep_warm(True)
+    SC.warm_up()
+    C.keep_pool(True)       # one measuring pool for every fill of the server, started and warmed by the warm-up
+    if home is not None:
+        C.warm_archive(home)
+
+
+# -------------------------------------------------------------------------------------------- the folder --
+
+def fill_dir(p, sid: str) -> Path:
+    return _pj().subdivision_dir(p, sid) / "fill"
+
+
+def run_ids(p, sid: str) -> list[str]:
+    """The fill runs of subdivision `sid`, oldest first (a log file or a run folder)."""
+    d = fill_dir(p, sid)
+    if not d.is_dir():
+        return []
+    ks = set()
+    for x in d.iterdir():
+        m = RUN_RE.match(x.stem if x.is_file() and x.suffix == ".json" else x.name)
+        if m:
+            ks.add(int(m.group(1)))
+    return [f"F{k}" for k in sorted(ks)]
+
+
+def read_json(f: Path):
+    try:
+        return json.loads(Path(f).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _key(p) -> str:
+    return os.path.normcase(str(Path(p).resolve()))
+
+
+def _alive(r: dict | None) -> bool:
+    return bool(r) and r.get("thread") is not None and r["thread"].is_alive()
+
+
+def busy(p) -> str | None:
+    """Why no fill may start in project `p` now (a fill of this process is running), or None."""
+    k = _key(p)
+    with _LOCK:
+        for (pk, sid), r in _RUNS.items():
+            if pk == k and _alive(r):
+                return f"the fill {r['run']} of {sid} is still running"
+    return None
+
+
+def designs_in_use(p, sid: str) -> dict:
+    """{apartment: the id of its design in use} of subdivision `sid` (state.json; apartments without one left out)."""
+    from . import designs as DS
+    out = {}
+    for apt, e in (DS.read_state(p, sid).get("apartments") or {}).items():
+        acc = e.get("accepted") if isinstance(e, dict) else None
+        if isinstance(acc, dict) and acc.get("proposal"):
+            out[apt] = acc["proposal"]
+    return out
+
+
+def from_fill(p, pid: str) -> bool:
+    """Whether design `pid` came from a fill (its job has `fill`): such a design is not locked (IN20)."""
+    try:
+        jid = J.parse_proposal(pid)[0]
+        return isinstance(J.load_job(p, jid).get("fill"), dict)
+    except J.JobError:
+        return False
+
+
+def scope_of(p, sid: str, scope: str) -> tuple[list[str], dict]:
+    """(the apartments in scope in the subdivision's order, {apartment out of scope: its design in use}).
+
+    The one lock rule (H342, `locks`): a locked apartment (IN20's automatic lock or the architect's by hand) is never in scope;
+    with a design in use it enters as fixed, locked and empty it stays empty (in neither list). Scope `empty` ("only the
+    missing"): the unlocked apartments without a design in use, or whose design no longer fits; scope `unlocked` ("the
+    missing and every unlocked one"): every unlocked apartment."""
+    from . import designs as DS
+    from . import locks as LK
+    st = (DS.read_state(p, sid).get("apartments") or {})
+    use = designs_in_use(p, sid)
+    ins, outs = [], {}
+    for a in _pj().apartments(p, sid):
+        apt = a["id"]
+        pid = use.get(apt)
+        fits = None if pid is None else DS.fit_of(p, pid, sid, apt).get("fits")
+        empty = pid is None or fits is False
+        if LK.lock_of(p, sid, apt, st.get(apt) or {}, fits=fits)["locked"]:
+            if pid is not None:
+                outs[apt] = pid
+            continue
+        if empty or scope == "unlocked":
+            ins.append(apt)
+        else:
+            outs[apt] = pid
+    return ins, outs
+
+
+# --------------------------------------------------------------------------------------------- the state --
+
+def _state_file(p, sid: str, run: str) -> Path:
+    return fill_dir(p, sid) / run / "state.json"
+
+
+# H352 (the canvas while Apartments runs): besides its stage and count a run's state names the apartments in its scope
+# (`apartments`), the ones whose interiors are judged now (`judging`: an apartment and the ones that share its shape),
+# and per apartment judged so far how many complying interiors it has (`counts`), so the plan can hatch the waiting
+# ones, let the judged one glow and show a gap before the run ends. `search`: the seam for the weighted search (H351),
+# passed on as the run sets it (its fields are named in DESIGN.md).
+STATE_KEYS = ("run", "state", "done", "total", "message", "error", "apartments", "judging", "counts", "search")
+
+
+def _set(p, sid: str, r: dict, **kw) -> None:
+    with _LOCK:
+        r.update(kw, at=J.now())
+        doc = {"format": STATE_FORMAT, **{k: r.get(k) for k in (*STATE_KEYS, "at")}, "pid": os.getpid()}
+    Q.dump(_state_file(p, sid, r["run"]), doc)
+
+
+def state(p, sid: str) -> dict:
+    """The newest fill run's state: {run, state, done, total, message, error}; state `none` without a run. A run whose
+    state file says it works while no thread of this process runs it ended with the server: `failed`."""
+    blank = {"run": None, "state": "none", "done": 0, "total": 0, "message": None, "error": None,
+             "apartments": [], "judging": [], "counts": {}, "search": None}
+    with _LOCK:
+        r = _RUNS.get((_key(p), sid))
+        if r is not None and (_alive(r) or r.get("state") in ("done", "failed")):
+            return {k: r.get(k) for k in blank}
+    ids = run_ids(p, sid)
+    if not ids:
+        return blank
+    run = ids[-1]
+    doc = read_json(_state_file(p, sid, run))
+    if not isinstance(doc, dict):
+        log = read_json(fill_dir(p, sid) / f"{run}.json")
+        return dict(blank, run=run, state="done" if isinstance(log, dict) else "failed",
+                    error=None if isinstance(log, dict) else "the run left no state")
+    out = dict(blank, **{k: doc.get(k) for k in blank if k in doc and k != "run" and doc.get(k) is not None}, run=run)
+    if out["state"] in WORKING:
+        out.update(state="failed", error="the server stopped while this run worked; start the fill again")
+    return out
+
+
+def read(p, sid: str) -> dict:
+    """The newest run log `F<k>.json`, or {run: null}; after going back to a variant before the newest fill (H278),
+    the fill of that variant (`variants.fill_shown`), or {run: null} when it has none."""
+    try:
+        from . import variants as VA
+        shown = VA.fill_shown(p, sid, run_ids(p, sid))
+    except Exception:   # noqa: BLE001  (the newest, as before)
+        shown = ""
+    if shown is None:
+        return {"run": None}
+    if shown:
+        doc = read_json(fill_dir(p, sid) / f"{shown}.json")
+        if isinstance(doc, dict):
+            return doc
+    for run in reversed(run_ids(p, sid)):
+        doc = read_json(fill_dir(p, sid) / f"{run}.json")
+        if isinstance(doc, dict):
+            return doc
+    return {"run": None}
+
+
+# ----------------------------------------------------------------------------------------------- the run --
+
+def start(p, sid: str, scope: str = "empty", pipeline: dict | None = None, by_run: bool = False) -> dict:
+    """Start a fill run of subdivision `sid` in a thread of its own; {run}. Refused (FillError, in words) for an
+    unknown scope, a subdivision without an export, or while a fill or a structure run of the project is running.
+    `pipeline` (H341): the pipeline settings the run was started with (`pipeline.check`), recorded in the run's log, on
+    the variant it makes and in the project's `pipeline.json` (`made.apartments`); `by_run` whether the one Run button
+    started it ("by Run" in the tree)."""
+    p = Path(p)
+    if scope not in SCOPES:
+        raise FillError(f"scope must be one of {', '.join(SCOPES)}")
+    _pj().subdivision(p, sid)       # raises for a subdivision that does not exist
+    if not (_pj().subdivision_dir(p, sid) / "export.json").is_file():
+        raise FillError(f"{sid} has no export of the apartment-mix app (export.json); open it in the app once, then fill")
+    from . import precheck as PC
+    why = PC.refusal_of(_pj().subdivision_dir(p, sid))     # Q2 (T032, IN146): a building too large for the structure model
+    if why:
+        raise FillError(f"a fill cannot start: {why}")
+    from . import structure as ST
+    with _LOCK:
+        why = busy(p) or ST.busy(p)
+        if why:
+            raise FillError(f"a fill cannot start now: {why}")
+        ids = run_ids(p, sid)
+        run = f"F{int(ids[-1][1:]) + 1 if ids else 1}"
+        r = {"run": run, "thread": None, "state": "collecting", "done": 0, "total": 0, "message": "starting", "error": None,
+             "pipeline": pipeline, "by_run": bool(by_run), "since": J.now()}
+        _RUNS[(_key(p), sid)] = r
+        _set(p, sid, r)
+        t = threading.Thread(target=_run_safe, args=(p, sid, run, scope, r), name=f"fill {sid} {run}", daemon=True)
+        r["thread"] = t
+        t.start()
+    return {"run": run}
+
+
+def _run_safe(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
+    try:
+        _run(p, sid, run, scope, r)
+    except Exception as e:   # noqa: BLE001  (the run fails in words; the server goes on)
+        _set(p, sid, r, state="failed", error=f"{type(e).__name__}: {e}")
+
+
+def _reason(c: dict | None) -> str | None:
+    """Why an apartment has no candidate, in words that claim no check that was not made (H239): the interiors of this
+    shape left out because they do not comply on their own shape are named as such, those that could not be checked
+    here too."""
+    if c is None or c["complying"]:
+        return None
+    left = (c.get("own_shape") or {}).get("own_fails") or 0
+    if not c["fitting"]:
+        if left:
+            return f"{left} interiors of this shape in the archive, none complies on its own shape under the project's files"
+        return "no interior of this shape in the archive"
+    n, nc = c["fitting"], c.get("not_checked") or 0
+    s = f"{n} interiors of this shape, none complies" if not nc else \
+        f"{n - nc} of {n} interiors of this shape checked, none complies; {nc} could not be checked"
+    if left:
+        s += f"; {left} more do not comply on their own shape and were not tried"
+    return s
+
+
+def request_of(p, sid: str, stages: list, cands: dict, fixed: dict, left_out: dict | None = None) -> dict:
+    """The engine's request: the subdivision's export, `stages`, and per apartment of the subdivision its unit, storey
+    and candidates: `cands[apt]` (a `for_apartment` answer: the complying ones, the engine chooses) or `fixed[apt]` (a
+    single candidate {id, types, cells, walls} that must be kept, or None: no candidate).
+
+    With `left_out` (a dict, the fill's way, H276) no single candidate or apartment can make the engine refuse the
+    request: a candidate the request check finds a problem in, and the candidates of an apartment whose unit is not in
+    the export, are not sent and are listed in `left_out[apt]` as {candidate, reason}; the request says `leave_out`, so
+    the engine too leaves out what it cannot lay onto the building, with its reason, and runs the rest."""
+    from stc.structure import formats as SF
+    export = read_json(_pj().subdivision_dir(p, sid) / "export.json")
+    if not isinstance(export, dict):
+        raise FillError(f"the export of {sid} cannot be read")
+    units = []
+    um = C.units_of(p, sid)
+    floors = SF.floors_of(export)
+    for a in _pj().apartments(p, sid):
+        apt = a["id"]
+        u = um.get(apt) or {}
+        e = {"unit": u.get("unit"), "storey": u.get("storey"), "apartment": apt, "fixed": None, "candidates": []}
+        if apt in cands:
+            e["candidates"] = [{"id": x["id"], "types": x["types"], "cells": x["cells"], "walls": x["walls"]} for x in cands[apt]["complying"]]
+        elif fixed.get(apt) is not None:
+            f = fixed[apt]
+            e["candidates"] = [{"id": f["id"], "types": f["types"], "cells": f["cells"], "walls": f["walls"]}]
+            e["fixed"] = f["id"]
+        if left_out is not None:
+            k, uid = e["storey"], e["unit"]
+            if not (isinstance(k, int) and 0 <= k < len(floors) and uid in {x.get("id") for x in floors[k].get("units") or []}):
+                why = f"the unit {uid} of apartment {apt} on storey {k} is not in the export of {sid}"
+                left_out.setdefault(apt, []).extend({"candidate": c["id"], "reason": why} for c in e["candidates"])
+                continue
+            keep = []
+            for c in e["candidates"]:
+                probs = SF.candidate_problems(c, f"apartment {apt}")
+                if probs:
+                    left_out.setdefault(apt, []).append({"candidate": c.get("id"), "reason": " ".join(probs)})
+                else:
+                    keep.append(c)
+            e["candidates"] = keep
+            if e["fixed"] is not None and not keep:
+                e["fixed"] = None
+        units.append(e)
+    req = dict({"format": REQUEST, "export": export, "stages": list(stages)}, **json.loads(json.dumps(OPTIONS)), units=units)
+    if left_out is not None:
+        req["leave_out"] = True
+    return req
+
+
+def wait_engine(run_dir: Path, on_state=None, stop=None) -> dict:
+    """Poll the engine's run until it is done or failed; `on_state(state)` after each poll. Returns the last state."""
+    SC = _client()
+    while True:
+        s = SC.state(run_dir)
+        if on_state:
+            on_state(s)
+        if s.get("state") in ("done", "failed", "none"):
+            return s
+        time.sleep(POLL_S)
+
+
+STAGE_WORDS = {"fill": "choosing interiors", "reloop": "second pass over the apartments",
+               "thin": "checking which walls can be left out", "load": "starting the engine"}
+
+
+def engine_words(s: dict) -> str:
+    """The words of the engine's progress for the page: the worker's own message as it is, else plain words of its
+    stage with the count ("choosing interiors: 3 of 10 apartments")."""
+    if s.get("message"):
+        return str(s["message"])
+    st, done, total = s.get("stage"), s.get("done") or 0, s.get("total") or 0
+    words = STAGE_WORDS.get(st, "the engine works")
+    if st == "fill" and total:
+        return f"{words}: {done} of {total} apartments"
+    if st == "thin" and total:
+        return f"{words}: {done} of {total}"
+    return words
+
+
+LATE_RE = re.compile(r"the fill reached its budget of .*?; \d+ apartments got their first candidate without the surrogate's choice: (?P<names>.*)$")
+
+
+def plain_warnings(res: dict, req: dict | None = None) -> tuple[list[str], list[str]]:
+    """(warnings, details) of an engine result: `warnings` sentences a project lead can act on (the time for choosing
+    ran out, with the apartments it touched; the second pass cut short), `details` every engine warning as it is."""
+    details = [str(w) for w in res.get("warnings") or []]
+    timed = [str(t) for t in res.get("timed_out") or []]
+    if timed:
+        details.insert(0, "timed out: " + ", ".join(timed))
+    units = {u.get("unit"): u.get("apartment") for u in (req or {}).get("units") or []}
+    out = []
+    late = []
+    for w in details:
+        m = LATE_RE.match(w)
+        if m:
+            late += [units.get(x.strip(), x.strip()) for x in m.group("names").split(",") if x.strip()]
+    if "fill" in timed:
+        out.append(f"{len(late)} apartments got the first fitting interior because the time for choosing ran out" +
+                   (f": {', '.join(late)}" if late else ""))
+    if "reloop" in timed:
+        out.append("the second pass over the apartments was cut short because its time ran out; the choices made by then are kept")
+    if "thin" in timed:
+        out.append("the check of which walls can be left out was cut short because its time ran out; the walls found by then are shown")
+    return out, details
+
+
+def collect(p: Path, sid: str, ins: list, pool, secs: dict, t0: float, say=None, source: str | None = None) -> tuple[dict, dict, dict, dict]:
+    """Step 1 of a run, collecting (the module's docstring), for the apartments `ins` of subdivision `sid` on `pool`:
+    (cands {apartment: the `for_apartment` answer, widened by the outline tier or shared in its group}, files, zones,
+    own (the own-shape judgement)). `secs` gets the times (from `t0`, the run's start); `say(**state)` gets the progress
+    (`_set`'s keywords). The seam of H261: the test building's collecting runs it without a server and without the
+    engine (`tests/integration/test_app_building.py`)."""
+    from . import reuse as SR
+    from . import archive_add as AA
+    say = say or (lambda **kw: None)
+    files, zones = C.files_of(p), C.zones_of()
+    pd = SR.project_designs(p)
+    state = C.archive_state(AA.archive_home())
+    cands: dict = {}
+    say(done=0, total=0, message="reading which archive interiors comply on their own shape")
+    own = C.own_shape(p, files, zones, state=state)     # H239, way (a): kept per home and files
+    secs["own_shape"] = own.get("seconds")
+    from . import parametric as PM          # H346: the source setting (IN115) and the stretched lists, started now on the pool
+    source = PM.source_of(p, source)
+    if source == "stretched":
+        PM.run_started(p, sid, files=files, zones=zones, own=own, ins=ins)
+    groups = list(C.groups_of(p, sid, ins).values())
+    pls: dict = {}
+    t_find = time.time()
+    with C.archive_memo(AA.archive_home(), state) as memo:    # H231 memo, kept per home in the process (H239)
+        for k, g in enumerate(groups):      # the cheap step first: every placement, so the judging has a total
+            say(done=0, total=0, message=f"finding the interiors that fit {g[0]} ({k + 1} of {len(groups)} shapes)")
+            b = _pj().apartment_brief(p, sid, g[0])         # H239: what fails on its own shape is not placed
+            pls[g[0]] = C.placements_of(p, b, project_designs=pd, state=state, memo=memo, skip=C.own_skip(own, b))
+    secs["placements"] = round(time.time() - t_find, 1)
+    total = sum(len(C.own_filter(v, own)[0]) for v in pls.values())
+    secs["find"] = round(time.time() - t0, 1)
+    before = 0
+    counts: dict = {}                     # H352: per apartment judged so far, its complying interiors
+    for g in groups:
+        rep, n = g[0], len(C.own_filter(pls[g[0]], own)[0])
+        also = f" (also for {', '.join(g[1:])})" if g[1:] else ""
+
+        def tell(k, n_, rep=rep, also=also, before=before, g=g):
+            say(done=before + k, total=total, message=f"checking interiors for {rep}: {k} of {n_}{also}", judging=list(g))
+        tell(0, n)
+        cands[rep] = C.for_apartment(p, sid, rep, files=files, zones=zones, project_designs=pd, pool=pool, placements=pls[rep],
+                                     progress=tell, own=own, source=source)
+        if len(cands[rep]["complying"]) < C.ENOUGH_SHAPE:      # H255: too few to choose from, the outline tier too
+            say(message=f"finding the interiors of the same outline for {rep}{also}")
+            t_w = time.time()
+            with C.archive_memo(AA.archive_home(), state) as memo:
+                wide = C.placements_of(p, _pj().apartment_brief(p, sid, rep), project_designs=pd, state=state, memo=memo, fit=C.WIDE)
+            C.widen(p, sid, rep, cands[rep], placements=wide, files=files, zones=zones, pool=pool, own=own,
+                    seconds_find=time.time() - t_w, source=source,
+                    progress=lambda k, n_, rep=rep, also=also: say(message=f"checking interiors of the same outline for {rep}: {k} of {n_}{also}"))
+            secs["outline"] = round((secs.get("outline") or 0) + cands[rep]["outline"]["seconds"], 1)
+        else:
+            cands[rep]["outline"] = {"ran": False, "why": f"{len(cands[rep]['complying'])} complying interiors of the same shape"}
+        for m in g[1:]:
+            cands[m] = C.share(cands[rep], p, sid, m)
+        for m in g:
+            counts[m] = len(cands[m]["complying"])
+        say(counts=dict(counts), judging=[])
+        before += n
+    secs["collect"] = round(time.time() - t0, 1)
+    secs["groups"] = len(groups)
+    return cands, files, zones, own
+
+
+def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
+    t0 = time.time()
+    secs = {}
+    rd = fill_dir(p, sid) / run
+    ins, outs = scope_of(p, sid, scope)
+    from . import variants as VA
+    VA.ensure_safe(p, sid)          # H278: the variants as they stand, so this run is a variant of its own
+    _set(p, sid, r, state="collecting", done=0, total=len(ins), message=f"collecting the interiors of {len(ins)} apartments",
+         apartments=list(ins), judging=[], counts={})
+    sset = FS.settings(p, r)            # H364: the run's mix and sources (IN132)
+    with C.fill_pool() as pool:       # H250: the server's kept pool when it keeps one
+        cands, files, zones, own = collect(p, sid, ins, pool, secs, t0, say=lambda **kw: _set(p, sid, r, **kw),
+                                           source="stretched" if "stretched" in sset["sources"] else "archive")
+        secs["sources_out"] = FS.keep_sources(cands, sset["sources"])      # H364: the sources not chosen taken out
+        rooms = _keep_locked_rooms(p, sid, ins, outs, cands)      # H350: locked rooms narrow the candidates, or keep the apartment
+        gen = _generator_step(p, sid, ins, cands, files, zones, sset, r)     # G3: the layout generator for the rest
+        if gen.get("seconds") is not None:
+            secs["generator"] = gen["seconds"]
+        with _LOCK:
+            r["cands"] = cands          # H280: the live route draws the interiors the engine places from them
+        fixed = {apt: C.design_candidate(p, sid, apt, pid) for apt, pid in outs.items()}
+        engine, chosen, eng_res, warnings, details = None, {}, None, [], []
+        left: dict = {}                 # H276: {apartment: [{candidate, reason}]} what the engine could not be given or use
+        searching = FS.enabled()        # H351: the weighted search (module fill_search), else the engine's own passes
+        req = None
+        if any(c["complying"] for c in cands.values()):
+            t1 = time.time()
+            req = request_of(p, sid, STAGES, cands, fixed, left_out=left)
+            if searching:
+                inter, fstats = FS.interiors(p, sid, cands, {a: pid for a, pid in outs.items() if fixed.get(a)}, zones, pool,
+                                             say=lambda **kw: _set(p, sid, r, **kw))
+                secs["appliances"] = fstats["seconds"]
+                secs["appliances_plans"] = {k: fstats[k] for k in ("plans", "kept", "furnished", "failed")}
+                meas = None
+                if sset["interior"]:        # H364: the chosen per-interior criteria, measured once per plan and kept
+                    from . import interior_measures as IM
+                    meas, mstats = IM.for_candidates(p, sid, cands, sset["interior"], zones, pool,
+                                                     say=lambda **kw: _set(p, sid, r, **kw))
+                    secs["measures"] = mstats
+                req["search"] = FS.request_part(p, sid, sset["shafts"], inter, sset, meas)
+                t1 = time.time()
+            _set(p, sid, r, state="choosing", done=0, total=0, message="the engine chooses the interiors")
+            SC = _client()
+            info = SC.start(req, rd / "engine")
+            engine = {k: info.get(k) for k in ("engine", "python", "pid")} if isinstance(info, dict) else None
+
+            def on_state(s):
+                kw = {"search": read_json(rd / "engine" / "search.json")} if searching else {}
+                _set(p, sid, r, done=s.get("done") or 0, total=s.get("total") or 0, message=engine_words(s), **kw)
+            s = wait_engine(rd / "engine", on_state)
+            secs["choose"] = round(time.time() - t1, 1)
+            if s.get("state") != "done":
+                raise FillError(f"the engine did not choose: {s.get('error') or s.get('state')}")
+            eng_res = SC.result(rd / "engine") or {}
+            if engine is not None:
+                engine["result"] = eng_res.get("engine")
+            warnings, details = plain_warnings(eng_res, req)
+            for u in eng_res.get("units") or []:
+                if u.get("apartment") in cands and u.get("chosen"):
+                    chosen[u["apartment"]] = u["chosen"]
+                if u.get("apartment") and u.get("left_out"):
+                    left.setdefault(u["apartment"], []).extend(u["left_out"])
+        # placing
+        t2 = time.time()
+        _set(p, sid, r, state="placing", done=0, total=len(chosen), message=f"placing {len(chosen)} interiors")
+        job, accepted, problems = None, [], {}
+        if chosen:
+            job, accepted, problems = place(p, sid, run, cands, chosen, files, zones, pool,
+                                            on_done=lambda n: _set(p, sid, r, done=n, message=f"{n} of {len(chosen)} interiors measured"),
+                                            rooms=rooms)
+            _relock_rooms(p, sid, rooms, chosen, accepted)
+        secs["place"] = round(time.time() - t2, 1)
+    # the run's node right after its designs went in use (H352: before the log is written, so the designs in use and
+    # the node in use differ for as short a time as can be; `variant_record` compares them)
+    # H342: the apartments this run looked at are no longer "taken out" (placed, or empty with the run's reason)
+    _clear_taken_out(p, sid, ins)
+    kept = sum(1 for apt in outs if apt not in ins and _locked_now(p, sid, apt))
+    by = {"kind": "fill", "ref": run, "filled": len(accepted), "empty": len(ins) - len(accepted), "scope": scope, "kept": kept}
+    if r.get("by_run"):
+        by["run"] = True
+    if r.get("pipeline"):
+        by["pipeline"] = r["pipeline"]
+    VA.record_safe(p, sid, by)
+    titles = C.titles_of(files)
+    apts = []
+    gen_placed: list = []           # G3: an apartment placed with a generated layout that does not comply, in words
+    for apt in ins:
+        c = cands[apt]
+        ch = chosen.get(apt)
+        reason = _reason(c)
+        gone = {x["candidate"] for x in left.get(apt, [])}
+        n = len(c["complying"])
+        if reason is None and ch is None and n and {x["id"] for x in c["complying"]} <= gone:
+            reason = f"{n} complying interior{'s' if n > 1 else ''}, none could be laid onto the building for the structural engine"
+        if reason is None and ch is None:
+            reason = "the engine chose no interior"
+        if apt in problems:
+            reason = problems[apt]
+        if reason is not None and (c.get("generated") or {}).get("why"):       # G3: what the generator could not do
+            reason = f"{reason}; {c['generated']['why']}"
+        fits = {x["id"]: x.get("fit") or C.FIT for x in c["complying"]}
+        row = {"apartment": apt, "unit": c["unit"], "fitting": c["fitting"], "judged": c.get("judged"), "shared_with": c.get("shared_with"),
+               "complying": sum(1 for x in c["complying"] if x.get("complies") is not False),
+               "chosen": ch if apt in accepted else None, "reason": None if apt in accepted else reason,
+               "failing": C.failing_list(c["failing"], titles), "not_checked": c["not_checked"],
+               "own_shape": c.get("own_shape"), "facts": c.get("facts"),
+               "outline": c.get("outline"), "stretched": c.get("stretched"),
+               "candidates": [{"id": k, "fit": v} for k, v in fits.items()],
+               "chosen_fit": fits.get(ch) if apt in accepted else None, "left_out": list(left.get(apt, []))}
+        if c.get("generated") is not None:          # G3: only when the generator ran for this apartment
+            row["generated"] = c["generated"]
+            pick = next((x for x in c["complying"] if x["id"] == ch), None) if apt in accepted else None
+            if pick is not None and pick.get("fit") == GE.FIT:
+                row["chosen_complies"] = bool(pick.get("complies"))
+                row["chosen_broken"] = list(pick.get("broken") or [])
+                if not pick.get("complies"):
+                    gen_placed.append(f"{apt} has a generated layout that breaks " + (", ".join(pick.get("broken") or []) or "the criteria"))
+        apts.append(row)
+    gen_warn = list(gen.get("warnings") or []) + gen_placed
+    run_failing: dict = {}
+    run_facts: dict = {}
+    for apt in ins:                     # an interior counted once per line: the apartments of one group share their judging
+        c = cands[apt]
+        if c.get("shared_with"):
+            continue
+        for k, n in c["failing"].items():
+            run_failing[k] = run_failing.get(k, 0) + n
+        for k, n in (c.get("facts") or {}).items():
+            run_facts[k] = run_facts.get(k, 0) + n
+        for k, n in ((c.get("outline") or {}).get("facts") or {}).items():     # H255: the outline tier's facts too
+            run_facts[k] = run_facts.get(k, 0) + n
+    secs["total"] = round(time.time() - t0, 1)
+    own_log = {k: own.get(k) for k in ("way", "store", "rows", "key", "kept_in", "computed", "seconds", "counts", "error") if k in own}
+    doc = {"format": FORMAT, "run": run, "at": J.now(), "scope": scope, "fit": C.FIT, "own_shape": own_log, "facts": run_facts,
+           "job": job, "engine": engine, "seconds": secs,
+           "apartments": apts, "filled": len(accepted), "empty": len(ins) - len(accepted),
+           "failing": C.failing_list(run_failing, titles), "warnings": warnings + rooms["kept"] + gen_warn, "details": details, "structure": None,
+           "pipeline": r.get("pipeline"), "by_run": bool(r.get("by_run")),
+           "search": (dict(eng_res["search"]) if isinstance((eng_res or {}).get("search"), dict) else None)}
+    from . import pipeline as PL       # H341: what Apartments last ran with (the step bar's reasons)
+    if gen.get("ran") or gen.get("warnings"):        # G3: the generator's part of the run (only when it was on)
+        doc["generator"] = {k: v for k, v in gen.items() if k != "warnings"}
+    PL.stamp_fill(p, sid, run, scope, own_log.get("key"), r.get("pipeline"), bool(r.get("by_run")))
+    # no structure run follows the fill (R21, H284): step 4 starts its own (module docstring, point 4)
+    Q.dump(fill_dir(p, sid) / f"{run}.json", doc)
+    _set(p, sid, r, state="done", done=len(accepted), total=len(ins),
+         message=f"{len(accepted)} of {len(ins)} apartments filled" + "".join(f"; {w}" for w in warnings + rooms["kept"] + gen_warn), error=None)
+
+
+def _generator_step(p: Path, sid: str, ins: list, cands: dict, files, zones, sset: dict, r: dict) -> dict:
+    """G3: the layout generator's step (`generator.step`) for the apartments still without a candidate; never fails the
+    run (an error is said in words and the apartments stay as they are)."""
+    try:
+        out = GE.step(p, sid, ins, cands, files, zones, sset, say=lambda **kw: _set(p, sid, r, **kw))
+        if out.get("ran"):          # H352: the apartments the generator gave candidates are counted on the canvas too
+            counts = dict(r.get("counts") or {})
+            counts.update({a: len(cands[a]["complying"]) for a in ins if a in cands and cands[a].get("generated")})
+            _set(p, sid, r, counts=counts)
+        return out
+    except Exception as e:   # noqa: BLE001
+        return {"ran": False, "why": f"{type(e).__name__}: {e}"[:300],
+                "warnings": [f"the layout generator's step failed ({type(e).__name__}: {e}); the run went on without it"[:300]]}
+
+
+def _keep_locked_rooms(p, sid: str, ins: list, outs: dict, cands: dict) -> dict:
+    """H350, the one lock rule for rooms (`locks`, "Room locks"): an apartment in scope with locked rooms keeps only the
+    candidates that hold every locked room unchanged (`locks.match_rooms`); with none it leaves the scope, enters as fixed
+    with its design in use and the run says so (`locks.kept_words`). Changes `ins`, `outs` and `cands` in place. Returns
+    {kept: [words], match: {apartment: {candidate: {old room: new room}}}, design: {apartment: design in use}}."""
+    from . import locks as LK
+    out = {"kept": [], "match": {}, "design": {}}
+    for apt, x in LK.locked_rooms(p, sid, list(ins)).items():
+        c = cands.get(apt)
+        if c is None:
+            continue
+        match = {}
+        for cand in c["complying"]:
+            m = LK.match_rooms(x["plan"], x["rooms"], cand.get("plan") or {})
+            if m is not None:
+                match[cand["id"]] = m
+        if match:
+            cands[apt] = dict(c, complying=[cand for cand in c["complying"] if cand["id"] in match])
+            out["match"][apt] = match
+            out["design"][apt] = x["design"]
+        else:
+            ins.remove(apt)
+            cands.pop(apt, None)
+            outs[apt] = x["design"]
+            out["kept"].append(LK.kept_words(apt, x["plan"], x["rooms"]))
+    return out
+
+
+def _locked_room_furniture(p, rooms: dict | None, apt: str, cid: str, layout: dict) -> dict:
+    """H350: the placed plan of `apt` with the furniture of its locked rooms as the architect's own, under their new rooms."""
+    from . import locks as LK
+    m = ((rooms or {}).get("match") or {}).get(apt, {}).get(cid)
+    if not m:
+        return layout
+    try:
+        pieces = {new: LK.room_furniture(p, rooms["design"][apt], old) for old, new in m.items()}
+    except Exception:   # noqa: BLE001  (placed with the program's furniture; the rooms' walls and doors are kept)
+        return layout
+    return LK.with_room_furniture(layout, pieces)
+
+
+def _relock_rooms(p, sid: str, rooms: dict, chosen: dict, accepted: list) -> None:
+    """H350: the locks follow the rooms into the designs the fill put in use."""
+    from . import locks as LK
+    LK.relock_rooms(p, sid, {apt: sorted(rooms["match"][apt][chosen[apt]].values()) for apt in accepted
+                             if apt in rooms["match"] and chosen.get(apt) in rooms["match"][apt]})
+
+
+def _clear_taken_out(p, sid: str, apts) -> None:
+    from . import designs as DS
+    with DS._LOCK:
+        st = DS.read_state(p, sid)
+        rows = st.get("apartments") or {}
+        hit = [a for a in apts if isinstance(rows.get(a), dict) and "taken_out" in rows[a]]
+        for a in hit:
+            rows[a].pop("taken_out", None)
+        if hit:
+            Q.dump(DS.state_path(p, sid), dict(st, format=DS.STATE_FORMAT))
+
+
+def _locked_now(p, sid: str, apt: str) -> bool:
+    from . import designs as DS
+    from . import locks as LK
+    try:
+        return LK.lock_of(p, sid, apt, (DS.read_state(p, sid).get("apartments") or {}).get(apt) or {})["locked"]
+    except Exception:   # noqa: BLE001
+        return False
+
+
+# --------------------------------------------------------------------------------- the run shown (H280) --
+
+def live(p, sid: str, since: int = -1) -> dict:
+    """The newest fill run's engine lines after `since` (`client.live`, the worker's block "the run shown while it
+    runs"): {run, state, events}. A line that places or exchanges an interior carries the interior's `drawing` (the
+    plan as the canvas draws a design, `designs._drawing`, from the candidate the fill collected), so the page can show
+    it in its apartment before the fill puts it in use; none when this server did not collect the run (it was started
+    before a restart). Before the engine starts: no events."""
+    st = state(p, sid)
+    run = st.get("run")
+    out = {"run": run, "state": st.get("state"), "events": []}
+    if not run:
+        return out
+    with _LOCK:
+        r = _RUNS.get((_key(p), sid))
+        r = r if r is not None and r.get("run") == run else None
+        cands = (r or {}).get("cands") or {}
+        cache = r.setdefault("drawings", {}) if r is not None else {}
+    events = _client().live(fill_dir(p, sid) / run / "engine", since)
+    for e in events:
+        apt, cid = e.get("apartment"), e.get("interior") if e.get("kind") == "place" else e.get("to") if e.get("kind") == "swap" else None
+        if not apt or not cid or apt not in cands:
+            continue
+        key = f"{apt}|{cid}"
+        if key not in cache:
+            cand = next((x for x in cands[apt].get("complying") or [] if x.get("id") == cid), None)
+            d = None
+            if cand is not None and isinstance(cand.get("plan"), dict):
+                from . import designs as DS
+                try:
+                    d = DS._drawing(_pj().apartment_brief(p, sid, apt), cand["plan"])
+                except Exception as ex:   # noqa: BLE001  (the page keeps the apartment as it is)
+                    d = {"placed": False, "why": f"{type(ex).__name__}: {ex}"}
+            with _LOCK:
+                cache[key] = d
+        e["drawing"] = cache.get(key)
+    out["events"] = events
+    return out
+
+
+# --------------------------------------------------------------------------------------------- the job --
+
+def _wmeasure(job):
+    """In a pool process (or inline): the plan measured as an edit's (`edits.measure`): (result, None) or (None, why)."""
+    brief, plan, files, zones, png, title = job
+    try:
+        from . import edits as ED
+        return ED.measure(brief, plan, files, zones, Path(png), title), None
+    except Exception as e:   # noqa: BLE001
+        return None, f"{type(e).__name__}: {e}"[:300]
+
+
+def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, zones: dict, pool, on_done=None,
+          rooms: dict | None = None) -> tuple[str, list, dict]:
+    """The chosen plans as one job of kind `archive` (agent placer, `fill` in job.json), laid out as `edits._lay_out`
+    lays out an edit, measured, ended done and accepted in `sid` one by one. Returns (job id, the apartments accepted,
+    {apartment: why it was not placed})."""
+    from . import designs as DS
+    from . import edits as ED
+    from . import archive_add as AA
+    PJ = _pj()
+    t = J.now()
+    problems: dict = {}
+    with ED._LOCK:
+        jid = PJ.next_id(p, "job")
+        d = J.job_dir(p, jid)
+        a = d / "agent"
+        Q.set_status(d, "measuring", started=t, runner=ED._server_runner())
+        snap = J._brief().snapshot(p)
+        for name, text in snap.items():
+            ED._write_text(a / "design" / (name if name.endswith(".md") else f"{name}.md"), text)
+        from stc.floorplan import zones as Z
+        zsrc = Z.master_path()          # the zone list the candidates were judged under (`candidates.zones_of`)
+        if Path(zsrc).is_file():
+            ED._write_text(a / "zones.md", Path(zsrc).read_bytes().decode("utf-8", errors="replace"))
+        apts, todo = [], []
+        for apt, cid in chosen.items():
+            cand = next((x for x in cands[apt]["complying"] if x["id"] == cid), None)
+            if cand is None:
+                problems[apt] = f"the engine chose {cid}, which is not among the apartment's candidates"
+                continue
+            brief = PJ.apartment_brief(p, sid, apt)
+            Q.dump(a / "apts" / apt / "brief.json", brief)
+            src = cand["source"]
+            if src.get("kind") == "stretched":   # H346: an archive interior stretched to this outline, judged in full (IN117)
+                layout = dict(cand["plan"], shape_id=brief.get("id"), variant=f"{jid}-{LETTER}", source=src,
+                              concept=f"Stretched from archive interior {str(src.get('drawing') or '')[:12]}"
+                                      f"{'' if src.get('mirror') in (None, 'id') else ', mirrored'} and placed by the fill {run}.")
+            elif src.get("kind") == GE.SOURCE:     # G3: a layout of the layout generator, converted and judged here
+                rep = {"none": "", "strict": ", repaired", "bold": ", repaired (bold)"}.get(src.get("repair_mode"), "")
+                breaks = "" if src.get("complies") else (
+                    f" It breaks {', '.join(src.get('broken') or []) or 'the criteria'}: the best of the layouts generated.")
+                layout = dict(cand["plan"], shape_id=brief.get("id"), variant=f"{jid}-{LETTER}", source=src,
+                              concept=f"Generated by the layout generator (seed {src.get('seed')}{rep}) and placed by the fill {run}.{breaks}")
+            else:
+                how = "from the archive" if src.get("kind") == "archive" else f"from {src.get('design')}"
+                layout = dict(cand["plan"], shape_id=brief.get("id"), variant=f"{jid}-{LETTER}",
+                              concept=f"Placed unchanged {how}{'' if src.get('sym') == 'id' else ', mirrored'} by the fill {run}.")
+            layout = _locked_room_furniture(p, rooms, apt, cid, layout)     # H350
+            Q.dump(d / "result" / "plans" / apt / f"{LETTER}.layout.json", layout)
+            apts.append({"id": apt, "start": "new", "base": None, "outline_key": PJ.outline_key(brief), "candidate": cid})
+            todo.append((apt, brief, layout))
+        summary = f"The fill {run} placed {len(todo)} interiors chosen by the structure engine among the complying ones."
+        Q.dump(d / "job.json", {"format": J.JOB_FORMAT, "id": jid, "kind": "archive", "title": f"Fill the apartments ({run})",
+                                "subdivision": sid, "apartments": [{k: v for k, v in x.items() if k != "candidate"} for x in apts],
+                                "summary": summary, "instructions": "", "comments": [], "review": False, "suggested": None,
+                                "agent": {"name": "placer", "kind": "placer", "model": None, "effort": None},
+                                "proposed": {"turn": None, "at": t}, "confirmed": {"at": t}, "dismissed": None, "can_ask": False,
+                                "conditions": {}, "archive_home": str(AA.archive_home()),
+                                "fill": {"run": run, "by": "fill", "picks": {x["id"]: x["candidate"] for x in apts}}})
+        Q.dump(d / "run.json", {"format": "stc-studio-run@1", "job": jid, "kind": "archive", "tool": TOOL, "steps": {}, "problems": [],
+                                "cost_usd": 0, "stamp": ED._stamp(), "summary": {"plans": len(todo), "cost_usd": 0, "steps": 0}})
+        Q.dump(d / "result" / "report.json", {"format": "studio-job-report@1", "job": jid, "asked": "Fill the apartments.",
+                                              "done": [{"apartment": apt, "what": lay["concept"], "plans": [LETTER]} for apt, _b, lay in todo],
+                                              "worked": [], "did_not_work": [{"what": f"{k}: no plan", "why": v} for k, v in problems.items()],
+                                              "summary": summary, "written_by": TOOL})
+    # measured on the pool (the plans as placed, under the project's files)
+    jobs_ = [(b, lay, files, zones, str(d / "result" / "plans" / apt / f"{LETTER}.png"), f"{jid} {apt} {LETTER}") for apt, b, lay in todo]
+    measured = []
+    for k, ((apt, _b, lay), (m, err)) in enumerate(zip(todo, pool.imap(_wmeasure, jobs_))):
+        base = d / "result" / "plans" / apt
+        if m is None:
+            problems[apt] = f"the chosen interior could not be measured: {err}"
+            for f in base.glob(f"{LETTER}.*"):
+                f.unlink(missing_ok=True)
+        else:
+            Q.dump(base / f"{LETTER}.values.json", m["values"])
+            Q.dump(base / f"{LETTER}.measures.json", m["measures"])
+            Q.dump(base / f"{LETTER}.check.json", m["check"])
+            rep = ED.design_report({"summary": summary}, apt, lay, m["check"], m["measures"], t, J.now())
+            rep["agent"] = {"kind": "placer", "model": None, "name": "placer", "tool": TOOL, "started": t, "finished": J.now()}
+            Q.dump(base / f"{LETTER}.design.json", rep)
+            measured.append(apt)
+        if on_done:
+            on_done(k + 1)
+    Q.set_status(d, "done", runner=None, summary={"plans": len(measured), "cost_usd": 0, "kind": "archive"})
+    accepted = []
+    # H352: the run's designs go in use together (one accept, one write; the run is one variant, H278, recorded right
+    # after by `_run`); one by one only when the whole call is refused, so one bad plan does not keep the rest out
+    try:
+        if measured:
+            DS.accept(p, [f"{jid}/{apt}/{LETTER}" for apt in measured], subdivision=sid, record=False)
+        accepted = list(measured)
+    except Exception:   # noqa: BLE001
+        for apt in measured:
+            try:
+                DS.accept(p, [f"{jid}/{apt}/{LETTER}"], subdivision=sid, record=False)
+                accepted.append(apt)
+            except Exception as e:   # noqa: BLE001  (the design stays done and listed; the architect can use it by hand)
+                problems[apt] = f"the placed interior could not be put in use: {e}"
+    for apt, b, lay in todo:            # H351: the furniture the search computed, where the canvas looks for it
+        if apt in accepted:
+            try:
+                FS.prewrite_furniture(p, jid, apt, LETTER, b, lay, zones)
+            except Exception:   # noqa: BLE001  (the canvas computes it then)
+                pass
+    return jid, accepted, problems
+
+
+# ------------------------------------------------------------------------------------------------ routes --
+
+def _body(body) -> tuple[Path, str, dict]:
+    body = body or {}
+    p = J._project(body)
+    sid = body.get("subdivision") or _pj().current(p)
+    if not isinstance(sid, str) or not sid:
+        raise FillError("give the subdivision")
+    _pj().subdivision(p, sid)
+    return p, sid, body
+
+
+def _fill_start(query, body):
+    try:
+        p, sid, b = _body(body)
+        from . import pipeline as PL
+        settings, by_run = PL.body_settings(b)
+        return 200, start(p, sid, b.get("scope") or "empty", pipeline=settings, by_run=by_run)
+    except (FillError, ValueError) as e:
+        return 400, {"error": str(e)}
+
+
+def _fill_state(query, body):
+    try:
+        p, sid, _b = _body(body)
+    except (FillError, ValueError) as e:
+        return 400, {"error": str(e)}
+    return 200, state(p, sid)
+
+
+def _fill_read(query, body):
+    try:
+        p, sid, _b = _body(body)
+    except (FillError, ValueError) as e:
+        return 400, {"error": str(e)}
+    return 200, read(p, sid)
+
+
+def _since(b) -> int:
+    v = (b or {}).get("since")
+    return v if isinstance(v, int) and not isinstance(v, bool) else -1
+
+
+def _fill_live(query, body):
+    try:
+        p, sid, b = _body(body)
+    except (FillError, ValueError) as e:
+        return 400, {"error": str(e)}
+    return 200, live(p, sid, _since(b))
+
+
+ROUTES = {("POST", PREFIX + "fill_start"): _fill_start,
+          ("POST", PREFIX + "fill_state"): _fill_state,
+          ("POST", PREFIX + "fill_read"): _fill_read,
+          ("POST", PREFIX + "fill_live"): _fill_live}

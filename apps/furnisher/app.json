@@ -1,0 +1,9 @@
+{
+  "name": "furnisher",
+  "title": "Furnisher",
+  "description": "Automatic furnishing as a test of a floor plan.",
+  "port": 8774,
+  "health": "http://127.0.0.1:8774/api/health",
+  "needs_gpu": false,
+  "start": { "cwd": "apps/furnisher", "command": "node server/server.mjs" }
+}

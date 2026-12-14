@@ -1,0 +1,8 @@
+{"shape_id": "C243", "variant": "V1", "concept": "A hall along the corridor wall serves bath, living room and bedroom; living room with open kitchen on the west, bedroom on the south facade.",
+ "legend": {"a": "Open kitchen", "b": "Bathroom", "c": "Corridor", "d": "Living room", "e": "Bedroom"},
+ "grid": ["aaaa############", "aaaa############", "aaaabbbbbbcccccc", "aaaabbbbbbcccccc", "ddddbbbbcccccccc",
+          "ddddddddddeeeeee", "ddddddddddeeeeee", "ddddddddddeeeeee", "ddddddddddeeeeee", "ddddddddddeeeeee"],
+ "doors": [{"room": "c", "from": "entrance", "at": [11.5, 8]}, {"room": "c", "from": "entrance", "at": [12.5, 8]},
+           {"room": "b", "from": "c", "at": [10, 6.5]}, {"room": "b", "from": "c", "at": [10, 7.5]},
+           {"room": "d", "from": "c", "at": [8.5, 5]}, {"room": "d", "from": "c", "at": [9.5, 5]},
+           {"room": "e", "from": "c", "at": [12.5, 5]}, {"room": "e", "from": "c", "at": [13.5, 5]}]}

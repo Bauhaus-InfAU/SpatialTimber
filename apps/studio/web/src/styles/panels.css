@@ -1,0 +1,158 @@
+/* D3 round 2 (the architect's go 2026-12-13): the panels as the boards "Left panel: Design Brief", "Right panel: Performance" and
+   the generator's steppers of "Step card and Run". Package tokens only; the exact values of the boards' CSS
+   (local/rebuild/D3/canvas/assets/d1.css, the p- pieces). One control height, 30 px, for steppers, segmented choices and
+   buttons; values in mono, labels in sans; headings in the package's mono (st-sec). Loaded last (src/main.tsx). */
+
+/* ── the Design Brief: its tabs, counts in one style ── */
+.sn-btabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0 -14px 4px; padding: 0 6px; border-bottom: 1px solid var(--st-line); }
+.sn-btabs button { position: relative; padding: 8px 8px 9px; margin: 0; border: 0; text-align: left; white-space: nowrap; font: 500 13px var(--st-sans); color: var(--st-gray); }
+.sn-btabs button.bld { font-weight: 500; }
+.sn-btabs button.on { color: var(--st-ink); border-bottom-color: transparent; }
+.sn-btabs button.on::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--st-clay); border-radius: 2px; }
+.sn-btabs i { font: 400 11px var(--st-sans); font-style: normal; color: var(--st-gray-2); margin-left: 5px; }
+
+/* the package's mono section heading, in the panels */
+.sn-panel .st-sec { margin: 0 0 10px; }
+.sn-panel .st-sec .tag { font-family: var(--st-mono); }
+
+/* the info box: a quiet note (an icon, grey text, no box) */
+.sn-brief .st-mx-note, .sn-brief .bf-vline:not([role="alert"]) { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0; background: transparent; border-radius: 0; font-size: 12.5px; line-height: 1.5; color: var(--st-gray); }
+.sn-brief .bf-vline:not([role="alert"]) b { color: var(--st-gray); font-weight: 600; }
+.mx-note-t { display: flex; gap: 8px; }
+.mx-info { width: 15px; height: 15px; flex: none; margin-top: 2px; }
+
+/* one control height: the steppers (− value +), the segmented choices, the small buttons */
+.ly-stepper, .sn-bmix .st-mx-stp-row, .sn-card .c4gen .st-ly-stepper { display: inline-flex; align-items: center; height: 30px; border: 1px solid var(--st-line); border-radius: 8px; overflow: hidden; flex: none; box-sizing: border-box; gap: 0; background: transparent; }
+.ly-stepper button, .sn-bmix .st-mx-stp-row button, .sn-card .c4gen .st-ly-stepper button { width: 28px; height: 28px; border: 0; border-radius: 0; background: transparent; color: var(--st-gray); font: 500 15px var(--st-sans); padding: 0; cursor: pointer; }
+.ly-stepper button:hover:not([disabled]), .sn-bmix .st-mx-stp-row button:hover:not(:disabled), .sn-card .c4gen .st-ly-stepper button:hover:not([disabled]) { color: var(--st-ink); background: color-mix(in srgb, var(--st-gray) 12%, transparent); }
+.ly-stepper button[disabled], .sn-bmix .st-mx-stp-row button:disabled, .sn-card .c4gen .st-ly-stepper button[disabled] { color: var(--st-gray-2); opacity: .5; cursor: default; }
+.ly-stepper .v, .sn-bmix .st-mx-stp-row b, .sn-card .c4gen .st-ly-stepper .v { min-width: 64px; padding: 0 4px; text-align: center; font: 600 12.5px var(--st-mono); color: var(--st-ink); white-space: nowrap; }
+.ly-sec .bf-seg, .ly-types { display: inline-flex; height: 30px; padding: 0; gap: 0; border: 1px solid var(--st-line); border-radius: 8px; overflow: hidden; box-sizing: border-box; }
+.ly-sec .bf-seg button { padding: 0 10px; border-radius: 0; font: 500 12px var(--st-sans); color: var(--st-gray); }
+.ly-sec .bf-seg button.on { background: var(--st-ink); color: var(--st-paper); }
+.sn-brief .st-btn--sm { min-height: 30px; box-sizing: border-box; }
+
+/* ── the Building tab: the search, the building's card, the steps ── */
+.bf-tab { gap: 18px; }
+.bf-search-in { height: 34px; border-radius: 8px; font: 400 13px var(--st-sans); background: transparent; }
+.ly-bhead { padding: 0; gap: 2px; }
+.ly-bhead .t { font: 600 13.5px var(--st-sans); color: var(--st-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ly-bhead .s { font: 400 12px var(--st-mono); color: var(--st-gray); }
+.ly-bhead .a, .ly-link { all: unset; align-self: flex-start; margin-top: 4px; color: var(--st-clay-dark); font: 500 12.5px var(--st-sans); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--st-clay) 50%, transparent); cursor: pointer; }
+.ly-link { margin-top: 0; }
+.ly-bhead .a:hover, .ly-link:hover:not([disabled]) { text-decoration-color: var(--st-clay); }
+.ly-bhead .a:focus-visible, .ly-link:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 2px; border-radius: 3px; }
+.ly-link[disabled] { opacity: .5; cursor: default; }
+
+/* the steps divided by a 1 px line with space around; no cards */
+.ly-steps { display: flex; flex-direction: column; }
+.ly-div { height: 1px; background: var(--st-line); margin: 12px 0 10px; }
+.ly-sec { background: transparent; border-radius: 0; padding: 0 0 0 12px; margin-left: -12px; transition: opacity .12s ease; }
+.ly-sec:not(.sel):not(.off):hover { background: transparent; }
+.ly-sec:not(.sel):not(.off):hover .ly-ht b { color: var(--st-clay-dark); }
+.ly-sec.dim { opacity: .5; }
+.ly-sec.dim:hover { opacity: .8; }
+.ly-sec.sel { box-shadow: inset 3px 0 0 var(--st-clay); }
+.ly-sec.sel .ly-ht b { color: var(--st-ink); }
+.ly-h { gap: 8px; min-height: 0; margin: 0; padding: 4px 0 6px; }
+.ly-ht { gap: 8px; font: 600 13.5px var(--st-sans); }
+.ly-ht b { font-weight: 600; }
+.ly-sec.nr .ly-ht b { color: var(--st-gray); }
+.ly-tag { margin-left: auto; font: 400 12px var(--st-sans); color: var(--st-gray); }
+.ly-done { margin-left: 4px; min-height: 0; height: 26px; padding: 0 10px; }
+.ly-q { width: 16px; height: 16px; }
+.ly-help { font-size: 12px; margin: 0 0 6px; }
+.ly-b { gap: 2px; font-size: 13px; }
+.ly-pr { min-height: 34px; gap: 10px; }
+.ly-pl { font: 400 13px var(--st-sans); color: var(--st-ink-2); }
+.ly-val { font: 600 12.5px var(--st-mono); color: var(--st-ink); }
+.ly-sec.nr .ly-val, .ly-sec.nr .ly-stepper .v { color: var(--st-gray); }
+.ly-hand { font: 400 12px var(--st-sans); color: var(--st-gray); }
+.ly-note, .ly-change { font-size: 12px; }
+.ly-sec.off .ly-b { opacity: 1; }
+
+/* the marks: done, a clay disc with a white check (the layer sections' set mark, as ui d61beaa); not done, an empty grey ring */
+.ly-mark { width: 18px; height: 18px; border: 0; box-shadow: inset 0 0 0 1.5px var(--st-gray); background: transparent; color: #fff; opacity: 1; }
+.ly-mark svg { width: 11px; height: 11px; }
+.ly-mark.set { border-color: var(--st-clay); background: var(--st-clay); box-shadow: none; }
+
+/* ── the Programme tab: the package's mix editor in the board's look ── */
+.sn-bmix .mx { padding: 0 0 12px; }
+.sn-bmix .st-mx { gap: 18px; padding: 0; }
+.sn-bmix .st-mx-body { gap: 10px; }
+.sn-bmix .st-mx-body:disabled { opacity: .62; }
+/* TODO(ui): MixEditor has no section headings; the board's "Size" and "Apartment mix" are drawn here until it has them */
+.sn-bmix .st-mx-prog::before, .sn-bmix .st-mx-cap::after { display: flex; font-family: var(--st-mono); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--st-gray); font-weight: 500; }
+.sn-bmix .st-mx-prog::before { content: "Size"; margin: 0 0 4px; }
+.sn-bmix .st-mx-cap::after { content: "Apartment mix"; margin: 18px 0 0; }
+.sn-bmix .st-mx-prog { gap: 0; }
+.sn-bmix .st-mx-stp { min-height: 34px; padding: 0; gap: 10px; border: 0; border-radius: 0; background: transparent; }
+.sn-bmix .st-mx-stp small { font: 400 13px var(--st-sans); color: var(--st-ink-2); }
+.sn-bmix .st-mx-cap { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--st-gray); }
+.sn-bmix .st-mx-cap b { font: 600 12px var(--st-mono); color: var(--st-ink); }
+.sn-bmix .st-mx-bar { height: 28px; border-radius: 8px; }
+.sn-bmix .st-mx-seg i { font: 600 11.5px var(--st-mono); color: #141413; }
+.sn-bmix .st-mx-under { margin: 0; }
+.sn-bmix .st-mx-div { display: flex; width: 100%; justify-content: space-between; min-height: 34px; font: 400 13px var(--st-sans); color: var(--st-ink-2); }
+.sn-bmix .st-mx-row { grid-template-columns: 30px minmax(0, 1fr) 76px; gap: 10px; min-height: 26px; }
+.sn-bmix .st-mx-nm { font: 600 12px var(--st-mono); gap: 6px; }
+.sn-bmix .st-mx-sw { width: 8px; height: 8px; border-radius: 2px; }
+.sn-bmix .st-mx-cnt { font: 500 11.5px var(--st-mono); color: var(--st-gray); text-align: right; white-space: nowrap; }
+.sn-bmix .st-mx-tickrow i, .sn-bmix .st-mx-unit { font: 500 10px var(--st-mono); color: var(--st-gray-2); }
+.sn-bmix .st-mx-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; }
+.sn-bmix .st-mx-legend { font-size: 12.5px; color: var(--st-gray); }
+
+/* ── the Apartments card: the generator's two numbers as steppers, indented under their source ── */
+.sn-card .c4gen { display: flex; flex-direction: column; gap: 2px; margin: -4px 0 8px; padding-left: 43px; }
+.sn-card .c4gen-r { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; font-size: 13px; color: var(--st-ink-2); }
+
+/* ── Performance (right): the board "Right panel: Performance" ── */
+.sn-perf { gap: 18px; }
+.sn-perf .st-sec { margin: 0 0 6px; }
+.pk-sec { display: flex; flex-direction: column; }
+/* the building figures as the package's table (st-table), labels sans, values mono */
+.pk-table td { padding: 5px 0; font-size: 12.5px; color: var(--st-ink-2); }
+.pk-table td.num { font: 600 12.5px var(--st-mono); color: var(--st-ink); white-space: nowrap; padding-left: 10px; }
+.pk-table tr:last-child td { border-bottom: 0; }
+/* each result one value and one line, the long text behind the info icon */
+.ind { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 6px 10px; padding: 10px 0; border-top: 0; border-bottom: 1px solid var(--st-line-soft, var(--st-line)); }
+.ind .k { font: 600 13.5px var(--st-sans); color: var(--st-ink); }
+.ind .v { font: 600 15px var(--st-mono); color: var(--st-ink); }
+.ind .d { font-size: 12px; line-height: 1.45; color: var(--st-gray); }
+.ind .bar2 { height: 5px; border-radius: 3px; background: var(--st-line); }
+.ind.empty, .ind.later { grid-template-columns: minmax(0, 1fr) auto auto; padding: 8px 0 10px; border-bottom: 0; }
+.ind.empty .k { font-weight: 500; color: var(--st-gray); }
+.ind.empty .v { font: 400 12px var(--st-sans); color: var(--st-gray-2); }
+.pk-info { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-left: 4px; vertical-align: -3px; color: var(--st-gray-2); cursor: help; }
+.pk-info svg { width: 13px; height: 13px; }
+.pk-info:hover { color: var(--st-ink); }
+.sn-perf .pk-runh { margin-top: 0; }
+
+/* the measures: the sentence and the scope as a select on one line */
+.pf-r2 > .st-sec { margin: 0 0 6px; }
+.pf-lead { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; }
+.pf-leadt { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--st-gray); }
+.pf-lead .pf-scope { flex: none; max-width: 45%; height: 28px; padding: 0 22px 0 10px; border: 1px solid var(--st-line); border-radius: 8px; font: 500 12px var(--st-sans); color: var(--st-ink); background-color: transparent; }
+
+/* a measure: its name, its short verdict in sans on the right, the strip under them; no dot before the name */
+.ms-rows { display: flex; flex-direction: column; }
+.ms { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 7px; padding: 10px 0; margin: 0; border-radius: 0; border-bottom: 1px solid var(--st-line-soft, var(--st-line)); background: transparent; transition: opacity .12s ease; }
+.ms-h { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.ms-main { display: inline-flex; align-items: baseline; gap: 6px; flex: none; max-width: 70%; min-width: 0; text-align: left; }
+.ms .nm { font: 600 13px var(--st-sans); color: var(--st-ink); }
+.ms .vl { flex: 1 1 0; min-width: 0; margin-left: auto; font: 400 12px var(--st-sans); color: var(--st-gray); text-align: right; white-space: nowrap; max-width: none; overflow: hidden; text-overflow: ellipsis; }
+.ms-ex { flex: none; align-self: center; width: 18px; height: 18px; font-size: 10px; }
+.ms-r2 { padding-left: 0; }
+.ms-xp { padding: 0; }
+.ms.quiet .nm, .ms.quiet .vl { color: var(--st-gray); }
+.ms-gr .th { width: 0; background: transparent; border-left: 1.5px dashed var(--st-ink); margin-left: -.75px; top: -2px; bottom: -2px; }
+/* the rail (ui's performance set, f812e3c "the selected measure"): pointed at, faint clay; kept, the full 3 px clay rail and
+   the other measures at half strength (back to full under the pointer) */
+.ms.on, .ms.on2 { background: transparent; box-shadow: none; }
+.ms.on .nm, .ms.on2 .nm { font-weight: 600; }
+.ms-rail { position: absolute; left: -10px; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: transparent; pointer-events: none; }
+.ms.rail-faint .ms-rail { background: color-mix(in srgb, var(--st-clay) 45%, transparent); }
+.ms.rail-full .ms-rail { background: var(--st-clay); }
+.ms.on2.rail-full .ms-rail { background: var(--st-ink-2); }
+.ms.dim { opacity: .5; }
+.pf-morefold .pf-morebtn { padding: 10px 0; font: 500 13px var(--st-sans); color: var(--st-ink); }

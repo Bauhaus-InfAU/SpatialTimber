@@ -1,0 +1,172 @@
+{
+ "brief_schema": 1,
+ "id": "T2-core",
+ "version": "v1.0",
+ "description": "Neutral test building T2-core: a 36.25 x 13.75 m bar of three storeys with two stair cores on the north facade",
+ "outline": {
+  "polygon_m": [
+   [-18.125, -10],
+   [18.125, -10],
+   [18.125, 3.75],
+   [-18.125, 3.75]
+  ],
+  "width_m": 36.25,
+  "depth_m": 13.75,
+  "area_m2": 498.4375
+ },
+ "grid": {
+  "module_m": 0.625,
+  "origin_m": [-18.125, -10],
+  "cells_x": 58,
+  "cells_y": 22
+ },
+ "storeys": 3,
+ "storey_height_m": 2.8,
+ "north": null,
+ "cores": [
+  {
+   "id": "core-1",
+   "type": "stair-wrap",
+   "polygon_m": [
+    [-10.625, -2.5],
+    [-5.625, -2.5],
+    [-5.625, 3.75],
+    [-10.625, 3.75]
+   ]
+  },
+  {
+   "id": "core-2",
+   "type": "stair-wrap",
+   "polygon_m": [
+    [4.375, -2.5],
+    [9.375, -2.5],
+    [9.375, 3.75],
+    [4.375, 3.75]
+   ]
+  }
+ ],
+ "supports": [
+  {
+   "id": "support-1",
+   "x_m": -18.125,
+   "y_m": 3.75,
+   "node": [0, 22]
+  },
+  {
+   "id": "support-2",
+   "x_m": -14.375,
+   "y_m": 3.75,
+   "node": [6, 22]
+  },
+  {
+   "id": "support-3",
+   "x_m": -10.625,
+   "y_m": 3.75,
+   "node": [12, 22]
+  },
+  {
+   "id": "support-4",
+   "x_m": -5.625,
+   "y_m": 3.75,
+   "node": [20, 22]
+  },
+  {
+   "id": "support-5",
+   "x_m": -0.625,
+   "y_m": 3.75,
+   "node": [28, 22]
+  },
+  {
+   "id": "support-6",
+   "x_m": 4.375,
+   "y_m": 3.75,
+   "node": [36, 22]
+  },
+  {
+   "id": "support-7",
+   "x_m": 9.375,
+   "y_m": 3.75,
+   "node": [44, 22]
+  },
+  {
+   "id": "support-8",
+   "x_m": 13.75,
+   "y_m": 3.75,
+   "node": [51, 22]
+  },
+  {
+   "id": "support-9",
+   "x_m": 18.125,
+   "y_m": 3.75,
+   "node": [58, 22]
+  },
+  {
+   "id": "support-10",
+   "x_m": -18.125,
+   "y_m": -10,
+   "node": [0, 0]
+  },
+  {
+   "id": "support-11",
+   "x_m": -14.375,
+   "y_m": -10,
+   "node": [6, 0]
+  },
+  {
+   "id": "support-12",
+   "x_m": -10.625,
+   "y_m": -10,
+   "node": [12, 0]
+  },
+  {
+   "id": "support-13",
+   "x_m": -5.625,
+   "y_m": -10,
+   "node": [20, 0]
+  },
+  {
+   "id": "support-14",
+   "x_m": -0.625,
+   "y_m": -10,
+   "node": [28, 0]
+  },
+  {
+   "id": "support-15",
+   "x_m": 4.375,
+   "y_m": -10,
+   "node": [36, 0]
+  },
+  {
+   "id": "support-16",
+   "x_m": 9.375,
+   "y_m": -10,
+   "node": [44, 0]
+  },
+  {
+   "id": "support-17",
+   "x_m": 13.75,
+   "y_m": -10,
+   "node": [51, 0]
+  },
+  {
+   "id": "support-18",
+   "x_m": 18.125,
+   "y_m": -10,
+   "node": [58, 0]
+  }
+ ],
+ "mix": {
+  "target_shares_pct": {"1r": 30.0, "2r": 30.0, "3r": 10.0, "4r": 20.0, "5r": 10.0},
+  "types": [
+   {"name": "1r", "target_area_m2": 33, "min_area_m2": 27, "max_area_m2": 40},
+   {"name": "2r", "target_area_m2": 52, "min_area_m2": 40, "max_area_m2": 60},
+   {"name": "3r", "target_area_m2": 70, "min_area_m2": 60, "max_area_m2": 80},
+   {"name": "4r", "target_area_m2": 93, "min_area_m2": 80, "max_area_m2": 100},
+   {"name": "5r", "target_area_m2": 100, "min_area_m2": 100, "max_area_m2": 115}
+  ]
+ },
+ "provenance": {
+  "derived_by": "stc brief new",
+  "fields": {"*": "command line"}
+ }
+}

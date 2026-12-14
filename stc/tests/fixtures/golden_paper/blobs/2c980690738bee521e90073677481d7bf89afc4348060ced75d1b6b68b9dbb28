@@ -1,0 +1,123 @@
+{
+ "id": "e12-kitchen-zone+entry-a",
+ "params": {
+  "ENTRY_INTO_OPEN_KITCHEN": true,
+  "FACADE_MIN_GRIDS": 2,
+  "HABITABLE": [
+   "Bedroom",
+   "Children",
+   "Kitchen",
+   "Living room",
+   "Studio"
+  ],
+  "HUBS": [
+   "Corridor",
+   "Living room",
+   "Studio"
+  ],
+  "KITCHEN_RULE": "zone",
+  "MAX_ASPECT": {
+   "Bedroom": 2.5,
+   "Children": 2.5,
+   "Kitchen": 2.5,
+   "Living room": 2.5,
+   "Studio": 2.5
+  },
+  "MAX_CORNERS_E12": 8,
+  "MAX_WIDTH_GRIDS": {
+   "Corridor": 3
+  },
+  "MIN_AREA_M2": {
+   "Bathroom": 4.0,
+   "Bedroom": 10.0,
+   "Children": 8.0,
+   "Corridor": 1.0,
+   "Kitchen": 6.0,
+   "Living room": 16.0,
+   "Open kitchen": 6.0,
+   "Studio": 16.0,
+   "WC": 3.0
+  },
+  "MIN_WIDTH_GRIDS": {
+   "Bathroom": 3,
+   "Bedroom": 4,
+   "Children": 4,
+   "Corridor": 2,
+   "Kitchen": 4,
+   "Living room": 4,
+   "Open kitchen": 3,
+   "Studio": 4,
+   "WC": 2
+  },
+  "OPEN_KITCHEN_ZONE_LIVING_EDGE_GRIDS": 4,
+  "PROGRAMME": {
+   "1r": {
+    "optional": [
+     "Kitchen",
+     "Corridor"
+    ],
+    "required": [
+     "Studio",
+     "Bathroom"
+    ]
+   },
+   "2r": {
+    "optional": [
+     "Kitchen",
+     "Corridor"
+    ],
+    "required": [
+     "Living room",
+     "Bedroom",
+     "Bathroom"
+    ]
+   },
+   "3r": {
+    "optional": [
+     "Kitchen",
+     "Corridor"
+    ],
+    "required": [
+     "Living room",
+     "Bedroom",
+     "Children",
+     "Bathroom"
+    ]
+   },
+   "4r": {
+    "optional": [
+     "Kitchen",
+     "WC",
+     "Corridor"
+    ],
+    "required": [
+     "Living room",
+     "Bedroom",
+     "Children",
+     "Children",
+     "Bathroom"
+    ]
+   },
+   "5r": {
+    "optional": [
+     "Kitchen",
+     "WC",
+     "Corridor"
+    ],
+    "required": [
+     "Living room",
+     "Bedroom",
+     "Children",
+     "Children",
+     "Children",
+     "Bathroom"
+    ]
+   }
+  },
+  "SCORE_T": 60,
+  "SHARED_EDGE_MIN_GRIDS": 2
+ },
+ "r11": null,
+ "rules": "R1 programme, R2 min areas, R3 min widths, R4' relaxed corners, R5 grid, R6 aspect, R7 daylight, R8/R9 access, R10 open kitchen zone; entrance rule (a): an entrance into an open kitchen zone counts as entering the living room",
+ "source": "reconstructed: current parameters with entrance rule (a) instead of R11 (Martin 2026-10-02 to 2026-10-07); other parameters assumed unchanged"
+}

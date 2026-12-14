@@ -1,0 +1,105 @@
+/* ==================================================================
+   The walls a job proposes (step 3, STEP3.md sections 4.1 to 4.3; ui/WallsCard.tsx, ui/WallsProposalLayer.tsx).
+   Drawn in the language of a revision on a plan: the outline as it was thin and dashed (as a wall to be removed), the new
+   outline heavy in ink with a clay edge (the one keyed element), the cells that changed hands hatched in the colour of
+   the apartment that took them. The card and the bar use the tool card's parts; numbers in mono. Tokens:
+   /common/tokens.css (SpatialTimber design system: ink and paper, clay the only accent).
+   ================================================================== */
+
+/* ── on the canvas ── */
+.wp-gained { stroke: none; }
+.wp-before { fill: none; stroke: var(--st-ink); stroke-opacity: .55; stroke-linejoin: miter; }
+.wp-after { fill: none; stroke: var(--st-clay-dark); stroke-linejoin: miter; }
+.sn-canvas.wp-on .sn-fr-legend { display: none; }
+
+.wp-tag {
+  position: absolute; transform: translate(-50%, calc(-100% - 7px)); pointer-events: none; white-space: nowrap;
+  padding: 2px 8px; border-radius: var(--st-r-pill); border: 1px solid var(--st-clay-dark);
+  background: rgba(var(--sn-glass-rgb), .94); color: var(--st-ink); font: 500 10.5px/1.3 var(--st-mono); box-shadow: var(--st-shadow-sm);
+}
+.wp-tag.out { color: var(--st-warn); }
+
+/* ── the bar at the bottom of the canvas ── */
+.wp-bar {
+  position: absolute; right: 14px; bottom: 14px; z-index: 5; pointer-events: auto;
+  width: 430px; max-width: calc(100% - 28px); max-height: min(58%, 470px);
+  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 10px;
+  background: rgba(var(--sn-glass-rgb), .97); backdrop-filter: blur(8px);
+  border: 1px solid var(--st-hair); border-top: 2px solid var(--st-clay); border-radius: var(--st-r-md); box-shadow: var(--st-shadow-float);
+  animation: wp-in .18s var(--st-ease);
+}
+.sd-body.brief-open .wp-bar { right: calc(var(--bp-w) + 18px); }
+.wp-bar-head { display: flex; align-items: flex-start; gap: 8px; }
+.wp-bar-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.wp-bar-title b { font: 600 12.5px/1.3 var(--st-sans); color: var(--st-ink); letter-spacing: -.005em; }
+.wp-came { font: 400 10.5px/1.35 var(--st-mono); color: var(--st-clay-dark); }
+.wp-x { width: 26px; height: 26px; flex: none; }
+.wp-switch { align-self: flex-start; }
+.wp-switch button { display: inline-flex; align-items: center; gap: 6px; min-width: 44px; justify-content: center; font-weight: 600; }
+.wp-switch kbd { font: 400 9px/1 var(--st-mono); color: var(--st-gray-2); border: 1px solid var(--st-hair); border-radius: 3px; padding: 1px 3px; }
+.wp-switch button.active kbd { color: inherit; border-color: currentColor; opacity: .7; }
+.wp-bar-body { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.wp-why-all { margin: 0; font: 400 12px/1.45 var(--st-sans); color: var(--st-ink-2); }
+.wp-quiet { margin: 0; font: 400 11.5px/1.4 var(--st-sans); color: var(--st-gray); }
+.wp-bar-act { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.wp-sp { flex: 1 1 auto; }
+
+/* rows of the apartments: the bar and the sheet */
+.wp-rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.wp-rows li { display: flex; flex-direction: column; gap: 1px; padding-left: 8px; border-left: 2px solid var(--st-hair); }
+.wp-rows li.out { border-left-color: var(--st-warn); }
+.wp-rows li .num { font: 500 11.5px/1.35 var(--st-mono); color: var(--st-ink); }
+.wp-rows li .w { font: 400 11px/1.4 var(--st-sans); color: var(--st-ink-2); }
+.wp-rows li .w b { font-weight: 600; }
+.wp-rows li .wp-reason { color: var(--st-gray); font-style: italic; }
+.wp-outside { font: 600 9.5px/1.3 var(--st-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--st-warn); }
+
+/* ── the card in the chat ── */
+.wp-card { display: flex; flex-direction: column; gap: 7px; background: var(--st-white); border: 1px solid var(--st-line); border-left: 3px solid var(--st-clay); border-radius: var(--st-r-md); padding: 10px 11px; }
+.wp-card.s-set_aside, .wp-card.s-accepted { border-left-color: var(--st-line); }
+.wp-from { font: 10px var(--st-mono); color: var(--st-gray); }
+.wp-head { margin: 0; font: 600 13px/1.4 var(--st-sans); color: var(--st-ink); letter-spacing: -.005em; }
+.wp-tiles { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.wp-tile { display: flex; flex-direction: column; gap: 5px; padding: 5px; border: 1px solid var(--st-hair); border-radius: var(--st-r-sm); background: var(--st-paper); transition: border-color .15s var(--st-ease), background .15s var(--st-ease); }
+.wp-tile:hover { border-color: var(--st-line); }
+.wp-tile.on { border-color: var(--st-ink); background: var(--st-white); box-shadow: inset 2px 0 0 var(--st-clay); }
+.wp-tile-main { display: flex; gap: 9px; align-items: flex-start; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.wp-pic { position: relative; flex: none; width: 96px; height: 72px; border-radius: 6px; background: var(--st-white); border: 1px solid var(--st-hair); overflow: hidden; display: grid; place-items: center; }
+.wp-pic img { width: 100%; height: 100%; object-fit: contain; }
+.wp-pic-none { font: 9.5px var(--st-mono); color: var(--st-gray-2); text-align: center; padding: 4px; }
+.wp-letter { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 5px; background: var(--st-ink); color: var(--st-paper); font: 600 11.5px/1 var(--st-mono); }
+.wp-pic .wp-letter { position: absolute; left: 4px; top: 4px; }
+.wp-tile.on .wp-pic .wp-letter { background: var(--st-clay-dark); }
+.wp-tile-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.wp-facts { display: grid; grid-template-columns: auto auto auto; justify-content: start; column-gap: 10px; row-gap: 1px; }
+.wp-fact { display: contents; }
+.wp-fact .i { font: 600 11.5px/1.35 var(--st-sans); color: var(--st-ink); }
+.wp-fact .a { font: 400 11px/1.35 var(--st-mono); color: var(--st-ink-2); text-align: right; }
+.wp-fact .d { font: 600 11px/1.35 var(--st-mono); color: var(--st-ink); text-align: right; }
+.wp-fact .d.minus { color: var(--st-gray); }
+.wp-fact.out .i, .wp-fact.out .a { color: var(--st-warn); }
+.wp-today { font: 600 11.5px/1.35 var(--st-sans); color: var(--st-ink); }
+.wp-why { font: 400 11.5px/1.4 var(--st-sans); color: var(--st-ink-2); }
+.wp-check { font: 400 10.5px/1.35 var(--st-mono); color: var(--st-gray); }
+.wp-out { font: 600 9.5px/1.3 var(--st-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--st-warn); }
+.wp-accept { align-self: flex-end; }
+.wp-act { display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.wp-status { margin: 0; margin-right: auto; font: 400 11.5px/1.4 var(--st-sans); color: var(--st-ink-2); }
+.wp-note { margin: 0; font-size: 12px; color: var(--st-clay-dark); }
+
+/* ── the options at the head of the job's sheet ── */
+.wp-sheet { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.wp-sheet-head { margin: 0; font: 400 12.5px/1.45 var(--st-sans); color: var(--st-ink-2); }
+.wp-opt { display: flex; flex-direction: column; gap: 7px; padding: 10px 11px; border: 1px solid var(--st-hair); border-radius: var(--st-r-md); background: var(--st-white); }
+.wp-opt.on { border-color: var(--st-ink); box-shadow: inset 3px 0 0 var(--st-clay); }
+.wp-opt-head { display: flex; align-items: center; gap: 8px; }
+.wp-opt-title { font: 400 11px/1.3 var(--st-mono); color: var(--st-gray); }
+.wp-opt-pic { width: 100%; max-height: 220px; object-fit: contain; background: var(--st-paper); border-radius: var(--st-r-sm); }
+.wp-opt-why { margin: 0; font: 400 12.5px/1.45 var(--st-sans); color: var(--st-ink-2); }
+.wp-opt-act { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+
+/* the permission line of a job that may move walls: on the job card and at the head of its sheet's inputs */
+.sn-job-walls { margin: 0; padding: 5px 8px; border-radius: var(--st-r-sm); background: var(--st-paper); border-left: 2px solid var(--st-clay); font: 400 11.5px/1.45 var(--st-sans); color: var(--st-ink-2); }
+
+@keyframes wp-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .wp-bar { animation: none; } .wp-tile { transition: none; } }

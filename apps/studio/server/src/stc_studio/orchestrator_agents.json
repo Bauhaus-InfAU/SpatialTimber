@@ -1,0 +1,29 @@
+{
+ "format": "floorplan-agents@1",
+ "what": "The orchestrator of the studio (T018, decision AP11; DESIGN.md section 2), in the adapter form of src/stc/floorplan/agents.json (started through stc.floorplan.agents: argv, start, read_output). The process runs in the project's orchestrator/ folder; {brief_dir} (the project's brief/ folder) and {rules} (the text of orchestrator_rules.md, also copied to <project>/chat/rules.md, {prompt_file}) are filled in by stc_studio.chat. {prompt} is the turn's prompt (the studio line, Since your last turn, Canvas, the architect's words). session_argv: appended for the first turn of a conversation (new) and for every later turn (resume). Another list can be given with STC_STUDIO_ORCHESTRATOR_AGENTS, the agent's name with STC_STUDIO_ORCHESTRATOR_AGENT (default claude-code).",
+ "agents": {
+  "claude-code": {
+   "kind": "claude-code",
+   "label": "Claude Opus (Claude Code, headless)",
+   "executable": "claude",
+   "models": ["opus"],
+   "default_model": "opus",
+   "needs_confirmation": false,
+   "argv": ["{exe}", "-p", "{prompt}", "--model", "{model}", "--output-format", "stream-json", "--verbose",
+            "--restricted", "--strict-mcp-config",
+            "--permission-mode", "acceptEdits", "--permission-prompts", "none",
+            "--tools", "Read,Write,Edit,Glob,Grep,Bash,WebSearch,WebFetch",
+            "--allowedTools", "{allowed_tools}",
+            "--disallowedTools", "PowerShell",
+            "--add-dir", "{brief_dir}",
+            "--append-system-prompt", "{rules}"],
+   "allowed_tools": ["Read", "Write", "Edit", "Glob", "Grep", "WebSearch", "WebFetch", "Bash(python ../desk-tools/studio.py:*)"],
+   "session_argv": {"new": ["--session-id", "{session}"], "resume": ["--resume", "{session}"]},
+   "stdin": "closed",
+   "efforts": ["low", "medium", "high", "xhigh", "max"],
+   "effort_argv": ["--effort", "{effort}"],
+   "output": "claude-stream-json",
+   "note": "--restricted confines the file tools to orchestrator/ and the added brief/ folder and leaves user, project and local settings out; Bash runs only the desk tool (python ../desk-tools/studio.py, which lies outside the folders the agent may write); the web through WebSearch and WebFetch (AP11). Edits inside the folders are accepted, anything that would ask for permission is denied (--permission-prompts none). No permission bypass flag. Sessions persist so the conversation continues with --resume. After every turn the studio undoes any change outside the four brief files, log.md, notes/ and outbox/."
+  }
+ }
+}

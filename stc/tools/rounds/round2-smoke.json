@@ -1,0 +1,53 @@
+{
+ "format": "stc-design-round@1",
+ "round": "round2-smoke",
+ "depth_m": 13.75,
+ "what": "The smoke round of the runner (H193): Claude Sonnet on A1-1r and N1-1r with the switches of round 2, to test the runner, the speed changes and the recording before round 2.",
+ "agents_file": "tools/rounds/agents.json",
+ "design_dir": null,
+ "switches": {
+  "no_review": true,
+  "archive_lookup": false,
+  "max_checks": 5,
+  "tool_timeout_s": 90,
+  "timeout_min": 30
+ },
+ "apartments": [
+  {
+   "id": "A1-1r",
+   "type": "1r",
+   "shape_id": "f2f60456f7924d3d5e071374a51b324bf486e71452cb23f4f8b85fd08f4a905b",
+   "outline_key": "0.0,0.0;5.0,0.0;5.0,7.5;0.0,7.5",
+   "bbox_m": [
+    5.0,
+    7.5
+   ],
+   "brief": "scratch/H179/briefs/A1-1r.brief.json",
+   "note": "the brief of round 1, unchanged, so the two rounds compare"
+  },
+  {
+   "id": "N1-1r",
+   "type": "1r",
+   "shape_id": "8515ece566b8e43bcb4f242a7e51be0d377f1bf23ca0444238449ad55f398993",
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,7.5;0.0,7.5",
+   "bbox_m": [
+    4.375,
+    7.5
+   ],
+   "apartments_at_13.75m_outline_type": 771,
+   "apartments_this_variant": 227,
+   "note": "new at 13.75 m (scratch/H174/shapes.json by_outline_type), the most frequent side variant"
+  }
+ ],
+ "models": [
+  {
+   "model": "sonnet",
+   "agent": "claude-code",
+   "label": "Claude Sonnet",
+   "apartments": [
+    "A1-1r",
+    "N1-1r"
+   ]
+  }
+ ]
+}

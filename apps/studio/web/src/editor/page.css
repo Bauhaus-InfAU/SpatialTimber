@@ -1,0 +1,14 @@
+/* The try-out page's styles in one file of its own (EDITOR.md section 6): her stylesheet first (the canvas classes),
+   the shared look (@spatialtimber/ui: tokens, frame, components, dark tokens, plan colours), the studio's (the plan drawing as in the app) and the editor's. Imported here
+   with @import, so they are copied into this page's stylesheet and the studio page's stylesheet keeps its order. */
+@import "../../../../../engines/apartment-mix/apartment-mix-app/src/styles.css";
+@import "@spatialtimber/ui/src/styles/tokens.css";
+@import "@spatialtimber/ui/src/styles/app.css";
+@import "@spatialtimber/ui/src/styles/components.css";
+@import "@spatialtimber/ui/src/styles/theme-dark.css";
+@import "@spatialtimber/ui/src/styles/plan.css";
+@import "../styles/studio.css";
+@import "../styles/design.css";
+@import "../styles/table.css";
+@import "../styles/ptools.css";
+@import "../styles/editor.css";

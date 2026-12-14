@@ -1,0 +1,37 @@
+{
+ "what": "Fixed inputs on which her generator is checked at every update of the copy (stc studio vendor-update). A40-3S: the building of Iuliia's export apartment-mix-app/export/1_export_40m_14m_sym_sp.json (sha256 9c43611ae49df8c264aa42918e5a53a488f544e3bfd0b744d25de858ede1d7a8) with floors 3 and the runner parameters of the A40-3S v1.0 release (deps.lock.json); bar-25x12: a plain 25 x 12.5 m bar with one core on its upper facade, 2 floors, no supports.",
+ "inputs": [
+  {
+   "name": "A40-3S",
+   "file": "inputs/A40-3S.json",
+   "params": {
+    "shares": [
+     30,
+     30,
+     10,
+     20,
+     10
+    ],
+    "apartmentsPerCore": 4,
+    "corridorWidth": 1.5,
+    "diversifyFloors": false
+   }
+  },
+  {
+   "name": "bar-25x12",
+   "file": "inputs/bar-25x12.json",
+   "params": {
+    "shares": [
+     30,
+     30,
+     10,
+     20,
+     10
+    ],
+    "apartmentsPerCore": 4,
+    "corridorWidth": 1.5,
+    "diversifyFloors": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "studio",
+  "title": "Design Studio",
+  "description": "From a rooftop to a furnished, checked timber extension.",
+  "port": 8765,
+  "health": "http://127.0.0.1:8765/api/health",
+  "needs_gpu": true,
+  "uses": [
+    "layout",
+    "structure"
+  ],
+  "start": {
+    "cwd": "setup",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File start_studio.ps1"
+  },
+  "log": "local\\logs\\studio_8765.log",
+  "stop": {
+    "cwd": "setup",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File stop_studio.ps1"
+  }
+}

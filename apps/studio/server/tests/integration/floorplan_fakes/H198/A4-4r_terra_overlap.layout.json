@@ -1,0 +1,37 @@
+{
+ "shape_id":"A4-4r", "variant":"V1",
+ "concept":"Three sleeping rooms line the upper and east facades, with a southern living room and kitchen. A central hall links them to the entrance and bathroom.",
+ "legend":{"l":"Living room","k":"Open kitchen","b":"Bedroom","c":"Children","d":"Children","t":"Bathroom","h":"Corridor"},
+ "grid":[
+ "######bbbbbbbbbb",
+ "######bbbbbbbbbb",
+ "######bbbbbbbbbb",
+ "######bbbbbbbbbb",
+ "######bbbbbbbbbb",
+ "######hhhhhccccc",
+ "######hhhhhccccc",
+ "######hhhhhccccc",
+ "######hhhhhccccc",
+ "######hhhhhccccc",
+ "tttthhhhhhhccccc",
+ "tttthhhhhhhddddd",
+ "tttthhhhhhhddddd",
+ "tttthhhhhhhddddd",
+ "tttthhhhhhhddddd",
+ "tttthhhhhhhddddd",
+ "tttthhhhhhhddddd",
+ "kkkkkkllllllllll",
+ "kkkkkkllllllllll",
+ "kkkkkkllllllllll",
+ "kkkkkkllllllllll",
+ "kkkkkkllllllllll"
+ ],
+ "doors":[
+ {"room":"h","from":"entrance","at":[6,12.5]}, {"room":"h","from":"entrance","at":[6,13.5]},
+ {"room":"b","from":"h","at":[7.5,17]}, {"room":"b","from":"h","at":[8.5,17]},
+ {"room":"c","from":"h","at":[11,14.5]}, {"room":"c","from":"h","at":[11,15.5]},
+ {"room":"d","from":"h","at":[11,8.5]}, {"room":"d","from":"h","at":[11,9.5]},
+ {"room":"t","from":"h","at":[4,9.5]}, {"room":"t","from":"h","at":[4,10.5]}
+ ],
+ "open":[{"rooms":["h","l"],"at":[6.5,5]}, {"rooms":["h","l"],"at":[7.5,5]}, {"rooms":["h","l"],"at":[8.5,5]}, {"rooms":["h","l"],"at":[9.5,5]}]
+}

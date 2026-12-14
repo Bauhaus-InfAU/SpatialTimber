@@ -1,0 +1,285 @@
+{
+ "brief": {
+  "apartment_type": "5r",
+  "default_entrance": [
+   [
+    18,
+    12.5
+   ],
+   [
+    18,
+    13.5
+   ]
+  ],
+  "edges": [
+   {
+    "from": 18,
+    "kind": "facade",
+    "line": 22,
+    "side": "N",
+    "to": 24
+   },
+   {
+    "from": 0,
+    "kind": "facade",
+    "line": 0,
+    "side": "S",
+    "to": 24
+   },
+   {
+    "from": 10,
+    "kind": "core",
+    "line": 12,
+    "side": "N",
+    "to": 18
+   },
+   {
+    "from": 12,
+    "kind": "core",
+    "line": 18,
+    "side": "W",
+    "to": 22
+   },
+   {
+    "from": 0,
+    "kind": "party",
+    "line": 24,
+    "side": "E",
+    "to": 22
+   },
+   {
+    "from": 0,
+    "kind": "party",
+    "line": 12,
+    "side": "N",
+    "to": 10
+   },
+   {
+    "from": 0,
+    "kind": "party",
+    "line": 0,
+    "side": "W",
+    "to": 12
+   }
+  ],
+  "entrance_wall": [
+   {
+    "from": 10,
+    "line": 12,
+    "side": "N",
+    "to": 18
+   },
+   {
+    "from": 12,
+    "line": 18,
+    "side": "W",
+    "to": 15
+   }
+  ],
+  "extra": {
+   "source": {
+    "meaning": "the archive shape record this brief was written from, in that record's frame",
+    "value": {
+     "brief": "test-building",
+     "outline_key": "0.0,0.0;15.0,0.0;15.0,13.75;11.25,13.75;11.25,7.5;0.0,7.5",
+     "record": "C066",
+     "shape_id": "166b3235c8ddcea0ece07f178f7a57d552a5dd27847fc9247e5f3453841369ae",
+     "version": "v1.0"
+    }
+   }
+  },
+  "format": "floorplan-designer-brief@1",
+  "grid_m": 0.625,
+  "id": "C066",
+  "message": "",
+  "occurrences": 22,
+  "outline": {
+   "rows": [
+    "##################......",
+    "##################......",
+    "##################......",
+    "##################......",
+    "##################......",
+    "##################......",
+    "##################......",
+    "##################......",
+    "##################......",
+    "##################......",
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+    "........................"
+   ]
+  },
+  "project": "a test building"
+ },
+ "hash": "862810ce255b7fbb25c4edf7201a16f07ed36bfca24f65deab5fd33c255db4ca",
+ "plan": {
+  "doors": [
+   {
+    "at": [
+     18.5,
+     16
+    ],
+    "from": "b",
+    "room": "a"
+   },
+   {
+    "at": [
+     19.5,
+     16
+    ],
+    "from": "b",
+    "room": "a"
+   },
+   {
+    "at": [
+     20,
+     12.5
+    ],
+    "from": "b",
+    "room": "c"
+   },
+   {
+    "at": [
+     20,
+     13.5
+    ],
+    "from": "b",
+    "room": "c"
+   },
+   {
+    "at": [
+     3.5,
+     10
+    ],
+    "from": "b",
+    "room": "d"
+   },
+   {
+    "at": [
+     4.5,
+     10
+    ],
+    "from": "b",
+    "room": "d"
+   },
+   {
+    "at": [
+     8.5,
+     10
+    ],
+    "from": "b",
+    "room": "e"
+   },
+   {
+    "at": [
+     9.5,
+     10
+    ],
+    "from": "b",
+    "room": "e"
+   },
+   {
+    "at": [
+     12.5,
+     10
+    ],
+    "from": "b",
+    "room": "f"
+   },
+   {
+    "at": [
+     13.5,
+     10
+    ],
+    "from": "b",
+    "room": "f"
+   },
+   {
+    "at": [
+     21.5,
+     10
+    ],
+    "from": "b",
+    "room": "h"
+   },
+   {
+    "at": [
+     22.5,
+     10
+    ],
+    "from": "b",
+    "room": "h"
+   },
+   {
+    "at": [
+     18,
+     12.5
+    ],
+    "from": "entrance",
+    "room": "b"
+   },
+   {
+    "at": [
+     18,
+     13.5
+    ],
+    "from": "entrance",
+    "room": "b"
+   }
+  ],
+  "grid": [
+   "##################aaaaaa",
+   "##################aaaaaa",
+   "##################aaaaaa",
+   "##################aaaaaa",
+   "##################aaaaaa",
+   "##################aaaaaa",
+   "##################bbcccc",
+   "##################bbcccc",
+   "##################bbcccc",
+   "##################bbcccc",
+   "bbbbbbbbbbbbbbbbbbbbbbbb",
+   "bbbbbbbbbbbbbbbbbbbbbbbb",
+   "dddddeeeeeffffgggghhhhhh",
+   "dddddeeeeeffffgggghhhhhh",
+   "dddddeeeeeffffgggghhhhhh",
+   "dddddeeeeeffffgggghhhhhh",
+   "dddddeeeeeffffgggghhhhhh",
+   "dddddeeeeeffffgggghhhhhh",
+   "dddddeeeeefffffhhhhhhhhh",
+   "dddddeeeeefffffhhhhhhhhh",
+   "dddddeeeeefffffhhhhhhhhh",
+   "dddddeeeeefffffhhhhhhhhh"
+  ],
+  "legend": {
+   "a": "Bedroom",
+   "b": "Corridor",
+   "c": "Bathroom",
+   "d": "Children",
+   "e": "Children",
+   "f": "Children",
+   "g": "Open kitchen",
+   "h": "Living room"
+  }
+ },
+ "row": {
+  "apt_type": "5r",
+  "id": "862810ce255b7fbb25c4edf7201a16f07ed36bfca24f65deab5fd33c255db4ca",
+  "original": "11324ac700af28b1a84889f97bc98c8585d3d6023614d6c7ee4c85f22a215b0d",
+  "outline_id": "0490c95da0810b66e5e3e077d1de200b8d4faa3f34ddb7cc6f49ecb9b2fbc63e",
+  "outline_key": "0.0,0.0;15.0,0.0;15.0,13.75;11.25,13.75;11.25,7.5;0.0,7.5",
+  "shape_id": "166b3235c8ddcea0ece07f178f7a57d552a5dd27847fc9247e5f3453841369ae",
+  "variant_id": "669ea946085409719a58dd28816005269349da1f14d3f4c8e41c474cd68c6371"
+ },
+ "what": "H257: the archive interior 862810ce (archive at b542856c), removed by the clean-archive removal (IN68, IN71), kept here as the example test_h209_compliance.py judges: its apartment brief on its own shape and its plan placed there (compliance.plan_on_own_shape)"
+}

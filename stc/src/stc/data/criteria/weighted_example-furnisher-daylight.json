@@ -1,0 +1,14 @@
+{
+"format": "stc-criteria-1",
+"criterion": "weighted.example-furnisher-daylight",
+"kind": "weighted",
+"level": "interior",
+"title": "example: Furnisher score and dark share at D = 6 grids, equal weights",
+"about": "A weighted combination as data (decision CV13). Each term is a criterion with a direction; its values over the options being ranked (the interiors of one apartment, or the candidate subdivisions) are scaled to 0 (worst) to 1 (best) by min and max, a missing value scores 0, and the weighted sum ranks higher first. This file is an example of the format written by H013, not a decision; copy it with another id and other weights or terms.",
+"normalise": "minmax-over-options",
+"terms": [
+{"criterion": "interior.furnisher_score", "weight": 0.5},
+{"criterion": "interior.dark_share_D6", "weight": 0.5}
+],
+"origin": [{"by": "H013 (example of the format)", "date": "2026-10-14", "decision": "CV13: weighted combinations stored as data with an id"}]
+}

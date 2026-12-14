@@ -1,0 +1,6256 @@
+{
+ "variant": {
+  "id": "t04-s100-i0",
+  "task": "task_04",
+  "subdivision_option": 100,
+  "floor_group": 4,
+  "rank": 0,
+  "app_score": 32.797,
+  "plans": [
+   "c4-f0-g2-o0-strips",
+   "c4-f1-g0-o0-strips",
+   "c4-f2-g0-o0-strips"
+  ],
+  "interior_assignment": "i0",
+  "mirror_of": null,
+  "i0_variant": "t04-s100-i0"
+ },
+ "gate": {
+  "rule": {
+   "apartment_score_min": 90.0,
+   "every_room_complete": true,
+   "every_room_100": false
+  },
+  "passed": false,
+  "apartments": 21,
+  "apartment_score_min": 57.78,
+  "apartment_score_mean": 97.152,
+  "every_room_complete": false,
+  "passed_except_listed_exceptions": true,
+  "n_gate_exception_apartments": 3,
+  "note": "passed = every apartment passes; passed_except_listed_exceptions = every apartment except the gate exceptions listed in ../../gate_exceptions.json passes (Martin, 2026-10-07)"
+ },
+ "gate_exceptions": [
+  {
+   "storey": 2,
+   "apartment": "f2-152",
+   "record": "C069",
+   "type": "2r",
+   "furnisher_score": 57.78,
+   "rules_failed": [
+    "R10"
+   ],
+   "failed": [
+    "R10: open kitchen 'k' shares 2 grids with the living room/studio (needs a straight run of 4) (2 grids of shared edge short of 4)",
+    "Furnisher: apartment score 57.78 < 90; incomplete rooms: Bedroom 'b' (room score 40), Living room 'l' (room score 50)"
+   ]
+  },
+  {
+   "storey": 2,
+   "apartment": "f2-156",
+   "record": "C073",
+   "type": "1r",
+   "furnisher_score": 100.0,
+   "rules_failed": [
+    "R2"
+   ],
+   "failed": [
+    "R2: room 's' (Studio) 11.719 m2 < minimum 16.02 m2 (41 cells) (4.30 m2 below 16.02 m2)"
+   ]
+  },
+  {
+   "storey": 2,
+   "apartment": "f2-157",
+   "record": "C074",
+   "type": "1r",
+   "furnisher_score": 100.0,
+   "rules_failed": [
+    "R3"
+   ],
+   "failed": [
+    "R3: room 's' (Studio) narrower than 4 grids at cells [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (0, 5)] (42 of 42 cells narrower than 4 grids)"
+   ]
+  }
+ ],
+ "interiors": {
+  "by_source": {
+   "E12": 7,
+   "T029": 14
+  },
+  "by_context": {
+   "exact": 16,
+   "rechecked": 5
+  },
+  "records": [
+   "C008",
+   "C016",
+   "C020",
+   "C046",
+   "C047",
+   "C048",
+   "C056",
+   "C062",
+   "C063",
+   "C064",
+   "C065",
+   "C066",
+   "C067",
+   "C068",
+   "C069",
+   "C070",
+   "C071",
+   "C072",
+   "C073",
+   "C074",
+   "C075"
+  ],
+  "slot": "i0",
+  "ranks_by_record": {
+   "C008": 0,
+   "C016": 0,
+   "C020": 0,
+   "C046": 0,
+   "C047": 0,
+   "C048": 0,
+   "C056": 0,
+   "C062": 0,
+   "C063": 0,
+   "C064": 0,
+   "C065": 0,
+   "C066": 0,
+   "C067": 0,
+   "C068": 0,
+   "C069": 0,
+   "C070": 0,
+   "C071": 0,
+   "C072": 0,
+   "C073": 0,
+   "C074": 0,
+   "C075": 0
+  },
+  "alternative_records": [],
+  "fallback_records": [],
+  "n_alternative_apartments": 0,
+  "n_fallback_apartments": 0,
+  "slot_note": "interior_rank 0 = the released i0 interior of the record, 1 and 2 = its 2nd and 3rd distinct gate-passing interior; interior_fallback = the record has no distinct interior of this slot's rank, so the next better-ranked one is used (H023, Martin 2026-10-08)",
+  "per_apartment": [
+   {
+    "storey": 0,
+    "apartment": "f0-132",
+    "type": "5r",
+    "record": "C020",
+    "layout_source": "E12 S004 V1",
+    "symmetry": "id",
+    "context": "exact",
+    "furnisher_score": 100.0,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 0,
+    "apartment": "f0-133",
+    "type": "3r",
+    "record": "C062",
+    "layout_source": "T029 task_04 C062 V1",
+    "symmetry": "id",
+    "context": "exact",
+    "furnisher_score": 100.0,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 0,
+    "apartment": "f0-134",
+    "type": "2r",
+    "record": "C063",
+    "layout_source": "T029 task_04 C063 V1",
+    "symmetry": "id",
+    "context": "exact",
+    "furnisher_score": 95.79,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 0,
+    "apartment": "f0-135",
+    "type": "2r",
+    "record": "C064",
+    "layout_source": "E12 S012 V2",
+    "symmetry": "mx",
+    "context": "rechecked",
+    "furnisher_score": 100.0,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 0,
+    "apartment": "f0-136",
+    "type": "4r",
+    "record": "C065",
+    "layout_source": "E12 S019 V2",
+    "symmetry": "id",
+    "context": "rechecked",
+    "furnisher_score": 100.0,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 0,
+    "apartment": "f0-137",
+    "type": "2r",
+    "record": "C008",
+    "layout_source": "E12 S016 V3",
+    "symmetry": "id",
+    "context": "exact",
+    "furnisher_score": 100.0,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 1,
+    "apartment": "f1-95",
+    "type": "5r",
+    "record": "C046",
+    "layout_source": "T029 task_04 C046 V1",
+    "symmetry": "id",
+    "context": "exact",
+    "furnisher_score": 100.0,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 1,
+    "apartment": "f1-96",
+    "type": "1r",
+    "record": "C047",
+    "layout_source": "T029 task_04 C041 V1",
+    "symmetry": "mx",
+    "context": "rechecked",
+    "furnisher_score": 100.0,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 1,
+    "apartment": "f1-97",
+    "type": "3r",
+    "record": "C048",
+    "layout_source": "T029 task_04 C048 V1",
+    "symmetry": "id",
+    "context": "exact",
+    "furnisher_score": 100.0,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 1,
+    "apartment": "f1-98",
+    "type": "5r",
+    "record": "C066",
+    "layout_source": "T029 task_04 C066 V1",
+    "symmetry": "id",
+    "context": "exact",
+    "furnisher_score": 98.15,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 1,
+    "apartment": "f1-99",
+    "type": "4r",
+    "record": "C067",
+    "layout_source": "T029 task_04 C067 V1",
+    "symmetry": "id",
+    "context": "exact",
+    "furnisher_score": 97.3,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 2,
+    "apartment": "f2-150",
+    "type": "2r",
+    "record": "C016",
+    "layout_source": "E12 S013 V1",
+    "symmetry": "id",
+    "context": "exact",
+    "furnisher_score": 95.49,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 2,
+    "apartment": "f2-151",
+    "type": "4r",
+    "record": "C068",
+    "layout_source": "E12 S010 V2",
+    "symmetry": "id",
+    "context": "rechecked",
+    "furnisher_score": 100.0,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 2,
+    "apartment": "f2-152",
+    "type": "2r",
+    "record": "C069",
+    "layout_source": "T029 task_04 batch_46 C069 V1",
+    "symmetry": "id",
+    "context": "exact",
+    "furnisher_score": 57.78,
+    "furnisher_complete": false,
+    "gate_exception": true,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 2,
+    "apartment": "f2-153",
+    "type": "1r",
+    "record": "C070",
+    "layout_source": "T029 task_04 C070 V1",
+    "symmetry": "id",
+    "context": "exact",
+    "furnisher_score": 100.0,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 2,
+    "apartment": "f2-154",
+    "type": "1r",
+    "record": "C071",
+    "layout_source": "T029 task_04 C071 V1",
+    "symmetry": "id",
+    "context": "exact",
+    "furnisher_score": 100.0,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 2,
+    "apartment": "f2-155",
+    "type": "1r",
+    "record": "C072",
+    "layout_source": "E12 S006 V1",
+    "symmetry": "mx",
+    "context": "exact",
+    "furnisher_score": 100.0,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 2,
+    "apartment": "f2-156",
+    "type": "1r",
+    "record": "C073",
+    "layout_source": "T029 task_04 batch_53 C073 V1",
+    "symmetry": "id",
+    "context": "exact",
+    "furnisher_score": 100.0,
+    "furnisher_complete": true,
+    "gate_exception": true,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 2,
+    "apartment": "f2-157",
+    "type": "1r",
+    "record": "C074",
+    "layout_source": "T029 task_04 batch_48 C074 V1",
+    "symmetry": "id",
+    "context": "exact",
+    "furnisher_score": 100.0,
+    "furnisher_complete": true,
+    "gate_exception": true,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 2,
+    "apartment": "f2-158",
+    "type": "1r",
+    "record": "C075",
+    "layout_source": "T029 task_04 C075 V1",
+    "symmetry": "id",
+    "context": "exact",
+    "furnisher_score": 100.0,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   },
+   {
+    "storey": 2,
+    "apartment": "f2-159",
+    "type": "4r",
+    "record": "C056",
+    "layout_source": "T029 task_04 C197 V1",
+    "symmetry": "id",
+    "context": "rechecked",
+    "furnisher_score": 95.69,
+    "furnisher_complete": true,
+    "gate_exception": false,
+    "interior_rank": 0,
+    "interior_fallback": false
+   }
+  ]
+ },
+ "measures": {
+  "metrics_version": "t029-v8-3",
+  "building_id": "t04-s100-i0",
+  "inputs": {
+   "building_json": "building.json",
+   "task_json": "../../task.json",
+   "mix_source": "task.json mix.target_shares_pct and mix.types",
+   "export_option": null,
+   "daylight_D_grids": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "daylight_D_main_grids": 6,
+   "daylight_D_sensitivity_grids": [
+    7,
+    9,
+    10
+   ],
+   "room_fields": "windows = [[outward direction, run length in grids]]; daylight.dark_m2 = dark area per D in daylight_D_grids; furnisher.missing = Furnisher steps without a placement; geometry of rooms is in building.json (by apartment id and char)",
+   "window_model": "checker (E12 check.analyse): a window on every facade run of at least 2 grids of a room; no window heights or sizes"
+  },
+  "summary": {
+   "furn_mean": 97.152,
+   "furn_area_weighted": 97.83,
+   "furn_min": 57.78,
+   "furn_incomplete_rooms": 2,
+   "circulation_efficiency": 0.98964,
+   "circulation_inside_mean_share": 0.087,
+   "mix_match": 0.9238,
+   "n_retyped": null,
+   "area_fit_mean_abs_dev_m2": 7.099,
+   "area_fit_mean_abs_dev_pct": 11.71,
+   "area_fit_share_in_band": 0.7143,
+   "zoning_share_clean": 0.2857,
+   "rooms_entered_through_habitable": 30,
+   "xvent_share_2plus": 0.5238,
+   "xvent_share_through": 0.3333,
+   "bath_share_window": 0.0476,
+   "dark_share": 0.263,
+   "rooms_dark": 29,
+   "hall_share_dark": 0.9375,
+   "hall_area_beyond_D_m2": 131.251,
+   "stacking_share_all": 0.5948,
+   "stacking_share_non_facade_core": 0.2992,
+   "supports_served": 13,
+   "supports_served_share": 0.7222,
+   "supports_awkward": null,
+   "supports_served_with_interior_walls": 17,
+   "area_efficiency_net": 0.80003,
+   "area_efficiency_gross": 0.87727,
+   "privacy_living_depth_mean": 1.619,
+   "privacy_bedroom_depth_mean": 2.3809,
+   "privacy_gradient_share": 0.5,
+   "privacy_bedroom_depth_min": 2,
+   "dark_share_D7": 0.2055,
+   "rooms_dark_D7": 23,
+   "dark_share_D9": 0.121,
+   "rooms_dark_D9": 17,
+   "dark_share_D10": 0.0878,
+   "rooms_dark_D10": 10
+  },
+  "building": {
+   "furnishability": {
+    "mean": 97.152,
+    "net_area_weighted_mean": 97.83,
+    "min": 57.78,
+    "n_apartments": 21,
+    "incomplete_rooms": 2
+   },
+   "circulation_efficiency": 0.98964,
+   "circulation_inside": {
+    "mean_share": 0.087,
+    "area_weighted_share": 0.0938
+   },
+   "mix": {
+    "match": 0.9238,
+    "counts": {
+     "1r": 7,
+     "2r": 5,
+     "3r": 2,
+     "4r": 4,
+     "5r": 3
+    },
+    "achieved_shares": {
+     "1r": 0.3333,
+     "2r": 0.2381,
+     "3r": 0.0952,
+     "4r": 0.1905,
+     "5r": 0.1429
+    },
+    "target_shares": {
+     "1r": 0.3,
+     "2r": 0.3,
+     "3r": 0.1,
+     "4r": 0.2,
+     "5r": 0.1
+    },
+    "n_retyped": null,
+    "retyped": []
+   },
+   "area_fit": {
+    "mean_abs_dev_m2": 7.099,
+    "mean_abs_dev_pct": 11.71,
+    "share_in_band": 0.7143
+   },
+   "zoning": {
+    "n_with_sleep_rooms": 14,
+    "share_clean": 0.2857,
+    "rooms_entered_through_habitable": 30
+   },
+   "cross_ventilation": {
+    "share_2plus_directions": 0.5238,
+    "share_through": 0.3333,
+    "kinds": {
+     "through": 7,
+     "single": 10,
+     "corner": 4
+    }
+   },
+   "daylight_depth": {
+    "D_main_grids": 6,
+    "D_sensitivity_grids": [
+     7,
+     9,
+     10
+    ],
+    "habitable_area_m2": 1197.266,
+    "dark_share_main": 0.263,
+    "dark_area_main_m2": 314.844,
+    "rooms_with_dark_area_main": 29,
+    "dark_share": {
+     "6": 0.263,
+     "7": 0.2055,
+     "9": 0.121,
+     "10": 0.0878
+    },
+    "dark_area_m2": {
+     "6": 314.844,
+     "7": 246.094,
+     "9": 144.922,
+     "10": 105.078
+    },
+    "rooms_with_dark_area": {
+     "6": 29,
+     "7": 23,
+     "9": 17,
+     "10": 10
+    }
+   },
+   "bathroom_ventilation": {
+    "n_wet_rooms": 21,
+    "share_with_window": 0.0476
+   },
+   "daylit_circulation": {
+    "n_with_hall": 16,
+    "D_grids": 6,
+    "share_dark": 0.9375,
+    "hall_area_beyond_D_m2": 131.251
+   },
+   "privacy": {
+    "living_depth_mean": 1.619,
+    "bedroom_depth_mean": 2.3809,
+    "bedroom_depth_mean_rooms": 2.303,
+    "bedroom_depth_min": 2,
+    "share_gradient": 0.5,
+    "n_with_bedrooms": 14,
+    "entrance_room_types": {
+     "Corridor": 13,
+     "Living room": 5,
+     "Studio": 3
+    },
+    "note": "depth 1 = the room the entrance opens into, +1 per door; an open kitchen zone shares its living room's depth; bedroom_depth_mean = mean over apartments of the apartment mean; share_gradient over apartments with bedrooms"
+   },
+   "area_efficiency": {
+    "net": 0.80003,
+    "gross": 0.87727,
+    "note": "net = app net area (geometric area / app wall factor, apartment-mix-app src/walls.ts) over the slab area of every storey"
+   },
+   "stacking": {
+    "pairs": [
+     {
+      "lower": 0,
+      "upper": 1,
+      "share_all": 0.6088,
+      "share_non_facade_core": 0.3074,
+      "by_class_of_upper_wall": {
+       "facade": {
+        "upper_m": 107.5,
+        "stacked_m": 107.5,
+        "share": 1.0
+       },
+       "core": {
+        "upper_m": 35.0,
+        "stacked_m": 35.0,
+        "share": 1.0
+       },
+       "corridor": {
+        "upper_m": 0.0,
+        "stacked_m": 0.0,
+        "share": null
+       },
+       "party": {
+        "upper_m": 45.625,
+        "stacked_m": 25.0,
+        "share": 0.5479
+       },
+       "interior": {
+        "upper_m": 139.375,
+        "stacked_m": 31.875,
+        "share": 0.2287
+       }
+      }
+     },
+     {
+      "lower": 1,
+      "upper": 2,
+      "share_all": 0.5817,
+      "share_non_facade_core": 0.2918,
+      "by_class_of_upper_wall": {
+       "facade": {
+        "upper_m": 107.5,
+        "stacked_m": 107.5,
+        "share": 1.0
+       },
+       "core": {
+        "upper_m": 35.0,
+        "stacked_m": 35.0,
+        "share": 1.0
+       },
+       "corridor": {
+        "upper_m": 20.0,
+        "stacked_m": 9.375,
+        "share": 0.4688
+       },
+       "party": {
+        "upper_m": 69.375,
+        "stacked_m": 15.0,
+        "share": 0.2162
+       },
+       "interior": {
+        "upper_m": 116.25,
+        "stacked_m": 35.625,
+        "share": 0.3065
+       }
+      }
+     }
+    ],
+    "share_all": 0.5948,
+    "share_non_facade_core": 0.2992,
+    "definition": "share of the unit wall edges (0.625 m) of storey k+1 that lie on a wall edge of storey k (same grid line, same edge); facade and core walls stack by construction"
+   },
+   "supports": {
+    "n_supports": 18,
+    "served_recomputed": 13,
+    "served_share_recomputed": 0.7222,
+    "served_with_interior_walls": 17,
+    "served_share_with_interior_walls": 0.9444,
+    "unserved_recomputed": [
+     "support-13",
+     "support-15",
+     "support-18",
+     "support-21",
+     "support-24"
+    ]
+   }
+  },
+  "storeys": [
+   {
+    "index": 0,
+    "corridor_area_m2": 2.8125,
+    "apartment_gross_m2": 484.6875,
+    "apartment_net_m2": 439.077,
+    "gfa_m2": 550.0,
+    "circulation_efficiency": 0.9942,
+    "area_efficiency": 0.7983,
+    "area_efficiency_gross": 0.8812,
+    "wall_length_m": {
+     "core": 35.0,
+     "corridor": 5.0,
+     "facade": 107.5,
+     "interior": 128.125,
+     "party": 45.0
+    },
+    "n_apartments": 6
+   },
+   {
+    "index": 1,
+    "corridor_area_m2": 0.0,
+    "apartment_gross_m2": 487.5,
+    "apartment_net_m2": 442.195,
+    "gfa_m2": 550.0,
+    "circulation_efficiency": 1.0,
+    "area_efficiency": 0.804,
+    "area_efficiency_gross": 0.8864,
+    "wall_length_m": {
+     "core": 35.0,
+     "facade": 107.5,
+     "interior": 139.375,
+     "party": 45.625
+    },
+    "n_apartments": 5
+   },
+   {
+    "index": 2,
+    "corridor_area_m2": 12.1875,
+    "apartment_gross_m2": 475.3125,
+    "apartment_net_m2": 438.777,
+    "gfa_m2": 550.0,
+    "circulation_efficiency": 0.9744,
+    "area_efficiency": 0.7978,
+    "area_efficiency_gross": 0.8642,
+    "wall_length_m": {
+     "core": 35.0,
+     "corridor": 20.0,
+     "facade": 107.5,
+     "interior": 116.25,
+     "party": 69.375
+    },
+    "n_apartments": 10
+   }
+  ],
+  "apartments": [
+   {
+    "id": "f0-132",
+    "storey": 0,
+    "type_export": "5r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "h",
+     "canonical_consistency": {
+      "rooms_compared": 8,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "a",
+      "type": "Children",
+      "facade_grids": 7,
+      "windows": [
+       [
+        "-y",
+        7
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       -14.0625,
+       -6.25
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 3.4375
+      },
+      "depth": 2
+     },
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "facade_grids": 14,
+      "windows": [
+       [
+        "-y",
+        8
+       ],
+       [
+        "-x",
+        6
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       -17.5,
+       -6.25
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 3.4375
+      },
+      "depth": 2
+     },
+     {
+      "char": "c",
+      "type": "Children",
+      "facade_grids": 11,
+      "windows": [
+       [
+        "-x",
+        5
+       ],
+       [
+        "+y",
+        6
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       -18.125,
+       0.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 2.8125
+      },
+      "depth": 3
+     },
+     {
+      "char": "d",
+      "type": "Children",
+      "facade_grids": 7,
+      "windows": [
+       [
+        "+y",
+        7
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       -15.3125,
+       0.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 2.8125
+      },
+      "depth": 3
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "facade_grids": 2,
+      "windows": [
+       [
+        "-x",
+        2
+       ]
+      ],
+      "entered_from": "entrance",
+      "door_m": [
+       -11.25,
+       -2.5
+      ],
+      "daylight": {
+       "dark_m2": [
+        10.156,
+        9.375,
+        7.812,
+        7.031
+       ],
+       "max_dist_m": null,
+       "area_m2": 14.844
+      },
+      "depth": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "l",
+      "door_m": [
+       -14.375,
+       -0.9375
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "facade_grids": 9,
+      "windows": [
+       [
+        "-x",
+        9
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       -17.1875,
+       -5.0
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        18.359,
+        14.844,
+        7.812,
+        5.859
+       ],
+       "max_dist_m": 7.8125,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 2
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "h",
+      "door_m": [
+       -13.125,
+       -5.0
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 107.168,
+    "furnishability": {
+     "score": 100.0,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 100.0
+    },
+    "circulation_inside": {
+     "hall_area_m2": 14.8438,
+     "apartment_area_m2": 121.0938,
+     "share": 0.1226
+    },
+    "area_fit": {
+     "type": "5r",
+     "target_m2": 100,
+     "band_m2": [
+      100,
+      115
+     ],
+     "deviation_m2": 7.168,
+     "deviation_pct": 7.17,
+     "in_band": true
+    },
+    "zoning": {
+     "n_sleep_rooms": 4,
+     "clean": false,
+     "sleep_paths": {
+      "a": "entrance>h>a",
+      "b": "entrance>h>b",
+      "c": "entrance>h>l>c",
+      "d": "entrance>h>l>d"
+     },
+     "rooms_entered_through_habitable": [
+      "c",
+      "d"
+     ],
+     "n_through_habitable": 2
+    },
+    "privacy": {
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "depth": {
+      "a": 2,
+      "b": 2,
+      "c": 3,
+      "d": 3,
+      "h": 1,
+      "k": 2,
+      "l": 2,
+      "t": 2
+     },
+     "living_depth": 2,
+     "bedroom_depths": {
+      "a": 2,
+      "b": 2,
+      "c": 3,
+      "d": 3
+     },
+     "n_bedrooms": 4,
+     "bedroom_depth_min": 2,
+     "bedroom_depth_mean": 2.5,
+     "bedroom_depth_max": 3,
+     "privacy_gradient": false,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "-y",
+      "+y",
+      "-x"
+     ],
+     "n_directions": 3,
+     "kind": "through",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 100.0,
+     "dark_area_main_m2": 18.3594,
+     "dark_share_main": 0.1836,
+     "rooms_with_dark_area_main": 1,
+     "dark_area_m2": {
+      "6": 18.3594,
+      "7": 14.8438,
+      "9": 7.8125,
+      "10": 5.8594
+     },
+     "dark_share": {
+      "6": 0.1836,
+      "7": 0.1484,
+      "9": 0.0781,
+      "10": 0.0586
+     },
+     "rooms_with_dark_area": {
+      "6": 1,
+      "7": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "daylit",
+     "hall_area_m2": 14.844,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 10.156
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f0-133",
+    "storey": 0,
+    "type_export": "3r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "h",
+     "canonical_consistency": {
+      "rooms_compared": 6,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "facade_grids": 6,
+      "windows": [
+       [
+        "+y",
+        6
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       -6.25,
+       0.0
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 3.4375
+      },
+      "depth": 2
+     },
+     {
+      "char": "c",
+      "type": "Children",
+      "facade_grids": 5,
+      "windows": [
+       [
+        "-y",
+        5
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       -7.5,
+       -6.25
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        1.953,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 4.0625
+      },
+      "depth": 3
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "entrance",
+      "door_m": [
+       -6.875,
+       -1.75
+      ],
+      "daylight": {
+       "dark_m2": [
+        3.125,
+        3.125,
+        3.125,
+        3.125
+       ],
+       "max_dist_m": null,
+       "area_m2": 3.125
+      },
+      "depth": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "l",
+      "door_m": [
+       -7.5,
+       -4.0625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "facade_grids": 7,
+      "windows": [
+       [
+        "-y",
+        7
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       -6.25,
+       -2.5
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        26.172,
+        23.438,
+        17.578,
+        14.453
+       ],
+       "max_dist_m": null,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 2
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "h",
+      "door_m": [
+       -5.625,
+       -1.875
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 72.097,
+    "furnishability": {
+     "score": 100.0,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 100.0
+    },
+    "circulation_inside": {
+     "hall_area_m2": 3.125,
+     "apartment_area_m2": 79.6875,
+     "share": 0.0392
+    },
+    "area_fit": {
+     "type": "3r",
+     "target_m2": 70,
+     "band_m2": [
+      60,
+      80
+     ],
+     "deviation_m2": 2.097,
+     "deviation_pct": 3.0,
+     "in_band": true
+    },
+    "zoning": {
+     "n_sleep_rooms": 2,
+     "clean": false,
+     "sleep_paths": {
+      "b": "entrance>h>b",
+      "c": "entrance>h>l>c"
+     },
+     "rooms_entered_through_habitable": [
+      "c"
+     ],
+     "n_through_habitable": 1
+    },
+    "privacy": {
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "depth": {
+      "b": 2,
+      "c": 3,
+      "h": 1,
+      "k": 2,
+      "l": 2,
+      "t": 2
+     },
+     "living_depth": 2,
+     "bedroom_depths": {
+      "b": 2,
+      "c": 3
+     },
+     "n_bedrooms": 2,
+     "bedroom_depth_min": 2,
+     "bedroom_depth_mean": 2.5,
+     "bedroom_depth_max": 3,
+     "privacy_gradient": false,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "-y",
+      "+y"
+     ],
+     "n_directions": 2,
+     "kind": "through",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 70.3125,
+     "dark_area_main_m2": 28.125,
+     "dark_share_main": 0.4,
+     "rooms_with_dark_area_main": 2,
+     "dark_area_m2": {
+      "6": 28.125,
+      "7": 23.4375,
+      "9": 17.5781,
+      "10": 14.4531
+     },
+     "dark_share": {
+      "6": 0.4,
+      "7": 0.3333,
+      "9": 0.25,
+      "10": 0.2056
+     },
+     "rooms_with_dark_area": {
+      "6": 2,
+      "7": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "dark",
+     "hall_area_m2": 3.125,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 3.125
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f0-134",
+    "storey": 0,
+    "type_export": "2r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "h",
+     "canonical_consistency": {
+      "rooms_compared": 5,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "facade_grids": 6,
+      "windows": [
+       [
+        "+y",
+        6
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       1.875,
+       0.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 2.8125
+      },
+      "depth": 2
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "entrance",
+      "door_m": [
+       4.0625,
+       -1.25
+      ],
+      "daylight": {
+       "dark_m2": [
+        6.641,
+        6.641,
+        6.641,
+        6.641
+       ],
+       "max_dist_m": null,
+       "area_m2": 6.641
+      },
+      "depth": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "l",
+      "door_m": [
+       -1.25,
+       -0.625
+      ],
+      "furnisher": {
+       "score": 75,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "facade_grids": 7,
+      "windows": [
+       [
+        "+y",
+        7
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       0.625,
+       0.0
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        9.375,
+        7.031,
+        2.344,
+        0.0
+       ],
+       "max_dist_m": 5.9375,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 2
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "h",
+      "door_m": [
+       2.1875,
+       -0.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 44.037,
+    "furnishability": {
+     "score": 95.79,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 95.79
+    },
+    "circulation_inside": {
+     "hall_area_m2": 6.6406,
+     "apartment_area_m2": 48.4375,
+     "share": 0.1371
+    },
+    "area_fit": {
+     "type": "2r",
+     "target_m2": 52,
+     "band_m2": [
+      40,
+      60
+     ],
+     "deviation_m2": -7.963,
+     "deviation_pct": -15.31,
+     "in_band": true
+    },
+    "zoning": {
+     "n_sleep_rooms": 1,
+     "clean": true,
+     "sleep_paths": {
+      "b": "entrance>h>b"
+     },
+     "rooms_entered_through_habitable": [],
+     "n_through_habitable": 0
+    },
+    "privacy": {
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "depth": {
+      "b": 2,
+      "h": 1,
+      "k": 2,
+      "l": 2,
+      "t": 2
+     },
+     "living_depth": 2,
+     "bedroom_depths": {
+      "b": 2
+     },
+     "n_bedrooms": 1,
+     "bedroom_depth_min": 2,
+     "bedroom_depth_mean": 2.0,
+     "bedroom_depth_max": 2,
+     "privacy_gradient": false,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "+y"
+     ],
+     "n_directions": 1,
+     "kind": "single",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 37.1094,
+     "dark_area_main_m2": 9.375,
+     "dark_share_main": 0.2526,
+     "rooms_with_dark_area_main": 1,
+     "dark_area_m2": {
+      "6": 9.375,
+      "7": 7.0312,
+      "9": 2.3438,
+      "10": 0.0
+     },
+     "dark_share": {
+      "6": 0.2526,
+      "7": 0.1895,
+      "9": 0.0632,
+      "10": 0.0
+     },
+     "rooms_with_dark_area": {
+      "6": 1,
+      "7": 1,
+      "9": 1,
+      "10": 0
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "dark",
+     "hall_area_m2": 6.641,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 6.641
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f0-135",
+    "storey": 0,
+    "type_export": "2r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "l",
+     "canonical_consistency": {
+      "rooms_compared": 4,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "facade_grids": 7,
+      "windows": [
+       [
+        "-y",
+        7
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       1.25,
+       -9.375
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 2.8125
+      },
+      "depth": 2
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "l",
+      "door_m": [
+       1.25,
+       -5.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 1
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "facade_grids": 6,
+      "windows": [
+       [
+        "-y",
+        6
+       ]
+      ],
+      "entered_from": "entrance",
+      "door_m": [
+       4.063,
+       -2.5
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        25.0,
+        22.266,
+        16.016,
+        12.891
+       ],
+       "max_dist_m": null,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 1
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "l",
+      "door_m": [
+       1.25,
+       -3.75
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 55.943,
+    "furnishability": {
+     "score": 100.0,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 100.0
+    },
+    "circulation_inside": {
+     "hall_area_m2": 0.0,
+     "apartment_area_m2": 60.9375,
+     "share": 0.0
+    },
+    "area_fit": {
+     "type": "2r",
+     "target_m2": 52,
+     "band_m2": [
+      40,
+      60
+     ],
+     "deviation_m2": 3.943,
+     "deviation_pct": 7.58,
+     "in_band": true
+    },
+    "zoning": {
+     "n_sleep_rooms": 1,
+     "clean": false,
+     "sleep_paths": {
+      "b": "entrance>l>b"
+     },
+     "rooms_entered_through_habitable": [
+      "b",
+      "t"
+     ],
+     "n_through_habitable": 2
+    },
+    "privacy": {
+     "entrance_room": "l",
+     "entrance_room_type": "Living room",
+     "depth": {
+      "b": 2,
+      "k": 1,
+      "l": 1,
+      "t": 2
+     },
+     "living_depth": 1,
+     "bedroom_depths": {
+      "b": 2
+     },
+     "n_bedrooms": 1,
+     "bedroom_depth_min": 2,
+     "bedroom_depth_mean": 2.0,
+     "bedroom_depth_max": 2,
+     "privacy_gradient": true,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "-y"
+     ],
+     "n_directions": 1,
+     "kind": "single",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 52.7344,
+     "dark_area_main_m2": 25.0,
+     "dark_share_main": 0.4741,
+     "rooms_with_dark_area_main": 1,
+     "dark_area_m2": {
+      "6": 25.0,
+      "7": 22.2656,
+      "9": 16.0156,
+      "10": 12.8906
+     },
+     "dark_share": {
+      "6": 0.4741,
+      "7": 0.4222,
+      "9": 0.3037,
+      "10": 0.2444
+     },
+     "rooms_with_dark_area": {
+      "6": 1,
+      "7": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "none",
+     "hall_area_m2": 0.0,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 0.0
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f0-136",
+    "storey": 0,
+    "type_export": "4r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "l",
+     "canonical_consistency": {
+      "rooms_compared": 6,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "a",
+      "type": "Children",
+      "facade_grids": 6,
+      "windows": [
+       [
+        "+x",
+        6
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       16.25,
+       -5.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 3.4375
+      },
+      "depth": 2
+     },
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "facade_grids": 8,
+      "windows": [
+       [
+        "-y",
+        8
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       9.375,
+       -6.875
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 2.8125
+      },
+      "depth": 2
+     },
+     {
+      "char": "c",
+      "type": "Children",
+      "facade_grids": 12,
+      "windows": [
+       [
+        "-y",
+        6
+       ],
+       [
+        "+x",
+        6
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       16.25,
+       -6.875
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 3.4375
+      },
+      "depth": 2
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "l",
+      "door_m": [
+       11.875,
+       -5.0
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 1
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "facade_grids": 10,
+      "windows": [
+       [
+        "-y",
+        10
+       ]
+      ],
+      "entered_from": "entrance",
+      "door_m": [
+       7.5,
+       -2.5
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        39.062,
+        34.766,
+        26.953,
+        23.438
+       ],
+       "max_dist_m": null,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 1
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "l",
+      "door_m": [
+       15.0,
+       -5.0
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 99.873,
+    "furnishability": {
+     "score": 100.0,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 100.0
+    },
+    "circulation_inside": {
+     "hall_area_m2": 0.0,
+     "apartment_area_m2": 112.5,
+     "share": 0.0
+    },
+    "area_fit": {
+     "type": "4r",
+     "target_m2": 93,
+     "band_m2": [
+      80,
+      100
+     ],
+     "deviation_m2": 6.873,
+     "deviation_pct": 7.39,
+     "in_band": true
+    },
+    "zoning": {
+     "n_sleep_rooms": 3,
+     "clean": false,
+     "sleep_paths": {
+      "a": "entrance>l>a",
+      "b": "entrance>l>b",
+      "c": "entrance>l>c"
+     },
+     "rooms_entered_through_habitable": [
+      "a",
+      "b",
+      "c",
+      "t"
+     ],
+     "n_through_habitable": 4
+    },
+    "privacy": {
+     "entrance_room": "l",
+     "entrance_room_type": "Living room",
+     "depth": {
+      "a": 2,
+      "b": 2,
+      "c": 2,
+      "k": 1,
+      "l": 1,
+      "t": 2
+     },
+     "living_depth": 1,
+     "bedroom_depths": {
+      "a": 2,
+      "b": 2,
+      "c": 2
+     },
+     "n_bedrooms": 3,
+     "bedroom_depth_min": 2,
+     "bedroom_depth_mean": 2.0,
+     "bedroom_depth_max": 2,
+     "privacy_gradient": true,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "-y",
+      "+x"
+     ],
+     "n_directions": 2,
+     "kind": "corner",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 106.25,
+     "dark_area_main_m2": 39.0625,
+     "dark_share_main": 0.3676,
+     "rooms_with_dark_area_main": 1,
+     "dark_area_m2": {
+      "6": 39.0625,
+      "7": 34.7656,
+      "9": 26.9531,
+      "10": 23.4375
+     },
+     "dark_share": {
+      "6": 0.3676,
+      "7": 0.3272,
+      "9": 0.2537,
+      "10": 0.2206
+     },
+     "rooms_with_dark_area": {
+      "6": 1,
+      "7": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "none",
+     "hall_area_m2": 0.0,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 0.0
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f0-137",
+    "storey": 0,
+    "type_export": "2r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "l",
+     "canonical_consistency": {
+      "rooms_compared": 5,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "facade_grids": 12,
+      "windows": [
+       [
+        "+y",
+        6
+       ],
+       [
+        "+x",
+        6
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       16.875,
+       0.0
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 3.4375
+      },
+      "depth": 3
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "l",
+      "door_m": [
+       16.25,
+       -0.625
+      ],
+      "daylight": {
+       "dark_m2": [
+        3.125,
+        3.125,
+        3.125,
+        3.125
+       ],
+       "max_dist_m": null,
+       "area_m2": 3.125
+      },
+      "depth": 2
+     },
+     {
+      "char": "k",
+      "type": "Kitchen",
+      "facade_grids": 5,
+      "windows": [
+       [
+        "+y",
+        5
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       13.125,
+       1.25
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 2.8125
+      },
+      "depth": 2
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "facade_grids": 5,
+      "windows": [
+       [
+        "+y",
+        5
+       ]
+      ],
+      "entered_from": "entrance",
+      "door_m": [
+       10.0,
+       -1.75
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        17.578,
+        15.234,
+        9.766,
+        6.641
+       ],
+       "max_dist_m": null
+      },
+      "depth": 1
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 4,
+      "windows": [
+       [
+        "+x",
+        4
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       17.5,
+       -1.875
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 3
+     }
+    ],
+    "net_area_m2": 59.959,
+    "furnishability": {
+     "score": 100.0,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 100.0
+    },
+    "circulation_inside": {
+     "hall_area_m2": 3.125,
+     "apartment_area_m2": 62.5,
+     "share": 0.05
+    },
+    "area_fit": {
+     "type": "2r",
+     "target_m2": 52,
+     "band_m2": [
+      40,
+      60
+     ],
+     "deviation_m2": 7.959,
+     "deviation_pct": 15.31,
+     "in_band": true
+    },
+    "zoning": {
+     "n_sleep_rooms": 1,
+     "clean": false,
+     "sleep_paths": {
+      "b": "entrance>l>h>b"
+     },
+     "rooms_entered_through_habitable": [
+      "b",
+      "h",
+      "k",
+      "t"
+     ],
+     "n_through_habitable": 4
+    },
+    "privacy": {
+     "entrance_room": "l",
+     "entrance_room_type": "Living room",
+     "depth": {
+      "b": 3,
+      "h": 2,
+      "k": 2,
+      "l": 1,
+      "t": 3
+     },
+     "living_depth": 1,
+     "bedroom_depths": {
+      "b": 3
+     },
+     "n_bedrooms": 1,
+     "bedroom_depth_min": 3,
+     "bedroom_depth_mean": 3.0,
+     "bedroom_depth_max": 3,
+     "privacy_gradient": true,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "+y",
+      "+x"
+     ],
+     "n_directions": 2,
+     "kind": "corner",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 53.125,
+     "dark_area_main_m2": 17.5781,
+     "dark_share_main": 0.3309,
+     "rooms_with_dark_area_main": 1,
+     "dark_area_m2": {
+      "6": 17.5781,
+      "7": 15.2344,
+      "9": 9.7656,
+      "10": 6.6406
+     },
+     "dark_share": {
+      "6": 0.3309,
+      "7": 0.2868,
+      "9": 0.1838,
+      "10": 0.125
+     },
+     "rooms_with_dark_area": {
+      "6": 1,
+      "7": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 1,
+     "all_have_window": true,
+     "rooms": {
+      "t": true
+     }
+    },
+    "daylit_circulation": {
+     "status": "dark",
+     "hall_area_m2": 3.125,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 3.125
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f1-95",
+    "storey": 1,
+    "type_export": "5r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "h",
+     "canonical_consistency": {
+      "rooms_compared": 8,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "facade_grids": 6,
+      "windows": [
+       [
+        "-y",
+        6
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       -12.5,
+       -5.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        2.344,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 4.0625
+      },
+      "depth": 2
+     },
+     {
+      "char": "c",
+      "type": "Children",
+      "facade_grids": 8,
+      "windows": [
+       [
+        "-x",
+        8
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       -16.875,
+       -1.25
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 2.8125
+      },
+      "depth": 2
+     },
+     {
+      "char": "d",
+      "type": "Children",
+      "facade_grids": 4,
+      "windows": [
+       [
+        "-y",
+        4
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       -13.75,
+       -5.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        1.562,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 4.0625
+      },
+      "depth": 2
+     },
+     {
+      "char": "e",
+      "type": "Children",
+      "facade_grids": 14,
+      "windows": [
+       [
+        "-y",
+        7
+       ],
+       [
+        "-x",
+        7
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       -16.25,
+       -5.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.391,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 4.0625
+      },
+      "depth": 2
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "entrance",
+      "door_m": [
+       -10.625,
+       -2.5
+      ],
+      "daylight": {
+       "dark_m2": [
+        22.266,
+        22.266,
+        22.266,
+        22.266
+       ],
+       "max_dist_m": null,
+       "area_m2": 22.266
+      },
+      "depth": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "l",
+      "door_m": [
+       -13.4375,
+       0.0
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "facade_grids": 20,
+      "windows": [
+       [
+        "-x",
+        7
+       ],
+       [
+        "+y",
+        13
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       -15.9375,
+       -0.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        8.594,
+        5.859,
+        1.953,
+        0.0
+       ],
+       "max_dist_m": 5.9375,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 2
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "h",
+      "door_m": [
+       -11.875,
+       -4.6875
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 115.465,
+    "furnishability": {
+     "score": 100.0,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 100.0
+    },
+    "circulation_inside": {
+     "hall_area_m2": 22.2656,
+     "apartment_area_m2": 130.4688,
+     "share": 0.1707
+    },
+    "area_fit": {
+     "type": "5r",
+     "target_m2": 100,
+     "band_m2": [
+      100,
+      115
+     ],
+     "deviation_m2": 15.465,
+     "deviation_pct": 15.47,
+     "in_band": false
+    },
+    "zoning": {
+     "n_sleep_rooms": 4,
+     "clean": true,
+     "sleep_paths": {
+      "b": "entrance>h>b",
+      "c": "entrance>h>c",
+      "d": "entrance>h>d",
+      "e": "entrance>h>e"
+     },
+     "rooms_entered_through_habitable": [],
+     "n_through_habitable": 0
+    },
+    "privacy": {
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "depth": {
+      "b": 2,
+      "c": 2,
+      "d": 2,
+      "e": 2,
+      "h": 1,
+      "k": 2,
+      "l": 2,
+      "t": 2
+     },
+     "living_depth": 2,
+     "bedroom_depths": {
+      "b": 2,
+      "c": 2,
+      "d": 2,
+      "e": 2
+     },
+     "n_bedrooms": 4,
+     "bedroom_depth_min": 2,
+     "bedroom_depth_mean": 2.0,
+     "bedroom_depth_max": 2,
+     "privacy_gradient": false,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "-y",
+      "+y",
+      "-x"
+     ],
+     "n_directions": 3,
+     "kind": "through",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 103.5156,
+     "dark_area_main_m2": 12.8906,
+     "dark_share_main": 0.1245,
+     "rooms_with_dark_area_main": 4,
+     "dark_area_m2": {
+      "6": 12.8906,
+      "7": 5.8594,
+      "9": 1.9531,
+      "10": 0.0
+     },
+     "dark_share": {
+      "6": 0.1245,
+      "7": 0.0566,
+      "9": 0.0189,
+      "10": 0.0
+     },
+     "rooms_with_dark_area": {
+      "6": 4,
+      "7": 1,
+      "9": 1,
+      "10": 0
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "dark",
+     "hall_area_m2": 22.266,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 22.266
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f1-96",
+    "storey": 1,
+    "type_export": "1r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "h",
+     "canonical_consistency": {
+      "rooms_compared": 4,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "h",
+      "type": "Corridor",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "entrance",
+      "door_m": [
+       -8.125,
+       -2.5
+      ],
+      "daylight": {
+       "dark_m2": [
+        9.375,
+        9.375,
+        9.375,
+        9.375
+       ],
+       "max_dist_m": null,
+       "area_m2": 9.375
+      },
+      "depth": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "s",
+      "door_m": [
+       -6.875,
+       -6.25
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     },
+     {
+      "char": "s",
+      "type": "Studio",
+      "facade_grids": 9,
+      "windows": [
+       [
+        "-y",
+        9
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       -6.25,
+       -5.0
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        7.031,
+        3.516,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 4.6875,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 2
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "h",
+      "door_m": [
+       -5.625,
+       -3.4375
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 39.144,
+    "furnishability": {
+     "score": 100.0,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 100.0
+    },
+    "circulation_inside": {
+     "hall_area_m2": 9.375,
+     "apartment_area_m2": 42.1875,
+     "share": 0.2222
+    },
+    "area_fit": {
+     "type": "1r",
+     "target_m2": 33,
+     "band_m2": [
+      27,
+      40
+     ],
+     "deviation_m2": 6.144,
+     "deviation_pct": 18.62,
+     "in_band": true
+    },
+    "zoning": {
+     "n_sleep_rooms": 0,
+     "clean": null,
+     "sleep_paths": {},
+     "rooms_entered_through_habitable": [],
+     "n_through_habitable": 0
+    },
+    "privacy": {
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "depth": {
+      "h": 1,
+      "k": 2,
+      "s": 2,
+      "t": 2
+     },
+     "living_depth": 2,
+     "bedroom_depths": {},
+     "n_bedrooms": 0,
+     "bedroom_depth_min": null,
+     "bedroom_depth_mean": null,
+     "bedroom_depth_max": null,
+     "privacy_gradient": null,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "-y"
+     ],
+     "n_directions": 1,
+     "kind": "single",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 28.125,
+     "dark_area_main_m2": 7.0312,
+     "dark_share_main": 0.25,
+     "rooms_with_dark_area_main": 1,
+     "dark_area_m2": {
+      "6": 7.0312,
+      "7": 3.5156,
+      "9": 0.0,
+      "10": 0.0
+     },
+     "dark_share": {
+      "6": 0.25,
+      "7": 0.125,
+      "9": 0.0,
+      "10": 0.0
+     },
+     "rooms_with_dark_area": {
+      "6": 1,
+      "7": 1,
+      "9": 0,
+      "10": 0
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "dark",
+     "hall_area_m2": 9.375,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 9.375
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f1-97",
+    "storey": 1,
+    "type_export": "3r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "h",
+     "canonical_consistency": {
+      "rooms_compared": 6,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "facade_grids": 6,
+      "windows": [
+       [
+        "+y",
+        6
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       -1.875,
+       -0.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        2.344,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 4.0625
+      },
+      "depth": 2
+     },
+     {
+      "char": "c",
+      "type": "Children",
+      "facade_grids": 7,
+      "windows": [
+       [
+        "+y",
+        7
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       -3.125,
+       -0.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        2.734,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 4.0625
+      },
+      "depth": 2
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "entrance",
+      "door_m": [
+       -6.875,
+       -1.75
+      ],
+      "daylight": {
+       "dark_m2": [
+        14.453,
+        14.453,
+        14.453,
+        14.453
+       ],
+       "max_dist_m": null,
+       "area_m2": 14.453
+      },
+      "depth": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "l",
+      "door_m": [
+       -0.625,
+       -5.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "facade_grids": 8,
+      "windows": [
+       [
+        "-y",
+        8
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       -3.125,
+       -5.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        14.844,
+        11.719,
+        7.031,
+        4.688
+       ],
+       "max_dist_m": 7.1875,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 2
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "h",
+      "door_m": [
+       -1.25,
+       -1.875
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 81.919,
+    "furnishability": {
+     "score": 100.0,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 100.0
+    },
+    "circulation_inside": {
+     "hall_area_m2": 14.4531,
+     "apartment_area_m2": 88.2812,
+     "share": 0.1637
+    },
+    "area_fit": {
+     "type": "3r",
+     "target_m2": 70,
+     "band_m2": [
+      60,
+      80
+     ],
+     "deviation_m2": 11.919,
+     "deviation_pct": 17.03,
+     "in_band": false
+    },
+    "zoning": {
+     "n_sleep_rooms": 2,
+     "clean": true,
+     "sleep_paths": {
+      "b": "entrance>h>b",
+      "c": "entrance>h>c"
+     },
+     "rooms_entered_through_habitable": [],
+     "n_through_habitable": 0
+    },
+    "privacy": {
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "depth": {
+      "b": 2,
+      "c": 2,
+      "h": 1,
+      "k": 2,
+      "l": 2,
+      "t": 2
+     },
+     "living_depth": 2,
+     "bedroom_depths": {
+      "b": 2,
+      "c": 2
+     },
+     "n_bedrooms": 2,
+     "bedroom_depth_min": 2,
+     "bedroom_depth_mean": 2.0,
+     "bedroom_depth_max": 2,
+     "privacy_gradient": false,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "-y",
+      "+y"
+     ],
+     "n_directions": 2,
+     "kind": "through",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 69.1406,
+     "dark_area_main_m2": 19.9219,
+     "dark_share_main": 0.2881,
+     "rooms_with_dark_area_main": 3,
+     "dark_area_m2": {
+      "6": 19.9219,
+      "7": 11.7188,
+      "9": 7.0312,
+      "10": 4.6875
+     },
+     "dark_share": {
+      "6": 0.2881,
+      "7": 0.1695,
+      "9": 0.1017,
+      "10": 0.0678
+     },
+     "rooms_with_dark_area": {
+      "6": 3,
+      "7": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "dark",
+     "hall_area_m2": 14.453,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 14.453
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f1-98",
+    "storey": 1,
+    "type_export": "5r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "h",
+     "canonical_consistency": {
+      "rooms_compared": 8,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "a",
+      "type": "Children",
+      "facade_grids": 5,
+      "windows": [
+       [
+        "-y",
+        5
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       13.75,
+       -3.75
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        7.812,
+        5.859,
+        1.953,
+        0.0
+       ],
+       "max_dist_m": 5.9375
+      },
+      "depth": 2
+     },
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "facade_grids": 6,
+      "windows": [
+       [
+        "+y",
+        6
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       4.375,
+       0.0
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 3.4375
+      },
+      "depth": 2
+     },
+     {
+      "char": "c",
+      "type": "Children",
+      "facade_grids": 5,
+      "windows": [
+       [
+        "-y",
+        5
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       10.625,
+       -3.75
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        7.812,
+        5.859,
+        1.953,
+        0.0
+       ],
+       "max_dist_m": 5.9375
+      },
+      "depth": 2
+     },
+     {
+      "char": "d",
+      "type": "Children",
+      "facade_grids": 5,
+      "windows": [
+       [
+        "-y",
+        5
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       8.125,
+       -3.75
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        6.25,
+        4.688,
+        1.562,
+        0.0
+       ],
+       "max_dist_m": 5.9375
+      },
+      "depth": 2
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "entrance",
+      "door_m": [
+       5.0,
+       -1.75
+      ],
+      "daylight": {
+       "dark_m2": [
+        21.875,
+        21.875,
+        21.875,
+        21.875
+       ],
+       "max_dist_m": null,
+       "area_m2": 21.875
+      },
+      "depth": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "l",
+      "door_m": [
+       5.0,
+       -5.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "facade_grids": 9,
+      "windows": [
+       [
+        "-y",
+        9
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       2.1875,
+       -3.75
+      ],
+      "furnisher": {
+       "score": 92.5,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        16.016,
+        11.719,
+        3.906,
+        0.0
+       ],
+       "max_dist_m": 5.9703,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 2
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "h",
+      "door_m": [
+       3.75,
+       -1.875
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 120.305,
+    "furnishability": {
+     "score": 98.15,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 98.15
+    },
+    "circulation_inside": {
+     "hall_area_m2": 21.875,
+     "apartment_area_m2": 135.9375,
+     "share": 0.1609
+    },
+    "area_fit": {
+     "type": "5r",
+     "target_m2": 100,
+     "band_m2": [
+      100,
+      115
+     ],
+     "deviation_m2": 20.305,
+     "deviation_pct": 20.31,
+     "in_band": false
+    },
+    "zoning": {
+     "n_sleep_rooms": 4,
+     "clean": true,
+     "sleep_paths": {
+      "a": "entrance>h>a",
+      "b": "entrance>h>b",
+      "c": "entrance>h>c",
+      "d": "entrance>h>d"
+     },
+     "rooms_entered_through_habitable": [],
+     "n_through_habitable": 0
+    },
+    "privacy": {
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "depth": {
+      "a": 2,
+      "b": 2,
+      "c": 2,
+      "d": 2,
+      "h": 1,
+      "k": 2,
+      "l": 2,
+      "t": 2
+     },
+     "living_depth": 2,
+     "bedroom_depths": {
+      "a": 2,
+      "b": 2,
+      "c": 2,
+      "d": 2
+     },
+     "n_bedrooms": 4,
+     "bedroom_depth_min": 2,
+     "bedroom_depth_mean": 2.0,
+     "bedroom_depth_max": 2,
+     "privacy_gradient": false,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "-y",
+      "+y"
+     ],
+     "n_directions": 2,
+     "kind": "through",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 107.8125,
+     "dark_area_main_m2": 37.8906,
+     "dark_share_main": 0.3514,
+     "rooms_with_dark_area_main": 4,
+     "dark_area_m2": {
+      "6": 37.8906,
+      "7": 28.125,
+      "9": 9.375,
+      "10": 0.0
+     },
+     "dark_share": {
+      "6": 0.3514,
+      "7": 0.2609,
+      "9": 0.087,
+      "10": 0.0
+     },
+     "rooms_with_dark_area": {
+      "6": 4,
+      "7": 4,
+      "9": 4,
+      "10": 0
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "dark",
+     "hall_area_m2": 21.875,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 21.875
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f1-99",
+    "storey": 1,
+    "type_export": "4r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "h",
+     "canonical_consistency": {
+      "rooms_compared": 7,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "facade_grids": 12,
+      "windows": [
+       [
+        "-y",
+        6
+       ],
+       [
+        "+x",
+        6
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       16.875,
+       -6.25
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 3.4375
+      },
+      "depth": 3
+     },
+     {
+      "char": "c",
+      "type": "Children",
+      "facade_grids": 5,
+      "windows": [
+       [
+        "+y",
+        5
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       10.625,
+       0.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 2.8125
+      },
+      "depth": 2
+     },
+     {
+      "char": "d",
+      "type": "Children",
+      "facade_grids": 5,
+      "windows": [
+       [
+        "+y",
+        5
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       15.625,
+       0.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 2.8125
+      },
+      "depth": 2
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "entrance",
+      "door_m": [
+       10.0,
+       -1.75
+      ],
+      "daylight": {
+       "dark_m2": [
+        12.5,
+        12.5,
+        12.5,
+        12.5
+       ],
+       "max_dist_m": null,
+       "area_m2": 12.5
+      },
+      "depth": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 10,
+      "windows": [
+       [
+        "+y",
+        6
+       ],
+       [
+        "+x",
+        4
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       18.125,
+       1.25
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "facade_grids": 12,
+      "windows": [
+       [
+        "+x",
+        12
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       16.25,
+       -1.75
+      ],
+      "furnisher": {
+       "score": 92.5,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 3.4375,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 2
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "h",
+      "door_m": [
+       11.875,
+       -1.25
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 85.362,
+    "furnishability": {
+     "score": 97.3,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 97.3
+    },
+    "circulation_inside": {
+     "hall_area_m2": 12.5,
+     "apartment_area_m2": 90.625,
+     "share": 0.1379
+    },
+    "area_fit": {
+     "type": "4r",
+     "target_m2": 93,
+     "band_m2": [
+      80,
+      100
+     ],
+     "deviation_m2": -7.638,
+     "deviation_pct": -8.21,
+     "in_band": true
+    },
+    "zoning": {
+     "n_sleep_rooms": 3,
+     "clean": false,
+     "sleep_paths": {
+      "b": "entrance>h>l>b",
+      "c": "entrance>h>c",
+      "d": "entrance>h>d"
+     },
+     "rooms_entered_through_habitable": [
+      "b"
+     ],
+     "n_through_habitable": 1
+    },
+    "privacy": {
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "depth": {
+      "b": 3,
+      "c": 2,
+      "d": 2,
+      "h": 1,
+      "k": 2,
+      "l": 2,
+      "t": 2
+     },
+     "living_depth": 2,
+     "bedroom_depths": {
+      "b": 3,
+      "c": 2,
+      "d": 2
+     },
+     "n_bedrooms": 3,
+     "bedroom_depth_min": 2,
+     "bedroom_depth_mean": 2.3333,
+     "bedroom_depth_max": 3,
+     "privacy_gradient": false,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "-y",
+      "+y",
+      "+x"
+     ],
+     "n_directions": 3,
+     "kind": "through",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 71.0938,
+     "dark_area_main_m2": 0.0,
+     "dark_share_main": 0.0,
+     "rooms_with_dark_area_main": 0,
+     "dark_area_m2": {
+      "6": 0.0,
+      "7": 0.0,
+      "9": 0.0,
+      "10": 0.0
+     },
+     "dark_share": {
+      "6": 0.0,
+      "7": 0.0,
+      "9": 0.0,
+      "10": 0.0
+     },
+     "rooms_with_dark_area": {
+      "6": 0,
+      "7": 0,
+      "9": 0,
+      "10": 0
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "dark",
+     "hall_area_m2": 12.5,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 12.5
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f2-150",
+    "storey": 2,
+    "type_export": "2r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "h",
+     "canonical_consistency": {
+      "rooms_compared": 5,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "facade_grids": 6,
+      "windows": [
+       [
+        "+y",
+        6
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       -15.625,
+       1.25
+      ],
+      "furnisher": {
+       "score": 85,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 2.8125
+      },
+      "depth": 3
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "entrance",
+      "door_m": [
+       -11.875,
+       -1.75
+      ],
+      "daylight": {
+       "dark_m2": [
+        3.125,
+        3.125,
+        3.125,
+        3.125
+       ],
+       "max_dist_m": null,
+       "area_m2": 3.125
+      },
+      "depth": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 4,
+      "windows": [
+       [
+        "-x",
+        4
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       -18.75,
+       0.0
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "facade_grids": 13,
+      "windows": [
+       [
+        "-x",
+        6
+       ],
+       [
+        "+y",
+        7
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       -14.375,
+       -1.875
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        5.469,
+        3.516,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 5.3125,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 2
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "h",
+      "door_m": [
+       -12.5,
+       -1.25
+      ],
+      "furnisher": {
+       "score": 91.7,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 49.492,
+    "furnishability": {
+     "score": 95.49,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 95.49
+    },
+    "circulation_inside": {
+     "hall_area_m2": 3.125,
+     "apartment_area_m2": 50.7812,
+     "share": 0.0615
+    },
+    "area_fit": {
+     "type": "2r",
+     "target_m2": 52,
+     "band_m2": [
+      40,
+      60
+     ],
+     "deviation_m2": -2.508,
+     "deviation_pct": -4.82,
+     "in_band": true
+    },
+    "zoning": {
+     "n_sleep_rooms": 1,
+     "clean": false,
+     "sleep_paths": {
+      "b": "entrance>h>l>b"
+     },
+     "rooms_entered_through_habitable": [
+      "b"
+     ],
+     "n_through_habitable": 1
+    },
+    "privacy": {
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "depth": {
+      "b": 3,
+      "h": 1,
+      "k": 2,
+      "l": 2,
+      "t": 2
+     },
+     "living_depth": 2,
+     "bedroom_depths": {
+      "b": 3
+     },
+     "n_bedrooms": 1,
+     "bedroom_depth_min": 3,
+     "bedroom_depth_mean": 3.0,
+     "bedroom_depth_max": 3,
+     "privacy_gradient": true,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "+y",
+      "-x"
+     ],
+     "n_directions": 2,
+     "kind": "corner",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 42.9688,
+     "dark_area_main_m2": 5.4688,
+     "dark_share_main": 0.1273,
+     "rooms_with_dark_area_main": 1,
+     "dark_area_m2": {
+      "6": 5.4688,
+      "7": 3.5156,
+      "9": 0.0,
+      "10": 0.0
+     },
+     "dark_share": {
+      "6": 0.1273,
+      "7": 0.0818,
+      "9": 0.0,
+      "10": 0.0
+     },
+     "rooms_with_dark_area": {
+      "6": 1,
+      "7": 1,
+      "9": 0,
+      "10": 0
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "dark",
+     "hall_area_m2": 3.125,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 3.125
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f2-151",
+    "storey": 2,
+    "type_export": "4r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "l",
+     "canonical_consistency": {
+      "rooms_compared": 6,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "a",
+      "type": "Children",
+      "facade_grids": 5,
+      "windows": [
+       [
+        "-x",
+        5
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       -16.25,
+       -5.0
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 3.4375
+      },
+      "depth": 2
+     },
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "facade_grids": 7,
+      "windows": [
+       [
+        "-y",
+        7
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       -12.5,
+       -6.875
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 2.8125
+      },
+      "depth": 2
+     },
+     {
+      "char": "c",
+      "type": "Children",
+      "facade_grids": 13,
+      "windows": [
+       [
+        "-y",
+        6
+       ],
+       [
+        "-x",
+        7
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       -16.25,
+       -6.25
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 3.4375
+      },
+      "depth": 2
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 4,
+      "windows": [
+       [
+        "-y",
+        4
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       -9.375,
+       -8.4375
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 1
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "facade_grids": 4,
+      "windows": [
+       [
+        "-y",
+        4
+       ]
+      ],
+      "entered_from": "entrance",
+      "door_m": [
+       -9.687,
+       -2.5
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        34.766,
+        32.812,
+        28.125,
+        25.391
+       ],
+       "max_dist_m": null,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 1
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "l",
+      "door_m": [
+       -9.375,
+       -5.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 88.345,
+    "furnishability": {
+     "score": 100.0,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 100.0
+    },
+    "circulation_inside": {
+     "hall_area_m2": 0.0,
+     "apartment_area_m2": 98.4375,
+     "share": 0.0
+    },
+    "area_fit": {
+     "type": "4r",
+     "target_m2": 93,
+     "band_m2": [
+      80,
+      100
+     ],
+     "deviation_m2": -4.655,
+     "deviation_pct": -5.01,
+     "in_band": true
+    },
+    "zoning": {
+     "n_sleep_rooms": 3,
+     "clean": false,
+     "sleep_paths": {
+      "a": "entrance>l>a",
+      "b": "entrance>l>b",
+      "c": "entrance>l>c"
+     },
+     "rooms_entered_through_habitable": [
+      "a",
+      "b",
+      "c",
+      "t"
+     ],
+     "n_through_habitable": 4
+    },
+    "privacy": {
+     "entrance_room": "l",
+     "entrance_room_type": "Living room",
+     "depth": {
+      "a": 2,
+      "b": 2,
+      "c": 2,
+      "k": 1,
+      "l": 1,
+      "t": 2
+     },
+     "living_depth": 1,
+     "bedroom_depths": {
+      "a": 2,
+      "b": 2,
+      "c": 2
+     },
+     "n_bedrooms": 3,
+     "bedroom_depth_min": 2,
+     "bedroom_depth_mean": 2.0,
+     "bedroom_depth_max": 2,
+     "privacy_gradient": true,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "-y",
+      "-x"
+     ],
+     "n_directions": 2,
+     "kind": "corner",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 93.75,
+     "dark_area_main_m2": 34.7656,
+     "dark_share_main": 0.3708,
+     "rooms_with_dark_area_main": 1,
+     "dark_area_m2": {
+      "6": 34.7656,
+      "7": 32.8125,
+      "9": 28.125,
+      "10": 25.3906
+     },
+     "dark_share": {
+      "6": 0.3708,
+      "7": 0.35,
+      "9": 0.3,
+      "10": 0.2708
+     },
+     "rooms_with_dark_area": {
+      "6": 1,
+      "7": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "none",
+     "hall_area_m2": 0.0,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 0.0
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f2-152",
+    "storey": 2,
+    "type_export": "2r",
+    "doors_from": "design",
+    "check": {
+     "ok": false,
+     "fails": [
+      "R10 open kitchen 'k' shares 2 grids with the living room/studio (needs a straight run of 4)"
+     ],
+     "entry": "h",
+     "canonical_consistency": {
+      "rooms_compared": 5,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "facade_grids": 5,
+      "windows": [
+       [
+        "-y",
+        5
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       -3.75,
+       -6.875
+      ],
+      "furnisher": {
+       "score": 40,
+       "ok": false,
+       "missing": [
+        "Bed"
+       ]
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 3.4375
+      },
+      "depth": 3
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "entrance",
+      "door_m": [
+       -5.937,
+       -2.5
+      ],
+      "daylight": {
+       "dark_m2": [
+        3.516,
+        3.516,
+        3.516,
+        3.516
+       ],
+       "max_dist_m": null,
+       "area_m2": 3.516
+      },
+      "depth": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "l",
+      "door_m": [
+       -4.375,
+       -4.375
+      ],
+      "furnisher": {
+       "score": 75,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "facade_grids": 4,
+      "windows": [
+       [
+        "-y",
+        4
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       -5.9375,
+       -4.375
+      ],
+      "furnisher": {
+       "score": 50,
+       "ok": false,
+       "missing": [
+        "Sofa"
+       ]
+      },
+      "daylight": {
+       "dark_m2": [
+        13.281,
+        10.938,
+        7.031,
+        6.25
+       ],
+       "max_dist_m": null,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 2
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "l",
+      "door_m": [
+       -3.75,
+       -5.0
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 3
+     }
+    ],
+    "net_area_m2": 38.959,
+    "furnishability": {
+     "score": 57.78,
+     "complete": false,
+     "incomplete_rooms": 2,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 57.78
+    },
+    "circulation_inside": {
+     "hall_area_m2": 3.5156,
+     "apartment_area_m2": 42.1875,
+     "share": 0.0833
+    },
+    "area_fit": {
+     "type": "2r",
+     "target_m2": 52,
+     "band_m2": [
+      40,
+      60
+     ],
+     "deviation_m2": -13.041,
+     "deviation_pct": -25.08,
+     "in_band": false
+    },
+    "zoning": {
+     "n_sleep_rooms": 1,
+     "clean": false,
+     "sleep_paths": {
+      "b": "entrance>h>l>b"
+     },
+     "rooms_entered_through_habitable": [
+      "b",
+      "t"
+     ],
+     "n_through_habitable": 2
+    },
+    "privacy": {
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "depth": {
+      "b": 3,
+      "h": 1,
+      "k": 2,
+      "l": 2,
+      "t": 3
+     },
+     "living_depth": 2,
+     "bedroom_depths": {
+      "b": 3
+     },
+     "n_bedrooms": 1,
+     "bedroom_depth_min": 3,
+     "bedroom_depth_mean": 3.0,
+     "bedroom_depth_max": 3,
+     "privacy_gradient": true,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "-y"
+     ],
+     "n_directions": 1,
+     "kind": "single",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 33.9844,
+     "dark_area_main_m2": 13.2812,
+     "dark_share_main": 0.3908,
+     "rooms_with_dark_area_main": 1,
+     "dark_area_m2": {
+      "6": 13.2812,
+      "7": 10.9375,
+      "9": 7.0312,
+      "10": 6.25
+     },
+     "dark_share": {
+      "6": 0.3908,
+      "7": 0.3218,
+      "9": 0.2069,
+      "10": 0.1839
+     },
+     "rooms_with_dark_area": {
+      "6": 1,
+      "7": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "dark",
+     "hall_area_m2": 3.516,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 3.516
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f2-153",
+    "storey": 2,
+    "type_export": "1r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "s",
+     "canonical_consistency": {
+      "rooms_compared": 4,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "h",
+      "type": "Corridor",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "s",
+      "door_m": [
+       -4.375,
+       -1.25
+      ],
+      "daylight": {
+       "dark_m2": [
+        1.562,
+        1.562,
+        1.562,
+        1.562
+       ],
+       "max_dist_m": null,
+       "area_m2": 1.562
+      },
+      "depth": 2
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 3,
+      "windows": [
+       [
+        "+y",
+        3
+       ]
+      ],
+      "entered_from": "s",
+      "door_m": [
+       -3.125,
+       1.875
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 1
+     },
+     {
+      "char": "s",
+      "type": "Studio",
+      "facade_grids": 6,
+      "windows": [
+       [
+        "+y",
+        6
+       ]
+      ],
+      "entered_from": "entrance",
+      "door_m": [
+       -5.9375,
+       -1.25
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        3.906,
+        1.953,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 4.6875,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 1
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "s",
+      "door_m": [
+       -3.75,
+       -0.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 30.241,
+    "furnishability": {
+     "score": 100.0,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 100.0
+    },
+    "circulation_inside": {
+     "hall_area_m2": 1.5625,
+     "apartment_area_m2": 32.8125,
+     "share": 0.0476
+    },
+    "area_fit": {
+     "type": "1r",
+     "target_m2": 33,
+     "band_m2": [
+      27,
+      40
+     ],
+     "deviation_m2": -2.759,
+     "deviation_pct": -8.36,
+     "in_band": true
+    },
+    "zoning": {
+     "n_sleep_rooms": 0,
+     "clean": null,
+     "sleep_paths": {},
+     "rooms_entered_through_habitable": [
+      "h",
+      "t"
+     ],
+     "n_through_habitable": 2
+    },
+    "privacy": {
+     "entrance_room": "s",
+     "entrance_room_type": "Studio",
+     "depth": {
+      "h": 2,
+      "k": 1,
+      "s": 1,
+      "t": 2
+     },
+     "living_depth": 1,
+     "bedroom_depths": {},
+     "n_bedrooms": 0,
+     "bedroom_depth_min": null,
+     "bedroom_depth_mean": null,
+     "bedroom_depth_max": null,
+     "privacy_gradient": null,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "+y"
+     ],
+     "n_directions": 1,
+     "kind": "single",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 25.0,
+     "dark_area_main_m2": 3.9062,
+     "dark_share_main": 0.1562,
+     "rooms_with_dark_area_main": 1,
+     "dark_area_m2": {
+      "6": 3.9062,
+      "7": 1.9531,
+      "9": 0.0,
+      "10": 0.0
+     },
+     "dark_share": {
+      "6": 0.1562,
+      "7": 0.0781,
+      "9": 0.0,
+      "10": 0.0
+     },
+     "rooms_with_dark_area": {
+      "6": 1,
+      "7": 1,
+      "9": 0,
+      "10": 0
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "dark",
+     "hall_area_m2": 1.562,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 1.562
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f2-154",
+    "storey": 2,
+    "type_export": "1r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "s",
+     "canonical_consistency": {
+      "rooms_compared": 3,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 4,
+      "windows": [
+       [
+        "+y",
+        4
+       ]
+      ],
+      "entered_from": "s",
+      "door_m": [
+       1.25,
+       1.875
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 1
+     },
+     {
+      "char": "s",
+      "type": "Studio",
+      "facade_grids": 6,
+      "windows": [
+       [
+        "+y",
+        6
+       ]
+      ],
+      "entered_from": "entrance",
+      "door_m": [
+       4.0625,
+       -1.25
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        4.688,
+        2.344,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 4.6875,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 1
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "s",
+      "door_m": [
+       1.25,
+       -0.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 31.264,
+    "furnishability": {
+     "score": 100.0,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 100.0
+    },
+    "circulation_inside": {
+     "hall_area_m2": 0.0,
+     "apartment_area_m2": 34.375,
+     "share": 0.0
+    },
+    "area_fit": {
+     "type": "1r",
+     "target_m2": 33,
+     "band_m2": [
+      27,
+      40
+     ],
+     "deviation_m2": -1.736,
+     "deviation_pct": -5.26,
+     "in_band": true
+    },
+    "zoning": {
+     "n_sleep_rooms": 0,
+     "clean": null,
+     "sleep_paths": {},
+     "rooms_entered_through_habitable": [
+      "t"
+     ],
+     "n_through_habitable": 1
+    },
+    "privacy": {
+     "entrance_room": "s",
+     "entrance_room_type": "Studio",
+     "depth": {
+      "k": 1,
+      "s": 1,
+      "t": 2
+     },
+     "living_depth": 1,
+     "bedroom_depths": {},
+     "n_bedrooms": 0,
+     "bedroom_depth_min": null,
+     "bedroom_depth_mean": null,
+     "bedroom_depth_max": null,
+     "privacy_gradient": null,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "+y"
+     ],
+     "n_directions": 1,
+     "kind": "single",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 28.125,
+     "dark_area_main_m2": 4.6875,
+     "dark_share_main": 0.1667,
+     "rooms_with_dark_area_main": 1,
+     "dark_area_m2": {
+      "6": 4.6875,
+      "7": 2.3438,
+      "9": 0.0,
+      "10": 0.0
+     },
+     "dark_share": {
+      "6": 0.1667,
+      "7": 0.0833,
+      "9": 0.0,
+      "10": 0.0
+     },
+     "rooms_with_dark_area": {
+      "6": 1,
+      "7": 1,
+      "9": 0,
+      "10": 0
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "none",
+     "hall_area_m2": 0.0,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 0.0
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f2-155",
+    "storey": 2,
+    "type_export": "1r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "h",
+     "canonical_consistency": {
+      "rooms_compared": 4,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "h",
+      "type": "Corridor",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "entrance",
+      "door_m": [
+       2.188,
+       -2.5
+      ],
+      "daylight": {
+       "dark_m2": [
+        2.344,
+        2.344,
+        2.344,
+        2.344
+       ],
+       "max_dist_m": null,
+       "area_m2": 2.344
+      },
+      "depth": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 3,
+      "windows": [
+       [
+        "-y",
+        3
+       ]
+      ],
+      "entered_from": "s",
+      "door_m": [
+       0.625,
+       -8.125
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     },
+     {
+      "char": "s",
+      "type": "Studio",
+      "facade_grids": 4,
+      "windows": [
+       [
+        "-y",
+        4
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       1.25,
+       -3.125
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        9.375,
+        7.812,
+        4.688,
+        3.125
+       ],
+       "max_dist_m": 7.1875,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 2
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "h",
+      "door_m": [
+       2.1875,
+       -3.75
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 30.68,
+    "furnishability": {
+     "score": 100.0,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 100.0
+    },
+    "circulation_inside": {
+     "hall_area_m2": 2.3438,
+     "apartment_area_m2": 32.8125,
+     "share": 0.0714
+    },
+    "area_fit": {
+     "type": "1r",
+     "target_m2": 33,
+     "band_m2": [
+      27,
+      40
+     ],
+     "deviation_m2": -2.32,
+     "deviation_pct": -7.03,
+     "in_band": true
+    },
+    "zoning": {
+     "n_sleep_rooms": 0,
+     "clean": null,
+     "sleep_paths": {},
+     "rooms_entered_through_habitable": [],
+     "n_through_habitable": 0
+    },
+    "privacy": {
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "depth": {
+      "h": 1,
+      "k": 2,
+      "s": 2,
+      "t": 2
+     },
+     "living_depth": 2,
+     "bedroom_depths": {},
+     "n_bedrooms": 0,
+     "bedroom_depth_min": null,
+     "bedroom_depth_mean": null,
+     "bedroom_depth_max": null,
+     "privacy_gradient": null,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "-y"
+     ],
+     "n_directions": 1,
+     "kind": "single",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 25.7812,
+     "dark_area_main_m2": 9.375,
+     "dark_share_main": 0.3636,
+     "rooms_with_dark_area_main": 1,
+     "dark_area_m2": {
+      "6": 9.375,
+      "7": 7.8125,
+      "9": 4.6875,
+      "10": 3.125
+     },
+     "dark_share": {
+      "6": 0.3636,
+      "7": 0.303,
+      "9": 0.1818,
+      "10": 0.1212
+     },
+     "rooms_with_dark_area": {
+      "6": 1,
+      "7": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "dark",
+     "hall_area_m2": 2.344,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 2.344
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f2-156",
+    "storey": 2,
+    "type_export": "1r",
+    "doors_from": "design",
+    "check": {
+     "ok": false,
+     "fails": [
+      "R2 room 's' (Studio) 11.719 m2 < minimum 16.02 m2 (41 cells)"
+     ],
+     "entry": "h",
+     "canonical_consistency": {
+      "rooms_compared": 4,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "h",
+      "type": "Corridor",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "entrance",
+      "door_m": [
+       5.938,
+       -2.5
+      ],
+      "daylight": {
+       "dark_m2": [
+        5.469,
+        5.469,
+        5.469,
+        5.469
+       ],
+       "max_dist_m": null,
+       "area_m2": 5.469
+      },
+      "depth": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "s",
+      "door_m": [
+       4.375,
+       -6.875
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     },
+     {
+      "char": "s",
+      "type": "Studio",
+      "facade_grids": 6,
+      "windows": [
+       [
+        "-y",
+        6
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       6.25,
+       -6.875
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        4.688,
+        3.125,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 5.3125,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 2
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "h",
+      "door_m": [
+       5.625,
+       -3.4375
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 26.297,
+    "furnishability": {
+     "score": 100.0,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 100.0
+    },
+    "circulation_inside": {
+     "hall_area_m2": 5.4688,
+     "apartment_area_m2": 28.125,
+     "share": 0.1944
+    },
+    "area_fit": {
+     "type": "1r",
+     "target_m2": 33,
+     "band_m2": [
+      27,
+      40
+     ],
+     "deviation_m2": -6.703,
+     "deviation_pct": -20.31,
+     "in_band": false
+    },
+    "zoning": {
+     "n_sleep_rooms": 0,
+     "clean": null,
+     "sleep_paths": {},
+     "rooms_entered_through_habitable": [],
+     "n_through_habitable": 0
+    },
+    "privacy": {
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "depth": {
+      "h": 1,
+      "k": 2,
+      "s": 2,
+      "t": 2
+     },
+     "living_depth": 2,
+     "bedroom_depths": {},
+     "n_bedrooms": 0,
+     "bedroom_depth_min": null,
+     "bedroom_depth_mean": null,
+     "bedroom_depth_max": null,
+     "privacy_gradient": null,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "-y"
+     ],
+     "n_directions": 1,
+     "kind": "single",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 17.9688,
+     "dark_area_main_m2": 4.6875,
+     "dark_share_main": 0.2609,
+     "rooms_with_dark_area_main": 1,
+     "dark_area_m2": {
+      "6": 4.6875,
+      "7": 3.125,
+      "9": 0.0,
+      "10": 0.0
+     },
+     "dark_share": {
+      "6": 0.2609,
+      "7": 0.1739,
+      "9": 0.0,
+      "10": 0.0
+     },
+     "rooms_with_dark_area": {
+      "6": 1,
+      "7": 1,
+      "9": 0,
+      "10": 0
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "dark",
+     "hall_area_m2": 5.469,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 5.469
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f2-157",
+    "storey": 2,
+    "type_export": "1r",
+    "doors_from": "design",
+    "check": {
+     "ok": false,
+     "fails": [
+      "R3 room 's' (Studio) narrower than 4 grids at cells [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (0, 5)]"
+     ],
+     "entry": "s",
+     "canonical_consistency": {
+      "rooms_compared": 3,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "s",
+      "door_m": [
+       8.75,
+       -6.875
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 1
+     },
+     {
+      "char": "s",
+      "type": "Studio",
+      "facade_grids": 6,
+      "windows": [
+       [
+        "-y",
+        6
+       ]
+      ],
+      "entered_from": "entrance",
+      "door_m": [
+       8.438,
+       -2.5
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        9.375,
+        7.031,
+        3.516,
+        2.344
+       ],
+       "max_dist_m": 7.1875,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 1
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "s",
+      "door_m": [
+       8.75,
+       -3.75
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 26.297,
+    "furnishability": {
+     "score": 100.0,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 100.0
+    },
+    "circulation_inside": {
+     "hall_area_m2": 0.0,
+     "apartment_area_m2": 28.125,
+     "share": 0.0
+    },
+    "area_fit": {
+     "type": "1r",
+     "target_m2": 33,
+     "band_m2": [
+      27,
+      40
+     ],
+     "deviation_m2": -6.703,
+     "deviation_pct": -20.31,
+     "in_band": false
+    },
+    "zoning": {
+     "n_sleep_rooms": 0,
+     "clean": null,
+     "sleep_paths": {},
+     "rooms_entered_through_habitable": [
+      "t"
+     ],
+     "n_through_habitable": 1
+    },
+    "privacy": {
+     "entrance_room": "s",
+     "entrance_room_type": "Studio",
+     "depth": {
+      "k": 1,
+      "s": 1,
+      "t": 2
+     },
+     "living_depth": 1,
+     "bedroom_depths": {},
+     "n_bedrooms": 0,
+     "bedroom_depth_min": null,
+     "bedroom_depth_mean": null,
+     "bedroom_depth_max": null,
+     "privacy_gradient": null,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "-y"
+     ],
+     "n_directions": 1,
+     "kind": "single",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 23.4375,
+     "dark_area_main_m2": 9.375,
+     "dark_share_main": 0.4,
+     "rooms_with_dark_area_main": 1,
+     "dark_area_m2": {
+      "6": 9.375,
+      "7": 7.0312,
+      "9": 3.5156,
+      "10": 2.3438
+     },
+     "dark_share": {
+      "6": 0.4,
+      "7": 0.3,
+      "9": 0.15,
+      "10": 0.1
+     },
+     "rooms_with_dark_area": {
+      "6": 1,
+      "7": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "none",
+     "hall_area_m2": 0.0,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 0.0
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f2-158",
+    "storey": 2,
+    "type_export": "1r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "h",
+     "canonical_consistency": {
+      "rooms_compared": 4,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "h",
+      "type": "Corridor",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "entrance",
+      "door_m": [
+       11.5625,
+       -2.5
+      ],
+      "daylight": {
+       "dark_m2": [
+        2.344,
+        2.344,
+        2.344,
+        2.344
+       ],
+       "max_dist_m": null,
+       "area_m2": 2.344
+      },
+      "depth": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "s",
+      "door_m": [
+       13.125,
+       -5.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     },
+     {
+      "char": "s",
+      "type": "Studio",
+      "facade_grids": 7,
+      "windows": [
+       [
+        "-y",
+        7
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       11.5625,
+       -3.75
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        10.938,
+        8.203,
+        2.734,
+        0.0
+       ],
+       "max_dist_m": 5.9375,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 2
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "h",
+      "door_m": [
+       12.5,
+       -3.125
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 2
+     }
+    ],
+    "net_area_m2": 34.186,
+    "furnishability": {
+     "score": 100.0,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 100.0
+    },
+    "circulation_inside": {
+     "hall_area_m2": 2.3438,
+     "apartment_area_m2": 35.9375,
+     "share": 0.0652
+    },
+    "area_fit": {
+     "type": "1r",
+     "target_m2": 33,
+     "band_m2": [
+      27,
+      40
+     ],
+     "deviation_m2": 1.186,
+     "deviation_pct": 3.59,
+     "in_band": true
+    },
+    "zoning": {
+     "n_sleep_rooms": 0,
+     "clean": null,
+     "sleep_paths": {},
+     "rooms_entered_through_habitable": [],
+     "n_through_habitable": 0
+    },
+    "privacy": {
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "depth": {
+      "h": 1,
+      "k": 2,
+      "s": 2,
+      "t": 2
+     },
+     "living_depth": 2,
+     "bedroom_depths": {},
+     "n_bedrooms": 0,
+     "bedroom_depth_min": null,
+     "bedroom_depth_mean": null,
+     "bedroom_depth_max": null,
+     "privacy_gradient": null,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "-y"
+     ],
+     "n_directions": 1,
+     "kind": "single",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 27.3438,
+     "dark_area_main_m2": 10.9375,
+     "dark_share_main": 0.4,
+     "rooms_with_dark_area_main": 1,
+     "dark_area_m2": {
+      "6": 10.9375,
+      "7": 8.2031,
+      "9": 2.7344,
+      "10": 0.0
+     },
+     "dark_share": {
+      "6": 0.4,
+      "7": 0.3,
+      "9": 0.1,
+      "10": 0.0
+     },
+     "rooms_with_dark_area": {
+      "6": 1,
+      "7": 1,
+      "9": 1,
+      "10": 0
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "dark",
+     "hall_area_m2": 2.344,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 2.344
+    },
+    "plannedAs": null
+   },
+   {
+    "id": "f2-159",
+    "storey": 2,
+    "type_export": "4r",
+    "doors_from": "design",
+    "check": {
+     "ok": true,
+     "fails": [],
+     "entry": "l",
+     "canonical_consistency": {
+      "rooms_compared": 7,
+      "mismatch": []
+     }
+    },
+    "rooms": [
+     {
+      "char": "a",
+      "type": "Children",
+      "facade_grids": 4,
+      "windows": [
+       [
+        "+x",
+        4
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       16.25,
+       -2.5
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 3.4375
+      },
+      "depth": 3
+     },
+     {
+      "char": "b",
+      "type": "Children",
+      "facade_grids": 4,
+      "windows": [
+       [
+        "+x",
+        4
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       16.25,
+       -5.0
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 3.4375
+      },
+      "depth": 3
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "l",
+      "door_m": [
+       15.625,
+       0.625
+      ],
+      "daylight": {
+       "dark_m2": [
+        9.375,
+        9.375,
+        9.375,
+        9.375
+       ],
+       "max_dist_m": null,
+       "area_m2": 9.375
+      },
+      "depth": 2
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "facade_grids": 4,
+      "windows": [
+       [
+        "+x",
+        4
+       ]
+      ],
+      "entered_from": "l",
+      "door_m": [
+       18.125,
+       0.625
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 1
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "facade_grids": 21,
+      "windows": [
+       [
+        "+y",
+        16
+       ],
+       [
+        "+x",
+        5
+       ]
+      ],
+      "entered_from": "entrance",
+      "door_m": [
+       10.9375,
+       -1.25
+      ],
+      "furnisher": {
+       "score": 92.5,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        3.125,
+        1.562,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 4.6875,
+       "merged": [
+        "k"
+       ]
+      },
+      "depth": 1
+     },
+     {
+      "char": "m",
+      "type": "Bedroom",
+      "facade_grids": 13,
+      "windows": [
+       [
+        "-y",
+        8
+       ],
+       [
+        "+x",
+        5
+       ]
+      ],
+      "entered_from": "h",
+      "door_m": [
+       15.625,
+       -6.875
+      ],
+      "furnisher": {
+       "score": 94,
+       "ok": true,
+       "missing": []
+      },
+      "daylight": {
+       "dark_m2": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "max_dist_m": 2.8125
+      },
+      "depth": 3
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "facade_grids": 0,
+      "windows": [],
+      "entered_from": "h",
+      "door_m": [
+       15.0,
+       0.0
+      ],
+      "furnisher": {
+       "score": 100,
+       "ok": true,
+       "missing": []
+      },
+      "depth": 3
+     }
+    ],
+    "net_area_m2": 83.016,
+    "furnishability": {
+     "score": 95.69,
+     "complete": true,
+     "incomplete_rooms": 0,
+     "source": "given (canonical frame)",
+     "gate_score_in_building": 95.69
+    },
+    "circulation_inside": {
+     "hall_area_m2": 9.375,
+     "apartment_area_m2": 93.75,
+     "share": 0.1
+    },
+    "area_fit": {
+     "type": "4r",
+     "target_m2": 93,
+     "band_m2": [
+      80,
+      100
+     ],
+     "deviation_m2": -9.984,
+     "deviation_pct": -10.74,
+     "in_band": true
+    },
+    "zoning": {
+     "n_sleep_rooms": 3,
+     "clean": false,
+     "sleep_paths": {
+      "a": "entrance>l>h>a",
+      "b": "entrance>l>h>b",
+      "m": "entrance>l>h>m"
+     },
+     "rooms_entered_through_habitable": [
+      "a",
+      "b",
+      "h",
+      "m",
+      "t"
+     ],
+     "n_through_habitable": 5
+    },
+    "privacy": {
+     "entrance_room": "l",
+     "entrance_room_type": "Living room",
+     "depth": {
+      "a": 3,
+      "b": 3,
+      "h": 2,
+      "k": 1,
+      "l": 1,
+      "m": 3,
+      "t": 3
+     },
+     "living_depth": 1,
+     "bedroom_depths": {
+      "a": 3,
+      "b": 3,
+      "m": 3
+     },
+     "n_bedrooms": 3,
+     "bedroom_depth_min": 3,
+     "bedroom_depth_mean": 3.0,
+     "bedroom_depth_max": 3,
+     "privacy_gradient": true,
+     "unreachable_rooms": []
+    },
+    "cross_ventilation": {
+     "directions": [
+      "-y",
+      "+y",
+      "+x"
+     ],
+     "n_directions": 3,
+     "kind": "through",
+     "compass": null
+    },
+    "daylight_depth": {
+     "D_main_grids": 6,
+     "habitable_area_m2": 79.6875,
+     "dark_area_main_m2": 3.125,
+     "dark_share_main": 0.0392,
+     "rooms_with_dark_area_main": 1,
+     "dark_area_m2": {
+      "6": 3.125,
+      "7": 1.5625,
+      "9": 0.0,
+      "10": 0.0
+     },
+     "dark_share": {
+      "6": 0.0392,
+      "7": 0.0196,
+      "9": 0.0,
+      "10": 0.0
+     },
+     "rooms_with_dark_area": {
+      "6": 1,
+      "7": 1,
+      "9": 0,
+      "10": 0
+     }
+    },
+    "bathroom_ventilation": {
+     "n_wet_rooms": 1,
+     "n_with_facade": 0,
+     "all_have_window": false,
+     "rooms": {
+      "t": false
+     }
+    },
+    "daylit_circulation": {
+     "status": "dark",
+     "hall_area_m2": 9.375,
+     "D_grids": 6,
+     "hall_area_beyond_D_m2": 9.375
+    },
+    "plannedAs": null
+   }
+  ],
+  "warnings": [
+   "f2-152: world-frame check fails: [\"R10 open kitchen 'k' shares 2 grids with the living room/studio (needs a straight run of 4)\"]",
+   "f2-156: world-frame check fails: [\"R2 room 's' (Studio) 11.719 m2 < minimum 16.02 m2 (41 cells)\"]",
+   "f2-157: world-frame check fails: [\"R3 room 's' (Studio) narrower than 4 grids at cells [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (0, 5)]\"]"
+  ]
+ },
+ "measures_status": "computed by optimizer_tasks_work/scripts/metrics.py"
+}

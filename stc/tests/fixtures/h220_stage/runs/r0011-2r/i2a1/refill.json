@@ -1,0 +1,36 @@
+{
+ "pair": "0.0,0.0;5.625,0.0;5.625,10.0;0.0,10.0|2r",
+ "slug": "r0011-2r",
+ "rank": 11,
+ "type": "2r",
+ "run": "i2a1",
+ "k": 2,
+ "a": 1,
+ "mode": "alternative",
+ "existing": [
+  "E1.layout.json"
+ ],
+ "variant": "V2",
+ "shape_id": "08140cd8b02aff3b0dc571b0601627fdbd37ae4a494416177d2775d992d5e5ad",
+ "model": "opus",
+ "prompt": "fast",
+ "effort": "low",
+ "state": "done",
+ "exit": 0,
+ "minutes": 5.07,
+ "designer_s": 302.4,
+ "tokens_out": 29219,
+ "tokens_total": 467384,
+ "cost_usd": 1.0969,
+ "at": "2026-11-23T20:21:41",
+ "valid": true,
+ "target": false,
+ "furniture_score": 80.01,
+ "failed": [
+  "furniture-quality-threshold: D1a: fail: Bedroom 'b': the Bed fits nowhere; the furniture program places every piece of this room type in 5 x 6 or 6 x 5 with the door at a corner; 5 x 7 or 6 x 6 or 10 x 5 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
+  "FAIL D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): apartment.furn2.complete False (needs == True); apartment.furn2.score 80.01 (needs >= 90)",
+  "FAIL D1a Bedroom 'b': the Bed fits nowhere; the furniture program places every piece of this room type in 5 x 6 or 6 x 5 with the door at a corner; 5 x 7 or 6 x 6 or 10 x 5 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall)"
+ ],
+ "outcome": "not_complying",
+ "why": "the plan fails"
+}

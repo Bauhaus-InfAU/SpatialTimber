@@ -1,0 +1,258 @@
+{
+ "what": "H227: the staged interior fc955c2c8e382081dbc10cd2cd9e524b78c671f2d22c9a4b93ea79250831e0e7 (scratch/archive_refill/designed, accepted by H223's compliance run), its brief and its plan (drawing format 2) as compliance.staged_interiors reads them",
+ "id": "fc955c2c8e382081dbc10cd2cd9e524b78c671f2d22c9a4b93ea79250831e0e7",
+ "outline_key": "0.0,0.0;6.25,0.0;6.25,12.5;0.0,12.5",
+ "apt_type": "3r",
+ "staged_judged": {
+  "at": "2026-11-24T11:18:19",
+  "by": "scratch/H211/stage_fix.py (H211)",
+  "furniture_score": 94.28,
+  "furniture_set": "furnisher-8130eaf",
+  "outcome": "complies",
+  "ruleset": "base-2026-10-22+e6e9b922e29e64e79addadad37c353e4391df520142f75754593cc103c0684eb@furnisher-8130eaf"
+ },
+ "brief": {
+  "format": "floorplan-designer-brief@1",
+  "id": "C030",
+  "project": "a test building",
+  "message": "",
+  "grid_m": 0.625,
+  "outline": {
+   "rows": [
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    ".........."
+   ]
+  },
+  "edges": [
+   {
+    "kind": "facade",
+    "side": "E",
+    "line": 10,
+    "from": 0,
+    "to": 20
+   },
+   {
+    "kind": "facade",
+    "side": "N",
+    "line": 20,
+    "from": 0,
+    "to": 10
+   },
+   {
+    "kind": "facade",
+    "side": "S",
+    "line": 0,
+    "from": 0,
+    "to": 10
+   },
+   {
+    "kind": "core",
+    "side": "W",
+    "line": 0,
+    "from": 10,
+    "to": 20
+   },
+   {
+    "kind": "party",
+    "side": "W",
+    "line": 0,
+    "from": 0,
+    "to": 10
+   }
+  ],
+  "entrance_wall": [
+   {
+    "side": "W",
+    "line": 0,
+    "from": 10,
+    "to": 13
+   }
+  ],
+  "default_entrance": [
+   [
+    0,
+    10.5
+   ],
+   [
+    0,
+    11.5
+   ],
+   [
+    0,
+    12.5
+   ]
+  ],
+  "apartment_type": "3r",
+  "occurrences": 22,
+  "extra": {
+   "source": {
+    "meaning": "the archive shape record this brief was written from, in that record's frame",
+    "value": {
+     "shape_id": "586866dc7dd5f1c299963fa4a95f22da30f361093a751cf312c0411ff3822d10",
+     "outline_key": "0.0,0.0;6.25,0.0;6.25,12.5;0.0,12.5",
+     "record": "C030",
+     "brief": "test-building",
+     "version": "v1.0"
+    }
+   }
+  }
+ },
+ "plan": {
+  "doors": [
+   {
+    "at": [
+     0,
+     11.5
+    ],
+    "from": "entrance",
+    "room": "h"
+   },
+   {
+    "at": [
+     0,
+     12.5
+    ],
+    "from": "entrance",
+    "room": "h"
+   },
+   {
+    "at": [
+     3.5,
+     14
+    ],
+    "from": "h",
+    "room": "b"
+   },
+   {
+    "at": [
+     4.5,
+     14
+    ],
+    "from": "h",
+    "room": "b"
+   },
+   {
+    "at": [
+     5.5,
+     14
+    ],
+    "from": "h",
+    "room": "c"
+   },
+   {
+    "at": [
+     6.5,
+     14
+    ],
+    "from": "h",
+    "room": "c"
+   },
+   {
+    "at": [
+     7,
+     11.5
+    ],
+    "from": "h",
+    "room": "t"
+   },
+   {
+    "at": [
+     7,
+     12.5
+    ],
+    "from": "h",
+    "room": "t"
+   }
+  ],
+  "grid": [
+   "bbbbbccccc",
+   "bbbbbccccc",
+   "bbbbbccccc",
+   "bbbbbccccc",
+   "bbbbbccccc",
+   "bbbbbccccc",
+   "hhhhhhhttt",
+   "hhhhhhhttt",
+   "hhhhhhhttt",
+   "hhhhhhhttt",
+   "kkklllllll",
+   "kkklllllll",
+   "kkklllllll",
+   "kkklllllll",
+   "kkklllllll",
+   "kkklllllll",
+   "llllllllll",
+   "llllllllll",
+   "llllllllll",
+   "llllllllll"
+  ],
+  "legend": {
+   "b": "Bedroom",
+   "c": "Children",
+   "h": "Corridor",
+   "k": "Open kitchen",
+   "l": "Living room",
+   "t": "Bathroom"
+  },
+  "open": [
+   {
+    "at": [
+     3.5,
+     10
+    ],
+    "rooms": [
+     "h",
+     "l"
+    ]
+   },
+   {
+    "at": [
+     4.5,
+     10
+    ],
+    "rooms": [
+     "h",
+     "l"
+    ]
+   },
+   {
+    "at": [
+     5.5,
+     10
+    ],
+    "rooms": [
+     "h",
+     "l"
+    ]
+   },
+   {
+    "at": [
+     6.5,
+     10
+    ],
+    "rooms": [
+     "h",
+     "l"
+    ]
+   }
+  ]
+ }
+}

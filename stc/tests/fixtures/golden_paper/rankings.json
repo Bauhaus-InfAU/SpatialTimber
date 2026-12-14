@@ -1,0 +1,8276 @@
+{
+ "note": "answers of the old research code on the hand-made drawings of tests/unit/_rules_e12.py (stc/tools/fixtures/record_paper_goldens.py, rebuild R5)",
+ "cands": {
+  "valid": {
+   "layout": "valid",
+   "furnisher": {
+    "score": 70.0,
+    "complete": true,
+    "error": null
+   },
+   "time": "2026-10-10T10:00:01",
+   "measures": {
+    "parse": {
+     "ok": true,
+     "errors": []
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "cells": 28,
+      "area_m2": 10.938,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       0,
+       7,
+       4
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 4,
+      "aspect": 1.75,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       28,
+       28,
+       28,
+       28
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 4,
+      "neighbours": {
+       "l": 7,
+       "h": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 7,
+       "Corridor": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "cells": 12,
+      "area_m2": 4.688,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       0,
+       2,
+       6
+      ],
+      "bbox_w_grids": 2,
+      "bbox_h_grids": 6,
+      "aspect": 3.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       12,
+       12,
+       12,
+       12,
+       12,
+       12
+      ],
+      "min_width_grids": 2,
+      "facade_grids": 0,
+      "neighbours": {
+       "l": 2,
+       "k": 2,
+       "t": 6,
+       "b": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 2,
+       "Open kitchen": 2,
+       "Bathroom": 6,
+       "Bedroom": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "cells": 20,
+      "area_m2": 7.812,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       6,
+       5,
+       4
+      ],
+      "bbox_w_grids": 5,
+      "bbox_h_grids": 4,
+      "aspect": 1.25,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       20,
+       20,
+       20,
+       20
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 5,
+      "neighbours": {
+       "l": 4,
+       "h": 2,
+       "t": 3
+      },
+      "max_shared_run_by_type": {
+       "Living room": 4,
+       "Corridor": 2,
+       "Bathroom": 3
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "cells": 42,
+      "area_m2": 16.406,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       4,
+       7,
+       6
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 6,
+      "aspect": 1.1666666666666667,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       42,
+       42
+      ],
+      "min_width_grids": 6,
+      "facade_grids": 13,
+      "neighbours": {
+       "k": 4,
+       "h": 2,
+       "b": 7
+      },
+      "max_shared_run_by_type": {
+       "Open kitchen": 4,
+       "Corridor": 2,
+       "Bedroom": 7
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "cells": 18,
+      "area_m2": 7.031,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       9,
+       0,
+       3,
+       6
+      ],
+      "bbox_w_grids": 3,
+      "bbox_h_grids": 6,
+      "aspect": 2.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       18,
+       18,
+       18,
+       18,
+       18
+      ],
+      "min_width_grids": 3,
+      "facade_grids": 0,
+      "neighbours": {
+       "h": 6,
+       "k": 3
+      },
+      "max_shared_run_by_type": {
+       "Corridor": 6,
+       "Open kitchen": 3
+      },
+      "n_doors": 1
+     }
+    ],
+    "doors": [
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "b",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bedroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 4,
+      "end_distance_grids": 2.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 0
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "l",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Living room",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 2,
+      "end_distance_grids": 1.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 1
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "t",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bathroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 6,
+      "end_distance_grids": 3.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 2
+     }
+    ],
+    "pairs": [],
+    "apartment": {
+     "type": "2r",
+     "room_types": [
+      "Bedroom",
+      "Corridor",
+      "Open kitchen",
+      "Living room",
+      "Bathroom"
+     ],
+     "n_rooms": 5,
+     "room_type_counts": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Corridor": 1,
+      "Living room": 1,
+      "Open kitchen": 1
+     },
+     "open_kitchen": true,
+     "entrance_source": "app",
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "entrance_entries": 0,
+     "entrance_on_grid": null,
+     "entrance_on_outline": null,
+     "entrance_on_door_wall": null,
+     "entrance_consecutive": null,
+     "entrance_same_room": null,
+     "entrance_one_room_owns_cells": null,
+     "rooms_6_corners": 0,
+     "rooms_over_6_corners": 0,
+     "rooms_over_4_corners": 0,
+     "strict_r4": true,
+     "structure_ok": true,
+     "furnisher": {
+      "score": 70.0,
+      "complete": true,
+      "error": null
+     }
+    },
+    "occurrence": {
+     "time": "2026-10-10T10:00:01"
+    },
+    "placement": {
+     "sym": "id"
+    }
+   },
+   "old_eval": {
+    "stage_reached": "rooms",
+    "failures": [],
+    "rules_failed": [],
+    "n_rules_failed": 0,
+    "deficit_total": 0,
+    "r11_ok": true,
+    "entrance_room": {
+     "char": "h",
+     "type": "Corridor"
+    },
+    "furnisher_score": 70.0,
+    "furnisher_complete": true,
+    "furnisher_error": null,
+    "furnisher_rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "score": 70.0,
+      "ok": true
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "score": 70.0,
+      "ok": true
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "score": 70.0,
+      "ok": true
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "score": 70.0,
+      "ok": true
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "score": 70.0,
+      "ok": true
+     }
+    ],
+    "valid_full": true
+   }
+  },
+  "r2": {
+   "layout": "r2",
+   "furnisher": {
+    "score": 88.5,
+    "complete": true,
+    "error": null
+   },
+   "time": "2026-10-10T10:00:02",
+   "measures": {
+    "parse": {
+     "ok": true,
+     "errors": []
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "cells": 24,
+      "area_m2": 9.375,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       0,
+       6,
+       4
+      ],
+      "bbox_w_grids": 6,
+      "bbox_h_grids": 4,
+      "aspect": 1.5,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       24,
+       24,
+       24,
+       24
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 4,
+      "neighbours": {
+       "l": 6,
+       "h": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 6,
+       "Corridor": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "cells": 16,
+      "area_m2": 6.25,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 6,
+      "bbox": [
+       6,
+       0,
+       3,
+       6
+      ],
+      "bbox_w_grids": 3,
+      "bbox_h_grids": 6,
+      "aspect": 2.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       4,
+       16,
+       16,
+       16,
+       16,
+       16
+      ],
+      "min_width_grids": 2,
+      "facade_grids": 0,
+      "neighbours": {
+       "l": 2,
+       "k": 2,
+       "t": 6,
+       "b": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 2,
+       "Open kitchen": 2,
+       "Bathroom": 6,
+       "Bedroom": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "cells": 20,
+      "area_m2": 7.812,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       6,
+       5,
+       4
+      ],
+      "bbox_w_grids": 5,
+      "bbox_h_grids": 4,
+      "aspect": 1.25,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       20,
+       20,
+       20,
+       20
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 5,
+      "neighbours": {
+       "l": 4,
+       "h": 2,
+       "t": 3
+      },
+      "max_shared_run_by_type": {
+       "Living room": 4,
+       "Corridor": 2,
+       "Bathroom": 3
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "cells": 42,
+      "area_m2": 16.406,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       4,
+       7,
+       6
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 6,
+      "aspect": 1.1666666666666667,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       42,
+       42
+      ],
+      "min_width_grids": 6,
+      "facade_grids": 13,
+      "neighbours": {
+       "k": 4,
+       "h": 2,
+       "b": 6
+      },
+      "max_shared_run_by_type": {
+       "Open kitchen": 4,
+       "Corridor": 2,
+       "Bedroom": 6
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "cells": 18,
+      "area_m2": 7.031,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       9,
+       0,
+       3,
+       6
+      ],
+      "bbox_w_grids": 3,
+      "bbox_h_grids": 6,
+      "aspect": 2.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       18,
+       18,
+       18,
+       18,
+       18
+      ],
+      "min_width_grids": 3,
+      "facade_grids": 0,
+      "neighbours": {
+       "h": 6,
+       "k": 3
+      },
+      "max_shared_run_by_type": {
+       "Corridor": 6,
+       "Open kitchen": 3
+      },
+      "n_doors": 1
+     }
+    ],
+    "doors": [
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "b",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bedroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 4,
+      "end_distance_grids": 2.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 0
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "l",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Living room",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 2,
+      "end_distance_grids": 1.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 1
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "t",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bathroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 6,
+      "end_distance_grids": 3.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 2
+     }
+    ],
+    "pairs": [],
+    "apartment": {
+     "type": "2r",
+     "room_types": [
+      "Bedroom",
+      "Corridor",
+      "Open kitchen",
+      "Living room",
+      "Bathroom"
+     ],
+     "n_rooms": 5,
+     "room_type_counts": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Corridor": 1,
+      "Living room": 1,
+      "Open kitchen": 1
+     },
+     "open_kitchen": true,
+     "entrance_source": "app",
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "entrance_entries": 0,
+     "entrance_on_grid": null,
+     "entrance_on_outline": null,
+     "entrance_on_door_wall": null,
+     "entrance_consecutive": null,
+     "entrance_same_room": null,
+     "entrance_one_room_owns_cells": null,
+     "rooms_6_corners": 1,
+     "rooms_over_6_corners": 0,
+     "rooms_over_4_corners": 1,
+     "strict_r4": true,
+     "structure_ok": true,
+     "furnisher": {
+      "score": 88.5,
+      "complete": true,
+      "error": null
+     }
+    },
+    "occurrence": {
+     "time": "2026-10-10T10:00:02"
+    },
+    "placement": {
+     "sym": "id"
+    }
+   },
+   "old_eval": {
+    "stage_reached": "rooms",
+    "failures": [
+     {
+      "rule": "R2",
+      "message": "R2 room 'b' (Bedroom) 9.375 m2 < minimum 10.16 m2 (26 cells)",
+      "deficit_norm": 0.0773,
+      "shortfall": "0.79 m2 below 10.16 m2"
+     }
+    ],
+    "rules_failed": [
+     "R2"
+    ],
+    "n_rules_failed": 1,
+    "deficit_total": 0.0773,
+    "r11_ok": true,
+    "entrance_room": {
+     "char": "h",
+     "type": "Corridor"
+    },
+    "furnisher_score": 88.5,
+    "furnisher_complete": true,
+    "furnisher_error": null,
+    "furnisher_rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "score": 88.5,
+      "ok": true
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "score": 88.5,
+      "ok": true
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "score": 88.5,
+      "ok": true
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "score": 88.5,
+      "ok": true
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "score": 88.5,
+      "ok": true
+     }
+    ],
+    "valid_full": false
+   }
+  },
+  "r2_later": {
+   "layout": "r2",
+   "furnisher": {
+    "score": 88.5,
+    "complete": true,
+    "error": null
+   },
+   "time": "2026-10-10T10:00:20",
+   "measures": {
+    "parse": {
+     "ok": true,
+     "errors": []
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "cells": 24,
+      "area_m2": 9.375,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       0,
+       6,
+       4
+      ],
+      "bbox_w_grids": 6,
+      "bbox_h_grids": 4,
+      "aspect": 1.5,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       24,
+       24,
+       24,
+       24
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 4,
+      "neighbours": {
+       "l": 6,
+       "h": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 6,
+       "Corridor": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "cells": 16,
+      "area_m2": 6.25,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 6,
+      "bbox": [
+       6,
+       0,
+       3,
+       6
+      ],
+      "bbox_w_grids": 3,
+      "bbox_h_grids": 6,
+      "aspect": 2.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       4,
+       16,
+       16,
+       16,
+       16,
+       16
+      ],
+      "min_width_grids": 2,
+      "facade_grids": 0,
+      "neighbours": {
+       "l": 2,
+       "k": 2,
+       "t": 6,
+       "b": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 2,
+       "Open kitchen": 2,
+       "Bathroom": 6,
+       "Bedroom": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "cells": 20,
+      "area_m2": 7.812,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       6,
+       5,
+       4
+      ],
+      "bbox_w_grids": 5,
+      "bbox_h_grids": 4,
+      "aspect": 1.25,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       20,
+       20,
+       20,
+       20
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 5,
+      "neighbours": {
+       "l": 4,
+       "h": 2,
+       "t": 3
+      },
+      "max_shared_run_by_type": {
+       "Living room": 4,
+       "Corridor": 2,
+       "Bathroom": 3
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "cells": 42,
+      "area_m2": 16.406,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       4,
+       7,
+       6
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 6,
+      "aspect": 1.1666666666666667,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       42,
+       42
+      ],
+      "min_width_grids": 6,
+      "facade_grids": 13,
+      "neighbours": {
+       "k": 4,
+       "h": 2,
+       "b": 6
+      },
+      "max_shared_run_by_type": {
+       "Open kitchen": 4,
+       "Corridor": 2,
+       "Bedroom": 6
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "cells": 18,
+      "area_m2": 7.031,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       9,
+       0,
+       3,
+       6
+      ],
+      "bbox_w_grids": 3,
+      "bbox_h_grids": 6,
+      "aspect": 2.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       18,
+       18,
+       18,
+       18,
+       18
+      ],
+      "min_width_grids": 3,
+      "facade_grids": 0,
+      "neighbours": {
+       "h": 6,
+       "k": 3
+      },
+      "max_shared_run_by_type": {
+       "Corridor": 6,
+       "Open kitchen": 3
+      },
+      "n_doors": 1
+     }
+    ],
+    "doors": [
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "b",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bedroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 4,
+      "end_distance_grids": 2.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 0
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "l",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Living room",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 2,
+      "end_distance_grids": 1.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 1
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "t",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bathroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 6,
+      "end_distance_grids": 3.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 2
+     }
+    ],
+    "pairs": [],
+    "apartment": {
+     "type": "2r",
+     "room_types": [
+      "Bedroom",
+      "Corridor",
+      "Open kitchen",
+      "Living room",
+      "Bathroom"
+     ],
+     "n_rooms": 5,
+     "room_type_counts": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Corridor": 1,
+      "Living room": 1,
+      "Open kitchen": 1
+     },
+     "open_kitchen": true,
+     "entrance_source": "app",
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "entrance_entries": 0,
+     "entrance_on_grid": null,
+     "entrance_on_outline": null,
+     "entrance_on_door_wall": null,
+     "entrance_consecutive": null,
+     "entrance_same_room": null,
+     "entrance_one_room_owns_cells": null,
+     "rooms_6_corners": 1,
+     "rooms_over_6_corners": 0,
+     "rooms_over_4_corners": 1,
+     "strict_r4": true,
+     "structure_ok": true,
+     "furnisher": {
+      "score": 88.5,
+      "complete": true,
+      "error": null
+     }
+    },
+    "occurrence": {
+     "time": "2026-10-10T10:00:20"
+    },
+    "placement": {
+     "sym": "id"
+    }
+   },
+   "old_eval": {
+    "stage_reached": "rooms",
+    "failures": [
+     {
+      "rule": "R2",
+      "message": "R2 room 'b' (Bedroom) 9.375 m2 < minimum 10.16 m2 (26 cells)",
+      "deficit_norm": 0.0773,
+      "shortfall": "0.79 m2 below 10.16 m2"
+     }
+    ],
+    "rules_failed": [
+     "R2"
+    ],
+    "n_rules_failed": 1,
+    "deficit_total": 0.0773,
+    "r11_ok": true,
+    "entrance_room": {
+     "char": "h",
+     "type": "Corridor"
+    },
+    "furnisher_score": 88.5,
+    "furnisher_complete": true,
+    "furnisher_error": null,
+    "furnisher_rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "score": 88.5,
+      "ok": true
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "score": 88.5,
+      "ok": true
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "score": 88.5,
+      "ok": true
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "score": 88.5,
+      "ok": true
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "score": 88.5,
+      "ok": true
+     }
+    ],
+    "valid_full": false
+   }
+  },
+  "r3": {
+   "layout": "r3",
+   "furnisher": {
+    "score": 92.0,
+    "complete": false,
+    "error": null
+   },
+   "time": "2026-10-10T10:00:03",
+   "measures": {
+    "parse": {
+     "ok": true,
+     "errors": []
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "cells": 28,
+      "area_m2": 10.938,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       0,
+       7,
+       4
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 4,
+      "aspect": 1.75,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       28,
+       28,
+       28,
+       28
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 4,
+      "neighbours": {
+       "l": 7,
+       "h": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 7,
+       "Corridor": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "cells": 18,
+      "area_m2": 7.031,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       0,
+       3,
+       6
+      ],
+      "bbox_w_grids": 3,
+      "bbox_h_grids": 6,
+      "aspect": 2.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       18,
+       18,
+       18,
+       18,
+       18
+      ],
+      "min_width_grids": 3,
+      "facade_grids": 0,
+      "neighbours": {
+       "l": 2,
+       "k": 3,
+       "t": 6,
+       "b": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 2,
+       "Open kitchen": 3,
+       "Bathroom": 6,
+       "Bedroom": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "cells": 20,
+      "area_m2": 7.812,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       6,
+       5,
+       4
+      ],
+      "bbox_w_grids": 5,
+      "bbox_h_grids": 4,
+      "aspect": 1.25,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       20,
+       20,
+       20,
+       20
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 5,
+      "neighbours": {
+       "l": 4,
+       "h": 3,
+       "t": 2
+      },
+      "max_shared_run_by_type": {
+       "Living room": 4,
+       "Corridor": 3,
+       "Bathroom": 2
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "cells": 42,
+      "area_m2": 16.406,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       4,
+       7,
+       6
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 6,
+      "aspect": 1.1666666666666667,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       42,
+       42
+      ],
+      "min_width_grids": 6,
+      "facade_grids": 13,
+      "neighbours": {
+       "k": 4,
+       "h": 2,
+       "b": 7
+      },
+      "max_shared_run_by_type": {
+       "Open kitchen": 4,
+       "Corridor": 2,
+       "Bedroom": 7
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "cells": 12,
+      "area_m2": 4.688,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       10,
+       0,
+       2,
+       6
+      ],
+      "bbox_w_grids": 2,
+      "bbox_h_grids": 6,
+      "aspect": 3.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       12,
+       12,
+       12,
+       12,
+       12,
+       12
+      ],
+      "min_width_grids": 2,
+      "facade_grids": 0,
+      "neighbours": {
+       "h": 6,
+       "k": 2
+      },
+      "max_shared_run_by_type": {
+       "Corridor": 6,
+       "Open kitchen": 2
+      },
+      "n_doors": 1
+     }
+    ],
+    "doors": [
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "b",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bedroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 4,
+      "end_distance_grids": 2.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 0
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "l",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Living room",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 2,
+      "end_distance_grids": 1.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 1
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "t",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bathroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 6,
+      "end_distance_grids": 3.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 2
+     }
+    ],
+    "pairs": [],
+    "apartment": {
+     "type": "2r",
+     "room_types": [
+      "Bedroom",
+      "Corridor",
+      "Open kitchen",
+      "Living room",
+      "Bathroom"
+     ],
+     "n_rooms": 5,
+     "room_type_counts": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Corridor": 1,
+      "Living room": 1,
+      "Open kitchen": 1
+     },
+     "open_kitchen": true,
+     "entrance_source": "app",
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "entrance_entries": 0,
+     "entrance_on_grid": null,
+     "entrance_on_outline": null,
+     "entrance_on_door_wall": null,
+     "entrance_consecutive": null,
+     "entrance_same_room": null,
+     "entrance_one_room_owns_cells": null,
+     "rooms_6_corners": 0,
+     "rooms_over_6_corners": 0,
+     "rooms_over_4_corners": 0,
+     "strict_r4": true,
+     "structure_ok": true,
+     "furnisher": {
+      "score": 92.0,
+      "complete": false,
+      "error": null
+     }
+    },
+    "occurrence": {
+     "time": "2026-10-10T10:00:03"
+    },
+    "placement": {
+     "sym": "id"
+    }
+   },
+   "old_eval": {
+    "stage_reached": "rooms",
+    "failures": [
+     {
+      "rule": "R3",
+      "message": "R3 room 't' (Bathroom) narrower than 3 grids at cells [(10, 0), (10, 1), (10, 2), (10, 3), (10, 4), (10, 5)]",
+      "deficit_norm": 1.0,
+      "shortfall": "12 of 12 cells narrower than 3 grids"
+     }
+    ],
+    "rules_failed": [
+     "R3"
+    ],
+    "n_rules_failed": 1,
+    "deficit_total": 1.0,
+    "r11_ok": true,
+    "entrance_room": {
+     "char": "h",
+     "type": "Corridor"
+    },
+    "furnisher_score": 92.0,
+    "furnisher_complete": false,
+    "furnisher_error": null,
+    "furnisher_rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "score": 92.0,
+      "ok": false
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "score": 92.0,
+      "ok": false
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "score": 92.0,
+      "ok": false
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "score": 92.0,
+      "ok": false
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "score": 92.0,
+      "ok": false
+     }
+    ],
+    "valid_full": false
+   }
+  },
+  "r3_err": {
+   "layout": "r3",
+   "furnisher": {
+    "score": 0.0,
+    "complete": false,
+    "error": "Furnisher error: test"
+   },
+   "time": "2026-10-10T10:00:04",
+   "measures": {
+    "parse": {
+     "ok": true,
+     "errors": []
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "cells": 28,
+      "area_m2": 10.938,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       0,
+       7,
+       4
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 4,
+      "aspect": 1.75,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       28,
+       28,
+       28,
+       28
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 4,
+      "neighbours": {
+       "l": 7,
+       "h": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 7,
+       "Corridor": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "cells": 18,
+      "area_m2": 7.031,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       0,
+       3,
+       6
+      ],
+      "bbox_w_grids": 3,
+      "bbox_h_grids": 6,
+      "aspect": 2.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       18,
+       18,
+       18,
+       18,
+       18
+      ],
+      "min_width_grids": 3,
+      "facade_grids": 0,
+      "neighbours": {
+       "l": 2,
+       "k": 3,
+       "t": 6,
+       "b": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 2,
+       "Open kitchen": 3,
+       "Bathroom": 6,
+       "Bedroom": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "cells": 20,
+      "area_m2": 7.812,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       6,
+       5,
+       4
+      ],
+      "bbox_w_grids": 5,
+      "bbox_h_grids": 4,
+      "aspect": 1.25,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       20,
+       20,
+       20,
+       20
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 5,
+      "neighbours": {
+       "l": 4,
+       "h": 3,
+       "t": 2
+      },
+      "max_shared_run_by_type": {
+       "Living room": 4,
+       "Corridor": 3,
+       "Bathroom": 2
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "cells": 42,
+      "area_m2": 16.406,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       4,
+       7,
+       6
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 6,
+      "aspect": 1.1666666666666667,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       42,
+       42
+      ],
+      "min_width_grids": 6,
+      "facade_grids": 13,
+      "neighbours": {
+       "k": 4,
+       "h": 2,
+       "b": 7
+      },
+      "max_shared_run_by_type": {
+       "Open kitchen": 4,
+       "Corridor": 2,
+       "Bedroom": 7
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "cells": 12,
+      "area_m2": 4.688,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       10,
+       0,
+       2,
+       6
+      ],
+      "bbox_w_grids": 2,
+      "bbox_h_grids": 6,
+      "aspect": 3.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       12,
+       12,
+       12,
+       12,
+       12,
+       12
+      ],
+      "min_width_grids": 2,
+      "facade_grids": 0,
+      "neighbours": {
+       "h": 6,
+       "k": 2
+      },
+      "max_shared_run_by_type": {
+       "Corridor": 6,
+       "Open kitchen": 2
+      },
+      "n_doors": 1
+     }
+    ],
+    "doors": [
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "b",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bedroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 4,
+      "end_distance_grids": 2.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 0
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "l",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Living room",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 2,
+      "end_distance_grids": 1.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 1
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "t",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bathroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 6,
+      "end_distance_grids": 3.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 2
+     }
+    ],
+    "pairs": [],
+    "apartment": {
+     "type": "2r",
+     "room_types": [
+      "Bedroom",
+      "Corridor",
+      "Open kitchen",
+      "Living room",
+      "Bathroom"
+     ],
+     "n_rooms": 5,
+     "room_type_counts": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Corridor": 1,
+      "Living room": 1,
+      "Open kitchen": 1
+     },
+     "open_kitchen": true,
+     "entrance_source": "app",
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "entrance_entries": 0,
+     "entrance_on_grid": null,
+     "entrance_on_outline": null,
+     "entrance_on_door_wall": null,
+     "entrance_consecutive": null,
+     "entrance_same_room": null,
+     "entrance_one_room_owns_cells": null,
+     "rooms_6_corners": 0,
+     "rooms_over_6_corners": 0,
+     "rooms_over_4_corners": 0,
+     "strict_r4": true,
+     "structure_ok": true,
+     "furnisher": {
+      "score": 0.0,
+      "complete": false,
+      "error": "Furnisher error: test"
+     }
+    },
+    "occurrence": {
+     "time": "2026-10-10T10:00:04"
+    },
+    "placement": {
+     "sym": "id"
+    }
+   },
+   "old_eval": {
+    "stage_reached": "rooms",
+    "failures": [
+     {
+      "rule": "R3",
+      "message": "R3 room 't' (Bathroom) narrower than 3 grids at cells [(10, 0), (10, 1), (10, 2), (10, 3), (10, 4), (10, 5)]",
+      "deficit_norm": 1.0,
+      "shortfall": "12 of 12 cells narrower than 3 grids"
+     }
+    ],
+    "rules_failed": [
+     "R3"
+    ],
+    "n_rules_failed": 1,
+    "deficit_total": 1.0,
+    "r11_ok": true,
+    "entrance_room": {
+     "char": "h",
+     "type": "Corridor"
+    },
+    "furnisher_score": null,
+    "furnisher_complete": null,
+    "furnisher_error": "Furnisher error: test",
+    "furnisher_rooms": null,
+    "valid_full": false
+   }
+  },
+  "structure": {
+   "layout": "structure",
+   "furnisher": {
+    "score": 99.0,
+    "complete": true,
+    "error": null
+   },
+   "time": "2026-10-10T10:00:05",
+   "measures": {
+    "parse": {
+     "ok": true,
+     "errors": []
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "cells": 28,
+      "area_m2": 10.938,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       0,
+       7,
+       4
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 4,
+      "aspect": 1.75,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       28,
+       28,
+       28,
+       28
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 4,
+      "neighbours": {
+       "l": 7,
+       "h": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 7,
+       "Corridor": 4
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "cells": 6,
+      "area_m2": 2.344,
+      "components": 2,
+      "euler": 2,
+      "holes": 0,
+      "pinch_vertices": 1,
+      "simple": false,
+      "corners": 8,
+      "bbox": [
+       7,
+       0,
+       2,
+       6
+      ],
+      "bbox_w_grids": 2,
+      "bbox_h_grids": 6,
+      "aspect": 3.0,
+      "narrow_cells": [
+       0,
+       0,
+       6,
+       6,
+       6,
+       6,
+       6,
+       6,
+       6
+      ],
+      "min_width_grids": 1,
+      "facade_grids": 0,
+      "neighbours": {
+       "l": 2,
+       "t": 4,
+       "k": 1,
+       "b": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 2,
+       "Bathroom": 4,
+       "Open kitchen": 1,
+       "Bedroom": 4
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "cells": 20,
+      "area_m2": 7.812,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       6,
+       5,
+       4
+      ],
+      "bbox_w_grids": 5,
+      "bbox_h_grids": 4,
+      "aspect": 1.25,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       20,
+       20,
+       20,
+       20
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 5,
+      "neighbours": {
+       "l": 4,
+       "h": 1,
+       "t": 3
+      },
+      "max_shared_run_by_type": {
+       "Living room": 4,
+       "Corridor": 1,
+       "Bathroom": 3
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "cells": 44,
+      "area_m2": 17.188,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 6,
+      "bbox": [
+       0,
+       4,
+       8,
+       6
+      ],
+      "bbox_w_grids": 8,
+      "bbox_h_grids": 6,
+      "aspect": 1.3333333333333333,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       2,
+       2,
+       2,
+       2,
+       44,
+       44
+      ],
+      "min_width_grids": 2,
+      "facade_grids": 13,
+      "neighbours": {
+       "k": 4,
+       "h": 2,
+       "b": 7
+      },
+      "max_shared_run_by_type": {
+       "Open kitchen": 4,
+       "Corridor": 2,
+       "Bedroom": 7
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "cells": 22,
+      "area_m2": 8.594,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 6,
+      "bbox": [
+       8,
+       0,
+       4,
+       6
+      ],
+      "bbox_w_grids": 4,
+      "bbox_h_grids": 6,
+      "aspect": 1.5,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       6,
+       22,
+       22,
+       22,
+       22
+      ],
+      "min_width_grids": 3,
+      "facade_grids": 0,
+      "neighbours": {
+       "h": 4,
+       "k": 3
+      },
+      "max_shared_run_by_type": {
+       "Corridor": 4,
+       "Open kitchen": 3
+      },
+      "n_doors": 1
+     }
+    ],
+    "doors": [],
+    "pairs": [],
+    "apartment": {
+     "type": "2r",
+     "room_types": [
+      "Bedroom",
+      "Corridor",
+      "Open kitchen",
+      "Living room",
+      "Bathroom"
+     ],
+     "n_rooms": 5,
+     "room_type_counts": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Corridor": 1,
+      "Living room": 1,
+      "Open kitchen": 1
+     },
+     "open_kitchen": true,
+     "entrance_source": "app",
+     "entrance_room": "t",
+     "entrance_room_type": "Bathroom",
+     "entrance_entries": 0,
+     "entrance_on_grid": null,
+     "entrance_on_outline": null,
+     "entrance_on_door_wall": null,
+     "entrance_consecutive": null,
+     "entrance_same_room": null,
+     "entrance_one_room_owns_cells": null,
+     "rooms_6_corners": null,
+     "rooms_over_6_corners": null,
+     "rooms_over_4_corners": null,
+     "strict_r4": null,
+     "structure_ok": false,
+     "furnisher": null
+    },
+    "occurrence": {
+     "time": "2026-10-10T10:00:05"
+    },
+    "placement": {
+     "sym": "id"
+    }
+   },
+   "old_eval": {
+    "stage_reached": "structure",
+    "failures": [
+     {
+      "rule": "R4 shape",
+      "message": "room 'h' (Corridor) is not connected",
+      "deficit_norm": 1.0,
+      "shortfall": "not quantifiable (counted 1.0)"
+     },
+     {
+      "rule": "R3",
+      "message": "R3 room 'l' (Living room) narrower than 4 grids at cells [(7, 4), (7, 5)]",
+      "deficit_norm": 1.0,
+      "shortfall": "not quantifiable (counted 1.0)"
+     }
+    ],
+    "rules_failed": [
+     "R3",
+     "R4 shape"
+    ],
+    "n_rules_failed": 2,
+    "deficit_total": 2.0,
+    "r11_ok": null,
+    "entrance_room": null,
+    "furnisher_score": null,
+    "furnisher_complete": null,
+    "furnisher_error": null,
+    "furnisher_rooms": null,
+    "valid_full": false
+   }
+  },
+  "bath_entrance": {
+   "layout": "bath_entrance",
+   "furnisher": {
+    "score": 75.0,
+    "complete": true,
+    "error": null
+   },
+   "time": "2026-10-10T10:00:06",
+   "measures": {
+    "parse": {
+     "ok": true,
+     "errors": []
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "cells": 28,
+      "area_m2": 10.938,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       0,
+       7,
+       4
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 4,
+      "aspect": 1.75,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       28,
+       28,
+       28,
+       28
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 4,
+      "neighbours": {
+       "l": 7,
+       "t": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 7,
+       "Bathroom": 4
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "cells": 18,
+      "area_m2": 7.031,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 6,
+      "bbox": [
+       7,
+       0,
+       5,
+       6
+      ],
+      "bbox_w_grids": 5,
+      "bbox_h_grids": 6,
+      "aspect": 1.2,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       18,
+       18,
+       18,
+       18,
+       18,
+       18
+      ],
+      "min_width_grids": 2,
+      "facade_grids": 0,
+      "neighbours": {
+       "l": 2,
+       "k": 5,
+       "t": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 2,
+       "Open kitchen": 5,
+       "Bathroom": 4
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "cells": 20,
+      "area_m2": 7.812,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       6,
+       5,
+       4
+      ],
+      "bbox_w_grids": 5,
+      "bbox_h_grids": 4,
+      "aspect": 1.25,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       20,
+       20,
+       20,
+       20
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 5,
+      "neighbours": {
+       "l": 4,
+       "h": 5
+      },
+      "max_shared_run_by_type": {
+       "Living room": 4,
+       "Corridor": 5
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "cells": 42,
+      "area_m2": 16.406,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       4,
+       7,
+       6
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 6,
+      "aspect": 1.1666666666666667,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       42,
+       42
+      ],
+      "min_width_grids": 6,
+      "facade_grids": 13,
+      "neighbours": {
+       "k": 4,
+       "h": 2,
+       "b": 7
+      },
+      "max_shared_run_by_type": {
+       "Open kitchen": 4,
+       "Corridor": 2,
+       "Bedroom": 7
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "cells": 12,
+      "area_m2": 4.688,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       0,
+       3,
+       4
+      ],
+      "bbox_w_grids": 3,
+      "bbox_h_grids": 4,
+      "aspect": 1.3333333333333333,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       12,
+       12,
+       12,
+       12,
+       12
+      ],
+      "min_width_grids": 3,
+      "facade_grids": 0,
+      "neighbours": {
+       "b": 4,
+       "h": 4
+      },
+      "max_shared_run_by_type": {
+       "Bedroom": 4,
+       "Corridor": 4
+      },
+      "n_doors": 1
+     }
+    ],
+    "doors": [],
+    "pairs": [],
+    "apartment": {
+     "type": "2r",
+     "room_types": [
+      "Bedroom",
+      "Corridor",
+      "Open kitchen",
+      "Living room",
+      "Bathroom"
+     ],
+     "n_rooms": 5,
+     "room_type_counts": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Corridor": 1,
+      "Living room": 1,
+      "Open kitchen": 1
+     },
+     "open_kitchen": true,
+     "entrance_source": "app",
+     "entrance_room": "t",
+     "entrance_room_type": "Bathroom",
+     "entrance_entries": 0,
+     "entrance_on_grid": null,
+     "entrance_on_outline": null,
+     "entrance_on_door_wall": null,
+     "entrance_consecutive": null,
+     "entrance_same_room": null,
+     "entrance_one_room_owns_cells": null,
+     "rooms_6_corners": 1,
+     "rooms_over_6_corners": 0,
+     "rooms_over_4_corners": 1,
+     "strict_r4": true,
+     "structure_ok": true,
+     "furnisher": {
+      "score": 75.0,
+      "complete": true,
+      "error": null
+     }
+    },
+    "occurrence": {
+     "time": "2026-10-10T10:00:06"
+    },
+    "placement": {
+     "sym": "id"
+    }
+   },
+   "old_eval": {
+    "stage_reached": "rooms",
+    "failures": [
+     {
+      "rule": "R11",
+      "message": "R8 entrance opens into 't' (Bathroom); must be Corridor, Living room or Studio; never a kitchen (R11)",
+      "deficit_norm": 1.0,
+      "shortfall": "not quantifiable (counted 1.0)"
+     }
+    ],
+    "rules_failed": [
+     "R11"
+    ],
+    "n_rules_failed": 1,
+    "deficit_total": 0,
+    "r11_ok": true,
+    "entrance_room": {
+     "char": "t",
+     "type": "Bathroom"
+    },
+    "furnisher_score": 75.0,
+    "furnisher_complete": true,
+    "furnisher_error": null,
+    "furnisher_rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "score": 75.0,
+      "ok": true
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "score": 75.0,
+      "ok": true
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "score": 75.0,
+      "ok": true
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "score": 75.0,
+      "ok": true
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "score": 75.0,
+      "ok": true
+     }
+    ],
+    "valid_full": false
+   }
+  },
+  "kitchen_entrance": {
+   "layout": "kitchen_entrance",
+   "furnisher": {
+    "score": 60.0,
+    "complete": true,
+    "error": null
+   },
+   "time": "2026-10-10T10:00:07",
+   "measures": {
+    "parse": {
+     "ok": true,
+     "errors": []
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "cells": 28,
+      "area_m2": 10.938,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       0,
+       7,
+       4
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 4,
+      "aspect": 1.75,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       28,
+       28,
+       28,
+       28
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 4,
+      "neighbours": {
+       "l": 7,
+       "k": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 7,
+       "Open kitchen": 4
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "cells": 6,
+      "area_m2": 2.344,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       8,
+       4,
+       1,
+       6
+      ],
+      "bbox_w_grids": 1,
+      "bbox_h_grids": 6,
+      "aspect": 6.0,
+      "narrow_cells": [
+       0,
+       0,
+       6,
+       6,
+       6,
+       6,
+       6,
+       6,
+       6
+      ],
+      "min_width_grids": 1,
+      "facade_grids": 1,
+      "neighbours": {
+       "l": 6,
+       "t": 6,
+       "k": 1
+      },
+      "max_shared_run_by_type": {
+       "Living room": 6,
+       "Bathroom": 6,
+       "Open kitchen": 1
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "cells": 20,
+      "area_m2": 7.812,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       0,
+       5,
+       4
+      ],
+      "bbox_w_grids": 5,
+      "bbox_h_grids": 4,
+      "aspect": 1.25,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       20,
+       20,
+       20,
+       20
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 0,
+      "neighbours": {
+       "b": 4,
+       "l": 1,
+       "h": 1,
+       "t": 3
+      },
+      "max_shared_run_by_type": {
+       "Bedroom": 4,
+       "Living room": 1,
+       "Corridor": 1,
+       "Bathroom": 3
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "cells": 48,
+      "area_m2": 18.75,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       4,
+       8,
+       6
+      ],
+      "bbox_w_grids": 8,
+      "bbox_h_grids": 6,
+      "aspect": 1.3333333333333333,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       48,
+       48
+      ],
+      "min_width_grids": 6,
+      "facade_grids": 14,
+      "neighbours": {
+       "h": 6,
+       "b": 7,
+       "k": 1
+      },
+      "max_shared_run_by_type": {
+       "Corridor": 6,
+       "Bedroom": 7,
+       "Open kitchen": 1
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "cells": 18,
+      "area_m2": 7.031,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       9,
+       4,
+       3,
+       6
+      ],
+      "bbox_w_grids": 3,
+      "bbox_h_grids": 6,
+      "aspect": 2.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       18,
+       18,
+       18,
+       18,
+       18
+      ],
+      "min_width_grids": 3,
+      "facade_grids": 3,
+      "neighbours": {
+       "h": 6,
+       "k": 3
+      },
+      "max_shared_run_by_type": {
+       "Corridor": 6,
+       "Open kitchen": 3
+      },
+      "n_doors": 0
+     }
+    ],
+    "doors": [],
+    "pairs": [],
+    "apartment": {
+     "type": "2r",
+     "room_types": [
+      "Bedroom",
+      "Corridor",
+      "Open kitchen",
+      "Living room",
+      "Bathroom"
+     ],
+     "n_rooms": 5,
+     "room_type_counts": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Corridor": 1,
+      "Living room": 1,
+      "Open kitchen": 1
+     },
+     "open_kitchen": true,
+     "entrance_source": "app",
+     "entrance_room": "k",
+     "entrance_room_type": "Open kitchen",
+     "entrance_entries": 0,
+     "entrance_on_grid": null,
+     "entrance_on_outline": null,
+     "entrance_on_door_wall": null,
+     "entrance_consecutive": null,
+     "entrance_same_room": null,
+     "entrance_one_room_owns_cells": null,
+     "rooms_6_corners": 0,
+     "rooms_over_6_corners": 0,
+     "rooms_over_4_corners": 0,
+     "strict_r4": true,
+     "structure_ok": true,
+     "furnisher": {
+      "score": 60.0,
+      "complete": true,
+      "error": null
+     }
+    },
+    "occurrence": {
+     "time": "2026-10-10T10:00:07"
+    },
+    "placement": {
+     "sym": "id"
+    }
+   },
+   "old_eval": {
+    "stage_reached": "rooms",
+    "failures": [
+     {
+      "rule": "R3",
+      "message": "R3 room 'h' (Corridor) narrower than 2 grids at cells [(8, 4), (8, 5), (8, 6), (8, 7), (8, 8), (8, 9)]",
+      "deficit_norm": 1.0,
+      "shortfall": "6 of 6 cells narrower than 2 grids"
+     },
+     {
+      "rule": "R11",
+      "message": "R8 entrance opens into 'k' (Open kitchen); must be Corridor, Living room or Studio; never a kitchen (R11)",
+      "deficit_norm": 1.0,
+      "shortfall": "not quantifiable (counted 1.0)"
+     },
+     {
+      "rule": "R10",
+      "message": "R10 open kitchen 'k' shares 0 grids with the living room/studio (needs a straight run of 4)",
+      "deficit_norm": 1.0,
+      "shortfall": "4 grids of shared edge short of 4"
+     },
+     {
+      "rule": "R11",
+      "message": "R11 the apartment entrance opens into 'k' (Open kitchen); an entrance may not open into a kitchen of either kind, it must open into a Corridor, Living room or Studio cell (move the kitchen zone away from the door cells)",
+      "deficit_norm": 1.0,
+      "shortfall": "not quantifiable (counted 1.0)"
+     }
+    ],
+    "rules_failed": [
+     "R10",
+     "R11",
+     "R3"
+    ],
+    "n_rules_failed": 3,
+    "deficit_total": 3.0,
+    "r11_ok": false,
+    "entrance_room": {
+     "char": "k",
+     "type": "Open kitchen"
+    },
+    "furnisher_score": 60.0,
+    "furnisher_complete": true,
+    "furnisher_error": null,
+    "furnisher_rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "score": 60.0,
+      "ok": true
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "score": 60.0,
+      "ok": true
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "score": 60.0,
+      "ok": true
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "score": 60.0,
+      "ok": true
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "score": 60.0,
+      "ok": true
+     }
+    ],
+    "valid_full": false
+   }
+  },
+  "door": {
+   "layout": "door",
+   "furnisher": {
+    "score": 85.0,
+    "complete": true,
+    "error": null
+   },
+   "time": "2026-10-10T10:00:08",
+   "measures": {
+    "parse": {
+     "ok": true,
+     "errors": []
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "cells": 28,
+      "area_m2": 10.938,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       0,
+       7,
+       4
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 4,
+      "aspect": 1.75,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       28,
+       28,
+       28,
+       28
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 4,
+      "neighbours": {
+       "l": 7,
+       "h": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 7,
+       "Corridor": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "cells": 12,
+      "area_m2": 4.688,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       0,
+       2,
+       6
+      ],
+      "bbox_w_grids": 2,
+      "bbox_h_grids": 6,
+      "aspect": 3.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       12,
+       12,
+       12,
+       12,
+       12,
+       12
+      ],
+      "min_width_grids": 2,
+      "facade_grids": 0,
+      "neighbours": {
+       "l": 2,
+       "k": 2,
+       "t": 6,
+       "b": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 2,
+       "Open kitchen": 2,
+       "Bathroom": 6,
+       "Bedroom": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "cells": 20,
+      "area_m2": 7.812,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       6,
+       5,
+       4
+      ],
+      "bbox_w_grids": 5,
+      "bbox_h_grids": 4,
+      "aspect": 1.25,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       20,
+       20,
+       20,
+       20
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 5,
+      "neighbours": {
+       "l": 4,
+       "h": 2,
+       "t": 3
+      },
+      "max_shared_run_by_type": {
+       "Living room": 4,
+       "Corridor": 2,
+       "Bathroom": 3
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "cells": 42,
+      "area_m2": 16.406,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       4,
+       7,
+       6
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 6,
+      "aspect": 1.1666666666666667,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       42,
+       42
+      ],
+      "min_width_grids": 6,
+      "facade_grids": 13,
+      "neighbours": {
+       "k": 4,
+       "h": 2,
+       "b": 7
+      },
+      "max_shared_run_by_type": {
+       "Open kitchen": 4,
+       "Corridor": 2,
+       "Bedroom": 7
+      },
+      "n_doors": 2
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "cells": 18,
+      "area_m2": 7.031,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       9,
+       0,
+       3,
+       6
+      ],
+      "bbox_w_grids": 3,
+      "bbox_h_grids": 6,
+      "aspect": 2.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       18,
+       18,
+       18,
+       18,
+       18
+      ],
+      "min_width_grids": 3,
+      "facade_grids": 0,
+      "neighbours": {
+       "h": 6,
+       "k": 3
+      },
+      "max_shared_run_by_type": {
+       "Corridor": 6,
+       "Open kitchen": 3
+      },
+      "n_doors": 1
+     }
+    ],
+    "doors": [
+     {
+      "kind": "interior",
+      "origin": "designed",
+      "form": "point",
+      "room": "l",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Living room",
+      "from_type": "Corridor",
+      "at": [
+       [
+        7,
+        4.25
+       ]
+      ],
+      "on_shared_run": true,
+      "run_grids": 2,
+      "end_distance_grids": 0.25,
+      "index": 0,
+      "replaces_invalid_designed": false
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "b",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bedroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 4,
+      "end_distance_grids": 2.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 1
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "l",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Living room",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 2,
+      "end_distance_grids": 1.0,
+      "replaces_invalid_designed": true,
+      "inference": "e12-infer@test",
+      "index": 2
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "t",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bathroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 6,
+      "end_distance_grids": 3.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 3
+     }
+    ],
+    "pairs": [],
+    "apartment": {
+     "type": "2r",
+     "room_types": [
+      "Bedroom",
+      "Corridor",
+      "Open kitchen",
+      "Living room",
+      "Bathroom"
+     ],
+     "n_rooms": 5,
+     "room_type_counts": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Corridor": 1,
+      "Living room": 1,
+      "Open kitchen": 1
+     },
+     "open_kitchen": true,
+     "entrance_source": "app",
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "entrance_entries": 0,
+     "entrance_on_grid": null,
+     "entrance_on_outline": null,
+     "entrance_on_door_wall": null,
+     "entrance_consecutive": null,
+     "entrance_same_room": null,
+     "entrance_one_room_owns_cells": null,
+     "rooms_6_corners": 0,
+     "rooms_over_6_corners": 0,
+     "rooms_over_4_corners": 0,
+     "strict_r4": true,
+     "structure_ok": true,
+     "furnisher": {
+      "score": 85.0,
+      "complete": true,
+      "error": null
+     }
+    },
+    "occurrence": {
+     "time": "2026-10-10T10:00:08"
+    },
+    "placement": {
+     "sym": "id"
+    }
+   },
+   "old_eval": {
+    "stage_reached": "rooms",
+    "failures": [
+     {
+      "rule": "door",
+      "message": "door l<-h at [7, 4.25]: closer than 0.75 grids to the end of the shared wall (leaf 0.9 m needs room)",
+      "deficit_norm": 1.0,
+      "shortfall": "not quantifiable (counted 1.0)"
+     }
+    ],
+    "rules_failed": [
+     "door"
+    ],
+    "n_rules_failed": 1,
+    "deficit_total": 1.0,
+    "r11_ok": true,
+    "entrance_room": {
+     "char": "h",
+     "type": "Corridor"
+    },
+    "furnisher_score": 85.0,
+    "furnisher_complete": true,
+    "furnisher_error": null,
+    "furnisher_rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "score": 85.0,
+      "ok": true
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "score": 85.0,
+      "ok": true
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "score": 85.0,
+      "ok": true
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "score": 85.0,
+      "ok": true
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "score": 85.0,
+      "ok": true
+     }
+    ],
+    "valid_full": false
+   }
+  },
+  "r1": {
+   "layout": "r1",
+   "furnisher": {
+    "score": 85.0,
+    "complete": true,
+    "error": null
+   },
+   "time": "2026-10-10T10:00:09",
+   "measures": {
+    "parse": {
+     "ok": true,
+     "errors": []
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "cells": 28,
+      "area_m2": 10.938,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       0,
+       7,
+       4
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 4,
+      "aspect": 1.75,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       28,
+       28,
+       28,
+       28
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 4,
+      "neighbours": {
+       "l": 7,
+       "h": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 7,
+       "Corridor": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "cells": 12,
+      "area_m2": 4.688,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       0,
+       2,
+       6
+      ],
+      "bbox_w_grids": 2,
+      "bbox_h_grids": 6,
+      "aspect": 3.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       12,
+       12,
+       12,
+       12,
+       12,
+       12
+      ],
+      "min_width_grids": 2,
+      "facade_grids": 0,
+      "neighbours": {
+       "l": 2,
+       "k": 2,
+       "j": 2,
+       "b": 4,
+       "t": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 2,
+       "Open kitchen": 2,
+       "Corridor": 2,
+       "Bedroom": 4,
+       "Bathroom": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "j",
+      "type": "Corridor",
+      "cells": 6,
+      "area_m2": 2.344,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       9,
+       4,
+       3,
+       2
+      ],
+      "bbox_w_grids": 3,
+      "bbox_h_grids": 2,
+      "aspect": 1.5,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       6,
+       6,
+       6,
+       6,
+       6,
+       6
+      ],
+      "min_width_grids": 2,
+      "facade_grids": 0,
+      "neighbours": {
+       "h": 2,
+       "k": 3,
+       "t": 3
+      },
+      "max_shared_run_by_type": {
+       "Corridor": 2,
+       "Open kitchen": 3,
+       "Bathroom": 3
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "cells": 20,
+      "area_m2": 7.812,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       6,
+       5,
+       4
+      ],
+      "bbox_w_grids": 5,
+      "bbox_h_grids": 4,
+      "aspect": 1.25,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       20,
+       20,
+       20,
+       20
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 5,
+      "neighbours": {
+       "l": 4,
+       "h": 2,
+       "j": 3
+      },
+      "max_shared_run_by_type": {
+       "Living room": 4,
+       "Corridor": 3
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "cells": 42,
+      "area_m2": 16.406,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       4,
+       7,
+       6
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 6,
+      "aspect": 1.1666666666666667,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       42,
+       42
+      ],
+      "min_width_grids": 6,
+      "facade_grids": 13,
+      "neighbours": {
+       "k": 4,
+       "h": 2,
+       "b": 7
+      },
+      "max_shared_run_by_type": {
+       "Open kitchen": 4,
+       "Corridor": 2,
+       "Bedroom": 7
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "cells": 12,
+      "area_m2": 4.688,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       9,
+       0,
+       3,
+       4
+      ],
+      "bbox_w_grids": 3,
+      "bbox_h_grids": 4,
+      "aspect": 1.3333333333333333,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       12,
+       12,
+       12,
+       12,
+       12
+      ],
+      "min_width_grids": 3,
+      "facade_grids": 0,
+      "neighbours": {
+       "h": 4,
+       "j": 3
+      },
+      "max_shared_run_by_type": {
+       "Corridor": 4
+      },
+      "n_doors": 1
+     }
+    ],
+    "doors": [
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "b",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bedroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 4,
+      "end_distance_grids": 2.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 0
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "j",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Corridor",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 2,
+      "end_distance_grids": 1.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 1
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "l",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Living room",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 2,
+      "end_distance_grids": 1.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 2
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "t",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bathroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 4,
+      "end_distance_grids": 2.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 3
+     }
+    ],
+    "pairs": [],
+    "apartment": {
+     "type": "2r",
+     "room_types": [
+      "Bedroom",
+      "Corridor",
+      "Corridor",
+      "Open kitchen",
+      "Living room",
+      "Bathroom"
+     ],
+     "n_rooms": 6,
+     "room_type_counts": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Corridor": 2,
+      "Living room": 1,
+      "Open kitchen": 1
+     },
+     "open_kitchen": true,
+     "entrance_source": "app",
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "entrance_entries": 0,
+     "entrance_on_grid": null,
+     "entrance_on_outline": null,
+     "entrance_on_door_wall": null,
+     "entrance_consecutive": null,
+     "entrance_same_room": null,
+     "entrance_one_room_owns_cells": null,
+     "rooms_6_corners": 0,
+     "rooms_over_6_corners": 0,
+     "rooms_over_4_corners": 0,
+     "strict_r4": true,
+     "structure_ok": true,
+     "furnisher": {
+      "score": 85.0,
+      "complete": true,
+      "error": null
+     }
+    },
+    "occurrence": {
+     "time": "2026-10-10T10:00:09"
+    },
+    "placement": {
+     "sym": "id"
+    }
+   },
+   "old_eval": {
+    "stage_reached": "rooms",
+    "failures": [
+     {
+      "rule": "R1",
+      "message": "R1 programme (required ['Living room', 'Bedroom', 'Bathroom'] + one Kitchen or Open kitchen; optional ['Corridor']; each optional room at most once)",
+      "deficit_norm": 1.0,
+      "shortfall": "not quantifiable (counted 1.0)"
+     }
+    ],
+    "rules_failed": [
+     "R1"
+    ],
+    "n_rules_failed": 1,
+    "deficit_total": 1.0,
+    "r11_ok": true,
+    "entrance_room": {
+     "char": "h",
+     "type": "Corridor"
+    },
+    "furnisher_score": 85.0,
+    "furnisher_complete": true,
+    "furnisher_error": null,
+    "furnisher_rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "score": 85.0,
+      "ok": true
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "score": 85.0,
+      "ok": true
+     },
+     {
+      "char": "j",
+      "type": "Corridor",
+      "score": 85.0,
+      "ok": true
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "score": 85.0,
+      "ok": true
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "score": 85.0,
+      "ok": true
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "score": 85.0,
+      "ok": true
+     }
+    ],
+    "valid_full": false
+   }
+  },
+  "r8": {
+   "layout": "r8",
+   "furnisher": {
+    "score": 50.0,
+    "complete": false,
+    "error": null
+   },
+   "time": "2026-10-10T10:00:10",
+   "measures": {
+    "parse": {
+     "ok": true,
+     "errors": []
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "cells": 28,
+      "area_m2": 10.938,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       0,
+       7,
+       4
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 4,
+      "aspect": 1.75,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       28,
+       28,
+       28,
+       28
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 4,
+      "neighbours": {
+       "l": 7,
+       "h": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 7,
+       "Corridor": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "cells": 8,
+      "area_m2": 3.125,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       0,
+       2,
+       4
+      ],
+      "bbox_w_grids": 2,
+      "bbox_h_grids": 4,
+      "aspect": 2.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       8,
+       8,
+       8,
+       8,
+       8,
+       8
+      ],
+      "min_width_grids": 2,
+      "facade_grids": 0,
+      "neighbours": {
+       "b": 4,
+       "t": 4
+      },
+      "max_shared_run_by_type": {
+       "Bedroom": 4,
+       "Bathroom": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "cells": 20,
+      "area_m2": 7.812,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       6,
+       5,
+       4
+      ],
+      "bbox_w_grids": 5,
+      "bbox_h_grids": 4,
+      "aspect": 1.25,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       20,
+       20,
+       20,
+       20
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 5,
+      "neighbours": {
+       "l": 4,
+       "t": 5
+      },
+      "max_shared_run_by_type": {
+       "Living room": 4,
+       "Bathroom": 5
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "cells": 42,
+      "area_m2": 16.406,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       4,
+       7,
+       6
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 6,
+      "aspect": 1.1666666666666667,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       42,
+       42
+      ],
+      "min_width_grids": 6,
+      "facade_grids": 13,
+      "neighbours": {
+       "k": 4,
+       "t": 2,
+       "b": 7
+      },
+      "max_shared_run_by_type": {
+       "Open kitchen": 4,
+       "Bathroom": 2,
+       "Bedroom": 7
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "cells": 22,
+      "area_m2": 8.594,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 6,
+      "bbox": [
+       7,
+       0,
+       5,
+       6
+      ],
+      "bbox_w_grids": 5,
+      "bbox_h_grids": 6,
+      "aspect": 1.2,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       4,
+       22,
+       22,
+       22,
+       22,
+       22
+      ],
+      "min_width_grids": 2,
+      "facade_grids": 0,
+      "neighbours": {
+       "l": 2,
+       "k": 5,
+       "h": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 2,
+       "Open kitchen": 5,
+       "Corridor": 4
+      },
+      "n_doors": 1
+     }
+    ],
+    "doors": [
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "b",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bedroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 4,
+      "end_distance_grids": 2.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 0
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "t",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bathroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 4,
+      "end_distance_grids": 2.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 1
+     }
+    ],
+    "pairs": [],
+    "apartment": {
+     "type": "2r",
+     "room_types": [
+      "Bedroom",
+      "Corridor",
+      "Open kitchen",
+      "Living room",
+      "Bathroom"
+     ],
+     "n_rooms": 5,
+     "room_type_counts": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Corridor": 1,
+      "Living room": 1,
+      "Open kitchen": 1
+     },
+     "open_kitchen": true,
+     "entrance_source": "app",
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "entrance_entries": 0,
+     "entrance_on_grid": null,
+     "entrance_on_outline": null,
+     "entrance_on_door_wall": null,
+     "entrance_consecutive": null,
+     "entrance_same_room": null,
+     "entrance_one_room_owns_cells": null,
+     "rooms_6_corners": 1,
+     "rooms_over_6_corners": 0,
+     "rooms_over_4_corners": 1,
+     "strict_r4": true,
+     "structure_ok": true,
+     "furnisher": {
+      "score": 50.0,
+      "complete": false,
+      "error": null
+     }
+    },
+    "occurrence": {
+     "time": "2026-10-10T10:00:10"
+    },
+    "placement": {
+     "sym": "id"
+    }
+   },
+   "old_eval": {
+    "stage_reached": "rooms",
+    "failures": [
+     {
+      "rule": "R3",
+      "message": "R3 room 't' (Bathroom) narrower than 3 grids at cells [(7, 4), (7, 5), (8, 4), (8, 5)]",
+      "deficit_norm": 0.1818,
+      "shortfall": "4 of 22 cells narrower than 3 grids"
+     },
+     {
+      "rule": "R8",
+      "message": "R8 room 'k' (Open kitchen) not reachable: no shared wall >= 2 grids with a reachable hub (neighbours with >= 2 grids: 'l' (Living room), 't' (Bathroom))",
+      "deficit_norm": 1.0,
+      "shortfall": "not quantifiable (counted 1.0)"
+     },
+     {
+      "rule": "R8",
+      "message": "R8 room 'l' (Living room) not reachable: no shared wall >= 2 grids with a reachable hub (neighbours with >= 2 grids: 'k' (Open kitchen), 't' (Bathroom), 'b' (Bedroom))",
+      "deficit_norm": 1.0,
+      "shortfall": "not quantifiable (counted 1.0)"
+     }
+    ],
+    "rules_failed": [
+     "R3",
+     "R8"
+    ],
+    "n_rules_failed": 2,
+    "deficit_total": 2.1818,
+    "r11_ok": true,
+    "entrance_room": {
+     "char": "h",
+     "type": "Corridor"
+    },
+    "furnisher_score": 50.0,
+    "furnisher_complete": false,
+    "furnisher_error": null,
+    "furnisher_rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "score": 50.0,
+      "ok": false
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "score": 50.0,
+      "ok": false
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "score": 50.0,
+      "ok": false
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "score": 50.0,
+      "ok": false
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "score": 50.0,
+      "ok": false
+     }
+    ],
+    "valid_full": false
+   }
+  },
+  "r4": {
+   "layout": "r4",
+   "furnisher": {
+    "score": 99.0,
+    "complete": true,
+    "error": null
+   },
+   "time": "2026-10-10T10:00:11",
+   "measures": {
+    "parse": {
+     "ok": true,
+     "errors": []
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "cells": 26,
+      "area_m2": 10.156,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 12,
+      "bbox": [
+       0,
+       0,
+       7,
+       4
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 4,
+      "aspect": 1.75,
+      "narrow_cells": [
+       0,
+       0,
+       1,
+       5,
+       26,
+       26,
+       26,
+       26,
+       26
+      ],
+      "min_width_grids": 1,
+      "facade_grids": 4,
+      "neighbours": {
+       "l": 2,
+       "h": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 2,
+       "Corridor": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "cells": 12,
+      "area_m2": 4.688,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       0,
+       2,
+       6
+      ],
+      "bbox_w_grids": 2,
+      "bbox_h_grids": 6,
+      "aspect": 3.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       12,
+       12,
+       12,
+       12,
+       12,
+       12
+      ],
+      "min_width_grids": 2,
+      "facade_grids": 0,
+      "neighbours": {
+       "l": 2,
+       "k": 2,
+       "t": 6,
+       "b": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 2,
+       "Open kitchen": 2,
+       "Bathroom": 6,
+       "Bedroom": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "cells": 20,
+      "area_m2": 7.812,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       6,
+       5,
+       4
+      ],
+      "bbox_w_grids": 5,
+      "bbox_h_grids": 4,
+      "aspect": 1.25,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       20,
+       20,
+       20,
+       20
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 5,
+      "neighbours": {
+       "l": 4,
+       "h": 2,
+       "t": 3
+      },
+      "max_shared_run_by_type": {
+       "Living room": 4,
+       "Corridor": 2,
+       "Bathroom": 3
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "cells": 44,
+      "area_m2": 17.188,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 12,
+      "bbox": [
+       0,
+       3,
+       7,
+       7
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 7,
+      "aspect": 1.0,
+      "narrow_cells": [
+       0,
+       0,
+       2,
+       2,
+       2,
+       2,
+       2,
+       44,
+       44
+      ],
+      "min_width_grids": 1,
+      "facade_grids": 13,
+      "neighbours": {
+       "k": 4,
+       "h": 2,
+       "b": 2
+      },
+      "max_shared_run_by_type": {
+       "Open kitchen": 4,
+       "Corridor": 2,
+       "Bedroom": 2
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "cells": 18,
+      "area_m2": 7.031,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       9,
+       0,
+       3,
+       6
+      ],
+      "bbox_w_grids": 3,
+      "bbox_h_grids": 6,
+      "aspect": 2.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       18,
+       18,
+       18,
+       18,
+       18
+      ],
+      "min_width_grids": 3,
+      "facade_grids": 0,
+      "neighbours": {
+       "h": 6,
+       "k": 3
+      },
+      "max_shared_run_by_type": {
+       "Corridor": 6,
+       "Open kitchen": 3
+      },
+      "n_doors": 1
+     }
+    ],
+    "doors": [
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "b",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bedroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 4,
+      "end_distance_grids": 2.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 0
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "l",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Living room",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 2,
+      "end_distance_grids": 1.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 1
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "t",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bathroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 6,
+      "end_distance_grids": 3.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 2
+     }
+    ],
+    "pairs": [],
+    "apartment": {
+     "type": "2r",
+     "room_types": [
+      "Bedroom",
+      "Corridor",
+      "Open kitchen",
+      "Living room",
+      "Bathroom"
+     ],
+     "n_rooms": 5,
+     "room_type_counts": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Corridor": 1,
+      "Living room": 1,
+      "Open kitchen": 1
+     },
+     "open_kitchen": true,
+     "entrance_source": "app",
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "entrance_entries": 0,
+     "entrance_on_grid": null,
+     "entrance_on_outline": null,
+     "entrance_on_door_wall": null,
+     "entrance_consecutive": null,
+     "entrance_same_room": null,
+     "entrance_one_room_owns_cells": null,
+     "rooms_6_corners": 0,
+     "rooms_over_6_corners": 2,
+     "rooms_over_4_corners": 2,
+     "strict_r4": false,
+     "structure_ok": true,
+     "furnisher": {
+      "score": 99.0,
+      "complete": true,
+      "error": null
+     }
+    },
+    "occurrence": {
+     "time": "2026-10-10T10:00:11"
+    },
+    "placement": {
+     "sym": "id"
+    }
+   },
+   "old_eval": {
+    "stage_reached": "rooms",
+    "failures": [
+     {
+      "rule": "R4",
+      "message": "R4' room 'b' (Bedroom) has 12 corners (max 8)",
+      "deficit_norm": 0.5,
+      "shortfall": "4 corners above 8"
+     },
+     {
+      "rule": "R3",
+      "message": "R3 room 'b' (Bedroom) narrower than 4 grids at cells [(0, 0), (0, 1), (0, 2), (0, 3), (1, 0), (1, 1)]",
+      "deficit_norm": 1.0,
+      "shortfall": "26 of 26 cells narrower than 4 grids"
+     },
+     {
+      "rule": "R4",
+      "message": "R4' room 'l' (Living room) has 12 corners (max 8)",
+      "deficit_norm": 0.5,
+      "shortfall": "4 corners above 8"
+     },
+     {
+      "rule": "R3",
+      "message": "R3 room 'l' (Living room) narrower than 4 grids at cells [(2, 3), (4, 3)]",
+      "deficit_norm": 0.0455,
+      "shortfall": "2 of 44 cells narrower than 4 grids"
+     }
+    ],
+    "rules_failed": [
+     "R3",
+     "R4"
+    ],
+    "n_rules_failed": 2,
+    "deficit_total": 2.0455,
+    "r11_ok": true,
+    "entrance_room": {
+     "char": "h",
+     "type": "Corridor"
+    },
+    "furnisher_score": 99.0,
+    "furnisher_complete": true,
+    "furnisher_error": null,
+    "furnisher_rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "score": 99.0,
+      "ok": true
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "score": 99.0,
+      "ok": true
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "score": 99.0,
+      "ok": true
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "score": 99.0,
+      "ok": true
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "score": 99.0,
+      "ok": true
+     }
+    ],
+    "valid_full": false
+   }
+  },
+  "r6": {
+   "layout": "r6",
+   "furnisher": {
+    "score": 40.0,
+    "complete": false,
+    "error": null
+   },
+   "time": "2026-10-10T10:00:12",
+   "measures": {
+    "parse": {
+     "ok": true,
+     "errors": []
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "cells": 28,
+      "area_m2": 10.938,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       0,
+       7,
+       4
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 4,
+      "aspect": 1.75,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       28,
+       28,
+       28,
+       28
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 4,
+      "neighbours": {
+       "k": 7,
+       "h": 4
+      },
+      "max_shared_run_by_type": {
+       "Open kitchen": 7,
+       "Corridor": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "cells": 12,
+      "area_m2": 4.688,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       0,
+       2,
+       6
+      ],
+      "bbox_w_grids": 2,
+      "bbox_h_grids": 6,
+      "aspect": 3.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       12,
+       12,
+       12,
+       12,
+       12,
+       12
+      ],
+      "min_width_grids": 2,
+      "facade_grids": 0,
+      "neighbours": {
+       "k": 2,
+       "l": 2,
+       "t": 6,
+       "b": 4
+      },
+      "max_shared_run_by_type": {
+       "Open kitchen": 2,
+       "Living room": 2,
+       "Bathroom": 6,
+       "Bedroom": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "cells": 14,
+      "area_m2": 5.469,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       4,
+       7,
+       2
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 2,
+      "aspect": 3.5,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       14,
+       14,
+       14,
+       14,
+       14,
+       14
+      ],
+      "min_width_grids": 2,
+      "facade_grids": 2,
+      "neighbours": {
+       "l": 7,
+       "h": 2,
+       "b": 7
+      },
+      "max_shared_run_by_type": {
+       "Living room": 7,
+       "Corridor": 2,
+       "Bedroom": 7
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "cells": 48,
+      "area_m2": 18.75,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       6,
+       12,
+       4
+      ],
+      "bbox_w_grids": 12,
+      "bbox_h_grids": 4,
+      "aspect": 3.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       48,
+       48,
+       48,
+       48
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 16,
+      "neighbours": {
+       "k": 7,
+       "h": 2,
+       "t": 3
+      },
+      "max_shared_run_by_type": {
+       "Open kitchen": 7,
+       "Corridor": 2,
+       "Bathroom": 3
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "cells": 18,
+      "area_m2": 7.031,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       9,
+       0,
+       3,
+       6
+      ],
+      "bbox_w_grids": 3,
+      "bbox_h_grids": 6,
+      "aspect": 2.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       18,
+       18,
+       18,
+       18,
+       18
+      ],
+      "min_width_grids": 3,
+      "facade_grids": 0,
+      "neighbours": {
+       "h": 6,
+       "l": 3
+      },
+      "max_shared_run_by_type": {
+       "Corridor": 6,
+       "Living room": 3
+      },
+      "n_doors": 1
+     }
+    ],
+    "doors": [
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "b",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bedroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 4,
+      "end_distance_grids": 2.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 0
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "l",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Living room",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 2,
+      "end_distance_grids": 1.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 1
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "t",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bathroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 6,
+      "end_distance_grids": 3.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 2
+     }
+    ],
+    "pairs": [],
+    "apartment": {
+     "type": "2r",
+     "room_types": [
+      "Bedroom",
+      "Corridor",
+      "Open kitchen",
+      "Living room",
+      "Bathroom"
+     ],
+     "n_rooms": 5,
+     "room_type_counts": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Corridor": 1,
+      "Living room": 1,
+      "Open kitchen": 1
+     },
+     "open_kitchen": true,
+     "entrance_source": "app",
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "entrance_entries": 0,
+     "entrance_on_grid": null,
+     "entrance_on_outline": null,
+     "entrance_on_door_wall": null,
+     "entrance_consecutive": null,
+     "entrance_same_room": null,
+     "entrance_one_room_owns_cells": null,
+     "rooms_6_corners": 0,
+     "rooms_over_6_corners": 0,
+     "rooms_over_4_corners": 0,
+     "strict_r4": true,
+     "structure_ok": true,
+     "furnisher": {
+      "score": 40.0,
+      "complete": false,
+      "error": null
+     }
+    },
+    "occurrence": {
+     "time": "2026-10-10T10:00:12"
+    },
+    "placement": {
+     "sym": "id"
+    }
+   },
+   "old_eval": {
+    "stage_reached": "rooms",
+    "failures": [
+     {
+      "rule": "R2",
+      "message": "R2 room 'k' (Open kitchen) 5.469 m2 < minimum 6.25 m2 (16 cells)",
+      "deficit_norm": 0.125,
+      "shortfall": "0.78 m2 below 6.25 m2"
+     },
+     {
+      "rule": "R3",
+      "message": "R3 room 'k' (Open kitchen) narrower than 3 grids at cells [(0, 4), (0, 5), (1, 4), (1, 5), (2, 4), (2, 5)]",
+      "deficit_norm": 1.0,
+      "shortfall": "14 of 14 cells narrower than 3 grids"
+     },
+     {
+      "rule": "R6",
+      "message": "R6 room 'l' (Living room) bbox 12x4 grids exceeds aspect 2.5",
+      "deficit_norm": 0.2,
+      "shortfall": "aspect 3.00 above 2.5"
+     }
+    ],
+    "rules_failed": [
+     "R2",
+     "R3",
+     "R6"
+    ],
+    "n_rules_failed": 3,
+    "deficit_total": 1.325,
+    "r11_ok": true,
+    "entrance_room": {
+     "char": "h",
+     "type": "Corridor"
+    },
+    "furnisher_score": 40.0,
+    "furnisher_complete": false,
+    "furnisher_error": null,
+    "furnisher_rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "score": 40.0,
+      "ok": false
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "score": 40.0,
+      "ok": false
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "score": 40.0,
+      "ok": false
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "score": 40.0,
+      "ok": false
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "score": 40.0,
+      "ok": false
+     }
+    ],
+    "valid_full": false
+   }
+  },
+  "r7": {
+   "layout": "r7",
+   "furnisher": {
+    "score": 94.17,
+    "complete": true,
+    "error": null
+   },
+   "time": "2026-10-10T10:00:13",
+   "measures": {
+    "parse": {
+     "ok": true,
+     "errors": []
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "cells": 32,
+      "area_m2": 12.5,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       4,
+       0,
+       8,
+       4
+      ],
+      "bbox_w_grids": 8,
+      "bbox_h_grids": 4,
+      "aspect": 2.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       32,
+       32,
+       32,
+       32
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 0,
+      "neighbours": {
+       "h": 8
+      },
+      "max_shared_run_by_type": {
+       "Corridor": 8
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "cells": 16,
+      "area_m2": 6.25,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 8,
+      "bbox": [
+       0,
+       0,
+       12,
+       5
+      ],
+      "bbox_w_grids": 12,
+      "bbox_h_grids": 5,
+      "aspect": 2.4,
+      "narrow_cells": [
+       0,
+       0,
+       16,
+       16,
+       16,
+       16,
+       16,
+       16,
+       16
+      ],
+      "min_width_grids": 1,
+      "facade_grids": 1,
+      "neighbours": {
+       "l": 8,
+       "k": 4,
+       "t": 4,
+       "b": 8
+      },
+      "max_shared_run_by_type": {
+       "Living room": 8,
+       "Open kitchen": 4,
+       "Bathroom": 4,
+       "Bedroom": 8
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "cells": 20,
+      "area_m2": 7.812,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       8,
+       5,
+       4,
+       5
+      ],
+      "bbox_w_grids": 4,
+      "bbox_h_grids": 5,
+      "aspect": 1.25,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       20,
+       20,
+       20,
+       20
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 4,
+      "neighbours": {
+       "l": 5,
+       "h": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 5,
+       "Corridor": 4
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "cells": 40,
+      "area_m2": 15.625,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       5,
+       8,
+       5
+      ],
+      "bbox_w_grids": 8,
+      "bbox_h_grids": 5,
+      "aspect": 1.6,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       40,
+       40,
+       40
+      ],
+      "min_width_grids": 5,
+      "facade_grids": 13,
+      "neighbours": {
+       "k": 5,
+       "h": 8
+      },
+      "max_shared_run_by_type": {
+       "Open kitchen": 5,
+       "Corridor": 8
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "cells": 12,
+      "area_m2": 4.688,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       0,
+       3,
+       4
+      ],
+      "bbox_w_grids": 3,
+      "bbox_h_grids": 4,
+      "aspect": 1.3333333333333333,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       12,
+       12,
+       12,
+       12,
+       12
+      ],
+      "min_width_grids": 3,
+      "facade_grids": 4,
+      "neighbours": {
+       "h": 4
+      },
+      "max_shared_run_by_type": {
+       "Corridor": 4
+      },
+      "n_doors": 0
+     }
+    ],
+    "doors": [],
+    "pairs": [],
+    "apartment": {
+     "type": "2r",
+     "room_types": [
+      "Bedroom",
+      "Corridor",
+      "Open kitchen",
+      "Living room",
+      "Bathroom"
+     ],
+     "n_rooms": 5,
+     "room_type_counts": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Corridor": 1,
+      "Living room": 1,
+      "Open kitchen": 1
+     },
+     "open_kitchen": true,
+     "entrance_source": "app",
+     "entrance_room": "b",
+     "entrance_room_type": "Bedroom",
+     "entrance_entries": 0,
+     "entrance_on_grid": null,
+     "entrance_on_outline": null,
+     "entrance_on_door_wall": null,
+     "entrance_consecutive": null,
+     "entrance_same_room": null,
+     "entrance_one_room_owns_cells": null,
+     "rooms_6_corners": 0,
+     "rooms_over_6_corners": 1,
+     "rooms_over_4_corners": 1,
+     "strict_r4": false,
+     "structure_ok": true,
+     "furnisher": {
+      "score": 94.17,
+      "complete": true,
+      "error": null
+     }
+    },
+    "occurrence": {
+     "time": "2026-10-10T10:00:13"
+    },
+    "placement": {
+     "sym": "id"
+    }
+   },
+   "old_eval": {
+    "stage_reached": "rooms",
+    "failures": [
+     {
+      "rule": "R3",
+      "message": "R3 room 'h' (Corridor) narrower than 2 grids at cells [(0, 4), (1, 4), (2, 4), (3, 0), (3, 1), (3, 2)]",
+      "deficit_norm": 1.0,
+      "shortfall": "16 of 16 cells narrower than 2 grids"
+     },
+     {
+      "rule": "R2",
+      "message": "R2 room 'l' (Living room) 15.625 m2 < minimum 16.02 m2 (41 cells)",
+      "deficit_norm": 0.0247,
+      "shortfall": "0.39 m2 below 16.02 m2"
+     },
+     {
+      "rule": "R7",
+      "message": "R7 room 'b' (Bedroom) has 0 facade grids (needs 2)",
+      "deficit_norm": 1.0,
+      "shortfall": "2 facade grids short of 2"
+     },
+     {
+      "rule": "R11",
+      "message": "R8 entrance opens into 'b' (Bedroom); must be Corridor, Living room or Studio; never a kitchen (R11)",
+      "deficit_norm": 1.0,
+      "shortfall": "not quantifiable (counted 1.0)"
+     }
+    ],
+    "rules_failed": [
+     "R11",
+     "R2",
+     "R3",
+     "R7"
+    ],
+    "n_rules_failed": 4,
+    "deficit_total": 2.0247,
+    "r11_ok": true,
+    "entrance_room": {
+     "char": "b",
+     "type": "Bedroom"
+    },
+    "furnisher_score": 94.17,
+    "furnisher_complete": true,
+    "furnisher_error": null,
+    "furnisher_rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "score": 94.17,
+      "ok": true
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "score": 94.17,
+      "ok": true
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "score": 94.17,
+      "ok": true
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "score": 94.17,
+      "ok": true
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "score": 94.17,
+      "ok": true
+     }
+    ],
+    "valid_full": false
+   }
+  },
+  "r10": {
+   "layout": "r10",
+   "furnisher": {
+    "score": 70.0,
+    "complete": true,
+    "error": null
+   },
+   "time": "2026-10-10T10:00:14",
+   "measures": {
+    "parse": {
+     "ok": true,
+     "errors": []
+    },
+    "rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "cells": 28,
+      "area_m2": 10.938,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       0,
+       0,
+       7,
+       4
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 4,
+      "aspect": 1.75,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       28,
+       28,
+       28,
+       28
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 4,
+      "neighbours": {
+       "l": 7,
+       "h": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 7,
+       "Corridor": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "cells": 12,
+      "area_m2": 4.688,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       7,
+       0,
+       2,
+       6
+      ],
+      "bbox_w_grids": 2,
+      "bbox_h_grids": 6,
+      "aspect": 3.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       12,
+       12,
+       12,
+       12,
+       12,
+       12
+      ],
+      "min_width_grids": 2,
+      "facade_grids": 0,
+      "neighbours": {
+       "l": 2,
+       "k": 2,
+       "t": 6,
+       "b": 4
+      },
+      "max_shared_run_by_type": {
+       "Living room": 2,
+       "Open kitchen": 2,
+       "Bathroom": 6,
+       "Bedroom": 4
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "cells": 22,
+      "area_m2": 8.594,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 6,
+      "bbox": [
+       6,
+       6,
+       6,
+       4
+      ],
+      "bbox_w_grids": 6,
+      "bbox_h_grids": 4,
+      "aspect": 1.5,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       2,
+       2,
+       22,
+       22,
+       22,
+       22
+      ],
+      "min_width_grids": 2,
+      "facade_grids": 6,
+      "neighbours": {
+       "l": 2,
+       "h": 2,
+       "t": 3
+      },
+      "max_shared_run_by_type": {
+       "Living room": 2,
+       "Corridor": 2,
+       "Bathroom": 3
+      },
+      "n_doors": 0
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "cells": 40,
+      "area_m2": 15.625,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 6,
+      "bbox": [
+       0,
+       4,
+       7,
+       6
+      ],
+      "bbox_w_grids": 7,
+      "bbox_h_grids": 6,
+      "aspect": 1.1666666666666667,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       4,
+       4,
+       40,
+       40
+      ],
+      "min_width_grids": 4,
+      "facade_grids": 12,
+      "neighbours": {
+       "k": 2,
+       "h": 2,
+       "b": 7
+      },
+      "max_shared_run_by_type": {
+       "Open kitchen": 2,
+       "Corridor": 2,
+       "Bedroom": 7
+      },
+      "n_doors": 1
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "cells": 18,
+      "area_m2": 7.031,
+      "components": 1,
+      "euler": 1,
+      "holes": 0,
+      "pinch_vertices": 0,
+      "simple": true,
+      "corners": 4,
+      "bbox": [
+       9,
+       0,
+       3,
+       6
+      ],
+      "bbox_w_grids": 3,
+      "bbox_h_grids": 6,
+      "aspect": 2.0,
+      "narrow_cells": [
+       0,
+       0,
+       0,
+       0,
+       18,
+       18,
+       18,
+       18,
+       18
+      ],
+      "min_width_grids": 3,
+      "facade_grids": 0,
+      "neighbours": {
+       "h": 6,
+       "k": 3
+      },
+      "max_shared_run_by_type": {
+       "Corridor": 6,
+       "Open kitchen": 3
+      },
+      "n_doors": 1
+     }
+    ],
+    "doors": [
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "b",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bedroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 4,
+      "end_distance_grids": 2.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 0
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "l",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Living room",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 2,
+      "end_distance_grids": 1.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 1
+     },
+     {
+      "kind": "interior",
+      "origin": "inferred",
+      "form": "point",
+      "room": "t",
+      "from": "h",
+      "n_entries": 1,
+      "n_sides": null,
+      "known": true,
+      "target_type": "Bathroom",
+      "from_type": "Corridor",
+      "on_shared_run": true,
+      "run_grids": 6,
+      "end_distance_grids": 3.0,
+      "replaces_invalid_designed": false,
+      "inference": "e12-infer@test",
+      "index": 2
+     }
+    ],
+    "pairs": [],
+    "apartment": {
+     "type": "2r",
+     "room_types": [
+      "Bedroom",
+      "Corridor",
+      "Open kitchen",
+      "Living room",
+      "Bathroom"
+     ],
+     "n_rooms": 5,
+     "room_type_counts": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Corridor": 1,
+      "Living room": 1,
+      "Open kitchen": 1
+     },
+     "open_kitchen": true,
+     "entrance_source": "app",
+     "entrance_room": "h",
+     "entrance_room_type": "Corridor",
+     "entrance_entries": 0,
+     "entrance_on_grid": null,
+     "entrance_on_outline": null,
+     "entrance_on_door_wall": null,
+     "entrance_consecutive": null,
+     "entrance_same_room": null,
+     "entrance_one_room_owns_cells": null,
+     "rooms_6_corners": 2,
+     "rooms_over_6_corners": 0,
+     "rooms_over_4_corners": 2,
+     "strict_r4": false,
+     "structure_ok": true,
+     "furnisher": {
+      "score": 70.0,
+      "complete": true,
+      "error": null
+     }
+    },
+    "occurrence": {
+     "time": "2026-10-10T10:00:14"
+    },
+    "placement": {
+     "sym": "id"
+    }
+   },
+   "old_eval": {
+    "stage_reached": "rooms",
+    "failures": [
+     {
+      "rule": "R3",
+      "message": "R3 room 'k' (Open kitchen) narrower than 3 grids at cells [(6, 8), (6, 9)]",
+      "deficit_norm": 0.0909,
+      "shortfall": "2 of 22 cells narrower than 3 grids"
+     },
+     {
+      "rule": "R2",
+      "message": "R2 room 'l' (Living room) 15.625 m2 < minimum 16.02 m2 (41 cells)",
+      "deficit_norm": 0.0247,
+      "shortfall": "0.39 m2 below 16.02 m2"
+     },
+     {
+      "rule": "R10",
+      "message": "R10 open kitchen 'k' shares 2 grids with the living room/studio (needs a straight run of 4)",
+      "deficit_norm": 0.5,
+      "shortfall": "2 grids of shared edge short of 4"
+     }
+    ],
+    "rules_failed": [
+     "R10",
+     "R2",
+     "R3"
+    ],
+    "n_rules_failed": 3,
+    "deficit_total": 0.6156,
+    "r11_ok": true,
+    "entrance_room": {
+     "char": "h",
+     "type": "Corridor"
+    },
+    "furnisher_score": 70.0,
+    "furnisher_complete": true,
+    "furnisher_error": null,
+    "furnisher_rooms": [
+     {
+      "char": "b",
+      "type": "Bedroom",
+      "score": 70.0,
+      "ok": true
+     },
+     {
+      "char": "h",
+      "type": "Corridor",
+      "score": 70.0,
+      "ok": true
+     },
+     {
+      "char": "k",
+      "type": "Open kitchen",
+      "score": 70.0,
+      "ok": true
+     },
+     {
+      "char": "l",
+      "type": "Living room",
+      "score": 70.0,
+      "ok": true
+     },
+     {
+      "char": "t",
+      "type": "Bathroom",
+      "score": 70.0,
+      "ok": true
+     }
+    ],
+    "valid_full": false
+   }
+  },
+  "parse_error": {
+   "layout": "parse_error",
+   "furnisher": {
+    "score": 70.0,
+    "complete": true,
+    "error": null
+   },
+   "time": "2026-10-10T10:00:15",
+   "measures": {
+    "parse": {
+     "ok": false,
+     "errors": [
+      "grid has 9 rows, shape needs H=10"
+     ]
+    },
+    "occurrence": {
+     "time": "2026-10-10T10:00:15"
+    },
+    "placement": {
+     "sym": "id"
+    }
+   },
+   "old_eval": {
+    "error": "parse: grid has 9 rows, shape needs H=10"
+   }
+  }
+ },
+ "orders": {
+  "t029": {
+   "eligible": [
+    "valid",
+    "bath_entrance",
+    "r2_later",
+    "r2",
+    "r3",
+    "r1",
+    "door",
+    "r3_err",
+    "r4",
+    "r8",
+    "r10",
+    "r6",
+    "r7",
+    "structure",
+    "kitchen_entrance"
+   ],
+   "ineligible": []
+  },
+  "v2": {
+   "eligible": [
+    "valid",
+    "bath_entrance",
+    "r2_later",
+    "r2",
+    "r1",
+    "door",
+    "r3",
+    "r3_err",
+    "r4",
+    "r10",
+    "r8",
+    "r6",
+    "r7",
+    "structure",
+    "kitchen_entrance"
+   ],
+   "ineligible": []
+  },
+  "v3": {
+   "eligible": [
+    "valid",
+    "bath_entrance",
+    "r2_later",
+    "r2",
+    "r1",
+    "door",
+    "r3",
+    "r3_err",
+    "r4",
+    "r8",
+    "r10",
+    "r6",
+    "kitchen_entrance"
+   ],
+   "ineligible": [
+    "structure",
+    "r7"
+   ]
+  }
+ },
+ "choice_key_order": [
+  25,
+  44,
+  2,
+  1,
+  54,
+  16,
+  56,
+  11,
+  0,
+  30,
+  53,
+  42,
+  21,
+  40,
+  35,
+  45,
+  9,
+  33,
+  23,
+  24,
+  41,
+  50,
+  20,
+  52,
+  18,
+  38,
+  3,
+  57,
+  31,
+  22,
+  47,
+  19,
+  13,
+  28,
+  5,
+  14,
+  59,
+  51,
+  39,
+  36,
+  4,
+  17,
+  26,
+  32,
+  27,
+  29,
+  12,
+  55,
+  43,
+  58,
+  15,
+  10,
+  37,
+  7,
+  49,
+  8,
+  34,
+  46,
+  48,
+  6
+ ],
+ "agreement": {
+  "syms": [
+   "id",
+   "mx",
+   "my",
+   "mxy"
+  ],
+  "variants_sha256": "620664580459a1a542cf5194155c405a73bb8db7edc7e43e8446e4a91f853376",
+  "pairs": [
+   [
+    "T valid",
+    "id",
+    "T valid",
+    "mx",
+    1.0
+   ],
+   [
+    "T valid",
+    "id",
+    "T r2",
+    "my",
+    0.9666666666666667
+   ],
+   [
+    "T valid",
+    "id",
+    "T r3",
+    "mxy",
+    0.95
+   ],
+   [
+    "T valid",
+    "id",
+    "T bath_entrance",
+    "id",
+    0.8166666666666667
+   ],
+   [
+    "T valid",
+    "id",
+    "T kitchen_entrance",
+    "mx",
+    0.65
+   ],
+   [
+    "T valid",
+    "id",
+    "T door",
+    "my",
+    1.0
+   ],
+   [
+    "T valid",
+    "id",
+    "T r1",
+    "mxy",
+    0.95
+   ],
+   [
+    "T valid",
+    "id",
+    "T r4",
+    "id",
+    0.9833333333333333
+   ],
+   [
+    "T valid",
+    "id",
+    "T r6",
+    "mx",
+    0.7166666666666667
+   ],
+   [
+    "T valid",
+    "id",
+    "T r7",
+    "my",
+    0.5416666666666666
+   ],
+   [
+    "T valid",
+    "id",
+    "T r10",
+    "mxy",
+    0.9833333333333333
+   ],
+   [
+    "T valid",
+    "mxy",
+    "T valid",
+    "mx",
+    1.0
+   ],
+   [
+    "T valid",
+    "mxy",
+    "T r2",
+    "my",
+    0.9666666666666667
+   ],
+   [
+    "T valid",
+    "mxy",
+    "T r3",
+    "mxy",
+    0.95
+   ],
+   [
+    "T valid",
+    "mxy",
+    "T bath_entrance",
+    "id",
+    0.8166666666666667
+   ],
+   [
+    "T valid",
+    "mxy",
+    "T kitchen_entrance",
+    "mx",
+    0.65
+   ],
+   [
+    "T valid",
+    "mxy",
+    "T door",
+    "my",
+    1.0
+   ],
+   [
+    "T valid",
+    "mxy",
+    "T r1",
+    "mxy",
+    0.95
+   ],
+   [
+    "T valid",
+    "mxy",
+    "T r4",
+    "id",
+    0.9833333333333333
+   ],
+   [
+    "T valid",
+    "mxy",
+    "T r6",
+    "mx",
+    0.7166666666666667
+   ],
+   [
+    "T valid",
+    "mxy",
+    "T r7",
+    "my",
+    0.5416666666666666
+   ],
+   [
+    "T valid",
+    "mxy",
+    "T r10",
+    "mxy",
+    0.9833333333333333
+   ],
+   [
+    "T r2",
+    "my",
+    "T valid",
+    "mx",
+    0.9666666666666667
+   ],
+   [
+    "T r2",
+    "my",
+    "T r2",
+    "my",
+    1.0
+   ],
+   [
+    "T r2",
+    "my",
+    "T r3",
+    "mxy",
+    0.9166666666666666
+   ],
+   [
+    "T r2",
+    "my",
+    "T bath_entrance",
+    "id",
+    0.7833333333333333
+   ],
+   [
+    "T r2",
+    "my",
+    "T kitchen_entrance",
+    "mx",
+    0.6166666666666667
+   ],
+   [
+    "T r2",
+    "my",
+    "T door",
+    "my",
+    0.9666666666666667
+   ],
+   [
+    "T r2",
+    "my",
+    "T r1",
+    "mxy",
+    0.9166666666666666
+   ],
+   [
+    "T r2",
+    "my",
+    "T r4",
+    "id",
+    0.95
+   ],
+   [
+    "T r2",
+    "my",
+    "T r6",
+    "mx",
+    0.6833333333333333
+   ],
+   [
+    "T r2",
+    "my",
+    "T r7",
+    "my",
+    0.5083333333333333
+   ],
+   [
+    "T r2",
+    "my",
+    "T r10",
+    "mxy",
+    0.95
+   ],
+   [
+    "T r3",
+    "mx",
+    "T valid",
+    "mx",
+    0.95
+   ],
+   [
+    "T r3",
+    "mx",
+    "T r2",
+    "my",
+    0.9166666666666666
+   ],
+   [
+    "T r3",
+    "mx",
+    "T r3",
+    "mxy",
+    1.0
+   ],
+   [
+    "T r3",
+    "mx",
+    "T bath_entrance",
+    "id",
+    0.8
+   ],
+   [
+    "T r3",
+    "mx",
+    "T kitchen_entrance",
+    "mx",
+    0.6333333333333333
+   ],
+   [
+    "T r3",
+    "mx",
+    "T door",
+    "my",
+    0.95
+   ],
+   [
+    "T r3",
+    "mx",
+    "T r1",
+    "mxy",
+    0.9333333333333333
+   ],
+   [
+    "T r3",
+    "mx",
+    "T r4",
+    "id",
+    0.9333333333333333
+   ],
+   [
+    "T r3",
+    "mx",
+    "T r6",
+    "mx",
+    0.6666666666666666
+   ],
+   [
+    "T r3",
+    "mx",
+    "T r7",
+    "my",
+    0.55
+   ],
+   [
+    "T r3",
+    "mx",
+    "T r10",
+    "mxy",
+    0.9333333333333333
+   ],
+   [
+    "T structure",
+    "id",
+    "T valid",
+    "mx",
+    0.95
+   ],
+   [
+    "T structure",
+    "id",
+    "T r2",
+    "my",
+    0.9166666666666666
+   ],
+   [
+    "T structure",
+    "id",
+    "T r3",
+    "mxy",
+    0.9
+   ],
+   [
+    "T structure",
+    "id",
+    "T bath_entrance",
+    "id",
+    0.8333333333333334
+   ],
+   [
+    "T structure",
+    "id",
+    "T kitchen_entrance",
+    "mx",
+    0.6666666666666666
+   ],
+   [
+    "T structure",
+    "id",
+    "T door",
+    "my",
+    0.95
+   ],
+   [
+    "T structure",
+    "id",
+    "T r1",
+    "mxy",
+    0.9
+   ],
+   [
+    "T structure",
+    "id",
+    "T r4",
+    "id",
+    0.9333333333333333
+   ],
+   [
+    "T structure",
+    "id",
+    "T r6",
+    "mx",
+    0.6666666666666666
+   ],
+   [
+    "T structure",
+    "id",
+    "T r7",
+    "my",
+    0.5416666666666666
+   ],
+   [
+    "T structure",
+    "id",
+    "T r10",
+    "mxy",
+    0.9333333333333333
+   ],
+   [
+    "T structure",
+    "mxy",
+    "T valid",
+    "mx",
+    0.95
+   ],
+   [
+    "T structure",
+    "mxy",
+    "T r2",
+    "my",
+    0.9166666666666666
+   ],
+   [
+    "T structure",
+    "mxy",
+    "T r3",
+    "mxy",
+    0.9
+   ],
+   [
+    "T structure",
+    "mxy",
+    "T bath_entrance",
+    "id",
+    0.8333333333333334
+   ],
+   [
+    "T structure",
+    "mxy",
+    "T kitchen_entrance",
+    "mx",
+    0.6666666666666666
+   ],
+   [
+    "T structure",
+    "mxy",
+    "T door",
+    "my",
+    0.95
+   ],
+   [
+    "T structure",
+    "mxy",
+    "T r1",
+    "mxy",
+    0.9
+   ],
+   [
+    "T structure",
+    "mxy",
+    "T r4",
+    "id",
+    0.9333333333333333
+   ],
+   [
+    "T structure",
+    "mxy",
+    "T r6",
+    "mx",
+    0.6666666666666666
+   ],
+   [
+    "T structure",
+    "mxy",
+    "T r7",
+    "my",
+    0.5416666666666666
+   ],
+   [
+    "T structure",
+    "mxy",
+    "T r10",
+    "mxy",
+    0.9333333333333333
+   ],
+   [
+    "T bath_entrance",
+    "my",
+    "T valid",
+    "mx",
+    0.8166666666666667
+   ],
+   [
+    "T bath_entrance",
+    "my",
+    "T r2",
+    "my",
+    0.7833333333333333
+   ],
+   [
+    "T bath_entrance",
+    "my",
+    "T r3",
+    "mxy",
+    0.8
+   ],
+   [
+    "T bath_entrance",
+    "my",
+    "T bath_entrance",
+    "id",
+    1.0
+   ],
+   [
+    "T bath_entrance",
+    "my",
+    "T kitchen_entrance",
+    "mx",
+    0.6
+   ],
+   [
+    "T bath_entrance",
+    "my",
+    "T door",
+    "my",
+    0.8166666666666667
+   ],
+   [
+    "T bath_entrance",
+    "my",
+    "T r1",
+    "mxy",
+    0.8666666666666667
+   ],
+   [
+    "T bath_entrance",
+    "my",
+    "T r4",
+    "id",
+    0.8
+   ],
+   [
+    "T bath_entrance",
+    "my",
+    "T r6",
+    "mx",
+    0.5333333333333333
+   ],
+   [
+    "T bath_entrance",
+    "my",
+    "T r7",
+    "my",
+    0.5666666666666667
+   ],
+   [
+    "T bath_entrance",
+    "my",
+    "T r10",
+    "mxy",
+    0.8
+   ],
+   [
+    "T kitchen_entrance",
+    "mx",
+    "T valid",
+    "mx",
+    0.65
+   ],
+   [
+    "T kitchen_entrance",
+    "mx",
+    "T r2",
+    "my",
+    0.6166666666666667
+   ],
+   [
+    "T kitchen_entrance",
+    "mx",
+    "T r3",
+    "mxy",
+    0.6333333333333333
+   ],
+   [
+    "T kitchen_entrance",
+    "mx",
+    "T bath_entrance",
+    "id",
+    0.6
+   ],
+   [
+    "T kitchen_entrance",
+    "mx",
+    "T kitchen_entrance",
+    "mx",
+    1.0
+   ],
+   [
+    "T kitchen_entrance",
+    "mx",
+    "T door",
+    "my",
+    0.65
+   ],
+   [
+    "T kitchen_entrance",
+    "mx",
+    "T r1",
+    "mxy",
+    0.6
+   ],
+   [
+    "T kitchen_entrance",
+    "mx",
+    "T r4",
+    "id",
+    0.6333333333333333
+   ],
+   [
+    "T kitchen_entrance",
+    "mx",
+    "T r6",
+    "mx",
+    0.5666666666666667
+   ],
+   [
+    "T kitchen_entrance",
+    "mx",
+    "T r7",
+    "my",
+    0.44166666666666665
+   ],
+   [
+    "T kitchen_entrance",
+    "mx",
+    "T r10",
+    "mxy",
+    0.6333333333333333
+   ],
+   [
+    "T door",
+    "id",
+    "T valid",
+    "mx",
+    1.0
+   ],
+   [
+    "T door",
+    "id",
+    "T r2",
+    "my",
+    0.9666666666666667
+   ],
+   [
+    "T door",
+    "id",
+    "T r3",
+    "mxy",
+    0.95
+   ],
+   [
+    "T door",
+    "id",
+    "T bath_entrance",
+    "id",
+    0.8166666666666667
+   ],
+   [
+    "T door",
+    "id",
+    "T kitchen_entrance",
+    "mx",
+    0.65
+   ],
+   [
+    "T door",
+    "id",
+    "T door",
+    "my",
+    1.0
+   ],
+   [
+    "T door",
+    "id",
+    "T r1",
+    "mxy",
+    0.95
+   ],
+   [
+    "T door",
+    "id",
+    "T r4",
+    "id",
+    0.9833333333333333
+   ],
+   [
+    "T door",
+    "id",
+    "T r6",
+    "mx",
+    0.7166666666666667
+   ],
+   [
+    "T door",
+    "id",
+    "T r7",
+    "my",
+    0.5416666666666666
+   ],
+   [
+    "T door",
+    "id",
+    "T r10",
+    "mxy",
+    0.9833333333333333
+   ],
+   [
+    "T door",
+    "mxy",
+    "T valid",
+    "mx",
+    1.0
+   ],
+   [
+    "T door",
+    "mxy",
+    "T r2",
+    "my",
+    0.9666666666666667
+   ],
+   [
+    "T door",
+    "mxy",
+    "T r3",
+    "mxy",
+    0.95
+   ],
+   [
+    "T door",
+    "mxy",
+    "T bath_entrance",
+    "id",
+    0.8166666666666667
+   ],
+   [
+    "T door",
+    "mxy",
+    "T kitchen_entrance",
+    "mx",
+    0.65
+   ],
+   [
+    "T door",
+    "mxy",
+    "T door",
+    "my",
+    1.0
+   ],
+   [
+    "T door",
+    "mxy",
+    "T r1",
+    "mxy",
+    0.95
+   ],
+   [
+    "T door",
+    "mxy",
+    "T r4",
+    "id",
+    0.9833333333333333
+   ],
+   [
+    "T door",
+    "mxy",
+    "T r6",
+    "mx",
+    0.7166666666666667
+   ],
+   [
+    "T door",
+    "mxy",
+    "T r7",
+    "my",
+    0.5416666666666666
+   ],
+   [
+    "T door",
+    "mxy",
+    "T r10",
+    "mxy",
+    0.9833333333333333
+   ],
+   [
+    "T r1",
+    "my",
+    "T valid",
+    "mx",
+    0.95
+   ],
+   [
+    "T r1",
+    "my",
+    "T r2",
+    "my",
+    0.9166666666666666
+   ],
+   [
+    "T r1",
+    "my",
+    "T r3",
+    "mxy",
+    0.9333333333333333
+   ],
+   [
+    "T r1",
+    "my",
+    "T bath_entrance",
+    "id",
+    0.8666666666666667
+   ],
+   [
+    "T r1",
+    "my",
+    "T kitchen_entrance",
+    "mx",
+    0.6
+   ],
+   [
+    "T r1",
+    "my",
+    "T door",
+    "my",
+    0.95
+   ],
+   [
+    "T r1",
+    "my",
+    "T r1",
+    "mxy",
+    1.0
+   ],
+   [
+    "T r1",
+    "my",
+    "T r4",
+    "id",
+    0.9333333333333333
+   ],
+   [
+    "T r1",
+    "my",
+    "T r6",
+    "mx",
+    0.6666666666666666
+   ],
+   [
+    "T r1",
+    "my",
+    "T r7",
+    "my",
+    0.5666666666666667
+   ],
+   [
+    "T r1",
+    "my",
+    "T r10",
+    "mxy",
+    0.9333333333333333
+   ],
+   [
+    "T r8",
+    "mx",
+    "T valid",
+    "mx",
+    0.9666666666666667
+   ],
+   [
+    "T r8",
+    "mx",
+    "T r2",
+    "my",
+    0.9333333333333333
+   ],
+   [
+    "T r8",
+    "mx",
+    "T r3",
+    "mxy",
+    0.9166666666666666
+   ],
+   [
+    "T r8",
+    "mx",
+    "T bath_entrance",
+    "id",
+    0.7833333333333333
+   ],
+   [
+    "T r8",
+    "mx",
+    "T kitchen_entrance",
+    "mx",
+    0.6333333333333333
+   ],
+   [
+    "T r8",
+    "mx",
+    "T door",
+    "my",
+    0.9666666666666667
+   ],
+   [
+    "T r8",
+    "mx",
+    "T r1",
+    "mxy",
+    0.9166666666666666
+   ],
+   [
+    "T r8",
+    "mx",
+    "T r4",
+    "id",
+    0.95
+   ],
+   [
+    "T r8",
+    "mx",
+    "T r6",
+    "mx",
+    0.6833333333333333
+   ],
+   [
+    "T r8",
+    "mx",
+    "T r7",
+    "my",
+    0.525
+   ],
+   [
+    "T r8",
+    "mx",
+    "T r10",
+    "mxy",
+    0.95
+   ],
+   [
+    "T r4",
+    "id",
+    "T valid",
+    "mx",
+    0.9833333333333333
+   ],
+   [
+    "T r4",
+    "id",
+    "T r2",
+    "my",
+    0.95
+   ],
+   [
+    "T r4",
+    "id",
+    "T r3",
+    "mxy",
+    0.9333333333333333
+   ],
+   [
+    "T r4",
+    "id",
+    "T bath_entrance",
+    "id",
+    0.8
+   ],
+   [
+    "T r4",
+    "id",
+    "T kitchen_entrance",
+    "mx",
+    0.6333333333333333
+   ],
+   [
+    "T r4",
+    "id",
+    "T door",
+    "my",
+    0.9833333333333333
+   ],
+   [
+    "T r4",
+    "id",
+    "T r1",
+    "mxy",
+    0.9333333333333333
+   ],
+   [
+    "T r4",
+    "id",
+    "T r4",
+    "id",
+    1.0
+   ],
+   [
+    "T r4",
+    "id",
+    "T r6",
+    "mx",
+    0.7
+   ],
+   [
+    "T r4",
+    "id",
+    "T r7",
+    "my",
+    0.5333333333333333
+   ],
+   [
+    "T r4",
+    "id",
+    "T r10",
+    "mxy",
+    0.9666666666666667
+   ],
+   [
+    "T r4",
+    "mxy",
+    "T valid",
+    "mx",
+    0.9833333333333333
+   ],
+   [
+    "T r4",
+    "mxy",
+    "T r2",
+    "my",
+    0.95
+   ],
+   [
+    "T r4",
+    "mxy",
+    "T r3",
+    "mxy",
+    0.9333333333333333
+   ],
+   [
+    "T r4",
+    "mxy",
+    "T bath_entrance",
+    "id",
+    0.8
+   ],
+   [
+    "T r4",
+    "mxy",
+    "T kitchen_entrance",
+    "mx",
+    0.6333333333333333
+   ],
+   [
+    "T r4",
+    "mxy",
+    "T door",
+    "my",
+    0.9833333333333333
+   ],
+   [
+    "T r4",
+    "mxy",
+    "T r1",
+    "mxy",
+    0.9333333333333333
+   ],
+   [
+    "T r4",
+    "mxy",
+    "T r4",
+    "id",
+    1.0
+   ],
+   [
+    "T r4",
+    "mxy",
+    "T r6",
+    "mx",
+    0.7
+   ],
+   [
+    "T r4",
+    "mxy",
+    "T r7",
+    "my",
+    0.5333333333333333
+   ],
+   [
+    "T r4",
+    "mxy",
+    "T r10",
+    "mxy",
+    0.9666666666666667
+   ],
+   [
+    "T r6",
+    "my",
+    "T valid",
+    "mx",
+    0.7166666666666667
+   ],
+   [
+    "T r6",
+    "my",
+    "T r2",
+    "my",
+    0.6833333333333333
+   ],
+   [
+    "T r6",
+    "my",
+    "T r3",
+    "mxy",
+    0.6666666666666666
+   ],
+   [
+    "T r6",
+    "my",
+    "T bath_entrance",
+    "id",
+    0.5333333333333333
+   ],
+   [
+    "T r6",
+    "my",
+    "T kitchen_entrance",
+    "mx",
+    0.5666666666666667
+   ],
+   [
+    "T r6",
+    "my",
+    "T door",
+    "my",
+    0.7166666666666667
+   ],
+   [
+    "T r6",
+    "my",
+    "T r1",
+    "mxy",
+    0.6666666666666666
+   ],
+   [
+    "T r6",
+    "my",
+    "T r4",
+    "id",
+    0.7
+   ],
+   [
+    "T r6",
+    "my",
+    "T r6",
+    "mx",
+    1.0
+   ],
+   [
+    "T r6",
+    "my",
+    "T r7",
+    "my",
+    0.6833333333333333
+   ],
+   [
+    "T r6",
+    "my",
+    "T r10",
+    "mxy",
+    0.7
+   ],
+   [
+    "T r7",
+    "mx",
+    "T valid",
+    "mx",
+    0.5416666666666666
+   ],
+   [
+    "T r7",
+    "mx",
+    "T r2",
+    "my",
+    0.5083333333333333
+   ],
+   [
+    "T r7",
+    "mx",
+    "T r3",
+    "mxy",
+    0.55
+   ],
+   [
+    "T r7",
+    "mx",
+    "T bath_entrance",
+    "id",
+    0.5666666666666667
+   ],
+   [
+    "T r7",
+    "mx",
+    "T kitchen_entrance",
+    "mx",
+    0.44166666666666665
+   ],
+   [
+    "T r7",
+    "mx",
+    "T door",
+    "my",
+    0.5416666666666666
+   ],
+   [
+    "T r7",
+    "mx",
+    "T r1",
+    "mxy",
+    0.5666666666666667
+   ],
+   [
+    "T r7",
+    "mx",
+    "T r4",
+    "id",
+    0.5333333333333333
+   ],
+   [
+    "T r7",
+    "mx",
+    "T r6",
+    "mx",
+    0.6833333333333333
+   ],
+   [
+    "T r7",
+    "mx",
+    "T r7",
+    "my",
+    1.0
+   ],
+   [
+    "T r7",
+    "mx",
+    "T r10",
+    "mxy",
+    0.525
+   ],
+   [
+    "T r10",
+    "id",
+    "T valid",
+    "mx",
+    0.9833333333333333
+   ],
+   [
+    "T r10",
+    "id",
+    "T r2",
+    "my",
+    0.95
+   ],
+   [
+    "T r10",
+    "id",
+    "T r3",
+    "mxy",
+    0.9333333333333333
+   ],
+   [
+    "T r10",
+    "id",
+    "T bath_entrance",
+    "id",
+    0.8
+   ],
+   [
+    "T r10",
+    "id",
+    "T kitchen_entrance",
+    "mx",
+    0.6333333333333333
+   ],
+   [
+    "T r10",
+    "id",
+    "T door",
+    "my",
+    0.9833333333333333
+   ],
+   [
+    "T r10",
+    "id",
+    "T r1",
+    "mxy",
+    0.9333333333333333
+   ],
+   [
+    "T r10",
+    "id",
+    "T r4",
+    "id",
+    0.9666666666666667
+   ],
+   [
+    "T r10",
+    "id",
+    "T r6",
+    "mx",
+    0.7
+   ],
+   [
+    "T r10",
+    "id",
+    "T r7",
+    "my",
+    0.525
+   ],
+   [
+    "T r10",
+    "id",
+    "T r10",
+    "mxy",
+    1.0
+   ],
+   [
+    "T r10",
+    "mxy",
+    "T valid",
+    "mx",
+    0.9833333333333333
+   ],
+   [
+    "T r10",
+    "mxy",
+    "T r2",
+    "my",
+    0.95
+   ],
+   [
+    "T r10",
+    "mxy",
+    "T r3",
+    "mxy",
+    0.9333333333333333
+   ],
+   [
+    "T r10",
+    "mxy",
+    "T bath_entrance",
+    "id",
+    0.8
+   ],
+   [
+    "T r10",
+    "mxy",
+    "T kitchen_entrance",
+    "mx",
+    0.6333333333333333
+   ],
+   [
+    "T r10",
+    "mxy",
+    "T door",
+    "my",
+    0.9833333333333333
+   ],
+   [
+    "T r10",
+    "mxy",
+    "T r1",
+    "mxy",
+    0.9333333333333333
+   ],
+   [
+    "T r10",
+    "mxy",
+    "T r4",
+    "id",
+    0.9666666666666667
+   ],
+   [
+    "T r10",
+    "mxy",
+    "T r6",
+    "mx",
+    0.7
+   ],
+   [
+    "T r10",
+    "mxy",
+    "T r7",
+    "my",
+    0.525
+   ],
+   [
+    "T r10",
+    "mxy",
+    "T r10",
+    "mxy",
+    1.0
+   ]
+  ]
+ },
+ "agreement_l_outline": {
+  "syms": [
+   "id"
+  ],
+  "agree": 0.8918918918918919
+ },
+ "select_alternatives": [
+  {
+   "passing": [
+    [
+     "T kitchen_entrance",
+     "id"
+    ],
+    [
+     "T r3",
+     "mx"
+    ],
+    [
+     "T door",
+     "mx"
+    ],
+    [
+     "T r6",
+     "mx"
+    ],
+    [
+     "T valid",
+     "mxy"
+    ],
+    [
+     "T r2",
+     "id"
+    ],
+    [
+     "T r8",
+     "my"
+    ],
+    [
+     "T r2",
+     "my"
+    ],
+    [
+     "T kitchen_entrance",
+     "mxy"
+    ],
+    [
+     "T r4",
+     "mx"
+    ],
+    [
+     "T r7",
+     "mxy"
+    ],
+    [
+     "T r8",
+     "id"
+    ],
+    [
+     "T structure",
+     "mx"
+    ],
+    [
+     "T valid",
+     "my"
+    ]
+   ],
+   "problems": [],
+   "selected": [
+    [
+     "T r3",
+     "mx",
+     0.6333
+    ],
+    [
+     "T r6",
+     "mx",
+     0.6667
+    ]
+   ]
+  },
+  {
+   "passing": [
+    [
+     "T r2",
+     "mx"
+    ],
+    [
+     "T door",
+     "mxy"
+    ],
+    [
+     "T door",
+     "my"
+    ],
+    [
+     "T r2",
+     "id"
+    ],
+    [
+     "T structure",
+     "mxy"
+    ],
+    [
+     "T r10",
+     "mxy"
+    ],
+    [
+     "T r8",
+     "mxy"
+    ],
+    [
+     "T r10",
+     "my"
+    ],
+    [
+     "T valid",
+     "mxy"
+    ],
+    [
+     "T r4",
+     "id"
+    ],
+    [
+     "T r2",
+     "mxy"
+    ],
+    [
+     "T structure",
+     "my"
+    ],
+    [
+     "T r4",
+     "mx"
+    ],
+    [
+     "T r6",
+     "mxy"
+    ]
+   ],
+   "problems": [],
+   "selected": [
+    [
+     "T r6",
+     "mxy",
+     0.6833
+    ]
+   ]
+  },
+  {
+   "passing": [
+    [
+     "T r4",
+     "id"
+    ],
+    [
+     "T r4",
+     "mx"
+    ],
+    [
+     "T door",
+     "mx"
+    ],
+    [
+     "T valid",
+     "mxy"
+    ],
+    [
+     "T structure",
+     "my"
+    ],
+    [
+     "T valid",
+     "my"
+    ],
+    [
+     "T r8",
+     "mxy"
+    ],
+    [
+     "T r3",
+     "id"
+    ],
+    [
+     "T bath_entrance",
+     "my"
+    ],
+    [
+     "T door",
+     "my"
+    ],
+    [
+     "T r3",
+     "mx"
+    ],
+    [
+     "T r8",
+     "my"
+    ],
+    [
+     "T r2",
+     "mxy"
+    ],
+    [
+     "T r10",
+     "mxy"
+    ]
+   ],
+   "problems": [],
+   "selected": [
+    [
+     "T bath_entrance",
+     "my",
+     0.8
+    ]
+   ]
+  },
+  {
+   "passing": [
+    [
+     "T bath_entrance",
+     "mxy"
+    ],
+    [
+     "T r8",
+     "mxy"
+    ],
+    [
+     "T r6",
+     "mxy"
+    ],
+    [
+     "T r3",
+     "mxy"
+    ],
+    [
+     "T r2",
+     "my"
+    ],
+    [
+     "T r4",
+     "mx"
+    ],
+    [
+     "T r4",
+     "id"
+    ],
+    [
+     "T r6",
+     "id"
+    ],
+    [
+     "T structure",
+     "id"
+    ],
+    [
+     "T kitchen_entrance",
+     "mxy"
+    ],
+    [
+     "T r7",
+     "mxy"
+    ],
+    [
+     "T r10",
+     "my"
+    ],
+    [
+     "T r2",
+     "id"
+    ],
+    [
+     "T r7",
+     "mx"
+    ]
+   ],
+   "problems": [],
+   "selected": [
+    [
+     "T r8",
+     "mxy",
+     0.7833
+    ],
+    [
+     "T r6",
+     "mxy",
+     0.6833
+    ]
+   ]
+  },
+  {
+   "passing": [
+    [
+     "T valid",
+     "mxy"
+    ],
+    [
+     "T r4",
+     "mxy"
+    ],
+    [
+     "T structure",
+     "mx"
+    ],
+    [
+     "T r1",
+     "mxy"
+    ],
+    [
+     "T r6",
+     "mxy"
+    ],
+    [
+     "T r8",
+     "my"
+    ],
+    [
+     "T door",
+     "mxy"
+    ],
+    [
+     "T kitchen_entrance",
+     "id"
+    ],
+    [
+     "T r1",
+     "mx"
+    ],
+    [
+     "T r4",
+     "mx"
+    ],
+    [
+     "T r7",
+     "mxy"
+    ],
+    [
+     "T kitchen_entrance",
+     "mxy"
+    ],
+    [
+     "T bath_entrance",
+     "mxy"
+    ],
+    [
+     "T structure",
+     "mxy"
+    ]
+   ],
+   "problems": [],
+   "selected": [
+    [
+     "T r6",
+     "mxy",
+     0.7167
+    ],
+    [
+     "T kitchen_entrance",
+     "id",
+     0.65
+    ]
+   ]
+  },
+  {
+   "passing": [
+    [
+     "T r10",
+     "my"
+    ],
+    [
+     "T r3",
+     "mxy"
+    ],
+    [
+     "T r7",
+     "id"
+    ],
+    [
+     "T structure",
+     "mxy"
+    ],
+    [
+     "T r2",
+     "mx"
+    ],
+    [
+     "T r4",
+     "id"
+    ],
+    [
+     "T bath_entrance",
+     "mxy"
+    ],
+    [
+     "T r8",
+     "mx"
+    ],
+    [
+     "T r1",
+     "mxy"
+    ],
+    [
+     "T kitchen_entrance",
+     "mx"
+    ],
+    [
+     "T r1",
+     "id"
+    ],
+    [
+     "T bath_entrance",
+     "my"
+    ],
+    [
+     "T r4",
+     "my"
+    ],
+    [
+     "T r2",
+     "id"
+    ]
+   ],
+   "problems": [],
+   "selected": [
+    [
+     "T r7",
+     "id",
+     0.525
+    ],
+    [
+     "T bath_entrance",
+     "mxy",
+     0.8
+    ]
+   ]
+  },
+  {
+   "passing": [
+    [
+     "T r2",
+     "mxy"
+    ],
+    [
+     "T r8",
+     "id"
+    ],
+    [
+     "T door",
+     "my"
+    ],
+    [
+     "T r3",
+     "my"
+    ],
+    [
+     "T kitchen_entrance",
+     "mx"
+    ],
+    [
+     "T r3",
+     "mx"
+    ],
+    [
+     "T r1",
+     "mxy"
+    ],
+    [
+     "T r10",
+     "mx"
+    ],
+    [
+     "T valid",
+     "my"
+    ],
+    [
+     "T r6",
+     "my"
+    ],
+    [
+     "T r2",
+     "id"
+    ],
+    [
+     "T r8",
+     "mxy"
+    ],
+    [
+     "T r4",
+     "id"
+    ],
+    [
+     "T kitchen_entrance",
+     "id"
+    ]
+   ],
+   "problems": [],
+   "selected": [
+    [
+     "T kitchen_entrance",
+     "mx",
+     0.6167
+    ],
+    [
+     "T r6",
+     "my",
+     0.6833
+    ]
+   ]
+  },
+  {
+   "passing": [
+    [
+     "T kitchen_entrance",
+     "mx"
+    ],
+    [
+     "T r7",
+     "id"
+    ],
+    [
+     "T kitchen_entrance",
+     "my"
+    ],
+    [
+     "T r4",
+     "my"
+    ],
+    [
+     "T r1",
+     "mxy"
+    ],
+    [
+     "T r4",
+     "mx"
+    ],
+    [
+     "T r1",
+     "mx"
+    ],
+    [
+     "T r2",
+     "id"
+    ],
+    [
+     "T r2",
+     "mx"
+    ],
+    [
+     "T bath_entrance",
+     "mx"
+    ],
+    [
+     "T r1",
+     "my"
+    ],
+    [
+     "T r10",
+     "my"
+    ],
+    [
+     "T valid",
+     "mxy"
+    ],
+    [
+     "T bath_entrance",
+     "mxy"
+    ]
+   ],
+   "problems": [],
+   "selected": [
+    [
+     "T r7",
+     "id",
+     0.4417
+    ],
+    [
+     "T r4",
+     "my",
+     0.6333
+    ]
+   ]
+  },
+  {
+   "passing": [
+    [
+     "T r6",
+     "mx"
+    ],
+    [
+     "T r4",
+     "id"
+    ],
+    [
+     "T r6",
+     "mxy"
+    ],
+    [
+     "T r1",
+     "id"
+    ],
+    [
+     "T bath_entrance",
+     "my"
+    ],
+    [
+     "T r7",
+     "mx"
+    ],
+    [
+     "T door",
+     "id"
+    ],
+    [
+     "T r6",
+     "my"
+    ],
+    [
+     "T kitchen_entrance",
+     "my"
+    ],
+    [
+     "T valid",
+     "mx"
+    ],
+    [
+     "T r1",
+     "mx"
+    ],
+    [
+     "T r10",
+     "mx"
+    ],
+    [
+     "T r3",
+     "my"
+    ],
+    [
+     "T r2",
+     "mxy"
+    ]
+   ],
+   "problems": [],
+   "selected": [
+    [
+     "T r4",
+     "id",
+     0.7
+    ],
+    [
+     "T bath_entrance",
+     "my",
+     0.8
+    ]
+   ]
+  },
+  {
+   "passing": [
+    [
+     "T r1",
+     "mxy"
+    ],
+    [
+     "T valid",
+     "mxy"
+    ],
+    [
+     "T structure",
+     "mx"
+    ],
+    [
+     "T bath_entrance",
+     "my"
+    ],
+    [
+     "T r3",
+     "id"
+    ],
+    [
+     "T structure",
+     "mxy"
+    ],
+    [
+     "T door",
+     "mx"
+    ],
+    [
+     "T r7",
+     "mx"
+    ],
+    [
+     "T r10",
+     "mxy"
+    ],
+    [
+     "T r2",
+     "mx"
+    ],
+    [
+     "T r3",
+     "my"
+    ],
+    [
+     "T r1",
+     "id"
+    ],
+    [
+     "T r7",
+     "id"
+    ],
+    [
+     "T r8",
+     "mxy"
+    ]
+   ],
+   "problems": [],
+   "selected": [
+    [
+     "T r7",
+     "mx",
+     0.5667
+    ]
+   ]
+  },
+  {
+   "passing": [
+    [
+     "T bath_entrance",
+     "mx"
+    ],
+    [
+     "T r3",
+     "id"
+    ],
+    [
+     "T door",
+     "mxy"
+    ],
+    [
+     "T r8",
+     "mxy"
+    ],
+    [
+     "T r10",
+     "mxy"
+    ],
+    [
+     "T r7",
+     "mx"
+    ],
+    [
+     "T door",
+     "my"
+    ],
+    [
+     "T kitchen_entrance",
+     "my"
+    ],
+    [
+     "T r6",
+     "mxy"
+    ],
+    [
+     "T door",
+     "id"
+    ],
+    [
+     "T structure",
+     "my"
+    ],
+    [
+     "T r3",
+     "mx"
+    ],
+    [
+     "T r2",
+     "mx"
+    ],
+    [
+     "T r3",
+     "mxy"
+    ]
+   ],
+   "problems": [],
+   "selected": [
+    [
+     "T r3",
+     "id",
+     0.8
+    ],
+    [
+     "T r7",
+     "mx",
+     0.5667
+    ]
+   ]
+  },
+  {
+   "passing": [
+    [
+     "T r3",
+     "mx"
+    ],
+    [
+     "T structure",
+     "my"
+    ],
+    [
+     "T r6",
+     "my"
+    ],
+    [
+     "T r10",
+     "my"
+    ],
+    [
+     "T valid",
+     "id"
+    ],
+    [
+     "T r1",
+     "mxy"
+    ],
+    [
+     "T r4",
+     "mx"
+    ],
+    [
+     "T r3",
+     "mxy"
+    ],
+    [
+     "T bath_entrance",
+     "id"
+    ],
+    [
+     "T bath_entrance",
+     "my"
+    ],
+    [
+     "T r7",
+     "mxy"
+    ],
+    [
+     "T r10",
+     "mxy"
+    ],
+    [
+     "T door",
+     "my"
+    ],
+    [
+     "T r8",
+     "my"
+    ]
+   ],
+   "problems": [],
+   "selected": [
+    [
+     "T r6",
+     "my",
+     0.6667
+    ],
+    [
+     "T bath_entrance",
+     "id",
+     0.8
+    ]
+   ]
+  }
+ ]
+}

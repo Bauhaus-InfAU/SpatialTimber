@@ -1,0 +1,70 @@
+/* The design sheet on one page (H085): attempts, inputs and the small drawings. */
+.sn-thumb { width: 100%; height: 100%; display: block; }
+.sn-thumb .dz-plan .dz-room { stroke: none; }
+.sn-h-n { margin-left: 6px; color: var(--st-gray); letter-spacing: .04em; }
+.sn-att-apt { display: flex; flex-direction: column; gap: 6px; }
+.sn-att-aptid { font: 600 12px var(--st-mono); color: var(--st-ink); }
+.sn-att-aptid em { font: 400 11.5px var(--st-sans); color: var(--st-gray); }
+.sn-att-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.sn-att { display: flex; flex-direction: column; gap: 3px; padding: 6px; border: 1px solid var(--st-line); border-radius: var(--st-r-sm); background: var(--st-white); min-width: 0; }
+.sn-att.bad { border-style: dashed; }
+.sn-att-pic { position: relative; height: 112px; background: var(--st-paper); border-radius: 4px; display: grid; place-items: center; overflow: hidden; padding: 4px; }
+.sn-att-nopic { font-size: 11px; color: var(--st-gray); text-align: center; padding: 0 8px; }
+.sn-att-n { position: absolute; left: 4px; top: 4px; font: 600 10.5px var(--st-mono); background: var(--st-ink); color: var(--st-oat); border-radius: 3px; padding: 0 5px; }
+.sn-att p { margin: 0; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.sn-att-tried { color: var(--st-ink); font-weight: 500; }
+.sn-att-ok, .sn-att-no { padding-left: 13px; position: relative; color: var(--st-ink-2); }
+.sn-att-ok::before { content: "+"; position: absolute; left: 0; color: var(--st-ok); font-family: var(--st-mono); }
+.sn-att-no::before { content: "\2013"; position: absolute; left: 0; color: var(--st-warn); font-family: var(--st-mono); }
+.sn-att p.sn-att-problem { font-size: 11px; color: var(--st-warn); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sn-outline .ol-fill { fill: var(--st-white); }
+.sn-outline .ol-grid { fill: none; stroke: var(--st-line); }
+.sn-outline .ol-ghost { fill: none; stroke: var(--st-gray); opacity: .7; }
+.sn-outline .ol-edge { stroke: var(--st-gray); stroke-linecap: square; fill: none; }
+.sn-outline .ol-edge.k-facade { stroke: var(--st-ink); }
+.sn-outline .ol-edge.k-core, .sn-outline .ol-edge.k-corridor { stroke: var(--st-ink-2); }
+.sn-outline .ol-edge.k-party { stroke: var(--st-gray); opacity: .6; }
+.sn-outline .ol-entrwall { stroke: var(--st-clay); opacity: .45; stroke-linecap: butt; fill: none; }
+.sn-outline .ol-entr { stroke: var(--st-clay-dark); stroke-linecap: butt; fill: none; }
+.sn-outline .ol-wall { stroke: var(--st-ink); fill: none; }
+.sn-outline .ol-shaft { stroke: var(--st-gray); }
+.sn-outline .ol-hatch { stroke: var(--st-gray); }
+.sn-outline .ol-support { fill: var(--st-ink); }
+.sn-more { margin-left: 6px; font-style: normal; }
+.sn-task-agent { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--st-ink-2); }
+.sn-task-agent .k { font: 500 10px var(--st-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--st-gray); margin-right: 4px; }
+.sn-inputs { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.sn-in { display: flex; flex-direction: column; gap: 5px; flex: 0 1 auto; min-width: 0; }
+.sn-in-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 12px; color: var(--st-ink-2); }
+.sn-in-head b { font: 600 12.5px var(--st-mono); color: var(--st-ink); }
+.sn-in-meta { color: var(--st-gray); }
+.sn-in-pics { display: flex; flex-wrap: wrap; gap: 8px; }
+.sn-in-pic { margin: 0; display: flex; flex-direction: column; gap: 3px; width: 140px; }
+.sn-in-frame { height: 120px; padding: 4px; background: var(--st-paper); border: 1px solid var(--st-line); border-radius: 4px; display: grid; place-items: center; overflow: hidden; }
+.sn-in-pic figcaption { font-size: 11px; color: var(--st-gray); line-height: 1.3; }
+.sn-report-sum { margin: 0; font-size: 13px; line-height: 1.45; color: var(--st-ink); }
+.sn-plan-num { font-size: 11px; color: var(--st-gray); }
+/* H099: a result's plan drawn whole in its box (the tools' PNG only where no drawing could be made), the details' Plan
+   tab, the report's pictures; every picture a button that opens it large (ui/PictureZoom.tsx, zoom.css). */
+.sn-plan .sn-plan-pic { height: 112px; padding: 4px; cursor: zoom-in; }
+.sn-plan .sn-plan-pic > .sn-thumb, .sn-plan .sn-plan-pic > .sn-png { position: absolute; left: 4px; top: 4px; width: calc(100% - 8px); height: calc(100% - 8px); max-width: none; max-height: none; object-fit: contain; }
+.sn-in-frame.pz-thumb, .sn-att-pic.pz-thumb { width: 100%; }
+.sn-md-zoom { display: block; padding: 0; background: none; max-width: 100%; border-radius: var(--st-r-sm); }
+.sn-md-zoom .sn-md-pic { display: block; }
+.ds-pic-zoom { position: relative; display: block; width: 100%; height: 300px; padding: 0; background: none; border-radius: var(--st-r-sm); }
+.ds-pic-zoom > .sn-thumb { position: absolute; inset: 0; }
+.ds-pic-zoom.png { height: auto; display: grid; place-items: center; }
+.ds-pic.ds-pic-png img { max-height: 180px; }
+
+/* D3 round 3 (Generated.dc.html): the apartments of the task, per apartment its area, source, variant and criteria */
+.sn-taskapts { margin: 8px 0 12px; padding: 10px 12px 6px; border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-card, var(--st-paper)); }
+.sn-taskapts-h { margin: 0 0 6px; font: 500 10.5px var(--st-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--st-gray); }
+.sn-taskapts table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.sn-taskapts th { padding: 4px 8px 6px; text-align: left; font: 500 10px var(--st-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--st-gray); border-bottom: 1px solid var(--st-line); }
+.sn-taskapts td { padding: 5px 8px; border-bottom: 1px solid var(--st-line-soft); color: var(--st-ink); white-space: nowrap; }
+.sn-taskapts tr:last-child td { border-bottom: 0; }
+.sn-taskapts tbody tr { cursor: pointer; }
+.sn-taskapts tbody tr:hover td { background: var(--st-hair); }
+.sn-taskapts td b { font-weight: 600; }
+.sn-taskapts .num { text-align: right; font-family: var(--st-mono); }
+.sn-taskapts td.sn-unmet { color: var(--st-clay); font-weight: 600; }

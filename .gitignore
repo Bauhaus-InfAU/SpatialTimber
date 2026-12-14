@@ -1,0 +1,35 @@
+# The hub tracks only what is listed here. Everything else at the root
+# (sibling clones, local state, environments) is ignored on purpose.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/NOTICE
+!/CLAUDE.md
+!/package.json
+!/package-lock.json
+!/apps/
+!/ui/
+!/setup/
+!/docs/
+!/engines/
+!/stc/
+!/CONTRIBUTING.md
+!/AGENTS.md
+!/.github/
+
+# internal working documents live in the private repository checked out at internal\ and are never tracked here
+CLAUDE.local.md
+/docs/briefs/
+/docs/PLAN.md
+
+# never tracked, wherever they are
+node_modules/
+dist/
+!/engines/**/dist/
+__pycache__/
+.venv/
+*.log
+setup/caddy/users.caddy
+.env
+.env.*

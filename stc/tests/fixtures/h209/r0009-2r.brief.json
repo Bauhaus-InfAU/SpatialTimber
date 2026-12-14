@@ -1,0 +1,114 @@
+{
+ "format": "floorplan-designer-brief@1",
+ "id": "r0009-2r",
+ "project": "T021 design round",
+ "message": "",
+ "grid_m": 0.625,
+ "outline": {
+  "rows": [
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........"
+  ]
+ },
+ "edges": [
+  {
+   "kind": "facade",
+   "side": "S",
+   "line": 0,
+   "from": 0,
+   "to": 8
+  },
+  {
+   "kind": "core",
+   "side": "N",
+   "line": 16,
+   "from": 0,
+   "to": 8
+  },
+  {
+   "kind": "party",
+   "side": "E",
+   "line": 8,
+   "from": 0,
+   "to": 16
+  },
+  {
+   "kind": "party",
+   "side": "W",
+   "line": 0,
+   "from": 0,
+   "to": 16
+  }
+ ],
+ "entrance_wall": [
+  {
+   "side": "N",
+   "line": 16,
+   "from": 0,
+   "to": 8
+  }
+ ],
+ "default_entrance": [
+  [
+   3.5,
+   16
+  ],
+  [
+   4.5,
+   16
+  ]
+ ],
+ "apartment_type": "2r",
+ "occurrences": 1,
+ "position_in_building": {
+  "storey": 2,
+  "origin_m": [
+   3.75,
+   -10
+  ],
+  "rotation_deg": 0,
+  "mirror": false
+ },
+ "extra": {
+  "canonical_frame": {
+   "meaning": "world position of a grid point (x, y) of this brief: (sx * (x * grid_m + ox), sy * (y * grid_m + oy)) in metres, the frame of the archive's outline key",
+   "value": {
+    "sx": 1,
+    "sy": 1,
+    "ox": 3.75,
+    "oy": -10
+   }
+  },
+  "net_area_m2": {
+   "meaning": "net area of the apartment as the subdivision app placed it",
+   "value": 45.972
+  },
+  "planned_as": {
+   "meaning": "the type the mix asked for when the app re-typed the unit by its placed area",
+   "value": null
+  },
+  "source": {
+   "meaning": "where the outline comes from: the subdivision app's unit on this storey, and the outline record shared by equal apartments of this building",
+   "value": {
+    "storey_index": 1,
+    "unit_id": "f1-192",
+    "record": "C009",
+    "outline_key": "0.0,0.0;5.0,0.0;5.0,10.0;0.0,10.0"
+   }
+  }
+ }
+}

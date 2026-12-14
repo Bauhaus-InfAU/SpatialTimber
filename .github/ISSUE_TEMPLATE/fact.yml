@@ -1,0 +1,32 @@
+name: A fact is wrong or missing
+description: A number, a name, a source or an explanation in a tool is wrong, too thin or missing.
+labels: ["content"]
+body:
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - Design Studio
+        - Archive
+        - Apartment Mix
+        - Layout Generator
+        - Furnisher
+        - Structure Check
+        - About, Links or credits
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What it says now
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: What is right
+      description: With the source if there is one (paper, repository, file, meeting).
+    validations:
+      required: true

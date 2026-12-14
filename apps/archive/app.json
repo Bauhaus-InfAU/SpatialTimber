@@ -1,0 +1,9 @@
+{
+  "name": "archive",
+  "title": "Apartment Archive",
+  "description": "The pool of designed and measured apartment interiors.",
+  "port": 8771,
+  "health": "http://127.0.0.1:8771/api/health",
+  "needs_gpu": false,
+  "start": { "cwd": "apps/archive", "command": "..\\..\\local\\envs\\stc\\Scripts\\python.exe server\\server.py" }
+}

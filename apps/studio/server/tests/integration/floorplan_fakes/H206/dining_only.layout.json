@@ -1,0 +1,114 @@
+{
+ "legend": {
+  "a": "Bedroom",
+  "b": "Children",
+  "c": "Bathroom",
+  "d": "Corridor",
+  "e": "Open kitchen",
+  "f": "Living room"
+ },
+ "grid": [
+  "aaaaaabbbbbb",
+  "aaaaaabbbbbb",
+  "aaaaaabbbbbb",
+  "aaaaaabbbbbb",
+  "aaaaaabbbbbb",
+  "aaaaaabbbbbb",
+  "ccccdddddddd",
+  "ccccdddddddd",
+  "ccccdddddddd",
+  "ccccdddddddd",
+  "eeeeedd#####",
+  "eeeeedd#####",
+  "eeeeedd#####",
+  "eeeeedd#####",
+  "fffffff#####",
+  "fffffff#####",
+  "fffffff#####",
+  "fffffff#####",
+  "fffffff#####",
+  "fffffff#####"
+ ],
+ "doors": [
+  {
+   "room": "d",
+   "from": "entrance",
+   "at": [
+    12,
+    10.5
+   ]
+  },
+  {
+   "room": "d",
+   "from": "entrance",
+   "at": [
+    12,
+    11.5
+   ]
+  },
+  {
+   "room": "a",
+   "from": "d",
+   "at": [
+    4.5,
+    14
+   ]
+  },
+  {
+   "room": "a",
+   "from": "d",
+   "at": [
+    5.5,
+    14
+   ]
+  },
+  {
+   "room": "b",
+   "from": "d",
+   "at": [
+    8.5,
+    14
+   ]
+  },
+  {
+   "room": "b",
+   "from": "d",
+   "at": [
+    9.5,
+    14
+   ]
+  },
+  {
+   "room": "c",
+   "from": "d",
+   "at": [
+    4,
+    11.5
+   ]
+  },
+  {
+   "room": "c",
+   "from": "d",
+   "at": [
+    4,
+    12.5
+   ]
+  },
+  {
+   "room": "f",
+   "from": "d",
+   "at": [
+    5.5,
+    6
+   ]
+  },
+  {
+   "room": "f",
+   "from": "d",
+   "at": [
+    6.5,
+    6
+   ]
+  }
+ ]
+}

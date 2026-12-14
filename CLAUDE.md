@@ -1,0 +1,28 @@
+# Rules for coding agents in this repository
+
+This is the SpatialTimber demonstrator: a home page, the Design Studio and five tools on live engines. Read `README.md` for the map, `docs/ARCHITECTURE.md` for how the parts fit and `docs/APP_CONTRACT.md` before touching a tool. The `README.md` of the folder you work in says how to start and test that part.
+
+## Rules
+
+- **Stay in one folder.** A change belongs to one tool (`apps/<name>/`), the shared look (`ui/`), the shared library (`stc/`) or the setup (`setup/`). A change that needs a second folder says so in the pull request and keeps the second part as small as it can.
+- **Engines are used, never edited.** The folders under `engines/` are pinned runtime copies. A tool talks to its engine through the engine's own interface (CLI, HTTP, import). An engine changes in its own repository and arrives here as a new pin in `setup/repos.lock.json` with a new `manifest.json`.
+- **Tools do not depend on each other.** A tool uses only the engines, `stc`, `ui` and the two model services (layout on 8773, structure on 8775). It never imports another tool's code and never needs another tool's page or server running.
+- **The look comes from `ui`.** No own colours, fonts or copied tokens, no own header, no own plan drawing. Read `ui/README.md`, `ui/APP_RULES.md` and `ui/PLAN_SPEC.md` first. What is missing in `ui` is added there, not built locally.
+- **Results are real.** Everything on screen comes from the real engine at its pin. No canned results; bundled example inputs are fine.
+- **Nothing is fetched at run time** from outside 127.0.0.1: no CDN, no web fonts, no live map services.
+- **Public wording.** All text a visitor reads is in English and uses the tools' public names (Design Studio, Archive, Apartment Mix, Layout Generator, Furnisher, Structure Check). People are named on the About panel only. Unpublished results are not shown as published.
+- **Never commit** model files, data sets, documents under `local/`, passwords, keys or tokens. Never commit a machine's user paths.
+- **Tests are honest.** Run what the folder's `README.md` names before you say something works. A failing test is reported as failing, with its output. Say plainly what you did not check.
+- **Changes to `main` go through a pull request** that the project lead approves. Do not push to `main`, do not force push, do not rewrite history.
+
+## How to run things
+
+- Node 20.11.0 first on the path: `. setup\env.ps1` in PowerShell before any `npm`, `node` or server command.
+- Whole workspace: `npm install`, `npm run typecheck`, `npm run build`, `npm test --workspaces --if-present`.
+- One tool alone: its page with `npm run dev --workspace @spatialtimber/app-<name>`, its server with the `start` command in `apps/<name>/app.json`. Every tool must also work without the home page and without the other tools.
+- Python parts (`stc`, `apps/studio/server`, the model services) run from the environments under `local\envs`, made by `setup\bootstrap.ps1`.
+- `setup\check.ps1` reads the machine and lists what is missing. It changes nothing.
+
+## Prose in documents
+
+No em dashes. One paragraph or list item per line.

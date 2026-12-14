@@ -1,0 +1,42 @@
+# Rules for every app
+
+How every SpatialTimber app looks and behaves, for the people and agents who build one. Use the guideline, do not invent it. Each rule names the part of `@spatialtimber/ui` that keeps it. What the package does not have yet is added to it; a stopgap in the app is marked `TODO(ui)`.
+
+## Building
+
+1. Never redraw a `ui` element by hand, also not in a mock-up. Mock-ups are rendered from the package (see "Mock-ups" in `README.md`), or they are the real app.
+2. Every number on a mock-up or in the app is real or marked as a placeholder (`[n]`); never invented.
+3. Plans follow `PLAN_SPEC.md` element by element: what is not there is not drawn.
+
+## The frame
+
+4. The 0.625 m grid marks a true canvas only, a view with zoom and pan (`AppShell` gives it; `grid={false}` elsewhere). No grid behind lists, plots, cards or result strips. One stated exception: the Furnisher's variant editor keeps its own 10 cm grid, because furniture is sized in centimetres.
+5. Every panel can be resized and folded (`AppShell` panels, `left2` for a second left panel). Results that are not a canvas live in their own region, not floating over the canvas.
+6. No "open large" dialogs: the selected item gets its own canvas next to the overview, so the item, the collection and its performance are visible at once.
+7. The run line and its counts are light and small (`RunLine`); a big count of results belongs where the results are.
+
+## Acting on things
+
+8. One context menu per selected thing, in the `ContextMenu` look "icons": slim, icons with a tooltip on hover. No general menu, no tool menu inside a canvas; a drawing tool is one button.
+9. Controls that show a value are indicators, not controls: no slider look (no knob, no track) for a read-only measure; a measure is a bar on the measure ramp (`MeasureBlocks`, `PerformanceCard`).
+
+## The drawing
+
+10. Legends and dimensions never overlap the drawing. Dimensions are `PlanDimension` (variant "outline" at level 0), never hand-drawn text.
+11. The facade is recognisable at a glance in every plan, also in small previews: draw a preview at level 1 (walls by kind, `PlanWalls`), not as an outline.
+12. Performance reads as good or bad at a glance, on the oat to clay ramp (`rampColour`, `MEASURE_RAMP`); no green for good. Clay is the one highlight colour.
+
+## The visitor
+
+13. No engine internals for the visitor: no provenance labels, no "certain / pending", no source to result arrows.
+14. Public names only (`APPS`), all text in English, people credited on the About sheet only.
+
+## The canvas
+
+Canvas navigation and legends are the same in every app. The behaviour and the places below are `ZoomCanvas` (`interior.tsx`); an app does not position its own legends or zoom controls.
+
+15. One navigation: the wheel zooms at the pointer (6 to 400 px a metre), a drag on the empty canvas pans (after 4 px), Fit frames the content. The view fits when the content changes and again while the canvas settles its size, until the visitor zooms or pans. Controls marked `data-ui` (every `CanvasFloat`, pill and legend) keep their clicks and wheel. A plan drawn y up passes `yUp`; a second canvas is a second `ZoomCanvas`.
+16. One zoom row, bottom right on every canvas: `ScaleBar` first, then `ZoomPill` (out, level, in, Fit). The level names the plan level where the app has levels ("furniture", "detail"), else the zoom in %.
+17. One place per legend, never over the drawing: the plan or measure legend is the one centred pill at the canvas foot (`legend`, at most 520 px: `PlanLegend`, `TypeLegend`, `MeasureLegend`, `RampLegend`); the wall kinds (`KindLegend`) bottom left (`kinds`). Where a run line sits at the foot, `footClear` lifts them.
+18. Narrow canvases (panels open on both sides) are handled by the slots, not by the app: up to 1100 px of canvas the foot legend rises one line above the zoom row and the kinds; up to 640 px the kinds rise too, so the three stack legend, kinds, zoom row. Fit keeps the drawing clear of whatever stands at the foot. Switching a measure changes the overlay and the legend, never the plan's place: Fit reserves the legend slot at its tallest (three rows), and a legend that appears or changes height does not fit again.
+19. Everything else that floats over a canvas (pager, tool pill, a note) is a `CanvasFloat` at top left, top right, top right second (`top-right-2`, under the top-right pill) or top centre; the top centre belongs to the run button where an app has one (`runAt="top"`).

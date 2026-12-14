@@ -1,0 +1,219 @@
+{
+ "made_by": "scratch/H243/fixture.py (H243) from scratch/archive_refill_v3/briefs",
+ "briefs": {
+  "r0300-1r": {
+   "format": "floorplan-designer-brief@1",
+   "id": "r0300-1r",
+   "project": "T021 design round",
+   "message": "",
+   "grid_m": 0.625,
+   "outline": {
+    "rows": [
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "....####",
+     "....####"
+    ]
+   },
+   "edges": [
+    {
+     "kind": "facade",
+     "side": "N",
+     "line": 14,
+     "from": 0,
+     "to": 8
+    },
+    {
+     "kind": "core",
+     "side": "S",
+     "line": 2,
+     "from": 7,
+     "to": 8
+    },
+    {
+     "kind": "corridor",
+     "side": "E",
+     "line": 4,
+     "from": 0,
+     "to": 2
+    },
+    {
+     "kind": "corridor",
+     "side": "S",
+     "line": 2,
+     "from": 4,
+     "to": 7
+    },
+    {
+     "kind": "party",
+     "side": "E",
+     "line": 8,
+     "from": 2,
+     "to": 14
+    },
+    {
+     "kind": "party",
+     "side": "S",
+     "line": 0,
+     "from": 0,
+     "to": 4
+    },
+    {
+     "kind": "party",
+     "side": "W",
+     "line": 0,
+     "from": 0,
+     "to": 14
+    }
+   ],
+   "entrance_wall": [
+    {
+     "side": "E",
+     "line": 4,
+     "from": 0,
+     "to": 2
+    },
+    {
+     "side": "S",
+     "line": 2,
+     "from": 4,
+     "to": 8
+    }
+   ],
+   "default_entrance": [
+    [
+     5.5,
+     2
+    ]
+   ],
+   "apartment_type": "1r",
+   "occurrences": 1,
+   "position_in_building": {
+    "storey": 2,
+    "origin_m": [
+     13.75,
+     -1
+    ],
+    "rotation_deg": 180,
+    "mirror": false
+   },
+   "extra": {
+    "canonical_frame": {
+     "meaning": "world position of a grid point (x, y) of this brief: (sx * (x * grid_m + ox), sy * (y * grid_m + oy)) in metres, the frame of the archive's outline key",
+     "value": {
+      "sx": -1,
+      "sy": -1,
+      "ox": -13.75,
+      "oy": 1
+     }
+    },
+    "net_area_m2": {
+     "meaning": "net area of the apartment as the subdivision app placed it",
+     "value": 38.427
+    },
+    "planned_as": {
+     "meaning": "the type the mix asked for when the app re-typed the unit by its placed area",
+     "value": null
+    },
+    "source": {
+     "meaning": "where the outline comes from: the subdivision app's unit on this storey, and the outline record shared by equal apartments of this building",
+     "value": {
+      "storey_index": 1,
+      "unit_id": "f1-100",
+      "record": "C011",
+      "outline_key": "0.0,0.0;2.5,0.0;2.5,1.5;5.0,1.5;5.0,9.0;0.0,9.0"
+     }
+    }
+   }
+  },
+  "r0037-3r": {
+   "format": "floorplan-designer-brief@1",
+   "id": "r0037-3r",
+   "project": "shape record",
+   "message": "",
+   "grid_m": 0.625,
+   "outline": {
+    "rows": [
+     ".................",
+     ".................",
+     ".................",
+     ".................",
+     ".................",
+     ".................",
+     ".................",
+     ".................",
+     ".................",
+     "................."
+    ]
+   },
+   "edges": [
+    {
+     "kind": "facade",
+     "side": "E",
+     "line": 17,
+     "from": 0,
+     "to": 10
+    },
+    {
+     "kind": "facade",
+     "side": "N",
+     "line": 10,
+     "from": 0,
+     "to": 17
+    },
+    {
+     "kind": "core",
+     "side": "W",
+     "line": 0,
+     "from": 0,
+     "to": 10
+    },
+    {
+     "kind": "party",
+     "side": "S",
+     "line": 0,
+     "from": 0,
+     "to": 17
+    }
+   ],
+   "entrance_wall": [
+    {
+     "side": "W",
+     "line": 0,
+     "from": 0,
+     "to": 3
+    }
+   ],
+   "default_entrance": [
+    [
+     0,
+     0.5
+    ],
+    [
+     0,
+     1.5
+    ]
+   ],
+   "apartment_type": "3r",
+   "extra": {
+    "source": {
+     "meaning": "the shape record this brief was written from, in that record's frame",
+     "value": {
+      "shape_id": "9e1576efdfae5092fa4d6d86ab040a674b1abe125f1d0b153f18982df0e8a530",
+      "outline_key": "0.0,0.0;10.625,0.0;10.625,6.25;0.0,6.25"
+     }
+    }
+   }
+  }
+ }
+}

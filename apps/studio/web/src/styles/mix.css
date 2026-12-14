@@ -1,0 +1,99 @@
+/* ==================================================================
+   The Programme tab (named Mix until 2026-12-03) of the Design Brief (IN82 part 1, H306; ui/MixTab.tsx): three steppers, the capacity line, the share bar
+   with draggable borders, one row per type on a shared m2 axis, the exact numbers of the row clicked. Its own padding:
+   the tab sits in the brief panel's padding and adds none at its sides.
+   ================================================================== */
+
+.mx { --mx-tick: var(--st-line-soft); --mx-fg-on-type: #1a1916; display: flex; flex-direction: column; gap: 10px; padding: 2px 0 12px; }
+.mx-body { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.mx-body:disabled { opacity: .62; }
+.mx-note { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 1.4; color: var(--st-gray); background: var(--st-card); border-radius: 8px; padding: 8px 10px; }
+
+/* the three steppers */
+/* one stepper per line (2026-12-03): the name on the left, the value with its two buttons on the right */
+.mx-prog { display: flex; flex-direction: column; gap: 4px; }
+.mx-stp { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; background: var(--st-card); border: 1px solid var(--st-line-soft); border-radius: 8px; padding: 3px 6px 3px 10px; min-width: 0; }
+.mx-stp small { display: block; font-size: 12px; line-height: 1.2; color: var(--st-gray); min-width: 0; }
+.mx-stp-row { display: flex; align-items: center; justify-content: flex-end; gap: 4px; flex: none; }
+.mx-stp-row b { min-width: 64px; text-align: center; }
+.mx-stp-row b { font: 500 14px var(--st-mono); color: var(--st-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mx-stp-row button { width: 22px; height: 22px; flex: none; border: 0; border-radius: 50%; background: transparent; color: var(--st-ink); font-size: 15px; line-height: 1; cursor: pointer; }
+.mx-stp-row button:hover:not(:disabled) { background: var(--st-oat); }
+.mx-stp-row button:disabled { color: var(--st-gray-2); cursor: default; }
+
+/* the capacity line */
+.mx-cap { margin: 0; font-size: 12px; line-height: 1.45; color: var(--st-gray); }
+.mx-cap b { color: var(--st-ink); font: 500 12px var(--st-mono); }
+
+/* the share bar */
+.mx-bar { position: relative; display: flex; height: 28px; border-radius: 6px; overflow: hidden; cursor: pointer; touch-action: none; user-select: none; background: var(--st-card); }
+.mx-seg { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; box-shadow: inset -2px 0 0 var(--sn-panel, var(--st-paper)); }
+.mx-seg:last-of-type { box-shadow: none; }
+.mx-seg i { font: 500 11px var(--st-mono); font-style: normal; color: var(--mx-fg-on-type); white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; pointer-events: none; }
+.mx-seg i svg { width: 11px; height: 11px; }
+.mx-seg.lk { background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, .16) 0 2px, transparent 2px 6px) !important; background-blend-mode: normal; }
+.mx-seg.on { outline: 2px solid var(--st-ink); outline-offset: -2px; }
+.mx-seg.gap { background: repeating-linear-gradient(135deg, var(--st-line) 0 2px, transparent 2px 6px); }
+.mx-border { position: absolute; top: 0; bottom: 0; width: 14px; margin-left: -7px; cursor: col-resize; z-index: 1; }
+.mx-border::after { content: ""; position: absolute; left: 6px; top: 5px; bottom: 5px; width: 2px; border-radius: 1px; background: var(--sn-panel, var(--st-paper)); opacity: 0; transition: opacity .12s; }
+.mx-bar:hover .mx-border::after, .mx-border:focus-visible::after { opacity: 1; }
+.mx-border:focus-visible { outline: 2px solid var(--st-clay); outline-offset: -2px; }
+.mx-body:disabled .mx-bar { cursor: default; }
+.mx-body:disabled .mx-border { cursor: default; }
+
+.mx-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin-top: -4px; }
+.mx-div { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--st-gray); }
+.mx-sum { font-size: 11.5px; color: var(--st-warn); }
+
+/* the rows on one m2 axis */
+.mx-rows { display: flex; flex-direction: column; gap: 1px; }
+.mx-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) 72px; gap: 8px; align-items: center; min-height: 26px; padding: 0 2px; border-radius: 6px; cursor: pointer; }
+.mx-type .mx-row:hover { background: var(--st-line-soft); }
+.mx-type.on .mx-row { background: var(--st-card); }
+.mx-nm { display: inline-flex; align-items: center; gap: 6px; font: 600 12.5px var(--st-sans); color: var(--st-ink); }
+.mx-nm svg { width: 11px; height: 11px; color: var(--st-gray); }
+.mx-sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+.mx-track { position: relative; height: 20px; border-radius: 4px; touch-action: none; }
+.mx-rng { position: absolute; top: 5px; height: 10px; border-radius: 5px; opacity: .88; pointer-events: none; }
+.mx-dot { position: absolute; top: 7px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--st-ink); opacity: .75; box-shadow: 0 0 0 1px var(--sn-panel, var(--st-paper)); pointer-events: none; }
+.mx-h { position: absolute; top: 0; height: 20px; z-index: 1; cursor: ew-resize; touch-action: none; }
+.mx-h-lo, .mx-h-hi { width: 12px; }
+.mx-h-lo { margin-left: -6px; }
+.mx-h-hi { margin-left: -6px; }
+.mx-h-lo::after, .mx-h-hi::after { content: ""; position: absolute; left: 4px; top: 3px; width: 4px; height: 14px; border-radius: 2px; background: var(--st-ink); opacity: 0; transition: opacity .12s; }
+.mx-row:hover .mx-h-lo::after, .mx-row:hover .mx-h-hi::after, .mx-type.on .mx-h-lo::after, .mx-type.on .mx-h-hi::after, .mx-h:focus-visible::after { opacity: .85; }
+.mx-h-t { width: 12px; margin-left: -6px; z-index: 2; }
+.mx-h-t::after { content: ""; position: absolute; left: 5px; top: 0; width: 2px; height: 20px; background: var(--st-ink); }
+.mx-h:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 0; border-radius: 3px; }
+.mx-body:disabled .mx-h { cursor: default; }
+.mx-cnt { font: 12px var(--st-mono); color: var(--st-gray); text-align: right; white-space: nowrap; }
+.mx-ticks { cursor: default; min-height: 16px; }
+.mx-tickrow { position: relative; height: 14px; }
+.mx-tickrow i { position: absolute; transform: translateX(-50%); font: 10px var(--st-mono); font-style: normal; color: var(--st-gray-2); white-space: nowrap; }
+.mx-tickrow i:last-child { transform: translateX(-100%); }
+.mx-ticks .mx-unit { font: 10px var(--st-mono); color: var(--st-gray-2); }
+.mx-tickrow i:first-child { transform: none; }
+
+/* the exact numbers of the row clicked */
+.mx-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; margin: 2px 0 6px; padding: 6px 2px 2px 20px; border-top: 1px dashed var(--st-line); font: 12px var(--st-mono); color: var(--st-gray); }
+.mx-edit > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.mx-num { height: 24px; padding: 0 2px 0 5px; font-size: 12px; }
+.mx-lock, .mx-rm { display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--st-line); background: transparent; color: var(--st-gray); border-radius: 6px; padding: 1px 7px; font: 12px var(--st-mono); cursor: pointer; }
+.mx-lock svg, .mx-rm svg { width: 12px; height: 12px; }
+.mx-lock.on { color: var(--st-ink); border-color: var(--st-ink); }
+.mx-lock:hover, .mx-rm:hover:not(:disabled) { color: var(--st-ink); }
+
+.mx-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mx-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--st-gray); }
+.mx-legend .mx-dot { position: static; margin: 0; }
+.mx-warn { font-size: 12px; }
+
+/* the Performance panel's rows of what the building alone tells, and the measures still to come (IN82 part 3, H306;
+   ui/PerfPanel.tsx) */
+.pk-rows { display: flex; flex-direction: column; border-top: 1px solid var(--st-line-soft); }
+.pk-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--st-line-soft); font-size: 12.5px; color: var(--st-ink-2); }
+.pk-row .v { font: 500 12.5px var(--st-mono); color: var(--st-ink); white-space: nowrap; text-align: right; }
+.ind.later { padding: 6px 0; }
+.ind.later .k { font-weight: 500; }
+.ind.later .v { font: 500 11.5px var(--st-mono); color: var(--st-gray-2); }
+.pk-later { font-size: 12px; color: var(--st-gray-2); }

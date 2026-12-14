@@ -1,0 +1,25 @@
+{
+ "format": "stc-furniture-set@1",
+ "name": "furnisher-8130eaf",
+ "kind": "checkout",
+ "title": "The Furnisher at 8130eaf (branch fallback-pieces, merged into its main): the shower for 1- and 2-room bathrooms, and five smaller fallback pieces at 2 points off the room's score (H205). The set in force since IN47.",
+ "source": {
+  "repo": "https://github.com/Bauhaus-InfAU/SpatialTimber-Furnisher",
+  "commit": "8130eaf0f9c18831df6d4dfab9348dc6e5b5ba9c",
+  "library": "furnisher-engine/src/library/default/furniture_library.json",
+  "fallbacks": "furnisher-engine/src/library/default/fallbacks.json",
+  "licence": "no licence file in the repository at this commit; a repository of the team (Bauhaus-Universitaet Weimar, InfAU), copied with the team's leave (memory: copy from the team is allowed)"
+ },
+ "origin": "H205 (scratch/H205/results.md), decisions IN46 and IN47; set defined by H206",
+ "edits": [],
+ "library_sha256": "98b924a06b63f12572e02c55cfd126a6b9250b2f0a8617290d1adab2bfa7fd0d",
+ "fallbacks_sha256": "5757233db1ce97c8fbbc2e4dad0d6094eec5baf19056a2c03834ad7c1657967a",
+ "cli_sha256": "67ddb1e8b7b59d072576a06b0c5095eea2dea7df51e0f9df3b24d7a5b8019097",
+ "batch_sha256": "e5996fea40bfa015cd6a92fc0878ce651b02de86058d3c9542ac8710c41622d1",
+ "built_with": {
+  "node": "v20.11.0",
+  "esbuild": "0.25.12",
+  "furnisher_commit": "8130eaf0f9c18831df6d4dfab9348dc6e5b5ba9c",
+  "built_in": "the Furnisher checkout C:/Users/MartinBielik/Dev/SpatialTimber/SpatialTImber_Furnisher_fallback at the commit (until H209 named in the field `checkout`, now removed: the CLI is found by STC_FURNISHER_FURNISHER_8130EAF or the gzip copy) (npm run build in furnisher-for-rhino/engine-cli); the CLI's raw-md comment names that folder, so the pin is that build's bytes, and the gzip copy holds the same bytes"
+ }
+}

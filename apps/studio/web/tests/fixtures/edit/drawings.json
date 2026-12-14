@@ -1,0 +1,1117 @@
+{
+ "what": "plans on briefs of T2-core option 0 (stc/tests/fixtures/T2-core/export.json, read only) and their drawing by stc.serve.studio.designs.drawing, with the doors' details (stc_studio.designs.with_door_details) and the room areas inside the walls (stc_studio.designs.with_clear_areas); written by tests/integration/studio_fakes/edit_fixture.py",
+ "cases": [
+  {
+   "apartment": "F2-01",
+   "brief": {
+    "id": "S1-F2-01",
+    "grid_m": 0.625,
+    "rows": [
+     "#####............",
+     "#####............",
+     "#####............",
+     "#####............",
+     "#####............",
+     "#####............",
+     "#####............",
+     "#####............",
+     "#####............",
+     "#####............",
+     ".................",
+     ".................",
+     ".................",
+     ".................",
+     ".................",
+     ".................",
+     ".................",
+     ".................",
+     ".................",
+     ".................",
+     ".................",
+     "................."
+    ],
+    "edges": [
+     {
+      "kind": "facade",
+      "side": "E",
+      "line": 17,
+      "from": 0,
+      "to": 22
+     },
+     {
+      "kind": "facade",
+      "side": "N",
+      "line": 22,
+      "from": 5,
+      "to": 17
+     },
+     {
+      "kind": "facade",
+      "side": "S",
+      "line": 0,
+      "from": 0,
+      "to": 17
+     },
+     {
+      "kind": "core",
+      "side": "N",
+      "line": 12,
+      "from": 0,
+      "to": 5
+     },
+     {
+      "kind": "core",
+      "side": "W",
+      "line": 5,
+      "from": 12,
+      "to": 22
+     },
+     {
+      "kind": "party",
+      "side": "W",
+      "line": 0,
+      "from": 0,
+      "to": 12
+     }
+    ],
+    "entrance_wall": [
+     {
+      "side": "N",
+      "line": 12,
+      "from": 0,
+      "to": 5
+     },
+     {
+      "side": "W",
+      "line": 5,
+      "from": 12,
+      "to": 15
+     }
+    ],
+    "entrance": null,
+    "default_entrance": [
+     [
+      1.5,
+      12
+     ],
+     [
+      2.5,
+      12
+     ],
+     [
+      3.5,
+      12
+     ]
+    ],
+    "canonical_frame": {
+     "sx": -1,
+     "sy": 1,
+     "ox": 7.5,
+     "oy": -10
+    },
+    "apartment_type": "5r",
+    "panel_m": 0.15
+   },
+   "storey": 2,
+   "plan": {
+    "shape_id": "S1-F2-01",
+    "variant": "A",
+    "concept": "canvas fixture plan of S1-F2-01",
+    "legend": {
+     "l": "Living room",
+     "k": "Open kitchen",
+     "b": "Bedroom",
+     "t": "Bathroom"
+    },
+    "grid": [
+     "#####llllllllllll",
+     "#####llllllllllll",
+     "#####llllllllllll",
+     "#####llllllllllll",
+     "#####llllllllllll",
+     "#####llllllllllll",
+     "#####llllllllllll",
+     "#####llllllllllll",
+     "#####llllllllllll",
+     "#####llllllllllll",
+     "kkkllllllllllllll",
+     "tttbbbbbbbbbbbbbb",
+     "tttbbbbbbbbbbbbbb",
+     "bbbbbbbbbbbbbbbbb",
+     "bbbbbbbbbbbbbbbbb",
+     "bbbbbbbbbbbbbbbbb",
+     "bbbbbbbbbbbbbbbbb",
+     "bbbbbbbbbbbbbbbbb",
+     "bbbbbbbbbbbbbbbbb",
+     "bbbbbbbbbbbbbbbbb",
+     "bbbbbbbbbbbbbbbbb",
+     "bbbbbbbbbbbbbbbbb"
+    ],
+    "doors": [
+     {
+      "room": "k",
+      "from": "entrance",
+      "at": [
+       1.5,
+       12
+      ],
+      "opens": "from"
+     },
+     {
+      "room": "k",
+      "from": "entrance",
+      "at": [
+       2.5,
+       12
+      ],
+      "opens": "from"
+     },
+     {
+      "room": "l",
+      "from": "entrance",
+      "at": [
+       3.5,
+       12
+      ],
+      "opens": "from"
+     },
+     {
+      "room": "b",
+      "from": "l",
+      "at": [
+       3.5,
+       11
+      ],
+      "hinge": "high",
+      "opens": "from"
+     },
+     {
+      "room": "t",
+      "from": "b",
+      "at": [
+       0.5,
+       9
+      ]
+     }
+    ]
+   },
+   "drawing": {
+    "placed": true,
+    "storey": 2,
+    "rooms": [
+     {
+      "key": "l",
+      "type": "Living room",
+      "name": "Living room",
+      "area_m2": 50.058125,
+      "cells": 134,
+      "rings": [
+       [
+        [
+         -10.625,
+         3.75
+        ],
+        [
+         -10.625,
+         -2.5
+        ],
+        [
+         -9.375,
+         -2.5
+        ],
+        [
+         -9.375,
+         -3.125
+        ],
+        [
+         -18.125,
+         -3.125
+        ],
+        [
+         -18.125,
+         3.75
+        ]
+       ]
+      ],
+      "label": [
+       -14.0625,
+       0.3125
+      ]
+     },
+     {
+      "key": "k",
+      "type": "Open kitchen",
+      "name": "Open kitchen",
+      "area_m2": 0.855,
+      "cells": 3,
+      "rings": [
+       [
+        [
+         -9.375,
+         -3.125
+        ],
+        [
+         -9.375,
+         -2.5
+        ],
+        [
+         -7.5,
+         -2.5
+        ],
+        [
+         -7.5,
+         -3.125
+        ]
+       ]
+      ],
+      "label": [
+       -8.4375,
+       -2.8125
+      ]
+     },
+     {
+      "key": "b",
+      "type": "Bedroom",
+      "name": "Bedroom",
+      "area_m2": 68.100625,
+      "cells": 181,
+      "rings": [
+       [
+        [
+         -18.125,
+         -10.0
+        ],
+        [
+         -18.125,
+         -3.125
+        ],
+        [
+         -9.375,
+         -3.125
+        ],
+        [
+         -9.375,
+         -4.375
+        ],
+        [
+         -7.5,
+         -4.375
+        ],
+        [
+         -7.5,
+         -10.0
+        ]
+       ]
+      ],
+      "label": [
+       -12.8125,
+       -6.5625
+      ]
+     },
+     {
+      "key": "t",
+      "type": "Bathroom",
+      "name": "Bathroom",
+      "area_m2": 1.8975,
+      "cells": 6,
+      "rings": [
+       [
+        [
+         -7.5,
+         -3.125
+        ],
+        [
+         -7.5,
+         -4.375
+        ],
+        [
+         -9.375,
+         -4.375
+        ],
+        [
+         -9.375,
+         -3.125
+        ]
+       ]
+      ],
+      "label": [
+       -8.4375,
+       -4.0625
+      ]
+     }
+    ],
+    "doors": [
+     {
+      "room": "k",
+      "from": "entrance",
+      "entrance": true,
+      "a": [
+       -8.125,
+       -2.5
+      ],
+      "b": [
+       -9.375,
+       -2.5
+      ],
+      "opens": "from"
+     },
+     {
+      "room": "l",
+      "from": "entrance",
+      "entrance": true,
+      "a": [
+       -9.375,
+       -2.5
+      ],
+      "b": [
+       -10.0,
+       -2.5
+      ],
+      "opens": "from"
+     },
+     {
+      "room": "b",
+      "from": "l",
+      "entrance": false,
+      "a": [
+       -9.375,
+       -3.125
+      ],
+      "b": [
+       -10.0,
+       -3.125
+      ],
+      "hinge": "high",
+      "opens": "from"
+     },
+     {
+      "room": "t",
+      "from": "b",
+      "entrance": false,
+      "a": [
+       -7.5,
+       -4.375
+      ],
+      "b": [
+       -8.125,
+       -4.375
+      ]
+     }
+    ],
+    "grid_m": 0.625,
+    "panel_m": 0.15
+   }
+  },
+  {
+   "apartment": "F1-01",
+   "brief": {
+    "id": "S1-F1-01",
+    "grid_m": 0.625,
+    "rows": [
+     "...............",
+     "...............",
+     "...............",
+     "...............",
+     "...............",
+     "...............",
+     "...............",
+     "...............",
+     "...............",
+     "...............",
+     "...............",
+     "...............",
+     "............###",
+     "............###",
+     "............###",
+     "............###",
+     "............###",
+     "............###",
+     "............###",
+     "............###",
+     "............###",
+     "............###"
+    ],
+    "edges": [
+     {
+      "kind": "facade",
+      "side": "N",
+      "line": 22,
+      "from": 0,
+      "to": 15
+     },
+     {
+      "kind": "facade",
+      "side": "S",
+      "line": 0,
+      "from": 0,
+      "to": 12
+     },
+     {
+      "kind": "facade",
+      "side": "W",
+      "line": 0,
+      "from": 0,
+      "to": 22
+     },
+     {
+      "kind": "core",
+      "side": "E",
+      "line": 12,
+      "from": 0,
+      "to": 10
+     },
+     {
+      "kind": "core",
+      "side": "S",
+      "line": 10,
+      "from": 12,
+      "to": 15
+     },
+     {
+      "kind": "party",
+      "side": "E",
+      "line": 15,
+      "from": 10,
+      "to": 22
+     }
+    ],
+    "entrance_wall": [
+     {
+      "side": "E",
+      "line": 12,
+      "from": 7,
+      "to": 10
+     },
+     {
+      "side": "S",
+      "line": 10,
+      "from": 12,
+      "to": 15
+     }
+    ],
+    "entrance": null,
+    "default_entrance": [
+     [
+      12.5,
+      10
+     ],
+     [
+      13.5,
+      10
+     ],
+     [
+      14.5,
+      10
+     ]
+    ],
+    "canonical_frame": {
+     "sx": 1,
+     "sy": -1,
+     "ox": -18.125,
+     "oy": -3.75
+    },
+    "apartment_type": "5r",
+    "panel_m": 0.15
+   },
+   "storey": 1,
+   "plan": {
+    "shape_id": "S1-F1-01",
+    "variant": "A",
+    "concept": "canvas fixture plan of S1-F1-01",
+    "legend": {
+     "l": "Living room",
+     "k": "Open kitchen",
+     "b": "Bedroom",
+     "t": "Bathroom"
+    },
+    "grid": [
+     "kkkllllllllllll",
+     "kkkllllllllllll",
+     "kkkllllllllllll",
+     "kkkllllllllllll",
+     "kkkllllllllllll",
+     "kkkllllllllllll",
+     "kkkllllllllllll",
+     "kkkllllllllllll",
+     "kkkllllllllllll",
+     "kkkllllllllllll",
+     "kkkllllllllllll",
+     "tttbbbbbbbbbbbb",
+     "tttbbbbbbbbb###",
+     "bbbbbbbbbbbb###",
+     "bbbbbbbbbbbb###",
+     "bbbbbbbbbbbb###",
+     "bbbbbbbbbbbb###",
+     "bbbbbbbbbbbb###",
+     "bbbbbbbbbbbb###",
+     "bbbbbbbbbbbb###",
+     "bbbbbbbbbbbb###",
+     "bbbbbbbbbbbb###"
+    ],
+    "doors": [
+     {
+      "room": "b",
+      "from": "entrance",
+      "at": [
+       12.5,
+       10
+      ]
+     },
+     {
+      "room": "b",
+      "from": "entrance",
+      "at": [
+       13.5,
+       10
+      ]
+     },
+     {
+      "room": "b",
+      "from": "entrance",
+      "at": [
+       14.5,
+       10
+      ]
+     },
+     {
+      "room": "b",
+      "from": "l",
+      "at": [
+       3.5,
+       11
+      ]
+     },
+     {
+      "room": "t",
+      "from": "b",
+      "at": [
+       0.5,
+       9
+      ]
+     }
+    ]
+   },
+   "drawing": {
+    "placed": true,
+    "storey": 1,
+    "rooms": [
+     {
+      "key": "l",
+      "type": "Living room",
+      "name": "Living room",
+      "area_m2": 49.933125,
+      "cells": 132,
+      "rings": [
+       [
+        [
+         -16.25,
+         -3.125
+        ],
+        [
+         -8.75,
+         -3.125
+        ],
+        [
+         -8.75,
+         -10.0
+        ],
+        [
+         -16.25,
+         -10.0
+        ]
+       ]
+      ],
+      "label": [
+       -12.8125,
+       -6.5625
+      ]
+     },
+     {
+      "key": "k",
+      "type": "Open kitchen",
+      "name": "Open kitchen",
+      "area_m2": 12.105,
+      "cells": 33,
+      "rings": [
+       [
+        [
+         -18.125,
+         -3.125
+        ],
+        [
+         -16.25,
+         -3.125
+        ],
+        [
+         -16.25,
+         -10.0
+        ],
+        [
+         -18.125,
+         -10.0
+        ]
+       ]
+      ],
+      "label": [
+       -17.1875,
+       -6.5625
+      ]
+     },
+     {
+      "key": "b",
+      "type": "Bedroom",
+      "name": "Bedroom",
+      "area_m2": 47.975625,
+      "cells": 129,
+      "rings": [
+       [
+        [
+         -10.625,
+         3.75
+        ],
+        [
+         -10.625,
+         -2.5
+        ],
+        [
+         -8.75,
+         -2.5
+        ],
+        [
+         -8.75,
+         -3.125
+        ],
+        [
+         -16.25,
+         -3.125
+        ],
+        [
+         -16.25,
+         -1.875
+        ],
+        [
+         -18.125,
+         -1.875
+        ],
+        [
+         -18.125,
+         3.75
+        ]
+       ]
+      ],
+      "label": [
+       -14.0625,
+       0.3125
+      ]
+     },
+     {
+      "key": "t",
+      "type": "Bathroom",
+      "name": "Bathroom",
+      "area_m2": 1.8975,
+      "cells": 6,
+      "rings": [
+       [
+        [
+         -18.125,
+         -3.125
+        ],
+        [
+         -18.125,
+         -1.875
+        ],
+        [
+         -16.25,
+         -1.875
+        ],
+        [
+         -16.25,
+         -3.125
+        ]
+       ]
+      ],
+      "label": [
+       -17.1875,
+       -2.1875
+      ]
+     }
+    ],
+    "doors": [
+     {
+      "room": "b",
+      "from": "entrance",
+      "entrance": true,
+      "a": [
+       -10.625,
+       -2.5
+      ],
+      "b": [
+       -8.75,
+       -2.5
+      ]
+     },
+     {
+      "room": "b",
+      "from": "l",
+      "entrance": false,
+      "a": [
+       -16.25,
+       -3.125
+      ],
+      "b": [
+       -15.625,
+       -3.125
+      ]
+     },
+     {
+      "room": "t",
+      "from": "b",
+      "entrance": false,
+      "a": [
+       -18.125,
+       -1.875
+      ],
+      "b": [
+       -17.5,
+       -1.875
+      ]
+     }
+    ],
+    "grid_m": 0.625,
+    "panel_m": 0.15
+   }
+  },
+  {
+   "apartment": "F1-06",
+   "brief": {
+    "id": "S1-F1-06",
+    "grid_m": 0.625,
+    "rows": [
+     "..............",
+     "..............",
+     "..............",
+     "..............",
+     "..............",
+     "..............",
+     "..............",
+     "..............",
+     "..............",
+     ".............."
+    ],
+    "edges": [
+     {
+      "kind": "facade",
+      "side": "E",
+      "line": 14,
+      "from": 0,
+      "to": 10
+     },
+     {
+      "kind": "facade",
+      "side": "N",
+      "line": 10,
+      "from": 0,
+      "to": 14
+     },
+     {
+      "kind": "core",
+      "side": "W",
+      "line": 0,
+      "from": 0,
+      "to": 10
+     },
+     {
+      "kind": "party",
+      "side": "S",
+      "line": 0,
+      "from": 0,
+      "to": 14
+     }
+    ],
+    "entrance_wall": [
+     {
+      "side": "W",
+      "line": 0,
+      "from": 0,
+      "to": 3
+     }
+    ],
+    "entrance": null,
+    "default_entrance": [
+     [
+      0,
+      0.5
+     ],
+     [
+      0,
+      1.5
+     ]
+    ],
+    "canonical_frame": {
+     "sx": 1,
+     "sy": 1,
+     "ox": 9.375,
+     "oy": -2.5
+    },
+    "apartment_type": "2r",
+    "panel_m": 0.15
+   },
+   "storey": 1,
+   "plan": {
+    "shape_id": "S1-F1-06",
+    "variant": "A",
+    "concept": "edit fixture: a room with a hole",
+    "legend": {
+     "l": "Living room",
+     "t": "Bathroom",
+     "w": "WC"
+    },
+    "grid": [
+     "llllllllllllll",
+     "llllllllllllll",
+     "llllllllllllll",
+     "lllllllttlllll",
+     "lllllllttlllll",
+     "llllllllllllll",
+     "lllwllllllllll",
+     "llwlllllllllll",
+     "llllllllllllll",
+     "llllllllllllll"
+    ],
+    "doors": [
+     {
+      "room": "l",
+      "from": "entrance",
+      "at": [
+       0,
+       0.5
+      ]
+     },
+     {
+      "room": "l",
+      "from": "entrance",
+      "at": [
+       0,
+       1.5
+      ]
+     },
+     {
+      "room": "t",
+      "from": "l",
+      "at": [
+       7.5,
+       5
+      ]
+     },
+     {
+      "room": "t",
+      "from": "l",
+      "at": [
+       8.5,
+       5
+      ]
+     }
+    ]
+   },
+   "drawing": {
+    "placed": true,
+    "storey": 1,
+    "rooms": [
+     {
+      "key": "l",
+      "type": "Living room",
+      "name": "Living room",
+      "area_m2": 49.32125,
+      "cells": 134,
+      "rings": [
+       [
+        [
+         18.125,
+         -2.5
+        ],
+        [
+         18.125,
+         3.75
+        ],
+        [
+         9.375,
+         3.75
+        ],
+        [
+         9.375,
+         -2.5
+        ]
+       ],
+       [
+        [
+         15.0,
+         0.625
+        ],
+        [
+         13.75,
+         0.625
+        ],
+        [
+         13.75,
+         1.875
+        ],
+        [
+         15.0,
+         1.875
+        ]
+       ],
+       [
+        [
+         10.625,
+         -1.25
+        ],
+        [
+         10.625,
+         -0.625
+        ],
+        [
+         11.25,
+         -0.625
+        ],
+        [
+         11.25,
+         0.0
+        ],
+        [
+         11.875,
+         0.0
+        ],
+        [
+         11.875,
+         -0.625
+        ],
+        [
+         11.25,
+         -0.625
+        ],
+        [
+         11.25,
+         -1.25
+        ]
+       ]
+      ],
+      "label": [
+       14.0625,
+       0.3125
+      ]
+     },
+     {
+      "key": "t",
+      "type": "Bathroom",
+      "name": "Bathroom",
+      "area_m2": 1.21,
+      "cells": 4,
+      "rings": [
+       [
+        [
+         13.75,
+         0.625
+        ],
+        [
+         15.0,
+         0.625
+        ],
+        [
+         15.0,
+         1.875
+        ],
+        [
+         13.75,
+         1.875
+        ]
+       ]
+      ],
+      "label": [
+       14.0625,
+       0.9375
+      ]
+     },
+     {
+      "key": "w",
+      "type": "WC",
+      "name": "WC",
+      "area_m2": 0.45125,
+      "cells": 2,
+      "rings": [
+       [
+        [
+         11.25,
+         -0.625
+        ],
+        [
+         10.625,
+         -0.625
+        ],
+        [
+         10.625,
+         -1.25
+        ],
+        [
+         11.25,
+         -1.25
+        ]
+       ],
+       [
+        [
+         11.25,
+         -0.625
+        ],
+        [
+         11.875,
+         -0.625
+        ],
+        [
+         11.875,
+         0.0
+        ],
+        [
+         11.25,
+         0.0
+        ]
+       ]
+      ],
+      "label": [
+       10.9375,
+       -0.9375
+      ]
+     }
+    ],
+    "doors": [
+     {
+      "room": "l",
+      "from": "entrance",
+      "entrance": true,
+      "a": [
+       9.375,
+       -2.5
+      ],
+      "b": [
+       9.375,
+       -1.25
+      ]
+     },
+     {
+      "room": "t",
+      "from": "l",
+      "entrance": false,
+      "a": [
+       13.75,
+       0.625
+      ],
+      "b": [
+       15.0,
+       0.625
+      ]
+     }
+    ],
+    "grid_m": 0.625,
+    "panel_m": 0.15
+   }
+  }
+ ]
+}

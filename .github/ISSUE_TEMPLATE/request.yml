@@ -1,0 +1,42 @@
+name: Feedback or request
+description: Something should look, read or behave differently, or something is missing.
+labels: ["request"]
+body:
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - Home page (launcher)
+        - Design Studio
+        - Archive
+        - Apartment Mix
+        - Layout Generator
+        - Furnisher
+        - Structure Check
+        - Setup (clone, bootstrap, start, stop)
+        - Shared look (ui)
+        - Explanations (How it works, About, Links)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What should change
+      description: What you see now and what you would like instead. A screenshot with a mark on it helps most.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: Who it helps and in which situation (for example a visitor at the stand who ...).
+  - type: dropdown
+    id: weight
+    attributes:
+      label: How important
+      options:
+        - Must be right before the fair
+        - Would be good before the fair
+        - Can wait

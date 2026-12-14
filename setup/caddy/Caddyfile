@@ -1,0 +1,8 @@
+ki-pc.architektur.uni-weimar.de {
+	basic_auth {
+		import users.caddy
+	}
+	reverse_proxy 127.0.0.1:8765 {
+		flush_interval -1
+	}
+}

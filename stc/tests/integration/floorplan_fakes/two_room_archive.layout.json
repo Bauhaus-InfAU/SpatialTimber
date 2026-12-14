@@ -1,0 +1,12 @@
+{"shape_id": "C243", "variant": "R1", "concept": "An archive interior of this shape (drawing c8f10932a99b, its version with the doors snapped), placed as it is; valid and meeting the target inside the walls with the minimums less the wall allowance (AP50, H132).",
+ "legend": {"a": "Bathroom", "b": "Corridor", "c": "Open kitchen", "d": "Living room", "e": "Bedroom"},
+ "grid": ["aaaa############", "aaaa############", "aaaabbbccccddddd", "aaaabbbccccddddd", "eeeeebbccccddddd",
+          "eeeeebbccccddddd", "eeeeeddddddddddd", "eeeeeddddddddddd", "eeeeeddddddddddd", "eeeeeddddddddddd"],
+ "doors": [{"room": "a", "from": "b", "at": [4, 6.5]},
+           {"room": "a", "from": "b", "at": [4, 7.5]},
+           {"room": "b", "from": "d", "at": [5.5, 4]},
+           {"room": "b", "from": "d", "at": [6.5, 4]},
+           {"room": "e", "from": "b", "at": [5, 4.5]},
+           {"room": "e", "from": "b", "at": [5, 5.5]},
+           {"room": "d", "from": "entrance", "at": [13.5, 8]},
+           {"room": "d", "from": "entrance", "at": [14.5, 8]}]}

@@ -1,0 +1,55 @@
+{
+ "what": "Dependencies of the SpatialTimber Building Composer. Own code from the CAADRIA 2027 paper folder (E2, E9, E10, E12, E13 experiments, T029/T032 scripts, design-archive code) is vendored verbatim under sources/caadria/ and pinned by SHA256 in sources/SOURCES.json and in the two snapshots' DEPENDENCIES.json (decision 2026-10-13, Martin: vendor own code; the CAADRIA folder is not a git repo). Repos outside it are referenced at pinned commits and never copied. Every generated outcome must record these versions in its provenance.",
+ "external": {
+  "subdivision_app": {
+   "repo": "https://github.com/Bauhaus-InfAU/SpatialTimber_DesignExplorer",
+   "path_in_repo": "apartment-mix-app",
+   "owner": "Iuliia Osintseva",
+   "commit": "4e72d84a7492a02544af9dd1e60d64b9ead0a10a",
+   "commit_b30_3s": "6b4c9dfdd002768cc91d80ed83dadb606553f97f",
+   "note": "B30-3S v1.0 subdivisions come from 6b4c9df, A40-3S v1.0 from 4e72d84; 4e72d84 adds only two bug-report zips under apartment-mix-app/inbox/, the app source is identical. Called headless through the vendored E9 runner (sources/caadria/experiments/E9_catalogue-closure/scripts/batch-generate.ts, prepare-src.mjs, patched/). Not copied without Iuliia's agreement. Known app bugs: docs/task/background/T030_iuliia-apartment-mix-app-freeform-hole.md (slab hole, entrance off the outline).",
+   "inputs_used": {
+    "B30-3S": "runner params shares 10/20/30/30/10, apartmentsPerCore 4, corridorWidth 1.5, diversifyFloors false, support seed 20261004; export sha256 4329397133d30405db251dceb65c4be18ae4ae3e860b69472b4244fd060e0e65",
+    "A40-3S": "Iuliia's export apartment-mix-app/export/1_export_40m_14m_sym_sp.json (sha256 9c43611ae49df8c264aa42918e5a53a488f544e3bfd0b744d25de858ede1d7a8), building.floors 3; runner params shares 30/30/10/20/10, apartmentsPerCore 4, corridorWidth 1.5, diversifyFloors false; result sources/caadria/optimizer_tasks_work/task_04/export_A40_3st.json (sha256 af65e922b1061cf029930b12e8579626a48695987b11870aef14b53eee895e65)"
+   }
+  },
+  "furnisher": {
+   "repo": "https://github.com/Bauhaus-InfAU/SpatialTimber-Furnisher",
+   "commit": "d9d6a25ff1d32c8f653bd4d38bd7444781eb4fcd",
+   "dist": {
+    "furnisher-for-rhino/engine-cli/dist/furnisher-cli.cjs": "efd65ebd78d3b3d159a90c3b74a1dae4c23022dae7007843ec183ab7d121633f",
+    "furnisher-for-rhino/engine-cli/dist/furnisher-batch.cjs": "574c21bad5344cbfc2802f1e0e348c7526bfd49646eaee3438e4cc74db54e067"
+   },
+   "build": "npm run build in furnisher-for-rhino/engine-cli if the dist is missing; check the two dist hashes above",
+   "how_found": "E10 config.py reads the environment variable E10_FURNISHER_REPO (default: the machine path below)"
+  },
+  "fem_surrogate": {
+   "repo": "https://github.com/Bauhaus-InfAU/SpatialTimber-FEM_Surrogate",
+   "owner": "Patrick Schäferling",
+   "commit": "62cafcadafbaa3d82b74bfb32e4269c2d5f6d3a0",
+   "note": "Structural evaluation stays with this surrogate (linked, not copied). Used only for the B30-3S load example (sources/caadria/optimizer_tasks_work/load_example_run.md is not imported; see the B30-3S DEPENDENCIES.json). Nothing is added to this repo; Patrick gets the composer link when T031 is done."
+  }
+ },
+ "machine_paths": {
+  "note": "Absolute paths that vendored code uses on Martin's machine. On another machine set the environment variable where one exists, else adapt through the composer's own config (never by editing sources/).",
+  "C:\\Users\\MartinBielik\\Dev\\SpatialTimber\\SpatialTImber_Furnisher": "Furnisher clone (E10 config.py, override E10_FURNISHER_REPO)",
+  "C:\\Users\\MartinBielik\\Dev\\SpatialTimber\\SpatialTimber_DesignExplorer": "subdivision app clone (E10 config.py, E13 e13common.py, E2 and E9 scripts, scripts_task04/t04config.py, scripts_task03/t03config.py)",
+  "C:\\Users\\MartinBielik\\Dev\\SpatialTimber\\SpatialTimber-FEM_Surrogate": "FEM surrogate clone (E13 e13_eval.py, predict_initial.py, reproduce_example.py, roof_channel_probe.py, scripts/mirror_spread_e13_3.py)",
+  "C:\\Users\\MartinBielik\\Dev\\SpatialTimber": "design_archive/scripts/checker_adapter.py",
+  "C:\\Users\\MartinBielik\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\bin\\codex.js": "Codex CLI (scripts/v4_designer.py, design_archive/scripts/sandboxed_fake.py)",
+  "historic": "check29.py copies inside designer run folders and design_archive/cache/test_*/ carry the absolute CAADRIA folder path of their run; they are records, not code to run"
+ },
+ "runtime": {
+  "python": "3.12.1 (C:\\Python312\\python.exe on Martin's machine)",
+  "python_packages": {"numpy": "2.3.2", "shapely": "2.1.2", "jsonschema": "4.26.0", "matplotlib": "3.10.8", "pillow": "11.0.0", "pymupdf": "1.26.6", "psutil": "7.0.0"},
+  "node": "v20.11.0",
+  "note": "byte-identical plan.png and input.npy depend on these versions; the regression fingerprints in tests/regression/ were made with them"
+ },
+ "designer": {
+  "model": "gpt-6-astra",
+  "tool": "Codex CLI 0.160.0 (npm @openai/codex); requires >= 0.160 for gpt-6-astra",
+  "reasoning_effort": "high",
+  "call": "codex exec -m gpt-6-astra --approve-for-me --skip-git-repo-check -C <run folder> -o <last-message file> \"$(cat <prompt file>)\" < /dev/null  (close stdin, or codex hangs)",
+  "note": "Credits are limited and shared; every designer run needs Martin's go."
+ }
+}

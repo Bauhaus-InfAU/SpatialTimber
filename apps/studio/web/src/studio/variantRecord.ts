@@ -1,0 +1,80 @@
+// What a variant was worth when it was made (H294; the server's `variant_record`, stc_studio.variants): the
+// page records once per variant the numbers it showed for it, so the preview beside the tree (ui/VariantPreview.tsx) can
+// compare it with the variant in use. For interiors (I<k>) the building's indicators (program fit, the structure's 99th
+// percentile, the timber) and the four main measures, once the measures of the whole building are complete for the
+// designs of that variant; for a subdivision (S<n>) its step-2 scores when it is chosen. A variant made before has no
+// record, and the preview says "not recorded". No React here.
+import { CLT_T, MAIN_NAMES, RECORDED_MEASURES, STOREY_H, mixFit } from "./perfPanel";
+import type { IndicatorFacts } from "./perfPanel";
+import type { PerfAnswer } from "./perf";
+import { panelView } from "./perfView";
+import type { OptionScore } from "../building/ranking";
+import type { TreeNode } from "./tree";
+
+export type Recorded = {
+  at?: string;
+  numbers?: { fit: number | null; structure_p99: number | null; timber_m3: number | null };
+  measures?: Record<string, { value: number | null; words: string | null }>;
+  scores?: { furnishable: number | null; shape: number | null; structure: number | null; total: number | null; rank: number | null; of: number | null };
+};
+
+/** How long the designs read must stand, with no fill or structure run working, before the page records them (H352). */
+export const REC_SETTLE_MS = 1500;
+
+const num = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null);
+/** The numbers of the interiors in use as the panel shows them: null until the measures of the whole building are in
+ *  for subdivision `sid` (none computing, none stale). The structure and the timber only from a run of these designs. */
+export function interiorRecord(facts: IndicatorFacts, perf: PerfAnswer | null, sid: string | null): Pick<Recorded, "numbers" | "measures"> | null {
+  if (!perf || !sid || perf.subdivision !== sid || perf.scope.kind !== "building" || perf.computing > 0 || perf.stale > 0) return null;
+  const s = facts.structure && facts.structure.current ? facts.structure : null;
+  const numbers = {
+    fit: facts.drawn ? mixFit(facts.drawn, facts.goal) : null,
+    structure_p99: s ? s.p99 : null,
+    timber_m3: s && s.wallM !== null ? Math.round(s.wallM * STOREY_H * CLT_T * 10) / 10 : null,
+  };
+  // the words the panel shows for each (its headline: "39 of 61 rooms with dark areas"), the value beside them
+  const v = panelView(perf, { main: RECORDED_MEASURES });
+  const shown = [...v.rows, ...v.more];
+  const measures: Recorded["measures"] = {};
+  for (const id of RECORDED_MEASURES) {
+    const r = perf.rows.find((x) => x.id === id);
+    const h = shown.find((x) => x.id === id)?.headline ?? null;
+    if (r) measures[id] = { value: num(r.value), words: h ? h.slice(0, 120) : null };
+  }
+  return { numbers, measures };
+}
+
+/** A subdivision's step-2 scores as the Floor step ranked it (`of` the options ranked). */
+export function subdivisionScores(o: OptionScore | null | undefined, of: number): Recorded["scores"] | null {
+  if (!o) return null;
+  return { furnishable: o.furnishable.available ? num(o.furnishable.share) : null, shape: num(o.shape.value), structure: num(o.structure.value), total: num(o.total), rank: num(o.rank), of };
+}
+
+const pct = (x: number | null | undefined) => (typeof x === "number" ? `${Math.round(x * 100)} %` : null);
+const fix2 = (x: number | null | undefined) => (typeof x === "number" ? x.toFixed(2) : null);
+
+/** The preview's rows of a node's record (label, value); a value the record lacks, or a node without one, says so. */
+export function recordRows(n: TreeNode | null | undefined): { label: string; value: string }[] {
+  const r = n?.recorded;
+  const nr = "not recorded";
+  if (n?.kind === "subdivision") {
+    const s = r?.scores;
+    return [
+      { label: "Rank in Floor", value: s && s.rank !== null ? `${s.rank}${s.of ? ` of ${s.of}` : ""}` : nr },
+      { label: "Total score", value: pct(s?.total) ?? nr },
+      { label: "Furnishable", value: pct(s?.furnishable) ?? nr },
+      { label: "Shape", value: pct(s?.shape) ?? nr },
+      { label: "Structure score", value: pct(s?.structure) ?? nr },
+    ];
+  }
+  if (n?.kind !== "interiors") return [];
+  const x = r?.numbers;
+  const m = r?.measures;
+  const notRun = r ? "no run of these designs" : nr;
+  return [
+    { label: "Program fit", value: r ? pct(x?.fit) ?? "-" : nr },
+    { label: "Structure, 99 %", value: r ? fix2(x?.structure_p99) ?? notRun : nr },
+    { label: "Timber", value: r ? (typeof x?.timber_m3 === "number" ? `${Math.round(x.timber_m3)} m³` : notRun) : nr },
+    ...RECORDED_MEASURES.map((id) => ({ label: MAIN_NAMES[id], value: r ? m?.[id]?.words ?? (typeof m?.[id]?.value === "number" ? String(m[id].value) : "-") : nr })),
+  ];
+}

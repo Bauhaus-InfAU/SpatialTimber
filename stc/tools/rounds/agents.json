@@ -1,0 +1,110 @@
+{
+ "format": "floorplan-agents@1",
+ "what": "The agent list of the design rounds (tools/rounds, H193): a copy of the round 1 list (scratch/H179/agents.json: effort medium, the Codex models of the trial) with two additions: the Claude agent gets the permissions of its run folder (settings_file, tools/claude-settings.json; allowed_tools also name cells and report), and Codex writes reasoning summaries into its rollout (-c model_reasoning_summary=detailed). The design agents `stc floorplan design` can start (decision AP8). One entry per agent; add an agent by adding an entry. Placeholders in argv: {exe} the resolved executable (a list for a node script), {model}, {prompt} the short start message, {prompt_file}, {run_dir}, {last_message} (a file in the run's log folder), {role} (designer or reviewer), {python} (the Python running stc), {allowed_tools} (expands to the entries of allowed_tools). kind: claude-code, codex or command. output: how cost, time and a usage stop are read from the agent's output (claude-stream-json, codex-text, plain). needs_confirmation: the run is refused unless the call carries --confirm (Codex credits are limited and shared, DP11).",
+ "agents": {
+  "claude-code": {
+   "kind": "claude-code",
+   "label": "Claude Code (headless)",
+   "executable": "claude",
+   "models": [
+    "opus",
+    "sonnet",
+    "haiku"
+   ],
+   "default_model": "opus",
+   "needs_confirmation": false,
+   "argv": [
+    "{exe}",
+    "-p",
+    "{prompt}",
+    "--model",
+    "{model}",
+    "--effort",
+    "medium",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--restricted",
+    "--strict-mcp-config",
+    "--no-session-persistence",
+    "--permission-mode",
+    "acceptEdits",
+    "--permission-prompts",
+    "none",
+    "--tools",
+    "Read,Write,Edit,Glob,Grep,Bash",
+    "--allowedTools",
+    "{allowed_tools}",
+    "--disallowedTools",
+    "WebFetch",
+    "WebSearch"
+   ],
+   "allowed_tools": [
+    "Read",
+    "Write",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Bash(python tools/board.py:*)",
+    "Bash(python tools/cells.py:*)",
+    "Bash(python tools/check.py:*)",
+    "Bash(python tools/measure.py:*)",
+    "Bash(python tools/picture.py:*)",
+    "Bash(python tools/report.py:*)"
+   ],
+   "stdin": "closed",
+   "output": "claude-stream-json",
+   "note": "--restricted confines the file tools to the run folder and ignores user, project and local settings; Bash is allowed only for the four tool commands of the run folder; edits inside the run folder are accepted, anything that would ask for permission is denied (--permission-prompts none). No permission bypass flag. The folder's tools/claude-settings.json (passed with --settings) allows the file tools and exactly the folder's tool commands (H193).",
+   "settings_file": "tools/claude-settings.json",
+   "effort_argv": [
+    "--effort",
+    "{effort}"
+   ],
+   "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ]
+  },
+  "codex": {
+   "kind": "codex",
+   "label": "Codex CLI",
+   "executable": "codex",
+   "node_script": "@openai/codex/bin/codex.js",
+   "models": [
+    "gpt-6-astra",
+    "gpt-6.1-sol",
+    "gpt-6.1-terra",
+    "gpt-6-luna"
+   ],
+   "default_model": "deps.lock.json:designer.model",
+   "needs_confirmation": true,
+   "argv": [
+    "{exe}",
+    "exec",
+    "-m",
+    "{model}",
+    "-c",
+    "model_reasoning_effort=medium",
+    "-c",
+    "model_reasoning_summary=detailed",
+    "--approve-for-me",
+    "--skip-git-repo-check",
+    "-C",
+    "{run_dir}",
+    "-o",
+    "{last_message}",
+    "{prompt}"
+   ],
+   "effort_argv": [
+    "-c",
+    "model_reasoning_effort={effort}"
+   ],
+   "stdin": "closed",
+   "output": "codex-text",
+   "note": "The call of deps.lock.json designer.call (stdin closed, or codex hangs), with effort medium (round 1) and reasoning summaries switched on (H193). Refused without --confirm (DP11)."
+  }
+ }
+}

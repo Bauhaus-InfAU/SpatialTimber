@@ -1,0 +1,2 @@
+# the hub ignores dist/ folders; this one is the copied build itself
+!furnisher-for-rhino/engine-cli/dist/

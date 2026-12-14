@@ -1,0 +1,269 @@
+"""The archive first and the fast design step (the architect's review R9, handover H270).
+
+- `design_offer`: a design proposal made in the chat asks the archive (the fill's search, replaced here by a fake
+  `collect`) and offers what fits under its turn; "use these" places the first stored interior of each apartment that
+  has one (the fill's `place`, real) and sends only the rest to the design agent; "design new ones" confirms the whole
+  job with the shown interiors as designs to differ from; the architect's words "design a new one" skip the look; the usage
+  meter is read from the newest stream and named above 60 %; the job card has no Confirm while the offer waits.
+- `fastdesign`: one designer per apartment, the batch's command (fast task, low, no archive lookup, no review), one
+  retry at medium after a miss, none after a usage stop, the kept plan and the report in the agent folder. The designer
+  runs are replaced by fakes (no model is called).
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+from stc import config
+from stc_studio import app as A
+from stc_studio import chat as CH
+from stc_studio import design_offer as DO
+from stc_studio import fastdesign as FD
+from stc_studio import jobs as J
+from stc_studio import project as PJ
+from stc_studio import queue as Q
+
+sys.path.insert(0, str(Path(__file__).with_name("studio_fakes")))
+import archive_env as AE   # noqa: E402
+import jobs_project as JP   # noqa: E402
+
+ROOT = config.resolve_home().path  # rebuild R1: the data root (the clone was the home)
+APT, APT2 = "F1-02", "F1-03"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def routes():
+    A.load_routes(ROOT)
+    yield
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    monkeypatch.setenv(DO.SWITCH, "1")             # off for the other tests (tests/conftest.py)
+    monkeypatch.setenv("STC_STUDIO_JOB_AGENTS", str(AE.write_agents(tmp_path)))
+    home = tmp_path / "home"
+    AE.install(monkeypatch, home)
+    q = Q.Queue()
+    monkeypatch.setattr(J, "QUEUE", q)
+    monkeypatch.setattr(q, "submit", lambda out: None)
+    p = JP.make_project(tmp_path / "p1", AE.option(0, "S1"))
+    CH.install(p)
+    yield p
+    q.close()
+
+
+def propose(p, apts, turn_words="Design F1-02 and F1-03, bedrooms to the courtyard."):
+    doc, probs = J.validate_proposal(p, JP.proposal(apartments=list(apts)))
+    assert probs == [], probs
+    jid = J.add_proposal(p, doc, 1)
+    t = {"n": 1, "user": turn_words, "auto": None, "cards": []}
+    CH._offer(p, jid, t)
+    return jid, t
+
+
+def fake_collect(have: dict):
+    """`collect` answering, per apartment, `have[apt]` complying interiors (plans on its own outline, `plan_of`)."""
+    def collect(p, sid, apts):
+        out = {}
+        for apt in apts:
+            b = PJ.apartment_brief(p, sid, apt)
+            out[apt] = {"fitting": 2 * have.get(apt, 0) + 1, "complying": [
+                {"id": f"arch{apt}{k}", "plan": JP.plan_of(b, "A" if k % 2 else "B"), "source": {"kind": "archive", "sym": "id"},
+                 "fit": "shape"} for k in range(have.get(apt, 0))]}
+        return out
+    return collect
+
+
+def wait_offer(p, jid):
+    return JP.wait(lambda: (DO.load(p, jid) or {}).get("state") not in (None, "asking") and DO.load(p, jid), timeout=60)
+
+
+def test_the_offer_and_use_these(env, monkeypatch):
+    p = env
+    monkeypatch.setattr(DO, "collect", fake_collect({APT: 4}))
+    jid, t = propose(p, [APT, APT2])
+    assert t["cards"] == [{"type": "options", "id": f"{jid}-offer"}]
+    doc = wait_offer(p, jid)
+    assert doc["state"] == "offered", doc
+    rows = {r["apartment"]: r for r in doc["apartments"]}
+    assert rows[APT]["complying"] == 4 and len(rows[APT]["shown"]) == DO.SHOW and rows[APT2]["complying"] == 0
+    assert "Nothing stored fits F1-03" in doc["words"]
+    v = J.job_view(p, jid)
+    assert v["offer"]["state"] == "offered" and v["state"] == "proposed"
+    (card,) = [c for c in CH.option_cards(p) if c["id"] == f"{jid}-offer"]
+    assert card["turn"] == 1 and card["offer"] is True and [o["key"] for o in card["options"]] == ["use", "design"]
+    assert "F1-02: 4 stored interiors fit and comply" in card["options"][0]["text"] and "F1-03: none fits" in card["options"][0]["text"]
+    # The architect: use these. F1-02 is placed and in use (a placer job naming the offer), F1-03 goes to the design agent
+    r = CH.choose_option(p, f"{jid}-offer", "use")
+    assert r["turn"] is None and r["choice"]["key"] == "use"
+    ans = DO.load(p, jid)["answer"]
+    assert ans["placed"] == [APT] and ans["designed"] == [APT2], ans
+    pj = J.load_job(p, ans["placed_job"])
+    assert pj["offer"] == {"job": jid} and "fill" not in pj and pj["agent"]["name"] == "placer"
+    job = J.load_job(p, jid)
+    assert [a["id"] for a in job["apartments"]] == [APT2] and J.job_state(p, jid) == "waiting"
+    assert job["agent"]["model"] == "opus"          # (the fake list names no effort levels)
+    # the card is answered: no second answer
+    with pytest.raises(CH.ChatError):
+        CH.choose_option(p, f"{jid}-offer", "design")
+
+
+def test_design_new_ones_differs_from_the_shown(env, monkeypatch):
+    p = env
+    monkeypatch.setattr(DO, "collect", fake_collect({APT: 2}))
+    jid, _t = propose(p, [APT])
+    assert wait_offer(p, jid)["state"] == "offered"
+    CH.choose_option(p, f"{jid}-offer", "design")
+    job = J.load_job(p, jid)
+    assert J.job_state(p, jid) == "waiting" and [a["id"] for a in job["apartments"]] == [APT]
+    assert job["differ_from"] == {APT: [f"offer/{APT}/1.layout.json", f"offer/{APT}/2.layout.json"]}
+    files = FD.differ_files(J.job_dir(p, jid), job, APT)
+    assert [f.name for f in files] == ["1.layout.json", "2.layout.json"]
+
+
+def test_nothing_fits_and_words_skip_the_look(env, monkeypatch):
+    p = env
+    monkeypatch.setenv(DO.SWITCH, "0")
+    assert DO.start(p, propose(p, [APT])[0]) is None          # the switch off: no look, the old proposal
+    monkeypatch.setenv(DO.SWITCH, "1")
+    monkeypatch.setattr(DO, "collect", fake_collect({}))
+    jid, _t = propose(p, [APT])
+    doc = wait_offer(p, jid)
+    assert doc["state"] == "none" and not [c for c in CH.option_cards(p) if c["id"] == f"{jid}-offer"]
+    assert J.job_view(p, jid)["offer"]["state"] == "none"            # the job card's Confirm starts the design
+    calls = []
+    monkeypatch.setattr(DO, "collect", lambda *a: calls.append(a) or {})
+    j2, _t = propose(p, [APT], turn_words="Please design a new one for F1-02, do not use the archive.")
+    d2 = DO.load(p, j2)
+    assert d2["state"] == "skipped" and calls == [] and "design a new one" in d2["words"]
+    assert DO.skip_words("Design F1-02 with the bedrooms south.") is None
+    assert DO.skip_words("Don't use the archive for these") and DO.skip_words("new designs only please")
+
+
+def test_the_meter_is_named_above_60(env, monkeypatch):
+    p = env
+    logs = p / "chat" / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    ev = {"type": "rate_limit_event", "rate_limit_info": {"status": "allowed", "unifiedWindows": {"five_hour": {"utilization": 0.72}}}}
+    (logs / "turn-1.log").write_text(json.dumps(ev) + "\n", encoding="utf-8")
+    u = DO.usage(p)
+    assert u["pct"] == 72.0 and u["log"] == "chat/logs/turn-1.log"
+    assert DO.usage_words(u) == "The shared usage is at 72 % of its five-hour limit."
+    assert DO.usage_words({"pct": 41.0}) is None and DO.usage(p, now=(logs / "turn-1.log").stat().st_mtime + 6 * 3600) is None
+    monkeypatch.setattr(DO, "collect", fake_collect({APT: 1}))
+    jid, _t = propose(p, [APT])
+    doc = wait_offer(p, jid)
+    (card,) = [c for c in CH.option_cards(p) if c["id"] == f"{jid}-offer"]
+    assert "72 %" in card["question"] and "72 %" in doc["words"]
+
+
+# ----------------------------------------------------------------------------------------------- the fast step --
+
+def fast_job(p, apts, at_once=2):
+    doc, probs = J.validate_proposal(p, JP.proposal(apartments=list(apts)))
+    assert probs == []
+    jid = J.add_proposal(p, doc, 1)
+    J.confirm(p, jid)
+    job = J.load_job(p, jid)
+    job["fast"] = FD.settings_of(at_once)
+    J.save_job(p, job)
+    return jid, job
+
+
+def test_the_batch_command(env):
+    p = env
+    jid, job = fast_job(p, [APT])
+    d = J.job_dir(p, jid)
+    cmd = FD.command(d, job, APT, d / "fast" / APT / "1", "low", 4.0, [])
+    s = " ".join(cmd)
+    for part in ("stc.cli floorplan design", "--prompt fast", "--no-review", "--no-archive-lookup", "--effort low",
+                 "--model opus", "--agent claude-code", "--max-checks 5", "--tool-timeout-s 90", "--timeout-min 4"):
+        assert part in s, part
+    assert "--mode" not in cmd and (d / "fast" / APT / "message.md").read_text(encoding="utf-8").startswith("The architect wants a design job.")
+    assert sorted(x.name for x in (d / "fast" / "design").iterdir()) >= ["criteria.md", "goals.md", "measures.md", "strategies.md"]
+    cmd2 = FD.command(d, job, APT, d / "fast" / APT / "2", "medium", 15.0, [d / "x.layout.json"])
+    assert cmd2[cmd2.index("--mode") + 1] == "alternative" and cmd2[cmd2.index("--existing") + 1].endswith("x.layout.json")
+
+
+def test_one_designer_per_apartment_with_one_retry(env, monkeypatch):
+    p = env
+    jid, job = fast_job(p, [APT, APT2])
+    d = J.job_dir(p, jid)
+    b1 = PJ.apartment_brief(p, "S1", APT)
+    calls = []
+
+    def fake_attempt(d_, job_, apt, n, effort, limit, existing, procs):
+        calls.append((apt, n, effort, limit))
+        out = d_ / "fast" / apt / str(n) / "result"
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "V1.layout.json").write_text(json.dumps(JP.plan_of(b1 if apt == APT else PJ.apartment_brief(p, "S1", apt), "A")), encoding="utf-8")
+        hit = apt == APT or n == 2                      # F1-03 misses at low, reaches TARGET at medium
+        return {"n": n, "effort": effort, "wall_s": 60.0 * n, "tokens": 200000, "cost_usd": 0.5, "valid": True, "target": hit,
+                "stop": False, "stopped": False, "plan": f"fast/{apt}/{n}/result/V1.layout.json", "design": None, "five_hour_pct": 30.0}
+    monkeypatch.setattr(FD, "attempt", fake_attempt)
+    run_doc = {"steps": {}, "problems": []}
+    step = FD.run(d, job, run_doc)
+    assert sorted(calls) == [(APT, 1, "low", 4.0), (APT2, 1, "low", 4.0), (APT2, 2, "medium", 15.0)]
+    assert step["at_once"] == 2 and step["plans"] == 2 and step["staged"] == 2 and step["tokens"] == 600000
+    assert step.get("error") is None and step["effort"] == "low" and step["model"] == "opus"
+    assert run_doc["fast"]["apartments"][APT2]["kept"] == 2
+    assert (d / "agent" / "plans" / APT / "A.layout.json").is_file() and (d / "agent" / "plans" / APT2 / "A.layout.json").is_file()
+    rep = json.loads((d / "agent" / "report.json").read_text(encoding="utf-8"))
+    assert "2 of 2 apartments designed, 2 reaching TARGET" in rep["summary"]
+
+
+def test_a_usage_stop_is_not_retried_and_its_plan_kept(env, monkeypatch):
+    p = env
+    jid, job = fast_job(p, [APT], at_once=1)
+    d = J.job_dir(p, jid)
+    b1 = PJ.apartment_brief(p, "S1", APT)
+    calls = []
+
+    def fake_attempt(d_, job_, apt, n, effort, limit, existing, procs):
+        calls.append(n)
+        out = d_ / "fast" / apt / str(n) / "designer" / "plans"
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "V1.layout.json").write_text(json.dumps(JP.plan_of(b1, "A")), encoding="utf-8")
+        return {"n": n, "effort": effort, "wall_s": 90.0, "valid": None, "target": None, "stop": True, "stopped": False,
+                "error": "the designer stopped on a usage or credit limit", "plan": f"fast/{apt}/{n}/designer/plans/V1.layout.json"}
+    monkeypatch.setattr(FD, "attempt", fake_attempt)
+    step = FD.run(d, job, {"steps": {}, "problems": []})
+    assert calls == [1] and step["plans"] == 1 and step.get("error") is None and step.get("stop") is None
+    assert (d / "agent" / "plans" / APT / "A.layout.json").is_file()
+
+
+def test_the_tokens_of_a_run_stopped_at_its_limit(tmp_path):
+    log = tmp_path / "designer.log"
+    ev = lambda mid, i, o: json.dumps({"type": "assistant", "message": {"id": mid, "usage": {"input_tokens": i, "output_tokens": o,
+                                       "cache_read_input_tokens": 100, "cache_creation_input_tokens": 0}}})
+    log.write_text("\n".join([ev("m1", 10, 1), ev("m1", 10, 5), ev("m2", 20, 7), "not json"]) + "\n", encoding="utf-8")
+    assert FD.stream_tokens(log) == {"tokens": 10 + 5 + 100 + 20 + 7 + 100, "out_tokens": None, "tokens_from": "messages (a lower bound)"}
+    assert FD.stream_tokens(tmp_path / "none.log") == {}
+
+
+def test_the_fast_design_folder_survives_workers_that_start_at_once(tmp_path):
+    """H322: three workers made the folder at once and one lost its apartment to FileExistsError."""
+    import threading
+    (tmp_path / "agent" / "design").mkdir(parents=True)
+    for f in FD.DESIGN_FILES:
+        (tmp_path / "agent" / "design" / f"{f}.md").write_text(f"# {f}\n", encoding="utf-8")
+    errors: list[BaseException] = []
+    start = threading.Barrier(6)
+
+    def work():
+        try:
+            start.wait()
+            FD.design_dir(tmp_path)
+        except BaseException as e:   # noqa: BLE001 (the test reports any failure)
+            errors.append(e)
+
+    ts = [threading.Thread(target=work) for _ in range(6)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    assert errors == []
+    assert all((tmp_path / FD.FAST_FILE / "design" / f"{f}.md").is_file() for f in FD.DESIGN_FILES)

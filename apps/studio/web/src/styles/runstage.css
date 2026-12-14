@@ -1,0 +1,66 @@
+/* What the canvas shows while a step of a Run works (T028, H352; studio/runStage.ts; proposal H337 v3, section 05). */
+
+/* Floor, while she places: the slab and its cores, a clay hatch that grows with her percent, its moving edge */
+.sd-overlay.sn-rs-hatch-layer { pointer-events: none; }
+.sn-rs-slab { fill: rgba(var(--sn-ink-rgb), .04); stroke: rgba(var(--sn-ink-rgb), .45); }
+.sn-rs-hatch { stroke: none; }
+.sn-rs-hatch-layer pattern .ln { stroke: var(--st-clay); opacity: .55; }
+.sn-rs-edge { stroke: var(--st-clay); animation: sn-rs-pulse 1.2s ease-in-out infinite; }
+@keyframes sn-rs-pulse { 50% { opacity: .35; } }
+
+/* the words of the stage running, over the plan (the chat line and the step bar say the same) */
+.sn-rs-pill { position: absolute; z-index: 5; left: 50%; top: 62px; transform: translateX(-50%); max-width: calc(100% - 48px); overflow: hidden; text-overflow: ellipsis; padding: 4px 12px; border-radius: 999px; background: var(--st-clay); color: #fff; font: 600 12px var(--st-sans); white-space: nowrap; pointer-events: none; }
+.sn-rs-pill .k { font-weight: 400; opacity: .85; margin-right: 6px; }
+
+/* Floor, while the options are scored: the strip of small plans over the left of the plan */
+.sn-rs-strip { position: absolute; z-index: 5; left: 14px; top: 104px; width: 168px; padding: 8px 8px 6px; pointer-events: none; background: rgba(var(--sn-glass-rgb), .92); border: 1px solid var(--st-hair); border-radius: 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, .12); }
+.sn-rs-strip .lst { position: relative; }
+.sn-rs-strip .it { position: absolute; left: 0; top: 0; width: 100%; height: 64px; display: flex; align-items: center; gap: 4px; transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
+.sn-rs-strip .it svg { flex: none; border-radius: 4px; background: rgba(var(--sn-ink-rgb), .035); border: 1px solid transparent; }
+.sn-rs-strip .it .u { stroke: rgba(var(--sn-ink-rgb), .55); stroke-width: .8px; }
+.sn-rs-strip .it.first svg { border-color: var(--st-clay); box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-clay) 25%, transparent); animation: sn-rs-in .5s ease-out; }
+.sn-rs-strip .it .rk { width: 12px; flex: none; font: 600 10px var(--st-sans); color: var(--st-ink-2); text-align: right; }
+.sn-rs-strip .it .ky { position: absolute; right: 4px; bottom: 2px; font: 500 9.5px var(--st-mono, var(--st-sans)); color: var(--st-ink-2); background: rgba(var(--sn-glass-rgb), .85); padding: 0 3px; border-radius: 3px; }
+.sn-rs-strip .it:not(.scored) .ky::after { content: " ·"; color: var(--st-clay); }
+.sn-rs-strip .it .no { width: 132px; height: 64px; }
+.sn-rs-strip .ct { margin: 6px 0 0; font: 500 11px var(--st-sans); color: var(--st-ink-2); }
+@keyframes sn-rs-in { from { transform: translateX(-10px); opacity: .4; } }
+
+/* Apartments, while the archive is checked: waiting (hatched), judged now (glowing), the count of complying interiors */
+.sd-overlay .dz-nodesign.dz-waiting { stroke: var(--st-clay); stroke-dasharray: none; opacity: .9; }
+.sd-overlay .sn-judging { fill: color-mix(in srgb, var(--st-clay) 16%, transparent); stroke: var(--st-clay); animation: sn-rs-glow 1.1s ease-in-out infinite; }
+@keyframes sn-rs-glow { 50% { fill: color-mix(in srgb, var(--st-clay) 34%, transparent); stroke-opacity: .5; } }
+.sn-aptcount { position: absolute; z-index: 4; transform: translate(-50%, -50%); padding: 1px 7px; border-radius: 999px; font: 600 10.5px var(--st-sans); color: var(--st-ink); background: rgba(var(--sn-glass-rgb), .92); border: 1px solid var(--st-hair); white-space: nowrap; pointer-events: none; }
+.sn-aptcount.gap { color: #fff; background: var(--st-clay); border-color: var(--st-clay); }
+
+/* the structural model loads: the slab's 1.25 m grid, a band sweeps across it */
+.sd-overlay .sn-rs-grid .cell { fill: color-mix(in srgb, var(--st-clay) 10%, transparent); stroke: var(--st-clay); stroke-opacity: .55; }
+.sd-overlay .sn-rs-grid .cells { animation: sn-rs-cells .6s ease-out; }
+@keyframes sn-rs-cells { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sn-rs-edge, .sd-overlay .sn-judging, .sn-rs-strip .it, .sn-rs-strip .it.first svg { animation: none; transition: none; }
+  .sd-overlay .sn-rs-grid .cells { animation: none; }
+  .sd-overlay .sn-rs-grid .sweep { display: none; }
+}
+
+/* Floor, while the options are scored (H371, the architect's pick C): the card of the option the canvas shows now, its own
+   numbers with a bar each; it flips in with every new option; at the end it names the best and why */
+.sn-flip { position: absolute; z-index: 5; right: 16px; top: 104px; width: 236px; padding: 9px 12px 10px; pointer-events: none; background: rgba(var(--sn-glass-rgb), .94); border: 1px solid var(--st-hair); border-radius: 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, .14); }
+.sn-flip .hd { margin: 0 0 6px; font: 500 11px var(--st-sans); color: var(--st-ink-2); }
+.sn-flip .cd { animation: sn-flip-in .32s cubic-bezier(.2, .7, .2, 1); transform-origin: 50% 0; }
+.sn-flip .ky { margin: 0 0 6px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sn-flip .ky b { font: 650 18px var(--st-mono, var(--st-sans)); color: var(--st-ink); }
+.sn-flip .ky span { font: 500 11px var(--st-sans); color: var(--st-ink-2); }
+.sn-flip ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.sn-flip li { display: grid; grid-template-columns: 74px 1fr; grid-template-rows: auto 4px; column-gap: 8px; align-items: center; }
+.sn-flip li .l { font: 500 11px var(--st-sans); color: var(--st-ink-2); }
+.sn-flip li .v { justify-self: end; font: 600 12px var(--st-mono, var(--st-sans)); color: var(--st-ink); }
+.sn-flip li .b { grid-column: 1 / 3; height: 4px; border-radius: 2px; background: rgba(var(--sn-ink-rgb), .08); overflow: hidden; }
+.sn-flip li .b i { display: block; height: 100%; border-radius: 2px; background: var(--st-clay); transition: width .3s ease-out; }
+.sn-flip li.wait .v { color: var(--st-ink-2); animation: sn-rs-pulse 1.2s ease-in-out infinite; }
+.sn-flip .why { margin: 8px 0 0; font: 500 11.5px/1.35 var(--st-sans); color: var(--st-ink); }
+.sn-flip.m-best { border-color: var(--st-clay); box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-clay) 25%, transparent), 0 6px 18px rgba(0, 0, 0, .14); }
+.sn-flip.m-best .hd { color: var(--st-clay); font-weight: 650; }
+@keyframes sn-flip-in { from { transform: rotateX(-70deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sn-flip .cd { animation: none; } }

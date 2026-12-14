@@ -1,0 +1,130 @@
+"""Tests of the Apartment Archive server against the real archive and engine (read-only).
+
+Run from apps/archive:  ..\\..\\local\\envs\\stc\\Scripts\\python.exe server\\test_server.py -v
+The engine search (about 45 s cold) runs only with ARCHIVE_SLOW=1.
+It serves on a free port of 127.0.0.1, so it does not touch a server already running on 8771.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import threading
+import time
+import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import importlib.util  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("archive_server", Path(__file__).resolve().parent / "server.py")
+server = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(server)  # the folder is also named server, so load the file itself
+
+RECT = {"points": [[0, 0], [11.25, 0], [11.25, 7.5], [0, 7.5]], "kinds": ["facade", "facade", "party", "party"],
+        "entrance": {"seg": 2, "t0": 5.0, "t1": 8.75}, "type": "3r"}
+
+
+class ServerTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        server.Handler.app = server.App()
+        cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        cls.srv.daemon_threads = True
+        cls.base = f"http://127.0.0.1:{cls.srv.server_address[1]}"
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+        cls.srv.server_close()
+
+    def call(self, path, body=None):
+        req = urllib.request.Request(self.base + path, data=None if body is None else json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json"}, method="GET" if body is None else "POST")
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+
+    def test_health(self):
+        code, h = self.call("/api/health")
+        self.assertEqual(code, 200)
+        self.assertTrue(h["ok"])
+        self.assertEqual(h["app"], "archive")
+        self.assertFalse(h["gpu"])
+        self.assertNotIn("error", h["engine"])
+        self.assertGreater(h["engine"]["interiors"], 1000)
+
+    def test_interiors_and_one_plan(self):
+        code, d = self.call("/api/interiors")
+        self.assertEqual(code, 200)
+        rows = d["rows"]
+        self.assertEqual({r["type"] for r in rows}, {"1r", "2r", "3r", "4r", "5r"})
+        self.assertTrue(all(r["furn"] is not None for r in rows))
+        best = max(rows, key=lambda r: (r["furn"], -r["hall"]))
+        code, p = self.call(f"/api/interior/{best['id']}")
+        self.assertEqual(code, 200)
+        self.assertGreater(len(p["rooms"]), 1)
+        self.assertTrue(any(dr["entrance"] for dr in p["doors"]))
+        self.assertTrue(any(r["windows"] for r in p["rooms"]))
+        for r in p["rooms"]:
+            for x, y in r["polygon"]:
+                self.assertTrue(-0.01 <= x <= p["w"] + 0.01 and -0.01 <= y <= p["h"] + 0.01, (r["id"], x, y))
+
+    def test_new_measures(self):
+        code, d = self.call("/api/interiors")
+        self.assertEqual(code, 200)
+        rows = d["rows"]
+        if d["meta"]["measures"] != "ready":
+            self.skipTest("the measures summary is still being built (python server/measures.py builds it)")
+        for k in ("eff", "day", "walk", "kitchen", "wet", "shafts"):
+            self.assertGreater(sum(1 for r in rows if r[k] is not None), 1500, k)
+        self.assertTrue(all(0 <= r["eff"] <= 1 for r in rows if r["eff"] is not None))
+        r = next(r for r in rows if r["walk"] and r["shafts"])
+        code, m = self.call(f"/api/measures/{r['id']}")
+        self.assertEqual(code, 200)
+        self.assertEqual(sorted(m["walk"]["rooms"]), sorted(r["walk_rooms"]))
+        self.assertEqual(set(m["walk"]["routes"]), set(m["walk"]["entered_from"]))
+        self.assertTrue(all(len(p) >= 2 for p in m["walk"]["routes"].values()))
+        self.assertEqual(m["shafts"]["count"], r["shafts"])
+        self.assertTrue(all(f["shaft"] is not None for f in m["shafts"]["fixtures"]))
+        self.assertTrue(m["daylight"] and all(d["cells"] for d in m["daylight"]))
+        self.assertEqual(self.call("/api/measures/nope")[0], 404)
+
+    def test_outline_answers_at_once(self):
+        t = time.time()
+        code, o = self.call("/api/outline", RECT)
+        self.assertEqual(code, 200)
+        self.assertLess(time.time() - t, 5)
+        self.assertAlmostEqual(o["area"], 84.375, places=2)
+        self.assertGreaterEqual(o["same_type"], 1)
+        self.assertGreaterEqual(o["same"], o["same_type"])
+
+    def test_bad_requests(self):
+        self.assertEqual(self.call("/api/outline", {"points": [[0, 0], [1, 0], [1, 1]]})[0], 400)
+        self.assertEqual(self.call("/api/interior/nope")[0], 404)
+        self.assertEqual(self.call("/api/search/nope")[0], 404)
+        self.assertEqual(self.call("/api/nothing")[0], 404)
+
+    @unittest.skipUnless(os.environ.get("ARCHIVE_SLOW") == "1", "the engine search takes about 45 s: set ARCHIVE_SLOW=1")
+    def test_search_places_and_judges(self):
+        code, j = self.call("/api/search", RECT)
+        self.assertEqual(code, 200)
+        deadline = time.time() + 240
+        while j["state"] not in ("done", "failed") and time.time() < deadline:
+            time.sleep(2)
+            j = self.call(f"/api/search/{j['id']}")[1]
+        self.assertEqual(j["state"], "done", j.get("error"))
+        self.assertGreaterEqual(len(j["results"]), 1)
+        top = j["results"][0]
+        self.assertIsNotNone(top["furn"])
+        self.assertTrue(top["plan"]["rooms"])
+
+
+if __name__ == "__main__":
+    unittest.main()

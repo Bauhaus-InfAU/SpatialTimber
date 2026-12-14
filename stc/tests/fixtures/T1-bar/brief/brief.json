@@ -1,0 +1,126 @@
+{
+ "brief_schema": 1,
+ "id": "T1-bar",
+ "version": "v1.0",
+ "description": "Neutral test building T1-bar: a plain 32.5 x 12.5 m bar of three storeys with one stair core on the north facade",
+ "outline": {
+  "polygon_m": [
+   [-16.25, -10],
+   [16.25, -10],
+   [16.25, 2.5],
+   [-16.25, 2.5]
+  ],
+  "width_m": 32.5,
+  "depth_m": 12.5,
+  "area_m2": 406.25
+ },
+ "grid": {
+  "module_m": 0.625,
+  "origin_m": [-16.25, -10],
+  "cells_x": 52,
+  "cells_y": 20
+ },
+ "storeys": 3,
+ "storey_height_m": 2.8,
+ "north": null,
+ "cores": [
+  {
+   "id": "core-1",
+   "type": "stair-wrap",
+   "polygon_m": [
+    [-2.5, -3.75],
+    [2.5, -3.75],
+    [2.5, 2.5],
+    [-2.5, 2.5]
+   ]
+  }
+ ],
+ "supports": [
+  {
+   "id": "support-1",
+   "x_m": -16.25,
+   "y_m": 2.5,
+   "node": [0, 20]
+  },
+  {
+   "id": "support-2",
+   "x_m": -9.375,
+   "y_m": 2.5,
+   "node": [11, 20]
+  },
+  {
+   "id": "support-3",
+   "x_m": -2.5,
+   "y_m": 2.5,
+   "node": [22, 20]
+  },
+  {
+   "id": "support-4",
+   "x_m": 2.5,
+   "y_m": 2.5,
+   "node": [30, 20]
+  },
+  {
+   "id": "support-5",
+   "x_m": 9.375,
+   "y_m": 2.5,
+   "node": [41, 20]
+  },
+  {
+   "id": "support-6",
+   "x_m": 16.25,
+   "y_m": 2.5,
+   "node": [52, 20]
+  },
+  {
+   "id": "support-7",
+   "x_m": -16.25,
+   "y_m": -10,
+   "node": [0, 0]
+  },
+  {
+   "id": "support-8",
+   "x_m": -9.375,
+   "y_m": -10,
+   "node": [11, 0]
+  },
+  {
+   "id": "support-9",
+   "x_m": -2.5,
+   "y_m": -10,
+   "node": [22, 0]
+  },
+  {
+   "id": "support-10",
+   "x_m": 2.5,
+   "y_m": -10,
+   "node": [30, 0]
+  },
+  {
+   "id": "support-11",
+   "x_m": 9.375,
+   "y_m": -10,
+   "node": [41, 0]
+  },
+  {
+   "id": "support-12",
+   "x_m": 16.25,
+   "y_m": -10,
+   "node": [52, 0]
+  }
+ ],
+ "mix": {
+  "target_shares_pct": {"1r": 10.0, "2r": 20.0, "3r": 30.0, "4r": 30.0, "5r": 10.0},
+  "types": [
+   {"name": "1r", "target_area_m2": 33, "min_area_m2": 27, "max_area_m2": 40},
+   {"name": "2r", "target_area_m2": 52, "min_area_m2": 40, "max_area_m2": 60},
+   {"name": "3r", "target_area_m2": 70, "min_area_m2": 60, "max_area_m2": 80},
+   {"name": "4r", "target_area_m2": 93, "min_area_m2": 80, "max_area_m2": 100},
+   {"name": "5r", "target_area_m2": 100, "min_area_m2": 100, "max_area_m2": 115}
+  ]
+ },
+ "provenance": {
+  "derived_by": "stc brief new",
+  "fields": {"*": "command line"}
+ }
+}

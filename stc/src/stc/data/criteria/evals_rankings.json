@@ -1,0 +1,13 @@
+{
+"format": "stc-criteria-1",
+"level": "interior",
+"about": "Interior criteria that are not a single stored measure (decision CV13): the evals of a placement under a rule set (stc.evals.rules over the stored measures; the rule set is the brief's release rule set unless the selector or the export settings name another), the existing rankings (the interior choice key interior-choice-v5 and the gate-exception ranking exception-v3, src/stc/data/rulesets/), and the library order. kind eval: passed (valid and gate hold), n_failed (number of failed rules), deficit (sum over the failed rules of their deficit; a failure without a deficit counts 1.0, as v4_best_drawing.deficit). kind ranking: the ranking's key (lower first); a placement the ranking does not admit (its eligible clause) has no value and sorts last; exception-v3 reads occurrence.time, taken as the time of the latest occurrence of the placement's drawn hash. kind library: the position in the composer's library of the apartment's shape: the release's own interiors first, in release order, then every further distinct interior in choice-key order (CV15, alternatives.json); this is the choice key as the library applies it and the default criterion of every selector (CV8: the choice key is the default), so best k under it is rank k.",
+"criteria": [
+{"criterion": "library-order", "kind": "library", "direction": "asc", "unit": "rank", "source": "CV8 (choice key is the default), CV15 (release interiors first, then the choice key)"},
+{"criterion": "ranking.interior-choice-v5", "kind": "ranking", "ranking": "interior-choice-v5", "direction": "asc", "unit": "key", "source": "ranking_interior-choice-v5.json (pure choice key, no release anchor)"},
+{"criterion": "ranking.exception-v3", "kind": "ranking", "ranking": "exception-v3", "direction": "asc", "unit": "key", "source": "ranking_exception-v3.json (DP6, DP7)"},
+{"criterion": "eval.passed", "kind": "eval", "field": "passed", "direction": "desc", "unit": "bool", "source": "rule set valid and gate (stc.evals.rules)"},
+{"criterion": "eval.n_failed", "kind": "eval", "field": "n_failed", "direction": "asc", "unit": "count", "source": "rule set: failed rules"},
+{"criterion": "eval.deficit", "kind": "eval", "field": "deficit", "direction": "asc", "unit": "relative deficit", "source": "rule set: sum of the failed rules' deficits"}
+]
+}

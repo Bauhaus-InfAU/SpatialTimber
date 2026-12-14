@@ -1,0 +1,171 @@
+{
+ "shape_id": "S1-F1-07",
+ "variant": "J10-A",
+ "concept": "J3-A with the WC moved beside the bathroom: a WC of 2 x 4 cells taken from the west end of the living room's wall to the hall, both wet rooms entered from the hall; the open kitchen becomes a straight strip 2.5 m wide and the large bedroom takes back the old WC corner. Edited by Martin.",
+ "legend": {
+  "c": "Children",
+  "d": "Children",
+  "b": "Bedroom",
+  "h": "Corridor",
+  "t": "Bathroom",
+  "l": "Living room",
+  "e": "Open kitchen",
+  "w": "WC",
+  "a": "Loggia"
+ },
+ "grid": [
+  "#####eeeeeaaaaaa",
+  "#####eeeeeaaaaaa",
+  "#####eeeeeaaaaaa",
+  "#####eeeeeaaaaaa",
+  "#####eeeeellllll",
+  "#####eeeeellllll",
+  "#####eeeeellllll",
+  "#####eeeeellllll",
+  "#####eeeeellllll",
+  "#####tttwwllllll",
+  "#####tttwwllllll",
+  "#####tttwwllllll",
+  "hhhhhtttwwllllll",
+  "hhhhhhhhhhhhbbbb",
+  "hhhhhhhhhhhhbbbb",
+  "cccccdddddbbbbbb",
+  "cccccdddddbbbbbb",
+  "cccccdddddbbbbbb",
+  "cccccdddddbbbbbb",
+  "cccccdddddbbbbbb",
+  "cccccdddddbbbbbb",
+  "cccccdddddbbbbbb"
+ ],
+ "doors": [
+  {
+   "room": "h",
+   "from": "entrance",
+   "at": [
+    0,
+    7.5
+   ]
+  },
+  {
+   "room": "h",
+   "from": "entrance",
+   "at": [
+    0,
+    8.5
+   ]
+  },
+  {
+   "room": "c",
+   "from": "h",
+   "at": [
+    2.5,
+    7
+   ]
+  },
+  {
+   "room": "c",
+   "from": "h",
+   "at": [
+    3.5,
+    7
+   ]
+  },
+  {
+   "room": "d",
+   "from": "h",
+   "at": [
+    6.5,
+    7
+   ]
+  },
+  {
+   "room": "d",
+   "from": "h",
+   "at": [
+    7.5,
+    7
+   ]
+  },
+  {
+   "room": "b",
+   "from": "h",
+   "at": [
+    10.5,
+    7
+   ]
+  },
+  {
+   "room": "b",
+   "from": "h",
+   "at": [
+    11.5,
+    7
+   ]
+  },
+  {
+   "room": "t",
+   "from": "h",
+   "at": [
+    5.5,
+    9
+   ]
+  },
+  {
+   "room": "t",
+   "from": "h",
+   "at": [
+    6.5,
+    9
+   ]
+  },
+  {
+   "room": "w",
+   "from": "h",
+   "at": [
+    8.5,
+    9
+   ]
+  },
+  {
+   "room": "w",
+   "from": "h",
+   "at": [
+    9.5,
+    9
+   ]
+  },
+  {
+   "room": "l",
+   "from": "h",
+   "at": [
+    10.5,
+    9
+   ]
+  },
+  {
+   "room": "l",
+   "from": "h",
+   "at": [
+    11.5,
+    9
+   ]
+  },
+  {
+   "room": "a",
+   "from": "l",
+   "at": [
+    12.5,
+    18
+   ]
+  },
+  {
+   "room": "a",
+   "from": "l",
+   "at": [
+    13.5,
+    18
+   ]
+  }
+ ],
+ "adapted_from": "J4/F1-07/A"
+}

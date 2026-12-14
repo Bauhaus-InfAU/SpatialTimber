@@ -1,0 +1,52 @@
+{
+ "shape_id": "A4-4r",
+ "variant": "V1",
+ "concept": "Night band of three bedrooms along the south facade off a hall spine; living room wrapping the north and east facades with the open kitchen in the dark corner by the core.",
+ "message": "Every bedroom on the south facade, the day space on north and east.",
+ "legend": {"l": "Living room", "k": "Open kitchen", "b": "Bedroom", "c": "Children", "d": "Children", "t": "Bathroom", "w": "WC", "h": "Corridor"},
+ "grid": [
+  "######llllllllll",
+  "######llllllllll",
+  "######llllllllll",
+  "######llllllllll",
+  "######llllllllll",
+  "######llllllllll",
+  "######kkkkllllll",
+  "######kkkkllllll",
+  "######kkkkllllll",
+  "######kkkkllllll",
+  "tttthhkkkkllllll",
+  "tttthhkkkkllllll",
+  "tttthhkkkkllllll",
+  "tttthhkkkkllllll",
+  "wwwwhhhhhhhhhlll",
+  "wwwwhhhhhhhhhlll",
+  "bbbbbbcccccddddd",
+  "bbbbbbcccccddddd",
+  "bbbbbbcccccddddd",
+  "bbbbbbcccccddddd",
+  "bbbbbbcccccddddd",
+  "bbbbbbcccccddddd"
+ ],
+ "doors": [
+  {"room": "h", "from": "entrance", "at": [4.5, 12]},
+  {"room": "h", "from": "entrance", "at": [5.5, 12]},
+  {"room": "t", "from": "h", "at": [4, 8.5]},
+  {"room": "t", "from": "h", "at": [4, 9.5]},
+  {"room": "w", "from": "h", "at": [4, 6.5]},
+  {"room": "w", "from": "h", "at": [4, 7.5]},
+  {"room": "b", "from": "h", "at": [4.5, 6]},
+  {"room": "b", "from": "h", "at": [5.5, 6]},
+  {"room": "c", "from": "h", "at": [6.5, 6]},
+  {"room": "c", "from": "h", "at": [7.5, 6]},
+  {"room": "d", "from": "h", "at": [11.5, 6]},
+  {"room": "d", "from": "h", "at": [12.5, 6]}
+ ],
+ "open": [
+  {"rooms": ["h", "l"], "at": [10.5, 8]},
+  {"rooms": ["h", "l"], "at": [11.5, 8]},
+  {"rooms": ["h", "l"], "at": [12.5, 8]},
+  {"rooms": ["h", "l"], "at": [13, 6.5]},
+  {"rooms": ["h", "l"], "at": [13, 7.5]}
+ ]
+}

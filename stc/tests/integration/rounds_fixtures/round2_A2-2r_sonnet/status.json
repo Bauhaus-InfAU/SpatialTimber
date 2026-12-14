@@ -1,0 +1,80 @@
+{
+ "format": "floorplan-run-status@1",
+ "history": [
+  {
+   "state": "queued",
+   "at": "2026-11-22T20:20:41"
+  },
+  {
+   "state": "designing",
+   "at": "2026-11-22T20:20:42"
+  },
+  {
+   "state": "measuring",
+   "at": "2026-11-22T20:21:40"
+  },
+  {
+   "state": "done",
+   "at": "2026-11-22T20:21:43"
+  }
+ ],
+ "brief_id": "A2-2r",
+ "variant": "V1",
+ "mode": "new",
+ "runner": {
+  "pid": 55676,
+  "create_time": 1795375241.2917304
+ },
+ "child": null,
+ "error": null,
+ "summary": {
+  "outcome": "plan",
+  "review_verdict": null,
+  "note": null,
+  "review": "not asked",
+  "valid": true,
+  "target": true,
+  "furniture_score": 95.94,
+  "brief_fit": true,
+  "report_items": 24,
+  "report_items_by_tool": 20,
+  "report_left_open": 0,
+  "cost_usd": 0.1839,
+  "wall_s": 58.5,
+  "problems": 0
+ },
+ "state": "done",
+ "updated": "2026-11-22T20:21:43",
+ "started": "2026-11-22T20:20:42",
+ "phases": {
+  "started": {
+   "at": "2026-11-22T20:20:42",
+   "s": 0.0
+  },
+  "first_drawing": {
+   "at": "2026-11-22T20:21:16",
+   "s": 34.2
+  },
+  "first_check": {
+   "at": "2026-11-22T20:21:17",
+   "s": 35.8
+  },
+  "first_valid": {
+   "at": "2026-11-22T20:21:17",
+   "s": 35.8
+  },
+  "report_started": {
+   "at": "2026-11-22T20:21:26",
+   "s": 44.5
+  },
+  "agent_finished": {
+   "at": "2026-11-22T20:21:40",
+   "s": 58.6
+  },
+  "finished": {
+   "at": "2026-11-22T20:21:43",
+   "s": 61.1
+  }
+ },
+ "finished": "2026-11-22T20:21:43"
+}

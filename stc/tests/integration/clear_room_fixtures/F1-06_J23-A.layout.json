@@ -1,0 +1,58 @@
+{
+ "shape_id": "S4-F1-06",
+ "variant": "J23-A",
+ "concept": "Studio as the hub on the entrance wall; open kitchen in the far-end corner beside the entrance wall, bathroom in the facade corner, both on one wall line at x=2.5 m.",
+ "legend": {
+  "a": "Open kitchen",
+  "b": "Studio",
+  "c": "Bathroom"
+ },
+ "grid": [
+  "bbbbaaaa",
+  "bbbbaaaa",
+  "bbbbaaaa",
+  "bbbbaaaa",
+  "bbbbbbbb",
+  "bbbbbbbb",
+  "bbbbbbbb",
+  "bbbbbbbb",
+  "bbbbbbbb",
+  "bbbbcccc",
+  "bbbbcccc",
+  "bbbbcccc"
+ ],
+ "doors": [
+  {
+   "room": "b",
+   "from": "entrance",
+   "at": [
+    0.5,
+    12
+   ]
+  },
+  {
+   "room": "b",
+   "from": "entrance",
+   "at": [
+    1.5,
+    12
+   ]
+  },
+  {
+   "room": "c",
+   "from": "b",
+   "at": [
+    4,
+    0.5
+   ]
+  },
+  {
+   "room": "c",
+   "from": "b",
+   "at": [
+    4,
+    1.5
+   ]
+  }
+ ]
+}

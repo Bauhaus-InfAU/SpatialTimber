@@ -1,0 +1,348 @@
+{
+ "what": "briefs (as edit_open gives them) and plans for the edit operation tests; written by tests/integration/studio_fakes/edit_fixture.py",
+ "cases": {
+  "F3-02": {
+   "brief": {
+    "id": "S1-F3-02",
+    "grid_m": 0.625,
+    "rows": [
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........",
+     "........"
+    ],
+    "edges": [
+     {
+      "kind": "facade",
+      "side": "S",
+      "line": 0,
+      "from": 0,
+      "to": 8
+     },
+     {
+      "kind": "core",
+      "side": "N",
+      "line": 12,
+      "from": 0,
+      "to": 8
+     },
+     {
+      "kind": "party",
+      "side": "E",
+      "line": 8,
+      "from": 0,
+      "to": 12
+     },
+     {
+      "kind": "party",
+      "side": "W",
+      "line": 0,
+      "from": 0,
+      "to": 12
+     }
+    ],
+    "entrance_wall": [
+     {
+      "side": "N",
+      "line": 12,
+      "from": 0,
+      "to": 8
+     }
+    ],
+    "entrance": null,
+    "default_entrance": [
+     [
+      2.5,
+      12
+     ],
+     [
+      3.5,
+      12
+     ],
+     [
+      4.5,
+      12
+     ]
+    ],
+    "canonical_frame": {
+     "sx": 1,
+     "sy": 1,
+     "ox": -10.625,
+     "oy": -10
+    },
+    "apartment_type": "1r",
+    "panel_m": 0.15
+   },
+   "plan": {
+    "shape_id": "S1-F3-02",
+    "variant": "A",
+    "concept": "fake plan A of S1-F3-02",
+    "legend": {
+     "l": "Living room",
+     "b": "Bedroom"
+    },
+    "grid": [
+     "llllllll",
+     "llllllll",
+     "llllllll",
+     "llllllll",
+     "llllllll",
+     "llllllll",
+     "bbbbbbbb",
+     "bbbbbbbb",
+     "bbbbbbbb",
+     "bbbbbbbb",
+     "bbbbbbbb",
+     "bbbbbbbb"
+    ],
+    "doors": [
+     {
+      "room": "l",
+      "from": "entrance",
+      "at": [
+       2.5,
+       12
+      ]
+     },
+     {
+      "room": "l",
+      "from": "entrance",
+      "at": [
+       3.5,
+       12
+      ]
+     },
+     {
+      "room": "l",
+      "from": "entrance",
+      "at": [
+       4.5,
+       12
+      ]
+     },
+     {
+      "room": "b",
+      "from": "l",
+      "at": [
+       0.5,
+       6
+      ]
+     }
+    ]
+   },
+   "start": {
+    "shape_id": "S1-F3-02",
+    "variant": "draft",
+    "concept": "",
+    "legend": {
+     "s": "Studio"
+    },
+    "grid": [
+     "ssssssss",
+     "ssssssss",
+     "ssssssss",
+     "ssssssss",
+     "ssssssss",
+     "ssssssss",
+     "ssssssss",
+     "ssssssss",
+     "ssssssss",
+     "ssssssss",
+     "ssssssss",
+     "ssssssss"
+    ],
+    "doors": [
+     {
+      "room": "s",
+      "from": "entrance",
+      "at": [
+       2.5,
+       12.0
+      ]
+     },
+     {
+      "room": "s",
+      "from": "entrance",
+      "at": [
+       3.5,
+       12.0
+      ]
+     },
+     {
+      "room": "s",
+      "from": "entrance",
+      "at": [
+       4.5,
+       12.0
+      ]
+     }
+    ]
+   }
+  },
+  "F2-07": {
+   "brief": {
+    "id": "S1-F2-07",
+    "grid_m": 0.625,
+    "rows": [
+     "..............",
+     "..............",
+     "..............",
+     "..............",
+     "..............",
+     "..............",
+     "..............",
+     "..............",
+     "..........####",
+     "..........####"
+    ],
+    "edges": [
+     {
+      "kind": "facade",
+      "side": "N",
+      "line": 10,
+      "from": 0,
+      "to": 14
+     },
+     {
+      "kind": "facade",
+      "side": "W",
+      "line": 0,
+      "from": 0,
+      "to": 10
+     },
+     {
+      "kind": "core",
+      "side": "E",
+      "line": 14,
+      "from": 2,
+      "to": 10
+     },
+     {
+      "kind": "corridor",
+      "side": "E",
+      "line": 10,
+      "from": 0,
+      "to": 2
+     },
+     {
+      "kind": "corridor",
+      "side": "S",
+      "line": 2,
+      "from": 10,
+      "to": 14
+     },
+     {
+      "kind": "party",
+      "side": "S",
+      "line": 0,
+      "from": 0,
+      "to": 10
+     }
+    ],
+    "entrance_wall": [
+     {
+      "side": "E",
+      "line": 10,
+      "from": 0,
+      "to": 2
+     },
+     {
+      "side": "E",
+      "line": 14,
+      "from": 2,
+      "to": 3
+     },
+     {
+      "side": "S",
+      "line": 2,
+      "from": 10,
+      "to": 14
+     }
+    ],
+    "entrance": null,
+    "default_entrance": [
+     [
+      12.5,
+      2
+     ]
+    ],
+    "canonical_frame": {
+     "sx": -1,
+     "sy": 1,
+     "ox": -18.125,
+     "oy": -2.5
+    },
+    "apartment_type": "2r",
+    "panel_m": 0.15
+   },
+   "plan": {
+    "shape_id": "S1-F2-07",
+    "variant": "draft",
+    "concept": "",
+    "legend": {
+     "l": "Living room"
+    },
+    "grid": [
+     "llllllllllllll",
+     "llllllllllllll",
+     "llllllllllllll",
+     "llllllllllllll",
+     "llllllllllllll",
+     "llllllllllllll",
+     "llllllllllllll",
+     "llllllllllllll",
+     "llllllllll####",
+     "llllllllll####"
+    ],
+    "doors": [
+     {
+      "room": "l",
+      "from": "entrance",
+      "at": [
+       12.5,
+       2.0
+      ]
+     }
+    ]
+   },
+   "start": {
+    "shape_id": "S1-F2-07",
+    "variant": "draft",
+    "concept": "",
+    "legend": {
+     "l": "Living room"
+    },
+    "grid": [
+     "llllllllllllll",
+     "llllllllllllll",
+     "llllllllllllll",
+     "llllllllllllll",
+     "llllllllllllll",
+     "llllllllllllll",
+     "llllllllllllll",
+     "llllllllllllll",
+     "llllllllll####",
+     "llllllllll####"
+    ],
+    "doors": [
+     {
+      "room": "l",
+      "from": "entrance",
+      "at": [
+       12.5,
+       2.0
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

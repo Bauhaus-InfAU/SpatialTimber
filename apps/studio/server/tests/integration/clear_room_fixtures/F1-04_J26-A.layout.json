@@ -1,0 +1,136 @@
+{
+ "shape_id": "S4-F1-04",
+ "variant": "J26-A",
+ "concept": "Archive plan: bedroom and children's room on the north facade, hall from the entrance serving them, bath and open kitchen in the middle, living room on the south facade; a full-width loggia of 8x3 cells added along the south facade of the living room.",
+ "legend": {
+  "a": "Bedroom",
+  "b": "Children",
+  "c": "Bathroom",
+  "d": "Corridor",
+  "e": "Open kitchen",
+  "f": "Living room",
+  "g": "Loggia"
+ },
+ "grid": [
+  "aaaaaabbbbb",
+  "aaaaaabbbbb",
+  "aaaaaabbbbb",
+  "aaaaaabbbbb",
+  "aaaaaabbbbb",
+  "aaaaaabbbbb",
+  "aaaaaabbbbb",
+  "ccccddddddd",
+  "ccccddddddd",
+  "ccccddddddd",
+  "ccccdddd###",
+  "eeeeffff###",
+  "eeeeffff###",
+  "eeeeffff###",
+  "eeeeffff###",
+  "ffffffff###",
+  "ffffffff###",
+  "ffffffff###",
+  "ffffffff###",
+  "gggggggg###",
+  "gggggggg###",
+  "gggggggg###"
+ ],
+ "doors": [
+  {
+   "room": "a",
+   "from": "d",
+   "at": [
+    4.5,
+    15
+   ]
+  },
+  {
+   "room": "a",
+   "from": "d",
+   "at": [
+    5.5,
+    15
+   ]
+  },
+  {
+   "room": "b",
+   "from": "d",
+   "at": [
+    6.5,
+    15
+   ]
+  },
+  {
+   "room": "b",
+   "from": "d",
+   "at": [
+    7.5,
+    15
+   ]
+  },
+  {
+   "room": "c",
+   "from": "d",
+   "at": [
+    4,
+    11.5
+   ]
+  },
+  {
+   "room": "c",
+   "from": "d",
+   "at": [
+    4,
+    12.5
+   ]
+  },
+  {
+   "room": "f",
+   "from": "d",
+   "at": [
+    6.5,
+    11
+   ]
+  },
+  {
+   "room": "f",
+   "from": "d",
+   "at": [
+    7.5,
+    11
+   ]
+  },
+  {
+   "room": "d",
+   "from": "entrance",
+   "at": [
+    11,
+    12.5
+   ]
+  },
+  {
+   "room": "d",
+   "from": "entrance",
+   "at": [
+    11,
+    13.5
+   ]
+  },
+  {
+   "room": "g",
+   "from": "f",
+   "at": [
+    3.5,
+    3
+   ]
+  },
+  {
+   "room": "g",
+   "from": "f",
+   "at": [
+    4.5,
+    3
+   ]
+  }
+ ]
+}

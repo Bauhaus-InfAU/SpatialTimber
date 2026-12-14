@@ -1,0 +1,96 @@
+# Design Studio
+
+The Design Studio takes a timber extension on an existing roof from the site to furnished, checked apartments. You pick a flat roof (or draw a building), set an apartment mix and the plan rules; one Run cuts every storey into apartments, gives every apartment a checked and furnished interior, and shows how hard every wall works. It joins the project's other tools: the Apartment Mix engine, the Apartment Archive, the Furnisher, the Layout Generator and Structure Check.
+
+How it works, step by step on one example, is the page "How it works" in the studio's header; every statement on it and its source in the code are in `HOW.md`.
+
+Port 8765. Server: Python package `stc_studio` (`server/`), on the library `stc` (`../../stc`). Page: React and TypeScript (`web/`), built with Vite.
+
+## Start it
+
+On a machine set up by the hub's `setup\bootstrap.ps1` (see the hub's README):
+
+```
+powershell -ExecutionPolicy Bypass -File setup\start_studio.ps1
+```
+
+Then open http://127.0.0.1:8765/. `setup\stop_studio.ps1` stops it. The script sets every variable the server reads (below) and serves the built page (`web/dist`); build it first with `npm run build` in `web/`.
+
+The studio needs two resident services for a full Run, both started by the launcher: Structure Check on port 8775 (the structure model; without it the Walls step and the structure scores say they are not available) and, only when the source "Layout generator" is ticked, the Layout Generator on port 8773.
+
+A second studio for trying things out runs on another port with its own data folders, never on the data of the served one:
+
+```
+powershell -File setup\start_studio.ps1 -Port 8766 -StcHome <copy of the archive> -Projects <folder> -StudioHome <folder>
+```
+
+### What the server reads
+
+| Variable | What it is |
+|---|---|
+| `STC_HOME` | the data root: the Apartment Archive (`archive/`), briefs, caches |
+| `STC_STUDIO_PROJECTS` | the folder of the studio's projects |
+| `STC_STUDIO_HOME` | the studio's own state |
+| `STC_SCRATCH` | scratch space for runs |
+| `STC_BERLIN_DATA` | the Berlin city model and map data for the site picker |
+| `STC_STRUCTURE_SERVICE` | the structure service, default `http://127.0.0.1:8775` |
+| `STC_LAYOUT_URL` | the layout service, default `http://127.0.0.1:8773` |
+
+The archive, the model weights and the Berlin data are not in git: the hub's `setup/repos.lock.json` lists them under `data_outside_git`.
+
+## Test it
+
+Page (Node 20.11):
+
+```
+cd apps\studio\web
+npm test          # the unit tests of the page
+npm run build     # typecheck, bundle, and the bundle's own tests
+```
+
+Server (Python 3.12, the hub's environment `local\envs\stc`):
+
+```
+cd apps\studio\server
+python -m pytest -m "not deep and not slow and not timing"     # the standard set, about 15 minutes
+python -m pytest                                               # everything, with the deep tests (tests/deep.txt)
+```
+
+The tests never touch a real studio: `tests/conftest.py` gives every run its own temporary studio home and projects folder. Tests that need a real project or the GPU skip themselves when it is not there.
+
+## The code
+
+```
+server/src/stc_studio/
+  app.py                the HTTP server: the page, /api/studio/<route>
+  pipeline.py           the Run: the steps Floor, Apartments, Walls and their settings
+  ranking.py            Floor: scoring the Apartment Mix engine's options (furnishable, shape, structure)
+  fill.py, candidates.py, fill_search.py, parametric.py, generator.py
+                        Apartments: finding, judging and choosing an interior for every apartment
+  structure.py          Walls: the structure run, which walls need not carry
+  perf.py, measures_now.py, interior_measures.py
+                        the measures of every interior and of the building
+  project.py, designs.py, jobs.py
+                        projects, building versions, designs and the jobs that make them
+  chat.py, prompts/, job_agents.json, orchestrator_agents.json, orchestrator_rules.md, job_protocol.md
+                        the studio's chat and the agents it can start (their instructions are plain text here)
+  site.py, ground.py    the site: the city model and the map under the plan
+web/src/
+  ui/                   the page's frame: header, step bar, panels, canvas
+  studio/               the page's logic: pipeline, steps, measures, layers (no React)
+  building/             the building, its outline, cores, columns, and the Apartment Mix engine's interface
+  site/                 the site picker and the 3D view
+  editor/, design/      the plan editor and the plan model
+  parts/                layers on the canvas (structure, daylight, windows)
+  how.tsx, howFigures.tsx, howExample.ts
+                        the How it works page and its drawings
+web/tests/              the page's tests (node --test)
+server/tests/           unit and integration tests of the server
+tools/gen/              offline checks of the Layout Generator's layouts against the studio's rules
+```
+
+The Apartment Mix engine is used unchanged from `engines/apartment-mix` (its own licence); the Furnisher from `engines/furnisher`. The shared look (header, colours, plan drawing) comes from `@spatialtimber/ui` (`ui/`).
+
+## Licence
+
+Apache License 2.0, as the hub. The engines keep their own terms: see the hub's `NOTICE`.

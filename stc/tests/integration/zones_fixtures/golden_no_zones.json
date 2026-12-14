@@ -1,0 +1,6581 @@
+{
+ "two_room_narrow": {
+  "check": {
+   "alternative": null,
+   "brief_fit": [],
+   "brief_id": "C243",
+   "brief_notes": [],
+   "entrance": {
+    "room": "c",
+    "room_type": "Corridor",
+    "sides": [
+     [
+      11,
+      7,
+      "N"
+     ],
+     [
+      12,
+      7,
+      "N"
+     ]
+    ]
+   },
+   "failures": [
+    "FAIL R3 v1 (minimum width: every cell lies in a k x k square inside the room) room 'b' (Bathroom): value 2, needs 3",
+    "FAIL R3 v1 (minimum width: every cell lies in a k x k square inside the room) room 'c' (Corridor): value 1, needs 2",
+    "FAIL D1a v1 (quality gate D1 (a)): the rule set's valid rules do not all pass"
+   ],
+   "format": "floorplan-designer-check@2",
+   "furniture": {
+    "every_room_complete": true,
+    "rooms": {
+     "a": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 100
+     },
+     "b": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 100
+     },
+     "d": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 100
+     },
+     "e": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 85
+     }
+    },
+    "score": 96.12
+   },
+   "lines": [
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "complete-layout",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "parse: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "layout-on-grid",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "the plan is in the cell form on the brief's grid of 0.625 m (every wall, door and entrance on grid lines by construction)"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "programme-rooms",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R1: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "min-room-area",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R2: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "min-room-width",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "not met",
+     "why": "R3: fail"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "room-one-piece",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "S1: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "no-hole-or-pinch",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "S2: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "max-corners",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R4': pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "max-elongation",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R6: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "window-habitable",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R7: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "open-kitchen-contact",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R10: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "reach-through-circulation",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R8: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "entrance-into-hub",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R8, R11: pass, pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "entrance-on-door-wall",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R12: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "interior-door-form",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "DOOR: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "one-door-per-room",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R13: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "legacy-point-door",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "DOOR: pass (point doors are archive plans only; for a plan with 2-cell doors DOOR judges the 2-cell form)"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "furniture-min-score",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "F60: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "furniture-quality-threshold",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "not met",
+     "why": "D1a: fail (the TARGET line: valid, every furnished room complete, score >= the gate)"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "high-furniture-score",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "apartment-furniture-score": {
+       "error": null,
+       "every_room_complete": true,
+       "n_rooms_where_a_piece_fits_nowhere": 0,
+       "rooms": {
+        "a": 100,
+        "b": 100,
+        "d": 100,
+        "e": 85
+       },
+       "rooms_where_a_piece_fits_nowhere": [],
+       "score": 96.12
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "simple-room-shapes",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "room-corners": {
+       "largest": 6,
+       "rooms": {
+        "a": 4,
+        "b": 6,
+        "c": 6,
+        "d": 6,
+        "e": 4
+       },
+       "rooms_over_4_corners": 3
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "little-dark-area",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "daylight-depth": {
+       "also_at": {
+        "4.375": {
+         "dark_area_m2": 0.0,
+         "dark_share": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "5.625": {
+         "dark_area_m2": 0.0,
+         "dark_share": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "6.25": {
+         "dark_area_m2": 0.0,
+         "dark_share": 0.0,
+         "rooms_with_dark_area": 0
+        }
+       },
+       "dark_area_m2": 0.0,
+       "dark_share": 0.0,
+       "depth_m": 3.75,
+       "every_depth_m": {
+        "0": {
+         "dark_area_m2": 39.0625,
+         "rooms_with_dark_area": 2
+        },
+        "0.625": {
+         "dark_area_m2": 29.296875,
+         "rooms_with_dark_area": 2
+        },
+        "1.25": {
+         "dark_area_m2": 20.3125,
+         "rooms_with_dark_area": 2
+        },
+        "1.875": {
+         "dark_area_m2": 12.109375,
+         "rooms_with_dark_area": 2
+        },
+        "10": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "2.5": {
+         "dark_area_m2": 4.6875,
+         "rooms_with_dark_area": 2
+        },
+        "3.125": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "3.75": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "4.375": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "5": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "5.625": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "6.25": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "6.875": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "7.5": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "8.125": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "8.75": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "9.375": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        }
+       },
+       "floor_area_m2": 39.0625,
+       "max_distance_m": {
+        "d": 2.8125,
+        "e": 2.8125
+       },
+       "open_kitchen_counted_with": {
+        "a": "d"
+       },
+       "rooms_with_dark_area": 0
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "private-sleeping-rooms",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "door-depth": {
+       "depth": {
+        "a": 2,
+        "b": 2,
+        "c": 1,
+        "d": 2,
+        "e": 2
+       },
+       "every_sleeping_room_deeper_than_living": false,
+       "living_depth": 2,
+       "shallowest_sleeping_room": 2,
+       "sleeping_room_depths": {
+        "e": 2
+       }
+      },
+      "walk-through-rooms": {
+       "count": 0,
+       "rooms": []
+      },
+      "zoning-paths": {
+       "count": 0,
+       "paths": {
+        "e": "entrance>c>e"
+       },
+       "rooms": []
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "windows-several-directions",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "window-directions": {
+       "compass": null,
+       "directions": [
+        "S",
+        "W"
+       ],
+       "directions_are": "sides of the drawing (N = up)",
+       "kind": "corner",
+       "n_directions": 2
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "little-hall-area",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "hall-share": {
+       "hall_area_m2": 7.8125,
+       "share": 0.1471
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "wet-rooms-window",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "wet-rooms-outside-wall": {
+       "all": false,
+       "n_wet_rooms": 1,
+       "rooms": {
+        "b": false
+       },
+       "share": 0.0,
+       "with_outside_wall": 0
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "daylit-hall",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "hall-daylight": {
+       "depth_m": 3.75,
+       "every_depth_m": {
+        "0": 7.8125,
+        "0.625": 7.8125,
+        "1.25": 7.8125,
+        "1.875": 7.8125,
+        "10": 7.8125,
+        "2.5": 7.8125,
+        "3.125": 7.8125,
+        "3.75": 7.8125,
+        "4.375": 7.8125,
+        "5": 7.8125,
+        "5.625": 7.8125,
+        "6.25": 7.8125,
+        "6.875": 7.8125,
+        "7.5": 7.8125,
+        "8.125": 7.8125,
+        "8.75": 7.8125,
+        "9.375": 7.8125
+       },
+       "hall_area_beyond_m2": 7.8125,
+       "halls": [
+        "c"
+       ],
+       "status": "not every hall owns outside wall"
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    }
+   ],
+   "on_grid": true,
+   "plan_problems": [],
+   "rooms": [
+    {
+     "area_m2": 6.25,
+     "char": "a",
+     "type": "Open kitchen"
+    },
+    {
+     "area_m2": 6.25,
+     "char": "b",
+     "type": "Bathroom"
+    },
+    {
+     "area_m2": 7.812,
+     "char": "c",
+     "type": "Corridor"
+    },
+    {
+     "area_m2": 21.094,
+     "char": "d",
+     "type": "Living room"
+    },
+    {
+     "area_m2": 11.719,
+     "char": "e",
+     "type": "Bedroom"
+    }
+   ],
+   "rules": {
+    "D1a": "fail",
+    "DOOR": "pass",
+    "F60": "pass",
+    "R1": "pass",
+    "R10": "pass",
+    "R11": "pass",
+    "R12": "pass",
+    "R13": "pass",
+    "R2": "pass",
+    "R3": "fail",
+    "R4'": "pass",
+    "R6": "pass",
+    "R7": "pass",
+    "R8": "pass",
+    "S1": "pass",
+    "S2": "pass",
+    "parse": "pass"
+   },
+   "ruleset": "base-2026-10-13",
+   "target": false,
+   "tool": "the plan checker (stc floorplan check)",
+   "valid": false,
+   "variant": "V1"
+  },
+  "check_text": "CHECK C243 V1  (the plan checker (stc floorplan check), rule set base-2026-10-13)\nrooms: a Open kitchen 6.25 m2, b Bathroom 6.25 m2, c Corridor 7.812 m2, d Living room 21.094 m2, e Bedroom 11.719 m2\nentrance: [[11, 7, 'N'], [12, 7, 'N']] into room 'c' (Corridor)\nFAIL R3 v1 (minimum width: every cell lies in a k x k square inside the room) room 'b' (Bathroom): value 2, needs 3\nFAIL R3 v1 (minimum width: every cell lies in a k x k square inside the room) room 'c' (Corridor): value 1, needs 2\nFAIL D1a v1 (quality gate D1 (a)): the rule set's valid rules do not all pass\nfurniture: apartment score 96.12, every room complete: True\n  a: score 100, complete True\n  b: score 100, complete True\n  d: score 100, complete True\n  e: score 85, complete True\nVALID DESIGN: NO\nTARGET (valid, every furnished room complete, apartment score >= 90): FAIL\nTICKED LINES COVERED BY THE TOOLS (27):\n  criteria:complete-layout: met (parse: pass)\n  criteria:layout-on-grid: met (the plan is in the cell form on the brief's grid of 0.625 m (every wall, door and entrance on grid lines by construction))\n  criteria:programme-rooms: met (R1: pass)\n  criteria:min-room-area: met (R2: pass)\n  criteria:min-room-width: not met (R3: fail)\n  criteria:room-one-piece: met (S1: pass)\n  criteria:no-hole-or-pinch: met (S2: pass)\n  criteria:max-corners: met (R4': pass)\n  criteria:max-elongation: met (R6: pass)\n  criteria:window-habitable: met (R7: pass)\n  criteria:open-kitchen-contact: met (R10: pass)\n  criteria:reach-through-circulation: met (R8: pass)\n  criteria:entrance-into-hub: met (R8, R11: pass, pass)\n  criteria:entrance-on-door-wall: met (R12: pass)\n  criteria:interior-door-form: met (DOOR: pass)\n  criteria:one-door-per-room: met (R13: pass)\n  criteria:legacy-point-door: met (DOOR: pass (point doors are archive plans only; for a plan with 2-cell doors DOOR judges the 2-cell form))\n  criteria:furniture-min-score: met (F60: pass)\n  criteria:furniture-quality-threshold: not met (D1a: fail (the TARGET line: valid, every furnished room complete, score >= the gate))\n  goals:high-furniture-score: reported (the value is reported; a goal has no pass or fail) = {\"apartment-furniture-score\": {\"score\": 96.12, \"every_room_complete\": true, \"error\": null, \"rooms\": {\"a\": 100, \"b\": 100, \"d\": 100, \"e\": 85}, \"rooms_where_a_piec\n  goals:simple-room-shapes: reported (the value is reported; a goal has no pass or fail) = {\"room-corners\": {\"rooms\": {\"a\": 4, \"b\": 6, \"c\": 6, \"d\": 6, \"e\": 4}, \"rooms_over_4_corners\": 3, \"largest\": 6}}\n  goals:little-dark-area: reported (the value is reported; a goal has no pass or fail) = {\"daylight-depth\": {\"depth_m\": 3.75, \"dark_area_m2\": 0.0, \"dark_share\": 0.0, \"rooms_with_dark_area\": 0, \"also_at\": {\"4.375\": {\"dark_area_m2\": 0.0, \"dark_share\":\n  goals:private-sleeping-rooms: reported (the value is reported; a goal has no pass or fail) = {\"zoning-paths\": {\"count\": 0, \"rooms\": [], \"paths\": {\"e\": \"entrance>c>e\"}}, \"walk-through-rooms\": {\"count\": 0, \"rooms\": []}, \"door-depth\": {\"depth\": {\"a\": 2, \"b\n  goals:windows-several-directions: reported (the value is reported; a goal has no pass or fail) = {\"window-directions\": {\"directions\": [\"S\", \"W\"], \"n_directions\": 2, \"kind\": \"corner\", \"directions_are\": \"sides of the drawing (N = up)\", \"compass\": null}}\n  goals:little-hall-area: reported (the value is reported; a goal has no pass or fail) = {\"hall-share\": {\"hall_area_m2\": 7.8125, \"share\": 0.1471}}\n  goals:wet-rooms-window: reported (the value is reported; a goal has no pass or fail) = {\"wet-rooms-outside-wall\": {\"n_wet_rooms\": 1, \"with_outside_wall\": 0, \"share\": 0.0, \"all\": false, \"rooms\": {\"b\": false}}}\n  goals:daylit-hall: reported (the value is reported; a goal has no pass or fail) = {\"hall-daylight\": {\"depth_m\": 3.75, \"hall_area_beyond_m2\": 7.8125, \"status\": \"not every hall owns outside wall\", \"halls\": [\"c\"], \"every_depth_m\": {\"0\": 7.8125, \nTICKED LINES NOT APPLICABLE (0):\nTICKED LINES THE TOOLS COULD NOT CHECK, judge them yourself (0):",
+  "measures": {
+   "brief_fit": [],
+   "brief_id": "C243",
+   "brief_notes": [],
+   "computed_with": {
+    "cell_m": 0.625,
+    "frame": "the brief's grid units, y up",
+    "geom": "geom@59e023571f0b3293",
+    "qual": "qual@aadd1ec40e14b359",
+    "ruleset": "base-2026-10-13"
+   },
+   "format": "floorplan-designer-measures@2",
+   "internals": {
+    "entrance-wall": {
+     "length_m": 9.375,
+     "mode": "wall",
+     "runs": [
+      {
+       "a": 8,
+       "b": 10,
+       "line": 4,
+       "side": "E"
+      },
+      {
+       "a": 7,
+       "b": 8,
+       "line": 16,
+       "side": "E"
+      },
+      {
+       "a": 4,
+       "b": 16,
+       "line": 8,
+       "side": "N"
+      }
+     ]
+    },
+    "furniture-doors-windows": {
+     "a": {
+      "error": null,
+      "warnings": []
+     },
+     "b": {
+      "error": null,
+      "warnings": []
+     },
+     "d": {
+      "error": null,
+      "warnings": []
+     },
+     "e": {
+      "error": null,
+      "warnings": []
+     }
+    },
+    "furniture-set": {
+     "a": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Kitchen",
+        4
+       ]
+      ]
+     },
+     "b": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Bathtube",
+        8
+       ],
+       [
+        "Toilet",
+        7
+       ],
+       [
+        "Sinc",
+        2
+       ]
+      ]
+     },
+     "d": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Sofa",
+        6
+       ],
+       [
+        "Dining",
+        9
+       ]
+      ]
+     },
+     "e": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Bed",
+        5
+       ],
+       [
+        "Wardrobe",
+        8
+       ]
+      ]
+     }
+    },
+    "furniture-sizes": {
+     "apartment_type": "2r",
+     "furniture_class": 2
+    },
+    "outline-narrow-parts": {
+     "H": 10,
+     "W": 16,
+     "app_door_length_m": 0.625,
+     "app_door_on_door_wall": true,
+     "app_door_sides": [
+      [
+       14,
+       7,
+       "N"
+      ]
+     ],
+     "area_fit": [],
+     "area_m2": 53.125,
+     "cells": 136,
+     "core_grids": 8,
+     "corridor_grids": 14,
+     "door_wall_length_m": 9.375,
+     "door_wall_max_run_grids": 12,
+     "door_wall_n_sides": 15,
+     "door_wall_null_reason": null,
+     "door_wall_runs": [
+      {
+       "a": 8,
+       "b": 10,
+       "line": 4,
+       "side": "E"
+      },
+      {
+       "a": 7,
+       "b": 8,
+       "line": 16,
+       "side": "E"
+      },
+      {
+       "a": 4,
+       "b": 16,
+       "line": 8,
+       "side": "N"
+      }
+     ],
+     "door_wall_sides": [
+      [
+       3,
+       8,
+       "E"
+      ],
+      [
+       3,
+       9,
+       "E"
+      ],
+      [
+       4,
+       7,
+       "N"
+      ],
+      [
+       5,
+       7,
+       "N"
+      ],
+      [
+       6,
+       7,
+       "N"
+      ],
+      [
+       7,
+       7,
+       "N"
+      ],
+      [
+       8,
+       7,
+       "N"
+      ],
+      [
+       9,
+       7,
+       "N"
+      ],
+      [
+       10,
+       7,
+       "N"
+      ],
+      [
+       11,
+       7,
+       "N"
+      ],
+      [
+       12,
+       7,
+       "N"
+      ],
+      [
+       13,
+       7,
+       "N"
+      ],
+      [
+       14,
+       7,
+       "N"
+      ],
+      [
+       15,
+       7,
+       "E"
+      ],
+      [
+       15,
+       7,
+       "N"
+      ]
+     ],
+     "edge_grids": {
+      "core": 8,
+      "corridor": 14,
+      "facade": 26,
+      "party": 4
+     },
+     "facade_grids": 26,
+     "has_door_wall": true,
+     "other_flags": {},
+     "outline_narrow_cells": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      8,
+      8,
+      8,
+      8
+     ],
+     "party_grids": 4,
+     "type": "2r"
+    },
+    "requirement-shortfall": {
+     "D1a": 1.0,
+     "R3": 0.35
+    },
+    "room-furniture-score": {
+     "a": 100,
+     "b": 100,
+     "d": 100,
+     "e": 85
+    },
+    "shared-walls": [
+     {
+      "longest_run_grids": 2,
+      "rooms": [
+       "a",
+       "b"
+      ],
+      "types": [
+       "Open kitchen",
+       "Bathroom"
+      ]
+     },
+     {
+      "longest_run_grids": 4,
+      "rooms": [
+       "a",
+       "d"
+      ],
+      "types": [
+       "Open kitchen",
+       "Living room"
+      ]
+     },
+     {
+      "longest_run_grids": 2,
+      "rooms": [
+       "b",
+       "c"
+      ],
+      "types": [
+       "Bathroom",
+       "Corridor"
+      ]
+     },
+     {
+      "longest_run_grids": 4,
+      "rooms": [
+       "b",
+       "d"
+      ],
+      "types": [
+       "Bathroom",
+       "Living room"
+      ]
+     },
+     {
+      "longest_run_grids": 2,
+      "rooms": [
+       "c",
+       "d"
+      ],
+      "types": [
+       "Corridor",
+       "Living room"
+      ]
+     },
+     {
+      "longest_run_grids": 6,
+      "rooms": [
+       "c",
+       "e"
+      ],
+      "types": [
+       "Corridor",
+       "Bedroom"
+      ]
+     },
+     {
+      "longest_run_grids": 5,
+      "rooms": [
+       "d",
+       "e"
+      ],
+      "types": [
+       "Living room",
+       "Bedroom"
+      ]
+     }
+    ],
+    "windows-model": {
+     "a": {
+      "points_m": [
+       [
+        0.0,
+        5.0
+       ]
+      ],
+      "windows": 1
+     },
+     "b": {
+      "points_m": [],
+      "windows": 0
+     },
+     "c": {
+      "points_m": [],
+      "windows": 0
+     },
+     "d": {
+      "points_m": [
+       [
+        3.125,
+        0.0
+       ],
+       [
+        0.0,
+        1.875
+       ]
+      ],
+      "windows": 2
+     },
+     "e": {
+      "points_m": [
+       [
+        8.125,
+        0.0
+       ]
+      ],
+      "windows": 1
+     }
+    }
+   },
+   "internals_not_computed": {
+    "cell-agreement": "the brief has no existing designs with a layout"
+   },
+   "judge_yourself": {},
+   "measures": {
+    "apartment-furniture-score": {
+     "error": null,
+     "every_room_complete": true,
+     "n_rooms_where_a_piece_fits_nowhere": 0,
+     "rooms": {
+      "a": 100,
+      "b": 100,
+      "d": 100,
+      "e": 85
+     },
+     "rooms_where_a_piece_fits_nowhere": [],
+     "score": 96.12
+    },
+    "apartment-type-drawn": {
+     "briefed_type": "2r",
+     "rooms": 2,
+     "same_as_briefed": true,
+     "type": "2r"
+    },
+    "daylight-depth": {
+     "also_at": {
+      "4.375": {
+       "dark_area_m2": 0.0,
+       "dark_share": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "5.625": {
+       "dark_area_m2": 0.0,
+       "dark_share": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "6.25": {
+       "dark_area_m2": 0.0,
+       "dark_share": 0.0,
+       "rooms_with_dark_area": 0
+      }
+     },
+     "dark_area_m2": 0.0,
+     "dark_share": 0.0,
+     "depth_m": 3.75,
+     "every_depth_m": {
+      "0": {
+       "dark_area_m2": 39.0625,
+       "rooms_with_dark_area": 2
+      },
+      "0.625": {
+       "dark_area_m2": 29.296875,
+       "rooms_with_dark_area": 2
+      },
+      "1.25": {
+       "dark_area_m2": 20.3125,
+       "rooms_with_dark_area": 2
+      },
+      "1.875": {
+       "dark_area_m2": 12.109375,
+       "rooms_with_dark_area": 2
+      },
+      "10": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "2.5": {
+       "dark_area_m2": 4.6875,
+       "rooms_with_dark_area": 2
+      },
+      "3.125": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "3.75": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "4.375": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "5": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "5.625": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "6.25": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "6.875": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "7.5": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "8.125": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "8.75": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "9.375": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      }
+     },
+     "floor_area_m2": 39.0625,
+     "max_distance_m": {
+      "d": 2.8125,
+      "e": 2.8125
+     },
+     "open_kitchen_counted_with": {
+      "a": "d"
+     },
+     "rooms_with_dark_area": 0
+    },
+    "door-depth": {
+     "depth": {
+      "a": 2,
+      "b": 2,
+      "c": 1,
+      "d": 2,
+      "e": 2
+     },
+     "every_sleeping_room_deeper_than_living": false,
+     "living_depth": 2,
+     "shallowest_sleeping_room": 2,
+     "sleeping_room_depths": {
+      "e": 2
+     }
+    },
+    "door-tree": {
+     "entered_from": {
+      "a": "d",
+      "b": "c",
+      "c": "entrance",
+      "d": "c",
+      "e": "c"
+     },
+     "entrance_room": "c",
+     "entrance_room_type": "Corridor",
+     "entrance_sides": [
+      [
+       11,
+       7,
+       "N"
+      ],
+      [
+       12,
+       7,
+       "N"
+      ]
+     ],
+     "rooms_with_several_doors": [],
+     "rooms_without_door": [],
+     "unreached_rooms": []
+    },
+    "hall-daylight": {
+     "depth_m": 3.75,
+     "every_depth_m": {
+      "0": 7.8125,
+      "0.625": 7.8125,
+      "1.25": 7.8125,
+      "1.875": 7.8125,
+      "10": 7.8125,
+      "2.5": 7.8125,
+      "3.125": 7.8125,
+      "3.75": 7.8125,
+      "4.375": 7.8125,
+      "5": 7.8125,
+      "5.625": 7.8125,
+      "6.25": 7.8125,
+      "6.875": 7.8125,
+      "7.5": 7.8125,
+      "8.125": 7.8125,
+      "8.75": 7.8125,
+      "9.375": 7.8125
+     },
+     "hall_area_beyond_m2": 7.8125,
+     "halls": [
+      "c"
+     ],
+     "status": "not every hall owns outside wall"
+    },
+    "hall-share": {
+     "hall_area_m2": 7.8125,
+     "share": 0.1471
+    },
+    "interior-wall-length": {
+     "interior_wall_m": 15.625,
+     "m_per_m2": 0.2941,
+     "net_floor_area_m2": 53.125,
+     "note": "door openings count as wall; walls on the outline do not",
+     "open_kitchen_sides_left_out_m": 2.5
+    },
+    "kitchen-kind": {
+     "kitchens": [
+      {
+       "area_m2": 6.25,
+       "kind": "open kitchen zone",
+       "opens_onto": "d",
+       "room": "a"
+      }
+     ]
+    },
+    "net-floor-area": {
+     "area_m2": 53.125,
+     "cells": 136
+    },
+    "room-area": {
+     "apartment_m2": 53.125,
+     "rooms": {
+      "a": 6.25,
+      "b": 6.25,
+      "c": 7.812,
+      "d": 21.094,
+      "e": 11.719
+     },
+     "types": {
+      "a": "Open kitchen",
+      "b": "Bathroom",
+      "c": "Corridor",
+      "d": "Living room",
+      "e": "Bedroom"
+     }
+    },
+    "room-corners": {
+     "largest": 6,
+     "rooms": {
+      "a": 4,
+      "b": 6,
+      "c": 6,
+      "d": 6,
+      "e": 4
+     },
+     "rooms_over_4_corners": 3
+    },
+    "room-count": {
+     "by_type": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Children": 0,
+      "Corridor": 1,
+      "Kitchen": 0,
+      "Living room": 1,
+      "Open kitchen": 1,
+      "Studio": 0,
+      "WC": 0
+     },
+     "total": 5
+    },
+    "room-elongation": {
+     "largest": 1.6667,
+     "rooms": {
+      "d": 1.6667,
+      "e": 1.2
+     }
+    },
+    "room-outside-wall": {
+     "apartment": {
+      "by_direction_m": {
+       "E": 0.0,
+       "N": 0.0,
+       "S": 10.0,
+       "W": 6.25
+      },
+      "total_m": 16.25
+     },
+     "directions": "sides of the drawing (N = up)",
+     "rooms": {
+      "a": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 0.0,
+        "W": 2.5
+       },
+       "total_m": 2.5
+      },
+      "b": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 0.0,
+        "W": 0.0
+       },
+       "total_m": 0.0
+      },
+      "c": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 0.0,
+        "W": 0.0
+       },
+       "total_m": 0.0
+      },
+      "d": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 6.25,
+        "W": 3.75
+       },
+       "total_m": 10.0
+      },
+      "e": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 3.75,
+        "W": 0.0
+       },
+       "total_m": 3.75
+      }
+     }
+    },
+    "room-roles": {
+     "groups": {
+      "circulation": {
+       "area_m2": 7.8125,
+       "n_rooms": 1,
+       "rooms": [
+        "c"
+       ],
+       "share": 0.1471
+      },
+      "day": {
+       "area_m2": 27.34375,
+       "n_rooms": 2,
+       "rooms": [
+        "a",
+        "d"
+       ],
+       "share": 0.5147
+      },
+      "sleeping": {
+       "area_m2": 11.71875,
+       "n_rooms": 1,
+       "rooms": [
+        "e"
+       ],
+       "share": 0.2206
+      },
+      "wet": {
+       "area_m2": 6.25,
+       "n_rooms": 1,
+       "rooms": [
+        "b"
+       ],
+       "share": 0.1176
+      }
+     },
+     "habitable": [
+      "d",
+      "e"
+     ]
+    },
+    "room-width": {
+     "a": {
+      "clear_width_m": 2.5,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       2.5,
+       2.5
+      ],
+      "type": "Open kitchen"
+     },
+     "b": {
+      "clear_width_m": 1.25,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       3.75,
+       1.875
+      ],
+      "type": "Bathroom"
+     },
+     "c": {
+      "clear_width_m": 0.625,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       5.0,
+       1.875
+      ],
+      "type": "Corridor"
+     },
+     "d": {
+      "clear_width_m": 2.5,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       6.25,
+       3.75
+      ],
+      "type": "Living room"
+     },
+     "e": {
+      "clear_width_m": 3.125,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       3.75,
+       3.125
+      ],
+      "type": "Bedroom"
+     }
+    },
+    "sleeping-beside-day-zone": {
+     "count": 1,
+     "rooms": {
+      "e": [
+       "d"
+      ]
+     }
+    },
+    "sleeping-places": {
+     "bedrooms": 1,
+     "childrens_rooms": 0,
+     "places": 2
+    },
+    "walk-through-rooms": {
+     "count": 0,
+     "rooms": []
+    },
+    "wet-room-count": {
+     "bathrooms": 1,
+     "wcs": 0
+    },
+    "wet-rooms-outside-wall": {
+     "all": false,
+     "n_wet_rooms": 1,
+     "rooms": {
+      "b": false
+     },
+     "share": 0.0,
+     "with_outside_wall": 0
+    },
+    "window-directions": {
+     "compass": null,
+     "directions": [
+      "S",
+      "W"
+     ],
+     "directions_are": "sides of the drawing (N = up)",
+     "kind": "corner",
+     "n_directions": 2
+    },
+    "zoning-paths": {
+     "count": 0,
+     "paths": {
+      "e": "entrance>c>e"
+     },
+     "rooms": []
+    }
+   },
+   "not_applicable": {
+    "north-only-rooms": "the brief lacks orientation"
+   },
+   "not_computed": {},
+   "parse_errors": null,
+   "plan_problems": [],
+   "unticked": [],
+   "variant": "V1"
+  }
+ },
+ "two_room_valid": {
+  "check": {
+   "alternative": null,
+   "brief_fit": [],
+   "brief_id": "C243",
+   "brief_notes": [],
+   "entrance": {
+    "room": "c",
+    "room_type": "Corridor",
+    "sides": [
+     [
+      11,
+      7,
+      "N"
+     ],
+     [
+      12,
+      7,
+      "N"
+     ]
+    ]
+   },
+   "failures": [],
+   "format": "floorplan-designer-check@2",
+   "furniture": {
+    "every_room_complete": true,
+    "rooms": {
+     "a": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 100
+     },
+     "b": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 100
+     },
+     "d": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 100
+     },
+     "e": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 85
+     }
+    },
+    "score": 95.98
+   },
+   "lines": [
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "complete-layout",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "parse: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "layout-on-grid",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "the plan is in the cell form on the brief's grid of 0.625 m (every wall, door and entrance on grid lines by construction)"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "programme-rooms",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R1: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "min-room-area",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R2: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "min-room-width",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R3: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "room-one-piece",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "S1: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "no-hole-or-pinch",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "S2: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "max-corners",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R4': pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "max-elongation",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R6: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "window-habitable",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R7: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "open-kitchen-contact",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R10: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "reach-through-circulation",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R8: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "entrance-into-hub",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R8, R11: pass, pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "entrance-on-door-wall",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R12: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "interior-door-form",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "DOOR: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "one-door-per-room",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R13: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "legacy-point-door",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "DOOR: pass (point doors are archive plans only; for a plan with 2-cell doors DOOR judges the 2-cell form)"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "furniture-min-score",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "F60: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "furniture-quality-threshold",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "D1a: pass (the TARGET line: valid, every furnished room complete, score >= the gate)"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "high-furniture-score",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "apartment-furniture-score": {
+       "error": null,
+       "every_room_complete": true,
+       "n_rooms_where_a_piece_fits_nowhere": 0,
+       "rooms": {
+        "a": 100,
+        "b": 100,
+        "d": 100,
+        "e": 85
+       },
+       "rooms_where_a_piece_fits_nowhere": [],
+       "score": 95.98
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "simple-room-shapes",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "room-corners": {
+       "largest": 6,
+       "rooms": {
+        "a": 4,
+        "b": 4,
+        "c": 4,
+        "d": 6,
+        "e": 4
+       },
+       "rooms_over_4_corners": 1
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "little-dark-area",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "daylight-depth": {
+       "also_at": {
+        "4.375": {
+         "dark_area_m2": 0.0,
+         "dark_share": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "5.625": {
+         "dark_area_m2": 0.0,
+         "dark_share": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "6.25": {
+         "dark_area_m2": 0.0,
+         "dark_share": 0.0,
+         "rooms_with_dark_area": 0
+        }
+       },
+       "dark_area_m2": 0.0,
+       "dark_share": 0.0,
+       "depth_m": 3.75,
+       "every_depth_m": {
+        "0": {
+         "dark_area_m2": 39.0625,
+         "rooms_with_dark_area": 2
+        },
+        "0.625": {
+         "dark_area_m2": 29.296875,
+         "rooms_with_dark_area": 2
+        },
+        "1.25": {
+         "dark_area_m2": 20.3125,
+         "rooms_with_dark_area": 2
+        },
+        "1.875": {
+         "dark_area_m2": 12.109375,
+         "rooms_with_dark_area": 2
+        },
+        "10": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "2.5": {
+         "dark_area_m2": 4.6875,
+         "rooms_with_dark_area": 2
+        },
+        "3.125": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "3.75": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "4.375": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "5": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "5.625": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "6.25": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "6.875": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "7.5": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "8.125": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "8.75": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "9.375": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        }
+       },
+       "floor_area_m2": 39.0625,
+       "max_distance_m": {
+        "d": 2.8125,
+        "e": 2.8125
+       },
+       "open_kitchen_counted_with": {
+        "a": "d"
+       },
+       "rooms_with_dark_area": 0
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "private-sleeping-rooms",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "door-depth": {
+       "depth": {
+        "a": 2,
+        "b": 2,
+        "c": 1,
+        "d": 2,
+        "e": 2
+       },
+       "every_sleeping_room_deeper_than_living": false,
+       "living_depth": 2,
+       "shallowest_sleeping_room": 2,
+       "sleeping_room_depths": {
+        "e": 2
+       }
+      },
+      "walk-through-rooms": {
+       "count": 0,
+       "rooms": []
+      },
+      "zoning-paths": {
+       "count": 0,
+       "paths": {
+        "e": "entrance>c>e"
+       },
+       "rooms": []
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "windows-several-directions",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "window-directions": {
+       "compass": null,
+       "directions": [
+        "S",
+        "W"
+       ],
+       "directions_are": "sides of the drawing (N = up)",
+       "kind": "corner",
+       "n_directions": 2
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "little-hall-area",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "hall-share": {
+       "hall_area_m2": 9.375,
+       "share": 0.1765
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "wet-rooms-window",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "wet-rooms-outside-wall": {
+       "all": false,
+       "n_wet_rooms": 1,
+       "rooms": {
+        "b": false
+       },
+       "share": 0.0,
+       "with_outside_wall": 0
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "daylit-hall",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "hall-daylight": {
+       "depth_m": 3.75,
+       "every_depth_m": {
+        "0": 9.375,
+        "0.625": 9.375,
+        "1.25": 9.375,
+        "1.875": 9.375,
+        "10": 9.375,
+        "2.5": 9.375,
+        "3.125": 9.375,
+        "3.75": 9.375,
+        "4.375": 9.375,
+        "5": 9.375,
+        "5.625": 9.375,
+        "6.25": 9.375,
+        "6.875": 9.375,
+        "7.5": 9.375,
+        "8.125": 9.375,
+        "8.75": 9.375,
+        "9.375": 9.375
+       },
+       "hall_area_beyond_m2": 9.375,
+       "halls": [
+        "c"
+       ],
+       "status": "not every hall owns outside wall"
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    }
+   ],
+   "on_grid": true,
+   "plan_problems": [],
+   "rooms": [
+    {
+     "area_m2": 6.25,
+     "char": "a",
+     "type": "Open kitchen"
+    },
+    {
+     "area_m2": 4.688,
+     "char": "b",
+     "type": "Bathroom"
+    },
+    {
+     "area_m2": 9.375,
+     "char": "c",
+     "type": "Corridor"
+    },
+    {
+     "area_m2": 21.094,
+     "char": "d",
+     "type": "Living room"
+    },
+    {
+     "area_m2": 11.719,
+     "char": "e",
+     "type": "Bedroom"
+    }
+   ],
+   "rules": {
+    "D1a": "pass",
+    "DOOR": "pass",
+    "F60": "pass",
+    "R1": "pass",
+    "R10": "pass",
+    "R11": "pass",
+    "R12": "pass",
+    "R13": "pass",
+    "R2": "pass",
+    "R3": "pass",
+    "R4'": "pass",
+    "R6": "pass",
+    "R7": "pass",
+    "R8": "pass",
+    "S1": "pass",
+    "S2": "pass",
+    "parse": "pass"
+   },
+   "ruleset": "base-2026-10-13",
+   "target": true,
+   "tool": "the plan checker (stc floorplan check)",
+   "valid": true,
+   "variant": "V1"
+  },
+  "check_text": "CHECK C243 V1  (the plan checker (stc floorplan check), rule set base-2026-10-13)\nrooms: a Open kitchen 6.25 m2, b Bathroom 4.688 m2, c Corridor 9.375 m2, d Living room 21.094 m2, e Bedroom 11.719 m2\nentrance: [[11, 7, 'N'], [12, 7, 'N']] into room 'c' (Corridor)\nfurniture: apartment score 95.98, every room complete: True\n  a: score 100, complete True\n  b: score 100, complete True\n  d: score 100, complete True\n  e: score 85, complete True\nVALID DESIGN: YES\nTARGET (valid, every furnished room complete, apartment score >= 90): PASS\nTICKED LINES COVERED BY THE TOOLS (27):\n  criteria:complete-layout: met (parse: pass)\n  criteria:layout-on-grid: met (the plan is in the cell form on the brief's grid of 0.625 m (every wall, door and entrance on grid lines by construction))\n  criteria:programme-rooms: met (R1: pass)\n  criteria:min-room-area: met (R2: pass)\n  criteria:min-room-width: met (R3: pass)\n  criteria:room-one-piece: met (S1: pass)\n  criteria:no-hole-or-pinch: met (S2: pass)\n  criteria:max-corners: met (R4': pass)\n  criteria:max-elongation: met (R6: pass)\n  criteria:window-habitable: met (R7: pass)\n  criteria:open-kitchen-contact: met (R10: pass)\n  criteria:reach-through-circulation: met (R8: pass)\n  criteria:entrance-into-hub: met (R8, R11: pass, pass)\n  criteria:entrance-on-door-wall: met (R12: pass)\n  criteria:interior-door-form: met (DOOR: pass)\n  criteria:one-door-per-room: met (R13: pass)\n  criteria:legacy-point-door: met (DOOR: pass (point doors are archive plans only; for a plan with 2-cell doors DOOR judges the 2-cell form))\n  criteria:furniture-min-score: met (F60: pass)\n  criteria:furniture-quality-threshold: met (D1a: pass (the TARGET line: valid, every furnished room complete, score >= the gate))\n  goals:high-furniture-score: reported (the value is reported; a goal has no pass or fail) = {\"apartment-furniture-score\": {\"score\": 95.98, \"every_room_complete\": true, \"error\": null, \"rooms\": {\"a\": 100, \"b\": 100, \"d\": 100, \"e\": 85}, \"rooms_where_a_piec\n  goals:simple-room-shapes: reported (the value is reported; a goal has no pass or fail) = {\"room-corners\": {\"rooms\": {\"a\": 4, \"b\": 4, \"c\": 4, \"d\": 6, \"e\": 4}, \"rooms_over_4_corners\": 1, \"largest\": 6}}\n  goals:little-dark-area: reported (the value is reported; a goal has no pass or fail) = {\"daylight-depth\": {\"depth_m\": 3.75, \"dark_area_m2\": 0.0, \"dark_share\": 0.0, \"rooms_with_dark_area\": 0, \"also_at\": {\"4.375\": {\"dark_area_m2\": 0.0, \"dark_share\":\n  goals:private-sleeping-rooms: reported (the value is reported; a goal has no pass or fail) = {\"zoning-paths\": {\"count\": 0, \"rooms\": [], \"paths\": {\"e\": \"entrance>c>e\"}}, \"walk-through-rooms\": {\"count\": 0, \"rooms\": []}, \"door-depth\": {\"depth\": {\"a\": 2, \"b\n  goals:windows-several-directions: reported (the value is reported; a goal has no pass or fail) = {\"window-directions\": {\"directions\": [\"S\", \"W\"], \"n_directions\": 2, \"kind\": \"corner\", \"directions_are\": \"sides of the drawing (N = up)\", \"compass\": null}}\n  goals:little-hall-area: reported (the value is reported; a goal has no pass or fail) = {\"hall-share\": {\"hall_area_m2\": 9.375, \"share\": 0.1765}}\n  goals:wet-rooms-window: reported (the value is reported; a goal has no pass or fail) = {\"wet-rooms-outside-wall\": {\"n_wet_rooms\": 1, \"with_outside_wall\": 0, \"share\": 0.0, \"all\": false, \"rooms\": {\"b\": false}}}\n  goals:daylit-hall: reported (the value is reported; a goal has no pass or fail) = {\"hall-daylight\": {\"depth_m\": 3.75, \"hall_area_beyond_m2\": 9.375, \"status\": \"not every hall owns outside wall\", \"halls\": [\"c\"], \"every_depth_m\": {\"0\": 9.375, \"0\nTICKED LINES NOT APPLICABLE (0):\nTICKED LINES THE TOOLS COULD NOT CHECK, judge them yourself (0):",
+  "measures": {
+   "brief_fit": [],
+   "brief_id": "C243",
+   "brief_notes": [],
+   "computed_with": {
+    "cell_m": 0.625,
+    "frame": "the brief's grid units, y up",
+    "geom": "geom@59e023571f0b3293",
+    "qual": "qual@aadd1ec40e14b359",
+    "ruleset": "base-2026-10-13"
+   },
+   "format": "floorplan-designer-measures@2",
+   "internals": {
+    "entrance-wall": {
+     "length_m": 9.375,
+     "mode": "wall",
+     "runs": [
+      {
+       "a": 8,
+       "b": 10,
+       "line": 4,
+       "side": "E"
+      },
+      {
+       "a": 7,
+       "b": 8,
+       "line": 16,
+       "side": "E"
+      },
+      {
+       "a": 4,
+       "b": 16,
+       "line": 8,
+       "side": "N"
+      }
+     ]
+    },
+    "furniture-doors-windows": {
+     "a": {
+      "error": null,
+      "warnings": []
+     },
+     "b": {
+      "error": null,
+      "warnings": []
+     },
+     "d": {
+      "error": null,
+      "warnings": []
+     },
+     "e": {
+      "error": null,
+      "warnings": []
+     }
+    },
+    "furniture-set": {
+     "a": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Kitchen",
+        4
+       ]
+      ]
+     },
+     "b": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Bathtube",
+        5
+       ],
+       [
+        "Toilet",
+        5
+       ],
+       [
+        "Sinc",
+        2
+       ]
+      ]
+     },
+     "d": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Sofa",
+        6
+       ],
+       [
+        "Dining",
+        9
+       ]
+      ]
+     },
+     "e": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Bed",
+        5
+       ],
+       [
+        "Wardrobe",
+        8
+       ]
+      ]
+     }
+    },
+    "furniture-sizes": {
+     "apartment_type": "2r",
+     "furniture_class": 2
+    },
+    "outline-narrow-parts": {
+     "H": 10,
+     "W": 16,
+     "app_door_length_m": 0.625,
+     "app_door_on_door_wall": true,
+     "app_door_sides": [
+      [
+       14,
+       7,
+       "N"
+      ]
+     ],
+     "area_fit": [],
+     "area_m2": 53.125,
+     "cells": 136,
+     "core_grids": 8,
+     "corridor_grids": 14,
+     "door_wall_length_m": 9.375,
+     "door_wall_max_run_grids": 12,
+     "door_wall_n_sides": 15,
+     "door_wall_null_reason": null,
+     "door_wall_runs": [
+      {
+       "a": 8,
+       "b": 10,
+       "line": 4,
+       "side": "E"
+      },
+      {
+       "a": 7,
+       "b": 8,
+       "line": 16,
+       "side": "E"
+      },
+      {
+       "a": 4,
+       "b": 16,
+       "line": 8,
+       "side": "N"
+      }
+     ],
+     "door_wall_sides": [
+      [
+       3,
+       8,
+       "E"
+      ],
+      [
+       3,
+       9,
+       "E"
+      ],
+      [
+       4,
+       7,
+       "N"
+      ],
+      [
+       5,
+       7,
+       "N"
+      ],
+      [
+       6,
+       7,
+       "N"
+      ],
+      [
+       7,
+       7,
+       "N"
+      ],
+      [
+       8,
+       7,
+       "N"
+      ],
+      [
+       9,
+       7,
+       "N"
+      ],
+      [
+       10,
+       7,
+       "N"
+      ],
+      [
+       11,
+       7,
+       "N"
+      ],
+      [
+       12,
+       7,
+       "N"
+      ],
+      [
+       13,
+       7,
+       "N"
+      ],
+      [
+       14,
+       7,
+       "N"
+      ],
+      [
+       15,
+       7,
+       "E"
+      ],
+      [
+       15,
+       7,
+       "N"
+      ]
+     ],
+     "edge_grids": {
+      "core": 8,
+      "corridor": 14,
+      "facade": 26,
+      "party": 4
+     },
+     "facade_grids": 26,
+     "has_door_wall": true,
+     "other_flags": {},
+     "outline_narrow_cells": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      8,
+      8,
+      8,
+      8
+     ],
+     "party_grids": 4,
+     "type": "2r"
+    },
+    "requirement-shortfall": {},
+    "room-furniture-score": {
+     "a": 100,
+     "b": 100,
+     "d": 100,
+     "e": 85
+    },
+    "shared-walls": [
+     {
+      "longest_run_grids": 2,
+      "rooms": [
+       "a",
+       "b"
+      ],
+      "types": [
+       "Open kitchen",
+       "Bathroom"
+      ]
+     },
+     {
+      "longest_run_grids": 4,
+      "rooms": [
+       "a",
+       "d"
+      ],
+      "types": [
+       "Open kitchen",
+       "Living room"
+      ]
+     },
+     {
+      "longest_run_grids": 3,
+      "rooms": [
+       "b",
+       "c"
+      ],
+      "types": [
+       "Bathroom",
+       "Corridor"
+      ]
+     },
+     {
+      "longest_run_grids": 4,
+      "rooms": [
+       "b",
+       "d"
+      ],
+      "types": [
+       "Bathroom",
+       "Living room"
+      ]
+     },
+     {
+      "longest_run_grids": 2,
+      "rooms": [
+       "c",
+       "d"
+      ],
+      "types": [
+       "Corridor",
+       "Living room"
+      ]
+     },
+     {
+      "longest_run_grids": 6,
+      "rooms": [
+       "c",
+       "e"
+      ],
+      "types": [
+       "Corridor",
+       "Bedroom"
+      ]
+     },
+     {
+      "longest_run_grids": 5,
+      "rooms": [
+       "d",
+       "e"
+      ],
+      "types": [
+       "Living room",
+       "Bedroom"
+      ]
+     }
+    ],
+    "windows-model": {
+     "a": {
+      "points_m": [
+       [
+        0.0,
+        5.0
+       ]
+      ],
+      "windows": 1
+     },
+     "b": {
+      "points_m": [],
+      "windows": 0
+     },
+     "c": {
+      "points_m": [],
+      "windows": 0
+     },
+     "d": {
+      "points_m": [
+       [
+        3.125,
+        0.0
+       ],
+       [
+        0.0,
+        1.875
+       ]
+      ],
+      "windows": 2
+     },
+     "e": {
+      "points_m": [
+       [
+        8.125,
+        0.0
+       ]
+      ],
+      "windows": 1
+     }
+    }
+   },
+   "internals_not_computed": {
+    "cell-agreement": "the brief has no existing designs with a layout"
+   },
+   "judge_yourself": {},
+   "measures": {
+    "apartment-furniture-score": {
+     "error": null,
+     "every_room_complete": true,
+     "n_rooms_where_a_piece_fits_nowhere": 0,
+     "rooms": {
+      "a": 100,
+      "b": 100,
+      "d": 100,
+      "e": 85
+     },
+     "rooms_where_a_piece_fits_nowhere": [],
+     "score": 95.98
+    },
+    "apartment-type-drawn": {
+     "briefed_type": "2r",
+     "rooms": 2,
+     "same_as_briefed": true,
+     "type": "2r"
+    },
+    "daylight-depth": {
+     "also_at": {
+      "4.375": {
+       "dark_area_m2": 0.0,
+       "dark_share": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "5.625": {
+       "dark_area_m2": 0.0,
+       "dark_share": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "6.25": {
+       "dark_area_m2": 0.0,
+       "dark_share": 0.0,
+       "rooms_with_dark_area": 0
+      }
+     },
+     "dark_area_m2": 0.0,
+     "dark_share": 0.0,
+     "depth_m": 3.75,
+     "every_depth_m": {
+      "0": {
+       "dark_area_m2": 39.0625,
+       "rooms_with_dark_area": 2
+      },
+      "0.625": {
+       "dark_area_m2": 29.296875,
+       "rooms_with_dark_area": 2
+      },
+      "1.25": {
+       "dark_area_m2": 20.3125,
+       "rooms_with_dark_area": 2
+      },
+      "1.875": {
+       "dark_area_m2": 12.109375,
+       "rooms_with_dark_area": 2
+      },
+      "10": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "2.5": {
+       "dark_area_m2": 4.6875,
+       "rooms_with_dark_area": 2
+      },
+      "3.125": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "3.75": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "4.375": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "5": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "5.625": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "6.25": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "6.875": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "7.5": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "8.125": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "8.75": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "9.375": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      }
+     },
+     "floor_area_m2": 39.0625,
+     "max_distance_m": {
+      "d": 2.8125,
+      "e": 2.8125
+     },
+     "open_kitchen_counted_with": {
+      "a": "d"
+     },
+     "rooms_with_dark_area": 0
+    },
+    "door-depth": {
+     "depth": {
+      "a": 2,
+      "b": 2,
+      "c": 1,
+      "d": 2,
+      "e": 2
+     },
+     "every_sleeping_room_deeper_than_living": false,
+     "living_depth": 2,
+     "shallowest_sleeping_room": 2,
+     "sleeping_room_depths": {
+      "e": 2
+     }
+    },
+    "door-tree": {
+     "entered_from": {
+      "a": "d",
+      "b": "c",
+      "c": "entrance",
+      "d": "c",
+      "e": "c"
+     },
+     "entrance_room": "c",
+     "entrance_room_type": "Corridor",
+     "entrance_sides": [
+      [
+       11,
+       7,
+       "N"
+      ],
+      [
+       12,
+       7,
+       "N"
+      ]
+     ],
+     "rooms_with_several_doors": [],
+     "rooms_without_door": [],
+     "unreached_rooms": []
+    },
+    "hall-daylight": {
+     "depth_m": 3.75,
+     "every_depth_m": {
+      "0": 9.375,
+      "0.625": 9.375,
+      "1.25": 9.375,
+      "1.875": 9.375,
+      "10": 9.375,
+      "2.5": 9.375,
+      "3.125": 9.375,
+      "3.75": 9.375,
+      "4.375": 9.375,
+      "5": 9.375,
+      "5.625": 9.375,
+      "6.25": 9.375,
+      "6.875": 9.375,
+      "7.5": 9.375,
+      "8.125": 9.375,
+      "8.75": 9.375,
+      "9.375": 9.375
+     },
+     "hall_area_beyond_m2": 9.375,
+     "halls": [
+      "c"
+     ],
+     "status": "not every hall owns outside wall"
+    },
+    "hall-share": {
+     "hall_area_m2": 9.375,
+     "share": 0.1765
+    },
+    "interior-wall-length": {
+     "interior_wall_m": 14.375,
+     "m_per_m2": 0.2706,
+     "net_floor_area_m2": 53.125,
+     "note": "door openings count as wall; walls on the outline do not",
+     "open_kitchen_sides_left_out_m": 2.5
+    },
+    "kitchen-kind": {
+     "kitchens": [
+      {
+       "area_m2": 6.25,
+       "kind": "open kitchen zone",
+       "opens_onto": "d",
+       "room": "a"
+      }
+     ]
+    },
+    "net-floor-area": {
+     "area_m2": 53.125,
+     "cells": 136
+    },
+    "room-area": {
+     "apartment_m2": 53.125,
+     "rooms": {
+      "a": 6.25,
+      "b": 4.688,
+      "c": 9.375,
+      "d": 21.094,
+      "e": 11.719
+     },
+     "types": {
+      "a": "Open kitchen",
+      "b": "Bathroom",
+      "c": "Corridor",
+      "d": "Living room",
+      "e": "Bedroom"
+     }
+    },
+    "room-corners": {
+     "largest": 6,
+     "rooms": {
+      "a": 4,
+      "b": 4,
+      "c": 4,
+      "d": 6,
+      "e": 4
+     },
+     "rooms_over_4_corners": 1
+    },
+    "room-count": {
+     "by_type": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Children": 0,
+      "Corridor": 1,
+      "Kitchen": 0,
+      "Living room": 1,
+      "Open kitchen": 1,
+      "Studio": 0,
+      "WC": 0
+     },
+     "total": 5
+    },
+    "room-elongation": {
+     "largest": 1.6667,
+     "rooms": {
+      "d": 1.6667,
+      "e": 1.2
+     }
+    },
+    "room-outside-wall": {
+     "apartment": {
+      "by_direction_m": {
+       "E": 0.0,
+       "N": 0.0,
+       "S": 10.0,
+       "W": 6.25
+      },
+      "total_m": 16.25
+     },
+     "directions": "sides of the drawing (N = up)",
+     "rooms": {
+      "a": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 0.0,
+        "W": 2.5
+       },
+       "total_m": 2.5
+      },
+      "b": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 0.0,
+        "W": 0.0
+       },
+       "total_m": 0.0
+      },
+      "c": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 0.0,
+        "W": 0.0
+       },
+       "total_m": 0.0
+      },
+      "d": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 6.25,
+        "W": 3.75
+       },
+       "total_m": 10.0
+      },
+      "e": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 3.75,
+        "W": 0.0
+       },
+       "total_m": 3.75
+      }
+     }
+    },
+    "room-roles": {
+     "groups": {
+      "circulation": {
+       "area_m2": 9.375,
+       "n_rooms": 1,
+       "rooms": [
+        "c"
+       ],
+       "share": 0.1765
+      },
+      "day": {
+       "area_m2": 27.34375,
+       "n_rooms": 2,
+       "rooms": [
+        "a",
+        "d"
+       ],
+       "share": 0.5147
+      },
+      "sleeping": {
+       "area_m2": 11.71875,
+       "n_rooms": 1,
+       "rooms": [
+        "e"
+       ],
+       "share": 0.2206
+      },
+      "wet": {
+       "area_m2": 4.6875,
+       "n_rooms": 1,
+       "rooms": [
+        "b"
+       ],
+       "share": 0.0882
+      }
+     },
+     "habitable": [
+      "d",
+      "e"
+     ]
+    },
+    "room-width": {
+     "a": {
+      "clear_width_m": 2.5,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       2.5,
+       2.5
+      ],
+      "type": "Open kitchen"
+     },
+     "b": {
+      "clear_width_m": 1.875,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       2.5,
+       1.875
+      ],
+      "type": "Bathroom"
+     },
+     "c": {
+      "clear_width_m": 1.875,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       5.0,
+       1.875
+      ],
+      "type": "Corridor"
+     },
+     "d": {
+      "clear_width_m": 2.5,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       6.25,
+       3.75
+      ],
+      "type": "Living room"
+     },
+     "e": {
+      "clear_width_m": 3.125,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       3.75,
+       3.125
+      ],
+      "type": "Bedroom"
+     }
+    },
+    "sleeping-beside-day-zone": {
+     "count": 1,
+     "rooms": {
+      "e": [
+       "d"
+      ]
+     }
+    },
+    "sleeping-places": {
+     "bedrooms": 1,
+     "childrens_rooms": 0,
+     "places": 2
+    },
+    "walk-through-rooms": {
+     "count": 0,
+     "rooms": []
+    },
+    "wet-room-count": {
+     "bathrooms": 1,
+     "wcs": 0
+    },
+    "wet-rooms-outside-wall": {
+     "all": false,
+     "n_wet_rooms": 1,
+     "rooms": {
+      "b": false
+     },
+     "share": 0.0,
+     "with_outside_wall": 0
+    },
+    "window-directions": {
+     "compass": null,
+     "directions": [
+      "S",
+      "W"
+     ],
+     "directions_are": "sides of the drawing (N = up)",
+     "kind": "corner",
+     "n_directions": 2
+    },
+    "zoning-paths": {
+     "count": 0,
+     "paths": {
+      "e": "entrance>c>e"
+     },
+     "rooms": []
+    }
+   },
+   "not_applicable": {
+    "north-only-rooms": "the brief lacks orientation"
+   },
+   "not_computed": {},
+   "parse_errors": null,
+   "plan_problems": [],
+   "unticked": [],
+   "variant": "V1"
+  }
+ },
+ "J1_F1-04": {
+  "check": {
+   "alternative": null,
+   "brief_fit": [],
+   "brief_id": "S1-F1-04",
+   "brief_notes": [],
+   "entrance": {
+    "room": "c",
+    "room_type": "Corridor",
+    "sides": [
+     [
+      10,
+      13,
+      "E"
+     ],
+     [
+      10,
+      14,
+      "E"
+     ]
+    ]
+   },
+   "failures": [],
+   "format": "floorplan-designer-check@2",
+   "furniture": {
+    "every_room_complete": true,
+    "rooms": {
+     "a": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 100
+     },
+     "b": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 100
+     },
+     "d": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 100
+     },
+     "e": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 100
+     },
+     "f": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 100
+     }
+    },
+    "score": 100.0
+   },
+   "lines": [
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "complete-layout",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "parse: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "layout-on-grid",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "the plan is in the cell form on the brief's grid of 0.625 m (every wall, door and entrance on grid lines by construction)"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "programme-rooms",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R1: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "min-room-area",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R2: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "min-room-width",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R3: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "room-one-piece",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "S1: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "no-hole-or-pinch",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "S2: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "max-corners",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R4': pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "max-elongation",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R6: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "window-habitable",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R7: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "open-kitchen-contact",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R10: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "reach-through-circulation",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R8: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "entrance-into-hub",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R8, R11: pass, pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "entrance-on-door-wall",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R12: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "interior-door-form",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "DOOR: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "one-door-per-room",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R13: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "legacy-point-door",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "DOOR: pass (point doors are archive plans only; for a plan with 2-cell doors DOOR judges the 2-cell form)"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "furniture-min-score",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "F60: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "furniture-quality-threshold",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "D1a: pass (the TARGET line: valid, every furnished room complete, score >= the gate)"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "high-furniture-score",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "apartment-furniture-score": {
+       "error": null,
+       "every_room_complete": true,
+       "n_rooms_where_a_piece_fits_nowhere": 0,
+       "rooms": {
+        "a": 100,
+        "b": 100,
+        "d": 100,
+        "e": 100,
+        "f": 100
+       },
+       "rooms_where_a_piece_fits_nowhere": [],
+       "score": 100.0
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "simple-room-shapes",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "room-corners": {
+       "largest": 6,
+       "rooms": {
+        "a": 4,
+        "b": 4,
+        "c": 6,
+        "d": 6,
+        "e": 4,
+        "f": 4
+       },
+       "rooms_over_4_corners": 2
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "little-dark-area",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "daylight-depth": {
+       "also_at": {
+        "4.375": {
+         "dark_area_m2": 13.28125,
+         "dark_share": 0.2036,
+         "rooms_with_dark_area": 2
+        },
+        "5.625": {
+         "dark_area_m2": 4.6875,
+         "dark_share": 0.0719,
+         "rooms_with_dark_area": 1
+        },
+        "6.25": {
+         "dark_area_m2": 3.125,
+         "dark_share": 0.0479,
+         "rooms_with_dark_area": 1
+        }
+       },
+       "dark_area_m2": 20.703125,
+       "dark_share": 0.3174,
+       "depth_m": 3.75,
+       "every_depth_m": {
+        "0": {
+         "dark_area_m2": 65.234375,
+         "rooms_with_dark_area": 3
+        },
+        "0.625": {
+         "dark_area_m2": 57.8125,
+         "rooms_with_dark_area": 3
+        },
+        "1.25": {
+         "dark_area_m2": 50.390625,
+         "rooms_with_dark_area": 3
+        },
+        "1.875": {
+         "dark_area_m2": 42.96875,
+         "rooms_with_dark_area": 3
+        },
+        "10": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "2.5": {
+         "dark_area_m2": 35.546875,
+         "rooms_with_dark_area": 3
+        },
+        "3.125": {
+         "dark_area_m2": 28.125,
+         "rooms_with_dark_area": 3
+        },
+        "3.75": {
+         "dark_area_m2": 20.703125,
+         "rooms_with_dark_area": 3
+        },
+        "4.375": {
+         "dark_area_m2": 13.28125,
+         "rooms_with_dark_area": 2
+        },
+        "5": {
+         "dark_area_m2": 7.8125,
+         "rooms_with_dark_area": 1
+        },
+        "5.625": {
+         "dark_area_m2": 4.6875,
+         "rooms_with_dark_area": 1
+        },
+        "6.25": {
+         "dark_area_m2": 3.125,
+         "rooms_with_dark_area": 1
+        },
+        "6.875": {
+         "dark_area_m2": 1.5625,
+         "rooms_with_dark_area": 1
+        },
+        "7.5": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "8.125": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "8.75": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "9.375": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        }
+       },
+       "floor_area_m2": 65.234375,
+       "max_distance_m": {
+        "a": 4.6875,
+        "b": 4.0625,
+        "d": 7.1875
+       },
+       "open_kitchen_counted_with": {
+        "f": "d"
+       },
+       "rooms_with_dark_area": 3
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "private-sleeping-rooms",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "door-depth": {
+       "depth": {
+        "a": 2,
+        "b": 2,
+        "c": 1,
+        "d": 2,
+        "e": 2,
+        "f": 2
+       },
+       "every_sleeping_room_deeper_than_living": false,
+       "living_depth": 2,
+       "shallowest_sleeping_room": 2,
+       "sleeping_room_depths": {
+        "a": 2,
+        "b": 2
+       }
+      },
+      "walk-through-rooms": {
+       "count": 0,
+       "rooms": []
+      },
+      "zoning-paths": {
+       "count": 0,
+       "paths": {
+        "a": "entrance>c>a",
+        "b": "entrance>c>b"
+       },
+       "rooms": []
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "windows-several-directions",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "window-directions": {
+       "compass": null,
+       "directions": [
+        "S",
+        "N"
+       ],
+       "directions_are": "sides of the drawing (N = up)",
+       "kind": "through",
+       "n_directions": 2
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "little-hall-area",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "hall-share": {
+       "hall_area_m2": 10.546875,
+       "share": 0.1311
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "wet-rooms-window",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "wet-rooms-outside-wall": {
+       "all": false,
+       "n_wet_rooms": 1,
+       "rooms": {
+        "e": false
+       },
+       "share": 0.0,
+       "with_outside_wall": 0
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "daylit-hall",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "hall-daylight": {
+       "depth_m": 3.75,
+       "every_depth_m": {
+        "0": 10.546875,
+        "0.625": 10.546875,
+        "1.25": 10.546875,
+        "1.875": 10.546875,
+        "10": 10.546875,
+        "2.5": 10.546875,
+        "3.125": 10.546875,
+        "3.75": 10.546875,
+        "4.375": 10.546875,
+        "5": 10.546875,
+        "5.625": 10.546875,
+        "6.25": 10.546875,
+        "6.875": 10.546875,
+        "7.5": 10.546875,
+        "8.125": 10.546875,
+        "8.75": 10.546875,
+        "9.375": 10.546875
+       },
+       "hall_area_beyond_m2": 10.546875,
+       "halls": [
+        "c"
+       ],
+       "status": "not every hall owns outside wall"
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    }
+   ],
+   "on_grid": true,
+   "plan_problems": [],
+   "rooms": [
+    {
+     "area_m2": 18.75,
+     "char": "a",
+     "type": "Bedroom"
+    },
+    {
+     "area_m2": 13.672,
+     "char": "b",
+     "type": "Children"
+    },
+    {
+     "area_m2": 10.547,
+     "char": "c",
+     "type": "Corridor"
+    },
+    {
+     "area_m2": 26.562,
+     "char": "d",
+     "type": "Living room"
+    },
+    {
+     "area_m2": 4.688,
+     "char": "e",
+     "type": "Bathroom"
+    },
+    {
+     "area_m2": 6.25,
+     "char": "f",
+     "type": "Open kitchen"
+    }
+   ],
+   "rules": {
+    "D1a": "pass",
+    "DOOR": "pass",
+    "F60": "pass",
+    "R1": "pass",
+    "R10": "pass",
+    "R11": "pass",
+    "R12": "pass",
+    "R13": "pass",
+    "R2": "pass",
+    "R3": "pass",
+    "R4'": "pass",
+    "R6": "pass",
+    "R7": "pass",
+    "R8": "pass",
+    "S1": "pass",
+    "S2": "pass",
+    "parse": "pass"
+   },
+   "ruleset": "base-2026-10-13",
+   "target": true,
+   "tool": "the plan checker (stc floorplan check)",
+   "valid": true,
+   "variant": "J1-A"
+  },
+  "check_text": "CHECK S1-F1-04 J1-A  (the plan checker (stc floorplan check), rule set base-2026-10-13)\nrooms: a Bedroom 18.75 m2, b Children 13.672 m2, c Corridor 10.547 m2, d Living room 26.562 m2, e Bathroom 4.688 m2, f Open kitchen 6.25 m2\nentrance: [[10, 13, 'E'], [10, 14, 'E']] into room 'c' (Corridor)\nfurniture: apartment score 100.0, every room complete: True\n  a: score 100, complete True\n  b: score 100, complete True\n  d: score 100, complete True\n  e: score 100, complete True\n  f: score 100, complete True\nVALID DESIGN: YES\nTARGET (valid, every furnished room complete, apartment score >= 90): PASS\nTICKED LINES COVERED BY THE TOOLS (27):\n  criteria:complete-layout: met (parse: pass)\n  criteria:layout-on-grid: met (the plan is in the cell form on the brief's grid of 0.625 m (every wall, door and entrance on grid lines by construction))\n  criteria:programme-rooms: met (R1: pass)\n  criteria:min-room-area: met (R2: pass)\n  criteria:min-room-width: met (R3: pass)\n  criteria:room-one-piece: met (S1: pass)\n  criteria:no-hole-or-pinch: met (S2: pass)\n  criteria:max-corners: met (R4': pass)\n  criteria:max-elongation: met (R6: pass)\n  criteria:window-habitable: met (R7: pass)\n  criteria:open-kitchen-contact: met (R10: pass)\n  criteria:reach-through-circulation: met (R8: pass)\n  criteria:entrance-into-hub: met (R8, R11: pass, pass)\n  criteria:entrance-on-door-wall: met (R12: pass)\n  criteria:interior-door-form: met (DOOR: pass)\n  criteria:one-door-per-room: met (R13: pass)\n  criteria:legacy-point-door: met (DOOR: pass (point doors are archive plans only; for a plan with 2-cell doors DOOR judges the 2-cell form))\n  criteria:furniture-min-score: met (F60: pass)\n  criteria:furniture-quality-threshold: met (D1a: pass (the TARGET line: valid, every furnished room complete, score >= the gate))\n  goals:high-furniture-score: reported (the value is reported; a goal has no pass or fail) = {\"apartment-furniture-score\": {\"score\": 100.0, \"every_room_complete\": true, \"error\": null, \"rooms\": {\"a\": 100, \"b\": 100, \"d\": 100, \"e\": 100, \"f\": 100}, \"rooms_w\n  goals:simple-room-shapes: reported (the value is reported; a goal has no pass or fail) = {\"room-corners\": {\"rooms\": {\"a\": 4, \"b\": 4, \"c\": 6, \"d\": 6, \"e\": 4, \"f\": 4}, \"rooms_over_4_corners\": 2, \"largest\": 6}}\n  goals:little-dark-area: reported (the value is reported; a goal has no pass or fail) = {\"daylight-depth\": {\"depth_m\": 3.75, \"dark_area_m2\": 20.703125, \"dark_share\": 0.3174, \"rooms_with_dark_area\": 3, \"also_at\": {\"4.375\": {\"dark_area_m2\": 13.28125,\n  goals:private-sleeping-rooms: reported (the value is reported; a goal has no pass or fail) = {\"zoning-paths\": {\"count\": 0, \"rooms\": [], \"paths\": {\"a\": \"entrance>c>a\", \"b\": \"entrance>c>b\"}}, \"walk-through-rooms\": {\"count\": 0, \"rooms\": []}, \"door-depth\": \n  goals:windows-several-directions: reported (the value is reported; a goal has no pass or fail) = {\"window-directions\": {\"directions\": [\"S\", \"N\"], \"n_directions\": 2, \"kind\": \"through\", \"directions_are\": \"sides of the drawing (N = up)\", \"compass\": null}}\n  goals:little-hall-area: reported (the value is reported; a goal has no pass or fail) = {\"hall-share\": {\"hall_area_m2\": 10.546875, \"share\": 0.1311}}\n  goals:wet-rooms-window: reported (the value is reported; a goal has no pass or fail) = {\"wet-rooms-outside-wall\": {\"n_wet_rooms\": 1, \"with_outside_wall\": 0, \"share\": 0.0, \"all\": false, \"rooms\": {\"e\": false}}}\n  goals:daylit-hall: reported (the value is reported; a goal has no pass or fail) = {\"hall-daylight\": {\"depth_m\": 3.75, \"hall_area_beyond_m2\": 10.546875, \"status\": \"not every hall owns outside wall\", \"halls\": [\"c\"], \"every_depth_m\": {\"0\": 10.54\nTICKED LINES NOT APPLICABLE (0):\nTICKED LINES THE TOOLS COULD NOT CHECK, judge them yourself (0):",
+  "measures": {
+   "brief_fit": [],
+   "brief_id": "S1-F1-04",
+   "brief_notes": [],
+   "computed_with": {
+    "cell_m": 0.625,
+    "frame": "the brief's grid units, y up",
+    "geom": "geom@59e023571f0b3293",
+    "qual": "qual@aadd1ec40e14b359",
+    "ruleset": "base-2026-10-13"
+   },
+   "format": "floorplan-designer-measures@2",
+   "internals": {
+    "entrance-wall": {
+     "length_m": 1.875,
+     "mode": "wall",
+     "runs": [
+      {
+       "a": 12,
+       "b": 15,
+       "line": 11,
+       "side": "E"
+      }
+     ]
+    },
+    "furniture-doors-windows": {
+     "a": {
+      "error": null,
+      "warnings": []
+     },
+     "b": {
+      "error": null,
+      "warnings": []
+     },
+     "d": {
+      "error": null,
+      "warnings": []
+     },
+     "e": {
+      "error": null,
+      "warnings": []
+     },
+     "f": {
+      "error": null,
+      "warnings": []
+     }
+    },
+    "furniture-set": {
+     "a": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Bed",
+        12
+       ],
+       [
+        "Wardrobe",
+        11
+       ]
+      ]
+     },
+     "b": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Bed",
+        12
+       ],
+       [
+        "Wardrobe",
+        8
+       ]
+      ]
+     },
+     "d": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Sofa",
+        6
+       ],
+       [
+        "Dining",
+        2
+       ]
+      ]
+     },
+     "e": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Bathtube",
+        7
+       ],
+       [
+        "Toilet",
+        3
+       ],
+       [
+        "Sinc",
+        2
+       ]
+      ]
+     },
+     "f": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Kitchen",
+        4
+       ]
+      ]
+     }
+    },
+    "furniture-sizes": {
+     "apartment_type": "3r",
+     "furniture_class": 3
+    },
+    "outline-narrow-parts": {
+     "H": 22,
+     "W": 11,
+     "app_door_length_m": 1.25,
+     "app_door_on_door_wall": true,
+     "app_door_sides": [
+      [
+       10,
+       12,
+       "E"
+      ],
+      [
+       10,
+       13,
+       "E"
+      ]
+     ],
+     "area_fit": [],
+     "area_m2": 80.469,
+     "cells": 206,
+     "core_grids": 10,
+     "corridor_grids": 0,
+     "door_wall_length_m": 1.875,
+     "door_wall_max_run_grids": 3,
+     "door_wall_n_sides": 3,
+     "door_wall_null_reason": null,
+     "door_wall_runs": [
+      {
+       "a": 12,
+       "b": 15,
+       "line": 11,
+       "side": "E"
+      }
+     ],
+     "door_wall_sides": [
+      [
+       10,
+       12,
+       "E"
+      ],
+      [
+       10,
+       13,
+       "E"
+      ],
+      [
+       10,
+       14,
+       "E"
+      ]
+     ],
+     "edge_grids": {
+      "core": 10,
+      "corridor": 0,
+      "facade": 19,
+      "party": 37
+     },
+     "facade_grids": 19,
+     "has_door_wall": true,
+     "other_flags": {},
+     "outline_narrow_cells": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "party_grids": 37,
+     "type": "3r"
+    },
+    "requirement-shortfall": {},
+    "room-furniture-score": {
+     "a": 100,
+     "b": 100,
+     "d": 100,
+     "e": 100,
+     "f": 100
+    },
+    "shared-walls": [
+     {
+      "longest_run_grids": 7,
+      "rooms": [
+       "a",
+       "b"
+      ],
+      "types": [
+       "Bedroom",
+       "Children"
+      ]
+     },
+     {
+      "longest_run_grids": 6,
+      "rooms": [
+       "a",
+       "c"
+      ],
+      "types": [
+       "Bedroom",
+       "Corridor"
+      ]
+     },
+     {
+      "longest_run_grids": 5,
+      "rooms": [
+       "b",
+       "c"
+      ],
+      "types": [
+       "Children",
+       "Corridor"
+      ]
+     },
+     {
+      "longest_run_grids": 4,
+      "rooms": [
+       "c",
+       "d"
+      ],
+      "types": [
+       "Corridor",
+       "Living room"
+      ]
+     },
+     {
+      "longest_run_grids": 4,
+      "rooms": [
+       "c",
+       "e"
+      ],
+      "types": [
+       "Corridor",
+       "Bathroom"
+      ]
+     },
+     {
+      "longest_run_grids": 3,
+      "rooms": [
+       "d",
+       "e"
+      ],
+      "types": [
+       "Living room",
+       "Bathroom"
+      ]
+     },
+     {
+      "longest_run_grids": 4,
+      "rooms": [
+       "d",
+       "f"
+      ],
+      "types": [
+       "Living room",
+       "Open kitchen"
+      ]
+     },
+     {
+      "longest_run_grids": 4,
+      "rooms": [
+       "e",
+       "f"
+      ],
+      "types": [
+       "Bathroom",
+       "Open kitchen"
+      ]
+     }
+    ],
+    "windows-model": {
+     "a": {
+      "points_m": [
+       [
+        1.875,
+        13.75
+       ]
+      ],
+      "windows": 1
+     },
+     "b": {
+      "points_m": [
+       [
+        5.3125,
+        13.75
+       ]
+      ],
+      "windows": 1
+     },
+     "c": {
+      "points_m": [],
+      "windows": 0
+     },
+     "d": {
+      "points_m": [
+       [
+        2.5,
+        0.0
+       ]
+      ],
+      "windows": 1
+     },
+     "e": {
+      "points_m": [],
+      "windows": 0
+     },
+     "f": {
+      "points_m": [],
+      "windows": 0
+     }
+    }
+   },
+   "internals_not_computed": {
+    "cell-agreement": "the brief has no existing designs with a layout"
+   },
+   "judge_yourself": {},
+   "measures": {
+    "apartment-furniture-score": {
+     "error": null,
+     "every_room_complete": true,
+     "n_rooms_where_a_piece_fits_nowhere": 0,
+     "rooms": {
+      "a": 100,
+      "b": 100,
+      "d": 100,
+      "e": 100,
+      "f": 100
+     },
+     "rooms_where_a_piece_fits_nowhere": [],
+     "score": 100.0
+    },
+    "apartment-type-drawn": {
+     "briefed_type": "3r",
+     "rooms": 3,
+     "same_as_briefed": true,
+     "type": "3r"
+    },
+    "daylight-depth": {
+     "also_at": {
+      "4.375": {
+       "dark_area_m2": 13.28125,
+       "dark_share": 0.2036,
+       "rooms_with_dark_area": 2
+      },
+      "5.625": {
+       "dark_area_m2": 4.6875,
+       "dark_share": 0.0719,
+       "rooms_with_dark_area": 1
+      },
+      "6.25": {
+       "dark_area_m2": 3.125,
+       "dark_share": 0.0479,
+       "rooms_with_dark_area": 1
+      }
+     },
+     "dark_area_m2": 20.703125,
+     "dark_share": 0.3174,
+     "depth_m": 3.75,
+     "every_depth_m": {
+      "0": {
+       "dark_area_m2": 65.234375,
+       "rooms_with_dark_area": 3
+      },
+      "0.625": {
+       "dark_area_m2": 57.8125,
+       "rooms_with_dark_area": 3
+      },
+      "1.25": {
+       "dark_area_m2": 50.390625,
+       "rooms_with_dark_area": 3
+      },
+      "1.875": {
+       "dark_area_m2": 42.96875,
+       "rooms_with_dark_area": 3
+      },
+      "10": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "2.5": {
+       "dark_area_m2": 35.546875,
+       "rooms_with_dark_area": 3
+      },
+      "3.125": {
+       "dark_area_m2": 28.125,
+       "rooms_with_dark_area": 3
+      },
+      "3.75": {
+       "dark_area_m2": 20.703125,
+       "rooms_with_dark_area": 3
+      },
+      "4.375": {
+       "dark_area_m2": 13.28125,
+       "rooms_with_dark_area": 2
+      },
+      "5": {
+       "dark_area_m2": 7.8125,
+       "rooms_with_dark_area": 1
+      },
+      "5.625": {
+       "dark_area_m2": 4.6875,
+       "rooms_with_dark_area": 1
+      },
+      "6.25": {
+       "dark_area_m2": 3.125,
+       "rooms_with_dark_area": 1
+      },
+      "6.875": {
+       "dark_area_m2": 1.5625,
+       "rooms_with_dark_area": 1
+      },
+      "7.5": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "8.125": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "8.75": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "9.375": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      }
+     },
+     "floor_area_m2": 65.234375,
+     "max_distance_m": {
+      "a": 4.6875,
+      "b": 4.0625,
+      "d": 7.1875
+     },
+     "open_kitchen_counted_with": {
+      "f": "d"
+     },
+     "rooms_with_dark_area": 3
+    },
+    "door-depth": {
+     "depth": {
+      "a": 2,
+      "b": 2,
+      "c": 1,
+      "d": 2,
+      "e": 2,
+      "f": 2
+     },
+     "every_sleeping_room_deeper_than_living": false,
+     "living_depth": 2,
+     "shallowest_sleeping_room": 2,
+     "sleeping_room_depths": {
+      "a": 2,
+      "b": 2
+     }
+    },
+    "door-tree": {
+     "entered_from": {
+      "a": "c",
+      "b": "c",
+      "c": "entrance",
+      "d": "c",
+      "e": "c",
+      "f": "d"
+     },
+     "entrance_room": "c",
+     "entrance_room_type": "Corridor",
+     "entrance_sides": [
+      [
+       10,
+       13,
+       "E"
+      ],
+      [
+       10,
+       14,
+       "E"
+      ]
+     ],
+     "rooms_with_several_doors": [],
+     "rooms_without_door": [],
+     "unreached_rooms": []
+    },
+    "hall-daylight": {
+     "depth_m": 3.75,
+     "every_depth_m": {
+      "0": 10.546875,
+      "0.625": 10.546875,
+      "1.25": 10.546875,
+      "1.875": 10.546875,
+      "10": 10.546875,
+      "2.5": 10.546875,
+      "3.125": 10.546875,
+      "3.75": 10.546875,
+      "4.375": 10.546875,
+      "5": 10.546875,
+      "5.625": 10.546875,
+      "6.25": 10.546875,
+      "6.875": 10.546875,
+      "7.5": 10.546875,
+      "8.125": 10.546875,
+      "8.75": 10.546875,
+      "9.375": 10.546875
+     },
+     "hall_area_beyond_m2": 10.546875,
+     "halls": [
+      "c"
+     ],
+     "status": "not every hall owns outside wall"
+    },
+    "hall-share": {
+     "hall_area_m2": 10.546875,
+     "share": 0.1311
+    },
+    "interior-wall-length": {
+     "interior_wall_m": 21.25,
+     "m_per_m2": 0.2641,
+     "net_floor_area_m2": 80.46875,
+     "note": "door openings count as wall; walls on the outline do not",
+     "open_kitchen_sides_left_out_m": 5.0
+    },
+    "kitchen-kind": {
+     "kitchens": [
+      {
+       "area_m2": 6.25,
+       "kind": "open kitchen zone",
+       "opens_onto": "d",
+       "room": "f"
+      }
+     ]
+    },
+    "net-floor-area": {
+     "area_m2": 80.46875,
+     "cells": 206
+    },
+    "room-area": {
+     "apartment_m2": 80.469,
+     "rooms": {
+      "a": 18.75,
+      "b": 13.672,
+      "c": 10.547,
+      "d": 26.562,
+      "e": 4.688,
+      "f": 6.25
+     },
+     "types": {
+      "a": "Bedroom",
+      "b": "Children",
+      "c": "Corridor",
+      "d": "Living room",
+      "e": "Bathroom",
+      "f": "Open kitchen"
+     }
+    },
+    "room-corners": {
+     "largest": 6,
+     "rooms": {
+      "a": 4,
+      "b": 4,
+      "c": 6,
+      "d": 6,
+      "e": 4,
+      "f": 4
+     },
+     "rooms_over_4_corners": 2
+    },
+    "room-count": {
+     "by_type": {
+      "Bathroom": 1,
+      "Bedroom": 1,
+      "Children": 1,
+      "Corridor": 1,
+      "Kitchen": 0,
+      "Living room": 1,
+      "Open kitchen": 1,
+      "Studio": 0,
+      "WC": 0
+     },
+     "total": 6
+    },
+    "room-elongation": {
+     "largest": 1.5,
+     "rooms": {
+      "a": 1.3333,
+      "b": 1.4,
+      "d": 1.5
+     }
+    },
+    "room-outside-wall": {
+     "apartment": {
+      "by_direction_m": {
+       "E": 0.0,
+       "N": 6.875,
+       "S": 5.0,
+       "W": 0.0
+      },
+      "total_m": 11.875
+     },
+     "directions": "sides of the drawing (N = up)",
+     "rooms": {
+      "a": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 3.75,
+        "S": 0.0,
+        "W": 0.0
+       },
+       "total_m": 3.75
+      },
+      "b": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 3.125,
+        "S": 0.0,
+        "W": 0.0
+       },
+       "total_m": 3.125
+      },
+      "c": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 0.0,
+        "W": 0.0
+       },
+       "total_m": 0.0
+      },
+      "d": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 5.0,
+        "W": 0.0
+       },
+       "total_m": 5.0
+      },
+      "e": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 0.0,
+        "W": 0.0
+       },
+       "total_m": 0.0
+      },
+      "f": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 0.0,
+        "W": 0.0
+       },
+       "total_m": 0.0
+      }
+     }
+    },
+    "room-roles": {
+     "groups": {
+      "circulation": {
+       "area_m2": 10.546875,
+       "n_rooms": 1,
+       "rooms": [
+        "c"
+       ],
+       "share": 0.1311
+      },
+      "day": {
+       "area_m2": 32.8125,
+       "n_rooms": 2,
+       "rooms": [
+        "d",
+        "f"
+       ],
+       "share": 0.4078
+      },
+      "sleeping": {
+       "area_m2": 32.421875,
+       "n_rooms": 2,
+       "rooms": [
+        "a",
+        "b"
+       ],
+       "share": 0.4029
+      },
+      "wet": {
+       "area_m2": 4.6875,
+       "n_rooms": 1,
+       "rooms": [
+        "e"
+       ],
+       "share": 0.0583
+      }
+     },
+     "habitable": [
+      "a",
+      "b",
+      "d"
+     ]
+    },
+    "room-width": {
+     "a": {
+      "clear_width_m": 3.75,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       3.75,
+       5.0
+      ],
+      "type": "Bedroom"
+     },
+     "b": {
+      "clear_width_m": 3.125,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       3.125,
+       4.375
+      ],
+      "type": "Children"
+     },
+     "c": {
+      "clear_width_m": 1.25,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       6.875,
+       1.875
+      ],
+      "type": "Corridor"
+     },
+     "d": {
+      "clear_width_m": 2.5,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       5.0,
+       7.5
+      ],
+      "type": "Living room"
+     },
+     "e": {
+      "clear_width_m": 1.875,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       2.5,
+       1.875
+      ],
+      "type": "Bathroom"
+     },
+     "f": {
+      "clear_width_m": 2.5,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       2.5,
+       2.5
+      ],
+      "type": "Open kitchen"
+     }
+    },
+    "sleeping-beside-day-zone": {
+     "count": 0,
+     "rooms": {}
+    },
+    "sleeping-places": {
+     "bedrooms": 1,
+     "childrens_rooms": 1,
+     "places": 3
+    },
+    "walk-through-rooms": {
+     "count": 0,
+     "rooms": []
+    },
+    "wet-room-count": {
+     "bathrooms": 1,
+     "wcs": 0
+    },
+    "wet-rooms-outside-wall": {
+     "all": false,
+     "n_wet_rooms": 1,
+     "rooms": {
+      "e": false
+     },
+     "share": 0.0,
+     "with_outside_wall": 0
+    },
+    "window-directions": {
+     "compass": null,
+     "directions": [
+      "S",
+      "N"
+     ],
+     "directions_are": "sides of the drawing (N = up)",
+     "kind": "through",
+     "n_directions": 2
+    },
+    "zoning-paths": {
+     "count": 0,
+     "paths": {
+      "a": "entrance>c>a",
+      "b": "entrance>c>b"
+     },
+     "rooms": []
+    }
+   },
+   "not_applicable": {
+    "north-only-rooms": "the brief lacks orientation"
+   },
+   "not_computed": {},
+   "parse_errors": null,
+   "plan_problems": [],
+   "unticked": [],
+   "variant": "J1-A"
+  }
+ },
+ "J1_F1-05": {
+  "check": {
+   "alternative": null,
+   "brief_fit": [],
+   "brief_id": "S1-F1-05",
+   "brief_notes": [],
+   "entrance": {
+    "room": "a",
+    "room_type": "Studio",
+    "sides": [
+     [
+      4,
+      11,
+      "N"
+     ],
+     [
+      5,
+      11,
+      "N"
+     ]
+    ]
+   },
+   "failures": [],
+   "format": "floorplan-designer-check@2",
+   "furniture": {
+    "every_room_complete": true,
+    "rooms": {
+     "a": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 100
+     },
+     "b": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 100
+     },
+     "c": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 100
+     }
+    },
+    "score": 100.0
+   },
+   "lines": [
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "complete-layout",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "parse: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "layout-on-grid",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "the plan is in the cell form on the brief's grid of 0.625 m (every wall, door and entrance on grid lines by construction)"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "programme-rooms",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R1: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "min-room-area",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R2: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "min-room-width",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R3: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "room-one-piece",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "S1: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "no-hole-or-pinch",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "S2: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "max-corners",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R4': pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "max-elongation",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R6: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "window-habitable",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R7: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "open-kitchen-contact",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R10: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "reach-through-circulation",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R8: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "entrance-into-hub",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R8, R11: pass, pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "entrance-on-door-wall",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R12: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "interior-door-form",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "DOOR: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "one-door-per-room",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R13: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "legacy-point-door",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "DOOR: pass (point doors are archive plans only; for a plan with 2-cell doors DOOR judges the 2-cell form)"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "furniture-min-score",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "F60: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "furniture-quality-threshold",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "D1a: pass (the TARGET line: valid, every furnished room complete, score >= the gate)"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "high-furniture-score",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "apartment-furniture-score": {
+       "error": null,
+       "every_room_complete": true,
+       "n_rooms_where_a_piece_fits_nowhere": 0,
+       "rooms": {
+        "a": 100,
+        "b": 100,
+        "c": 100
+       },
+       "rooms_where_a_piece_fits_nowhere": [],
+       "score": 100.0
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "simple-room-shapes",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "room-corners": {
+       "largest": 6,
+       "rooms": {
+        "a": 6,
+        "b": 4,
+        "c": 4
+       },
+       "rooms_over_4_corners": 1
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "little-dark-area",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "daylight-depth": {
+       "also_at": {
+        "4.375": {
+         "dark_area_m2": 9.375,
+         "dark_share": 0.3,
+         "rooms_with_dark_area": 1
+        },
+        "5.625": {
+         "dark_area_m2": 4.6875,
+         "dark_share": 0.15,
+         "rooms_with_dark_area": 1
+        },
+        "6.25": {
+         "dark_area_m2": 3.125,
+         "dark_share": 0.1,
+         "rooms_with_dark_area": 1
+        }
+       },
+       "dark_area_m2": 12.5,
+       "dark_share": 0.4,
+       "depth_m": 3.75,
+       "every_depth_m": {
+        "0": {
+         "dark_area_m2": 31.25,
+         "rooms_with_dark_area": 1
+        },
+        "0.625": {
+         "dark_area_m2": 28.125,
+         "rooms_with_dark_area": 1
+        },
+        "1.25": {
+         "dark_area_m2": 25.0,
+         "rooms_with_dark_area": 1
+        },
+        "1.875": {
+         "dark_area_m2": 21.875,
+         "rooms_with_dark_area": 1
+        },
+        "10": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "2.5": {
+         "dark_area_m2": 18.75,
+         "rooms_with_dark_area": 1
+        },
+        "3.125": {
+         "dark_area_m2": 15.625,
+         "rooms_with_dark_area": 1
+        },
+        "3.75": {
+         "dark_area_m2": 12.5,
+         "rooms_with_dark_area": 1
+        },
+        "4.375": {
+         "dark_area_m2": 9.375,
+         "rooms_with_dark_area": 1
+        },
+        "5": {
+         "dark_area_m2": 6.25,
+         "rooms_with_dark_area": 1
+        },
+        "5.625": {
+         "dark_area_m2": 4.6875,
+         "rooms_with_dark_area": 1
+        },
+        "6.25": {
+         "dark_area_m2": 3.125,
+         "rooms_with_dark_area": 1
+        },
+        "6.875": {
+         "dark_area_m2": 1.5625,
+         "rooms_with_dark_area": 1
+        },
+        "7.5": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "8.125": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "8.75": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "9.375": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        }
+       },
+       "floor_area_m2": 31.25,
+       "max_distance_m": {
+        "a": 7.1875
+       },
+       "open_kitchen_counted_with": {
+        "b": "a"
+       },
+       "rooms_with_dark_area": 1
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "private-sleeping-rooms",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "walk-through-rooms": {
+       "count": 1,
+       "rooms": [
+        "c"
+       ]
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "windows-several-directions",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "window-directions": {
+       "compass": null,
+       "directions": [
+        "S"
+       ],
+       "directions_are": "sides of the drawing (N = up)",
+       "kind": "single",
+       "n_directions": 1
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "little-hall-area",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "hall-share": {
+       "hall_area_m2": 0.0,
+       "share": 0.0
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "wet-rooms-window",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "wet-rooms-outside-wall": {
+       "all": false,
+       "n_wet_rooms": 1,
+       "rooms": {
+        "c": false
+       },
+       "share": 0.0,
+       "with_outside_wall": 0
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "daylit-hall",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "hall-daylight": {
+       "depth_m": 3.75,
+       "every_depth_m": {
+        "0": 0.0,
+        "0.625": 0.0,
+        "1.25": 0.0,
+        "1.875": 0.0,
+        "10": 0.0,
+        "2.5": 0.0,
+        "3.125": 0.0,
+        "3.75": 0.0,
+        "4.375": 0.0,
+        "5": 0.0,
+        "5.625": 0.0,
+        "6.25": 0.0,
+        "6.875": 0.0,
+        "7.5": 0.0,
+        "8.125": 0.0,
+        "8.75": 0.0,
+        "9.375": 0.0
+       },
+       "hall_area_beyond_m2": 0.0,
+       "halls": [],
+       "status": "no hall"
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    }
+   ],
+   "on_grid": true,
+   "plan_problems": [],
+   "rooms": [
+    {
+     "area_m2": 25.0,
+     "char": "a",
+     "type": "Studio"
+    },
+    {
+     "area_m2": 6.25,
+     "char": "b",
+     "type": "Open kitchen"
+    },
+    {
+     "area_m2": 6.25,
+     "char": "c",
+     "type": "Bathroom"
+    }
+   ],
+   "rules": {
+    "D1a": "pass",
+    "DOOR": "pass",
+    "F60": "pass",
+    "R1": "pass",
+    "R10": "pass",
+    "R11": "pass",
+    "R12": "pass",
+    "R13": "pass",
+    "R2": "pass",
+    "R3": "pass",
+    "R4'": "pass",
+    "R6": "pass",
+    "R7": "pass",
+    "R8": "pass",
+    "S1": "pass",
+    "S2": "pass",
+    "parse": "pass"
+   },
+   "ruleset": "base-2026-10-13",
+   "target": true,
+   "tool": "the plan checker (stc floorplan check)",
+   "valid": true,
+   "variant": "J1-A"
+  },
+  "check_text": "CHECK S1-F1-05 J1-A  (the plan checker (stc floorplan check), rule set base-2026-10-13)\nrooms: a Studio 25 m2, b Open kitchen 6.25 m2, c Bathroom 6.25 m2\nentrance: [[4, 11, 'N'], [5, 11, 'N']] into room 'a' (Studio)\nfurniture: apartment score 100.0, every room complete: True\n  a: score 100, complete True\n  b: score 100, complete True\n  c: score 100, complete True\nVALID DESIGN: YES\nTARGET (valid, every furnished room complete, apartment score >= 90): PASS\nTICKED LINES COVERED BY THE TOOLS (27):\n  criteria:complete-layout: met (parse: pass)\n  criteria:layout-on-grid: met (the plan is in the cell form on the brief's grid of 0.625 m (every wall, door and entrance on grid lines by construction))\n  criteria:programme-rooms: met (R1: pass)\n  criteria:min-room-area: met (R2: pass)\n  criteria:min-room-width: met (R3: pass)\n  criteria:room-one-piece: met (S1: pass)\n  criteria:no-hole-or-pinch: met (S2: pass)\n  criteria:max-corners: met (R4': pass)\n  criteria:max-elongation: met (R6: pass)\n  criteria:window-habitable: met (R7: pass)\n  criteria:open-kitchen-contact: met (R10: pass)\n  criteria:reach-through-circulation: met (R8: pass)\n  criteria:entrance-into-hub: met (R8, R11: pass, pass)\n  criteria:entrance-on-door-wall: met (R12: pass)\n  criteria:interior-door-form: met (DOOR: pass)\n  criteria:one-door-per-room: met (R13: pass)\n  criteria:legacy-point-door: met (DOOR: pass (point doors are archive plans only; for a plan with 2-cell doors DOOR judges the 2-cell form))\n  criteria:furniture-min-score: met (F60: pass)\n  criteria:furniture-quality-threshold: met (D1a: pass (the TARGET line: valid, every furnished room complete, score >= the gate))\n  goals:high-furniture-score: reported (the value is reported; a goal has no pass or fail) = {\"apartment-furniture-score\": {\"score\": 100.0, \"every_room_complete\": true, \"error\": null, \"rooms\": {\"a\": 100, \"b\": 100, \"c\": 100}, \"rooms_where_a_piece_fits_no\n  goals:simple-room-shapes: reported (the value is reported; a goal has no pass or fail) = {\"room-corners\": {\"rooms\": {\"a\": 6, \"b\": 4, \"c\": 4}, \"rooms_over_4_corners\": 1, \"largest\": 6}}\n  goals:little-dark-area: reported (the value is reported; a goal has no pass or fail) = {\"daylight-depth\": {\"depth_m\": 3.75, \"dark_area_m2\": 12.5, \"dark_share\": 0.4, \"rooms_with_dark_area\": 1, \"also_at\": {\"4.375\": {\"dark_area_m2\": 9.375, \"dark_shar\n  goals:private-sleeping-rooms: reported (the value is reported; a goal has no pass or fail) = {\"walk-through-rooms\": {\"count\": 1, \"rooms\": [\"c\"]}}\n  goals:windows-several-directions: reported (the value is reported; a goal has no pass or fail) = {\"window-directions\": {\"directions\": [\"S\"], \"n_directions\": 1, \"kind\": \"single\", \"directions_are\": \"sides of the drawing (N = up)\", \"compass\": null}}\n  goals:little-hall-area: reported (the value is reported; a goal has no pass or fail) = {\"hall-share\": {\"hall_area_m2\": 0.0, \"share\": 0.0}}\n  goals:wet-rooms-window: reported (the value is reported; a goal has no pass or fail) = {\"wet-rooms-outside-wall\": {\"n_wet_rooms\": 1, \"with_outside_wall\": 0, \"share\": 0.0, \"all\": false, \"rooms\": {\"c\": false}}}\n  goals:daylit-hall: reported (the value is reported; a goal has no pass or fail) = {\"hall-daylight\": {\"depth_m\": 3.75, \"hall_area_beyond_m2\": 0.0, \"status\": \"no hall\", \"halls\": [], \"every_depth_m\": {\"0\": 0.0, \"0.625\": 0.0, \"1.25\": 0.0, \"1.875\"\nTICKED LINES NOT APPLICABLE (0):\nTICKED LINES THE TOOLS COULD NOT CHECK, judge them yourself (0):",
+  "measures": {
+   "brief_fit": [],
+   "brief_id": "S1-F1-05",
+   "brief_notes": [],
+   "computed_with": {
+    "cell_m": 0.625,
+    "frame": "the brief's grid units, y up",
+    "geom": "geom@59e023571f0b3293",
+    "qual": "qual@aadd1ec40e14b359",
+    "ruleset": "base-2026-10-13"
+   },
+   "format": "floorplan-designer-measures@2",
+   "internals": {
+    "entrance-wall": {
+     "length_m": 3.125,
+     "mode": "wall",
+     "runs": [
+      {
+       "a": 3,
+       "b": 8,
+       "line": 12,
+       "side": "N"
+      }
+     ]
+    },
+    "furniture-doors-windows": {
+     "a": {
+      "error": null,
+      "warnings": []
+     },
+     "b": {
+      "error": null,
+      "warnings": []
+     },
+     "c": {
+      "error": null,
+      "warnings": []
+     }
+    },
+    "furniture-set": {
+     "a": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Sofa",
+        11
+       ],
+       [
+        "Dining",
+        12
+       ]
+      ]
+     },
+     "b": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Kitchen",
+        6
+       ]
+      ]
+     },
+     "c": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Bathtube",
+        9
+       ],
+       [
+        "Toilet",
+        6
+       ],
+       [
+        "Sinc",
+        3
+       ]
+      ]
+     }
+    },
+    "furniture-sizes": {
+     "apartment_type": "1r",
+     "furniture_class": 1
+    },
+    "outline-narrow-parts": {
+     "H": 12,
+     "W": 8,
+     "app_door_length_m": 1.875,
+     "app_door_on_door_wall": true,
+     "app_door_sides": [
+      [
+       4,
+       11,
+       "N"
+      ],
+      [
+       5,
+       11,
+       "N"
+      ],
+      [
+       6,
+       11,
+       "N"
+      ]
+     ],
+     "area_fit": [],
+     "area_m2": 37.5,
+     "cells": 96,
+     "core_grids": 5,
+     "corridor_grids": 0,
+     "door_wall_length_m": 3.125,
+     "door_wall_max_run_grids": 5,
+     "door_wall_n_sides": 5,
+     "door_wall_null_reason": null,
+     "door_wall_runs": [
+      {
+       "a": 3,
+       "b": 8,
+       "line": 12,
+       "side": "N"
+      }
+     ],
+     "door_wall_sides": [
+      [
+       3,
+       11,
+       "N"
+      ],
+      [
+       4,
+       11,
+       "N"
+      ],
+      [
+       5,
+       11,
+       "N"
+      ],
+      [
+       6,
+       11,
+       "N"
+      ],
+      [
+       7,
+       11,
+       "N"
+      ]
+     ],
+     "edge_grids": {
+      "core": 5,
+      "corridor": 0,
+      "facade": 8,
+      "party": 27
+     },
+     "facade_grids": 8,
+     "has_door_wall": true,
+     "other_flags": {},
+     "outline_narrow_cells": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "party_grids": 27,
+     "type": "1r"
+    },
+    "requirement-shortfall": {},
+    "room-furniture-score": {
+     "a": 100,
+     "b": 100,
+     "c": 100
+    },
+    "shared-walls": [
+     {
+      "longest_run_grids": 4,
+      "rooms": [
+       "a",
+       "b"
+      ],
+      "types": [
+       "Studio",
+       "Open kitchen"
+      ]
+     },
+     {
+      "longest_run_grids": 4,
+      "rooms": [
+       "a",
+       "c"
+      ],
+      "types": [
+       "Studio",
+       "Bathroom"
+      ]
+     },
+     {
+      "longest_run_grids": 4,
+      "rooms": [
+       "b",
+       "c"
+      ],
+      "types": [
+       "Open kitchen",
+       "Bathroom"
+      ]
+     }
+    ],
+    "windows-model": {
+     "a": {
+      "points_m": [
+       [
+        2.5,
+        0.0
+       ]
+      ],
+      "windows": 1
+     },
+     "b": {
+      "points_m": [],
+      "windows": 0
+     },
+     "c": {
+      "points_m": [],
+      "windows": 0
+     }
+    }
+   },
+   "internals_not_computed": {
+    "cell-agreement": "the brief has no existing designs with a layout"
+   },
+   "judge_yourself": {},
+   "measures": {
+    "apartment-furniture-score": {
+     "error": null,
+     "every_room_complete": true,
+     "n_rooms_where_a_piece_fits_nowhere": 0,
+     "rooms": {
+      "a": 100,
+      "b": 100,
+      "c": 100
+     },
+     "rooms_where_a_piece_fits_nowhere": [],
+     "score": 100.0
+    },
+    "apartment-type-drawn": {
+     "briefed_type": "1r",
+     "rooms": 1,
+     "same_as_briefed": true,
+     "type": "1r"
+    },
+    "daylight-depth": {
+     "also_at": {
+      "4.375": {
+       "dark_area_m2": 9.375,
+       "dark_share": 0.3,
+       "rooms_with_dark_area": 1
+      },
+      "5.625": {
+       "dark_area_m2": 4.6875,
+       "dark_share": 0.15,
+       "rooms_with_dark_area": 1
+      },
+      "6.25": {
+       "dark_area_m2": 3.125,
+       "dark_share": 0.1,
+       "rooms_with_dark_area": 1
+      }
+     },
+     "dark_area_m2": 12.5,
+     "dark_share": 0.4,
+     "depth_m": 3.75,
+     "every_depth_m": {
+      "0": {
+       "dark_area_m2": 31.25,
+       "rooms_with_dark_area": 1
+      },
+      "0.625": {
+       "dark_area_m2": 28.125,
+       "rooms_with_dark_area": 1
+      },
+      "1.25": {
+       "dark_area_m2": 25.0,
+       "rooms_with_dark_area": 1
+      },
+      "1.875": {
+       "dark_area_m2": 21.875,
+       "rooms_with_dark_area": 1
+      },
+      "10": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "2.5": {
+       "dark_area_m2": 18.75,
+       "rooms_with_dark_area": 1
+      },
+      "3.125": {
+       "dark_area_m2": 15.625,
+       "rooms_with_dark_area": 1
+      },
+      "3.75": {
+       "dark_area_m2": 12.5,
+       "rooms_with_dark_area": 1
+      },
+      "4.375": {
+       "dark_area_m2": 9.375,
+       "rooms_with_dark_area": 1
+      },
+      "5": {
+       "dark_area_m2": 6.25,
+       "rooms_with_dark_area": 1
+      },
+      "5.625": {
+       "dark_area_m2": 4.6875,
+       "rooms_with_dark_area": 1
+      },
+      "6.25": {
+       "dark_area_m2": 3.125,
+       "rooms_with_dark_area": 1
+      },
+      "6.875": {
+       "dark_area_m2": 1.5625,
+       "rooms_with_dark_area": 1
+      },
+      "7.5": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "8.125": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "8.75": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "9.375": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      }
+     },
+     "floor_area_m2": 31.25,
+     "max_distance_m": {
+      "a": 7.1875
+     },
+     "open_kitchen_counted_with": {
+      "b": "a"
+     },
+     "rooms_with_dark_area": 1
+    },
+    "door-tree": {
+     "entered_from": {
+      "a": "entrance",
+      "b": "a",
+      "c": "a"
+     },
+     "entrance_room": "a",
+     "entrance_room_type": "Studio",
+     "entrance_sides": [
+      [
+       4,
+       11,
+       "N"
+      ],
+      [
+       5,
+       11,
+       "N"
+      ]
+     ],
+     "rooms_with_several_doors": [],
+     "rooms_without_door": [],
+     "unreached_rooms": []
+    },
+    "hall-daylight": {
+     "depth_m": 3.75,
+     "every_depth_m": {
+      "0": 0.0,
+      "0.625": 0.0,
+      "1.25": 0.0,
+      "1.875": 0.0,
+      "10": 0.0,
+      "2.5": 0.0,
+      "3.125": 0.0,
+      "3.75": 0.0,
+      "4.375": 0.0,
+      "5": 0.0,
+      "5.625": 0.0,
+      "6.25": 0.0,
+      "6.875": 0.0,
+      "7.5": 0.0,
+      "8.125": 0.0,
+      "8.75": 0.0,
+      "9.375": 0.0
+     },
+     "hall_area_beyond_m2": 0.0,
+     "halls": [],
+     "status": "no hall"
+    },
+    "hall-share": {
+     "hall_area_m2": 0.0,
+     "share": 0.0
+    },
+    "interior-wall-length": {
+     "interior_wall_m": 5.0,
+     "m_per_m2": 0.1333,
+     "net_floor_area_m2": 37.5,
+     "note": "door openings count as wall; walls on the outline do not",
+     "open_kitchen_sides_left_out_m": 5.0
+    },
+    "kitchen-kind": {
+     "kitchens": [
+      {
+       "area_m2": 6.25,
+       "kind": "open kitchen zone",
+       "opens_onto": "a",
+       "room": "b"
+      }
+     ]
+    },
+    "net-floor-area": {
+     "area_m2": 37.5,
+     "cells": 96
+    },
+    "room-area": {
+     "apartment_m2": 37.5,
+     "rooms": {
+      "a": 25.0,
+      "b": 6.25,
+      "c": 6.25
+     },
+     "types": {
+      "a": "Studio",
+      "b": "Open kitchen",
+      "c": "Bathroom"
+     }
+    },
+    "room-corners": {
+     "largest": 6,
+     "rooms": {
+      "a": 6,
+      "b": 4,
+      "c": 4
+     },
+     "rooms_over_4_corners": 1
+    },
+    "room-count": {
+     "by_type": {
+      "Bathroom": 1,
+      "Bedroom": 0,
+      "Children": 0,
+      "Corridor": 0,
+      "Kitchen": 0,
+      "Living room": 0,
+      "Open kitchen": 1,
+      "Studio": 1,
+      "WC": 0
+     },
+     "total": 3
+    },
+    "room-elongation": {
+     "largest": 1.5,
+     "rooms": {
+      "a": 1.5
+     }
+    },
+    "room-outside-wall": {
+     "apartment": {
+      "by_direction_m": {
+       "E": 0.0,
+       "N": 0.0,
+       "S": 5.0,
+       "W": 0.0
+      },
+      "total_m": 5.0
+     },
+     "directions": "sides of the drawing (N = up)",
+     "rooms": {
+      "a": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 5.0,
+        "W": 0.0
+       },
+       "total_m": 5.0
+      },
+      "b": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 0.0,
+        "W": 0.0
+       },
+       "total_m": 0.0
+      },
+      "c": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 0.0,
+        "W": 0.0
+       },
+       "total_m": 0.0
+      }
+     }
+    },
+    "room-roles": {
+     "groups": {
+      "circulation": {
+       "area_m2": 0.0,
+       "n_rooms": 0,
+       "rooms": [],
+       "share": 0.0
+      },
+      "day": {
+       "area_m2": 31.25,
+       "n_rooms": 2,
+       "rooms": [
+        "a",
+        "b"
+       ],
+       "share": 0.8333
+      },
+      "sleeping": {
+       "area_m2": 0.0,
+       "n_rooms": 0,
+       "rooms": [],
+       "share": 0.0
+      },
+      "wet": {
+       "area_m2": 6.25,
+       "n_rooms": 1,
+       "rooms": [
+        "c"
+       ],
+       "share": 0.1667
+      }
+     },
+     "habitable": [
+      "a"
+     ]
+    },
+    "room-width": {
+     "a": {
+      "clear_width_m": 2.5,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       5.0,
+       7.5
+      ],
+      "type": "Studio"
+     },
+     "b": {
+      "clear_width_m": 2.5,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       2.5,
+       2.5
+      ],
+      "type": "Open kitchen"
+     },
+     "c": {
+      "clear_width_m": 2.5,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       2.5,
+       2.5
+      ],
+      "type": "Bathroom"
+     }
+    },
+    "sleeping-beside-day-zone": {
+     "count": 0,
+     "rooms": {}
+    },
+    "sleeping-places": {
+     "bedrooms": 0,
+     "childrens_rooms": 0,
+     "places": 0
+    },
+    "walk-through-rooms": {
+     "count": 1,
+     "rooms": [
+      "c"
+     ]
+    },
+    "wet-room-count": {
+     "bathrooms": 1,
+     "wcs": 0
+    },
+    "wet-rooms-outside-wall": {
+     "all": false,
+     "n_wet_rooms": 1,
+     "rooms": {
+      "c": false
+     },
+     "share": 0.0,
+     "with_outside_wall": 0
+    },
+    "window-directions": {
+     "compass": null,
+     "directions": [
+      "S"
+     ],
+     "directions_are": "sides of the drawing (N = up)",
+     "kind": "single",
+     "n_directions": 1
+    }
+   },
+   "not_applicable": {
+    "door-depth": "the plan has no bedroom or children's room",
+    "north-only-rooms": "the brief lacks orientation",
+    "zoning-paths": "the plan has no bedroom or children's room"
+   },
+   "not_computed": {},
+   "parse_errors": null,
+   "plan_problems": [],
+   "unticked": [],
+   "variant": "J1-A"
+  }
+ },
+ "J1_F1-06": {
+  "check": {
+   "alternative": null,
+   "brief_fit": [],
+   "brief_id": "S1-F1-06",
+   "brief_notes": [],
+   "entrance": {
+    "room": "a",
+    "room_type": "Studio",
+    "sides": [
+     [
+      0,
+      11,
+      "N"
+     ],
+     [
+      1,
+      11,
+      "N"
+     ]
+    ]
+   },
+   "failures": [],
+   "format": "floorplan-designer-check@2",
+   "furniture": {
+    "every_room_complete": true,
+    "rooms": {
+     "a": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 100
+     },
+     "b": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 100
+     },
+     "c": {
+      "complete": true,
+      "missing_steps": [],
+      "score": 100
+     }
+    },
+    "score": 100.0
+   },
+   "lines": [
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "complete-layout",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "parse: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "layout-on-grid",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "the plan is in the cell form on the brief's grid of 0.625 m (every wall, door and entrance on grid lines by construction)"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "programme-rooms",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R1: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "min-room-area",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R2: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "min-room-width",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R3: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "room-one-piece",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "S1: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "no-hole-or-pinch",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "S2: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "max-corners",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R4': pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "max-elongation",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R6: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "window-habitable",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R7: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "open-kitchen-contact",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R10: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "reach-through-circulation",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R8: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "entrance-into-hub",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R8, R11: pass, pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "entrance-on-door-wall",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R12: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "interior-door-form",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "DOOR: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "one-door-per-room",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "R13: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "legacy-point-door",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "DOOR: pass (point doors are archive plans only; for a plan with 2-cell doors DOOR judges the 2-cell form)"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "furniture-min-score",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "F60: pass"
+    },
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "furniture-quality-threshold",
+     "tool": "the plan checker (stc floorplan check)",
+     "verdict": "met",
+     "why": "D1a: pass (the TARGET line: valid, every furnished room complete, score >= the gate)"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "high-furniture-score",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "apartment-furniture-score": {
+       "error": null,
+       "every_room_complete": true,
+       "n_rooms_where_a_piece_fits_nowhere": 0,
+       "rooms": {
+        "a": 100,
+        "b": 100,
+        "c": 100
+       },
+       "rooms_where_a_piece_fits_nowhere": [],
+       "score": 100.0
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "simple-room-shapes",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "room-corners": {
+       "largest": 6,
+       "rooms": {
+        "a": 6,
+        "b": 4,
+        "c": 4
+       },
+       "rooms_over_4_corners": 1
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "little-dark-area",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "daylight-depth": {
+       "also_at": {
+        "4.375": {
+         "dark_area_m2": 9.375,
+         "dark_share": 0.3,
+         "rooms_with_dark_area": 1
+        },
+        "5.625": {
+         "dark_area_m2": 4.6875,
+         "dark_share": 0.15,
+         "rooms_with_dark_area": 1
+        },
+        "6.25": {
+         "dark_area_m2": 3.125,
+         "dark_share": 0.1,
+         "rooms_with_dark_area": 1
+        }
+       },
+       "dark_area_m2": 12.5,
+       "dark_share": 0.4,
+       "depth_m": 3.75,
+       "every_depth_m": {
+        "0": {
+         "dark_area_m2": 31.25,
+         "rooms_with_dark_area": 1
+        },
+        "0.625": {
+         "dark_area_m2": 28.125,
+         "rooms_with_dark_area": 1
+        },
+        "1.25": {
+         "dark_area_m2": 25.0,
+         "rooms_with_dark_area": 1
+        },
+        "1.875": {
+         "dark_area_m2": 21.875,
+         "rooms_with_dark_area": 1
+        },
+        "10": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "2.5": {
+         "dark_area_m2": 18.75,
+         "rooms_with_dark_area": 1
+        },
+        "3.125": {
+         "dark_area_m2": 15.625,
+         "rooms_with_dark_area": 1
+        },
+        "3.75": {
+         "dark_area_m2": 12.5,
+         "rooms_with_dark_area": 1
+        },
+        "4.375": {
+         "dark_area_m2": 9.375,
+         "rooms_with_dark_area": 1
+        },
+        "5": {
+         "dark_area_m2": 6.25,
+         "rooms_with_dark_area": 1
+        },
+        "5.625": {
+         "dark_area_m2": 4.6875,
+         "rooms_with_dark_area": 1
+        },
+        "6.25": {
+         "dark_area_m2": 3.125,
+         "rooms_with_dark_area": 1
+        },
+        "6.875": {
+         "dark_area_m2": 1.5625,
+         "rooms_with_dark_area": 1
+        },
+        "7.5": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "8.125": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "8.75": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        },
+        "9.375": {
+         "dark_area_m2": 0.0,
+         "rooms_with_dark_area": 0
+        }
+       },
+       "floor_area_m2": 31.25,
+       "max_distance_m": {
+        "a": 7.1875
+       },
+       "open_kitchen_counted_with": {
+        "b": "a"
+       },
+       "rooms_with_dark_area": 1
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "private-sleeping-rooms",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "walk-through-rooms": {
+       "count": 1,
+       "rooms": [
+        "c"
+       ]
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "windows-several-directions",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "window-directions": {
+       "compass": null,
+       "directions": [
+        "S"
+       ],
+       "directions_are": "sides of the drawing (N = up)",
+       "kind": "single",
+       "n_directions": 1
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "little-hall-area",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "hall-share": {
+       "hall_area_m2": 0.0,
+       "share": 0.0
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "wet-rooms-window",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "wet-rooms-outside-wall": {
+       "all": false,
+       "n_wet_rooms": 1,
+       "rooms": {
+        "c": false
+       },
+       "share": 0.0,
+       "with_outside_wall": 0
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    },
+    {
+     "covered": true,
+     "file": "goals",
+     "how": "tool",
+     "id": "daylit-hall",
+     "tool": "the measure command (stc floorplan measure)",
+     "value": {
+      "hall-daylight": {
+       "depth_m": 3.75,
+       "every_depth_m": {
+        "0": 0.0,
+        "0.625": 0.0,
+        "1.25": 0.0,
+        "1.875": 0.0,
+        "10": 0.0,
+        "2.5": 0.0,
+        "3.125": 0.0,
+        "3.75": 0.0,
+        "4.375": 0.0,
+        "5": 0.0,
+        "5.625": 0.0,
+        "6.25": 0.0,
+        "6.875": 0.0,
+        "7.5": 0.0,
+        "8.125": 0.0,
+        "8.75": 0.0,
+        "9.375": 0.0
+       },
+       "hall_area_beyond_m2": 0.0,
+       "halls": [],
+       "status": "no hall"
+      }
+     },
+     "verdict": "reported",
+     "why": "the value is reported; a goal has no pass or fail"
+    }
+   ],
+   "on_grid": true,
+   "plan_problems": [],
+   "rooms": [
+    {
+     "area_m2": 25.0,
+     "char": "a",
+     "type": "Studio"
+    },
+    {
+     "area_m2": 6.25,
+     "char": "b",
+     "type": "Open kitchen"
+    },
+    {
+     "area_m2": 6.25,
+     "char": "c",
+     "type": "Bathroom"
+    }
+   ],
+   "rules": {
+    "D1a": "pass",
+    "DOOR": "pass",
+    "F60": "pass",
+    "R1": "pass",
+    "R10": "pass",
+    "R11": "pass",
+    "R12": "pass",
+    "R13": "pass",
+    "R2": "pass",
+    "R3": "pass",
+    "R4'": "pass",
+    "R6": "pass",
+    "R7": "pass",
+    "R8": "pass",
+    "S1": "pass",
+    "S2": "pass",
+    "parse": "pass"
+   },
+   "ruleset": "base-2026-10-13",
+   "target": true,
+   "tool": "the plan checker (stc floorplan check)",
+   "valid": true,
+   "variant": "J1-A"
+  },
+  "check_text": "CHECK S1-F1-06 J1-A  (the plan checker (stc floorplan check), rule set base-2026-10-13)\nrooms: a Studio 25 m2, b Open kitchen 6.25 m2, c Bathroom 6.25 m2\nentrance: [[0, 11, 'N'], [1, 11, 'N']] into room 'a' (Studio)\nfurniture: apartment score 100.0, every room complete: True\n  a: score 100, complete True\n  b: score 100, complete True\n  c: score 100, complete True\nVALID DESIGN: YES\nTARGET (valid, every furnished room complete, apartment score >= 90): PASS\nTICKED LINES COVERED BY THE TOOLS (27):\n  criteria:complete-layout: met (parse: pass)\n  criteria:layout-on-grid: met (the plan is in the cell form on the brief's grid of 0.625 m (every wall, door and entrance on grid lines by construction))\n  criteria:programme-rooms: met (R1: pass)\n  criteria:min-room-area: met (R2: pass)\n  criteria:min-room-width: met (R3: pass)\n  criteria:room-one-piece: met (S1: pass)\n  criteria:no-hole-or-pinch: met (S2: pass)\n  criteria:max-corners: met (R4': pass)\n  criteria:max-elongation: met (R6: pass)\n  criteria:window-habitable: met (R7: pass)\n  criteria:open-kitchen-contact: met (R10: pass)\n  criteria:reach-through-circulation: met (R8: pass)\n  criteria:entrance-into-hub: met (R8, R11: pass, pass)\n  criteria:entrance-on-door-wall: met (R12: pass)\n  criteria:interior-door-form: met (DOOR: pass)\n  criteria:one-door-per-room: met (R13: pass)\n  criteria:legacy-point-door: met (DOOR: pass (point doors are archive plans only; for a plan with 2-cell doors DOOR judges the 2-cell form))\n  criteria:furniture-min-score: met (F60: pass)\n  criteria:furniture-quality-threshold: met (D1a: pass (the TARGET line: valid, every furnished room complete, score >= the gate))\n  goals:high-furniture-score: reported (the value is reported; a goal has no pass or fail) = {\"apartment-furniture-score\": {\"score\": 100.0, \"every_room_complete\": true, \"error\": null, \"rooms\": {\"a\": 100, \"b\": 100, \"c\": 100}, \"rooms_where_a_piece_fits_no\n  goals:simple-room-shapes: reported (the value is reported; a goal has no pass or fail) = {\"room-corners\": {\"rooms\": {\"a\": 6, \"b\": 4, \"c\": 4}, \"rooms_over_4_corners\": 1, \"largest\": 6}}\n  goals:little-dark-area: reported (the value is reported; a goal has no pass or fail) = {\"daylight-depth\": {\"depth_m\": 3.75, \"dark_area_m2\": 12.5, \"dark_share\": 0.4, \"rooms_with_dark_area\": 1, \"also_at\": {\"4.375\": {\"dark_area_m2\": 9.375, \"dark_shar\n  goals:private-sleeping-rooms: reported (the value is reported; a goal has no pass or fail) = {\"walk-through-rooms\": {\"count\": 1, \"rooms\": [\"c\"]}}\n  goals:windows-several-directions: reported (the value is reported; a goal has no pass or fail) = {\"window-directions\": {\"directions\": [\"S\"], \"n_directions\": 1, \"kind\": \"single\", \"directions_are\": \"sides of the drawing (N = up)\", \"compass\": null}}\n  goals:little-hall-area: reported (the value is reported; a goal has no pass or fail) = {\"hall-share\": {\"hall_area_m2\": 0.0, \"share\": 0.0}}\n  goals:wet-rooms-window: reported (the value is reported; a goal has no pass or fail) = {\"wet-rooms-outside-wall\": {\"n_wet_rooms\": 1, \"with_outside_wall\": 0, \"share\": 0.0, \"all\": false, \"rooms\": {\"c\": false}}}\n  goals:daylit-hall: reported (the value is reported; a goal has no pass or fail) = {\"hall-daylight\": {\"depth_m\": 3.75, \"hall_area_beyond_m2\": 0.0, \"status\": \"no hall\", \"halls\": [], \"every_depth_m\": {\"0\": 0.0, \"0.625\": 0.0, \"1.25\": 0.0, \"1.875\"\nTICKED LINES NOT APPLICABLE (0):\nTICKED LINES THE TOOLS COULD NOT CHECK, judge them yourself (0):",
+  "measures": {
+   "brief_fit": [],
+   "brief_id": "S1-F1-06",
+   "brief_notes": [],
+   "computed_with": {
+    "cell_m": 0.625,
+    "frame": "the brief's grid units, y up",
+    "geom": "geom@59e023571f0b3293",
+    "qual": "qual@aadd1ec40e14b359",
+    "ruleset": "base-2026-10-13"
+   },
+   "format": "floorplan-designer-measures@2",
+   "internals": {
+    "entrance-wall": {
+     "length_m": 1.875,
+     "mode": "wall",
+     "runs": [
+      {
+       "a": 0,
+       "b": 3,
+       "line": 12,
+       "side": "N"
+      }
+     ]
+    },
+    "furniture-doors-windows": {
+     "a": {
+      "error": null,
+      "warnings": []
+     },
+     "b": {
+      "error": null,
+      "warnings": []
+     },
+     "c": {
+      "error": null,
+      "warnings": []
+     }
+    },
+    "furniture-set": {
+     "a": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Sofa",
+        9
+       ],
+       [
+        "Dining",
+        11
+       ]
+      ]
+     },
+     "b": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Kitchen",
+        6
+       ]
+      ]
+     },
+     "c": {
+      "complete": true,
+      "missing": [],
+      "steps": [
+       [
+        "Bathtube",
+        9
+       ],
+       [
+        "Toilet",
+        7
+       ],
+       [
+        "Sinc",
+        3
+       ]
+      ]
+     }
+    },
+    "furniture-sizes": {
+     "apartment_type": "1r",
+     "furniture_class": 1
+    },
+    "outline-narrow-parts": {
+     "H": 12,
+     "W": 8,
+     "app_door_length_m": 1.875,
+     "app_door_on_door_wall": true,
+     "app_door_sides": [
+      [
+       0,
+       11,
+       "N"
+      ],
+      [
+       1,
+       11,
+       "N"
+      ],
+      [
+       2,
+       11,
+       "N"
+      ]
+     ],
+     "area_fit": [],
+     "area_m2": 37.5,
+     "cells": 96,
+     "core_grids": 3,
+     "corridor_grids": 0,
+     "door_wall_length_m": 1.875,
+     "door_wall_max_run_grids": 3,
+     "door_wall_n_sides": 3,
+     "door_wall_null_reason": null,
+     "door_wall_runs": [
+      {
+       "a": 0,
+       "b": 3,
+       "line": 12,
+       "side": "N"
+      }
+     ],
+     "door_wall_sides": [
+      [
+       0,
+       11,
+       "N"
+      ],
+      [
+       1,
+       11,
+       "N"
+      ],
+      [
+       2,
+       11,
+       "N"
+      ]
+     ],
+     "edge_grids": {
+      "core": 3,
+      "corridor": 0,
+      "facade": 8,
+      "party": 29
+     },
+     "facade_grids": 8,
+     "has_door_wall": true,
+     "other_flags": {},
+     "outline_narrow_cells": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "party_grids": 29,
+     "type": "1r"
+    },
+    "requirement-shortfall": {},
+    "room-furniture-score": {
+     "a": 100,
+     "b": 100,
+     "c": 100
+    },
+    "shared-walls": [
+     {
+      "longest_run_grids": 4,
+      "rooms": [
+       "a",
+       "b"
+      ],
+      "types": [
+       "Studio",
+       "Open kitchen"
+      ]
+     },
+     {
+      "longest_run_grids": 4,
+      "rooms": [
+       "a",
+       "c"
+      ],
+      "types": [
+       "Studio",
+       "Bathroom"
+      ]
+     },
+     {
+      "longest_run_grids": 4,
+      "rooms": [
+       "b",
+       "c"
+      ],
+      "types": [
+       "Open kitchen",
+       "Bathroom"
+      ]
+     }
+    ],
+    "windows-model": {
+     "a": {
+      "points_m": [
+       [
+        2.5,
+        0.0
+       ]
+      ],
+      "windows": 1
+     },
+     "b": {
+      "points_m": [],
+      "windows": 0
+     },
+     "c": {
+      "points_m": [],
+      "windows": 0
+     }
+    }
+   },
+   "internals_not_computed": {
+    "cell-agreement": "the brief has no existing designs with a layout"
+   },
+   "judge_yourself": {},
+   "measures": {
+    "apartment-furniture-score": {
+     "error": null,
+     "every_room_complete": true,
+     "n_rooms_where_a_piece_fits_nowhere": 0,
+     "rooms": {
+      "a": 100,
+      "b": 100,
+      "c": 100
+     },
+     "rooms_where_a_piece_fits_nowhere": [],
+     "score": 100.0
+    },
+    "apartment-type-drawn": {
+     "briefed_type": "1r",
+     "rooms": 1,
+     "same_as_briefed": true,
+     "type": "1r"
+    },
+    "daylight-depth": {
+     "also_at": {
+      "4.375": {
+       "dark_area_m2": 9.375,
+       "dark_share": 0.3,
+       "rooms_with_dark_area": 1
+      },
+      "5.625": {
+       "dark_area_m2": 4.6875,
+       "dark_share": 0.15,
+       "rooms_with_dark_area": 1
+      },
+      "6.25": {
+       "dark_area_m2": 3.125,
+       "dark_share": 0.1,
+       "rooms_with_dark_area": 1
+      }
+     },
+     "dark_area_m2": 12.5,
+     "dark_share": 0.4,
+     "depth_m": 3.75,
+     "every_depth_m": {
+      "0": {
+       "dark_area_m2": 31.25,
+       "rooms_with_dark_area": 1
+      },
+      "0.625": {
+       "dark_area_m2": 28.125,
+       "rooms_with_dark_area": 1
+      },
+      "1.25": {
+       "dark_area_m2": 25.0,
+       "rooms_with_dark_area": 1
+      },
+      "1.875": {
+       "dark_area_m2": 21.875,
+       "rooms_with_dark_area": 1
+      },
+      "10": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "2.5": {
+       "dark_area_m2": 18.75,
+       "rooms_with_dark_area": 1
+      },
+      "3.125": {
+       "dark_area_m2": 15.625,
+       "rooms_with_dark_area": 1
+      },
+      "3.75": {
+       "dark_area_m2": 12.5,
+       "rooms_with_dark_area": 1
+      },
+      "4.375": {
+       "dark_area_m2": 9.375,
+       "rooms_with_dark_area": 1
+      },
+      "5": {
+       "dark_area_m2": 6.25,
+       "rooms_with_dark_area": 1
+      },
+      "5.625": {
+       "dark_area_m2": 4.6875,
+       "rooms_with_dark_area": 1
+      },
+      "6.25": {
+       "dark_area_m2": 3.125,
+       "rooms_with_dark_area": 1
+      },
+      "6.875": {
+       "dark_area_m2": 1.5625,
+       "rooms_with_dark_area": 1
+      },
+      "7.5": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "8.125": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "8.75": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      },
+      "9.375": {
+       "dark_area_m2": 0.0,
+       "rooms_with_dark_area": 0
+      }
+     },
+     "floor_area_m2": 31.25,
+     "max_distance_m": {
+      "a": 7.1875
+     },
+     "open_kitchen_counted_with": {
+      "b": "a"
+     },
+     "rooms_with_dark_area": 1
+    },
+    "door-tree": {
+     "entered_from": {
+      "a": "entrance",
+      "b": "a",
+      "c": "a"
+     },
+     "entrance_room": "a",
+     "entrance_room_type": "Studio",
+     "entrance_sides": [
+      [
+       0,
+       11,
+       "N"
+      ],
+      [
+       1,
+       11,
+       "N"
+      ]
+     ],
+     "rooms_with_several_doors": [],
+     "rooms_without_door": [],
+     "unreached_rooms": []
+    },
+    "hall-daylight": {
+     "depth_m": 3.75,
+     "every_depth_m": {
+      "0": 0.0,
+      "0.625": 0.0,
+      "1.25": 0.0,
+      "1.875": 0.0,
+      "10": 0.0,
+      "2.5": 0.0,
+      "3.125": 0.0,
+      "3.75": 0.0,
+      "4.375": 0.0,
+      "5": 0.0,
+      "5.625": 0.0,
+      "6.25": 0.0,
+      "6.875": 0.0,
+      "7.5": 0.0,
+      "8.125": 0.0,
+      "8.75": 0.0,
+      "9.375": 0.0
+     },
+     "hall_area_beyond_m2": 0.0,
+     "halls": [],
+     "status": "no hall"
+    },
+    "hall-share": {
+     "hall_area_m2": 0.0,
+     "share": 0.0
+    },
+    "interior-wall-length": {
+     "interior_wall_m": 5.0,
+     "m_per_m2": 0.1333,
+     "net_floor_area_m2": 37.5,
+     "note": "door openings count as wall; walls on the outline do not",
+     "open_kitchen_sides_left_out_m": 5.0
+    },
+    "kitchen-kind": {
+     "kitchens": [
+      {
+       "area_m2": 6.25,
+       "kind": "open kitchen zone",
+       "opens_onto": "a",
+       "room": "b"
+      }
+     ]
+    },
+    "net-floor-area": {
+     "area_m2": 37.5,
+     "cells": 96
+    },
+    "room-area": {
+     "apartment_m2": 37.5,
+     "rooms": {
+      "a": 25.0,
+      "b": 6.25,
+      "c": 6.25
+     },
+     "types": {
+      "a": "Studio",
+      "b": "Open kitchen",
+      "c": "Bathroom"
+     }
+    },
+    "room-corners": {
+     "largest": 6,
+     "rooms": {
+      "a": 6,
+      "b": 4,
+      "c": 4
+     },
+     "rooms_over_4_corners": 1
+    },
+    "room-count": {
+     "by_type": {
+      "Bathroom": 1,
+      "Bedroom": 0,
+      "Children": 0,
+      "Corridor": 0,
+      "Kitchen": 0,
+      "Living room": 0,
+      "Open kitchen": 1,
+      "Studio": 1,
+      "WC": 0
+     },
+     "total": 3
+    },
+    "room-elongation": {
+     "largest": 1.5,
+     "rooms": {
+      "a": 1.5
+     }
+    },
+    "room-outside-wall": {
+     "apartment": {
+      "by_direction_m": {
+       "E": 0.0,
+       "N": 0.0,
+       "S": 5.0,
+       "W": 0.0
+      },
+      "total_m": 5.0
+     },
+     "directions": "sides of the drawing (N = up)",
+     "rooms": {
+      "a": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 5.0,
+        "W": 0.0
+       },
+       "total_m": 5.0
+      },
+      "b": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 0.0,
+        "W": 0.0
+       },
+       "total_m": 0.0
+      },
+      "c": {
+       "by_direction_m": {
+        "E": 0.0,
+        "N": 0.0,
+        "S": 0.0,
+        "W": 0.0
+       },
+       "total_m": 0.0
+      }
+     }
+    },
+    "room-roles": {
+     "groups": {
+      "circulation": {
+       "area_m2": 0.0,
+       "n_rooms": 0,
+       "rooms": [],
+       "share": 0.0
+      },
+      "day": {
+       "area_m2": 31.25,
+       "n_rooms": 2,
+       "rooms": [
+        "a",
+        "b"
+       ],
+       "share": 0.8333
+      },
+      "sleeping": {
+       "area_m2": 0.0,
+       "n_rooms": 0,
+       "rooms": [],
+       "share": 0.0
+      },
+      "wet": {
+       "area_m2": 6.25,
+       "n_rooms": 1,
+       "rooms": [
+        "c"
+       ],
+       "share": 0.1667
+      }
+     },
+     "habitable": [
+      "a"
+     ]
+    },
+    "room-width": {
+     "a": {
+      "clear_width_m": 2.5,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       5.0,
+       7.5
+      ],
+      "type": "Studio"
+     },
+     "b": {
+      "clear_width_m": 2.5,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       2.5,
+       2.5
+      ],
+      "type": "Open kitchen"
+     },
+     "c": {
+      "clear_width_m": 2.5,
+      "clear_width_note": "the largest whole number of cells k such that every cell lies in a k x k square inside the room",
+      "rectangle_m": [
+       2.5,
+       2.5
+      ],
+      "type": "Bathroom"
+     }
+    },
+    "sleeping-beside-day-zone": {
+     "count": 0,
+     "rooms": {}
+    },
+    "sleeping-places": {
+     "bedrooms": 0,
+     "childrens_rooms": 0,
+     "places": 0
+    },
+    "walk-through-rooms": {
+     "count": 1,
+     "rooms": [
+      "c"
+     ]
+    },
+    "wet-room-count": {
+     "bathrooms": 1,
+     "wcs": 0
+    },
+    "wet-rooms-outside-wall": {
+     "all": false,
+     "n_wet_rooms": 1,
+     "rooms": {
+      "c": false
+     },
+     "share": 0.0,
+     "with_outside_wall": 0
+    },
+    "window-directions": {
+     "compass": null,
+     "directions": [
+      "S"
+     ],
+     "directions_are": "sides of the drawing (N = up)",
+     "kind": "single",
+     "n_directions": 1
+    }
+   },
+   "not_applicable": {
+    "door-depth": "the plan has no bedroom or children's room",
+    "north-only-rooms": "the brief lacks orientation",
+    "zoning-paths": "the plan has no bedroom or children's room"
+   },
+   "not_computed": {},
+   "parse_errors": null,
+   "plan_problems": [],
+   "unticked": [],
+   "variant": "J1-A"
+  }
+ }
+}

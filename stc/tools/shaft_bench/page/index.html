@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shaft bench</title>
+<meta name="claude:search" content="A test bench for a building services shaft placement algorithm. Each test case, from single apartments to a three-storey building, is drawn as a floor plan once per rule, with the shafts, the pipe runs and their lengths, so rules can be compared side by side with their shaft counts and run times. Viewers mark each result right or wrong, enter the expected number of shafts and leave notes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@300;400;500&display=swap">
+<style>
+/* VOICE work: an engineering review sheet shared between the project lead and the developer
+   IDEA the InfAU flow-chart drawing: plans in 3.5px-style ink line, one blue accent for what is wrong or chosen
+   PICTURE small multiples: the same plan once per rule, shafts and pipe runs drawn, long runs in accent
+   COLOUR paper white / black at night, ink, one grey, accent #4649e1 and its tint
+   TYPE Geist Mono for labels and numbers, Geist for sentences
+   LAYOUT title and matrix across the top; the selected case's plans in a 2-column grid; speed, rules, notes below; one column on a phone */
+:root{color-scheme:light dark;--paper:light-dark(#fff,#171717);--surface:light-dark(#f2f2f2,#262626);--ink:light-dark(#171717,#fff);--ink2:light-dark(#424242,#c9c9ce);--muted:light-dark(#75757d,#a3a3ab);--line:light-dark(#dededf,#3a3a3e);--accent:#4649e1;--acc:light-dark(#4649e1,#9ea0f3);--tint:light-dark(#d0d1f7,#2a2b55);--wet:light-dark(#ececf2,#24242c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1400px;margin:0 auto}
+h1{font:400 clamp(32px,4vw,44px)/1.05 "Geist Mono",ui-monospace,monospace;letter-spacing:-.02em;margin:0 0 10px;text-transform:uppercase}
+h2{font:400 22px/1.2 "Geist Mono",ui-monospace,monospace;text-transform:uppercase;margin:0 0 6px}
+h3{font:500 17px/1.3 Geist,sans-serif;margin:0}
+.lead{font-size:18px;max-width:70ch;margin:0}
+.meta{font:13px/1.4 "Geist Mono",monospace;color:var(--muted);margin-top:8px}
+.note{color:var(--ink2);max-width:75ch;margin:4px 0 0}
+.mono{font-family:"Geist Mono",monospace}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font:500 13px/1.3 "Geist Mono",monospace;color:var(--muted)}
+.mx td.c{cursor:pointer;min-width:120px}
+.mx td.c:hover{background:var(--surface)}
+.mx td.sel{outline:3px solid var(--accent);outline-offset:-3px}
+.big{font:400 26px/1 "Geist Mono",monospace}
+.small{font:13px/1.4 "Geist Mono",monospace;color:var(--muted);white-space:nowrap}
+.flag{font:500 12px/1 "Geist Mono",monospace;padding:3px 6px;border:1.5px solid currentColor;border-radius:99px;margin-left:6px;vertical-align:3px}
+.flag.right{color:var(--ink2)}.flag.wrong{color:var(--acc)}.flag.unsure{color:var(--muted)}
+.hot{color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:16px}
+.card{border:2px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card.sel{border-color:var(--accent)}
+.fig{position:relative;height:360px;background:var(--paper)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.kpi{display:flex;flex-wrap:wrap;gap:6px 18px;font:14px/1.3 "Geist Mono",monospace}
+.kpi b{font-weight:500;font-size:18px}
+.runs td,.runs th{padding:4px 6px;font-size:14px}
+.runs td.n{text-align:right;font-family:"Geist Mono",monospace;white-space:nowrap}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button,.btn{font:500 14px/1 "Geist Mono",monospace;min-height:40px;padding:0 14px;border-radius:99px;border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink2)}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+button.wrong[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.vote{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+textarea,input{font:16px/1.4 Geist,sans-serif;color:var(--ink);background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:8px 10px;width:100%}
+input[type=number]{width:6em}
+.exp{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.status{font:13px/1.4 "Geist Mono",monospace;color:var(--muted)}
+.bars .row{display:grid;grid-template-columns:9em minmax(0,1fr) 5.5em;gap:8px;align-items:center;font:13px/1.2 "Geist Mono",monospace;margin:3px 0}
+.bars .bar{height:12px;background:var(--ink2)}
+.bars .bar.top{background:var(--accent)}
+.bars .row span:last-child{text-align:right;white-space:nowrap}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+.notes li{margin:0 0 10px}
+.notes .when{font:12px "Geist Mono",monospace;color:var(--muted)}
+ul{padding-left:20px}
+.grid.wide{grid-template-columns:minmax(0,1fr)}.grid.wide .fig{height:440px}
+.legend svg{width:100%;max-width:420px;height:auto}
+.over{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;margin-top:16px;align-items:start}
+.fig.big{height:520px;border:2px solid var(--line);border-radius:20px}
+#inv ul{margin:6px 0 12px}
+@media(max-width:900px){.grid,.two,.over{grid-template-columns:minmax(0,1fr)}.fig.big{height:380px}}
+@media(max-width:600px){.fig{height:300px}table{font-size:13px}th,td{padding:6px 4px}.big{font-size:20px}}
+</style>
+</head>
+<body>
+<header class="band">
+<h1>Shaft bench</h1>
+<p class="lead" id="finding">Every rule for the shaft algorithm, run on the same test set: single apartments whose right answer can be argued on the plan, and whole buildings for stacking and speed.</p>
+<div class="meta" id="meta">Loading the bench results…</div>
+</header>
+
+<section class="band" aria-labelledby="h-read">
+<h2 id="h-read">How to read the plans</h2>
+<div class="two">
+<div>
+<p class="note" style="margin-top:0">Each test case is a floor plan: apartments, their rooms, and the fixtures that drain water. Every such fixture needs a pipe to a <b>shaft</b>, a vertical duct in a wall that takes the pipes down through the storeys. The algorithm decides where the shafts stand: as few shafts as possible, every pipe within reach of its fixture.</p>
+<p class="note"><b>Fixtures that need a shaft:</b> WC, washbasin, shower, bathtub, kitchen sink (the kitchen counter), washing machine. Beds, tables and other furniture need none and are not drawn.</p>
+<p class="note"><b>Walls:</b> the plans have no separate wall objects; the edges of the rooms are the walls. A shaft can stand on any wall, on a 0.625 m grid.</p>
+<p class="note"><b>Buildings:</b> each rule shows every storey side by side. A filled square is a shaft on that storey; a hollow one is a shaft of another storey at the same place in plan. A dashed ring marks a <b>near pair</b>: two shafts on different storeys less than 1.5 m apart, which one shaft through the building could probably replace.</p>
+<p class="note"><b>Pipes:</b> drawn as an L from the fixture to its shaft; the length is the distance along x plus along y. Every fixture has a soft reach (pipe is fine) and a hard reach (absolute limit), listed under "Rules and reach" below.</p>
+</div>
+<div class="legend" aria-label="Legend">
+<svg viewBox="0 0 420 360" role="img" aria-label="Legend of the plan drawings">
+<style>.lt{font:14px "Geist Mono",monospace;fill:var(--ink2)}</style>
+<rect x="8" y="8" width="44" height="26" fill="none" stroke="var(--ink)" stroke-width="2.5"/><text x="66" y="26" class="lt">apartment outline</text>
+<rect x="8" y="42" width="44" height="26" fill="none" stroke="var(--ink2)" stroke-width="1.5"/><text x="66" y="60" class="lt">room, its edges are walls</text>
+<rect x="8" y="76" width="44" height="26" fill="var(--wet)" stroke="var(--ink2)" stroke-width="1.5"/><text x="66" y="94" class="lt">bathroom, WC, kitchen</text>
+<rect x="8" y="110" width="44" height="26" fill="var(--tint)" stroke="var(--ink2)" stroke-width="1.5"/><text x="66" y="128" class="lt">kitchen room: pipe may end anywhere in it (IN84, B)</text>
+<rect x="14" y="146" width="32" height="18" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/><text x="30" y="159" class="lt" text-anchor="middle" style="font-size:10px;fill:var(--ink)">WC</text><text x="66" y="160" class="lt">fixture that needs a shaft</text>
+<rect x="23" y="178" width="14" height="14" fill="var(--accent)" stroke="var(--accent)" stroke-width="2.5"/><text x="66" y="190" class="lt">shaft on this storey</text>
+<circle cx="8" cy="216" r="3" fill="var(--acc)"/><line x1="8" y1="216" x2="52" y2="216" stroke="var(--acc)" stroke-width="2"/><text x="66" y="221" class="lt">pipe, fine (within soft reach)</text>
+<circle cx="8" cy="246" r="4" fill="var(--acc)"/><line x1="8" y1="246" x2="52" y2="246" stroke="var(--acc)" stroke-width="4"/><text x="66" y="251" class="lt">long pipe: past soft reach</text>
+<line x1="8" y1="276" x2="52" y2="276" stroke="var(--acc)" stroke-width="4" stroke-dasharray="10.5 10.5"/><text x="66" y="281" class="lt">too long: past hard reach</text>
+<rect x="23" y="298" width="14" height="14" fill="var(--paper)" stroke="var(--accent)" stroke-width="1.5"/><text x="66" y="310" class="lt">shaft of another storey</text>
+<circle cx="30" cy="338" r="14" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4"/><text x="66" y="343" class="lt">near pair: two shafts &lt; 1.5 m apart</text>
+</svg>
+</div>
+</div>
+</section>
+
+<section class="band" aria-labelledby="h-mx">
+<h2 id="h-mx">Cases and rules</h2>
+<p class="note">Each cell is one rule on one case: the building's shafts (large), then the sum if every apartment had its own, the pipes past their soft reach, those past the hard reach, and the median time. Click a cell to see its plans.</p>
+<div class="scroll"><table class="mx" id="mx"></table></div>
+</section>
+
+<section class="band" aria-labelledby="h-case">
+<h2 id="h-case">Case</h2>
+<h3 id="case-title"></h3>
+<p class="note" id="case-note"></p>
+<div class="tabs" id="storeys"></div>
+<div class="over">
+<div class="fig big" id="fig-over" role="img" aria-label="The plan of this case with room and fixture names, before any shaft is placed"><svg></svg></div>
+<div><h3>What is in this plan</h3><div id="inv" class="note"></div></div>
+</div>
+<div class="exp" id="exp"></div>
+<h3 style="margin-top:24px">The same plan under each rule</h3>
+<div class="grid" id="cards"></div>
+</section>
+
+<section class="band two" aria-label="Speed and rules">
+<div>
+<h2>Speed</h2>
+<p class="note">Median of the runs of one <span class="mono">analyse</span> call (the building and each apartment on its own), in milliseconds, on the machine that ran the bench. The longest bar of each case is blue.</p>
+<div class="bars" id="speed"></div>
+<h3 style="margin-top:20px">Earlier runs</h3>
+<p class="note">Total time over all cases per rule, one row per bench run, newest first: how speed moves as the algorithm changes.</p>
+<div class="scroll"><table id="hist"></table></div>
+</div>
+<div>
+<h2>Rules and reach</h2>
+<div id="rules"></div>
+<div class="scroll"><table id="reach"></table></div>
+<h3 style="margin-top:20px">Open questions</h3>
+<ul class="note">
+<li>Where is the sink along the counter? The furnisher's kitchen piece is the whole counter, so rules A and C measure to its nearest end. In the screenshot case that end is 3.9 m from the corner shaft, while the sink itself is about 5 m away.</li>
+<li>Runs are measured as |dx| + |dy| from the shaft to the nearest edge of the fixture. They ignore walls and doors in between, so they are a little short.</li>
+<li>The search still minimises the number of shafts first. Under a soft limit, a long pipe is no longer allowed at all; a middle way would give each long pipe a cost.</li>
+</ul>
+</div>
+</section>
+
+<section class="band" aria-labelledby="h-notes">
+<h2 id="h-notes">Discussion</h2>
+<p class="note">Notes for the next round: what a rule gets wrong, a case to add, a reach value to change. Saved with the page; Claude reads them.</p>
+<div class="two">
+<form id="note-form"><textarea id="note-text" rows="4" placeholder="A note on the rules, the cases or the speed"></textarea><div class="vote" style="margin-top:8px"><button type="submit" id="note-add">Add note</button><span class="status" id="db-status">Connecting the feedback store…</span></div></form>
+<ul class="notes" id="notes"></ul>
+</div>
+</section>
+
+<script>
+{
+const KW={wc:"WC",basin:"washbasin",shower:"shower",bath:"bathtub",sink:"kitchen sink (counter)",washer:"washing machine"};
+const WET=["Bathroom","WC","Kitchen","Open kitchen","Shower room","Guest WC"];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f2=v=>v==null?"–":(+v).toFixed(2).replace(/\.?0+$/,"");
+const $=id=>document.getElementById(id);
+let B=null,cur=null,storey=0,db=null;
+const fb={},expect={},notes=[];
+
+function sel(id){cur=B.cases.find(c=>c.id===id)||B.cases[0];storey=0;const st=cur.geometry.storeys;
+  if(cur.focus.length){const k=st.findIndex(s=>s.apartments.some(a=>cur.focus.includes(a.id)));if(k>0)storey=k}
+  if(location.hash.slice(1)!==cur.id)history.replaceState(null,"","#"+cur.id);render()}
+
+function render(){matrix();caseView();speed();rulesView();}
+
+function verdictOf(c,r){return fb[c+"__"+r]?.verdict}
+function matrix(){
+  let h="<thead><tr><th>Case</th>"+B.rules.map(r=>`<th>${esc(r.name)}</th>`).join("")+"<th>Expected</th></tr></thead><tbody>";
+  for(const c of B.cases){h+=`<tr><td><b>${esc(c.title)}</b><div class="small">${c.kind==="building"?c.geometry.storeys.length+" storeys":"apartment"}</div></td>`;
+    for(const r of B.rules){const x=c.results[r.id],v=verdictOf(c.id,r.id);
+      h+=`<td class="c${c===cur?" sel":""}" data-c="${esc(c.id)}" tabindex="0"><span class="big">${x.count}</span>${v?`<span class="flag ${v}">${v==="unsure"?"?":v}</span>`:""}<div class="small">own ${x.own_total} · long <span class="${x.beyond_soft?"hot":""}">${x.beyond_soft}</span> · beyond <span class="${x.beyond_hard?"hot":""}">${x.beyond_hard}</span></div>${c.geometry.storeys.length>1?`<div class="small">near pairs <span class="${nearPairs(x).length?"hot":""}">${nearPairs(x).length}</span> · stacked ${x.shafts.filter(s=>s.storeys.length>1).length}/${x.shafts.length}</div>`:""}${x.optimal?"":`<div class="small hot">not proved fewest</div>`}<div class="small">${f2(x.ms)} ms</div></td>`}
+    const e=expect[c.id];h+=`<td class="big">${e&&e.shafts!=null&&e.shafts!==""?esc(e.shafts):"<span class='small'>–</span>"}</td></tr>`}
+  $("mx").innerHTML=h+"</tbody>";
+  for(const td of $("mx").querySelectorAll("td.c")){td.onclick=()=>sel(td.dataset.c);td.onkeydown=e=>{if(e.key==="Enter")sel(td.dataset.c)}}
+}
+
+function caseView(){
+  $("case-title").textContent=cur.title;$("case-note").textContent=cur.note;
+  const e=expect[cur.id]||{};
+  $("exp").innerHTML=`<label for="exp-n" class="mono">Shafts this case should get</label><input id="exp-n" type="number" min="0" step="1" value="${esc(e.shafts??"")}"><input id="exp-why" type="text" style="flex:1 1 260px" placeholder="Why, or where they should stand" value="${esc(e.why??"")}"><button id="exp-save">Save</button><span class="status" id="exp-st"></span>`;
+  $("exp-save").onclick=()=>save("expect/"+cur.id,{shafts:$("exp-n").value===""?null:+$("exp-n").value,why:$("exp-why").value},"exp-st");
+  const st=cur.geometry.storeys;
+  $("storeys").innerHTML=st.length>1?st.map((s,i)=>`<button aria-pressed="${i===storey}" data-s="${i}">Storey ${i+1}</button>`).join(""):"";
+  for(const b of $("storeys").querySelectorAll("button"))b.onclick=()=>{storey=+b.dataset.s;caseView()};
+  inventory();
+  {const s=$("fig-over"),draw=()=>plan(s,null);if(!s._ro){s._ro=new ResizeObserver(()=>s._draw&&s._draw());s._ro.observe(s)}s._draw=draw;draw()}
+  $("cards").className="grid"+(st.length>1?" wide":"");
+  $("cards").innerHTML=B.rules.map(r=>card(r)).join("");
+  for(const r of B.rules){const s=$("fig-"+r.id);const draw=()=>plan(s,r);new ResizeObserver(draw).observe(s);draw();
+    const k=cur.id+"__"+r.id;
+    for(const b of document.querySelectorAll(`[data-v="${r.id}"]`))b.onclick=()=>{const v=b.dataset.val;save("fb/"+k,{verdict:fb[k]?.verdict===v?null:v,note:$("n-"+r.id).value},"st-"+r.id)};
+    $("ns-"+r.id).onclick=()=>save("fb/"+k,{verdict:fb[k]?.verdict??null,note:$("n-"+r.id).value},"st-"+r.id);
+  }
+}
+
+function card(r){
+  const x=cur.results[r.id],k=cur.id+"__"+r.id,f=fb[k]||{};
+  const focus=cur.focus.length?cur.focus:null;
+  let apps=x.appliances.filter(a=>focus?focus.includes(a.apartment):true);
+  const order={beyond:0,hard:1,soft:2};
+  apps=apps.slice().sort((a,b)=>order[a.band]-order[b.band]||(b.run??99)-(a.run??99));
+  const rows=apps.slice(0,14).map(a=>`<tr><td>${esc(a.apartment)}</td><td>${esc(KW[a.kind]||a.kind)}</td><td class="n ${a.band==="soft"?"":"hot"}">${a.run==null?"none":f2(a.run)+" m"}</td><td>${a.band==="soft"?"fine":a.band==="hard"?"long":"too long"}</td><td>${esc(a.shaft??"–")}</td></tr>`).join("");
+  const more=apps.length>14?`<div class="small">and ${apps.length-14} more, all shorter</div>`:"";
+  const own=focus?focus.map(i=>`${esc(i)} on its own ${x.own[i]?.count??"–"}`).join(" · "):`${x.own_total} if each had its own`;
+  return `<article class="card${f.verdict==="wrong"?" sel":""}"><div><h3>${esc(r.name)}</h3><div class="note" style="font-size:14px">${esc(r.text)}</div></div>
+  <div class="fig" id="fig-${esc(r.id)}" role="img" aria-label="Plan with the shafts and pipe runs of ${esc(r.name)}"><svg></svg></div>
+  <div class="kpi"><span><b>${x.count}</b> shafts</span><span>${own}</span><span class="${x.beyond_soft?"hot":""}">${x.beyond_soft} long</span><span class="${x.beyond_hard?"hot":""}">${x.beyond_hard} beyond</span>${cur.geometry.storeys.length>1?`<span class="${nearPairs(x).length?"hot":""}">${nearPairs(x).length} near pairs</span>`:""}<span>max ${f2(x.run_max)} m</span><span>${f2(x.ms)} ms</span>${x.optimal?`<span>proved fewest possible (lower bound ${x.lower_bound})</span>`:`<span class='hot'>not proved fewest (lower bound ${x.lower_bound})</span>`}${cur.geometry.storeys.length>1?`<span>${x.shafts.filter(s=>s.storeys.length>1).length} of ${x.shafts.length} serve 2+ storeys</span><span class="${x.free_standing?"hot":""}">${x.free_standing} pass through a room away from any wall</span>`:""}</div>
+  <div class="scroll"><table class="runs"><thead><tr><th>Apt</th><th>Fixture</th><th>Pipe</th><th>Length is</th><th>To shaft</th></tr></thead><tbody>${rows||"<tr><td colspan=5>No drained fixtures here.</td></tr>"}</tbody></table>${more}<div class="small" style="white-space:normal;margin-top:4px">Every fixture is connected to the shaft named in the last column. Blue length: the pipe is longer than the fixture's soft reach.</div></div>
+  <div class="vote"><button data-v="${esc(r.id)}" data-val="right" aria-pressed="${f.verdict==="right"}">Right</button><button class="wrong" data-v="${esc(r.id)}" data-val="wrong" aria-pressed="${f.verdict==="wrong"}">Wrong</button><button data-v="${esc(r.id)}" data-val="unsure" aria-pressed="${f.verdict==="unsure"}">Not sure</button><span class="status" id="st-${esc(r.id)}">${f.bench&&f.bench!==B.made?"given on the bench of "+esc(f.bench):""}</span></div>
+  <textarea id="n-${esc(r.id)}" rows="2" placeholder="What is right or wrong here">${esc(f.note||"")}</textarea><div><button id="ns-${esc(r.id)}">Save note</button></div></article>`;
+}
+
+const KS={wc:"WC",basin:"basin",shower:"shower",bath:"bath",sink:"counter",washer:"washer"};
+function areaOf(ring){let a=0;for(let i=0;i<ring.length;i++){const p=ring[i],q=ring[(i+1)%ring.length];a+=p[0]*q[1]-q[0]*p[1]}return a/2}
+function inside(pt,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];
+  if((a[1]>pt[1])!==(b[1]>pt[1])&&pt[0]<(b[0]-a[0])*(pt[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function labelAt(ring){const a=areaOf(ring);if(Math.abs(a)>1e-9){let cx=0,cy=0;for(let i=0;i<ring.length;i++){const p=ring[i],q=ring[(i+1)%ring.length],f=p[0]*q[1]-q[0]*p[1];cx+=(p[0]+q[0])*f;cy+=(p[1]+q[1])*f}
+  const c=[cx/(6*a),cy/(6*a)];if(inside(c,ring))return c}
+  // L-shapes: the centre of the widest horizontal strip through the room
+  const ys=ring.map(p=>p[1]).sort((a,b)=>a-b);let best=null;
+  for(let i=0;i+1<ys.length;i++){const y=(ys[i]+ys[i+1])/2,xs=[];for(let j=0;j<ring.length;j++){const p=ring[j],q=ring[(j+1)%ring.length];if((p[1]>y)!==(q[1]>y))xs.push(p[0]+(y-p[1])*(q[0]-p[0])/(q[1]-p[1]))}
+    xs.sort((a,b)=>a-b);for(let k=0;k+1<xs.length;k+=2){const w=xs[k+1]-xs[k];if(!best||w>best[2])best=[(xs[k]+xs[k+1])/2,y,w]}}
+  return best?[best[0],best[1]]:ring[0]}
+function roomOf(a,p){const c=[(p.box[0]+p.box[2])/2,(p.box[1]+p.box[3])/2];const ins=a.rooms.filter(rm=>rm.rings.some(g=>inside(c,g)));ins.sort((u,v)=>Math.abs(areaOf(u.rings[0]))-Math.abs(areaOf(v.rings[0])));return ins[0]}
+function inventory(){
+  const st=cur.geometry.storeys[storey],focus=new Set(cur.focus);
+  const apts=st.apartments.filter(a=>a.known);
+  let h="";
+  const line=a=>{const by=new Map();for(const p of a.appliances){const rm=roomOf(a,p),n=rm?rm.name||rm.type:"no room";if(!by.has(n))by.set(n,[]);by.get(n).push(KW[p.kind]||p.kind)}
+    return [...by].map(([n,l])=>`<b>${esc(n)}</b>: ${esc(l.join(", "))}`).join("; ")};
+  if(apts.length<=3){for(const a of apts){const nb=focus.size&&!focus.has(a.id);
+      const rooms=a.rooms.map(rm=>`${esc(rm.name||rm.type)} ${f2(Math.abs(rm.rings.reduce((t,g)=>t+areaOf(g),0)).toFixed(1))} m²`).join(", ");
+      const tot=Math.abs(a.rings.reduce((t,g)=>t+areaOf(g),0));
+      h+=`<p style="margin:0 0 4px"><b class="mono">${esc(a.id)}</b>${nb?" (neighbour, shown for the shared shaft)":""}, ${f2(tot.toFixed(1))} m²</p><ul><li>Rooms: ${rooms}</li><li>Needs a shaft: ${line(a)||"nothing"}</li></ul>`}}
+  else{h+=`<p style="margin:0 0 6px">Storey ${storey+1}: ${st.apartments.length} apartments, ${apts.length} with an interior, ${apts.reduce((t,a)=>t+a.appliances.length,0)} fixtures that need a shaft.</p><ul>`+apts.map(a=>`<li><span class="mono">${esc(a.id)}</span>: ${line(a)}</li>`).join("")+"</ul>";
+    const unk=st.apartments.filter(a=>!a.known);if(unk.length)h+=`<p>No interior placed yet (drawn grey, ignored): ${unk.map(a=>esc(a.id)).join(", ")}.</p>`}
+  h+=`<p class="small" style="white-space:normal">The counter is the whole kitchen counter as the furnisher places it; the sink's own position along it is not known.</p>`;
+  $("inv").innerHTML=h}
+
+const NEAR=1.5;
+// shaft pairs that never share a storey but stand closer than NEAR m: candidates for one shaft through the building
+function nearPairs(x){const out=[],S=x.shafts;for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++){const a=S[i],b=S[j];
+  if(a.storeys.some(s=>b.storeys.includes(s)))continue;const d=Math.hypot(a.x-b.x,a.y-b.y);if(d<NEAR)out.push([a,b,d])}return out}
+function plan(fig,r){
+  const s=fig.querySelector("svg"),W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;
+  const g=cur.geometry,x=r?cur.results[r.id]:{appliances:[],shafts:[]},over=!r;
+  const multi=!over&&g.storeys.length>1,show=multi?g.storeys.map((_,i)=>i):[storey];
+  const pts=[];for(const si of show)for(const a of g.storeys[si].apartments)for(const ring of a.rings)pts.push(...ring);for(const ring of g.outline)pts.push(...ring);
+  if(!pts.length){s.innerHTML="";return}
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const n=show.length,top=multi?22:0,m=22,bw=(x1-x0)||1,bh=(y1-y0)||1;
+  // wide buildings: storeys stacked top to bottom (storey 1 at the bottom), the figure grows to fit
+  const stack=multi&&bw/bh>1.4;
+  if(stack){const want=Math.min(1400,Math.round(n*(Math.min(W-2*m,1.0*W)*bh/bw+top+2*m)));if(Math.abs(fig.clientHeight-want)>2){fig.style.height=want+"px";return}}
+  const PW=stack?W:W/n,PH=stack?H/n:H,k=Math.min((PW-2*m)/bw,(PH-top-2*m)/bh);
+  const big=k>28,focus=new Set(cur.focus),near=nearPairs(x);
+  let out="";
+  show.forEach((si,pi)=>{
+    const st=g.storeys[si],col=stack?0:pi,row=stack?n-1-pi:0,ox=col*PW+(PW-k*bw)/2,py=row*PH,oy=(PH-top-k*bh)/2;
+    const X=v=>ox+(v-x0)*k,Y=v=>py+PH-oy-(v-y0)*k;
+    const poly=(ring,cls)=>`<polygon points="${ring.map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ")}" ${cls}/>`;
+    let h="",tx="";
+    if(multi)h+=`<text x="${col*PW+8}" y="${py+16}" class="lbl" fill="var(--ink)" font-weight="500">Storey ${si+1}</text>`;
+    for(const a of st.apartments){const dim=focus.size&&!focus.has(a.id);
+      for(const rm of a.rooms){const wet=WET.includes(rm.type);
+        const area=r&&r.kitchen==="area"&&(rm.type==="Kitchen"||rm.type==="Open kitchen");
+        for(const ring of rm.rings)h+=poly(ring,`fill="${area?"var(--tint)":wet?"var(--wet)":"none"}" stroke="var(--${over?"ink2":"line"})" stroke-width="1.5"`);
+        if(big&&rm.rings[0]){const c=labelAt(rm.rings[0]),ar=Math.abs(rm.rings.reduce((t,g)=>t+areaOf(g),0));
+          tx+=`<text x="${X(c[0]).toFixed(1)}" y="${Y(c[1]).toFixed(1)}" text-anchor="middle" class="lbl rm" fill="var(--muted)">${esc(rm.name||rm.type)}${over&&k>50?" "+ar.toFixed(1)+" m²":""}</text>`}}
+      for(const ring of a.rings)h+=poly(ring,`fill="${a.known?"none":"var(--surface)"}" stroke="var(--${dim?"muted":"ink"})" stroke-width="${dim?1.5:2.5}"`);
+      for(const p of a.appliances){const b=p.box,w=(b[2]-b[0])*k,hh=(b[3]-b[1])*k;
+        h+=`<rect x="${X(b[0]).toFixed(1)}" y="${Y(b[3]).toFixed(1)}" width="${Math.max(1,w).toFixed(1)}" height="${Math.max(1,hh).toFixed(1)}" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>`;
+        if(big&&(!focus.size||focus.has(a.id)||over)){const t=KS[p.kind]||p.kind,cx=X((b[0]+b[2])/2),cy=Y((b[1]+b[3])/2);
+          const vert=hh>w*1.6&&hh>40,tw=t.length*6.8+4,fits=vert?tw<=hh:tw<=w;
+          if(fits)tx+=`<text x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" dy="0.35em" text-anchor="middle" class="lbl fx"${vert?` transform="rotate(-90 ${cx.toFixed(1)} ${cy.toFixed(1)})"`:""} fill="var(--ink)">${esc(t)}</text>`;
+          else tx+=`<text x="${(X(b[2])+3).toFixed(1)}" y="${cy.toFixed(1)}" dy="0.35em" class="lbl fx out" fill="var(--ink)">${esc(t)}</text>`}}
+      if(big||!a.known){const c=a.rings[0];if(c){const p=labelAt(c);
+        if(!a.known)tx+=`<text x="${X(p[0])}" y="${Y(p[1])}" text-anchor="middle" class="lbl" fill="var(--muted)">${esc(a.id)} · no interior</text>`;
+        else{const xs=c.map(q=>q[0]),ys=c.map(q=>q[1]);tx+=`<text x="${X(Math.min(...xs))}" y="${Y(Math.max(...ys))-6}" class="lbl" fill="var(--ink)" font-weight="500">${esc(a.id)}${dim?" (neighbour)":""}</text>`}}}
+    }
+    for(const a of x.appliances){if(a.storey!==si||!a.at||!a.from)continue;
+      const hot=a.band!=="soft",fx=X(a.from[0]),fy=Y(a.from[1]),ax=X(a.at[0]),ay=Y(a.at[1]);
+      h+=`<polyline points="${fx},${fy} ${ax},${fy} ${ax},${ay}" fill="none" stroke="var(--acc)" stroke-width="${hot?4:2}" stroke-linejoin="round" ${a.band==="beyond"?'stroke-dasharray="10.5 10.5"':""}/><circle cx="${fx}" cy="${fy}" r="${hot?4:3}" fill="var(--acc)"/>`;
+      if((!focus.size||focus.has(a.apartment))&&(hot||(big&&!multi&&a.run>=1))){const lx=Math.abs(ax-fx)>Math.abs(ay-fy)?(fx+ax)/2:ax+6,ly=Math.abs(ax-fx)>Math.abs(ay-fy)?fy-6:(fy+ay)/2;
+        h+=`<text x="${lx}" y="${ly}" class="lbl" fill="${hot?"var(--acc)":"var(--ink2)"}" text-anchor="${Math.abs(ax-fx)>Math.abs(ay-fy)?"middle":"start"}">${f2(a.run)} m</text>`}}
+    h+=tx;
+    for(const [a,b,d] of near){const cx=X((a.x+b.x)/2),cy=Y((a.y+b.y)/2),rr=Math.max(14,(d/2)*k+12);
+      h+=`<circle cx="${cx}" cy="${cy}" r="${rr}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4"/>`}
+    const z=Math.max(9,Math.min(16,k*.35));
+    // other storeys' shafts first (hollow), this storey's on top (filled)
+    const S=x.shafts.slice().sort((a,b)=>a.storeys.includes(si)-b.storeys.includes(si));
+    for(const sh of S){const on=sh.storeys.includes(si),sx=X(sh.x),sy=Y(sh.y);
+      h+=`<rect x="${sx-z/2}" y="${sy-z/2}" width="${z}" height="${z}" fill="${on?"var(--accent)":"var(--paper)"}" stroke="var(--accent)" stroke-width="${on?2.5:1.5}"/>`;
+      if(on||!multi)h+=`<text x="${sx+z/2+3}" y="${sy+z/2+12}" class="lbl" fill="var(--acc)" font-weight="500">${esc(sh.id)}</text>`}
+    out+=h});
+  // 1 m scale bar, bottom left
+  const sx0=8,sy0=H-8;out+=`<line x1="${sx0}" y1="${sy0}" x2="${sx0+k}" y2="${sy0}" stroke="var(--ink2)" stroke-width="2"/><line x1="${sx0}" y1="${sy0-4}" x2="${sx0}" y2="${sy0}" stroke="var(--ink2)" stroke-width="2"/><line x1="${sx0+k}" y1="${sy0-4}" x2="${sx0+k}" y2="${sy0}" stroke="var(--ink2)" stroke-width="2"/><text x="${sx0+k+6}" y="${sy0}" class="lbl" fill="var(--muted)">1 m</text>`;
+  s.innerHTML=`<style>.lbl{font:12px "Geist Mono",monospace;paint-order:stroke;stroke:var(--paper);stroke-width:4px}.lbl.fx{font-size:11px;stroke-width:0}.lbl.fx.out{stroke-width:3px}.lbl.rm{font-size:12px}</style>`+out;
+}
+
+function speed(){
+  let h="";for(const c of B.cases){const mx=Math.max(...B.rules.map(r=>c.results[r.id].ms));
+    h+=`<div class="mono" style="margin:12px 0 4px;font-size:14px">${esc(c.title)}</div>`+B.rules.map(r=>{const v=c.results[r.id].ms;
+      return `<div class="row"><span>${esc(r.name.split(":")[0])}</span><div class="bar${v===mx?" top":""}" style="width:${(100*v/(mx||1)).toFixed(1)}%"></div><span>${f2(v)} ms</span></div>`}).join("")}
+  $("speed").innerHTML=h;
+  const hs=(B.history||[]).slice().reverse();
+  $("hist").innerHTML="<thead><tr><th>Run</th><th>Commit</th>"+B.rules.map(r=>`<th>${esc(r.name.split(":")[0])}</th>`).join("")+"</tr></thead><tbody>"+
+    hs.slice(0,12).map(e=>`<tr><td class="small">${esc(e.made)}</td><td class="small">${esc(e.commit)}${e.dirty?"+":""}</td>`+B.rules.map(r=>{const m=e.ms[r.id];return `<td class="small" style="text-align:right">${m?f2(Object.values(m).reduce((a,b)=>a+b,0))+" ms":"–"}</td>`}).join("")+"</tr>").join("")+"</tbody>";
+}
+
+function rulesView(){
+  $("rules").innerHTML=B.rules.map(r=>`<p class="note"><b>${esc(r.name)}.</b> ${esc(r.text)}</p>`).join("");
+  $("reach").innerHTML="<thead><tr><th>Fixture</th><th>Soft reach</th><th>Hard reach</th></tr></thead><tbody>"+Object.entries(B.reach).map(([k,v])=>`<tr><td>${esc(KW[k]||k)}</td><td class="mono">${f2(v[0])} m</td><td class="mono">${f2(v[1])} m</td></tr>`).join("")+"</tbody>";
+}
+
+function notesView(){
+  $("notes").innerHTML=notes.length?notes.map(n=>`<li><div class="when">${esc(n.when)}${n.case?" · "+esc(n.case):""}</div>${esc(n.text)}</li>`).join(""):"<li class='note'>No notes yet.</li>";
+}
+
+async function save(path,data,stId){
+  const st=$(stId);
+  if(!db){if(st)st.textContent="Feedback store not available here";return}
+  try{if(st)st.textContent="Saving…";await db.doc(path).set({...data,bench:B.made,commit:B.commit,at:new Date().toLocaleString("sv-SE").slice(0,16)});if(st)st.textContent="Saved"}
+  catch(e){if(st)st.textContent="Not saved: "+String(e.message||e)}
+}
+
+$("note-form").addEventListener("submit",async e=>{e.preventDefault();const t=$("note-text").value.trim();if(!t)return;
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  await save("notes/"+id,{text:t,case:cur?.id||null,when:new Date().toLocaleString("sv-SE").slice(0,16)},"db-status");$("note-text").value=""});
+
+async function connect(){
+  const timer=setTimeout(()=>{if(!db)$("db-status").textContent="Feedback store did not answer; open the page on claude.ai while signed in"},10000);
+  try{
+    const c=window.claude;db=c?.use?await c.use("db"):null;clearTimeout(timer);
+    if(!db){$("db-status").textContent="Feedback store not available in this view";return}
+    $("db-status").textContent="Feedback is saved with the page";
+    db.collection("fb").onSnapshot(q=>{for(const k in fb)delete fb[k];for(const d of q.docs)fb[d.id]=d.data();if(B){matrix();caseView()}});
+    db.collection("expect").onSnapshot(q=>{for(const k in expect)delete expect[k];for(const d of q.docs)expect[d.id]=d.data();if(B){matrix()}});
+    db.collection("notes").onSnapshot(q=>{notes.length=0;for(const d of q.docs)notes.push(d.data());notes.sort((a,b)=>String(b.when).localeCompare(String(a.when)));notesView()});
+  }catch(e){clearTimeout(timer);$("db-status").textContent="Feedback store failed: "+String(e.message||e)}
+}
+
+async function load(){
+  try{const r=await fetch("bench.json",{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);B=await r.json()}
+  catch(e){$("meta").textContent="Could not load bench.json: "+String(e.message||e);return}
+  $("meta").textContent=`Bench of ${B.made} · commit ${B.commit}${B.dirty?" with local changes":""} · ${B.algorithm} · ${B.cases.length} cases × ${B.rules.length} rules · median of ${B.repeat} runs`;
+  const sc=B.cases.find(c=>c.id==="screenshot");
+  const IN=B.rules.find(r=>/in force/.test(r.name))||B.rules[B.rules.length-1];
+  if(sc&&sc.results.now&&sc.results[IN.id]){const a=sc.results.now,c=sc.results[IN.id],fa=a.apartments["F1-01"]||[],fc=c.apartments["F1-01"]||[];
+    const thru=B.cases.filter(k=>k.results.C&&k.results.C.free_standing>0),worst=Math.max(0,...thru.map(k=>k.results.C.free_standing)),now=B.cases.reduce((n,k)=>n+((k.results[IN.id]||{}).free_standing||0),0);
+    $("finding").textContent=`On the architect's F1-01 the old rule (IN84) gives ${fa.length} shaft with ${a.appliances.filter(x=>x.apartment==="F1-01"&&x.band!=="soft").length} long pipes; the rule in force (${IN.id}) gives ${fc.length} with ${c.appliances.filter(x=>x.apartment==="F1-01"&&x.band!=="soft").length}. Rule C let shafts pass through the middle of a room on another storey in ${thru.length} buildings (up to ${worst} in one); the rule in force allows ${now}. Below, every rule on every case, with the time each takes.`}
+  notesView();sel(location.hash.slice(1));
+  addEventListener("hashchange",()=>{if(location.hash.slice(1)!==cur?.id)sel(location.hash.slice(1))});
+}
+load();connect();
+}
+</script>
+</body>
+</html>

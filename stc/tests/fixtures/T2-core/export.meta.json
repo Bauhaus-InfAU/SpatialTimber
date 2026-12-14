@@ -1,0 +1,131 @@
+{
+  "label": "T2-core",
+  "export": "<hub>\\local\\rebuild\\R4\\runs\\briefs\\T2-core\\app_run\\stub.json",
+  "src": "<hub>\\repos\\SpatialTimber_DesignExplorer\\apartment-mix-app\\src",
+  "node": "v24.14.1",
+  "generatedAt": "2026-12-10T22:54:46.534Z",
+  "params": {
+    "shares": [
+      30,
+      30,
+      10,
+      20,
+      10
+    ],
+    "apartmentsPerCore": 4,
+    "corridorWidth": 1.5,
+    "diversifyFloors": false
+  },
+  "constants": {
+    "MAX_OPTIONS": 5,
+    "CANDIDATES": {
+      "combos": 6,
+      "groupings": 8,
+      "orders": 8
+    },
+    "FLOOR_CANDIDATES": 8,
+    "SNAP_CANDIDATES": 30,
+    "BUILDINGS_PER_COMBO": 25,
+    "ATTEMPTS_PER_FLOOR": "(not exported; see patch log)"
+  },
+  "mix": {
+    "totalUnits": 19,
+    "netArea": 1161.608989808405,
+    "perType": [
+      {
+        "type": "1r",
+        "count": 6,
+        "size": 32.71453264296636
+      },
+      {
+        "type": "2r",
+        "count": 5,
+        "size": 51.55017264952275
+      },
+      {
+        "type": "3r",
+        "count": 2,
+        "size": 69.39446318204986
+      },
+      {
+        "type": "4r",
+        "count": 4,
+        "size": 92.19550108472338
+      },
+      {
+        "type": "5r",
+        "count": 2,
+        "size": 100
+      }
+    ],
+    "warnings": []
+  },
+  "combos": 10,
+  "comboRecipes": [
+    [
+      "5r,2r,1r,1r,1r,1r,2r,3r",
+      "4r,2r,2r,1r,1r,2r,4r",
+      "5r,3r,4r,4r"
+    ],
+    [
+      "5r,4r,2r,4r,5r",
+      "4r,2r,1r,1r,1r,2r,3r",
+      "4r,2r,1r,1r,1r,2r,3r"
+    ],
+    [
+      "5r,2r,2r,1r,3r,4r",
+      "5r,2r,1r,1r,1r,2r,2r",
+      "4r,4r,1r,1r,3r,4r"
+    ],
+    [
+      "5r,2r,1r,3r,4r",
+      "5r,2r,1r,1r,1r,1r,2r,4r",
+      "4r,3r,1r,2r,2r,4r"
+    ],
+    [
+      "5r,2r,1r,1r,2r,4r",
+      "5r,3r,2r,1r,4r,4r",
+      "4r,2r,1r,1r,1r,2r,3r"
+    ],
+    [
+      "5r,3r,1r,4r,4r",
+      "5r,2r,1r,1r,1r,2r,2r,3r",
+      "4r,2r,1r,1r,2r,4r"
+    ],
+    [
+      "5r,2r,1r,1r,1r,2r,3r",
+      "5r,2r,1r,1r,2r,3r",
+      "4r,4r,2r,1r,4r,4r"
+    ],
+    [
+      "5r,2r,1r,1r,2r,2r,4r",
+      "5r,3r,1r,1r,4r,4r",
+      "4r,2r,1r,1r,2r,3r"
+    ],
+    [
+      "5r,2r,2r,1r,1r,4r,4r",
+      "5r,2r,2r,2r",
+      "4r,3r,1r,1r,1r,1r,3r,4r"
+    ],
+    [
+      "5r,2r,1r,1r,3r,4r",
+      "5r,2r,1r,1r,2r,3r,4r",
+      "4r,2r,1r,1r,2r,4r"
+    ]
+  ],
+  "timing": {
+    "generateMs": 4859.8448,
+    "fillMs": 4859.6337,
+    "exportMs": 2449.1067000000003
+  },
+  "staging": {
+    "slots": 2304,
+    "note": "upper bound: combos x floors x groupings x orders x engines; fewer when candidates collapse"
+  },
+  "fingerprint": {
+    "plans": "f3a8fd2d6ca84711",
+    "options": "cf15329eaebf6f36",
+    "plans_n": 736,
+    "options_n": 125
+  }
+}

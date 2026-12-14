@@ -1,0 +1,31 @@
+{
+ "format": "stc-vendor-manifest@1",
+ "source": "folder 'Surrogate Handoff' sent by Patrick Schäferling on 2026-11-24 (zip sha256 01d051d146e450020a2468e5c51b15025065cbf7e71d04eb39edec8b18d32c5d)",
+ "origins": {
+  "stbridge": "SpatialTimber_DesignExplorer, folder surrogate-bridge, local working copy newer than commit 839bb2f of branch surrogate-bridge",
+  "surrogate": "SpatialTimber-FEM_Surrogate, branch main"
+ },
+ "files": {
+  "stbridge/__init__.py": "09405d8cce77f56ceef670fcaffc78fd65ab15b59be52a8dd5406641f93cc63b",
+  "stbridge/__main__.py": "c13eb66970ae37b8b044f428b309e67868814b90a8bb408806f3316ce4dfbc5b",
+  "stbridge/cli.py": "15e5559127ad4ce3844587230a48baf1a3ab57804f103731c90bf4d27561f8ab",
+  "stbridge/encode.py": "45b1aca2432d8f2272984111b79a801be1b242b618e6a1715192ef1a366fbfb4",
+  "stbridge/evaluate.py": "b4b1a7f501cf502a5f5f2ca0a76754b1b687dbcaa73746ebf6b9f06c6de249ad",
+  "stbridge/furnish.py": "5303a605f76fc2c15e9f865439ef8345c0a1ed3ab77229c1348a129f42a53b08",
+  "stbridge/pipeline.py": "138793d27291377b2951d79c11fbbcd5133e69021d4e5d11ddcf8f43935b932b",
+  "stbridge/pool.py": "db81199695e23e9613f23f242cd968903d3435a57579f8f3866dff641f2535db",
+  "stbridge/reloop.py": "b81fb190af00bf9193d480ab5d4ef3a67a0969b147d2fbebc17b5c9fce02a7bb",
+  "stbridge/report.py": "f962c4c680d61fb6a4fff5f573eeda3318ba6c85c2858ac3081c82e0cebd9094",
+  "stbridge/server.py": "8e916226936676c840d47325d205101c1d087bc10dbf3fcdf4a5290e861fa446",
+  "stbridge/thin.py": "f035b022897bb32babbb3d73c977c3c30eabed84bab3bb4248f0518326fe1b54",
+  "stbridge/view.py": "b9cf684aa2bbd13cef52dbc00c6dd3d6f851b7695e8c17196d568b80c418be5c",
+  "surrogate/__init__.py": "9babf5b889f82223b6a78818b8cd2a4cb427a3f9e29ae0dbae83141f510bb700",
+  "surrogate/inference.py": "5c92e9373bb2202524b1585808e073ec2e9955dcaed992290c3bdcde1b64c2c4",
+  "surrogate/model.py": "0e81dd743b3bb842262d7b81b9c1d44d7bdf4842fa27d0de02e36c0f44ed37b0"
+ },
+ "weights": {
+  "name": "best_model.pth",
+  "sha256": "275f0c2155149b5335e9782db9f764ce7f6d3e134c701f0bbd77f6138a1471df",
+  "bytes": 167273983
+ }
+}

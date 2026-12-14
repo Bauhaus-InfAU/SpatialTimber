@@ -1,0 +1,120 @@
+{
+ "format": "floorplan-designer-brief@1",
+ "id": "S1-F1-06",
+ "project": "p-7c53e859ac35",
+ "grid_m": 0.625,
+ "outline": {
+  "rows": [
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........"
+  ]
+ },
+ "edges": [
+  {
+   "kind": "facade",
+   "side": "S",
+   "line": 0,
+   "from": 0,
+   "to": 8
+  },
+  {
+   "kind": "core",
+   "side": "N",
+   "line": 12,
+   "from": 0,
+   "to": 3
+  },
+  {
+   "kind": "party",
+   "side": "E",
+   "line": 8,
+   "from": 0,
+   "to": 12
+  },
+  {
+   "kind": "party",
+   "side": "N",
+   "line": 12,
+   "from": 3,
+   "to": 8
+  },
+  {
+   "kind": "party",
+   "side": "W",
+   "line": 0,
+   "from": 0,
+   "to": 12
+  }
+ ],
+ "entrance_wall": [
+  {
+   "side": "N",
+   "line": 12,
+   "from": 0,
+   "to": 3
+  }
+ ],
+ "default_entrance": [
+  [
+   0.5,
+   12
+  ],
+  [
+   1.5,
+   12
+  ],
+  [
+   2.5,
+   12
+  ]
+ ],
+ "apartment_type": "1r",
+ "occurrences": 1,
+ "position_in_building": {
+  "storey": 1,
+  "origin_m": [
+   8.125,
+   -10
+  ],
+  "rotation_deg": 0,
+  "mirror": false
+ },
+ "extra": {
+  "canonical_frame": {
+   "meaning": "world position of a grid point (x, y) of this brief: (sx * (x * grid_m + ox), sy * (y * grid_m + oy)) in metres, the frame of the archive's outline key",
+   "value": {
+    "sx": 1,
+    "sy": 1,
+    "ox": 8.125,
+    "oy": -10
+   }
+  },
+  "net_area_m2": {
+   "meaning": "net area of the apartment as the subdivision app placed it",
+   "value": 34.941
+  },
+  "planned_as": {
+   "meaning": "the type the mix asked for when the app re-typed the unit by its placed area",
+   "value": null
+  },
+  "source": {
+   "meaning": "where the outline comes from: the subdivision app's unit on this storey, and the outline record shared by equal apartments of this building",
+   "value": {
+    "storey_index": 0,
+    "unit_id": "f0-166",
+    "record": "C006",
+    "outline_key": "0.0,0.0;5.0,0.0;5.0,7.5;0.0,7.5"
+   }
+  }
+ }
+}

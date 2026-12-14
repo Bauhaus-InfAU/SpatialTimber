@@ -1,0 +1,258 @@
+{
+ "format": "stc-studio-next-project@1",
+ "version": 1,
+ "id": "p-6d49c0cae2d5",
+ "name": "test_26-11-24",
+ "created": "2026-11-24T18:10:01",
+ "updated": "2026-12-09T07:49:06",
+ "generator": {
+  "repo": "https://github.com/Bauhaus-InfAU/SpatialTimber_DesignExplorer",
+  "commit": "45bdce79a2978a1df441b1fe02cc8395c72c6a1a"
+ },
+ "buildings": [
+  {
+   "id": "B1",
+   "created": "2026-11-24T18:10:01",
+   "from": null,
+   "building": {
+    "shapes": [
+     {
+      "id": "contour-mwuy9a3w1",
+      "kind": "contour",
+      "name": "Contour 1",
+      "points": [
+       {
+        "x": -20,
+        "y": -10
+       },
+       {
+        "x": 20,
+        "y": -10
+       },
+       {
+        "x": 20,
+        "y": 3.75
+       },
+       {
+        "x": -20,
+        "y": 3.75
+       }
+      ]
+     },
+     {
+      "id": "core-mwuy9a3w2",
+      "kind": "core",
+      "name": "Core 1",
+      "points": [
+       {
+        "x": -11.875,
+        "y": -2.5
+       },
+       {
+        "x": -6.875,
+        "y": -2.5
+       },
+       {
+        "x": -6.875,
+        "y": 3.75
+       },
+       {
+        "x": -11.875,
+        "y": 3.75
+       }
+      ]
+     },
+     {
+      "id": "core-mwuy9a3w3",
+      "kind": "core",
+      "name": "Core 2",
+      "points": [
+       {
+        "x": 5,
+        "y": -2.5
+       },
+       {
+        "x": 10,
+        "y": -2.5
+       },
+       {
+        "x": 10,
+        "y": 3.75
+       },
+       {
+        "x": 5,
+        "y": 3.75
+       }
+      ]
+     }
+    ],
+    "supportPoints": [
+     {
+      "id": "support-mwuyag384",
+      "x": -20,
+      "y": -10
+     },
+     {
+      "id": "support-mwuyag385",
+      "x": 20,
+      "y": -10
+     },
+     {
+      "id": "support-mwuyag386",
+      "x": -15.625,
+      "y": -10
+     },
+     {
+      "id": "support-mwuyag387",
+      "x": -9.375,
+      "y": -10
+     },
+     {
+      "id": "support-mwuyag388",
+      "x": -3.125,
+      "y": -10
+     },
+     {
+      "id": "support-mwuyag389",
+      "x": 0.625,
+      "y": -10
+     },
+     {
+      "id": "support-mwuyag38a",
+      "x": 5.625,
+      "y": -10
+     },
+     {
+      "id": "support-mwuyag38b",
+      "x": 9.375,
+      "y": -10
+     },
+     {
+      "id": "support-mwuyag38c",
+      "x": 14.375,
+      "y": -10
+     },
+     {
+      "id": "support-mwuyag38d",
+      "x": 20,
+      "y": 3.75
+     },
+     {
+      "id": "support-mwuyag38e",
+      "x": 10,
+      "y": 3.75
+     },
+     {
+      "id": "support-mwuyag38f",
+      "x": 5,
+      "y": 3.75
+     },
+     {
+      "id": "support-mwuyag38g",
+      "x": -6.875,
+      "y": 3.75
+     },
+     {
+      "id": "support-mwuyag38h",
+      "x": -11.875,
+      "y": 3.75
+     },
+     {
+      "id": "support-mwuyag38i",
+      "x": -20,
+      "y": 3.75
+     },
+     {
+      "id": "support-mwuyag38j",
+      "x": 14.375,
+      "y": 3.75
+     },
+     {
+      "id": "support-mwuyag38k",
+      "x": -0.625,
+      "y": 3.75
+     },
+     {
+      "id": "support-mwuyag38l",
+      "x": -16.25,
+      "y": 3.75
+     }
+    ],
+    "types": [
+     {
+      "id": "t1",
+      "name": "1r",
+      "color": "#B85C38",
+      "share": 30,
+      "locked": false,
+      "targetArea": 33,
+      "minArea": 27,
+      "maxArea": 40
+     },
+     {
+      "id": "t2",
+      "name": "2r",
+      "color": "#F2A54A",
+      "share": 30,
+      "locked": false,
+      "targetArea": 52,
+      "minArea": 40,
+      "maxArea": 60
+     },
+     {
+      "id": "t3",
+      "name": "3r",
+      "color": "#B39129",
+      "share": 10,
+      "locked": false,
+      "targetArea": 70,
+      "minArea": 60,
+      "maxArea": 80
+     },
+     {
+      "id": "t4",
+      "name": "4r",
+      "color": "#788C5D",
+      "share": 20,
+      "locked": false,
+      "targetArea": 93,
+      "minArea": 80,
+      "maxArea": 100
+     },
+     {
+      "id": "t5",
+      "name": "5r",
+      "color": "#6A9BCC",
+      "share": 10,
+      "locked": false,
+      "targetArea": 100,
+      "minArea": 100,
+      "maxArea": 115
+     }
+    ],
+    "program": {
+     "floors": 3,
+     "apartmentsPerCore": 4,
+     "corridorWidth": 1.5
+    },
+    "diversifyFloors": false
+   }
+  }
+ ],
+ "subdivisions": [
+  {
+   "id": "S1",
+   "key": "G1-1",
+   "chosen": "2026-11-24T18:11:15",
+   "apartments": 21,
+   "building": "B1"
+  }
+ ],
+ "current": "S1",
+ "next": {
+  "job": 9,
+  "comment": 1,
+  "card": 1,
+  "variant": 6
+ }
+}

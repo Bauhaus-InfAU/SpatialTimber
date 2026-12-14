@@ -1,0 +1,63 @@
+{
+ "format": "floorplan-agents@1",
+ "what": "The job agents of the studio (decisions AP8, AP11, DP11; DESIGN.md section 3). The adapter form of stc/floorplan/agents.json; the runner fills {tools}, {allowed_tools} and {disallowed_tools} from the job kind's profile in a copy of the adapter before agents.argv. kinds: the job kinds an agent may take (all when absent). model_labels: the names the page shows. needs_confirmation: the job is refused unless the confirm call carries confirm: true (Codex credits are limited and shared, DP11). The reviewer of a design or archive job proposed with the review option (review: true; off by default, decision DP25) is the agent named in reviewer.agent: with the job's model when the job runs on that agent, else with reviewer.model (Codex credits go to drawing only). session_argv: put by the runner in the place of {session_argv} (or appended), new for the agent's first start, resume (with the recorded session id) after the architect answered the agent's question, none for a run that is never resumed (the reviewer); an agent without session_argv cannot ask the architect during its job (decision AP19). efforts: the effort levels the agent takes (decision AP25; none for an agent without a model); default_effort: its level when the job's kind has no default it takes (the kinds' defaults are in jobs.KIND_EFFORT); effort_argv: put by the runner in the place of {effort_argv} with {effort} filled, nothing when the job has no level. fast_design (R9, H270): a design job without walls on this agent runs as the archive batch, one `stc floorplan design --prompt fast` designer per apartment (stc_studio/fastdesign.py). STC_STUDIO_JOB_AGENTS names another list (the tests' fakes).",
+ "reviewer": {"agent": "claude-code", "model": "opus"},
+ "agents": {
+  "claude-code": {
+   "kind": "claude-code",
+   "label": "Claude",
+   "executable": "claude",
+   "models": ["opus", "fable", "sonnet", "haiku"],
+   "model_labels": {"opus": "Claude Opus", "fable": "Claude Fable", "sonnet": "Claude Sonnet", "haiku": "Claude Haiku"},
+   "default_model": "opus",
+   "needs_confirmation": false,
+   "fast_design": true,
+   "efforts": ["low", "medium", "high", "xhigh", "max"],
+   "default_effort": "medium",
+   "effort_argv": ["--effort", "{effort}"],
+   "argv": ["{exe}", "-p", "{prompt}", "--model", "{model}", "--output-format", "stream-json", "--verbose",
+            "--restricted", "--strict-mcp-config", "{session_argv}", "{effort_argv}",
+            "--permission-mode", "acceptEdits", "--permission-prompts", "none",
+            "--tools", "{tools}",
+            "--allowedTools", "{allowed_tools}",
+            "--disallowedTools", "{disallowed_tools}"],
+   "session_argv": {"new": ["--session-id", "{session}"], "resume": ["--resume", "{session}"], "none": ["--no-session-persistence"]},
+   "stdin": "closed",
+   "output": "claude-stream-json",
+   "note": "--restricted confines the file tools to the job's agent folder and ignores user, project and local settings; the kind's profile gives the tools (design, archive, analytics: the files and Bash only for python tools/<tool>.py; brief, research: the files and the web, no command tool); anything that would ask for permission is denied (--permission-prompts none). No permission bypass flag. session_argv (decision AP19): the job's agent starts its conversation with --session-id and, after the architect answered its question, the runner resumes it with --resume in the same folder; the reviewer keeps no session (none). --effort (decision AP25): the job's level, proposed by the orchestrator, changeable by the architect at confirm; the reviewer of a job with the review option gets the same level; default_effort is Claude Code's own default for Opus 5.5."
+  },
+  "codex": {
+   "kind": "codex",
+   "label": "Codex Astra",
+   "executable": "codex",
+   "node_script": "@openai/codex/bin/codex.js",
+   "models": [],
+   "model_labels": {},
+   "default_model": "deps.lock.json:designer.model",
+   "needs_confirmation": true,
+   "kinds": ["design", "archive"],
+   "efforts": ["low", "medium", "high", "xhigh", "max"],
+   "default_effort": "high",
+   "effort_argv": ["-c", "model_reasoning_effort={effort}"],
+   "argv": ["{exe}", "exec", "-m", "{model}", "{effort_argv}", "--approve-for-me", "--skip-git-repo-check", "-C", "{run_dir}", "-o", "{last_message}", "{prompt}"],
+   "stdin": "closed",
+   "output": "codex-text",
+   "note": "The call of deps.lock.json designer.call (stdin closed, or codex hangs). Only for drawing interiors (design and archive jobs); refused without the second confirmation (DP11). Effort (decision AP25): -c model_reasoning_effort=<level>, the levels Codex 0.160 lists for gpt-6-astra except ultra (it delegates to further agents on its own, which spends the shared credits); default_effort is deps.lock.json designer.reasoning_effort."
+  },
+  "placer": {
+   "kind": "placer",
+   "label": "Direct placement (no AI)",
+   "executable": "",
+   "models": ["none"],
+   "model_labels": {"none": "Direct placement (no AI)"},
+   "default_model": "none",
+   "needs_confirmation": false,
+   "kinds": ["archive"],
+   "efforts": [],
+   "argv": ["{python}", "-m", "stc.floorplan.reuse", "place", "{run_dir}"],
+   "stdin": "closed",
+   "output": "plain",
+   "note": "ARCHIVE.md section 1.5 and decision AP22: no model and no cost. It runs the reuse engine per apartment of an archive job (its conditions.json and project_designs.json) and writes the top candidate that meets every condition unchanged, or no plan with the reason, and report.json. It cannot judge and cannot ask: refused when the conditions have judge lines or brief lines left to judge; no reviewer by default."
+  }
+ }
+}

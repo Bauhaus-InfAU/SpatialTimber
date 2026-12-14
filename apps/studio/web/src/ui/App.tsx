@@ -1,0 +1,1655 @@
+// The studio, one screen in six parts (IN76, H272; docs/integration/LAYOUT_proposal_H268.html; AP9: the architect talks,
+// selects and comments; agents act): the top line (the project), the step bar (the six steps, the navigation and the one
+// place that makes a step: ui/StepBar.tsx, a run to the end in ui/useRun.ts), the left bar in the steps that need input
+// (1 Brief and 2 Apartments: ui/InputsRail.tsx), the plan (her canvas in steps 0 to 2, the design canvas in 3 to 5), one
+// list on the right (ui/RightList.tsx: the options when a step has options, its numbers otherwise) and one chat line
+// under the plan (ui/Chat.tsx), which opens upward while a conversation goes on and says in words what runs; a job's
+// sheet, a document and the studio's versions open from their message in it, over the plan.
+// The walls a job proposes (step 3, STEP3.md section 4): App reads the walls cards (ui/WallsCard.tsx), shows an option
+// over the plan on the job's subdivision (opening it, and going back on Close), and carries the architect's Accept (the new
+// subdivision opens) and Not now; it sends her export of a subdivision chosen before step 2 once, so a job may move its
+// walls (section 4.8).
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import { call } from "../api";
+import { apartmentsOf, choose, exportDocOf, idMap } from "../building/subdivision";
+import { changeKey } from "../brief/model";
+import type { Preview } from "../studio/apartment";
+import { buildContext, chips as makeChips, removeChip } from "../studio/context";
+import type { Chip } from "../studio/context";
+import type { JobView, WallsLetter } from "../studio/contract";
+import { versionOf, withEditedBy } from "../studio/project";
+import { keepsToday, optionOf, proposalSub, viewDrawn } from "../studio/wallsProposal";
+import type { ViewChoice, WallsCardModel } from "../studio/wallsProposal";
+import { withoutEdits, workingByApartment } from "../studio/jobs";
+import { storeThrough } from "../studio/sendDraft";
+import type { StoreOpen } from "../studio/sendDraft";
+import { initialWorkspace, saveTarget, stageReducer } from "../studio/stages";
+import { inUseOf, openKeyOf, shownInUse } from "../studio/chain";
+import { BuildingCanvas } from "./BuildingCanvas";
+import { Chat } from "./Chat";
+import { DesignCanvas } from "./DesignCanvas";
+import { useStillView } from "./useStillView";
+import { planLayers, runOnPlan } from "../studio/still";
+// the outlines moved in Floor (H296)
+import { staleSteps as staleOf } from "../studio/outlines";
+import { useOutlineEdit, useOutlineSid } from "./useOutlineEdit";
+import { useMetBy } from "./useMetBy";
+import { REC_SETTLE_MS, interiorRecord, subdivisionScores } from "../studio/variantRecord";
+import { Header } from "./Header";
+import { JobsPanel } from "./JobsPanel";
+import { JobSheet } from "./JobSheet";
+import { PerformanceTab } from "./NumbersPanel";
+import { ProjectDialog } from "./ProjectDialog";
+import { useBrief } from "./useBrief";
+import { useBuilding, useVersionSync } from "./useBuilding";
+import type { BuildingRecord } from "./useBuilding";
+import { useBuildingUndo, useStudioUndoKeys } from "./useStudioUndo";
+import { useComments, useDesigns } from "./useCanvasData";
+import { readIn } from "../studio/answerOrder";
+import { useAptActions } from "./useAptActions";
+import { marksOf } from "../studio/aptMarks";
+import { useChat } from "./useChat";
+import { useJobs } from "./useJobs";
+import { useProject } from "./useProject";
+import { useSheet } from "./useSheet";
+import { useWallsCards, WallsCardView } from "./WallsCard";
+import { useEditorDraft, useFurnishing } from "./editor/EditorLayer";
+import { furnishingWords } from "../studio/editor/refurnish";
+import { settingsNow } from "../studio/settings";
+import { SettingsContext, undoSettings, useSettingsLoad } from "./useSettings";
+import { onPartsChanged, partChipRemoved, partChips } from "../studio/registries";
+import { PAGE_PARTS } from "../parts/index";
+import { DocSheetContext, ResearchSheet } from "./ResearchSheet";
+import type { DocOpen } from "../studio/documents";
+// the four steps (T022, IN78, IN79, H288; studio/steps.ts)
+import { fillRunning, madeUpTo, sceneHidden, stepN, stepName, structureNumbers, structureRunning } from "../studio/steps";
+import type { Step, StepFacts, View } from "../studio/steps";
+// the ribbon: the steps as linked functions, the canvas as the design in use (IN83, H316)
+import { canvasStep } from "../studio/ribbon";
+import { applyTheme, keepTheme, readTheme } from "../studio/theme";
+import type { Theme } from "../studio/theme";
+import { SidePanel, usePanel } from "./SidePanel";
+import { DesignBrief } from "./DesignBrief";
+import { SiteLayer, usePrefetch3d, useSiteView } from "../site/SiteLayer";
+import { focusSearch } from "../site/searchBus";
+import { citySiteOf } from "../site/apply";
+import { useTalkRoom } from "./talkRoom";
+import { requestReveal } from "../studio/reveal";
+import { PipelineBar } from "./PipelineBar";
+import { StepCard } from "./StepCard";
+import { keptTip, keptWords } from "../studio/floorKept";
+import { usePipeline } from "./usePipeline";
+// the one-button pipeline (T028, H341): settings plus status, one Run button
+import { DEFAULT_PIPELINE, DONE_MS, PIPE, PIPE_OF, PLACED_READING, floorFromKept, SCOPE_OF_PLACE, STEP_OF, changeKind, changedSince, decidedBy, planRun, previewWords, placeLine, rankFloor, runButton, sameMix, seamOf, stepStates, willLine } from "../studio/pipeline";
+import type { PipeFacts, RunAfter, RunView, StepId, StopAfter } from "../studio/pipeline";
+import { floorRows } from "../building/ranking";
+import { TaskPill } from "./TaskPill";
+import { StepNumbers, useStepSwitchesAndData } from "./StepPanel";
+import { useLive } from "./useLive";
+import { toolItems } from "../site/tools";
+// the brief holds the building (IN88, H320): the Brief button, the Building tab as the building mode
+import { briefClick, briefState, briefWords, changedVersion, needsOf, openingTab, programmeOk } from "../studio/briefButton";
+// the building's layers on the plan, over every step (IN93, H328 package D)
+import { LayerOverlay } from "./LayerOverlay";
+import type { Layer } from "../studio/buildingLayers";
+import type { BriefTab } from "../studio/briefButton";
+import { BriefMark } from "./StepBar";
+import { PerfPanel } from "./PerfPanel";
+import { MAIN_MEASURES } from "../studio/perfPanel";
+import type { IndicatorFacts } from "../studio/perfPanel";
+import { floorOutOfDate, upToDateOf } from "../studio/perfKnown";
+import type { PerfAnswer } from "../studio/perf";
+// the tree of variants in place of the plan (H278, IN76 3b)
+import { TreeView } from "./TreeView";
+import { VariantPreview } from "./VariantPreview";
+import { useTree } from "./useTree";
+import { columnOf } from "../studio/tree";
+import { nowWords, useRun } from "./useRun";
+// what the canvas shows while a step of a Run works (T028, H352)
+import { TICK_MS, aptWait, apartmentsStage, floorStage, herDuringFloor, scoreCount, stripOf, wallsStage, withDesigning, withElapsed } from "../studio/runStage";
+import type { FillProgress } from "../studio/runStage";
+import { FloorStrip } from "./FloorStrip";
+// H371 (the architect's pick C): the canvas flips through the options as they are scored, then rests on the best
+import { FLIP_MS, IDLE_FLIPS, REST_MS, bestWhy, flipCard, leaderNext, nextFlip } from "../studio/scoringLive";
+import { FloorFlip } from "./FloorFlip";
+/** H352's measurement switch: `localStorage["sn-rs-nostrip"] = "1"` leaves the strip out (to time the ranking without it). */
+const NO_STRIP = (() => {
+  try {
+    return globalThis.localStorage?.getItem("sn-rs-nostrip") === "1";
+  } catch {
+    return false;
+  }
+})();
+import type { RunNow } from "./useRun";
+import type { ChosenSubdivision, OptionRef } from "../building/subdivision";
+// Options over the plan (IN83, H316)
+import { OptionsPanel, PlanPreviewLayer, PreviewBanner, useWidth } from "./OptionsPanel";
+import type { OptPick } from "./OptionsPanel";
+import { GAP, aptHistory, aptRows, generatedRows, lineageOf, optionChips, panelWidth, sideBySide, subjectOf, treeFloorRows } from "../studio/options";
+import { floorStackOffset } from "../building/her";
+import { useFloorView } from "./useFloorView";
+import { FloorCut, FloorPicker } from "./FloorPicker";
+import { floorForSelection, floorKey } from "../studio/floorView";
+import type { FloorShown } from "../studio/floorView";
+import { typeColour } from "../studio/settings";
+import { leaveReleases } from "../studio/buildingLayers";
+import { REQUEST_ON } from "../studio/requests";
+import { useAutoFit, useCanvasNav } from "./useCanvasNav";
+import { fitBoxOf } from "./fit";
+import { FOOT_PX } from "./canvasHost";
+import { START_OVER_ASK } from "../studio/startOver";
+import "../styles/canvas3.css";
+
+/** The words of the order a run to the end took its option from: the rank of H274, else the generator's order. */
+const firstWords = (ranking: string): string => (ranking === "ranked" || ranking === "best" ? "the first of the rank (furnishable, shape, structure)" : ranking === "failed" ? "the first in the generator's order (the ranking failed)" : "the first in the generator's order");
+
+/** `onRestart` (ui/Root.tsx): mount the studio anew, for Start over. */
+export function App({ onRestart }: { onRestart?: () => void } = {}) {
+  const p = useProject();
+  const opened = p.opened;
+  // Start over (ui's template, 2026-12-13): the building's waiting change saved first, then the project closed (the
+  // browser forgets it, the folder stays as it is) and the page mounted anew by the root: the opening state of a first
+  // visit. A change the server did not take keeps the page as it is (nothing is lost without a word).
+  const { flushBuilding, closeProject, say } = p;
+  const startOver = useCallback(() => {
+    void flushBuilding().then((saved) => {
+      if (!saved) {
+        say("The building was not saved, so the studio did not start over; try again", true);
+        return;
+      }
+      closeProject();
+      onRestart?.();
+    });
+  }, [flushBuilding, closeProject, say, onRestart]);
+  const folder = opened?.folder ?? null;
+  const [ws, dispatch] = useReducer(stageReducer, initialWorkspace);
+  const design = ws.stage === "design" && !!opened;
+  const [choosing, setChoosing] = useState(false);
+  // the version of the building shown and how it may change (AP18); fixed (and while choosing) every edit is ignored
+  // H300 (R36, R35): always the building in use; in Building and Floor it can be changed, and a change empties the steps
+  // after it (studio/chain.ts)
+  // IN93 (H328): the building is edited in its layers over every step, so it is never shown fixed (a change of the
+  // supports keeps the design, IN94; an outline or core change starts a new version as before)
+  const shown = opened ? shownInUse(false, { building: opened.buildingInUse, subdivision: opened.current }, opened.buildings) : null;
+  // the layer open on the plan (Outline, Cores, Supports), null for none
+  const [layer, setLayer] = useState<Layer | null>(null);
+  // R25 (H284): the plan stays still across the steps: the camera follows the plan's box (ui/useStillView.ts)
+  const midRef = useRef<HTMLDivElement>(null);
+  const outlineSid = useOutlineSid();
+  // H308: every change of the building is a step of the studio's one undo (ui/useStudioUndo.ts, studio/undo.ts)
+  const recordRef = useRef<BuildingRecord | null>(null);
+  // H341: the pipeline's settings, stored with the project; Floor's shares order the options of a Generate
+  const [critStamp, setCritStamp] = useState("");
+  const pipe = usePipeline(folder, critStamp, p.say);
+  const b = useBuilding({ locked: !!opened && (!shown?.edit || choosing), active: !design && !outlineSid[0] && !layer, onChange: (x) => p.saveBuilding(x, saveTarget(shown)), say: p.say, folder, onRecord: (x, y) => recordRef.current?.(x, y), shares: pipe.settings.floor.mix });
+  useStillView(midRef, b.transform, b.setTransform);
+  // Q1 (T033, the architect: "the outline cannot be released"): leaving a layer clears the building's selection on the plan
+  const layerWas = useRef<Layer | null>(null);
+  const clearBuildingSelection = b.clearSelection;
+  useEffect(() => {
+    const was = layerWas.current;
+    layerWas.current = layer;
+    if (leaveReleases({ was: !!was, now: !!layer, q1: REQUEST_ON.q1 })) clearBuildingSelection();
+  }, [layer, clearBuildingSelection]);
+  const [dialog, setDialog] = useState<"new" | "open" | null>(null);
+  const openNew = useCallback(() => setDialog("new"), []);   // stable for the memoized Header
+  const openOpen = useCallback(() => setDialog("open"), []);
+  const [toastOn, setToastOn] = useState(false);
+  const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
+  const [attached, setAttached] = useState<ReadonlySet<string>>(new Set());
+  const [candidates, setCandidates] = useState<Record<string, string>>({});
+  // the plan a sheet opens at, when it is opened from an apartment's list of designs (AP20)
+  const [sheetFocus, setSheetFocus] = useState<{ proposal: string; n: number } | null>(null);
+  // the document open in the research sheet (AP69, H167): over the plan and over the design sheet, which stays
+  const [docOpen, setDocOpen] = useState<DocOpen | null>(null);
+  const closeDoc = useCallback(() => setDocOpen(null), []);
+  // the design previewed on the canvas (it counts in the design performance in place of the accepted one; H085)
+  const [preview, setPreview] = useState<Preview>(null);
+  // the canvas registers how to store its still open comment; the chat calls it when the architect sends (studio/sendDraft.ts)
+  const openComment = useRef<StoreOpen | null>(null);
+  const storeOpenComment = useMemo(() => storeThrough(openComment), []);
+  // the chat line open upward, and the design performance open in the list
+  const [talkOpen, setTalkOpenState] = useState(false);
+  // Options (IN83, H316): open or rolled in, the one of the two (Options, the chat) opened last, the pick previewed
+  const [optionsOpen, setOptionsOpenState] = useState(false);
+  const [lastOpened, setLastOpened] = useState<"options" | "chat">("chat");
+  const [optPick, setOptPick] = useState<OptPick | null>(null);
+  const [optReset, setOptReset] = useState(0);
+  const [optTab, setOptTab] = useState<string | null>(null);
+  const setTalkOpen = (x: boolean | ((o: boolean) => boolean)) => {
+    const n = typeof x === "function" ? x(talkOpen) : x;
+    if (n) setLastOpened("chat");
+    setTalkOpenState(n);
+  };
+  const setOptionsOpen = (n: boolean) => {
+    setOptionsOpenState(n);
+    if (n) setLastOpened("options");
+  };
+  const [perfOpen, setPerfOpen] = useState(true);
+  // the measures' answer as it arrives (the indicators read the Check's counts from it)
+  const [perfAnswer, setPerfAnswer] = useState<PerfAnswer | null>(null);
+  // the Tasks in the open chat line, folded to their header line at first (IN76: the tasks go into the chat line)
+  const [tasksOpen, setTasksOpen] = useState(false);
+
+  // a project opened or made: the stage of its current subdivision, and the building of the version shown
+  const projectKey = opened ? `${opened.folder}|${opened.project.id}` : "";
+  useVersionSync(b, projectKey, shown, opened?.buildings ?? [], p.created);
+  useStudioUndoKeys(p.say, projectKey);
+  useEffect(() => {
+    if (!opened) return;
+    dispatch({ type: "opened", current: opened.current });
+    setLayer(null);
+    setExcluded(new Set());
+    setAttached(new Set());
+    setDocOpen(null);
+    // only when another project is opened
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectKey]);
+  // H300 (R35, R44): a change of the building left no subdivision in use: the page leaves it too (nothing of it is drawn)
+  useEffect(() => {
+    if (opened && !opened.current && ws.current) dispatch({ type: "cleared" });
+  }, [opened, ws.current]);
+  // IN94 (H328): a change of the supports made another subdivision the one in use (derived from it): the page follows,
+  // and stays in the stage it was in (Floor keeps her canvas)
+  const stageRef = useRef(ws.stage);
+  stageRef.current = ws.stage;
+  useEffect(() => {
+    if (!opened?.current || !ws.current || opened.current === ws.current) return;
+    const building = stageRef.current === "building";
+    dispatch({ type: "open", id: opened.current });
+    if (building) dispatch({ type: "step", building: true, changing: true });
+    // only when the server's subdivision in use changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opened?.current]);
+
+  useEffect(() => {
+    if (!p.toast) return;
+    setToastOn(true);
+    const t = setTimeout(() => setToastOn(false), p.toast.err ? 6000 : 2600);
+    return () => clearTimeout(t);
+  }, [p.toast]);
+
+  // the current subdivision: its designs, comments and steps' answers are read in every step (the step bar counts them)
+  const cur = opened ? ws.current : null;
+  const chat = useChat(folder, p.say);
+  // the settings of the studio (AP31 layer 1, H087): loaded once, again when the chat's poll brings another revision
+  const { settings, reload: reloadSettings } = useSettingsLoad(chat.chat?.settings_rev ?? null);
+  const designs = useDesigns(folder, cur, p.say);
+  const comments = useComments(folder, cur, p.say);
+  const onEnded = useCallback(
+    (ended: JobView[]) => {
+      void designs.reload();
+      void comments.reload();
+      void p.refresh();
+      const done = ended.filter((j) => j.state === "done").map((j) => j.id);
+      if (done.length) p.say(`${done.join(", ")} done: open the ${settingsNow().names.sheet} from its message to see the result`);
+      void chat.reload();
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [designs.reload, comments.reload, p.refresh, p.say, chat.reload],
+  );
+  const jobs = useJobs(folder, p.say, onEnded);
+  // Undo of a change of the settings under a reply (EXTEND.md 1.5): a new change; the page and the chat read them again
+  const undoSetting = useCallback(
+    async (id: string) => {
+      try {
+        await undoSettings(id);
+      } catch (e) {
+        p.say(e instanceof Error ? e.message : String(e), true);
+      }
+      await reloadSettings();
+      await chat.reload();
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [reloadSettings, chat.reload, p.say],
+  );
+  const sheetJob = jobs.jobs.find((j) => j.id === ws.sheet) ?? null;
+  const sh = useSheet(folder, ws.sheet, sheetJob?.state ?? null, p.say);
+  // ── the steps as functions (IN83, H316): no step is a view. The building is open to set up only while the brief is
+  // open on its Building tab (IN88, H320; or while no floor plan is in use); otherwise the canvas shows the design in use
+  // as far as it exists (studio/ribbon.ts `canvasStep`). The links of the ribbon are kept per project in this browser.
+  const [briefTab, setBriefTabState] = useState<BriefTab>("mix");
+  // the last tab other than Building: building mode goes back to it (a run, Esc, "Show the design")
+  const lastTab = useRef<BriefTab | null>(null);
+  const setBriefTab = (t: BriefTab) => {
+    if (t !== "building") lastTab.current = t;
+    setBriefTabState(t);
+  };
+  const [briefPulse, setBriefPulse] = useState(0);
+  // H341: the step whose settings card is open, and where the next press of Run stops
+  const [cardOpen, setCardOpen] = useState<StepId | null>(null);
+  const [stopAfter, setStopAfter] = useState<StopAfter>("end");
+  // H341 (IN106 (4)): the links of IN83 and the per-group buttons go; one Run button runs to the end
+  // what the canvas shows (IN79 6B): the plan, the 3D scene or the tree of variants, switched at the step bar's end
+  // (the plan or the tree here; 3D is the switch of the site scene, H286, held here so the scene stays mounted over the
+  // plan area across the steps once it was asked for)
+  const [view, setView] = useState<"plan" | "variants">("plan");
+  useEffect(() => setView("plan"), [projectKey]);
+  // the theme (IN79): dark by default, light the alternative, kept in this browser
+  const [theme, setThemeState] = useState<Theme>(() => readTheme());
+  // the shared header's light-or-dark button (request Q4) sets `data-theme` on <html> itself: the studio follows it (D3
+  // round 1: the sun button is the one theme switch; the Settings menu that held a second one is gone)
+  useEffect(() => {
+    const el = document.documentElement;
+    const o = new MutationObserver(() => {
+      const t: Theme = el.getAttribute("data-theme") === "light" ? "light" : "dark";
+      setThemeState((was) => {
+        if (was !== t) {
+          applyTheme(t);
+          keepTheme(t);
+        }
+        return t;
+      });
+    });
+    o.observe(el, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => o.disconnect();
+  }, []);
+  // the site in 3D (H286), its switch held by the page: a new project with nothing drawn starts in 3D
+  // the chat line's height for what stands above it at the foot of the plan (R42, H302)
+  const talkRoom = useTalkRoom();
+  const siteView = useSiteView(opened ? `${opened.folder}|${shown?.version ?? ""}` : "", !!opened && !b.locked && !b.building.site && !opened.buildings.some((x) => x.fixed || !!x.building?.site));
+  // H370: the 3D view's code, the site model and the streamed city's index fetched while the page is idle after a project
+  // opened, so "Pick another building" finds them at once (site/SiteLayer.tsx prefetch3d)
+  usePrefetch3d(!!opened, b.building.site?.id ?? null);
+  // the two panels that stay (IN79): the Design Brief on the left, the Performance on the right
+  const briefPanel = usePanel("brief");
+  const perfPanel = usePanel("perf");
+  // IN93 (H328): opening the Building tab changes nothing on the canvas (no building mode, IN88's goes); the building
+  // is edited in its layers (ui/LayerOverlay.tsx) over whatever step the canvas shows
+  const briefOpen = !briefPanel.state.collapsed;
+  const expandBrief = () => briefPanel.set((x) => (x.collapsed ? { ...x, collapsed: false } : x));
+  const openBuildingTab = () => {
+    setBriefTab("building");
+    expandBrief();
+  };
+  // a run, the walls' view: the layer open on the plan closes (the canvas shows what the run makes)
+  const leaveBuilding = () => setLayer(null);
+  // the Brief button: a folded brief opens on its Building tab; an open one switches to it and pulses
+  const onBrief = () => {
+    const c = briefClick(briefOpen);
+    setBriefTab(c.tab);
+    if (c.expand) expandBrief();
+    if (c.pulse) setBriefPulse((n) => n + 1);
+  };
+  // a project opens on Building while it has no floor plan yet (a new project starts there), else on Programme
+  useEffect(() => {
+    if (!opened) return;
+    const t = openingTab(opened.subdivisions.length);
+    lastTab.current = null;
+    setBriefTabState(t);
+    if (t === "building") expandBrief();
+    // only when another project is opened
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectKey]);
+  // the brief, always there in its panel: criteria, goals, strategies, measures (and the apartment mix, H288)
+  const knowledge = useBrief(folder, !!opened, chat.running, p.say, "criteria");
+  // a change of the brief (the criteria) reads the archive's readiness again (H341, IN108)
+  useEffect(() => setCritStamp(knowledge.view?.stamp ?? ""), [knowledge.view?.stamp]);
+  // changes whenever a design is accepted, added or replaced: the Numbers are computed again for it
+  const designsStamp = useMemo(() => JSON.stringify(Object.entries(designs.map).map(([a, d]) => [a, d.accepted, d.proposals?.length ?? 0, d.designs?.length ?? 0, d.lock?.locked ?? null, d.taken_out ?? null])), [designs.map]);
+  // The architect's plan in the editor (EDITOR.md 3.6): the Numbers count it for its apartment, marked draft, after each check
+  const editorDraft = useEditorDraft();
+  // IN82 part 4 (H310): the apartments the Furnisher works on after an edit, said in the step band and the task pill
+  const furnishing = useFurnishing();
+
+  const aptIds = useMemo(() => (opened?.subdivision?.apartments ?? []).map((a) => a.id), [opened?.subdivision]);
+  const inUse = useMemo(() => new Set(aptIds.filter((a) => !!designs.map[a]?.accepted)), [aptIds, designs.map]);
+  // H372: the read of the designs asked for when a fill ended; until it is in, the designs held are the ones from before
+  // the fill (the architect's "0 of 12 placed" while Walls started): Apartments says it reads them, and a run waits for them
+  const fillRead = useRef(0);
+  const steps = useStepSwitchesAndData(cur ? folder : null, cur, designsStamp, () => {
+    void designs.reload();
+    fillRead.current = designs.asked();
+    void p.refresh();
+    void jobs.reload();
+  });
+  const designsIn = readIn(fillRead.current, designs.settled);
+  // the run shown while it runs (R10, H280; ui/useLive.ts): the interiors placed so far, the load, the chat line's words
+  const inUseMap = useMemo(() => Object.fromEntries(aptIds.flatMap((a) => (designs.map[a]?.accepted ? [[a, designs.map[a].accepted as string]] : []))), [aptIds, designs.map]);
+  const live = useLive(cur ? folder : null, cur, steps.ctl.data, steps.ctl.waiting, inUseMap, undefined, !designsIn);
+  const facts: StepFacts = {
+    hasSubdivision: !!opened?.current,
+    apartments: aptIds.length,
+    withDesign: inUse.size,
+    filled: !!steps.ctl.data.fill.run,
+    structureCurrent: steps.ctl.data.structure.current,
+  };
+  const made = madeUpTo(facts);
+  const step: Step = canvasStep({ buildingOpen: false, hasSubdivision: !!opened?.current, interiors: inUse.size > 0 || facts.filled, structureCurrent: facts.structureCurrent });
+  // the stage follows the step: Building and Floor her canvas (open for a change: the first change starts a new
+  // version, AP18), Apartments and Walls the design
+  useEffect(() => {
+    if (!opened) return;
+    const n = stepN(step);
+    dispatch({ type: "step", building: n <= 1, changing: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, projectKey]);
+
+  // H371: the rest on the best once every score is in (Floor waits for it before it takes the first): its key, why,
+  // and whether it is over (a timer ends it, so the run's wait sees the change)
+  const [rest, setRest] = useState<{ keys: readonly string[]; key: string; why: string; over: boolean } | null>(null);
+  const resting = !!rest && !rest.over;
+  // the rest is owed from the render in which every score is in until it is over (set later in this render, read by
+  // the run's waits through RunNow.ranking's getter: no poll can slip between the last score and the rest's start)
+  const restOwedRef = useRef(false);
+  // the rest of this scoring, kept until the run leaves Floor (after the rest Floor takes the best: its words stay)
+  const restHere = rest && rest.key && b.live && rest.keys === b.live.keys ? rest : null;
+
+  // what runs now: the generator's worker on the page, a fill or a structure run on the server
+  const d = steps.ctl.data;
+  const fillOn = fillRunning(d.fillState) || steps.ctl.busy === "fill" || !!steps.ctl.waiting.fill;
+  const structOn = structureRunning(d.structureState) || steps.ctl.busy === "structure" || !!steps.ctl.waiting.structure;
+  // H334: while a fill or a structure run works or its lines play, the plan shows the design canvas that draws it, in
+  // Floor too (a first fill starts there, with nothing in use yet; studio/still.ts `runOnPlan`)
+  const runShown = runOnPlan({ subdivision: !!opened?.subdivision, fill: fillOn, structure: structOn, playing: !!live });
+  const frac = (s: { done?: number | null; total?: number | null }) => (s.total && s.total > 0 ? (s.done ?? 0) / s.total : null);
+  const runOf = (s: Step): { step: Step; fraction: number | null } => ({
+    step: s,
+    fraction: s === "apartments" ? (b.solving ? b.progress?.fraction ?? 0 : null) : s === "interiors" ? frac(d.fillState) : s === "structure" ? frac(d.structureState) : null,
+  });
+
+  // the page's state for a run (read at every wait), and the steps it makes
+  const genWords = b.solving
+    ? `${b.progress?.stage ?? "Generating"} ${Math.round((b.progress?.fraction ?? 0) * 100)} %`
+    : b.ranking === "scoring" || b.ranking === "structure"
+      ? `ranking the ${b.options.length} options${b.ranking === "structure" ? " (the structure scores)" : ""}`
+      : choosing
+        ? "taking the first option"
+        : null;
+  const nowRef = useRef<RunNow | null>(null);
+  const rankingBase = b.ranking === "scoring" || b.ranking === "structure" || (b.ranking === "best" && !sameMix(pipe.settings.floor.mix, DEFAULT_PIPELINE.floor.mix)) || resting;
+  nowRef.current = {
+    blockers: b.blockers,
+    genEnd: b.genEnd,
+    // H341: the server's "best is certain" holds for its own weights; other shares wait for every score
+    get ranking() {
+      return rankingBase || restOwedRef.current;
+    },
+    genWords,
+    stepsKey: steps.ctl.key,
+    openKey: openKeyOf(folder, ws.current, opened?.current),
+    apartments: aptIds.length,
+    withDesign: inUse.size,
+    fillState: d.fillState,
+    fill: d.fill,
+    structureState: d.structureState,
+    structure: d.structure,
+    waiting: steps.ctl.waiting,
+    liveWords: live?.words ?? null,
+    liveSource: live?.source ?? null,
+    hasFloor: !!opened?.current,
+    place: SCOPE_OF_PLACE[pipe.settings.apartments.place],
+    designsRead: designsIn,
+  };
+  const pipeRef = useRef(pipe);
+  pipeRef.current = pipe;
+  const [floorDecided, setFloorDecided] = useState<string | null>(null);
+  const latest = useRef({ b, shown, opened });
+  latest.current = { b, shown, opened };
+  const ctlRef = useRef(steps.ctl);
+  ctlRef.current = steps.ctl;
+  const run = useRun({
+    now: () => nowRef.current!,
+    // a run closes the building: the canvas shows what the run makes (the design in use)
+    show: leaveBuilding,
+    generate: () => latest.current.b.generate(),
+    cancelGenerate: () => latest.current.b.cancelGenerate(),
+    chooseFirst: async () => {
+      const x = latest.current.b;
+      const opt = x.options[0];
+      if (!opt) return { ok: false, words: "the generator gave no option to take" };
+      // H342, the one lock rule: the ranking puts the floor plans that keep every locked apartment first; when the first
+      // does not keep them, none of them does and Floor stops
+      const lk = x.scores.get(opt.key)?.locks;
+      if (lk && !lk.kept) return { ok: false, words: `none of the ${x.options.length} floor plans keeps the locked apartments (${lk.missing.join(", ")} would be cut): unlock them, or keep the floor plan in use` };
+      x.setOptionIndex(0);
+      const how = firstWords(x.ranking);
+      const sh = pipeRef.current.settings.floor.mix;
+      const rk = rankFloor(floorRows(x.options, x.scores), sh);
+      const dec = decidedBy(rk.points, rk.order);
+      const id = await chooseOption(opt, `Run: the floor plan with the most points (${how})`);
+      if (id) {
+        setFloorDecided(dec?.words ?? null);
+        void pipeRef.current.floorMade({ subdivision: id, building: latest.current.opened?.buildingInUse ?? undefined, mix: sh, criteria: pipeRef.current.ready?.key ?? null, by: "run", of: x.options.length, decided: dec?.words ?? null });
+      }
+      return id ? { ok: true, words: `${id} (${opt.key}) in use, the first of ${keptWords(x.options.length)}${dec ? `, ${dec.words}` : ""}` } : { ok: false, words: `${opt.key} could not be taken` };
+    },
+    // H341: every start of the bar carries the pipeline's settings and "by Run"; Walls its tolerance
+    fill: (scope) => ctlRef.current.fill(scope, { pipeline: pipeRef.current.settings, by_run: true }),
+    find: () => ctlRef.current.runStructure({ pipeline: pipeRef.current.settings, by_run: true, tolerance: pipeRef.current.settings.walls.tolerance }),
+  });
+  // a run's ending belongs to the project it ran in: another project opened starts without it (found on the served machine, 2026-12-10)
+  const clearRun = run.clear;
+  useEffect(() => { clearRun(); }, [projectKey, clearRun]);
+  const runStep: Step | null = run.run ? run.run.steps[run.run.at] : null;
+  const running = runStep ? runOf(runStep) : b.solving ? runOf("apartments") : fillOn ? runOf("interiors") : structOn ? runOf("structure") : null;
+  // R22 (H288): editing in any step; the steps after an edit turn outdated and run again when pressed: the walls once the
+  // interiors changed since the structure run; the apartments once an edit of the outlines made this subdivision (it
+  // came from another) and some of its apartments have no interior yet
+  const curRef = opened?.current ? opened.subdivisions.find((x) => x.id === opened.current) : undefined;
+  // H296: the outlines moved in Floor (a double click on an apartment; studio/outlines.ts, ui/useOutlineEdit.ts); after
+  // such an edit the interiors stay outdated until a fill on the new subdivision, the walls when the old one had them
+  const outline = useOutlineEdit({
+    state: outlineSid, folder, current: opened?.current ?? null, from: curRef?.from ?? null, sub: opened?.subdivision ?? null,
+    types: b.building.types, points: b.building.shapes.flatMap((x) => x.points), step, plan: view === "plan" && siteView.want !== "3d",
+    herOn: !design && !runShown, running: !!running, shownKey: b.browsing?.key ?? null, inUseKey: curRef?.key ?? null, optionIndex: b.optionIndex, layerOpen: !!layer, say: p.say,
+  });
+  const staleSteps: Partial<Record<Step, boolean>> = staleOf({
+    takenOut: aptIds.filter((a) => !!designs.map[a]?.taken_out && !designs.map[a]?.accepted).length,
+    edited: !!curRef?.from && !curRef?.supports_of, apartments: aptIds.length, inUse: inUse.size, filled: !!d.fill.run,
+    structureRun: !!d.structure.run, structureCurrent: d.structure.current, parentStructure: outline.parentStructure, made,
+  });
+  // IN82 part 3 (H306): the steps done and up to date, whose numbers the panels may show; Floor is out of date once the
+  // building changed after the subdivision in use was made (studio/perfKnown.ts, the reading of H300's chain)
+  const upToDate = upToDateOf(made, { ...staleSteps, apartments: !!opened && floorOutOfDate(opened.buildings, opened.subdivisions, opened.current, opened.buildingInUse) });
+  const stopRun = () => {
+    if (run.run) run.stop();
+    else if (b.solving) b.cancelGenerate();
+    else if (running) p.say(`The ${running.step === "interiors" ? "fill" : "structure run"} runs on the server, which cannot stop it; it ends by itself`);
+  };
+  // the chat line's words: the run's, else what runs on its own, else the last run's
+  const runningWords = running && !run.run ? `${stepName(running.step)}: ${nowWords(running.step, nowRef.current) ?? "running"}` : null;
+  // after a stop the run's line stays in front while the server goes on with its fill or structure run
+  const stoppedLine = !run.run && run.line?.startsWith("Stopped") ? run.line : null;
+  const status = run.run ? liveRunLine() : runningWords ? (stoppedLine ? `${stoppedLine} Still running on the server: ${runningWords}` : runningWords) : run.line;
+  function liveRunLine(): string | null {
+    if (!run.run) return null;
+    const words = nowWords(run.run.steps[run.run.at], nowRef.current!);
+    const parts = run.run.steps.map((s, i) => {
+      const e = run.ended.find((x) => x.step === s);
+      if (e) return `done ${stepName(s)}: ${e.words}`;
+      if (i === run.run!.at) return `${stepName(s)}: ${words ?? "starting"}`;
+      return `${stepName(s)} waits`;
+    });
+    return run.run.steps.length === 1 && run.run.arrive === run.run.steps[0] ? parts[0] : `To ${stepName(run.run.arrive)}. ${parts.join(" · ")}`;
+  }
+
+  // a turn ended: its proposals, the comments it was sent with, a changed brief
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    if (wasRunning.current && !chat.running) {
+      void jobs.reload();
+      void comments.reload();
+      void knowledge.reload();
+    }
+    if (chat.running) setTalkOpen(true);
+    wasRunning.current = chat.running;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chat.running]);
+  // new turns can carry new proposals
+  const nTurns = chat.chat?.turns.length ?? 0;
+  useEffect(() => {
+    void jobs.reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nTurns]);
+
+  const openSheet = (id: string | null) => {
+    dispatch({ type: "sheet", job: id });
+    setCandidates({});
+    setSheetFocus(null);
+  };
+  const openDesign = (job: string, proposal: string) => {
+    openSheet(job);
+    setCandidates({ [proposal.split("/")[1]]: proposal });
+    setSheetFocus((f) => ({ proposal, n: (f?.n ?? 0) + 1 }));
+  };
+
+  // ── the context of the next message ──
+  // the chips of the studio's parts (EXTEND.md 3.4, E0; src/parts/index.ts), made again when a part says so
+  const [partsRev, setPartsRev] = useState(0);
+  useEffect(() => onPartsChanged(() => setPartsRev((r) => r + 1)), []);
+  const chipList = useMemo(
+    () =>
+      makeChips(
+        { selection: ws.selection, sheet: ws.sheet, comments: comments.all, excluded, attached, parts: partChips(PAGE_PARTS, { subdivision: ws.current, selection: ws.selection }, excluded), step: opened ? stepName(step) : null, subdivision: ws.current },
+        settings.names,
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [attached, comments.all, excluded, ws.selection, ws.sheet, ws.current, settings.names, partsRev, step, !!opened],
+  );
+  const inContext = useMemo(() => new Set(chipList.filter((c) => c.kind === "comment").map((c) => (c as Extract<Chip, { kind: "comment" }>).comment)), [chipList]);
+  const onRemoveChip = (c: Chip) => {
+    if (c.kind === "part") partChipRemoved(PAGE_PARTS, c);
+    const next = removeChip(c, { selection: ws.selection, excluded, attached });
+    if (next.selection !== ws.selection) dispatch({ type: "select", selection: next.selection });
+    setExcluded(next.excluded);
+    setAttached(next.attached);
+  };
+  const onAttach = (id: string) => {
+    setAttached((a) => new Set([...a, id]));
+    setExcluded((e) => {
+      const n = new Set(e);
+      n.delete(`comment:${id}`);
+      return n;
+    });
+  };
+
+  // lines the studio agent changed: while it works, else in its last answer
+  const touched = useMemo(() => {
+    const st = chat.chat;
+    const list = st?.live?.changes ?? [...(st?.turns ?? [])].reverse().find((t) => t.state !== "new-conversation")?.changes ?? [];
+    return new Set(list.map((c) => changeKey(c.file, c.id)));
+  }, [chat.chat]);
+
+  // ── choosing and opening subdivisions (step 2's list, a run to the end) ──
+  /** Takes an option of the last generation as a subdivision of the version shown and stays on step 2; `by` says how it
+   *  was chosen, in the record (`chosenBy`). The new subdivision's id, or null (the toast says why). */
+  const chooseOption = async (opt: OptionRef, by?: string): Promise<string | null> => {
+    const { b: x, shown: sh0, opened: o } = latest.current;
+    if (!x.catalog || !o || !sh0) return null;
+    const ch = choose(x.catalog, opt, p.info?.vendor.commit ?? null);
+    if (!ch) return null;
+    // the option's place in the list it was chosen from: the tree of variants names the subdivision by it (H278)
+    const at = x.options.indexOf(opt);
+    const option = at >= 0 ? { n: at + 1, of: x.options.length } : undefined;
+    const rec: ChosenSubdivision & { chosenBy?: string; option?: { n: number; of: number } } = { ...ch, ...(by ? { chosenBy: by } : {}), ...(option ? { option } : {}) };
+    setChoosing(true);
+    try {
+      const id = await p.choose(rec, exportDocOf(x.building, ch), idMap(apartmentsOf(ch)), sh0);
+      dispatch({ type: "chosen", id, stay: true });
+      // its step-2 scores kept with the variant (H294; studio/variantRecord.ts)
+      const sc = subdivisionScores(x.scores.get(opt.key), x.options.length);
+      if (sc) void call("variant_record", { folder: o.folder, id, scores: sc }).catch(() => undefined);
+      return id;
+    } catch (e) {
+      p.say(e instanceof Error ? e.message : String(e), true);
+      return null;
+    } finally {
+      setChoosing(false);
+    }
+  };
+  recordRef.current = useBuildingUndo({
+    b, opened, shown, created: p.created, choosing, saveBuilding: p.saveBuilding,
+    openSubdivision: async (id) => {
+      openBuildingTab();
+      return openSubdivision(id, true);
+    },
+    showBuilding: () => {
+      if (stepN(step) > 1) openBuildingTab();
+    },
+  });
+  const openSubdivision = async (id: string, stay = false): Promise<boolean> => {
+    try {
+      await p.openSubdivision(id);
+      dispatch({ type: "open", id });
+      if (stay) dispatch({ type: "step", building: true, changing: true });
+      return true;
+    } catch (e) {
+      p.say(e instanceof Error ? e.message : String(e), true);
+      return false;
+    }
+  };
+
+  const accept = async (ids: string[]) => {
+    await designs.accept(ids);
+    void sh.reload();
+    void p.refresh();
+    void comments.reload();
+  };
+  const acceptAll = async (job: string) => {
+    await designs.acceptAll(job);
+    void sh.reload();
+    void p.refresh();
+    void comments.reload();
+  };
+  // The architect's click approves a design or takes the approval back (AR35): a button of the sheet or the designs list, or
+  // the Approve of an approval card in the chat
+  const approve = async (design: string, approved: boolean, card?: string | null) => {
+    await designs.approve(design, approved, card);
+    void sh.reload();
+    void chat.reload();
+  };
+
+  // ── the walls jobs propose (step 3): the cards, the view over the plan, Accept and Not now ──
+  const walls = useWallsCards(folder, jobs.jobs);
+  const [wv, setWv] = useState<{ job: string; choice: ViewChoice; came: string | null } | null>(null);
+  const wcard = wv ? walls.byJob[wv.job] ?? null : null;
+  // the view is shown on the job's subdivision only, in the design steps; opening another one closes it
+  const wOn = design && !!wv && !!wcard && !!opened?.subdivision && ws.current === wcard.from;
+  useEffect(() => {
+    if (wv && !wOn) setWv(null);
+  }, [wv, wOn]);
+  const wOpt = wOn && wcard && wv ? optionOf(wcard, wv.choice) : null;
+  const wallsSub = useMemo(() => (wOn && wOpt && opened?.subdivision ? proposalSub(opened.subdivision, wOpt) : null), [wOn, wOpt, opened?.subdivision]);
+  const wallsDrawn = useMemo(() => (wOn ? viewDrawn(wOpt, designs.map) : {}), [wOn, wOpt, designs.map]);
+  const showWalls = async (job: string, choice: ViewChoice) => {
+    const c = walls.byJob[job];
+    if (!c) return;
+    let came = wv?.job === job ? wv.came : null;
+    if (ws.current !== c.from) {
+      came = came ?? ws.current;
+      if (!(await openSubdivision(c.from))) return;
+    }
+    leaveBuilding();
+    setWv({ job, choice, came });
+  };
+  const closeWalls = async () => {
+    const came = wv?.came ?? null;
+    setWv(null);
+    if (came && came !== ws.current) await openSubdivision(came);
+  };
+  const openFromWalls = async (sid: string) => {
+    setWv(null);
+    if (sid !== ws.current) await openSubdivision(sid);
+  };
+  const acceptWalls = async (job: string, option: WallsLetter) => {
+    const r = await walls.accept(job, option);
+    if (!r) return;   // the card and the bar say why
+    setWv(null);
+    await p.refresh();   // the new subdivision is listed with its `from`
+    if (r.subdivision && r.subdivision !== ws.current) await openSubdivision(r.subdivision);
+    else void designs.reload();
+    p.say(r.words || `Accepted option ${option} of ${job}`);
+    void sh.reload();
+    void comments.reload();
+    void chat.reload();
+  };
+  const notNowWalls = async (job: string) => {
+    if (!(await walls.dismiss(job))) return;
+    if (wv?.job === job) await closeWalls();
+    p.say(`${job}'s walls are set aside: nothing changed`);
+    void chat.reload();
+  };
+  const renderWallsCard = (c: WallsCardModel) => (
+    <WallsCardView
+      card={c}
+      ctl={walls}
+      shown={wOn && wv?.job === c.job ? wv.choice : null}
+      onShow={(o) => void showWalls(c.job, o)}
+      onAccept={(o) => void acceptWalls(c.job, o)}
+      onNotNow={() => void notNowWalls(c.job)}
+      onOpen={(sid) => void openFromWalls(sid)}
+    />
+  );
+  // the sheet of a walls job: an option's plans are drawn for the option's outlines, never on today's; showing one opens
+  // the option over the plan instead
+  const sheetCard = ws.sheet ? walls.byJob[ws.sheet] ?? null : null;
+  const wallsLetters = new Set(sheetCard ? sheetCard.options.filter((o) => !keepsToday(o)).map((o) => o.option as string) : []);
+  const letterOf = (proposal: string) => proposal.split("/").pop() ?? "";
+  const sheetPlans = (sh.sheet?.result.plans ?? []).filter((x) => !(sheetCard && ws.current === sheetCard.from && wallsLetters.has(letterOf(x.proposal))));
+  const showPlan = (apt: string, proposal: string) => {
+    const plan = sh.sheet?.result.plans?.find((x) => x.proposal === proposal);
+    if (sheetCard && wallsLetters.has(letterOf(proposal)) && (ws.current === sheetCard.from || plan?.fits === false)) void showWalls(sheetCard.job, letterOf(proposal) as WallsLetter);
+    else setCandidates((c) => ({ ...c, [apt]: proposal }));
+  };
+  // a subdivision chosen before step 2 has no export on the server (STEP3.md section 4.8): the page sends her export of it
+  // once, when it opens it, so a job may move its walls
+  const exportSent = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!design || !opened?.subdivision || !ws.current || opened.current !== ws.current) return;
+    const ref = opened.subdivisions.find((s) => s.id === ws.current);
+    if (!ref || ref.export !== false || opened.subdivision.key !== ref.key) return;
+    const key = `${opened.folder}|${ref.id}`;
+    const v = opened.buildings.find((x) => x.id === versionOf(ref));
+    if (exportSent.current.has(key) || !v?.building) return;
+    exportSent.current.add(key);
+    call<{ stored?: boolean }>("subdivision_export", { folder: opened.folder, id: ref.id, doc: exportDocOf(v.building, opened.subdivision) })
+      .then(() => p.refresh())
+      .catch(() => {
+        /* a job that moves walls is refused with the reason; choosing the subdivision again stores it */
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [design, opened?.folder, opened?.current, opened?.subdivision, opened?.subdivisions, ws.current]);
+  const listSubs = useMemo(
+    () => (opened ? withEditedBy(opened.subdivisions, opened.current && opened.subdivision ? { [opened.current]: opened.subdivision } : {}) : []),
+    [opened],
+  );
+
+  const sheetOnCanvas = design && ws.sheet && sheetPlans.length && !(wOn && wv?.job === ws.sheet) ? { job: ws.sheet, plans: sheetPlans, shown: candidates, state: sheetJob?.state ?? sh.sheet?.head.state ?? "" } : null;
+  // the tree of variants (H278): opened by a done step's arrow in place of the plan; going back, comparing, naming
+  const treeOpen = view === "variants" && !!opened;
+  const treeStamp = `${opened?.current ?? ""}|${opened?.subdivisions.length ?? 0}|${opened?.buildings.length ?? 0}|${designsStamp}|${d.fill.run ?? ""}|${d.structure.run ?? ""}|${run.line ?? ""}`;
+  // read whenever a project is open (about 0.3 s): Options counts and lists the project's floor plans from it (H316)
+  const tr = useTree(folder, treeOpen || !!opened, treeStamp, p.say);
+  const [ticked, setTicked] = useState<string[]>([]);
+  useEffect(() => setTicked([]), [projectKey]);
+  // 6B (IN79, H288): a click in the tree picks one variant for the preview beside it (a second click lets it go)
+  const tick = (id: string) => setTicked((t) => (t[0] === id ? [] : [id]));
+  // H342: Delete and L on the plan, each a step of the one undo (ui/useAptActions.ts)
+  const aptActs = useAptActions({
+    folder: opened?.folder ?? null,
+    sid: opened?.current ?? null,
+    marks: marksOf(designs.map),
+    goTo: async (id) => {
+      const r = await tr.goBack(id);
+      if (!r) return false;
+      await p.refresh();
+      if (r.current) {
+        await p.openSubdivision(r.current);
+        dispatch({ type: "open", id: r.current });
+      }
+      void designs.reload();
+      void steps.ctl.reload();
+      return true;
+    },
+    reload: () => {
+      void designs.reload();
+      void steps.ctl.reload();
+      void tr.reload();
+    },
+    say: p.say,
+  });
+  const goBack = async (id: string) => {
+    const r = await tr.goBack(id);
+    if (!r) return;
+    await p.refresh();
+    if (r.current) {
+      await p.openSubdivision(r.current);
+      dispatch({ type: "open", id: r.current });
+    }
+    void designs.reload();
+    void comments.reload();
+    void steps.ctl.reload();
+    p.say(`${id} is in use again: the steps after it show what belongs to it`);
+  };
+
+  const drawerOpen = !!opened && (!!ws.sheet || !!docOpen);
+  const showDialog = dialog ?? (!p.booting && !opened ? "new" : null);
+
+  // the step's numbers in the list (steps 3 to 5): the fill's or the structure run's, and the design performance
+  // the measures of the subdivision in use, in every step once there is one (round 2: the same panel in every step)
+  const perfSub = opened?.current ?? null;
+  const perf =
+    opened && perfSub ? (
+      <PerformanceTab
+        folder={opened.folder}
+        subdivision={perfSub}
+        selection={ws.selection}
+        onSelect={(selection) => dispatch({ type: "select", selection })}
+        preview={preview}
+        draft={editorDraft}
+        briefStamp={knowledge.view?.stamp ?? null}
+        designsStamp={designsStamp}
+        open={perfOpen}
+        onToggle={() => setPerfOpen((x) => !x)}
+        main={MAIN_MEASURES}
+        onAnswer={setPerfAnswer}
+      />
+    ) : null;
+  const numbersOf = (k: "interiors" | "structure") => (
+    <>
+    <StepNumbers
+      step={k}
+      ctl={steps.ctl}
+      apartments={aptIds}
+      inUse={inUse}
+      reading={!designsIn}
+      switches={steps.switches}
+      onSwitch={steps.switches.set}
+      onSelectApartment={(apartment) => {
+        const items = [{ apartment, room: null, design: null }];
+        dispatch({ type: "select", selection: items });
+        requestReveal(items);
+      }}
+    />
+    </>
+  );
+
+  // the building's indicators of the Performance panel (R23): the outlines against the goal's mix, the interiors that
+  // meet the criteria (the Check's counts of the measures' answer), the structure and the timber of the newest run
+  const ms = d.structure.result?.measures ?? null;
+  const stage = ms?.thinned ? { m: ms.thinned, w: "after walls left out" as const } : ms?.filled ? { m: ms.filled, w: "with the interiors' walls" as const } : ms?.outline ? { m: ms.outline, w: "outlines only" as const } : null;
+  const drawn = opened?.subdivision ? apartmentsOf(opened.subdivision).reduce<Record<string, number>>((acc, a) => ({ ...acc, [a.typeName]: (acc[a.typeName] ?? 0) + 1 }), {}) : null;
+  const chk = perfAnswer?.check?.counts ?? null;
+  // the areas of the apartments drawn by type, the dots of the Mix tab's rows (IN82 part 1), only while Floor is up to date
+  const drawnAreas = upToDate.floor && opened?.subdivision ? apartmentsOf(opened.subdivision).reduce<Record<string, number[]>>((acc, a) => ({ ...acc, [a.typeName]: [...(acc[a.typeName] ?? []), a.area] }), {}) : null;
+  const indicatorFacts: IndicatorFacts = {
+    drawn,
+    goal: b.building.types.map((t) => ({ name: t.name, share: t.share })),
+    check: chk ? { counted: chk.counted, valid: chk.valid, apartments: chk.apartments } : null,
+    structure: stage ? { stage: stage.w, p99: stage.m.p99_util ?? null, wallM: stage.m.wall_m ?? null, removedM: d.structure.result?.thinning?.removed_m ?? null, interiorM: d.structure.result?.thinning?.interior_m ?? null, current: d.structure.current } : null,
+  };
+
+  // the structure's numbers (the Walls line of the step bar, H341)
+  const sn = structureNumbers(d.structure.result);
+  // H352 (studio/runStage.ts): the stage of the step running and its words; the plan draws it, the words move every second
+  const floorRun = runStep === "apartments";
+  const fScored = useMemo(() => scoreCount(b.options.map((o) => o.key), b.scores), [b.options, b.scores]);
+  const floorNow = b.solving || floorRun ? floorStage({ solving: b.solving, progress: b.progress, ranking: floorRun ? b.ranking : "none", options: b.options.length, scored: fScored, live: b.live, resting: restHere }) : null;
+  const floorShow = herDuringFloor(floorNow);
+  const fillP = d.fillState as FillProgress;
+  const aptNow = runStep === "interiors" || (!runStep && fillOn) ? apartmentsStage(fillP, pipe.ready, live?.source === "fill" ? live.words : null) : null;
+  const aptRunWait = aptNow ? aptWait(fillP, aptNow) : null;
+  const wallsNow = runStep === "structure" || (!runStep && structOn) ? wallsStage(d.structureState, live?.source === "structure" ? live.words : null) : null;
+  const stageNow = floorNow ?? aptNow ?? wallsNow;
+  const stepKey = running ? `${running.step}|${run.run ? run.run.steps.join(",") + run.run.at : ""}` : "";
+  const stepAt = useRef({ key: "", at: 0 });
+  if (stepAt.current.key !== stepKey) stepAt.current = { key: stepKey, at: Date.now() };
+  const [tickNow, setTickNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!running) return;
+    const t = setInterval(() => setTickNow(Date.now()), TICK_MS);
+    return () => clearInterval(t);
+  }, [!!running]);
+  // D3 round 1: how long the whole run has gone, for the Run block in the step bar ("Apartments, step 1 of 2 · 40 s")
+  const runT0 = useRef<number | null>(null);
+  if (run.run || running) runT0.current ??= Date.now();
+  else runT0.current = null;
+  const runMs = runT0.current !== null ? Math.max(tickNow, runT0.current) - runT0.current : null;
+  const baseWords = running ? stageNow?.words ?? nowWords(running.step, nowRef.current) : null;
+  const sinceStep = Math.max(tickNow, stepAt.current.at) - stepAt.current.at;
+  const barWords = baseWords ? withElapsed(baseWords, sinceStep) : null;
+  const nVariants = tr.tree ? tr.tree.nodes.length : null;
+  const shownView: View = view === "variants" ? "variants" : siteView.want === "3d" ? "3d" : "plan";
+  const onView = (v: View) => {
+    setView(v === "variants" ? "variants" : "plan");
+    if (v !== "variants") setTicked([]);
+    if (v === "3d") siteView.show("3d");
+    else if (v === "plan") { if (b.building.site) siteView.focus(); else siteView.show("2d"); }
+  };
+  // ── the brief's readiness (IN88): every Building section set and the programme valid; what Floor still needs; the
+  // version of the building changed but not used yet (its amber dot on the Brief button and the folded strip) ──
+  const bItems = useMemo(() => toolItems(b.building, b.prepared, b.building.site?.address ?? null, b.overSpacedIds.size), [b.building, b.prepared, b.overSpacedIds]);
+  const bState = briefState(bItems, programmeOk(b.building, b.prepared));
+  const needs = needsOf(bState);
+  const changed = opened ? changedVersion(opened.buildings, opened.buildingInUse) : null;
+  const bWords = briefWords(bState, changed);
+  const nextVersion = opened ? `B${Math.max(0, ...opened.buildings.map((x) => Number(x.id.slice(1)) || 0)) + 1}` : null;
+  // IN118, IN120 (H355): the one address search stands in the Building tab; "Find another building" (the tab's card or
+  // the canvas) turns the city to search, opens the tab and puts the cursor into the search
+  const findBuilding = () => { siteView.search(); openBuildingTab(); requestAnimationFrame(focusSearch); };
+  const briefBt = { changed, count: `${bState.set}/${bState.total}`, onFind: findBuilding, onSearch: siteView.search, onGrid: siteView.grid, layer, onLayer: setLayer, facts: { hasSubdivision: !!opened?.current, nextVersion } };
+  const briefMark = <BriefMark ready={bState.ready} missing={bState.count} changed={!!changed} />;
+  const onNeeds = (t: "building" | "mix") => {
+    setBriefTab(t);
+    expandBrief();
+  };
+
+  // ── the one-button pipeline (T028, H341; studio/pipeline.ts): each step's state with its reason, one Run button ──
+  const seam = seamOf(designs.map as Record<string, unknown>, aptIds);
+  const keptRows = useMemo(() => floorRows(b.options, b.scores), [b.options, b.scores]);
+  const ranked = useMemo(() => rankFloor(keptRows, pipe.settings.floor.mix), [keptRows, pipe.settings.floor.mix]);
+  // H371 (the architect's pick C, replaces H352's "the first by the shares now"): while a Run's Floor scores the options her
+  // canvas flips to the newest option scored every FLIP_MS (studio/scoringLive.ts `nextFlip`), each with its numbers on
+  // the card; when every score is in (all, or the first certain under the server's weights) it rests REST_MS on the best
+  // with why, and the run waits for the rest (RunNow.ranking) before it takes it
+  const finalNow = b.ranking === "ranked" || (b.ranking === "best" && sameMix(pipe.settings.floor.mix, DEFAULT_PIPELINE.floor.mix));
+  const flipping = floorNow?.id === "floor-rank" && !resting && !finalNow && !!b.live;
+  const liveRef = useRef(b.live);
+  liveRef.current = b.live;
+  const [flip, setFlip] = useState<{ keys: readonly string[]; key: string; seq: number; idle: number; leader: boolean } | null>(null);
+  const orderRef = useRef<readonly string[]>([]);
+  useEffect(() => {
+    if (!flipping) return;
+    const step = () => {
+      const l = liveRef.current;
+      if (!l) return;
+      setFlip((f) => {
+        const same = !!f && f.keys === l.keys;
+        const n = nextFlip(l.feed, same ? f!.seq : 0);
+        if (n) return { keys: l.keys, key: n.key, seq: n.seq, idle: 0, leader: false };
+        if (!same) return f;
+        // nothing new: after the answer, while the structure runs give nothing, through the leaders of the order now
+        const idle = f!.idle + 1;
+        const lead = l.answered && idle >= IDLE_FLIPS ? leaderNext(orderRef.current, f!.leader ? f!.key : null) : null;
+        return lead ? { ...f!, key: lead, idle, leader: true } : { ...f!, idle };
+      });
+    };
+    step();
+    const t = setInterval(step, FLIP_MS);
+    return () => clearInterval(t);
+  }, [flipping]);
+  const flipKey = flipping && flip && flip.keys === b.live?.keys ? flip.key : null;
+  restOwedRef.current = floorRun && !!b.live && b.live.answered && finalNow && !(rest && rest.keys === b.live.keys && rest.over);
+  orderRef.current = ranked.order;
+  useEffect(() => {
+    const l = b.live;
+    if (!floorRun || !l || !finalNow || rest?.keys === l.keys) return;
+    const key = ranked.order[0];
+    // no first (nothing ranked): no rest, over at once, so the run never waits for it
+    setRest(key ? { keys: l.keys, key, why: bestWhy(key, b.scores, ranked.order, ranked.points), over: false } : { keys: l.keys, key: "", why: "", over: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [floorRun, finalNow, b.live]);
+  // the rest ends REST_MS after it began (its own timer: the live fold may change meanwhile, the timer is not reset)
+  useEffect(() => {
+    if (!rest || rest.over) return;
+    const t = setTimeout(() => setRest((r) => (r === rest ? { ...r, over: true } : r)), REST_MS);
+    return () => clearTimeout(t);
+  }, [rest]);
+  const firstRanked = floorNow?.id === "floor-rank" ? (restHere ? restHere.key : flipKey ?? ranked.order[0] ?? null) : null;
+  useEffect(() => {
+    if (!firstRanked) return;
+    const i = b.options.findIndex((o) => o.key === firstRanked);
+    if (i >= 0 && i !== b.optionIndex) b.setOptionIndex(i);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstRanked, b.options]);
+  const flipShown = floorNow?.id === "floor-rank" && firstRanked && (flipKey || restHere) ? firstRanked : null;
+  const rankOf = (k: string) => (b.scores.size && b.scores.has(k) ? ranked.order.indexOf(k) + 1 || null : null);
+  const scoredCount = b.live ? (b.live.answered ? `scored ${b.options.length} of ${b.options.length}${fScored.pending ? `, structure ${fScored.structure} of ${b.options.length}` : ""}` : `scored ${b.live.counts.shape || b.live.counts.furnishable || b.live.counts.briefs} of ${b.live.total}`) : "";
+  const flipCardNow = flipShown ? flipCard(flipShown, b.live, b.scores.get(flipShown), b.options.length, rankOf(flipShown)) : null;
+  const inUseKey = curRef?.key ?? null;
+  const keptHere = !!inUseKey && ranked.order.includes(inUseKey) ? ranked.order.length : 0;
+  const floorStale = !!opened && floorOutOfDate(opened.buildings, opened.subdivisions, opened.current, opened.buildingInUse);
+  const bInUse = opened ? inUseOf(opened.buildings, opened.subdivisions, opened.current, opened.buildingInUse).building : null;
+  const subVersion = curRef ? versionOf(curRef) : null;
+  const bOf = (id: string | null) => (id && opened ? opened.buildings.find((v) => v.id === id)?.building ?? null : null);
+  const mf = pipe.made.floor;
+  const floorByRun = !!opened?.current && mf?.subdivision === opened.current && mf?.by === "run";
+  // IN104 scenario 7 (H352): the apartments of the floor plan in use an agent redesigns now (a job works on them)
+  const redesigning = Object.keys(workingByApartment(withoutEdits(jobs.jobs), ws.current)).filter((a) => aptIds.includes(a)).sort();
+  const pf: PipeFacts = {
+    subdivision: opened?.current ?? null,
+    needs: needs?.words ?? null,
+    buildingChange: floorStale ? { kind: changeKind(bOf(subVersion), bOf(bInUse)) ?? "building", version: bInUse } : null,
+    floorByRun,
+    firstNow: ranked.order[0] ?? null,
+    inUseKey,
+    kept: keptHere,
+    apartments: aptIds.length,
+    withDesign: inUse.size,
+    filled: !!d.fill.run,
+    outlinesMoved: !!staleSteps.interiors,
+    takenOut: seam.takenOut,
+    locked: seam.locked,
+    empty: d.fill.run ? aptIds.filter((a) => !inUse.has(a) && !seam.takenOut.includes(a)) : [],
+    unplaced: d.fill.run ? [] : aptIds.filter((a) => !inUse.has(a) && !seam.takenOut.includes(a)),
+    structureRun: !!d.structure.run,
+    structureCurrent: d.structure.current,
+    interiorsChanged: d.structure.current ? [] : changedSince(d.structure.inputs?.designs ?? null, inUseMap),
+    supportsChanged: !!curRef?.supports_of,
+    criteria: pipe.ready ? { key: pipe.ready.key, comply: pipe.ready.comply, total: pipe.ready.total } : null,
+    settings: pipe.settings,
+    made: pipe.made,
+    // IN138: a design job is a job (the chat pill, the apartment's mark), not Apartments running: a calm note only
+    busy: { apartments: furnishingWords(furnishing?.apartments.length ?? 0) ?? (designsIn ? null : PLACED_READING) },
+    designing: redesigning,
+    // the answers of the subdivision in use are not in yet (the steps' key is the open one's once they are)
+    reading: !!opened?.current && steps.ctl.key !== openKeyOf(folder, ws.current, opened.current),
+  };
+  const tSn = d.structure.result?.thinning ?? null;
+  const pLines = {
+    floor: opened?.current ? `${opened.current} · ${floorByRun ? `first of ${(mf?.of ?? keptHere) ? keptWords(mf?.of ?? keptHere) : "the kept"}` : "chosen by you"}` : null,
+    apartments: aptIds.length ? `${inUse.size} of ${aptIds.length} placed` : null,
+    walls: tSn && typeof tSn.pieces === "number" && typeof tSn.pieces_all === "number" ? `${tSn.pieces} of ${tSn.pieces_all} pieces out` : sn.removed !== null ? `${sn.removed.toFixed(2)} m of wall out` : null,
+  };
+  // a server step (the fill, the structure run) shows "starting" until the server says it runs: before that its state is
+  // still the last run's, whose last stage (e.g. "25 of 25", 100 %) is not this run's
+  // (the state's run id when the step began; once it runs, or names another run, the server's words are this run's)
+  const srvKey = run.run && runStep ? `${run.run.steps.join(",")}|${run.run.at}` : "";
+  const srvRun = runStep === "structure" ? d.structureState.run ?? null : runStep === "interiors" ? d.fillState.run ?? null : null;
+  const srvNow = runStep === "structure" ? structureRunning(d.structureState) : runStep === "interiors" ? fillRunning(d.fillState) : true;
+  const srvRef = useRef<{ key: string; id: string | null; seen: boolean }>({ key: "", id: null, seen: false });
+  if (srvRef.current.key !== srvKey) srvRef.current = { key: srvKey, id: srvRun, seen: false };
+  if (srvNow || srvRun !== srvRef.current.id) srvRef.current.seen = true;
+  const serverLive = !runStep || srvRef.current.seen;
+  const runPlan: RunView = run.run
+    ? { plan: run.run.steps.map((x) => PIPE_OF[x] ?? "floor"), at: run.run.at, words: serverLive ? barWords : withElapsed("starting", sinceStep), fraction: serverLive ? running?.fraction ?? null : null, ms: runMs }
+    : running
+      ? { plan: [PIPE_OF[running.step] ?? "floor"], at: 0, words: barWords, fraction: running.fraction, ms: runMs }
+      : null;
+  const oc = run.outcome;
+  const after: RunAfter = !run.run && oc && oc.kind !== "done" && oc.step ? { step: PIPE_OF[oc.step] ?? "floor", kind: oc.kind, words: oc.words } : null;
+  const pSteps = stepStates(pf, pLines, runPlan, after);
+  const doneAt = oc?.kind === "done" ? new Date(oc.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : null;
+  const [, setTick] = useState(0);
+  const fresh = oc?.kind === "done" && !run.run && typeof oc.ms === "number" && Date.now() - oc.at < DONE_MS;
+  // the Done state lasts about four seconds, then the button is "Up to date" again
+  useEffect(() => {
+    if (!fresh || !oc) return;
+    const t = setTimeout(() => setTick((x) => x + 1), Math.max(0, DONE_MS - (Date.now() - oc.at)) + 50);
+    return () => clearTimeout(t);
+  }, [fresh, oc]);
+  const pButton0 = runButton(pSteps, stopAfter, runPlan, after, doneAt, fresh && oc ? { ms: oc.ms ?? 0, words: oc.words } : null, floorFromKept(pf));
+  const pPlan = planRun(pSteps, stopAfter);
+  // IN138: nothing is armed and nothing starts by itself; while a design job works the button says so and runs, on a
+  // press, what can run now with the designs in use
+  const pButton: typeof pButton0 = !runPlan && !running ? withDesigning(pButton0, redesigning) : pButton0;
+  const pWill = Object.fromEntries(PIPE.map((x) => [x, willLine(x, pPlan, pf)])) as Record<StepId, string | null>;
+  const pressRun = () => {
+    if (run.run || running) return;
+    const plan = planRun(pSteps, stopAfter);
+    if (!plan.length) return;
+    if (pSteps[0].state === "needs" && plan[0] === "floor") {
+      onNeeds(needs?.tab ?? "building");
+      return;
+    }
+    setStopAfter("end");
+    setCardOpen(null);
+    if (view === "variants") setView("plan");
+    leaveBuilding();
+    genOpens.current = false;
+    const st = plan.map((x) => STEP_OF[x]);
+    // Floor out of date only by its shares, with the floor plans of the building in use kept: no new Generate
+    const floorKept = plan[0] === "floor" && floorFromKept(pf);
+    run.start(st, st[st.length - 1], true, { pipeline: true, scope: SCOPE_OF_PLACE[pipe.settings.apartments.place], floorKept });
+  };
+  const pressRef = useRef(pressRun);
+  pressRef.current = pressRun;
+  // Ctrl+Enter presses the Run button from anywhere in the studio
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      e.preventDefault();
+      pressRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  // after each step of a run and after the run: what each step last ran with (the server stamps fills and structure
+  // runs); read after every step, so a step already made does not show its old reason while the next one runs
+  const endedN = run.ended.length;
+  useEffect(() => {
+    const e = endedN > 0 ? run.ended[endedN - 1] : null;
+    const sid = opened?.current ?? undefined;
+    if (e?.ok && sid && e.step === "interiors") pipe.noteMade({ apartments: { ...pipe.made.apartments, subdivision: sid, settings: pipe.settings.apartments, criteria: pipe.ready?.key ?? null, by: "run" } });
+    if (e?.ok && sid && e.step === "structure") pipe.noteMade({ walls: { ...pipe.made.walls, subdivision: sid, tolerance: pipe.settings.walls.tolerance, by: "run" } });
+    if (oc || endedN > 0) void pipe.reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [oc?.at, endedN]);
+  // the candidate estimate of the floor plan in use (exact and near archive matches, from the ranking)
+  const inUseScore = inUseKey ? b.scores.get(inUseKey) : undefined;
+  const aptCandidates = inUseScore && inUseScore.furnishable.available && opened?.current ? { exact: inUseScore.furnishable.yes, near: inUseScore.furnishable.maybe, of: inUseScore.furnishable.apartments, name: opened.current } : null;
+  const firstKey = ranked.order[0] ?? null;
+  const floorCard = { kept: ranked.order.length, tip: keptTip(b.catalog?.report() ?? null), first: firstKey ? { name: firstKey, points: ranked.points.get(firstKey)! } : null, decided: decidedBy(ranked.points, ranked.order)?.words ?? floorDecided };
+  // the Apartments card reads the archive's readiness again when it opens
+  useEffect(() => {
+    if (cardOpen === "apartments") void pipe.readReady();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardOpen]);
+  // Esc closes the tree (back to the plan)
+  useEffect(() => {
+    if (view !== "variants") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !(e.target as HTMLElement)?.closest?.("input, textarea")) setView("plan");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [view]);
+  // before the first result of a run the plan lies under a moving clay hatch: in design, not finished (R18)
+  const inDesign = !!running && ((running.step === "apartments" && !b.options.length) || (running.step === "interiors" && !Object.keys(live?.designs ?? {}).length && inUse.size === 0));
+  const inPlans = planLayers(design, !!opened?.subdivision, outline.on, runShown);
+  // a generated floor plan previewed from Options (IN83, H316) shows on her canvas; the design canvas stays in its box,
+  // hidden by its class (H294: never swapped)
+  const plans = optPick?.kind === "option" ? { ...inPlans, her: { on: true }, design: inPlans.design ? { on: false } : null } : inPlans;
+  const briefCount = knowledge.view?.files?.criteria?.counts.ticked ?? null;
+  // the numbers of the interiors in use recorded once for their variant, when the building's measures are complete
+  // (H294; studio/variantRecord.ts; the server keeps the first record and checks the designs are the variant's)
+  // H352 (H341's leftover c): never while a fill or a structure run works, and only once the designs read have stood
+  // for a moment: a fill puts its designs in use and makes its node at its end, and a record sent with the designs read
+  // in between (or with the ones before, read just as the fill ended) was refused with "designs are not the ones measured"
+  const recReady = !!(folder && cur && inUse.size && perfAnswer && perfAnswer.subdivision === cur && perfAnswer.scope.kind === "building" && !perfAnswer.computing && !perfAnswer.stale) && !fillOn && !structOn;
+  const recKey = recReady ? `${folder}|${cur}|${designsStamp}|${d.structure.run ?? ""}|${d.structure.current}|${d.fill.run ?? ""}` : null;
+  const recSent = useRef(new Set<string>());
+  useEffect(() => {
+    if (!recKey || recSent.current.has(recKey)) return;
+    const t = setTimeout(() => {
+      const rec = interiorRecord(indicatorFacts, perfAnswer, cur);   // worked out once per key, not at every render
+      if (!rec) return;
+      recSent.current.add(recKey);
+      void call("variant_record", { folder, id: "current", subdivision: cur, designs: inUseMap, ...rec }).catch(() => undefined);
+    }, REC_SETTLE_MS);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recKey]);
+  // "n of m interiors meet it" per criterion (H294; ui/useMetBy.ts)
+  const metBy = useMetBy(folder, cur, `${designsStamp}|${knowledge.view?.stamp ?? ""}`);
+
+  // ── Options (IN83, H316; studio/options.ts, ui/OptionsPanel.tsx): the alternatives of what is selected, from a button at
+  // the top left of the plan; not over the building being set up (its tool list stands there) nor over the tree ──
+  const planW = useWidth(midRef, projectKey);
+  const optVisible = !!opened && !treeOpen && shownView === "plan" && step !== "building";
+  const subject = subjectOf(ws.selection, !!inPlans.design?.on);
+  // a click on the plan rolls Options in (2026-12-04), unless the click selected an apartment: then Options shows
+  // its interiors (IN83). A drag (pan) is not a click.
+  const subjectRef = useRef(subject);
+  subjectRef.current = subject;
+  const downAt = useRef<{ x: number; y: number } | null>(null);
+  const planClick = (e: React.MouseEvent) => {
+    const d = downAt.current;
+    downAt.current = null;
+    if (!optionsOpen || !d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) return;
+    requestAnimationFrame(() => {
+      if (subjectRef.current.kind !== "apartment") setOptionsOpen(false);
+    });
+  };
+  // the chat bar is always there (its history open or not): below about 900 px of plan the one opened last stays out
+  const side = sideBySide(planW || 1600, optVisible && optionsOpen, true, lastOpened);
+  const genRows = useMemo(() => generatedRows(b.options, b.scores, opened?.subdivisions ?? [], shown?.version ?? null, opened?.current ?? null), [b.options, b.scores, opened?.subdivisions, shown?.version, opened?.current]);
+  const treeRows = useMemo(() => treeFloorRows(tr.tree, opened?.buildingInUse ?? null, opened?.current ?? null), [tr.tree, opened?.buildingInUse, opened?.current]);
+  // the pick previewed: a generated option on her canvas (by its index), a project's floor plan drawn over the plan
+  useEffect(() => {
+    if (optPick?.kind === "option") b.setOptionIndex(optPick.index);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [optPick]);
+  useEffect(() => {
+    if (!optionsOpen || !optVisible) setOptPick(null);
+  }, [optionsOpen, optVisible]);
+  // a Generate on its own lists its options in Options (nothing chosen yet: the canvas keeps the design in use)
+  const genOpens = useRef(false);
+  useEffect(() => {
+    if (!genOpens.current) return;
+    genOpens.current = false;
+    if (b.genEnd.ok) {
+      dispatch({ type: "select", selection: [] });
+      setOptionsOpen(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [b.genEnd.seq]);
+  // an apartment selected: its interiors (Archive, This project, History); the canvas previews one as its own list would
+  const aptSel = subject.kind === "apartment" ? subject.apartment : null;
+  const aptOpts = useMemo(() => {
+    if (!aptSel || !opened?.subdivision) return null;
+    const a = aptSel;
+    const d = designs.map[a];
+    const info = apartmentsOf(opened.subdivision).find((x) => x.id === a);
+    const complying = steps.ctl.data.fill.apartments?.find((x) => x.apartment === a)?.complying;
+    return {
+      archive: aptRows(d, "archive"),
+      project: aptRows(d, "project"),
+      history: aptHistory(tr.tree, d, a, lineageOf(opened.subdivisions, opened.current)),
+      line: info ? `${info.typeName} · ${info.area.toFixed(1)} m²` : "",
+      fillNote: typeof complying === "number" ? `the fill found ${complying} complying for this shape` : null,
+    };
+  }, [aptSel, opened?.subdivision, opened?.subdivisions, opened?.current, designs.map, tr.tree, steps.ctl.data.fill]);
+  const outerPreview = !optVisible || !side.options || subject.kind !== "apartment" ? undefined : optPick?.kind === "design" ? { apartment: optPick.apartment, proposal: optPick.id } : null;
+  // the chat's context chips show what Options has selected (IN83): the list it is open on and the pick previewed
+  const optChips = optionChips(optVisible && side.options, subject, optTab, optPick);
+  const talkChips: Chip[] = optChips.length ? [...chipList, ...optChips.filter((c) => !excluded.has(c.key))] : chipList;
+  const herPreview = optPick?.kind === "option";
+  const [optBusy, setOptBusy] = useState(false);
+  const useOption = async (x: OptPick) => {
+    setOptBusy(true);
+    try {
+      if (x.kind === "option") {
+        if (x.subdivision) {
+          if (x.subdivision !== opened?.current && (await openSubdivision(x.subdivision))) p.say(`${x.subdivision} is in use again, with what was made for it`);
+        } else {
+          const opt = b.options[x.index];
+          if (opt) {
+            b.setOptionIndex(x.index);
+            const id = await chooseOption(opt, "Options: Use this");
+            if (id) p.say(`${id} (${opt.key}) is in use: Apartments and Walls are empty until they run for it`);
+          }
+        }
+      } else if (x.kind === "subdivision") {
+        if (x.id !== opened?.current && (await openSubdivision(x.id))) p.say(`${x.id} is in use again, with what was made for it`);
+      } else if (x.kind === "design") {
+        await accept([x.id]);
+        p.say(`${x.label} is in use for ${x.apartment}: Walls is out of date`);
+      }
+    } finally {
+      setOptBusy(false);
+      setOptPick(null);
+      setOptReset((k) => k + 1);
+    }
+  };
+  const hasOutline = b.building.shapes.some((x) => x.kind === "contour");
+  const stackOffset = useMemo(() => floorStackOffset(b.building.shapes.flatMap((x) => x.points)), [b.building.shapes]);
+  // IN97 (H333): the floor selector of the top view in Floor, Apartments and Walls, while the plan shows more than one
+  // floor (her canvas draws one while there is no layout); one floor over the map, or all with the map faded
+  const nFloors = b.building.program.floors;
+  const herMany = !!((herPreview && !outline.showInUse && b.browseLayout?.floors) || (!(herPreview && !outline.showInUse) && opened?.subdivision));
+  const pickerOn = !!opened && step !== "building" && shownView === "plan" && nFloors > 1 && (plans.design?.on ? true : herMany);
+  const fv = useFloorView(nFloors, !!b.building.site);
+  const floorShown: FloorShown | null = pickerOn ? { pick: fv.pick, pose: fv.pose, rolling: fv.rolling } : null;
+  b.fitFloors.current = pickerOn ? (fv.pick === "all" ? nFloors : 1) : null;
+  // D3 round 3 (APP_RULES.md 15; ui/useCanvasNav.ts): the wheel zooms at the pointer, a drag on the empty canvas pans,
+  // and the view fits by itself (a new project, building version or floor shown, the canvas's size or foot) until the
+  // visitor zooms or pans; the end of a run fits it again
+  const stackRef = useRef<HTMLDivElement>(null);
+  const navFloors = pickerOn ? (fv.pick === "all" ? nFloors : 1) : plans.design?.on ? nFloors : 1;
+  useCanvasNav(stackRef, {
+    transform: () => b.transform,
+    setTransform: b.setTransform,
+    touch: b.touch,
+    planBox: () => fitBoxOf(b.building.shapes, navFloors),
+    canPan: (t) => {
+      const design = t.closest(".sn-canvas");
+      if (design) return design.classList.contains("t-select");
+      return b.tool === "select" && !b.draft;
+    },
+    off: () => shownView !== "plan" || treeOpen,
+  });
+  useAutoFit(stackRef, `${opened?.folder ?? ""}|${shown?.version ?? ""}|${b.fitFloors.current ?? ""}|${shownView}|${treeOpen}`, b.touched, b.fitView);
+  const runOn = !!(run.run || running);
+  const runWas = useRef(runOn);
+  useEffect(() => {
+    if (runWas.current && !runOn) b.fitView();
+    runWas.current = runOn;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runOn]);
+  const pickerRef = useRef({ on: pickerOn, pick: fv.pick, n: nFloors, set: fv.setPick });
+  pickerRef.current = { on: pickerOn, pick: fv.pick, n: nFloors, set: fv.setPick };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      const r = pickerRef.current;
+      if (!r.on || e.ctrlKey || e.metaKey || e.altKey) return;
+      const next = floorKey(e.key, r.pick, r.n);
+      if (next === null) return;
+      e.preventDefault();
+      r.set(next);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  // a selection on a floor not shown (from the chat, the lists, the 3D view) switches to its floor
+  const aptFloor = useMemo(() => {
+    const apts = opened?.subdivision?.apartments ?? [];
+    const order = [...new Set(apts.map((a) => a.floor))].sort((x, y) => x - y);
+    const m = new Map(apts.map((a) => [a.id, order.indexOf(a.floor)]));
+    return (id: string) => m.get(id) ?? null;
+  }, [opened?.subdivision]);
+  useEffect(() => {
+    if (!pickerOn) return;
+    const f = floorForSelection(ws.selection, aptFloor, fv.pick);
+    if (f !== null) fv.setPick(f);
+    // the selection decides; a pick made by hand afterwards stays
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ws.selection, pickerOn]);
+
+  // D3 round 3 (board Canvas): a toast stands just above the chat bar and the foot's legend, centred on the plan
+  const toastAt = ((): CSSProperties | undefined => {
+    const m = opened && shownView === "plan" ? midRef.current : null;
+    if (!m) return undefined;
+    const r = m.getBoundingClientRect();
+    return r.width > 0 ? { left: r.left + r.width / 2, bottom: Math.max(22, window.innerHeight - r.bottom) + FOOT_PX + 54 } : undefined;
+  })();
+  return (
+    <SettingsContext.Provider value={settings}>
+    <DocSheetContext.Provider value={setDocOpen}>
+    <div className="sd-app sn-r2">
+      <Header name={opened?.project.name ?? null} folder={folder} onNew={openNew} onOpen={openOpen} theme={theme} onStartOver={onRestart ? startOver : undefined} startOverAsk={opened ? START_OVER_ASK : undefined} />
+      {opened && (
+        <PipelineBar
+          brief={{ ready: bState.ready, missing: bState.count, changed, line: bWords.line, title: bWords.title, onClick: onBrief }}
+          steps={pSteps}
+          will={pWill}
+          preview={previewWords(pPlan, pf, opened.current)}
+          button={pButton}
+          stopAfter={stopAfter}
+          onStopAfter={setStopAfter}
+          onRun={pressRun}
+          onStop={stopRun}
+          open={cardOpen}
+          onOpen={setCardOpen}
+          onNeeds={() => onNeeds(needs?.tab ?? "building")}
+          view={shownView}
+          onView={onView}
+          variants={nVariants}
+          card={cardOpen ? <StepCard step={cardOpen} settings={pipe.settings} set={pipe.set} onClose={() => setCardOpen(null)} floor={floorCard} apartments={{ ready: pipe.ready, checking: pipe.checking, candidates: aptCandidates, placeLines: { missing: placeLine(pf, "missing"), unlocked: placeLine(pf, "unlocked") } }} /> : null}
+        />
+      )}
+      {p.infoError && !opened && <div className="st-alert st-alert--warning sn-server">The studio's server does not answer ({p.infoError}).</div>}
+      {opened && (
+        <div
+          className={`sd-body sn-work${drawerOpen ? " brief-open" : ""}`}
+          style={{ "--lw": `${briefPanel.layout.column}px`, "--rw": `${perfPanel.layout.column}px` } as CSSProperties}
+        >
+          <SidePanel id="brief" side="left" title="Design Brief" ctl={briefPanel} count={briefCount} mark={briefMark} pulse={briefPulse}>
+            <DesignBrief b={knowledge} building={b} shown={shown} buildings={opened.buildings} onChangeBuilding={openBuildingTab} touched={touched} drawn={drawnAreas} tab={briefTab} onTab={setBriefTab} bt={briefBt} metBy={metBy} />
+          </SidePanel>
+          <div ref={midRef} className={`sn-mid${treeOpen ? " tree-open" : ""}`}>
+            {treeOpen && (
+              <div className="sn-var">
+              <TreeView
+                tree={tr.tree}
+                error={tr.error}
+                focus={columnOf(TREE_STEP_OF[step])}
+                busy={tr.busy}
+                ticked={ticked}
+                onTick={tick}
+                onGoBack={(id) => void goBack(id)}
+                onRename={(id, name) => void tr.rename(id, name)}
+                onClose={() => setView("plan")}
+              />
+              <VariantPreview tree={tr.tree} id={ticked[0] ?? null} busy={tr.busy} onUse={(id) => void goBack(id)} onClose={() => setTicked([])} />
+              </div>
+            )}
+            {siteView.mounted && <div className={`sn-scene${sceneHidden(shownView) ? " sn-off" : ""}`}><SiteLayer v={siteView} s={b} onFind={findBuilding} onPicked={p.say} step={step} citySite={step === "building" ? null : citySiteOf(opened.buildings)} design={opened.current ? `${opened.current}: ${aptIds.length} apartments${inUse.size ? `, ${inUse.size} with an interior` : ""}` : null} /></div>}
+            {/* one plan across the four steps (R25, H294; studio/still.ts): both canvases stay mounted in one box, a step shows one */}
+            <div ref={stackRef} className="sn-stack" onDoubleClick={outline.onDoubleClick} onPointerDownCapture={(e) => (downAt.current = { x: e.clientX, y: e.clientY })} onClick={planClick}>
+              {/* H352: while she places her canvas draws no floor plan (none exists yet), only the slab under the stand-in;
+                  while the options are scored, the first of them (studio/runStage.ts herDuringFloor) */}
+              <BuildingCanvas hidden={!plans.her.on} meta={flipShown ? (restHere ? `${flipShown} · the best of ${b.options.length}` : `${flipShown} · ${scoredCount}`) : null} plain={step === "building" && !floorShow.option} readOnly={hasOutline} browse={herPreview || floorShow.option} s={b} shown={shown} chosen={floorShow.inUse ? ((herPreview && !outline.showInUse) || step === "building" ? null : opened.subdivision) : null} inUseFirst={floorShow.inUse && outline.showInUse} chosenId={opened.current} v3={siteView} say={p.say} floor={floorShown} standIn={floorNow?.id === "floor-place" ? { fraction: floorNow.fraction ?? 0 } : null} />
+            {plans.design && opened.subdivision && (
+              <DesignCanvas
+                hidden={!plans.design.on}
+                building={b.building}
+                transform={b.transform}
+                setTransform={b.setTransform}
+                floor={floorShown}
+                fitView={b.fitView}
+                sub={wallsSub ?? opened.subdivision}
+                designs={designs.map}
+                liveRun={live}
+                runWait={aptRunWait}
+                modelLoading={aptNow?.id === "apt-model" || wallsNow?.id === "walls-model"}
+                sheet={sheetOnCanvas}
+                selection={ws.selection}
+                onSelect={(selection) => dispatch({ type: "select", selection })}
+                comments={comments}
+                inContext={inContext}
+                onAttach={onAttach}
+                onAccept={(id) => void accept([id])}
+                onApprove={(id, approved) => void approve(id, approved)}
+                onShowCandidate={(apt, proposal) => setCandidates((c) => ({ ...c, [apt]: proposal }))}
+                onOpenDesign={openDesign}
+                working={workingByApartment(jobs.jobs, ws.current)}
+                sid={ws.current}
+                onPreview={setPreview}
+                outerPreview={outerPreview}
+                folder={opened.folder} onDesignsChanged={designs.reload}
+                onTouch={b.touch}
+                onTakeOut={(apts) => void aptActs.takeOut(apts)}
+                onToggleLock={(apts) => void aptActs.toggleLock(apts)}
+                onToggleRoomLock={(rooms) => void aptActs.toggleRoomLock(rooms)}
+                designsRead={designs.read}
+                say={p.say}
+                openComment={openComment}
+                outlines={plans.outlines ? { line: outline.line, onDone: outline.done } : null}
+                onOpenSubdivision={async (id, say) => {
+                  if (plans.outlines) outline.saved(id);   // H296: saved from Floor: it stays in Floor, her canvas shows it
+                  await p.refresh();   // the new subdivision (Walls, WP4) is listed with its `from`
+                  await openSubdivision(id, !design);
+                  if (say) p.say(say);
+                }}
+                wallsView={
+                  wOn && wcard && wv && opened.subdivision
+                    ? {
+                        card: wcard,
+                        choice: wv.choice,
+                        came: wv.came,
+                        base: opened.subdivision,
+                        drawn: wallsDrawn,
+                        busy: walls.busy === wcard.job,
+                        note: walls.notes[wcard.job] ?? null,
+                        onSwitch: (c) => setWv((v) => (v ? { ...v, choice: c } : v)),
+                        onAccept: (o) => void acceptWalls(wcard.job, o),
+                        onNotNow: () => void notNowWalls(wcard.job),
+                        onClose: () => void closeWalls(),
+                        onOpen: (sid) => void openFromWalls(sid),
+                      }
+                    : null
+                }
+              />
+            )}
+            {/* IN93 (H328): the building's layers over both canvases; the apartment outlines' entry in Floor (H296) */}
+            <LayerOverlay s={b} layer={layer} onOpen={(l) => { setLayer(l); setBriefTab("building"); }} onClose={() => setLayer(null)} floor={floorShown} off={!hasOutline || outline.on || !!optPick || shownView !== "plan"} say={p.say} />
+            {outline.entry && !optPick && (
+              <button type="button" className="st-btn st-btn--sm st-btn--secondary ly-outline-entry" onClick={outline.start} title="Move the walls between the apartments of the floor plan in use (or double-click an apartment); saved as a new subdivision">
+                Edit apartment outlines
+              </button>
+            )}
+            {optPick?.kind === "subdivision" && (
+              <FloorCut floor={floorShown} n={nFloors} shapes={b.building.shapes} offset={stackOffset} camera={b.transform}>
+                {(view) => <PlanPreviewLayer tree={tr.tree} id={optPick.id} transform={view} offset={stackOffset} colour={(t) => typeColour(settings, { typeName: t })} />}
+              </FloorCut>
+            )}
+            {pickerOn && <FloorPicker n={nFloors} pick={fv.pick} onPick={fv.setPick} />}
+            {plans.missing && (
+              <section className="sd-col sd-centre sn-planlayer">
+                <div className="sd-viewer viewer-surface sn-missing">
+                  <p>The server sent no drawing of {ws.current}, so the plan cannot show it; the chat and the panels work.</p>
+                </div>
+              </section>
+            )}
+            </div>
+            {optVisible && (
+              <OptionsPanel
+                subject={subject}
+                open={side.options}
+                onOpen={() => setOptionsOpen(true)}
+                onClose={() => setOptionsOpen(false)}
+                width={panelWidth(planW || 1600)}
+                floor={{ generated: genRows, project: treeRows.project, history: treeRows.history, options: b.options, ranking: b.ranking, solving: b.solving, tree: tr.tree }}
+                apt={aptOpts}
+                onPreview={setOptPick}
+                onUse={(x) => void useOption(x)}
+                busy={optBusy || choosing}
+                resetKey={optReset}
+                onTab={setOptTab}
+                genSeq={b.genEnd.seq}
+              />
+            )}
+            {optVisible && side.options && optPick && (
+              <PreviewBanner
+                pick={optPick}
+                busy={optBusy || choosing}
+                onUse={() => void useOption(optPick)}
+                onBack={() => {
+                  setOptPick(null);
+                  setOptReset((k) => k + 1);
+                }}
+              />
+            )}
+            {/* D3 round 1 (Q5): while a run goes its status is in the step bar only; the plan keeps the hatch of a
+                design being made, without words over it */}
+            {inDesign && !stageNow && <div className="sn-indesign" aria-hidden="true" />}
+            {/* H352: while Floor's options are scored the strip of them */}
+            {flipCardNow && view === "plan" && <FloorFlip card={flipCardNow} mode={restHere ? "best" : "scoring"} count={scoredCount} why={restHere ? restHere.why : null} taking={!!restHere?.over} />}
+            {floorNow?.id === "floor-rank" && view === "plan" && !NO_STRIP && <FloorStrip catalog={b.catalog} options={b.options} items={stripOf(ranked.order, b.scores)} words={floorNow.words} />}
+            {!side.chat && (
+              <button type="button" className={`sn-chatbtn${running || chat.running ? " running" : ""}`} onClick={() => setTalkOpen(true)} title="Open the chat: Options rolls in, the plan is too narrow for both">
+                Chat
+              </button>
+            )}
+            <div
+              ref={talkRoom}
+              className={`sn-talk${talkOpen ? " open" : ""}${running ? " running" : ""}${side.chat ? "" : " rolled"}${side.chatLeft !== null ? " beside" : ""}`}
+              style={side.chatLeft !== null ? ({ left: side.chatLeft, transform: "none", width: `min(900px, calc(100% - ${side.chatLeft + GAP}px))` } as CSSProperties) : undefined}
+            >
+              <Chat
+                above={
+                  <>
+                    {/* D3 round 1 (Q5): no run chip in the chat bar; the run's status and Stop are the step bar's */}
+                    <JobsPanel j={jobs} sheet={ws.sheet} onOpenSheet={(id) => openSheet(ws.sheet === id ? null : id)} open={tasksOpen} onToggle={() => setTasksOpen((x) => !x)} />
+                  </>
+                }
+                pill={
+                  <TaskPill
+                    run={null}
+                    agent={chat.running || chat.sending ? { since: chat.running ? chat.chat?.live?.since ?? null : null } : null}
+                    jobs={jobs.jobs}
+                    furnishing={furnishing}
+                    onOpen={() => {
+                      setTalkOpen(true);
+                      setTasksOpen(true);
+                    }}
+                  />
+                }
+                folder={opened.folder}
+                chat={chat}
+                jobs={jobs}
+                chips={talkChips}
+                onRemoveChip={onRemoveChip}
+                onSent={() => {
+                  setExcluded(new Set());
+                  setAttached(new Set());
+                  setTalkOpen(true);
+                  void comments.reload();
+                }}
+                onOpenSheet={(id) => openSheet(ws.sheet === id ? null : id)}
+                status={status}
+                buildContext={() => buildContext(ws.current, talkChips, excluded)}
+                escFirst={() => {
+                  if (!optPick) return false;
+                  setOptPick(null);
+                  setOptReset((k) => k + 1);
+                  return true;
+                }}
+                storeOpenComment={storeOpenComment}
+                onAttachComment={onAttach}
+                onApprove={(dd, approved, card) => void approve(dd, approved, card)}
+                onUndoSettings={undoSetting}
+                walls={{ cards: walls.cards, render: renderWallsCard }}
+                open={talkOpen}
+                onToggle={() => setTalkOpen((x) => !x)}
+                onOpen={() => setTalkOpen(true)}
+              />
+            </div>
+          </div>
+          <SidePanel id="perf" side="right" title="Performance" ctl={perfPanel}>
+            <PerfPanel
+              step={step}
+              facts={indicatorFacts}
+              upToDate={upToDate}
+              s={b}
+              shown={shown}
+              subdivisions={listSubs}
+              current={opened.current}
+              choosing={choosing}
+              onChoose={() => {
+                if (b.browsing) void chooseOption(b.browsing);
+              }}
+              onOpenSubdivision={(id) => void openSubdivision(id, !design)}
+              measures={perf}
+              run={step === "interiors" || step === "structure" ? numbersOf(step) : undefined}
+            />
+          </SidePanel>
+          {ws.sheet && (
+            <JobSheet
+              job={sheetJob}
+              sh={sh}
+              onClose={() => openSheet(null)}
+              onStop={(id) => void jobs.stop(id)}
+              shownOnCanvas={candidates}
+              focus={sheetFocus}
+              onShowPlan={showPlan}
+              onAccept={(ids) => void accept(ids)}
+              onAcceptAll={(job) => void acceptAll(job)}
+              onApprove={(id, approved) => void approve(id, approved)}
+              designs={designs.map}
+              typeOf={(apt) => opened?.subdivision?.apartments.find((x) => x.id === apt)?.typeName ?? null}
+              walls={
+                sheetCard
+                  ? {
+                      card: sheetCard,
+                      ctl: walls,
+                      shown: wOn && wv?.job === sheetCard.job ? wv.choice : null,
+                      onShow: (o) => void showWalls(sheetCard.job, o),
+                      onAccept: (o) => void acceptWalls(sheetCard.job, o),
+                      onOpen: (sid) => void openFromWalls(sid),
+                      onCanvas: ws.current === sheetCard.from,
+                    }
+                  : null
+              }
+            />
+          )}
+          {docOpen && <ResearchSheet key={`${docOpen.kind}:${docOpen.id}`} folder={opened.folder} doc={docOpen} onClose={closeDoc} />}
+        </div>
+      )}
+      {showDialog && (
+        <ProjectDialog
+          mode={showDialog}
+          root={p.info?.projects_root ?? null}
+          canClose={!!opened}
+          onNew={(name, f, from) => p.newProject(name, b.building, f, from)}
+          onOpen={(f) => p.openProject(f)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      <div className={`st-toast${toastOn ? " on" : ""}${p.toast?.err ? " err" : ""}${toastAt ? " sn-toast-canvas" : ""}`} style={toastAt} role="status">{p.toast?.msg}</div>
+    </div>
+    </DocSheetContext.Provider>
+    </SettingsContext.Provider>
+  );
+}
+
+/** The column of the tree of variants a step opens it at (the tree's steps keep their numbers: 1 a building version,
+ *  2 a subdivision, 3 interiors, 4 structure; studio/tree.ts). */
+const TREE_STEP_OF: Record<Step, number> = { building: 1, apartments: 2, interiors: 3, structure: 4 };
+
+/** The tree of variants open in place of the plan (as `treeOpen` in App, for the Esc of building mode). */

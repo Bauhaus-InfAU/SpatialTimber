@@ -1,0 +1,11 @@
+{
+ "checker_version": "e12check+R11+furnisher@43238442a6b7",
+ "files": [
+  "experiments/E12_astra-designed-layouts/scripts/check.py",
+  "optimizer_tasks_work/scripts/r11.py",
+  "optimizer_tasks_work/scripts/t029build.py",
+  "experiments/E10_interior-generator/scripts/rules.py",
+  "experiments/E10_interior-generator/scripts/filters.py",
+  "experiments/E10_interior-generator/scripts/furnish.py"
+ ]
+}

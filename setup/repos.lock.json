@@ -1,0 +1,99 @@
+{
+  "format": "spatialtimber-hub-repos@1",
+  "what": "Every repository the demonstrator ensemble needs, cloned under repos\\ of the hub with the folder name it must have and the commit it is used at. setup/bootstrap.ps1 clones and checks these. Engines are used unchanged at their pin; an update is a new pin, noted in the pull request that brings it.",
+  "org": "https://github.com/Bauhaus-InfAU",
+  "repos": [
+    {
+      "folder": "SpatialTimber-Building_Composer",
+      "repo": "SpatialTimber-Building_Composer",
+      "role": "version 53 of the studio, kept as the way back until after the fair (Start studio (version 53)). Since the switch-over of 2026-12-12 the studio, the stc package and the archive live in the hub: apps/studio, stc/, and the archive repository at <hub>/archive (its own git repository, no remote yet, made from this repository's archive/ and briefs/ history).",
+      "track": "branch studio-next",
+      "seen_at": "73b2b99a63a788fa824c5071b9c4a1e91b246ff5"
+    },
+    {
+      "folder": "SpatialTimber-DesignSystem",
+      "repo": "SpatialTimber-DesignSystem",
+      "role": "design system source (brand, tokens, UI kits, presentations)",
+      "track": "branch main",
+      "seen_at": "e619eedb886be27f7979630526d52ab589f445b2"
+    },
+    {
+      "folder": "SpatialTimber-Apartment_Generators",
+      "repo": "SpatialTimber-Apartment_Generators",
+      "role": "engine: layout generator (model inference, GPU)",
+      "pin": "879651d45783f653204bd46c16a8853c7bf29499",
+      "tag": "v0.5.0",
+      "clone_note": "GIT_LFS_SKIP_SMUDGE=1; never an unrestricted git lfs pull; model files live outside the repo (see data.manifest)"
+    },
+    {
+      "folder": "SpatialTImber_Furnisher",
+      "repo": "SpatialTimber-Furnisher",
+      "role": "engine: furnisher (Node CLI)",
+      "pin": "d9d6a25ff1d32c8f653bd4d38bd7444781eb4fcd",
+      "runtime_pin": "8130eaf",
+      "browser_pin": "0f0601aa0dae4b907dfc37f61b2cd98227704c15",
+      "browser_note": "Moved 2026-12-12. Branch furnisher-app-interface on origin, made from 8130eaf, additions only: furnish(request, rules), checkPlacement, defaultRules, scoreRoom with weights. Only the browser build in engines/furnisher (furnisher-engine.browser.mjs) is made from this commit, for the Furnisher app. The CLI in engines/furnisher stays byte for byte at runtime_pin 8130eaf, because the studio's furniture set and its stored labels pin that file. Not merged into main; no pull request.",
+      "runtime_note": "Settled 2026-12-10: the Furnisher of the ensemble is the furniture set furnisher-8130eaf, the one the studio's floor plan tools run (shower for 1 and 2 room apartments, smaller pieces as a fallback). Its CLI ships in the Composer as src/stc/data/furniture_sets/furnisher-8130eaf.furnisher-cli.cjs.gz, sha256 pinned in pins.lock there. The runtime copy for the hub goes to engines/furnisher (created by the furnisher session, with a manifest); the studio reads it from there after its rebuild. The clone stays at d9d6a25, which only the old archive measures used.",
+      "clone_note": "folder spelling (capital I) is fixed by read-only vendored scripts in the Composer; repo-local core.autocrlf true; the engine-cli dist is a pinned binary, not reproducible by a local build (see Composer deps.lock.json)"
+    },
+    {
+      "folder": "SpatialTimber-FEM_Surrogate",
+      "repo": "SpatialTimber-FEM_Surrogate",
+      "role": "engine: structural surrogate (PyTorch)",
+      "pin": "62cafcadafbaa3d82b74bfb32e4269c2d5f6d3a0"
+    },
+    {
+      "folder": "SpatialTimber_DesignExplorer",
+      "repo": "SpatialTimber_DesignExplorer",
+      "role": "engine: apartment mix (TypeScript, apartment-mix-app)",
+      "pin": "ec84f0d5a754b595b673d006456d3baac89da04e",
+      "pin_note": "Settled 2026-12-10: the engine of the ensemble is ec84f0d5 (on origin/main; the version the served studio has used since v51 as its vendored copy, unpatched). The clone's working tree stays at 4e72d84 while studio v53 is served from the old Composer clone, which reads it for the dropped paper briefs; do not check out another commit there before the switch-over. The runtime copy for the hub goes to engines/apartment-mix (moved from the Composer's studio/vendor by the studio session, round R2), and both the studio and the Apartment Mix app read it from there.",
+      "clone_at": "4e72d84a7492a02544af9dd1e60d64b9ead0a10a",
+      "clone_note": "npm ci in apartment-mix-app under Node 20.11.0"
+    },
+    {
+      "folder": "SpatialTimber_Demonstrator",
+      "repo": "SpatialTimber-Demonstrator",
+      "role": "old intermediate app; today only the home of the Berlin map data the studio reads. To be archived once that data has its own place (decision H7).",
+      "seen_at": "c17cebc7085139adc89ff8977f0d88fd5430bc29"
+    }
+  ],
+  "env_user_scope": {
+    "E10_FURNISHER_REPO": "<hub>\\repos\\SpatialTImber_Furnisher",
+    "STC_CLONE_SUBDIVISION_APP": "<hub>\\repos\\SpatialTimber_DesignExplorer",
+    "STC_CLONE_FEM_SURROGATE": "<hub>\\repos\\SpatialTimber-FEM_Surrogate",
+    "STC_DEMONSTRATOR": "<hub>\\repos\\SpatialTimber_Demonstrator"
+  },
+  "runtime": {
+    "node": "20.11.0 (fnm), first on PATH",
+    "python_stc": "3.12.1, venv local\\\\envs\\\\stc (stc and stc-studio editable from the hub, pins in setup\\\\constraints-stc.txt; made by setup\\\\bootstrap.ps1)",
+    "python_structure": "3.12.1, venv local\\\\envs\\\\structure, torch 2.8.0+cu128 (setup\\\\requirements-structure.txt; bootstrap.ps1 -Structure)",
+    "python_generator": "conda env local\\envs\\ag050 (moved 2026-12-10; use python.exe -m, its launchers were built for the old path), Python 3.12.12, torch 2.8.0+cu128"
+  },
+  "data_outside_git": [
+    {
+      "path": "archive",
+      "what": "the archive repository (its own git repository, no remote; the studio commits into it). Carried as a git bundle by setup\\\\make_bundle.ps1; archive\\\\archive\\\\facts.sqlite is built locally (stc archive facts build)"
+    },
+    {
+      "path": "local\\\\data\\\\berlin",
+      "what": "Berlin map data, 4.5 GB: LoD2 buildings, ground store, address index and caches (make_bundle.ps1 -Berlin)"
+    },
+    {
+      "path": "local\\\\models\\\\fem_surrogate\\\\best_model.pth",
+      "what": "structure model weights, sha256 275f0c21...71df, the same file as surrogate\\\\weights\\\\best_model.pth (LFS) at the FEM_Surrogate pin"
+    },
+    {
+      "path": "local\\\\models\\\\ag",
+      "what": "layout generator model files (12 files, verified by SHA256 against the generator model.json; make_bundle.ps1 -Generator)"
+    },
+    {
+      "path": "local\\\\studio\\\\projects",
+      "what": "the studio projects of this machine (created empty on a new one)"
+    },
+    {
+      "path": "local\\\\docs",
+      "what": "documents served locally and never published (the housing guideline the Furnisher links to)"
+    }
+  ]
+}

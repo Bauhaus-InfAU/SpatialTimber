@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/common/logo.svg" />
+    <title>Design Studio · SpatialTimber</title>
+    <!-- the theme before the first paint (IN79: dark by default; src/studio/theme.ts keeps it; a theme kept under the name before rebuild R7 is read too), so a dark page never flashes light -->
+    <script>
+      (function () {
+        var t = "dark";
+        try { var v = localStorage.getItem("stc.studio.theme"); if (v === null) v = localStorage.getItem("stc.studio-next.theme"); if (v === "light") t = "light"; } catch (e) {}
+        document.documentElement.setAttribute("data-theme", t);
+        document.documentElement.style.background = t === "dark" ? "#191816" : "";
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

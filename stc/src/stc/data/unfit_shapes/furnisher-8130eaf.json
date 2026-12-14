@@ -1,0 +1,2450 @@
+{
+ "format": "stc-unfit-shapes@4",
+ "meaning": "Pairs of an outline and an apartment type (one pair = one row) on which no interior can meet every ticked criterion of the master's criteria.md under the rule set `ruleset` and the furniture set `furniture_set`. `impossible`: proven (`proof` names how: the screen's argument A, B or C, or by hand), `hard`: not proven, only very tight. Per row: `variant_ids` (H209: the shape variant ids `sv1` of `shape_ids`, `stc.floorplan.compliance.variant_id`, the id a brief gives: the catalogue's `sh1` hashes the subdivision app's door segment, which a brief does not keep; look a brief up by this), `variant_ids_not_covered` (the same for `shape_ids_not_covered`, less the ids also in `variant_ids`: two catalogue ids that differ only by the app door's place share a variant id, and no proof reads that place), `made_on_variant_id`, `shape_ids` (every shape variant of the outline and type in scratch/H174/shapes.json for which the proof holds: the variants with the facade squares it was made on, or, by hand, that one variant; in `hard` every variant; an app discards a building variant that uses one of them for this apartment type), `shape_ids_not_covered` (the other variants of the pair, with more facade: not proven, keep them), `made_on_variant`, `facade_squares`, `outline_key`, `apartment_type` (1r to 5r), `pair` (outline_key|type), `apartments_in_cut` (apartments of the 80 % cut this pair stands for), `proven` (true or false), `proof`, `reason` (one plain sentence). Readable without this repository's code: plain JSON, these fields only.",
+ "made_by": "scratch/H216/relist.py (H216): the rows of the list in force (H214's) unchanged, plus the arrangements the screen proves impossible when run on every arrangement of the study H174 and the hard pairs of the new cut (rows with added_by H216); variant ids added by scratch/H212/unfit_to_repo.py (H212; H209's script on H216's full list)",
+ "date": "2026-11-24",
+ "furniture_set": "furnisher-8130eaf",
+ "ruleset": "base-2026-10-22+e6e9b922e29e64e79addadad37c353e4391df520142f75754593cc103c0684eb@furnisher-8130eaf",
+ "state": "the list of the furniture set in force (IN47) under the gate D1a 2 (IN48, IN49: H206's dining table exception removed in H211); H206's list kept as scratch/H211/unfit_shapes.with_exception.json, H204's draft lists in scratch/H206/unfit_shapes.h204.json",
+ "impossible": [
+  {
+   "shape_ids": [
+    "4ab6f16b02d82798aadb2f1fd7c2dfb4b94b6eaf6d1a2a1e9df7493b3b68ea8b",
+    "2ab1a494ee9849de8ae9c65cbc6effd35db0f530e82b16fa1b241c11e177df4a",
+    "69af3e62ee2b5053379b2400b46165913ba5662676e3dc1bb1f9ac6fec5f2549",
+    "fb18f6f9767e49a85e12e08a6bdf6653b45a6d22e2c338c7b073b7ae5fbf415f",
+    "0a24afc1c74379bf2003327bec2b16035b32c880d0d8549577cd08e127e0dec0",
+    "b7d6a47d780fbfbb2fb97607a876bcb0276c327836a15389b15d020253d6657d",
+    "233109c8517a49b0033e9ca5bfd895806dcd479c67f25b5165182f9522b6334a",
+    "68978c5d40ef30b8e9b7de20faaabf1155ecb5f235e96922e8e83a9978717346",
+    "e7ccfc868f00548209fff122cf1c4bdf31623d94860faa6d02c38c51f1d85890",
+    "54a3effbf2696976480ca90367abab45a8fc35378a77d8de8eda5852766f2785",
+    "b88b34c4881286ae1774af952f20fa8f993548ea0228232001d8eaaf0fd8ca0a",
+    "a3e28bd1d299595b18b80b411d6e59e38cec675ca6423db3b334531a9599db4a",
+    "a512705d1d6180fc5816557a944c3cca8e37532d6ac2912434d26f6c160f7e53",
+    "d6f0d2a9aa068ce75fe7588fe972dd32321cf87ecac36f8ca1d60822941a17f0",
+    "ba80c63ca2b3e1f889f694e728c873d808d5c156fecb2dccc75195e856d9065a",
+    "c3a4c41daeff0f404b4021feb00be2e5d71023be2d07bbf75b2f6a5e313f7c81",
+    "19e3de2ca9e8f0275d5d495d4a1d10257bed0b81f37172ea523e9210299fbe20",
+    "f88dd88858c3aa83edbc3841f8711d6244c04c9d442b1a712f041bd0dc2f3962",
+    "9723eea2db85fadf5ec3bfceaa7078f6ca16f6ca0571b8fec2b5cfc2b92afad3",
+    "d3127a6a74aa7b9589feeb2f678917bc252fbfacd67ac696c17764c054d7596f",
+    "a0f03aaf6eedd25d2fe2d5a00aec9b7c2a9c52b1b6f5560c748e7b1688ea56ee",
+    "d4a37de9e2141e694d96494ee0bd36ca8e00178205322936673c63d21b1c942d",
+    "145fc6eb14921647bb632b891e6a331cb77d007c91480be99fd8fd0483423740",
+    "575b1c44833c64569f4c85d387855ef0362c25ab1d3725c308db2d4edc56d383",
+    "c78a729958c6db8264ebac3de2bc064d2ee81fda851d8dea520b491632de555f",
+    "0dcc9b599452fc1d77057f45dcf9165de090570843b669aa6fd597482bbfc39e",
+    "537089a396f601a83c213111b85fe8b8f37f38454675a9ada3919616223dc047"
+   ],
+   "shape_ids_not_covered": [
+    "10d2315af466ffc10f85e757049948d94a970f5a028546d69c6bf18bdf708ee2",
+    "3bee70b8f265d6218c7df33585eb38f8633e5201c89c00fa046828b1ad2dce71"
+   ],
+   "made_on_variant": "4ab6f16b02d82798aadb2f1fd7c2dfb4b94b6eaf6d1a2a1e9df7493b3b68ea8b",
+   "facade_squares": 7,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,10.0;0.0,10.0",
+   "apartment_type": "2r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,10.0;0.0,10.0|2r",
+   "slug": "r0022-2r",
+   "apartments_in_cut": 850,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 1 room(s) with a window (7 facade squares, each such room needs at least 4 squares of it), the 2r needs 2.",
+   "variant_ids": [
+    "07cd52de708c983e8b7777d00809f11608d53c2be98413c26529ec33a26716a5",
+    "0830eeccaab2bc5d36a614577151edd613898319127ba9443811bade9663f1a6",
+    "1d984b13417764e70f5b788c055bf897cde2bf7c6e40f541623f78b818b17150",
+    "273faa74b0dd9e26ce24b333acc1a9136cd90c3871339b359e76be3f8d9d86db",
+    "2ca02f6458a5c94c6f651e317bdbc3ee1e63ca75f0e7cd4deac888c78d55d810",
+    "4813484352cabc54497e9db68f263e5ee927a60a20b517615baebc90f6f8bc7a",
+    "70fbbfc98631a597f249e6bcab8db65613b974553ea782fd230aafc56ab10f15",
+    "741e2685867f626aa6144b8d85c9f2cffa519fac0f454064b0a5fc004feaf75e",
+    "81583b1492cf405d93637e22d8ad1edb88c3f53f7c7cbc5b0acc458ee02e47b5",
+    "ba65916ce8e743ad25236d4dc721960737aecf28427fcda5a5d249184eb1e5bb",
+    "d090ebb605a5894a1551950457b68c1659c358c8460161f7e0282b17bfe9240f",
+    "d56e5632c392acb4ec7772bf016789b8e2b67a85f366ba1194a3b69a5066060e",
+    "f9391cbb9faf6ac2f0af84a1937ef9fe4ad8124459864bd5dcb8faf766038a2a",
+    "f961865460b2ec1935a08039a0ee6e3397045af7b1b714549a94a2cd86246ff6",
+    "fe8bbaac78b1b1f4a23f32a7246a07b33437d85a9aac33ca5cdc28c4949d96c1"
+   ],
+   "variant_ids_not_covered": [
+    "101c3144bb874836de457be9a5bf092437ecf3a17a00b20aa1b0e1f34b5cd86d",
+    "def2f20a8a606d979eb52375c85e4300477836b9cb5ed0b258219616cbd647a2"
+   ],
+   "made_on_variant_id": "ba65916ce8e743ad25236d4dc721960737aecf28427fcda5a5d249184eb1e5bb"
+  },
+  {
+   "shape_ids": [
+    "4624de392a028a35ee9e12c3cf4208549f964e31f0796335f3789fb493e17b77",
+    "dd5768d4ec69c27d3a0ea82a1f78f441bbf0121666e43b509323e71e5f8218c4",
+    "5c36a2e6c40fba8ce38ba42b78ea05fd45e06adbf46cab2395ed65f07b6bd8fd",
+    "0a67ee67545075ca69dfb29877706a7e5805ca7e961ff2417463cc92e11886bd",
+    "22cc3b8bfe32f85e71ae8009076cdbcc227476678bb9ea691b394b8c4c418c36",
+    "ca33ed66417e277fff80133b35fcb2f7cd7abeeaa567c76ca46e20db5291abdd",
+    "1a9fa70e50edbd61194e75c7b897d11849e7d2bad13cf1fe8ccd2cc3b6cee1fa",
+    "95b215d16cc91b6548ff7199f252e73014f78546ebafc890001922582b7b82f9",
+    "b50dc7412a9b564524f35394ad34edc4806e521d0824e658fcf6b5338b594ce8",
+    "b9b106ba844c48fba5070b02671f8dc7ebedd783a916ebd0f706ad6d0ef5f962",
+    "2e762eb79702fcf856cd2516f6b703fff85fc2177d06043f9567a018a4e181af",
+    "4b09646985a3c13e42845a412bdb20bf4968931bebb24d5c5dfd6a549ab98505",
+    "38bb4e93f574792d2cec49d2b9eaa18d041898b3c8d9ccaa1a6366d33069ef5c",
+    "7ec24ee65076e7eabe5c655b29dec2ff9e621e25ecb962e821fe3c08d9c34b43",
+    "3a4aec68f592033cbbfc681b1c465b2774d83da12cf42b368d30a3c793b25992",
+    "603f4ddf58b731931233cb7bc6ce8181665b331662c665d0d28559202efe417b",
+    "a6f35c575faf4860c91885b9794c5d888a64331e64c9331f84ce473b963cafbd",
+    "f7039a956027b3738eb9bfa999d2ea2a4cd092f49f31ea8f1394a1175b31dbbd"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "4624de392a028a35ee9e12c3cf4208549f964e31f0796335f3789fb493e17b77",
+   "facade_squares": 6,
+   "outline_key": "0.0,0.0;3.75,0.0;3.75,7.5;0.0,7.5",
+   "apartment_type": "1r",
+   "pair": "0.0,0.0;3.75,0.0;3.75,7.5;0.0,7.5|1r",
+   "slug": "r0033-1r",
+   "apartments_in_cut": 650,
+   "proven": true,
+   "proof": "screen, argument C",
+   "reason": "Studio, kitchen and bathroom cannot share a row of 6 squares and stand one behind the other beside the hall: studio 7 + kitchen 4 + bathroom 3 = 14 rows, the shape is 12 deep.",
+   "variant_ids": [
+    "07140b3303a1cbfaec346f77eade156c19374b82350479d97921e637e5f4a731",
+    "15bec66364cf85d3e461b6320f5f41b878316fe7c027ca40143e375b855e934a",
+    "1ca4b65de068290da4012226d640bb2606d99ff9964029fce3180f7d684eaa6d",
+    "35b192765d74769d9c098e4949f0ec4c60bf2255bde0be835e2ed54813ad20d0",
+    "7707aeaa011fa6f27d8ed31644f636cd4e4bb90afa9f15e49d0ffcef408671fb",
+    "7adcac445d18ee195ca2d88e3c3e792a2c23ebf37d3a8186b68dddd6fe667e5b",
+    "8b33171d8ec2ec7c59a163955178251179ed156ec0c9fdb61686084d231a3b31",
+    "9cfcbebebf9e33c4828b8365d4f704ed14434cb5e5cf9e7af4d86a64e5ef6637",
+    "c669582eddf8a0c14df6eed282f23a51810a63588b1cd18297e96943a2a8fce8",
+    "e12a995bd433a1b132cf8db86b669e35421d18c2bec09185b93d55cbe7a5586f"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "7adcac445d18ee195ca2d88e3c3e792a2c23ebf37d3a8186b68dddd6fe667e5b"
+  },
+  {
+   "shape_ids": [
+    "676b1ed7b80039ba2ca376e1ceade36930acd1b143ff46c7bc35094666e279c2",
+    "ecc84c0f896a3d2d7935d57b53b02843ca4f16c455368756d391f68ccced83e4",
+    "4e5499782d9fbf68afdb92169efcfa75bed6b30cd7847ea7b282651d8cb7220e",
+    "40169e9a1c2cbd128b52e125ebd2f8c02b5d707aff8061c9d266829bd2db5d02",
+    "788de2258e3f0c89872acef6431f280c3e75a78ae51647440f8456e581d0a46f",
+    "bbdcb69b0010f79e4dc1a2b88a5e646e359e3c8f726f6b5dfbe7d76781ec749d",
+    "d985e49dc4aa2ae04544f5e805d465eac0acf5cddf430b40a4c8467bb1e47d2e",
+    "f9a0eaa18903050a741313c6cddb5208b749a70ae00273a41722818a22c1813f",
+    "e09231de4f178087b84af0514b97d31494ac033883adcff7b438e3283221ef97",
+    "1469e2876a48f4b04c78b3eac91a1814ff60d75e402826876dc480b1b3768114",
+    "46f70d44d98bea98eeafc9cbc911c79563c46e68bcd3eb49034900a6d325c00a",
+    "9bd1474b5e489db2d2a34d14db99fc53e3ecfdfc1de8176da37c83d21ae9bf8e",
+    "478b02548db302bf3701dffc2a1b56162a6f2d3c8b778ab0edae96cd0a6ff6c5",
+    "5c004b42f300081ff3d6d1fec77bd1005face0e8f162adaf0d2dd78012f8c74e",
+    "707ec3cbbd7b199399ec6bef2483d6d9822b273c8f564e0afe16a01e40a59e5f",
+    "db884c9f68812e11b7d4d761cbf7846d58a0c4edab31c279396e51257cb65197",
+    "4bb9d96dc96253fdaa5b906915a49517b23dd6ad1335ba58694a474f6cc93b6e",
+    "0af39a6c8a341cb797a22cca65158ace1ae6d459d6535ad725eb44e1684e1811",
+    "ed6898dc807c73dd9e8b801fbee389e1fc14f5ee3fcadead045bbd57fa430fd2",
+    "ae715f7c92ccdd8172bff7019d0ff5a7cef6d29f59ed95b57114e279635a0526",
+    "c4bd7e5cf56e17f4d7b415311f598b66e890afca764b455fd6bc1a827d0f6293",
+    "eea72b267fc7246a6060377491030ebf08ab08e97ad0dc7bc40962fc51c3da2f",
+    "f90e471e1e491ea2a8c868dee42c6647bfefb64189ca1f29aa12988e9437e22d",
+    "1aeda567dd609a3d0e0d0ad82a4ea974676f230c2851a8cddc5fd1132a3d5c54",
+    "76be90b59be19a625ba92eeea0bef3ab861b78643cb4674dbf8ad189b6621c28",
+    "c19594e7125f83a95d97bf712a91ca5ea0746f486fc0bf63d2152c4cc6bbf563",
+    "050afb1bea8693b258c3057d337ce4fce0f761917d0e43384dd62425914f024d",
+    "07ed4e00860f61b8e2d0332ffe1e4edf6df2a1b04fa11daa26a82b5a7bd4cbf8",
+    "629736b351aa4f07c8ac3a7356b4ede8e26bfb4c758591b655675843b6e9e331",
+    "64c5d473bf8f5b397c16becd805668560f4a2c5eb61b0d5b27dc22217cb7a0d0",
+    "7853a7908acf1491230b50020f12e2e16d777444ff07a9694cd4848226772f74",
+    "8f356bcb86c58293ed7bbf52dc637e9fc51835d211a7defdd723ebe2460d0635",
+    "a44c0231571dab3f3ae5c757048b4eb15fe37b79cbdb0f1022b8a87e762160a6",
+    "f1218981f2b15e648146b7331dc7a081b3ad533cfa3674f7847c60d504930c41",
+    "24f22eccc13b624465b630ab586349709231abc8681a4d48231b61be3686936c",
+    "dac6f9369f914427ee17d38b9f4768f17d926644427824a3ce7f9d1c338f81b1",
+    "7ad4f160582941bc62d640aa3ec24c5a97ed4535dbdd70579e3ff90dfc87e818",
+    "7af92845b9c1895c2d5c7dd7ad8a67d1e299b9ae2a63562f6f785bdfe2078fbe",
+    "7eec9cad514e905204c426325b752101e9176a6f6ee399b7911629ffb7127828"
+   ],
+   "shape_ids_not_covered": [
+    "7cc8e7cea67b5fbb7c78eaaf4f4918a2e83901a9789689346b602200480657d8",
+    "7f4a5251a2c2d6b02f0c7845d9cc26e9f09febe97c29e9fda69e159c2978a016"
+   ],
+   "made_on_variant": "676b1ed7b80039ba2ca376e1ceade36930acd1b143ff46c7bc35094666e279c2",
+   "facade_squares": 11,
+   "outline_key": "0.0,0.0;6.875,0.0;6.875,10.0;0.0,10.0",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;6.875,0.0;6.875,10.0;0.0,10.0|3r",
+   "slug": "r0038-3r",
+   "apartments_in_cut": 623,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (11 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "variant_ids": [
+    "142199b89a3b54d238de980e037ce7dba84fd17f3895216382e0e118b926d01b",
+    "236a73bdc55e22d50a730d935cc12832ed7a25b6a7260b0cb3eaa5edfb5805c8",
+    "282ea77efb4be1a6c02ab5ffa90f87af184815436fc9b5d31eea39c102bfce35",
+    "287344e9bb261b6997d84b36e8c0b03c6cf4b1224a5ba7c1d175f2b04dc1bcf0",
+    "3da1f1173cb4e523a07d89b5201c0834109ec996590aaabba392c085f736902d",
+    "54c98b9867ce95951ecde13a72ba48695861dd7d31623af982606dd1168c288c",
+    "55ef541dd4d213b49d363645318d02a46cc91bc11d946d45bfa3fda44a8b1b87",
+    "5888c57b34b189bc81bf8b5cc8edb95a055f53928c2ea314c66a06bf22193125",
+    "858ecb8c7df556d5f9c815a74004f9c023bb7eb6d206f832d34300a8957418a2",
+    "9b3101f79f57310bb7bfa4d128cef5220e38a8950fed8f1744a6e5e1fdce4888",
+    "9b6cb7babcc0d42b6056ad3c650e913680599e43e321afd66a7976645858e447",
+    "a6f056a98b5a99d679dd352e157d4491d6d62175cedd8f49fd260fb3cf4d0359",
+    "b2376c9ff9256ade16a4081ee8d2fc5731ce15c481a0e4bc71b1c51a0c99342f",
+    "b312eecd6cef5c56b4023b9a3d80791838d819257f1eabfc4d3d0deb73d14f46",
+    "bbb0aed3192ef9f6a3e3d7d0d228d4f5261c1c06db1acc0920a24369b78c9efe",
+    "d515b4ba8c168aaf14a821a0c47f0062efd18ff3f12d71db4e2533ce7acd96db",
+    "d8efc20c78461dd5b968b82223d5e5132c6ed5906db586e4ef905146b807ecc9",
+    "da3cdb0b2af106f0a06f8edae4a0ca729fd4a4fdeeaf48e177c74ee75f89df22",
+    "ea142025fab6d036d343d781caedbd5f996da733b5f933daaf7136e0bd7155e6",
+    "f639ece4a1cbac671721287e0b9949fc437655f760ce4a67a3aeed42ae9796a5"
+   ],
+   "variant_ids_not_covered": [
+    "7e27c0bf11a8620a0632ad206f0b632f7749dc4d80797782bf2d47865d44314a"
+   ],
+   "made_on_variant_id": "287344e9bb261b6997d84b36e8c0b03c6cf4b1224a5ba7c1d175f2b04dc1bcf0"
+  },
+  {
+   "shape_ids": [
+    "64844ce8f6381593d4f0c129d752a6b17bf34ff6c0b2986daad3c99b48dce6f8",
+    "d3b76de472fffeaaaf989b89cab04b126d550cb8815ce09e8a2f7585e3e6dcf0",
+    "77f8989d64308e7a3881ab6355eefc56a0fb27d0854e737c965a30423f9dbd89",
+    "77eb921215b62556d906673dce976d7c4bdd6cdcb8d4b49390d061f081132cc7",
+    "15391a2d0a2a764c8b74b9987c5e5430d206edb3e29a6aead05f6fe7b9075d71",
+    "4bc73cc1a7b82215ebcca391c92f44c3fe66e9ce63ed3c8ee1f871587c513376",
+    "83623bcc8c0fda646a6a3b13d5e08bae990407ddbb2e101ddbcdea64170b408e",
+    "5ec8b738bb2698b0b9ea5ba80f3168204b58cb6fcea5ee7e65bc52ae85ca3649",
+    "a16fd6e3ea71209976bc0e48644d83031537408e1bc5844e2bb652c70b767750",
+    "1e623b15ca3502915e92cfdf9f508c2da5b2a5b5cb250cceedff246bbd4099c2",
+    "1efe4a8fd06b70e8511efe8f9dc5f358cc12b08691342de4c991f9b5e66f17e3",
+    "b79e867e604bd7f6bbcfa15a8387268fa6f1a3fa69ee6b75851a649b79624c7f",
+    "b8f2170ebff1d437906cf8c233afeef420907ca70acd17317dd73aaadb8edbe3",
+    "f445d0f84840a02465fa7dadae0f356961a48fddd95da4ded05bf539d4457881",
+    "31582944cd0aa13253c2492f3d255ae88e83f34f8f1ba64660cb4e12b1c155d0",
+    "f3027f448bbcaf3252377a4e532ff846af43b55c389fea2b943c0fdc28da72bc",
+    "85b4f3534d8e4f26fb9dd3705932190250af78ad262d8502230c9ce3389ead0c",
+    "8de5995b42be58f78471914226b75cd2e50c10857962f9581fa094042f0259e0",
+    "af681fc769026e6db0985284e55dfc12253b282475596b51ffc63ed622e2cdb2"
+   ],
+   "shape_ids_not_covered": [
+    "5a402fe7dafbe4bfe98819e9371a464ec6bd8f45ee464f8ea87e11f975978856",
+    "009e75b3c2957cdc123e653b4b984245d893e1451e639d8c74de7f79941143b1"
+   ],
+   "made_on_variant": "64844ce8f6381593d4f0c129d752a6b17bf34ff6c0b2986daad3c99b48dce6f8",
+   "facade_squares": 15,
+   "outline_key": "0.0,0.0;9.375,0.0;9.375,10.0;0.0,10.0",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;9.375,0.0;9.375,10.0;0.0,10.0|4r",
+   "slug": "r0137-4r",
+   "apartments_in_cut": 238,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (15 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "variant_ids": [
+    "1d510109722c61b873fbfd587e0923ad9b51188d371d0274b8c275803aed803d",
+    "242a41413c9d9e0a9a943a5690141ef139919d1a5b2f3904b2b39332bc21d3a3",
+    "28433bf834030d16741eb95fbfc3010543ea4521d20384ea13103b9ef984492a",
+    "3e4a797d7f9ad7b500a1ec27741c39c0fc4694e2cc64085226f5283f8676388f",
+    "4405b310bf47a1c5799457107742d598ffbf4619928173ff9963431174944262",
+    "4797977b1a0702432ac33ee94cdcd718248cb89aa04a8c3b1db09410d8c153b5",
+    "a6247046e994b199bf240cfa0b2baaab9ab82f40a2afe361fcb6234b84193a56",
+    "a64d314fcd38b3b0f61b97e6a1738958351a2973600ec08a6a7cf6efdd65645b",
+    "c29a91b57b5e0ab689875a36bfb97fa08a12476486ab8f1f4477710708b62e2e",
+    "c726997bba69502dca45ca700e210081b1bdce39994167f0a8b4b07fc897440a",
+    "d162f213948ab722c4801dac4b56cfb3083263a0271f3d0c15befe6834fb91f2",
+    "df3fffdaa29dd2c4a0a70ab333f50a00fc0f362934c9f31e6232e57e353dcca7"
+   ],
+   "variant_ids_not_covered": [
+    "029b2d9faf638715c902b66f72b298adfe16808a6bca75974c602dc8e557bffd",
+    "7d625b0b28a21f278fbd3357d62e000dcd33f66e1e3e81642bd2d4550632fa88"
+   ],
+   "made_on_variant_id": "c29a91b57b5e0ab689875a36bfb97fa08a12476486ab8f1f4477710708b62e2e"
+  },
+  {
+   "shape_ids": [
+    "46cc74fb6056a2c4f61a0966d6aaa6bc7c65792eb3253db2ee9de1107c564467",
+    "24e3426e53b10a4e276707cd3bdc8416c168592a367313877c532afce0a681d9"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "46cc74fb6056a2c4f61a0966d6aaa6bc7c65792eb3253db2ee9de1107c564467",
+   "facade_squares": 14,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,16.25;0.0,16.25",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,16.25;0.0,16.25|3r",
+   "slug": "r0145-3r",
+   "apartments_in_cut": 222,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (14 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "variant_ids": [
+    "696de8205c71bbe7d0feae30314e8621508ab14fef72cf6a8bf3507a1941230c"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "696de8205c71bbe7d0feae30314e8621508ab14fef72cf6a8bf3507a1941230c"
+  },
+  {
+   "shape_ids": [
+    "db373db3a6fa4a33e105ab1c63bcadd23641e336231ffddc88170040c9204cc3",
+    "b6a47d7530ed74689fc8d226901d0cd7c14e71b3d55cba491db60f19233792e8",
+    "aca3601a40208406931bcc50b14b96c0e01ca0b3430f3f16100c94e140e8abbb",
+    "e7530c182ccb0b58b325977d49fc1d91d6942227b6305388c2bb387b3e9d5e45",
+    "a92c2fb129a88705cc56803f9b2ee1263a584256c502ddb77579ace15ebfa7ae",
+    "c147e892bcb10f7bc4da6c0d8347a297e803089fc6b414dd24e023f29f0cb2e8",
+    "7ff8e546a80cf2ea7028f03f3a88943a750da7c1892c8e28181168d502dba5b1",
+    "132cbe3dd054ce426aebc01b369386bb76b869aac7a6d2de82fa4d8ba5ebdc04",
+    "484eacf9968bc664ece7eb7d22d29e731542306ccf1f2f7139153b69d78dc5d2",
+    "f6dd0a87aad422daa9357157943952044427ebe9c87817863098658a6ee7a135",
+    "68d2ec54bc53c668d0a2dec8fd5a4b7f7e7adede6bf3231efb6aaf63f7f7d54c",
+    "d459432db2b95395be6cd6640dddfd17fedb8157e1bcef60581c3d3f5a7380ed",
+    "504c17a18db5f75ef7f567d3fad97b735927cfabc90357458d362ebe20bfd4b8",
+    "81b0e5149c4589efee8da7862a4175061823a08986320cffaa6269b1401a0c1f"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "db373db3a6fa4a33e105ab1c63bcadd23641e336231ffddc88170040c9204cc3",
+   "facade_squares": 14,
+   "outline_key": "0.0,0.0;8.75,0.0;8.75,10.0;0.0,10.0",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;8.75,0.0;8.75,10.0;0.0,10.0|4r",
+   "slug": "r0170-4r",
+   "apartments_in_cut": 188,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (14 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "variant_ids": [
+    "2adbbf15debc73725eef978840407291684ab9cf6bfb90bc5f70e71b22c01964",
+    "4509e24da96e7a18d5d08d8825baf939d3fa63ede949e93c7d5ac3795a3286b9",
+    "485ceed36c3305e8e354cc19ca314370d3e290e32fcbc4129ec400218fa7bbf3",
+    "5920aeb0c1507b2c6ce5c446360fd549928419c824234755ac479564a9e503c6",
+    "a02227c471fad722c2e6db5ab1974be48e8e0403eae734d7f3d21c9f6c69c0f7",
+    "b145b220cb2ea751b1671c73c2854b5379700e599fabec36dd26dc7f21776b1e",
+    "b220e5ca2e5294b311a95cfdf25258effc0dc9564beea4aee640a965be119460",
+    "d1b89d401cb6ee6d547fec58e781bcad289fd2d17a0d0520b40df75c7bdd4971",
+    "d58ef98d36b457bd187a6aeb02b5ee869ee9aefe3d560c032cd34a289da22e5c"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "d58ef98d36b457bd187a6aeb02b5ee869ee9aefe3d560c032cd34a289da22e5c"
+  },
+  {
+   "shape_ids": [
+    "18397bac70046e48f9a60baf119f2de6f0b921055e18b07f7e7150754d6a0e83"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "18397bac70046e48f9a60baf119f2de6f0b921055e18b07f7e7150754d6a0e83",
+   "facade_squares": 13,
+   "outline_key": "0.0,0.0;3.75,0.0;3.75,10.0;6.25,10.0;6.25,16.25;1.875,16.25;1.875,10.0;0.0,10.0",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;3.75,0.0;3.75,10.0;6.25,10.0;6.25,16.25;1.875,16.25;1.875,10.0;0.0,10.0|3r",
+   "slug": "r0266-3r",
+   "apartments_in_cut": 121,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (13 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "variant_ids": [
+    "8bdd33fe599893d8dafe4563c14140f9e327c74a19148dd3e4bcc8cf50ce9a2d"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "8bdd33fe599893d8dafe4563c14140f9e327c74a19148dd3e4bcc8cf50ce9a2d"
+  },
+  {
+   "shape_ids": [
+    "b0b530ef6ea92dd7dade1a65cfb6dc149dbdbfcb68e9ec49c0c5fb50946e6b42"
+   ],
+   "shape_ids_not_covered": [
+    "f2f29e4ade45e5e43ae4a927f2803c936a3d227a479b62646a66eef984f561ca",
+    "59541fdcbb6ddc5ee0858f89f085a74340b1a729d1e46f3f0316e88b78555ca0",
+    "93b3a253a8fef5211188e1355cd59c5ae6746de2be77c43e17ff4ffc9d30a712",
+    "7f74638d876ba24cf2ffd6168d72013faba978adef979345d82a4882187b84b5",
+    "3e48852576938b51e8b8423a4e3ad320da7eb6bdda1844f7e926f7a0737d740e",
+    "4785aec2e77a5831d6ff56105c11eaaec32fd193146617d5c5f85a085a3a2d79",
+    "17b6458be2ef41255c1e7600f286f44e053cc7b74460d8bfdd78936342682131",
+    "d5a036ca289e317a42332c129356788a3ec410aef37ea491bfee00d9c875ac9a",
+    "c279ad52bbf3717737119eca854ed8b557f1af82b9a1c2774c2e1792194c5dfa",
+    "ea9fe22035ccbfc21d6b81989b8940e03b131160491881478c98b26a395b4e7d",
+    "13fd713cccb44242b6dfecc90c29b8e7f0d6a1b44e25c0b334eecce5d95b3a7b",
+    "b43278f5a9da07468b616cd43b4a47696bb1db8040574b810c87ff7a04fafdad",
+    "f2d5940ec18e5d2f5764637f19a0409097fd2f5df4f23ca542dacbb2725023ba",
+    "311f9b668c7176db3fc6c01e11153454aa18944164c313b7f3e1bd449ce33661",
+    "967b25c794c084133a95f8bd5568dc966fa40c6eaebcd6b291984f2588f441c6",
+    "eac9d698fccde8ed99752218f584d2a2baa3913a64599ef8ad68bb2fa35c6498",
+    "0b3400fdf3f9ba83e6b719baeac200fef904e3d540b8500efeaa33d4020c256a",
+    "6c88f2d0b7793843f0068b3fd713376f665ff39252263593bac53816ddec118b",
+    "d722abd58d2245a706757bcd25a5f31d75d0ca04d3a0238eb41db5594b7fbb9d",
+    "dd30c7ae06eff5f93ae43487c5c44a2bc779adc0dbd29eb84f795cd024ba4eae",
+    "e4f5450414e8d7f9d7a9f7a3f83df646139370959a0b2dc1555c9b9b9fed165f",
+    "1aeb3c1c415d6a4283bdff368c1c9c97276af7e7b463dd4735c28360f28c7398",
+    "4d10d88e81353502da7e9cf4b20b5b3a0874f12ea1a478b70722c34dea001ea3",
+    "cb6a0d0d4d9483e5cca0bcb165e580b838ab5ee5a37abeab08a95e80eb5d3105",
+    "cfbc3cda89e0c0cfe5ef33c2af378aa080c85c78a24f974a7bd6c1d4aa8b2cd5",
+    "5bd17b590a6b4e832b9d73626ff03d5e0ccabd882236810954f58753b11878e2",
+    "792cef656698a6fd2b947781a9b66a2268c20556d64d138a4c86871b86573617",
+    "eacc3652b3e09dcd38c4d21aa15948790d4c46642a1a99fff8cdfaeb23265059",
+    "11b8c955c955e31831ac92655494a99558417b90a39568014c313625ca1d7991",
+    "2109c1e964433047d9dd545317a1b5bf4f7d1fd139f6fd99b1d62a0127a35dc3",
+    "518cb1e91133d1c847ee73a5176815a8222bcbc028d70ac220bcce7249dd8f0a",
+    "71bc0e3a75de21b94f00c3b5f16f07121147eb3b7f105d3d4ad0f04459ff4656",
+    "f854434459919dbbae1d8c6b90f936d88109becc8ec5759df92661a6eeaedaf3",
+    "058aea8016c393e45e98ba68117cb09143e76634e0b9b63e5eebef0cd431a09e",
+    "62fc90c6c4e148cd704fef9aca47af839cc170c38b51e41a3b790bc02ecae884",
+    "2a277c682ede56f83aa58d7c115a5c5215f3e1eb4e5fc5cdbffb040bae5ed33b",
+    "3db5a88e780c450ca1cbad3c5c9a14fb3e4f44140f93a29cb47375d82d22f5ca",
+    "6825ad9353bfbf66250fc403982cba376cbae7369346ffefe096ba6b0137d2e0",
+    "6c9caf99e6fabb5abf69a645bba5369b0a574436c9a4f78a45fcdbe07c5c5213",
+    "b3ed99092e9873f074d5f9c541be7b7512073c4ed024d948493b8d092a247daf",
+    "d4c661ed6f001b85e5656a2caf3cb1c81556bcc40f1a05b09458065d6e495a75",
+    "eb77d7b944b992ddfeea840ccd61a0fdaa3ec168b629d70a5b1fb0ea4a0c5b4d",
+    "c28b0a1c0ebcf4a690d8a14e4a640b661755bd018e1759c863c7ef9767fdd70b"
+   ],
+   "made_on_variant": "b0b530ef6ea92dd7dade1a65cfb6dc149dbdbfcb68e9ec49c0c5fb50946e6b42",
+   "facade_squares": 8,
+   "outline_key": "0.0,0.0;5.0,0.0;5.0,10.0;0.0,10.0",
+   "apartment_type": "2r",
+   "pair": "0.0,0.0;5.0,0.0;5.0,10.0;0.0,10.0|2r",
+   "slug": "r0009-2r",
+   "apartments_in_cut": 2063,
+   "proven": true,
+   "proof": "by hand (H203)",
+   "reason": "The facade leaves the living room 4 squares (2.5 m) wide; at that width it cannot reach the minimum area of 14.68 m² without exceeding the elongation of 2.5 (14.3 m² at the longest allowed, or 2.86 at the area); proven by hand in H203, independent of the furniture.",
+   "variant_ids": [
+    "f57e7530ad9c05db8bee6ef4e7588f6574f68295634f2afba40fdc52271c744b"
+   ],
+   "variant_ids_not_covered": [
+    "14b1401c50329a859f1705df3602a6ce2ac4984be57d8520bb6493ce747fa7e9",
+    "17cfb99d582a2e2430dd78ccc7a301637e8dcba8bcd7571ac5e105b097945ad0",
+    "186f9d6f4b29e4aa8b3f917adc85506a6185d3dece758ca8be5a1bcef41520b1",
+    "2aed8236169eb4b9c24f152ac4b1108a6119c4a8237f9ef0923885c7c5dfa882",
+    "2dd071c5c6595ef0165514e671de52b66d005b238d2d4f6f77060056f7b5fcab",
+    "3999e99a0150cf0ee54a1854e33f614e358486c29fdcc6cd048b5b5ce62831aa",
+    "454debfaf5fd9ac723d02c5a3cf3fec6de7924234966aa39be4c82d2825caf12",
+    "4dd2c22f58e81d93b6e7c35bf28f4e3f8781b2597213a299c3e1bfd28e5f9e12",
+    "4eecb4602621ba6af85549ed4d4eea85644799de6486535a50023eb723ef25ae",
+    "588706ce471e2a36bdc93da57d4631ab67ebc8de9c1bae37f510aa27d251ffa9",
+    "66b60b0638281f0eb54c55ab88e48a14043b93624ea250fdeaeda9e2449573ca",
+    "7700462dc0ee5914057a686faed597dc31df82c19986dfe2818ab6ab9ad8abf5",
+    "77f26fd12e8d4e4cc9987c43ca78a408933c4a54abc78b621475bb92b7560c48",
+    "9827d0ba2d7ca18c350c509dcf0c6df2a282d566f07a6c2c53c53412be32d7fe",
+    "b86790bfc82a75a08c902a1df8b6bbb775d8c73cb346c9961ce7908da288ed7a",
+    "cea41ff50ee52100fe48673ad4242914241ea2faa7bf7db58cb8fda404d9151b",
+    "d74164e378e4bac8fec1e667faeb74f2048b8f5a4ea9d9bac19568502eb746eb",
+    "d9644db12c00538d5a88fabee6aa0d2a6b89a7a5c109b8129b7d63fba4e8ae87",
+    "f4e51afe95820f1cf2e7903db3ce59eb227fbefe293c20d02655be73e5b710f4"
+   ],
+   "made_on_variant_id": "f57e7530ad9c05db8bee6ef4e7588f6574f68295634f2afba40fdc52271c744b"
+  },
+  {
+   "shape_ids": [
+    "1dd9fe1caff5ea8166895e4d52db597f0dc42759a78ab45e884b70d70e2ab9b5"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "1dd9fe1caff5ea8166895e4d52db597f0dc42759a78ab45e884b70d70e2ab9b5",
+   "facade_squares": 7,
+   "outline_key": "0.0,0.0;1.25,0.0;1.25,1.5;4.375,1.5;4.375,11.5;0.0,11.5",
+   "apartment_type": "2r",
+   "pair": "0.0,0.0;1.25,0.0;1.25,1.5;4.375,1.5;4.375,11.5;0.0,11.5|2r",
+   "slug": null,
+   "apartments_in_cut": 4,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 1 room(s) with a window (7 facade squares, each such room needs at least 4 squares of it), the 2r needs 2.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "91be9322747de59106722b231e70b0a91bb0da903589da3ef224455140dc7f4c"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "91be9322747de59106722b231e70b0a91bb0da903589da3ef224455140dc7f4c"
+  },
+  {
+   "shape_ids": [
+    "69c1139ffa9cbd3e88b781733a1ad28b348cd02386bf1a749ed455dd495ede78",
+    "6d7d92c01bd5c41b3b7107682ce2294a315e893be83fdb1986c85d1200ca281a"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "6d7d92c01bd5c41b3b7107682ce2294a315e893be83fdb1986c85d1200ca281a",
+   "facade_squares": 7,
+   "outline_key": "0.0,0.0;1.875,0.0;1.875,1.5;4.375,1.5;4.375,11.5;0.0,11.5",
+   "apartment_type": "2r",
+   "pair": "0.0,0.0;1.875,0.0;1.875,1.5;4.375,1.5;4.375,11.5;0.0,11.5|2r",
+   "slug": null,
+   "apartments_in_cut": 49,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 1 room(s) with a window (7 facade squares, each such room needs at least 4 squares of it), the 2r needs 2.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "1c9b70763e471467aafc9cc12c8649bcb017202ca0a61be2412ad28c2cf95951",
+    "b8810321b8dba2e08c0e34f535547db02a919d0316cb1ca68e8139b5d6c9ea76"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "b8810321b8dba2e08c0e34f535547db02a919d0316cb1ca68e8139b5d6c9ea76"
+  },
+  {
+   "shape_ids": [
+    "732a0632ecef18ad5c99de19ec2192bb7a6b720429684567f6dbb010803131c7"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "732a0632ecef18ad5c99de19ec2192bb7a6b720429684567f6dbb010803131c7",
+   "facade_squares": 11,
+   "outline_key": "0.0,0.0;1.875,0.0;1.875,1.5;6.875,1.5;6.875,11.5;0.0,11.5",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;1.875,0.0;1.875,1.5;6.875,1.5;6.875,11.5;0.0,11.5|3r",
+   "slug": null,
+   "apartments_in_cut": 26,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (11 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "716129f199615ad0780d0da624fb0067d323c564925b96f316f78d797d63a853"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "716129f199615ad0780d0da624fb0067d323c564925b96f316f78d797d63a853"
+  },
+  {
+   "shape_ids": [
+    "fdba9abc6ee19b0146541c3f9efb3cf17dd64446243b62f35fb975c088348af3"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "fdba9abc6ee19b0146541c3f9efb3cf17dd64446243b62f35fb975c088348af3",
+   "facade_squares": 18,
+   "outline_key": "0.0,0.0;1.875,0.0;1.875,1.875;11.25,1.875;11.25,11.875;0.0,11.875",
+   "apartment_type": "5r",
+   "pair": "0.0,0.0;1.875,0.0;1.875,1.875;11.25,1.875;11.25,11.875;0.0,11.875|5r",
+   "slug": null,
+   "apartments_in_cut": 1,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 4 room(s) with a window (18 facade squares, each such room needs at least 4 squares of it), the 5r needs 5.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "902b0f49e271a0d82c7c7644459337d96e1773f0682edaba3099fd3b4c5d4815"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "902b0f49e271a0d82c7c7644459337d96e1773f0682edaba3099fd3b4c5d4815"
+  },
+  {
+   "shape_ids": [
+    "40db593826a3eaa6ef331b1fa8ebbf7d76b8263c57bc7ff1c2caf06869b13c54"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "40db593826a3eaa6ef331b1fa8ebbf7d76b8263c57bc7ff1c2caf06869b13c54",
+   "facade_squares": 10,
+   "outline_key": "0.0,0.0;1.875,0.0;1.875,1.875;6.25,1.875;6.25,11.875;0.0,11.875",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;1.875,0.0;1.875,1.875;6.25,1.875;6.25,11.875;0.0,11.875|3r",
+   "slug": null,
+   "apartments_in_cut": 1,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (10 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "391a9c600b1f883b8b99bde463a74d17e6f4449ad437daf5f02e1a89faa643fa"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "391a9c600b1f883b8b99bde463a74d17e6f4449ad437daf5f02e1a89faa643fa"
+  },
+  {
+   "shape_ids": [
+    "c72e321b00cceed091431dd358fbe51956c20cb4cf9fc5f092f21af1b02d97fe",
+    "c890a9b3dd5251072b0e28615d5080b57b9014b2e6fce1090d1a16e504f2eafb"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "c72e321b00cceed091431dd358fbe51956c20cb4cf9fc5f092f21af1b02d97fe",
+   "facade_squares": 17,
+   "outline_key": "0.0,0.0;10.625,0.0;10.625,10.0;0.0,10.0",
+   "apartment_type": "5r",
+   "pair": "0.0,0.0;10.625,0.0;10.625,10.0;0.0,10.0|5r",
+   "slug": null,
+   "apartments_in_cut": 3,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 4 room(s) with a window (17 facade squares, each such room needs at least 4 squares of it), the 5r needs 5.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "c1b49d58a669b54f949e4006ac214aebbb659f93d59c9d93c7803775dce74e0a",
+    "c4d18b16cafd621f7feb182ff6c5d203252d687752a171def13081d906536b4b"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "c1b49d58a669b54f949e4006ac214aebbb659f93d59c9d93c7803775dce74e0a"
+  },
+  {
+   "shape_ids": [
+    "6459647946f61cdfa9b21fe5b8755acb0b3f629bae971af334b072a06cb91e8c",
+    "975c61ff2038d8e7a3b2284eeef83571316cf3789a41d579632fb8506567344c",
+    "c062f033fd4b28a35e00c66a8be11e822e069350d5cb939c79cae52283914fd8",
+    "c0912cd4e1611a4c8dc1bcbc9175bfdacb2810ce8f6dbfb702b7ec67a2ec9e0e",
+    "e6982f6a20ca8ff3493514ade21768602fea060a9d05c06b0fc2c2437ab413f6"
+   ],
+   "shape_ids_not_covered": [
+    "b800a5966814bdab901f5f8098f1f781b4c26d45377ea165ce5f32be87a74b28"
+   ],
+   "made_on_variant": "e6982f6a20ca8ff3493514ade21768602fea060a9d05c06b0fc2c2437ab413f6",
+   "facade_squares": 18,
+   "outline_key": "0.0,0.0;11.25,0.0;11.25,10.0;0.0,10.0",
+   "apartment_type": "5r",
+   "pair": "0.0,0.0;11.25,0.0;11.25,10.0;0.0,10.0|5r",
+   "slug": null,
+   "apartments_in_cut": 19,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 4 room(s) with a window (18 facade squares, each such room needs at least 4 squares of it), the 5r needs 5.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "117ec47e18d55f1a7ec68154b90f8b73f126b1c34e05fafedb58321d1c608205",
+    "1ca98585999f2c6b2e76ee88d196f60aead8d10e29e638c17158abe604f0fb49",
+    "31a3fd84d34e6894fae978557514e0bf0aae322cd510a6914f4645d2a6aa2ed1",
+    "4d50fc49401044141fa9e1da19612b5d6edb21d6aff96c7a38b181524bd28af1",
+    "9acef638ea9839849f5fe86020390bb9364aac2f26183d2b9e03955171316146"
+   ],
+   "variant_ids_not_covered": [
+    "7bbbed9ed5f8f066eb2b7bb5cecab1e295e586540f82bd62644a710ff2f066ba"
+   ],
+   "made_on_variant_id": "31a3fd84d34e6894fae978557514e0bf0aae322cd510a6914f4645d2a6aa2ed1"
+  },
+  {
+   "shape_ids": [
+    "0922b253ae4927f178a94d485d5f4515bb7aa5e978a22dc66d084f80cd59aa59",
+    "0b3e58eec68d5f32d5419ce124fef8533953c690c2ed1279cad50e2384647c1c",
+    "0efcd875e80f2c8d0f7fec5474594baae42ab18c5cea7e42096016c2c33dc00f",
+    "1b1b08b6b6bd29625a88a699d2034c596812a440a8b5c552a5ced4ab24d3d67c",
+    "25efe815f310487045b5ff4e3996df984e0d9274a2ce7a5e8dc989f3649727a2",
+    "2b091cb06d5e9b21f0a5f9f0fa0b6c4a6844db5556536be109b6d21745bce8ee",
+    "3b44e9d066612437315325b2ce83ae350e3b45acc746032238ec958fc74cbe09",
+    "691a75ec78828bc684ac21e7bf1e57ec02ede0045aad7c013cea415795d3b54d",
+    "a5fe9ab20ddcff0d2c5e2431cf20a4d2c301b4ae76eed591ab623a00bd090de6",
+    "b4f68c5165472d978a7809e5ea96997f2b12bf8413052d8ddd309a3cbeb1e7a5",
+    "c4cca6a77cb5f2ae95fb2aa47d751958037e1a99be10dd7d84edef052f53fc4a",
+    "f83af0c0230b8859409d5a56bd5c7afcee5fc5b13460837d373e1ce566727248",
+    "fe7fe66a3fd01bf2d8ed3993d355943858f6436665061e673ae1bb40d386d513"
+   ],
+   "shape_ids_not_covered": [
+    "f0a2c285336d716a432d5762dfcc185d18cc599f6db425b081afdefd26367e3e",
+    "54c32390786b8738402f26e94895cb334dd91a8d1f7f20375e93b3ffbb45a863",
+    "056d109afb7bc9fb01dcdf56105940ac06cee8fd1723d64e5ef5a5152e26ceae",
+    "9d92639d361768ae3e071d1947899db19bee34e59360bd3dce163b3c0672a4d1",
+    "4d4bfb2a33a0f67b4ac68475de4a8d44100353e416fdda45e8f40ce23fee11b4"
+   ],
+   "made_on_variant": "0922b253ae4927f178a94d485d5f4515bb7aa5e978a22dc66d084f80cd59aa59",
+   "facade_squares": 19,
+   "outline_key": "0.0,0.0;11.875,0.0;11.875,10.0;0.0,10.0",
+   "apartment_type": "5r",
+   "pair": "0.0,0.0;11.875,0.0;11.875,10.0;0.0,10.0|5r",
+   "slug": "r0203-5r",
+   "apartments_in_cut": 48,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 4 room(s) with a window (19 facade squares, each such room needs at least 4 squares of it), the 5r needs 5.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "06fe20ff320ebd5e46e87052a7f20361a1897181e46187988207c774b3d07469",
+    "154702c32f1d07725731d9545b9eacc1bf7fe263daa655b0b15004f108ec5a74",
+    "5229cbe7a47f26d54cefca782899aba9aa063abf57f98952b9a85290b4d7512d",
+    "60a7cade599ec1b4beaff68b9f0aca810c49921a5b355ee14ed5091349c149d4",
+    "62becb3ce089f6f7349ee674d5eb50252db88c79c31edd07980454dd9d334beb",
+    "76ac7816f04398b66afa7aa2ee63e74192f74b18a96eb3c40c647ff4a3ead031",
+    "7c9db352ae908c886e66cb7f17fcc59a365ae18642831b2203aaa4b86577dc3a",
+    "a9de2d29d7b42e1084b5a013edebcd7df65e7a32abf01278cb79df4cd7fcb7f2",
+    "b3fa1a64c0e8981e493d882271cf21f9cf8c5b8c7849e76108763e96effa4665",
+    "bd9637bbc97b76ea7820d3df62e222212716e73a718fb1c2f9d2a8d1b7158926",
+    "ca0f6aa95db8245630428dd58d97bba2b69caf750a82d7362aa6206346e971bf",
+    "fa0b4bf4cf175c2a42f2339474cfd327f5dd376e304ed17e6349aa841da65175"
+   ],
+   "variant_ids_not_covered": [
+    "1f9d24b2b73fac79febdba45c4acc0b914a0cee63d76c8409c1ba844b3917b80",
+    "5c1d8726861bd9632419d14be7dd58d8e4a4d178478bf72b051efdf839ac1b82",
+    "cdc2dcd668c9cea64dcdec9b28cdc5828619035af0663457d27a6ee79eefeb11"
+   ],
+   "made_on_variant_id": "62becb3ce089f6f7349ee674d5eb50252db88c79c31edd07980454dd9d334beb"
+  },
+  {
+   "shape_ids": [
+    "3f4287284d7ba29285b6948978a749996c5d143f1e6c2bf79e7f228fce8bce4f",
+    "85739e617ce215846a7e3991212100a38f1e27541ce62c73e3431d1c3c7bd7d7"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "85739e617ce215846a7e3991212100a38f1e27541ce62c73e3431d1c3c7bd7d7",
+   "facade_squares": 7,
+   "outline_key": "0.0,0.0;2.5,0.0;2.5,1.5;4.375,1.5;4.375,10.25;0.0,10.25",
+   "apartment_type": "2r",
+   "pair": "0.0,0.0;2.5,0.0;2.5,1.5;4.375,1.5;4.375,10.25;0.0,10.25|2r",
+   "slug": null,
+   "apartments_in_cut": 4,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 1 room(s) with a window (7 facade squares, each such room needs at least 4 squares of it), the 2r needs 2.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "5bf364610f2f5e6f948bb3a1dc9c13c34e2070935a0f433154e98e650489624a"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "5bf364610f2f5e6f948bb3a1dc9c13c34e2070935a0f433154e98e650489624a"
+  },
+  {
+   "shape_ids": [
+    "6f0bf21beeee73d963892c69f2b2484adda32af5a47d1348fdca85621db2d7f5"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "6f0bf21beeee73d963892c69f2b2484adda32af5a47d1348fdca85621db2d7f5",
+   "facade_squares": 7,
+   "outline_key": "0.0,0.0;2.5,0.0;2.5,1.5;4.375,1.5;4.375,11.5;0.0,11.5",
+   "apartment_type": "2r",
+   "pair": "0.0,0.0;2.5,0.0;2.5,1.5;4.375,1.5;4.375,11.5;0.0,11.5|2r",
+   "slug": null,
+   "apartments_in_cut": 19,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 1 room(s) with a window (7 facade squares, each such room needs at least 4 squares of it), the 2r needs 2.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "6c2000eeb9a80872d2c93faf2837ea411f86e1969a6261cd9f3b909a4a10326e"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "6c2000eeb9a80872d2c93faf2837ea411f86e1969a6261cd9f3b909a4a10326e"
+  },
+  {
+   "shape_ids": [
+    "96a49e3deca2d57be188f227696e51777d86d2d5cb73548c041668650d1e426b"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "96a49e3deca2d57be188f227696e51777d86d2d5cb73548c041668650d1e426b",
+   "facade_squares": 11,
+   "outline_key": "0.0,0.0;3.125,0.0;3.125,1.5;6.875,1.5;6.875,11.5;0.0,11.5",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;3.125,0.0;3.125,1.5;6.875,1.5;6.875,11.5;0.0,11.5|3r",
+   "slug": null,
+   "apartments_in_cut": 2,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (11 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "d498ad7ad5262336d821a4bfbe133b386f08881bcdf7ba128a9bca8e2a6fa62d"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "d498ad7ad5262336d821a4bfbe133b386f08881bcdf7ba128a9bca8e2a6fa62d"
+  },
+  {
+   "shape_ids": [
+    "554b58893a57f570c28aa7847732fedb5453300794e9d30fe48f5e199d45ea52"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "554b58893a57f570c28aa7847732fedb5453300794e9d30fe48f5e199d45ea52",
+   "facade_squares": 11,
+   "outline_key": "0.0,0.0;3.75,0.0;3.75,1.5;6.875,1.5;6.875,10.25;0.0,10.25",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;3.75,0.0;3.75,1.5;6.875,1.5;6.875,10.25;0.0,10.25|3r",
+   "slug": null,
+   "apartments_in_cut": 12,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (11 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "cf1d82292dd6fe2e2db2550d229cc53d417c55933348870c5a5fd7e527f2cf8e"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "cf1d82292dd6fe2e2db2550d229cc53d417c55933348870c5a5fd7e527f2cf8e"
+  },
+  {
+   "shape_ids": [
+    "13819e1cdfa5372d0e2f95027d5ed2c39ad0dd7978bd5b7f377f49255d679d88"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "13819e1cdfa5372d0e2f95027d5ed2c39ad0dd7978bd5b7f377f49255d679d88",
+   "facade_squares": 11,
+   "outline_key": "0.0,0.0;3.75,0.0;3.75,1.5;6.875,1.5;6.875,11.5;0.0,11.5",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;3.75,0.0;3.75,1.5;6.875,1.5;6.875,11.5;0.0,11.5|3r",
+   "slug": null,
+   "apartments_in_cut": 35,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (11 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "d51672983a8c0769daf90be2d71ce5d6297930af51ad1b6784be5d98a7b6d01d"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "d51672983a8c0769daf90be2d71ce5d6297930af51ad1b6784be5d98a7b6d01d"
+  },
+  {
+   "shape_ids": [
+    "ad97b40a8b24ca90510541a1d5e5e289a9b1f72911292d7b5651229fe76bc7b4",
+    "bb51ae2282961aac1ee0699872afd5422c208872bc95666f793b737eda48741c"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "ad97b40a8b24ca90510541a1d5e5e289a9b1f72911292d7b5651229fe76bc7b4",
+   "facade_squares": 13,
+   "outline_key": "0.0,0.0;3.75,0.0;3.75,10.0;4.375,10.0;4.375,16.25;0.0,16.25",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;3.75,0.0;3.75,10.0;4.375,10.0;4.375,16.25;0.0,16.25|3r",
+   "slug": null,
+   "apartments_in_cut": 19,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (13 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "580ae93c8378db9ccdf5704a04e53d2cb76bb56b44e1b698a1844440c57c9942",
+    "a51098c1ac408b906241625c25e99d242295e6506fe437342b3034d0f4dc35f2"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "a51098c1ac408b906241625c25e99d242295e6506fe437342b3034d0f4dc35f2"
+  },
+  {
+   "shape_ids": [
+    "69f1f8cfbe29fb73106997a7c3117d201880a7d2695c59c82799219bef2520a0"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "69f1f8cfbe29fb73106997a7c3117d201880a7d2695c59c82799219bef2520a0",
+   "facade_squares": 13,
+   "outline_key": "0.0,0.0;3.75,0.0;3.75,10.0;5.0,10.0;5.0,16.25;0.625,16.25;0.625,10.0;0.0,10.0",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;3.75,0.0;3.75,10.0;5.0,10.0;5.0,16.25;0.625,16.25;0.625,10.0;0.0,10.0|3r",
+   "slug": null,
+   "apartments_in_cut": 35,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (13 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "9f47cd7fcf2c68e243f16a567e898a2ec47bdae2c52ad7484defbb258caae291"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "9f47cd7fcf2c68e243f16a567e898a2ec47bdae2c52ad7484defbb258caae291"
+  },
+  {
+   "shape_ids": [
+    "b97a85567a89a856591c18ef45a503f70ee0fd959372c113e88ff839b15e2878",
+    "f094004d782694aece27ee2872ed5a0446c49a305286678a435d1c6f980c15e7"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "f094004d782694aece27ee2872ed5a0446c49a305286678a435d1c6f980c15e7",
+   "facade_squares": 13,
+   "outline_key": "0.0,0.0;3.75,0.0;3.75,10.0;5.625,10.0;5.625,16.25;1.25,16.25;1.25,10.0;0.0,10.0",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;3.75,0.0;3.75,10.0;5.625,10.0;5.625,16.25;1.25,16.25;1.25,10.0;0.0,10.0|3r",
+   "slug": null,
+   "apartments_in_cut": 26,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (13 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "7be9ab1fb1ce71d6b409d3c59e6bf132054edb4d55347222b91b1f147782f74d",
+    "cdfc3f23f3c4a5a3216330f4a4bd1bcc466a30bcfdb748a78c472670823d2327"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "7be9ab1fb1ce71d6b409d3c59e6bf132054edb4d55347222b91b1f147782f74d"
+  },
+  {
+   "shape_ids": [
+    "b67c16c6918dcaea079e74130b9c7a0b42a62302d521e38edf39e8441cf253a9"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "b67c16c6918dcaea079e74130b9c7a0b42a62302d521e38edf39e8441cf253a9",
+   "facade_squares": 13,
+   "outline_key": "0.0,0.0;3.75,0.0;3.75,10.0;5.625,10.0;5.625,16.25;1.25,16.25;1.25,11.25;0.0,11.25",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;3.75,0.0;3.75,10.0;5.625,10.0;5.625,16.25;1.25,16.25;1.25,11.25;0.0,11.25|3r",
+   "slug": null,
+   "apartments_in_cut": 7,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (13 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "5e0e76726c07dc398df8f36480d895d32778c19084e59f643148ac9eb3f8e82b"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "5e0e76726c07dc398df8f36480d895d32778c19084e59f643148ac9eb3f8e82b"
+  },
+  {
+   "shape_ids": [
+    "207a7f0acf6208cbe349394abede56106ba1ff979eab660277626161c2f8e59b"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "207a7f0acf6208cbe349394abede56106ba1ff979eab660277626161c2f8e59b",
+   "facade_squares": 13,
+   "outline_key": "0.0,0.0;3.75,0.0;3.75,10.0;6.25,10.0;6.25,16.25;1.875,16.25;1.875,11.25;0.0,11.25",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;3.75,0.0;3.75,10.0;6.25,10.0;6.25,16.25;1.875,16.25;1.875,11.25;0.0,11.25|3r",
+   "slug": null,
+   "apartments_in_cut": 9,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (13 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "d3aebdbb1db1b57f4156f1175c7cdfbd0deb38836f77d5c7d4825464e3d89d31"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "d3aebdbb1db1b57f4156f1175c7cdfbd0deb38836f77d5c7d4825464e3d89d31"
+  },
+  {
+   "shape_ids": [
+    "f95a21b80264367690a7215b34f1b2c8abd0a670a2898514719826de4208e059"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "f95a21b80264367690a7215b34f1b2c8abd0a670a2898514719826de4208e059",
+   "facade_squares": 13,
+   "outline_key": "0.0,0.0;3.75,0.0;3.75,6.25;4.375,6.25;4.375,16.25;0.0,16.25",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;3.75,0.0;3.75,6.25;4.375,6.25;4.375,16.25;0.0,16.25|3r",
+   "slug": null,
+   "apartments_in_cut": 92,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (13 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "7b5e5965a15215c7dcad2162f3f93cd4396cb8bdf21900871edad578c5275506"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "7b5e5965a15215c7dcad2162f3f93cd4396cb8bdf21900871edad578c5275506"
+  },
+  {
+   "shape_ids": [
+    "95be9616dfc8754e073537fe6ccb94f7f236613a3840f092d5d09c15eeca2bd9"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "95be9616dfc8754e073537fe6ccb94f7f236613a3840f092d5d09c15eeca2bd9",
+   "facade_squares": 16,
+   "outline_key": "0.0,0.0;3.75,0.0;3.75,6.25;6.25,6.25;6.25,16.25;0.0,16.25",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;3.75,0.0;3.75,6.25;6.25,6.25;6.25,16.25;0.0,16.25|4r",
+   "slug": null,
+   "apartments_in_cut": 15,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (16 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "3fd8814a62071b223a9771b8d9dc9c9ece8cc242eea5c8bfcbf84fc92bfc026f"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "3fd8814a62071b223a9771b8d9dc9c9ece8cc242eea5c8bfcbf84fc92bfc026f"
+  },
+  {
+   "shape_ids": [
+    "5426ba51caa9b97032b80d6cc44adf756f0254f0edad3328bf005cc38d13afd3"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "5426ba51caa9b97032b80d6cc44adf756f0254f0edad3328bf005cc38d13afd3",
+   "facade_squares": 17,
+   "outline_key": "0.0,0.0;3.75,0.0;3.75,6.25;6.875,6.25;6.875,16.25;0.0,16.25",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;3.75,0.0;3.75,6.25;6.875,6.25;6.875,16.25;0.0,16.25|4r",
+   "slug": null,
+   "apartments_in_cut": 88,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (17 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "adc2361f87afc9800923d8177e3dea761c4123cd3aeee45ac4c73420b382db1c"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "adc2361f87afc9800923d8177e3dea761c4123cd3aeee45ac4c73420b382db1c"
+  },
+  {
+   "shape_ids": [
+    "cf66c9fffcd29328c1c7793969f4d3453907e5f9cde3677acee9ddd643c86c32"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "cf66c9fffcd29328c1c7793969f4d3453907e5f9cde3677acee9ddd643c86c32",
+   "facade_squares": 20,
+   "outline_key": "0.0,0.0;3.75,0.0;3.75,6.25;8.75,6.25;8.75,16.25;0.0,16.25",
+   "apartment_type": "5r",
+   "pair": "0.0,0.0;3.75,0.0;3.75,6.25;8.75,6.25;8.75,16.25;0.0,16.25|5r",
+   "slug": null,
+   "apartments_in_cut": 19,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 4 room(s) with a window (20 facade squares, each such room needs at least 4 squares of it), the 5r needs 5.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "6ad5ac03ad1523dc103f727a0875e9b0f52035e9f9082255f4201fa7ffb741c3"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "6ad5ac03ad1523dc103f727a0875e9b0f52035e9f9082255f4201fa7ffb741c3"
+  },
+  {
+   "shape_ids": [
+    "d213d0cab73653bc84959d4afef17e8ff8a04732b1966b7d7006bd69cce9a055",
+    "f4904e0504f6bfaf043dc9441a56f33b519dac4ac8583c2d017c9765d30ec690"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "f4904e0504f6bfaf043dc9441a56f33b519dac4ac8583c2d017c9765d30ec690",
+   "facade_squares": 21,
+   "outline_key": "0.0,0.0;3.75,0.0;3.75,6.25;9.375,6.25;9.375,16.25;0.0,16.25",
+   "apartment_type": "5r",
+   "pair": "0.0,0.0;3.75,0.0;3.75,6.25;9.375,6.25;9.375,16.25;0.0,16.25|5r",
+   "slug": null,
+   "apartments_in_cut": 13,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 4 room(s) with a window (21 facade squares, each such room needs at least 4 squares of it), the 5r needs 5.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "379ae06522e423cdb1b6593daaf5ed8ebdee073088b57700500a61ee855d0c8c",
+    "ace9bcbf16e130c7b01f3d4a5750b5b65a9c035fa6a637d3c081af383fe9c463"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "ace9bcbf16e130c7b01f3d4a5750b5b65a9c035fa6a637d3c081af383fe9c463"
+  },
+  {
+   "shape_ids": [
+    "2ce162df11aafd0d048563bad97a304a7e8d92a78bf3c373646b92f0855a8b60"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "2ce162df11aafd0d048563bad97a304a7e8d92a78bf3c373646b92f0855a8b60",
+   "facade_squares": 13,
+   "outline_key": "0.0,0.0;3.75,0.0;3.75,8.75;5.625,8.75;5.625,15.0;1.25,15.0;1.25,8.75;0.0,8.75",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;3.75,0.0;3.75,8.75;5.625,8.75;5.625,15.0;1.25,15.0;1.25,8.75;0.0,8.75|3r",
+   "slug": null,
+   "apartments_in_cut": 2,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (13 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "df98d737a0c1c1f0509cbfede70ebe636abfbfd2f66fa6fceef90b4edf1cc30e"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "df98d737a0c1c1f0509cbfede70ebe636abfbfd2f66fa6fceef90b4edf1cc30e"
+  },
+  {
+   "shape_ids": [
+    "82b339942ec49a1adff5534c08c0d70572f780f89451579f86f3d4ca554a8a47"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "82b339942ec49a1adff5534c08c0d70572f780f89451579f86f3d4ca554a8a47",
+   "facade_squares": 13,
+   "outline_key": "0.0,0.0;3.75,0.0;3.75,8.75;6.25,8.75;6.25,15.0;1.875,15.0;1.875,10.0;0.0,10.0",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;3.75,0.0;3.75,8.75;6.25,8.75;6.25,15.0;1.875,15.0;1.875,10.0;0.0,10.0|3r",
+   "slug": null,
+   "apartments_in_cut": 23,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (13 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "f2e6c6332f1d0ea289bd6123f9754f577672548d10850c90868807269240a814"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "f2e6c6332f1d0ea289bd6123f9754f577672548d10850c90868807269240a814"
+  },
+  {
+   "shape_ids": [
+    "c8441cb4e8847ee4afa32ec884b288947fceb96d09d3ed8d45250f0702ef805a"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "c8441cb4e8847ee4afa32ec884b288947fceb96d09d3ed8d45250f0702ef805a",
+   "facade_squares": 13,
+   "outline_key": "0.0,0.0;3.75,0.0;3.75,8.75;6.25,8.75;6.25,15.0;1.875,15.0;1.875,8.75;0.0,8.75",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;3.75,0.0;3.75,8.75;6.25,8.75;6.25,15.0;1.875,15.0;1.875,8.75;0.0,8.75|3r",
+   "slug": null,
+   "apartments_in_cut": 23,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (13 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "b91e1a064a34bec25bd515144ffed058fd6f87477f683a7fd6aa6279f2d5d397"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "b91e1a064a34bec25bd515144ffed058fd6f87477f683a7fd6aa6279f2d5d397"
+  },
+  {
+   "shape_ids": [
+    "22eef617d8e0f14483759a2f1c16cf55b386e707804d8859843ee7ff34d03f0e"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "22eef617d8e0f14483759a2f1c16cf55b386e707804d8859843ee7ff34d03f0e",
+   "facade_squares": 11,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,1.5;6.875,1.5;6.875,11.5;0.0,11.5",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,1.5;6.875,1.5;6.875,11.5;0.0,11.5|3r",
+   "slug": null,
+   "apartments_in_cut": 12,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (11 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "1e4ab597e9f210a55bf07aa2656e07700bb5797474e40909479e3c4864598c44"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "1e4ab597e9f210a55bf07aa2656e07700bb5797474e40909479e3c4864598c44"
+  },
+  {
+   "shape_ids": [
+    "1f219569aa170ea1a2c5ae3cb7d1ae09875e72e94c9eff1d4cc917194f34b554",
+    "c6f145157a5688c569948dab62f4de1674e103cb61bea7a4404fd2b37b80ace4"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "c6f145157a5688c569948dab62f4de1674e103cb61bea7a4404fd2b37b80ace4",
+   "facade_squares": 14,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,10.0;5.0,10.0;5.0,16.25;0.625,16.25;0.625,10.0;0.0,10.0",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,10.0;5.0,10.0;5.0,16.25;0.625,16.25;0.625,10.0;0.0,10.0|3r",
+   "slug": null,
+   "apartments_in_cut": 16,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (14 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "02e28ee21bf612e2cd91ff7af56e31582a9c4644c6028643365ade92e40a6cba",
+    "e1c4cb3899095a18b11007f88dc36040c00c6575aab6a768f511c0f2af412ad2"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "02e28ee21bf612e2cd91ff7af56e31582a9c4644c6028643365ade92e40a6cba"
+  },
+  {
+   "shape_ids": [
+    "a8dadbde9a0eefbca993d3d488d1fef5d0dd0b5ddac1a65b65b7bddd3c03b96e"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "a8dadbde9a0eefbca993d3d488d1fef5d0dd0b5ddac1a65b65b7bddd3c03b96e",
+   "facade_squares": 14,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,10.0;5.0,10.0;5.0,16.25;0.625,16.25;0.625,11.25;0.0,11.25",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,10.0;5.0,10.0;5.0,16.25;0.625,16.25;0.625,11.25;0.0,11.25|3r",
+   "slug": null,
+   "apartments_in_cut": 1,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (14 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "5920d2766865f7e9e1e9285ba6321c86e7789102ddbd37b351a80c4edfa94d79"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "5920d2766865f7e9e1e9285ba6321c86e7789102ddbd37b351a80c4edfa94d79"
+  },
+  {
+   "shape_ids": [
+    "17bfd553175453ba4f34fb2ba1eeb40e187cf6e254bd00fdb7d067ed15f079c6"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "17bfd553175453ba4f34fb2ba1eeb40e187cf6e254bd00fdb7d067ed15f079c6",
+   "facade_squares": 14,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,10.0;5.625,10.0;5.625,16.25;1.25,16.25;1.25,10.0;0.0,10.0",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,10.0;5.625,10.0;5.625,16.25;1.25,16.25;1.25,10.0;0.0,10.0|3r",
+   "slug": null,
+   "apartments_in_cut": 7,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (14 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "aa10b27d43d42af3ea6c4a490f683d05030f006639dc950b55de662ad92cebe7"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "aa10b27d43d42af3ea6c4a490f683d05030f006639dc950b55de662ad92cebe7"
+  },
+  {
+   "shape_ids": [
+    "aec5aa1b79bed4b77c4d7848eede957687351e9eb83bf9bc4b62c5512da4196d"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "aec5aa1b79bed4b77c4d7848eede957687351e9eb83bf9bc4b62c5512da4196d",
+   "facade_squares": 14,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,10.0;6.25,10.0;6.25,16.25;1.875,16.25;1.875,10.0;0.0,10.0",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,10.0;6.25,10.0;6.25,16.25;1.875,16.25;1.875,10.0;0.0,10.0|3r",
+   "slug": null,
+   "apartments_in_cut": 30,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (14 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "bbb882b81a73e4a248d41bc3bca822803218e3b7bec323d65d46dae72098b040"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "bbb882b81a73e4a248d41bc3bca822803218e3b7bec323d65d46dae72098b040"
+  },
+  {
+   "shape_ids": [
+    "3c22c0dac9d0a6496ed5faee4a012f5504a098e93afcb42bd22177f6b7bf2c2c"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "3c22c0dac9d0a6496ed5faee4a012f5504a098e93afcb42bd22177f6b7bf2c2c",
+   "facade_squares": 14,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,11.25;5.0,11.25;5.0,16.25;0.625,16.25;0.625,10.0;0.0,10.0",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,11.25;5.0,11.25;5.0,16.25;0.625,16.25;0.625,10.0;0.0,10.0|3r",
+   "slug": null,
+   "apartments_in_cut": 3,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (14 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "ff69a419fda1efa24cd12e5ef35735690885c1bc274ed73ef92c59b9ceff08f0"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "ff69a419fda1efa24cd12e5ef35735690885c1bc274ed73ef92c59b9ceff08f0"
+  },
+  {
+   "shape_ids": [
+    "692b49c0d5ac5a0da3ec69adf9204fbc807b718d951750af5d35bd2c75d48ce9",
+    "88a407904b7e367d1e6a91c74a1c19862c0e0172484e05c27121c37d71378db1"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "692b49c0d5ac5a0da3ec69adf9204fbc807b718d951750af5d35bd2c75d48ce9",
+   "facade_squares": 14,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,15.0;0.0,15.0",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,15.0;0.0,15.0|3r",
+   "slug": null,
+   "apartments_in_cut": 62,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (14 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "270bffc6add1ecb9fe227db95ff41cf64d3463d142f7e622e2eeabb9098c8499"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "270bffc6add1ecb9fe227db95ff41cf64d3463d142f7e622e2eeabb9098c8499"
+  },
+  {
+   "shape_ids": [
+    "1a3fa66d7ec7f95059a1a7b0d187baa812654589e22859e33f8eff58a5f080b4"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "1a3fa66d7ec7f95059a1a7b0d187baa812654589e22859e33f8eff58a5f080b4",
+   "facade_squares": 17,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,5.0;6.25,5.0;6.25,15.0;0.0,15.0",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,5.0;6.25,5.0;6.25,15.0;0.0,15.0|4r",
+   "slug": null,
+   "apartments_in_cut": 13,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (17 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "05377b33059afa0e6bb0bee2853114e7ccc0c570b968ee514ef8ba00f60b6084"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "05377b33059afa0e6bb0bee2853114e7ccc0c570b968ee514ef8ba00f60b6084"
+  },
+  {
+   "shape_ids": [
+    "0e7642a928b6d22507a463085b92147a41f305e203109ab9643d3ada2a037057"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "0e7642a928b6d22507a463085b92147a41f305e203109ab9643d3ada2a037057",
+   "facade_squares": 17,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,5.0;6.25,5.0;6.25,16.25;0.0,16.25",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,5.0;6.25,5.0;6.25,16.25;0.0,16.25|4r",
+   "slug": null,
+   "apartments_in_cut": 1,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (17 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "d4d2e281af1bafbf2cfa26d950f475b9ce4467708e8f0619747930a511aa7626"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "d4d2e281af1bafbf2cfa26d950f475b9ce4467708e8f0619747930a511aa7626"
+  },
+  {
+   "shape_ids": [
+    "075124f38ed42c7b5fc8fab74d84f84f032a11da5a126f58e5ae82303e7baaba"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "075124f38ed42c7b5fc8fab74d84f84f032a11da5a126f58e5ae82303e7baaba",
+   "facade_squares": 16,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,5.0;6.25,5.0;6.25,16.25;0.625,16.25;0.625,6.25;0.0,6.25",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,5.0;6.25,5.0;6.25,16.25;0.625,16.25;0.625,6.25;0.0,6.25|4r",
+   "slug": null,
+   "apartments_in_cut": 3,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (16 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "9faf73d36f6aeaf405535625871e0ffe29d8fbc4de5c7ffd83834bf68577eeb8"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "9faf73d36f6aeaf405535625871e0ffe29d8fbc4de5c7ffd83834bf68577eeb8"
+  },
+  {
+   "shape_ids": [
+    "dfecb3ac9438e99f327670f9ca9869f00f2299a36cea08695f31e80e410f1750"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "dfecb3ac9438e99f327670f9ca9869f00f2299a36cea08695f31e80e410f1750",
+   "facade_squares": 14,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,6.25;5.0,6.25;5.0,15.0;0.625,15.0;0.625,6.25;0.0,6.25",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,6.25;5.0,6.25;5.0,15.0;0.625,15.0;0.625,6.25;0.0,6.25|3r",
+   "slug": null,
+   "apartments_in_cut": 16,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (14 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "e10ffea7361d2378dad556e38f28e8dddb3e01a543a2c29540c6fba2f97877b6"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "e10ffea7361d2378dad556e38f28e8dddb3e01a543a2c29540c6fba2f97877b6"
+  },
+  {
+   "shape_ids": [
+    "82400bab8925092eeb2b8a7bcc4053d4ddbb190b5523de3e7a6e16a717ce6b85"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "82400bab8925092eeb2b8a7bcc4053d4ddbb190b5523de3e7a6e16a717ce6b85",
+   "facade_squares": 14,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,6.25;5.625,6.25;5.625,15.0;1.25,15.0;1.25,6.25;0.0,6.25",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,6.25;5.625,6.25;5.625,15.0;1.25,15.0;1.25,6.25;0.0,6.25|3r",
+   "slug": null,
+   "apartments_in_cut": 9,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (14 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "98ebd875ef47d88e31267d409d7d23821095cdb7bd978b4cc2f1170726f58a33"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "98ebd875ef47d88e31267d409d7d23821095cdb7bd978b4cc2f1170726f58a33"
+  },
+  {
+   "shape_ids": [
+    "e9947dcd0edb34889eb1d72bdb2bc42489f3b73114d0e3557c917872b24e8400"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "e9947dcd0edb34889eb1d72bdb2bc42489f3b73114d0e3557c917872b24e8400",
+   "facade_squares": 16,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,6.25;5.625,6.25;5.625,16.25;0.0,16.25",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,6.25;5.625,6.25;5.625,16.25;0.0,16.25|4r",
+   "slug": null,
+   "apartments_in_cut": 9,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (16 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "0b91a9320d6929a69ca2771f1b05b38bb623b8bc9be71ece8658b293b5975ca0"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "0b91a9320d6929a69ca2771f1b05b38bb623b8bc9be71ece8658b293b5975ca0"
+  },
+  {
+   "shape_ids": [
+    "f0bd9d685d294919f52eefad5377dc353954b8ffbd8f45861da36a73d6891a26"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "f0bd9d685d294919f52eefad5377dc353954b8ffbd8f45861da36a73d6891a26",
+   "facade_squares": 14,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,6.25;6.25,6.25;6.25,13.75;1.875,13.75;1.875,6.25;0.0,6.25",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,6.25;6.25,6.25;6.25,13.75;1.875,13.75;1.875,6.25;0.0,6.25|3r",
+   "slug": null,
+   "apartments_in_cut": 3,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (14 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "e3d742f0e704534b047ca5ba8029cd109c217d65b801d5e83568ee2c574f4200"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "e3d742f0e704534b047ca5ba8029cd109c217d65b801d5e83568ee2c574f4200"
+  },
+  {
+   "shape_ids": [
+    "dc7b95decc5d66e3df7cd53de181802991763b3aa983d379852ffa6379fedaa5"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "dc7b95decc5d66e3df7cd53de181802991763b3aa983d379852ffa6379fedaa5",
+   "facade_squares": 17,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,6.25;6.25,6.25;6.25,15.0;0.0,15.0",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,6.25;6.25,6.25;6.25,15.0;0.0,15.0|4r",
+   "slug": null,
+   "apartments_in_cut": 4,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (17 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "49a4d32e7830935ce462d577e2d4c502dd67e0fcb1b86d55b9bea1e6855d9c4c"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "49a4d32e7830935ce462d577e2d4c502dd67e0fcb1b86d55b9bea1e6855d9c4c"
+  },
+  {
+   "shape_ids": [
+    "8bbb079b2a690763f8c3658bc1e272eec4aafd05302214735467e41c27f4fe93"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "8bbb079b2a690763f8c3658bc1e272eec4aafd05302214735467e41c27f4fe93",
+   "facade_squares": 14,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,6.25;6.25,6.25;6.25,15.0;1.875,15.0;1.875,6.25;0.0,6.25",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,6.25;6.25,6.25;6.25,15.0;1.875,15.0;1.875,6.25;0.0,6.25|3r",
+   "slug": null,
+   "apartments_in_cut": 8,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (14 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "b5714aec45c1b63a4b7d60638c5a0513687a81dbcd2ca69d4046e8022e5c33b3"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "b5714aec45c1b63a4b7d60638c5a0513687a81dbcd2ca69d4046e8022e5c33b3"
+  },
+  {
+   "shape_ids": [
+    "4a3c6992ae35c3bb3dbba7089f80198ad4893e7e0a846ece017f1d13c5dda2cc",
+    "529103cb181ed2016954e7a445a004c9342af77243f69697aaa611b3e60f03c3"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "4a3c6992ae35c3bb3dbba7089f80198ad4893e7e0a846ece017f1d13c5dda2cc",
+   "facade_squares": 17,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,6.25;6.25,6.25;6.25,16.25;0.0,16.25",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,6.25;6.25,6.25;6.25,16.25;0.0,16.25|4r",
+   "slug": null,
+   "apartments_in_cut": 25,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (17 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "7ece420f8c4ef05b78e1825ba2115f6debf62b321b2ceb1cf5121e19c0c8ff1a",
+    "da1d9485b0c280ae7af31fb5c8dc062b06a26b38613e31b87cb04bcaebc40f32"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "da1d9485b0c280ae7af31fb5c8dc062b06a26b38613e31b87cb04bcaebc40f32"
+  },
+  {
+   "shape_ids": [
+    "e7682e9693b89502148ddf3ada51e9ae6939060c05f488b54fa5a415aea31658"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "e7682e9693b89502148ddf3ada51e9ae6939060c05f488b54fa5a415aea31658",
+   "facade_squares": 16,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,6.25;6.25,6.25;6.25,16.25;0.625,16.25;0.625,6.25;0.0,6.25",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,6.25;6.25,6.25;6.25,16.25;0.625,16.25;0.625,6.25;0.0,6.25|4r",
+   "slug": null,
+   "apartments_in_cut": 7,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (16 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "e36c18aa2cb738f721c32b29b6f3bd06b4e92e0cab958ba8edb1a487f57314e9"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "e36c18aa2cb738f721c32b29b6f3bd06b4e92e0cab958ba8edb1a487f57314e9"
+  },
+  {
+   "shape_ids": [
+    "418d73f67922ee7dbc678a6e12fb791947ed189ae52c1a525f3c41068b2d8d32",
+    "eec33dabfe9d706cf82b67e39642da8ac9cbd31ff250caed0b57297a52ea809b"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "eec33dabfe9d706cf82b67e39642da8ac9cbd31ff250caed0b57297a52ea809b",
+   "facade_squares": 18,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,6.25;6.875,6.25;6.875,16.25;0.0,16.25",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,6.25;6.875,6.25;6.875,16.25;0.0,16.25|4r",
+   "slug": null,
+   "apartments_in_cut": 7,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (18 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "2bbe63dc22778b5bd6c942a1b844896533ae675675662f95c9991b53e87f8acb"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "2bbe63dc22778b5bd6c942a1b844896533ae675675662f95c9991b53e87f8acb"
+  },
+  {
+   "shape_ids": [
+    "173a39ea49729d59accfda03dd9767da62f57cf96427ec970a1ab7f932f83e8e"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "173a39ea49729d59accfda03dd9767da62f57cf96427ec970a1ab7f932f83e8e",
+   "facade_squares": 17,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,6.25;6.875,6.25;6.875,16.25;0.625,16.25;0.625,6.25;0.0,6.25",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,6.25;6.875,6.25;6.875,16.25;0.625,16.25;0.625,6.25;0.0,6.25|4r",
+   "slug": null,
+   "apartments_in_cut": 6,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (17 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "edceb2fa1012bac1cac9992a6f8e7ba2c90a4b2c62b46b14a1c96687210da3e5"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "edceb2fa1012bac1cac9992a6f8e7ba2c90a4b2c62b46b14a1c96687210da3e5"
+  },
+  {
+   "shape_ids": [
+    "d2eadfe586215bc0189c57f3054feae2a82cd876f82371504571e59dc1d08cd1"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "d2eadfe586215bc0189c57f3054feae2a82cd876f82371504571e59dc1d08cd1",
+   "facade_squares": 18,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,6.25;8.75,6.25;8.75,15.0;1.875,15.0;1.875,4.75;0.0,4.75",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,6.25;8.75,6.25;8.75,15.0;1.875,15.0;1.875,4.75;0.0,4.75|4r",
+   "slug": null,
+   "apartments_in_cut": 1,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (18 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "8963a901a58bd8c4d4c145baf7b3480a2e455c6b1304ae8024f7a2a656857520"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "8963a901a58bd8c4d4c145baf7b3480a2e455c6b1304ae8024f7a2a656857520"
+  },
+  {
+   "shape_ids": [
+    "043467c93dadd2e0fc5ea1e4c372681c39090af142495a3c630931db1b614f7c",
+    "da71b7599f9a44678139c1e344e73ec785e25adcd53ce19ab42a8ebc66359cd7"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "da71b7599f9a44678139c1e344e73ec785e25adcd53ce19ab42a8ebc66359cd7",
+   "facade_squares": 18,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,6.25;8.75,6.25;8.75,15.0;1.875,15.0;1.875,6.25;0.0,6.25",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,6.25;8.75,6.25;8.75,15.0;1.875,15.0;1.875,6.25;0.0,6.25|4r",
+   "slug": null,
+   "apartments_in_cut": 5,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (18 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "622137e9c56901a69976abd124fce5f1ebbac01e06c2fad5e378668f7d33826e"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "622137e9c56901a69976abd124fce5f1ebbac01e06c2fad5e378668f7d33826e"
+  },
+  {
+   "shape_ids": [
+    "ae0ee9f265f4e3a35a246031b6aabd05fa07b63311fca36007971dd2a8868239"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "ae0ee9f265f4e3a35a246031b6aabd05fa07b63311fca36007971dd2a8868239",
+   "facade_squares": 22,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,6.25;9.375,6.25;9.375,15.0;0.0,15.0",
+   "apartment_type": "5r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,6.25;9.375,6.25;9.375,15.0;0.0,15.0|5r",
+   "slug": null,
+   "apartments_in_cut": 1,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 4 room(s) with a window (22 facade squares, each such room needs at least 4 squares of it), the 5r needs 5.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "5557a66431674ccb27e4a71711bbf58ac8e39a4a57daf60879d597e628060e22"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "5557a66431674ccb27e4a71711bbf58ac8e39a4a57daf60879d597e628060e22"
+  },
+  {
+   "shape_ids": [
+    "25fa94c84d7cf80df16a6131d822bb47400cbd1af2cf49aa42fa2c3fdb84c3cf",
+    "f2ef3b81a9e057492c36caf0f01fb4682c792239bd2435e1c42e0c367e74e43b"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "25fa94c84d7cf80df16a6131d822bb47400cbd1af2cf49aa42fa2c3fdb84c3cf",
+   "facade_squares": 22,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,6.25;9.375,6.25;9.375,16.25;0.0,16.25",
+   "apartment_type": "5r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,6.25;9.375,6.25;9.375,16.25;0.0,16.25|5r",
+   "slug": null,
+   "apartments_in_cut": 7,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 4 room(s) with a window (22 facade squares, each such room needs at least 4 squares of it), the 5r needs 5.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "005fdf807f34382f6fdc6fcb01afe71918b48e7e439b036a223cdf18c090b8b6",
+    "2baf22615e8c71489eea954d3d36be7a3a7e539c4fdf34f00bf3b732eea87a38"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "005fdf807f34382f6fdc6fcb01afe71918b48e7e439b036a223cdf18c090b8b6"
+  },
+  {
+   "shape_ids": [
+    "0712e83d177209fb48eb1ea5021fe2d2c130c8845f19544d0c53b132f9e1f8de",
+    "181a4d3f19f233e855998688d183bf873e701bb4230df12ba6f81b9e8f5fa4d7",
+    "1c1110c69ad95b485d597d2122eb232bb05867e0ceb349f308bca18622f56546",
+    "762430522ff7e5876b7f4fd4299667538a6fd6abf2079c5d5ed3434ea0165060",
+    "87c2565e2d7b11df856738aedd712db6fc5ed0c952e9f74d190a85b8a0b00f3c",
+    "a3edfde1a751841549cfcf34e9da8b359802b819bfbcd7aab1052077b94adf0f",
+    "a4379fb67fee71a36aa57c8977346b158c5a52fc0344c2976eec3596f29b2f79",
+    "ac7fe7d91d0fc4d14616257c7af108b6d90989e14c258ae27a727f5b4e9d4628",
+    "c0550e22db220f62e954752ae31a816b0df438bc114953a1b1753175db639761",
+    "c2f13dc02ff87f59dfbd3c15b386c7433df9cb8499ef1e1b3fa71c32fb082a1a",
+    "d117331eddd01d2371790a888494351f366728781cf4a0495659edf6775a1810",
+    "d63316a61b31ba905c327d7c6a3e1b7d7d84a9ec660287f6dd348e9fbd43a331",
+    "d74ace830b9d9bb2a9109c68cd92d2bd80a373545862271ef2051d4e5fe8fb3e",
+    "dd92e4c0c0d99a5f190be40748ce58b5f9fbbc870197b8a64461523847fc2f33",
+    "ea276e630a61e2604858bdf46c79391c9ca9c8264594b430735cb2ad6ca1edf8",
+    "f107a1243b51f36d99d22b957cbb6ad5deddcd8e8d477d4da5f47771c7db20e9",
+    "ff2609a355a6d3d5f46e752febdb65964f190ecaf79e15d8e7ff777b159981a5"
+   ],
+   "shape_ids_not_covered": [
+    "19d4048269b038887f7adb6b8a249b0dedc3b51fd835b7c32589d36ecbb9b827",
+    "6d624b574b1fbaa5810912da8f95078256693d841433c44492b82fadbb6319fd",
+    "a320ac880196c0996393366839904b22fd1332c1a428d14069fed62b78221842",
+    "4beaf9a8997535c4a7660baab9d2a7ff8bfbcedc8c3e53d62452534f00ca42cd",
+    "9bd99552d3e00bbe2a334884d3ff49d1f983147991dda3464d6bba52e28cd570"
+   ],
+   "made_on_variant": "dd92e4c0c0d99a5f190be40748ce58b5f9fbbc870197b8a64461523847fc2f33",
+   "facade_squares": 10,
+   "outline_key": "0.0,0.0;6.25,0.0;6.25,10.0;0.0,10.0",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;6.25,0.0;6.25,10.0;0.0,10.0|3r",
+   "slug": "r0173-3r",
+   "apartments_in_cut": 121,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 2 room(s) with a window (10 facade squares, each such room needs at least 4 squares of it), the 3r needs 3.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "08a9c9b1cc4ddf8d4ea03861a3d4e09b41caa4f62f758238b91aceabe946f256",
+    "0a7232328f008a7d38b46edd89317fbcd24f7feabaf5f86d8f87eaf714d79242",
+    "1427275d62ab191cd6ca88e42cbacdc4b4e45e02b994c2ccb5a57c30047537fd",
+    "42125c7f42c9adfeca6abb7b34944e5a70fb4360d46a4fb5f2c17bb98698f6cf",
+    "50417caaa595905caf6427ac694f894559bc538f4fb4544df5a884aa6a9fc953",
+    "5df9d2e6fbe1f82a78a65149aab0b65e9a1eb96feaeabadd0673785fa837638c",
+    "991d490c09f6db3cf79406bd22d6228f031fd5ffb9f9550516ae65a99bd53d99",
+    "a683b780e915d6cca97371033b898bbbf432d8e0f1f909b8b5b388373e7eb98b",
+    "b671fd1b9e0ded1194b36f4d80016c507b0303b1902890e060da7954ad7fed55",
+    "c1fa444cc5da0b2f2ea37b71ae8f792769fc2c4c5493ba1124f6a1b186335f3b",
+    "c56bd9e3a3a2ca89adf5c8a8863d353544ac510a679a80b575acc3a3f63fa377",
+    "ca321d088b17201e7f7b20575a95f9f0a1ccd4cdcb9ce0ead7558f0eb5064161",
+    "ce42d617c5b70ad2d6d0fdc50283c0122876c4d1d3b688043534c270bd2348db",
+    "d0e18d9a8a3b018f413b3dc5fdd1a2c71ae932b0f44d4fe1d67de7cb602354a9",
+    "db98908fa80a0f5f7979bab7aec13a4e32ae42546d57020d2a0c8dee0e4b04d6"
+   ],
+   "variant_ids_not_covered": [
+    "0516e59444125cd7e4d66861403916a1c2a4faf3303d4b44e42572b79648bee1",
+    "18a66e727cc72e8a8145388c3c27db641fa10ed80c92ef6f63939af9254e1340",
+    "65f4a8cd82b7b0c37516fd0a6db0c263a7de9e719b94fa5d756c293c8f22ac93",
+    "8ca8dbf0e3371db9ea2e660a4b69d2d22eaf21f31c03f6802a200a7c15b36573"
+   ],
+   "made_on_variant_id": "1427275d62ab191cd6ca88e42cbacdc4b4e45e02b994c2ccb5a57c30047537fd"
+  },
+  {
+   "shape_ids": [
+    "1f996393a8cc51f8518d2f224fcd34b44d86b5fa331040198b5ae9a6f4daa9b7",
+    "be1a1988bdb05753bb817c828bcc4245daa0f0d4ff4c94d5e292d28c9abc04a6"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "be1a1988bdb05753bb817c828bcc4245daa0f0d4ff4c94d5e292d28c9abc04a6",
+   "facade_squares": 17,
+   "outline_key": "0.0,0.0;6.25,0.0;6.25,10.0;5.0,10.0;5.0,16.25;0.625,16.25;0.625,10.0;0.0,10.0",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;6.25,0.0;6.25,10.0;5.0,10.0;5.0,16.25;0.625,16.25;0.625,10.0;0.0,10.0|4r",
+   "slug": null,
+   "apartments_in_cut": 15,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (17 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "06d107b90ed93963bf8ca7b900ff40ca5543c7f288abf7a3be36cec8bcfde0c4",
+    "b74079f38e70ee467321bebdebca7ef192dd5665db8c66182f205f1084940913"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "06d107b90ed93963bf8ca7b900ff40ca5543c7f288abf7a3be36cec8bcfde0c4"
+  },
+  {
+   "shape_ids": [
+    "4d231319598237475b1a7a6a607aff3ab2f05804605297322be025fcde5bda9a"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "4d231319598237475b1a7a6a607aff3ab2f05804605297322be025fcde5bda9a",
+   "facade_squares": 21,
+   "outline_key": "0.0,0.0;6.25,0.0;6.25,6.25;6.875,6.25;6.875,16.25;0.0,16.25",
+   "apartment_type": "5r",
+   "pair": "0.0,0.0;6.25,0.0;6.25,6.25;6.875,6.25;6.875,16.25;0.0,16.25|5r",
+   "slug": null,
+   "apartments_in_cut": 1,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 4 room(s) with a window (21 facade squares, each such room needs at least 4 squares of it), the 5r needs 5.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "737f6621f6d5bcc97c01cf5918f36e1d3623ab5bb686987aeb16f8329df21545"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "737f6621f6d5bcc97c01cf5918f36e1d3623ab5bb686987aeb16f8329df21545"
+  },
+  {
+   "shape_ids": [
+    "83a31b9bfb0834ad47a56851e0fdbbe3722f0fe695229331efe0707cea6453f5"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "83a31b9bfb0834ad47a56851e0fdbbe3722f0fe695229331efe0707cea6453f5",
+   "facade_squares": 18,
+   "outline_key": "0.0,0.0;6.875,0.0;6.875,10.0;5.0,10.0;5.0,16.25;0.625,16.25;0.625,10.0;0.0,10.0",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;6.875,0.0;6.875,10.0;5.0,10.0;5.0,16.25;0.625,16.25;0.625,10.0;0.0,10.0|4r",
+   "slug": null,
+   "apartments_in_cut": 18,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (18 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "f60b31c52a19de31263f4f6b17aa6947acf6d5deaa58dd9ed99984f9e3c15315"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "f60b31c52a19de31263f4f6b17aa6947acf6d5deaa58dd9ed99984f9e3c15315"
+  },
+  {
+   "shape_ids": [
+    "81eb7b946d80c82a14e7f9fa6fe2c29feb631f69660f9f101860e72d390704cc"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "81eb7b946d80c82a14e7f9fa6fe2c29feb631f69660f9f101860e72d390704cc",
+   "facade_squares": 18,
+   "outline_key": "0.0,0.0;6.875,0.0;6.875,10.0;5.625,10.0;5.625,16.25;1.25,16.25;1.25,11.25;0.0,11.25",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;6.875,0.0;6.875,10.0;5.625,10.0;5.625,16.25;1.25,16.25;1.25,11.25;0.0,11.25|4r",
+   "slug": null,
+   "apartments_in_cut": 1,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (18 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "764f973ae6db4615633ccffaf5a5948830af198ee25a79c472860006d5d8e519"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "764f973ae6db4615633ccffaf5a5948830af198ee25a79c472860006d5d8e519"
+  },
+  {
+   "shape_ids": [
+    "0f0b263efcd20812a7c9a3a68c49823b815c91a51199e2e693e8b6fd5b70826a",
+    "6143db40819c5d8ceda7f5f9a836b9a85181fd4753176dcbc600bca3a6d1f8b4"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "0f0b263efcd20812a7c9a3a68c49823b815c91a51199e2e693e8b6fd5b70826a",
+   "facade_squares": 22,
+   "outline_key": "0.0,0.0;6.875,0.0;6.875,16.25;0.0,16.25",
+   "apartment_type": "5r",
+   "pair": "0.0,0.0;6.875,0.0;6.875,16.25;0.0,16.25|5r",
+   "slug": null,
+   "apartments_in_cut": 2,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 4 room(s) with a window (22 facade squares, each such room needs at least 4 squares of it), the 5r needs 5.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "15c4665bcaffce340b96bd41d424e34cbf75fcda9edd2abfea28d8c0daa3cb08"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "15c4665bcaffce340b96bd41d424e34cbf75fcda9edd2abfea28d8c0daa3cb08"
+  },
+  {
+   "shape_ids": [
+    "74e107fb26d70e82e1d579390cd50607cee61218003251f4bf417c2b52a538e0"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "74e107fb26d70e82e1d579390cd50607cee61218003251f4bf417c2b52a538e0",
+   "facade_squares": 18,
+   "outline_key": "0.0,0.0;6.875,0.0;6.875,6.25;5.0,6.25;5.0,16.25;0.625,16.25;0.625,6.25;0.0,6.25",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;6.875,0.0;6.875,6.25;5.0,6.25;5.0,16.25;0.625,16.25;0.625,6.25;0.0,6.25|4r",
+   "slug": null,
+   "apartments_in_cut": 2,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (18 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "e683b9d91f5500d3a9c3f465e165a93d988232f99909a70e8d4dd727d8fa237a"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "e683b9d91f5500d3a9c3f465e165a93d988232f99909a70e8d4dd727d8fa237a"
+  },
+  {
+   "shape_ids": [
+    "4a8f7b88643cac46fee54d37bf6a1a524cc297ce0acc35a0a971b7d01c4c06ee"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "4a8f7b88643cac46fee54d37bf6a1a524cc297ce0acc35a0a971b7d01c4c06ee",
+   "facade_squares": 18,
+   "outline_key": "0.0,0.0;6.875,0.0;6.875,8.75;5.0,8.75;5.0,15.0;0.625,15.0;0.625,8.75;0.0,8.75",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;6.875,0.0;6.875,8.75;5.0,8.75;5.0,15.0;0.625,15.0;0.625,8.75;0.0,8.75|4r",
+   "slug": null,
+   "apartments_in_cut": 5,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (18 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "cfa184dbc936c877f90ebb83736813d5d0e8193633b0155b784457e05a7bc26c"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "cfa184dbc936c877f90ebb83736813d5d0e8193633b0155b784457e05a7bc26c"
+  },
+  {
+   "shape_ids": [
+    "cba72d60451ef7577d17d11395c7ce3bb7a054c46949532ad012def1eb0c9a5e"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "cba72d60451ef7577d17d11395c7ce3bb7a054c46949532ad012def1eb0c9a5e",
+   "facade_squares": 18,
+   "outline_key": "0.0,0.0;6.875,0.0;6.875,8.75;5.625,8.75;5.625,15.0;1.25,15.0;1.25,8.75;0.0,8.75",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;6.875,0.0;6.875,8.75;5.625,8.75;5.625,15.0;1.25,15.0;1.25,8.75;0.0,8.75|4r",
+   "slug": null,
+   "apartments_in_cut": 1,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 3 room(s) with a window (18 facade squares, each such room needs at least 4 squares of it), the 4r needs 4.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "12acfe142ad05bad7cd3e8da5b0aedc2fd4a124a061495234a7850f69fac1929"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "12acfe142ad05bad7cd3e8da5b0aedc2fd4a124a061495234a7850f69fac1929"
+  },
+  {
+   "shape_ids": [
+    "a9b38206b64d5ec5ce8b678481c9128ac04707bd101ec3b4736cc7f61eb5175a"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "a9b38206b64d5ec5ce8b678481c9128ac04707bd101ec3b4736cc7f61eb5175a",
+   "facade_squares": 20,
+   "outline_key": "0.0,0.0;8.125,0.0;8.125,10.0;6.25,10.0;6.25,16.25;1.875,16.25;1.875,10.0;0.0,10.0",
+   "apartment_type": "5r",
+   "pair": "0.0,0.0;8.125,0.0;8.125,10.0;6.25,10.0;6.25,16.25;1.875,16.25;1.875,10.0;0.0,10.0|5r",
+   "slug": null,
+   "apartments_in_cut": 2,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 4 room(s) with a window (20 facade squares, each such room needs at least 4 squares of it), the 5r needs 5.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "ccf16ccff3910b5d1e264b634f1d5d7478cd6b7517c56429a52ec3fd01908622"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "ccf16ccff3910b5d1e264b634f1d5d7478cd6b7517c56429a52ec3fd01908622"
+  },
+  {
+   "shape_ids": [
+    "c14dd5e1befe1aec315ee2f071caf89e7ba3f02f5f678d2123bc98a5b1539ec4",
+    "cb9225287deef5cb4ed581499af447c4c9f8306ad1c7e3bceab9b967a25f4091"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "cb9225287deef5cb4ed581499af447c4c9f8306ad1c7e3bceab9b967a25f4091",
+   "facade_squares": 22,
+   "outline_key": "0.0,0.0;9.375,0.0;9.375,8.75;6.25,8.75;6.25,15.0;1.875,15.0;1.875,8.75;0.0,8.75",
+   "apartment_type": "5r",
+   "pair": "0.0,0.0;9.375,0.0;9.375,8.75;6.25,8.75;6.25,15.0;1.875,15.0;1.875,8.75;0.0,8.75|5r",
+   "slug": null,
+   "apartments_in_cut": 12,
+   "proven": true,
+   "proof": "screen, argument A",
+   "reason": "The facade holds at most 4 room(s) with a window (22 facade squares, each such room needs at least 4 squares of it), the 5r needs 5.",
+   "added_by": "H216 (the screen on every arrangement of the study; each shape id screened on its own brief)",
+   "variant_ids": [
+    "06a18df5601afd9f0be7f19780da2f981198627b86ea593703d83fe05211a0a5"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "06a18df5601afd9f0be7f19780da2f981198627b86ea593703d83fe05211a0a5"
+  }
+ ],
+ "hard": [
+  {
+   "shape_ids": [
+    "91d243ed8c721c5d04e12b63deebf643560bc9740a286ef382cecdbc4efffabc",
+    "a8215c596d535a397449d5bfbd19032fd5c2f56ee0c41be3d721c1329ffb5419",
+    "3e91cca86232efbd2ddede0e7776f5e584b6d1cbe226c75acbf9b2ca17ca654d",
+    "e1d82a27903af6e484a020245af8558eaa172f98a75443b1d75f02ebdc3092e3",
+    "dd2654d02701a5faa56b3e98dcb5984f158b95cd50e615d95da552585da264db",
+    "5addf9a120d6717c84101bcdc0c3312e14c1d556522c4e61c1d0ae2e7eb76fd7",
+    "31bfa6a4fd11f4f84f808b78b4413bce67bcadc8331b14ea9ac544dc7082e9d8",
+    "3332d14e4a09a432912b7fb40f492bc4b37b03f3496012ef07d7c9e89b157d17",
+    "f0f7b9d18c3be7dba7dcaf5242fde62e221376ac0bf59a302cef07500c7bad81",
+    "50216f00df8f8a58d84f2411c2b19534761782512a5d88363c05b7723f5db0cb",
+    "f7fb94e4d3eb81569d1e15fd62cd3f4bf01fcad5fb1d08624697a6ac148eeaff",
+    "305a0c8a4034e3e7fc57478322192c71d6fe0f5a8da83528c80470dda71053bb",
+    "5476db9649f708a415937cb4bee70bf424da954aca696b45fa235869f93d595c",
+    "a89fdc25b3fdd64d4c4db1cad4d58e75acae358e096e68738d190fd64f295286",
+    "7e8f6f9a3694ad4acd5fa09e28274d5e25b8d3671f362f5f3ca9c3f15273cc04",
+    "ac4d713832e5978bd789aa44a38853dbfda3f92cc376a27d1a7df14a4b88543f",
+    "2d767a57beedea67dc54f09744a28c746abf1629d486ee6958148fa1aa3003d1",
+    "dcc245368806ab6611b912a2946b69e9cb69a4674d1d8e44413ff749d5133f23",
+    "e432d7abbbe954375748063eca04cc2407d6b901d6e7dac9e31bdd4a855a04c8",
+    "7d3f10006fc0b6ad41efd9b33e7903292c133bb2f8c796cd4cd3da90fad8eb62",
+    "8e7e0b32cd858d4bceb23697f22980273e6a1a6ad63033c48e1a392a27daabd9",
+    "3f22d67f61902efaed866c71d53ee34e743a30aec090014643443ffcc115080e",
+    "59bbc98c6fa871f191bb85325496480c4cbd4bf30dada2866c555ba60459cf92",
+    "9bee1234f917e004f66ac87447e24fe6e448d9bc318c65ba257daac56f925a73",
+    "67c6c83e354ea92d7a8f4a0c27254b7635c939ce9efc78a27565ebd0a99216ae",
+    "57b5274bde47dece0354329b17324b6468faec0886b55a0fc587ca88b07b3a71",
+    "67a59e916a94ca705a6942ea20439f9052f91715921bbb20a8c881187146fe46",
+    "e85abf756f1090c7cae9d600b66150b24b0f3a610a5eeed507ec7b01566257ad",
+    "71a47e1cf9ecfcb04ff666c2a72149f967490596421edfb8c9535260f6d3d491",
+    "e991a171e0d954e3339e52b49b7f6675b559937ebb3a44c3bb3c4af28e26d97b",
+    "3a99e366deee3813a666f14b911b5bbc6d9a46cc23ab4ada2b7a9ad33c2d6172",
+    "3b1308371fe28a813fff3a36879e88adcb7ea19fec4a9115e2c911f3ab08a2ab",
+    "49ee6d322aa2baded24475edfef2c836313f3a567f6215ce27e653c6529d978b",
+    "49a0958f57a4692cc4894a9a39dcf67b8054b3c9183f400f5054a6dc49960b3d",
+    "af36c872d040f3c14c0d7b7b170dbf59adaec21fcafada17d0f049e8b3a1baaa",
+    "b3c116562762f3e0ad7b496ec2390ce6043fd270e6a5791a54b7626ec5d46bb1",
+    "b99cafc23b72347e6421b270dddf7a58ae648d24fb656f70c6549aa3480786ec",
+    "f8f4ff79ee76f5edef36b158e5831925c13bba2dcfada3ad199169e84b9122f9"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "91d243ed8c721c5d04e12b63deebf643560bc9740a286ef382cecdbc4efffabc",
+   "facade_squares": 12,
+   "outline_key": "0.0,0.0;7.5,0.0;7.5,10.0;0.0,10.0",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;7.5,0.0;7.5,10.0;0.0,10.0|3r",
+   "slug": "r0023-3r",
+   "apartments_in_cut": 840,
+   "proven": false,
+   "proof": "not proven",
+   "reason": "hard: no facade square spare (facade spare squares 0, area spare 25.781 m²)",
+   "variant_ids": [
+    "1457f6e04aaa5b39de39d034172a162e5c30ec4cccdbb1711febf473cd2a21a0",
+    "1a360727fc86342b0f0a817966993e6c0845eb2dd559488d4806e019f9a884a6",
+    "1ff6d110d972c7eb36615271bcf7b124d3e4c95144c3077865a8ad9e9a2e4b60",
+    "29116921df3908d424453e0bfea69227843a550ee8dc36a34bade237d2e5a0f7",
+    "3884ab443b7d5e6cd2e48deb0623bf9a2cc743d70f1402ac073051a23b816f4a",
+    "450eff4acd97fddb8d0db023de239e5b478b28052450d222f67ea5841ce8ec4f",
+    "4a7dd43432e3f3ce3ad6a0fd72102fc13bd06582e42a5657c640722c41320d6e",
+    "61da54e26e4c3bac526ae60308fcf8e687975bbf4ee25a35c0d044550abd5ccf",
+    "6bfd8fe99180c510242bdd99ef96d7b8d4f69670cbed04f918bd48855bf8dc8d",
+    "75aaf33576d344dc5fad076de74134c1465c3c6b0b58c1b6ce9d2c61c1910b12",
+    "790b804f2ce89857a8d7e8864f3c6b9e78bb9f02dc44ac9cecfe6f425463782c",
+    "7a176521072ce3be79c5bada4a864a7db8ca7d818803afcaba384047b9578582",
+    "ad1c0f94d25b12e2d77252beed37c746ac2640d75057a00dbb3f1d462e901e8f",
+    "ad63102c8fdaa699bc0de5fd0680c5c47cc74a673387f82917032a645bd4a621",
+    "b2ad1050664e4e9eabca18401a08db2f2c9d1476d671c32778906bf74cac33e7",
+    "ba11bb2eb62e630eba58cf27ee3ef915a66b0855a77775d2dcd2dbe8dac8b679",
+    "c0fba91c4710c0a5d73355ddaa76bb3d00fff3fe489a6ee4e8d5f46261d50842",
+    "c2d17c3dbc2c5aa2919ba8a520e18c2f1a798ae35c7cb3f3fa778c071aee944b",
+    "c314231f51ccdad651470ae54dec35e0965786f756730b0e54277caf80654841",
+    "cd7e2eb57defa3a6cec88886f9951db01296102d1dc336c7616ac2745d83f4de",
+    "e6b10e912b91389a06e43b3b985ec2f741a106345a372d208921322831489977",
+    "e826880c3ba5a6730474670e2c86228824439312042087ca0ad8cd6bcaadcb31",
+    "ec601242b15692567e384bced7ccf688e6055e6c261487aae40ba388158e5322",
+    "ef42b69bfd51b227d008f2a9478d6ec9f3976ed4d2cf2a14aad61888b730f66f"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "7a176521072ce3be79c5bada4a864a7db8ca7d818803afcaba384047b9578582"
+  },
+  {
+   "shape_ids": [
+    "f917e58cab2843bb41f339dc755fec82531de016ed96367dee0bac34d15074b6",
+    "6896cba8604442082ef29782f34369120ddffd01272effa2ecb9e1633aa13ef6",
+    "beadc6794be3d4f573ff1c9f5e02b2b0e264e605ed1b7f93984865ad566a7187",
+    "25e4d0622a5907bfe9233d4c8c2a99777c9eb2d548d1598fe84697cbfbadb16f",
+    "5f9b0054b5d92dc0fbaa81e21db7801bf6bad63ed45654acb2de96e345db2032",
+    "bf6232b7cbdf107776dc1a67770c85107f1205b6a6b6104c29fc4e05ab4b45d5",
+    "fd7232b882bd81b788669bec633d08786d9d4806b8b5e4011099d4fbf3617d4f",
+    "2c7727def2b9899491ef0950da97fc35b1f9fd2cef0aca7f6ccc3db315a2b818",
+    "f8f616be50a3fbdc394bc16cd397dad8c7ccd43d708a974b567f5c5cc1d95b2f",
+    "962a4304abdc746d743eead5f19fddf9fe2038ee34ff58412a7b236941088619",
+    "1d147b309d6583dcbdf365c4fe36bda72bc1798ea04745ca5e1874ceb5a4b67e",
+    "5a2ff19ed41ab3f0b9d5e5bf978dc5d5da6b6bb177ba14d80f6c27f101380a56",
+    "f0bbd7e23f938890f42f419c9136253adf73e9ae9e1a16eb29e5eb28f201190f",
+    "5ad0d60998485961ebce673cf895f79b0f571bf16e15bd2ffe8492823eaf5650",
+    "9c1d706e35702feb14d96c23253419ad2551f45b35cc4263774b4954b904b7e0",
+    "4ea88d7e1f30c396b0ee73f4f1b406d2e778a1eaf59e770e7ee462e23dcd2b7f",
+    "e76960b853bd281f2883398f23b6c61cfaa4ddfec65b2f766afe2e866576e1fe",
+    "ef9f9f52bc99717526d0f554c70ef9716b83bc8ebd11fe2965475d7536a7c81c",
+    "17c4c5cf08e34c8d1ef54885b175f794d302528872d561676a03409837187350",
+    "33ba2b8cccfcd8c3aef4af5606a5983b3e85d5845804d8380004cf41e37fe018",
+    "9e99714299717940c8f02bd4c701f4d372cb0f66663df0b5cf068dde3688c768",
+    "2b79ad89ace1d0242ad32f2b16644d2f86f72cea601e6ce7bb21524caec4f6d4",
+    "471e3093cc57edebe7595e04e0e07d47d40a88aa5ffa6e372b3fb8af818f952d",
+    "9975af61d4efd99f3639b4b5f8e32abe2d43cab8b6a008e8ab4ca2c9a54d5d9f",
+    "3c59d99ebaf667ee6dc5ba93984c92c4590462ee1a25c4805694165d68575ba4",
+    "4e3eafb0299a11ba14ffee58f49e099bc8b8f82b4708eb0020c6bd9aee71f6ed",
+    "b905ad2d420818a9665ca4db767196e106490c5ad1def58fa45d60f1cb7a6179",
+    "ef6d7b56ff3babb43f1589eede56d488cbe5d9025f1d52785823b83b98dfe951"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "f917e58cab2843bb41f339dc755fec82531de016ed96367dee0bac34d15074b6",
+   "facade_squares": 8,
+   "outline_key": "0.0,0.0;5.0,0.0;5.0,8.75;0.0,8.75",
+   "apartment_type": "2r",
+   "pair": "0.0,0.0;5.0,0.0;5.0,8.75;0.0,8.75|2r",
+   "slug": "r0040-2r",
+   "apartments_in_cut": 603,
+   "proven": false,
+   "proof": "not proven",
+   "reason": "hard: no facade square spare (facade spare squares 0, area spare 3.906 m²)",
+   "variant_ids": [
+    "131ce8ce471a3525114153828a282e3fc532cc73ebe65434946099bd6e60d844",
+    "2cc31104a4c49bf5f49451d6aa123237f13501550fc65eb5338b3a854adfa452",
+    "343f770ece1f3d41b5bed34acb5c8f7f896b26f4fe1eb4cb575b5e799d762200",
+    "3d83965e65da251ed59d9b2ae34d940bc81103df0a8fd34411782a688b7cea3d",
+    "47f36176024da8a1b692165def9cde9e19b1efbab837456446958b93c893c73b",
+    "4f05bda7da188f76e1ce4359a45c1d5bbb9f45a0212ef2bbb82f371bc6c677fb",
+    "5536f729120a1aa156e1c729224ec09817ccd266843811c970b68cf92c7d080c",
+    "5abfe4880ae853c496451abf6a7f681bf3774c6f42788d97efed1653df7b96cb",
+    "6033991cff2a498b00c9f5fe756c7365c053d1f94d7a69bb42e465524089b87a",
+    "637751830e64bacd104144c3fb41a335e834744c083e19c111f084878b33d5d2",
+    "8112d7c4046f23151dc096a57fa1c55b70d0d36f0bc9eb29f8fed418ef3164c2",
+    "85b7ef6b8acc1c9e25408fe94a7dc1b22a146f454f0f8c650cd8a725f650fe24",
+    "86b6167a35584691adf42ba95b9af47a94789e205fafa54a60132cd9fb7b7473",
+    "a3bcb242ad52b8c7f490d7cd81f4fc5a8a2c79dd81039f2fc76bc6a9364bde3d",
+    "be7dd8556457b26d5e058f9070e8b69a624aa65296390493fc9ca84712c648d5",
+    "df0a1cae55cd5738523c1fe58da681f4522b9037e30078bf54f6da0f84aa23cc",
+    "e4f82d47f5c517e454a9a746f31c7a422847998338e4e09af3d6b7efc89679a1",
+    "ec8c229b45ce50479bac9bf2d7fc5f8b4c98e71c729b08db9074323b74a18764"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "8112d7c4046f23151dc096a57fa1c55b70d0d36f0bc9eb29f8fed418ef3164c2"
+  },
+  {
+   "shape_ids": [
+    "4b84a952861723e6a5b9b0f48cc45266f4876965ba82427d1a498af2a8322fd2",
+    "5dea5c5c3de59e779a51cdc11aff6035c8faac169d242797c091d72eb8c7770b"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "4b84a952861723e6a5b9b0f48cc45266f4876965ba82427d1a498af2a8322fd2",
+   "facade_squares": 7,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,6.25;0.0,6.25",
+   "apartment_type": "1r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,6.25;0.0,6.25|1r",
+   "slug": "r0041-1r",
+   "apartments_in_cut": 601,
+   "proven": false,
+   "proof": "not proven",
+   "reason": "hard: the floor area spare is below 0 (facade spare squares 3, area spare -1.562 m²)",
+   "variant_ids": [
+    "a92a1c785aff665a3f601e3f17add475411265bac35a7978f1a05b5eea470421"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "a92a1c785aff665a3f601e3f17add475411265bac35a7978f1a05b5eea470421"
+  },
+  {
+   "shape_ids": [
+    "ab336e38fa012098e09f7ecad687f1c9b4efb565ae0086a19f555f68e6a4c275",
+    "8712f7207f35c250ead638030766194ca72bb27073c2619b3362c0e8bdd432cd",
+    "6b27c4a54ec4ed1801752092460dd19f792fda5742cecdb67fb7464f9943567d",
+    "ec77fd4a72b15226a2ff9f87532a0d318d1b66da41069a3aa88765d75f53ec16"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "ab336e38fa012098e09f7ecad687f1c9b4efb565ae0086a19f555f68e6a4c275",
+   "facade_squares": 20,
+   "outline_key": "0.0,0.0;6.25,0.0;6.25,6.25;0.0,6.25",
+   "apartment_type": "2r",
+   "pair": "0.0,0.0;6.25,0.0;6.25,6.25;0.0,6.25|2r",
+   "slug": "r0069-2r",
+   "apartments_in_cut": 413,
+   "proven": false,
+   "proof": "not proven",
+   "reason": "hard: the floor area spare is below 0 (facade spare squares 12, area spare -0.781 m²)",
+   "variant_ids": [
+    "796501fa8231018b7cf462c24ad1255aee3fac4bc6e00b822af1af1f60315cbd",
+    "9fd5b7dd131e793dd152734b395fae11a2b0db7b25541e76f4d9d3c1d12d1968"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "796501fa8231018b7cf462c24ad1255aee3fac4bc6e00b822af1af1f60315cbd"
+  },
+  {
+   "shape_ids": [
+    "a0ceace032fb36f6d9f62ddcbf446b269627fb19bfb993a36ccf8b007b8fd810",
+    "ecb9de863d3576a33bee50ea6ede72f81c640f25d5ef1b51f1780d423a63ad02",
+    "164f197299681140c32d9718cc88b9ddcdb29f914601c9f857f32c5ec444ad66",
+    "cf96676925c6a65297f311ff87ecaf5aa70ce99ebfe333f3ac3d1497df24e2be",
+    "a7373003d531076b449b33647f2e941fca97fe6bda577f64f63bf8ac4eeb50d2",
+    "55ec02332f720432f55bfc271c5b0531cd1f4052c7265df8de9f4addfce6f6de",
+    "f63c3993125881dbb37d1ce6483a2178e86bc2e3cfe445d226532db758aeb0e2",
+    "e3461e2debae303709798afc64c959de915741ca92a95d2afccb35984a2ae229",
+    "f5f5b852b781eacfe1eebdad24ef985839b856501a7e54082b32d3f1644d1d80",
+    "0d5070813afd6dd1ea52cb7db7ff8c6149914451b6ad7996c861e9154dda0012",
+    "a4c05c0112511565acdf4ddddb4045cce688fbef7cfa90a7fcc4fed262c6d9e2",
+    "1972cfc0646d4317dac63c5085b0f0e3ece6209ef0782847d0f9a0f55031d45e",
+    "933f194d832381207c6e34671c22ffc6a9aa4eeaaf72ed00288efce76b11bf89",
+    "ae0ce704403e493f076bee0094f23c70e1a8c799083d998bf1d1b03243ac5f59",
+    "1b902a7261084302e336ec079ee0acfc42b100afbffa2da944d3c7600e11bd66",
+    "370465361fc44ff535ecb5691dc9642a548667d4946ce882919ba26783552f70",
+    "3739efebfd76377edab607bedd10698a48da9746cc12c6523788a513800104db",
+    "aa375c57b2ad958acf38c9887f7e00dd4fbef7412aed86c0eb438d88a26dbde1",
+    "2b27f4b095a0224fa0ebe6c8dfd00957444757f69bc4d37f6e23bd61d26a94fa",
+    "2c141e73890f89df708d790c1dfbdee85faa9772a9fbf721f603fa625cabd9ed",
+    "389beed543315196728f0d183f472e937ac75d9d6872b75ccade9403e6ff84a7",
+    "c6a8a65dd129e1b1ef666d5dde7dc5e50d83d9f6e454799a2203b61e347c55c0"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "a0ceace032fb36f6d9f62ddcbf446b269627fb19bfb993a36ccf8b007b8fd810",
+   "facade_squares": 12,
+   "outline_key": "0.0,0.0;7.5,0.0;7.5,8.75;0.0,8.75",
+   "apartment_type": "3r",
+   "pair": "0.0,0.0;7.5,0.0;7.5,8.75;0.0,8.75|3r",
+   "slug": "r0136-3r",
+   "apartments_in_cut": 241,
+   "proven": false,
+   "proof": "not proven",
+   "reason": "hard: no facade square spare (facade spare squares 0, area spare 16.406 m²)",
+   "variant_ids": [
+    "0929eaca30f790f97347e67b862c16b1fa12d9bebf0bff5c454122c83b5d1256",
+    "525c32a8a7f670b871de29219173302cb05f92a3866888e4d472381fc703cbde",
+    "6aec0706628e91619c601d40eb112ce998ee17f1f7637e3b97938a40b9c6168a",
+    "6e9243daa805a29edfc01451b9dc554b40fb287d03289cb1314c0b93b1c2fb14",
+    "71f7f38710556533b6059d7cfba344abd1e95a0ec5546179610374e1e590f355",
+    "9543a0ad042582af90b86edddc9b2e8dba079db343ec73849ff937e9005468f4",
+    "a02f08fea57eebe6f24dff8fb1266b9c5786dba41c8d97f6c77512b6d02b22cc",
+    "a20d32c2fce6e990e279b5228b26f7f1f80114257e076205752f884693a35b86",
+    "b239d86c987fb4ef442037b4873e3d2204cf00760b3aec396d2a366eb7ba93f4",
+    "bf3c5fb6af8ccec9037988cb273c4da02321c999357a063f4fb631de4bc9c71f",
+    "c370a2bbb6e597f91ee647e49ea3fedd2f425e6b1bdb3ac81226cfcf6ea8a933",
+    "c49103b5ae53ef1ebeecb054b68a7f150c079af69ed9987fe25b8c8c5b6f7d57",
+    "fe4072221a3fb549b5ee26b3cb5e59780db96ef66e746d386e2485c65016424a"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "525c32a8a7f670b871de29219173302cb05f92a3866888e4d472381fc703cbde"
+  },
+  {
+   "shape_ids": [
+    "2dbc9aa0d357e997b1d92d13a073589b13ce367e23e4a1af6c15f7512a40d21e",
+    "bd57b638ae41cf4ecc736a05c6bc667612360fc2082a3c77f055c2d845bb98a7",
+    "e364b4b922ce15a15f27054900f9ac6b16b1295f4bc2922d35437b3a1f54e6a9",
+    "d0c2ccb773fdcd4f5d9b5104305a79e512141ff4b0654a1d0bfd69a59153ad45",
+    "5a5d709f08ef783756ece48d6899c47d44bb23e460ce11c365cd44c945637ed2",
+    "6e3de6d01a02e11e2cc3ef2ce6c8df6497164dfcee6af09e4ad5a23364f2b55b",
+    "2c38a76d8d1bb4d4ad28b64276cf57afcfa866ae9555035225469e5391ee82a8",
+    "5968dadf3ad5a2c1ed63c04ac59b33256e893dafad52b963334c3ebc8ff326b9",
+    "58530642df5213de74386893f478eac0c1ccedbc522ba7449c38a8b91d47823c",
+    "c6b934c7706d78d451a1ae1d10600fabd09f53e7c321aed8035aa28c4c63ec32",
+    "fe800e6ef2ed2f53bed9b768dfe09bda1fab27cbf46486672bd9f28c1d792fa9",
+    "ed99eefdec74b2f7d497a44b2eea42519fdbdd4b0cb52768b9cf8f64ffedbb62",
+    "2a78ef9490dbdc502ce1d1070017cf69970d4aa8bcc24503e45f2bbbfe56eff7",
+    "fbd0d11ce8ec59316c8319e40abd01b81d14fafb8a1845c4584d74a36fc28911"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "2dbc9aa0d357e997b1d92d13a073589b13ce367e23e4a1af6c15f7512a40d21e",
+   "facade_squares": 12,
+   "outline_key": "0.0,0.0;7.5,0.0;7.5,3.75;0.0,3.75",
+   "apartment_type": "1r",
+   "pair": "0.0,0.0;7.5,0.0;7.5,3.75;0.0,3.75|1r",
+   "slug": "r0169-1r",
+   "apartments_in_cut": 188,
+   "proven": false,
+   "proof": "not proven",
+   "reason": "hard: the floor area spare is below 0 (facade spare squares 8, area spare -0.781 m²)",
+   "variant_ids": [
+    "1217bb3fc538ccee9efd7e1c0f152d3750dc83b5bd61c2b7b86b2a160f22a6fa",
+    "44ea019db3b12733a620d83d9f2fa6537d55d80f2b96542e88054f7c01cebcb1",
+    "4c8a9870afcbbbff0439319af97047894e5ace75f0221cd6aa8481ed6ba15b85",
+    "5a547523f77fcc15ad36f65d26ad01684741712ad5779876c3cfc71ef6d7dc44",
+    "8a0e10d6f53c010e6d8fc4e37074c0f71bd8a269729865f6fea3f8b1b9298a0b",
+    "9f2fe98f0b621e17190410b4a0b53e2d01355ac9e13937b53f263a1104f80957",
+    "c181762266069116cfacbe61ceb67a77f43342ff45a8d9b2cb301e17ad060ece",
+    "e6f7eba031611675895fd5d276959cc52fc989d687fd48c98059ae7fafe4d10e",
+    "ea5b2d6d3e6d11b8261b035a33e95829fe03d97780d7487eec1cbd2219f3fc7a",
+    "f0c13a4df4e9eadcc970e1d54e58d1725f8d624029e04ed7957b01f13aadf0b1"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "5a547523f77fcc15ad36f65d26ad01684741712ad5779876c3cfc71ef6d7dc44"
+  },
+  {
+   "shape_ids": [
+    "0ae9d6877387de29467124b3a58bdbf615443b27d18834aff530f6235b22588f",
+    "1f4bb6413f3f49ad84f2ae5093d011eb8b378ee1882713f916204ab9ad59ff24",
+    "ad3fe616325b06605ccbdb144933af552a6528f6ee1815911f2ae003e702dd75",
+    "f3f8e34f831a3b81de624e8e388842594b145ccd01062dbb1481cedb04f66f14",
+    "36b1d6d8a680130c4c5a4feb80f0627e5a45f9e63f59cb104e9d428cb88840cf",
+    "6507904ea313e829236c7723b4faad62282edebb475ad1ffa033f95d8a091288",
+    "d8e5326cf5c273051ab7696931066c4ab990ec6009c2871cc8c5818089b192e1",
+    "eb90d4a7e6149038985039b7bcb78e586d448ebd74bc29048c953cf572dc9ba8",
+    "a286f40ff5110c4b9c45badf199569213683b96b127fdda8edc5e832cf450352",
+    "6a3c3ce3ad70e80f6a6b5f8a631468acefeda468a4cedb066f8595c53623ef7a",
+    "0c660b8e3417b31b4bd6f328b483f6bcff13495033310316759fb43ac73e33c5",
+    "8419e1a601e158d6ead70126f5bff848172dd2f1a7c8cc03243895a77935960c",
+    "8bbb069122fa3b8d59d141cfbcb0266ce4000f40e1804705296407363be3cc32",
+    "b0c8c9c2acd12b453802b3aa303e17239b21ff876e46d3aba2680b90ae3a937b",
+    "3f4d735b552dc3b3929f206c91f97b52ff5ee9d3e1a8251c2ab2094333bc0bf9",
+    "578cd28c75c0cdb43448d95eeb98b3ec002e33951dff8f3466459629249efa08",
+    "623b85987016a259761d4258fb29e262aaa6eb7e5376edcb6e2eb7a564e65635",
+    "79cf8433732ade487de6c6088f5b988d4ddc70ad631fabd63415c49ce9cd716b",
+    "883ab2fd3fe7400919c1e8d60e1cfd8521b28038df6ac083754f136bf0400a90",
+    "c4dc751a3ae787f31815f2355800b35b6c33756c8694e05b4cff7fddecf3e69f",
+    "f73a393d832cca874a9fa1b7c3ad4616179ec58f79777776df07a97c3b67105e"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "0ae9d6877387de29467124b3a58bdbf615443b27d18834aff530f6235b22588f",
+   "facade_squares": 16,
+   "outline_key": "0.0,0.0;10.0,0.0;10.0,8.75;0.0,8.75",
+   "apartment_type": "4r",
+   "pair": "0.0,0.0;10.0,0.0;10.0,8.75;0.0,8.75|4r",
+   "slug": "r0210-4r",
+   "apartments_in_cut": 153,
+   "proven": false,
+   "proof": "not proven",
+   "reason": "hard: no facade square spare (facade spare squares 0, area spare 28.906 m²)",
+   "variant_ids": [
+    "0aa1c712ded95197880e47f2699327458e89f765a17d4b628aea9af25698f859",
+    "19110ccaa41985a66b9654a83dcfee91843bb5a13148692b657f0f0ff0bc82b5",
+    "3ab925e70d1177e293f81898cae780d7d3f018dc423aae8482ab72a93ca51336",
+    "45e6cfca13e469c04e2d5179efd150780bf79b250373c23d269a5dd92fb400ce",
+    "4e2784ae343bfadbe32921e94496866a2dacc4753402fc9d77400bd8f8d80d5e",
+    "54e626dc1acfc36e75f42de082dfe095e608cf3c239d741905029136a1b85330",
+    "567e04cab1aeafb51e28f7728f3b907ec6467c98e59f176cf6ffc12459d69ca7",
+    "801b5aeea54239781d2b95a4c17e962a2cda4a011f14b779dc44af3a438c611b",
+    "87edb86491d09545ec4612d40c052bbf47edc2e21161dd97f60d3ed827426cbf",
+    "d8542a2cd6d839042060e2f15b7732b06ea8ac9ad727f0ad62e20abc98c30b42",
+    "de7f79a981ef825577a4dbd716f658348ae8feda4baee8f0ce6797213c79ad91",
+    "fd2091dcfe8eb03a52421f78fcf91262f4b924100a10cd61630109df20e3a8ba"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "801b5aeea54239781d2b95a4c17e962a2cda4a011f14b779dc44af3a438c611b"
+  },
+  {
+   "shape_ids": [
+    "27f836d81e5bbd1f91ea1fe08d99d5b470c6b2f5dbc049bb35983e2b4166afc2"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "27f836d81e5bbd1f91ea1fe08d99d5b470c6b2f5dbc049bb35983e2b4166afc2",
+   "facade_squares": 8,
+   "outline_key": "0.0,0.0;3.125,0.0;3.125,1.5;5.0,1.5;5.0,11.5;0.0,11.5",
+   "apartment_type": "2r",
+   "pair": "0.0,0.0;3.125,0.0;3.125,1.5;5.0,1.5;5.0,11.5;0.0,11.5|2r",
+   "slug": "r0296-2r",
+   "apartments_in_cut": 101,
+   "proven": false,
+   "proof": "not proven",
+   "reason": "hard: no facade square spare (facade spare squares 0, area spare 14.062 m²)",
+   "variant_ids": [
+    "cedac5fdecff9520e92da992073a5b95577e9344dc69e1632d65aafea44230de"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "cedac5fdecff9520e92da992073a5b95577e9344dc69e1632d65aafea44230de"
+  },
+  {
+   "shape_ids": [
+    "e6243e09ee7790e9424b94b01b65ef3ad1962425f2755509808de7ba9eaf3259",
+    "4c53b840275db0da2a1c986af138506d31e82be25af3e35015023f436ef961ee"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "e6243e09ee7790e9424b94b01b65ef3ad1962425f2755509808de7ba9eaf3259",
+   "facade_squares": 8,
+   "outline_key": "0.0,0.0;2.5,0.0;2.5,1.5;5.0,1.5;5.0,11.5;0.0,11.5",
+   "apartment_type": "2r",
+   "pair": "0.0,0.0;2.5,0.0;2.5,1.5;5.0,1.5;5.0,11.5;0.0,11.5|2r",
+   "slug": "r0309-2r",
+   "apartments_in_cut": 97,
+   "proven": false,
+   "proof": "not proven",
+   "reason": "hard: no facade square spare (facade spare squares 0, area spare 13.281 m²)",
+   "variant_ids": [
+    "ce6773feed2eadadadf92f5b88229adbc6b9818e38a26f4ee42a0772a856e4b0",
+    "e50c5cc590170b2864229293197124c566bcaa805833068ceef2977deb06e3b5"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "e50c5cc590170b2864229293197124c566bcaa805833068ceef2977deb06e3b5"
+  },
+  {
+   "shape_ids": [
+    "f8fb4b442cb76a8c7fef7c52eb4d544c375e19aff650bb05a83a905e972e2a7b"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "f8fb4b442cb76a8c7fef7c52eb4d544c375e19aff650bb05a83a905e972e2a7b",
+   "facade_squares": 7,
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,5.0;5.0,5.0;5.0,6.25;0.0,6.25",
+   "apartment_type": "1r",
+   "pair": "0.0,0.0;4.375,0.0;4.375,5.0;5.0,5.0;5.0,6.25;0.0,6.25|1r",
+   "slug": "r0312-1r",
+   "apartments_in_cut": 97,
+   "proven": false,
+   "proof": "not proven",
+   "reason": "hard: the floor area spare is below 0 (facade spare squares 3, area spare -0.781 m²)",
+   "variant_ids": [
+    "58860d007e61319c32d15d2a25e503f9dc4c45e5859cb4adadb96968320fc0fc"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "58860d007e61319c32d15d2a25e503f9dc4c45e5859cb4adadb96968320fc0fc"
+  },
+  {
+   "outline_key": "0.0,0.0;3.125,0.0;3.125,1.5;5.0,1.5;5.0,10.25;0.0,10.25",
+   "apartment_type": "2r",
+   "pair": "0.0,0.0;3.125,0.0;3.125,1.5;5.0,1.5;5.0,10.25;0.0,10.25|2r",
+   "slug": null,
+   "apartments_in_cut": 66,
+   "apartments_remaining": 66,
+   "made_on_variant": "d48091148b1754c27969a4bfc20add8f275052c3ff84f0c08d707c6eb50987d6",
+   "facade_squares": 8,
+   "added_by": "H214 (round 0)",
+   "shape_ids": [
+    "d48091148b1754c27969a4bfc20add8f275052c3ff84f0c08d707c6eb50987d6"
+   ],
+   "shape_ids_not_covered": [],
+   "proven": false,
+   "proof": "not proven",
+   "reason": "hard: no facade square spare (facade spare squares 0, area spare 7.812 m²)",
+   "variant_ids": [
+    "d15d2ce36157d4ba2162981363e5bb22b72705581e89969b2ec69ff95be520d9"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "d15d2ce36157d4ba2162981363e5bb22b72705581e89969b2ec69ff95be520d9"
+  },
+  {
+   "outline_key": "0.0,0.0;5.0,0.0;5.0,10.0;0.0,10.0",
+   "apartment_type": "2r",
+   "pair": "0.0,0.0;5.0,0.0;5.0,10.0;0.0,10.0|2r",
+   "slug": null,
+   "apartments_in_cut": 2063,
+   "apartments_remaining": 113,
+   "made_on_variant": "f2f29e4ade45e5e43ae4a927f2803c936a3d227a479b62646a66eef984f561ca",
+   "facade_squares": 8,
+   "added_by": "H214 (round 0)",
+   "shape_ids": [
+    "b0b530ef6ea92dd7dade1a65cfb6dc149dbdbfcb68e9ec49c0c5fb50946e6b42",
+    "f2f29e4ade45e5e43ae4a927f2803c936a3d227a479b62646a66eef984f561ca",
+    "59541fdcbb6ddc5ee0858f89f085a74340b1a729d1e46f3f0316e88b78555ca0",
+    "93b3a253a8fef5211188e1355cd59c5ae6746de2be77c43e17ff4ffc9d30a712",
+    "7f74638d876ba24cf2ffd6168d72013faba978adef979345d82a4882187b84b5",
+    "3e48852576938b51e8b8423a4e3ad320da7eb6bdda1844f7e926f7a0737d740e",
+    "4785aec2e77a5831d6ff56105c11eaaec32fd193146617d5c5f85a085a3a2d79",
+    "17b6458be2ef41255c1e7600f286f44e053cc7b74460d8bfdd78936342682131",
+    "d5a036ca289e317a42332c129356788a3ec410aef37ea491bfee00d9c875ac9a",
+    "c279ad52bbf3717737119eca854ed8b557f1af82b9a1c2774c2e1792194c5dfa",
+    "ea9fe22035ccbfc21d6b81989b8940e03b131160491881478c98b26a395b4e7d",
+    "13fd713cccb44242b6dfecc90c29b8e7f0d6a1b44e25c0b334eecce5d95b3a7b",
+    "b43278f5a9da07468b616cd43b4a47696bb1db8040574b810c87ff7a04fafdad",
+    "f2d5940ec18e5d2f5764637f19a0409097fd2f5df4f23ca542dacbb2725023ba",
+    "311f9b668c7176db3fc6c01e11153454aa18944164c313b7f3e1bd449ce33661",
+    "967b25c794c084133a95f8bd5568dc966fa40c6eaebcd6b291984f2588f441c6",
+    "eac9d698fccde8ed99752218f584d2a2baa3913a64599ef8ad68bb2fa35c6498",
+    "0b3400fdf3f9ba83e6b719baeac200fef904e3d540b8500efeaa33d4020c256a",
+    "6c88f2d0b7793843f0068b3fd713376f665ff39252263593bac53816ddec118b",
+    "d722abd58d2245a706757bcd25a5f31d75d0ca04d3a0238eb41db5594b7fbb9d",
+    "dd30c7ae06eff5f93ae43487c5c44a2bc779adc0dbd29eb84f795cd024ba4eae",
+    "e4f5450414e8d7f9d7a9f7a3f83df646139370959a0b2dc1555c9b9b9fed165f",
+    "1aeb3c1c415d6a4283bdff368c1c9c97276af7e7b463dd4735c28360f28c7398",
+    "4d10d88e81353502da7e9cf4b20b5b3a0874f12ea1a478b70722c34dea001ea3",
+    "cb6a0d0d4d9483e5cca0bcb165e580b838ab5ee5a37abeab08a95e80eb5d3105",
+    "cfbc3cda89e0c0cfe5ef33c2af378aa080c85c78a24f974a7bd6c1d4aa8b2cd5",
+    "5bd17b590a6b4e832b9d73626ff03d5e0ccabd882236810954f58753b11878e2",
+    "792cef656698a6fd2b947781a9b66a2268c20556d64d138a4c86871b86573617",
+    "eacc3652b3e09dcd38c4d21aa15948790d4c46642a1a99fff8cdfaeb23265059",
+    "11b8c955c955e31831ac92655494a99558417b90a39568014c313625ca1d7991",
+    "2109c1e964433047d9dd545317a1b5bf4f7d1fd139f6fd99b1d62a0127a35dc3",
+    "518cb1e91133d1c847ee73a5176815a8222bcbc028d70ac220bcce7249dd8f0a",
+    "71bc0e3a75de21b94f00c3b5f16f07121147eb3b7f105d3d4ad0f04459ff4656",
+    "f854434459919dbbae1d8c6b90f936d88109becc8ec5759df92661a6eeaedaf3",
+    "058aea8016c393e45e98ba68117cb09143e76634e0b9b63e5eebef0cd431a09e",
+    "62fc90c6c4e148cd704fef9aca47af839cc170c38b51e41a3b790bc02ecae884",
+    "2a277c682ede56f83aa58d7c115a5c5215f3e1eb4e5fc5cdbffb040bae5ed33b",
+    "3db5a88e780c450ca1cbad3c5c9a14fb3e4f44140f93a29cb47375d82d22f5ca",
+    "6825ad9353bfbf66250fc403982cba376cbae7369346ffefe096ba6b0137d2e0",
+    "6c9caf99e6fabb5abf69a645bba5369b0a574436c9a4f78a45fcdbe07c5c5213",
+    "b3ed99092e9873f074d5f9c541be7b7512073c4ed024d948493b8d092a247daf",
+    "d4c661ed6f001b85e5656a2caf3cb1c81556bcc40f1a05b09458065d6e495a75",
+    "eb77d7b944b992ddfeea840ccd61a0fdaa3ec168b629d70a5b1fb0ea4a0c5b4d",
+    "c28b0a1c0ebcf4a690d8a14e4a640b661755bd018e1759c863c7ef9767fdd70b"
+   ],
+   "shape_ids_not_covered": [],
+   "proven": false,
+   "proof": "not proven",
+   "reason": "hard: no facade square spare (facade spare squares 0, area spare 10.156 m²)",
+   "variant_ids": [
+    "14b1401c50329a859f1705df3602a6ce2ac4984be57d8520bb6493ce747fa7e9",
+    "17cfb99d582a2e2430dd78ccc7a301637e8dcba8bcd7571ac5e105b097945ad0",
+    "186f9d6f4b29e4aa8b3f917adc85506a6185d3dece758ca8be5a1bcef41520b1",
+    "2aed8236169eb4b9c24f152ac4b1108a6119c4a8237f9ef0923885c7c5dfa882",
+    "2dd071c5c6595ef0165514e671de52b66d005b238d2d4f6f77060056f7b5fcab",
+    "3999e99a0150cf0ee54a1854e33f614e358486c29fdcc6cd048b5b5ce62831aa",
+    "454debfaf5fd9ac723d02c5a3cf3fec6de7924234966aa39be4c82d2825caf12",
+    "4dd2c22f58e81d93b6e7c35bf28f4e3f8781b2597213a299c3e1bfd28e5f9e12",
+    "4eecb4602621ba6af85549ed4d4eea85644799de6486535a50023eb723ef25ae",
+    "588706ce471e2a36bdc93da57d4631ab67ebc8de9c1bae37f510aa27d251ffa9",
+    "66b60b0638281f0eb54c55ab88e48a14043b93624ea250fdeaeda9e2449573ca",
+    "7700462dc0ee5914057a686faed597dc31df82c19986dfe2818ab6ab9ad8abf5",
+    "77f26fd12e8d4e4cc9987c43ca78a408933c4a54abc78b621475bb92b7560c48",
+    "9827d0ba2d7ca18c350c509dcf0c6df2a282d566f07a6c2c53c53412be32d7fe",
+    "b86790bfc82a75a08c902a1df8b6bbb775d8c73cb346c9961ce7908da288ed7a",
+    "cea41ff50ee52100fe48673ad4242914241ea2faa7bf7db58cb8fda404d9151b",
+    "d74164e378e4bac8fec1e667faeb74f2048b8f5a4ea9d9bac19568502eb746eb",
+    "d9644db12c00538d5a88fabee6aa0d2a6b89a7a5c109b8129b7d63fba4e8ae87",
+    "f4e51afe95820f1cf2e7903db3ce59eb227fbefe293c20d02655be73e5b710f4",
+    "f57e7530ad9c05db8bee6ef4e7588f6574f68295634f2afba40fdc52271c744b"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "186f9d6f4b29e4aa8b3f917adc85506a6185d3dece758ca8be5a1bcef41520b1"
+  },
+  {
+   "shape_ids": [
+    "46d92f6bc2f4f938544ef215afcb832bac69b3b8bc01f20fb786650fee4b35cf",
+    "78463e62e8cb4387a6653858762ffdbfece67e896c402d58e97b0787c809705f",
+    "7369b67cad1d3c930f35b93cdf3684951e95f8102af91cc424d5e1d53c08b21a",
+    "d8704dfe33e2b5dddf3afc607d6df092f1c0aaa7af09bb0381c8190f958f2209",
+    "447f90aa31e8b8a5d302fe2c9c6e26b1319e86332b490c8190b5c6f7035cb1aa",
+    "01379ca5f5ac828252f87dd7f7f8e4bf466085a9cb8af9b7643afd8106d51a90",
+    "793aee27f05d019c19e12e74195c185a04f845a20b784f8077b114a81c944483",
+    "2f6a8757dad1d83f26c494393cd488797f289dbf18ac4643f08139045cdbcc38",
+    "7b77deb34a33d4c7808864224993c4c56b9ae715a0aa3e6df0f8139436a6e1d3",
+    "f0aad7399e6751b57ea52a104e900d1bb8d1469d6e969bd609d0560206e6843d",
+    "c612b56feb71c06a528ebe1288cf3e712644decb147ed4bc305145a40571e5fa",
+    "0819ca317a7f7d4c097ed16495c60ad1ad6910bdc9a562454b7c4773d64f12fa",
+    "ed9c81ed40dd99706bf9f8bc7c27799828203dd40821ec9a04895947c48071ab",
+    "f12a480c59139f4d4bc39247c0015fdc0ea0aeda0a6100ac196fd1a03029381d",
+    "6c5837881c80966d57d33480d110c08e572da2c884855f83f8fba3bde4337f57",
+    "8536f76e12a755cd68f4a850776c9fc13db018dbf5f13e9c7156d399f7b170c4"
+   ],
+   "shape_ids_not_covered": [],
+   "made_on_variant": "46d92f6bc2f4f938544ef215afcb832bac69b3b8bc01f20fb786650fee4b35cf",
+   "facade_squares": 9,
+   "outline_key": "0.0,0.0;5.625,0.0;5.625,5.0;0.0,5.0",
+   "apartment_type": "1r",
+   "pair": "0.0,0.0;5.625,0.0;5.625,5.0;0.0,5.0|1r",
+   "slug": "r0077-1r",
+   "apartments_in_cut": 387,
+   "apartments_remaining": 387,
+   "proven": false,
+   "proof": "not proven",
+   "reason": "hard: the floor area spare is below 0 (facade spare squares 5, area spare -0.781 m²)",
+   "added_by": "H216",
+   "variant_ids": [
+    "0d8b25bcd422f8b0d80b14416ed853bf4d8806992802eb609f8daa5a78846f4f",
+    "11b193cf75bdd1b475782a8431e09be94ad04144184969d3dc163160c1864b78",
+    "23280d22f561368f9ecf05bb4649fadc4c5d21466b5361643a424ed52bdd7d88",
+    "28e50ea87082b5eddc7851bb38ac7c3140c4560beb65af939bbe8aa2d0e6a5f3",
+    "30cdcea7f9f4ac37a453c020271efa082ddb4ba92219265ec6d13b918afa2c19",
+    "692d60f5e65872307b5dd2340a9fb17b0a3efdf79c7572c1dcff790d55023368",
+    "813526d1bd8929960f517cf27add2ce495a82332f4c04d8fd45e70fd52685f80",
+    "8439bf84aa074d259bfb9a905ee98a836c6693d0f73280c5f1c9e2b266bbcffb",
+    "84ca10d9d0cee4452000a968ccf5bdbc7588e5de03c7f6a0890f4b056d429ec4"
+   ],
+   "variant_ids_not_covered": [],
+   "made_on_variant_id": "11b193cf75bdd1b475782a8431e09be94ad04144184969d3dc163160c1864b78"
+  }
+ ],
+ "copied_from": "scratch/H216/unfit_shapes.all.json (H216's list for every arrangement of the shape study; the working file scratch/archive_refill/unfit_shapes.json until it is put in force)"
+}

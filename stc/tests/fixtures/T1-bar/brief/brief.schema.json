@@ -1,0 +1,116 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "brief.schema.json",
+ "title": "SpatialTimber brief (stc brief_schema 1)",
+ "description": "A brief: the fixed design problem (outline on the 0.625 m grid, storeys, cores, supports, mix; decision BT1). Coordinates in metres in the frame of the subdivision app export. Written by `stc brief new` or derived from a frozen release (`stc.briefs.frozen`); `stc brief register` copies it into STC_HOME/briefs/<id>/.",
+ "type": "object",
+ "required": ["brief_schema", "id", "version", "outline", "grid", "storeys", "cores", "supports", "mix", "provenance"],
+ "properties": {
+  "brief_schema": {"const": 1},
+  "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$", "description": "stable id of a registered brief (e.g. A40-3S); an unregistered brief carries its content id `h-<12 hex>` (stc.briefs.store.content_id)"},
+  "version": {"type": "string", "pattern": "^v[0-9]+\\.[0-9]+$", "description": "brief data version (v1.0, v1.1, ...); a change to the data is a new version with a CHANGELOG.md line (DR3)"},
+  "description": {"type": "string"},
+  "outline": {
+   "type": "object",
+   "required": ["polygon_m", "width_m", "depth_m", "area_m2"],
+   "properties": {
+    "polygon_m": {"type": "array", "minItems": 3, "items": {"$ref": "#/$defs/point"}},
+    "width_m": {"type": "number", "exclusiveMinimum": 0},
+    "depth_m": {"type": "number", "exclusiveMinimum": 0},
+    "area_m2": {"type": "number", "exclusiveMinimum": 0}
+   }
+  },
+  "grid": {
+   "type": "object",
+   "required": ["module_m", "origin_m", "cells_x", "cells_y"],
+   "properties": {
+    "module_m": {"type": "number", "exclusiveMinimum": 0},
+    "origin_m": {"$ref": "#/$defs/point"},
+    "cells_x": {"type": "integer", "minimum": 1},
+    "cells_y": {"type": "integer", "minimum": 1},
+    "note": {"type": "string"}
+   }
+  },
+  "storeys": {"type": "integer", "minimum": 1},
+  "storey_height_m": {"type": ["number", "null"], "description": "floor to floor; null where the source does not state it"},
+  "north": {"type": ["number", "null"]},
+  "cores": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["id", "type", "polygon_m"],
+    "properties": {
+     "id": {"type": "string"},
+     "type": {"type": "string"},
+     "polygon_m": {"type": "array", "minItems": 3, "items": {"$ref": "#/$defs/point"}}
+    }
+   }
+  },
+  "supports": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["id", "x_m", "y_m"],
+    "properties": {
+     "id": {"type": "string"},
+     "x_m": {"type": "number"},
+     "y_m": {"type": "number"},
+     "node": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2}
+    }
+   }
+  },
+  "mix": {
+   "type": "object",
+   "required": ["target_shares_pct", "types"],
+   "properties": {
+    "target_shares_pct": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0}},
+    "types": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": ["name", "target_area_m2", "min_area_m2", "max_area_m2"],
+      "properties": {
+       "name": {"type": "string"},
+       "target_area_m2": {"type": "number"},
+       "min_area_m2": {"type": "number"},
+       "max_area_m2": {"type": "number"}
+      }
+     }
+    }
+   }
+  },
+  "quality_gate": {"type": "object", "description": "the gate in force when the brief was frozen (frozen briefs only)"},
+  "protection_rule": {"type": "object", "description": "the structural protection rule in force when the brief was frozen (frozen briefs only)"},
+  "frozen": {
+   "type": "object",
+   "description": "frozen briefs only: the release this version equals",
+   "required": ["release", "frozen", "internal_id", "slug"],
+   "properties": {
+    "release": {"type": "string"},
+    "frozen": {"type": "string"},
+    "internal_id": {"type": "string"},
+    "slug": {"type": "string"},
+    "snapshot_manifest_sha256": {"type": "string"}
+   }
+  },
+  "provenance": {
+   "type": "object",
+   "required": ["derived_by"],
+   "properties": {
+    "derived_by": {"type": "string"},
+    "sources": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": ["path", "sha256"],
+      "properties": {"path": {"type": "string"}, "root": {"type": "string"}, "sha256": {"type": "string"}, "bytes": {"type": "integer"}, "role": {"type": "string"}}
+     }
+    },
+    "fields": {"type": "object", "additionalProperties": {"type": "string"}, "description": "top-level field -> source path and JSON pointer it was copied from"}
+   }
+  }
+ },
+ "$defs": {
+  "point": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
+ }
+}

@@ -1,0 +1,27 @@
+"""T029 entry point to E12's checker (E13 check13.py with this batch folder's paths) plus the T029 rule R11
+(no apartment entrance into a kitchen, Martin 2026-10-07): E12's check.py is unchanged, scripts/r11.py wraps its analyse
+and brief in this process, so an R11 failure is printed like any other rule failure.
+
+  python check29.py brief C001
+  python check29.py check ../designs/C001/V1.layout.json [--final]
+"""
+import os
+import sys
+
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__))
+BATCH = os.path.dirname(HERE)
+sys.path.insert(0, r"C:\Users\MartinBielik\Decoding Spaces GbR\SpatialTimber - Documents\04_Publications and Presentations\04_CAADRIA 2027\experiments\E12_astra-designed-layouts\scripts")
+sys.path.insert(0, r"C:\Users\MartinBielik\Decoding Spaces GbR\SpatialTimber - Documents\04_Publications and Presentations\04_CAADRIA 2027\optimizer_tasks_work\scripts")
+
+import check  # noqa: E402  (E12, read-only)
+import r11  # noqa: E402  (T029 rule R11)
+
+r11.install(check)
+
+check.SHAPES_JSON = os.path.join(BATCH, "shapes.json")
+check.DESIGNS = os.path.join(BATCH, "designs")
+check.E12 = BATCH  # only used to print paths relative to the batch folder
+
+if __name__ == "__main__":
+    check.main()

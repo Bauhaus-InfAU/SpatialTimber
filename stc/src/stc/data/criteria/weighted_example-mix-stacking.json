@@ -1,0 +1,14 @@
+{
+"format": "stc-criteria-1",
+"criterion": "weighted.example-mix-stacking",
+"kind": "weighted",
+"level": "building",
+"title": "example: programme mix match and wall stacking, 2 to 1",
+"about": "A weighted combination of building-level criteria (decision CV13), for subdivisions or whole buildings: each term is scaled over the candidates to 0 (worst) to 1 (best) by min and max, a missing value scores 0, and the weighted sum ranks higher first. Wall stacking depends on the interiors, so ranking subdivisions by it composes one building per subdivision (computed only for what is composed). This file is an example of the format written by H013, not a decision.",
+"normalise": "minmax-over-options",
+"terms": [
+{"criterion": "building.mix_match", "weight": 2},
+{"criterion": "building.stacking_share_non_facade_core", "weight": 1}
+],
+"origin": [{"by": "H013 (example of the format)", "date": "2026-10-14", "decision": "CV13: weighted combinations stored as data with an id"}]
+}

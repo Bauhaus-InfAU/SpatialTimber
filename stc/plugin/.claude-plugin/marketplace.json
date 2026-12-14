@@ -1,0 +1,13 @@
+{
+  "name": "spatialtimber-local",
+  "owner": {"name": "Martin Bielik"},
+  "metadata": {"description": "Local marketplace of the SpatialTimber Building Composer clone (one plugin, installed at user scope)."},
+  "plugins": [
+    {
+      "name": "spatialtimber-composer",
+      "source": "./",
+      "description": "generate-interiors, compose-building, evaluate and archive skills; every skill calls the stc command line of this clone.",
+      "version": "0.1.2"
+    }
+  ]
+}

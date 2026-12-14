@@ -1,0 +1,126 @@
+{
+ "format": "floorplan-designer-brief@1",
+ "id": "S1-F3-01",
+ "project": "p-6d49c0cae2d5",
+ "grid_m": 0.625,
+ "outline": {
+  "rows": [
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   ".............",
+   "............."
+  ]
+ },
+ "edges": [
+  {
+   "kind": "facade",
+   "side": "N",
+   "line": 22,
+   "from": 0,
+   "to": 13
+  },
+  {
+   "kind": "facade",
+   "side": "S",
+   "line": 0,
+   "from": 0,
+   "to": 13
+  },
+  {
+   "kind": "facade",
+   "side": "W",
+   "line": 0,
+   "from": 0,
+   "to": 22
+  },
+  {
+   "kind": "core",
+   "side": "E",
+   "line": 13,
+   "from": 12,
+   "to": 22
+  },
+  {
+   "kind": "party",
+   "side": "E",
+   "line": 13,
+   "from": 0,
+   "to": 12
+  }
+ ],
+ "entrance_wall": [
+  {
+   "side": "E",
+   "line": 13,
+   "from": 12,
+   "to": 15
+  }
+ ],
+ "default_entrance": [
+  [
+   13,
+   12.5
+  ],
+  [
+   13,
+   13.5
+  ]
+ ],
+ "apartment_type": "4r",
+ "occurrences": 1,
+ "position_in_building": {
+  "storey": 3,
+  "origin_m": [
+   -20,
+   -10
+  ],
+  "rotation_deg": 0,
+  "mirror": false
+ },
+ "extra": {
+  "canonical_frame": {
+   "meaning": "world position of a grid point (x, y) of this brief: (sx * (x * grid_m + ox), sy * (y * grid_m + oy)) in metres, the frame of the archive's outline key",
+   "value": {
+    "sx": 1,
+    "sy": 1,
+    "ox": -20,
+    "oy": -10
+   }
+  },
+  "net_area_m2": {
+   "meaning": "net area of the apartment as the subdivision app placed it",
+   "value": 101.806
+  },
+  "planned_as": {
+   "meaning": "the type the mix asked for when the app re-typed the unit by its placed area",
+   "value": null
+  },
+  "source": {
+   "meaning": "where the outline comes from: the subdivision app's unit on this storey, and the outline record shared by equal apartments of this building",
+   "value": {
+    "storey_index": 2,
+    "unit_id": "f2-308",
+    "record": "C015",
+    "outline_key": "0.0,0.0;8.125,0.0;8.125,13.75;0.0,13.75"
+   }
+  }
+ }
+}

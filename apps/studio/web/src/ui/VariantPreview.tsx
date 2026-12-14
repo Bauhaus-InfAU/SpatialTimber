@@ -1,0 +1,120 @@
+/** @jsxRuntime automatic */
+// The variant picked in the tree, beside it (R28, IN79 6B; H288; section 6 of the proposal): its plan large, who made it
+// and when, its numbers against the variant in use (studio/tree.ts `compare`), the apartments whose design differs, and
+// two acts: use it (go back to it, as the tree did on a click before) and compare, which splits the pane into two plans
+// side by side, the picked one and the one in use, the differing apartments marked in clay. The numbers recorded when
+// the variant was made (H294, studio/variantRecord.ts: the indicators and the four main measures of interiors, the step-2
+// scores of a subdivision) come next; a variant made before they were recorded says "not recorded".
+import { useState } from "react";
+import { compare, planOf } from "../studio/tree";
+import type { Tree } from "../studio/tree";
+import { recordRows } from "../studio/variantRecord";
+import { SmallPlanSvg } from "./TreeView";
+
+/** The rows of interiors that say "not recorded" while the variant has no record (made before H294). */
+export const NOT_RECORDED: readonly string[] = recordRows({ id: "", kind: "interiors", step: 3, parent: null, auto: "", name: "", named: false, in_use: false }).map((r) => r.label);
+
+const when = (at: string | null | undefined): string | null => {
+  if (!at) return null;
+  const d = new Date(at);
+  return Number.isNaN(d.getTime()) ? at : `${d.toLocaleDateString()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+
+const byWords = (by: Record<string, unknown> | null | undefined, words?: string | null): string | null => {
+  if (words) return `made by ${words}`;
+  if (!by) return null;
+  const k = typeof by.kind === "string" ? by.kind : null;
+  const title = typeof by.title === "string" ? by.title : null;
+  return [k, title].filter(Boolean).join(": ") || null;
+};
+
+export function VariantPreview({ tree, id, busy, onUse, onClose }: { tree: Tree | null; id: string | null; busy: string | null; onUse: (id: string) => void; onClose: () => void }) {
+  const [split, setSplit] = useState(false);
+  if (!tree) return null;
+  const n = id ? tree.nodes.find((x) => x.id === id) ?? null : null;
+  if (!n)
+    return (
+      <aside className="sn-vpre empty" aria-label="The variant picked">
+        <p className="sn-quiet">Click a variant in the tree to see it here: its plan, its numbers against the variant in use, and the apartments that differ.</p>
+      </aside>
+    );
+  const cur = tree.current;
+  const isCur = cur === n.id;
+  const c = cur && !isCur ? compare(tree, n.id, cur) : null;
+  const other = cur ? tree.nodes.find((x) => x.id === cur) ?? null : null;
+  return (
+    <aside className={`sn-vpre${split && c ? " split" : ""}`} aria-label={`The variant ${n.id}`}>
+      <header className="sn-vpre-head">
+        <span className="t">
+          <b className="id">{n.kind === "structure" ? n.run ?? n.id : n.id}</b> {n.name}
+        </span>
+        <button type="button" className="sn-px" onClick={onClose} aria-label="close the preview" title="Close the preview">
+          {"×"}
+        </button>
+        <small>
+          {[byWords(n.by, n.words), when(n.at), isCur ? "in use" : null, n.brief?.older ? "the brief changed since" : null].filter(Boolean).join(" · ") || "how it was made is not recorded"}
+        </small>
+      </header>
+      <div className="sn-vpre-plans">
+        <figure>
+          <SmallPlanSvg plan={planOf(tree, n.id)} />
+          {split && c && <figcaption>{n.id}</figcaption>}
+        </figure>
+        {split && c && other && (
+          <figure>
+            <SmallPlanSvg plan={planOf(tree, other.id)} />
+            <figcaption>{other.id}, in use</figcaption>
+          </figure>
+        )}
+      </div>
+      <div className="sn-vpre-acts">
+        {!isCur && (
+          <button type="button" className="st-btn st-btn--sm st-btn--primary" onClick={() => onUse(n.id)} disabled={!!busy}>
+            {busy === n.id ? "Going back ..." : "Use this variant"}
+          </button>
+        )}
+        {c && (
+          <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={() => setSplit((x) => !x)} aria-pressed={split}>
+            {split ? "One plan" : `Compare with ${cur}`}
+          </button>
+        )}
+      </div>
+      <table className="sn-vpre-nums">
+        <thead>
+          <tr>
+            <th />
+            <th>{n.id}</th>
+            {c && <th>{cur}, in use</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {(c ? c.rows : compare(tree, n.id, n.id).rows).map((r) => (
+            <tr key={r.label} className={c && r.differs ? "differs" : ""}>
+              <td>{r.label}</td>
+              <td>{r.a}</td>
+              {c && <td>{r.b}</td>}
+            </tr>
+          ))}
+          {(() => {
+            // a structure run stands for the interiors it was made with: their record (H294)
+            const recOf = (x: typeof n | null) => (x?.kind === "structure" ? tree.nodes.find((y) => y.id === x.parent) ?? x : x);
+            const mine = recordRows(recOf(n));
+            const theirs = c ? recordRows(recOf(other)) : [];
+            return mine.map((r) => {
+              const b = theirs.find((x) => x.label === r.label)?.value ?? (c ? "not recorded" : null);
+              const na = r.value === "not recorded" && (!c || b === "not recorded");
+              return (
+                <tr key={r.label} className={na ? "na" : c && b !== r.value ? "differs" : ""}>
+                  <td>{r.label}</td>
+                  <td>{r.value}</td>
+                  {c && <td>{b}</td>}
+                </tr>
+              );
+            });
+          })()}
+        </tbody>
+      </table>
+      {c?.differ && <p className="sn-quiet">{c.differ.length ? `The design differs in ${c.differ.length} apartment${c.differ.length > 1 ? "s" : ""}: ${c.differ.join(", ")}.` : "Every apartment has the same design in both."}</p>}
+    </aside>
+  );
+}

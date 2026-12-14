@@ -1,0 +1,102 @@
+{
+ "brief_schema": 1,
+ "id": "h-2ae0d03d9284",
+ "version": "v1.0",
+ "description": "H266 test brief: one storey of the 15 m bar of T015, one core, small apartments (1r 50, 2r 50): two subdivisions with an interior for every apartment in the clean archive",
+ "outline": {
+  "polygon_m": [
+   [-15, -10],
+   [0, -10],
+   [0, 2.5],
+   [-15, 2.5]
+  ],
+  "width_m": 15,
+  "depth_m": 12.5,
+  "area_m2": 187.5
+ },
+ "grid": {
+  "module_m": 0.625,
+  "origin_m": [-15, -10],
+  "cells_x": 24,
+  "cells_y": 20
+ },
+ "storeys": 1,
+ "storey_height_m": null,
+ "north": null,
+ "cores": [
+  {
+   "id": "core-1",
+   "type": "stair-wrap",
+   "polygon_m": [
+    [-8.75, -3.75],
+    [-3.75, -3.75],
+    [-3.75, 2.5],
+    [-8.75, 2.5]
+   ]
+  }
+ ],
+ "supports": [
+  {
+   "id": "support-1",
+   "x_m": -15,
+   "y_m": 2.5,
+   "node": [0, 20]
+  },
+  {
+   "id": "support-2",
+   "x_m": -8.75,
+   "y_m": 2.5,
+   "node": [10, 20]
+  },
+  {
+   "id": "support-3",
+   "x_m": -3.75,
+   "y_m": 2.5,
+   "node": [18, 20]
+  },
+  {
+   "id": "support-4",
+   "x_m": 0,
+   "y_m": 2.5,
+   "node": [24, 20]
+  },
+  {
+   "id": "support-5",
+   "x_m": -15,
+   "y_m": -10,
+   "node": [0, 0]
+  },
+  {
+   "id": "support-6",
+   "x_m": -8.75,
+   "y_m": -10,
+   "node": [10, 0]
+  },
+  {
+   "id": "support-7",
+   "x_m": -3.75,
+   "y_m": -10,
+   "node": [18, 0]
+  },
+  {
+   "id": "support-8",
+   "x_m": 0,
+   "y_m": -10,
+   "node": [24, 0]
+  }
+ ],
+ "mix": {
+  "target_shares_pct": {"1r": 50.0, "2r": 50.0, "3r": 0.0, "4r": 0.0, "5r": 0.0},
+  "types": [
+   {"name": "1r", "target_area_m2": 33, "min_area_m2": 27, "max_area_m2": 40},
+   {"name": "2r", "target_area_m2": 52, "min_area_m2": 40, "max_area_m2": 60},
+   {"name": "3r", "target_area_m2": 70, "min_area_m2": 60, "max_area_m2": 80},
+   {"name": "4r", "target_area_m2": 93, "min_area_m2": 80, "max_area_m2": 100},
+   {"name": "5r", "target_area_m2": 100, "min_area_m2": 100, "max_area_m2": 115}
+  ]
+ },
+ "provenance": {
+  "derived_by": "stc brief new",
+  "fields": {"*": "command line"}
+ }
+}

@@ -1,0 +1,140 @@
+{
+ "format": "floorplan-designer-brief@1",
+ "id": "A4-4r",
+ "project": "H179 model trial",
+ "message": "",
+ "grid_m": 0.625,
+ "outline": {
+  "rows": [
+   "######..........",
+   "######..........",
+   "######..........",
+   "######..........",
+   "######..........",
+   "######..........",
+   "######..........",
+   "######..........",
+   "######..........",
+   "######..........",
+   "................",
+   "................",
+   "................",
+   "................",
+   "................",
+   "................",
+   "................",
+   "................",
+   "................",
+   "................",
+   "................",
+   "................"
+  ]
+ },
+ "edges": [
+  {
+   "kind": "facade",
+   "side": "E",
+   "line": 16,
+   "from": 0,
+   "to": 22
+  },
+  {
+   "kind": "facade",
+   "side": "N",
+   "line": 22,
+   "from": 6,
+   "to": 16
+  },
+  {
+   "kind": "facade",
+   "side": "S",
+   "line": 0,
+   "from": 0,
+   "to": 16
+  },
+  {
+   "kind": "core",
+   "side": "N",
+   "line": 12,
+   "from": 0,
+   "to": 6
+  },
+  {
+   "kind": "core",
+   "side": "W",
+   "line": 6,
+   "from": 12,
+   "to": 22
+  },
+  {
+   "kind": "party",
+   "side": "W",
+   "line": 0,
+   "from": 0,
+   "to": 12
+  }
+ ],
+ "entrance_wall": [
+  {
+   "side": "N",
+   "line": 12,
+   "from": 0,
+   "to": 6
+  },
+  {
+   "side": "W",
+   "line": 6,
+   "from": 12,
+   "to": 15
+  }
+ ],
+ "default_entrance": [
+  [
+   2.5,
+   12
+  ],
+  [
+   3.5,
+   12
+  ]
+ ],
+ "apartment_type": "4r",
+ "occurrences": 1,
+ "position_in_building": {
+  "storey": 1,
+  "origin_m": [
+   5,
+   -10
+  ],
+  "rotation_deg": 0,
+  "mirror": false
+ },
+ "extra": {
+  "canonical_frame": {
+   "meaning": "world position of a grid point (x, y) of this brief: (sx * (x * grid_m + ox), sy * (y * grid_m + oy)) in metres, the frame of the archive's outline key",
+   "value": {
+    "sx": 1,
+    "sy": 1,
+    "ox": 5,
+    "oy": -10
+   }
+  },
+  "net_area_m2": {
+   "meaning": "net area of the apartment as the subdivision app placed it",
+   "value": 100.957
+  },
+  "planned_as": {
+   "meaning": "the type the mix asked for when the app re-typed the unit by its placed area",
+   "value": null
+  },
+  "source": {
+   "meaning": "where the outline comes from: the subdivision app's unit on this storey, and the outline record shared by equal apartments of this building",
+   "value": {
+    "storey_index": 0,
+    "unit_id": "f0-142",
+    "record": "C003",
+    "outline_key": "0.0,0.0;10.0,0.0;10.0,13.75;3.75,13.75;3.75,7.5;0.0,7.5"
+   }
+  }
+ }
+}

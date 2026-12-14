@@ -1,0 +1,83 @@
+{
+ "format": "floorplan-designer-brief@1",
+ "id": "r0041-1r",
+ "project": "a test building",
+ "message": "",
+ "grid_m": 0.625,
+ "outline": {
+  "rows": [
+   ".......",
+   ".......",
+   ".......",
+   ".......",
+   ".......",
+   ".......",
+   ".......",
+   ".......",
+   ".......",
+   "......."
+  ]
+ },
+ "edges": [
+  {
+   "kind": "facade",
+   "side": "N",
+   "line": 10,
+   "from": 0,
+   "to": 7
+  },
+  {
+   "kind": "core",
+   "side": "E",
+   "line": 7,
+   "from": 0,
+   "to": 10
+  },
+  {
+   "kind": "party",
+   "side": "S",
+   "line": 0,
+   "from": 0,
+   "to": 7
+  },
+  {
+   "kind": "party",
+   "side": "W",
+   "line": 0,
+   "from": 0,
+   "to": 10
+  }
+ ],
+ "entrance_wall": [
+  {
+   "side": "E",
+   "line": 7,
+   "from": 0,
+   "to": 3
+  }
+ ],
+ "default_entrance": [
+  [
+   7,
+   0.5
+  ],
+  [
+   7,
+   1.5
+  ]
+ ],
+ "apartment_type": "1r",
+ "occurrences": 1,
+ "extra": {
+  "source": {
+   "meaning": "the archive shape record this brief was written from, in that record's frame",
+   "value": {
+    "shape_id": "4b84a952861723e6a5b9b0f48cc45266f4876965ba82427d1a498af2a8322fd2",
+    "outline_key": "0.0,0.0;4.375,0.0;4.375,6.25;0.0,6.25",
+    "record": "C178",
+    "brief": "test-building",
+    "version": "v1.0"
+   }
+  }
+ }
+}

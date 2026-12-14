@@ -1,0 +1,101 @@
+{
+ "format": "apartment-mix-layouts",
+ "version": 1,
+ "units": "m",
+ "gridStep": 0.625,
+ "building": {
+  "floors": 2,
+  "contours": [
+   {
+    "id": "contour-1",
+    "name": "Contour 1",
+    "points": [
+     {
+      "x": -12.5,
+      "y": -6.25
+     },
+     {
+      "x": 12.5,
+      "y": -6.25
+     },
+     {
+      "x": 12.5,
+      "y": 6.25
+     },
+     {
+      "x": -12.5,
+      "y": 6.25
+     }
+    ]
+   }
+  ],
+  "cores": [
+   {
+    "id": "core-1",
+    "name": "Core 1",
+    "type": "stair-wrap",
+    "points": [
+     {
+      "x": -2.5,
+      "y": 0
+     },
+     {
+      "x": 2.5,
+      "y": 0
+     },
+     {
+      "x": 2.5,
+      "y": 6.25
+     },
+     {
+      "x": -2.5,
+      "y": 6.25
+     }
+    ]
+   }
+  ],
+  "supportPoints": []
+ },
+ "types": [
+  {
+   "id": "t1",
+   "name": "1r",
+   "color": "#B85C38",
+   "targetArea": 33,
+   "minArea": 27,
+   "maxArea": 40
+  },
+  {
+   "id": "t2",
+   "name": "2r",
+   "color": "#F2A54A",
+   "targetArea": 52,
+   "minArea": 40,
+   "maxArea": 60
+  },
+  {
+   "id": "t3",
+   "name": "3r",
+   "color": "#B39129",
+   "targetArea": 70,
+   "minArea": 60,
+   "maxArea": 80
+  },
+  {
+   "id": "t4",
+   "name": "4r",
+   "color": "#788C5D",
+   "targetArea": 93,
+   "minArea": 80,
+   "maxArea": 100
+  },
+  {
+   "id": "t5",
+   "name": "5r",
+   "color": "#6A9BCC",
+   "targetArea": 100,
+   "minArea": 100,
+   "maxArea": 115
+  }
+ ]
+}

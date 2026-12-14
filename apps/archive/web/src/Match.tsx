@@ -1,0 +1,303 @@
+// Match an outline: the visitor draws or picks an outline on the canvas, sets each side's kind
+// and the stretch where the entrance may be; the archive interiors with the same outline are counted at once and listed
+// in the region below; Search has the engine place and judge them on the outline; the chosen one is drawn inside it.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ContextMenu, KindLegend, OUTLINE_GRID, OutlineTools, useContextMenu, useOutlineEditor, validOutline, withEntrance } from "@spatialtimber/ui";
+import type { EditOutline, MenuEntry, OutlineShape, Pt, WallKind } from "@spatialtimber/ui";
+import { api } from "./api";
+import type { AptType, Found, Furniture, OutlineInfo, OutlineReq, Plan, Row, SearchView, StretchItem } from "./api";
+import { TYPES } from "./api";
+import { Head, Performance, PlanLegend, RoomWaffle, Tile, measureFill } from "./Explore";
+import type { Measure } from "./Explore";
+import type { RoomGroup } from "@spatialtimber/ui";
+import { FurnitureLayer, PlanDrawing as PlanDetail, ZoomCanvas, boundsOf, detailLevel, withClearRooms } from "@spatialtimber/ui";
+
+const G = OUTLINE_GRID;
+/** Two kinds: outer (the facade, where windows go) and inner (no windows). The search runs with fit
+ *  "outline", so the engine's other classes only order the results: an inner side is sent as a party wall, the one
+ *  holding the entrance zone as the corridor wall (`engineKinds`). The entrance zone lies only on an inner side. */
+const engineKinds = (o: Outline): WallKind[] => o.kinds.map((k, i) => (k === "facade" ? "facade" : o.entrance?.seg === i ? "corridor" : "party"));
+
+/** The outline being matched: the ui outline editor's (corners in metres, y up; one kind per side; the entrance zone). */
+export type Outline = EditOutline;
+const Dy = (p: Pt): Pt => [p[0], -p[1]];
+/** The entrance zone takes the whole side by default (2026-12-13): the engine finds a door in it for far more designs
+ *  than in 2.5 m (7 of 7 against 3 of 7 on the rectangle); the visitor narrows it by its ends. */
+const ENTRANCE: { length: number } = { length: Infinity };
+
+/** An outline from an archive interior's plan: its corners from the outline key, split where the wall kind changes,
+ *  each side's kind and the entrance stretch from the plan's runs. */
+export function outlineOfPlan(key: string, plan: Plan): Outline {
+  const corners: Pt[] = key.split(";").map((s) => s.split(",").map(Number) as Pt);
+  const kindAt = (p: Pt): WallKind => {
+    for (const w of plan.walls) {
+      const minx = Math.min(w.a[0], w.b[0]) - 1e-6, maxx = Math.max(w.a[0], w.b[0]) + 1e-6, miny = Math.min(w.a[1], w.b[1]) - 1e-6, maxy = Math.max(w.a[1], w.b[1]) + 1e-6;
+      if (p[0] >= minx && p[0] <= maxx && p[1] >= miny && p[1] <= maxy) return (w.kind === "facade" ? "facade" : "party") as WallKind;
+    }
+    return "party";
+  };
+  const pts: Pt[] = [], kinds: WallKind[] = [];
+  for (let i = 0; i < corners.length; i++) {
+    const a = corners[i], b = corners[(i + 1) % corners.length], L = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]), n = Math.round(L / G);
+    let cur: WallKind | null = null;
+    for (let c = 0; c < n; c++) {
+      const t = (c + 0.5) / n, mid: Pt = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], k = kindAt(mid);
+      if (k !== cur) { pts.push([a[0] + ((b[0] - a[0]) * c) / n, a[1] + ((b[1] - a[1]) * c) / n]); kinds.push(k); cur = k; }
+    }
+  }
+  const o: Outline = { points: pts, kinds, entrance: null };
+  const e = plan.entrance_wall[0];
+  if (e) {
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      const onLine = (p: Pt) => Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) < 1e-6 && p[0] >= Math.min(a[0], b[0]) - 1e-6 && p[0] <= Math.max(a[0], b[0]) + 1e-6 && p[1] >= Math.min(a[1], b[1]) - 1e-6 && p[1] <= Math.max(a[1], b[1]) + 1e-6;
+      if (onLine(e.a) && onLine(e.b)) {
+        const d = (p: Pt) => Math.abs(p[0] - a[0]) + Math.abs(p[1] - a[1]);
+        const [t0, t1] = [d(e.a), d(e.b)].sort((x, y) => x - y);
+        o.entrance = { seg: i, t0, t1 };
+        break;
+      }
+    }
+  }
+  return o;
+}
+
+const RECT: Outline = { points: [[0, 0], [11.25, 0], [11.25, 7.5], [0, 7.5]], kinds: ["facade", "facade", "party", "party"], entrance: { seg: 2, t0: 0, t1: 11.25 } };
+
+export function useMatch(rows: Row[]) {
+  const [o, setRaw] = useState<Outline>(RECT);
+  const setO = (x: Outline) => setRaw(withEntrance(x, ENTRANCE));
+  const [type, setType] = useState<AptType>("3r");
+  const [info, setInfo] = useState<OutlineInfo | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [job, setJob] = useState<SearchView | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);      // a result id (found) or an archive interior id (as drawn)
+  const [plans, setPlans] = useState<Record<string, Plan>>({});
+  const [fitKey, setFitKey] = useState(0);
+  // as in Explore: none at first; the plans show the measure pointed at, else the kept one
+  const [pinned, setMeasure] = useState<Measure | null>(null);
+  const [preview, setPreview] = useState<Measure | null>(null);
+  const [hl, setHl] = useState<RoomGroup | null>(null);   // the room type pointed at in the waffle or the legend
+  const measure = preview ?? pinned;
+  const [furn, setFurn] = useState<Record<string, Furniture | null>>({});
+  const problem = validOutline(o);
+  const req: OutlineReq = { points: o.points, kinds: engineKinds(o), entrance: o.entrance, type };
+  const reqKey = JSON.stringify(req);
+  useEffect(() => {
+    setJob(null); setChosen(null);
+    if (problem) { setInfo(null); setErr(problem); return; }
+    const ac = new AbortController();
+    const t = setTimeout(() => { api.outline(req, ac.signal).then((i) => { setInfo({ ...i, items: [...i.items].sort((x, y) => (y.furn ?? -1) - (x.furn ?? -1)) }); setErr(null); }).catch((e) => { if (!ac.signal.aborted) { setInfo(null); setErr(String(e.message ?? e)); } }); }, 150);
+    return () => { clearTimeout(t); ac.abort(); };
+  }, [reqKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the type follows the outline (shown as text): when no interior of this type has the outline, the type
+  // the archive has most of for it
+  useEffect(() => {
+    const all = (t: AptType) => (info?.by_type[t] ?? 0) + (info?.stretched_by_type?.[t] ?? 0);
+    if (!info || all(type) > 0) return;
+    const best = (Object.keys(info.by_type) as AptType[]).map((t) => [t, all(t)] as [AptType, number]).sort((a, b) => b[1] - a[1])[0];
+    if (best && best[1] > 0) setType(best[0]);
+  }, [info]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    for (const it of info?.items ?? []) if (!plans[it.id]) api.interior(it.id).then((p) => setPlans((m) => ({ ...m, [it.id]: p }))).catch(() => undefined);
+  }, [info]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!job || job.state === "done" || job.state === "failed") return;
+    const t = setTimeout(() => api.searchState(job.id).then(setJob).catch((e) => setJob({ ...job, state: "failed", error: String(e.message ?? e) })), 900);
+    return () => clearTimeout(t);
+  }, [job]);
+  const search = () => { setChosen(null); api.search(req).then(setJob).catch((e) => setErr(String(e.message ?? e))); };
+  const found: Found[] = job?.state === "done" ? job.results : [];
+  const foundSt: Found[] = job?.state === "done" ? job.stretched_results ?? [] : [];
+  return { o, setO, type, setType, info, err, job, search, found, foundSt, chosen, setChosen, plans, fitKey, setFitKey, problem, rows, measure, pinned, setMeasure, setPreview, furn, setFurn, hl, setHl, dirty: o !== RECT || type !== "3r" || job !== null || chosen !== null || pinned !== null };
+}
+export type MatchState = ReturnType<typeof useMatch>;
+
+/** The chosen result: a judged placement (after Search) or an archive interior placed on the outline at once (its
+ *  entrance in the zone; as drawn only when the engine could not place it). */
+function chosenOf(m: MatchState): { plan: Plan; row: Row | null; furn: number | null; label: string; how: string; fit: string; rank: number; key: string; load: () => Promise<Furniture> } | null {
+  const done = [...m.found, ...m.foundSt];
+  const f = done.find((x) => x.id === m.chosen) ?? (m.chosen ? undefined : done[0]);
+  if (f) {
+    const st = f.fit === "stretched", list = st ? m.foundSt : m.found;
+    return { plan: f.plan, row: m.rows.find((r) => r.id === f.drawing) ?? null, furn: f.furn, label: f.furn === null ? "fails a rule" : f.furn.toFixed(1),
+      how: st ? `stretched ${stretchWords(f.dx ?? 0, f.dy ?? 0)}, judged on your outline` : "judged on your outline", fit: st ? `stretched ${stretchWords(f.dx ?? 0, f.dy ?? 0)}` : "same outline",
+      rank: list.indexOf(f) + 1, key: `found:${m.job?.id}:${f.id}`, load: () => api.searchFurniture(m.job!.id, f.id) };
+  }
+  const sts = m.info?.stretched_items ?? [], s = sts.find((x) => x.id === m.chosen);
+  const items = m.info?.items ?? [];
+  const sj = m.info?.placed_job;
+  const stOf = (x: StretchItem) => {
+    const row = m.rows.find((r) => r.id === x.drawing) ?? null;
+    return { plan: x.placed.plan, row, furn: x.furn, label: x.furn == null ? "–" : x.furn.toFixed(1), how: `stretched ${stretchWords(x.dx, x.dy)}`, fit: `stretched ${stretchWords(x.dx, x.dy)}`,
+      rank: sts.indexOf(x) + 1, key: `placed:${sj}:${x.id}`, load: () => api.searchFurniture(sj!, x.id) };
+  };
+  if (s && sj) return stOf(s);
+  if (!m.chosen && !done.length && !items.length && sts.length && sj) return stOf(sts[0]);
+  const id = m.chosen ?? (done.length ? null : items[0]?.id ?? null);
+  const it = items.find((x) => x.id === id), job = m.info?.placed_job;
+  const p = it?.placed?.plan ?? (id ? m.plans[id] : undefined);
+  if (p && id) {
+    const row = m.rows.find((r) => r.id === id) ?? null, pl = it?.placed;
+    return { plan: p, row, furn: row?.furn ?? null, label: row?.furn == null ? "–" : row.furn.toFixed(1), how: pl ? "placed" : "as drawn", fit: "same outline", rank: items.findIndex((x) => x.id === id) + 1,
+      key: pl && job ? `placed:${job}:${pl.rid}` : id, load: () => (pl && job ? api.searchFurniture(job, pl.rid) : api.furniture(id)) };
+  }
+  return null;
+}
+
+/** A stretch in words: the metres added (+) or taken (−) across and along, e.g. "+1.25 m", or "+1.25 −0.63" when both change. */
+export function stretchWords(dx: number, dy: number): string {
+  const f = (v: number) => `${v > 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}`;
+  const parts = [dx, dy].filter((v) => Math.abs(v) > 1e-6).map(f);
+  return parts.length === 2 ? parts.join(" ") : parts.length ? `${parts[0]} m` : "stretched";
+}
+
+const cornersOf = (key: string): Pt[] => key.split(";").map((q) => q.split(",").map(Number) as Pt);
+
+export type Preset = { key: string; plan: Plan; n: number; name: string; area: number; type: string };
+
+/** The archive's matches as tiles, the same panel as Explore's: before Search the interiors drawn for
+ *  exactly this outline and those stretched to fit it by whole bands, each placed on it at once; after Search each one
+ *  judged there (the same outline by the engine's search, the stretched by the Furnisher). */
+export function MatchLeft({ m }: { m: MatchState }) {
+  const items = m.info?.items ?? [];
+  const same = m.info?.same_type ?? 0, st = m.info?.stretched ?? null, sts = m.info?.stretched_items ?? [];
+  const pickedId = chosenOf(m) ? (m.chosen ?? m.found[0]?.id ?? m.foundSt[0]?.id ?? items[0]?.id ?? sts[0]?.id ?? null) : null;
+  return (
+    <div className="st-ar-left">
+      <div className="st-ar-head"><span className="st-ar-sub"><b className="st-ar-count">{same + (st ?? 0)}</b> {same} same outline · {st ?? "–"} stretched</span><span className="st-ar-headnote">ranked by furniture score</span></div>
+      <Head title="Same outline" note={<span className="st-ar-mono-v">{m.found.length || same}</span>} />
+      {m.found.length ? (
+        <div className="st-ar-cards">{m.found.map((f) => (
+          <Tile key={f.id} plan={f.plan} fill={measureFill(f.plan, m.measure, m.rows.find((r) => r.id === f.drawing))} tag={f.failed.length ? ruleName(f.failed[0]) : "same"} value={f.furn === null ? "fails" : f.furn.toFixed(1)} selected={pickedId === f.id} onClick={() => m.setChosen(f.id)} />
+        ))}</div>
+      ) : items.length ? (
+        <div className="st-ar-cards">{items.map((it) => (
+          <Tile key={it.id} plan={it.placed?.plan ?? m.plans[it.id]} fill={(it.placed?.plan ?? m.plans[it.id]) ? measureFill((it.placed?.plan ?? m.plans[it.id])!, m.measure, m.rows.find((r) => r.id === it.id)) : undefined} tag="same" value={it.furn === null ? "–" : it.furn.toFixed(1)} selected={pickedId === it.id} onClick={() => m.setChosen(it.id)} />
+        ))}</div>
+      ) : <p className="st-ar-note">{m.err ?? "No interior of this type has exactly this outline. Change the outline, or start from a preset (right-click the canvas)."}</p>}
+      <Head title="Stretched to fit" note={<span className="st-ar-mono-v">{st ?? "–"}</span>} />
+      {m.foundSt.length ? (
+        <div className="st-ar-cards">{m.foundSt.map((f) => (
+          <Tile key={f.id} plan={f.plan} fill={measureFill(f.plan, m.measure, m.rows.find((r) => r.id === f.drawing))} tag={stretchWords(f.dx ?? 0, f.dy ?? 0)} value={f.furn === null ? "–" : f.furn.toFixed(1)} selected={pickedId === f.id} onClick={() => m.setChosen(f.id)} />
+        ))}</div>
+      ) : sts.length ? (
+        <div className="st-ar-cards">{sts.map((x) => (
+          <Tile key={x.id} plan={x.placed.plan} fill={measureFill(x.placed.plan, m.measure, m.rows.find((r) => r.id === x.drawing))} tag={stretchWords(x.dx, x.dy)} value={x.furn === null ? "–" : x.furn.toFixed(1)} selected={pickedId === x.id} onClick={() => m.setChosen(x.id)} />
+        ))}</div>
+      ) : <p className="st-ar-note">{m.info?.stretched_error ? `Stretching is not available: ${m.info.stretched_error}` : st === null ? "Reading the stretch index…" : "No interior of this type fits by stretching it by whole bands."}</p>}
+      {sts.length ? <p className="st-ar-note">Other interiors widened or narrowed by whole 0.625 m bands, never through a bath, kitchen or door.{st! > sts.length ? ` The best ${sts.length} of ${st} shown.` : ""}</p> : null}
+      <div className="st-ar-fill" />
+      <p className="st-ar-note">{m.found.length ? "Every match placed and judged on your outline. Click one to place it." : "Found while you draw and placed on your outline at once. Search judges each one there. Click one to see it."}</p>
+    </div>
+  );
+}
+
+export function MatchRight({ m }: { m: MatchState }) {
+  const c = chosenOf(m);
+  if (!c) return <p className="st-ar-note">{m.err ?? "No interior of this type has this outline yet. Try another type or outline."}</p>;
+  const row = c.row ? { ...c.row, furn: c.furn } : null;
+  return (
+    <div className="st-ar-right">
+      <div className="st-ar-head"><span className="st-ar-headnote st-ar-headnote--ink">{c.plan.type ?? ""} · {(c.plan.area ?? c.row?.area ?? 0).toFixed(0)} m² · {c.how}</span></div>
+      <Head title="Where the area goes" note="one square = 1 m²" />
+      <RoomWaffle plan={c.plan} highlight={m.hl} onHighlight={m.setHl} />
+      <div className="st-ar-rule" />
+      {row ? <><Head title="Performance" note={`vs. all ${m.rows.filter((r) => r.type === row.type).length} ${row.type} · pick one to colour the plans`} /><Performance row={row} rows={m.rows} measure={m.pinned} onMeasure={m.setMeasure} onPreview={m.setPreview} /></> : null}
+      <div className="st-ar-fill" />
+      <p className="st-ar-note">The ramp runs from oat (low) to clay (high) everywhere: in these bars, on the rooms of the plan and on the archive's plans. Point at a measure to see it on the plans; click to keep it, click it again to let go.</p>
+    </div>
+  );
+}
+
+/** The search pill at the top of the canvas: the counts, Search; while the engine runs, its progress. */
+function SearchPill({ m }: { m: MatchState }) {
+  const j = m.job, n = m.info?.same_type ?? 0, st = m.info?.stretched ?? null;
+  if (j && (j.state === "queued" || j.state === "running")) {
+    return <span className="st-ar-search" role="status"><span className="st-ar-search-n">Placing and judging {j.designs} on your outline · {j.seconds.toFixed(0)} s</span>
+      <span className="st-ar-search-bar"><i style={{ width: `${Math.round((j.progress ?? 0) * 100)}%` }} /></span></span>;
+  }
+  return (
+    <span className="st-ar-search" title="Found at once in the archive. Search places and judges each one on your outline, a few seconds a plan.">
+      <span className="st-ar-search-n">{n} same</span><span className="st-ar-search-sep" /><span className="st-ar-search-n">{st ?? "–"} stretched</span>
+      {j?.state === "failed" ? <span className="st-ar-search-err">stopped: {j.error}</span> : null}
+      <button type="button" className="st-ar-search-go" disabled={!(n || st) || !!m.problem} onClick={m.search}>{j?.state === "failed" ? "Try again" : "Search"}</button>
+    </span>
+  );
+}
+
+// ---- the canvas: the ui outline editor (useOutlineEditor) and the placed plan ----
+
+export function MatchStage({ m, presets = [] }: { m: MatchState; presets?: Preset[] }) {
+  const stage = useRef<HTMLDivElement>(null);
+  const ctx = useContextMenu<"canvas">();
+  const viewRef = useRef({ s: 50, tx: 0, ty: 0 });
+  const kRef = useRef(0.02);
+  const o = m.o;
+  // the presets as the editor's shapes: the archive's most frequent outlines, each with its own kinds and entrance
+  const shapes: OutlineShape[] = useMemo(() => presets.slice(0, 4).map((p, i) => ({ id: String(i), title: p.name, sub: presetSub(p), outline: outlineOfPlan(p.key, p.plan) })), [presets]);
+  const ed = useOutlineEditor({ value: o, onChange: m.setO, entranceLength: Infinity,
+    onDrawn: () => m.setFitKey((f) => f + 1),
+    onPlace: (s) => { const p = presets[Number(s.id)]; if (p?.plan.type) m.setType(p.plan.type as AptType); m.setFitKey((f) => f + 1); } });
+  const minx = Math.min(...o.points.map((p) => p[0])), miny = Math.min(...o.points.map((p) => p[1]));
+  const c = chosenOf(m);
+  // the placed plan as in Explore: level 2 or 3 by the zoom, with its furniture, in the Furnisher's clear rooms
+  useEffect(() => {
+    if (!c || c.key in m.furn) return;
+    const key = c.key;
+    c.load().then((f) => m.setFurn((x) => ({ ...x, [key]: f }))).catch(() => m.setFurn((x) => ({ ...x, [key]: null })));
+  }, [c?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fu = c ? m.furn[c.key] : null;
+  const shown = useMemo(() => withClearRooms(c?.plan, fu), [c?.plan, fu]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fill = c ? measureFill(c.plan, m.measure, c.row) : undefined;
+  const bounds = useMemo(() => boundsOf(o.points.map(Dy)), [m.fitKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const size = () => ({ w: stage.current?.clientWidth ?? 1000, h: stage.current?.clientHeight ?? 800 });
+
+  // the outline's menu (minimal, on the canvas): right-click the canvas
+  const xs = o.points.map((p) => p[0]), ys = o.points.map((p) => p[1]);
+  const ow = Math.max(...xs) - Math.min(...xs), oh = Math.max(...ys) - Math.min(...ys);
+  const own = ed.outlineEntries(shapes);   // presets, "-", Clear it and draw a new one: Look for goes before the last
+  const entries: MenuEntry[] = [...own.slice(0, -1), { title: "Look for" }, { id: "same", label: `Same outline · ${m.info?.same_type ?? 0}`, checked: true, disabled: true },
+    { id: "stretch", label: `Stretched to fit · ${m.info?.stretched ?? "–"}`, checked: true, disabled: true }, "-", own[own.length - 1]];
+  const placed = !!c && !ed.drawing;
+
+  return (
+    <div className="st-ar-stage" ref={stage}
+      onDoubleClick={(e) => {   // double-click a side to add a point (snapped to the grid on it), a point to remove it
+        if ((e.target as HTMLElement).closest("[data-ui]") || !stage.current) return;
+        const r = stage.current.getBoundingClientRect(), v = viewRef.current;
+        ed.doubleClick([(e.clientX - r.left - v.tx) / v.s, (e.clientY - r.top - v.ty) / v.s], 1 / v.s);
+      }}
+      onContextMenu={(e) => { if ((e.target as HTMLElement).closest("[data-ui]") || ed.drawing) { e.preventDefault(); return; } ed.select(null); ctx.openAt(e, "canvas", stage.current); }}>
+      <ZoomCanvas zoomAt="bottom-right" legend={placed ? <PlanLegend plan={c!.plan} measure={m.measure} highlight={m.hl} onHighlight={m.setHl} /> : undefined} kinds={<KindLegend kinds={["facade", "party", "entrance"]} labels={{ facade: "outer wall", party: "inner wall" }} />} level={(_z, s) => (detailLevel(1 / s) === 3 ? "detail" : "furniture")} bounds={bounds} fitKey={m.fitKey} pad={110} cursor={ed.drawing ? "crosshair" : undefined}
+        onBackground={() => ed.select(null)}
+        onPointer={(kind, q, e) => ed.pointer(kind, q, kRef.current, e)}
+        overlay={(view) => { viewRef.current = view; return <div data-ui>{ed.menu(view, size())}</div>; }}>
+        {(_v, k) => {
+          kRef.current = k;
+          return <>
+            {placed && shown ? <g transform={`translate(${minx} ${-miny})`}>
+              <PlanDetail plan={shown} k={k} fill={fill} highlight={m.hl} dims={false} score={(id) => { const r = c!.plan.rooms.find((q) => q.id === id); return m.measure === "furn" && r?.score != null ? r.score.toFixed(0) : undefined; }}><FurnitureLayer furniture={fu} look={m.measure ? "analysis" : undefined} /></PlanDetail>
+            </g> : null}
+            {ed.layer(k, { placed })}
+          </>;
+        }}
+      </ZoomCanvas>
+      <div data-ui><OutlineTools editor={ed} shapes={shapes} note="the archive's most frequent outlines" /></div>
+      <div data-ui className="st-ar-float" data-at="top-right"><SearchPill m={m} /></div>
+      {placed ? <div data-ui className="st-ar-float st-ar-placed" data-at="top-right-2"><span>placed on your outline</span><b>#{c!.rank} · {c!.fit} · <span className="st-ar-mono-v">{c!.label}</span></b></div> : null}
+      {ctx.menu ? <div data-ui><ContextMenu look="list" x={ctx.menu.x} y={ctx.menu.y} title="Your outline" facts={[["Size", `${ow.toFixed(2)} × ${oh.toFixed(2)} m`], ["Area", m.info ? `${m.info.area.toFixed(1)} m²` : "–"], ["Type", m.type]]}
+        onPick={(id) => { ed.pickOutline(id, shapes); }} onClose={ctx.close} entries={entries} /></div> : null}
+    </div>
+  );
+}
+
+const presetSub = (p: Preset) => { const c = cornersOf(p.key), w = Math.max(...c.map((q) => q[0])) - Math.min(...c.map((q) => q[0])), h = Math.max(...c.map((q) => q[1])) - Math.min(...c.map((q) => q[1])); return p.name === "Rectangle" ? `${w.toFixed(2)} × ${h.toFixed(2)}` : p.name === "From the studio" ? "a building's apartment" : `${p.type} · ${Math.round(p.area)} m²`; };
+
+/** Public names for the engine's rule ids; an unknown id is shown with spaces. */
+const RULE_NAME: Record<string, string> = {
+  "entrance-on-door-wall": "entrance not on its wall",
+  "furniture-quality-threshold": "furniture does not fit",
+  "window-habitable": "a room without a window",
+};
+export function ruleName(id: string) { return RULE_NAME[id] ?? id.replace(/-/g, " "); }

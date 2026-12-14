@@ -1,0 +1,1332 @@
+{
+ "key": "G1-1",
+ "combo": 0,
+ "rank": 0,
+ "score": 15.669,
+ "selection": {
+  "combo": 0,
+  "floors": [
+   {
+    "grouping": 0,
+    "order": 0,
+    "engine": "strips"
+   },
+   {
+    "grouping": 0,
+    "order": 0,
+    "engine": "strips"
+   },
+   {
+    "grouping": 0,
+    "order": 0,
+    "engine": "strips"
+   }
+  ]
+ },
+ "floors": [
+  {
+   "floor": 0,
+   "units": [
+    {
+     "id": "f0-161",
+     "typeId": "t5",
+     "typeName": "5r",
+     "area": 115.465,
+     "geometricArea": 130.469,
+     "rings": [
+      [
+       {
+        "x": -20,
+        "y": -10
+       },
+       {
+        "x": -9.375,
+        "y": -10
+       },
+       {
+        "x": -9.375,
+        "y": -2.5
+       },
+       {
+        "x": -11.875,
+        "y": -2.5
+       },
+       {
+        "x": -11.875,
+        "y": 3.75
+       },
+       {
+        "x": -20,
+        "y": 3.75
+       },
+       {
+        "x": -20,
+        "y": -10
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": -11.437,
+       "y": -2.5
+      },
+      "b": {
+       "x": -10.437,
+       "y": -2.5
+      },
+      "inward": {
+       "x": 0,
+       "y": -1
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f0-162",
+     "typeId": "t2",
+     "typeName": "2r",
+     "area": 51.613,
+     "geometricArea": 56.25,
+     "rings": [
+      [
+       {
+        "x": -9.375,
+        "y": -10
+       },
+       {
+        "x": -1.875,
+        "y": -10
+       },
+       {
+        "x": -1.875,
+        "y": -2.5
+       },
+       {
+        "x": -9.375,
+        "y": -2.5
+       },
+       {
+        "x": -9.375,
+        "y": -10
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": -8.937,
+       "y": -2.5
+      },
+      "b": {
+       "x": -7.937,
+       "y": -2.5
+      },
+      "inward": {
+       "x": 0,
+       "y": -1
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f0-163",
+     "typeId": "t1",
+     "typeName": "1r",
+     "area": 38.144,
+     "geometricArea": 40.938,
+     "rings": [
+      [
+       {
+        "x": -6.875,
+        "y": -2.5
+       },
+       {
+        "x": -0.625,
+        "y": -2.5
+       },
+       {
+        "x": -0.625,
+        "y": 3.75
+       },
+       {
+        "x": -6.875,
+        "y": 3.75
+       },
+       {
+        "x": -6.875,
+        "y": -2.5
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": -6.875,
+       "y": -2.25
+      },
+      "b": {
+       "x": -6.875,
+       "y": -1.25
+      },
+      "inward": {
+       "x": 1,
+       "y": 0
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f0-164",
+     "typeId": "t3",
+     "typeName": "3r",
+     "area": 68.233,
+     "geometricArea": 75.469,
+     "rings": [
+      [
+       {
+        "x": -1.875,
+        "y": -10
+       },
+       {
+        "x": 3.125,
+        "y": -10
+       },
+       {
+        "x": 3.125,
+        "y": -2.5
+       },
+       {
+        "x": 5,
+        "y": -2.5
+       },
+       {
+        "x": 5,
+        "y": 3.75
+       },
+       {
+        "x": -0.625,
+        "y": 3.75
+       },
+       {
+        "x": -0.625,
+        "y": -2.5
+       },
+       {
+        "x": -1.875,
+        "y": -2.5
+       },
+       {
+        "x": -1.875,
+        "y": -10
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": 5,
+       "y": -2.25
+      },
+      "b": {
+       "x": 5,
+       "y": -1.25
+      },
+      "inward": {
+       "x": -1,
+       "y": 0
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f0-165",
+     "typeId": "t1",
+     "typeName": "1r",
+     "area": 34.941,
+     "geometricArea": 37.5,
+     "rings": [
+      [
+       {
+        "x": 3.125,
+        "y": -10
+       },
+       {
+        "x": 8.125,
+        "y": -10
+       },
+       {
+        "x": 8.125,
+        "y": -2.5
+       },
+       {
+        "x": 3.125,
+        "y": -2.5
+       },
+       {
+        "x": 3.125,
+        "y": -10
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": 6.063,
+       "y": -2.5
+      },
+      "b": {
+       "x": 7.063,
+       "y": -2.5
+      },
+      "inward": {
+       "x": 0,
+       "y": -1
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f0-166",
+     "typeId": "t1",
+     "typeName": "1r",
+     "area": 34.941,
+     "geometricArea": 37.5,
+     "rings": [
+      [
+       {
+        "x": 8.125,
+        "y": -10
+       },
+       {
+        "x": 13.125,
+        "y": -10
+       },
+       {
+        "x": 13.125,
+        "y": -2.5
+       },
+       {
+        "x": 8.125,
+        "y": -2.5
+       },
+       {
+        "x": 8.125,
+        "y": -10
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": 8.563,
+       "y": -2.5
+      },
+      "b": {
+       "x": 9.563,
+       "y": -2.5
+      },
+      "inward": {
+       "x": 0,
+       "y": -1
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f0-167",
+     "typeId": "t4",
+     "typeName": "4r",
+     "area": 103.66,
+     "geometricArea": 116.875,
+     "rings": [
+      [
+       {
+        "x": 10,
+        "y": -2.5
+       },
+       {
+        "x": 13.125,
+        "y": -2.5
+       },
+       {
+        "x": 13.125,
+        "y": -10
+       },
+       {
+        "x": 20,
+        "y": -10
+       },
+       {
+        "x": 20,
+        "y": 3.75
+       },
+       {
+        "x": 10,
+        "y": 3.75
+       },
+       {
+        "x": 10,
+        "y": -2.5
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": 10,
+       "y": -2.25
+      },
+      "b": {
+       "x": 10,
+       "y": -1.25
+      },
+      "inward": {
+       "x": 1,
+       "y": 0
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    }
+   ],
+   "corridors": []
+  },
+  {
+   "floor": 1,
+   "units": [
+    {
+     "id": "f1-189",
+     "typeId": "t2",
+     "typeName": "2r",
+     "area": 49.181,
+     "geometricArea": 53.594,
+     "rings": [
+      [
+       {
+        "x": -20,
+        "y": -2.5
+       },
+       {
+        "x": -11.875,
+        "y": -2.5
+       },
+       {
+        "x": -11.875,
+        "y": 3.75
+       },
+       {
+        "x": -20,
+        "y": 3.75
+       },
+       {
+        "x": -20,
+        "y": -2.5
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": -11.875,
+       "y": -2.25
+      },
+      "b": {
+       "x": -11.875,
+       "y": -1.25
+      },
+      "inward": {
+       "x": -1,
+       "y": 0
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f1-190",
+     "typeId": "t5",
+     "typeName": "5r",
+     "area": 103.711,
+     "geometricArea": 117.188,
+     "rings": [
+      [
+       {
+        "x": -20,
+        "y": -10
+       },
+       {
+        "x": -4.375,
+        "y": -10
+       },
+       {
+        "x": -4.375,
+        "y": -2.5
+       },
+       {
+        "x": -20,
+        "y": -2.5
+       },
+       {
+        "x": -20,
+        "y": -10
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": -9.875,
+       "y": -2.5
+      },
+      "b": {
+       "x": -8.875,
+       "y": -2.5
+      },
+      "inward": {
+       "x": 0,
+       "y": -1
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f1-191",
+     "typeId": "t1",
+     "typeName": "1r",
+     "area": 34.944,
+     "geometricArea": 37.5,
+     "rings": [
+      [
+       {
+        "x": -4.375,
+        "y": -10
+       },
+       {
+        "x": 0.625,
+        "y": -10
+       },
+       {
+        "x": 0.625,
+        "y": -2.5
+       },
+       {
+        "x": -4.375,
+        "y": -2.5
+       },
+       {
+        "x": -4.375,
+        "y": -10
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": -3.937,
+       "y": -2.5
+      },
+      "b": {
+       "x": -2.937,
+       "y": -2.5
+      },
+      "inward": {
+       "x": 0,
+       "y": -1
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f1-192",
+     "typeId": "t1",
+     "typeName": "1r",
+     "area": 37.564,
+     "geometricArea": 40.313,
+     "rings": [
+      [
+       {
+        "x": -6.875,
+        "y": -1
+       },
+       {
+        "x": -2.5,
+        "y": -1
+       },
+       {
+        "x": -2.5,
+        "y": -2.5
+       },
+       {
+        "x": 0.625,
+        "y": -2.5
+       },
+       {
+        "x": 0.625,
+        "y": 3.75
+       },
+       {
+        "x": -6.875,
+        "y": 3.75
+       },
+       {
+        "x": -6.875,
+        "y": -1
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": -6.437,
+       "y": -1
+      },
+      "b": {
+       "x": -5.437,
+       "y": -1
+      },
+      "inward": {
+       "x": 0,
+       "y": 1
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f1-193",
+     "typeId": "t2",
+     "typeName": "2r",
+     "area": 60.365,
+     "geometricArea": 65.781,
+     "rings": [
+      [
+       {
+        "x": 0.625,
+        "y": -10
+       },
+       {
+        "x": 5.625,
+        "y": -10
+       },
+       {
+        "x": 5.625,
+        "y": -2.5
+       },
+       {
+        "x": 5,
+        "y": -2.5
+       },
+       {
+        "x": 5,
+        "y": 3.75
+       },
+       {
+        "x": 0.625,
+        "y": 3.75
+       },
+       {
+        "x": 0.625,
+        "y": -10
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": 5,
+       "y": -2.25
+      },
+      "b": {
+       "x": 5,
+       "y": -1.25
+      },
+      "inward": {
+       "x": -1,
+       "y": 0
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f1-194",
+     "typeId": "t4",
+     "typeName": "4r",
+     "area": 95.641,
+     "geometricArea": 107.813,
+     "rings": [
+      [
+       {
+        "x": 5.625,
+        "y": -10
+       },
+       {
+        "x": 20,
+        "y": -10
+       },
+       {
+        "x": 20,
+        "y": -2.5
+       },
+       {
+        "x": 5.625,
+        "y": -2.5
+       },
+       {
+        "x": 5.625,
+        "y": -10
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": 7,
+       "y": -2.5
+      },
+      "b": {
+       "x": 8,
+       "y": -2.5
+      },
+      "inward": {
+       "x": 0,
+       "y": -1
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f1-195",
+     "typeId": "t2",
+     "typeName": "2r",
+     "area": 59.935,
+     "geometricArea": 65.313,
+     "rings": [
+      [
+       {
+        "x": 10,
+        "y": -2.5
+       },
+       {
+        "x": 20,
+        "y": -2.5
+       },
+       {
+        "x": 20,
+        "y": 3.75
+       },
+       {
+        "x": 10,
+        "y": 3.75
+       },
+       {
+        "x": 10,
+        "y": -2.5
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": 10,
+       "y": -2.25
+      },
+      "b": {
+       "x": 10,
+       "y": -1.25
+      },
+      "inward": {
+       "x": 1,
+       "y": 0
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    }
+   ],
+   "corridors": [
+    [
+     {
+      "x": -6.875,
+      "y": -2.5
+     },
+     {
+      "x": -2.5,
+      "y": -2.5
+     },
+     {
+      "x": -2.5,
+      "y": -1
+     },
+     {
+      "x": -6.875,
+      "y": -1
+     },
+     {
+      "x": -6.875,
+      "y": -2.5
+     }
+    ]
+   ]
+  },
+  {
+   "floor": 2,
+   "units": [
+    {
+     "id": "f2-308",
+     "typeId": "t4",
+     "typeName": "4r",
+     "area": 101.806,
+     "geometricArea": 114.531,
+     "rings": [
+      [
+       {
+        "x": -20,
+        "y": -10
+       },
+       {
+        "x": -11.875,
+        "y": -10
+       },
+       {
+        "x": -11.875,
+        "y": 3.75
+       },
+       {
+        "x": -20,
+        "y": 3.75
+       },
+       {
+        "x": -20,
+        "y": -10
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": -11.875,
+       "y": -2.25
+      },
+      "b": {
+       "x": -11.875,
+       "y": -1.25
+      },
+      "inward": {
+       "x": -1,
+       "y": 0
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f2-309",
+     "typeId": "t1",
+     "typeName": "1r",
+     "area": 30.596,
+     "geometricArea": 32.813,
+     "rings": [
+      [
+       {
+        "x": -11.875,
+        "y": -10
+       },
+       {
+        "x": -7.5,
+        "y": -10
+       },
+       {
+        "x": -7.5,
+        "y": -2.5
+       },
+       {
+        "x": -11.875,
+        "y": -2.5
+       },
+       {
+        "x": -11.875,
+        "y": -10
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": -10.187,
+       "y": -2.5
+      },
+      "b": {
+       "x": -9.187,
+       "y": -2.5
+      },
+      "inward": {
+       "x": 0,
+       "y": -1
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f2-310",
+     "typeId": "t2",
+     "typeName": "2r",
+     "area": 51.675,
+     "geometricArea": 56.25,
+     "rings": [
+      [
+       {
+        "x": -7.5,
+        "y": -10
+       },
+       {
+        "x": -3.125,
+        "y": -10
+       },
+       {
+        "x": -3.125,
+        "y": 3.75
+       },
+       {
+        "x": -6.875,
+        "y": 3.75
+       },
+       {
+        "x": -6.875,
+        "y": -2.5
+       },
+       {
+        "x": -7.5,
+        "y": -2.5
+       },
+       {
+        "x": -7.5,
+        "y": -10
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": -6.875,
+       "y": -2.25
+      },
+      "b": {
+       "x": -6.875,
+       "y": -1.25
+      },
+      "inward": {
+       "x": 1,
+       "y": 0
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f2-311",
+     "typeId": "t3",
+     "typeName": "3r",
+     "area": 78.249,
+     "geometricArea": 86.406,
+     "rings": [
+      [
+       {
+        "x": -3.125,
+        "y": -10
+       },
+       {
+        "x": 1.25,
+        "y": -10
+       },
+       {
+        "x": 1.25,
+        "y": -2.5
+       },
+       {
+        "x": 5,
+        "y": -2.5
+       },
+       {
+        "x": 5,
+        "y": 3.75
+       },
+       {
+        "x": -3.125,
+        "y": 3.75
+       },
+       {
+        "x": -3.125,
+        "y": -10
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": 5,
+       "y": -2.25
+      },
+      "b": {
+       "x": 5,
+       "y": -1.25
+      },
+      "inward": {
+       "x": -1,
+       "y": 0
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f2-312",
+     "typeId": "t2",
+     "typeName": "2r",
+     "area": 51.675,
+     "geometricArea": 56.25,
+     "rings": [
+      [
+       {
+        "x": 1.25,
+        "y": -10
+       },
+       {
+        "x": 8.75,
+        "y": -10
+       },
+       {
+        "x": 8.75,
+        "y": -2.5
+       },
+       {
+        "x": 1.25,
+        "y": -2.5
+       },
+       {
+        "x": 1.25,
+        "y": -10
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": 6.375,
+       "y": -2.5
+      },
+      "b": {
+       "x": 7.375,
+       "y": -2.5
+      },
+      "inward": {
+       "x": 0,
+       "y": -1
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f2-313",
+     "typeId": "t1",
+     "typeName": "1r",
+     "area": 39.338,
+     "geometricArea": 42.188,
+     "rings": [
+      [
+       {
+        "x": 8.75,
+        "y": -10
+       },
+       {
+        "x": 14.375,
+        "y": -10
+       },
+       {
+        "x": 14.375,
+        "y": -2.5
+       },
+       {
+        "x": 8.75,
+        "y": -2.5
+       },
+       {
+        "x": 8.75,
+        "y": -10
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": 8.875,
+       "y": -2.5
+      },
+      "b": {
+       "x": 9.875,
+       "y": -2.5
+      },
+      "inward": {
+       "x": 0,
+       "y": -1
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    },
+    {
+     "id": "f2-314",
+     "typeId": "t4",
+     "typeName": "4r",
+     "area": 95.556,
+     "geometricArea": 107.5,
+     "rings": [
+      [
+       {
+        "x": 10,
+        "y": -2.5
+       },
+       {
+        "x": 14.375,
+        "y": -2.5
+       },
+       {
+        "x": 14.375,
+        "y": -10
+       },
+       {
+        "x": 20,
+        "y": -10
+       },
+       {
+        "x": 20,
+        "y": 3.75
+       },
+       {
+        "x": 10,
+        "y": 3.75
+       },
+       {
+        "x": 10,
+        "y": -2.5
+       }
+      ]
+     ],
+     "entrance": {
+      "a": {
+       "x": 10,
+       "y": -2.25
+      },
+      "b": {
+       "x": 10,
+       "y": -1.25
+      },
+      "inward": {
+       "x": 1,
+       "y": 0
+      }
+     },
+     "violations": [],
+     "plannedAs": null
+    }
+   ],
+   "corridors": []
+  }
+ ],
+ "supports": {
+  "served": [
+   "support-mwuyag384",
+   "support-mwuyag385",
+   "support-mwuyag38d",
+   "support-mwuyag38e",
+   "support-mwuyag38f",
+   "support-mwuyag38g",
+   "support-mwuyag38h",
+   "support-mwuyag38i",
+   "support-mwuyag387",
+   "support-mwuyag38k",
+   "support-mwuyag389",
+   "support-mwuyag38a",
+   "support-mwuyag388",
+   "support-mwuyag38c"
+  ],
+  "unserved": [
+   "support-mwuyag386",
+   "support-mwuyag38b",
+   "support-mwuyag38j",
+   "support-mwuyag38l"
+  ],
+  "awkward": []
+ },
+ "generator": {
+  "commit": "45bdce79a2978a1df441b1fe02cc8395c72c6a1a"
+ },
+ "chosenAt": "2026-11-24T17:11:09.116Z",
+ "id": "S1",
+ "apartments": [
+  {
+   "id": "F1-01",
+   "floor": 0,
+   "unitId": "f0-161",
+   "typeName": "5r",
+   "area": 115.465,
+   "plannedAs": null
+  },
+  {
+   "id": "F1-02",
+   "floor": 0,
+   "unitId": "f0-162",
+   "typeName": "2r",
+   "area": 51.613,
+   "plannedAs": null
+  },
+  {
+   "id": "F1-03",
+   "floor": 0,
+   "unitId": "f0-163",
+   "typeName": "1r",
+   "area": 38.144,
+   "plannedAs": null
+  },
+  {
+   "id": "F1-04",
+   "floor": 0,
+   "unitId": "f0-164",
+   "typeName": "3r",
+   "area": 68.233,
+   "plannedAs": null
+  },
+  {
+   "id": "F1-05",
+   "floor": 0,
+   "unitId": "f0-165",
+   "typeName": "1r",
+   "area": 34.941,
+   "plannedAs": null
+  },
+  {
+   "id": "F1-06",
+   "floor": 0,
+   "unitId": "f0-166",
+   "typeName": "1r",
+   "area": 34.941,
+   "plannedAs": null
+  },
+  {
+   "id": "F1-07",
+   "floor": 0,
+   "unitId": "f0-167",
+   "typeName": "4r",
+   "area": 103.66,
+   "plannedAs": null
+  },
+  {
+   "id": "F2-01",
+   "floor": 1,
+   "unitId": "f1-189",
+   "typeName": "2r",
+   "area": 49.181,
+   "plannedAs": null
+  },
+  {
+   "id": "F2-02",
+   "floor": 1,
+   "unitId": "f1-190",
+   "typeName": "5r",
+   "area": 103.711,
+   "plannedAs": null
+  },
+  {
+   "id": "F2-03",
+   "floor": 1,
+   "unitId": "f1-191",
+   "typeName": "1r",
+   "area": 34.944,
+   "plannedAs": null
+  },
+  {
+   "id": "F2-04",
+   "floor": 1,
+   "unitId": "f1-192",
+   "typeName": "1r",
+   "area": 37.564,
+   "plannedAs": null
+  },
+  {
+   "id": "F2-05",
+   "floor": 1,
+   "unitId": "f1-193",
+   "typeName": "2r",
+   "area": 60.365,
+   "plannedAs": null
+  },
+  {
+   "id": "F2-06",
+   "floor": 1,
+   "unitId": "f1-194",
+   "typeName": "4r",
+   "area": 95.641,
+   "plannedAs": null
+  },
+  {
+   "id": "F2-07",
+   "floor": 1,
+   "unitId": "f1-195",
+   "typeName": "2r",
+   "area": 59.935,
+   "plannedAs": null
+  },
+  {
+   "id": "F3-01",
+   "floor": 2,
+   "unitId": "f2-308",
+   "typeName": "4r",
+   "area": 101.806,
+   "plannedAs": null
+  },
+  {
+   "id": "F3-02",
+   "floor": 2,
+   "unitId": "f2-309",
+   "typeName": "1r",
+   "area": 30.596,
+   "plannedAs": null
+  },
+  {
+   "id": "F3-03",
+   "floor": 2,
+   "unitId": "f2-310",
+   "typeName": "2r",
+   "area": 51.675,
+   "plannedAs": null
+  },
+  {
+   "id": "F3-04",
+   "floor": 2,
+   "unitId": "f2-311",
+   "typeName": "3r",
+   "area": 78.249,
+   "plannedAs": null
+  },
+  {
+   "id": "F3-05",
+   "floor": 2,
+   "unitId": "f2-312",
+   "typeName": "2r",
+   "area": 51.675,
+   "plannedAs": null
+  },
+  {
+   "id": "F3-06",
+   "floor": 2,
+   "unitId": "f2-313",
+   "typeName": "1r",
+   "area": 39.338,
+   "plannedAs": null
+  },
+  {
+   "id": "F3-07",
+   "floor": 2,
+   "unitId": "f2-314",
+   "typeName": "4r",
+   "area": 95.556,
+   "plannedAs": null
+  }
+ ],
+ "unassigned": [],
+ "chosen": "2026-11-24T18:11:15",
+ "building": "B1",
+ "from": null
+}

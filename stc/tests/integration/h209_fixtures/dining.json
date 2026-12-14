@@ -1,0 +1,248 @@
+{
+ "brief": {
+  "apartment_type": "4r",
+  "default_entrance": [
+   [
+    9.5,
+    10
+   ],
+   [
+    10.5,
+    10
+   ]
+  ],
+  "edges": [
+   {
+    "from": 0,
+    "kind": "facade",
+    "line": 24,
+    "side": "E",
+    "to": 10
+   },
+   {
+    "from": 0,
+    "kind": "facade",
+    "line": 0,
+    "side": "S",
+    "to": 24
+   },
+   {
+    "from": 6,
+    "kind": "core",
+    "line": 10,
+    "side": "N",
+    "to": 14
+   },
+   {
+    "from": 0,
+    "kind": "party",
+    "line": 10,
+    "side": "N",
+    "to": 6
+   },
+   {
+    "from": 14,
+    "kind": "party",
+    "line": 10,
+    "side": "N",
+    "to": 24
+   },
+   {
+    "from": 0,
+    "kind": "party",
+    "line": 0,
+    "side": "W",
+    "to": 10
+   }
+  ],
+  "entrance_wall": [
+   {
+    "from": 6,
+    "line": 10,
+    "side": "N",
+    "to": 14
+   }
+  ],
+  "extra": {
+   "source": {
+    "meaning": "the archive shape record this brief was written from, in that record's frame",
+    "value": {
+     "brief": "test-building",
+     "outline_key": "0.0,0.0;15.0,0.0;15.0,6.25;0.0,6.25",
+     "record": "C059",
+     "shape_id": "766042b08f559605d28d4ec968ea75cd3a1aaf12145b7cb93bbdcb94ad97eb17",
+     "version": "v1.0"
+    }
+   }
+  },
+  "format": "floorplan-designer-brief@1",
+  "grid_m": 0.625,
+  "id": "C059",
+  "message": "",
+  "occurrences": 6,
+  "outline": {
+   "rows": [
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+    "........................"
+   ]
+  },
+  "project": "a test building"
+ },
+ "hash": "80c6cc4f8f72af524da16d7aa69e5444877bb68b8d2311bc70fa7a865bce8365",
+ "plan": {
+  "doors": [
+   {
+    "at": [
+     14,
+     7.5
+    ],
+    "from": "f",
+    "room": "a"
+   },
+   {
+    "at": [
+     14,
+     6.5
+    ],
+    "from": "f",
+    "room": "a"
+   },
+   {
+    "at": [
+     13.5,
+     6
+    ],
+    "from": "f",
+    "room": "b"
+   },
+   {
+    "at": [
+     12.5,
+     6
+    ],
+    "from": "f",
+    "room": "b"
+   },
+   {
+    "at": [
+     9.5,
+     6
+    ],
+    "from": "f",
+    "room": "c"
+   },
+   {
+    "at": [
+     8.5,
+     6
+    ],
+    "from": "f",
+    "room": "c"
+   },
+   {
+    "at": [
+     5.5,
+     6
+    ],
+    "from": "f",
+    "room": "d"
+   },
+   {
+    "at": [
+     4.5,
+     6
+    ],
+    "from": "f",
+    "room": "d"
+   },
+   {
+    "at": [
+     4,
+     7.5
+    ],
+    "from": "f",
+    "room": "g"
+   },
+   {
+    "at": [
+     4,
+     6.5
+    ],
+    "from": "f",
+    "room": "g"
+   },
+   {
+    "at": [
+     7.5,
+     8
+    ],
+    "from": "f",
+    "room": "h"
+   },
+   {
+    "at": [
+     6.5,
+     8
+    ],
+    "from": "f",
+    "room": "h"
+   },
+   {
+    "at": [
+     9.5,
+     10
+    ],
+    "from": "entrance",
+    "room": "f"
+   },
+   {
+    "at": [
+     10.5,
+     10
+    ],
+    "from": "entrance",
+    "room": "f"
+   }
+  ],
+  "grid": [
+   "gggghhhhffffffaaaaaeeeee",
+   "gggghhhhffffffaaaaaeeeee",
+   "ggggffffffffffaaaaaeeeee",
+   "ggggffffffffffaaaaaeeeee",
+   "ddddddccccbbbbaaaaaeeeee",
+   "ddddddccccbbbbaaaaaaaaaa",
+   "ddddddccccbbbbaaaaaaaaaa",
+   "ddddddccccbbbbaaaaaaaaaa",
+   "ddddddccccbbbbaaaaaaaaaa",
+   "ddddddccccbbbbaaaaaaaaaa"
+  ],
+  "legend": {
+   "a": "Living room",
+   "b": "Children",
+   "c": "Children",
+   "d": "Bedroom",
+   "e": "Open kitchen",
+   "f": "Corridor",
+   "g": "Bathroom",
+   "h": "WC"
+  }
+ },
+ "row": {
+  "apt_type": "4r",
+  "id": "80c6cc4f8f72af524da16d7aa69e5444877bb68b8d2311bc70fa7a865bce8365",
+  "original": "55932d06b26124e21f11894d75c035bab393505e257962685741e72230900501",
+  "outline_id": "118d10afefc3af1b9b9a0cc08f1f3fed84bd6a4d46f4950970871576590b577d",
+  "outline_key": "0.0,0.0;15.0,0.0;15.0,6.25;0.0,6.25",
+  "shape_id": "766042b08f559605d28d4ec968ea75cd3a1aaf12145b7cb93bbdcb94ad97eb17",
+  "variant_id": "af545a744d6a3728714489d052d2ad6f39f2b337706fa013f3447d2b2b996233"
+ },
+ "what": "H257: the archive interior 80c6cc4f (archive at b542856c), removed by the clean-archive removal (IN68, IN71), kept here as the example test_h209_compliance.py judges: its apartment brief on its own shape and its plan placed there (compliance.plan_on_own_shape)"
+}

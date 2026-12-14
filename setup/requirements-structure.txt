@@ -1,0 +1,7 @@
+# Python packages of the structure model's environment (local\envs\structure), Python 3.12.
+# Same versions as the environment the studio used until the rebuild (2026-12-11).
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.8.0+cu128
+numpy==2.3.2
+scipy==1.17.1
+pytest==9.2.0

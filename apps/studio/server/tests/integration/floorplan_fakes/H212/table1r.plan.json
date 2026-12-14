@@ -1,0 +1,64 @@
+{
+ "legend": {
+  "a": "Studio",
+  "b": "Open kitchen",
+  "c": "Corridor",
+  "d": "Bathroom"
+ },
+ "grid": [
+  "cccddd",
+  "cccddd",
+  "cccddd",
+  "cccddd",
+  "ccbbbb",
+  "ccbbbb",
+  "ccbbbb",
+  "ccbbbb",
+  "aaaaaa",
+  "aaaaaa",
+  "aaaaaa",
+  "aaaaaa"
+ ],
+ "doors": [
+  {
+   "room": "a",
+   "from": "c",
+   "at": [
+    1,
+    4
+   ]
+  },
+  {
+   "room": "d",
+   "from": "c",
+   "at": [
+    3,
+    9.5
+   ]
+  },
+  {
+   "room": "d",
+   "from": "c",
+   "at": [
+    3,
+    8.5
+   ]
+  },
+  {
+   "room": "c",
+   "from": "entrance",
+   "at": [
+    1.5,
+    12
+   ]
+  },
+  {
+   "room": "c",
+   "from": "entrance",
+   "at": [
+    2.5,
+    12
+   ]
+  }
+ ]
+}

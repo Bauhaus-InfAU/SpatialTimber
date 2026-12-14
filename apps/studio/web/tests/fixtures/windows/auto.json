@@ -1,0 +1,3378 @@
+{
+ "tryout": [
+  {
+   "floor": 1,
+   "windows": [
+    {
+     "floor": 1,
+     "side": "N",
+     "line": 6,
+     "from": -1,
+     "to": 2,
+     "placed": {
+      "wall": [
+       -3,
+       3
+      ],
+      "span": [
+       -1,
+       2
+      ],
+      "room": "Bedroom"
+     }
+    },
+    {
+     "floor": 1,
+     "side": "N",
+     "line": 6,
+     "from": 5,
+     "to": 7,
+     "placed": {
+      "wall": [
+       3,
+       8
+      ],
+      "span": [
+       5,
+       7
+      ],
+      "room": "Children"
+     }
+    },
+    {
+     "floor": 1,
+     "side": "N",
+     "line": 6,
+     "from": 18,
+     "to": 20,
+     "placed": {
+      "wall": [
+       16,
+       21
+      ],
+      "span": [
+       18,
+       20
+      ],
+      "room": "Children 1"
+     }
+    },
+    {
+     "floor": 1,
+     "side": "N",
+     "line": 6,
+     "from": 23,
+     "to": 25,
+     "placed": {
+      "wall": [
+       21,
+       26
+      ],
+      "span": [
+       23,
+       25
+      ],
+      "room": "Children 2"
+     }
+    },
+    {
+     "floor": 1,
+     "side": "N",
+     "line": 6,
+     "from": 28,
+     "to": 31,
+     "placed": {
+      "wall": [
+       26,
+       32
+      ],
+      "span": [
+       28,
+       31
+      ],
+      "room": "Bedroom"
+     }
+    },
+    {
+     "floor": 1,
+     "side": "S",
+     "line": -16,
+     "from": -12,
+     "to": -10,
+     "placed": {
+      "wall": [
+       -14,
+       -9
+      ],
+      "span": [
+       -12,
+       -10
+      ],
+      "room": "Bedroom"
+     }
+    },
+    {
+     "floor": 1,
+     "side": "S",
+     "line": -16,
+     "from": -8,
+     "to": -4,
+     "placed": {
+      "wall": [
+       -9,
+       -3
+      ],
+      "span": [
+       -8,
+       -4
+      ],
+      "room": "Living room"
+     }
+    },
+    {
+     "floor": 1,
+     "side": "S",
+     "line": -16,
+     "from": 0,
+     "to": 4,
+     "placed": {
+      "wall": [
+       -3,
+       6
+      ],
+      "span": [
+       0,
+       4
+      ],
+      "room": "Living room"
+     }
+    },
+    {
+     "floor": 1,
+     "side": "S",
+     "line": -16,
+     "from": 8,
+     "to": 12,
+     "placed": {
+      "wall": [
+       6,
+       13
+      ],
+      "span": [
+       8,
+       12
+      ],
+      "room": "Studio"
+     }
+    },
+    {
+     "floor": 1,
+     "side": "S",
+     "line": -16,
+     "from": 15,
+     "to": 19,
+     "placed": {
+      "wall": [
+       13,
+       21
+      ],
+      "span": [
+       15,
+       19
+      ],
+      "room": "Studio"
+     }
+    },
+    {
+     "floor": 1,
+     "side": "S",
+     "line": -16,
+     "from": 23,
+     "to": 25,
+     "placed": {
+      "wall": [
+       21,
+       26
+      ],
+      "span": [
+       23,
+       25
+      ],
+      "room": "Open kitchen"
+     }
+    },
+    {
+     "floor": 1,
+     "side": "S",
+     "line": -12,
+     "from": 26,
+     "to": 28,
+     "placed": {
+      "wall": [
+       26,
+       28
+      ],
+      "span": [
+       26,
+       28
+      ],
+      "room": "Living room"
+     },
+     "apartment": "F1-07"
+    },
+    {
+     "floor": 1,
+     "side": "S",
+     "line": -12,
+     "from": 30,
+     "to": 32,
+     "placed": {
+      "wall": [
+       30,
+       32
+      ],
+      "span": [
+       30,
+       32
+      ],
+      "room": "Living room"
+     },
+     "apartment": "F1-07"
+    },
+    {
+     "floor": 1,
+     "side": "E",
+     "line": 26,
+     "from": -15,
+     "to": -13,
+     "placed": {
+      "wall": [
+       -16,
+       -12
+      ],
+      "span": [
+       -15,
+       -13
+      ],
+      "room": "Open kitchen"
+     },
+     "apartment": "F1-07"
+    }
+   ],
+   "rooms": [
+    {
+     "apartment": "F1-02",
+     "room": "Living room",
+     "floor_m2": 26.46,
+     "need_m2": 3.31,
+     "glass_m2": 3.38,
+     "reached": true,
+     "why": null,
+     "windows": 1
+    },
+    {
+     "apartment": "F1-02",
+     "room": "Bedroom",
+     "floor_m2": 10.71,
+     "need_m2": 1.34,
+     "glass_m2": 1.69,
+     "reached": true,
+     "why": null,
+     "windows": 1
+    },
+    {
+     "apartment": "F1-04",
+     "room": "Bedroom",
+     "floor_m2": 17.46,
+     "need_m2": 2.18,
+     "glass_m2": 2.53,
+     "reached": true,
+     "why": null,
+     "windows": 1
+    },
+    {
+     "apartment": "F1-04",
+     "room": "Children",
+     "floor_m2": 12.57,
+     "need_m2": 1.57,
+     "glass_m2": 1.69,
+     "reached": true,
+     "why": null,
+     "windows": 1
+    },
+    {
+     "apartment": "F1-04",
+     "room": "Living room",
+     "floor_m2": 34.38,
+     "need_m2": 4.3,
+     "glass_m2": 3.38,
+     "reached": false,
+     "why": "its outside walls take no more windows (1.25 m of wall between two)",
+     "windows": 1
+    },
+    {
+     "apartment": "F1-05",
+     "room": "Studio",
+     "floor_m2": 26.37,
+     "need_m2": 3.3,
+     "glass_m2": 3.38,
+     "reached": true,
+     "why": null,
+     "windows": 1
+    },
+    {
+     "apartment": "F1-06",
+     "room": "Studio",
+     "floor_m2": 29.4,
+     "need_m2": 3.67,
+     "glass_m2": 3.38,
+     "reached": false,
+     "why": "its outside walls take no more windows (1.25 m of wall between two)",
+     "windows": 1
+    },
+    {
+     "apartment": "F1-07",
+     "room": "Children 1",
+     "floor_m2": 12.57,
+     "need_m2": 1.57,
+     "glass_m2": 1.69,
+     "reached": true,
+     "why": null,
+     "windows": 1
+    },
+    {
+     "apartment": "F1-07",
+     "room": "Children 2",
+     "floor_m2": 12.57,
+     "need_m2": 1.57,
+     "glass_m2": 1.69,
+     "reached": true,
+     "why": null,
+     "windows": 1
+    },
+    {
+     "apartment": "F1-07",
+     "room": "Bedroom",
+     "floor_m2": 18.15,
+     "need_m2": 2.27,
+     "glass_m2": 2.53,
+     "reached": true,
+     "why": null,
+     "windows": 1
+    },
+    {
+     "apartment": "F1-07",
+     "room": "Living room",
+     "floor_m2": 36.44,
+     "need_m2": 4.56,
+     "glass_m2": 6.75,
+     "reached": true,
+     "why": null,
+     "windows": 4
+    }
+   ]
+  },
+  {
+   "floor": 2,
+   "windows": [
+    {
+     "floor": 2,
+     "side": "N",
+     "line": -1,
+     "from": 30,
+     "to": 32,
+     "placed": {
+      "wall": [
+       30,
+       32
+      ],
+      "span": [
+       30,
+       32
+      ],
+      "room": "Open kitchen"
+     },
+     "apartment": "F2-07"
+    },
+    {
+     "floor": 2,
+     "side": "N",
+     "line": 6,
+     "from": -30,
+     "to": -28,
+     "placed": {
+      "wall": [
+       -32,
+       -26
+      ],
+      "span": [
+       -30,
+       -28
+      ],
+      "room": "Kitchen"
+     }
+    },
+    {
+     "floor": 2,
+     "side": "N",
+     "line": 6,
+     "from": -24,
+     "to": -21,
+     "placed": {
+      "wall": [
+       -26,
+       -19
+      ],
+      "span": [
+       -24,
+       -21
+      ],
+      "room": "Living room"
+     }
+    },
+    {
+     "floor": 2,
+     "side": "N",
+     "line": 6,
+     "from": 18,
+     "to": 20,
+     "placed": {
+      "wall": [
+       16,
+       22
+      ],
+      "span": [
+       18,
+       20
+      ],
+      "room": "Bedroom"
+     }
+    },
+    {
+     "floor": 2,
+     "side": "N",
+     "line": 6,
+     "from": 25,
+     "to": 27,
+     "placed": {
+      "wall": [
+       22,
+       30
+      ],
+      "span": [
+       25,
+       27
+      ],
+      "room": "Living room"
+     }
+    },
+    {
+     "floor": 2,
+     "side": "S",
+     "line": -16,
+     "from": -6,
+     "to": -4,
+     "placed": {
+      "wall": [
+       -7,
+       -3
+      ],
+      "span": [
+       -6,
+       -4
+      ],
+      "room": "Studio"
+     }
+    },
+    {
+     "floor": 2,
+     "side": "S",
+     "line": -16,
+     "from": 9,
+     "to": 12,
+     "placed": {
+      "wall": [
+       8,
+       18
+      ],
+      "span": [
+       9,
+       12
+      ],
+      "room": "Living room"
+     }
+    },
+    {
+     "floor": 2,
+     "side": "S",
+     "line": -16,
+     "from": 14,
+     "to": 17,
+     "placed": {
+      "wall": [
+       8,
+       18
+      ],
+      "span": [
+       14,
+       17
+      ],
+      "room": "Living room"
+     }
+    },
+    {
+     "floor": 2,
+     "side": "S",
+     "line": -16,
+     "from": 20,
+     "to": 22,
+     "placed": {
+      "wall": [
+       18,
+       23
+      ],
+      "span": [
+       20,
+       22
+      ],
+      "room": "Children 1"
+     }
+    },
+    {
+     "floor": 2,
+     "side": "S",
+     "line": -16,
+     "from": 24,
+     "to": 26,
+     "placed": {
+      "wall": [
+       23,
+       27
+      ],
+      "span": [
+       24,
+       26
+      ],
+      "room": "Children 2"
+     }
+    },
+    {
+     "floor": 2,
+     "side": "S",
+     "line": -16,
+     "from": 28,
+     "to": 31,
+     "placed": {
+      "wall": [
+       27,
+       32
+      ],
+      "span": [
+       28,
+       31
+      ],
+      "room": "Bedroom"
+     }
+    },
+    {
+     "floor": 2,
+     "side": "E",
+     "line": 30,
+     "from": -1,
+     "to": 1,
+     "placed": {
+      "wall": [
+       -1,
+       1
+      ],
+      "span": [
+       -1,
+       1
+      ],
+      "room": "Living room"
+     },
+     "apartment": "F2-07"
+    },
+    {
+     "floor": 2,
+     "side": "E",
+     "line": 30,
+     "from": 4,
+     "to": 6,
+     "placed": {
+      "wall": [
+       3,
+       6
+      ],
+      "span": [
+       4,
+       6
+      ],
+      "room": "Living room"
+     },
+     "apartment": "F2-07"
+    }
+   ],
+   "rooms": [
+    {
+     "apartment": "F2-01",
+     "room": "Living room",
+     "floor_m2": 17.85,
+     "need_m2": 2.23,
+     "glass_m2": 2.53,
+     "reached": true,
+     "why": null,
+     "windows": 1
+    },
+    {
+     "apartment": "F2-01",
+     "room": "Kitchen",
+     "floor_m2": 10.71,
+     "need_m2": 1.34,
+     "glass_m2": 1.69,
+     "reached": true,
+     "why": null,
+     "windows": 1
+    },
+    {
+     "apartment": "F2-01",
+     "room": "Bedroom",
+     "floor_m2": 10.71,
+     "need_m2": 1.34,
+     "glass_m2": 0.0,
+     "reached": false,
+     "why": "its outside walls leave no 1.25 m for a window (0.625 m from the corners, doors and the gable bracing, 1.25 m from your windows)",
+     "windows": 0
+    },
+    {
+     "apartment": "F2-03",
+     "room": "Studio",
+     "floor_m2": 24.02,
+     "need_m2": 3.0,
+     "glass_m2": 1.69,
+     "reached": false,
+     "why": "its outside walls take no more windows (1.25 m of wall between two)",
+     "windows": 1
+    },
+    {
+     "apartment": "F2-06",
+     "room": "Living room",
+     "floor_m2": 37.02,
+     "need_m2": 4.63,
+     "glass_m2": 5.06,
+     "reached": true,
+     "why": null,
+     "windows": 2
+    },
+    {
+     "apartment": "F2-06",
+     "room": "Children 1",
+     "floor_m2": 12.57,
+     "need_m2": 1.57,
+     "glass_m2": 1.69,
+     "reached": true,
+     "why": null,
+     "windows": 1
+    },
+    {
+     "apartment": "F2-06",
+     "room": "Children 2",
+     "floor_m2": 9.93,
+     "need_m2": 1.24,
+     "glass_m2": 1.69,
+     "reached": true,
+     "why": null,
+     "windows": 1
+    },
+    {
+     "apartment": "F2-06",
+     "room": "Bedroom",
+     "floor_m2": 21.87,
+     "need_m2": 2.73,
+     "glass_m2": 2.53,
+     "reached": false,
+     "why": "its outside walls take no more windows (1.25 m of wall between two)",
+     "windows": 1
+    },
+    {
+     "apartment": "F2-07",
+     "room": "Bedroom",
+     "floor_m2": 10.71,
+     "need_m2": 1.34,
+     "glass_m2": 1.69,
+     "reached": true,
+     "why": null,
+     "windows": 1
+    },
+    {
+     "apartment": "F2-07",
+     "room": "Living room",
+     "floor_m2": 28.23,
+     "need_m2": 3.53,
+     "glass_m2": 6.75,
+     "reached": true,
+     "why": null,
+     "windows": 4
+    }
+   ]
+  }
+ ],
+ "loggia": {
+  "floor": {
+   "building": {
+    "shapes": [
+     {
+      "id": "c1",
+      "kind": "contour",
+      "name": "c1",
+      "points": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 15,
+        "y": 0
+       },
+       {
+        "x": 15,
+        "y": 10
+       },
+       {
+        "x": 0,
+        "y": 10
+       }
+      ]
+     },
+     {
+      "id": "k1",
+      "kind": "core",
+      "name": "k1",
+      "points": [
+       {
+        "x": 10,
+        "y": 0
+       },
+       {
+        "x": 11.25,
+        "y": 0
+       },
+       {
+        "x": 11.25,
+        "y": 1.25
+       },
+       {
+        "x": 10,
+        "y": 1.25
+       }
+      ]
+     }
+    ],
+    "program": {
+     "floors": 1
+    }
+   },
+   "apartments": [
+    {
+     "id": "F1-01",
+     "rings": [
+      [
+       [
+        0.0,
+        0.0
+       ],
+       [
+        10.0,
+        0.0
+       ],
+       [
+        10.0,
+        10.0
+       ],
+       [
+        0.0,
+        10.0
+       ]
+      ]
+     ],
+     "plan": {
+      "placed": true,
+      "rooms": [
+       {
+        "key": "l",
+        "type": "Living room",
+        "name": "Living room",
+        "area_m2": 53.13,
+        "rings": [
+         [
+          [
+           0.0,
+           0.0
+          ],
+          [
+           5.0,
+           0.0
+          ],
+          [
+           5.0,
+           1.875
+          ],
+          [
+           10.0,
+           1.875
+          ],
+          [
+           10.0,
+           6.25
+          ],
+          [
+           0.0,
+           6.25
+          ]
+         ]
+        ]
+       },
+       {
+        "key": "g",
+        "type": "Loggia",
+        "name": "Loggia",
+        "area_m2": 9.38,
+        "rings": [
+         [
+          [
+           5.0,
+           0.0
+          ],
+          [
+           10.0,
+           0.0
+          ],
+          [
+           10.0,
+           1.875
+          ],
+          [
+           5.0,
+           1.875
+          ]
+         ]
+        ]
+       },
+       {
+        "key": "b",
+        "type": "Bedroom",
+        "name": "Bedroom",
+        "area_m2": 18.75,
+        "rings": [
+         [
+          [
+           0.0,
+           6.25
+          ],
+          [
+           5.0,
+           6.25
+          ],
+          [
+           5.0,
+           10.0
+          ],
+          [
+           0.0,
+           10.0
+          ]
+         ]
+        ]
+       },
+       {
+        "key": "t",
+        "type": "Bathroom",
+        "name": "Bathroom",
+        "area_m2": 9.38,
+        "rings": [
+         [
+          [
+           5.0,
+           6.25
+          ],
+          [
+           7.5,
+           6.25
+          ],
+          [
+           7.5,
+           10.0
+          ],
+          [
+           5.0,
+           10.0
+          ]
+         ]
+        ]
+       },
+       {
+        "key": "h",
+        "type": "Corridor",
+        "name": "Corridor",
+        "area_m2": 9.38,
+        "rings": [
+         [
+          [
+           7.5,
+           6.25
+          ],
+          [
+           10.0,
+           6.25
+          ],
+          [
+           10.0,
+           10.0
+          ],
+          [
+           7.5,
+           10.0
+          ]
+         ]
+        ]
+       }
+      ],
+      "doors": [
+       {
+        "room": "g",
+        "from": "l",
+        "a": [
+         6.25,
+         1.875
+        ],
+        "b": [
+         7.5,
+         1.875
+        ]
+       },
+       {
+        "room": "b",
+        "from": "h",
+        "a": [
+         7.5,
+         7.5
+        ],
+        "b": [
+         7.5,
+         8.75
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "F1-02",
+     "rings": [
+      [
+       [
+        11.25,
+        0.0
+       ],
+       [
+        15.0,
+        0.0
+       ],
+       [
+        15.0,
+        10.0
+       ],
+       [
+        10.0,
+        10.0
+       ],
+       [
+        10.0,
+        1.25
+       ],
+       [
+        11.25,
+        1.25
+       ]
+      ]
+     ],
+     "plan": {
+      "placed": true,
+      "rooms": [
+       {
+        "key": "s",
+        "type": "Studio",
+        "name": "Studio",
+        "area_m2": 48.44,
+        "rings": [
+         [
+          [
+           11.25,
+           0.0
+          ],
+          [
+           15.0,
+           0.0
+          ],
+          [
+           15.0,
+           10.0
+          ],
+          [
+           10.0,
+           10.0
+          ],
+          [
+           10.0,
+           1.25
+          ],
+          [
+           11.25,
+           1.25
+          ]
+         ]
+        ]
+       }
+      ],
+      "doors": []
+     }
+    }
+   ],
+   "contour": [
+    [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      15.0,
+      0.0
+     ],
+     [
+      15.0,
+      10.0
+     ],
+     [
+      0.0,
+      10.0
+     ]
+    ]
+   ],
+   "cores": [
+    [
+     [
+      10.0,
+      0.0
+     ],
+     [
+      11.25,
+      0.0
+     ],
+     [
+      11.25,
+      1.25
+     ],
+     [
+      10.0,
+      1.25
+     ]
+    ]
+   ],
+   "gables": [
+    {
+     "a": [
+      -0.38,
+      0.0
+     ],
+     "b": [
+      -0.38,
+      3.125
+     ]
+    }
+   ]
+  },
+  "sides": [
+   {
+    "side": "E",
+    "line": 8,
+    "pos": 0,
+    "apartment": "F1-01",
+    "kind": "back",
+    "room": "Living room",
+    "other": null
+   },
+   {
+    "side": "E",
+    "line": 8,
+    "pos": 1,
+    "apartment": "F1-01",
+    "kind": "back",
+    "room": "Living room",
+    "other": null
+   },
+   {
+    "side": "E",
+    "line": 8,
+    "pos": 2,
+    "apartment": "F1-01",
+    "kind": "back",
+    "room": "Living room",
+    "other": null
+   },
+   {
+    "side": "S",
+    "line": 3,
+    "pos": 8,
+    "apartment": "F1-01",
+    "kind": "back",
+    "room": "Living room",
+    "other": null
+   },
+   {
+    "side": "S",
+    "line": 3,
+    "pos": 9,
+    "apartment": "F1-01",
+    "kind": "back",
+    "room": "Living room",
+    "other": null
+   },
+   {
+    "side": "S",
+    "line": 3,
+    "pos": 10,
+    "apartment": "F1-01",
+    "kind": "door",
+    "room": "Living room",
+    "other": null
+   },
+   {
+    "side": "S",
+    "line": 3,
+    "pos": 11,
+    "apartment": "F1-01",
+    "kind": "door",
+    "room": "Living room",
+    "other": null
+   },
+   {
+    "side": "S",
+    "line": 3,
+    "pos": 12,
+    "apartment": "F1-01",
+    "kind": "back",
+    "room": "Living room",
+    "other": null
+   },
+   {
+    "side": "S",
+    "line": 3,
+    "pos": 13,
+    "apartment": "F1-01",
+    "kind": "back",
+    "room": "Living room",
+    "other": null
+   },
+   {
+    "side": "S",
+    "line": 3,
+    "pos": 14,
+    "apartment": "F1-01",
+    "kind": "back",
+    "room": "Living room",
+    "other": null
+   },
+   {
+    "side": "S",
+    "line": 3,
+    "pos": 15,
+    "apartment": "F1-01",
+    "kind": "back",
+    "room": "Living room",
+    "other": null
+   },
+   {
+    "side": "W",
+    "line": 16,
+    "pos": 0,
+    "apartment": "F1-01",
+    "kind": "side",
+    "room": null,
+    "other": null
+   },
+   {
+    "side": "W",
+    "line": 16,
+    "pos": 1,
+    "apartment": "F1-01",
+    "kind": "side",
+    "room": null,
+    "other": null
+   },
+   {
+    "side": "W",
+    "line": 16,
+    "pos": 2,
+    "apartment": "F1-01",
+    "kind": "side",
+    "room": null,
+    "other": "F1-02"
+   }
+  ],
+  "rule": {
+   "windows": [
+    {
+     "floor": 1,
+     "side": "N",
+     "line": 16,
+     "from": 3,
+     "to": 5,
+     "placed": {
+      "wall": [
+       0,
+       8
+      ],
+      "span": [
+       3,
+       5
+      ],
+      "room": "Bedroom"
+     }
+    },
+    {
+     "floor": 1,
+     "side": "N",
+     "line": 16,
+     "from": 19,
+     "to": 22,
+     "placed": {
+      "wall": [
+       16,
+       24
+      ],
+      "span": [
+       19,
+       22
+      ],
+      "room": "Studio"
+     }
+    },
+    {
+     "floor": 1,
+     "side": "S",
+     "line": 0,
+     "from": 3,
+     "to": 5,
+     "placed": {
+      "wall": [
+       0,
+       8
+      ],
+      "span": [
+       3,
+       5
+      ],
+      "room": "Living room"
+     }
+    },
+    {
+     "floor": 1,
+     "side": "S",
+     "line": 0,
+     "from": 20,
+     "to": 22,
+     "placed": {
+      "wall": [
+       18,
+       24
+      ],
+      "span": [
+       20,
+       22
+      ],
+      "room": "Studio"
+     }
+    },
+    {
+     "floor": 1,
+     "side": "S",
+     "line": 3,
+     "from": 8,
+     "to": 10,
+     "placed": {
+      "wall": [
+       8,
+       10
+      ],
+      "span": [
+       8,
+       10
+      ],
+      "room": "Living room"
+     },
+     "apartment": "F1-01"
+    },
+    {
+     "floor": 1,
+     "side": "S",
+     "line": 3,
+     "from": 13,
+     "to": 15,
+     "placed": {
+      "wall": [
+       12,
+       16
+      ],
+      "span": [
+       13,
+       15
+      ],
+      "room": "Living room"
+     },
+     "apartment": "F1-01"
+    },
+    {
+     "floor": 1,
+     "side": "E",
+     "line": 8,
+     "from": 1,
+     "to": 3,
+     "placed": {
+      "wall": [
+       0,
+       3
+      ],
+      "span": [
+       1,
+       3
+      ],
+      "room": "Living room"
+     },
+     "apartment": "F1-01"
+    },
+    {
+     "floor": 1,
+     "side": "E",
+     "line": 24,
+     "from": 7,
+     "to": 10,
+     "placed": {
+      "wall": [
+       0,
+       16
+      ],
+      "span": [
+       7,
+       10
+      ],
+      "room": "Studio"
+     }
+    },
+    {
+     "floor": 1,
+     "side": "W",
+     "line": 0,
+     "from": 6,
+     "to": 8,
+     "placed": {
+      "wall": [
+       0,
+       10
+      ],
+      "span": [
+       6,
+       8
+      ],
+      "room": "Living room"
+     }
+    },
+    {
+     "floor": 1,
+     "side": "W",
+     "line": 0,
+     "from": 12,
+     "to": 14,
+     "placed": {
+      "wall": [
+       10,
+       16
+      ],
+      "span": [
+       12,
+       14
+      ],
+      "room": "Bedroom"
+     }
+    }
+   ],
+   "rooms": [
+    {
+     "apartment": "F1-01",
+     "room": "Living room",
+     "floor_m2": 53.13,
+     "need_m2": 6.64,
+     "glass_m2": 8.44,
+     "reached": true,
+     "why": null,
+     "windows": 5
+    },
+    {
+     "apartment": "F1-01",
+     "room": "Bedroom",
+     "floor_m2": 18.75,
+     "need_m2": 2.34,
+     "glass_m2": 3.38,
+     "reached": true,
+     "why": null,
+     "windows": 2
+    },
+    {
+     "apartment": "F1-02",
+     "room": "Studio",
+     "floor_m2": 48.44,
+     "need_m2": 6.06,
+     "glass_m2": 6.75,
+     "reached": true,
+     "why": null,
+     "windows": 3
+    }
+   ],
+   "walls": [
+    [
+     "S",
+     0,
+     0,
+     8,
+     null
+    ],
+    [
+     "W",
+     0,
+     0,
+     10,
+     null
+    ],
+    [
+     "S",
+     3,
+     8,
+     10,
+     "F1-01"
+    ],
+    [
+     "S",
+     3,
+     12,
+     16,
+     "F1-01"
+    ],
+    [
+     "E",
+     8,
+     0,
+     3,
+     "F1-01"
+    ],
+    [
+     "N",
+     16,
+     0,
+     8,
+     null
+    ],
+    [
+     "W",
+     0,
+     10,
+     16,
+     null
+    ],
+    [
+     "N",
+     16,
+     16,
+     24,
+     null
+    ],
+    [
+     "S",
+     0,
+     18,
+     24,
+     null
+    ],
+    [
+     "E",
+     24,
+     0,
+     16,
+     null
+    ]
+   ]
+  },
+  "cases": [
+   {
+    "name": "on the back wall beside the door",
+    "before": [],
+    "ops": [
+     {
+      "op": "add",
+      "floor": 1,
+      "side": "S",
+      "line": 3,
+      "from": 13,
+      "to": 15,
+      "apartment": "F1-01"
+     }
+    ],
+    "answer": {
+     "windows": [
+      {
+       "id": "W1",
+       "floor": 1,
+       "side": "S",
+       "line": 3,
+       "from": 13,
+       "to": 15,
+       "sill_m": null,
+       "head_m": null,
+       "by": "martin",
+       "apartment": "F1-01"
+      }
+     ],
+     "next": 2,
+     "done": [
+      "W1"
+     ]
+    }
+   },
+   {
+    "name": "across the loggia's door",
+    "before": [],
+    "ops": [
+     {
+      "op": "add",
+      "floor": 1,
+      "side": "S",
+      "line": 3,
+      "from": 9,
+      "to": 12,
+      "apartment": "F1-01"
+     }
+    ],
+    "answer": {
+     "error": "floor 1, the wall at y 1.875 m from x 5.625 to 7.50 m runs across the door to the loggia of F1-01"
+    }
+   },
+   {
+    "name": "on the side wall to the core and the neighbour, by hand",
+    "before": [],
+    "ops": [
+     {
+      "op": "add",
+      "floor": 1,
+      "side": "W",
+      "line": 16,
+      "from": 0,
+      "to": 3,
+      "apartment": "F1-01"
+     }
+    ],
+    "answer": {
+     "windows": [
+      {
+       "id": "W1",
+       "floor": 1,
+       "side": "W",
+       "line": 16,
+       "from": 0,
+       "to": 3,
+       "sill_m": null,
+       "head_m": null,
+       "by": "martin",
+       "apartment": "F1-01"
+      }
+     ],
+     "next": 2,
+     "done": [
+      "W1"
+     ]
+    }
+   },
+   {
+    "name": "on the loggia's west wall to its own living room",
+    "before": [],
+    "ops": [
+     {
+      "op": "add",
+      "floor": 1,
+      "side": "E",
+      "line": 8,
+      "from": 0,
+      "to": 3,
+      "apartment": "F1-01"
+     }
+    ],
+    "answer": {
+     "windows": [
+      {
+       "id": "W1",
+       "floor": 1,
+       "side": "E",
+       "line": 8,
+       "from": 0,
+       "to": 3,
+       "sill_m": null,
+       "head_m": null,
+       "by": "martin",
+       "apartment": "F1-01"
+      }
+     ],
+     "next": 2,
+     "done": [
+      "W1"
+     ]
+    }
+   },
+   {
+    "name": "off the loggia's walls",
+    "before": [],
+    "ops": [
+     {
+      "op": "add",
+      "floor": 1,
+      "side": "S",
+      "line": 4,
+      "from": 13,
+      "to": 15,
+      "apartment": "F1-01"
+     }
+    ],
+    "answer": {
+     "error": "a window on a loggia's wall goes on a wall of the loggia of F1-01 in the plan shown: floor 1, the wall at y 2.50 m from x 8.125 to 9.375 m is not all on one"
+    }
+   },
+   {
+    "name": "another apartment's loggia",
+    "before": [],
+    "ops": [
+     {
+      "op": "add",
+      "floor": 1,
+      "side": "S",
+      "line": 3,
+      "from": 13,
+      "to": 15,
+      "apartment": "F1-02"
+     }
+    ],
+    "answer": {
+     "error": "a window on a loggia's wall goes on a wall of the loggia of F1-02 in the plan shown: floor 1, the wall at y 1.875 m from x 8.125 to 9.375 m is not all on one"
+    }
+   },
+   {
+    "name": "over another window on the back wall",
+    "before": [
+     {
+      "id": "W1",
+      "floor": 1,
+      "side": "S",
+      "line": 3,
+      "from": 12,
+      "to": 14,
+      "sill_m": null,
+      "head_m": null,
+      "apartment": "F1-01",
+      "by": "martin",
+      "at": ""
+     }
+    ],
+    "ops": [
+     {
+      "op": "add",
+      "floor": 1,
+      "side": "S",
+      "line": 3,
+      "from": 13,
+      "to": 15,
+      "apartment": "F1-01"
+     }
+    ],
+    "answer": {
+     "error": "floor 1, the wall at y 1.875 m from x 8.125 to 9.375 m overlaps window W1"
+    }
+   },
+   {
+    "name": "a window of another apartment's loggia on the same line is no overlap",
+    "before": [
+     {
+      "id": "W1",
+      "floor": 1,
+      "side": "S",
+      "line": 3,
+      "from": 13,
+      "to": 15,
+      "sill_m": null,
+      "head_m": null,
+      "apartment": "F1-09",
+      "by": "martin",
+      "at": ""
+     }
+    ],
+    "ops": [
+     {
+      "op": "add",
+      "floor": 1,
+      "side": "S",
+      "line": 3,
+      "from": 13,
+      "to": 15,
+      "apartment": "F1-01"
+     }
+    ],
+    "answer": {
+     "windows": [
+      {
+       "id": "W2",
+       "floor": 1,
+       "side": "S",
+       "line": 3,
+       "from": 13,
+       "to": 15,
+       "sill_m": null,
+       "head_m": null,
+       "by": "martin",
+       "apartment": "F1-01"
+      },
+      {
+       "id": "W1",
+       "floor": 1,
+       "side": "S",
+       "line": 3,
+       "from": 13,
+       "to": 15,
+       "sill_m": null,
+       "head_m": null,
+       "apartment": "F1-09",
+       "by": "martin"
+      }
+     ],
+     "next": 3,
+     "done": [
+      "W2"
+     ]
+    }
+   },
+   {
+    "name": "moved onto the door",
+    "before": [
+     {
+      "id": "W1",
+      "floor": 1,
+      "side": "S",
+      "line": 3,
+      "from": 12,
+      "to": 14,
+      "sill_m": null,
+      "head_m": null,
+      "apartment": "F1-01",
+      "by": "martin",
+      "at": ""
+     }
+    ],
+    "ops": [
+     {
+      "op": "move",
+      "id": "W1",
+      "from": 11,
+      "to": 13
+     }
+    ],
+    "answer": {
+     "error": "floor 1, the wall at y 1.875 m from x 6.875 to 8.125 m runs across the door to the loggia of F1-01"
+    }
+   },
+   {
+    "name": "an automatic window moved becomes the architect's, keeping the script's memory",
+    "before": [
+     {
+      "id": "W1",
+      "floor": 1,
+      "side": "S",
+      "line": 0,
+      "from": 2,
+      "to": 4,
+      "sill_m": null,
+      "head_m": null,
+      "by": "auto",
+      "placed": {
+       "wall": [
+        0,
+        8
+       ],
+       "span": [
+        2,
+        4
+       ],
+       "room": "Living room"
+      },
+      "at": ""
+     }
+    ],
+    "ops": [
+     {
+      "op": "move",
+      "id": "W1",
+      "from": 3,
+      "to": 5
+     }
+    ],
+    "answer": {
+     "windows": [
+      {
+       "id": "W1",
+       "floor": 1,
+       "side": "S",
+       "line": 0,
+       "from": 3,
+       "to": 5,
+       "sill_m": null,
+       "head_m": null,
+       "by": "martin",
+       "placed": {
+        "wall": [
+         0,
+         8
+        ],
+        "span": [
+         2,
+         4
+        ],
+        "room": "Living room"
+       }
+      }
+     ],
+     "next": 2,
+     "done": [
+      "W1"
+     ]
+    }
+   },
+   {
+    "name": "made automatic again",
+    "before": [
+     {
+      "id": "W1",
+      "floor": 1,
+      "side": "S",
+      "line": 0,
+      "from": 3,
+      "to": 5,
+      "sill_m": null,
+      "head_m": null,
+      "by": "martin",
+      "placed": {
+       "wall": [
+        0,
+        8
+       ],
+       "span": [
+        2,
+        4
+       ],
+       "room": "Living room"
+      },
+      "at": ""
+     }
+    ],
+    "ops": [
+     {
+      "op": "set",
+      "id": "W1",
+      "auto": true
+     }
+    ],
+    "answer": {
+     "windows": [
+      {
+       "id": "W1",
+       "floor": 1,
+       "side": "S",
+       "line": 0,
+       "from": 3,
+       "to": 5,
+       "sill_m": null,
+       "head_m": null,
+       "by": "auto",
+       "placed": {
+        "wall": [
+         0,
+         8
+        ],
+        "span": [
+         2,
+         4
+        ],
+        "room": "Living room"
+       }
+      }
+     ],
+     "next": 2,
+     "done": [
+      "W1"
+     ]
+    }
+   },
+   {
+    "name": "an automatic add, and the switch and a deletion steps",
+    "before": [],
+    "ops": [
+     {
+      "op": "add",
+      "floor": 1,
+      "side": "S",
+      "line": 0,
+      "from": 2,
+      "to": 4,
+      "auto": true,
+      "placed": {
+       "wall": [
+        0,
+        8
+       ],
+       "span": [
+        2,
+        4
+       ],
+       "room": "Living room"
+      }
+     },
+     {
+      "op": "switch",
+      "floor": 1,
+      "on": false
+     },
+     {
+      "op": "deleted",
+      "floor": 1,
+      "side": "N",
+      "line": 16,
+      "apartment": null,
+      "wall": [
+       0,
+       8
+      ],
+      "span": [
+       3,
+       5
+      ],
+      "on": true
+     }
+    ],
+    "answer": {
+     "windows": [
+      {
+       "id": "W1",
+       "floor": 1,
+       "side": "S",
+       "line": 0,
+       "from": 2,
+       "to": 4,
+       "sill_m": null,
+       "head_m": null,
+       "by": "auto",
+       "placed": {
+        "wall": [
+         0,
+         8
+        ],
+        "span": [
+         2,
+         4
+        ],
+        "room": "Living room"
+       }
+      }
+     ],
+     "next": 2,
+     "done": [
+      "W1"
+     ]
+    }
+   }
+  ],
+  "flags": [
+   {
+    "name": "a back wall window beside the door",
+    "input": {
+     "windows": [
+      {
+       "id": "W1",
+       "floor": 1,
+       "side": "S",
+       "line": 3,
+       "from": 13,
+       "to": 15,
+       "sill_m": null,
+       "head_m": null,
+       "apartment": "F1-01"
+      }
+     ],
+     "sill": 0.9,
+     "head": 2.25,
+     "gables": [
+      {
+       "a": [
+        -0.38,
+        0.0
+       ],
+       "b": [
+        -0.38,
+        3.125
+       ]
+      }
+     ],
+     "contour": [
+      [
+       [
+        0.0,
+        0.0
+       ],
+       [
+        15.0,
+        0.0
+       ],
+       [
+        15.0,
+        10.0
+       ],
+       [
+        0.0,
+        10.0
+       ]
+      ]
+     ],
+     "cores": [
+      [
+       [
+        10.0,
+        0.0
+       ],
+       [
+        11.25,
+        0.0
+       ],
+       [
+        11.25,
+        1.25
+       ],
+       [
+        10.0,
+        1.25
+       ]
+      ]
+     ],
+     "apartments": [
+      {
+       "id": "F1-01",
+       "rings": [
+        [
+         [
+          0.0,
+          0.0
+         ],
+         [
+          10.0,
+          0.0
+         ],
+         [
+          10.0,
+          10.0
+         ],
+         [
+          0.0,
+          10.0
+         ]
+        ]
+       ],
+       "plan": {
+        "placed": true,
+        "rooms": [
+         {
+          "key": "l",
+          "type": "Living room",
+          "name": "Living room",
+          "area_m2": 53.13,
+          "rings": [
+           [
+            [
+             0.0,
+             0.0
+            ],
+            [
+             5.0,
+             0.0
+            ],
+            [
+             5.0,
+             1.875
+            ],
+            [
+             10.0,
+             1.875
+            ],
+            [
+             10.0,
+             6.25
+            ],
+            [
+             0.0,
+             6.25
+            ]
+           ]
+          ]
+         },
+         {
+          "key": "g",
+          "type": "Loggia",
+          "name": "Loggia",
+          "area_m2": 9.38,
+          "rings": [
+           [
+            [
+             5.0,
+             0.0
+            ],
+            [
+             10.0,
+             0.0
+            ],
+            [
+             10.0,
+             1.875
+            ],
+            [
+             5.0,
+             1.875
+            ]
+           ]
+          ]
+         },
+         {
+          "key": "b",
+          "type": "Bedroom",
+          "name": "Bedroom",
+          "area_m2": 18.75,
+          "rings": [
+           [
+            [
+             0.0,
+             6.25
+            ],
+            [
+             5.0,
+             6.25
+            ],
+            [
+             5.0,
+             10.0
+            ],
+            [
+             0.0,
+             10.0
+            ]
+           ]
+          ]
+         },
+         {
+          "key": "t",
+          "type": "Bathroom",
+          "name": "Bathroom",
+          "area_m2": 9.38,
+          "rings": [
+           [
+            [
+             5.0,
+             6.25
+            ],
+            [
+             7.5,
+             6.25
+            ],
+            [
+             7.5,
+             10.0
+            ],
+            [
+             5.0,
+             10.0
+            ]
+           ]
+          ]
+         },
+         {
+          "key": "h",
+          "type": "Corridor",
+          "name": "Corridor",
+          "area_m2": 9.38,
+          "rings": [
+           [
+            [
+             7.5,
+             6.25
+            ],
+            [
+             10.0,
+             6.25
+            ],
+            [
+             10.0,
+             10.0
+            ],
+            [
+             7.5,
+             10.0
+            ]
+           ]
+          ]
+         }
+        ],
+        "doors": [
+         {
+          "room": "g",
+          "from": "l",
+          "a": [
+           6.25,
+           1.875
+          ],
+          "b": [
+           7.5,
+           1.875
+          ]
+         },
+         {
+          "room": "b",
+          "from": "h",
+          "a": [
+           7.5,
+           7.5
+          ],
+          "b": [
+           7.5,
+           8.75
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "id": "F1-02",
+       "rings": [
+        [
+         [
+          11.25,
+          0.0
+         ],
+         [
+          15.0,
+          0.0
+         ],
+         [
+          15.0,
+          10.0
+         ],
+         [
+          10.0,
+          10.0
+         ],
+         [
+          10.0,
+          1.25
+         ],
+         [
+          11.25,
+          1.25
+         ]
+        ]
+       ],
+       "plan": {
+        "placed": true,
+        "rooms": [
+         {
+          "key": "s",
+          "type": "Studio",
+          "name": "Studio",
+          "area_m2": 48.44,
+          "rings": [
+           [
+            [
+             11.25,
+             0.0
+            ],
+            [
+             15.0,
+             0.0
+            ],
+            [
+             15.0,
+             10.0
+            ],
+            [
+             10.0,
+             10.0
+            ],
+            [
+             10.0,
+             1.25
+            ],
+            [
+             11.25,
+             1.25
+            ]
+           ]
+          ]
+         }
+        ],
+        "doors": []
+       }
+      }
+     ]
+    },
+    "flags": []
+   },
+   {
+    "name": "a side wall window to the core and the neighbour",
+    "input": {
+     "windows": [
+      {
+       "id": "W1",
+       "floor": 1,
+       "side": "W",
+       "line": 16,
+       "from": 0,
+       "to": 3,
+       "sill_m": null,
+       "head_m": null,
+       "apartment": "F1-01"
+      }
+     ],
+     "sill": 0.9,
+     "head": 2.25,
+     "gables": [
+      {
+       "a": [
+        -0.38,
+        0.0
+       ],
+       "b": [
+        -0.38,
+        3.125
+       ]
+      }
+     ],
+     "contour": [
+      [
+       [
+        0.0,
+        0.0
+       ],
+       [
+        15.0,
+        0.0
+       ],
+       [
+        15.0,
+        10.0
+       ],
+       [
+        0.0,
+        10.0
+       ]
+      ]
+     ],
+     "cores": [
+      [
+       [
+        10.0,
+        0.0
+       ],
+       [
+        11.25,
+        0.0
+       ],
+       [
+        11.25,
+        1.25
+       ],
+       [
+        10.0,
+        1.25
+       ]
+      ]
+     ],
+     "apartments": [
+      {
+       "id": "F1-01",
+       "rings": [
+        [
+         [
+          0.0,
+          0.0
+         ],
+         [
+          10.0,
+          0.0
+         ],
+         [
+          10.0,
+          10.0
+         ],
+         [
+          0.0,
+          10.0
+         ]
+        ]
+       ],
+       "plan": {
+        "placed": true,
+        "rooms": [
+         {
+          "key": "l",
+          "type": "Living room",
+          "name": "Living room",
+          "area_m2": 53.13,
+          "rings": [
+           [
+            [
+             0.0,
+             0.0
+            ],
+            [
+             5.0,
+             0.0
+            ],
+            [
+             5.0,
+             1.875
+            ],
+            [
+             10.0,
+             1.875
+            ],
+            [
+             10.0,
+             6.25
+            ],
+            [
+             0.0,
+             6.25
+            ]
+           ]
+          ]
+         },
+         {
+          "key": "g",
+          "type": "Loggia",
+          "name": "Loggia",
+          "area_m2": 9.38,
+          "rings": [
+           [
+            [
+             5.0,
+             0.0
+            ],
+            [
+             10.0,
+             0.0
+            ],
+            [
+             10.0,
+             1.875
+            ],
+            [
+             5.0,
+             1.875
+            ]
+           ]
+          ]
+         },
+         {
+          "key": "b",
+          "type": "Bedroom",
+          "name": "Bedroom",
+          "area_m2": 18.75,
+          "rings": [
+           [
+            [
+             0.0,
+             6.25
+            ],
+            [
+             5.0,
+             6.25
+            ],
+            [
+             5.0,
+             10.0
+            ],
+            [
+             0.0,
+             10.0
+            ]
+           ]
+          ]
+         },
+         {
+          "key": "t",
+          "type": "Bathroom",
+          "name": "Bathroom",
+          "area_m2": 9.38,
+          "rings": [
+           [
+            [
+             5.0,
+             6.25
+            ],
+            [
+             7.5,
+             6.25
+            ],
+            [
+             7.5,
+             10.0
+            ],
+            [
+             5.0,
+             10.0
+            ]
+           ]
+          ]
+         },
+         {
+          "key": "h",
+          "type": "Corridor",
+          "name": "Corridor",
+          "area_m2": 9.38,
+          "rings": [
+           [
+            [
+             7.5,
+             6.25
+            ],
+            [
+             10.0,
+             6.25
+            ],
+            [
+             10.0,
+             10.0
+            ],
+            [
+             7.5,
+             10.0
+            ]
+           ]
+          ]
+         }
+        ],
+        "doors": [
+         {
+          "room": "g",
+          "from": "l",
+          "a": [
+           6.25,
+           1.875
+          ],
+          "b": [
+           7.5,
+           1.875
+          ]
+         },
+         {
+          "room": "b",
+          "from": "h",
+          "a": [
+           7.5,
+           7.5
+          ],
+          "b": [
+           7.5,
+           8.75
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "id": "F1-02",
+       "rings": [
+        [
+         [
+          11.25,
+          0.0
+         ],
+         [
+          15.0,
+          0.0
+         ],
+         [
+          15.0,
+          10.0
+         ],
+         [
+          10.0,
+          10.0
+         ],
+         [
+          10.0,
+          1.25
+         ],
+         [
+          11.25,
+          1.25
+         ]
+        ]
+       ],
+       "plan": {
+        "placed": true,
+        "rooms": [
+         {
+          "key": "s",
+          "type": "Studio",
+          "name": "Studio",
+          "area_m2": 48.44,
+          "rings": [
+           [
+            [
+             11.25,
+             0.0
+            ],
+            [
+             15.0,
+             0.0
+            ],
+            [
+             15.0,
+             10.0
+            ],
+            [
+             10.0,
+             10.0
+            ],
+            [
+             10.0,
+             1.25
+            ],
+            [
+             11.25,
+             1.25
+            ]
+           ]
+          ]
+         }
+        ],
+        "doors": []
+       }
+      }
+     ]
+    },
+    "flags": [
+     {
+      "kind": "clash",
+      "tone": "bad",
+      "windows": [
+       "W1"
+      ],
+      "apartments": [
+       "F1-02"
+      ],
+      "room": null,
+      "at": [
+       10.0,
+       1.25
+      ],
+      "words": "the wall between a core and F1-02 ends in W1"
+     },
+     {
+      "kind": "wall",
+      "tone": "info",
+      "windows": [
+       "W1"
+      ],
+      "apartments": [
+       "F1-01",
+       "F1-02"
+      ],
+      "room": null,
+      "at": null,
+      "words": "W1 lies on the wall between the loggia of F1-01 and a core and F1-02"
+     }
+    ]
+   },
+   {
+    "name": "a door placed over a back wall window",
+    "input": {
+     "windows": [
+      {
+       "id": "W1",
+       "floor": 1,
+       "side": "S",
+       "line": 3,
+       "from": 8,
+       "to": 11,
+       "sill_m": null,
+       "head_m": null,
+       "apartment": "F1-01"
+      }
+     ],
+     "sill": 0.9,
+     "head": 2.25,
+     "gables": [
+      {
+       "a": [
+        -0.38,
+        0.0
+       ],
+       "b": [
+        -0.38,
+        3.125
+       ]
+      }
+     ],
+     "contour": [
+      [
+       [
+        0.0,
+        0.0
+       ],
+       [
+        15.0,
+        0.0
+       ],
+       [
+        15.0,
+        10.0
+       ],
+       [
+        0.0,
+        10.0
+       ]
+      ]
+     ],
+     "cores": [
+      [
+       [
+        10.0,
+        0.0
+       ],
+       [
+        11.25,
+        0.0
+       ],
+       [
+        11.25,
+        1.25
+       ],
+       [
+        10.0,
+        1.25
+       ]
+      ]
+     ],
+     "apartments": [
+      {
+       "id": "F1-01",
+       "rings": [
+        [
+         [
+          0.0,
+          0.0
+         ],
+         [
+          10.0,
+          0.0
+         ],
+         [
+          10.0,
+          10.0
+         ],
+         [
+          0.0,
+          10.0
+         ]
+        ]
+       ],
+       "plan": {
+        "placed": true,
+        "rooms": [
+         {
+          "key": "l",
+          "type": "Living room",
+          "name": "Living room",
+          "area_m2": 53.13,
+          "rings": [
+           [
+            [
+             0.0,
+             0.0
+            ],
+            [
+             5.0,
+             0.0
+            ],
+            [
+             5.0,
+             1.875
+            ],
+            [
+             10.0,
+             1.875
+            ],
+            [
+             10.0,
+             6.25
+            ],
+            [
+             0.0,
+             6.25
+            ]
+           ]
+          ]
+         },
+         {
+          "key": "g",
+          "type": "Loggia",
+          "name": "Loggia",
+          "area_m2": 9.38,
+          "rings": [
+           [
+            [
+             5.0,
+             0.0
+            ],
+            [
+             10.0,
+             0.0
+            ],
+            [
+             10.0,
+             1.875
+            ],
+            [
+             5.0,
+             1.875
+            ]
+           ]
+          ]
+         },
+         {
+          "key": "b",
+          "type": "Bedroom",
+          "name": "Bedroom",
+          "area_m2": 18.75,
+          "rings": [
+           [
+            [
+             0.0,
+             6.25
+            ],
+            [
+             5.0,
+             6.25
+            ],
+            [
+             5.0,
+             10.0
+            ],
+            [
+             0.0,
+             10.0
+            ]
+           ]
+          ]
+         },
+         {
+          "key": "t",
+          "type": "Bathroom",
+          "name": "Bathroom",
+          "area_m2": 9.38,
+          "rings": [
+           [
+            [
+             5.0,
+             6.25
+            ],
+            [
+             7.5,
+             6.25
+            ],
+            [
+             7.5,
+             10.0
+            ],
+            [
+             5.0,
+             10.0
+            ]
+           ]
+          ]
+         },
+         {
+          "key": "h",
+          "type": "Corridor",
+          "name": "Corridor",
+          "area_m2": 9.38,
+          "rings": [
+           [
+            [
+             7.5,
+             6.25
+            ],
+            [
+             10.0,
+             6.25
+            ],
+            [
+             10.0,
+             10.0
+            ],
+            [
+             7.5,
+             10.0
+            ]
+           ]
+          ]
+         }
+        ],
+        "doors": [
+         {
+          "room": "g",
+          "from": "l",
+          "a": [
+           6.25,
+           1.875
+          ],
+          "b": [
+           7.5,
+           1.875
+          ]
+         },
+         {
+          "room": "b",
+          "from": "h",
+          "a": [
+           7.5,
+           7.5
+          ],
+          "b": [
+           7.5,
+           8.75
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "id": "F1-02",
+       "rings": [
+        [
+         [
+          11.25,
+          0.0
+         ],
+         [
+          15.0,
+          0.0
+         ],
+         [
+          15.0,
+          10.0
+         ],
+         [
+          10.0,
+          10.0
+         ],
+         [
+          10.0,
+          1.25
+         ],
+         [
+          11.25,
+          1.25
+         ]
+        ]
+       ],
+       "plan": {
+        "placed": true,
+        "rooms": [
+         {
+          "key": "s",
+          "type": "Studio",
+          "name": "Studio",
+          "area_m2": 48.44,
+          "rings": [
+           [
+            [
+             11.25,
+             0.0
+            ],
+            [
+             15.0,
+             0.0
+            ],
+            [
+             15.0,
+             10.0
+            ],
+            [
+             10.0,
+             10.0
+            ],
+            [
+             10.0,
+             1.25
+            ],
+            [
+             11.25,
+             1.25
+            ]
+           ]
+          ]
+         }
+        ],
+        "doors": []
+       }
+      }
+     ]
+    },
+    "flags": [
+     {
+      "kind": "door",
+      "tone": "info",
+      "windows": [
+       "W1"
+      ],
+      "apartments": [
+       "F1-01"
+      ],
+      "room": null,
+      "at": null,
+      "words": "a door to the loggia of F1-01 takes part of W1: it is cut back to the part beside the door, or removed, when the plan is saved"
+     }
+    ]
+   },
+   {
+    "name": "a loggia window while the plan has no loggia",
+    "input": {
+     "windows": [
+      {
+       "id": "W1",
+       "floor": 1,
+       "side": "S",
+       "line": 3,
+       "from": 13,
+       "to": 15,
+       "sill_m": null,
+       "head_m": null,
+       "apartment": "F1-01"
+      }
+     ],
+     "sill": 0.9,
+     "head": 2.25,
+     "gables": [
+      {
+       "a": [
+        -0.38,
+        0.0
+       ],
+       "b": [
+        -0.38,
+        3.125
+       ]
+      }
+     ],
+     "contour": [
+      [
+       [
+        0.0,
+        0.0
+       ],
+       [
+        15.0,
+        0.0
+       ],
+       [
+        15.0,
+        10.0
+       ],
+       [
+        0.0,
+        10.0
+       ]
+      ]
+     ],
+     "cores": [
+      [
+       [
+        10.0,
+        0.0
+       ],
+       [
+        11.25,
+        0.0
+       ],
+       [
+        11.25,
+        1.25
+       ],
+       [
+        10.0,
+        1.25
+       ]
+      ]
+     ],
+     "apartments": [
+      {
+       "id": "F1-01",
+       "rings": [
+        [
+         [
+          0.0,
+          0.0
+         ],
+         [
+          10.0,
+          0.0
+         ],
+         [
+          10.0,
+          10.0
+         ],
+         [
+          0.0,
+          10.0
+         ]
+        ]
+       ],
+       "plan": {
+        "placed": true,
+        "rooms": [
+         {
+          "key": "l",
+          "type": "Living room",
+          "name": "Living room",
+          "area_m2": 53.13,
+          "rings": [
+           [
+            [
+             0.0,
+             0.0
+            ],
+            [
+             5.0,
+             0.0
+            ],
+            [
+             5.0,
+             1.875
+            ],
+            [
+             10.0,
+             1.875
+            ],
+            [
+             10.0,
+             6.25
+            ],
+            [
+             0.0,
+             6.25
+            ]
+           ]
+          ]
+         },
+         {
+          "key": "b",
+          "type": "Bedroom",
+          "name": "Bedroom",
+          "area_m2": 18.75,
+          "rings": [
+           [
+            [
+             0.0,
+             6.25
+            ],
+            [
+             5.0,
+             6.25
+            ],
+            [
+             5.0,
+             10.0
+            ],
+            [
+             0.0,
+             10.0
+            ]
+           ]
+          ]
+         },
+         {
+          "key": "t",
+          "type": "Bathroom",
+          "name": "Bathroom",
+          "area_m2": 9.38,
+          "rings": [
+           [
+            [
+             5.0,
+             6.25
+            ],
+            [
+             7.5,
+             6.25
+            ],
+            [
+             7.5,
+             10.0
+            ],
+            [
+             5.0,
+             10.0
+            ]
+           ]
+          ]
+         },
+         {
+          "key": "h",
+          "type": "Corridor",
+          "name": "Corridor",
+          "area_m2": 9.38,
+          "rings": [
+           [
+            [
+             7.5,
+             6.25
+            ],
+            [
+             10.0,
+             6.25
+            ],
+            [
+             10.0,
+             10.0
+            ],
+            [
+             7.5,
+             10.0
+            ]
+           ]
+          ]
+         }
+        ],
+        "doors": [
+         {
+          "room": "g",
+          "from": "l",
+          "a": [
+           6.25,
+           1.875
+          ],
+          "b": [
+           7.5,
+           1.875
+          ]
+         },
+         {
+          "room": "b",
+          "from": "h",
+          "a": [
+           7.5,
+           7.5
+          ],
+          "b": [
+           7.5,
+           8.75
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "id": "F1-02",
+       "rings": [
+        [
+         [
+          11.25,
+          0.0
+         ],
+         [
+          15.0,
+          0.0
+         ],
+         [
+          15.0,
+          10.0
+         ],
+         [
+          10.0,
+          10.0
+         ],
+         [
+          10.0,
+          1.25
+         ],
+         [
+          11.25,
+          1.25
+         ]
+        ]
+       ],
+       "plan": {
+        "placed": true,
+        "rooms": [
+         {
+          "key": "s",
+          "type": "Studio",
+          "name": "Studio",
+          "area_m2": 48.44,
+          "rings": [
+           [
+            [
+             11.25,
+             0.0
+            ],
+            [
+             15.0,
+             0.0
+            ],
+            [
+             15.0,
+             10.0
+            ],
+            [
+             10.0,
+             10.0
+            ],
+            [
+             10.0,
+             1.25
+            ],
+            [
+             11.25,
+             1.25
+            ]
+           ]
+          ]
+         }
+        ],
+        "doors": []
+       }
+      }
+     ]
+    },
+    "flags": []
+   }
+  ]
+ },
+ "a40_facade": 156
+}

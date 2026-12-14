@@ -1,0 +1,40 @@
+{
+  "format": "spatialtimber-engine@1",
+  "engine": "furnisher",
+  "set": "pinned",
+  "role": "Kept only so the archive's stored furniture measures (family furn) keep their ids and labels: the archive was measured with this build, and its labels pin its CLI's sha256. The ensemble's Furnisher is engines/furnisher (8130eaf); nothing else uses this copy.",
+  "what": "Automatic furniture placement and room score (0 to 100). A self-contained Node CLI: one JSON request on stdin, one JSON answer on stdout.",
+  "source": {
+    "repo": "https://github.com/Bauhaus-InfAU/SpatialTimber-Furnisher",
+    "commit": "d9d6a25ff1d32c8f653bd4d38bd7444781eb4fcd",
+    "commit_date": "2026-08-12T16:33:16+02:00",
+    "commit_subject": "flexible kitchens",
+    "built_from": "furnisher-for-rhino/engine-cli (npm run build); the build output is not tracked in the source repository"
+  },
+  "copied_from": {
+    "file": "repos/SpatialTImber_Furnisher at d9d6a25: furnisher-for-rhino/engine-cli/dist/furnisher-cli.cjs (build output, not tracked there) and furnisher-engine/src/library/default/furniture_library.json (tracked, unchanged at the commit)",
+    "pinned_in": "stc/deps.lock.json (furnisher.dist)",
+    "how": "copied, bytes unchanged; the folder keeps the checkout's layout furnisher-for-rhino/engine-cli/dist/ because the furn wrapper (pinned in the furn labels) builds that path",
+    "date": "2026-12-11",
+    "library_use": "the furniture library is not run: the tests read it to check the edited libraries of the study furniture sets (stc furnsets)"
+  },
+  "files": {
+    "furnisher-for-rhino/engine-cli/dist/furnisher-cli.cjs": {
+      "sha256": "efd65ebd78d3b3d159a90c3b74a1dae4c23022dae7007843ec183ab7d121633f",
+      "bytes": 577776
+    },
+    "furnisher-engine/src/library/default/furniture_library.json": {
+      "sha256": "39c8d5850665e10d254650ff279d11ba3e051a5e90247efab6c1afc399838d6c",
+      "bytes": 484407
+    }
+  },
+  "runtime": {
+    "node": "v20.11.0 (dot-source setup/env.ps1 first; results depend on the Node version)",
+    "command": "node furnisher-for-rhino/engine-cli/dist/furnisher-cli.cjs < request.json"
+  },
+  "authors": [
+    "Iuliia Osintseva"
+  ],
+  "authors_note": "from the commit authors of the repository up to d9d6a25; Bauhaus-Universitaet Weimar, InfAU",
+  "licence": "no licence file in the source repository at that commit; published in this repository with the authors' agreement (2026-12-11)"
+}

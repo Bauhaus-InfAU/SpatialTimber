@@ -1,0 +1,115 @@
+/* The 3D view of the Building step and the roof guide on the plan (H286, src/site/) */
+.ss-layer { position: absolute; inset: 0; z-index: 3; background: var(--st-paper); transition: opacity .25s ease; }
+.ss-layer canvas { display: block; }
+.ss-layer.moving { pointer-events: none; }
+/* H370: while the 3D view's code and model come, the plan and its map stay seen under the layer (never a blank view) */
+.ss-layer.loading { background: transparent; }
+/* H370: the pill reads in both themes (it was light grey text on a white pill in the dark theme) */
+.ss-hint { position: absolute; left: 50%; bottom: var(--ss-foot, 86px); transform: translateX(-50%); max-width: calc(100% - 40px); background: rgba(var(--sn-glass2-rgb), .94); backdrop-filter: blur(8px); border: 1px solid var(--st-hair); border-radius: var(--st-r-pill); box-shadow: var(--st-shadow-float); padding: 6px 14px; font-size: 12.5px; color: var(--st-ink); pointer-events: none; text-align: center; }
+.ss-credit { position: absolute; right: 10px; bottom: 6px; font: 400 9.5px var(--st-mono); color: var(--st-gray); pointer-events: none; }
+.ss-roof { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.ss-roof polygon { fill: none; stroke: var(--st-gray); stroke-width: 1.5px; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.ss-north { position: absolute; right: 18px; bottom: 18px; width: 40px; height: 40px; pointer-events: none; z-index: 1; }
+.ss-north path { fill: var(--st-ink-2); }
+.ss-north text { font: 600 8px var(--st-mono); text-anchor: middle; fill: var(--st-ink-2); }
+/* H290: the address search, the card of the selection, "Find another building", the dimensions (R29) */
+.ss-search { position: absolute; left: 14px; top: 64px; width: min(340px, calc(100% - 28px)); z-index: 4; }
+.ss-search-in { width: 100%; box-sizing: border-box; font: 500 13px var(--st-sans); color: var(--st-ink); background: var(--st-white); border: 1px solid var(--st-hair); border-radius: 10px; box-shadow: var(--st-shadow-float); padding: 8px 12px; outline: none; }
+.ss-search-in:focus { border-color: var(--st-clay); }
+.ss-search-list { list-style: none; margin: 4px 0 0; padding: 4px; background: var(--st-white); border: 1px solid var(--st-hair); border-radius: 10px; box-shadow: var(--st-shadow-float); max-height: 300px; overflow: auto; }
+.ss-search-list li { padding: 6px 9px; border-radius: 7px; font-size: 12.5px; color: var(--st-ink); cursor: pointer; }
+.ss-search-list li.on { background: color-mix(in srgb, var(--st-clay) 16%, transparent); }
+.ss-search-list li.none { color: var(--st-gray); cursor: default; }
+.ss-search-list li .q { color: var(--st-gray); font-size: 11px; margin-left: 6px; }
+.ss-find { position: absolute; left: 14px; top: 64px; z-index: 4; }
+.ss-card { position: absolute; left: 50%; bottom: var(--ss-foot, 86px); transform: translateX(-50%); max-width: min(400px, calc(100% - 28px)); display: flex; gap: 10px; align-items: center; background: var(--st-white); border: 1px solid var(--st-hair); border-radius: 14px; box-shadow: var(--st-shadow-float); padding: 8px 10px 8px 14px; z-index: 4; box-sizing: border-box; }
+/* H370: the menu beside the building picked (SiteScene placeCard, pickRule.ts menuPlace sets left and top) */
+.ss-card.beside { bottom: auto; transform: none; width: max-content; }
+.ss-card-t { display: grid; gap: 1px; min-width: 0; flex: 0 1 auto; font-size: 12.5px; color: var(--st-ink-2); }
+/* at the foot: as wide as its words, up to its max-width, the words wrapping (the buttons never pushed out of it) */
+.ss-card:not(.beside) { width: max-content; }
+.ss-card > button { flex: none; }
+.ss-card-t b { font: 600 13px var(--st-sans); color: var(--st-ink); }
+.ss-clear { font-size: 16px; line-height: 1; }
+/* H370: the label of the building in use while another is looked for (its calm mark, with its crisp edges) */
+.ss-current { font: 600 10.5px var(--st-mono); letter-spacing: .02em; color: var(--st-ink); background: rgba(var(--sn-glass2-rgb), .9); border: 1px solid var(--st-hair); padding: 2px 7px; border-radius: 6px; white-space: nowrap; pointer-events: none; }
+.ss-dim { font: 600 11px var(--st-mono); color: #fff; background: color-mix(in srgb, var(--st-clay) 92%, transparent); padding: 1px 6px; border-radius: 6px; white-space: nowrap; pointer-events: none; }
+.ss-dims line { stroke: var(--st-clay); stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.ss-dims text { font-family: var(--st-mono); font-weight: 600; fill: var(--st-clay-dark); text-anchor: middle; }
+.ss-dims text.v { text-anchor: start; dominant-baseline: middle; }
+/* H290: the Building step's tool list on the plan (IN80, IN81) */
+.bt-list { position: absolute; left: 14px; top: 64px; width: 248px; max-height: calc(100% - 140px); overflow: auto; z-index: 2; background: var(--st-white); border: 1px solid var(--st-hair); border-radius: 12px; box-shadow: var(--st-shadow-float); padding: 5px; }
+.bt-item { border-radius: 8px; }
+.bt-item.open { background: color-mix(in srgb, var(--st-clay) 10%, transparent); box-shadow: inset 3px 0 0 var(--st-clay); }
+.bt-head { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 0 8px; padding: 7px 9px; cursor: pointer; border-radius: 8px; }
+.bt-head:focus-visible { outline: 2px solid var(--st-clay); }
+.bt-mark { font-weight: 700; color: var(--st-clay); text-align: center; }
+.bt-item.done .bt-mark { color: var(--st-ok); }
+.bt-name { font: 560 13px var(--st-sans); color: var(--st-ink); }
+.bt-item.open .bt-name { font-weight: 650; }
+.bt-val { font-size: 11.5px; color: var(--st-gray); overflow: hidden; text-overflow: ellipsis; }
+.bt-body { border: 0; margin: 0; padding: 2px 9px 9px 35px; display: grid; gap: 6px; min-width: 0; }
+.bt-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.bt-note { font-size: 11.5px; color: var(--st-gray); line-height: 1.35; }
+.bt-body > .st-btn { justify-self: start; }
+.bt-shape { display: grid; grid-template-columns: minmax(44px, 1fr) auto minmax(0, 84px) auto; gap: 4px; align-items: center; font-size: 12px; }
+.bt-shape.sel .bt-shape-name { color: var(--st-clay-dark); font-weight: 650; }
+.bt-shape-name { all: unset; cursor: pointer; color: var(--st-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bt-shape .st-select { font-size: 11px; max-width: 92px; }
+.bt-foot { display: flex; gap: 6px; align-items: center; justify-content: space-between; border-top: 1px solid var(--st-line-soft); margin-top: 4px; padding: 6px 9px 3px; font-size: 11.5px; color: var(--st-gray); }
+.ss-hint.ss-loading { bottom: auto; top: 64px; left: auto; right: 14px; transform: none; max-width: min(420px, calc(100% - 400px)); }
+/* H298: the floor selector at the edge of the 3D view (IN16): All, then the storeys from the top down */
+.ss-storeys { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); z-index: 4; display: grid; gap: 3px; background: var(--st-white); border: 1px solid var(--st-hair); border-radius: 12px; box-shadow: var(--st-shadow-float); padding: 5px; max-height: calc(100% - 140px); overflow: auto; }
+.ss-storeys button { all: unset; box-sizing: border-box; min-width: 44px; text-align: center; padding: 5px 8px; border-radius: 8px; font: 560 12px var(--st-mono); color: var(--st-ink-2); cursor: pointer; }
+.ss-storeys button:hover { background: color-mix(in srgb, var(--st-clay) 8%, transparent); }
+.ss-storeys button.on { background: color-mix(in srgb, var(--st-clay) 16%, transparent); color: var(--st-clay-dark); font-weight: 700; }
+.ss-storeys button:focus-visible { outline: 2px solid var(--st-clay); }
+/* R45 (H302): the north arrow stands at the same place in every step; on the design canvas the frame's legend moves
+   left of it */
+.sn-canvas:has(> .ss-north) .sn-fr-legend { right: 66px; }
+
+/* H308 (IN82 part 2): Select always on. The bar beside the selection, the marks of the others of a Shift-click and of
+   the grid or roof selected, and the one "+ Add" menu of the canvas's tool bar */
+.bt-selwrap { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.bt-selmarks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.bt-selmarks polygon, .bt-selmarks circle { fill: color-mix(in srgb, var(--st-clay) 8%, transparent); stroke: var(--st-clay); }
+.bt-selmarks polygon.grid { fill: none; }
+.bt-selbar { position: absolute; pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; max-width: 460px; padding: 6px 10px; background: var(--st-white); border: 1px solid var(--st-hair); border-radius: 10px; box-shadow: var(--st-shadow-float); font-size: 12px; color: var(--st-ink); }
+.bt-selbar b { font-weight: 650; }
+.bt-selbar .num { color: var(--st-gray); font-variant-numeric: tabular-nums; }
+.bt-selbar .st-select { font-size: 11.5px; max-width: 240px; }
+.bt-selbar .bt-del { color: var(--st-clay-dark, var(--st-clay)); }
+.sd-add { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.sd-adding { font-size: 12px; color: var(--st-ink); font-weight: 560; }
+.sd-addmenu { position: absolute; top: calc(100% + 8px); right: 0; min-width: 236px; display: grid; padding: 4px; background: var(--st-white); border: 1px solid var(--st-hair); border-radius: 10px; box-shadow: var(--st-shadow-float); z-index: 6; }
+.sd-addmenu button { all: unset; box-sizing: border-box; display: grid; gap: 1px; padding: 6px 9px; border-radius: 7px; cursor: pointer; white-space: normal; }
+.sd-addmenu button:hover, .sd-addmenu button:focus-visible { background: color-mix(in srgb, var(--st-clay) 12%, transparent); }
+.sd-addmenu span { font: 560 13px var(--st-sans); color: var(--st-ink); }
+.sd-addmenu small { font-size: 11px; color: var(--st-gray); }
+/* H326 (IN92): the map under the plan (variant G of H304; site/GroundMap.tsx): the street space's colours per theme, the
+   canvas under the grid and her canvas, the licence line where the 3D view has it, a missing layer said beside it */
+:root { --gm-street: rgba(20, 20, 19, .075); --gm-walk: rgba(255, 255, 255, .75); --gm-green: rgba(110, 140, 80, .17); }
+:root[data-theme="dark"] { --gm-street: rgba(0, 0, 0, .34); --gm-walk: rgba(236, 233, 225, .06); --gm-green: rgba(157, 178, 127, .16); }
+/* H333 (IN97): the tree crowns (Baumkataster) and the playgrounds (OSM) */
+:root { --gm-tree: rgba(96, 132, 70, .3); --gm-play: rgba(200, 150, 70, .12); }
+:root[data-theme="dark"] { --gm-tree: rgba(150, 178, 118, .2); --gm-play: rgba(220, 180, 100, .08); }
+.gm-map { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; }
+/* the licence and the words for a missing layer: lines of the plan's meta line, top left (H326 round 2: the chat bar at
+   the plan's foot covered them there) */
+.gm-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 3px; pointer-events: none; }
+.gm-credit { font: 400 9.5px var(--st-mono); color: var(--st-gray); white-space: nowrap; }
+.gm-note { max-width: 460px; white-space: normal; font: 500 11px/1.35 var(--st-sans); color: var(--st-ink-2); background: rgba(var(--sn-glass2-rgb), .9); border: 1px solid var(--st-hair); border-radius: 8px; padding: 3px 9px; }
+.gm-meta { pointer-events: none; }
+
+/* the floor selector on the top view (IN97, H333; ui/FloorPicker.tsx): a column at the plan's left edge, the top floor
+   first, in the look of the segmented controls (common/components.css .st-seg) */
+.fl-pick { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); z-index: 4; display: flex; flex-direction: column; gap: 2px; padding: 3px; background: rgba(var(--sn-glass2-rgb), .92); border: 1px solid var(--st-hair); border-radius: 14px; box-shadow: 0 2px 10px rgba(0, 0, 0, .08); }
+.fl-pick button { border: 0; background: transparent; cursor: pointer; min-width: 34px; height: 26px; border-radius: 11px; font: 500 11px var(--st-mono); letter-spacing: .02em; color: var(--st-gray); transition: color .15s ease, background .15s ease; }
+.fl-pick button:hover { color: var(--st-ink); }
+.fl-pick button.active { background: var(--st-ink); color: var(--st-oat); }
+.fl-pick button:first-child { margin-bottom: 3px; }
+.fl-cut { grid-area: 1 / 1; position: relative; min-width: 0; min-height: 0; pointer-events: none; z-index: 2; }
+
+/* D3 round 3 (board Views): the 3D view's storey picker on the left in the plan's floor picker's look (.fl-pick), the
+   same words (All, then the top storey down to 1); scrolls when the storeys do not fit */
+.ss-layer .fl-pick.ss-storeys3 { max-height: calc(100% - 160px); overflow-y: auto; scrollbar-width: none; }

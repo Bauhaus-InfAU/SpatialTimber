@@ -1,0 +1,19 @@
+# Sites: the existing buildings the Building step picks from
+
+Project-independent site data, served with the page at `/sites/<id>/` and loaded only when the 3D view is first opened (DESIGN.md 5.2, 5.13 stage (a)). The list of sites is `src/site/sites.ts`.
+
+## berlin-demonstrator
+
+The Demonstrator's block in Berlin-Pankow: 177 buildings within 300 m of the site anchor 13.418075 E, 52.573155 N.
+
+- `context.glb`: a copy, byte for byte, of `public/models/berlin-context.glb` of the SpatialTimber Demonstrator (its own repository, commit `559d0e4766d2b3ffbe11b9ab8688610624025b68` of that file, repo head `c17cebc`), SHA256 `da549a2131e0aada20ab571a7ffc76e7c47537c1f3ddc28ad656864a4f5dd123`. One mesh per building, named by its CityGML `gml:id`, in metres, Y up, recentred on the anchor (UTM 33N, EPSG:25833: E 392795.9518, N 5825964.6534; x = E - E0, z = -(N - N0), ground at y = 0). Made by the Demonstrator's `scripts/lod2/build_context.py` from the four LoD2 CityGML tiles 392_5825, 393_5825, 392_5826, 393_5826.
+- Source: Berlin LoD2 building models, Geoportal Berlin (`https://gdi.berlin.de/data/a_lod2/atom/`).
+- Licence: Datenlizenz Deutschland Zero 2.0 (dl-de/zero-2.0): free use without conditions, no attribution required. Courtesy credit: "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0".
+- `addresses.json` (H290): the addresses of the buildings for the Building step's search, made by `tools/site_addresses.py` (point and radius as arguments; default the site's origin and 300 m) from the ALKIS building footprints (`AX_Gebaeude`, attributes `namlag` street and numbers, `hnr`) in the bulk GeoPackage `scripts/ground/raw/gebaeude.gpkg` of the Demonstrator (layer `gebaeude`, 783,236 footprints of all of Berlin, EPSG:25833, downloaded 2026-06-04 from the Geoportal Berlin). One entry per street and house number, with a point inside its footprint in the scene's metres and the mesh of `context.glb` whose footprint overlaps it most (`b`, null when none does: 11 of 197). 173 footprints with an address lie within 300 m. The text was checked for mis-decoded umlauts (none found; the script repairs UTF-8 read as Latin-1 if a future extract has it).
+- Licence of the addresses: ALKIS Berlin, Geoportal Berlin, Datenlizenz Deutschland Zero 2.0 (dl-de/zero-2.0), as recorded by the Demonstrator (`scripts/ground/README.md`): free use, no attribution required; courtesy credit as above. A larger part of Berlin is a data job: run the script with a larger radius (and a site model that covers it, DESIGN.md 5.13 b).
+
+Not copied: the Demonstrator's ground file (`public/data/berlin-ground.json`), because its coloured surfaces come from OpenStreetMap (ODbL, attribution and share-alike) and the pick does not need them; its ALKIS cadastre lines (dl-de/zero-2.0) can follow with stage (b) of 5.13.
+
+## The rest of Berlin, streamed (H354; IN119, IN123)
+
+Around the site, the 3D view draws the whole Berlin LoD2 city model (the Demonstrator's `scripts/lod2/raw/berlin_full`, 925 zipped CityGML tiles of 1 x 1 km, Geoportal Berlin, dl-de/zero-2.0) around the point the view looks at, loaded as it moves. Nothing of it is in the repo: `tools/site_stream.py --all` builds it once into `cache/sites/berlin/stream/v1/` of STC_HOME (one file per tile, 4 x 4 cells of 250 m, two levels: the LoD2 walls and roofs, and the footprints raised to their mean roof height; format in `apps/studio/server/src/stc_studio/site_stream.py`); a tile asked for before it is built is built by the server in the background. The page (`src/site/stream.ts`) shows the cells within the fog of the 3D style (620 m from the point looked at), in LoD2 within 330 m. The site's own model above and the buildings loaded around a searched or clicked place stay meshes of their own (picking, the roof outline and the grid work on them); the streamed cells leave those buildings out.

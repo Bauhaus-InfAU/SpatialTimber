@@ -1,0 +1,196 @@
+/* ==================================================================
+   The plan editor (EDITOR.md section 3; ui/editor/EditorLayer.tsx, Chips.tsx, EditCard.tsx) and its try-out page
+   (src/editor/Shell.tsx). Inside an apartment the others dim under a veil; a wall under the pointer or selected is drawn
+   in the accent (clay) with its grip; a wall being dragged tints the band in the colour of the room that grows and marks
+   the row that stops it in red; a new room's rectangle is tinted (red when refused); doors that would be dropped are
+   crossed out; the architect's pieces of furniture are drawn a little heavier, a flagged one with an amber box. Chips are small
+   round buttons beside the selection; the edit card is one line at the lower centre. Tokens: /common/tokens.css.
+   ================================================================== */
+:root { --ex-stop: #C23B22; --ex-amber: var(--st-warn); }
+
+/* the page */
+.ex-page { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 12px; background: var(--st-ground, var(--st-paper)); color: var(--st-ink); font-family: var(--st-sans); }
+.ex-pick { position: static; max-width: 760px; margin: 40px auto; gap: 8px; }
+.ex-pick h1 { margin: 0 0 6px; font: 600 20px var(--st-sans); }
+.ex-pick p { margin: 0; font: 400 13px/1.5 var(--st-sans); color: var(--st-ink-2); }
+.ex-pick ul { margin: 8px 0 0; padding-left: 18px; font: 400 13px/1.8 var(--st-sans); }
+.ex-pick .num { font: 400 11px var(--st-mono); color: var(--st-gray); }
+.ex-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font: 400 12px var(--st-sans); color: var(--st-ink-2); }
+.ex-top b { font: 600 14px var(--st-sans); color: var(--st-ink); }
+.ex-top .num { font: 500 11px var(--st-mono); }
+.ex-top-hint { color: var(--st-gray); }
+.ex-sp { flex: 1; }
+.ex-note { font: 400 11.5px var(--st-sans); color: var(--st-ink-2); background: var(--st-card); padding: 3px 10px; border-radius: var(--st-r-pill); }
+.ex-top a { font: 500 11.5px var(--st-mono); color: var(--st-clay-dark); }
+.ex-err { color: var(--st-warn); }
+.ex-canvas { flex: 1; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+
+/* drawn inside the apartment (world units) */
+.ex-dim { fill: var(--st-paper); fill-opacity: .62; stroke: none; }
+.ex-outline { stroke: var(--st-ink); }
+.ex-layer .dz-plan .dz-room { stroke: none; }
+.ex-piece { fill: none; stroke: var(--st-ink-2); stroke-opacity: .55; stroke-linejoin: round; stroke-linecap: round; }
+.ex-piece.mine { stroke: var(--st-ink); stroke-opacity: .85; }
+/* the furnisher's busy state (IN82 part 4, H310): the program's pieces of an earlier plan as a faint dashed trace; the
+   new ones fade in once (the group is drawn anew for each answer); reduced motion: they simply appear */
+.ex-piece.stale { stroke-opacity: .22; }
+.ex-furniture.arrived .ex-piece:not(.mine) { animation: ex-fade-in .6s ease-out both; }
+@keyframes ex-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ex-furniture.arrived .ex-piece:not(.mine) { animation: none; } }
+.ex-flag { fill: none; stroke: var(--ex-amber); stroke-dasharray: none; }
+.ex-band { fill-opacity: .92; stroke: none; }
+.ex-stop { stroke: var(--ex-stop); stroke-linecap: butt; }
+.ex-newroom { fill: var(--st-clay); fill-opacity: .22; stroke: var(--st-clay-dark); stroke-linejoin: miter; }
+.ex-newroom.refused { fill: var(--ex-stop); fill-opacity: .2; stroke: var(--ex-stop); }
+.ex-dropped { stroke: var(--ex-stop); stroke-linecap: round; }
+.ex-sel-room { fill: color-mix(in srgb, var(--st-clay) 12%, transparent); stroke: var(--st-clay); stroke-linejoin: miter; }
+.ex-sel-wall, .ex-hover { stroke: var(--st-clay); stroke-linecap: butt; }
+.ex-hover { opacity: .85; }
+.ex-grip-bg { fill: var(--st-white); stroke: var(--st-clay); }
+.ex-grip-arrow { fill: none; stroke: var(--st-clay-dark); stroke-linecap: round; stroke-linejoin: round; }
+.ex-sel-door { stroke: var(--st-clay); stroke-linecap: butt; opacity: .9; }
+.ex-sel-piece { fill: color-mix(in srgb, var(--st-clay) 14%, transparent); stroke: var(--st-clay); }
+.ex-hover-piece { fill: none; stroke: var(--st-clay); stroke-dasharray: none; opacity: .8; }
+/* Q7: the handle of a wall between apartments in Apartments and Walls, the plan's corner handle (.ly-corner, layers.css);
+   it lets the pointer through to the canvas (a press on it is the press on its wall); beside a locked apartment muted,
+   with the lock beside it, and it takes the pointer for its title only */
+.ex-wallhandles .ex-wallhandle { pointer-events: none; }
+.ex-wallhandles .ex-wallhandle.locked { fill: var(--st-paper); stroke: var(--st-gray); pointer-events: all; cursor: not-allowed; }
+.ex-wallhandles .ex-wallhandle-lock { color: var(--st-gray); pointer-events: none; }
+.ex-wallhandles .ex-wallhandle-lockbg { fill: var(--st-card); stroke: var(--st-gray); pointer-events: all; cursor: not-allowed; }
+
+/* chips beside the selection (screen pixels) */
+.ex-chips { position: absolute; z-index: 6; display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+.ex-chip {
+  width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--st-hair); background: rgba(var(--sn-glass-rgb), .97); color: var(--st-ink); box-shadow: var(--st-shadow-sm, 0 1px 3px rgba(20, 20, 19, .15));
+  transition: border-color .12s var(--st-ease), color .12s var(--st-ease);
+}
+.ex-chip svg { width: 16px; height: 16px; }
+.ex-chip:hover { border-color: var(--st-clay); color: var(--st-clay-dark); }
+.ex-chip.warn:hover { border-color: var(--ex-stop); color: var(--ex-stop); }
+.ex-roomchip { align-items: flex-start; }
+.ex-label-chip {
+  display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: var(--st-r-pill); cursor: pointer; white-space: nowrap;
+  border: 1px solid var(--st-clay); background: rgba(var(--sn-glass-rgb), .97); color: var(--st-ink); box-shadow: var(--st-shadow-sm, 0 1px 3px rgba(20, 20, 19, .15));
+}
+.ex-label-chip .n { font: 600 12px var(--st-sans); }
+.ex-label-chip .a { font: 400 11px var(--st-mono); color: var(--st-gray); }
+.ex-label-chip svg { width: 13px; height: 13px; color: var(--st-clay-dark); }
+.ex-label-chip.on { background: var(--st-card); }
+/* a room's chip and its type list stay above the edit card (N3: a new room's list opens beside its name while the card
+   lists the check's problems) */
+.ex-roomchip { z-index: 7; }
+.ex-roomchip .ex-list { position: absolute; top: 36px; left: 0; }
+.ex-roomchip.up .ex-list { top: auto; bottom: 36px; }
+.ex-list {
+  z-index: 7; pointer-events: auto; min-width: 190px; max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; padding: 6px; gap: 1px;
+  background: rgba(var(--sn-glass-rgb), .98); border: 1px solid var(--st-hair); border-radius: var(--st-r-md); box-shadow: var(--st-shadow-float);
+}
+.ex-list-head { font: 500 9.5px var(--st-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--st-gray); padding: 4px 6px 6px; }
+.ex-list-item { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border: 0; background: transparent; border-radius: var(--st-r-sm); font: 500 12.5px var(--st-sans); color: var(--st-ink); text-align: left; cursor: pointer; }
+.ex-list-item:hover { background: var(--st-card); }
+.ex-list-item.on { background: var(--st-card); box-shadow: inset 2px 0 0 var(--st-clay); }
+.ex-list-item i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--st-ink) 18%, transparent); flex: none; }
+.ex-zone { margin-left: auto; font: 400 9.5px var(--st-mono); color: var(--st-gray); }
+.ex-chooser { position: absolute; z-index: 7; pointer-events: auto; }
+/* a selected wall's length (H143): in the dimensions' look (styles/studio.css .dz-dim-num, studio/dims.ts dimText): small
+   mono numbers in the dark grey, a light halo, no unit */
+.ex-len { position: absolute; z-index: 5; pointer-events: none; font: 400 9px var(--st-mono); color: var(--st-ink-2); background: none; padding: 0 2px; white-space: nowrap; text-shadow: 0 0 2px color-mix(in srgb, var(--st-paper) 95%, transparent), 0 0 2px color-mix(in srgb, var(--st-paper) 95%, transparent), 0 0 1px var(--st-paper); }
+.ex-tip {
+  position: absolute; z-index: 8; pointer-events: none; padding: 3px 9px; border-radius: var(--st-r-pill); white-space: nowrap;
+  font: 500 11px var(--st-mono); color: var(--st-ink); background: rgba(var(--sn-glass-rgb), .96); border: 1px solid var(--st-hair); box-shadow: var(--st-shadow-sm, 0 1px 3px rgba(20, 20, 19, .15));
+}
+.ex-tip.stop { color: var(--ex-stop); border-color: var(--ex-stop); }
+.ex-tip.why { color: var(--st-ink-2); font-family: var(--st-sans); }
+
+/* the edit card: one line at the lower centre */
+.ex-card {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 6; pointer-events: auto; max-width: calc(100% - 28px);
+  display: flex; flex-direction: column; gap: 5px; padding: 7px 12px;
+  background: rgba(var(--sn-glass-rgb), .97); backdrop-filter: blur(8px); border: 1px solid var(--st-hair); border-radius: var(--st-r-md); box-shadow: var(--st-shadow-float);
+}
+.ex-card-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font: 400 12px var(--st-sans); color: var(--st-ink-2); }
+.ex-card-head { display: flex; align-items: baseline; gap: 8px; border: 0; padding: 0; background: none; cursor: pointer; font: inherit; color: inherit; }
+.ex-card-head b { font: 600 13px var(--st-mono); color: var(--st-ink); }
+.ex-steps { display: inline-flex; align-items: center; gap: 4px; font: 400 11px var(--st-mono); color: var(--st-gray); }
+.ex-arrow { width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 1px solid var(--st-hair); border-radius: 50%; background: var(--st-white); color: var(--st-ink); cursor: pointer; }
+.ex-arrow svg { width: 13px; height: 13px; }
+.ex-arrow:disabled { opacity: .35; cursor: default; }
+.ex-verdict { border: 0; padding: 3px 9px; border-radius: var(--st-r-pill); font: 600 11px var(--st-mono); background: var(--st-card); color: var(--st-ink-2); cursor: default; }
+.ex-verdict:not(:disabled) { cursor: pointer; }
+.ex-verdict.t-ok { background: var(--st-ok); color: var(--st-white); }
+.ex-verdict.t-mid { background: var(--st-olive); color: var(--st-white); opacity: .85; }
+.ex-verdict.t-bad { background: var(--st-warn); color: var(--st-white); }
+.ex-nums { font: 400 11.5px var(--st-mono); color: var(--st-ink-2); }
+.ex-card-act { display: inline-flex; align-items: center; gap: 10px; margin-left: 4px; }
+.ex-failed { margin: 0; padding-left: 18px; font: 400 11.5px/1.45 var(--st-sans); color: var(--st-ink-2); max-height: 30vh; overflow-y: auto; }
+.ex-failed.stale { opacity: .6; }
+.ex-failed li { margin: 1px 0; }
+.ex-failed .ex-problem { font: 500 12px/1.4 var(--st-sans); color: var(--st-ink); }
+button.ex-problem { border: 0; padding: 0; background: none; text-align: left; cursor: pointer; }
+button.ex-problem:hover { text-decoration: underline; text-underline-offset: 2px; }
+.ex-failed li.ex-all { list-style: none; margin-left: -18px; }
+.ex-failed small { display: block; font: 400 10.5px/1.3 var(--st-sans); color: var(--st-ink-3, var(--st-ink-2)); }
+.ex-card-notes { display: flex; flex-direction: column; gap: 2px; padding-top: 4px; border-top: 1px solid var(--st-line-soft); font: 400 11.5px/1.4 var(--st-sans); color: var(--st-ink-2); }
+.ex-card-wait .ex-card-line { gap: 12px; }
+
+/* tags on apartments outside: a draft kept, a saved variant previewed with Accept */
+.ex-tag { position: absolute; z-index: 4; transform: translate(-100%, -120%); display: inline-flex; align-items: center; gap: 8px; padding: 3px 8px; pointer-events: auto; font: 500 10.5px var(--st-mono); color: var(--st-ink-2); background: rgba(var(--sn-glass-rgb), .95); border: 1px solid var(--st-hair); border-radius: var(--st-r-pill); white-space: nowrap; }
+
+/* a new wall from a wall point (AP28): the handles near the pointer, the line dashed until it reaches the opposite wall */
+.ex-point { fill: var(--st-white); stroke: var(--st-clay-dark); }
+.ex-point.on { fill: var(--st-clay); stroke: var(--st-clay-dark); }
+.ex-cutline { stroke: var(--st-clay-dark); stroke-linecap: butt; fill: none; }
+.ex-cutline.ok { stroke: var(--st-clay); }
+.ex-cutline.refused { stroke: var(--ex-stop); }
+/* wall chains and free-standing walls (N3, EDITOR2.md 4.1, 4.2): a dot where a chain meets a wall, a white handle at a
+   free end (filled while dragged), the small cross at the grid point under the pointer where a drag on the floor starts */
+.ex-joint { fill: var(--st-clay-dark); stroke: none; }
+.ex-handle { fill: var(--st-white); stroke: var(--st-clay-dark); }
+.ex-handle.on { fill: var(--st-clay); }
+.ex-snap { stroke: var(--st-clay-dark); stroke-linecap: butt; fill: none; opacity: .8; }
+.ex-quiet { color: var(--st-gray); }
+
+/* in the app (P6): the editor lives in Select, so two fingers pan and zoom the canvas there, not the page; the steps of
+   The architect's edit listed in its job's sheet */
+.sn-canvas.t-select { touch-action: none; }
+.sn-edit-steps { margin: 0; padding-left: 18px; }
+
+/* outside (P5): the apartments a step changed drawn by the editor, their entrances, the walls card */
+.ex-apt-fill { fill-opacity: .55; stroke: none; }
+.ex-apt-fill.faded { fill-opacity: .25; }
+.ex-entr { stroke: var(--st-clay); stroke-linecap: butt; }
+.ex-entr.new { stroke: var(--st-clay-dark); opacity: .9; }
+.ex-walls .ex-card-title { font: 600 13px var(--st-mono); color: var(--st-ink); }
+.ex-walls .ex-card-notes b { font: 500 11.5px var(--st-mono); color: var(--st-ink); }
+.ex-out b { color: var(--st-warn); }
+
+/* the windows on the facade (WINDOWS.md 1, W1; H153; ui/WindowsLayer.tsx): zoomed out a break in the outline with one
+   thin line, the window (AP62, H161); the selected window and the one being dragged ringed in the accent with their end
+   handles and width; a refusal in words */
+.wn-mark { fill: none; stroke: var(--st-paper); stroke-linecap: butt; }
+.wn-mark-line { fill: none; stroke: var(--st-ink); stroke-linecap: butt; }
+.wn-sel, .wn-live { fill: none; stroke: var(--st-clay); stroke-linejoin: miter; }
+.wn-live { stroke-dasharray: none; }
+.wn-handle { fill: var(--st-paper); stroke: var(--st-clay); }
+.wn-note { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 9; pointer-events: none; padding: 4px 12px; border-radius: var(--st-r-pill); font: 500 11.5px var(--st-sans); color: var(--st-ink); background: rgba(var(--sn-glass-rgb), .97); border: 1px solid var(--st-hair); }
+.wn-note.err { color: var(--ex-stop); border-color: var(--ex-stop); }
+/* the windows' flags (W2, H155): a clash a short red bar across the window at the wall; the selected window's flags in words beside its chip */
+.wn-clash { fill: none; stroke: var(--ex-stop); stroke-linecap: butt; }
+.wn-flags { position: absolute; z-index: 9; pointer-events: none; display: flex; flex-direction: column; gap: 2px; padding: 5px 9px; border-radius: 8px; font: 500 11.5px/1.35 var(--st-sans); color: var(--st-gray); background: rgba(var(--sn-glass-rgb), .97); border: 1px solid var(--st-hair); }
+.wn-flag.t-bad { color: var(--ex-stop); }
+/* the automatic windows of the selected window's floor (AP66, H164): what the window is, the floor's switch */
+.wn-auto { position: absolute; z-index: 9; display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 9px; border-radius: 8px; font: 500 11.5px/1.35 var(--st-sans); color: var(--st-gray); background: rgba(var(--sn-glass-rgb), .97); border: 1px solid var(--st-hair); white-space: nowrap; }
+.wn-auto-what { color: var(--st-ink, #222); }
+.wn-auto-sep { color: var(--st-hair); }
+.wn-auto-btn { font: inherit; color: var(--st-ink, #222); background: transparent; border: 1px solid var(--st-hair); border-radius: 6px; padding: 1px 7px; cursor: pointer; }
+.wn-auto-btn:hover { background: color-mix(in srgb, var(--st-ink) 5%, transparent); }
+
+/* the badge in the apartment while the Furnisher works (IN82 part 4, H310): centred on the apartment, never taking a click */
+.ex-furnish { position: absolute; z-index: 6; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 7px; max-width: 340px; padding: 4px 11px 4px 9px; border-radius: 999px; background: var(--st-paper); border: 1px solid var(--st-clay); box-shadow: var(--st-shadow-card); font: 500 12px/1.3 var(--st-sans); color: var(--st-ink); pointer-events: none; white-space: nowrap; }
+.ex-furnish .t { overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.ex-furnish.none { border-color: var(--ex-amber); color: var(--st-ink-2); white-space: normal; }
+.ex-furnish .spin { flex: none; width: 10px; height: 10px; border: 2px solid var(--st-clay); border-right-color: transparent; border-radius: 50%; animation: ex-spin 1s linear infinite; }
+@keyframes ex-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ex-furnish .spin { animation: none; border-right-color: var(--st-clay); opacity: .6; } }

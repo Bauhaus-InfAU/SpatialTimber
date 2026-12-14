@@ -1,0 +1,6 @@
+{
+ "id": "e12-round1-no-kitchen-zone",
+ "params": null,
+ "rules": "E12 round 1 checker: no kitchen requirement (pre kitchen-zone rule R10)",
+ "source": "parameters of the round-1 state not recoverable"
+}

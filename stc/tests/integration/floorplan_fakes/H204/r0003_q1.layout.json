@@ -1,0 +1,84 @@
+{
+ "shape_id": "r0003-1r",
+ "variant": "V1",
+ "concept": "H202 hand plan",
+ "message": "",
+ "legend": {
+  "s": "Studio",
+  "k": "Open kitchen",
+  "b": "Bathroom",
+  "h": "Corridor"
+ },
+ "grid": [
+  "hhbbbb",
+  "hhbbbb",
+  "hhbbbb",
+  "hhkkkk",
+  "hhkkkk",
+  "hhkkkk",
+  "hhkkkk",
+  "ssssss",
+  "ssssss",
+  "ssssss",
+  "ssssss",
+  "ssssss",
+  "ssssss",
+  "ssssss"
+ ],
+ "doors": [
+  {
+   "room": "h",
+   "from": "entrance",
+   "at": [
+    0.5,
+    14
+   ]
+  },
+  {
+   "room": "h",
+   "from": "entrance",
+   "at": [
+    1.5,
+    14
+   ]
+  },
+  {
+   "room": "b",
+   "from": "h",
+   "at": [
+    2,
+    11.5
+   ]
+  },
+  {
+   "room": "b",
+   "from": "h",
+   "at": [
+    2,
+    12.5
+   ]
+  }
+ ],
+ "open": [
+  {
+   "rooms": [
+    "h",
+    "s"
+   ],
+   "at": [
+    0.5,
+    7
+   ]
+  },
+  {
+   "rooms": [
+    "h",
+    "s"
+   ],
+   "at": [
+    1.5,
+    7
+   ]
+  }
+ ]
+}

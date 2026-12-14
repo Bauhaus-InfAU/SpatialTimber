@@ -1,0 +1,144 @@
+{
+ "shape_id": "S2-F2-06",
+ "variant": "J17-A",
+ "concept": "A generous living room on the south facade at the core end with the open kitchen behind it against the stair core; from the lobby door a hall runs east between the day zone and the sleeping rooms, with the WC and the bathroom side by side on the party wall to F2-07 (back to back with its bathroom, stacked over the wet rooms of floor 1), and the bedroom along the whole east facade. Edited by Martin.",
+ "legend": {
+  "l": "Living room",
+  "k": "Open kitchen",
+  "h": "Corridor",
+  "w": "WC",
+  "t": "Bathroom",
+  "c": "Children",
+  "d": "Children",
+  "b": "Bedroom"
+ },
+ "grid": [
+  "kkkkkkhhhhwwwttttttbbbbb",
+  "kkkkkkhhhhwwwttttttbbbbb",
+  "kkkkkkhhhhwwwttttttbbbbb",
+  "kkkkkkhhhhhhhhhhhhhbbbbb",
+  "llllllhhhhhhhhhhhhhbbbbb",
+  "llllllllllcccccddddbbbbb",
+  "llllllllllcccccddddbbbbb",
+  "llllllllllcccccddddbbbbb",
+  "llllllllllcccccddddbbbbb",
+  "llllllllllcccccddddbbbbb",
+  "llllllllllcccccddddbbbbb",
+  "llllllllllcccccddddbbbbb"
+ ],
+ "doors": [
+  {
+   "room": "h",
+   "from": "entrance",
+   "at": [
+    6.5,
+    12
+   ]
+  },
+  {
+   "room": "h",
+   "from": "entrance",
+   "at": [
+    7.5,
+    12
+   ]
+  },
+  {
+   "room": "l",
+   "from": "h",
+   "at": [
+    8.5,
+    7
+   ]
+  },
+  {
+   "room": "l",
+   "from": "h",
+   "at": [
+    9.5,
+    7
+   ]
+  },
+  {
+   "room": "c",
+   "from": "h",
+   "at": [
+    10.5,
+    7
+   ]
+  },
+  {
+   "room": "c",
+   "from": "h",
+   "at": [
+    11.5,
+    7
+   ]
+  },
+  {
+   "room": "d",
+   "from": "h",
+   "at": [
+    15.5,
+    7
+   ]
+  },
+  {
+   "room": "d",
+   "from": "h",
+   "at": [
+    16.5,
+    7
+   ]
+  },
+  {
+   "room": "b",
+   "from": "h",
+   "at": [
+    19,
+    7.5
+   ]
+  },
+  {
+   "room": "b",
+   "from": "h",
+   "at": [
+    19,
+    8.5
+   ]
+  },
+  {
+   "room": "w",
+   "from": "h",
+   "at": [
+    10.5,
+    9
+   ]
+  },
+  {
+   "room": "w",
+   "from": "h",
+   "at": [
+    11.5,
+    9
+   ]
+  },
+  {
+   "room": "t",
+   "from": "h",
+   "at": [
+    13.5,
+    9
+   ]
+  },
+  {
+   "room": "t",
+   "from": "h",
+   "at": [
+    14.5,
+    9
+   ]
+  }
+ ],
+ "adapted_from": "J6/F2-06/A"
+}

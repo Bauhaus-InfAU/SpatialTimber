@@ -1,0 +1,395 @@
+/* @spatialtimber/ui: how a plan is drawn (level 0 and 1 in the studio's look, level 2 with the engine's furniture as
+   light lines). Apartments
+   in the old demonstrator's apartment-type pastels (1r peach, 2r clay, 3r olive, 4r sky, 5r amber); measures on its
+   ramp, oat to clay. Rooms keep the muted function groups (room colours A): zoomed in, furniture and detail sit on them,
+   and the bright pastels do not carry that. The light theme's rooms are the same groups, lighter.
+   The levels of detail, the walls, doors, labels and the canvas grid are the studio's (Building_Composer studio-next:
+   next/look.ts, styles/studio.css, styles/theme.css), simplified for the apps: no timber build-up, no frame. Walls, windows, doors, furniture, labels: the Furnisher plan rules (planDraw.tsx).
+   Plans are SVG in metres: geometry scales with the zoom. Lines and text do not: every stroke below is in screen px with non-scaling-stroke, overriding a strokeWidth set on the element;
+   text sizes come from PLAN_TEXT_PX times planK(cellPx). Walls are filled shapes (PlanWalls), not strokes. */
+
+:root, [data-theme] { /* also on each themed element, so the var() tokens below resolve in that element's theme */
+  /* room colours by function group (light theme) */
+  --st-plan-living: #E2BBA6;
+  --st-plan-studio: #D9AE97;
+  --st-plan-bedroom: #B9CBE0;
+  --st-plan-children: #D2DFEE;
+  --st-plan-kitchen: #CBD5B5;
+  --st-plan-open-kitchen: #DAE1C9;
+  --st-plan-bathroom: #A9CFCC;
+  --st-plan-wc: #C3DDDA;
+  --st-plan-corridor: #EEEAE1;
+  --st-plan-core: color-mix(in srgb, var(--st-clay) 18%, var(--st-canvas)); /* the core in clay at every level (design canvas, 2026-12-11) */
+  --st-plan-other: #E3DACC;
+  /* apartment types: the old demonstrator's pastels, 5r its amber */
+  --st-type-1r: #EBC9B7;
+  --st-type-2r: #D97757;
+  --st-type-3r: #788C5D;
+  --st-type-4r: #6A9BCC;
+  --st-type-5r: #CF9F52;
+  /* the measure ramp, oat (low) to clay (high), 10 steps */
+  --st-ramp-0: #EAD9C6;
+  --st-ramp-1: #E6CCB7;
+  --st-ramp-2: #E2BEA7;
+  --st-ramp-3: #DEB198;
+  --st-ramp-4: #DAA389;
+  --st-ramp-5: #D59679;
+  --st-ramp-6: #D1886A;
+  --st-ramp-7: #CD7B5B;
+  --st-ramp-8: #C96D4B;
+  --st-ramp-9: #C5603C;
+  --st-plan-over: var(--st-ink);
+  /* lines, labels, dimensions, the canvas grid */
+  --st-plan-wall: var(--st-ink);
+  --st-plan-swing: var(--st-gray);
+  --st-plan-entrance: var(--st-clay-dark);
+  --st-plan-furniture: color-mix(in srgb, var(--st-ink) 82%, transparent); /* furniture: ink lines over a 9 % wash (design canvas, 2026-12-11) */
+  --st-plan-furniture-fill: color-mix(in srgb, var(--st-ink) 9%, transparent);
+  --st-plan-label: var(--st-ink-2);
+  --st-plan-area: var(--st-gray);
+  --st-plan-halo: rgba(250, 249, 245, .7);
+  --st-plan-dim-line: rgba(20, 20, 19, .42);
+  --st-plan-dim-text: rgba(20, 20, 19, .74);
+  --st-grid-minor: rgba(20, 20, 19, .07);
+  --st-grid-major: rgba(20, 20, 19, .14);
+  /* --st-plan-surface: the earlier furniture surface, kept for apps that use it; free areas and selection in clay */
+  --st-plan-surface: #FFFFFF;
+  --st-plan-glass: var(--st-ink);
+  --st-plan-free: var(--st-clay);
+  --st-plan-selected: var(--st-clay);
+  --st-plan-fade: .38;
+}
+
+:root[data-theme="dark"] {
+  --st-plan-living: #7A5140;
+  --st-plan-studio: #6B4738;
+  --st-plan-bedroom: #3E5670;
+  --st-plan-children: #4F6A88;
+  --st-plan-kitchen: #56653F;
+  --st-plan-open-kitchen: #62704B;
+  --st-plan-bathroom: #2F5F62;
+  --st-plan-wc: #3F6E6E;
+  --st-plan-corridor: #33312D;
+  --st-plan-other: #45433E;
+  --st-plan-halo: rgba(20, 19, 17, .55);
+  --st-plan-label: #E6E2D9;
+  --st-plan-area: #C9C4BA;
+  --st-plan-dim-line: rgba(236, 233, 225, .42);
+  --st-plan-dim-text: rgba(236, 233, 225, .74);
+  --st-grid-minor: rgba(236, 233, 225, .07);
+  --st-grid-major: rgba(236, 233, 225, .14);
+  --st-plan-surface: #2A2925;
+}
+
+/* the canvas: its grid of 0.625 m cells with a stronger line every 2.50 m, over the whole canvas. The app sets --st-cell
+   (one cell on screen in px, from its zoom) and --st-grid-x / --st-grid-y (where the plan's origin is on screen), so
+   the grid lines up with the plan. The minor grid hides below 4 px. */
+.st-canvas {
+  --st-cell: 20px;
+  background-color: var(--st-canvas);
+  background-image:
+    linear-gradient(var(--st-grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--st-grid-major) 1px, transparent 1px),
+    linear-gradient(var(--st-grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--st-grid-minor) 1px, transparent 1px);
+  background-size: calc(var(--st-cell) * 4) calc(var(--st-cell) * 4), calc(var(--st-cell) * 4) calc(var(--st-cell) * 4), var(--st-cell) var(--st-cell), var(--st-cell) var(--st-cell);
+  background-position: var(--st-grid-x, 0) var(--st-grid-y, 0);
+}
+.st-canvas[data-minor="off"] { background-image: linear-gradient(var(--st-grid-major) 1px, transparent 1px), linear-gradient(90deg, var(--st-grid-major) 1px, transparent 1px); background-size: calc(var(--st-cell) * 4) calc(var(--st-cell) * 4); }
+
+/* rooms: data-room is the function group (plan.ts roomGroup) */
+.st-plan-room { stroke: none; fill: var(--st-plan-other); }
+:is(.st-plan-room, .st-plan-gap)[data-room="living"] { fill: var(--st-plan-living); }
+:is(.st-plan-room, .st-plan-gap)[data-room="studio"] { fill: var(--st-plan-studio); }
+:is(.st-plan-room, .st-plan-gap)[data-room="bedroom"] { fill: var(--st-plan-bedroom); }
+:is(.st-plan-room, .st-plan-gap)[data-room="children"] { fill: var(--st-plan-children); }
+:is(.st-plan-room, .st-plan-gap)[data-room="kitchen"] { fill: var(--st-plan-kitchen); }
+:is(.st-plan-room, .st-plan-gap)[data-room="open-kitchen"] { fill: var(--st-plan-open-kitchen); }
+:is(.st-plan-room, .st-plan-gap)[data-room="bathroom"] { fill: var(--st-plan-bathroom); }
+:is(.st-plan-room, .st-plan-gap)[data-room="wc"] { fill: var(--st-plan-wc); }
+:is(.st-plan-room, .st-plan-gap)[data-room="corridor"] { fill: var(--st-plan-corridor); }
+:is(.st-plan-room, .st-plan-gap)[data-room="core"] { fill: var(--st-plan-core); }
+
+/* apartments zoomed out: the type colour at 55 % over the
+   canvas, a 1.5 px ink outline on the walls' centre lines, no wall thickness (PlanApartment); data-type is 1r to 5r */
+.st-plan-apt { fill-opacity: .55; stroke: var(--st-ink); stroke-linejoin: miter; vector-effect: non-scaling-stroke; stroke-width: 1.5px; }
+.st-plan-apt-type { fill: var(--st-ink); font-family: var(--st-sans); font-weight: 700; letter-spacing: .04em; text-anchor: middle; dominant-baseline: middle; }
+.st-plan-apt-area { fill: color-mix(in srgb, var(--st-ink) 70%, transparent); font-family: var(--st-sans); font-weight: 500; text-anchor: middle; dominant-baseline: middle; }
+/* corridor and stair hall at level 0: a faint ink wash in the same outline */
+.st-plan-common { fill: color-mix(in srgb, var(--st-ink) 4%, transparent); stroke: var(--st-ink); stroke-linejoin: miter; vector-effect: non-scaling-stroke; stroke-width: 1.5px; }
+/* the core (PlanCore): clay outline over its tint, the lift and the stair in clay */
+.st-plan-core-box { fill: var(--st-plan-core); stroke: var(--st-clay); vector-effect: non-scaling-stroke; stroke-width: 1.5px; }
+/* the core's plan as the studio draws it (corePlan): runs, treads, landings and the cab thin, the shaft heavier, the cab's
+   cross fainter, the lift's and the hall's door cut in the canvas colour, the walking line dashed from a dot */
+.st-plan-core path { fill: none; stroke: var(--st-clay); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.st-plan-core .st-plan-core-box { fill: var(--st-plan-core); stroke-width: 1.5px; stroke-linecap: butt; stroke-linejoin: miter; }
+.st-plan-core-line { stroke-opacity: .75; stroke-width: .8px; }
+.st-plan-core .st-plan-lift { stroke-width: 1.6px; }
+.st-plan-core-cross { stroke-opacity: .5; stroke-width: .8px; }
+.st-plan-core .st-plan-core-door { stroke: var(--st-canvas); stroke-width: 3px; stroke-linecap: butt; }
+.st-plan-core .st-plan-walk { stroke-width: .8px; stroke-dasharray: 5 4; }
+.st-plan-walk-start { fill: var(--st-clay); stroke: none; }
+/* entrances at level 0: PlanDoor inside <g class="st-plan-l0">, a thin leaf and swing in ink, no opening or arrow */
+.st-plan-l0 .st-plan-gap, .st-plan-l0 .st-plan-entrance-arrow { display: none; }
+.st-plan-l0 .st-plan-door-leaf, .st-plan-l0 .st-plan-door-leaf.entrance { stroke: var(--st-ink); stroke-width: 1.5px; }
+.st-plan-l0 .st-plan-door-swing, .st-plan-l0 .st-plan-door-swing.entrance { stroke: var(--st-ink); stroke-opacity: .6; stroke-width: .8px; }
+/* handles on the corners that can be moved: white, round at level 0, square at level 1 (PlanHandles) */
+.st-plan-handle { fill: #FFFFFF; stroke: var(--st-canvas); vector-effect: non-scaling-stroke; stroke-width: 1.5px; }
+rect.st-plan-handle { stroke-width: 1px; }
+/* the floor's tag above the plan (PlanFloorTag) */
+.st-plan-floortag { fill: var(--st-gray-2); font-family: var(--st-mono); font-weight: 700; }
+/* an apartment with no interior yet (PlanEmpty): hatched over the canvas, its id in a pill */
+.st-plan-empty { fill: url(#st-plan-hatch-empty); stroke: none; }
+.st-plan-empty-bg { fill: var(--st-canvas); }
+.st-plan-empty-line { stroke: color-mix(in srgb, var(--st-ink) 16%, transparent); vector-effect: non-scaling-stroke; stroke-width: 1px; }
+.st-plan-pill { fill: var(--st-canvas); stroke: var(--st-ink); vector-effect: non-scaling-stroke; stroke-width: 1.3px; }
+.st-plan-pill-id { fill: var(--st-ink); font-family: var(--st-mono); font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+.st-plan-apt[data-type="1r"] { fill: var(--st-type-1r); }
+.st-plan-apt[data-type="2r"] { fill: var(--st-type-2r); }
+.st-plan-apt[data-type="3r"] { fill: var(--st-type-3r); }
+.st-plan-apt[data-type="4r"] { fill: var(--st-type-4r); }
+.st-plan-apt[data-type="5r"] { fill: var(--st-type-5r); }
+/* the outline in its type colour: no longer drawn at levels 1 and 2 (design canvas, 2026-12-11: the walls carry the plan);
+   kept for apps that still show it */
+.st-plan-apt-line { fill: none; stroke-linejoin: miter; vector-effect: non-scaling-stroke; stroke-width: 3px; stroke-opacity: .95; } /* on the wall centre lines, over the walls */
+.st-plan-apt-line[data-type="1r"] { stroke: var(--st-type-1r); }
+.st-plan-apt-line[data-type="2r"] { stroke: var(--st-type-2r); }
+.st-plan-apt-line[data-type="3r"] { stroke: var(--st-type-3r); }
+.st-plan-apt-line[data-type="4r"] { stroke: var(--st-type-4r); }
+.st-plan-apt-line[data-type="5r"] { stroke: var(--st-type-5r); }
+.st-plan-idtag rect { fill: var(--st-ink); }
+.st-plan-idtag text { fill: var(--st-oat); font-family: var(--st-mono); font-weight: 600; text-anchor: middle; dominant-baseline: middle; }
+
+/* walls: filled shapes (PlanWalls, rule 2); .st-plan-wall, a stroke in metres, is the older way and stays for apps that
+   still draw it */
+.st-plan-wallfill { fill: var(--st-plan-wall); stroke: none; }
+/* data-kind is facade, party, core, corridor or inner; all in the wall colour. With onSelect a wall can be picked. */
+.st-plan-wallfill.pickable { cursor: pointer; }
+.st-plan-wallfill.pickable:hover { fill: var(--st-clay); fill-opacity: .55; }
+.st-plan-wall { fill: none; stroke: var(--st-plan-wall); stroke-linecap: square; stroke-linejoin: miter; }
+/* the walls at level 2 (PlanWalls detail "buildup"), the studio's closest zoom: the CLT panels hatched, the facade's
+   insulation white with its wave, the cladding a light band, the layers' outlines thin and dark gray, the cut heaviest
+   in ink; widths come from the component (the studio's planWeights) */
+.st-plan-walls.buildup path { vector-effect: non-scaling-stroke; stroke-linejoin: miter; }
+.st-plan-clt-bg { fill: var(--st-card); }
+.st-plan-clt-line { stroke: #BFB6A6; vector-effect: non-scaling-stroke; }
+.st-plan-clt { stroke: #45423D; }
+.st-plan-clt.pickable { cursor: pointer; }
+.st-plan-clt.pickable:hover { stroke: var(--st-clay); }
+.st-plan-ins { fill: var(--st-paper); stroke: #45423D; }
+.st-plan-ins-wave { fill: none; stroke: #A79E8F; stroke-linejoin: round; stroke-linecap: butt; }
+.st-plan-clad { fill: #E9E3D9; stroke: #45423D; }
+.st-plan-fire { stroke: #45423D; }
+.st-plan-fire-bg { fill: #F3EEE6; }
+.st-plan-fire-dot { fill: #9C9282; }
+.st-plan-cut { fill: none; stroke: var(--st-ink); stroke-linecap: square; }
+:root[data-theme="dark"] .st-plan-clt-line { stroke: var(--st-gray-2); }
+:root[data-theme="dark"] .st-plan-clt, :root[data-theme="dark"] .st-plan-ins { stroke: var(--st-ink-2); }
+:root[data-theme="dark"] .st-plan-ins-wave { stroke: var(--st-gray-2); }
+:root[data-theme="dark"] .st-plan-fire { stroke: var(--st-ink-2); }
+:root[data-theme="dark"] .st-plan-fire-bg { fill: color-mix(in srgb, var(--st-mute-2) 25%, var(--st-card)); }
+:root[data-theme="dark"] .st-plan-fire-dot { fill: var(--st-gray-2); }
+:root[data-theme="dark"] .st-plan-clad { fill: color-mix(in srgb, var(--st-mute-2) 40%, var(--st-card)); stroke: var(--st-ink-2); }
+/* an open side (PlanOpenSides): two rooms touching with no wall, the studio's dashed line */
+.st-plan-openside { fill: none; stroke: var(--st-gray); stroke-opacity: .9; stroke-linecap: butt; vector-effect: non-scaling-stroke; stroke-width: 1.1px; stroke-dasharray: 4 3; }
+.st-plan-open { fill: none; stroke: var(--st-plan-wall); stroke-opacity: .7; stroke-linecap: butt; vector-effect: non-scaling-stroke; stroke-width: 1px; stroke-dasharray: 4 3; }
+/* windows (rule 3): an opening in the canvas colour with two glass lines */
+.st-plan-window { fill: var(--st-canvas); stroke: none; }
+.st-plan-glass { stroke: var(--st-plan-glass); vector-effect: non-scaling-stroke; stroke-width: .8px; stroke-linecap: butt; }
+/* the gap a door cuts in a wall: give it the data-room of the room it opens into */
+.st-plan-gap { fill: var(--st-plan-other); stroke: none; }
+.st-plan-door { fill: none; stroke: var(--st-plan-swing); stroke-linecap: butt; vector-effect: non-scaling-stroke; stroke-width: 1px; }
+.st-plan-door.entrance { stroke: var(--st-plan-entrance); }
+/* doors (rule 4): the leaf from the hinge, the quarter swing solid and thin (design canvas, 2026-12-11); the entrance in its
+   colour, a little heavier */
+.st-plan-door-leaf { stroke: var(--st-plan-wall); vector-effect: non-scaling-stroke; stroke-width: 2.2px; stroke-linecap: butt; } /* doors in the wall colour, to be read */
+.st-plan-door-swing { fill: none; stroke: var(--st-plan-wall); stroke-opacity: .75; vector-effect: non-scaling-stroke; stroke-width: 1px; }
+.st-plan-door-leaf.entrance { stroke: var(--st-plan-entrance); stroke-width: 2.6px; }
+.st-plan-door-swing.entrance { stroke: var(--st-plan-entrance); stroke-opacity: 1; stroke-width: 1.2px; }
+.st-plan-entrance-arrow { fill: var(--st-plan-entrance); stroke: none; }
+/* furniture (rule 5): the library's own linework (never drawn by hand), ink lines 1.1 px over a 9 % ink wash on the
+   room's floor colour, details 0.7 px; a smaller fallback piece outlined in clay */
+.st-plan-furniture { fill: var(--st-plan-furniture-fill); stroke: var(--st-plan-furniture); stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-width: 1.1px; }
+.st-plan-furniture-detail { fill: none; stroke: var(--st-plan-furniture); stroke-opacity: .75; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-width: .7px; }
+.st-plan-furniture.fallback { stroke: var(--st-clay); }
+/* free areas (rule 6), only on request or for the selected room: a 45 degree hatch in clay (PlanDefs) and a dashed
+   outline */
+.st-plan-free { fill: url(#st-plan-hatch); stroke: var(--st-plan-free); stroke-opacity: .8; vector-effect: non-scaling-stroke; stroke-width: 1px; stroke-dasharray: 4 3; }
+.st-plan-hatch-line { stroke: var(--st-plan-free); stroke-opacity: .55; vector-effect: non-scaling-stroke; stroke-width: 1px; }
+/* selection (rule 8) */
+.st-plan-selected { fill: none; stroke: var(--st-plan-selected); vector-effect: non-scaling-stroke; stroke-width: 2.5px; stroke-linejoin: miter; }
+/* PlanOutline's selected side: a highlighted line, not a box; clay, dashed, the dashes running so it reads as active */
+.st-outline-active { fill: none; stroke: var(--st-plan-selected); stroke-width: 4px; stroke-linecap: round; stroke-dasharray: 10 7; vector-effect: non-scaling-stroke; pointer-events: none; animation: st-outline-run .7s linear infinite; }
+@keyframes st-outline-run { to { stroke-dashoffset: -17; } }
+@media (prefers-reduced-motion: reduce) { .st-outline-active { animation: none; } }
+
+/* labels (rule 7, PlanLabel): plain text, no box; the name in sans 12 px, the score in a ramp badge with dark mono text,
+   the area in mono 10 px, muted; a 3 px halo in the room's own floor colour (give the text its data-room) */
+.st-plan-name, .st-plan-size { text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: var(--st-plan-other); stroke-linejoin: round; }
+.st-plan-name { fill: var(--st-plan-label); font-family: var(--st-sans); font-weight: 500; }
+.st-plan-name.quiet { fill: var(--st-plan-area); }
+.st-plan-size { fill: var(--st-plan-area); font-family: var(--st-mono); }
+.st-plan-badge { fill: var(--st-ramp-5); stroke: none; }
+.st-plan-score { fill: #1A1917; font-family: var(--st-mono); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+:is(.st-plan-name, .st-plan-size)[data-room="living"] { stroke: var(--st-plan-living); }
+:is(.st-plan-name, .st-plan-size)[data-room="studio"] { stroke: var(--st-plan-studio); }
+:is(.st-plan-name, .st-plan-size)[data-room="bedroom"] { stroke: var(--st-plan-bedroom); }
+:is(.st-plan-name, .st-plan-size)[data-room="children"] { stroke: var(--st-plan-children); }
+:is(.st-plan-name, .st-plan-size)[data-room="kitchen"] { stroke: var(--st-plan-kitchen); }
+:is(.st-plan-name, .st-plan-size)[data-room="open-kitchen"] { stroke: var(--st-plan-open-kitchen); }
+:is(.st-plan-name, .st-plan-size)[data-room="bathroom"] { stroke: var(--st-plan-bathroom); }
+:is(.st-plan-name, .st-plan-size)[data-room="wc"] { stroke: var(--st-plan-wc); }
+:is(.st-plan-name, .st-plan-size)[data-room="corridor"] { stroke: var(--st-plan-corridor); }
+:is(.st-plan-name, .st-plan-size)[data-room="core"] { stroke: var(--st-plan-core); }
+/* the older labels: room name (sans), area and values (mono), each with a halo */
+.st-plan-label, .st-plan-area, .st-plan-value { text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: var(--st-plan-halo); stroke-linejoin: round; }
+.st-plan-label { fill: var(--st-plan-label); font-family: var(--st-sans); font-weight: 500; }
+.st-plan-area { fill: var(--st-plan-area); font-family: var(--st-mono); }
+.st-plan-value { font-family: var(--st-mono); font-weight: 600; stroke: none; }
+
+/* dimensions */
+.st-plan-dim { fill: none; stroke: var(--st-plan-dim-line); stroke-linecap: butt; vector-effect: non-scaling-stroke; stroke-width: .8px; }
+.st-plan-dim-num { fill: var(--st-plan-dim-text); font-family: var(--st-mono); font-weight: 500; font-variant-numeric: tabular-nums; text-anchor: middle; }
+/* level 0: the studio's dimension, 1 px gray, square ticks, sans 600 11 px */
+.st-plan-dimension.outline .st-plan-dim { stroke: color-mix(in srgb, var(--st-gray-2) 70%, transparent); stroke-width: 1px; }
+.st-plan-dimension.outline .st-plan-dim-num { fill: var(--st-gray-2); font-family: var(--st-sans); font-weight: 600; }
+
+/* a measure shown (level 3): what it is not about fades; over a limit gets an outline */
+.st-plan .faded { opacity: var(--st-plan-fade); }
+.st-plan-over { fill: none; stroke: var(--st-plan-over); vector-effect: non-scaling-stroke; stroke-width: 2px; }
+.st-plan .st-lod { animation: st-lod-in .18s ease-out; }
+@keyframes st-lod-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .st-plan .st-lod { animation: none; } }
+
+/* level 3, the detail. Put the class st-plan-d3 on the
+   plan's svg (or a group round it) at level 3: doors and furniture take the studio's finer weights. Widths of the walls'
+   and windows' lines come from planWeights(ppm) on the element; these classes give colour and caps. */
+.st-plan-tick { fill: none; stroke: #BFB6A6; stroke-linecap: butt; vector-effect: non-scaling-stroke; }
+.st-plan-window-g.cut path { vector-effect: non-scaling-stroke; }
+.st-plan-win-seen { fill: none; stroke: #45423D; stroke-linecap: butt; }
+.st-plan-win-frame { fill: var(--st-canvas); stroke: var(--st-ink); stroke-linejoin: miter; }
+.st-plan-win-glass { fill: none; stroke: var(--st-ink); stroke-linecap: butt; }
+:root[data-theme="dark"] .st-plan-win-seen { stroke: var(--st-gray-2); }
+:root[data-theme="dark"] .st-plan-tick { stroke: var(--st-gray-2); }
+.st-plan-d3 .st-plan-door-leaf { stroke-width: 1.1px; }
+.st-plan-d3 .st-plan-door-leaf.entrance { stroke-width: 1.8px; }
+.st-plan-d3 .st-plan-door-swing, .st-plan-d3 .st-plan-door-swing.entrance { stroke-width: .7px; }
+.st-plan-d3 .st-plan-furniture { stroke-width: .75px; }
+
+/* the entrance at level 0 (PlanEntrance, the studio's; no floating leaf and swing): a gap
+   in the outline, the sill in the entrance colour, the arrow outside pointing in; no leaf, no swing */
+.st-plan-entr-gap { stroke: var(--st-canvas); stroke-linecap: butt; vector-effect: non-scaling-stroke; stroke-width: 4.6px; }
+.st-plan-entr-sill { stroke: var(--st-plan-entrance); stroke-linecap: butt; vector-effect: non-scaling-stroke; stroke-width: 1.6px; }
+/* level 3 windows must read as windows on the dark canvas too : the opening a
+   faint glass tint, the frames a solid mid tone, the glass at least 1.1 px (PlanWindow) */
+.st-plan-window-g.cut .st-plan-window { fill: color-mix(in srgb, var(--st-ink) 12%, var(--st-canvas)); }
+.st-plan-win-frame { fill: color-mix(in srgb, var(--st-ink) 45%, var(--st-canvas)); }
+
+/* PlanPreview: a small plan in a card at level 1, no grid (archive, 2026-12-12) */
+.st-preview { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; margin: 0; border-radius: var(--st-r-md); border: 1px solid var(--st-line); background: var(--st-canvas); color: var(--st-ink); font: inherit; text-align: center; }
+button.st-preview { cursor: pointer; }
+button.st-preview:hover { border-color: var(--st-gray-2); }
+.st-preview[data-selected] { border-color: var(--st-clay); box-shadow: 0 0 0 1px var(--st-clay); }
+.st-preview-plan { display: block; overflow: visible; }
+.st-preview-cap { display: flex; flex-direction: column; gap: 1px; max-width: 100%; }
+.st-preview-cap b { font-size: 12.5px; font-weight: 600; }
+.st-preview-cap span { font: 400 11px var(--st-mono); color: var(--st-gray); }
+
+/* the outline editor and fixed points (archive and layout, 2026-12-12) */
+.st-outline-band { fill: var(--st-plan-wall, var(--st-ink)); stroke: none; }
+.st-outline-mid { stroke: var(--st-canvas); stroke-width: 1.2px; vector-effect: non-scaling-stroke; fill: none; }
+.st-outline-mid[data-kind="core"] { stroke-dasharray: 3 2.5; stroke-width: 1.6px; }
+.st-outline-split { stroke: var(--st-canvas); stroke-width: 2.5px; vector-effect: non-scaling-stroke; stroke-linecap: butt; }
+.st-outline-entr-band { fill: var(--st-clay); opacity: .9; }
+.st-outline-entr-handle { fill: #FFFFFF; stroke: var(--st-clay); stroke-width: 2px; vector-effect: non-scaling-stroke; cursor: ew-resize; }
+.st-outline-point { cursor: pointer; }
+.st-outline-over { fill: none; stroke: var(--st-clay); stroke-width: 3px; stroke-linejoin: miter; vector-effect: non-scaling-stroke; pointer-events: none; }
+.st-outline-side { fill: #FFFFFF; stroke: var(--st-clay); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.st-outline-side[data-dir="ns"] { cursor: ns-resize; }
+.st-outline-side[data-dir="ew"] { cursor: ew-resize; }
+.st-point-hit { fill: transparent; }
+.st-point-dot { fill: var(--st-clay); stroke: var(--st-canvas); stroke-width: 1.5px; vector-effect: non-scaling-stroke; transition: transform .12s var(--st-ease); }
+.st-point-dot { transform-box: fill-box; transform-origin: center; }
+.st-point:hover .st-point-dot { transform: scale(1.3); }
+.st-point[data-off] .st-point-dot { fill: var(--st-canvas); stroke: var(--st-ink-2); stroke-width: 1.6px; stroke-dasharray: 2.2 1.8; }
+.st-point-sel { fill: none; stroke: var(--st-clay); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.st-outline-line { stroke: var(--st-ink); stroke-width: 1.6px; vector-effect: non-scaling-stroke; fill: none; stroke-linecap: square; }
+.st-outline-line[data-kind="corridor"] { stroke-dasharray: 6 3; }
+.st-outline-line[data-kind="core"] { stroke-dasharray: 1.5 3; stroke-linecap: round; }
+
+/* mix (2026-12-12): an apartment filled, no outline (PlanApartment outline={false}); timber columns (PlanColumns, the studio's SupportSquares) */
+.st-plan-apt-g[data-filled] .st-plan-apt { stroke: none; }
+/* an apartment with no rooms yet: the studio's no-design hatch, not its type colour */
+.st-plan-apt-g[data-empty] .st-plan-apt { fill: url(#st-plan-hatch-nodesign); fill-opacity: 1; }
+.st-plan-nodesign-bg { fill: var(--st-paper); }
+.st-plan-nodesign-line { stroke: var(--st-mute-2); stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.st-plan-col { fill: var(--st-plan-wall); stroke: none; }
+.st-plan-cols:not([data-level="0"]) .st-plan-col { stroke: var(--st-canvas); }
+/* a column's state: unserved an empty square with a warning edge, awkward filled in the warning colour */
+.st-plan-cols .st-plan-col[data-state="unserved"] { fill: var(--st-canvas); stroke: var(--st-warn); stroke-width: 1.6px; vector-effect: non-scaling-stroke; }
+.st-plan-cols .st-plan-col[data-state="awkward"] { fill: var(--st-warn); }
+
+/* Level 0: rooms (rooms0.tsx, "three weights, one ink"): between rooms a hairline at 45 %,
+   the apartment's walls one closed contour, the facade a heavy band; widths from roomsWeights() as stroke-width, in px. */
+.st-rooms0 path[class^="st-rooms0-"] { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: butt; stroke-linejoin: miter; stroke-miterlimit: 4; }
+.st-rooms0-gap { stroke: var(--st-ink); stroke-opacity: .9; }
+.st-rooms0-outer { stroke: var(--st-ink); }
+.st-rooms0-facade { stroke: var(--st-ink); }
+.st-rooms0 .st-rooms0-entrance { stroke: var(--st-clay); stroke-linecap: butt; }
+.st-rooms0-label text { fill: inherit; font-family: var(--st-sans); font-weight: 600; }
+.st-rooms0-label { fill: var(--st-ink); }
+.st-rooms0-label .st-rooms0-area { font-family: var(--st-mono); font-weight: 400; opacity: .75; }
+
+/* Centre line network (centrelines.tsx, furnisher 2026-12-12): walls edited by their centre lines. */
+.st-cl-line { fill: none; stroke: var(--st-clay); stroke-opacity: .55; stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-dasharray: 5 3; pointer-events: none; }
+.st-cl-line[data-state="hover"] { stroke-opacity: 1; stroke-width: 2px; stroke-dasharray: none; }
+.st-cl-line[data-state="sel"] { stroke: var(--st-plan-selected, var(--st-clay)); stroke-opacity: 1; stroke-width: 3px; stroke-dasharray: none; }
+.st-cl-hit { fill: none; stroke: transparent; cursor: pointer; }
+.st-cl-pt { fill: transparent; stroke: var(--st-clay); stroke-width: 1.2px; vector-effect: non-scaling-stroke; cursor: move; }
+.st-cl-pt[data-state="hover"] { fill: var(--st-clay); }
+.st-cl-pt[data-state="sel"] { fill: var(--st-clay); stroke: #FFFFFF; stroke-width: 1.5px; }
+.st-cl-pt[data-state="ghost"] { fill: none; stroke-dasharray: 2 2; pointer-events: none; }
+.st-rooms0-chip { fill: #141413; }
+.st-rooms0-label .st-rooms0-score { fill: #FAF9F5; font-family: var(--st-mono); font-weight: 700; }
+.st-preview-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+.st-preview-tag { font: 500 11px var(--st-sans); color: var(--st-ink-2); background: var(--st-line-soft, rgba(127,127,127,.15)); border-radius: var(--st-r-pill); padding: 2px 8px; }
+.st-preview-value { font: 600 11.5px var(--st-mono); color: var(--st-ink); font-variant-numeric: tabular-nums; }
+/* the outline editor: the draft while drawing; canvas text not selectable (a double-click adds a point) */
+.st-outline-draft { fill: none; stroke: var(--st-clay); stroke-width: 2px; vector-effect: non-scaling-stroke; stroke-dasharray: 6 4; }
+.st-outline-editor, .st-outline-drawing { user-select: none; -webkit-user-select: none; }
+.st-outline-on { fill: none; stroke: var(--st-clay); stroke-opacity: 1; stroke-width: 3px; stroke-linejoin: miter; vector-effect: non-scaling-stroke; pointer-events: none; }
+/* over a placed plan only the clay line, no thin line under it (the selected side's dash shows its gaps on the plan) */
+.st-outline-editor[data-placed] .st-outline-line { display: none; }
+
+/* Performance measures drawn on the plan: oat good, clay poor, the poor part
+   hatched in clay; lines and labels in screen px. */
+.st-plan-bad-line { stroke: var(--st-clay); stroke-width: 1.3px; vector-effect: non-scaling-stroke; }
+.st-mpill rect { fill: var(--st-canvas); stroke: var(--st-clay); stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.st-mpill text { fill: var(--st-clay); font-family: var(--st-sans); font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+.st-mpill[data-tone="good"] rect { fill: var(--st-ink); stroke: none; }
+.st-mpill[data-tone="good"] text { fill: var(--st-canvas); }
+.st-daylight-dark { fill: url(#st-plan-hatch-bad); }
+.st-daylight-lit { stroke: none; }
+.st-roommark path { stroke: none; }
+.st-roommark[data-look="bad"] path { fill: url(#st-plan-hatch-bad); }
+.st-roommark[data-look="faint"] path { fill: var(--st-canvas); fill-opacity: .6; }
+.st-mline path { fill: none; stroke: var(--st-clay); stroke-width: 2.4px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.st-mline[data-dashed] path { stroke-dasharray: 6 4; }
+.st-access-route { fill: none; stroke: var(--st-ink); stroke-opacity: .7; stroke-width: 1.4px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.st-access-route[data-through] { stroke: var(--st-clay); stroke-opacity: 1; stroke-width: 2.6px; }
+.st-access-node { fill: var(--st-canvas); stroke: var(--st-ink); stroke-width: 1.4px; vector-effect: non-scaling-stroke; }
+.st-access-node[data-crossed] { fill: var(--st-clay); stroke: var(--st-canvas); }
+.st-access-ring { fill: none; stroke: var(--st-clay); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.st-access-label { fill: var(--st-ink); font-family: var(--st-sans); font-weight: 600; text-anchor: middle; paint-order: stroke; stroke: var(--st-canvas); stroke-width: 3px; stroke-linejoin: round; }
+.st-access-entrance { fill: var(--st-clay); }
+.st-shaft-pipe { fill: none; stroke: var(--st-clay); stroke-width: 1.6px; stroke-dasharray: 5 3.5; vector-effect: non-scaling-stroke; }
+.st-shaft { fill: var(--st-canvas); stroke: var(--st-ink); stroke-width: 1.6px; vector-effect: non-scaling-stroke; }
+.st-shaft-tag { fill: var(--st-ink); }
+.st-shaft-n { fill: var(--st-canvas); font-family: var(--st-mono); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.st-shaft-fixture { fill: var(--st-canvas); stroke: var(--st-clay); stroke-width: 1.4px; vector-effect: non-scaling-stroke; }
+/* a column selected or pointed at, a core selected (the Mix, 2026-12-13) */
+.st-plan-col-ring { fill: none; stroke: var(--st-clay); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.st-plan-col-ring[data-hover] { stroke: color-mix(in srgb, var(--st-clay) 45%, transparent); }
+.st-plan-col-edit { fill: color-mix(in srgb, var(--st-clay) 12%, transparent); stroke: var(--st-clay); stroke-width: 1.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
+.st-plan-col-edit[data-sel] { fill: color-mix(in srgb, var(--st-clay) 30%, transparent); stroke-width: 2.5px; }
+.st-plan-col-hit { fill: transparent; cursor: pointer; }

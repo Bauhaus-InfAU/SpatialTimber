@@ -1,0 +1,459 @@
+{
+ "note": "constants of the old research code, the source files the rule data names and E10's programme_fail (stc/tools/fixtures/record_paper_goldens.py, rebuild R5)",
+ "constants": {
+  "e10": {
+   "MIN_AREA_M2": {
+    "Living room": 16.0,
+    "Studio": 16.0,
+    "Bedroom": 10.0,
+    "Children": 8.0,
+    "Kitchen": 6.0,
+    "Bathroom": 4.0,
+    "WC": 3.0,
+    "Corridor": 1.0,
+    "Open kitchen": 6.0
+   },
+   "MIN_WIDTH_GRIDS": {
+    "Living room": 4,
+    "Studio": 4,
+    "Bedroom": 4,
+    "Children": 4,
+    "Kitchen": 4,
+    "Bathroom": 3,
+    "WC": 2,
+    "Corridor": 2,
+    "Open kitchen": 3
+   },
+   "HABITABLE": [
+    "Bedroom",
+    "Children",
+    "Kitchen",
+    "Living room",
+    "Studio"
+   ],
+   "MAX_ASPECT": {
+    "Bedroom": 2.5,
+    "Children": 2.5,
+    "Kitchen": 2.5,
+    "Living room": 2.5,
+    "Studio": 2.5
+   },
+   "FACADE_MIN_GRIDS": 2,
+   "OPEN_KITCHEN_ZONE_LIVING_EDGE_GRIDS": 4,
+   "SHARED_EDGE_MIN_GRIDS": 2,
+   "HUBS": [
+    "Corridor",
+    "Living room",
+    "Studio"
+   ],
+   "ENTRY_INTO_OPEN_KITCHEN": false,
+   "PROGRAMME": {
+    "1r": {
+     "required": [
+      "Studio",
+      "Bathroom"
+     ],
+     "optional": [
+      "Kitchen",
+      "Corridor"
+     ]
+    },
+    "2r": {
+     "required": [
+      "Living room",
+      "Bedroom",
+      "Bathroom"
+     ],
+     "optional": [
+      "Kitchen",
+      "Corridor"
+     ]
+    },
+    "3r": {
+     "required": [
+      "Living room",
+      "Bedroom",
+      "Children",
+      "Bathroom"
+     ],
+     "optional": [
+      "Kitchen",
+      "Corridor"
+     ]
+    },
+    "4r": {
+     "required": [
+      "Living room",
+      "Bedroom",
+      "Children",
+      "Children",
+      "Bathroom"
+     ],
+     "optional": [
+      "Kitchen",
+      "WC",
+      "Corridor"
+     ]
+    },
+    "5r": {
+     "required": [
+      "Living room",
+      "Bedroom",
+      "Children",
+      "Children",
+      "Children",
+      "Bathroom"
+     ],
+     "optional": [
+      "Kitchen",
+      "WC",
+      "Corridor"
+     ]
+    }
+   },
+   "KITCHEN_RULE": "zone"
+  },
+  "check": {
+   "MAX_CORNERS_E12": 8,
+   "SCORE_T": 60,
+   "line_398": "        if pos - hit[2] < 0.75 or hit[3] - pos < 0.75:"
+  },
+  "r11": {
+   "KITCHENS": [
+    "Kitchen",
+    "Open kitchen"
+   ],
+   "ENTRY_ALLOWED": [
+    "Corridor",
+    "Living room",
+    "Studio"
+   ]
+  },
+  "doorwall_t04": {
+   "DOOR_CELLS": 2
+  },
+  "v4_designer": {
+   "GATE": [
+    90.0
+   ]
+  },
+  "interior_alternatives": {
+   "THRESHOLD": 0.85
+  },
+  "t029build": {
+   "SRC_ORDER": [
+    "E12",
+    "E13",
+    "E12b",
+    "T029",
+    "ARCH"
+   ],
+   "SYM_ORDER": [
+    "id",
+    "mx",
+    "my",
+    "mxy"
+   ]
+  }
+ },
+ "sources": {
+  "design_archive/scripts/provenance.py": {
+   "root": "sources/caadria",
+   "sha256": "578afeb65bb2e2a14c1c3b9608fb10dfb09a265a37e8854abd56cce6ec16fcde"
+  },
+  "design_archive_rejected/scripts/archlib.py": {
+   "root": "sources/caadria",
+   "sha256": "b8b3d89f7787e76adef8df2f97b1f7d723a425576a1cf469eb2ca7b3aebed1e3"
+  },
+  "docs/open_walls.md": {
+   "root": "paper root",
+   "sha256": "45e8dfc7cc54113ae1b7b1ec38782769d66391faf61c4406a808d0224a2134f9"
+  },
+  "docs/task/DECISIONS.md": {
+   "root": "paper root",
+   "sha256": "40ec27f677c4bcd05dbe45a2569ab2d3a4dae05a7e48048ff1572674d1c409be"
+  },
+  "experiments/E10_interior-generator/scripts/config.py": {
+   "root": "sources/caadria",
+   "sha256": "1cb1be445625245b1dc7119603ae63306a2d2386c9f8ad5ef3c055074cc76112"
+  },
+  "experiments/E10_interior-generator/scripts/filters.py": {
+   "root": "sources/caadria",
+   "sha256": "7a4043d61880f9f9fe9e5175a2a536fa8c0ccf30b8d4ca0a0af7fdca0d9774be"
+  },
+  "experiments/E10_interior-generator/scripts/rules.py": {
+   "root": "sources/caadria",
+   "sha256": "6d7f89216bc80ce32f878ed7f82f1cefe8e06f8dab2ae6466c6be58e4e9b20a3"
+  },
+  "experiments/E12_astra-designed-layouts/scripts/check.py": {
+   "root": "sources/caadria",
+   "sha256": "0dceb0a86d52d9223974445b3160bd98fe3c6367479df029c34c1d02faf6ec79"
+  },
+  "floorplan-designer/design/criteria.md": {
+   "root": "paper root",
+   "sha256": "51e74ff914f63000c77b7688b12c0caecdf6d43bce7d6e02f981ddedc2e10ee4"
+  },
+  "optimizer_tasks_work/docs/archive_design.md": {
+   "root": "sources/caadria",
+   "sha256": "556f256758c3efc5c985f9b3cd8dc4051520d42301283f7f89cd87718ad96f70"
+  },
+  "optimizer_tasks_work/scripts/interior_alternatives.py": {
+   "root": "sources/caadria",
+   "sha256": "20c59d4df2c7d4263234c627fce97c9300c9b34a316e957450f3ee7f943d2a5f"
+  },
+  "optimizer_tasks_work/scripts/r11.py": {
+   "root": "sources/caadria",
+   "sha256": "cc39991d31f0dfb8f3c8f0af251fe09773bb1f83635b62ed4f46a83ca2e345b7"
+  },
+  "optimizer_tasks_work/scripts/step1_make_tasks.py": {
+   "root": "sources/caadria",
+   "sha256": "8d89b4d43e61700c8d75ea07e2471031984866824d9ff4f2c0ecde32c917e547"
+  },
+  "optimizer_tasks_work/scripts/t029build.py": {
+   "root": "sources/caadria",
+   "sha256": "00767c09bef50849b727c123cd9db69b4c8f32f5d8891637b44f90db25b865d8"
+  },
+  "optimizer_tasks_work/scripts/v4_best_drawing.py": {
+   "root": "sources/caadria",
+   "sha256": "c59cadd15f6b4186c49cacf4311c583dd06cc35d0b7e48f5cc3efed19845d1d1"
+  },
+  "optimizer_tasks_work/scripts/v4_designer.py": {
+   "root": "sources/caadria",
+   "sha256": "57bab981b26183c92c5158b394f3d3bbff6fbc8c3003f6361e75277ee5107766"
+  },
+  "optimizer_tasks_work/scripts_task04/doorwall_t04.py": {
+   "root": "sources/caadria",
+   "sha256": "6553e6a603107c4612b8acb347adc402354c0b6857a8a7734e00390697b0aa5b"
+  },
+  "optimizer_tasks_work/scripts_task04/v4_best_drawing_t04.py": {
+   "root": "sources/caadria",
+   "sha256": "caa6f661f0da7e3331e4522bae22cef98df6522ce82d2b885def339f939f4692"
+  },
+  "src/stc/evals/allowance.py": {
+   "root": "paper root",
+   "sha256": "6edcf1f2af379abefca1f9d98c52e730ad1591ebed2920ca5d518115b03d9de8"
+  },
+  "src/stc/evals/measures/plan2.py": {
+   "root": "paper root",
+   "sha256": "f07547642a52cc7510dac63147da85c7565960281160dcbd66be1ae93b3852e5"
+  },
+  "src/stc/evals/rules.py": {
+   "root": "paper root",
+   "sha256": "c2da0ff333d3f45bbb0f09681cf8316a8db86e4ac9fe4e2412703330706a95db"
+  },
+  "src/stc/floorplan/tools.py": {
+   "root": "paper root",
+   "sha256": "f14ddeabd605e2dc3f37e3b415c084e09b3deed118105071b62d61e6226aeaa0"
+  },
+  "src/stc/plan2.py": {
+   "root": "paper root",
+   "sha256": "697309e0e6d2d72cfc4604aa7f06d15e696babd4b26d192229da3b43cecdf38d"
+  },
+  "studio-next/WALLS_FURNITURE.md": {
+   "root": "paper root",
+   "sha256": "3b812506a2f97695b1884be7b19cf11fcfe123ab2d6773cd611192d7f716f315"
+  }
+ },
+ "programme_fail": [
+  [
+   "1r",
+   [
+    "Studio",
+    "Bathroom",
+    "Kitchen"
+   ],
+   []
+  ],
+  [
+   "1r",
+   [
+    "Studio",
+    "Bathroom",
+    "Open kitchen",
+    "Corridor"
+   ],
+   []
+  ],
+  [
+   "1r",
+   [
+    "Studio",
+    "Bathroom"
+   ],
+   [
+    "needs exactly one kitchen (Kitchen or Open kitchen), has 0"
+   ]
+  ],
+  [
+   "1r",
+   [
+    "Studio",
+    "Bathroom",
+    "Kitchen",
+    "WC"
+   ],
+   [
+    "programme"
+   ]
+  ],
+  [
+   "1r",
+   [
+    "Living room",
+    "Bathroom",
+    "Kitchen"
+   ],
+   [
+    "missing Studio",
+    "programme"
+   ]
+  ],
+  [
+   "2r",
+   [
+    "Living room",
+    "Bedroom",
+    "Bathroom",
+    "Open kitchen"
+   ],
+   []
+  ],
+  [
+   "2r",
+   [
+    "Living room",
+    "Bedroom",
+    "Bathroom",
+    "Kitchen",
+    "Open kitchen"
+   ],
+   [
+    "needs exactly one kitchen (Kitchen or Open kitchen), has 2"
+   ]
+  ],
+  [
+   "2r",
+   [
+    "Living room",
+    "Bedroom",
+    "Bathroom",
+    "Open kitchen",
+    "Corridor",
+    "Corridor"
+   ],
+   [
+    "programme"
+   ]
+  ],
+  [
+   "2r",
+   [
+    "Living room",
+    "Bedroom",
+    "Bathroom",
+    "Bathroom",
+    "Kitchen"
+   ],
+   [
+    "programme"
+   ]
+  ],
+  [
+   "2r",
+   [
+    "Living room",
+    "Bathroom",
+    "Kitchen",
+    "WC"
+   ],
+   [
+    "missing Bedroom",
+    "programme"
+   ]
+  ],
+  [
+   "3r",
+   [
+    "Living room",
+    "Bedroom",
+    "Children",
+    "Bathroom",
+    "Kitchen",
+    "Corridor"
+   ],
+   []
+  ],
+  [
+   "3r",
+   [
+    "Living room",
+    "Bedroom",
+    "Bedroom",
+    "Bathroom",
+    "Kitchen"
+   ],
+   [
+    "missing Children",
+    "programme"
+   ]
+  ],
+  [
+   "4r",
+   [
+    "Living room",
+    "Bedroom",
+    "Children",
+    "Children",
+    "Bathroom",
+    "Kitchen",
+    "WC",
+    "Corridor"
+   ],
+   []
+  ],
+  [
+   "4r",
+   [
+    "Living room",
+    "Bedroom",
+    "Children",
+    "Bathroom",
+    "Kitchen",
+    "WC",
+    "WC"
+   ],
+   [
+    "missing Children",
+    "programme"
+   ]
+  ],
+  [
+   "5r",
+   [
+    "Living room",
+    "Bedroom",
+    "Children",
+    "Children",
+    "Children",
+    "Bathroom",
+    "Open kitchen",
+    "WC"
+   ],
+   []
+  ],
+  [
+   "5r",
+   [
+    "Living room",
+    "Bedroom",
+    "Children",
+    "Children",
+    "Bathroom"
+   ],
+   [
+    "missing Children",
+    "needs exactly one kitchen (Kitchen or Open kitchen), has 0"
+   ]
+  ]
+ ]
+}

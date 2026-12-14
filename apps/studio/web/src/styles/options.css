@@ -1,0 +1,71 @@
+/* Options (IN83, R49, H316; ui/OptionsPanel.tsx): the button at the top left of the plan and the list it rolls out into,
+   over the plan's left third at full height; the banner of a preview; a project's floor plan drawn over the plan. */
+.sn-optbtn { position: absolute; left: 14px; top: 14px; z-index: 26; display: inline-flex; align-items: center; gap: 9px; height: 38px; padding: 0 12px; border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-paper); box-shadow: var(--st-shadow-float); color: var(--st-ink); font: 13px var(--st-sans); cursor: pointer; white-space: nowrap; }
+.sn-optbtn:hover { border-color: var(--st-clay); }
+.sn-optbtn:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 2px; }
+.sn-optbtn b { font-weight: 650; }
+.sn-optbtn .c, .sn-optbtn .h { font: 600 11.5px var(--st-mono); color: var(--st-gray); }
+
+.sn-optpan { position: absolute; left: 14px; top: 14px; bottom: 14px; z-index: 26; display: flex; flex-direction: column; min-height: 0; background: var(--st-paper); border: 1px solid var(--st-line); border-radius: 14px; box-shadow: var(--st-shadow-float); overflow: hidden; color: var(--st-ink); }
+.sn-optpan .hd { flex: none; display: flex; flex-direction: column; gap: 7px; padding: 10px 12px 8px; border-bottom: 1px solid var(--st-line-soft); }
+.sn-optpan .t1 { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
+.sn-optpan .t1 b { font-weight: 650; font-size: 14px; }
+.sn-optpan .t1 .m { font: 500 11.5px var(--st-mono); color: var(--st-gray); }
+.sn-optpan .t1 .sp { flex: 1; }
+.sn-optpan .t1 .x { border: 0; background: none; color: var(--st-gray); font: 12px var(--st-sans); cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+.sn-optpan .t1 .x:hover { background: var(--st-card); color: var(--st-ink); }
+.sn-optpan .sub2 { font-size: 11.5px; line-height: 1.4; color: var(--st-gray); }
+.sn-optpan .segs { align-self: flex-start; display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--st-line); border-radius: 9px; }
+.sn-optpan .segs button { border: 0; background: none; padding: 4px 10px; border-radius: 7px; font: 12px var(--st-sans); color: var(--st-ink-2); cursor: pointer; }
+.sn-optpan .segs button.on { background: var(--st-ink); color: var(--st-paper); }
+.sn-optpan .segs i { font: normal 500 10.5px var(--st-mono); opacity: .7; margin-left: 5px; }
+.sn-optpan .bd { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 6px 10px; scrollbar-width: thin; }
+.sn-optpan .ft { flex: none; display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--st-line-soft); font-size: 12px; color: var(--st-gray); }
+.sn-optpan .ft .fn { margin-left: auto; font: 500 11px var(--st-mono); }
+.sn-optorder { margin: 2px 2px 4px; font-size: 11.5px; color: var(--st-gray); }
+.sn-optpan .rk th { background: var(--st-paper); }
+.sn-optpan .rk th button { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.sn-optpan .rk th.srt button { color: var(--st-ink); text-decoration: underline; text-decoration-color: var(--st-clay); text-underline-offset: 3px; }
+.sn-optpan .rk tr.prev td { background: var(--sn-tint); box-shadow: inset 0 1.5px 0 var(--st-clay), inset 0 -1.5px 0 var(--st-clay); }
+.sn-optpan .rk td.tg { font-family: var(--st-sans); white-space: normal; }
+.sn-optpan .rk td.act { width: 1%; }
+
+.sn-optpan .src { display: inline-block; font: 600 10px var(--st-mono); letter-spacing: .03em; border-radius: 5px; padding: 1px 6px; margin-right: 3px; white-space: nowrap; background: var(--st-card); color: var(--st-ink-2); }
+.sn-optpan .src.use { background: var(--st-ink); color: var(--st-paper); }
+.sn-optpan .src.arc { background: color-mix(in srgb, var(--st-ok) 22%, transparent); color: var(--st-ok); }
+
+.sn-optlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.sn-optlist li { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 9px; background: var(--st-card); cursor: pointer; }
+.sn-optlist li:hover { filter: brightness(1.05); }
+.sn-optlist li.prev { background: var(--sn-tint); box-shadow: inset 0 0 0 1.5px var(--st-clay); }
+.sn-optlist li.faded { opacity: .55; }
+.sn-optlist .th { flex: none; width: 92px; height: 52px; display: grid; place-items: center; }
+.sn-optlist .th svg { width: 92px; height: 52px; }
+.sn-optlist .w { flex: 1 1 auto; min-width: 0; font-size: 12.5px; }
+.sn-optlist .w small { display: block; margin-top: 2px; color: var(--st-gray); font-size: 11px; line-height: 1.35; }
+.sn-optlist.hist { gap: 0; }
+.sn-optlist.hist li { background: transparent; padding-left: 26px; border-radius: 8px; }
+.sn-optlist.hist li::before { content: ""; position: absolute; left: 11px; top: 0; bottom: 0; border-left: 1.5px solid var(--st-line); }
+.sn-optlist.hist li.prev { background: var(--sn-tint); }
+.sn-optlist.hist .dot { position: absolute; left: 6px; top: 50%; margin-top: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--st-paper); border: 2px solid var(--st-ink-2); z-index: 1; }
+.sn-optlist.hist .dot.on { background: var(--st-clay); border-color: var(--st-clay); }
+.sn-optuse { flex: none; border: 0; border-radius: 7px; padding: 3px 10px; background: var(--st-clay); color: #fff; font: 600 12px var(--st-sans); cursor: pointer; }
+.sn-optuse:disabled { opacity: .5; cursor: default; }
+
+/* the banner of a preview, at the top centre of the plan */
+.sn-optban { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 27; display: flex; gap: 10px; align-items: center; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--st-ink); color: var(--st-paper); font-size: 12.5px; box-shadow: var(--st-shadow-float); white-space: nowrap; max-width: calc(100% - 40px); }
+.sn-optban > span { overflow: hidden; text-overflow: ellipsis; }
+.sn-optban .u { border: 0; border-radius: 7px; padding: 3px 10px; background: var(--st-clay); color: #fff; font: 600 12.5px var(--st-sans); cursor: pointer; }
+.sn-optban .bk { border: 0; background: none; color: inherit; opacity: .75; font: 12.5px var(--st-sans); cursor: pointer; }
+.sn-optban .bk:hover { opacity: 1; }
+
+/* a floor plan of the project drawn over the plan in use while it is previewed */
+.sn-optlayer { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: rgba(var(--sn-glass-rgb, 28, 27, 25), .72); color: var(--st-ink); display: flex; }
+.sn-optlayer > svg { flex: 1; width: 100%; height: 100%; }
+
+/* Options and the chat side by side (IN83): with Options out, the chat bar and its history stand to its right (App sets
+   left and width); below about 900 px of plan the one opened last stays and the other rolls in to its button */
+.sn-work .sn-talk.rolled { display: none; }
+.sn-chatbtn { position: absolute; right: 14px; bottom: 16px; z-index: 25; height: 38px; padding: 0 14px; border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-paper); box-shadow: var(--st-shadow-float); color: var(--st-ink); font: 600 13px var(--st-sans); cursor: pointer; }
+.sn-chatbtn:hover { border-color: var(--st-clay); }
+.sn-chatbtn.running { border-color: var(--st-clay); }

@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stc"
+version = "0.1.0"
+description = "SpatialTimber: the archive, briefs, evals, floor plans and the structure client (the library of the Design Studio and the Apartment Archive)"
+license = "Apache-2.0"
+requires-python = "==3.12.*"
+# Pinned exactly as in deps.lock.json (runtime.python_packages); byte-identical outputs depend on them.
+dependencies = [
+    "numpy==2.3.2",
+    "shapely==2.1.2",
+    "jsonschema==4.26.0",
+    "matplotlib==3.10.8",
+    "pillow==11.0.0",
+    "pymupdf==1.26.6",
+    "psutil==7.0.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==8.4.2"]
+
+[project.scripts]
+stc = "stc.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+stc = ["data/**/*", "evals/measures/paths.json", "floorplan/*.json", "structure/vendor/**/*", "briefs/app_runner/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit", "tests/integration"]
+addopts = "-p no:cacheprovider"
+markers = ["deep: listed in tests/deep.txt; left out of the standard set (-m \"not deep\"), run by the deep check (IN63, H248)", "slow: runs the full archive import (minutes)", "timing: time-sensitive; run alone, never skipped"]

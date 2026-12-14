@@ -1,0 +1,28 @@
+{
+ "format": "stc-furniture-set@1",
+ "name": "furnisher-8a08d0f",
+ "kind": "checkout",
+ "title": "The Furnisher at 8a08d0f (its main since 2026-11-24; branch in-sync, H210): one way to furnish a room for engine, CLI and app; other positions before the bathtub; the apartment's score and whether every room is furnished in the answer (`apartment`, per room `furnished`, `overlaps`, `missingOptional`); the living room of a 1-room apartment may do without its dining table at 10 points off (IN49). Its answers carry the apartment block, so the Composer reads the verdict instead of computing it (IN50, H212).",
+ "source": {
+  "repo": "https://github.com/Bauhaus-InfAU/SpatialTimber-Furnisher",
+  "commit": "8a08d0f7f1b73d08e2be0ede24700b1471bec083",
+  "library": "furnisher-engine/src/library/default/furniture_library.json",
+  "fallbacks": "furnisher-engine/src/library/default/fallbacks.json",
+  "placement_order": "furnisher-engine/src/library/default/placement_order.md",
+  "licence": "no licence file in the repository at this commit; a repository of the team (Bauhaus-Universitaet Weimar, InfAU), copied with the team's leave (memory: copy from the team is allowed)"
+ },
+ "origin": "H210 (scratch/H210/results.md), decisions IN48, IN49, IN50; set defined by H212",
+ "edits": [],
+ "library_sha256": "98b924a06b63f12572e02c55cfd126a6b9250b2f0a8617290d1adab2bfa7fd0d",
+ "fallbacks_sha256": "702aa6bd4d0978d73a1bbc0ca586c6d65341e4111658ddb8fe8453f989ca1ff6",
+ "placement_order_sha256": "410ffabb4492a2a8d1a60fce7532f8754c0142f209f504139d047cd34e6bf36c",
+ "cli_sha256": "570f8fe3d345371836a90a655e5e503d482b0c3ae0ebf0ac1d910d2241e83d39",
+ "batch_sha256": "3bb4089bd87279f5ba6bef582315c8072c8cd5f03f81b66a4e8742307e739876",
+ "answer": "apartment",
+ "built_with": {
+  "node": "v20.11.0",
+  "esbuild": "0.25.12",
+  "furnisher_commit": "0fc94c7de6c8bb0fe3b2f79483ab092862d42de6",
+  "built_in": "H210's build fin2 (npm run build in furnisher-for-rhino/engine-cli of the worktree C:/Users/MartinBielik/Dev/SpatialTimber/SpatialTImber_Furnisher_fallback at 0fc94c7, kept in scratch/H210/dist_fin2/; a second build gave the same bytes). 0fc94c7 to 8a08d0f changes only documentation (AGENTS.md, READMEs, docs/2026-11-24-update.md): library, fallbacks.json, placement_order.md and every source file identical, so the CLI of 8a08d0f is these bytes. The CLI's raw-md comment names that folder. Found by STC_FURNISHER_FURNISHER_8A08D0F (H212: scratch/furnisher_in_sync) or the gzip copy."
+ }
+}

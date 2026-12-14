@@ -1,0 +1,55 @@
+/* The research sheet (AP69, H167; ui/ResearchSheet.tsx): the design sheet's frame (.bp-drawer .ds-drawer), over it when both are open */
+.rs-drawer { z-index: 22; }
+.sn-six .ds-block.rs-block { grid-template-columns: minmax(0, 1fr) auto minmax(64px, auto); }
+.sn-six .ds-block.rs-block > div:not(:first-child) { padding-right: 16px; }
+.rs-body { padding: 16px 22px 28px; }
+.rs-asked { margin: 0 0 14px; border-top: 0; padding-top: 0; }
+
+/* the formatted text: the studio's sans, a readable line, the sheet's ink and hairlines */
+.md-doc { max-width: 68ch; font: 400 13.5px/1.62 var(--st-sans); color: var(--st-ink-2); overflow-wrap: anywhere; }
+.md-doc > :first-child { margin-top: 0; }
+.md-doc h1, .md-doc h2, .md-doc h3, .md-doc h4, .md-doc h5, .md-doc h6 { color: var(--st-ink); letter-spacing: -.01em; line-height: 1.3; margin: 1.5em 0 .5em; }
+.md-doc h1 { font-size: 21px; font-weight: 600; letter-spacing: -.02em; }
+.md-doc h2 { font-size: 16.5px; font-weight: 600; padding-bottom: 4px; border-bottom: 1px solid var(--st-hair); }
+.md-doc h3 { font-size: 14px; font-weight: 600; }
+.md-doc h4, .md-doc h5, .md-doc h6 { font: 500 10.5px/1.4 var(--st-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--st-gray); }
+.md-doc p { margin: 0 0 .85em; }
+.md-doc ul, .md-doc ol { margin: 0 0 .9em; padding-left: 1.4em; }
+.md-doc li { margin: .2em 0; }
+.md-doc li > p { margin: 0 0 .3em; }
+.md-doc li::marker { color: var(--st-gray); }
+.md-doc ol > li::marker { font: 11.5px var(--st-mono); }
+.md-doc li input[type="checkbox"] { margin: 0 6px 0 0; vertical-align: -1px; accent-color: var(--st-clay); }
+.md-doc strong { color: var(--st-ink); font-weight: 600; }
+.md-doc a { color: var(--st-clay-dark); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--st-clay) 45%, transparent); text-underline-offset: 2px; }
+.md-doc a:hover { text-decoration-color: currentColor; }
+.md-doc a.md-pic, .md-doc span.md-pic { font: 11px var(--st-mono); color: var(--st-gray); }
+.md-doc blockquote { margin: 0 0 1em; padding: 4px 0 4px 14px; border-left: 3px solid var(--st-clay); color: var(--st-ink-2); font-style: italic; }
+.md-doc blockquote p:last-child { margin-bottom: 0; }
+.md-doc code { font: 12px var(--st-mono); background: color-mix(in srgb, var(--st-oat) 45%, transparent); padding: 1px 5px; border-radius: 3px; }
+.md-doc pre { margin: 0 0 1em; padding: 10px 12px; background: var(--st-white); border: 1px solid var(--st-line); border-radius: var(--st-r-sm); overflow: auto; }
+.md-doc pre code { background: none; padding: 0; font-size: 11.5px; line-height: 1.55; }
+.md-doc pre.md-plain { white-space: pre-wrap; font: 12px/1.55 var(--st-mono); color: var(--st-ink-2); }
+.md-doc hr { border: 0; border-top: 1px solid var(--st-hair); margin: 1.4em 0; }
+.md-doc table { border-collapse: collapse; margin: 0 0 1.1em; font-size: 12.5px; line-height: 1.45; display: block; max-width: 100%; overflow-x: auto; }
+.md-doc th, .md-doc td { border: 1px solid var(--st-line); padding: 5px 9px; vertical-align: top; text-align: left; }
+.md-doc th[align="right"], .md-doc td[align="right"] { text-align: right; }
+.md-doc th[align="center"], .md-doc td[align="center"] { text-align: center; }
+.md-doc th { background: color-mix(in srgb, var(--st-oat) 35%, transparent); color: var(--st-ink); font-weight: 600; }
+.md-doc tbody tr:nth-child(even) td { background: rgba(var(--sn-glass-rgb), .55); }
+
+/* the sources at the end */
+.rs-sources { max-width: 68ch; margin-top: 22px; }
+.rs-sources ol { margin: 8px 0 0; padding-left: 1.6em; font-size: 12px; line-height: 1.5; }
+.rs-sources li { margin: 3px 0; }
+.rs-sources li::marker { font: 11px var(--st-mono); color: var(--st-gray); }
+.rs-sources a { color: var(--st-ink-2); text-decoration: none; display: inline-flex; gap: 8px; max-width: 100%; }
+.rs-sources a b { font-weight: 600; color: var(--st-clay-dark); flex: none; }
+.rs-sources a span { color: var(--st-gray); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rs-sources a:hover span { text-decoration: underline; }
+
+/* the chat's line naming a saved research, and the open links of the Documents panel and a research task's sheet */
+.rs-link { padding: 0; border: 0; background: none; font: inherit; color: var(--st-clay-dark); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--st-clay) 45%, transparent); text-underline-offset: 2px; cursor: pointer; }
+.rs-link:hover { text-decoration-color: currentColor; }
+.sn-sheet-body .md-doc.sn-report { background: var(--st-white); border: 1px solid var(--st-line); border-radius: var(--st-r-sm); padding: 12px 14px; max-width: none; }
+.sn-research-open { display: inline-block; margin: 0 0 10px; font-size: 12.5px; }

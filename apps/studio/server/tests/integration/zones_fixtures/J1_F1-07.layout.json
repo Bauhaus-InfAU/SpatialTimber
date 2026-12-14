@@ -1,0 +1,153 @@
+{
+ "shape_id": "S1-F1-07",
+ "variant": "J1-A",
+ "concept": "Night zone of three sleeping rooms along the long facade by the core, a hall along them from the lobby; day zone at the far end with the living room on the long side facade, the open kitchen along the party wall up to the short facade, and a corner loggia cut into the living room's corner of the two facades.",
+ "legend": {
+  "c": "Children",
+  "d": "Children",
+  "b": "Bedroom",
+  "h": "Corridor",
+  "t": "Bathroom",
+  "l": "Living room",
+  "e": "Open kitchen",
+  "g": "Loggia"
+ },
+ "grid": [
+  "#####eeeeegggggg",
+  "#####eeeeegggggg",
+  "#####eeeeegggggg",
+  "#####eeellllllll",
+  "#####eeellllllll",
+  "#####eeellllllll",
+  "#####eeellllllll",
+  "#####eeellllllll",
+  "#####eeellllllll",
+  "#####tttllllllll",
+  "#####tttllllllll",
+  "#####tttllllllll",
+  "hhhhhtttllllllll",
+  "hhhhhhhhhhbbbbbb",
+  "hhhhhhhhhhbbbbbb",
+  "cccccdddddbbbbbb",
+  "cccccdddddbbbbbb",
+  "cccccdddddbbbbbb",
+  "cccccdddddbbbbbb",
+  "cccccdddddbbbbbb",
+  "cccccdddddbbbbbb",
+  "cccccdddddbbbbbb"
+ ],
+ "doors": [
+  {
+   "room": "h",
+   "from": "entrance",
+   "at": [
+    0,
+    7.5
+   ]
+  },
+  {
+   "room": "h",
+   "from": "entrance",
+   "at": [
+    0,
+    8.5
+   ]
+  },
+  {
+   "room": "c",
+   "from": "h",
+   "at": [
+    2.5,
+    7
+   ]
+  },
+  {
+   "room": "c",
+   "from": "h",
+   "at": [
+    3.5,
+    7
+   ]
+  },
+  {
+   "room": "d",
+   "from": "h",
+   "at": [
+    6.5,
+    7
+   ]
+  },
+  {
+   "room": "d",
+   "from": "h",
+   "at": [
+    7.5,
+    7
+   ]
+  },
+  {
+   "room": "b",
+   "from": "h",
+   "at": [
+    10,
+    7.5
+   ]
+  },
+  {
+   "room": "b",
+   "from": "h",
+   "at": [
+    10,
+    8.5
+   ]
+  },
+  {
+   "room": "t",
+   "from": "h",
+   "at": [
+    5.5,
+    9
+   ]
+  },
+  {
+   "room": "t",
+   "from": "h",
+   "at": [
+    6.5,
+    9
+   ]
+  },
+  {
+   "room": "l",
+   "from": "h",
+   "at": [
+    8.5,
+    9
+   ]
+  },
+  {
+   "room": "l",
+   "from": "h",
+   "at": [
+    9.5,
+    9
+   ]
+  },
+  {
+   "room": "g",
+   "from": "l",
+   "at": [
+    12.5,
+    19
+   ]
+  },
+  {
+   "room": "g",
+   "from": "l",
+   "at": [
+    13.5,
+    19
+   ]
+  }
+ ]
+}

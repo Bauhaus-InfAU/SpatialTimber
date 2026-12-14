@@ -1,0 +1,2 @@
+# Store every file byte for byte: fixtures and files whose bytes enter an id or stamp are checked by SHA256, so no line-ending conversion may touch them.
+* -text

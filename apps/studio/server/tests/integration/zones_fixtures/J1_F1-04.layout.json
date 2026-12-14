@@ -1,0 +1,119 @@
+{
+ "shape_id": "S1-F1-04",
+ "variant": "J1-A",
+ "concept": "Bedroom and children's room side by side on the north facade, a straight hall along them from the lobby door, and an L-shaped living room on the south facade with the open kitchen in its inner corner; the bathroom sits against the bathroom of F1-05.",
+ "legend": {
+  "b": "Bedroom",
+  "c": "Children",
+  "h": "Corridor",
+  "t": "Bathroom",
+  "l": "Living room",
+  "k": "Open kitchen"
+ },
+ "grid": [
+  "bbbbbbccccc",
+  "bbbbbbccccc",
+  "bbbbbbccccc",
+  "bbbbbbccccc",
+  "bbbbbbccccc",
+  "bbbbbbccccc",
+  "bbbbbbccccc",
+  "bbbbbbhhhhh",
+  "hhhhhhhhhhh",
+  "hhhhhhhhhhh",
+  "lllltttt###",
+  "lllltttt###",
+  "lllltttt###",
+  "llllkkkk###",
+  "llllkkkk###",
+  "llllkkkk###",
+  "llllkkkk###",
+  "llllllll###",
+  "llllllll###",
+  "llllllll###",
+  "llllllll###",
+  "llllllll###"
+ ],
+ "doors": [
+  {
+   "room": "h",
+   "from": "entrance",
+   "at": [
+    11,
+    13.5
+   ]
+  },
+  {
+   "room": "h",
+   "from": "entrance",
+   "at": [
+    11,
+    14.5
+   ]
+  },
+  {
+   "room": "b",
+   "from": "h",
+   "at": [
+    4.5,
+    14
+   ]
+  },
+  {
+   "room": "b",
+   "from": "h",
+   "at": [
+    5.5,
+    14
+   ]
+  },
+  {
+   "room": "c",
+   "from": "h",
+   "at": [
+    6.5,
+    15
+   ]
+  },
+  {
+   "room": "c",
+   "from": "h",
+   "at": [
+    7.5,
+    15
+   ]
+  },
+  {
+   "room": "t",
+   "from": "h",
+   "at": [
+    5.5,
+    12
+   ]
+  },
+  {
+   "room": "t",
+   "from": "h",
+   "at": [
+    6.5,
+    12
+   ]
+  },
+  {
+   "room": "l",
+   "from": "h",
+   "at": [
+    1.5,
+    12
+   ]
+  },
+  {
+   "room": "l",
+   "from": "h",
+   "at": [
+    2.5,
+    12
+   ]
+  }
+ ]
+}

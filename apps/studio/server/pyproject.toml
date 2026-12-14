@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stc-studio"
+version = "0.1.0"
+description = "SpatialTimber Design Studio: the studio's server (package stc_studio), on the library stc"
+license = "Apache-2.0"
+requires-python = "==3.12.*"
+dependencies = ["stc==0.1.0"]
+
+[project.optional-dependencies]
+dev = ["pytest==8.4.2"]
+
+[project.scripts]
+stc-studio = "stc_studio.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+stc_studio = ["*.json", "*.md", "prompts/*.md", "static/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit", "tests/integration"]
+addopts = "-p no:cacheprovider"
+markers = ["deep: listed in tests/deep.txt; left out of the standard set (-m \"not deep\"), run by the deep check (IN63, H248)", "slow: runs the full archive import (minutes)", "timing: time-sensitive; run alone, never skipped"]

@@ -1,0 +1,105 @@
+{
+ "subdivisions_schema": 1,
+ "brief": "h-b7d6cb349608",
+ "version": "v1.0",
+ "what": "every option of the subdivision app export (scaffold: no duplicates merged, no shape records yet)",
+ "counts": {"options": 4},
+ "app": {
+  "export": {"path": "<dev>\\SpatialTimber-Building_Composer\\scratch\\H026_project\\brief\\app_run\\export.json", "sha256": "67ee44001c440491d4c1b03cb0fc6f27eab5b31f2e65cc803933c29adc72c2a9", "bytes": 16145, "format": "apartment-mix-layouts", "format_version": 1, "exportedAt": "2026-10-16T00:10:06.248Z", "embedded_as": "app_export"},
+  "meta": {
+   "label": "h-b7d6cb349608",
+   "export": "<dev>\\SpatialTimber-Building_Composer\\scratch\\H026_project\\brief\\app_run\\stub.json",
+   "src": "<dev>\\SpatialTimber_DesignExplorer\\apartment-mix-app\\src",
+   "node": "v20.11.0",
+   "generatedAt": "2026-10-16T00:10:06.254Z",
+   "params": {
+    "shares": [10, 20, 30, 30, 10],
+    "apartmentsPerCore": 4,
+    "corridorWidth": 1.5,
+    "diversifyFloors": false
+   },
+   "constants": {
+    "MAX_OPTIONS": 5,
+    "CANDIDATES": {"combos": 6, "groupings": 8, "orders": 8},
+    "FLOOR_CANDIDATES": 8,
+    "SNAP_CANDIDATES": 30,
+    "BUILDINGS_PER_COMBO": 25,
+    "ATTEMPTS_PER_FLOOR": "(not exported; see patch log)"
+   },
+   "mix": {
+    "totalUnits": 2,
+    "netArea": 137.58821274622062,
+    "perType": [
+     {"type": "1r", "count": 0, "size": 33},
+     {"type": "2r", "count": 0, "size": 52},
+     {"type": "3r", "count": 1, "size": 60},
+     {"type": "4r", "count": 1, "size": 80},
+     {"type": "5r", "count": 0, "size": 100}
+    ],
+    "warnings": ["Units overshoot the net area by 2 m² — every type is already at its minimum size."]
+   },
+   "combos": 1,
+   "comboRecipes": [
+    ["4r,3r"]
+   ],
+   "timing": {"generateMs": 78.94550000000027, "fillMs": 78.53380000000016, "exportMs": 31.28829999999971},
+   "staging": {"slots": 768, "note": "upper bound: combos x floors x groupings x orders x engines; fewer when candidates collapse"},
+   "fingerprint": {"plans": "0a2322729cae7255", "options": "a7effc84f329ee11", "plans_n": 8, "options_n": 4}
+  },
+  "status": {"ok": true, "clone": "<dev>\\SpatialTimber_DesignExplorer", "pinned": "4e72d84a7492a02544af9dd1e60d64b9ead0a10a", "commit": "4e72d84a7492a02544af9dd1e60d64b9ead0a10a", "tsx": "<dev>\\SpatialTimber-Building_Composer\\scratch\\tools\\tsx\\node_modules\\.bin\\tsx.cmd", "node": "v20.11.0", "message": "subdivision app ready: <dev>\\SpatialTimber_DesignExplorer at 4e72d84a7492a02544af9dd1e60d64b9ead0a10a, tsx <dev>\\SpatialTimber-Building_Composer\\scratch\\tools\\tsx\\node_modules\\.bin\\tsx.cmd, node v20.11.0"}
+ },
+ "options": [
+  {
+   "index": 0,
+   "rank": 0,
+   "score": 2.944,
+   "plans": ["c0-f0-g0-o1-strips"],
+   "status": "option",
+   "apartments": [
+    {"storey": 0, "unit_id": "f0-2", "type": "3r", "planned_as": null, "net_area_m2": 73.942, "record": null},
+    {"storey": 0, "unit_id": "f0-3", "type": "3r", "planned_as": "4r", "net_area_m2": 70.257, "record": null}
+   ]
+  },
+  {
+   "index": 1,
+   "rank": 1,
+   "score": 22.773,
+   "plans": ["c0-f0-g0-o2-freeform"],
+   "status": "option",
+   "apartments": [
+    {"storey": 0, "unit_id": "f0-t3-0", "type": "3r", "planned_as": null, "net_area_m2": 71.373, "record": null},
+    {"storey": 0, "unit_id": "f0-t4-0", "type": "3r", "planned_as": "4r", "net_area_m2": 70.257, "record": null}
+   ]
+  },
+  {
+   "index": 2,
+   "rank": 2,
+   "score": 44.084,
+   "plans": ["c0-f0-g0-o0-strips"],
+   "status": "option",
+   "apartments": [
+    {"storey": 0, "unit_id": "f0-0", "type": "4r", "planned_as": null, "net_area_m2": 80.795, "record": null},
+    {"storey": 0, "unit_id": "f0-1", "type": "3r", "planned_as": null, "net_area_m2": 60.667, "record": null}
+   ]
+  },
+  {
+   "index": 3,
+   "rank": 3,
+   "score": 77.273,
+   "plans": ["c0-f0-g0-o3-freeform"],
+   "status": "option",
+   "apartments": [
+    {"storey": 0, "unit_id": "f0-t4-0", "type": "4r", "planned_as": null, "net_area_m2": 91.334, "record": null},
+    {"storey": 0, "unit_id": "f0-t3-0", "type": "2r", "planned_as": "3r", "net_area_m2": 42.824, "record": null}
+   ]
+  }
+ ],
+ "provenance": {
+  "derived_by": "stc brief new --from-export",
+  "sources": [
+   {"path": "<dev>\\SpatialTimber-Building_Composer\\scratch\\H026_project\\brief\\app_run\\export.json", "sha256": "67ee44001c440491d4c1b03cb0fc6f27eab5b31f2e65cc803933c29adc72c2a9", "bytes": 16145, "role": "subdivision app export"},
+   {"path": "<dev>\\SpatialTimber-Building_Composer\\scratch\\H026_project\\brief\\app_run\\export.meta.json", "sha256": "54e36864e43e2b6635a660bf3832e38459db69ed8e87ea7568ba961d7d6e3554", "bytes": 1862, "role": "app run metadata"}
+  ]
+ },
+ "app_export": {"format":"apartment-mix-layouts","version":1,"exportedAt":"2026-10-16T00:10:06.248Z","units":"m","gridStep":0.625,"building":{"floors":1,"contours":[{"id":"contour-1","name":"Contour 1","points":[{"x":-15,"y":-10},{"x":0,"y":-10},{"x":0,"y":2.5},{"x":-15,"y":2.5}]}],"cores":[{"id":"core-1","name":"Core 1","type":"stair-wrap","points":[{"x":-8.75,"y":-3.75},{"x":-3.75,"y":-3.75},{"x":-3.75,"y":2.5},{"x":-8.75,"y":2.5}],"plan":[{"kind":"lobby-line","points":[{"x":-8.75,"y":-1.513},{"x":-3.75,"y":-1.513}]},{"kind":"elevator-shaft","points":[{"x":-7.55,"y":-1.513},{"x":-5.55,"y":-1.513},{"x":-5.55,"y":1.3},{"x":-7.55,"y":1.3},{"x":-7.55,"y":-1.513}]},{"kind":"elevator-cab","points":[{"x":-7.35,"y":-1.312},{"x":-5.75,"y":-1.312},{"x":-5.75,"y":1.1},{"x":-7.35,"y":1.1},{"x":-7.35,"y":-1.312}]},{"kind":"elevator-cross","points":[{"x":-7.35,"y":-1.312},{"x":-5.75,"y":1.1}]},{"kind":"elevator-cross","points":[{"x":-5.75,"y":-1.312},{"x":-7.35,"y":1.1}]},{"kind":"elevator-door","points":[{"x":-7,"y":-1.513},{"x":-6.1,"y":-1.513}]},{"kind":"service-room","points":[{"x":-5.55,"y":-1.513},{"x":-3.75,"y":-1.513},{"x":-3.75,"y":1.3},{"x":-5.55,"y":1.3},{"x":-5.55,"y":-1.513}]},{"kind":"stair-run","points":[{"x":-8.75,"y":-1.513},{"x":-7.55,"y":-1.513},{"x":-7.55,"y":1.3},{"x":-8.75,"y":1.3},{"x":-8.75,"y":-1.513}]},{"kind":"stair-run","points":[{"x":-7.55,"y":1.3},{"x":-5.55,"y":1.3},{"x":-5.55,"y":2.5},{"x":-7.55,"y":2.5},{"x":-7.55,"y":1.3}]},{"kind":"tread","points":[{"x":-8.75,"y":-1.231},{"x":-7.55,"y":-1.231}]},{"kind":"tread","points":[{"x":-8.75,"y":-0.95},{"x":-7.55,"y":-0.95}]},{"kind":"tread","points":[{"x":-8.75,"y":-0.669},{"x":-7.55,"y":-0.669}]},{"kind":"tread","points":[{"x":-8.75,"y":-0.388},{"x":-7.55,"y":-0.388}]},{"kind":"tread","points":[{"x":-8.75,"y":-0.106},{"x":-7.55,"y":-0.106}]},{"kind":"tread","points":[{"x":-8.75,"y":0.175},{"x":-7.55,"y":0.175}]},{"kind":"tread","points":[{"x":-8.75,"y":0.456},{"x":-7.55,"y":0.456}]},{"kind":"tread","points":[{"x":-8.75,"y":0.737},{"x":-7.55,"y":0.737}]},{"kind":"tread","points":[{"x":-8.75,"y":1.019},{"x":-7.55,"y":1.019}]},{"kind":"tread","points":[{"x":-7.264,"y":1.3},{"x":-7.264,"y":2.5}]},{"kind":"tread","points":[{"x":-6.979,"y":1.3},{"x":-6.979,"y":2.5}]},{"kind":"tread","points":[{"x":-6.693,"y":1.3},{"x":-6.693,"y":2.5}]},{"kind":"tread","points":[{"x":-6.407,"y":1.3},{"x":-6.407,"y":2.5}]},{"kind":"tread","points":[{"x":-6.121,"y":1.3},{"x":-6.121,"y":2.5}]},{"kind":"tread","points":[{"x":-5.836,"y":1.3},{"x":-5.836,"y":2.5}]},{"kind":"landing","points":[{"x":-8.75,"y":1.3},{"x":-7.55,"y":1.3}]},{"kind":"landing","points":[{"x":-7.55,"y":1.3},{"x":-7.55,"y":2.5}]},{"kind":"landing","points":[{"x":-5.55,"y":1.3},{"x":-5.55,"y":2.5}]},{"kind":"landing","points":[{"x":-8.75,"y":-1.513},{"x":-7.55,"y":-1.513}]},{"kind":"walking-start","points":[{"x":-8.15,"y":-1.363}]},{"kind":"walking-line","points":[{"x":-8.15,"y":-1.363},{"x":-8.15,"y":1.9},{"x":-5.7,"y":1.9}]},{"kind":"walking-arrow","points":[{"x":-6,"y":2.03},{"x":-5.7,"y":1.9},{"x":-6,"y":1.77}]}],"accessStrip":null}],"supportPoints":[{"id":"support-1","x":-15,"y":2.5},{"id":"support-2","x":-8.75,"y":2.5},{"id":"support-3","x":-3.75,"y":2.5},{"id":"support-4","x":0,"y":2.5},{"id":"support-5","x":-15,"y":-10},{"id":"support-6","x":-8.75,"y":-10},{"id":"support-7","x":-3.75,"y":-10},{"id":"support-8","x":0,"y":-10}]},"types":[{"id":"t1","name":"1r","color":"#B85C38","targetArea":33,"minArea":27,"maxArea":40},{"id":"t2","name":"2r","color":"#F2A54A","targetArea":52,"minArea":40,"maxArea":60},{"id":"t3","name":"3r","color":"#B39129","targetArea":70,"minArea":60,"maxArea":80},{"id":"t4","name":"4r","color":"#788C5D","targetArea":93,"minArea":80,"maxArea":100},{"id":"t5","name":"5r","color":"#6A9BCC","targetArea":100,"minArea":100,"maxArea":115}],"plans":[{"id":"c0-f0-g0-o0-freeform","combo":0,"floor":0,"grouping":0,"order":0,"engine":"freeform","recipe":[["4r","3r"]],"units":[{"id":"f0-t4-0","typeId":"t4","typeName":"4r","area":91.334,"geometricArea":101.563,"rings":[[{"x":-15,"y":-10},{"x":-5,"y":-10},{"x":-5,"y":-3.75},{"x":-8.75,"y":-3.75},{"x":-8.75,"y":2.5},{"x":-15,"y":2.5},{"x":-15,"y":-10}]],"entrance":null,"violations":["no entrance from a core"],"plannedAs":null},{"id":"f0-t3-0","typeId":"t2","typeName":"2r","area":42.824,"geometricArea":46.875,"rings":[[{"x":-3.75,"y":-10},{"x":0,"y":-10},{"x":0,"y":2.5},{"x":-3.75,"y":2.5},{"x":-3.75,"y":-10}]],"entrance":null,"violations":["narrower than 4.375 m overall","no entrance from a core"],"plannedAs":"3r"}],"corridors":[],"supports":{"hit":["support-1","support-2","support-3","support-4","support-5","support-8"],"awkward":["support-7"]},"unplaced":0},{"id":"c0-f0-g0-o0-strips","combo":0,"floor":0,"grouping":0,"order":0,"engine":"strips","recipe":[["4r","3r"]],"units":[{"id":"f0-0","typeId":"t4","typeName":"4r","area":80.795,"geometricArea":89.844,"rings":[[{"x":-15,"y":-10},{"x":-6.875,"y":-10},{"x":-6.875,"y":-3.75},{"x":-8.75,"y":-3.75},{"x":-8.75,"y":2.5},{"x":-15,"y":2.5},{"x":-15,"y":-10}]],"entrance":{"a":{"x":-8.312,"y":-3.75},"b":{"x":-7.312,"y":-3.75},"inward":{"x":0,"y":-1}},"violations":[],"plannedAs":null},{"id":"f0-1","typeId":"t3","typeName":"3r","area":60.667,"geometricArea":66.406,"rings":[[{"x":-6.875,"y":-10},{"x":0,"y":-10},{"x":0,"y":2.5},{"x":-3.75,"y":2.5},{"x":-3.75,"y":-3.75},{"x":-6.875,"y":-3.75},{"x":-6.875,"y":-10}]],"entrance":{"a":{"x":-3.75,"y":-3.5},"b":{"x":-3.75,"y":-2.5},"inward":{"x":1,"y":0}},"violations":[],"plannedAs":null}],"corridors":[],"supports":{"hit":["support-1","support-2","support-3","support-4","support-5","support-8"],"awkward":["support-6"]},"unplaced":0},{"id":"c0-f0-g0-o1-freeform","combo":0,"floor":0,"grouping":0,"order":1,"engine":"freeform","recipe":[["3r","4r"]],"units":[{"id":"f0-t3-0","typeId":"t3","typeName":"3r","area":71.373,"geometricArea":78.125,"rings":[[{"x":-15,"y":-10},{"x":-8.75,"y":-10},{"x":-8.75,"y":2.5},{"x":-15,"y":2.5},{"x":-15,"y":-10}]],"entrance":null,"violations":["no entrance from a core"],"plannedAs":null},{"id":"f0-t4-0","typeId":"t3","typeName":"3r","area":70.257,"geometricArea":78.125,"rings":[[{"x":-8.75,"y":-10},{"x":0,"y":-10},{"x":0,"y":2.5},{"x":-3.75,"y":2.5},{"x":-3.75,"y":-3.75},{"x":-8.75,"y":-3.75},{"x":-8.75,"y":-10}]],"entrance":null,"violations":["no entrance from a core"],"plannedAs":"4r"}],"corridors":[],"supports":{"hit":["support-1","support-2","support-3","support-4","support-5","support-8","support-6"],"awkward":[]},"unplaced":0},{"id":"c0-f0-g0-o1-strips","combo":0,"floor":0,"grouping":0,"order":1,"engine":"strips","recipe":[["3r","4r"]],"units":[{"id":"f0-2","typeId":"t3","typeName":"3r","area":73.942,"geometricArea":80.938,"rings":[[{"x":-15,"y":-10},{"x":-8.75,"y":-10},{"x":-8.75,"y":2.5},{"x":-15,"y":2.5},{"x":-15,"y":-10}]],"entrance":{"a":{"x":-8.75,"y":-3.5},"b":{"x":-8.75,"y":-2.5},"inward":{"x":-1,"y":0}},"violations":[],"plannedAs":null},{"id":"f0-3","typeId":"t3","typeName":"3r","area":70.257,"geometricArea":78.125,"rings":[[{"x":-8.75,"y":-10},{"x":0,"y":-10},{"x":0,"y":2.5},{"x":-3.75,"y":2.5},{"x":-3.75,"y":-3.75},{"x":-8.75,"y":-3.75},{"x":-8.75,"y":-10}]],"entrance":{"a":{"x":-3.75,"y":-3.5},"b":{"x":-3.75,"y":-2.5},"inward":{"x":1,"y":0}},"violations":[],"plannedAs":"4r"}],"corridors":[],"supports":{"hit":["support-1","support-2","support-3","support-4","support-5","support-8","support-6"],"awkward":[]},"unplaced":0},{"id":"c0-f0-g0-o2-freeform","combo":0,"floor":0,"grouping":0,"order":2,"engine":"freeform","recipe":[["3r","4r"]],"units":[{"id":"f0-t3-0","typeId":"t3","typeName":"3r","area":71.373,"geometricArea":78.125,"rings":[[{"x":-15,"y":-10},{"x":-8.75,"y":-10},{"x":-8.75,"y":2.5},{"x":-15,"y":2.5},{"x":-15,"y":-10}]],"entrance":null,"violations":["no entrance from a core"],"plannedAs":null},{"id":"f0-t4-0","typeId":"t3","typeName":"3r","area":70.257,"geometricArea":78.125,"rings":[[{"x":-8.75,"y":-10},{"x":0,"y":-10},{"x":0,"y":2.5},{"x":-3.75,"y":2.5},{"x":-3.75,"y":-3.75},{"x":-8.75,"y":-3.75},{"x":-8.75,"y":-10}]],"entrance":null,"violations":["no entrance from a core"],"plannedAs":"4r"}],"corridors":[],"supports":{"hit":["support-1","support-2","support-3","support-4","support-5","support-8","support-6"],"awkward":[]},"unplaced":0},{"id":"c0-f0-g0-o2-strips","combo":0,"floor":0,"grouping":0,"order":2,"engine":"strips","recipe":[["3r","4r"]],"units":[{"id":"f0-2","typeId":"t3","typeName":"3r","area":73.942,"geometricArea":80.938,"rings":[[{"x":-15,"y":-10},{"x":-8.75,"y":-10},{"x":-8.75,"y":2.5},{"x":-15,"y":2.5},{"x":-15,"y":-10}]],"entrance":{"a":{"x":-8.75,"y":-3.5},"b":{"x":-8.75,"y":-2.5},"inward":{"x":-1,"y":0}},"violations":[],"plannedAs":null},{"id":"f0-3","typeId":"t3","typeName":"3r","area":70.257,"geometricArea":78.125,"rings":[[{"x":-8.75,"y":-10},{"x":0,"y":-10},{"x":0,"y":2.5},{"x":-3.75,"y":2.5},{"x":-3.75,"y":-3.75},{"x":-8.75,"y":-3.75},{"x":-8.75,"y":-10}]],"entrance":{"a":{"x":-3.75,"y":-3.5},"b":{"x":-3.75,"y":-2.5},"inward":{"x":1,"y":0}},"violations":[],"plannedAs":"4r"}],"corridors":[],"supports":{"hit":["support-1","support-2","support-3","support-4","support-5","support-8","support-6"],"awkward":[]},"unplaced":0},{"id":"c0-f0-g0-o3-freeform","combo":0,"floor":0,"grouping":0,"order":3,"engine":"freeform","recipe":[["4r","3r"]],"units":[{"id":"f0-t4-0","typeId":"t4","typeName":"4r","area":91.334,"geometricArea":101.563,"rings":[[{"x":-15,"y":-10},{"x":-5,"y":-10},{"x":-5,"y":-3.75},{"x":-8.75,"y":-3.75},{"x":-8.75,"y":2.5},{"x":-15,"y":2.5},{"x":-15,"y":-10}]],"entrance":null,"violations":["no entrance from a core"],"plannedAs":null},{"id":"f0-t3-0","typeId":"t2","typeName":"2r","area":42.824,"geometricArea":46.875,"rings":[[{"x":-3.75,"y":-10},{"x":0,"y":-10},{"x":0,"y":2.5},{"x":-3.75,"y":2.5},{"x":-3.75,"y":-10}]],"entrance":null,"violations":["narrower than 4.375 m overall","no entrance from a core"],"plannedAs":"3r"}],"corridors":[],"supports":{"hit":["support-1","support-2","support-3","support-4","support-5","support-8"],"awkward":["support-7"]},"unplaced":0},{"id":"c0-f0-g0-o3-strips","combo":0,"floor":0,"grouping":0,"order":3,"engine":"strips","recipe":[["4r","3r"]],"units":[{"id":"f0-0","typeId":"t4","typeName":"4r","area":80.795,"geometricArea":89.844,"rings":[[{"x":-15,"y":-10},{"x":-6.875,"y":-10},{"x":-6.875,"y":-3.75},{"x":-8.75,"y":-3.75},{"x":-8.75,"y":2.5},{"x":-15,"y":2.5},{"x":-15,"y":-10}]],"entrance":{"a":{"x":-8.312,"y":-3.75},"b":{"x":-7.312,"y":-3.75},"inward":{"x":0,"y":-1}},"violations":[],"plannedAs":null},{"id":"f0-1","typeId":"t3","typeName":"3r","area":60.667,"geometricArea":66.406,"rings":[[{"x":-6.875,"y":-10},{"x":0,"y":-10},{"x":0,"y":2.5},{"x":-3.75,"y":2.5},{"x":-3.75,"y":-3.75},{"x":-6.875,"y":-3.75},{"x":-6.875,"y":-10}]],"entrance":{"a":{"x":-3.75,"y":-3.5},"b":{"x":-3.75,"y":-2.5},"inward":{"x":1,"y":0}},"violations":[],"plannedAs":null}],"corridors":[],"supports":{"hit":["support-1","support-2","support-3","support-4","support-5","support-8"],"awkward":["support-6"]},"unplaced":0}],"options":[{"index":0,"combo":0,"rank":0,"plans":["c0-f0-g0-o1-strips"],"score":2.944,"floors":[{"floor":0,"units":[{"id":"f0-2","typeId":"t3","typeName":"3r","area":73.942,"geometricArea":80.938,"rings":[[{"x":-15,"y":-10},{"x":-8.75,"y":-10},{"x":-8.75,"y":2.5},{"x":-15,"y":2.5},{"x":-15,"y":-10}]],"entrance":{"a":{"x":-8.75,"y":-3.5},"b":{"x":-8.75,"y":-2.5},"inward":{"x":-1,"y":0}},"violations":[],"plannedAs":null},{"id":"f0-3","typeId":"t3","typeName":"3r","area":70.257,"geometricArea":78.125,"rings":[[{"x":-8.75,"y":-10},{"x":0,"y":-10},{"x":0,"y":2.5},{"x":-3.75,"y":2.5},{"x":-3.75,"y":-3.75},{"x":-8.75,"y":-3.75},{"x":-8.75,"y":-10}]],"entrance":{"a":{"x":-3.75,"y":-3.5},"b":{"x":-3.75,"y":-2.5},"inward":{"x":1,"y":0}},"violations":[],"plannedAs":"4r"}],"corridors":[]}],"supports":{"hitOnFloor":[["support-1","support-2","support-3","support-4","support-5","support-8","support-6"]],"awkward":[],"served":["support-1","support-2","support-3","support-4","support-5","support-8","support-6"],"unserved":["support-7"],"moved":1,"swapped":0}},{"index":1,"combo":0,"rank":1,"plans":["c0-f0-g0-o2-freeform"],"score":22.773,"floors":[{"floor":0,"units":[{"id":"f0-t3-0","typeId":"t3","typeName":"3r","area":71.373,"geometricArea":78.125,"rings":[[{"x":-15,"y":-10},{"x":-8.75,"y":-10},{"x":-8.75,"y":2.5},{"x":-15,"y":2.5},{"x":-15,"y":-10}]],"entrance":null,"violations":["no entrance from a core"],"plannedAs":null},{"id":"f0-t4-0","typeId":"t3","typeName":"3r","area":70.257,"geometricArea":78.125,"rings":[[{"x":-8.75,"y":-10},{"x":0,"y":-10},{"x":0,"y":2.5},{"x":-3.75,"y":2.5},{"x":-3.75,"y":-3.75},{"x":-8.75,"y":-3.75},{"x":-8.75,"y":-10}]],"entrance":null,"violations":["no entrance from a core"],"plannedAs":"4r"}],"corridors":[]}],"supports":{"hitOnFloor":[["support-1","support-2","support-3","support-4","support-5","support-8","support-6"]],"awkward":[],"served":["support-1","support-2","support-3","support-4","support-5","support-8","support-6"],"unserved":["support-7"],"moved":0,"swapped":0}},{"index":2,"combo":0,"rank":2,"plans":["c0-f0-g0-o0-strips"],"score":44.084,"floors":[{"floor":0,"units":[{"id":"f0-0","typeId":"t4","typeName":"4r","area":80.795,"geometricArea":89.844,"rings":[[{"x":-15,"y":-10},{"x":-6.875,"y":-10},{"x":-6.875,"y":-3.75},{"x":-8.75,"y":-3.75},{"x":-8.75,"y":2.5},{"x":-15,"y":2.5},{"x":-15,"y":-10}]],"entrance":{"a":{"x":-8.312,"y":-3.75},"b":{"x":-7.312,"y":-3.75},"inward":{"x":0,"y":-1}},"violations":[],"plannedAs":null},{"id":"f0-1","typeId":"t3","typeName":"3r","area":60.667,"geometricArea":66.406,"rings":[[{"x":-6.875,"y":-10},{"x":0,"y":-10},{"x":0,"y":2.5},{"x":-3.75,"y":2.5},{"x":-3.75,"y":-3.75},{"x":-6.875,"y":-3.75},{"x":-6.875,"y":-10}]],"entrance":{"a":{"x":-3.75,"y":-3.5},"b":{"x":-3.75,"y":-2.5},"inward":{"x":1,"y":0}},"violations":[],"plannedAs":null}],"corridors":[]}],"supports":{"hitOnFloor":[["support-1","support-2","support-3","support-4","support-5","support-8"]],"awkward":["support-6"],"served":["support-1","support-2","support-3","support-4","support-5","support-8"],"unserved":["support-6","support-7"],"moved":0,"swapped":0}},{"index":3,"combo":0,"rank":3,"plans":["c0-f0-g0-o3-freeform"],"score":77.273,"floors":[{"floor":0,"units":[{"id":"f0-t4-0","typeId":"t4","typeName":"4r","area":91.334,"geometricArea":101.563,"rings":[[{"x":-15,"y":-10},{"x":-5,"y":-10},{"x":-5,"y":-3.75},{"x":-8.75,"y":-3.75},{"x":-8.75,"y":2.5},{"x":-15,"y":2.5},{"x":-15,"y":-10}]],"entrance":null,"violations":["no entrance from a core"],"plannedAs":null},{"id":"f0-t3-0","typeId":"t2","typeName":"2r","area":42.824,"geometricArea":46.875,"rings":[[{"x":-3.75,"y":-10},{"x":0,"y":-10},{"x":0,"y":2.5},{"x":-3.75,"y":2.5},{"x":-3.75,"y":-10}]],"entrance":null,"violations":["narrower than 4.375 m overall","no entrance from a core"],"plannedAs":"3r"}],"corridors":[]}],"supports":{"hitOnFloor":[["support-1","support-2","support-3","support-4","support-5","support-8"]],"awkward":["support-7"],"served":["support-1","support-2","support-3","support-4","support-5","support-8"],"unserved":["support-6","support-7"],"moved":0,"swapped":0}}],"current":{"index":0,"selection":{"combo":0,"floors":[{"grouping":0,"order":1,"engine":"strips"}]},"floors":[{"floor":0,"plan":"c0-f0-g0-o1-strips","units":[{"id":"f0-2","typeId":"t3","typeName":"3r","area":73.942,"geometricArea":80.938,"rings":[[{"x":-15,"y":-10},{"x":-8.75,"y":-10},{"x":-8.75,"y":2.5},{"x":-15,"y":2.5},{"x":-15,"y":-10}]],"entrance":{"a":{"x":-8.75,"y":-3.5},"b":{"x":-8.75,"y":-2.5},"inward":{"x":-1,"y":0}},"violations":[],"plannedAs":null},{"id":"f0-3","typeId":"t3","typeName":"3r","area":70.257,"geometricArea":78.125,"rings":[[{"x":-8.75,"y":-10},{"x":0,"y":-10},{"x":0,"y":2.5},{"x":-3.75,"y":2.5},{"x":-3.75,"y":-3.75},{"x":-8.75,"y":-3.75},{"x":-8.75,"y":-10}]],"entrance":{"a":{"x":-3.75,"y":-3.5},"b":{"x":-3.75,"y":-2.5},"inward":{"x":1,"y":0}},"violations":[],"plannedAs":"4r"}],"corridors":[]}],"supports":{"served":["support-1","support-2","support-3","support-4","support-5","support-8","support-6"],"unserved":["support-7"],"awkward":[]}}}
+}

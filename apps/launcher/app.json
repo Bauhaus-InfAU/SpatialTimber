@@ -1,0 +1,9 @@
+{
+  "name": "launcher",
+  "title": "SpatialTimber (home)",
+  "description": "The central app: opens the studio and the five tools, starts and stops them, shows their state.",
+  "port": 8760,
+  "health": "http://127.0.0.1:8760/api/health",
+  "needs_gpu": false,
+  "start": { "cwd": "apps/launcher/server", "command": "node server.mjs" }
+}

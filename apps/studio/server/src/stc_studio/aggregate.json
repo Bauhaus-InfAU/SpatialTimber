@@ -1,0 +1,109 @@
+{
+ "format": "stc-studio-aggregate@1",
+ "about": "How the Numbers panel of the studio (AP16, STEP2.md section 4) sums up a measure over several apartments: per measure id of the tools, the figures of its row (the first is the headline), each with its rule over the stored values of the apartments' designs (`of`: the path in the measure's value, dots between keys), its unit and words; `worst` names the apartment that does worst. A share of the total is a ratio of sums (`num` over `den`, `@area` the net floor area), so the building's value is the measure taken over all its apartments at once. Rules: sum, mean, mean_by_area (weighted by net floor area), share, lowest, highest, count_per (apartments per value), count_if (apartments where `of` is `is`, or above `above`), sum_per (per key of an object, `field` inside each entry), share_per (per key, `field` over `den`), count_items_per (the items of a list per `field`), sum_per_room_type and lowest_per_room_type (per room type, from `rooms` and `types` or from each room's `type`). A list counts as its length wherever a number is summed. A project tool brings its own line (STEP2.md section 5). `strip` (H102, PERFORMANCE.md section 3): the one value per apartment the strip of the Design performance panel plots (`of`, or `num` over `den`), its label and unit, and how a value reads (`words`: number, percent of a share, count); a measure without one has no strip.",
+ "measures": {
+  "apartment-type-drawn": {"unit": "", "figures": [
+   {"rule": "count_per", "of": "type", "label": "apartments per type"},
+   {"rule": "count_if", "of": "same_as_briefed", "is": false, "label": "not as briefed", "unit": "apartments"}]},
+  "net-floor-area": {"unit": "m²", "figures": [
+   {"rule": "sum", "of": "area_m2", "label": "total"},
+   {"rule": "mean", "of": "area_m2", "label": "mean"}],
+   "worst": {"of": "area_m2", "is": "lowest", "label": "smallest"}},
+  "room-area": {"unit": "m²", "figures": [
+   {"rule": "sum_per_room_type", "rooms": "rooms", "types": "types", "label": "per room type"}]},
+  "room-width": {"unit": "m", "figures": [
+   {"rule": "lowest_per_room_type", "field": "clear_width_m", "type": "type", "label": "narrowest per room type", "words": "narrowest per room type (worst)"}],
+   "worst": {"rooms_min": "clear_width_m", "is": "lowest", "label": "narrowest room"}},
+  "room-roles": {"unit": "m²", "figures": [
+   {"rule": "sum_per", "of": "groups", "field": "area_m2", "label": "area per group"},
+   {"rule": "share_per", "of": "groups", "field": "area_m2", "den": "@area", "label": "share per group", "unit": ""}]},
+  "room-count": {"unit": "rooms", "figures": [
+   {"rule": "sum", "of": "total", "label": "total"},
+   {"rule": "sum_per", "of": "by_type", "label": "per room type"}]},
+  "wet-room-count": {"unit": "rooms", "figures": [
+   {"rule": "sum", "of": "bathrooms", "label": "bathrooms"},
+   {"rule": "sum", "of": "wcs", "label": "WCs"}]},
+  "kitchen-kind": {"unit": "kitchens", "figures": [
+   {"rule": "count_items_per", "of": "kitchens", "field": "kind", "label": "per kind"}]},
+  "sleeping-places": {"unit": "places", "figures": [
+   {"rule": "sum", "of": "places", "label": "total"}]},
+  "room-outside-wall": {"unit": "m", "figures": [
+   {"rule": "sum", "of": "apartment.total_m", "label": "total"},
+   {"rule": "sum_per", "of": "apartment.by_direction_m", "label": "per direction (sides of the drawing)"}],
+   "worst": {"of": "apartment.total_m", "is": "lowest", "label": "least outside wall"}},
+  "door-tree": {"unit": "", "figures": [
+   {"rule": "count_per", "of": "entrance_room_type", "label": "apartments per entrance room"},
+   {"rule": "sum", "of": "rooms_without_door", "label": "rooms without a door", "unit": "rooms"}],
+   "worst": {"of": "rooms_without_door", "is": "highest", "label": "most rooms without a door"}},
+  "apartment-furniture-score": {"unit": "", "strip": {"of": "score", "label": "score", "unit": "", "words": "number"}, "figures": [
+   {"rule": "mean_by_area", "of": "score", "label": "mean"},
+   {"rule": "lowest", "of": "score", "label": "lowest"},
+   {"rule": "count_if", "of": "every_room_complete", "is": false, "label": "not every room complete", "unit": "apartments"}],
+   "worst": {"of": "score", "is": "lowest", "label": "lowest score"}},
+  "daylight-depth": {"unit": "m²", "strip": {"of": "dark_share", "label": "dark share", "unit": "", "words": "percent"}, "figures": [
+   {"rule": "sum", "of": "dark_area_m2", "label": "dark area"},
+   {"rule": "mean_by_area", "of": "dark_share", "label": "dark share", "unit": "", "words": "share weighted by net floor area"}],
+   "worst": {"of": "dark_share", "is": "highest", "label": "highest dark share"}},
+  "hall-share": {"unit": "", "strip": {"num": "hall_area_m2", "den": "@area", "label": "hall share", "unit": "", "words": "percent"}, "figures": [
+   {"rule": "share", "num": "hall_area_m2", "den": "@area", "label": "hall share"}],
+   "worst": {"num": "hall_area_m2", "den": "@area", "is": "highest", "label": "highest hall share"}},
+  "zoning-paths": {"unit": "rooms", "strip": {"of": "count", "label": "sleeping rooms reached through the day zone", "unit": "rooms", "words": "count"}, "figures": [
+   {"rule": "sum", "of": "count", "label": "total"},
+   {"rule": "count_if", "of": "count", "above": 0, "label": "apartments above 0", "unit": "apartments"}],
+   "worst": {"of": "count", "is": "highest", "label": "most"}},
+  "walk-through-rooms": {"unit": "rooms", "strip": {"of": "count", "label": "rooms reached through a habitable room", "unit": "rooms", "words": "count"}, "figures": [
+   {"rule": "sum", "of": "count", "label": "total"},
+   {"rule": "count_if", "of": "count", "above": 0, "label": "apartments above 0", "unit": "apartments"}],
+   "worst": {"of": "count", "is": "highest", "label": "most"}},
+  "door-depth": {"unit": "doors", "strip": {"of": "shallowest_sleeping_room", "label": "shallowest sleeping room", "unit": "doors", "words": "count"}, "figures": [
+   {"rule": "lowest", "of": "shallowest_sleeping_room", "label": "shallowest sleeping room"},
+   {"rule": "count_if", "of": "every_sleeping_room_deeper_than_living", "is": false, "label": "not every sleeping room deeper than the living room", "unit": "apartments"}],
+   "worst": {"of": "shallowest_sleeping_room", "is": "lowest", "label": "shallowest"}},
+  "window-directions": {"unit": "apartments", "figures": [
+   {"rule": "count_per", "of": "kind", "order": ["through", "corner", "single", "none"], "label": "per kind"}]},
+  "wet-rooms-outside-wall": {"unit": "", "strip": {"num": "with_outside_wall", "den": "n_wet_rooms", "label": "share with outside wall", "unit": "", "words": "percent"}, "figures": [
+   {"rule": "share", "num": "with_outside_wall", "den": "n_wet_rooms", "label": "share with outside wall"}],
+   "worst": {"num": "with_outside_wall", "den": "n_wet_rooms", "is": "lowest", "label": "lowest share"}},
+  "hall-daylight": {"unit": "m²", "strip": {"of": "hall_area_beyond_m2", "label": "hall area beyond the depth", "unit": "m²", "words": "number"}, "figures": [
+   {"rule": "sum", "of": "hall_area_beyond_m2", "label": "hall area beyond the depth"},
+   {"rule": "count_per", "of": "status", "label": "apartments per status", "unit": "apartments"}],
+   "worst": {"of": "hall_area_beyond_m2", "is": "highest", "label": "most"}},
+  "room-elongation": {"unit": "", "strip": {"of": "largest", "label": "largest", "unit": "", "words": "number"}, "figures": [
+   {"rule": "highest", "of": "largest", "label": "largest"},
+   {"rule": "mean", "of": "largest", "label": "mean"}],
+   "worst": {"of": "largest", "is": "highest", "label": "most elongated"}},
+  "room-corners": {"unit": "rooms", "strip": {"of": "rooms_over_4_corners", "label": "rooms over 4 corners", "unit": "rooms", "words": "count"}, "figures": [
+   {"rule": "sum", "of": "rooms_over_4_corners", "label": "rooms over 4 corners"},
+   {"rule": "highest", "of": "largest", "label": "most corners", "unit": "corners"}],
+   "worst": {"of": "largest", "is": "highest", "label": "most corners"}},
+  "sleeping-beside-day-zone": {"unit": "rooms", "strip": {"of": "count", "label": "sleeping rooms beside the day zone", "unit": "rooms", "words": "count"}, "figures": [
+   {"rule": "sum", "of": "count", "label": "total"}],
+   "worst": {"of": "count", "is": "highest", "label": "most"}},
+  "north-only-rooms": {"unit": "rooms", "strip": {"of": "count", "label": "rooms facing only north", "unit": "rooms", "words": "count"}, "figures": [
+   {"rule": "sum", "of": "count", "label": "total"},
+   {"rule": "count_if", "of": "living_room_among_them", "is": true, "label": "apartments whose living room faces only north", "unit": "apartments"}],
+   "worst": {"of": "count", "is": "highest", "label": "most"}},
+  "interior-wall-length": {"unit": "m/m²", "strip": {"num": "interior_wall_m", "den": "@area", "label": "per m² of net floor area", "unit": "m/m²", "words": "number"}, "figures": [
+   {"rule": "share", "num": "interior_wall_m", "den": "@area", "label": "per m² of net floor area"}],
+   "worst": {"num": "interior_wall_m", "den": "@area", "is": "highest", "label": "most wall"}},
+  "open-hall": {"unit": "halls", "strip": {"of": "count", "label": "halls open to a day room", "unit": "halls", "words": "count"}, "figures": [
+   {"rule": "sum", "of": "count", "label": "halls open to a day room"},
+   {"rule": "sum", "of": "open_m", "label": "open length", "unit": "m"}]},
+  "day-space-shape": {"unit": "corners", "strip": {"of": "corners", "label": "corners of the day space", "unit": "corners", "words": "count"}, "figures": [
+   {"rule": "highest", "of": "corners", "label": "most corners"},
+   {"rule": "sum", "of": "short_steps", "label": "steps of at most 0.625 m", "unit": "steps"}],
+   "worst": {"of": "corners", "is": "highest", "label": "most corners"}},
+  "wall-jogs": {"unit": "places", "strip": {"of": "count", "label": "wall jogs of 0.625 m", "unit": "places", "words": "count"}, "figures": [
+   {"rule": "sum", "of": "count", "label": "wall jogs of 0.625 m"}],
+   "worst": {"of": "count", "is": "highest", "label": "most"}},
+  "hall-area-per-door": {"unit": "m²", "strip": {"of": "largest", "label": "hall floor per door", "unit": "m²", "words": "number"}, "figures": [
+   {"rule": "highest", "of": "largest", "label": "largest"},
+   {"rule": "mean", "of": "largest", "label": "mean"}],
+   "worst": {"of": "largest", "is": "highest", "label": "largest"}},
+  "size-relations": {"unit": "", "strip": {"of": "kitchen_to_living", "label": "kitchen to living room", "unit": "", "words": "number"}, "figures": [
+   {"rule": "highest", "of": "kitchen_to_living", "label": "kitchen to living room, largest"},
+   {"rule": "highest", "of": "largest_sleeping_room_to_living", "label": "largest sleeping room to living room, largest"},
+   {"rule": "mean", "of": "wet_share", "label": "bathrooms and WCs, mean share of the floor"}],
+   "worst": {"of": "kitchen_to_living", "is": "highest", "label": "largest kitchen"}}
+ }
+}

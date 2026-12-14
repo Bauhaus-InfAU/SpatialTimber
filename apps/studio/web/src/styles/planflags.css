@@ -1,0 +1,18 @@
+/* The lines of the studio's parts about a plan (EXTEND.md 3.4, E0; ui/PlanFlags.tsx): beside the tools' check in the
+   sheet, the designs list and the edit bar. Imported by JobSheet.tsx. */
+
+.pf-flags { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.pf-flag { font: 400 11px/1.4 var(--st-mono); color: var(--st-ink-2); padding-left: 12px; position: relative; }
+.pf-flag::before { content: ""; position: absolute; left: 2px; top: .45em; width: 6px; height: 6px; border-radius: 1px; background: var(--st-gray); }
+.pf-flag.t-bad { color: var(--st-warn); }
+.pf-flag.t-bad::before { background: var(--st-warn); }
+.pf-flag.t-info { color: var(--st-gray); }
+.sn-drow:has(.pf-list) { flex-wrap: wrap; }
+.pf-list { flex-basis: 100%; order: 3; margin: 0 8px 4px 34px; }
+.pf-list .pf-flag { font-size: 10.5px; }
+.pf-bar { margin: 0; }
+/* the edit bar's list shares its class name with the Numbers' bars (numbers.css .pf-bar, 10 px wide): undo theirs here */
+.pf-flags.pf-bar { width: auto; flex: initial; padding: 0; border: 0; border-radius: 0; cursor: auto; outline: none; box-shadow: none; }
+
+/* A card of a part of the studio in the chat (ui/PartCard.tsx): its picture */
+.sn-partcard-pic { max-width: 100%; max-height: 220px; object-fit: contain; border: 1px solid var(--st-line); border-radius: var(--st-r-sm); background: var(--st-white); }

@@ -1,0 +1,85 @@
+/* @spatialtimber/ui: taken unchanged from the studio (Building_Composer 73b2b99a, src/stc/serve/static/common/tokens.css) on 2026-12-10.
+   Maintained in @spatialtimber/ui from here on. */
+/* ==================================================================
+   SpatialTimber design tokens for the Composer explorers (DECISIONS AP5).
+   Copied, values unchanged, from the sibling repo SpatialTimber_Utils at commit 9e6c2fb (2026-06-03):
+     design-system/project/colors_and_type.css           (palette, type, radii, spacing)
+     design-system/project/ui_kits/aufstockung-assistent/kit.css   (ink-2, mute-2, card radius 22, shadows, hair)
+     design-system/project/ui_kits/component-library/index.html    (gray-2, pill radius, ok/warn)
+   Never edit the Utils repo; change a value there first, then copy it here with the new commit.
+   Fonts: no web font is fetched at run time (no external CDN). Inter and JetBrains Mono are used when installed;
+   the stacks fall back to Segoe UI / Cascadia Mono / Consolas.
+   ================================================================== */
+:root{
+  /* core palette (colors_and_type.css) */
+  --st-ink:#141413;
+  --st-clay:#D97757;
+  --st-clay-dark:#9E4A30;
+  --st-paper:#FAF9F5;
+  --st-card:#F0EEE6;
+  --st-oat:#E3DACC;
+  --st-gray:#6f6c63;
+  /* supporting, data coding only (colors_and_type.css) */
+  --st-peach:#EBC9B7;
+  --st-olive:#788C5D;
+  --st-sky:#6A9BCC;
+  /* hairlines (colors_and_type.css; kit.css --hair) */
+  --st-line:rgba(20,20,19,0.13);
+  --st-line-soft:rgba(20,20,19,0.08);
+  --st-hair:rgba(20,20,19,.10);
+  /* kit.css / component library */
+  --st-ink-2:#2b2a28;
+  --st-mute-2:#C2C0B6;
+  --st-gray-2:#A8A498;
+  --st-white:#FFFFFF;
+  --st-ok:#788C5D;
+  --st-warn:#9E4A30;
+  --st-ground:#d7cdbd;
+  /* state and contrast pairs (studio request, 2026-12-11) */
+  --st-on-clay:#FFFFFF;        /* text and icons on a clay fill */
+  --st-error:#C0392B;          /* failed, invalid: distinct from warn (clay-dark) */
+  --st-caution:#D9B65B;        /* the middle step between ok and warn */
+  --st-inverse:#141413;        /* an inverted surface: toasts, ink badges, tooltips */
+  --st-on-inverse:#F4F1EA;     /* text on --st-inverse */
+  /* wall build-up at large scale, inside a plan wall (studio's wall section; CLT fill is --st-card, insulation --st-paper) */
+  --st-wall-line:#45423D;      /* outlines of CLT, seams, insulation, cladding; windows in elevation */
+  --st-wall-hatch:#BFB6A6;     /* CLT hatch, seam ticks */
+  --st-wall-wave:#A79E8F;      /* insulation wave */
+  --st-wall-clad:#E9E3D9;      /* cladding fill */       /* kit.css body behind the app stage */
+  /* type (colors_and_type.css; local fonts only) */
+  --st-sans:"Inter","Söhne","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;
+  --st-mono:"JetBrains Mono","Cascadia Mono","Consolas",ui-monospace,Menlo,monospace;
+  --st-fs-display:44px;
+  --st-fs-h2:25px;
+  --st-fs-h3:19px;
+  --st-fs-body:16px;
+  --st-fs-small:13px;
+  --st-fs-label:11px;
+  --st-w-body:400;
+  --st-w-medium:500;
+  --st-w-display:600;
+  --st-w-bold:700;
+  --st-track-wordmark:-0.022em;
+  --st-track-display:-0.025em;
+  --st-track-label:0.13em;
+  /* radii (colors_and_type.css; kit.css card 22, pill) */
+  --st-r-sm:8px;
+  --st-r-md:12px;
+  --st-r-lg:16px;
+  --st-r-card:22px;
+  --st-r-pill:999px;
+  /* spacing on the 625 mm module (colors_and_type.css) */
+  --st-space-1:4px;
+  --st-space-2:8px;
+  --st-space-3:16px;
+  --st-space-4:24px;
+  --st-space-5:40px;
+  --st-space-6:56px;
+  --st-space-7:84px;
+  /* elevation (kit.css) */
+  --st-shadow-sm:0 1px 2px rgba(20,20,19,.04), 0 1px 1px rgba(20,20,19,.03);
+  --st-shadow-card:0 1px 2px rgba(20,20,19,.04), 0 10px 30px rgba(20,20,19,.045);
+  --st-shadow-float:0 2px 6px rgba(20,20,19,.08), 0 14px 40px rgba(20,20,19,.14);
+  /* easing (README: cubic-bezier(.2,0,0,1)) */
+  --st-ease:cubic-bezier(.2,0,0,1);
+}

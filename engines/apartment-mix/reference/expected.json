@@ -1,0 +1,18 @@
+{
+ "what": "Fingerprints of her generator on the reference inputs, through the studio (studio/tools/reference.ts). Recorded by `stc studio vendor-update --record-results` (orchestrator's decision).",
+ "commit": "ec84f0d5a754b595b673d006456d3baac89da04e",
+ "results": {
+  "A40-3S": {
+   "plans": "8fa5dfbf9f37c81f",
+   "options": "7f4015d14cd4bb17",
+   "plans_n": 746,
+   "options_n": 32
+  },
+  "bar-25x12": {
+   "plans": "d6fa72666b383a82",
+   "options": "724c93c8726e37c4",
+   "plans_n": 74,
+   "options_n": 65
+  }
+ }
+}

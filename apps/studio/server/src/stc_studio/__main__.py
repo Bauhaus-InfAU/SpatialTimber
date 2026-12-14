@@ -1,0 +1,33 @@
+"""The studio's command line (rebuild R1; before: `stc serve run` and the build command of `stc`).
+
+    python -m stc_studio serve [--port 8765] [--home PATH] [--quiet]
+    python -m stc_studio build [--install]
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="stc-studio", description="SpatialTimber Design Studio")
+    sub = ap.add_subparsers(dest="cmd", metavar="<command>")
+    sp = sub.add_parser("serve", help="start the studio's server (127.0.0.1) and print its URL")
+    sp.add_argument("--port", type=int, default=8765, help="port on 127.0.0.1 (default 8765; 0 picks a free one)")
+    sp.add_argument("--home", help="STC_HOME (default: env STC_HOME, the user config, then the library root)")
+    sp.add_argument("--quiet", action="store_true", help="do not log each request")
+    bp = sub.add_parser("build", help="build the page into apps/studio/web/dist (served at /)")
+    from .cli import configure
+    configure("build", bp)
+    a = ap.parse_args(argv)
+    if a.cmd == "serve":
+        from . import app
+        return app.run(port=a.port, home_option=a.home, quiet=a.quiet)
+    if a.cmd == "build":
+        return a.func(a)
+    ap.print_help()
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,924 @@
+{
+ "what": "T2-core option 0 floor 2 (stc/tests/fixtures/T2-core/export.json, read only) with two plans drawn by stc.serve.studio.designs.drawing; written by tests/integration/studio_fakes/canvas_fixture.py",
+ "contours": [
+  [
+   [
+    -18.125,
+    -10
+   ],
+   [
+    18.125,
+    -10
+   ],
+   [
+    18.125,
+    3.75
+   ],
+   [
+    -18.125,
+    3.75
+   ]
+  ]
+ ],
+ "cores": [
+  [
+   [
+    -10.625,
+    -2.5
+   ],
+   [
+    -5.625,
+    -2.5
+   ],
+   [
+    -5.625,
+    3.75
+   ],
+   [
+    -10.625,
+    3.75
+   ]
+  ],
+  [
+   [
+    4.375,
+    -2.5
+   ],
+   [
+    9.375,
+    -2.5
+   ],
+   [
+    9.375,
+    3.75
+   ],
+   [
+    4.375,
+    3.75
+   ]
+  ]
+ ],
+ "supportPoints": [
+  {
+   "id": "support-1",
+   "x": -18.125,
+   "y": 3.75
+  },
+  {
+   "id": "support-2",
+   "x": -14.375,
+   "y": 3.75
+  },
+  {
+   "id": "support-3",
+   "x": -10.625,
+   "y": 3.75
+  },
+  {
+   "id": "support-4",
+   "x": -5.625,
+   "y": 3.75
+  },
+  {
+   "id": "support-5",
+   "x": -0.625,
+   "y": 3.75
+  },
+  {
+   "id": "support-6",
+   "x": 4.375,
+   "y": 3.75
+  },
+  {
+   "id": "support-7",
+   "x": 9.375,
+   "y": 3.75
+  },
+  {
+   "id": "support-8",
+   "x": 13.75,
+   "y": 3.75
+  },
+  {
+   "id": "support-9",
+   "x": 18.125,
+   "y": 3.75
+  },
+  {
+   "id": "support-10",
+   "x": -18.125,
+   "y": -10
+  },
+  {
+   "id": "support-11",
+   "x": -14.375,
+   "y": -10
+  },
+  {
+   "id": "support-12",
+   "x": -10.625,
+   "y": -10
+  },
+  {
+   "id": "support-13",
+   "x": -5.625,
+   "y": -10
+  },
+  {
+   "id": "support-14",
+   "x": -0.625,
+   "y": -10
+  },
+  {
+   "id": "support-15",
+   "x": 4.375,
+   "y": -10
+  },
+  {
+   "id": "support-16",
+   "x": 9.375,
+   "y": -10
+  },
+  {
+   "id": "support-17",
+   "x": 13.75,
+   "y": -10
+  },
+  {
+   "id": "support-18",
+   "x": 18.125,
+   "y": -10
+  }
+ ],
+ "floor": {
+  "floor": 1,
+  "units": [
+   {
+    "id": "F2-01",
+    "rings": [
+     [
+      [
+       -18.125,
+       -10
+      ],
+      [
+       -7.5,
+       -10
+      ],
+      [
+       -7.5,
+       -2.5
+      ],
+      [
+       -10.625,
+       -2.5
+      ],
+      [
+       -10.625,
+       3.75
+      ],
+      [
+       -18.125,
+       3.75
+      ],
+      [
+       -18.125,
+       -10
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "F2-02",
+    "rings": [
+     [
+      [
+       -7.5,
+       -10
+      ],
+      [
+       0.625,
+       -10
+      ],
+      [
+       0.625,
+       -2.5
+      ],
+      [
+       -7.5,
+       -2.5
+      ],
+      [
+       -7.5,
+       -10
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "F2-03",
+    "rings": [
+     [
+      [
+       -5.625,
+       -2.5
+      ],
+      [
+       0.625,
+       -2.5
+      ],
+      [
+       0.625,
+       3.75
+      ],
+      [
+       -5.625,
+       3.75
+      ],
+      [
+       -5.625,
+       -2.5
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "F2-04",
+    "rings": [
+     [
+      [
+       0.625,
+       -10
+      ],
+      [
+       5,
+       -10
+      ],
+      [
+       5,
+       -2.5
+      ],
+      [
+       4.375,
+       -2.5
+      ],
+      [
+       4.375,
+       3.75
+      ],
+      [
+       0.625,
+       3.75
+      ],
+      [
+       0.625,
+       -10
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "F2-05",
+    "rings": [
+     [
+      [
+       5,
+       -10
+      ],
+      [
+       9.375,
+       -10
+      ],
+      [
+       9.375,
+       -2.5
+      ],
+      [
+       5,
+       -2.5
+      ],
+      [
+       5,
+       -10
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "F2-06",
+    "rings": [
+     [
+      [
+       9.375,
+       -10
+      ],
+      [
+       18.125,
+       -10
+      ],
+      [
+       18.125,
+       -2.5
+      ],
+      [
+       9.375,
+       -2.5
+      ],
+      [
+       9.375,
+       -10
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "F2-07",
+    "rings": [
+     [
+      [
+       9.375,
+       -1
+      ],
+      [
+       11.875,
+       -1
+      ],
+      [
+       11.875,
+       -2.5
+      ],
+      [
+       18.125,
+       -2.5
+      ],
+      [
+       18.125,
+       3.75
+      ],
+      [
+       9.375,
+       3.75
+      ],
+      [
+       9.375,
+       -1
+      ]
+     ]
+    ]
+   }
+  ],
+  "hit": [
+   "support-1",
+   "support-3",
+   "support-4",
+   "support-6",
+   "support-7",
+   "support-9",
+   "support-10",
+   "support-18",
+   "support-16"
+  ]
+ },
+ "plans": {
+  "F2-01": {
+   "shape_id": "S1-F2-01",
+   "variant": "A",
+   "concept": "canvas fixture plan of S1-F2-01",
+   "legend": {
+    "l": "Living room",
+    "k": "Open kitchen",
+    "b": "Bedroom",
+    "t": "Bathroom"
+   },
+   "grid": [
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "kkkllllllllllllll",
+    "tttbbbbbbbbbbbbbb",
+    "tttbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb"
+   ],
+   "doors": [
+    {
+     "room": "k",
+     "from": "entrance",
+     "at": [
+      1.5,
+      12
+     ]
+    },
+    {
+     "room": "k",
+     "from": "entrance",
+     "at": [
+      2.5,
+      12
+     ]
+    },
+    {
+     "room": "l",
+     "from": "entrance",
+     "at": [
+      3.5,
+      12
+     ]
+    },
+    {
+     "room": "b",
+     "from": "l",
+     "at": [
+      3.5,
+      11
+     ]
+    },
+    {
+     "room": "t",
+     "from": "b",
+     "at": [
+      0.5,
+      9
+     ]
+    }
+   ]
+  },
+  "F2-05": {
+   "shape_id": "S1-F2-05",
+   "variant": "A",
+   "concept": "canvas fixture plan of S1-F2-05",
+   "legend": {
+    "l": "Living room",
+    "k": "Open kitchen",
+    "b": "Bedroom",
+    "t": "Bathroom"
+   },
+   "grid": [
+    "kkkllll",
+    "kkkllll",
+    "kkkllll",
+    "kkkllll",
+    "kkkllll",
+    "kkkllll",
+    "tttbbbb",
+    "tttbbbb",
+    "bbbbbbb",
+    "bbbbbbb",
+    "bbbbbbb",
+    "bbbbbbb"
+   ],
+   "doors": [
+    {
+     "room": "k",
+     "from": "entrance",
+     "at": [
+      2.5,
+      12
+     ]
+    },
+    {
+     "room": "l",
+     "from": "entrance",
+     "at": [
+      3.5,
+      12
+     ]
+    },
+    {
+     "room": "l",
+     "from": "entrance",
+     "at": [
+      4.5,
+      12
+     ]
+    },
+    {
+     "room": "b",
+     "from": "l",
+     "at": [
+      3.5,
+      6
+     ]
+    },
+    {
+     "room": "t",
+     "from": "b",
+     "at": [
+      0.5,
+      4
+     ]
+    }
+   ]
+  }
+ },
+ "drawings": {
+  "F2-01": {
+   "placed": true,
+   "storey": 2,
+   "rooms": [
+    {
+     "key": "l",
+     "type": "Living room",
+     "name": "Living room",
+     "area_m2": 52.344,
+     "cells": 134,
+     "rings": [
+      [
+       [
+        -10.625,
+        3.75
+       ],
+       [
+        -10.625,
+        -2.5
+       ],
+       [
+        -9.375,
+        -2.5
+       ],
+       [
+        -9.375,
+        -3.125
+       ],
+       [
+        -18.125,
+        -3.125
+       ],
+       [
+        -18.125,
+        3.75
+       ]
+      ]
+     ],
+     "label": [
+      -14.0625,
+      0.3125
+     ]
+    },
+    {
+     "key": "k",
+     "type": "Open kitchen",
+     "name": "Open kitchen",
+     "area_m2": 1.172,
+     "cells": 3,
+     "rings": [
+      [
+       [
+        -9.375,
+        -3.125
+       ],
+       [
+        -9.375,
+        -2.5
+       ],
+       [
+        -7.5,
+        -2.5
+       ],
+       [
+        -7.5,
+        -3.125
+       ]
+      ]
+     ],
+     "label": [
+      -8.4375,
+      -2.8125
+     ]
+    },
+    {
+     "key": "b",
+     "type": "Bedroom",
+     "name": "Bedroom",
+     "area_m2": 70.703,
+     "cells": 181,
+     "rings": [
+      [
+       [
+        -18.125,
+        -10.0
+       ],
+       [
+        -18.125,
+        -3.125
+       ],
+       [
+        -9.375,
+        -3.125
+       ],
+       [
+        -9.375,
+        -4.375
+       ],
+       [
+        -7.5,
+        -4.375
+       ],
+       [
+        -7.5,
+        -10.0
+       ]
+      ]
+     ],
+     "label": [
+      -12.8125,
+      -6.5625
+     ]
+    },
+    {
+     "key": "t",
+     "type": "Bathroom",
+     "name": "Bathroom",
+     "area_m2": 2.344,
+     "cells": 6,
+     "rings": [
+      [
+       [
+        -7.5,
+        -3.125
+       ],
+       [
+        -7.5,
+        -4.375
+       ],
+       [
+        -9.375,
+        -4.375
+       ],
+       [
+        -9.375,
+        -3.125
+       ]
+      ]
+     ],
+     "label": [
+      -8.4375,
+      -4.0625
+     ]
+    }
+   ],
+   "doors": [
+    {
+     "room": "k",
+     "from": "entrance",
+     "entrance": true,
+     "a": [
+      -8.125,
+      -2.5
+     ],
+     "b": [
+      -9.375,
+      -2.5
+     ]
+    },
+    {
+     "room": "l",
+     "from": "entrance",
+     "entrance": true,
+     "a": [
+      -9.375,
+      -2.5
+     ],
+     "b": [
+      -10.0,
+      -2.5
+     ]
+    },
+    {
+     "room": "b",
+     "from": "l",
+     "entrance": false,
+     "a": [
+      -9.375,
+      -3.125
+     ],
+     "b": [
+      -10.0,
+      -3.125
+     ]
+    },
+    {
+     "room": "t",
+     "from": "b",
+     "entrance": false,
+     "a": [
+      -7.5,
+      -4.375
+     ],
+     "b": [
+      -8.125,
+      -4.375
+     ]
+    }
+   ],
+   "grid_m": 0.625
+  },
+  "F2-05": {
+   "placed": true,
+   "storey": 2,
+   "rooms": [
+    {
+     "key": "l",
+     "type": "Living room",
+     "name": "Living room",
+     "area_m2": 9.375,
+     "cells": 24,
+     "rings": [
+      [
+       [
+        6.875,
+        -6.25
+       ],
+       [
+        9.375,
+        -6.25
+       ],
+       [
+        9.375,
+        -2.5
+       ],
+       [
+        6.875,
+        -2.5
+       ]
+      ]
+     ],
+     "label": [
+      7.8125,
+      -4.6875
+     ]
+    },
+    {
+     "key": "k",
+     "type": "Open kitchen",
+     "name": "Open kitchen",
+     "area_m2": 7.031,
+     "cells": 18,
+     "rings": [
+      [
+       [
+        5.0,
+        -6.25
+       ],
+       [
+        6.875,
+        -6.25
+       ],
+       [
+        6.875,
+        -2.5
+       ],
+       [
+        5.0,
+        -2.5
+       ]
+      ]
+     ],
+     "label": [
+      5.9375,
+      -4.6875
+     ]
+    },
+    {
+     "key": "b",
+     "type": "Bedroom",
+     "name": "Bedroom",
+     "area_m2": 14.062,
+     "cells": 36,
+     "rings": [
+      [
+       [
+        9.375,
+        -10.0
+       ],
+       [
+        9.375,
+        -6.25
+       ],
+       [
+        6.875,
+        -6.25
+       ],
+       [
+        6.875,
+        -7.5
+       ],
+       [
+        5.0,
+        -7.5
+       ],
+       [
+        5.0,
+        -10.0
+       ]
+      ]
+     ],
+     "label": [
+      7.1875,
+      -8.4375
+     ]
+    },
+    {
+     "key": "t",
+     "type": "Bathroom",
+     "name": "Bathroom",
+     "area_m2": 2.344,
+     "cells": 6,
+     "rings": [
+      [
+       [
+        6.875,
+        -7.5
+       ],
+       [
+        6.875,
+        -6.25
+       ],
+       [
+        5.0,
+        -6.25
+       ],
+       [
+        5.0,
+        -7.5
+       ]
+      ]
+     ],
+     "label": [
+      5.9375,
+      -7.1875
+     ]
+    }
+   ],
+   "doors": [
+    {
+     "room": "k",
+     "from": "entrance",
+     "entrance": true,
+     "a": [
+      6.25,
+      -2.5
+     ],
+     "b": [
+      6.875,
+      -2.5
+     ]
+    },
+    {
+     "room": "l",
+     "from": "entrance",
+     "entrance": true,
+     "a": [
+      6.875,
+      -2.5
+     ],
+     "b": [
+      8.125,
+      -2.5
+     ]
+    },
+    {
+     "room": "b",
+     "from": "l",
+     "entrance": false,
+     "a": [
+      6.875,
+      -6.25
+     ],
+     "b": [
+      7.5,
+      -6.25
+     ]
+    },
+    {
+     "room": "t",
+     "from": "b",
+     "entrance": false,
+     "a": [
+      5.0,
+      -7.5
+     ],
+     "b": [
+      5.625,
+      -7.5
+     ]
+    }
+   ],
+   "grid_m": 0.625
+  }
+ }
+}

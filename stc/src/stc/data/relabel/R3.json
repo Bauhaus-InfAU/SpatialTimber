@@ -1,0 +1,233 @@
+{
+ "date": "2026-12-11",
+ "engines": {
+  "furnisher-8130eaf": {
+   "new": "25abfd12a492ff60",
+   "old": "ab7cc3c7d42badf3"
+  },
+  "furnisher-8a08d0f": {
+   "new": "144f17f22df0adc0",
+   "old": "3ecd4ea86dd2b835"
+  },
+  "loose-a": {
+   "new": "2422e649ef7905f0",
+   "old": "826b19fc7918b0bc"
+  },
+  "loose-b": {
+   "new": "141e4fe4cf5452c0",
+   "old": "00eac59fcd27049f"
+  },
+  "loose-c": {
+   "new": "e4723918546ad7a5",
+   "old": "1f2ff5c109633a7c"
+  },
+  "pinned": {
+   "new": "6eb4cafa02444ee2",
+   "old": "d2196e0162e2db91"
+  }
+ },
+ "families": {
+  "furn": {
+   "new": "furn@ebf1b66224f7287e",
+   "new_pins": {
+    "code": {
+     "core/furnisher_wrapper.py": "5bfdc51e32c01fd1ee8896ac126f76dbac57d3ee4384029a47f3dbfe6e82c27c",
+     "core/room_config.py": "ec283babcfc640d3d69a7f9b809138894203ee8110fcbbc3584b5a62c5bef2d9",
+     "core/room_filters.py": "d953a960de914ab0af8aa8a5c1626bf6cbff71fa082f26124fd26ce59a2ac1f8",
+     "core/room_rules.py": "cef6f59fc9087f320c5530c3ea4f760c1d66a14bb39b71b236f7eabed30e2b41",
+     "core/roomcheck.py": "3f4a40dc4cb7e9d72cdaa9ef4b1e2e5eb1ecdf2e808b1ac0808d84114c64ad4d",
+     "doors.py": "c393b9a733c84438a05f90761e992008f11147f5388482bc48c05c8b433c58bc",
+     "furn.py": "bf717ddb3de0e77fd4a14273f2b46fc523c629daeb9b639a752600b010a6c15b",
+     "geom.py": "796e88deab81e48f3178588dcacd678de8118259947065ebc7e9f34138ff1999",
+     "topology.py": "83338307c6e6149e06faa668b4bc51410d43ff6117d8f03ee0bc1dd334b4153c"
+    },
+    "extra": {
+     "furnisher": {
+      "commit": "d9d6a25ff1d32c8f653bd4d38bd7444781eb4fcd",
+      "dist": {
+       "furnisher-for-rhino/engine-cli/dist/furnisher-cli.cjs": "efd65ebd78d3b3d159a90c3b74a1dae4c23022dae7007843ec183ab7d121633f"
+      },
+      "node": "v20.11.0"
+     },
+     "reads": {
+      "geom": "geom@59e023571f0b3293"
+     },
+     "window_model": {
+      "definition": "a window along every straight facade run of at least 2 grids of a room (no position or size)",
+      "id": "wm1"
+     }
+    },
+    "family": "furn"
+   },
+   "old": "furn@aef3599531f86a0b",
+   "old_version_json_sha256": "280c3e2ac6e56d6cc6db3f37e38dc0d9d42597b6730f3a3faca12b5c52d3e11c",
+   "stored_in_archive": true
+  },
+  "geom": {
+   "new": "geom@59e023571f0b3293",
+   "new_pins": {
+    "code": {
+     "core/doorwall.py": "ac8c21ed33c4b458538ab99e7324a1287651b82907cfa6227f36bc3aa10c3f0d",
+     "core/room_config.py": "ec283babcfc640d3d69a7f9b809138894203ee8110fcbbc3584b5a62c5bef2d9",
+     "core/room_filters.py": "d953a960de914ab0af8aa8a5c1626bf6cbff71fa082f26124fd26ce59a2ac1f8",
+     "core/room_rules.py": "cef6f59fc9087f320c5530c3ea4f760c1d66a14bb39b71b236f7eabed30e2b41",
+     "core/roomcheck.py": "3f4a40dc4cb7e9d72cdaa9ef4b1e2e5eb1ecdf2e808b1ac0808d84114c64ad4d",
+     "doors.py": "c393b9a733c84438a05f90761e992008f11147f5388482bc48c05c8b433c58bc",
+     "geom.py": "796e88deab81e48f3178588dcacd678de8118259947065ebc7e9f34138ff1999",
+     "topology.py": "83338307c6e6149e06faa668b4bc51410d43ff6117d8f03ee0bc1dd334b4153c"
+    },
+    "extra": {
+     "window_model": {
+      "definition": "a window along every straight facade run of at least 2 grids of a room (no position or size)",
+      "id": "wm1"
+     }
+    },
+    "family": "geom"
+   },
+   "old": "geom@51209bbe9758b907",
+   "old_version_json_sha256": "7b0b5b8c4027623a9a0791c06519f40212fef78bd501dd2b6dede1925ade681e",
+   "stored_in_archive": true
+  },
+  "plan2": {
+   "new": "plan2@7b650f57e56dc255",
+   "new_pins": {
+    "code": {
+     "core/occupancy.py": "e77c9a87b3c9d2729e33eafc1e5496339ebc2b19d795ce261ef1d2544bde055f",
+     "core/room_config.py": "ec283babcfc640d3d69a7f9b809138894203ee8110fcbbc3584b5a62c5bef2d9",
+     "core/room_filters.py": "d953a960de914ab0af8aa8a5c1626bf6cbff71fa082f26124fd26ce59a2ac1f8",
+     "core/room_rules.py": "cef6f59fc9087f320c5530c3ea4f760c1d66a14bb39b71b236f7eabed30e2b41",
+     "core/roomcheck.py": "3f4a40dc4cb7e9d72cdaa9ef4b1e2e5eb1ecdf2e808b1ac0808d84114c64ad4d",
+     "doors.py": "c393b9a733c84438a05f90761e992008f11147f5388482bc48c05c8b433c58bc",
+     "geom.py": "796e88deab81e48f3178588dcacd678de8118259947065ebc7e9f34138ff1999",
+     "plan2.py": "669898b3175ed2d9d433370378222c1394903a30a357c7caec7997428398caea",
+     "plan2_model.py": "bdd5ef9cacec60c2978843dfabbcd8f473e7fe0e756cfe169fd1aa9983e21666",
+     "topology.py": "83338307c6e6149e06faa668b4bc51410d43ff6117d8f03ee0bc1dd334b4153c"
+    },
+    "extra": {
+     "lift": "lift@1",
+     "panel_m": 0.15,
+     "reads": {
+      "geom": "geom@59e023571f0b3293"
+     }
+    },
+    "family": "plan2"
+   },
+   "old": "plan2@defe78b6325df7e8",
+   "stored_in_archive": false
+  },
+  "qual": {
+   "new": "qual@aadd1ec40e14b359",
+   "new_pins": {
+    "code": {
+     "core/layout_metrics.py": "b6c8fcb04fa85e8b98d29fdf790be6deb11f42be851b42425c59cb8d898000f4",
+     "core/room_filters.py": "d953a960de914ab0af8aa8a5c1626bf6cbff71fa082f26124fd26ce59a2ac1f8",
+     "core/room_rules.py": "cef6f59fc9087f320c5530c3ea4f760c1d66a14bb39b71b236f7eabed30e2b41",
+     "core/roomcheck.py": "3f4a40dc4cb7e9d72cdaa9ef4b1e2e5eb1ecdf2e808b1ac0808d84114c64ad4d",
+     "doors.py": "c393b9a733c84438a05f90761e992008f11147f5388482bc48c05c8b433c58bc",
+     "geom.py": "796e88deab81e48f3178588dcacd678de8118259947065ebc7e9f34138ff1999",
+     "qual.py": "61f54de8572b15af6f5a6b5b4deff06541eafa22ef0e53a9b9a77e7ad68af7d1",
+     "topology.py": "83338307c6e6149e06faa668b4bc51410d43ff6117d8f03ee0bc1dd334b4153c"
+    },
+    "extra": {
+     "dark_cells_k_max": 16,
+     "metrics_version": "t029-v8-3",
+     "reads": {
+      "geom": "geom@59e023571f0b3293"
+     },
+     "window_model": {
+      "definition": "a window along every straight facade run of at least 2 grids of a room (no position or size)",
+      "id": "wm1"
+     }
+    },
+    "family": "qual"
+   },
+   "old": "qual@07706110ad4d2e5a",
+   "old_version_json_sha256": "5501708f9eaa3afa1bc628c6b9e703fb857bfaf8fd5782ba85c978801f08be80",
+   "stored_in_archive": true
+  },
+  "shape": {
+   "new": "shape@37d224b908c19d28",
+   "new_pins": {
+    "code": {
+     "core/doorwall.py": "ac8c21ed33c4b458538ab99e7324a1287651b82907cfa6227f36bc3aa10c3f0d",
+     "core/layout_metrics.py": "b6c8fcb04fa85e8b98d29fdf790be6deb11f42be851b42425c59cb8d898000f4",
+     "geom.py": "796e88deab81e48f3178588dcacd678de8118259947065ebc7e9f34138ff1999",
+     "shape.py": "61245da48aad4d86af82201f94893baae43e1900f0d6e54feea90c71cf0ef4e0"
+    },
+    "family": "shape"
+   },
+   "old": "shape@425ef3a850ae2488",
+   "old_version_json_sha256": "19b4e80cd04e056cad232b5cbfaa91ce4a746d3876dc4c80077f306d8b678bbb",
+   "stored_in_archive": true
+  }
+ },
+ "format": "stc-measure-relabel@1",
+ "furn2": {
+  "furnisher-8130eaf": {
+   "new": "furn2@9428da870f5eb409",
+   "old": "furn2@3cfb046df3e7195d"
+  },
+  "furnisher-8a08d0f": {
+   "new": "furn2@39bd20b6479ccaa5",
+   "old": "furn2@a47dd9f976d55e37"
+  },
+  "loose-a": {
+   "new": "furn2@f1821f1d2b5abee5",
+   "old": "furn2@40e1a534ed643aeb"
+  },
+  "loose-b": {
+   "new": "furn2@089d10bf8b78da77",
+   "old": "furn2@9d632e77536cb3b4"
+  },
+  "loose-c": {
+   "new": "furn2@e82a7b67fda9400f",
+   "old": "furn2@4d6dbbd75c6d3323"
+  },
+  "pinned": {
+   "new": "furn2@ff505c976dc45c82",
+   "old": "furn2@ca322971f7208b8a"
+  }
+ },
+ "id": "R3",
+ "labels": {
+  "furn2@3cfb046df3e7195d": "furn2@9428da870f5eb409",
+  "furn2@40e1a534ed643aeb": "furn2@f1821f1d2b5abee5",
+  "furn2@4d6dbbd75c6d3323": "furn2@e82a7b67fda9400f",
+  "furn2@9d632e77536cb3b4": "furn2@089d10bf8b78da77",
+  "furn2@a47dd9f976d55e37": "furn2@39bd20b6479ccaa5",
+  "furn2@ca322971f7208b8a": "furn2@ff505c976dc45c82",
+  "furn@aef3599531f86a0b": "furn@ebf1b66224f7287e",
+  "geom@51209bbe9758b907": "geom@59e023571f0b3293",
+  "plan2@defe78b6325df7e8": "plan2@7b650f57e56dc255",
+  "qual@07706110ad4d2e5a": "qual@aadd1ec40e14b359",
+  "shape@425ef3a850ae2488": "shape@37d224b908c19d28"
+ },
+ "node": "v20.11.0",
+ "stamps": {
+  "furnisher-8130eaf": {
+   "new": "07ca06045c8ede57",
+   "old": "6799479da43aad15"
+  },
+  "furnisher-8a08d0f": {
+   "new": "4f7aac100c519167",
+   "old": "0125791c09511838"
+  },
+  "loose-a": {
+   "new": "cbe73fb6f6e824c8",
+   "old": "fb2c23f25280057d"
+  },
+  "loose-b": {
+   "new": "23eec65119d7a4fe",
+   "old": "2f27b39249cc52a8"
+  },
+  "loose-c": {
+   "new": "ce5ac749b4dce1fe",
+   "old": "954beaac9336cf90"
+  },
+  "pinned": {
+   "new": "96afc0ef2e3e2204",
+   "old": "db629deacdd52531"
+  }
+ },
+ "why": "Rebuild R3 (decision H18): the research code the measures run (E12 check.py, E10 furnish, config, rules, filters, metrics.py, doorwall_t04.py, E13 occupancy) became own code in stc.core. Its sha256 and the measure modules' own enter the version label, so every family has a new label; the values are proven equal without measuring again (local/checks/rebuild/R3: every stored geom, qual and shape line recomputed equal but the label, every Furnisher request rebuilt with the same sha256, plan2 and the furn2 requests equal under the old and the new code, no drawing, shape or placement id changed)."
+}

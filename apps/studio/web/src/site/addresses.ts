@@ -1,0 +1,96 @@
+// The address search of the Building step (H290; DESIGN.md 5.13 b; IN80, IN81): the addresses of a site's buildings
+// (public/sites/<site>/addresses.json, made by tools/site_addresses.py from ALKIS, dl-de/zero-2.0) and the match of
+// what is typed against them. No three.js and no React here.
+
+/** One address: street and house number, a point inside its footprint (scene metres), the mesh of the site model. */
+export type Address = { a: string; s: string; n: string; x: number; z: number; b: string | null };
+export type AddressFile = { format: string; site: string; licence: string; addresses: Address[] };
+
+/** Lower case, umlauts and sharp s spelled out, "str." and "strasse" as one word, spaces folded. */
+export function fold(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/str\.?(?=\s|\d|$)/g, "strasse")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** The addresses that match what is typed, best first: every word typed starts a word of the address (the street's
+ *  words may run together, "mendelstr" finds "Mendelstraße"); a number typed must start the house number. The
+ *  addresses without a building of the model are left out (nothing could be picked). */
+export function matchAddresses(list: readonly Address[], query: string, max = 8): Address[] {
+  const q = fold(query);
+  if (!q) return [];
+  const words = q.split(" ");
+  const nums = words.filter((w) => /^\d/.test(w));
+  const text = words.filter((w) => !/^\d/.test(w));
+  const scored: { a: Address; score: number }[] = [];
+  for (const a of list) {
+    if (!a.b) continue;
+    const street = fold(a.s);
+    const sw = street.split(" ");
+    const num = fold(a.n).replace(/ /g, "");
+    let ok = true;
+    let score = 0;
+    for (const w of text) {
+      if (sw.some((x) => x.startsWith(w))) score += sw.some((x) => x === w) ? 2 : 1;
+      else if (street.replace(/ /g, "").startsWith(w)) score += 1;
+      else { ok = false; break; }
+    }
+    if (!ok) continue;
+    for (const n of nums) {
+      if (num === n) score += 3;
+      else if (num.startsWith(n)) score += 1;
+      else { ok = false; break; }
+    }
+    if (ok) scored.push({ a, score });
+  }
+  const numKey = (n: string) => { const m = /^(\d+)(.*)$/.exec(n); return m ? [Number(m[1]), m[2]] as const : [1e9, n] as const; };
+  scored.sort((x, y) => y.score - x.score || x.a.s.localeCompare(y.a.s, "de") || numKey(x.a.n)[0] - numKey(y.a.n)[0] || numKey(x.a.n)[1].localeCompare(numKey(y.a.n)[1]));
+  return scored.slice(0, max).map((x) => x.a);
+}
+
+/** The addresses of a building of the model, as one line ("Mendelstraße 12, 14"), or null. */
+export function addressOf(list: readonly Address[], meshes: readonly string[]): string | null {
+  const set = new Set(meshes);
+  const by = new Map<string, string[]>();
+  for (const a of list) if (a.b && set.has(a.b)) by.set(a.s, [...(by.get(a.s) ?? []), a.n]);
+  if (!by.size) return null;
+  return [...by.entries()].map(([s, ns]) => `${s} ${ns.join(", ")}`).join("; ");
+}
+
+/** Load a site's addresses; an empty list when the file is missing (the search then says so). */
+export async function loadAddresses(url: string): Promise<Address[]> {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) return [];
+    const doc = (await r.json()) as AddressFile;
+    return Array.isArray(doc.addresses) ? doc.addresses : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The addresses of all of Berlin that match (R29): the server's `site_search` over the ALKIS index (the page holds
+ *  only its own block's addresses; the whole city's, 380,435 of them, stay on the server). They carry no building yet
+ *  (`b` null): the buildings around them are loaded when one is chosen (src/site/area.ts). An empty list when the
+ *  server has no index (it says why in `error`). */
+export async function searchBerlin(query: string, signal?: AbortSignal): Promise<{ addresses: Address[]; error: string | null }> {
+  try {
+    const r = await fetch(`/api/studio/site_search?q=${encodeURIComponent(query)}`, { signal });
+    if (!r.ok) return { addresses: [], error: `HTTP ${r.status}` };
+    const d = (await r.json()) as { addresses?: Address[]; error?: string };
+    return { addresses: (d.addresses ?? []).map((a) => ({ ...a, b: null })), error: d.error ?? null };
+  } catch (e) {
+    return { addresses: [], error: (e as Error).name === "AbortError" ? null : String(e) };
+  }
+}
+
+/** The list the search shows: the block's own matches first (they have their building), then the city's, without
+ *  the addresses the block already offers. */
+export function mergeMatches(local: readonly Address[], city: readonly Address[], max = 8): Address[] {
+  const seen = new Set(local.map((a) => a.a));
+  return [...local, ...city.filter((a) => !seen.has(a.a))].slice(0, max);
+}

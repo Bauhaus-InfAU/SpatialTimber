@@ -1,0 +1,52 @@
+/* The ribbon (IN83, R49, H316; ui/StepBar.tsx): since IN88 (H320) the Brief button first (styles/brieftab.css), then
+   Floor, Apartments and Walls joined by link icons; linked steps share one frame and one run button. Only the run buttons and the links are pressed; the
+   steps' names and lines are not buttons. */
+.sn-bar.sn-rib { height: 80px; display: flex; align-items: stretch; grid-template-columns: none; }
+.sn-rib .n { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--sn-bar-mute); display: grid; place-items: center; font: 600 13px var(--st-sans); color: var(--sn-bar-mute); }
+.sn-rib .tx { display: flex; flex-direction: column; min-width: 0; }
+.sn-rib .kk { font: 600 9.5px var(--st-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--sn-bar-mute); }
+.sn-rib .nm { font: 640 18px/1.15 var(--st-sans); letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sn-rib .st { font-size: 12px; line-height: 1.35; color: var(--sn-bar-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.sn-rib .sn-run:focus-visible, .sn-rib .sn-lk:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 2px; }
+
+/* the chain: groups (one frame each) and the links between and inside them */
+.sn-rib .sn-chain { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; padding: 10px 14px; gap: 0; }
+.sn-rib .sn-grp { position: relative; display: flex; align-items: center; min-width: 0; height: 100%; border-radius: 14px; padding: 0 6px 0 0; overflow: hidden; }
+.sn-rib .sn-grp.linked { background: color-mix(in srgb, var(--st-clay) 13%, transparent); border: 1.5px solid var(--st-clay); }
+.sn-rib .sn-grp.solo { border: 1.5px solid var(--sn-bar-line); }
+.sn-rib .sn-st { flex: 1 1 0; min-width: 0; display: flex; gap: 10px; align-items: center; padding: 6px 10px 6px 12px; cursor: default; }
+.sn-rib .sn-st.is-done .n { background: var(--sn-bar-fg); border-color: var(--sn-bar-fg); color: var(--sn-bar); }
+.sn-rib .sn-st.is-stale .n { border-color: var(--st-warn); color: var(--st-warn); }
+.sn-rib .sn-st.is-stale .st { color: var(--st-warn); }
+.sn-rib .sn-st.is-ahead { opacity: .62; }
+.sn-rib .sn-st.is-next .st { color: var(--sn-bar-fg); }
+.sn-rib .sn-st.is-wait { opacity: .75; }
+.sn-rib .sn-st.is-run .n { border-color: var(--st-clay); color: var(--st-clay); border-top-color: transparent; animation: sn-spin-border 1.2s linear infinite; }
+.sn-rib .sn-st.is-run .st { color: var(--sn-bar-fg); }
+@media (prefers-reduced-motion: reduce) { .sn-rib .sn-st.is-run .n { animation: none; border-top-color: var(--st-clay); } }
+
+.sn-rib .sn-lk { flex: none; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--sn-bar-mute); cursor: pointer; }
+.sn-rib .sn-lk svg { width: 22px; height: 22px; }
+.sn-rib .sn-lk.on { color: var(--st-clay); }
+.sn-rib .sn-lk.off { opacity: .6; }
+.sn-rib .sn-lk:hover { background: color-mix(in srgb, var(--st-gray) 14%, transparent); opacity: 1; }
+
+/* the run button: lit (clay) when it would bring the design up to date, quiet otherwise; Stop while its group runs */
+.sn-rib .sn-run { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px; border-radius: 10px; border: 1px solid var(--sn-bar-line); background: transparent; color: var(--sn-bar-fg); font: 600 13px var(--st-sans); white-space: nowrap; cursor: pointer; }
+.sn-rib .sn-grp.linked .sn-run, .sn-rib .sn-run.lit { background: var(--st-clay); border-color: var(--st-clay); color: #fff; }
+.sn-rib .sn-run:hover:not(:disabled) { filter: brightness(1.06); }
+.sn-rib .sn-run:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.4); }
+.sn-rib .sn-run.stop { background: var(--sn-bar-fg); border-color: var(--sn-bar-fg); color: var(--sn-bar); }
+.sn-rib .sn-grp .pg { position: absolute; left: 0; bottom: 0; height: 4px; width: var(--p, 0%); background: var(--st-clay); border-radius: 2px; transition: width .4s ease; }
+.sn-rib .sn-grp.is-run { box-shadow: inset 0 -1px 0 var(--st-clay); }
+
+@media (max-width: 1500px) {
+  .sn-rib .nm { font-size: 16px; }
+  .sn-rib .kk { display: none; }
+}
+@media (max-width: 1200px) {
+  .sn-rib .st { display: none; }
+  .sn-bar.sn-rib { height: 60px; }
+  .sn-rib .sn-st { padding: 4px 6px; gap: 6px; }
+}

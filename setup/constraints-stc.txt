@@ -1,0 +1,28 @@
+# Pins of the transitive packages of local\envs\stc (the direct ones are pinned in stc\pyproject.toml and
+# apps\studio\server\pyproject.toml). Used by setup\bootstrap.ps1: pip install -c setup\constraints-stc.txt ...
+# Source: the freeze the studio session took when the environment was made (2026-12-11), see apps\studio\SETUP.md.
+attrs==26.1.0
+colorama==0.4.6
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.69.1
+iniconfig==2.3.1
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+kiwisolver==1.5.1
+matplotlib==3.10.8
+numpy==2.3.2
+packaging==26.4
+pillow==11.0.0
+pluggy==1.7.0
+psutil==7.0.0
+Pygments==2.21.0
+PyMuPDF==1.26.6
+pyparsing==3.3.3
+pytest==8.4.2
+python-dateutil==4.0.0
+referencing==0.37.0
+rpds-py==2026.9.1
+shapely==2.1.2
+typing_extensions==4.16.0
+tzdata==2026.6

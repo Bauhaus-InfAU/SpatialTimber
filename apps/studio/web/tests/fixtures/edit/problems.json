@@ -1,0 +1,2937 @@
+{
+ "F1-05 dense": {
+  "apartment": "F1-05",
+  "plan": {
+   "shape_id": "S1-F1-05",
+   "variant": "A",
+   "concept": "editor fixture: a dense plan like J4's F1-07",
+   "legend": {
+    "h": "Corridor",
+    "l": "Living room",
+    "o": "Open kitchen",
+    "b": "Bedroom",
+    "d": "Bedroom",
+    "c": "Children",
+    "t": "Bathroom",
+    "w": "WC"
+   },
+   "grid": [
+    "hhhhhhhttttwwcccccdddd",
+    "hhhhhhhttttwwcccccdddd",
+    "hhhhhhhttttwwcccccdddd",
+    "hhhhhhhttttwwcccccdddd",
+    "hhhhhhhhhhhhhhhhhhdddd",
+    "hhhhhhhhhhhhhhhhhhdddd",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb"
+   ],
+   "doors": [
+    {
+     "room": "h",
+     "from": "entrance",
+     "at": [
+      3.5,
+      12
+     ]
+    },
+    {
+     "room": "h",
+     "from": "entrance",
+     "at": [
+      4.5,
+      12
+     ]
+    },
+    {
+     "room": "t",
+     "from": "h",
+     "at": [
+      8.5,
+      8
+     ]
+    },
+    {
+     "room": "t",
+     "from": "h",
+     "at": [
+      9.5,
+      8
+     ]
+    },
+    {
+     "room": "w",
+     "from": "h",
+     "at": [
+      11.5,
+      8
+     ]
+    },
+    {
+     "room": "w",
+     "from": "h",
+     "at": [
+      12.5,
+      8
+     ]
+    },
+    {
+     "room": "c",
+     "from": "h",
+     "at": [
+      14.5,
+      8
+     ]
+    },
+    {
+     "room": "c",
+     "from": "h",
+     "at": [
+      15.5,
+      8
+     ]
+    },
+    {
+     "room": "d",
+     "from": "h",
+     "at": [
+      18,
+      6.5
+     ]
+    },
+    {
+     "room": "d",
+     "from": "h",
+     "at": [
+      18,
+      7.5
+     ]
+    },
+    {
+     "room": "l",
+     "from": "h",
+     "at": [
+      9.5,
+      6
+     ]
+    },
+    {
+     "room": "l",
+     "from": "h",
+     "at": [
+      10.5,
+      6
+     ]
+    },
+    {
+     "room": "b",
+     "from": "h",
+     "at": [
+      15.5,
+      6
+     ]
+    },
+    {
+     "room": "b",
+     "from": "h",
+     "at": [
+      16.5,
+      6
+     ]
+    },
+    {
+     "room": "h",
+     "from": "entrance",
+     "at": [
+      5.5,
+      12
+     ]
+    }
+   ]
+  },
+  "check": {
+   "valid": false,
+   "target_met": false,
+   "words": "not valid",
+   "failed": [
+    {
+     "id": "programme-rooms",
+     "title": "Rooms of the apartment type",
+     "why": "R1: fail: a Children's room is missing (the table Room types in a 4-room apartment); rooms the table does not allow in a 4-room apartment: Bedroom, Hall, WC",
+     "rules": [
+      "R1"
+     ]
+    },
+    {
+     "id": "min-room-area",
+     "title": "Minimum room areas",
+     "why": "R2: fail: Bedroom 'd' 8.46 m² is below 9.04 m²; Children's room 'c' 6.99 m² is below 7.16 m²",
+     "rules": [
+      "R2"
+     ]
+    },
+    {
+     "id": "window-habitable",
+     "title": "Window in every habitable room",
+     "why": "R7: fail",
+     "rules": [
+      "R7"
+     ]
+    },
+    {
+     "id": "entrance-on-door-wall",
+     "title": "Entrance position and width",
+     "why": "R12: fail",
+     "rules": [
+      "R12"
+     ]
+    },
+    {
+     "id": "furniture-quality-threshold",
+     "title": "Furniture score",
+     "why": "D1a: fail: Living room 'l': the Sofa fits nowhere; the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); WC 'w': the Sinc fits nowhere; the furniture program places every piece of this room type in 3 x 3 with the door at a corner; 4 x 2 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); Children's room 'c': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 or 5 x 5 with the door at a corner; 6 x 4 or 5 x 5 or 4 x 7 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
+     "rules": [
+      "D1a"
+     ]
+    }
+   ],
+   "judge": [],
+   "failures": [
+    {
+     "rule": "R12",
+     "title": "designer entrance: exactly 2 consecutive collinear grid-aligned cell sides on the door wall, into one room",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": null,
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [
+      "apartment.entrance_entries",
+      "apartment.entrance_consecutive"
+     ],
+     "text": "R12 entrance spans 3 cell sides; it may take at most 2 (1.25 m, the opening for the 1.0 m door leaf): give exactly 2 entries with \"from\": \"entrance\""
+    },
+    {
+     "rule": "R1",
+     "title": "programme: required rooms, exactly one kitchen, optional rooms at most once",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": "missing",
+     "value": null,
+     "param": null,
+     "missing": "Children",
+     "extra": null,
+     "failed": [],
+     "text": "R1 missing Children"
+    },
+    {
+     "rule": "R1",
+     "title": "programme: required rooms, exactly one kitchen, optional rooms at most once",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": "programme",
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": [
+      "Bedroom",
+      "Corridor",
+      "WC"
+     ],
+     "failed": [],
+     "text": "R1 programme"
+    },
+    {
+     "rule": "R2",
+     "title": "minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "d",
+     "room_type": "Bedroom",
+     "from": null,
+     "kind": null,
+     "value": 8.46,
+     "param": 9.04,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R2 v3 (minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)) room 'd' (Bedroom): value 8.46, needs 9.04"
+    },
+    {
+     "rule": "R2",
+     "title": "minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "c",
+     "room_type": "Children",
+     "from": null,
+     "kind": null,
+     "value": 6.99125,
+     "param": 7.16,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R2 v3 (minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)) room 'c' (Children): value 6.99125, needs 7.16"
+    },
+    {
+     "rule": "R7",
+     "title": "every habitable room owns at least 2 facade grids; an open kitchen by the plan's model (judged type)",
+     "room": "c",
+     "room_type": "Children",
+     "from": null,
+     "kind": null,
+     "value": 0,
+     "param": 2,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R7 v2 (every habitable room owns at least 2 facade grids; an open kitchen by the plan's model (judged type)) room 'c' (Children): value 0, needs 2"
+    },
+    {
+     "rule": "D1a",
+     "title": "quality gate D1 (a) on the Furnisher run of the plan's model (furn2)",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": null,
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [
+      "ruleset:valid",
+      "apartment.furn2.complete",
+      "apartment.furn2.score"
+     ],
+     "text": "D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): the rule set's valid rules do not all pass; apartment.furn2.complete False (needs == True); apartment.furn2.score 77.09 (needs >= 90)"
+    }
+   ],
+   "furnisher": {
+    "score": 77.09,
+    "complete": false,
+    "rooms": {
+     "o": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     },
+     "l": {
+      "score": 50,
+      "complete": false,
+      "missing_steps": [
+       "Sofa"
+      ]
+     },
+     "b": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     },
+     "d": {
+      "score": 83,
+      "complete": true,
+      "missing_steps": [],
+      "fallback": {
+       "id": "double-bed-160",
+       "label": "double bed 1.60 m wide with 0.60 m beside it (instead of 2.00 m with 0.80 m)",
+       "penalty": 2,
+       "score_before": 85,
+       "pieces": [
+        [
+         "Bed160",
+         "Bed"
+        ]
+       ]
+      },
+      "fallback_words": "double bed 1.60 m wide with 0.60 m beside it (instead of 2.00 m with 0.80 m), 2 points off the room score"
+     },
+     "t": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     },
+     "w": {
+      "score": 50,
+      "complete": false,
+      "missing_steps": [
+       "Sinc"
+      ]
+     },
+     "c": {
+      "score": 30,
+      "complete": false,
+      "missing_steps": [
+       "Bed"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "F1-05 bedroom narrow": {
+  "apartment": "F1-05",
+  "plan": {
+   "shape_id": "S1-F1-05",
+   "variant": "A",
+   "concept": "editor fixture: a dense plan like J4's F1-07",
+   "legend": {
+    "h": "Corridor",
+    "l": "Living room",
+    "o": "Open kitchen",
+    "b": "Bedroom",
+    "d": "Bedroom",
+    "c": "Children",
+    "t": "Bathroom",
+    "w": "WC"
+   },
+   "grid": [
+    "hhhhhhhttttwwccccchhdd",
+    "hhhhhhhttttwwccccchhdd",
+    "hhhhhhhttttwwccccchhdd",
+    "hhhhhhhttttwwccccchhdd",
+    "hhhhhhhhhhhhhhhhhhhhdd",
+    "hhhhhhhhhhhhhhhhhhhhdd",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb"
+   ],
+   "doors": [
+    {
+     "room": "h",
+     "from": "entrance",
+     "at": [
+      3.5,
+      12
+     ]
+    },
+    {
+     "room": "h",
+     "from": "entrance",
+     "at": [
+      4.5,
+      12
+     ]
+    },
+    {
+     "room": "t",
+     "from": "h",
+     "at": [
+      8.5,
+      8
+     ]
+    },
+    {
+     "room": "t",
+     "from": "h",
+     "at": [
+      9.5,
+      8
+     ]
+    },
+    {
+     "room": "w",
+     "from": "h",
+     "at": [
+      11.5,
+      8
+     ]
+    },
+    {
+     "room": "w",
+     "from": "h",
+     "at": [
+      12.5,
+      8
+     ]
+    },
+    {
+     "room": "c",
+     "from": "h",
+     "at": [
+      14.5,
+      8
+     ]
+    },
+    {
+     "room": "c",
+     "from": "h",
+     "at": [
+      15.5,
+      8
+     ]
+    },
+    {
+     "room": "l",
+     "from": "h",
+     "at": [
+      9.5,
+      6
+     ]
+    },
+    {
+     "room": "l",
+     "from": "h",
+     "at": [
+      10.5,
+      6
+     ]
+    },
+    {
+     "room": "b",
+     "from": "h",
+     "at": [
+      15.5,
+      6
+     ]
+    },
+    {
+     "room": "b",
+     "from": "h",
+     "at": [
+      16.5,
+      6
+     ]
+    },
+    {
+     "room": "h",
+     "from": "entrance",
+     "at": [
+      5.5,
+      12
+     ]
+    },
+    {
+     "room": "d",
+     "from": "h",
+     "at": [
+      20,
+      6.5
+     ]
+    },
+    {
+     "room": "d",
+     "from": "h",
+     "at": [
+      20,
+      7.5
+     ]
+    }
+   ]
+  },
+  "check": {
+   "valid": false,
+   "target_met": false,
+   "words": "not valid",
+   "failed": [
+    {
+     "id": "programme-rooms",
+     "title": "Rooms of the apartment type",
+     "why": "R1: fail: a Children's room is missing (the table Room types in a 4-room apartment); rooms the table does not allow in a 4-room apartment: Bedroom, Hall, WC",
+     "rules": [
+      "R1"
+     ]
+    },
+    {
+     "id": "min-room-area",
+     "title": "Minimum room areas",
+     "why": "R2: fail: Bedroom 'd' 3.96 m² is below 9.04 m²; Children's room 'c' 6.99 m² is below 7.16 m²",
+     "rules": [
+      "R2"
+     ]
+    },
+    {
+     "id": "min-room-width",
+     "title": "Minimum room widths",
+     "why": "R3: fail: Bedroom 'd' is 1.1 m wide, below 2.35 m",
+     "rules": [
+      "R3"
+     ]
+    },
+    {
+     "id": "max-elongation",
+     "title": "No elongated habitable rooms",
+     "why": "R6: fail",
+     "rules": [
+      "R6"
+     ]
+    },
+    {
+     "id": "window-habitable",
+     "title": "Window in every habitable room",
+     "why": "R7: fail",
+     "rules": [
+      "R7"
+     ]
+    },
+    {
+     "id": "entrance-on-door-wall",
+     "title": "Entrance position and width",
+     "why": "R12: fail",
+     "rules": [
+      "R12"
+     ]
+    },
+    {
+     "id": "furniture-quality-threshold",
+     "title": "Furniture score",
+     "why": "D1a: fail: Living room 'l': the Sofa fits nowhere; the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); Bedroom 'd': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 with the door at a corner; 4 x 7 or 5 x 6 or 6 x 5 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); WC 'w': the Sinc fits nowhere; the furniture program places every piece of this room type in 3 x 3 with the door at a corner; 4 x 2 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); Children's room 'c': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 or 5 x 5 with the door at a corner; 6 x 4 or 5 x 5 or 4 x 7 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
+     "rules": [
+      "D1a"
+     ]
+    }
+   ],
+   "judge": [],
+   "failures": [
+    {
+     "rule": "R12",
+     "title": "designer entrance: exactly 2 consecutive collinear grid-aligned cell sides on the door wall, into one room",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": null,
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [
+      "apartment.entrance_entries",
+      "apartment.entrance_consecutive"
+     ],
+     "text": "R12 entrance spans 3 cell sides; it may take at most 2 (1.25 m, the opening for the 1.0 m door leaf): give exactly 2 entries with \"from\": \"entrance\""
+    },
+    {
+     "rule": "R1",
+     "title": "programme: required rooms, exactly one kitchen, optional rooms at most once",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": "missing",
+     "value": null,
+     "param": null,
+     "missing": "Children",
+     "extra": null,
+     "failed": [],
+     "text": "R1 missing Children"
+    },
+    {
+     "rule": "R1",
+     "title": "programme: required rooms, exactly one kitchen, optional rooms at most once",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": "programme",
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": [
+      "Bedroom",
+      "Corridor",
+      "WC"
+     ],
+     "failed": [],
+     "text": "R1 programme"
+    },
+    {
+     "rule": "R2",
+     "title": "minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "d",
+     "room_type": "Bedroom",
+     "from": null,
+     "kind": null,
+     "value": 3.96,
+     "param": 9.04,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R2 v3 (minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)) room 'd' (Bedroom): value 3.96, needs 9.04"
+    },
+    {
+     "rule": "R2",
+     "title": "minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "c",
+     "room_type": "Children",
+     "from": null,
+     "kind": null,
+     "value": 6.99125,
+     "param": 7.16,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R2 v3 (minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)) room 'c' (Children): value 6.99125, needs 7.16"
+    },
+    {
+     "rule": "R3",
+     "title": "minimum width inside the walls: every point of the clear room lies in a square of the width inside it, the centre-line width less one panel (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "d",
+     "room_type": "Bedroom",
+     "from": null,
+     "kind": null,
+     "value": 1.76,
+     "param": 3.76,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R3 v3 (minimum width inside the walls: every point of the clear room lies in a square of the width inside it, the centre-line width less one panel (AP50); an open kitchen by the plan's model (judged type)) room 'd' (Bedroom): value 1.76, needs 3.76"
+    },
+    {
+     "rule": "R6",
+     "title": "habitable rooms: the clear room's bounding rectangle at most 2.5 times as long as wide; an open kitchen by the plan's model (judged type)",
+     "room": "d",
+     "room_type": "Bedroom",
+     "from": null,
+     "kind": null,
+     "value": 3.272727,
+     "param": 2.5,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R6 v3 (habitable rooms: the clear room's bounding rectangle at most 2.5 times as long as wide; an open kitchen by the plan's model (judged type)) room 'd' (Bedroom): value 3.27273, needs 2.5"
+    },
+    {
+     "rule": "R7",
+     "title": "every habitable room owns at least 2 facade grids; an open kitchen by the plan's model (judged type)",
+     "room": "c",
+     "room_type": "Children",
+     "from": null,
+     "kind": null,
+     "value": 0,
+     "param": 2,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R7 v2 (every habitable room owns at least 2 facade grids; an open kitchen by the plan's model (judged type)) room 'c' (Children): value 0, needs 2"
+    },
+    {
+     "rule": "D1a",
+     "title": "quality gate D1 (a) on the Furnisher run of the plan's model (furn2)",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": null,
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [
+      "ruleset:valid",
+      "apartment.furn2.complete",
+      "apartment.furn2.score"
+     ],
+     "text": "D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): the rule set's valid rules do not all pass; apartment.furn2.complete False (needs == True); apartment.furn2.score 73.82 (needs >= 90)"
+    }
+   ],
+   "furnisher": {
+    "score": 73.82,
+    "complete": false,
+    "rooms": {
+     "o": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     },
+     "l": {
+      "score": 50,
+      "complete": false,
+      "missing_steps": [
+       "Sofa"
+      ]
+     },
+     "b": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     },
+     "d": {
+      "score": 34,
+      "complete": false,
+      "missing_steps": [
+       "Bed"
+      ]
+     },
+     "t": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     },
+     "w": {
+      "score": 50,
+      "complete": false,
+      "missing_steps": [
+       "Sinc"
+      ]
+     },
+     "c": {
+      "score": 30,
+      "complete": false,
+      "missing_steps": [
+       "Bed"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "F1-05 WC without door": {
+  "apartment": "F1-05",
+  "plan": {
+   "shape_id": "S1-F1-05",
+   "variant": "A",
+   "concept": "editor fixture: a dense plan like J4's F1-07",
+   "legend": {
+    "h": "Corridor",
+    "l": "Living room",
+    "o": "Open kitchen",
+    "b": "Bedroom",
+    "d": "Bedroom",
+    "c": "Children",
+    "t": "Bathroom",
+    "w": "WC"
+   },
+   "grid": [
+    "hhhhhhhttttwwcccccdddd",
+    "hhhhhhhttttwwcccccdddd",
+    "hhhhhhhttttwwcccccdddd",
+    "hhhhhhhttttwwcccccdddd",
+    "hhhhhhhhhhhhhhhhhhdddd",
+    "hhhhhhhhhhhhhhhhhhdddd",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb"
+   ],
+   "doors": [
+    {
+     "room": "h",
+     "from": "entrance",
+     "at": [
+      3.5,
+      12
+     ]
+    },
+    {
+     "room": "h",
+     "from": "entrance",
+     "at": [
+      4.5,
+      12
+     ]
+    },
+    {
+     "room": "t",
+     "from": "h",
+     "at": [
+      8.5,
+      8
+     ]
+    },
+    {
+     "room": "t",
+     "from": "h",
+     "at": [
+      9.5,
+      8
+     ]
+    },
+    {
+     "room": "c",
+     "from": "h",
+     "at": [
+      14.5,
+      8
+     ]
+    },
+    {
+     "room": "c",
+     "from": "h",
+     "at": [
+      15.5,
+      8
+     ]
+    },
+    {
+     "room": "d",
+     "from": "h",
+     "at": [
+      18,
+      6.5
+     ]
+    },
+    {
+     "room": "d",
+     "from": "h",
+     "at": [
+      18,
+      7.5
+     ]
+    },
+    {
+     "room": "l",
+     "from": "h",
+     "at": [
+      9.5,
+      6
+     ]
+    },
+    {
+     "room": "l",
+     "from": "h",
+     "at": [
+      10.5,
+      6
+     ]
+    },
+    {
+     "room": "b",
+     "from": "h",
+     "at": [
+      15.5,
+      6
+     ]
+    },
+    {
+     "room": "b",
+     "from": "h",
+     "at": [
+      16.5,
+      6
+     ]
+    },
+    {
+     "room": "h",
+     "from": "entrance",
+     "at": [
+      5.5,
+      12
+     ]
+    }
+   ]
+  },
+  "check": {
+   "valid": false,
+   "target_met": false,
+   "words": "not valid",
+   "failed": [
+    {
+     "id": "programme-rooms",
+     "title": "Rooms of the apartment type",
+     "why": "R1: fail: a Children's room is missing (the table Room types in a 4-room apartment); rooms the table does not allow in a 4-room apartment: Bedroom, Hall, WC",
+     "rules": [
+      "R1"
+     ]
+    },
+    {
+     "id": "min-room-area",
+     "title": "Minimum room areas",
+     "why": "R2: fail: Bedroom 'd' 8.46 m² is below 9.04 m²; Children's room 'c' 6.99 m² is below 7.16 m²",
+     "rules": [
+      "R2"
+     ]
+    },
+    {
+     "id": "window-habitable",
+     "title": "Window in every habitable room",
+     "why": "R7: fail",
+     "rules": [
+      "R7"
+     ]
+    },
+    {
+     "id": "reach-through-circulation",
+     "title": "Rooms reached through circulation",
+     "why": "R8: fail",
+     "rules": [
+      "R8"
+     ]
+    },
+    {
+     "id": "entrance-into-hub",
+     "title": "Room behind the entrance",
+     "why": "R8, R11: fail, pass",
+     "rules": [
+      "R8",
+      "R11"
+     ]
+    },
+    {
+     "id": "entrance-on-door-wall",
+     "title": "Entrance position and width",
+     "why": "R12: fail",
+     "rules": [
+      "R12"
+     ]
+    },
+    {
+     "id": "furniture-quality-threshold",
+     "title": "Furniture score",
+     "why": "D1a: fail: Living room 'l': the Sofa fits nowhere; the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); Children's room 'c': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 or 5 x 5 with the door at a corner; 6 x 4 or 5 x 5 or 4 x 7 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
+     "rules": [
+      "D1a"
+     ]
+    }
+   ],
+   "judge": [],
+   "failures": [
+    {
+     "rule": "R12",
+     "title": "designer entrance: exactly 2 consecutive collinear grid-aligned cell sides on the door wall, into one room",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": null,
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [
+      "apartment.entrance_entries",
+      "apartment.entrance_consecutive"
+     ],
+     "text": "R12 entrance spans 3 cell sides; it may take at most 2 (1.25 m, the opening for the 1.0 m door leaf): give exactly 2 entries with \"from\": \"entrance\""
+    },
+    {
+     "rule": "REACH",
+     "title": "every room can be reached from the entrance through doors or openings, whatever rooms lie between",
+     "room": "w",
+     "room_type": "WC",
+     "from": null,
+     "kind": "unreached",
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "REACH room 'w' (WC) cannot be reached from the entrance: no door or opening leads to it"
+    },
+    {
+     "rule": "R1",
+     "title": "programme: required rooms, exactly one kitchen, optional rooms at most once",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": "missing",
+     "value": null,
+     "param": null,
+     "missing": "Children",
+     "extra": null,
+     "failed": [],
+     "text": "R1 missing Children"
+    },
+    {
+     "rule": "R1",
+     "title": "programme: required rooms, exactly one kitchen, optional rooms at most once",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": "programme",
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": [
+      "Bedroom",
+      "Corridor",
+      "WC"
+     ],
+     "failed": [],
+     "text": "R1 programme"
+    },
+    {
+     "rule": "R2",
+     "title": "minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "d",
+     "room_type": "Bedroom",
+     "from": null,
+     "kind": null,
+     "value": 8.46,
+     "param": 9.04,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R2 v3 (minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)) room 'd' (Bedroom): value 8.46, needs 9.04"
+    },
+    {
+     "rule": "R2",
+     "title": "minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "c",
+     "room_type": "Children",
+     "from": null,
+     "kind": null,
+     "value": 6.99125,
+     "param": 7.16,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R2 v3 (minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)) room 'c' (Children): value 6.99125, needs 7.16"
+    },
+    {
+     "rule": "R7",
+     "title": "every habitable room owns at least 2 facade grids; an open kitchen by the plan's model (judged type)",
+     "room": "c",
+     "room_type": "Children",
+     "from": null,
+     "kind": null,
+     "value": 0,
+     "param": 2,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R7 v2 (every habitable room owns at least 2 facade grids; an open kitchen by the plan's model (judged type)) room 'c' (Children): value 0, needs 2"
+    },
+    {
+     "rule": "R8",
+     "title": "every room is reached from the entrance through the hall, living room or studio only, through doors or openings; the entrance opens into one of them",
+     "room": "w",
+     "room_type": "WC",
+     "from": null,
+     "kind": "unreached",
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R8 room 'w' (WC) not reachable"
+    },
+    {
+     "rule": "D1a",
+     "title": "quality gate D1 (a) on the Furnisher run of the plan's model (furn2)",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": null,
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [
+      "ruleset:valid",
+      "apartment.furn2.complete",
+      "apartment.furn2.score"
+     ],
+     "text": "D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): the rule set's valid rules do not all pass; apartment.furn2.complete False (needs == True); apartment.furn2.score 78.89 (needs >= 90)"
+    }
+   ],
+   "furnisher": {
+    "score": 78.89,
+    "complete": false,
+    "rooms": {
+     "o": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     },
+     "l": {
+      "score": 50,
+      "complete": false,
+      "missing_steps": [
+       "Sofa"
+      ]
+     },
+     "b": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     },
+     "d": {
+      "score": 83,
+      "complete": true,
+      "missing_steps": [],
+      "fallback": {
+       "id": "double-bed-160",
+       "label": "double bed 1.60 m wide with 0.60 m beside it (instead of 2.00 m with 0.80 m)",
+       "penalty": 2,
+       "score_before": 85,
+       "pieces": [
+        [
+         "Bed160",
+         "Bed"
+        ]
+       ]
+      },
+      "fallback_words": "double bed 1.60 m wide with 0.60 m beside it (instead of 2.00 m with 0.80 m), 2 points off the room score"
+     },
+     "t": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     },
+     "w": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     },
+     "c": {
+      "score": 30,
+      "complete": false,
+      "missing_steps": [
+       "Bed"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "F1-05 entrance into a WC": {
+  "apartment": "F1-05",
+  "plan": {
+   "shape_id": "S1-F1-05",
+   "variant": "A",
+   "concept": "editor fixture: a dense plan like J4's F1-07",
+   "legend": {
+    "h": "Corridor",
+    "l": "Living room",
+    "o": "Open kitchen",
+    "b": "Bedroom",
+    "d": "Bedroom",
+    "c": "Children",
+    "t": "Bathroom",
+    "w": "WC",
+    "x": "WC"
+   },
+   "grid": [
+    "xxxxxxxttttwwcccccdddd",
+    "xxxxxxxttttwwcccccdddd",
+    "hhhhhhhttttwwcccccdddd",
+    "hhhhhhhttttwwcccccdddd",
+    "hhhhhhhhhhhhhhhhhhdddd",
+    "hhhhhhhhhhhhhhhhhhdddd",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb",
+    "ooooooollllllllbbbbbbb"
+   ],
+   "doors": [
+    {
+     "room": "h",
+     "from": "entrance",
+     "at": [
+      3.5,
+      12
+     ]
+    },
+    {
+     "room": "h",
+     "from": "entrance",
+     "at": [
+      4.5,
+      12
+     ]
+    },
+    {
+     "room": "t",
+     "from": "h",
+     "at": [
+      8.5,
+      8
+     ]
+    },
+    {
+     "room": "t",
+     "from": "h",
+     "at": [
+      9.5,
+      8
+     ]
+    },
+    {
+     "room": "w",
+     "from": "h",
+     "at": [
+      11.5,
+      8
+     ]
+    },
+    {
+     "room": "w",
+     "from": "h",
+     "at": [
+      12.5,
+      8
+     ]
+    },
+    {
+     "room": "c",
+     "from": "h",
+     "at": [
+      14.5,
+      8
+     ]
+    },
+    {
+     "room": "c",
+     "from": "h",
+     "at": [
+      15.5,
+      8
+     ]
+    },
+    {
+     "room": "d",
+     "from": "h",
+     "at": [
+      18,
+      6.5
+     ]
+    },
+    {
+     "room": "d",
+     "from": "h",
+     "at": [
+      18,
+      7.5
+     ]
+    },
+    {
+     "room": "l",
+     "from": "h",
+     "at": [
+      9.5,
+      6
+     ]
+    },
+    {
+     "room": "l",
+     "from": "h",
+     "at": [
+      10.5,
+      6
+     ]
+    },
+    {
+     "room": "b",
+     "from": "h",
+     "at": [
+      15.5,
+      6
+     ]
+    },
+    {
+     "room": "b",
+     "from": "h",
+     "at": [
+      16.5,
+      6
+     ]
+    },
+    {
+     "room": "h",
+     "from": "entrance",
+     "at": [
+      5.5,
+      12
+     ]
+    },
+    {
+     "room": "x",
+     "from": "h",
+     "at": [
+      1.5,
+      10
+     ]
+    },
+    {
+     "room": "x",
+     "from": "h",
+     "at": [
+      2.5,
+      10
+     ]
+    }
+   ]
+  },
+  "check": {
+   "valid": false,
+   "target_met": false,
+   "words": "not valid",
+   "failed": [
+    {
+     "id": "programme-rooms",
+     "title": "Rooms of the apartment type",
+     "why": "R1: fail: a Children's room is missing (the table Room types in a 4-room apartment); rooms the table does not allow in a 4-room apartment: Bedroom, Hall, WC, WC",
+     "rules": [
+      "R1"
+     ]
+    },
+    {
+     "id": "min-room-area",
+     "title": "Minimum room areas",
+     "why": "R2: fail: Bedroom 'd' 8.46 m² is below 9.04 m²; Children's room 'c' 6.99 m² is below 7.16 m²",
+     "rules": [
+      "R2"
+     ]
+    },
+    {
+     "id": "window-habitable",
+     "title": "Window in every habitable room",
+     "why": "R7: fail",
+     "rules": [
+      "R7"
+     ]
+    },
+    {
+     "id": "reach-through-circulation",
+     "title": "Rooms reached through circulation",
+     "why": "R8: fail",
+     "rules": [
+      "R8"
+     ]
+    },
+    {
+     "id": "entrance-into-hub",
+     "title": "Room behind the entrance",
+     "why": "R8, R11: fail, pass",
+     "rules": [
+      "R8",
+      "R11"
+     ]
+    },
+    {
+     "id": "entrance-into-hall",
+     "title": "Entrance into a hall",
+     "why": "ENTH: fail: the entrance opens into the WC 'x', not into a hall (a 4-room apartment; from 2 rooms on the entrance opens into a hall, which may be open to the living room)",
+     "rules": [
+      "ENTH"
+     ]
+    },
+    {
+     "id": "entrance-on-door-wall",
+     "title": "Entrance position and width",
+     "why": "R12: fail",
+     "rules": [
+      "R12"
+     ]
+    },
+    {
+     "id": "furniture-quality-threshold",
+     "title": "Furniture score",
+     "why": "D1a: fail: Living room 'l': the Sofa fits nowhere; the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); WC 'w': the Sinc fits nowhere; the furniture program places every piece of this room type in 3 x 3 with the door at a corner; 4 x 2 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); Children's room 'c': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 or 5 x 5 with the door at a corner; 6 x 4 or 5 x 5 or 4 x 7 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
+     "rules": [
+      "D1a"
+     ]
+    }
+   ],
+   "judge": [],
+   "failures": [
+    {
+     "rule": "R12",
+     "title": "designer entrance: exactly 2 consecutive collinear grid-aligned cell sides on the door wall, into one room",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": null,
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [
+      "apartment.entrance_entries",
+      "apartment.entrance_consecutive",
+      "apartment.entrance_one_room_owns_cells"
+     ],
+     "text": "R12 entrance spans 3 cell sides; it may take at most 2 (1.25 m, the opening for the 1.0 m door leaf): give exactly 2 entries with \"from\": \"entrance\""
+    },
+    {
+     "rule": "ENTH",
+     "title": "in an apartment of 2 or more rooms the entrance opens into a hall (the hall may be open to the living room)",
+     "room": "x",
+     "room_type": "WC",
+     "from": null,
+     "kind": "entrance_not_into_hall",
+     "value": 4,
+     "param": 2,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "ENTH the entrance opens into the WC 'x', not into a hall (a 4-room apartment; from 2 rooms on the entrance opens into a hall, which may be open to the living room)"
+    },
+    {
+     "rule": "R1",
+     "title": "programme: required rooms, exactly one kitchen, optional rooms at most once",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": "missing",
+     "value": null,
+     "param": null,
+     "missing": "Children",
+     "extra": null,
+     "failed": [],
+     "text": "R1 missing Children"
+    },
+    {
+     "rule": "R1",
+     "title": "programme: required rooms, exactly one kitchen, optional rooms at most once",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": "programme",
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": [
+      "Bedroom",
+      "Corridor",
+      "WC",
+      "WC"
+     ],
+     "failed": [],
+     "text": "R1 programme"
+    },
+    {
+     "rule": "R2",
+     "title": "minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "d",
+     "room_type": "Bedroom",
+     "from": null,
+     "kind": null,
+     "value": 8.46,
+     "param": 9.04,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R2 v3 (minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)) room 'd' (Bedroom): value 8.46, needs 9.04"
+    },
+    {
+     "rule": "R2",
+     "title": "minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "c",
+     "room_type": "Children",
+     "from": null,
+     "kind": null,
+     "value": 6.99125,
+     "param": 7.16,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R2 v3 (minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)) room 'c' (Children): value 6.99125, needs 7.16"
+    },
+    {
+     "rule": "R7",
+     "title": "every habitable room owns at least 2 facade grids; an open kitchen by the plan's model (judged type)",
+     "room": "c",
+     "room_type": "Children",
+     "from": null,
+     "kind": null,
+     "value": 0,
+     "param": 2,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R7 v2 (every habitable room owns at least 2 facade grids; an open kitchen by the plan's model (judged type)) room 'c' (Children): value 0, needs 2"
+    },
+    {
+     "rule": "R8",
+     "title": "every room is reached from the entrance through the hall, living room or studio only, through doors or openings; the entrance opens into one of them",
+     "room": "x",
+     "room_type": "WC",
+     "from": null,
+     "kind": "entrance_not_hub",
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R8 entrance opens into 'x' (WC); must be one of ['Corridor', 'Living room', 'Studio']"
+    },
+    {
+     "rule": "D1a",
+     "title": "quality gate D1 (a) on the Furnisher run of the plan's model (furn2)",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": null,
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [
+      "ruleset:valid",
+      "apartment.furn2.complete",
+      "apartment.furn2.score"
+     ],
+     "text": "D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): the rule set's valid rules do not all pass; apartment.furn2.complete False (needs == True); apartment.furn2.score 78.48 (needs >= 90)"
+    }
+   ],
+   "furnisher": {
+    "score": 78.48,
+    "complete": false,
+    "rooms": {
+     "o": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     },
+     "l": {
+      "score": 50,
+      "complete": false,
+      "missing_steps": [
+       "Sofa"
+      ]
+     },
+     "b": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     },
+     "d": {
+      "score": 83,
+      "complete": true,
+      "missing_steps": [],
+      "fallback": {
+       "id": "double-bed-160",
+       "label": "double bed 1.60 m wide with 0.60 m beside it (instead of 2.00 m with 0.80 m)",
+       "penalty": 2,
+       "score_before": 85,
+       "pieces": [
+        [
+         "Bed160",
+         "Bed"
+        ]
+       ]
+      },
+      "fallback_words": "double bed 1.60 m wide with 0.60 m beside it (instead of 2.00 m with 0.80 m), 2 points off the room score"
+     },
+     "t": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     },
+     "w": {
+      "score": 50,
+      "complete": false,
+      "missing_steps": [
+       "Sinc"
+      ]
+     },
+     "c": {
+      "score": 30,
+      "complete": false,
+      "missing_steps": [
+       "Bed"
+      ]
+     },
+     "x": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     }
+    }
+   }
+  }
+ },
+ "F1-05 living room small": {
+  "apartment": "F1-05",
+  "plan": {
+   "shape_id": "S1-F1-05",
+   "variant": "A",
+   "concept": "editor fixture: a dense plan like J4's F1-07",
+   "legend": {
+    "h": "Corridor",
+    "l": "Living room",
+    "o": "Open kitchen",
+    "b": "Bedroom",
+    "d": "Bedroom",
+    "c": "Children",
+    "t": "Bathroom",
+    "w": "WC"
+   },
+   "grid": [
+    "hhhhhhhttttwwcccccdddd",
+    "hhhhhhhttttwwcccccdddd",
+    "hhhhhhhttttwwcccccdddd",
+    "hhhhhhhttttwwcccccdddd",
+    "hhhhhhhhhhhhhhhhhhdddd",
+    "hhhhhhhhhhhhhhhhhhdddd",
+    "oooooooooooolllbbbbbbb",
+    "oooooooooooolllbbbbbbb",
+    "oooooooooooolllbbbbbbb",
+    "oooooooooooolllbbbbbbb",
+    "oooooooooooolllbbbbbbb",
+    "oooooooooooolllbbbbbbb"
+   ],
+   "doors": [
+    {
+     "room": "h",
+     "from": "entrance",
+     "at": [
+      3.5,
+      12
+     ]
+    },
+    {
+     "room": "h",
+     "from": "entrance",
+     "at": [
+      4.5,
+      12
+     ]
+    },
+    {
+     "room": "t",
+     "from": "h",
+     "at": [
+      8.5,
+      8
+     ]
+    },
+    {
+     "room": "t",
+     "from": "h",
+     "at": [
+      9.5,
+      8
+     ]
+    },
+    {
+     "room": "w",
+     "from": "h",
+     "at": [
+      11.5,
+      8
+     ]
+    },
+    {
+     "room": "w",
+     "from": "h",
+     "at": [
+      12.5,
+      8
+     ]
+    },
+    {
+     "room": "c",
+     "from": "h",
+     "at": [
+      14.5,
+      8
+     ]
+    },
+    {
+     "room": "c",
+     "from": "h",
+     "at": [
+      15.5,
+      8
+     ]
+    },
+    {
+     "room": "d",
+     "from": "h",
+     "at": [
+      18,
+      6.5
+     ]
+    },
+    {
+     "room": "d",
+     "from": "h",
+     "at": [
+      18,
+      7.5
+     ]
+    },
+    {
+     "room": "b",
+     "from": "h",
+     "at": [
+      15.5,
+      6
+     ]
+    },
+    {
+     "room": "b",
+     "from": "h",
+     "at": [
+      16.5,
+      6
+     ]
+    },
+    {
+     "room": "h",
+     "from": "entrance",
+     "at": [
+      5.5,
+      12
+     ]
+    },
+    {
+     "room": "l",
+     "from": "h",
+     "at": [
+      12.5,
+      6
+     ]
+    },
+    {
+     "room": "l",
+     "from": "h",
+     "at": [
+      13.5,
+      6
+     ]
+    }
+   ]
+  },
+  "check": {
+   "valid": false,
+   "target_met": false,
+   "words": "not valid",
+   "failed": [
+    {
+     "id": "programme-rooms",
+     "title": "Rooms of the apartment type",
+     "why": "R1: fail: a Children's room is missing (the table Room types in a 4-room apartment); rooms the table does not allow in a 4-room apartment: Bedroom, Hall, WC",
+     "rules": [
+      "R1"
+     ]
+    },
+    {
+     "id": "min-room-area",
+     "title": "Minimum room areas",
+     "why": "R2: fail: Living room 'l' 6.48 m² is below 14.68 m²; Bedroom 'd' 8.46 m² is below 9.04 m²; Children's room 'c' 6.99 m² is below 7.16 m²",
+     "rules": [
+      "R2"
+     ]
+    },
+    {
+     "id": "min-room-width",
+     "title": "Minimum room widths",
+     "why": "R3: fail: Living room 'l' is 1.8 m wide, below 2.35 m",
+     "rules": [
+      "R3"
+     ]
+    },
+    {
+     "id": "window-habitable",
+     "title": "Window in every habitable room",
+     "why": "R7: fail",
+     "rules": [
+      "R7"
+     ]
+    },
+    {
+     "id": "entrance-on-door-wall",
+     "title": "Entrance position and width",
+     "why": "R12: fail",
+     "rules": [
+      "R12"
+     ]
+    },
+    {
+     "id": "furniture-quality-threshold",
+     "title": "Furniture score",
+     "why": "D1a: fail: Living room 'l': the Sofa, the Dining fit nowhere; the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); WC 'w': the Sinc fits nowhere; the furniture program places every piece of this room type in 3 x 3 with the door at a corner; 4 x 2 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); Children's room 'c': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 or 5 x 5 with the door at a corner; 6 x 4 or 5 x 5 or 4 x 7 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
+     "rules": [
+      "D1a"
+     ]
+    }
+   ],
+   "judge": [],
+   "failures": [
+    {
+     "rule": "R12",
+     "title": "designer entrance: exactly 2 consecutive collinear grid-aligned cell sides on the door wall, into one room",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": null,
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [
+      "apartment.entrance_entries",
+      "apartment.entrance_consecutive"
+     ],
+     "text": "R12 entrance spans 3 cell sides; it may take at most 2 (1.25 m, the opening for the 1.0 m door leaf): give exactly 2 entries with \"from\": \"entrance\""
+    },
+    {
+     "rule": "R1",
+     "title": "programme: required rooms, exactly one kitchen, optional rooms at most once",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": "missing",
+     "value": null,
+     "param": null,
+     "missing": "Children",
+     "extra": null,
+     "failed": [],
+     "text": "R1 missing Children"
+    },
+    {
+     "rule": "R1",
+     "title": "programme: required rooms, exactly one kitchen, optional rooms at most once",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": "programme",
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": [
+      "Bedroom",
+      "Corridor",
+      "WC"
+     ],
+     "failed": [],
+     "text": "R1 programme"
+    },
+    {
+     "rule": "R2",
+     "title": "minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "l",
+     "room_type": "Living room",
+     "from": null,
+     "kind": null,
+     "value": 6.48,
+     "param": 14.68,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R2 v3 (minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)) room 'l' (Living room): value 6.48, needs 14.68"
+    },
+    {
+     "rule": "R2",
+     "title": "minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "d",
+     "room_type": "Bedroom",
+     "from": null,
+     "kind": null,
+     "value": 8.46,
+     "param": 9.04,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R2 v3 (minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)) room 'd' (Bedroom): value 8.46, needs 9.04"
+    },
+    {
+     "rule": "R2",
+     "title": "minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "c",
+     "room_type": "Children",
+     "from": null,
+     "kind": null,
+     "value": 6.99125,
+     "param": 7.16,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R2 v3 (minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)) room 'c' (Children): value 6.99125, needs 7.16"
+    },
+    {
+     "rule": "R3",
+     "title": "minimum width inside the walls: every point of the clear room lies in a square of the width inside it, the centre-line width less one panel (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "l",
+     "room_type": "Living room",
+     "from": null,
+     "kind": null,
+     "value": 2.88,
+     "param": 3.76,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R3 v3 (minimum width inside the walls: every point of the clear room lies in a square of the width inside it, the centre-line width less one panel (AP50); an open kitchen by the plan's model (judged type)) room 'l' (Living room): value 2.88, needs 3.76"
+    },
+    {
+     "rule": "R7",
+     "title": "every habitable room owns at least 2 facade grids; an open kitchen by the plan's model (judged type)",
+     "room": "c",
+     "room_type": "Children",
+     "from": null,
+     "kind": null,
+     "value": 0,
+     "param": 2,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R7 v2 (every habitable room owns at least 2 facade grids; an open kitchen by the plan's model (judged type)) room 'c' (Children): value 0, needs 2"
+    },
+    {
+     "rule": "D1a",
+     "title": "quality gate D1 (a) on the Furnisher run of the plan's model (furn2)",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": null,
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [
+      "ruleset:valid",
+      "apartment.furn2.complete",
+      "apartment.furn2.score"
+     ],
+     "text": "D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): the rule set's valid rules do not all pass; apartment.furn2.complete False (needs == True); apartment.furn2.score 80.4 (needs >= 90)"
+    }
+   ],
+   "furnisher": {
+    "score": 80.4,
+    "complete": false,
+    "rooms": {
+     "o": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     },
+     "l": {
+      "score": 0.0,
+      "complete": false,
+      "missing_steps": [
+       "Sofa",
+       "Dining"
+      ]
+     },
+     "b": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     },
+     "d": {
+      "score": 83,
+      "complete": true,
+      "missing_steps": [],
+      "fallback": {
+       "id": "double-bed-160",
+       "label": "double bed 1.60 m wide with 0.60 m beside it (instead of 2.00 m with 0.80 m)",
+       "penalty": 2,
+       "score_before": 85,
+       "pieces": [
+        [
+         "Bed160",
+         "Bed"
+        ]
+       ]
+      },
+      "fallback_words": "double bed 1.60 m wide with 0.60 m beside it (instead of 2.00 m with 0.80 m), 2 points off the room score"
+     },
+     "t": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     },
+     "w": {
+      "score": 50,
+      "complete": false,
+      "missing_steps": [
+       "Sinc"
+      ]
+     },
+     "c": {
+      "score": 30,
+      "complete": false,
+      "missing_steps": [
+       "Bed"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "F1-06 holes": {
+  "apartment": "F1-06",
+  "plan": {
+   "shape_id": "S1-F1-06",
+   "variant": "A",
+   "concept": "edit fixture: a room with a hole",
+   "legend": {
+    "l": "Living room",
+    "t": "Bathroom",
+    "w": "WC"
+   },
+   "grid": [
+    "llllllllllllll",
+    "llllllllllllll",
+    "llllllllllllll",
+    "lllllllttlllll",
+    "lllllllttlllll",
+    "llllllllllllll",
+    "lllwllllllllll",
+    "llwlllllllllll",
+    "llllllllllllll",
+    "llllllllllllll"
+   ],
+   "doors": [
+    {
+     "room": "l",
+     "from": "entrance",
+     "at": [
+      0,
+      0.5
+     ]
+    },
+    {
+     "room": "l",
+     "from": "entrance",
+     "at": [
+      0,
+      1.5
+     ]
+    },
+    {
+     "room": "t",
+     "from": "l",
+     "at": [
+      7.5,
+      5
+     ]
+    },
+    {
+     "room": "t",
+     "from": "l",
+     "at": [
+      8.5,
+      5
+     ]
+    }
+   ]
+  },
+  "check": {
+   "valid": false,
+   "target_met": false,
+   "words": "not valid",
+   "failed": [
+    {
+     "id": "programme-rooms",
+     "title": "Rooms of the apartment type",
+     "why": "R1: fail: a Bedroom is missing (the table Room types in a 2-room apartment); 0 kitchens where the line asks for exactly 1; rooms the table does not allow in a 2-room apartment: WC",
+     "rules": [
+      "R1"
+     ]
+    },
+    {
+     "id": "min-room-area",
+     "title": "Minimum room areas",
+     "why": "R2: fail: Bathroom 't' 1.21 m² is below 3.42 m²; WC 'w' 0.45 m² is below 2.47 m²",
+     "rules": [
+      "R2"
+     ]
+    },
+    {
+     "id": "min-room-width",
+     "title": "Minimum room widths",
+     "why": "R3: fail: Living room 'l' is 1.1 m wide, below 2.35 m; Bathroom 't' is 1.1 m wide, below 1.725 m; WC 'w' is 0.47 m wide, below 1.1 m",
+     "rules": [
+      "R3"
+     ]
+    },
+    {
+     "id": "room-one-piece",
+     "title": "Rooms in one piece",
+     "why": "S1: fail",
+     "rules": [
+      "S1"
+     ]
+    },
+    {
+     "id": "no-hole-or-pinch",
+     "title": "No holes or pinch points",
+     "why": "S2: fail",
+     "rules": [
+      "S2"
+     ]
+    },
+    {
+     "id": "reach-through-circulation",
+     "title": "Rooms reached through circulation",
+     "why": "R8: fail",
+     "rules": [
+      "R8"
+     ]
+    },
+    {
+     "id": "entrance-into-hub",
+     "title": "Room behind the entrance",
+     "why": "R8, R11: fail, pass",
+     "rules": [
+      "R8",
+      "R11"
+     ]
+    },
+    {
+     "id": "entrance-into-hall",
+     "title": "Entrance into a hall",
+     "why": "ENTH: fail: the entrance opens into the living room 'l', not into a hall (a 2-room apartment; from 2 rooms on the entrance opens into a hall, which may be open to the living room)",
+     "rules": [
+      "ENTH"
+     ]
+    },
+    {
+     "id": "furniture-quality-threshold",
+     "title": "Furniture score",
+     "why": "D1a: fail (the TARGET line: valid, every furnished room complete, score >= the gate)",
+     "rules": [
+      "D1a"
+     ]
+    }
+   ],
+   "judge": [
+    "Maximum corners per room"
+   ],
+   "failures": [
+    {
+     "rule": "S1",
+     "title": "every room is one region: one piece, its parts not cut apart by its own free-standing walls",
+     "room": "w",
+     "room_type": "WC",
+     "from": null,
+     "kind": null,
+     "value": 2,
+     "param": 1,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "S1 room 'w' (WC) is in 2 pieces (its cells in 2)"
+    },
+    {
+     "rule": "S2",
+     "title": "no hole, no pinch point",
+     "room": "l",
+     "room_type": "Living room",
+     "from": null,
+     "kind": null,
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [
+      "room.holes",
+      "room.pinch_vertices"
+     ],
+     "text": "S2 v1 (no hole, no pinch point) room 'l' (Living room): room.holes 2 (needs == 0); room.pinch_vertices 1 (needs == 0)"
+    },
+    {
+     "rule": "S2",
+     "title": "no hole, no pinch point",
+     "room": "w",
+     "room_type": "WC",
+     "from": null,
+     "kind": null,
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [
+      "room.pinch_vertices"
+     ],
+     "text": "S2 v1 (no hole, no pinch point) room 'w' (WC): room.pinch_vertices 1 (needs == 0)"
+    },
+    {
+     "rule": "REACH",
+     "title": "every room can be reached from the entrance through doors or openings, whatever rooms lie between",
+     "room": "w",
+     "room_type": "WC",
+     "from": null,
+     "kind": "unreached",
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "REACH room 'w' (WC) cannot be reached from the entrance: no door or opening leads to it"
+    },
+    {
+     "rule": "ENTH",
+     "title": "in an apartment of 2 or more rooms the entrance opens into a hall (the hall may be open to the living room)",
+     "room": "l",
+     "room_type": "Living room",
+     "from": null,
+     "kind": "entrance_not_into_hall",
+     "value": 2,
+     "param": 2,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "ENTH the entrance opens into the living room 'l', not into a hall (a 2-room apartment; from 2 rooms on the entrance opens into a hall, which may be open to the living room)"
+    },
+    {
+     "rule": "R1",
+     "title": "programme: required rooms, exactly one kitchen, optional rooms at most once",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": "missing",
+     "value": null,
+     "param": null,
+     "missing": "Bedroom",
+     "extra": null,
+     "failed": [],
+     "text": "R1 missing Bedroom"
+    },
+    {
+     "rule": "R1",
+     "title": "programme: required rooms, exactly one kitchen, optional rooms at most once",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": "kitchens",
+     "value": 0,
+     "param": 1,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R1 needs exactly one kitchen (Kitchen or Open kitchen), has 0"
+    },
+    {
+     "rule": "R1",
+     "title": "programme: required rooms, exactly one kitchen, optional rooms at most once",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": "programme",
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": [
+      "WC"
+     ],
+     "failed": [],
+     "text": "R1 programme"
+    },
+    {
+     "rule": "R2",
+     "title": "minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "t",
+     "room_type": "Bathroom",
+     "from": null,
+     "kind": null,
+     "value": 1.21,
+     "param": 3.42,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R2 v3 (minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)) room 't' (Bathroom): value 1.21, needs 3.42"
+    },
+    {
+     "rule": "R2",
+     "title": "minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "w",
+     "room_type": "WC",
+     "from": null,
+     "kind": null,
+     "value": 0.45125,
+     "param": 2.47,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R2 v3 (minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)) room 'w' (WC): value 0.45125, needs 2.47"
+    },
+    {
+     "rule": "R3",
+     "title": "minimum width inside the walls: every point of the clear room lies in a square of the width inside it, the centre-line width less one panel (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "l",
+     "room_type": "Living room",
+     "from": null,
+     "kind": null,
+     "value": 1.76,
+     "param": 3.76,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R3 v3 (minimum width inside the walls: every point of the clear room lies in a square of the width inside it, the centre-line width less one panel (AP50); an open kitchen by the plan's model (judged type)) room 'l' (Living room): value 1.76, needs 3.76"
+    },
+    {
+     "rule": "R3",
+     "title": "minimum width inside the walls: every point of the clear room lies in a square of the width inside it, the centre-line width less one panel (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "t",
+     "room_type": "Bathroom",
+     "from": null,
+     "kind": null,
+     "value": 1.76,
+     "param": 2.76,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R3 v3 (minimum width inside the walls: every point of the clear room lies in a square of the width inside it, the centre-line width less one panel (AP50); an open kitchen by the plan's model (judged type)) room 't' (Bathroom): value 1.76, needs 2.76"
+    },
+    {
+     "rule": "R3",
+     "title": "minimum width inside the walls: every point of the clear room lies in a square of the width inside it, the centre-line width less one panel (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "w",
+     "room_type": "WC",
+     "from": null,
+     "kind": null,
+     "value": 0.76,
+     "param": 1.76,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R3 v3 (minimum width inside the walls: every point of the clear room lies in a square of the width inside it, the centre-line width less one panel (AP50); an open kitchen by the plan's model (judged type)) room 'w' (WC): value 0.76, needs 1.76"
+    },
+    {
+     "rule": "R8",
+     "title": "every room is reached from the entrance through the hall, living room or studio only, through doors or openings; the entrance opens into one of them",
+     "room": "w",
+     "room_type": "WC",
+     "from": null,
+     "kind": "unreached",
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R8 room 'w' (WC) not reachable"
+    },
+    {
+     "rule": "D1a",
+     "title": "quality gate D1 (a) on the Furnisher run of the plan's model (furn2)",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": "valid_failed",
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [
+      "ruleset:valid"
+     ],
+     "text": "D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): the rule set's valid rules do not all pass"
+    }
+   ],
+   "furnisher": null
+  }
+ },
+ "F2-01 rich": {
+  "apartment": "F2-01",
+  "plan": {
+   "shape_id": "S1-F2-01",
+   "variant": "A",
+   "concept": "canvas fixture plan of S1-F2-01",
+   "legend": {
+    "l": "Living room",
+    "k": "Open kitchen",
+    "b": "Bedroom",
+    "t": "Bathroom"
+   },
+   "grid": [
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "#####llllllllllll",
+    "kkkllllllllllllll",
+    "tttbbbbbbbbbbbbbb",
+    "tttbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbb"
+   ],
+   "doors": [
+    {
+     "room": "k",
+     "from": "entrance",
+     "at": [
+      1.5,
+      12
+     ]
+    },
+    {
+     "room": "k",
+     "from": "entrance",
+     "at": [
+      2.5,
+      12
+     ]
+    },
+    {
+     "room": "l",
+     "from": "entrance",
+     "at": [
+      3.5,
+      12
+     ]
+    },
+    {
+     "room": "b",
+     "from": "l",
+     "at": [
+      3.5,
+      11
+     ]
+    },
+    {
+     "room": "t",
+     "from": "b",
+     "at": [
+      0.5,
+      9
+     ]
+    }
+   ]
+  },
+  "check": {
+   "valid": false,
+   "target_met": false,
+   "words": "not valid",
+   "failed": [
+    {
+     "id": "programme-rooms",
+     "title": "Rooms of the apartment type",
+     "why": "R1: fail: a Children's room is missing (the table Room types in a 5-room apartment); a Children's room is missing (the table Room types in a 5-room apartment); a Children's room is missing (the table Room types in a 5-room apartment)",
+     "rules": [
+      "R1"
+     ]
+    },
+    {
+     "id": "min-room-area",
+     "title": "Minimum room areas",
+     "why": "R2: fail: Open kitchen zone 'k' 0.85 m² is below 5.28 m²; Bathroom 't' 1.9 m² is below 3.42 m²",
+     "rules": [
+      "R2"
+     ]
+    },
+    {
+     "id": "min-room-width",
+     "title": "Minimum room widths",
+     "why": "R3: fail: Living room 'l' is 0.47 m wide, below 2.35 m; Open kitchen zone 'k' is 0.47 m wide, below 2.35 m; Bathroom 't' is 1.1 m wide, below 1.725 m",
+     "rules": [
+      "R3"
+     ]
+    },
+    {
+     "id": "max-elongation",
+     "title": "No elongated habitable rooms",
+     "why": "R6: fail",
+     "rules": [
+      "R6"
+     ]
+    },
+    {
+     "id": "window-habitable",
+     "title": "Window in every habitable room",
+     "why": "R7: fail",
+     "rules": [
+      "R7"
+     ]
+    },
+    {
+     "id": "reach-through-circulation",
+     "title": "Rooms reached through circulation",
+     "why": "R8: fail",
+     "rules": [
+      "R8"
+     ]
+    },
+    {
+     "id": "entrance-into-hub",
+     "title": "Room behind the entrance",
+     "why": "R8, R11: fail, fail",
+     "rules": [
+      "R8",
+      "R11"
+     ]
+    },
+    {
+     "id": "entrance-into-hall",
+     "title": "Entrance into a hall",
+     "why": "ENTH: fail: the entrance opens into the open kitchen zone 'k', not into a hall (a 5-room apartment; from 2 rooms on the entrance opens into a hall, which may be open to the living room)",
+     "rules": [
+      "ENTH"
+     ]
+    },
+    {
+     "id": "sleeping-rooms-off-the-hall",
+     "title": "Bedrooms off the hall",
+     "why": "SLEEPH: fail: Bedroom 'b' is reached only through the open kitchen zone 'k'",
+     "rules": [
+      "SLEEPH"
+     ]
+    },
+    {
+     "id": "entrance-on-door-wall",
+     "title": "Entrance position and width",
+     "why": "R12: fail",
+     "rules": [
+      "R12"
+     ]
+    },
+    {
+     "id": "interior-door-form",
+     "title": "Interior door width and position",
+     "why": "DOOR, DOORW: pass, fail",
+     "rules": [
+      "DOOR",
+      "DOORW"
+     ]
+    },
+    {
+     "id": "opening-width",
+     "title": "Opening width",
+     "why": "OPENW: fail",
+     "rules": [
+      "OPENW"
+     ]
+    },
+    {
+     "id": "furniture-quality-threshold",
+     "title": "Furniture score",
+     "why": "D1a: fail: Open kitchen zone 'k': the Kitchen fits nowhere; the furniture program places every piece of this room type in 2 x 8 or 4 x 4 or 8 x 2 with the door at a corner; 4 x 4 or 6 x 3 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); Bathroom 't': the Toilet, the Sinc fit nowhere; the furniture program places every piece of this room type in 3 x 4 or 5 x 3 with the door at a corner; 4 x 3 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
+     "rules": [
+      "D1a"
+     ]
+    }
+   ],
+   "judge": [],
+   "failures": [
+    {
+     "rule": "R12",
+     "title": "designer entrance: exactly 2 consecutive collinear grid-aligned cell sides on the door wall, into one room",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": null,
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [
+      "apartment.entrance_entries",
+      "apartment.entrance_consecutive",
+      "apartment.entrance_same_room",
+      "apartment.entrance_one_room_owns_cells"
+     ],
+     "text": "R12 entrance spans 3 cell sides; it may take at most 2 (1.25 m, the opening for the 1.0 m door leaf): give exactly 2 entries with \"from\": \"entrance\""
+    },
+    {
+     "rule": "REACH",
+     "title": "every room can be reached from the entrance through doors or openings, whatever rooms lie between",
+     "room": "t",
+     "room_type": "Bathroom",
+     "from": null,
+     "kind": "unreached",
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "REACH room 't' (Bathroom) cannot be reached from the entrance: no door or opening leads to it"
+    },
+    {
+     "rule": "REACH",
+     "title": "every room can be reached from the entrance through doors or openings, whatever rooms lie between",
+     "room": "b",
+     "room_type": "Bedroom",
+     "from": null,
+     "kind": "unreached",
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "REACH room 'b' (Bedroom) cannot be reached from the entrance: no door or opening leads to it"
+    },
+    {
+     "rule": "DOORW",
+     "title": "every designed interior door is exactly 2 cell sides wide (1.25 m)",
+     "room": "t",
+     "room_type": "Bathroom",
+     "from": "b",
+     "kind": "width",
+     "value": 1,
+     "param": 2,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "DOORW door of room 't' from 'b' is 1 cell side wide; exactly 2"
+    },
+    {
+     "rule": "DOORW",
+     "title": "every designed interior door is exactly 2 cell sides wide (1.25 m)",
+     "room": "b",
+     "room_type": "Bedroom",
+     "from": "l",
+     "kind": "width",
+     "value": 1,
+     "param": 2,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "DOORW door of room 'b' from 'l' is 1 cell side wide; exactly 2"
+    },
+    {
+     "rule": "ENTH",
+     "title": "in an apartment of 2 or more rooms the entrance opens into a hall (the hall may be open to the living room)",
+     "room": "k",
+     "room_type": "Open kitchen",
+     "from": null,
+     "kind": "entrance_not_into_hall",
+     "value": 5,
+     "param": 2,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "ENTH the entrance opens into the open kitchen zone 'k', not into a hall (a 5-room apartment; from 2 rooms on the entrance opens into a hall, which may be open to the living room)"
+    },
+    {
+     "rule": "OPENW",
+     "title": "every opening is at least 2 cell sides wide (1.25 m): the room-line sides between two rooms joined at their ends, its longest straight piece",
+     "room": "l",
+     "room_type": null,
+     "from": null,
+     "kind": "narrow_opening",
+     "value": 1,
+     "param": 2,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "OPENW the opening between 'l' and 'k' is 1 cell side(s) wide; at least 2"
+    },
+    {
+     "rule": "R1",
+     "title": "programme: required rooms, exactly one kitchen, optional rooms at most once",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": "missing",
+     "value": null,
+     "param": null,
+     "missing": "Children",
+     "extra": null,
+     "failed": [],
+     "text": "R1 missing Children"
+    },
+    {
+     "rule": "R1",
+     "title": "programme: required rooms, exactly one kitchen, optional rooms at most once",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": "missing",
+     "value": null,
+     "param": null,
+     "missing": "Children",
+     "extra": null,
+     "failed": [],
+     "text": "R1 missing Children"
+    },
+    {
+     "rule": "R1",
+     "title": "programme: required rooms, exactly one kitchen, optional rooms at most once",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": "missing",
+     "value": null,
+     "param": null,
+     "missing": "Children",
+     "extra": null,
+     "failed": [],
+     "text": "R1 missing Children"
+    },
+    {
+     "rule": "R11",
+     "title": "the apartment entrance never opens into a kitchen of either kind",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": null,
+     "value": "Open kitchen",
+     "param": [
+      "Kitchen",
+      "Open kitchen"
+     ],
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R11 v1 (the apartment entrance never opens into a kitchen of either kind): value Open kitchen, needs [\"Kitchen\", \"Open kitchen\"]"
+    },
+    {
+     "rule": "R2",
+     "title": "minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "k",
+     "room_type": "Open kitchen",
+     "from": null,
+     "kind": null,
+     "value": 0.855,
+     "param": 5.28,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R2 v3 (minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)) room 'k' (Open kitchen): value 0.855, needs 5.28"
+    },
+    {
+     "rule": "R2",
+     "title": "minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "t",
+     "room_type": "Bathroom",
+     "from": null,
+     "kind": null,
+     "value": 1.8975,
+     "param": 3.42,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R2 v3 (minimum area per room type, the floor inside the walls (AP49), the centre-line minimums less the wall allowance (AP50); an open kitchen by the plan's model (judged type)) room 't' (Bathroom): value 1.8975, needs 3.42"
+    },
+    {
+     "rule": "R3",
+     "title": "minimum width inside the walls: every point of the clear room lies in a square of the width inside it, the centre-line width less one panel (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "l",
+     "room_type": "Living room",
+     "from": null,
+     "kind": null,
+     "value": 0.76,
+     "param": 3.76,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R3 v3 (minimum width inside the walls: every point of the clear room lies in a square of the width inside it, the centre-line width less one panel (AP50); an open kitchen by the plan's model (judged type)) room 'l' (Living room): value 0.76, needs 3.76"
+    },
+    {
+     "rule": "R3",
+     "title": "minimum width inside the walls: every point of the clear room lies in a square of the width inside it, the centre-line width less one panel (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "k",
+     "room_type": "Open kitchen",
+     "from": null,
+     "kind": null,
+     "value": 0.76,
+     "param": 3.76,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R3 v3 (minimum width inside the walls: every point of the clear room lies in a square of the width inside it, the centre-line width less one panel (AP50); an open kitchen by the plan's model (judged type)) room 'k' (Open kitchen): value 0.76, needs 3.76"
+    },
+    {
+     "rule": "R3",
+     "title": "minimum width inside the walls: every point of the clear room lies in a square of the width inside it, the centre-line width less one panel (AP50); an open kitchen by the plan's model (judged type)",
+     "room": "t",
+     "room_type": "Bathroom",
+     "from": null,
+     "kind": null,
+     "value": 1.76,
+     "param": 2.76,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R3 v3 (minimum width inside the walls: every point of the clear room lies in a square of the width inside it, the centre-line width less one panel (AP50); an open kitchen by the plan's model (judged type)) room 't' (Bathroom): value 1.76, needs 2.76"
+    },
+    {
+     "rule": "R6",
+     "title": "habitable rooms: the clear room's bounding rectangle at most 2.5 times as long as wide; an open kitchen by the plan's model (judged type)",
+     "room": "k",
+     "room_type": "Open kitchen",
+     "from": null,
+     "kind": null,
+     "value": 3.789474,
+     "param": 2.5,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R6 v3 (habitable rooms: the clear room's bounding rectangle at most 2.5 times as long as wide; an open kitchen by the plan's model (judged type)) room 'k' (Open kitchen): value 3.78947, needs 2.5"
+    },
+    {
+     "rule": "R7",
+     "title": "every habitable room owns at least 2 facade grids; an open kitchen by the plan's model (judged type)",
+     "room": "k",
+     "room_type": "Kitchen",
+     "from": null,
+     "kind": null,
+     "value": 0,
+     "param": 2,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R7 v2 (every habitable room owns at least 2 facade grids; an open kitchen by the plan's model (judged type)) room 'k' (Open kitchen): value 0, needs 2"
+    },
+    {
+     "rule": "R8",
+     "title": "every room is reached from the entrance through the hall, living room or studio only, through doors or openings; the entrance opens into one of them",
+     "room": "k",
+     "room_type": "Open kitchen",
+     "from": null,
+     "kind": "entrance_not_hub",
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "R8 entrance opens into 'k' (Open kitchen); must be one of ['Corridor', 'Living room', 'Studio']"
+    },
+    {
+     "rule": "SLEEPH",
+     "title": "at most 0 bedrooms and children's rooms are reached only through a living room, studio or kitchen",
+     "room": "b",
+     "room_type": "Bedroom",
+     "from": null,
+     "kind": "sleeping_room_via_day",
+     "value": 1,
+     "param": 0,
+     "missing": null,
+     "extra": null,
+     "failed": [],
+     "text": "SLEEPH Bedroom 'b' is reached only through the open kitchen zone 'k'"
+    },
+    {
+     "rule": "D1a",
+     "title": "quality gate D1 (a) on the Furnisher run of the plan's model (furn2)",
+     "room": null,
+     "room_type": null,
+     "from": null,
+     "kind": null,
+     "value": null,
+     "param": null,
+     "missing": null,
+     "extra": null,
+     "failed": [
+      "ruleset:valid",
+      "apartment.furn2.complete"
+     ],
+     "text": "D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): the rule set's valid rules do not all pass; apartment.furn2.complete False (needs == True)"
+    }
+   ],
+   "furnisher": {
+    "score": 98.25,
+    "complete": false,
+    "rooms": {
+     "l": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     },
+     "k": {
+      "score": 0.0,
+      "complete": false,
+      "missing_steps": [
+       "Kitchen"
+      ]
+     },
+     "t": {
+      "score": 33.3,
+      "complete": false,
+      "missing_steps": [
+       "Toilet",
+       "Sinc"
+      ]
+     },
+     "b": {
+      "score": 100,
+      "complete": true,
+      "missing_steps": []
+     }
+    }
+   }
+  }
+ }
+}

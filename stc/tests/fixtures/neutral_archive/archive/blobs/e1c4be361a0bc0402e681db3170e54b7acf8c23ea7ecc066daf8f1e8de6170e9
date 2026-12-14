@@ -1,0 +1,79 @@
+{
+ "builder": {
+  "t029build": {
+   "ref": {
+    "path": "optimizer_tasks_work/scripts/t029build.py",
+    "root": "caadria_repo"
+   },
+   "sha256_16": "00767c09bef50849"
+  },
+  "v7_build_variants": {
+   "ref": {
+    "path": "optimizer_tasks_work/scripts/v7_build_variants.py",
+    "root": "caadria_repo"
+   },
+   "sha256_16": "4c1714dd68c9a909"
+  }
+ },
+ "checker": {
+  "ref": {
+   "path": "experiments/E12_astra-designed-layouts/scripts/check.py",
+   "root": "caadria_repo"
+  },
+  "sha256_16": "0dceb0a86d52d922"
+ },
+ "encoder": {
+  "ref": {
+   "path": "optimizer_tasks_work/optimizer_tasks/tools/encode_surrogate.py",
+   "root": "caadria_repo"
+  },
+  "sha256_16": "e7d571cb7ff4b336"
+ },
+ "furnisher": {
+  "dist": {
+   "furnisher-batch.cjs": "574c21bad5344cbf",
+   "furnisher-cli.cjs": "efd65ebd78d3b3d1"
+  },
+  "repo": {
+   "commit": "d9d6a25ff1d32c8f653bd4d38bd7444781eb4fcd",
+   "dirty": false
+  },
+  "wrapper": {
+   "ref": {
+    "path": "experiments/E10_interior-generator/scripts/furnish.py",
+    "root": "caadria_repo"
+   },
+   "sha256_16": "9ca1ef034f487015"
+  }
+ },
+ "rules": {
+  "filters": {
+   "ref": {
+    "path": "experiments/E10_interior-generator/scripts/filters.py",
+    "root": "caadria_repo"
+   },
+   "sha256_16": "7a4043d61880f9f9"
+  },
+  "r11": {
+   "ref": {
+    "path": "optimizer_tasks_work/scripts/r11.py",
+    "root": "caadria_repo"
+   },
+   "sha256_16": "cc39991d31f0dfb8"
+  },
+  "rules": {
+   "ref": {
+    "path": "experiments/E10_interior-generator/scripts/rules.py",
+    "root": "caadria_repo"
+   },
+   "sha256_16": "6d7f89216bc80ce3"
+  }
+ },
+ "subdivision_app": {
+  "app": "apartment-mix-app",
+  "repo": {
+   "commit": "4e72d84a7492a02544af9dd1e60d64b9ead0a10a",
+   "dirty": false
+  }
+ }
+}

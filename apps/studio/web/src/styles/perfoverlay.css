@@ -1,0 +1,49 @@
+/* Design performance on the canvas (PERFORMANCE.md 5 and 8.3, AP40 and AP46; ui/PerfLayer.tsx, ui/DesignCanvas.tsx): one
+   row's analysis over the plans in one dark grey (good and bad are coloured in the panel's bars, not on the plan);
+   what it is about keeps its colour and everything else fades; an apartment without a design shown has a light hatch at
+   every zoom. Tokens: /common/tokens.css. */
+
+/* the overlay's one ink and the labels' halo, per theme: dark grey on the light plan, the light ink on the dark plan */
+:root { --pf-ink: var(--st-ink-2); --pf-halo: var(--st-white); }
+:root[data-theme="dark"] { --pf-ink: var(--st-ink); --pf-halo: var(--st-paper); }
+
+/* the light hatch of an apartment without a design (paper ground, grey lines 7 px apart at 45 degrees) */
+.sd-overlay .dz-nodesign { stroke: none; }
+.sd-overlay .dz-nodesign-bg { fill: var(--st-paper); }
+.sd-overlay .dz-nodesign-line { stroke: var(--st-mute-2); }
+.sd-overlay .dz-typefill { stroke: none; }
+/* fading the rest: her canvas through a filter (the overlay's plans fade through a second, masked copy) */
+.sd-viewer.pf-fading > svg.viewer-grid, .sd-viewer.pf-fading > svg.sn-pgrid { filter: saturate(.15) opacity(.38); }
+
+/* the value beside an apartment's id tag, zoomed out, in dark grey */
+.sd-overlay .pf-tagval rect { fill: var(--st-paper); stroke: var(--pf-ink); }
+.sd-overlay .pf-tagval text { font-family: var(--st-mono); font-weight: 600; text-anchor: middle; dominant-baseline: middle; fill: var(--pf-ink); }
+.sd-overlay .pf-tagval.faded { opacity: .55; }
+
+/* zoomed in: the row's items */
+.sd-overlay .pf-items .faded { opacity: .32; }
+.sd-overlay .pf-area { stroke: none; }
+.sd-overlay .pf-area-line { stroke: var(--pf-ink); }
+.sd-overlay .pf-line { fill: none; stroke: var(--pf-ink); stroke-linecap: round; stroke-linejoin: round; }
+.sd-overlay .pf-arrow { fill: var(--pf-ink); }
+.sd-overlay .pf-node, .sd-overlay .pf-entrance, .sd-overlay .pf-dots circle { fill: var(--pf-ink); stroke: none; }
+
+/* the labels over the canvas (screen pixels): dark grey with a white halo; a reference selects its room for the chat */
+.pf-labels { position: absolute; inset: 0; pointer-events: none; }
+.pf-label { position: absolute; transform: translate(-50%, -50%); box-sizing: border-box; max-width: 240px; height: 16px; padding: 0 3px; border: 0; background: transparent; font: 600 11.5px/16px var(--st-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--pf-ink); text-shadow: 0 0 2px var(--pf-halo), 0 0 2px var(--pf-halo), 0 0 3px var(--pf-halo), 0 0 4px var(--pf-halo); pointer-events: none; }
+.pf-label.node { font-size: 12.5px; font-weight: 700; }
+.pf-label.v { transform: translate(-50%, -50%) rotate(-90deg); }
+.pf-label.ref { pointer-events: auto; cursor: pointer; }
+.pf-label.ref:hover { text-decoration: underline; }
+.pf-label.on { background: var(--pf-ink); color: var(--st-paper); text-shadow: none; border-radius: var(--st-r-pill, 999px); padding: 0 7px; }
+.pf-label.faded { opacity: .45; }
+button.pf-label { margin: 0; appearance: none; }
+
+/* the legend chip: the row and its count, the cross closes the overlay */
+.pf-legend { position: absolute; left: 14px; top: 14px; z-index: 5; display: inline-flex; align-items: center; gap: 4px; max-width: calc(100% - 340px); padding: 3px 4px 3px 12px; border-radius: var(--st-r-pill, 999px); background: rgba(var(--sn-glass2-rgb), .95); border: 1px solid var(--st-hair); box-shadow: 0 1px 6px rgba(20, 20, 19, .1); font: 500 11.5px var(--st-sans); color: var(--st-ink); pointer-events: auto; }
+.pf-legend-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pf-legend-x { width: 22px; height: 22px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--st-ink-2); cursor: pointer; }
+.pf-legend-x:hover { background: color-mix(in srgb, var(--st-ink) 7%, transparent); }
+.pf-legend-x svg { width: 12px; height: 12px; }
+.pf-legend.err { border-color: color-mix(in srgb, var(--st-clay) 60%, transparent); color: var(--st-clay-dark); }
+.sd-overlay .pf-b.pf-line, .sd-overlay .pf-b.pf-node, .sd-overlay .pf-b.pf-dots { opacity: .72; }   /* the second measure (H294) */

@@ -1,0 +1,84 @@
+/* The chat and task bar at the foot of the plan (IN82 part 5, R43, H310; ui/Chat.tsx, ui/TaskPill.tsx): one wide bar,
+   about 900 px and never wider than the plan less its margins: the context chips, the field (room for a full sentence,
+   it grows with the text, no scroll arrows), Send, the running task's pill, Open chat. Open, the history stands over the
+   lower third of the plan above the bar. The edit card stands above the whole (R42, ui/talkRoom.ts). */
+.sn-work .sn-talk.sn-talk { width: min(900px, calc(100% - 32px)); border-radius: 14px; }
+.sn-work .sn-talk.sn-talk.open { height: min(calc(100% - 32px), max(300px, calc(33.4% + 64px))); }
+.sn-work .sn-talk .sn-chat.sn-bar2 { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.sn-work .sn-talk .sn-chat.sn-bar2.folded { flex: none; }
+
+/* the open history: header, the run's line and the task list, the log */
+.sn-bar2 .sn-hist { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; border-bottom: 1px solid var(--st-line-soft); }
+.sn-bar2 .sn-hist .sn-chat-head { flex-wrap: nowrap; padding: 8px 10px 7px 16px; border-bottom: 1px solid var(--st-hair); }
+.sn-bar2 .sn-hist .sn-chat-title { flex-direction: row; align-items: baseline; gap: 10px; }
+.sn-bar2 .sn-hist .sn-chat-title .bc-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sn-bar2 .sn-hist .sn-log { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.sn-bar2 .sn-hist .sn-jobs { flex: none; max-height: 40%; }
+.sn-hist-close { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 7px; background: none; color: var(--st-gray); cursor: pointer; padding: 0; }
+.sn-hist-close:hover { background: var(--st-card); color: var(--st-ink); }
+.sn-hist-close svg { width: 13px; height: 13px; }
+
+/* the bar */
+.sn-bar2 .sn-tbar { flex: none; border-top: 0; background: transparent; }
+.sn-bar2 .sn-tbar .sn-doc-note { margin: 6px 14px 0; }
+.sn-tbar-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; flex-wrap: wrap; row-gap: 6px; }
+.sn-bar2 .sn-tbar-row .sn-chips { flex: 0 1 auto; max-width: 34%; display: flex; flex-wrap: wrap; gap: 4px; padding: 0; }
+.sn-bar2 .sn-chip { cursor: pointer; gap: 4px; padding: 3px 7px 3px 9px; font: 500 11px var(--st-mono); }
+.sn-bar2 .sn-chip svg { width: 9px; height: 9px; flex: none; opacity: .55; }
+.sn-bar2 .sn-chip:hover { border-color: var(--st-ink-2); }
+.sn-bar2 .sn-chip:hover svg { opacity: 1; }
+.sn-bar2 .sn-chip:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 1px; }
+.sn-bar2 .sn-chip.k-step { color: var(--st-clay-dark); border-color: var(--st-clay); background: transparent; }
+.sn-bar2 .sn-chip.k-subdivision { color: var(--st-ink-2); }
+
+.sn-bar2 .sn-tbar .bc-input { flex: 1 1 320px; min-width: 260px; display: flex; align-items: flex-end; gap: 2px; padding: 0 4px 0 2px; border: 1px solid var(--st-line); border-radius: 10px; background: var(--st-white); }
+.sn-bar2 .sn-tbar .bc-input:focus-within { border-color: var(--st-clay); box-shadow: 0 0 0 3px color-mix(in srgb, var(--st-clay) 14%, transparent); }
+.sn-bar2 .sn-tbar .bc-input textarea,
+:root[data-theme="dark"] .sn-bar2 .sn-tbar .bc-input textarea { flex: 1; min-width: 0; height: 34px; max-height: 132px; padding: 8px 6px; border: 0; border-radius: 0; box-shadow: none; background: transparent; resize: none; overflow-y: hidden; scrollbar-width: thin; font: 13px/1.4 var(--st-sans); color: var(--st-ink); }
+.sn-bar2 .sn-tbar .bc-input textarea:focus { box-shadow: none; border: 0; }
+.sn-bar2 .sn-tbar .bc-input textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--st-gray); }
+.sn-bar2 .sn-tbar .bc-clip { flex: none; width: 30px; height: 34px; display: grid; place-items: center; border: 0; background: none; color: var(--st-gray); cursor: pointer; padding: 0; }
+.sn-bar2 .sn-tbar .bc-clip:hover { color: var(--st-ink); }
+.sn-bar2 .sn-tbar .bc-send { width: auto; height: 34px; padding: 0 14px; border-radius: 9px; font: 600 12.5px var(--st-sans); }
+.sn-bar2 .sn-tbar .bc-send[disabled] { background: var(--st-card); color: var(--st-gray); border: 1px solid var(--st-line); }
+
+/* the running task: a small pill, a click opens the task list */
+.sn-pill { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; height: 28px; max-width: 200px; padding: 0 10px 0 9px; border: 1px solid var(--st-line); border-radius: 999px; background: var(--st-card); color: var(--st-ink-2); font: 500 11px var(--st-mono); cursor: pointer; white-space: nowrap; }
+.sn-pill:hover { border-color: var(--st-clay); color: var(--st-ink); }
+.sn-pill .t { overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.sn-pill .more { color: var(--st-gray); }
+.sn-pill .spin { flex: none; width: 9px; height: 9px; border: 2px solid var(--st-clay); border-right-color: transparent; border-radius: 50%; animation: sn-pill-spin 1s linear infinite; }
+.sn-pill .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--st-clay); }
+@keyframes sn-pill-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sn-pill .spin { animation: none; border-right-color: var(--st-clay); opacity: .6; } }
+
+/* Open chat (the up arrow in the empty field does the same), with the dot of news */
+.sn-openchat { flex: none; position: relative; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px 0 12px; border: 1px solid var(--st-line); border-radius: 9px; background: none; color: var(--st-ink-2); font: 500 12.5px var(--st-sans); cursor: pointer; white-space: nowrap; }
+.sn-openchat:hover, .sn-openchat.on { background: var(--st-card); color: var(--st-ink); }
+.sn-openchat .sn-fold { margin-left: 0; }
+.sn-openchat .sn-news { position: absolute; top: -3px; right: -3px; }
+
+/* H372: Stop beside the pill while the studio agent answers and the chat is closed */
+.sn-tbar-row .bc-stop.bc-stop-bar { margin-left: 0; flex: none; }
+
+/* D3 round 3 (board Chat; studio/talkBar.ts TALK_*): one line at every width, 1366 included: the chips (scrolling
+   sideways when they do not fit, never a second line), the field with attach at its end, Send as an arrow, the task
+   pill, Chat with its chevron. The bar stands 22 px above the canvas foot, the map's attribution one small line under
+   it; 52 px high with one line in the field. Open, the history grows up from the bar in the panels' colour and leaves
+   the top 100 px of the canvas (Options, Select) free. */
+.sn-work .sn-talk.sn-talk { bottom: 22px; background: var(--sn-panel, var(--st-paper)); }
+.sn-work .sn-talk.sn-talk.open { height: min(calc(100% - 122px), max(300px, calc(33.4% + 64px))); max-height: calc(100% - 122px); }
+.sn-tbar-row { flex-wrap: nowrap; gap: 6px; padding: 7px 8px 7px 10px; min-height: 50px; box-sizing: border-box; }
+.sn-bar2 .sn-tbar .bc-input textarea, :root[data-theme="dark"] .sn-bar2 .sn-tbar .bc-input textarea { padding-top: 7px; padding-bottom: 7px; }
+.sn-bar2 .sn-tbar-row .sn-chips { flex: 0 1 auto; min-width: 0; max-width: 34%; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.sn-bar2 .sn-tbar-row .sn-chips::-webkit-scrollbar { display: none; }
+.sn-bar2 .sn-tbar-row .sn-chip { flex: none; white-space: nowrap; }
+.sn-bar2 .sn-tbar .bc-input { flex: 1 1 auto; min-width: 0; align-items: center; padding: 0 2px 0 4px; }
+.sn-bar2 .sn-tbar .bc-input textarea::placeholder { text-overflow: ellipsis; }
+.sn-bar2 .sn-tbar .bc-send { flex: none; width: 34px; padding: 0; display: grid; place-items: center; border-radius: 9px; }
+.sn-bar2 .sn-tbar .bc-send svg { width: 16px; height: 16px; }
+.sn-bar2 .sn-tbar .bc-clip { width: 28px; height: 32px; }
+.sn-bar2 .sn-tbar-row .sn-pill { max-width: 170px; }
+.sn-openchat { gap: 4px; padding: 0 8px 0 12px; font-weight: 600; color: var(--st-ink); }
+.sn-openchat .sn-fold svg { width: 14px; height: 14px; }
+.sn-bar2 .sn-hist { background: var(--sn-panel, var(--st-paper)); }

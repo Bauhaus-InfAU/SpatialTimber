@@ -1,0 +1,16 @@
+{
+  "name": "mix",
+  "title": "Apartment Mix",
+  "description": "Floors subdivided into apartments for a target mix.",
+  "port": 8772,
+  "health": "http://127.0.0.1:8772/api/health",
+  "needs_gpu": false,
+  "uses": [
+    "structure"
+  ],
+  "start": {
+    "cwd": "apps/mix",
+    "command": "node server/server.mjs"
+  },
+  "notes": "The server starts a resident Python worker (server/worker.py) from local\\envs\\stc with STC_HOME <hub>\\archive for the furnishable and shape scores (stc.floorplan.option_scores); structure comes from the structure service on 8775."
+}

@@ -1,0 +1,207 @@
+{
+ "format": "stc-design-round@1",
+ "round": "round4",
+ "depth_m": 13.75,
+ "what": "Round 4 of the model trial (T021, decisions IN39 and IN41, handover H198): faster runs with the same quality. The ten apartments of rounds 2 and 3 with their briefs unchanged, Claude Opus and Claude Sonnet, each in two variants: fast (the fast task text, effort medium) and fast-low (the fast task text, effort low); 40 runs, no Codex. The fast task text hands in at the first check that reaches TARGET (the run fills the report and makes the picture), says that measure is not a check and leaves out measures.md, the review section of the protocol and the folder listing. The design files are the branch's master (with the rules of H196 and the check fixes of H198); archive lookup off (IN32), no reviewer (DP25), other switches as round 3. Baseline: round 3 (standard text, effort medium).",
+ "agents_file": "tools/rounds/agents.json",
+ "design_dir": null,
+ "switches": {
+  "no_review": true,
+  "archive_lookup": false,
+  "max_checks": 5,
+  "tool_timeout_s": 90,
+  "timeout_min": 30
+ },
+ "apartments": [
+  {
+   "id": "A1-1r",
+   "type": "1r",
+   "shape_id": "f2f60456f7924d3d5e071374a51b324bf486e71452cb23f4f8b85fd08f4a905b",
+   "outline_key": "0.0,0.0;5.0,0.0;5.0,7.5;0.0,7.5",
+   "bbox_m": [
+    5.0,
+    7.5
+   ],
+   "brief": "scratch/H179/briefs/A1-1r.brief.json",
+   "note": "the brief of round 2, unchanged, so the two rounds compare"
+  },
+  {
+   "id": "A2-2r",
+   "type": "2r",
+   "shape_id": "9c9c26faf84fadc8e93f8070096ffaa614d40658042c5f8fb6916f6d10d21fe7",
+   "outline_key": "0.0,0.0;8.125,0.0;8.125,6.25;0.0,6.25",
+   "bbox_m": [
+    8.125,
+    6.25
+   ],
+   "brief": "scratch/H179/briefs/A2-2r.brief.json",
+   "note": "the brief of round 2, unchanged, so the two rounds compare"
+  },
+  {
+   "id": "A3-3r",
+   "type": "3r",
+   "shape_id": "89158c16fb07cb6dba94c26bbb431292d445e5a14af2b7b82aaf9f53eec5d110",
+   "outline_key": "0.0,0.0;6.25,0.0;6.25,13.75;0.0,13.75",
+   "bbox_m": [
+    6.25,
+    13.75
+   ],
+   "brief": "scratch/H179/briefs/A3-3r.brief.json",
+   "note": "the brief of round 2, unchanged, so the two rounds compare"
+  },
+  {
+   "id": "A4-4r",
+   "type": "4r",
+   "shape_id": "719e877afdc94645c5621a18680934650f4a5e2666ae5b53aebe892bf2e073b8",
+   "outline_key": "0.0,0.0;10.0,0.0;10.0,13.75;3.75,13.75;3.75,7.5;0.0,7.5",
+   "bbox_m": [
+    10.0,
+    13.75
+   ],
+   "brief": "scratch/H179/briefs/A4-4r.brief.json",
+   "note": "the brief of round 2, unchanged, so the two rounds compare"
+  },
+  {
+   "id": "A5-5r",
+   "type": "5r",
+   "shape_id": "d503b9575f86c7910310d27a26659ccc3757a1b74dd19de24cb547da1b196383",
+   "outline_key": "0.0,0.0;11.25,0.0;11.25,13.75;5.0,13.75;5.0,7.5;0.0,7.5",
+   "bbox_m": [
+    11.25,
+    13.75
+   ],
+   "brief": "scratch/H179/briefs/A5-5r.brief.json",
+   "note": "the brief of round 2, unchanged, so the two rounds compare"
+  },
+  {
+   "id": "N1-1r",
+   "type": "1r",
+   "shape_id": "8515ece566b8e43bcb4f242a7e51be0d377f1bf23ca0444238449ad55f398993",
+   "outline_key": "0.0,0.0;4.375,0.0;4.375,7.5;0.0,7.5",
+   "bbox_m": [
+    4.375,
+    7.5
+   ],
+   "apartments_at_13.75m_outline_type": 771,
+   "apartments_this_variant": 227,
+   "note": "the brief of round 2, unchanged, so the two rounds compare",
+   "brief": "scratch/rounds/round2/briefs/N1-1r.brief.json"
+  },
+  {
+   "id": "N2-2r",
+   "type": "2r",
+   "shape_id": "ad92be2660df559eb444209c547fdd9a36fe4ef867be62220b5a479631c0eff4",
+   "outline_key": "0.0,0.0;6.875,0.0;6.875,7.5;0.0,7.5",
+   "bbox_m": [
+    6.875,
+    7.5
+   ],
+   "apartments_at_13.75m_outline_type": 569,
+   "apartments_this_variant": 102,
+   "note": "the brief of round 2, unchanged, so the two rounds compare",
+   "brief": "scratch/rounds/round2/briefs/N2-2r.brief.json"
+  },
+  {
+   "id": "N3-3r",
+   "type": "3r",
+   "shape_id": "524d460e547af43e22243946db9b0ec6978b4e3b3736f27a9139c2e291e68e4d",
+   "outline_key": "0.0,0.0;11.25,0.0;11.25,7.5;0.0,7.5",
+   "bbox_m": [
+    11.25,
+    7.5
+   ],
+   "apartments_at_13.75m_outline_type": 423,
+   "apartments_this_variant": 145,
+   "note": "the brief of round 2, unchanged, so the two rounds compare",
+   "brief": "scratch/rounds/round2/briefs/N3-3r.brief.json"
+  },
+  {
+   "id": "N4-4r",
+   "type": "4r",
+   "shape_id": "861bcad5fac58f8e4334b0043c04e9ea6cebede2be46b524256031cb5b129f3a",
+   "outline_key": "0.0,0.0;10.625,0.0;10.625,13.75;4.375,13.75;4.375,6.25;0.0,6.25",
+   "bbox_m": [
+    10.625,
+    13.75
+   ],
+   "apartments_at_13.75m_outline_type": 325,
+   "apartments_this_variant": 318,
+   "note": "the brief of round 2, unchanged, so the two rounds compare",
+   "brief": "scratch/rounds/round2/briefs/N4-4r.brief.json"
+  },
+  {
+   "id": "N5-5r",
+   "type": "5r",
+   "shape_id": "b47223c5c59c70c8841541fddf7bbea799ce669865c446ae53001c330b514e80",
+   "outline_key": "0.0,0.0;8.125,0.0;8.125,6.25;9.375,6.25;9.375,13.75;0.0,13.75",
+   "bbox_m": [
+    9.375,
+    13.75
+   ],
+   "apartments_at_13.75m_outline_type": 1149,
+   "apartments_this_variant": 880,
+   "note": "the brief of round 2, unchanged, so the two rounds compare",
+   "brief": "scratch/rounds/round2/briefs/N5-5r.brief.json"
+  }
+ ],
+ "models": [
+  {
+   "model": "opus",
+   "agent": "claude-code",
+   "label": "Claude Opus",
+   "apartments": [
+    "A1-1r",
+    "A2-2r",
+    "A3-3r",
+    "A4-4r",
+    "A5-5r",
+    "N1-1r",
+    "N2-2r",
+    "N3-3r",
+    "N4-4r",
+    "N5-5r"
+   ],
+   "variants": [
+    {
+     "name": "fast",
+     "prompt": "fast",
+     "effort": "medium"
+    },
+    {
+     "name": "fast-low",
+     "prompt": "fast",
+     "effort": "low"
+    }
+   ]
+  },
+  {
+   "model": "sonnet",
+   "agent": "claude-code",
+   "label": "Claude Sonnet",
+   "apartments": [
+    "A1-1r",
+    "A2-2r",
+    "A3-3r",
+    "A4-4r",
+    "A5-5r",
+    "N1-1r",
+    "N2-2r",
+    "N3-3r",
+    "N4-4r",
+    "N5-5r"
+   ],
+   "variants": [
+    {
+     "name": "fast",
+     "prompt": "fast",
+     "effort": "medium"
+    },
+    {
+     "name": "fast-low",
+     "prompt": "fast",
+     "effort": "low"
+    }
+   ]
+  }
+ ]
+}

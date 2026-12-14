@@ -1,0 +1,28 @@
+{
+  "what": "A two-floor stack of four rectangular apartments for the anchor tests (tests/anchor.test.ts); floor copy 1 is drawn 12 m below floor copy 0.",
+  "offset": 12,
+  "box": { "minX": 0, "minY": 0, "maxX": 20, "maxY": 8 },
+  "layouts": [
+    { "floor": 0, "units": [
+      { "id": "u1", "rings": [[{ "x": 0, "y": 0 }, { "x": 10, "y": 0 }, { "x": 10, "y": 8 }, { "x": 0, "y": 8 }]] },
+      { "id": "u2", "rings": [[{ "x": 10, "y": 0 }, { "x": 20, "y": 0 }, { "x": 20, "y": 8 }, { "x": 10, "y": 8 }]] }
+    ] },
+    { "floor": 1, "units": [
+      { "id": "u3", "rings": [[{ "x": 0, "y": 0 }, { "x": 10, "y": 0 }, { "x": 10, "y": 8 }, { "x": 0, "y": 8 }]] },
+      { "id": "u4", "rings": [[{ "x": 10, "y": 0 }, { "x": 20, "y": 0 }, { "x": 20, "y": 8 }, { "x": 10, "y": 8 }]] }
+    ] }
+  ],
+  "apartments": [
+    { "id": "F1-01", "floor": 0, "unitId": "u1", "typeName": "2r", "area": 80, "plannedAs": null },
+    { "id": "F1-02", "floor": 0, "unitId": "u2", "typeName": "2r", "area": 80, "plannedAs": null },
+    { "id": "F2-01", "floor": 1, "unitId": "u3", "typeName": "3r", "area": 80, "plannedAs": null },
+    { "id": "F2-02", "floor": 1, "unitId": "u4", "typeName": "3r", "area": 80, "plannedAs": null }
+  ],
+  "shown": {
+    "F2-01": { "design": "J7/F2-01/A", "drawing": { "placed": true, "storey": 1, "grid_m": 0.625, "doors": [], "rooms": [
+      { "key": "a", "type": "Living room", "name": "living room", "area_m2": 48, "cells": 123, "rings": [[[0, 0], [6, 0], [6, 8], [0, 8]]], "label": [3, 4] },
+      { "key": "b", "type": "Bedroom", "name": "bedroom 1", "area_m2": 32, "cells": 82, "rings": [[[6, 0], [10, 0], [10, 8], [6, 8]]], "label": [8, 4] }
+    ] } }
+  },
+  "outlineKeys": { "F2-01": "0123456789abcdef" }
+}

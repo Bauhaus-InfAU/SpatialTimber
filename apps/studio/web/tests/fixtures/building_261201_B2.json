@@ -1,0 +1,301 @@
+{
+ "shapes": [
+  {
+   "id": "contour-mx7ftrmgs5",
+   "kind": "contour",
+   "name": "Contour 1",
+   "points": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 52.5,
+     "y": 0
+    },
+    {
+     "x": 52.5,
+     "y": 9.375
+    },
+    {
+     "x": 0,
+     "y": 9.375
+    }
+   ]
+  },
+  {
+   "id": "core-mx7ftzqt1v",
+   "kind": "core",
+   "name": "Core 1",
+   "points": [
+    {
+     "x": 10,
+     "y": 9.375
+    },
+    {
+     "x": 14.375,
+     "y": 9.375
+    },
+    {
+     "x": 14.375,
+     "y": 4.375
+    },
+    {
+     "x": 10,
+     "y": 4.375
+    }
+   ]
+  },
+  {
+   "id": "core-mx7fu3dh1w",
+   "kind": "core",
+   "name": "Core 2",
+   "points": [
+    {
+     "x": 26.25,
+     "y": 9.375
+    },
+    {
+     "x": 30.625,
+     "y": 9.375
+    },
+    {
+     "x": 30.625,
+     "y": 4.375
+    },
+    {
+     "x": 26.25,
+     "y": 4.375
+    }
+   ]
+  },
+  {
+   "id": "core-mx7fu5di1x",
+   "kind": "core",
+   "name": "Core 3",
+   "points": [
+    {
+     "x": 41.875,
+     "y": 9.375
+    },
+    {
+     "x": 46.25,
+     "y": 9.375
+    },
+    {
+     "x": 46.25,
+     "y": 4.375
+    },
+    {
+     "x": 41.875,
+     "y": 4.375
+    }
+   ]
+  }
+ ],
+ "supportPoints": [
+  {
+   "id": "support-mx7fu7xh1y",
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": "support-mx7fu7xh1z",
+   "x": 52.5,
+   "y": 0
+  },
+  {
+   "id": "support-mx7fu7xh20",
+   "x": 5.625,
+   "y": 0
+  },
+  {
+   "id": "support-mx7fu7xh21",
+   "x": 10.625,
+   "y": 0
+  },
+  {
+   "id": "support-mx7fu7xh22",
+   "x": 16.25,
+   "y": 0
+  },
+  {
+   "id": "support-mx7fu7xh23",
+   "x": 20,
+   "y": 0
+  },
+  {
+   "id": "support-mx7fu7xh24",
+   "x": 26.25,
+   "y": 0
+  },
+  {
+   "id": "support-mx7fu7xh25",
+   "x": 30,
+   "y": 0
+  },
+  {
+   "id": "support-mx7fu7xh26",
+   "x": 36.25,
+   "y": 0
+  },
+  {
+   "id": "support-mx7fu7xh27",
+   "x": 40.625,
+   "y": 0
+  },
+  {
+   "id": "support-mx7fu7xh28",
+   "x": 45.625,
+   "y": 0
+  },
+  {
+   "id": "support-mx7fu7xh29",
+   "x": 52.5,
+   "y": 9.375
+  },
+  {
+   "id": "support-mx7fu7xh2a",
+   "x": 46.25,
+   "y": 9.375
+  },
+  {
+   "id": "support-mx7fu7xh2b",
+   "x": 41.875,
+   "y": 9.375
+  },
+  {
+   "id": "support-mx7fu7xh2c",
+   "x": 30.625,
+   "y": 9.375
+  },
+  {
+   "id": "support-mx7fu7xh2d",
+   "x": 26.25,
+   "y": 9.375
+  },
+  {
+   "id": "support-mx7fu7xh2e",
+   "x": 14.375,
+   "y": 9.375
+  },
+  {
+   "id": "support-mx7fu7xh2f",
+   "x": 10,
+   "y": 9.375
+  },
+  {
+   "id": "support-mx7fu7xh2g",
+   "x": 0,
+   "y": 9.375
+  },
+  {
+   "id": "support-mx7fu7xh2h",
+   "x": 36.25,
+   "y": 9.375
+  },
+  {
+   "id": "support-mx7fu7xh2i",
+   "x": 21.25,
+   "y": 9.375
+  },
+  {
+   "id": "support-mx7fu7xh2j",
+   "x": 5.625,
+   "y": 9.375
+  }
+ ],
+ "types": [
+  {
+   "id": "t1",
+   "name": "1r",
+   "color": "#B85C38",
+   "share": 20,
+   "locked": false,
+   "targetArea": 33,
+   "minArea": 27,
+   "maxArea": 40
+  },
+  {
+   "id": "t2",
+   "name": "2r",
+   "color": "#F2A54A",
+   "share": 30,
+   "locked": false,
+   "targetArea": 52,
+   "minArea": 40,
+   "maxArea": 60
+  },
+  {
+   "id": "t3",
+   "name": "3r",
+   "color": "#B39129",
+   "share": 20,
+   "locked": false,
+   "targetArea": 70,
+   "minArea": 60,
+   "maxArea": 80
+  },
+  {
+   "id": "t4",
+   "name": "4r",
+   "color": "#788C5D",
+   "share": 20,
+   "locked": false,
+   "targetArea": 93,
+   "minArea": 80,
+   "maxArea": 100
+  },
+  {
+   "id": "t5",
+   "name": "5r",
+   "color": "#6A9BCC",
+   "share": 10,
+   "locked": false,
+   "targetArea": 100,
+   "minArea": 100,
+   "maxArea": 115
+  }
+ ],
+ "program": {
+  "floors": 3,
+  "apartmentsPerCore": 4,
+  "corridorWidth": 1.5
+ },
+ "diversifyFloors": false,
+ "site": {
+  "id": "berlin-demonstrator",
+  "buildings": [
+   "DEBE03YY700049dM"
+  ],
+  "anchor": {
+   "x": -67.176,
+   "z": -45.853
+  },
+  "bearingDeg": 132.3206,
+  "roofHeight": 17.65,
+  "northDeg": 317.6794,
+  "setback": "first-grid-line",
+  "roof": [
+   [
+    [
+     0,
+     0
+    ],
+    [
+     53.082,
+     -0.006
+    ],
+    [
+     53.082,
+     9.864
+    ],
+    [
+     0,
+     9.862
+    ]
+   ]
+  ],
+  "address": "Stiftsweg 14, 16, 18"
+ }
+}

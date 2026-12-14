@@ -1,0 +1,12 @@
+SpatialTimber Demonstrator
+Copyright 2026 The SpatialTimber project authors (Bauhaus-Universität Weimar, Technische Universität Dresden)
+
+Licensed under the Apache License, Version 2.0 (see LICENSE). This licence covers the hub's own code: apps/, stc/, ui/, setup/ and docs/.
+
+Not covered by this licence:
+
+- engines/: runtime copies of the project's engines. Each stays under its authors' names and terms; source repository, commit, authors and licence line are in the manifest.json of each folder. They are published here with the authors' agreement.
+- Model weights, the Berlin building data and other data fetched or placed by the setup scripts keep their own terms and are not part of this repository.
+- The logos of the funder and of the universities are not licensed for reuse.
+
+SpatialTimber is funded by the Bundesinstitut für Bau-, Stadt- und Raumforschung on behalf of the Bundesministerium für Wohnen, Stadtentwicklung und Bauwesen with funds of the Zukunft Bau research programme (funding code 10.08.18.7-24.50).

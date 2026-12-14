@@ -1,0 +1,47 @@
+{
+  "name": "@spatialtimber/ui",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The shared look of the SpatialTimber demo apps: tokens, fonts, header, frame, base components. Source of truth: the studio. Owner: the design system session.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./building": "./src/building/index.ts",
+    "./building/model": "./src/building/model.ts",
+    "./styles.css": "./src/styles/index.css",
+    "./vite": {
+      "types": "./vite.shared.d.mts",
+      "default": "./vite.shared.mjs"
+    },
+    "./storeys3d": "./src/storeys3d/index.ts",
+    "./favicons": {
+      "types": "./favicons.d.mts",
+      "default": "./favicons.mjs"
+    }
+  },
+  "scripts": {
+    "dev": "vite gallery --host 127.0.0.1 --port 8790 --strictPort",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --import tsx --test tests/mixLogic.test.ts tests/qr.test.ts tests/storeys3d.test.ts tests/range.test.ts tests/favicons.test.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.0.0",
+    "@fontsource-variable/jetbrains-mono": "^5.0.0"
+  },
+  "peerDependencies": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.42",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.4",
+    "@vitejs/plugin-react": "4.7.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "typescript": "5.9.3",
+    "vite": "6.4.3"
+  }
+}

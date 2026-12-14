@@ -1,0 +1,493 @@
+/// <reference types="vite/client" />
+// (the reference lets apps that type-check ui from their own tsconfig resolve the logo SVG imports)
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { Icon, Mark, Wordmark } from "./brand";
+import { APPS, LAUNCHER_URL, PROJECT, VERSION, toolCredits } from "./project";
+import type { AppName } from "./project";
+import { PROJECT_LINKS, linkAddress } from "./links";
+import type { Link } from "./links";
+import { qrPath } from "./qr";
+import { HowItWorksPage } from "./how";
+import type { HowItWorks, HowPage } from "./how";
+import zukunftbau from "./assets/zukunftbau_logo.svg";
+import bmwsb from "./assets/bmwsb_logo.svg";
+
+// ---- theme (dark by default, as the studio) -------------------------------------------------------------------------
+export type Theme = "dark" | "light";
+const THEME_KEY = "spatialtimber.theme";
+export function readTheme(): Theme {
+  try { return localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"; } catch { return "dark"; }
+}
+export function applyTheme(t: Theme = readTheme()): void {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem(THEME_KEY, t); } catch { /* private mode */ }
+}
+
+// ---- engine state -------------------------------------------------------------------------------------------------
+export type EngineState = "ready" | "busy" | "down" | "unknown";
+export type Health = { ok: boolean; app?: string; engine?: Record<string, unknown>; gpu?: boolean };
+
+/** Polls the app's own `/api/health` (contract in docs/APP_CONTRACT.md). `busy` is the app's own flag. */
+export function useEngine(busy = false, everyMs = 4000): { state: EngineState; health: Health | null } {
+  const [health, setHealth] = useState<Health | null>(null);
+  const [down, setDown] = useState(false);
+  useEffect(() => {
+    let stop = false;
+    const ask = async () => {
+      try {
+        const r = await fetch("/api/health", { cache: "no-store" });
+        const h = (await r.json()) as Health;
+        if (!stop) { setHealth(h); setDown(!r.ok || !h.ok); }
+      } catch { if (!stop) setDown(true); }
+    };
+    void ask();
+    const id = setInterval(ask, everyMs);
+    return () => { stop = true; clearInterval(id); };
+  }, [everyMs]);
+  const state: EngineState = down ? "down" : health === null ? "unknown" : busy ? "busy" : "ready";
+  return { state, health };
+}
+
+const ENGINE_WORD: Record<EngineState, string> = { ready: "Engine ready", busy: "Working", down: "Engine not reachable", unknown: "Connecting" };
+export function EngineChip({ state, label }: { state: EngineState; label?: string }) {
+  return <span className="st-engine" data-state={state}><i />{label ?? ENGINE_WORD[state]}</span>;
+}
+
+// ---- About --------------------------------------------------------------------------------------------------------
+/** One link line of the About sheet: its kind, its title (a link when live), its state when not live, and a QR button
+ *  (only a live link has a code to show). */
+function LinkLine({ l, onQr }: { l: Link; onQr: (l: Link) => void }) {
+  const live = l.state === "live" && !!l.url;
+  return (
+    <div className="st-link-line">
+      <span className="st-link-kind">{l.kind}</span>
+      {live ? <a className="st-link-text st-about-link" href={l.url} target="_blank" rel="noopener noreferrer">{l.title}</a> : <span className="st-link-text" data-later="">{l.title}</span>}
+      {live ? null : <span className="st-link-state">{l.state}</span>}
+      <button className="st-link-qr" disabled={!live} title={live ? "Show as QR code" : "Not public yet"} aria-label={`Show ${l.title} as a QR code`} onClick={() => onQr(l)}><Icon name="qr" /></button>
+    </div>
+  );
+}
+
+/** A QR code as SVG, dark on white, with its quiet zone. */
+export function QrCode({ value, size = 260, label }: { value: string; size?: number; label?: string }) {
+  const { size: n, d } = qrPath(value);
+  return <svg className="st-qr" role="img" aria-label={label ?? `QR code: ${value}`} viewBox={`0 0 ${n} ${n}`} width={size} height={size} shapeRendering="crispEdges"><rect width={n} height={n} fill="#fff" /><path d={d} fill="#141413" /></svg>;
+}
+
+/** The About sheet: one compact page that fits a 1440 x 900 screen.
+ *  Always shown: the project, this tool's authors and `links`, the funders' logos. Project links, Research team, Project
+ *  and Funding fold, one open at a time. A link's QR button lays its code over the whole sheet; a click anywhere on it,
+ *  or Escape, goes back. */
+export function About({ app, credits, links, onClose }: { app: AppName | "home"; credits?: ReactNode; links?: Link[]; onClose: () => void }) {
+  const tool = toolCredits(app);
+  const [open, setOpen] = useState<string | null>("links");
+  const [qr, setQr] = useState<Link | null>(null);
+  // subscribed once, the latest onClose and QR state read from refs (see HowItWorksPage)
+  const latest = useRef({ onClose, qr }); latest.current = { onClose, qr };
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { if (latest.current.qr) setQr(null); else latest.current.onClose(); } };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  const authors = PROJECT.research.reduce((n, p) => n + p.authors.length, 0);
+  const fold = (id: string, title: string, body: ReactNode, count?: number) => (
+    <section className="st-about-fold" data-open={open === id ? "" : undefined}>
+      <button className="st-about-fold-head" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>
+        <h3>{title}{count ? <span className="st-about-fold-n">{count}</span> : null}</h3><Icon name="chevron" />
+      </button>
+      {open === id ? <div className="st-about-fold-body">{body}</div> : null}
+    </section>
+  );
+  return (
+    <div className="st-about-back" onClick={onClose}>
+      <div className="st-about" role="dialog" aria-label="About" onClick={(e) => e.stopPropagation()}>
+        <header className="st-about-head">
+          <span className="st-label st-label--dot">{app === "home" ? "About" : APPS[app].title}</span>
+          <h2>{PROJECT.name}</h2>
+          <p className="st-about-title">{PROJECT.title}</p>
+        </header>
+        {/* who made this tool and its own links, first and highlighted */}
+        {credits ? <section className="st-about-tool"><h3>This tool</h3><div>{credits}</div>{links?.length ? <div className="st-about-tool-links">{links.map((l) => <LinkLine key={l.title} l={l} onQr={setQr} />)}</div> : null}</section>
+          : tool ? (
+            <section className="st-about-tool">
+              <h3>This tool</h3>
+              <div className="st-about-tool-lead"><span>Lead author</span><b>{tool.lead}</b></div>
+              <div className="st-about-tool-co"><span>Co-authors</span>{tool.coAuthors.join(", ")}</div>
+              {links?.length ? <div className="st-about-tool-links">{links.map((l) => <LinkLine key={l.title} l={l} onQr={setQr} />)}</div> : null}
+            </section>
+          ) : null}
+        <div className="st-about-folds">
+          {fold("links", "Project links", PROJECT_LINKS.map((l) => <LinkLine key={l.title} l={l} onQr={setQr} />), PROJECT_LINKS.length)}
+          {fold("team", "Research team", (
+            <div className="st-about-orgs">
+              {PROJECT.research.map((p) => (
+                <section key={p.institution} className="st-about-org">
+                  <span className="st-about-inst">{p.institution}</span>
+                  <a className="st-about-chair" href={p.url} target="_blank" rel="noopener noreferrer">{p.chair}</a>
+                  <ul>{p.authors.map((a) => <li key={a.name}><span>{a.name}</span><span className="st-about-role">{a.role}</span></li>)}</ul>
+                </section>
+              ))}
+            </div>
+          ), authors)}
+          {fold("project", "Project", (
+            <dl>
+              <dt>Practice</dt><dd>{PROJECT.practice.map((p) => <div key={p.name}>{p.name}, {p.role.toLowerCase()}</div>)}</dd>
+              <dt>Duration</dt><dd>{PROJECT.duration}</dd>
+              <dt>Coordination</dt><dd>{PROJECT.coordination.join(", ")}</dd>
+              <dt>Supervision</dt><dd>{PROJECT.supervision.join(", ")}</dd>
+            </dl>
+          ))}
+          {fold("funding", "Funding", (
+            <div className="st-about-funding">
+              <p className="st-about-fund">{PROJECT.funding}</p>
+              <p className="st-about-fund" lang="de">{PROJECT.fundingDe}</p>
+              <p className="st-about-code">Funding code {PROJECT.fundingCode}</p>
+            </div>
+          ))}
+        </div>
+        {/* Zukunft Bau first on the About sheet */}
+        <div className="st-about-logos"><FunderLogos order={["zukunftbau", "bmwsb", "bbsr"]} cls={(k) => (k === "zukunftbau" ? "st-about-zb" : undefined)} /></div>
+        <div className="st-about-foot">
+          <button className="st-btn st-btn--secondary st-btn--sm" onClick={onClose}>Close</button>
+          <span className="st-about-version">Version {VERSION} · Demonstrator code {PROJECT.license}</span>
+        </div>
+        {qr?.url ? (
+          <div className="st-about-qr" role="dialog" aria-label={`QR code: ${qr.title}`} onClick={() => setQr(null)}>
+            <button className="st-about-qr-back"><Icon name="prev" />Back to About</button>
+            <div className="st-about-qr-mid">
+              <span className="st-label st-label--dot">{qr.kind}</span>
+              <b className="st-about-qr-title">{qr.title}</b>
+              <div className="st-about-qr-card"><QrCode value={qr.url} size={260} label={`QR code for ${qr.title}`} /></div>
+              <span className="st-about-qr-hint">Point your phone's camera at the code</span>
+              <span className="st-about-qr-addr">{linkAddress(qr)}</span>
+            </div>
+            <span className="st-about-qr-close">Click or tap anywhere to go back</span>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+// ---- funder logos, from PROJECT.funders (a marked place stands in for any logo with have: false) ------------------
+const LOGO_SRC: Record<string, string> = { bmwsb, zukunftbau };
+function FunderLogos({ cls, order }: { cls?: (key: string) => string | undefined; order?: string[] }) {
+  const list = order ? [...PROJECT.funders].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)) : PROJECT.funders;
+  return <>{list.map((f) => f.have && LOGO_SRC[f.key]
+    ? <img key={f.key} className={cls?.(f.key)} src={LOGO_SRC[f.key]} alt={f.name} />
+    : <span key={f.key} className="st-logo-missing" title={f.name + ": the logo comes with the funder's official set"}>{f.key.toUpperCase()} logo</span>)}</>;
+}
+
+// ---- partner logos -------------------------------------------------------------------------------------------------
+/** The funder's logos as the header shows them, at its very right: the ministry and
+ *  Zukunft Bau in their original colours under a small "Funded by" (PROJECT.funders), with nothing drawn around them. They need a light
+ *  ground: the header is light in both themes. `height` is the ministry logo's height in px; the Zukunft Bau wordmark
+ *  is drawn at 0.8 of it. `heading={false}` leaves out "Funded by". */
+export function PartnerLogos({ height = 26, heading = true }: { height?: number; heading?: boolean }) {
+  return (
+    <span className="st-partners" style={{ ["--st-logo-h" as string]: height + "px" }}>
+      {heading ? <span className="st-partners-head">Funded by</span> : null}
+      <span className="st-partners-logos">
+        <FunderLogos cls={(k) => (k === "zukunftbau" ? "st-partners-zb" : undefined)} />
+      </span>
+    </span>
+  );
+}
+
+// ---- header and frame ---------------------------------------------------------------------------------------------
+/** The top line of every app: a 64 px bar across the window, light in both themes (the
+ *  dark frame starts under it). Left: the lockup (links Home) with the two universities named under the wordmark, a
+ *  hairline, the tool's name in text and its one line in mono (the launcher shows the project's line). Right, in this
+ *  order: `children` (the app's own actions), the engine's state, Start over, a hairline, Home, How it works, About,
+ *  light or dark, a hairline, and at the very right the funder's logos under "Funded by" (`PartnerLogos`).
+ *
+ *  The template parts:
+ *  - `onStartOver`: shows Start over. It takes the app back to its opening state, which the app defines and resets
+ *    itself. With `startOverAsk` (say it only while work would be lost) a small confirm asks first; after it, a note
+ *    "Started over" shows for a moment.
+ *  - `how`: shows How it works, which opens the app's `HowItWorks` page over the app.
+ *  - `links`: this tool's own links on the About sheet, above the project's. */
+/** When Start over last ran: module-level, so the "Started over" note survives an app that resets by remounting itself under a new key (archive, 2026-12-13). */
+let startedAt = 0;
+const START_NOTE_MS = 2600;
+export function AppHeader({ app, engine, credits, links, how, onStartOver, startOverAsk, children }: {
+  app: AppName | "home"; engine?: EngineState; credits?: ReactNode; links?: Link[]; how?: HowItWorks | HowPage;
+  onStartOver?: () => void; startOverAsk?: string; children?: ReactNode;
+}) {
+  const [theme, setTheme] = useState<Theme>(readTheme());
+  const [about, setAbout] = useState(false);
+  const [howOpen, setHowOpen] = useState(false);
+  const [howAt, setHowAt] = useState<string | number | undefined>(undefined);
+  // openHowItWorks(section) from anywhere in the app
+  useEffect(() => {
+    const open = (e: Event) => { setHowAt((e as CustomEvent<string | number | undefined>).detail); setHowOpen(true); };
+    window.addEventListener("st-how-open", open);
+    return () => window.removeEventListener("st-how-open", open);
+  }, []);
+  const [ask, setAsk] = useState(false);
+  const [done, setDone] = useState(() => Date.now() - startedAt < START_NOTE_MS);
+  useEffect(() => { if (!done) return; const t = window.setTimeout(() => setDone(false), Math.max(0, START_NOTE_MS - (Date.now() - startedAt))); return () => window.clearTimeout(t); }, [done]);
+  const flip = () => { const t: Theme = theme === "dark" ? "light" : "dark"; applyTheme(t); setTheme(t); };
+  const startOver = () => { setAsk(false); startedAt = Date.now(); onStartOver?.(); setDone(true); };
+  useEffect(() => {
+    if (!ask) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setAsk(false); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [ask]);
+  return (
+    <>
+    <header className="st-header st-topline">
+      <a className="st-lockup" href={LAUNCHER_URL} title="Home">
+        <span className="st-logo"><span className="st-mark"><Mark /></span><Wordmark /></span>
+        <span className="st-topline-unis">Bauhaus-Universität Weimar &amp; TU Dresden</span>
+      </a>
+      <span className="st-lockup-div" />
+      {app !== "home" ? <span className="st-topline-name">{APPS[app].title}</span> : null}
+      <span className="st-topline-line">{app !== "home" ? APPS[app].line : PROJECT.line}</span>
+      <nav className="st-topline-right">
+        {children}
+        {engine ? <EngineChip state={engine} /> : null}
+        {onStartOver ? (
+          <span className="st-startover">
+            <button className="st-topbtn" aria-expanded={ask} onClick={() => (startOverAsk ? setAsk(!ask) : startOver())}><Icon name="reset" /><span>Start over</span></button>
+            {ask ? (
+              <div className="st-startover-ask" role="dialog" aria-label="Start over?">
+                <b>Start over?</b>
+                <p>{startOverAsk}</p>
+                <div><button className="st-btn st-btn--secondary st-btn--sm" onClick={() => setAsk(false)}>Keep working</button><button className="st-btn st-btn--primary st-btn--sm" onClick={startOver}>Start over</button></div>
+              </div>
+            ) : null}
+          </span>
+        ) : null}
+        {onStartOver ? <span className="st-topline-div" /> : null}
+        {app !== "home" ? <a className="st-topbtn" href={LAUNCHER_URL}><Icon name="back" /><span>Home</span></a> : null}
+        {how && app !== "home" ? <button className="st-topbtn" aria-pressed={howOpen} onClick={() => { setHowAt(undefined); setHowOpen(true); }}><Icon name="book" /><span>How it works</span></button> : null}
+        <button className="st-topbtn" onClick={() => setAbout(true)}><Icon name="info" /><span>About</span></button>
+        <button className="st-topbtn st-topbtn--icon" onClick={flip} title="Light or dark" aria-label="Light or dark"><Icon name={theme === "dark" ? "sun" : "moon"} /></button>
+        <span className="st-topline-div" />
+        <PartnerLogos />
+      </nav>
+    </header>
+    {done ? <div className="st-startover-done" role="status"><Icon name="check" />Started over</div> : null}
+    {about ? <About app={app} credits={credits} links={links} onClose={() => setAbout(false)} /> : null}
+    {howOpen && how && app !== "home" ? <HowItWorksPage app={app} how={how} at={howAt} onClose={() => setHowOpen(false)} /> : null}
+    </>
+  );
+}
+
+// ---- the frame: side panels, canvas, pills, run line -----------------------------
+type Side = "left" | "right";
+const PANEL_MIN = 240, PANEL_MAX = 560;
+function usePanelState(key: string, width: number) {
+  // stored only once the visitor resizes or collapses, with the default it was made against: when an app changes its
+  // default width, a width kept against an older default (or stored before the default was kept) gives way to the new one
+  const read = (): { open: boolean; width: number } => {
+    try {
+      const v = JSON.parse(localStorage.getItem(key) ?? "");
+      if (typeof v?.width === "number") return { open: v.open !== false, width: v.base === width ? v.width : width };
+    } catch { /* first visit */ }
+    return { open: true, width };
+  };
+  const [st, setState] = useState(read);
+  const setSt = (next: { open: boolean; width: number }) => {
+    setState(next);
+    try { localStorage.setItem(key, JSON.stringify({ ...next, base: width })); } catch { /* private mode */ }
+  };
+  return [st, setSt] as const;
+}
+
+/** A side panel of the frame: a title with a collapse button, its content scrolling, a grip on its inner edge to resize
+ *  it (double-click: back to its width), collapsed a 40 px strip with the title upright and an optional `badge`. Width and
+ *  open state are kept per app in the browser. Used by `AppShell`; an app does not place it itself. */
+function Panel({ app, side, slot = side, title, badge, width, children }: { app: string; side: Side; slot?: string; title: string; badge?: ReactNode; width: number; children: ReactNode }) {
+  const [st, setSt] = usePanelState(`spatialtimber.${app}.panel.${slot}`, width);
+  const drag = useRef<{ x: number; w: number } | null>(null);
+  const down = (e: React.PointerEvent) => { drag.current = { x: e.clientX, w: st.width }; (e.target as Element).setPointerCapture(e.pointerId); };
+  const move = (e: React.PointerEvent) => {
+    if (!drag.current) return;
+    const dx = (e.clientX - drag.current.x) * (side === "left" ? 1 : -1);
+    setSt({ open: true, width: Math.round(Math.min(PANEL_MAX, Math.max(PANEL_MIN, drag.current.w + dx))) });
+  };
+  const up = () => { drag.current = null; };
+  if (!st.open) {
+    return (
+      <aside className="st-side st-side--closed" data-side={side}>
+        <button className="st-side-strip" onClick={() => setSt({ ...st, open: true })} aria-label={`Open the ${title} panel`}>
+          <Icon name={side === "left" ? "next" : "prev"} />
+          <span className="st-side-strip-title">{title}</span>
+          {badge ? <span className="st-side-strip-badge">{badge}</span> : null}
+        </button>
+      </aside>
+    );
+  }
+  return (
+    <aside className="st-side" data-side={side} style={{ width: st.width }}>
+      <div className="st-side-head">
+        <span className="st-side-title">{title}</span>
+        <button className="st-side-fold" onClick={() => setSt({ ...st, open: false })} aria-label={`Collapse the ${title} panel`}><Icon name={side === "left" ? "prev" : "next"} /></button>
+      </div>
+      <div className="st-side-body">{children}</div>
+      <div className="st-side-grip" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+        onDoubleClick={() => setSt({ open: true, width })} title="Drag to resize, double-click to reset" />
+    </aside>
+  );
+}
+
+/** The region under the canvas for results that are not a canvas (archive, 2026-12-12; APP_RULES 4 and 5): no grid,
+ *  a title with a large count at its head (`count`, a ReactNode: put the number in <b> and a short breakdown after it),
+ *  its content scrolling, a grip on its top edge to resize it (double-click: back to its height), folded a 40 px bar with
+ *  the title and the count. Height and state are kept per app. Used by `AppShell` (`bottom`). */
+function BottomPanel({ app, title, count, height, children }: { app: string; title: string; count?: ReactNode; height: number; children: ReactNode }) {
+  const [st, setSt] = usePanelState(`spatialtimber.${app}.panel.bottom`, height);
+  const drag = useRef<{ y: number; h: number } | null>(null);
+  const down = (e: React.PointerEvent) => { drag.current = { y: e.clientY, h: st.width }; (e.target as Element).setPointerCapture(e.pointerId); };
+  const move = (e: React.PointerEvent) => { if (!drag.current) return; setSt({ open: true, width: Math.round(Math.min(BOTTOM_MAX, Math.max(BOTTOM_MIN, drag.current.h - (e.clientY - drag.current.y)))) }); };
+  const up = () => { drag.current = null; };
+  if (!st.open) {
+    return (
+      <section className="st-bottom st-bottom--closed">
+        <button className="st-bottom-strip" onClick={() => setSt({ ...st, open: true })} aria-label={`Open the ${title} panel`}>
+          <Icon name="chevron" /><span className="st-side-title">{title}</span>{count ? <span className="st-bottom-count st-bottom-count--small">{count}</span> : null}
+        </button>
+      </section>
+    );
+  }
+  return (
+    <section className="st-bottom" style={{ height: st.width }}>
+      <div className="st-bottom-grip" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+        onDoubleClick={() => setSt({ open: true, width: height })} title="Drag to resize, double-click to reset" />
+      <div className="st-bottom-head">
+        <span className="st-side-title">{title}</span>
+        {count ? <span className="st-bottom-count">{count}</span> : null}
+        <button className="st-side-fold" onClick={() => setSt({ ...st, open: false })} aria-label={`Collapse the ${title} panel`}><Icon name="chevron" /></button>
+      </div>
+      <div className="st-bottom-body">{children}</div>
+    </section>
+  );
+}
+const BOTTOM_MIN = 120, BOTTOM_MAX = 720;
+
+/** A glass pill floating over the canvas, as in the studio: the result picker, a view switch, zoom, a legend chip.
+ *  `at`: where on the canvas (top-left, top-right, left, bottom-right, bottom-left). Several at one place: put them in
+ *  one pill. `round` gives the fully rounded shape of a switch. */
+export function CanvasPill({ at, round, children }: { at: "top-left" | "top-right" | "left" | "bottom-left" | "bottom-right"; round?: boolean; children: ReactNode }) {
+  return <div className={"st-pill" + (round ? " st-pill--round" : "")} data-at={at}>{children}</div>;
+}
+
+/** The run line at the canvas foot: what the next run will use and its action, or, while it runs, what it is doing,
+ *  its progress and Stop. Idle: `children` (chips of what the run will use, class `st-chip`), `message`, then `action`
+ *  (the run button). Running: `message`, `detail`, `progress` 0..1 (leave it out while unknown), Stop if `onStop`.
+ *  `prominent`: the run as the main thing of the app (a clay edge, larger, a full-size primary button), for `runAt="top"`. */
+export function RunLine({ running, message, detail, progress, onStop, action, prominent, children }: { prominent?: boolean; running?: boolean; message?: ReactNode; detail?: ReactNode; progress?: number; onStop?: () => void; action?: ReactNode; children?: ReactNode }) {
+  if (running) {
+    return (
+      <div className="st-run st-run--running" role="status" data-prominent={prominent ? "" : undefined}>
+        <div className="st-run-row">
+          <span className="st-run-msg">{message}{detail ? <em> · {detail}</em> : null}</span>
+          {onStop ? <button className="st-run-stop" onClick={onStop}>Stop</button> : null}
+        </div>
+        <div className="st-run-bar" data-unknown={progress === undefined ? "" : undefined}><i style={progress === undefined ? undefined : { width: `${Math.round(Math.max(0, Math.min(1, progress)) * 100)}%` }} /></div>
+      </div>
+    );
+  }
+  return <div className="st-run" data-prominent={prominent ? "" : undefined}>{children}<span className="st-run-msg st-run-msg--quiet">{message}</span>{action}</div>;
+}
+
+/** The frame every app stands in: the header, then the canvas between two side panels. `left` and `right` are the
+ *  panels' content (leave one out for no panel), `leftTitle`/`rightTitle` their names (default Input and Result),
+ *  `leftBadge`/`rightBadge` a short value shown on the collapsed strip. `left2` (with `left2Title`, `left2Badge`,
+ *  `left2Width`) is an optional second left panel right of the first, folding and resizing on its own. `bottom` (with
+ *  `bottomTitle`, `bottomCount`, `bottomHeight`) is an optional region under the canvas for results (BottomPanel). The canvas carries the 0.625 m grid unless
+ *  `grid={false}` (the launcher has none); put pills (`CanvasPill`) and the run line (`run`, a `RunLine`) over it: at the canvas foot, with `runAt="top"` at its top centre (above the pills; keep the top free of them), or with `runAt="top-right"` at its top right, clear of a top-left pill. */
+export function AppShell({ app, engine, credits, links, how, onStartOver, startOverAsk, headerRight, left, right, leftTitle = "Input", rightTitle = "Result", leftBadge, rightBadge, leftWidth = 320, rightWidth = 340, left2, left2Title = "More", left2Badge, left2Width = 330, bottom, bottomTitle = "Results", bottomCount, bottomHeight = 260, grid, run, runAt = "bottom", children }: {
+  app: AppName | "home"; engine?: EngineState; credits?: ReactNode; headerRight?: ReactNode;
+  /** passed on to `AppHeader`: this tool's links, its How it works page, Start over and its question */
+  links?: Link[]; how?: HowItWorks | HowPage; onStartOver?: () => void; startOverAsk?: string;
+  left?: ReactNode; right?: ReactNode; leftTitle?: string; rightTitle?: string; leftBadge?: ReactNode; rightBadge?: ReactNode;
+  leftWidth?: number; rightWidth?: number; left2?: ReactNode; left2Title?: string; left2Badge?: ReactNode; left2Width?: number; bottom?: ReactNode; bottomTitle?: string; bottomCount?: ReactNode; bottomHeight?: number; grid?: boolean; run?: ReactNode; runAt?: "bottom" | "top" | "top-right"; children: ReactNode;
+}) {
+  const withGrid = grid ?? app !== "home";
+  return (
+    <div className="st-app">
+      <AppHeader app={app} engine={engine} credits={credits} links={links} how={how} onStartOver={onStartOver} startOverAsk={startOverAsk}>{headerRight}</AppHeader>
+      <div className="st-frame">
+        {left ? <Panel app={app} side="left" title={leftTitle} badge={leftBadge} width={leftWidth}>{left}</Panel> : null}
+        {left2 ? <Panel app={app} side="left" slot="left2" title={left2Title} badge={left2Badge} width={left2Width}>{left2}</Panel> : null}
+        {(() => {
+          const stage = (
+            <main className={"st-stage" + (withGrid ? " st-canvas" : "")}>
+              {children}
+              {run ? <div className="st-run-dock" data-at={runAt}>{run}</div> : null}
+            </main>
+          );
+          return bottom ? <div className="st-center">{stage}<BottomPanel app={app} title={bottomTitle} count={bottomCount} height={bottomHeight}>{bottom}</BottomPanel></div> : stage;
+        })()}
+        {right ? <Panel app={app} side="right" title={rightTitle} badge={rightBadge} width={rightWidth}>{right}</Panel> : null}
+      </div>
+    </div>
+  );
+}
+
+// ---- states over the stage ----------------------------------------------------------------------------------------
+export function Busy({ title, sub }: { title: string; sub?: string }) {
+  return (
+    <div className="st-busy">
+      <div className="st-busy-box">
+        <span className="st-mark"><Mark /></span>
+        <span className="st-busy-title">{title}</span>
+        {sub ? <span className="st-busy-sub">{sub}</span> : null}
+      </div>
+    </div>
+  );
+}
+
+export function ErrorNote({ title, text, onRetry }: { title: string; text?: string; onRetry?: () => void }) {
+  return (
+    <div className="st-error" role="alert">
+      <span className="st-error-title">{title}</span>
+      {text ? <span className="st-error-text">{text}</span> : null}
+      {onRetry ? <div><button className="st-btn st-btn--secondary st-btn--sm" onClick={onRetry}>Try again</button></div> : null}
+    </div>
+  );
+}
+
+/** A titled group inside a rail (the mono section line of the studio's panels). */
+export function Section({ title, tag, children, look = "mono" }: { title: string; tag?: string; children: ReactNode; look?: "mono" | "label" }) {
+  // look "label" (archive round 2): the head in the sans, 12 px bold capitals, for panels of figures
+  return (
+    <section>
+      <h3 className={"st-sec" + (look === "label" ? " st-sec--label" : "")}><span>{title}</span>{tag ? <span className="tag">{tag}</span> : null}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** The run as one compact pill (the run line's chips repeat the input panel), for
+ *  `runAt="top"`. Idle: clay, the play icon, `label` and the `estimate`. Running: paper with a clay edge, the progress
+ *  (0..1, leave it out while unknown) as a fill behind `message` and `detail`, a round × for `onStop`. Blocked: quiet,
+ *  `reason` says what is missing. */
+export function RunButton({ state = "idle", label = "Generate", estimate, message = "Generating", detail, progress, reason, onRun, onStop }: {
+  state?: "idle" | "running" | "blocked"; label?: ReactNode; estimate?: ReactNode; message?: ReactNode; detail?: ReactNode; progress?: number; reason?: ReactNode;
+  onRun?: () => void; onStop?: () => void;
+}) {
+  if (state === "running") {
+    const p = progress === undefined ? undefined : Math.round(Math.max(0, Math.min(1, progress)) * 100);
+    return (
+      <div className="st-runbtn" data-state="running" role="status" style={p === undefined ? undefined : { ["--st-run-p" as string]: `${p}%` }} data-unknown={p === undefined ? "" : undefined}>
+        <span className="st-runbtn-msg">{message}</span>
+        {detail ? <span className="st-runbtn-detail">{detail}</span> : null}
+        {onStop ? <button type="button" className="st-runbtn-stop" onClick={onStop} aria-label="Stop" title="Stop"><Icon name="x" /></button> : null}
+      </div>
+    );
+  }
+  const blocked = state === "blocked";
+  return (
+    <button type="button" className="st-runbtn" data-state={state} disabled={blocked} onClick={blocked ? undefined : onRun} title={blocked && typeof reason === "string" ? reason : undefined}>
+      <Icon name="play" />
+      <span className="st-runbtn-msg">{label}</span>
+      {blocked ? (reason ? <span className="st-runbtn-detail">{reason}</span> : null) : estimate ? <span className="st-runbtn-detail">{estimate}</span> : null}
+    </button>
+  );
+}

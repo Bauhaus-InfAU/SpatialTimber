@@ -1,0 +1,13 @@
+{
+  "name": "layout",
+  "title": "Layout Generator",
+  "description": "A trained model draws room layouts for an apartment.",
+  "port": 8773,
+  "health": "http://127.0.0.1:8773/api/health",
+  "needs_gpu": true,
+  "note": "Also the resident layout model service for the studio (INTERFACE.md). Loads the model at start, about 60 s and 25 GB on the card. Starts three processing workers in local\\envs\\stc (stc only: the studio's judge and the archive's interiors); the archive's measured rows come from the shared file through stc, no other app needed.",
+  "start": {
+    "cwd": "apps/layout",
+    "command": "..\\..\\local\\envs\\ag050\\python.exe server\\service.py"
+  }
+}

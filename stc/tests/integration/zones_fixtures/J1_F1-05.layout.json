@@ -1,0 +1,58 @@
+{
+ "shape_id": "S1-F1-05",
+ "variant": "J1-A",
+ "concept": "L-shaped studio entered straight from the lobby, its entry arm along the east party wall leading to the south facade; bathroom in the north-west corner against the bathroom of F1-04, open kitchen below it in the inner corner of the L.",
+ "legend": {
+  "s": "Studio",
+  "t": "Bathroom",
+  "k": "Open kitchen"
+ },
+ "grid": [
+  "ttttssss",
+  "ttttssss",
+  "ttttssss",
+  "ttttssss",
+  "kkkkssss",
+  "kkkkssss",
+  "kkkkssss",
+  "kkkkssss",
+  "ssssssss",
+  "ssssssss",
+  "ssssssss",
+  "ssssssss"
+ ],
+ "doors": [
+  {
+   "room": "s",
+   "from": "entrance",
+   "at": [
+    4.5,
+    12
+   ]
+  },
+  {
+   "room": "s",
+   "from": "entrance",
+   "at": [
+    5.5,
+    12
+   ]
+  },
+  {
+   "room": "t",
+   "from": "s",
+   "at": [
+    4,
+    9.5
+   ]
+  },
+  {
+   "room": "t",
+   "from": "s",
+   "at": [
+    4,
+    10.5
+   ]
+  }
+ ]
+}

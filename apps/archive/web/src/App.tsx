@@ -1,0 +1,114 @@
+// Apartment Archive: two screens in the shared frame (AppShell), switched in the header: Explore (the archive as a
+// design explorer) and Match an outline (the archive's interiors on an outline the visitor draws).
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AppShell, Busy, useEngine } from "@spatialtimber/ui";
+import { api } from "./api";
+import type { Plan, Row } from "./api";
+import { ExploreLeft, ExploreRight, ExploreStage, LoadError, useExplore } from "./Explore";
+import { MatchLeft, MatchRight, MatchStage, useMatch } from "./Match";
+import { ARCHIVE_HOW } from "./how";
+import { ARCHIVE_LINKS } from "./links";
+
+type Screen = "explore" | "match";
+
+// Explore's left panel holds the archive's tiles, open and wide enough for three columns; a
+// visitor's earlier state of the old folded pool panel is dropped once.
+try { if (!localStorage.getItem("spatialtimber.archive.tiles")) { localStorage.setItem("spatialtimber.archive.panel.left2", JSON.stringify({ open: true, width: 400 })); localStorage.setItem("spatialtimber.archive.tiles", "1"); } } catch { /* private mode */ }
+
+/** The panels' opening state: the archive's tiles open and 400 px wide, the rest as ui opens them. */
+function openingPanels() {
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith("spatialtimber.archive.panel.")) localStorage.removeItem(k);
+    localStorage.setItem("spatialtimber.archive.panel.left2", JSON.stringify({ open: true, width: 400 }));
+  } catch { /* private mode */ }
+}
+
+export function App() {
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(() => { setError(null); api.interiors().then((d) => setRows(d.rows)).catch((e) => setError(String(e.message ?? e))); }, []);
+  useEffect(load, [load]);
+  // Start over (ui header): the screens are mounted afresh at the opening state (Explore, no ranges changed, nothing
+  // picked, the start outline in Match, its undo history gone); the archive's rows and the server stay as they are
+  const [gen, setGen] = useState(0);
+  const startOver = useCallback(() => { openingPanels(); history.replaceState(null, "", "#explore"); setGen((g) => g + 1); }, []);
+  return <Screens key={gen} rows={rows} error={error} load={load} startOver={startOver} />;
+}
+
+function Screens({ rows, error, load, startOver }: { rows: Row[] | null; error: string | null; load: () => void; startOver: () => void }) {
+  const [screen, setScreen] = useState<Screen>(() => (location.hash === "#match" ? "match" : "explore"));
+  useEffect(() => { history.replaceState(null, "", screen === "match" ? "#match" : "#explore"); }, [screen]);
+  const all = rows ?? [];
+  const x = useExplore(all);
+  const m = useMatch(all);
+  const presets = usePresets(all);
+  const searching = m.job?.state === "running" || m.job?.state === "queued";
+  const { state } = useEngine(searching);
+
+  const switcher = (
+    <div className="st-seg st-ar-switch" role="tablist" aria-label="Screen">
+      <button role="tab" aria-selected={screen === "explore"} className={screen === "explore" ? "active" : ""} onClick={() => setScreen("explore")}>Explore</button>
+      <button role="tab" aria-selected={screen === "match"} className={screen === "match" ? "active" : ""} onClick={() => setScreen("match")}>Match an outline</button>
+    </div>
+  );
+  const dirty = screen !== "explore" || x.dirty || m.dirty;
+  const shell = { app: "archive", engine: state, headerRight: switcher, links: ARCHIVE_LINKS, how: ARCHIVE_HOW, onStartOver: startOver,
+    startOverAsk: dirty ? "Back to the opening view. Your ranges, picks and drawn outline are cleared." : undefined } as const;
+
+  if (!rows) {
+    return (
+      <AppShell {...shell} grid={false}>
+        {error ? <LoadError error={error} retry={load} /> : <Busy title="Reading the archive" sub="1,762 measured interiors" />}
+      </AppShell>
+    );
+  }
+  if (screen === "explore") {
+    return (
+      <AppShell {...shell} grid={false}
+        left2Title="The archive" left2Badge={String(x.inr.length)} left2Width={400} left2={<ExploreLeft x={x} />}
+        rightTitle="Selected interior" rightBadge={x.picked?.type} right={<ExploreRight rows={all} x={x} />}>
+        <ExploreStage rows={all} x={x} />
+      </AppShell>
+    );
+  }
+  // both screens keep the archive's plans in the same left panel
+  return (
+    <AppShell {...shell}
+      left2Title="The archive" left2Badge={String(m.found.length || (m.info?.same_type ?? 0))} left2Width={400} left2={<MatchLeft m={m} />}
+      rightTitle="Selected match" right={<MatchRight m={m} />}>
+      <MatchStage m={m} presets={presets} />
+    </AppShell>
+  );
+}
+
+/** The four starting outlines, each the archive's most frequent outline of its kind with one of its
+ *  interiors' plans: Rectangle (the 11.25 × 7.50 m one if the archive has it), L-shape (a notch of a quarter or more of
+ *  the box), Step (a smaller notch, or more corners), From the studio (an outline of the studio's buildings). */
+function usePresets(rows: Row[]) {
+  const top = useMemo(() => {
+    const by = new Map<string, Row[]>();
+    for (const r of rows) if (r.outline) { const l = by.get(r.outline) ?? []; l.push(r); by.set(r.outline, l); }
+    const all = [...by.entries()].sort((a, b) => b[1].length - a[1].length);
+    const pts = (k: string) => k.split(";").map((q) => q.split(",").map(Number));
+    const area = (k: string) => { const p = pts(k); let s = 0; for (let i = 0; i < p.length; i++) { const [x1, y1] = p[i], [x2, y2] = p[(i + 1) % p.length]; s += x1 * y2 - x2 * y1; } return Math.abs(s) / 2; };
+    const box = (k: string) => { const p = pts(k), xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); return [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)]; };
+    const notch = (k: string) => { const [w, h] = box(k); return 1 - area(k) / (w * h); };
+    const used = new Set<string>();
+    const pick = (name: string, ok: (k: string, l: Row[]) => boolean) => {
+      const e = all.find(([k, l]) => !used.has(k) && ok(k, l)); if (!e) return null;
+      used.add(e[0]);
+      const best = [...e[1]].sort((a, b) => (b.furn ?? 0) - (a.furn ?? 0))[0];
+      return { key: e[0], n: e[1].length, id: best.id, name, area: area(e[0]), type: best.type };
+    };
+    const rect = (k: string) => pts(k).length === 4;
+    return [
+      pick("Rectangle", (k) => rect(k) && Math.abs(box(k)[0] - 11.25) < 0.01 && Math.abs(box(k)[1] - 7.5) < 0.01) ?? pick("Rectangle", rect),
+      pick("L-shape", (k) => pts(k).length === 6 && notch(k) >= 0.25),
+      pick("Step", (k) => (pts(k).length === 6 && notch(k) < 0.25) || pts(k).length === 8),
+      pick("From the studio", (_k, l) => l.some((r) => r.studio)),
+    ].filter((t): t is NonNullable<typeof t> => t !== null);
+  }, [rows]);
+  const [plans, setPlans] = useState<Record<string, Plan>>({});
+  useEffect(() => { for (const t of top) if (!plans[t.id]) api.interior(t.id).then((p) => setPlans((m) => ({ ...m, [t.id]: p }))).catch(() => undefined); }, [top]); // eslint-disable-line react-hooks/exhaustive-deps
+  return top.filter((t) => plans[t.id]).map((t) => ({ key: t.key, n: t.n, plan: plans[t.id], name: t.name, area: t.area, type: t.type }));
+}

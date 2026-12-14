@@ -1,0 +1,72 @@
+/* D3 round 3 (boards Canvas, PlanLevels; ui APP_RULES.md 15 to 19): one place for everything over the plan. Options top
+   left (its list under it), Select, Comment and full screen top right, the floor picker on the left, the chat bar bottom
+   centre with the map's attribution one small line under it, the foot (ui CanvasFoot in the canvas host, `st-zc`,
+   lifted by `--st-foot` over the chat bar): the plan's legend the one centred pill, the zoom row bottom right. */
+
+/* her own scale bar (bottom left, in her svg) gives way to the zoom row's ScaleBar */
+.sn-mid .scale-bar { display: none; }
+
+/* a drag on the empty canvas pans */
+.sn-panning, .sn-panning * { cursor: grabbing !important; }
+
+/* the legends as the foot's pill: no place of their own any more */
+.st-zc > .st-zc-legend > .sn-fr-legend,
+.sn-work .sn-mid .st-zc > .st-zc-legend > .sn-fr-legend,
+.st-zc > .st-zc-legend > .pf-legend {
+  position: static; left: auto; right: auto; top: auto; bottom: auto; transform: none; max-width: 100%; z-index: auto;
+}
+.st-zc > .st-zc-legend > .sn-fr-legend { flex-wrap: wrap; justify-content: center; row-gap: 2px; white-space: normal; padding: 6px 12px; }
+.st-zc > .st-zc-legend > .pf-legend { min-height: 30px; }
+/* the foot over the chat bar's open history stays under it (the history is the chat's, z 25) */
+.st-zc > .st-zc-legend, .st-zc > .st-zc-kinds, .st-zc > .st-zc-zoom { z-index: 6; }
+
+/* the map's attribution: one small line under the chat bar, centred on the canvas */
+.sn-credit { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); width: min(900px, calc(100% - 32px)); z-index: 26; display: flex; justify-content: center; pointer-events: none; }
+.sn-credit .gm-foot { flex-direction: row; align-items: baseline; justify-content: center; gap: 10px; margin: 0; max-width: 100%; overflow: hidden; }
+.sn-credit .gm-credit, .sn-credit .gm-note { font: 400 9px/11px var(--st-mono); color: var(--st-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* Select, Comment and full screen stay top right at every width (no move to the foot on a narrow window) */
+.sn-work .sd-toolbar { top: 14px; bottom: auto; right: 16px; left: auto; transform: none; }
+.sd-iconbtn.sn-fullscreen.on { color: var(--st-clay); }
+
+/* toasts just above the chat bar and the foot's legend, centred on the canvas (App sets left and bottom) */
+.st-toast.sn-toast-canvas { z-index: 100; }
+
+/* the plan by levels (board PlanLevels): level 0 the apartments as type colour fields with type and area, no inner
+   lines (the structure run's interior walls are drawn from level 1 on, as panels); dimensions grey, the roof's too */
+.sd-overlay[data-level="0"] .st-walls-outline { display: none; }
+/* a thin halo in the field colour keeps the words clear of the site lines; its width is set in metres on the element */
+.dz-l0label .st-plan-apt-type, .dz-l0label .st-plan-apt-area { paint-order: stroke; stroke: rgba(var(--sn-glass2-rgb), .45); stroke-linejoin: round; }
+.dz-l0label .st-plan-apt-area { font-family: var(--st-mono); }
+.dz-l0label .st-plan-apt-area.dz-warn { fill: var(--st-warn); font-weight: 700; }
+.sn-mid .ss-dims line { stroke: var(--st-plan-dim-line, var(--st-gray)); }
+.sn-mid .ss-dims text { fill: var(--st-plan-dim-text, var(--st-gray)); font-weight: 500; }
+/* the site around (neighbours, trees, map lines) stays, quieter */
+.sn-mid .gm-canvas, .sn-mid canvas.gm-map { opacity: .7; }
+
+/* D3 round 3 part C (board Generated, GL-P and GL-A): the selected apartment's chip says where its layout comes from: the
+   clay count of the criteria not met (its list on hover or click), the source, "Variant n of N" with previous and next */
+.sn-origin {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px 0 12px; border-radius: var(--st-r-pill); white-space: nowrap;
+  border: 1px solid var(--st-hair); background: rgba(var(--sn-glass-rgb), .97); color: var(--st-ink); box-shadow: var(--st-shadow-sm, 0 1px 3px rgba(20, 20, 19, .15));
+}
+.sn-origin-src { font: 500 11.5px var(--st-sans); }
+.sn-origin-var { font: 400 11px var(--st-mono); color: var(--st-gray); padding-right: 4px; }
+.sn-origin-step { width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--st-ink); cursor: pointer; }
+.sn-origin-step svg { width: 14px; height: 14px; }
+.sn-origin-step:hover:not(:disabled) { background: var(--st-card); color: var(--st-clay-dark); }
+.sn-origin-step:disabled { color: var(--st-gray); opacity: .45; cursor: default; }
+.sn-chipunmet { position: relative; display: inline-flex; align-items: center; height: 30px; }
+.sn-chipunmet-n {
+  min-width: 20px; height: 20px; padding: 0 5px; border: 0; border-radius: var(--st-r-pill); cursor: pointer;
+  background: var(--st-clay); color: #fff; font: 700 11px var(--st-sans);
+}
+.sn-chipunmet-list {
+  display: none; position: absolute; top: 34px; left: -8px; z-index: 8; min-width: 190px; flex-direction: column; gap: 4px; padding: 10px 12px;
+  background: var(--st-paper); color: var(--st-ink); border: 1px solid var(--st-hair); border-radius: var(--st-r-md); box-shadow: var(--st-shadow-float);
+  font: 400 12px var(--st-sans); white-space: nowrap;
+}
+.sn-chipunmet-list b { font: 600 12px var(--st-sans); margin-bottom: 2px; }
+.sn-chipunmet-item::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--st-clay); margin-right: 7px; vertical-align: 1px; }
+.sn-chipunmet:hover .sn-chipunmet-list, .sn-chipunmet.on .sn-chipunmet-list { display: flex; }
+.ex-roomchip.up .sn-chipunmet-list { top: auto; bottom: 34px; }

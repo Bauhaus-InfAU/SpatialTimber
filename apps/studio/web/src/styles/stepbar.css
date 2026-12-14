@@ -1,0 +1,196 @@
+/* D3 round 1 (the architect's go 2026-12-13; boards "Frame and header" and "Step card and Run", values from their d2.css): the
+   header's project button and its menu; the step bar under the header (ui/PipelineBar.tsx), 80 px, the whole bar in clay
+   (the theme's --st-clay: light #D97757, dark #E0896B), all text ink #141413 (5.9:1 and 7.0:1), secondary text ink 86 %
+   into clay (4.9:1 and 5.6:1). Inside the bar clay is no highlight: the running step is an ink inset (text #F4F1EA, a
+   clay icon and a clay progress line), the open step a tab in its card's colour with the card hanging from it as one
+   shape, Run and Stop ink buttons in one block at the end of the steps that carries the run's status. The top stays
+   144 px (64 header + 80 bar). Then the switches that replaced the page's checkboxes. */
+
+/* ── the header: one project button, its menu ── */
+.sn-projmenu-wrap { position: relative; display: inline-flex; min-width: 0; }
+.sn-projbtn { gap: 8px; max-width: 340px; }
+.sn-projbtn b.sn-project-name { font: 600 13px var(--st-sans); letter-spacing: 0; color: var(--st-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sn-projbtn .chev { display: inline-flex; }
+.sn-projbtn .chev svg { width: 13px; height: 13px; }
+.sn-projbtn[aria-expanded="true"] { color: var(--st-ink); background: var(--st-hair); }
+.sn-projmenu { position: absolute; z-index: 60; top: calc(100% + 8px); left: -8px; display: flex; flex-direction: column; min-width: 280px; max-width: min(560px, 92vw); padding: 6px; border-radius: 12px; background: var(--st-paper); border: 1px solid var(--st-line); box-shadow: 0 8px 28px rgba(0, 0, 0, .3); color: var(--st-ink); font-family: var(--st-sans); text-align: left; }
+.sn-projmenu button { display: flex; align-items: center; gap: 9px; width: 100%; height: 32px; padding: 0 9px; border: 0; border-radius: 7px; background: transparent; font: 400 13px var(--st-sans); color: var(--st-ink); text-align: left; cursor: pointer; white-space: nowrap; }
+.sn-projmenu button:hover, .sn-projmenu button:focus-visible { background: color-mix(in srgb, var(--st-gray) 14%, transparent); outline: none; }
+.sn-projmenu button svg { width: 15px; height: 15px; color: var(--st-gray); flex: none; }
+.sn-projmenu hr { border: 0; border-top: 1px solid var(--st-line); margin: 5px 2px; }
+.sn-projmenu .lbl { padding: 6px 9px 2px; font: 500 10px var(--st-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--st-gray); }
+.sn-projmenu code.sd-project-folder { display: block; padding: 2px 9px 8px; font: 400 11.5px/1.45 var(--st-mono); color: var(--st-ink-2); white-space: normal; overflow: visible; word-break: break-all; user-select: all; -webkit-user-select: all; cursor: text; }
+/* the header is light in both themes (ui's app.css); its menu, like the board's, follows the page's theme: in dark the
+   dark theme's values (ui's theme-dark.css), set again here because the header redefines the tokens for its children */
+:root[data-theme="dark"] .sn-projmenu { color-scheme: dark; --st-ink: #ECE9E1; --st-ink-2: #D9D5CB; --st-paper: #1E1D1A; --st-gray: #A39F95; --st-line: rgba(236, 233, 225, .15); }
+
+/* ── the step bar ── */
+.sb-bar {
+  --sb-ink: #141413; --sb-ink2: color-mix(in srgb, #141413 86%, var(--st-clay)); --sb-line: rgba(20, 20, 19, .3); --sb-on-ink: #F4F1EA; --sb-on-ink2: color-mix(in srgb, #F4F1EA 82%, #141413);
+  position: relative; height: 80px; box-sizing: border-box; display: flex; align-items: center; gap: 0; padding: 0 16px;
+  background: var(--st-clay); color: var(--sb-ink); border-bottom: 1px solid rgba(20, 20, 19, .35); font-family: var(--st-sans);
+}
+.sb-bar button { font-family: var(--st-sans); }
+.sb-bar button:focus-visible { outline: 2px solid var(--sb-ink); outline-offset: 2px; }
+
+/* the Brief block */
+.sb-brief { flex: none; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px 0 12px; border-radius: 12px; border: 1px solid var(--sb-line); background: transparent; color: var(--sb-ink); text-align: left; cursor: pointer; box-sizing: border-box; }
+.sb-brief:hover { background: rgba(20, 20, 19, .08); }
+.sb-bmark { position: relative; flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; box-sizing: border-box; font: 650 12px var(--st-sans); border: 1.5px dashed var(--sb-ink); color: var(--sb-ink); }
+.sb-bmark.ready { border: 0; background: var(--sb-ink); color: var(--st-clay); }
+.sb-bmark svg { width: 13px; height: 13px; }
+.sb-bmark .dot { position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--sb-ink); box-shadow: 0 0 0 2px var(--st-clay); }
+.sb-btx { display: flex; flex-direction: column; line-height: 1.2; }
+.sb-btx b { font: 600 16px var(--st-sans); }
+.sb-btx small { font: 400 12px var(--st-sans); color: var(--sb-ink2); }
+.sb-sep { flex: none; width: 1px; height: 44px; margin: 0 12px; background: var(--sb-line); }
+
+/* the steps: large, their status in full (up to two lines, never cut) */
+.sb-steps { flex: 1; min-width: 0; display: flex; align-items: stretch; height: 100%; }
+.sb-step { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0 10px 0 12px; margin: 0; border: 0; border-radius: 12px; background: none; color: var(--sb-ink); text-align: left; cursor: pointer; box-sizing: border-box; }
+.sb-step:hover { background: rgba(20, 20, 19, .07); }
+.sb-num { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; box-sizing: border-box; font: 600 13px var(--st-mono); border: 2px solid rgba(20, 20, 19, .55); color: var(--sb-ink); }
+.sb-num svg { width: 16px; height: 16px; }
+.sb-num.n-done, .sb-num.n-gaps { background: var(--sb-ink); border-color: var(--sb-ink); color: var(--st-clay); }
+.sb-num.n-failed { background: var(--sb-ink); border-color: var(--sb-ink); color: var(--st-clay); }
+.sb-num.n-stale { border-color: var(--sb-ink); background: rgba(250, 249, 245, .35); }
+.sb-num.n-wait, .sb-num.n-needs, .sb-num.n-stopped { border-style: dashed; border-color: rgba(20, 20, 19, .5); color: var(--sb-ink2); }
+.sb-num.n-needs, .sb-num.n-stopped { border-color: var(--sb-ink); color: var(--sb-ink); }
+.sb-num.n-busy { border-color: var(--sb-ink); border-right-color: transparent; animation: sb-spin 1.4s linear infinite; }
+.sb-txt { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.sb-txt b { display: flex; align-items: center; font: 600 18px/1.2 var(--st-sans); letter-spacing: -.01em; white-space: nowrap; color: var(--sb-ink); }
+.sb-txt .st { margin-top: 2px; font: 400 13px/1.3 var(--st-sans); color: var(--sb-ink2); white-space: normal; overflow-wrap: anywhere; }
+.sb-txt .st.warn::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--sb-ink); vertical-align: 1px; }
+.sb-txt .lk { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; padding: 1px 6px 1px 4px; border-radius: 9px; background: rgba(20, 20, 19, .14); font: 600 11px var(--st-sans); }
+.sb-txt .lk svg { width: 12px; height: 12px; }
+.sb-line { flex: 1 1 16px; min-width: 12px; height: 1px; margin-left: 4px; background: var(--sb-line); }
+.sb-step.k-wait .sb-txt b { color: var(--sb-ink2); }
+
+/* the running step: an ink inset, light text, a clay icon and a clay progress line */
+.sb-step.k-run { margin: 6px 4px; padding: 0 12px; background: var(--sb-ink); cursor: pointer; }
+.sb-step.k-run:hover { background: var(--sb-ink); }
+.sb-step.k-run .sb-txt { margin-bottom: 4px; }
+.sb-step.k-run .sb-txt b { color: var(--sb-on-ink); }
+.sb-step.k-run .sb-txt .st { color: var(--sb-on-ink2); font-size: 12.5px; line-height: 1.28; }
+.sb-step.k-run .sb-txt .lk { background: rgba(244, 241, 234, .16); color: var(--sb-on-ink); }
+.sb-step.k-run .sb-num { border-color: var(--st-clay); border-right-color: transparent; color: var(--st-clay); animation: sb-spin 1.4s linear infinite; }
+.sb-step.k-run .sb-line { display: none; }
+.sb-prog { position: absolute; left: 12px; right: 12px; bottom: 3px; height: 3px; border-radius: 2px; background: rgba(244, 241, 234, .16); overflow: hidden; }
+.sb-prog::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--p, 0%); border-radius: 2px; background: var(--st-clay); transition: width .4s ease; }
+.sb-prog.unknown::after { width: 30%; animation: sb-slide 1.4s ease-in-out infinite; }
+@keyframes sb-spin { to { transform: rotate(360deg); } }
+@keyframes sb-slide { 0% { left: 0; } 50% { left: 70%; } 100% { left: 0; } }
+/* the spinning ring turns its number with it: the number stays upright inside a turning border */
+.sb-step.k-run .sb-num, .sb-num.n-busy { animation: none; position: relative; border-color: transparent; }
+.sb-step.k-run .sb-num::before, .sb-num.n-busy::before { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--st-clay); border-right-color: transparent; animation: sb-spin 1.4s linear infinite; }
+.sb-num.n-busy::before { border-color: var(--sb-ink); border-right-color: transparent; }
+@media (prefers-reduced-motion: reduce) { .sb-step.k-run .sb-num::before, .sb-num.n-busy::before, .sb-prog.unknown::after { animation: none; } }
+
+/* the preview while the pointer rests on Run: no box (2026-12-13: "the boxes are ugly"); the steps it runs say
+   what each will do, their numbers turn solid ink and the line between two of them thickens into one ink path towards
+   Run; the others fade */
+.sb-step.pv .sb-num { background: var(--sb-ink); border-color: var(--sb-ink); color: var(--st-clay); }
+.sb-step.pv:has(+ .sb-step.pv) .sb-line { height: 2.5px; border-radius: 2px; background: var(--sb-ink); }
+.sb-step.pv:last-child::after { content: ""; flex: 1 1 16px; min-width: 12px; height: 2.5px; margin: 0 -24px 0 4px; border-radius: 2px 0 0 2px; background: var(--sb-ink); pointer-events: none; }
+.sb-step.pv .sb-txt .st { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* one line (2026-12-13) */
+.sb-step.dim { opacity: .45; }
+
+/* the open step: a tab in its card's colour that runs into its card */
+.sb-step.open { margin: 9px 0 -1px; padding-bottom: 1px; border-radius: 12px 12px 0 0; background: var(--st-paper); box-shadow: none; }
+.sb-step.open:hover { background: var(--st-paper); }
+.sb-step.open .sb-txt b { color: var(--st-ink); }
+.sb-step.open .sb-txt .st { color: var(--st-gray); }
+.sb-step.open .sb-txt .st.warn::before { background: var(--st-clay); }
+.sb-step.open .sb-num { border-color: var(--st-clay); color: var(--st-clay); background: transparent; }
+.sb-step.open .sb-num.n-done, .sb-step.open .sb-num.n-gaps, .sb-step.open .sb-num.n-failed { background: var(--st-ink); border-color: var(--st-ink); color: var(--st-paper); }
+.sb-step.open .sb-line { display: none; }
+.sb-step.open .sb-txt .lk { background: color-mix(in srgb, var(--st-gray) 16%, transparent); color: var(--st-ink); }
+.sb-step.open.k-run .sb-prog { background: color-mix(in srgb, var(--st-clay) 22%, transparent); }
+.sn-card-pop { top: calc(100% + 6px); }
+.sn-card-pop.att { top: 100%; }
+.sn-card-pop .sn-card { background: var(--st-paper); }
+.sn-card-pop.att .sn-card { border-top: 0; border-top-left-radius: 0; box-shadow: 0 28px 36px -10px rgba(0, 0, 0, .4); }
+
+/* the Run block: Run and Stop ink buttons carrying the run's status, its menu */
+.sb-run { position: relative; flex: none; width: 330px; height: 56px; margin-left: 14px; display: flex; align-items: stretch; box-sizing: border-box; border-radius: 12px; border: 1.5px solid rgba(20, 20, 19, .5); background: transparent; color: var(--sb-ink); }
+.sb-run::after { content: none; }
+.sb-run button { border: 0; padding: 0; background: transparent; color: inherit; cursor: pointer; }
+.sb-run-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 11px; padding: 0 12px 0 14px !important; border-radius: 11px 0 0 11px; text-align: left; }
+.sb-run.k-running .sb-run-main { border-radius: 11px; }
+.sb-run-ic { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; }
+.sb-run-ic svg { width: 16px; height: 16px; }
+.sb-run-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.sb-run-t b { font: 600 15.5px var(--st-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-run-t small { margin-top: 1px; font: 400 12px/1.3 var(--st-sans); color: var(--sb-ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sb-run-t .sb-narrow { display: none; }
+.sb-run-more { position: relative; flex: none; width: 38px; display: grid; place-items: center; border-left: 1px solid rgba(20, 20, 19, .35) !important; border-radius: 0 11px 11px 0; }
+.sb-run-more svg { width: 15px; height: 15px; }
+.sb-run-more .dot { position: absolute; top: 9px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--st-clay); box-shadow: 0 0 0 1.5px currentColor; }
+.sb-run.k-idle .sb-run-main, .sb-run.k-done .sb-run-main, .sb-run.k-reading .sb-run-main { cursor: default; }
+.sb-run.k-done .sb-run-ic { background: var(--sb-ink); color: var(--st-clay); }
+.sb-run.k-done .sb-run-ic svg { width: 14px; height: 14px; }
+.sb-run.k-blocked .sb-run-ic { border: 1.5px solid var(--sb-ink); box-sizing: border-box; }
+.sb-run.k-blocked .sb-run-ic svg { width: 13px; height: 13px; }
+.sb-run.k-lit, .sb-run.k-running, .sb-run.k-failed { background: var(--sb-ink); border-color: var(--sb-ink); color: var(--sb-on-ink); }
+.sb-run.k-lit small, .sb-run.k-running small, .sb-run.k-failed small { color: var(--sb-on-ink2); }
+.sb-run.k-lit .sb-run-ic, .sb-run.k-running .sb-run-ic, .sb-run.k-failed .sb-run-ic { background: var(--st-clay); color: #141413; }
+.sb-run.k-lit .sb-run-ic svg, .sb-run.k-failed .sb-run-ic svg { width: 14px; height: 14px; }
+.sb-run.k-running .sb-run-ic svg { width: 12px; height: 12px; }
+.sb-run.k-lit .sb-run-more, .sb-run.k-failed .sb-run-more { border-left-color: rgba(244, 241, 234, .25) !important; }
+.sb-run.k-lit:hover, .sb-run.k-failed:hover { filter: brightness(1.25); }
+.sb-run.k-running::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%); border-radius: 0 0 0 11px; background: var(--st-clay); transition: width .4s ease; }
+.sb-run .sn-runmenu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; min-width: 220px; padding: 6px; border-radius: 12px; background: var(--st-card); color: var(--st-ink); border: 1px solid var(--st-line); box-shadow: var(--st-shadow-float); }
+.sb-run .sn-runmenu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: 500 13px var(--st-sans); text-align: left; cursor: pointer; }
+.sb-run .sn-runmenu button:hover, .sb-run .sn-runmenu button:focus-visible { background: var(--sn-tint, rgba(217, 119, 87, .12)); outline: none; }
+.sb-run .sn-runmenu .ck { width: 14px; color: var(--st-clay); }
+.sb-run .sn-runmenu .hint { margin: 4px 10px 2px; font-size: 11.5px; color: var(--st-gray); }
+
+/* the views on the right */
+.sb-views.st-seg { flex: none; margin-left: 14px; height: 40px; box-sizing: border-box; align-items: stretch; background: rgba(20, 20, 19, .14); border-color: transparent; }
+.sb-views.st-seg button { font: 500 14px var(--st-sans); padding: 0 14px; letter-spacing: 0; text-transform: none; color: var(--sb-ink); }
+.sb-views.st-seg button:hover { color: var(--sb-ink); background: rgba(20, 20, 19, .08); }
+.sb-views.st-seg button.active { background: var(--sb-ink); color: var(--sb-on-ink); }
+.sb-views.st-seg button i { font-style: normal; opacity: .75; margin-left: 4px; }
+
+/* the line under the bar while Run is previewed */
+.sn-pipe-note.sb-note { position: absolute; left: 0; right: 0; top: 100%; z-index: 35; padding: 7px 18px; background: var(--st-clay); color: #141413; border-top: 1px solid rgba(20, 20, 19, .35); font-size: 12.5px; box-shadow: var(--st-shadow-sm); }
+
+/* at 1366 (the board's narrow bar) */
+@media (max-width: 1500px) {
+  .sb-bar { padding: 0 10px; }
+  .sb-brief { height: 48px; padding: 0 10px 0 8px; }
+  .sb-btx small { display: none; }
+  .sb-sep { margin: 0 6px; }
+  .sb-step { gap: 9px; padding: 0 6px 0 8px; }
+  .sb-step.k-run { padding: 0 10px; flex-grow: 1.6; }
+  .sb-num { width: 28px; height: 28px; }
+  .sb-num svg { width: 14px; height: 14px; }
+  .sb-txt b { font-size: 16px; }
+  .sb-txt .st { font-size: 12px; }
+  .sb-step.k-run .sb-txt .st { font-size: 12px; }
+  .sb-line { display: none; }
+  .sb-run { width: 266px; margin-left: 8px; }
+  .sb-step.pv:last-child::after { display: none; }   /* no lines between the steps here: the solid numbers say it */
+  .sb-run-t .sb-wide { display: none; }
+  .sb-run-t .sb-narrow { display: inline; }
+  .sb-views.st-seg { margin-left: 8px; }
+  .sb-views.st-seg button { padding: 0 8px; }
+}
+@media (max-width: 1200px) {
+  .sb-run { width: 220px; }
+  .sb-txt .st { font-size: 11.5px; line-height: 1.25; }
+}
+
+/* ── the switches that replaced the page's checkboxes (ui's st-toggle; D3 round 1, the architect's comment) ── */
+.st-toggle input:disabled + .track, .st-toggle input[aria-disabled="true"] + .track { opacity: .55; }
+/* the Apartments card: the sources and Place as switches, the switch first, its words after it */
+.sn-card .ck.st-toggle { display: flex; align-items: flex-start; gap: 9px; font-size: 12.5px; color: var(--st-ink); }
+.sn-card .ck.st-toggle .track { margin-top: 0; }
+.sn-card .ck.st-toggle.last .track { opacity: .6; }
+.sn-card .c4gen { margin-left: 39px; }
+.sn-card .c4place .c4n { margin-left: 39px; }
+/* the small switches of the canvas toolbars (snap, ortho, archived) and the near-duplicate tick */
+.sd-switch.st-toggle { gap: 6px; font: 500 10.5px var(--st-mono); color: var(--st-gray); letter-spacing: .04em; }
+.sn-arow-tick.st-toggle { gap: 8px; font-size: 11.5px; color: var(--st-ink); }
+.sn-sp-switches label.st-toggle { gap: 8px; }
+.sn-card .ck.st-toggle input, .sn-card .ck.st-toggle.last input { opacity: 0; transform: none; }

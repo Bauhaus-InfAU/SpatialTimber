@@ -1,0 +1,1 @@
+{"overlay": "t015-project", "base": "base-2026-10-13", "set": [{"rule": "R6", "param": 3.0}], "title": "T015 test project: habitable rooms may have a bounding-box aspect ratio up to 3.0", "why": "a project overlay for the T015 test of a new brief (H026)"}

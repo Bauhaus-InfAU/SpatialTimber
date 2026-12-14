@@ -1,0 +1,14 @@
+{
+  "name": "spatialtimber-demonstrator",
+  "private": true,
+  "version": "0.1.0",
+  "description": "SpatialTimber Demonstrator hub: the home page, the Design Studio, the tools and the shared look. See README.md.",
+  "workspaces": ["ui", "apps/launcher/web", "apps/archive/web", "apps/mix/web", "apps/layout/web", "apps/furnisher/web", "apps/structure/web", "apps/studio/web"],
+  "engines": { "node": "20.11.0" },
+  "overrides": { "troika-three-text": "0.52.4", "troika-three-utils": "0.52.4", "splaytree": "3.2.3", "its-fine": "2.0.0", "bidi-js": "1.0.3", "@react-three/fiber": { "zustand": "5.0.14" }, "@react-three/drei": { "zustand": "5.0.14", "tunnel-rat": { "zustand": "4.5.7" } } },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "gallery": "npm run dev --workspace @spatialtimber/ui"
+  }
+}

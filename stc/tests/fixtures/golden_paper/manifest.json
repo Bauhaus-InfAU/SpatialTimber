@@ -1,0 +1,36 @@
+{
+ "note": "made by stc/tools/fixtures/record_paper_goldens.py (rebuild R5, slice 0) from the old Building Composer clone; read: the clone's files with their sha256; written: the goldens with theirs",
+ "clone_head": "c3ef5892fd977b29321117d9039eec3f1e9b8eb8",
+ "read": {
+  "design_archive/provenance/blobs/2c980690738bee521e90073677481d7bf89afc4348060ced75d1b6b68b9dbb28": "cff0dbda793638eee04490e6d2c8c853e34e9b4a1582b934c29212db01b3f455",
+  "design_archive/provenance/blobs/85d6d5091662ab9f4c4358b4bd9a63d91aa74740f85918c6a98d42b67eacf01c": "e539fd31b4465cc755694bd54d0d912d8f04c6fda3d4e6f91a783797696c7135",
+  "design_archive/provenance/blobs/fb8969bf655c68583e3b38022b7a92977ced1c844e08f612840b0f593fc5f23f": "3975deda212e9072e24ee1c8b7cf694d48d77be65acb2df07eedf96ef8ad85ef",
+  "experiments/E12_astra-designed-layouts/scripts/check.py": "0dceb0a86d52d9223974445b3160bd98fe3c6367479df029c34c1d02faf6ec79",
+  "optimizer_tasks_work/scripts/interior_alternatives.py": "20c59d4df2c7d4263234c627fce97c9300c9b34a316e957450f3ee7f943d2a5f",
+  "optimizer_tasks_work/scripts/r11.py": "cc39991d31f0dfb8f3c8f0af251fe09773bb1f83635b62ed4f46a83ca2e345b7",
+  "optimizer_tasks_work/scripts/t029build.py": "00767c09bef50849b727c123cd9db69b4c8f32f5d8891637b44f90db25b865d8",
+  "optimizer_tasks_work/scripts/v4_best_drawing.py": "c59cadd15f6b4186c49cacf4311c583dd06cc35d0b7e48f5cc3efed19845d1d1",
+  "optimizer_tasks_work/scripts/v4_designer.py": "57bab981b26183c92c5158b394f3d3bbff6fbc8c3003f6361e75277ee5107766",
+  "optimizer_tasks_work/scripts_task04/doorwall_t04.py": "6553e6a603107c4612b8acb347adc402354c0b6857a8a7734e00390697b0aa5b",
+  "optimizer_tasks_work/scripts_task04/v4_best_drawing_t04.py": "caa6f661f0da7e3331e4522bae22cef98df6522ce82d2b885def339f939f4692",
+  "optimizer_tasks_work/task_02/export_3st_mixB.json": "4329397133d30405db251dceb65c4be18ae4ae3e860b69472b4244fd060e0e65",
+  "optimizer_tasks_work/task_02/records.json": "caaa204d4c30966a6bcf0a4dbbec1e9afc791665031e717fe70239c5864826cf",
+  "optimizer_tasks_work/task_03/export_D32_3st.json": "23108a153cc64ab4337ac6a2e3313c157d696c58b39022212c389e09c342dcc6",
+  "optimizer_tasks_work/task_03/records.json": "15d13332781d2035687fbbe4dfcedeaa2e75e631b605813624fad8bd5763a903",
+  "optimizer_tasks_work/task_04/door_wall_records.json": "43505436ef11cb3bc945f7d61cbaa5dccb6604bf18e881bb8627655dc9bddf6e",
+  "optimizer_tasks_work/task_04/export_A40_3st.json": "af65e922b1061cf029930b12e8579626a48695987b11870aef14b53eee895e65",
+  "optimizer_tasks_work/task_04/records.json": "b0ba7d0a4c0d9957e2cf09073365ccfee47cda79ed1092c80690b6933bdc830d"
+ },
+ "written": {
+  "tests/fixtures/golden_paper/blobs/2c980690738bee521e90073677481d7bf89afc4348060ced75d1b6b68b9dbb28": "cff0dbda793638eee04490e6d2c8c853e34e9b4a1582b934c29212db01b3f455",
+  "tests/fixtures/golden_paper/blobs/85d6d5091662ab9f4c4358b4bd9a63d91aa74740f85918c6a98d42b67eacf01c": "e539fd31b4465cc755694bd54d0d912d8f04c6fda3d4e6f91a783797696c7135",
+  "tests/fixtures/golden_paper/blobs/fb8969bf655c68583e3b38022b7a92977ced1c844e08f612840b0f593fc5f23f": "3975deda212e9072e24ee1c8b7cf694d48d77be65acb2df07eedf96ef8ad85ef",
+  "tests/fixtures/golden_paper/doorwall/task_02_inputs.json.gz": "abcbac5485ae956cbd3586bf4829b0e8e1fdf20edd364cfbf04a044f03bed047",
+  "tests/fixtures/golden_paper/doorwall/task_03_inputs.json.gz": "10ade7098cb112cd9a4eb07dfac0f5001dcfbf275e5189b3940330715d25c1a4",
+  "tests/fixtures/golden_paper/doorwall/task_04_door_wall_records.json.gz": "f8d9fdb818fdda946a4c76d42884e1599801027942224f66138e925771f78ef3",
+  "tests/fixtures/golden_paper/doorwall/task_04_inputs.json.gz": "621b82d938e55f3ddc0469469ed8f29f757a10764ea8895eb5aff0847278518a",
+  "tests/fixtures/golden_paper/rankings.json": "3f1f31cc3ead33d6093365c985059f3204a11e24d0002a7f077ed416532e5dd6",
+  "tests/fixtures/golden_paper/rules_data.json": "a3bc9423281bd29d8170997167f19ceb4bbb5c437f5c6ddaa38705f04cbc840a",
+  "tools/data/criteria_history_paper.json": "dc5e62501acebb6901093dd54782ebc910557d1e827864922409506b9671f7b1"
+ }
+}

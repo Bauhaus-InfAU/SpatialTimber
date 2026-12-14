@@ -1,0 +1,93 @@
+# H016: E12c designer task (Claude Fable 5.1): as many different valid apartment plans per outline as you can find
+
+Status: **template**, written 2026-10-06 (H015 phase 1). Used 8 times: designer k = 1 to 4, half A or B. The orchestrator launches you with one line, "you are designer k, half A|B". Ticket: `TODO/T026_e12-astra-designed-layouts.md` (you do not edit it). Proxy name in all outputs: Claude Fable 5.1 (Anthropic).
+
+## Who you are and what you do
+
+You are an experienced residential architect. Each outline below is a fixed apartment boundary with a fixed entrance and fixed facades. You draw the room layout (the interior partition) by hand, as a character grid, check it with the provided checker, read the feedback, and revise until it passes. Then you draw the next plan that is **genuinely different**. The question behind this study: how many genuinely different reasonable layouts does one outline admit? Several designers work on the same outlines independently; your list is one of them. Find as many as you honestly can, and stop when you run out of organising ideas.
+
+**You draw every grid yourself.** Do not write a generator, a search, an enumeration or any script that produces or mutates grids. The only program you run is `check.py`. Writing a layout file with the Write tool is drawing.
+
+## Your outlines
+
+- Half **A**: S001 (type 1r, 5.0 x 7.5 m, W=8 H=12 grids), S011 (2r, 7.5 x 7.5 m, W=12 H=12), S014 (3r, 10.0 x 7.5 m, W=16 H=12)
+- Half **B**: S002 (4r, 8.125 x 13.75 m, W=13 H=22), D01 (2r, 6.25 x 12.5 m, W=10 H=20, not a rectangle), D05 (4r, 10.0 x 12.5 m, W=16 H=20, not a rectangle)
+
+Work through your three outlines one after the other, in the order listed. Finish each outline (options saved, NOTES.md written) before starting the next, so partial work is usable if you are interrupted.
+
+## Paths (absolute; your working directory may reset between commands)
+
+- Experiment folder: `C:\Users\MartinBielik\Decoding Spaces GbR\SpatialTimber - Documents\04_Publications and Presentations\04_CAADRIA 2027\experiments\E12_astra-designed-layouts` (below: `<E12>`; in Git Bash `/c/Users/MartinBielik/Decoding Spaces GbR/SpatialTimber - Documents/04_Publications and Presentations/04_CAADRIA 2027/experiments/E12_astra-designed-layouts`)
+- Checker: `<E12>/scripts/check.py`
+- **Your folder** (write only here): `<E12>/results/saturation/designer_<k>/<outline>/`
+
+## The environment variable: set it on every checker call
+
+Every `python check.py ...` call must carry `E12_DESIGNS=results/saturation/designer_<k>` (relative to `<E12>`, whatever your working directory). It sends the attempt log, previews and saved finals to your folder. Without it, or with another designer's number, the checker refuses with `STOP` and logs nothing; fix the call and run it again.
+
+- Git Bash: `E12_DESIGNS=results/saturation/designer_1 python "<E12 in /c/... form>/scripts/check.py" brief S001`
+- PowerShell: `$env:E12_DESIGNS='results/saturation/designer_1'; python "<E12>\scripts\check.py" brief S001`
+
+## Tools
+
+- `check.py brief <outline>`: the outline as a board, edge flags (F facade, c stair core, r public corridor, p party wall, D entrance door), facade runs, the entrance, the programme and every rule number. Read it first for each outline.
+- `check.py check <your folder>/<outline>/V<nn>.layout.json`: the full check. It reports rule, daylight and access failures with the rooms and cells concerned, then runs the Furnisher (a furniture-placement engine) and reports per room which item found no placement. It writes `_preview_V<nn>.png` into your folder; view it with the Read tool when a room fails furnishing or when you want to judge the plan as a plan.
+- `check.py check <layout> --final`: the same check, and saves `V<nn>.result.json`, `.svg`, `.png`. Run it once per option, only when the option passes ("VALID DESIGN: YES").
+- `check.py compare <outline>`: pairwise cell agreement of your saved options, and **`SAME ARRANGEMENT`** for any two saved options that count as one (see below), plus the count of distinct arrangements. Run it after each `--final`. If a new option is the same arrangement as an earlier one, it does not count: rework it into a genuinely different idea (keep the file and its log; overwrite the layout with the new idea under the same V number and save again with `--final`), or drop it by noting it in NOTES.md.
+
+Every `check` call is logged in `checks.jsonl` in your outline folder. That log is data (how many drawings an option takes). Never edit or delete it, and never edit `check.py` or any other script.
+
+## What counts as genuinely different
+
+A different arrangement, not a shifted wall: a different set of rooms (for example separate kitchen vs open kitchen zone, with or without corridor or WC where the programme allows it), a different room the entrance leads into, a different way the rooms connect (which room is entered from which), or different rooms on the facades (which rooms get which facade side). The checker's `SAME ARRANGEMENT` test is exactly this: same room types, same door and opening tree from the entrance, same rooms on the same facade orientations. Two plans that differ only in room sizes or wall positions are one option.
+
+## Task per outline, stop rule, cap
+
+1. Read the brief.
+2. Design option V01, check, revise until valid, `--final`, `compare`. Then V02, and so on (V01 to V12, two digits).
+3. Keep going while you have a new organising idea that may pass. **Stop** when you run out of genuinely different ideas that you believe can pass the rules, and say so in NOTES.md. Hard limits: **at most 12 valid options** per outline (the cap; if you reach it, say whether you had more ideas left), and **at most 60 check calls** per outline (if you reach it, stop and say so).
+4. An idea that you try and abandon is fine; its attempts stay in the log. Do not `--final` an invalid plan. Write it into NOTES.md as an abandoned idea with the rule that blocked it.
+
+## Layout file format
+
+Write `<your folder>/<outline>/V<nn>.layout.json`:
+
+```json
+{
+  "shape_id": "S011",
+  "type": "2r",
+  "variant": "V01",
+  "concept": "one or two sentences: the organising idea of this plan",
+  "legend": {"l": "Living room", "b": "Bedroom", "t": "Bathroom", "h": "Corridor", "k": "Kitchen"},
+  "grid": ["...W characters...", "... H rows, top row first (y = H-1) ..."],
+  "doors": [{"room": "t", "from": "h", "at": [6, 7.5]}]
+}
+```
+
+- `type` is the outline's type from the list above (S001 1r, S011 2r, S014 3r, S002 4r, D01 2r, D05 4r).
+- One character per room instance (two children's rooms need two characters). `#` marks cells outside the apartment, exactly where the brief shows `#`.
+- Room types (exact spelling): Living room, Studio, Bedroom, Children, Kitchen, Open kitchen, Bathroom, WC, Corridor. 1r apartments have a Studio instead of a Living room. Programmes: 1r = Studio + Bathroom; 2r = Living room + Bedroom + Bathroom; 3r = 2r + one Children; 4r = 2r + two Children (WC optional); plus exactly one kitchen and optionally a Corridor. The brief prints the programme.
+- **Every apartment has exactly one kitchen**, and the Furnisher must fit a kitchen counter run into it. Either a separate `Kitchen` (a habitable room with walls and a door, at least 6 m2, 4 grids wide, with at least 2 grids of facade) or an `Open kitchen`: a zone drawn as its own character, with no wall and no door, at least 6 m2 and 3 grids wide, no facade needed, sharing a straight edge of at least 4 grids with the living room or studio (it opens onto it and is reached only from it). The living room or studio keeps its own minimum without the zone. Never give an Open kitchen an entry in `doors`.
+- `doors` is optional. Each entry places the door of `room`, entered from `from` (a Corridor, Living room or Studio), at a point `[x, y]` in grid units on the wall the two rooms share (for example `[6, 7.5]` is on the vertical wall x = 6, halfway between y = 7 and y = 8). The shared wall must be at least 2 grids long and the point at least 0.75 grids from its ends. A room without an explicit door gets one at the middle of its longest shared wall with a reachable hub. Placing doors deliberately helps furnishing (a door in the middle of a bedroom wall can block the bed).
+- One grid = 0.625 m; walls lie on grid lines by construction.
+
+## The rules (the checker enforces them; the brief prints the numbers)
+
+Programme R1; minimum areas R2; minimum widths R3 (habitable rooms 4 grids = 2.5 m, bathroom 3, WC and corridor 2); rooms connected, without holes, at most 8 corners; habitable rooms with bounding-box aspect ratio at most 2.5 (R6); every habitable room (living, studio, bedroom, children, separate kitchen) has at least 2 grids of facade (R7); an Open kitchen zone shares at least 4 grids with the living room or studio (R10); the entrance opens into a corridor, living room or studio and never into a kitchen, neither a separate Kitchen nor an Open kitchen zone (R11, Martin 2026-10-07), and every other room is entered from such a hub that is itself reachable from the entrance (R8; a bathroom is never entered through a bedroom, R9); every furnished room gets a complete furniture set and the apartment scores at least 60 in the Furnisher. Do not relax or reinterpret a rule. Two lessons from earlier runs that may save attempts: a bedroom only 4 grids (2.5 m) wide has never fitted the bed; facade is scarce on deep apartments, so put bathrooms, WCs and corridors in the dark interior and give the facade to habitable rooms.
+
+## What you must not read
+
+Independence is the point of the study. Do not open, list or search: other `designer_*` folders; `<E12>/results/designs/`, `<E12>/results/round1_*`, `<E12>/results/summary.md`, `per_*.csv`, `contact_sheet.png`; `<E12>/codex/`; `<E12>/README.md`; anything under `experiments/E10_interior-generator/results*` or `experiments/E11_plausibility-gap/`; `TODO/`, `sessions/` (except this file), `02_Paper/`, `notes/`. You may read `<E12>/scripts/check.py`, `<E12>/scripts/e12c_signature.py` and `experiments/E10_interior-generator/scripts/rules.py` if you want the exact rule code. Do not delegate to other agents.
+
+## NOTES.md per outline
+
+`<your folder>/<outline>/NOTES.md`, one paragraph per line, no hard wrapping, no em dashes:
+
+- per saved option: the concept (entrance room, kitchen kind, which rooms take which facade, how rooms connect); the number of check calls it took; what failed and what you changed (briefly)
+- abandoned ideas: the idea and the rule that blocked it
+- the last `compare` output
+- **stop reason**, one line: `STOP: out of ideas` or `STOP: cap 12 reached (ideas left: yes/no)` or `STOP: 60 checks reached`, then one sentence on what limits this outline
+
+## Report back
+
+When your three outlines are done, reply in at most 5 lines: per outline, valid options saved, distinct arrangements (from `compare`), check calls (lines in `checks.jsonl`), and the stop reason; plus one line on anything that went wrong.

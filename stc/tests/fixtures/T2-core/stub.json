@@ -1,0 +1,215 @@
+{
+ "format": "apartment-mix-layouts",
+ "version": 1,
+ "units": "m",
+ "gridStep": 0.625,
+ "building": {
+  "floors": 3,
+  "contours": [
+   {
+    "id": "contour-1",
+    "name": "Contour 1",
+    "points": [
+     {
+      "x": -18.125,
+      "y": -10
+     },
+     {
+      "x": 18.125,
+      "y": -10
+     },
+     {
+      "x": 18.125,
+      "y": 3.75
+     },
+     {
+      "x": -18.125,
+      "y": 3.75
+     }
+    ]
+   }
+  ],
+  "cores": [
+   {
+    "id": "core-1",
+    "name": "Core 1",
+    "type": "stair-wrap",
+    "points": [
+     {
+      "x": -10.625,
+      "y": -2.5
+     },
+     {
+      "x": -5.625,
+      "y": -2.5
+     },
+     {
+      "x": -5.625,
+      "y": 3.75
+     },
+     {
+      "x": -10.625,
+      "y": 3.75
+     }
+    ]
+   },
+   {
+    "id": "core-2",
+    "name": "Core 2",
+    "type": "stair-wrap",
+    "points": [
+     {
+      "x": 4.375,
+      "y": -2.5
+     },
+     {
+      "x": 9.375,
+      "y": -2.5
+     },
+     {
+      "x": 9.375,
+      "y": 3.75
+     },
+     {
+      "x": 4.375,
+      "y": 3.75
+     }
+    ]
+   }
+  ],
+  "supportPoints": [
+   {
+    "id": "support-1",
+    "x": -18.125,
+    "y": 3.75
+   },
+   {
+    "id": "support-2",
+    "x": -14.375,
+    "y": 3.75
+   },
+   {
+    "id": "support-3",
+    "x": -10.625,
+    "y": 3.75
+   },
+   {
+    "id": "support-4",
+    "x": -5.625,
+    "y": 3.75
+   },
+   {
+    "id": "support-5",
+    "x": -0.625,
+    "y": 3.75
+   },
+   {
+    "id": "support-6",
+    "x": 4.375,
+    "y": 3.75
+   },
+   {
+    "id": "support-7",
+    "x": 9.375,
+    "y": 3.75
+   },
+   {
+    "id": "support-8",
+    "x": 13.75,
+    "y": 3.75
+   },
+   {
+    "id": "support-9",
+    "x": 18.125,
+    "y": 3.75
+   },
+   {
+    "id": "support-10",
+    "x": -18.125,
+    "y": -10
+   },
+   {
+    "id": "support-11",
+    "x": -14.375,
+    "y": -10
+   },
+   {
+    "id": "support-12",
+    "x": -10.625,
+    "y": -10
+   },
+   {
+    "id": "support-13",
+    "x": -5.625,
+    "y": -10
+   },
+   {
+    "id": "support-14",
+    "x": -0.625,
+    "y": -10
+   },
+   {
+    "id": "support-15",
+    "x": 4.375,
+    "y": -10
+   },
+   {
+    "id": "support-16",
+    "x": 9.375,
+    "y": -10
+   },
+   {
+    "id": "support-17",
+    "x": 13.75,
+    "y": -10
+   },
+   {
+    "id": "support-18",
+    "x": 18.125,
+    "y": -10
+   }
+  ]
+ },
+ "types": [
+  {
+   "id": "t1",
+   "name": "1r",
+   "color": "#B85C38",
+   "targetArea": 33,
+   "minArea": 27,
+   "maxArea": 40
+  },
+  {
+   "id": "t2",
+   "name": "2r",
+   "color": "#F2A54A",
+   "targetArea": 52,
+   "minArea": 40,
+   "maxArea": 60
+  },
+  {
+   "id": "t3",
+   "name": "3r",
+   "color": "#B39129",
+   "targetArea": 70,
+   "minArea": 60,
+   "maxArea": 80
+  },
+  {
+   "id": "t4",
+   "name": "4r",
+   "color": "#788C5D",
+   "targetArea": 93,
+   "minArea": 80,
+   "maxArea": 100
+  },
+  {
+   "id": "t5",
+   "name": "5r",
+   "color": "#6A9BCC",
+   "targetArea": 100,
+   "minArea": 100,
+   "maxArea": 115
+  }
+ ]
+}

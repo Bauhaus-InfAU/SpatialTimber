@@ -1,0 +1,311 @@
+{
+ "format": "stc-furniture-set@1",
+ "name": "loose-c",
+ "study": "a study set (H204, decision IN46): not in force; it estimated the loosenings that H205 then built into the Furnisher (the set furnisher-8130eaf)",
+ "title": "loose-b plus proposal 4: the 3-room kitchen for 4 and 5 rooms.",
+ "source": {
+  "repo": "https://github.com/Bauhaus-InfAU/SpatialTimber-Furnisher",
+  "commit": "d9d6a25ff1d32c8f653bd4d38bd7444781eb4fcd",
+  "library": "furnisher-engine/src/library/default/furniture_library.json",
+  "licence": "no licence file in the repository at this commit; a repository of the team (Bauhaus-Universitaet Weimar, InfAU), copied with the team's leave (memory: copy from the team is allowed)"
+ },
+ "origin": "H203 study (scratch/H203/proposals.md), decision IN45; edits ported from scratch/H203/mkvar.py",
+ "edits": [
+  {
+   "id": "sinkd112",
+   "proposal": 1,
+   "piece": "Bathroom and WC / Sinc (every apartment type)",
+   "parameter": "depth of the free area in front of the washbasin (from the wall)",
+   "before": "1.15 m (0.71 m in front of the 0.44 m basin)",
+   "after": "1.12 m (0.68 m in front)",
+   "reason": "the free area overlapped the toilet's by 2.5 cm in the 3 x 4 bathroom; together with the 1.60 m tub the room fits.",
+   "op": "remap",
+   "select": {
+    "apartment_types": null,
+    "category": null,
+    "furniture": "Sinc",
+    "variants": null
+   },
+   "u": null,
+   "v": [
+    [
+     0,
+     0.44,
+     1.15
+    ],
+    [
+     0,
+     0.44,
+     1.12
+    ]
+   ]
+  },
+  {
+   "id": "tub160",
+   "proposal": 1,
+   "piece": "Bathroom / Bathtube (apartment types 3 and 4; types 1 and 2 fall back to the type 3 tub)",
+   "parameter": "length of the tub along the wall",
+   "before": "1.70 m",
+   "after": "1.60 m",
+   "reason": "with the 1.60 m tub across the short wall of a 3 x 4 bathroom (1.725 x 2.35 m inside) the sink and the toilet fit beside it.",
+   "op": "remap",
+   "select": {
+    "apartment_types": [
+     3,
+     4
+    ],
+    "category": "Bathroom",
+    "furniture": "Bathtube",
+    "variants": null
+   },
+   "u": [
+    [
+     0,
+     1.7
+    ],
+    [
+     0,
+     1.6
+    ]
+   ],
+   "v": null
+  },
+  {
+   "id": "kidbed295",
+   "proposal": 2,
+   "piece": "Children / Bed (apartment types 3 and 4)",
+   "parameter": "free strip at the bed's end along the wall",
+   "before": "0.85 m (clear zone 3.00 m)",
+   "after": "0.80 m (clear zone 2.95 m)",
+   "reason": "the bed with its strips needed 3.00 m along the wall, 2.5 cm more than the 2.975 m of a 5 x 5 room, the criteria's minimum.",
+   "op": "remap",
+   "select": {
+    "apartment_types": [
+     3,
+     4
+    ],
+    "category": "Children",
+    "furniture": "Bed",
+    "variants": null
+   },
+   "u": [
+    [
+     0,
+     0.85,
+     2.95,
+     3.0
+    ],
+    [
+     0,
+     0.8,
+     2.9,
+     2.95
+    ]
+   ],
+   "v": null
+  },
+  {
+   "id": "bed160s60a",
+   "proposal": 5,
+   "piece": "Bedroom / Bed (apartment types 2 to 4, the double bed, variant 0: free strips on both sides)",
+   "parameter": "width of the double bed and the free strip beside it",
+   "before": "bed 2.00 m, strips 0.85 m and 0.85 m",
+   "after": "bed 1.60 m, strips 0.60 m and 0.60 m",
+   "reason": "the 2.00 m bed with its strips needed 2.90 m or more, 55 cm more than a bedroom 4 squares wide (2.35 m); a 1.60 m bed with 0.60 m beside it fits.",
+   "op": "remap",
+   "select": {
+    "apartment_types": [
+     2,
+     3,
+     4
+    ],
+    "category": "Bedroom",
+    "furniture": "Bed",
+    "variants": [
+     0
+    ]
+   },
+   "u": [
+    [
+     0,
+     0.85,
+     2.85,
+     3.7
+    ],
+    [
+     0,
+     0.6,
+     2.2,
+     2.8
+    ]
+   ],
+   "v": null
+  },
+  {
+   "id": "bed160s60b",
+   "proposal": 5,
+   "piece": "Bedroom / Bed (apartment types 2 to 4, the double bed, variant 1: at a wall)",
+   "parameter": "width of the double bed and the free strip beside it",
+   "before": "bed 2.00 m, strip 0.80 m, 0.10 m at the wall",
+   "after": "bed 1.60 m, strip 0.60 m, 0.10 m at the wall",
+   "reason": "the 2.00 m bed with its strips needed 2.90 m or more, 55 cm more than a bedroom 4 squares wide (2.35 m); a 1.60 m bed with 0.60 m beside it fits.",
+   "op": "remap",
+   "select": {
+    "apartment_types": [
+     2,
+     3,
+     4
+    ],
+    "category": "Bedroom",
+    "furniture": "Bed",
+    "variants": [
+     1
+    ]
+   },
+   "u": [
+    [
+     0,
+     0.8,
+     2.8,
+     2.9
+    ],
+    [
+     0,
+     0.6,
+     2.2,
+     2.3
+    ]
+   ],
+   "v": null
+  },
+  {
+   "id": "k1l220",
+   "proposal": 3,
+   "piece": "Kitchen / Kitchen (apartment type 1, the counter in a line)",
+   "parameter": "length of the counter",
+   "before": "2.40 m (clear zone 2.50 m)",
+   "after": "2.20 m (clear zone 2.30 m)",
+   "reason": "the counter needed 2.50 m along the wall, 15 cm more than the 2.35 m of a 4 x 4 kitchen, the criteria's minimum.",
+   "op": "remap",
+   "select": {
+    "apartment_types": [
+     1
+    ],
+    "category": "Kitchen",
+    "furniture": "Kitchen",
+    "variants": null
+   },
+   "u": null,
+   "v": [
+    [
+     -0.05,
+     0,
+     2.4,
+     2.45
+    ],
+    [
+     -0.05,
+     0,
+     2.2,
+     2.25
+    ]
+   ]
+  },
+  {
+   "id": "kL230a",
+   "proposal": 3,
+   "piece": "Kitchen / Kitchen (apartment types 2 and 3, the L, variant 0)",
+   "parameter": "length of the L's long leg",
+   "before": "2.40 m",
+   "after": "2.30 m",
+   "reason": "the L's leg needed 2.40 m, 5 cm more than the 2.35 m of a 4 x 4 kitchen, the criteria's minimum.",
+   "op": "remap",
+   "select": {
+    "apartment_types": [
+     2,
+     3
+    ],
+    "category": "Kitchen",
+    "furniture": "Kitchen",
+    "variants": [
+     0
+    ]
+   },
+   "u": [
+    [
+     0,
+     2.4
+    ],
+    [
+     0,
+     2.3
+    ]
+   ],
+   "v": null
+  },
+  {
+   "id": "kL230b",
+   "proposal": 3,
+   "piece": "Kitchen / Kitchen (apartment types 2 and 3, the L, variant 1)",
+   "parameter": "length of the L's long leg",
+   "before": "2.40 m",
+   "after": "2.30 m",
+   "reason": "the L's leg needed 2.40 m, 5 cm more than the 2.35 m of a 4 x 4 kitchen, the criteria's minimum.",
+   "op": "remap",
+   "select": {
+    "apartment_types": [
+     2,
+     3
+    ],
+    "category": "Kitchen",
+    "furniture": "Kitchen",
+    "variants": [
+     1
+    ]
+   },
+   "u": null,
+   "v": [
+    [
+     0,
+     2.4
+    ],
+    [
+     0,
+     2.3
+    ]
+   ]
+  },
+  {
+   "id": "k4as3",
+   "proposal": 4,
+   "piece": "Kitchen / Kitchen (apartment type 4: 4 and 5 rooms)",
+   "parameter": "the kitchen's variants",
+   "before": "an L of 2.45 x 3.05 m or a line of 4.80 m (5.4 m of counter)",
+   "after": "the type 3 kitchen as this set has it (an L of 2.30 x 1.80 m or a line of 3.60 m)",
+   "reason": "the type 4 kitchen needs 5 x 6 squares where the criteria allow 4 x 4; the 3-room kitchen fits the criteria's kitchens.",
+   "op": "copy_variants",
+   "select": {
+    "apartment_types": [
+     4
+    ],
+    "category": "Kitchen",
+    "furniture": "Kitchen"
+   },
+   "from": {
+    "apartment_types": [
+     3
+    ],
+    "category": "Kitchen",
+    "furniture": "Kitchen"
+   }
+  }
+ ],
+ "library_sha256": "66637d11eb8e571fc940cbd45b41186be1f398f220ee1357795968d706710d45",
+ "cli_sha256": "c1a82ec7f3592846e2f40762b5d4fc43502e847a637f4e86f4c38575764c429f",
+ "built_with": {
+  "node": "v20.11.0",
+  "esbuild": "0.25.12",
+  "furnisher_commit": "d9d6a25ff1d32c8f653bd4d38bd7444781eb4fcd",
+  "normalised": "the raw-md comment's build folder replaced by <furnisher> (tools/furniture_set.py)"
+ }
+}

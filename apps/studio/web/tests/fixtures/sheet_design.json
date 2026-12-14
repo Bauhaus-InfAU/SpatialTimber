@@ -1,0 +1,41 @@
+{
+  "head": { "id": "J7", "kind": "design", "title": "Bedrooms to the courtyard in F2-03 and F2-04", "state": "done",
+    "agent": { "name": "claude-code", "model": "opus" }, "reviewer": { "name": "claude-code", "model": "opus" },
+    "seconds": 2525, "cost_usd": 4.12, "steps": { "agent": { "cost_usd": 3.4, "wall_s": 2100 }, "reviewer": { "cost_usd": 0.72, "wall_s": 380 } }, "error": null, "candidates": false },
+  "result": {
+    "plans": [
+      { "proposal": "J7/F2-04/A", "apartment": "F2-04", "picture": "/api/studio/job_picture?folder=x&job=J7&path=plans/F2-04/A.png", "drawing": null, "concept": "Bedrooms in a row on the courtyard facade.", "valid": true, "furniture_score": 0.92, "verdict": "accepted", "lines_differ": 0, "accepted": false },
+      { "proposal": "J7/F2-03/A", "apartment": "F2-03", "picture": "/api/studio/job_picture?folder=x&job=J7&path=plans/F2-03/A.png", "drawing": null, "concept": "Wide entrance hall, both bedrooms to the courtyard.", "valid": true, "furniture_score": 0.88, "verdict": "accepted with remarks", "lines_differ": 2, "accepted": true }
+    ],
+    "lines": [], "report_md": null, "pictures": [], "card": null
+  },
+  "inputs": {
+    "summary": "The architect wants both bedrooms on the courtyard side and a wider entrance in F2-03 (comment C5).",
+    "instructions": "Put both bedrooms of F2-03 and F2-04 on the courtyard side. In F2-03 widen the entrance (the architect: \"too narrow at the entrance\").",
+    "apartments": [{ "id": "F2-03", "start": "new" }, { "id": "F2-04", "start": "accepted" }],
+    "comments": [{ "id": "C5", "text": "too narrow at the entrance", "place": "F2-03, living room" }],
+    "agent": { "name": "claude-code", "model": "opus" },
+    "suggested": { "agent": "claude-code", "model": "opus", "why": "two linked layouts on a hard outline" },
+    "brief": { "files": {
+      "criteria": "# Criteria\n\n## Rooms\n\n- [x] Every bedroom is at least **2.75 m** wide. <!-- id: min-bedroom-width -->\n- [ ] A loggia for every apartment. <!-- id: loggia -->\n- [x] The bathroom has a window. <!-- id: bath-window -->\n",
+      "goals": "# Goals\n\n- [x] Bedrooms face the quiet side. <!-- id: quiet-bedrooms -->\n"
+    }, "differ": ["criteria:min-bedroom-width"] }
+  },
+  "report": {
+    "asked": "Both bedrooms on the courtyard side in F2-03 and F2-04; a wider entrance in F2-03.",
+    "done": [{ "apartment": "F2-03", "what": "new plan, bedrooms on the courtyard", "plans": ["A"] }, { "apartment": "F2-04", "what": "the accepted plan adapted", "plans": ["A"] }],
+    "worked": ["Both bedrooms fit on the courtyard facade in both apartments."],
+    "did_not_work": [{ "what": "a 1.5 m entrance in F2-03", "why": "the core leaves only 1.25 m" }],
+    "summary": "Two plans; the entrance of F2-03 is 1.25 m wide."
+  },
+  "details": {
+    "F2-03/A": {
+      "design": { "concept": "Wide entrance hall", "outcome": "done", "items": [{ "file": "criteria", "id": "min-bedroom-width", "status": "met" }, { "file": "criteria", "id": "bath-window", "status": "met" }] },
+      "review": { "verdict": "accepted with remarks", "items": [{ "file": "criteria", "id": "min-bedroom-width", "verdict": "met", "how": "tool", "tool": "measure" }, { "file": "criteria", "id": "bath-window", "verdict": "not met", "how": "looked" }] },
+      "compare": { "n_differ": 1, "differ": [{ "file": "criteria", "id": "bath-window", "design": "met", "design_how": null, "review": "not met", "review_how": "looked", "agree": false }], "lines": [] },
+      "measures": [{ "id": "net-area", "name": "Net area", "section": "Basic", "value": "78.1 m²", "detail": null, "state": "computed" }, { "id": "daylight", "name": "Rooms with daylight", "section": "Quality", "value": "5 of 6", "detail": null, "state": "computed" }],
+      "lines": { "criteria:min-bedroom-width": "Every bedroom is at least 2.75 m wide.", "criteria:bath-window": "The bathroom has a window." },
+      "rooms": {}
+    }
+  }
+}

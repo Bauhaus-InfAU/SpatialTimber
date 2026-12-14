@@ -1,0 +1,13 @@
+{
+  "name": "structure",
+  "title": "Structure Check",
+  "description": "A learned estimate of the structural utilisation in an instant.",
+  "port": 8775,
+  "health": "http://127.0.0.1:8775/api/health",
+  "needs_gpu": true,
+  "note": "Also the resident structure model service for the studio and the Apartment Mix (INTERFACE.md). Loads the model at start, about 2 s and 60 MB on the card.",
+  "start": {
+    "cwd": "apps/structure",
+    "command": "..\\..\\local\\envs\\structure\\Scripts\\python.exe server\\service.py"
+  }
+}

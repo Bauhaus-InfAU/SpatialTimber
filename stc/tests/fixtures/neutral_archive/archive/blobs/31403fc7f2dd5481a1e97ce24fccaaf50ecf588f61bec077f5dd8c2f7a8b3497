@@ -1,0 +1,80 @@
+# Task: design apartment floor plans as an architect, check them, adapt them
+
+You are an experienced residential architect. You design the room layout (interior partition) of apartments whose outline is fixed. You do not write a generator or a search program: you draw each plan yourself, as a designer would, check it with the provided checker, read the feedback, and revise the drawing until it passes. Then you draw the next, genuinely different variant.
+
+Your working folder is this experiment folder (`E12_astra-designed-layouts`). Write only inside it.
+
+## Your shapes
+
+- S003: 1r, 3.75 x 7.5 m, 28.125 m2, 103 occurrences in the subdivision export
+- S007: 2r, 6.875 x 7.5 m, 51.562 m2, 54 occurrences in the subdivision export
+- S011: 2r, 7.5 x 7.5 m, 56.25 m2, 46 occurrences in the subdivision export
+- S015: 3r, 5.625 x 13.75 m, 77.344 m2, 37 occurrences in the subdivision export
+- S019: 4r, 15.0 x 7.5 m, 112.5 m2, 27 occurrences in the subdivision export
+
+For each shape, design **3 variants** (V1, V2, V3) that all pass the checker ("VALID DESIGN: YES"), each with a different design concept. Different means a different organising idea, not a shifted wall: for example a corridor spine vs. a living-room hub vs. a split day/night zoning; bathroom on the core side vs. between the bedrooms; open kitchen vs. separate kitchen. Aim for pairwise cell agreement below 0.85 between the variants (`compare` reports it).
+
+## Tools
+
+Run from `scripts/`:
+
+- `python check.py brief <shape>`: the outline as a board, edge flags (F facade, c stair core, r public corridor, p party wall, D entrance door), facade runs, the entrance, the programme and every rule number. Read this first, for every shape.
+- `python check.py check ../results/designs/<shape>/<variant>.layout.json`: the full check. It reports rule, daylight and access failures with the room and the cells concerned, then runs the Furnisher (a furniture-placement engine) and reports per room which furniture item found no placement. It writes a preview PNG of your plan with furniture (`results/designs/<shape>/_preview_<variant>.png`); look at it (view the image) when a room fails furnishing or when you want to judge the plan as a plan.
+- `python check.py check <layout.json> --final`: same check, and saves the final result JSON, SVG and PNG. Run it once per variant, when the variant passes.
+- `python check.py compare <shape>`: pairwise cell agreement of your final variants, and how close each is to the nearest layout of the earlier rule-based enumerator (E10). Report these numbers; do not optimise towards or away from E10.
+
+Every `check` call is logged automatically in `results/designs/<shape>/checks.jsonl`; that log is part of the experiment (how many attempts a designer needs). Do not delete or edit it.
+
+## Layout file format
+
+Write `results/designs/<shape>/<variant>.layout.json`:
+
+```json
+{
+  "shape_id": "S011",
+  "variant": "V1",
+  "concept": "one or two sentences: the organising idea of this plan",
+  "legend": {"l": "Living room", "b": "Bedroom", "t": "Bathroom", "h": "Corridor", "k": "Kitchen"},
+  "grid": ["...W characters...", "... H rows, top row first (y = H-1) ..."],
+  "doors": [{"room": "t", "from": "h", "at": [6, 7.5]}]
+}
+```
+
+- One character per room instance (two children's rooms need two characters). `#` marks cells outside the apartment, exactly where the brief shows `#`.
+- Room types (exact spelling): Living room, Studio, Bedroom, Children, Kitchen, Open kitchen, Bathroom, WC, Corridor. 1r apartments have a Studio instead of a Living room. Use the programme the brief states.
+- **Every apartment has exactly one kitchen**, and the Furnisher must fit a kitchen counter run into it. Either a separate `Kitchen` (a habitable room with walls and a door, at least 6 m2, 4 grids wide, with at least 2 grids of facade) or an `Open kitchen`: a zone you draw as its own character, with no wall and no door, at least 6 m2 and 3 grids wide, no facade needed, sharing a straight edge of at least 4 grids with the living room or studio (it opens onto it and is reached only from it). The living room or studio keeps its own minimum without the zone. Do not give an Open kitchen an entry in `doors`.
+- `doors` is optional. Each entry places the door of `room`, entered from `from` (a Corridor, Living room or Studio), at a point `[x, y]` in grid units on the wall the two rooms share (for example `[6, 7.5]` is on the vertical wall x = 6, halfway between y = 7 and y = 8). The shared wall must be at least 2 grids long and the point at least 0.75 grids from its ends. A room without an explicit door gets one at the middle of its longest shared wall with a reachable hub. Placing doors deliberately helps furnishing (a door in the middle of a bedroom wall can block the bed).
+- One grid = 0.625 m; walls lie on grid lines by construction.
+
+## The rules you must meet (the checker enforces them; the brief prints the numbers)
+
+Programme R1; minimum areas R2; minimum widths R3 (habitable rooms 4 grids = 2.5 m, bathroom 3, WC and corridor 2); rooms connected, without holes, at most 8 corners; habitable rooms with bounding-box aspect ratio at most 2.5 (R6); every habitable room (living, studio, bedroom, children, separate kitchen) has at least 2 grids of facade (R7); an Open kitchen zone shares at least 4 grids with the living room or studio (R10); the entrance opens into a corridor, living room or studio, and every other room is entered from such a hub that is itself reachable from the entrance (R8; a bathroom is never entered through a bedroom, R9); every furnished room gets a complete furniture set and the apartment scores at least 60 in the Furnisher.
+
+Do not change `check.py` or anything outside your shapes' folders; do not relax a rule. Knowledge from the earlier enumerator that may save you attempts: a bedroom only 4 grids (2.5 m) wide has never fitted the bed in the Furnisher; facade is scarce on deep apartments, so put bathrooms, WCs and corridors in the dark interior and give the facade to habitable rooms.
+
+## If a shape seems impossible
+
+Some outlines may admit no valid design under these rules (for example a 6-grid-wide studio). Try properly (at least 15 attempts with different ideas). If you conclude it is impossible, say why in the notes (which rules collide, with the numbers), and save your best attempt with `--final` anyway; it will be recorded as invalid. Do not invent rules.
+
+## What to write per shape
+
+`results/designs/<shape>/NOTES.md`, one paragraph per line, no hard wrapping, no em dashes:
+
+- per variant: the concept; the number of check calls it took; what failed along the way and what you changed in response (the design reasoning, briefly)
+- the `compare` output
+- one sentence on what makes this outline easy or hard to plan
+
+Work through your shapes one after the other; finish each shape (3 final variants, NOTES.md) before starting the next, so partial work is usable if you are interrupted. At the end print one line per shape: shape, variants valid, check calls per variant.
+
+
+## Round 2 (2026-10-02): the kitchen rule
+
+This is the second round of the experiment. In round 1 the checker accepted apartments without any kitchen (an "open kitchen" was only extra living-room area that nothing checked), and almost every plan used that loophole. The rule is now closed: every plan needs a real kitchen, separate or as an open zone, and the Furnisher checks it.
+
+Round 1 plans are in `results/round1_no-kitchen-check/designs/<shape>/` (layout JSON, PNG, NOTES.md) for the shapes that were done. You may adapt your own round-1 plans or start new ones. Either way, add a field `"origin"` to every layout JSON: `"adapted from round 1 V<n>"` or `"new"`. Do not write into the round-1 folder. Your new work goes to `results/designs/<shape>/` as described above; `checks.jsonl` there starts empty for round 2.
+
+In NOTES.md, add per variant where the kitchen went and why (separate or open, which side, what it displaced), and for adapted variants what changed against round 1.
+deprecated: `[features].enable_experimental_windows_sandbox` is deprecated. Use `[features].experimental_windows_sandbox` instead.
+Enable it with `--enable experimental_windows_sandbox` or `[features].experimental_windows_sandbox` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
+deprecated: `[features].web_search_request` is deprecated because web search is enabled by default.
+Set `web_search` to `"live"`, `"indexed"`, `"cached"`, or `"disabled"` at the top level (or under a profile) in config.toml if you want to override it.

@@ -1,0 +1,9 @@
+/* @spatialtimber/ui: everything an app needs, in order. Import once: import "@spatialtimber/ui/styles.css"; */
+@import "@fontsource-variable/inter/index.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
+@import "./tokens.css";
+@import "./components.css";
+@import "./theme-dark.css";
+@import "./plan.css";
+@import "./app.css";
+:root { --st-sans: "Inter Variable", "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif; --st-mono: "JetBrains Mono Variable", "JetBrains Mono", "Cascadia Mono", "Consolas", ui-monospace, monospace; }

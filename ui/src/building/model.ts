@@ -1,0 +1,197 @@
+// The building a visitor sets up (lifted from the Apartment Mix, apps/mix/web/src/model.ts, behaviour unchanged, so the
+// Mix and the Structure Check set it up the same way; H22, 2026-12-13): an outline from a preset (the engine's reference
+// inputs) or drawn, cores and columns placed automatically whenever the outline or the cores change (cores against the
+// longest facade, evenly; columns by the engine's own generateSupportPoints, made repeatable by a seeded random). A
+// preset keeps its own prepared cores and columns until something changes. The engine (engines/apartment-mix) is used,
+// never edited.
+import type { EditOutline } from "../outlineEdit";
+import type { Pt, WallKind } from "../planGeom";
+import { CORE_TYPES, resizeCoreToType } from "../../../engines/apartment-mix/apartment-mix-app/src/corePlan";
+import type { CoreTypeId } from "../../../engines/apartment-mix/apartment-mix-app/src/corePlan";
+import { generateSupportPoints, syncCoreAnchors } from "../../../engines/apartment-mix/apartment-mix-app/src/supports";
+import type { Shape, SupportPoint } from "../../../engines/apartment-mix/apartment-mix-app/src/types";
+import barDoc from "../../../engines/apartment-mix/reference/inputs/bar-25x12.json";
+import slabDoc from "../../../engines/apartment-mix/reference/inputs/A40-3S.json";
+
+export type { CoreTypeId, Shape, SupportPoint };
+export const GRID = 0.625;
+export const snap = (v: number) => Math.round(v / GRID) * GRID;
+
+export type Facing = "independent" | "mirrored";
+export type CoreSettings = { count: number; type: CoreTypeId; width: number; depth: number };
+export type Building = {
+  outline: EditOutline;
+  cores: Shape[];
+  columns: SupportPoint[];
+  /** Columns wanted: cleared by the visitor, none are placed again until asked. */
+  withColumns: boolean;
+  core: CoreSettings;
+  facing: Facing;
+  /** Something was moved by hand since the last automatic placement. */
+  handCores: number;
+  handColumns: number;
+  /** The preset it came from, while unchanged ("own" when drawn or changed). */
+  preset: string;
+  /** Why no cores could be placed (the outline too small), if so. */
+  why?: string;
+};
+
+export const CORE_NAME: Record<CoreTypeId, string> = { "stair-wrap": "stair round lift", "twin-lift": "straight stair" };
+export const CORE_TITLE: Record<CoreTypeId, string> = { "stair-wrap": "Stair wrapped round the lift, 5.00 × 6.25 m", "twin-lift": "Lift, hall and a straight stair, 5.63 × 3.13 m" };
+export const coreSize = (t: CoreTypeId) => { const c = CORE_TYPES.find((x) => x.id === t)!; return { width: c.width, depth: c.depth }; };
+
+type P2 = { x: number; y: number };
+const rect = (x0: number, y0: number, x1: number, y1: number) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
+/** An engine export's building (the reference inputs' form). */
+export type BuildingDoc = { building: { floors?: number; contours: { id?: string; name?: string; points: P2[] }[]; cores?: { id?: string; name?: string; type?: string; points: P2[] }[]; supportPoints?: { id?: string; x: number; y: number }[] } };
+const longDoc: BuildingDoc = { building: { floors: 4, contours: [{ id: "contour-1", name: "Contour 1", points: rect(-25, -6.25, 25, 6.25) }], cores: [{ id: "core-1", name: "Core 1", type: "stair-wrap", points: rect(-15, 0, -10, 6.25) }, { id: "core-2", name: "Core 2", type: "stair-wrap", points: rect(10, 0, 15, 6.25) }], supportPoints: [] } };
+
+export type Preset = { key: string; name: string; size: string; floors: number; doc: BuildingDoc };
+export const PRESETS: Preset[] = [
+  { key: "bar", name: "Small bar", size: "25 × 12.5", floors: 2, doc: barDoc as unknown as BuildingDoc },
+  { key: "slab", name: "Slab on columns", size: "40 × 13.75", floors: 3, doc: slabDoc as unknown as BuildingDoc },
+  { key: "long", name: "Long bar", size: "50 × 12.5", floors: 4, doc: longDoc },
+];
+
+const facadeOutline = (pts: P2[]): EditOutline => ({ points: pts.map((p) => [p.x, p.y] as Pt), kinds: pts.map(() => "facade" as WallKind), entrance: null });
+const pts = (p: P2[]) => p.map((q) => ({ x: Number(q.x), y: Number(q.y) }));
+
+/** The shapes and columns of an engine export's building (the building half of the Mix's inputsFromExport). */
+export function shapesOfDoc(doc: BuildingDoc): { contour: Shape; cores: Shape[]; columns: SupportPoint[] } {
+  const c0 = doc.building.contours[0];
+  return {
+    contour: { id: c0.id ?? "contour-1", kind: "contour", name: c0.name ?? "Contour 1", points: pts(c0.points) },
+    cores: (doc.building.cores ?? []).map((c, i) => ({
+      id: c.id ?? `core-${i + 1}`, kind: "core" as const, name: c.name ?? `Core ${i + 1}`, points: pts(c.points),
+      ...(CORE_TYPES.some((t) => t.id === c.type) ? { coreType: c.type as CoreTypeId } : {}),
+    })),
+    columns: (doc.building.supportPoints ?? []).map((p, i) => ({ id: p.id ?? `support-${i + 1}`, x: Number(p.x), y: Number(p.y) })),
+  };
+}
+
+/** A preset as the building to start from: its outline, its own cores and columns. */
+export function buildingOf(p: Preset): Building {
+  const { contour, cores, columns } = shapesOfDoc(p.doc);
+  const type = (cores[0]?.coreType ?? "stair-wrap") as CoreTypeId;
+  const box = cores[0] ? bboxOf(cores[0].points) : null;
+  return {
+    outline: facadeOutline(contour.points), cores, columns, withColumns: columns.length > 0,
+    core: { count: cores.length || 1, type, width: box ? box.w : coreSize(type).width, depth: box ? box.h : coreSize(type).depth },
+    facing: "independent", handCores: 0, handColumns: 0, preset: p.key,
+  };
+}
+
+export const bboxOf = (p: P2[]) => { const xs = p.map((q) => q.x), ys = p.map((q) => q.y); const x = Math.min(...xs), y = Math.min(...ys); return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }; };
+const signedArea = (p: Pt[]) => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[i], r = p[(i + 1) % p.length]; a += q[0] * r[1] - r[0] * q[1]; } return a / 2; };
+export const outlineArea = (p: Pt[]) => Math.abs(signedArea(p));
+export const outlineSize = (p: Pt[]) => { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); return { w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; };
+
+/** Cores placed automatically: `count` rectangles of the type's size against the longest facade (the upper one of
+ *  equals), evenly along it, on the 0.625 m grid. The reason when they do not fit. */
+export function placeCores(outline: Pt[], c: CoreSettings): { cores: Shape[] } | { why: string } {
+  const n = outline.length;
+  if (n < 3) return { why: "Close the outline to generate" };
+  let best = -1, bestL = -1, bestY = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const a = outline[i], b = outline[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]), my = (a[1] + b[1]) / 2;
+    if (L > bestL + 1e-6 || (Math.abs(L - bestL) < 1e-6 && my > bestY)) { best = i; bestL = L; bestY = my; }
+  }
+  const a = outline[best], b = outline[(best + 1) % n], L = bestL, u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+  const ccw = signedArea(outline) > 0, v = ccw ? [-u[1], u[0]] : [u[1], -u[0]];   // inward
+  const { w } = outlineSize(outline);
+  const depthRoom = Math.min(outlineSize(outline).h, w);
+  if (c.depth > depthRoom - 2 * GRID) return { why: `No room for a core: make the building at least ${(c.depth + 2 * GRID).toFixed(2)} m deep` };
+  if (c.count * c.width > L - 2 * GRID) return { why: `No room for ${c.count} cores of ${c.width.toFixed(2)} m on a ${L.toFixed(2)} m facade` };
+  const cores: Shape[] = [];
+  for (let k = 0; k < c.count; k++) {
+    const s0 = Math.max(0, Math.min(L - c.width, snap((L * (k + 0.5)) / c.count - c.width / 2)));
+    const P = (s: number, t: number) => ({ x: snap(a[0] + u[0] * s + v[0] * t), y: snap(a[1] + u[1] * s + v[1] * t) });
+    cores.push({ id: `core-${k + 1}`, kind: "core", name: `Core ${k + 1}`, coreType: c.type, points: [P(s0, 0), P(s0 + c.width, 0), P(s0 + c.width, c.depth), P(s0, c.depth)] });
+  }
+  return { cores };
+}
+
+let colId = 0;
+/** `f` with Math.random seeded by `key`: the engine spaces its columns at random, and the same building should get the
+ *  same columns (no flicker while a corner is dragged, the same plan after Reset). The engine is called unchanged. */
+function seeded<T>(key: string, f: () => T): T {
+  let s = 0; for (let i = 0; i < key.length; i++) s = (s * 31 + key.charCodeAt(i)) % 233280;
+  const r = Math.random; Math.random = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  try { return f(); } finally { Math.random = r; }
+}
+/** Columns placed automatically by the engine (generateSupportPoints), facing each facade or mirrored. */
+export const placeColumns = (outline: Pt[], cores: Shape[], facing: Facing): SupportPoint[] =>
+  seeded(JSON.stringify([outline, cores.map((c) => c.points), facing]), () => generateSupportPoints([contourOf(outline)], cores, () => `col-${++colId}`, facing));
+
+export const contourOf = (outline: Pt[]): Shape => ({ id: "contour-1", kind: "contour", name: "Contour 1", points: outline.map((p) => ({ x: p[0], y: p[1] })) });
+
+/** The building with a new outline or core settings: cores and columns placed again automatically. */
+export function replace(b: Building, patch: Partial<Pick<Building, "outline" | "core" | "facing" | "withColumns">>): Building {
+  const next: Building = { ...b, ...patch, preset: "own", handCores: 0, handColumns: 0, why: undefined };
+  const placed = placeCores(next.outline.points, next.core);
+  if ("why" in placed) return { ...next, cores: [], columns: [], why: placed.why };
+  return { ...next, cores: placed.cores, columns: next.withColumns ? placeColumns(next.outline.points, placed.cores, next.facing) : [] };
+}
+
+export const handId = () => `col-hand-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+/** The columns after one core changed (`before` to `after`): placed again while none was moved by hand, else the
+ *  engine's own syncCoreAnchors keeps the hand-moved ones and moves only those the core carried. */
+function columnsAfter(b: Building, cores: Shape[], before: Shape | null, after: Shape | null): SupportPoint[] {
+  if (!b.withColumns) return [];
+  if (!b.handColumns || !before || !after) return placeColumns(b.outline.points, cores, b.facing);
+  return syncCoreAnchors(b.columns, [contourOf(b.outline.points)], cores, before, after, handId);
+}
+/** Core `j` changed to another type, in place (the engine's resizeCoreToType keeps it against its facade). */
+export function setCoreType(b: Building, j: number, type: CoreTypeId): Building {
+  const t = CORE_TYPES.find((x) => x.id === type)!, before = b.cores[j];
+  const after: Shape = { ...before, coreType: type, points: resizeCoreToType(before, [contourOf(b.outline.points)], t) };
+  const cores = b.cores.map((c, i) => (i === j ? after : c));
+  return { ...b, cores, columns: columnsAfter(b, cores, before, after), core: cores.every((c) => c.coreType === type) ? { ...b.core, type, ...coreSize(type) } : b.core, handCores: b.handCores + 1, preset: "own" };
+}
+/** Core `j` removed (one stays). */
+export function removeCore(b: Building, j: number): Building {
+  if (b.cores.length <= 1) return b;
+  const cores = b.cores.filter((_c, i) => i !== j);
+  return { ...b, cores, columns: b.withColumns ? (b.handColumns ? b.columns : placeColumns(b.outline.points, cores, b.facing)) : [], core: { ...b.core, count: cores.length }, handCores: b.handCores + 1, preset: "own" };
+}
+/** The columns after core `j` was moved by hand from `before`: the engine's syncCoreAnchors moves those it carried. */
+export function coreMoved(b: Building, j: number, before: Shape): Building {
+  const after = b.cores[j];
+  const columns = b.columns.length ? syncCoreAnchors(b.columns, [contourOf(b.outline.points)], b.cores, before, after, handId) : b.columns;
+  return { ...b, columns, handCores: b.handCores + 1, preset: "own" };
+}
+
+/** What an app's engine can take (the Structure Check: 1 to 5 storeys, an envelope within 19.375 x 59.375 m). */
+export type BuildingLimits = {
+  /** The most floors the app's engine takes (the floor stepper's maximum). */
+  maxFloors?: number;
+  /** The largest envelope [short, long] in metres, either way round. */
+  maxSize?: [number, number];
+  /** Words for an envelope over maxSize (default "Too large for the structure model"). */
+  tooLarge?: string;
+};
+
+/** The reason the building cannot be used yet, or null. */
+export function blockedWhy(b: Building, drawing: boolean, limits?: BuildingLimits): string | null {
+  if (drawing || b.outline.points.length < 4) return "Close the outline to generate";
+  if (limits?.maxSize) {
+    const { w, h } = outlineSize(b.outline.points), [s, l] = [...limits.maxSize].sort((x, y) => x - y);
+    if (Math.min(w, h) > s + 1e-6 || Math.max(w, h) > l + 1e-6) return `${limits.tooLarge ?? "Too large for the structure model"}: at most ${s} × ${l} m`;
+  }
+  if (b.why) return b.why;
+  if (!b.cores.length) return "Place a core to generate";
+  return null;
+}
+
+// ---- the floors on the canvas: metres with y down (the engine's y up turned); floor 1 at the building's own place,
+// floors 2, 3 ... below it with a gap, as the studio stacks them
+export const FLOOR_GAP = 6;
+export const fl = (p: P2): Pt => [p.x, -p.y];
+export const boxOf = (p: Pt[]) => { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; };
+/** The canvas offset (y, metres) of floor `i` (0 = floor 1, on top; the next ones below), `h` the outline's depth. */
+export const floorDy = (i: number, h: number) => i * (h + FLOOR_GAP);
+/** The bounds of `floors` stacked floors over the outline, in canvas metres. */
+export function stackBounds(outline: Pt[], floors: number) {
+  const b = boxOf(outline.map((p) => [p[0], -p[1]] as Pt));
+  return { x0: b.x, y0: b.y - 2, x1: b.x + b.w, y1: b.y + b.h + floorDy(floors - 1, b.h) + 2 };
+}

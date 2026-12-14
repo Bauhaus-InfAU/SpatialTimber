@@ -1,0 +1,33 @@
+{
+ "what": "Plan P1: a 12 x 20 cell apartment plan with six rooms (grid and legend only), the test plan of the format 2 readings and hand measurements in tests/unit/plan2_fixture.py, test_plan2.py and test_measures_plan2.py; its doors are added by plan2_fixture.p1().",
+ "grid": [
+  "bbbbbbcccccc",
+  "bbbbbbcccccc",
+  "bbbbbbcccccc",
+  "bbbbbbcccccc",
+  "bbbbbbcccccc",
+  "bbbbbbcccccc",
+  "tttthhhhhhhh",
+  "tttthhhhhhhh",
+  "tttthhhhhhhh",
+  "tttthhhhhhhh",
+  "llllllkkkk##",
+  "llllllkkkk##",
+  "llllllkkkk##",
+  "llllllkkkk##",
+  "llllllllll##",
+  "llllllllll##",
+  "llllllllll##",
+  "llllllllll##",
+  "llllllllll##",
+  "llllllllll##"
+ ],
+ "legend": {
+  "l": "Living room",
+  "b": "Bedroom",
+  "c": "Children",
+  "h": "Corridor",
+  "t": "Bathroom",
+  "k": "Open kitchen"
+ }
+}

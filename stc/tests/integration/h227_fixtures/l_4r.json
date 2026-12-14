@@ -1,0 +1,284 @@
+{
+ "what": "H227: the staged interior 77b952ed631b03c3c58feb4b067c9f296e0a470d51dd48434413267208602b9a (scratch/archive_refill/designed, accepted by H223's compliance run), its brief and its plan (drawing format 2) as compliance.staged_interiors reads them",
+ "id": "77b952ed631b03c3c58feb4b067c9f296e0a470d51dd48434413267208602b9a",
+ "outline_key": "0.0,0.0;11.25,0.0;11.25,12.5;5.0,12.5;5.0,6.25;0.0,6.25",
+ "apt_type": "4r",
+ "staged_judged": {
+  "at": "2026-11-24T11:18:19",
+  "by": "scratch/H211/stage_fix.py (H211)",
+  "furniture_score": 98.2,
+  "furniture_set": "furnisher-8130eaf",
+  "outcome": "complies",
+  "ruleset": "base-2026-10-22+e6e9b922e29e64e79addadad37c353e4391df520142f75754593cc103c0684eb@furnisher-8130eaf"
+ },
+ "brief": {
+  "format": "floorplan-designer-brief@1",
+  "id": "C017",
+  "project": "a test building",
+  "message": "",
+  "grid_m": 0.625,
+  "outline": {
+   "rows": [
+    "########..........",
+    "########..........",
+    "########..........",
+    "########..........",
+    "########..........",
+    "########..........",
+    "########..........",
+    "########..........",
+    "########..........",
+    "########..........",
+    "..................",
+    "..................",
+    "..................",
+    "..................",
+    "..................",
+    "..................",
+    "..................",
+    "..................",
+    "..................",
+    ".................."
+   ]
+  },
+  "edges": [
+   {
+    "kind": "facade",
+    "side": "E",
+    "line": 18,
+    "from": 0,
+    "to": 20
+   },
+   {
+    "kind": "facade",
+    "side": "N",
+    "line": 20,
+    "from": 8,
+    "to": 18
+   },
+   {
+    "kind": "facade",
+    "side": "S",
+    "line": 0,
+    "from": 0,
+    "to": 18
+   },
+   {
+    "kind": "core",
+    "side": "N",
+    "line": 10,
+    "from": 0,
+    "to": 8
+   },
+   {
+    "kind": "core",
+    "side": "W",
+    "line": 8,
+    "from": 10,
+    "to": 20
+   },
+   {
+    "kind": "party",
+    "side": "W",
+    "line": 0,
+    "from": 0,
+    "to": 10
+   }
+  ],
+  "entrance_wall": [
+   {
+    "side": "N",
+    "line": 10,
+    "from": 0,
+    "to": 8
+   },
+   {
+    "side": "W",
+    "line": 8,
+    "from": 10,
+    "to": 13
+   }
+  ],
+  "default_entrance": [
+   [
+    3.5,
+    10
+   ],
+   [
+    4.5,
+    10
+   ]
+  ],
+  "apartment_type": "4r",
+  "occurrences": 111,
+  "extra": {
+   "source": {
+    "meaning": "the archive shape record this brief was written from, in that record's frame",
+    "value": {
+     "shape_id": "47ab5cfb45b72805ea55013180917d64a43e60307be2df20b78e96ffe1a7f60b",
+     "outline_key": "0.0,0.0;11.25,0.0;11.25,12.5;5.0,12.5;5.0,6.25;0.0,6.25",
+     "record": "C017",
+     "brief": "test-building",
+     "version": "v1.0"
+    }
+   }
+  }
+ },
+ "plan": {
+  "doors": [
+   {
+    "at": [
+     8,
+     10.5
+    ],
+    "from": "entrance",
+    "room": "h"
+   },
+   {
+    "at": [
+     8,
+     11.5
+    ],
+    "from": "entrance",
+    "room": "h"
+   },
+   {
+    "at": [
+     8.5,
+     14
+    ],
+    "from": "h",
+    "room": "c"
+   },
+   {
+    "at": [
+     9.5,
+     14
+    ],
+    "from": "h",
+    "room": "c"
+   },
+   {
+    "at": [
+     13.5,
+     14
+    ],
+    "from": "h",
+    "room": "d"
+   },
+   {
+    "at": [
+     14.5,
+     14
+    ],
+    "from": "h",
+    "room": "d"
+   },
+   {
+    "at": [
+     12.5,
+     10
+    ],
+    "from": "h",
+    "room": "b"
+   },
+   {
+    "at": [
+     13.5,
+     10
+    ],
+    "from": "h",
+    "room": "b"
+   },
+   {
+    "at": [
+     15,
+     11.5
+    ],
+    "from": "h",
+    "room": "t"
+   },
+   {
+    "at": [
+     15,
+     12.5
+    ],
+    "from": "h",
+    "room": "t"
+   }
+  ],
+  "grid": [
+   "########cccccddddd",
+   "########cccccddddd",
+   "########cccccddddd",
+   "########cccccddddd",
+   "########cccccddddd",
+   "########cccccddddd",
+   "########hhhhhhhttt",
+   "########hhhhhhhttt",
+   "########hhhhhhhttt",
+   "########hhhhhhhttt",
+   "LLLLLLLLLLLLbbbbbb",
+   "LLLLLLLLLLLLbbbbbb",
+   "LLLLLLLLLLLLbbbbbb",
+   "LLLLLLLLLLLLbbbbbb",
+   "LLLLLLLLLLLLbbbbbb",
+   "LLLLLLLLLLLLbbbbbb",
+   "LLLLLLLLLLLLbbbbbb",
+   "kkkkkkkkLLLLbbbbbb",
+   "kkkkkkkkLLLLbbbbbb",
+   "kkkkkkkkLLLLbbbbbb"
+  ],
+  "legend": {
+   "L": "Living room",
+   "b": "Bedroom",
+   "c": "Children",
+   "d": "Children",
+   "h": "Corridor",
+   "k": "Open kitchen",
+   "t": "Bathroom"
+  },
+  "open": [
+   {
+    "at": [
+     8.5,
+     10
+    ],
+    "rooms": [
+     "h",
+     "L"
+    ]
+   },
+   {
+    "at": [
+     9.5,
+     10
+    ],
+    "rooms": [
+     "h",
+     "L"
+    ]
+   },
+   {
+    "at": [
+     10.5,
+     10
+    ],
+    "rooms": [
+     "h",
+     "L"
+    ]
+   },
+   {
+    "at": [
+     11.5,
+     10
+    ],
+    "rooms": [
+     "h",
+     "L"
+    ]
+   }
+  ]
+ }
+}

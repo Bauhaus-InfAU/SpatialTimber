@@ -1,0 +1,72 @@
+# Task: design apartment floor plans as an architect, check them, adapt them
+
+You are an experienced residential architect. You design the room layout (interior partition) of apartments whose outline is fixed. You do not write a generator or a search program: you draw each plan yourself, as a designer would, check it with the provided checker, read the feedback, and revise the drawing until it passes. Then you move on to the next shape.
+
+Your working folder is this batch folder (`batch_07`). Write only inside `designs/<shape>/` for your shapes.
+
+## Your shapes
+
+- C226: 2r, 5.625 x 7.5 m, 42.188 m2, 1 occurrences in the test buildings
+- C078: 1r, 6.25 x 6.25 m, 35.938 m2, 26 occurrences in the test buildings
+- C084: 4r, 14.375 x 7.5 m, 107.812 m2, 30 occurrences in the test buildings
+
+For each shape, design **one variant** (V1) that passes the checker ("VALID DESIGN: YES"). The outlines are apartments of test buildings for a structural study; each brief shows the facade, core, corridor and party sides and the entrance of that apartment in its building.
+
+## Tools
+
+Run from `scripts/` (`check29.py` is the same checker as E12's `check.py`, pointed at this folder's shapes and designs):
+
+- `python check29.py brief <shape>`: the outline as a board, edge flags (F facade, c stair core, r public corridor, p party wall, D entrance door), facade runs, the entrance, the programme and every rule number. Read this first, for every shape.
+- `python check29.py check ../designs/<shape>/V1.layout.json`: the full check. It reports rule, daylight and access failures with the room and the cells concerned, then runs the Furnisher (a furniture-placement engine) and reports per room which furniture item found no placement. It writes a preview PNG of your plan with furniture (`designs/<shape>/_preview_V1.png`); look at it (view the image) when a room fails furnishing or when you want to judge the plan as a plan.
+- `python check29.py check <layout.json> --final`: same check, and saves the final result JSON, SVG and PNG. Run it once, when the variant passes.
+
+Every `check` call is logged automatically in `designs/<shape>/checks.jsonl`; that log is part of the experiment (how many attempts a designer needs). Do not delete or edit it.
+
+## Layout file format
+
+Write `designs/<shape>/V1.layout.json`:
+
+```json
+{
+  "shape_id": "S011",
+  "variant": "V1",
+  "concept": "one or two sentences: the organising idea of this plan",
+  "legend": {"l": "Living room", "b": "Bedroom", "t": "Bathroom", "h": "Corridor", "k": "Kitchen"},
+  "grid": ["...W characters...", "... H rows, top row first (y = H-1) ..."],
+  "doors": [{"room": "t", "from": "h", "at": [6, 7.5]}]
+}
+```
+
+- One character per room instance (two children's rooms need two characters). `#` marks cells outside the apartment, exactly where the brief shows `#`.
+- Room types (exact spelling): Living room, Studio, Bedroom, Children, Kitchen, Open kitchen, Bathroom, WC, Corridor. 1r apartments have a Studio instead of a Living room. Use the programme the brief states.
+- **Every apartment has exactly one kitchen**, and the Furnisher must fit a kitchen counter run into it. Either a separate `Kitchen` (a habitable room with walls and a door, at least 6 m2, 4 grids wide, with at least 2 grids of facade) or an `Open kitchen`: a zone you draw as its own character, with no wall and no door, at least 6 m2 and 3 grids wide, no facade needed, sharing a straight edge of at least 4 grids with the living room or studio (it opens onto it and is reached only from it). The living room or studio keeps its own minimum without the zone. Do not give an Open kitchen an entry in `doors`.
+- `doors` is optional. Each entry places the door of `room`, entered from `from` (a Corridor, Living room or Studio), at a point `[x, y]` in grid units on the wall the two rooms share (for example `[6, 7.5]` is on the vertical wall x = 6, halfway between y = 7 and y = 8). The shared wall must be at least 2 grids long and the point at least 0.75 grids from its ends. A room without an explicit door gets one at the middle of its longest shared wall with a reachable hub. Placing doors deliberately helps furnishing (a door in the middle of a bedroom wall can block the bed).
+- One grid = 0.625 m; walls lie on grid lines by construction.
+
+## The rules you must meet (the checker enforces them; the brief prints the numbers)
+
+Programme R1; minimum areas R2; minimum widths R3 (habitable rooms 4 grids = 2.5 m, bathroom 3, WC and corridor 2); rooms connected, without holes, at most 8 corners; habitable rooms with bounding-box aspect ratio at most 2.5 (R6); every habitable room (living, studio, bedroom, children, separate kitchen) has at least 2 grids of facade (R7); an Open kitchen zone shares at least 4 grids with the living room or studio (R10); the entrance opens into a corridor, living room or studio, and every other room is entered from such a hub that is itself reachable from the entrance (R8; a bathroom is never entered through a bedroom, R9); every furnished room gets a complete furniture set and the apartment scores at least 60 in the Furnisher.
+
+Do not change `check.py`, `check29.py` or anything outside your shapes' folders; do not relax a rule. Knowledge from the earlier enumerator that may save you attempts: a bedroom only 4 grids (2.5 m) wide has never fitted the bed in the Furnisher; facade is scarce on deep apartments, so put bathrooms, WCs and corridors in the dark interior and give the facade to habitable rooms.
+
+## If a shape seems impossible
+
+Some outlines may admit no valid design under these rules (for example a 6-grid-wide studio). Try properly (at least 15 attempts with different ideas). If you conclude it is impossible, say why in the notes (which rules collide, with the numbers), and save your best attempt with `--final` anyway; it will be recorded as invalid. Do not invent rules.
+
+## What to write per shape
+
+`designs/<shape>/NOTES.md`, one paragraph per line, no hard wrapping, no em dashes:
+
+- per variant: the concept; the number of check calls it took; what failed along the way and what you changed in response (the design reasoning, briefly)
+- one sentence on what makes this outline easy or hard to plan
+
+Work through your shapes one after the other; finish each shape (the final V1, NOTES.md) before starting the next, so partial work is usable if you are interrupted. At the end print one line per shape: shape, variants valid, check calls per variant.
+
+
+## The entrance rule (R11)
+
+The apartment entrance door (D on the board) must open into a Corridor, Living room or Studio cell. It may never open into a kitchen of either kind: not into a separate Kitchen (R8) and, new, not into an Open kitchen zone. The checker no longer treats an entrance into an Open kitchen zone as entering the living room; it fails such a drawing with an R11 message. Keep the cells next to the entrance door for a hallway (Corridor) or the living room or studio itself, and place the open kitchen zone away from the door, still on its straight edge of at least 4 grids with the living room or studio (R10).
+
+## The kitchen rule
+
+Every plan needs a real kitchen, separate or as an open zone, and the Furnisher checks it (rules above). Add a field `"origin": "new"` to every layout JSON. In NOTES.md, add where the kitchen went and why (separate or open, which side, what it displaced).

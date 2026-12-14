@@ -1,0 +1,264 @@
+{
+ "format": "stc-design-standard-versions@1",
+ "note": "Written by tools/design_standard_versions.py from the git history of floorplan-designer/design/; the last entry of each file is its current content. Do not edit by hand.",
+ "files": {
+  "criteria": [
+   {
+    "hash": "c5e193988a29f48a",
+    "date": "2026-10-16",
+    "commit": "babb6a0cc41d"
+   },
+   {
+    "hash": "a4a007a9e50c6f9b",
+    "date": "2026-10-16",
+    "commit": "8f951035fe87"
+   },
+   {
+    "hash": "9550c5586d1a8f6a",
+    "date": "2026-10-18",
+    "commit": "3c11d0d17195"
+   },
+   {
+    "hash": "7f161b41542315a3",
+    "date": "2026-10-18",
+    "commit": "78a7883178d0"
+   },
+   {
+    "hash": "b6acf3f7b95e09d7",
+    "date": "2026-10-21",
+    "commit": "0b178276ac13"
+   },
+   {
+    "hash": "dfe94bd5115766fe",
+    "date": "2026-10-21",
+    "commit": "716f837a0f85"
+   },
+   {
+    "hash": "91071dcc43e32db5",
+    "date": "2026-10-22",
+    "commit": "0bbf9998f21c"
+   },
+   {
+    "hash": "fa80ab586247f0b7",
+    "date": "2026-10-22",
+    "commit": "fa9cff0ec885"
+   },
+   {
+    "hash": "c02c35a0096112ed",
+    "date": "2026-10-22",
+    "commit": "222cf659ddaf"
+   },
+   {
+    "hash": "849e925f97e140cc",
+    "date": "2026-11-22",
+    "commit": "d53c9f2fa79f"
+   },
+   {
+    "hash": "fb6fd2d20fe12203",
+    "date": "2026-11-22",
+    "commit": "6312ac2ab311"
+   },
+   {
+    "hash": "da7a523a25b48973",
+    "date": "2026-11-22",
+    "commit": "628c990030de"
+   },
+   {
+    "hash": "34f5437933034bdc",
+    "date": "2026-11-22",
+    "commit": "3b73f159ad97"
+   },
+   {
+    "hash": "8f85d156a8a9bd3a",
+    "date": "2026-11-22",
+    "commit": "bfb2722a649a"
+   },
+   {
+    "hash": "b02ce668f7de5c85",
+    "date": "2026-11-22",
+    "commit": "ac4c8d7e8e3b"
+   },
+   {
+    "hash": "ce0619eb44b73b4e",
+    "date": "2026-11-22",
+    "commit": "09e3a77d9e2e"
+   },
+   {
+    "hash": "d284ceb7d52ea12f",
+    "date": "2026-11-23",
+    "commit": "0dfa090cef51"
+   },
+   {
+    "hash": "7ce5144d919567ec",
+    "date": "2026-11-24",
+    "commit": "1197bd26ffbe"
+   },
+   {
+    "hash": "627280b8299b7d61",
+    "date": "2026-11-24",
+    "commit": "c685a6862bdc"
+   },
+   {
+    "hash": "51e74ff914f63000",
+    "date": "2026-11-24",
+    "commit": "59bb84767ecc"
+   }
+  ],
+  "goals": [
+   {
+    "hash": "6eacd6d39d5a9193",
+    "date": "2026-10-16",
+    "commit": "babb6a0cc41d"
+   },
+   {
+    "hash": "28cbd7d04b807f49",
+    "date": "2026-10-16",
+    "commit": "8f951035fe87"
+   },
+   {
+    "hash": "5584d7528642ed8c",
+    "date": "2026-10-18",
+    "commit": "3c11d0d17195"
+   },
+   {
+    "hash": "d6f87f7638ccd9f3",
+    "date": "2026-11-22",
+    "commit": "b6e6efa4c557"
+   },
+   {
+    "hash": "9651f2e290d1fb19",
+    "date": "2026-11-22",
+    "commit": "bfb2722a649a"
+   },
+   {
+    "hash": "7df1eb1a7c6fc40a",
+    "date": "2026-12-01",
+    "commit": "c93ad12b3cec"
+   }
+  ],
+  "strategies": [
+   {
+    "hash": "93fa5d8185a932ed",
+    "date": "2026-10-16",
+    "commit": "babb6a0cc41d"
+   },
+   {
+    "hash": "221d7b978ef18fe6",
+    "date": "2026-10-16",
+    "commit": "8f951035fe87"
+   },
+   {
+    "hash": "e0caea1b104e6a95",
+    "date": "2026-10-18",
+    "commit": "3c11d0d17195"
+   },
+   {
+    "hash": "dbb1826dfebc15e8",
+    "date": "2026-10-22",
+    "commit": "0bbf9998f21c"
+   },
+   {
+    "hash": "d160c213294aa871",
+    "date": "2026-10-22",
+    "commit": "bf355fc9d9f5"
+   },
+   {
+    "hash": "26173b518d17a957",
+    "date": "2026-10-22",
+    "commit": "fa9cff0ec885"
+   },
+   {
+    "hash": "eae29be1e0e421c3",
+    "date": "2026-10-22",
+    "commit": "222cf659ddaf"
+   },
+   {
+    "hash": "a67835f6b08d9ee5",
+    "date": "2026-11-22",
+    "commit": "7afb6b05e086"
+   },
+   {
+    "hash": "ce1a0c5fd32bc998",
+    "date": "2026-11-22",
+    "commit": "ba25b7a102fa"
+   },
+   {
+    "hash": "9bf4c9eb7b226f8e",
+    "date": "2026-11-22",
+    "commit": "09e3a77d9e2e"
+   },
+   {
+    "hash": "1d3f80839fa5ced3",
+    "date": "2026-11-24",
+    "commit": "c685a6862bdc"
+   },
+   {
+    "hash": "ed0f7254d423b151",
+    "date": "2026-11-24",
+    "commit": "2f48b7626cdc"
+   }
+  ],
+  "measures": [
+   {
+    "hash": "03b581e2d12b1c44",
+    "date": "2026-10-16",
+    "commit": "babb6a0cc41d"
+   },
+   {
+    "hash": "356a4d48ff8bcc96",
+    "date": "2026-10-16",
+    "commit": "8f951035fe87"
+   },
+   {
+    "hash": "720569183a76d4d2",
+    "date": "2026-10-16",
+    "commit": "4fce594dd65f"
+   },
+   {
+    "hash": "4e20e14f48209536",
+    "date": "2026-10-18",
+    "commit": "3c11d0d17195"
+   },
+   {
+    "hash": "36b82af9cdf54757",
+    "date": "2026-10-20",
+    "commit": "b4f482a7d2b2"
+   },
+   {
+    "hash": "bd5724308c09d94e",
+    "date": "2026-10-22",
+    "commit": "0bbf9998f21c"
+   },
+   {
+    "hash": "44c97df5b61387b3",
+    "date": "2026-10-22",
+    "commit": "fa9cff0ec885"
+   },
+   {
+    "hash": "1d7fc561c30a51f7",
+    "date": "2026-11-22",
+    "commit": "31dfb4a421e5"
+   },
+   {
+    "hash": "c62f2ae0465a6d95",
+    "date": "2026-11-22",
+    "commit": "ac4c8d7e8e3b"
+   },
+   {
+    "hash": "b5e92606d8c4d5e3",
+    "date": "2026-11-22",
+    "commit": "09e3a77d9e2e"
+   },
+   {
+    "hash": "333d1dcc86cecac9",
+    "date": "2026-11-24",
+    "commit": "1dc671ae6916"
+   },
+   {
+    "hash": "4e4a66bd9f9fa836",
+    "date": "2026-12-01",
+    "commit": "c93ad12b3cec"
+   }
+  ]
+ }
+}
