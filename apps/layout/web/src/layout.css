@@ -10,6 +10,7 @@
 .lg-gen-set:disabled { cursor:default; opacity:.5; }
 .lg-run { width:262px; }
 .lg-stage .st-outline-hint { display:none; }
+.lg-stage[data-placing] .st-outline-hint { display:inline; }
 .lg-runpill { display:inline-flex; align-items:center; gap:8px; height:30px; padding:0 12px; border-radius:99px; background:color-mix(in srgb, var(--st-card) 85%, transparent); border:1px solid var(--st-hair); font:500 12px var(--st-mono); color:var(--st-ink-2); white-space:nowrap; cursor:default; }
 .lg-runpill b { color:var(--st-ink); font-weight:600; }
 .lg-runpill .lg-bar { width:56px; margin:0; }

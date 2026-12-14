@@ -430,7 +430,7 @@ function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop
   const mm = menu ? GEN_MENUS(gen)[menu.id] : null;
   const hasDesigns = (view?.designs.length ?? 0) > 0;
   return (
-    <div className="st-ar-stage lg-stage" ref={stage} data-l0={l0 ? "" : undefined}
+    <div className="st-ar-stage lg-stage" ref={stage} data-l0={l0 ? "" : undefined} data-placing={placing ? "" : undefined}
       onDoubleClick={(e) => {
         if ((e.target as HTMLElement).closest("[data-ui]") || !stage.current || running) return;
         const r = stage.current.getBoundingClientRect(), vv = viewRef.current;
