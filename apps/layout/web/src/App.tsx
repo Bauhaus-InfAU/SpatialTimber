@@ -79,7 +79,7 @@ function insidePoly(pts: Pt[], q: Pt): boolean {
   }
   return c;
 }
-/** Support points as numbered clay rings on the outer walls (look D, Martin 2026-12-14; to move into ui): a hollow
+/** Support points as numbered clay rings on the outer walls (to move into ui): a hollow
  *  ring of 9 px, the selected one filled, its number inside the apartment; a dashed ring where the next click places
  *  one. Drawn in plan metres (y down), sizes in screen px through k. */
 function SupportMarks({ o, k, selected, ghost, onPick }: { o: Outline; k: number; selected: number | null; ghost: Pt | null;
