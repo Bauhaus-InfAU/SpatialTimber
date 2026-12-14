@@ -314,11 +314,11 @@ export function PlanCore({ x, y, w, h, outline = true, entry = "bottom", type, k
 }
 
 /** The corners that can be moved: round white handles at level 0 (10 px), square ones at level 1 (8 px). `k` metres per px. */
-export function PlanHandles({ points, k, shape = "round" }: { points: Pt[]; k: number; shape?: "round" | "square" }) {
+export function PlanHandles({ points, k, shape = "round", tone }: { points: Pt[]; k: number; shape?: "round" | "square"; tone?: "caution" }) {
   const seen = new Set<string>();
   const uniq = points.filter((p) => { const key = p.map((v) => v.toFixed(3)).join(","); if (seen.has(key)) return false; seen.add(key); return true; });
   return (
-    <g className="st-plan-handles">
+    <g className="st-plan-handles" data-tone={tone}>
       {uniq.map((p, i) => shape === "round"
         ? <circle key={i} className="st-plan-handle" cx={p[0]} cy={p[1]} r={5 * k} />
         : <rect key={i} className="st-plan-handle" x={p[0] - 4 * k} y={p[1] - 4 * k} width={8 * k} height={8 * k} />)}
@@ -417,6 +417,44 @@ export type ColumnState = "served" | "unserved" | "awkward";
 export function ColumnLegend({ states = ["served", "unserved", "awkward"], labels }: { states?: ColumnState[]; labels?: Partial<Record<ColumnState, string>> }) {
   const L: Record<ColumnState, string> = { served: "carries a wall", unserved: "no wall on it", awkward: "wall off its line" };
   return <span className="st-kind-legend st-col-legend">{states.map((t) => <span key={t}><i data-col={t} />{labels?.[t] ?? L[t]}</span>)}</span>;
+}
+
+/** An input outline too large for a model (the Structure Check's: at most 59.38 × 19.38 m): the outline in caution, the
+ *  part beyond the model's frame hatched in caution, the frame a dotted caution box at the outline's corner (its long side
+ *  along the outline's longer side), and one line under the outline saying by how much. `outline` the corners as
+ *  drawn (y down), `frame` [short, long] in metres, `k` metres per px; `words` replaces the line. Draws nothing while the
+ *  outline fits. Pair it with PlanHandles tone "caution" for the handles. */
+export function PlanTooLarge({ outline, frame, k, words, model = "the structure model" }: { outline: Pt[]; frame: [number, number]; k: number; words?: ReactNode; model?: string }) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  if (outline.length < 3) return null;
+  const xs = outline.map((p) => p[0]), ys = outline.map((p) => p[1]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+  const [fs, fl] = [...frame].sort((a, b) => a - b);
+  const [fw, fh] = w >= h ? [fl, fs] : [fs, fl];
+  const overW = Math.max(0, w - fw), overH = Math.max(0, h - fh);
+  if (overW < 1e-6 && overH < 1e-6) return null;
+  const f2 = (v: number) => v.toFixed(2), r = (v: number) => +v.toFixed(4);
+  const d = "M" + outline.map((p) => `${r(p[0])} ${r(p[1])}`).join("L") + "Z";
+  const over = [overW > 1e-6 ? `${f2(overW)} m too long` : "", overH > 1e-6 ? `${f2(overH)} m too deep` : ""].filter(Boolean).join(", ");
+  const line = words ?? `Too large for ${model}: ${over} (at most ${f2(fl)} × ${f2(fs)} m)`;
+  const sp = 7 * k, m = 40 * k;
+  return (
+    <g className="st-plan-toolarge">
+      <defs>
+        <pattern id={id + "h"} patternUnits="userSpaceOnUse" width={r(sp)} height={r(sp)} patternTransform="rotate(45)">
+          <line className="st-plan-toolarge-hatch" x1={0} y1={0} x2={0} y2={r(sp)} />
+        </pattern>
+        <mask id={id + "m"} maskUnits="userSpaceOnUse" x={r(x0 - m)} y={r(y0 - m)} width={r(w + 2 * m)} height={r(h + 2 * m)}>
+          <rect x={r(x0 - m)} y={r(y0 - m)} width={r(w + 2 * m)} height={r(h + 2 * m)} fill="#fff" />
+          <rect x={r(x0)} y={r(y0)} width={r(fw)} height={r(fh)} fill="#000" />
+        </mask>
+      </defs>
+      <path className="st-plan-toolarge-over" d={d} fill={`url(#${id}h)`} mask={`url(#${id}m)`} />
+      <rect className="st-plan-toolarge-frame" x={r(x0)} y={r(y0)} width={r(fw)} height={r(fh)} />
+      <path className="st-plan-toolarge-outline" d={d} />
+      <text className="st-plan-toolarge-text" x={r(x0)} y={r(y0 + h + 22 * k)} fontSize={r(12 * k)} dominantBaseline="central">{line}</text>
+    </g>
+  );
 }
 
 /** Support points on the outer walls (the Layout Generator; look D): where inner walls may meet the outer walls. Each a
