@@ -34,7 +34,7 @@ const MODEL_SERVICES = ["layout", "structure"];
 const ORDER = ["studio", "archive", "mix", "layout", "furnisher", "structure"];
 const WIN = process.platform === "win32";
 
-/** Every app of the ensemble, from apps/<name>/app.json, in the order of docs/PLAN.md. */
+/** Every app of the ensemble, from apps/<name>/app.json, in the order of docs/APP_CONTRACT.md. */
 export function readApps(hub = HUB) {
   const dir = join(hub, "apps");
   const apps = [];

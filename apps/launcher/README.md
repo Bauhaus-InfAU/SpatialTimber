@@ -33,7 +33,7 @@ For work on the page, `npm run dev` in `apps/launcher/web` serves it on port 976
 
 ## The app.json contract
 
-The launcher knows the apps only through `apps/<name>/app.json`, one per app. It reads every one of them on each request, so a new or changed app needs no change here.
+The launcher knows the apps only through `apps/<name>/app.json`, one per app (the full contract and the ports: docs/APP_CONTRACT.md). It reads every one of them on each request, so a new or changed app needs no change here.
 
 ```json
 {
