@@ -7,7 +7,7 @@ import type { ReactNode, PointerEvent as ReactPointerEvent } from "react";
 import { DOOR_DRAWN_M, inkOn, roomGroup } from "./plan";
 import { PlanRooms } from "./rooms0";
 import type { RoomGroup } from "./plan";
-import { WALL_M, corePlan, doorShape, gridTicks, insetPolygon, isExteriorAt, kindFromRuns, labelPoint, outwardNormal, wallThickness, windowWidth, openSides, planWalls, planWeights, ringsPath, wallBand, wallLayers, wallOutline, windowDetail, windowShape } from "./planGeom";
+import { WALL_M, corePlan, pointInPolygon, doorShape, gridTicks, insetPolygon, isExteriorAt, kindFromRuns, labelPoint, outwardNormal, wallThickness, windowWidth, openSides, planWalls, planWeights, ringsPath, wallBand, wallLayers, wallOutline, windowDetail, windowShape } from "./planGeom";
 import type { CoreType, KindOf, KindRun, Pt, WallKind, WallOpts } from "./planGeom";
 
 /** Line widths in screen px (rule 1); plan.css applies them, these are for canvases and custom marks. */
@@ -417,6 +417,46 @@ export type ColumnState = "served" | "unserved" | "awkward";
 export function ColumnLegend({ states = ["served", "unserved", "awkward"], labels }: { states?: ColumnState[]; labels?: Partial<Record<ColumnState, string>> }) {
   const L: Record<ColumnState, string> = { served: "carries a wall", unserved: "no wall on it", awkward: "wall off its line" };
   return <span className="st-kind-legend st-col-legend">{states.map((t) => <span key={t}><i data-col={t} />{labels?.[t] ?? L[t]}</span>)}</span>;
+}
+
+/** Support points on the outer walls (the Layout Generator; look D): where inner walls may meet the outer walls. Each a
+ *  hollow clay ring (9 px, 2.5 px stroke), its number (1, 2, 3, as its menu names it) 24 px inside along the wall's
+ *  inward normal. `points` in plan coordinates as drawn; each point's `inward` normal, or `outline` (the corners as
+ *  drawn) to find it: the nearest side's normal that points inside. `selected` fills the ring; `ghost` a dashed ring
+ *  where the next click would place one; `onPick` a 14 px hit circle (its pointer down, with the index). `k` metres per
+ *  px. The legend is SupportLegend. */
+export function PlanSupports({ points, k, outline, selected = null, ghost = null, onPick }: { points: { at: Pt; inward?: Pt; label?: string }[]; k: number; outline?: Pt[]; selected?: number | null; ghost?: Pt | null; onPick?: (i: number, e: ReactPointerEvent<SVGCircleElement>) => void }) {
+  const inwardOf = (q: Pt): Pt => {
+    if (!outline || outline.length < 3) return [0, 0];
+    let best = -1, bd = Infinity;
+    for (let i = 0; i < outline.length; i++) {
+      const a = outline[i], b = outline[(i + 1) % outline.length], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)), d = Math.hypot(a[0] + t * dx - q[0], a[1] + t * dy - q[1]);
+      if (d < bd) { bd = d; best = i; }
+    }
+    const a = outline[best], b = outline[(best + 1) % outline.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const n: Pt = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L], t = Math.max(0.05, 4 * k);
+    return pointInPolygon([q[0] + n[0] * t, q[1] + n[1] * t], outline) ? n : [-n[0], -n[1]];
+  };
+  const r = +(9 * k).toFixed(4), f = (v: number) => +v.toFixed(4);
+  return (
+    <g className="st-plan-sups">
+      {points.map((p, i) => {
+        const n = p.inward ?? inwardOf(p.at), tx = p.at[0] + n[0] * 24 * k, ty = p.at[1] + n[1] * 24 * k;
+        return <g key={i} data-sel={i === selected ? "" : undefined}>
+          <circle className="st-plan-sup" cx={f(p.at[0])} cy={f(p.at[1])} r={r} />
+          {n[0] || n[1] ? <text className="st-plan-sup-n" x={f(tx)} y={f(ty)} fontSize={f(12 * k)} textAnchor="middle" dominantBaseline="central">{p.label ?? i + 1}</text> : null}
+          {onPick ? <circle className="st-plan-sup-hit" cx={f(p.at[0])} cy={f(p.at[1])} r={f(14 * k)} onPointerDown={(e) => onPick(i, e)} /> : null}
+        </g>;
+      })}
+      {ghost ? <circle className="st-plan-sup st-plan-sup-ghost" cx={f(ghost[0])} cy={f(ghost[1])} r={r} /> : null}
+    </g>
+  );
+}
+
+/** The support points named, in the KindLegend look: a small clay ring, "support point", with the count when given. */
+export function SupportLegend({ count, label = "support point" }: { count?: number; label?: string }) {
+  return <span className="st-kind-legend st-sup-legend"><span><i />{label}{count ? ` · ${count}` : ""}</span></span>;
 }
 
 /** The foot legend of a plan of apartments (the Mix): the types in their colours, then, with `columns`, the column

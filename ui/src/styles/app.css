@@ -280,6 +280,7 @@ button.st-perf[data-look="row"]:hover { background: color-mix(in srgb, var(--st-
 .st-col-legend i { width: 8px; height: 8px; border: 0; background: var(--st-plan-wall, var(--st-ink)); }
 .st-col-legend i[data-col="unserved"] { background: transparent; box-shadow: inset 0 0 0 1.6px var(--st-warn); }
 .st-col-legend i[data-col="awkward"] { background: var(--st-warn); }
+.st-sup-legend i { width: 8px; height: 8px; border: 2px solid var(--st-clay); border-radius: 50%; box-sizing: border-box; }
 
 /* Panel pieces: option card with a switch, shape tile, big count (archive round 2) */
 .st-option { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--st-r-md); border: 1px solid var(--st-line); background: var(--st-card); cursor: pointer; }
