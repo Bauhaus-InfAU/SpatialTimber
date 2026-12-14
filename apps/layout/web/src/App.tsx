@@ -4,7 +4,7 @@
 // right, the selected design furnished on the canvas; a switch between the raw and the processed version of every
 // design. One session in memory on the server; nothing is saved, Start over clears it all.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AppShell, ContextMenu, KindLegend, OutlineTools, PlanApartment, useEngine, useOutlineEditor } from "@spatialtimber/ui";
+import { AppShell, ContextMenu, KindLegend, OutlineTools, PlanApartment, PlanSupports, SupportLegend, useEngine, useOutlineEditor } from "@spatialtimber/ui";
 import { inRange } from "@spatialtimber/ui";
 import type { EditOutline, MeasureRange, MenuEntry, OutlineShape, Pt, RangeSeries, RoomGroup } from "@spatialtimber/ui";
 import { DaylightUnder, EfficiencyUnder, FurnitureLayer, Head, MEASURES, MeasureOverlay, Performance, PlanDetail, PlanLegend, PlanPager, RoomWaffle, Tile, WindowsUnder, ZoomCanvas, boundsOf, detailLevel, measureFill, withClearRooms } from "./archiveParts";
@@ -71,38 +71,6 @@ function carrySupports(prev: Outline, next: EditOutline): Pt[] | undefined {
   return out.length ? out : undefined;
 }
 const none = () => undefined;
-function insidePoly(pts: Pt[], q: Pt): boolean {
-  let c = false;
-  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    const [xi, yi] = pts[i], [xj, yj] = pts[j];
-    if ((yi > q[1]) !== (yj > q[1]) && q[0] < ((xj - xi) * (q[1] - yi)) / (yj - yi) + xi) c = !c;
-  }
-  return c;
-}
-/** Support points as numbered clay rings on the outer walls (to move into ui): a hollow
- *  ring of 9 px, the selected one filled, its number inside the apartment; a dashed ring where the next click places
- *  one. Drawn in plan metres (y down), sizes in screen px through k. */
-function SupportMarks({ o, k, selected, ghost, onPick }: { o: Outline; k: number; selected: number | null; ghost: Pt | null;
-  onPick?: (i: number, e: React.PointerEvent<SVGCircleElement>) => void }) {
-  const inward = (q: Pt): Pt => {
-    const i = sideOf(o, q); if (i < 0) return [0, 0];
-    const a = o.points[i], b = o.points[(i + 1) % o.points.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const n: Pt = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L], t = 0.3;
-    return insidePoly(o.points, [q[0] + n[0] * t, q[1] + n[1] * t]) ? n : [-n[0], -n[1]];
-  };
-  const r = 9 * k;
-  return <g className="lg-sup">
-    {(o.supports ?? []).map((q, i) => {
-      const [x, y] = Dy(q), n = inward(q), [tx, ty] = Dy([q[0] + n[0] * 24 * k, q[1] + n[1] * 24 * k]);
-      return <g key={i} data-sel={i === selected ? "" : undefined}>
-        <circle className="lg-sup-ring" cx={x} cy={y} r={r} />
-        <text className="lg-sup-n" x={tx} y={ty} fontSize={12 * k} textAnchor="middle" dominantBaseline="central">{i + 1}</text>
-        {onPick ? <circle className="lg-sup-hit" cx={x} cy={y} r={14 * k} onPointerDown={(e) => onPick(i, e)} /> : null}
-      </g>;
-    })}
-    {ghost ? <circle className="lg-sup-ring lg-sup-ghost" cx={ghost[0]} cy={-ghost[1]} r={r} /> : null}
-  </g>;
-}
 
 // ---- the starting outlines (the editor's Shapes): drawn as the studio's buildings place apartments ----
 const SHAPES: (OutlineShape & { rooms: number })[] = [
@@ -471,7 +439,7 @@ function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop
       <ZoomCanvas zoomAt="bottom-right" level={(_z, s) => (l0 ? "outline" : detailLevel(1 / s) === 3 ? "detail" : "furniture")} bounds={bounds} fitKey={fitKey} pad={130} cursor={ed.drawing || placing ? "crosshair" : undefined}
         onBackground={() => { ed.select(null); setSelSup(null); setSupMenu(null); }}
         legend={placed ? <PlanLegend plan={p!} measure={measure} detail={mode === "processed" ? v?.detail : null} highlight={hl} onHighlight={setHl} /> : undefined}
-        kinds={<span className="lg-kinds"><KindLegend kinds={["facade", "party", "entrance"]} labels={{ facade: "outer wall", party: "inner wall" }} /><span className="lg-sup-key"><i />support point{outline.supports?.length ? ` · ${outline.supports.length}` : ""}</span></span>}
+        kinds={<span className="lg-kinds"><KindLegend kinds={["facade", "party", "entrance"]} labels={{ facade: "outer wall", party: "inner wall" }} /><SupportLegend count={outline.supports?.length} /></span>}
         onPointer={(kind, q, e) => (running ? false : supPointer(kind, q) || placePointer(kind, q) || ed.pointer(kind, q, kRef.current, e))}
         overlay={(view_) => { viewRef.current = view_; return <div data-ui>{running ? null : ed.menu(view_, size())}</div>; }}>
         {(_v, k) => {
@@ -483,7 +451,7 @@ function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop
               score={(id) => { const r = p!.rooms.find((q) => q.id === id); return measure === "furn" && r?.score != null ? r.score.toFixed(0) : undefined; }}>
               <FurnitureLayer furniture={fu} look={measure ? "analysis" : undefined} />{mode === "processed" ? <MeasureOverlay plan={shown} detail={v?.detail} measure={measure} k={k} /> : null}</PlanDetail> : null}
             {ed.layer(k, { placed: placed || following })}
-            {outline.supports?.length || ghost ? <SupportMarks o={outline} k={k} selected={selSup} ghost={ghost}
+            {outline.supports?.length || ghost ? <PlanSupports points={(outline.supports ?? []).map((q) => ({ at: Dy(q) }))} outline={outline.points.map(Dy)} k={k} selected={selSup} ghost={ghost ? Dy(ghost) : null}
               onPick={running ? undefined : (i, e) => { if (e.button !== 0) return; e.stopPropagation(); ed.select(null); setSelSup(i); setSupMenu(null); supDrag.current = { i, moved: false }; }} /> : null}
           </>;
         }}

@@ -94,17 +94,28 @@ export function coreMovedTo(outline: readonly Pt[], cores: readonly CoreLike[], 
   return cores[j].points.map((p) => ({ x: p.x + at[0], y: p.y + at[1] }));
 }
 
-/** Core `j` turned by 90 degrees about its centre, on the grid (nudged by up to two grid steps when the turn alone does
- *  not fit): its new corners, or the reason it cannot turn. */
+/** Core `j` turned by 90 degrees, on the grid: a core standing on a facade stays on it, its middle where it was along it
+ *  (nudged along the facade by up to two grid steps when that does not fit); else, or failing that, about its centre
+ *  (nudged by up to two grid steps). Its new corners, or the reason it cannot turn. */
 export function coreRotated(outline: readonly Pt[], cores: readonly CoreLike[], j: number): { points: P2[] } | { why: string } {
-  const r = boxOf(cores[j].points), w = r.x1 - r.x0, h = r.y1 - r.y0;
-  const x0 = snap((r.x0 + r.x1) / 2 - h / 2), y0 = snap((r.y0 + r.y1) / 2 - w / 2);
+  const r = boxOf(cores[j].points), w = r.x1 - r.x0, h = r.y1 - r.y0, cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
+  const x0 = snap(cx - h / 2), y0 = snap(cy - w / 2);
+  const out = (x: number, y: number) => !insidePoly([x, y], outline);
+  // the sides of the core on the outline (just beyond their middle is outside): the turned core keeps that line
+  const on = { x0: out(r.x0 - 0.01, cy), x1: out(r.x1 + 0.01, cy), y0: out(cx, r.y0 - 0.01), y1: out(cx, r.y1 + 0.01) };
   const tries: [number, number][] = [];
-  for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) tries.push([dx, dy]);
-  tries.sort((a, c) => Math.hypot(...a) - Math.hypot(...c));
+  const along = [0, -1, 1, -2, 2];
+  if (on.y0) for (const d of along) tries.push([x0 + d * GRID, r.y0]);
+  if (on.y1) for (const d of along) tries.push([x0 + d * GRID, r.y1 - w]);
+  if (on.x0) for (const d of along) tries.push([r.x0, y0 + d * GRID]);
+  if (on.x1) for (const d of along) tries.push([r.x1 - h, y0 + d * GRID]);
+  const free: [number, number][] = [];
+  for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) free.push([dx, dy]);
+  free.sort((a, c) => Math.hypot(...a) - Math.hypot(...c));
+  for (const [dx, dy] of free) tries.push([x0 + dx * GRID, y0 + dy * GRID]);
   let why: string | null = null;
-  for (const [dx, dy] of tries) {
-    const pts = boxPts({ x0: x0 + dx * GRID, y0: y0 + dy * GRID, x1: x0 + dx * GRID + h, y1: y0 + dy * GRID + w });
+  for (const [tx, ty] of tries) {
+    const pts = boxPts({ x0: tx, y0: ty, x1: tx + h, y1: ty + w });
     const no = coreWhy(outline, cores, j, pts);
     if (!no) return { points: pts };
     why ??= no;
