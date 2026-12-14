@@ -217,6 +217,10 @@ The rules for cores live once, in `@spatialtimber/ui/building/cores` (no React, 
 - `coreToward(outline, cores, j, from, to)` and `coreMovedTo(outline, cores, j, centre)`: a free move, one grid step at a time, never through a wall or a core.
 - `coreRotated(outline, cores, j)`: the core turned by 90 degrees on the grid: a core standing on a facade stays on it with its middle kept along it (nudged along it up to two grid steps), a loose one turns about its centre (nudged up to two grid steps); or the reason. On a `Building`: `rotateCore(b, j)`, the columns following.
 
+## The site in 3D
+
+`SITE_3D` (`src/site3d.ts`): the site view's states as JS values for three.js, per theme (`dark`, `light`). `pick` the picked building, usable (walls, roof, edges and the clay lines on its roof); `unavailable` a picked building that cannot be used, a warm grey with a darker 45 degree hatch on its roof (`hatch`: angle, pitch and line width in metres). The city's own styles stay the Design Studio's.
+
 ## Start over, About with links, How it works
 
 Three parts every tool carries; the gallery shows them in a tool with the header button "Start over, About, How it works" (`gallery/template.tsx`).
