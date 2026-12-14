@@ -76,3 +76,4 @@
 .lg-kinds{display:inline-flex;align-items:center;gap:14px}
 .lg-sup-key{display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit}
 .lg-sup-key i{width:8px;height:8px;background:var(--st-plan-wall,var(--st-ink))}
+.lg-hint { font:500 11px var(--st-mono); color:var(--st-ink-2); background:color-mix(in srgb, var(--st-card) 85%, transparent); border:1px solid var(--st-hair); border-radius:99px; padding:6px 12px; white-space:nowrap; }

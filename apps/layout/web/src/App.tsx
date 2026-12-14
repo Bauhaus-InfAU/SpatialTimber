@@ -354,6 +354,22 @@ function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop
   const [selSup, setSelSup] = useState<number | null>(null);
   const [supMenu, setSupMenu] = useState<{ i: number; x: number; y: number } | null>(null);
   const supDrag = useRef<{ i: number; moved: boolean } | null>(null);
+  // placing mode (the Support points button): each click near an outer wall puts a point there, snapped to the grid
+  const [placing, setPlacing] = useState(false);
+  useEffect(() => {
+    if (!placing) return;
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setPlacing(false); };
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
+  }, [placing]);
+  useEffect(() => { if (running || ed.drawing) setPlacing(false); }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
+  const placePointer = (kind: "down" | "move" | "up", q: Pt): boolean => {
+    if (!placing) return false;
+    if (kind === "down") {
+      const o = latest.current, w: Pt = [q[0], -q[1]], p = snapToFacade(o, w);
+      if (p && Math.hypot(p[0] - w[0], p[1] - w[1]) <= 1 && !(o.supports ?? []).some((r) => near(r[0], p[0]) && near(r[1], p[1]))) setSupports([...(o.supports ?? []), p]);
+    }
+    return true;
+  };
   const setSupports = (sp: Pt[]) => setOutline({ ...latest.current, supports: sp.length ? sp : undefined });
   const addSupport = (side: number) => {
     const o = latest.current, a = o.points[side], b = o.points[(side + 1) % o.points.length];
@@ -413,11 +429,11 @@ function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop
         const r = stage.current.getBoundingClientRect(), vv = viewRef.current;
         ed.doubleClick([(e.clientX - r.left - vv.tx) / vv.s, (e.clientY - r.top - vv.ty) / vv.s], 1 / vv.s);
       }}>
-      <ZoomCanvas zoomAt="bottom-right" level={(_z, s) => (l0 ? "outline" : detailLevel(1 / s) === 3 ? "detail" : "furniture")} bounds={bounds} fitKey={fitKey} pad={130} cursor={ed.drawing ? "crosshair" : undefined}
+      <ZoomCanvas zoomAt="bottom-right" level={(_z, s) => (l0 ? "outline" : detailLevel(1 / s) === 3 ? "detail" : "furniture")} bounds={bounds} fitKey={fitKey} pad={130} cursor={ed.drawing || placing ? "crosshair" : undefined}
         onBackground={() => { ed.select(null); setSelSup(null); setSupMenu(null); }}
         legend={placed ? <PlanLegend plan={p!} measure={measure} detail={mode === "processed" ? v?.detail : null} highlight={hl} onHighlight={setHl} /> : undefined}
         kinds={<span className="lg-kinds"><KindLegend kinds={["facade", "party", "entrance"]} labels={{ facade: "outer wall", party: "inner wall" }} /><span className="lg-sup-key"><i />support point{outline.supports?.length ? ` · ${outline.supports.length}` : ""}</span></span>}
-        onPointer={(kind, q, e) => (running ? false : supPointer(kind, q) || ed.pointer(kind, q, kRef.current, e))}
+        onPointer={(kind, q, e) => (running ? false : placePointer(kind, q) || supPointer(kind, q) || ed.pointer(kind, q, kRef.current, e))}
         overlay={(view_) => { viewRef.current = view_; return <div data-ui>{running ? null : ed.menu(view_, size())}</div>; }}>
         {(_v, k) => {
           kRef.current = k;
@@ -435,13 +451,16 @@ function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop
       </ZoomCanvas>
       <div data-ui><OutlineTools editor={ed} shapes={SHAPES} note={hasDesigns ? "a new outline clears the designs" : "a few starting outlines"} /></div>
       <div data-ui className="st-ar-float" data-at="top-right"><GenPill g={gen} open={menu?.id ?? null} onOpen={openMenu} running={running} drawing={view?.drawing ?? null} generate={generate} stop={stop} ready={engineReady} /></div>
-      {hasDesigns ? <div data-ui className="st-ar-float" data-at="top-left" style={{ top: 60 }}>
+      {!ed.drawing && !running ? <div data-ui className="st-ar-float" data-at="top-left" style={{ top: 60 }}>
         <div className="lg-toprow">
-          <div className="st-seg" role="tablist" aria-label="Version"><button className={mode === "raw" ? "active" : ""} onClick={() => setMode("raw")}>Raw</button><button className={mode === "processed" ? "active" : ""} onClick={() => setMode("processed")}>Processed</button></div>
+          <div className="st-seg"><button className={placing ? "active" : ""} aria-pressed={placing} title="Optional: where inner walls may meet the outer walls" onClick={() => { setPlacing(!placing); setSupMenu(null); ed.select(null); }}>
+            Support points{outline.supports?.length ? ` · ${outline.supports.length}` : ""}</button></div>
+          {placing ? <span className="lg-hint">click an outer wall to place a point · drag a point to move it, click it to delete · Esc to finish</span> : null}
+          {hasDesigns && !placing ? <><div className="st-seg" role="tablist" aria-label="Version"><button className={mode === "raw" ? "active" : ""} onClick={() => setMode("raw")}>Raw</button><button className={mode === "processed" ? "active" : ""} onClick={() => setMode("processed")}>Processed</button></div>
           {nav && d && !live ? <span className="lg-pick">
             <PlanPager title={`#${d.n} · ${d.type} · ${(p?.area ?? 0).toFixed(0)} m²`} index={nav.index} count={nav.count} onPrev={nav.prev} onNext={nav.next} />
             <button type="button" className="lg-pick-x" title="Show only the outline (Esc)" aria-label="Show only the outline" onClick={nav.close}>×</button>
-          </span> : null}
+          </span> : null}</> : null}
         </div>
       </div> : null}
       {err || run?.error || running?.error ? <div data-ui className="st-ar-float st-ar-placed lg-toast" data-at="top-right-2" onClick={() => setErr(null)}><span className="lg-err">could not run</span><b>{err ?? running?.error ?? run?.error}</b></div> : null}
