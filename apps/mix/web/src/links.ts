@@ -1,10 +1,11 @@
 // The Apartment Mix's own links on the About sheet and its How it works page (ui's template, 2026-12-13). The
-// project's links, the three project papers among them, come from ui (PROJECT_LINKS). The code is in the project's
-// joint GitHub repository; it stays "coming" until that repository is public.
+// project's links, the three project papers and the repository root among them, come from ui (PROJECT_LINKS). These
+// two point at the generator's pinned copy and at this tool's folder in the public repository.
 import type { Link } from "@spatialtimber/ui";
 
 export const MIX_LINKS: Link[] = [
-  { kind: "code", title: "Apartment mix generator", address: "github.com/Bauhaus-InfAU/SpatialTimber", state: "coming" },
+  { kind: "code", title: "Apartment mix generator", url: "https://github.com/Bauhaus-InfAU/SpatialTimber/tree/main/engines/apartment-mix", state: "live" },
+  { kind: "code", title: "Apartment Mix tool", url: "https://github.com/Bauhaus-InfAU/SpatialTimber/tree/main/apps/mix", state: "live" },
 ];
 
 // The paper whose pipeline starts with this generator. About shows it through PROJECT_LINKS, so it is listed only
