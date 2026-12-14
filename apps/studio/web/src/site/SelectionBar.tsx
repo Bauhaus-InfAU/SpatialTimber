@@ -91,6 +91,7 @@ export function selectionFacts(b: BuildingInputs, ids: readonly string[], picked
 export function placeAgainWords(b: BuildingInputs): string {
   const outline = b.shapes.filter((x) => x.kind === "contour").reduce<Shape | null>((a, c) => (!a || polygonArea(c.points) > polygonArea(a.points) ? c : a), null);
   const f = outline ? coreFacade(outline.points, b.shapes.filter((x) => x.kind === "core"), b.site?.northDeg ?? null) : null;
+  if (f?.why === "inner") return "Place all on the inner facades";
   return f?.why === "north" && f.facing ? `Place all on the ${f.facing} facade` : "Space all evenly";
 }
 
@@ -160,7 +161,7 @@ export function SelectionBar({ s, transform, onFind, onGrid }: { s: Building; tr
           {f.kind === "roof" && <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={onFind}>Find another building</button>}
           {f.kind === "grid" && <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={onGrid} title="The grid on the roof in 3D: its origin at a roof corner, its direction along a roof edge">Place it on the roof again</button>}
           {f.kind === "support" && b.supportPoints.length > 1 && <button type="button" className="st-btn st-btn--sm st-btn--ghost" onClick={() => s.selectItem("supports")}>Select all supports</button>}
-          {f.cores && <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={s.placeCoresAgain} title="Every core placed again, evenly spaced along the long facade that gets the least sun, so the sunny one stays free for living rooms; the supports generated again with them, none over 6.25 m apart (one Ctrl+Z brings both back)">{f.cores}</button>}
+          {f.cores && <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={s.placeCoresAgain} title={`Every core placed again, ${f.cores === "Place all on the inner facades" ? "the first at the inner corner of the L, the others along its inner facades, alternating legs" : "evenly spaced along the long facade that gets the least sun, so the sunny one stays free for living rooms"}; the supports generated again with them, none over 6.25 m apart (one Ctrl+Z brings both back)`}>{f.cores}</button>}
           {f.supports && SUPPORT_ACTIONS.map((a) => (
             <button key={a.id} type="button" className={`st-btn st-btn--sm ${a.id === "clear" ? "st-btn--ghost" : "st-btn--secondary"}`} onClick={() => supportAction(s, a.id)} title={a.hint}>{a.name}</button>
           ))}

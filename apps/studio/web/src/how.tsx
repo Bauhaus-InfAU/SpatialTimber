@@ -33,7 +33,7 @@ export const STUDIO_STAGES: HowStage[] = [
     title: "Building: cores and columns",
     by: "Procedure",
     figure: <FigBuilding />,
-    text: "Stair cores and columns are placed by rule and can be moved by hand. The cores go along the long facade that faces north, each in the middle of an equal stretch and at least one apartment (4.375 m) from the ends and from each other. The external columns that carry the extension stand on the facade line, at most 6.25 m apart. Every storey has the same outline and is 2.8 m high.",
+    text: "Stair cores and columns are placed by rule and can be moved by hand. The cores go along the long facade that faces north, each in the middle of an equal stretch and at least one apartment (4.375 m) from the ends and from each other; on an L-shaped building the first stands at the inner corner, against the shorter inner facade, and the others along the two inner facades, alternating legs. The external columns that carry the extension stand on the facade line, at most 6.25 m apart. Every storey has the same outline and is 2.8 m high.",
     steps: [
       "Cores: count, type and size from the Building tab; a stair round a lift takes 5 × 6.25 m.",
       "Core corners within 2.5 m of the facade anchor a column; the others are spaced evenly, at most the span apart.",

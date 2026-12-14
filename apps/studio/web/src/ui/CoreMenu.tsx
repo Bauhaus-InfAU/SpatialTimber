@@ -1,7 +1,8 @@
 /** @jsxRuntime automatic */
 // IN133 (H366): the menu a click on a core opens on the plan (the Cores layer open, or no layer open, where the click
 // opens the Cores layer and this menu): the core's name, its type (her two, studio/coreMenu.ts), its width and depth in
-// grid steps within the Cores layer's limits (IN103), and Delete. A change is for that core alone, adjusted by hand
+// grid steps within the Cores layer's limits (IN103), Rotate 90° (ui's rule: turned about its centre on the grid, nudged
+// by up to two grid steps when the turn alone does not fit: coreRotateEdit) and Delete. A change is for that core alone, adjusted by hand
 // (IN102), one step of the one undo (`useBuilding.editCore`); one that would leave the outline or overlap another core
 // is refused with the reason in the plan's message line (and in the menu). It stands beside the core, not over it where
 // there is room, always wholly on the screen (studio/coreMenu.ts `menuPlace`); Esc or a click elsewhere closes it.
@@ -10,7 +11,7 @@ import type { RefObject } from "react";
 import { CORE_TYPES, GRID_STEP } from "../building/her";
 import type { CoreTypeId, Shape } from "../building/her";
 import { CORE_SIZE_MAX, CORE_SIZE_MIN } from "../site/chain";
-import { CORE_TYPE_SHORT, coreDims, coreSizeEdit, coreTypeEdit, menuPlace, typeSizeWords, typeTitle } from "../studio/coreMenu";
+import { CORE_TYPE_SHORT, coreDims, coreRotateEdit, coreSizeEdit, coreTypeEdit, menuPlace, typeSizeWords, typeTitle } from "../studio/coreMenu";
 import type { CoreEdit } from "../studio/coreMenu";
 import { dimText } from "../studio/dims";
 import type { Building } from "./useBuilding";
@@ -22,6 +23,8 @@ export function CoreMenu({ s, core, svg, dy, onClose, say }: { s: Building; core
   const dims = coreDims(core, contours);
   const type: CoreTypeId = core.coreType ?? "stair-wrap";
   const locked = s.locked;
+  // whether a turn fits, for the entry's tooltip (a click works it out again on the building as it is then)
+  const turn = coreRotateEdit(s.building, core.id);
   const close = useRef(onClose);
   close.current = onClose;
 
@@ -105,6 +108,17 @@ export function CoreMenu({ s, core, svg, dy, onClose, say }: { s: Building; core
       {stepper("depth", "Depth")}
       {why && <p className="ly-menu-why" role="status">{why}</p>}
       <div className="ly-menu-f">
+        <button
+          type="button"
+          className="st-btn st-btn--sm st-btn--secondary"
+          disabled={locked}
+          title={"refuse" in turn ? turn.refuse : `Turn ${core.name} by 90° about its centre (Ctrl+Z turns it back)`}
+          onClick={() => {
+            if (!locked) apply(coreRotateEdit(s.building, core.id), `${core.name} turned by 90°`);
+          }}
+        >
+          Rotate 90°
+        </button>
         <button
           type="button"
           className="st-btn st-btn--sm st-btn--secondary"
