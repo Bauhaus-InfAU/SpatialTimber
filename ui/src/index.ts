@@ -28,7 +28,7 @@ export type { AccessNode, MeasureMark } from "./measurePlan";
 export { PlanOutline, outlineSideMenu, PlanPoints, PlanPlaced, POINT_ACTIONS } from "./outline";
 export type { OutlineEntrance, PlacedPlan } from "./outline";
 export { useOutlineEditor, OutlineTools, ShapesMenu, OUTLINE_KINDS, OUTLINE_GRID, splitAt, removePoint, slidePoint, moveSide, tidy, withEntrance, validOutline, closeDrawing, alignTip, cornerKey, onStraight, sideLength, alongSide } from "./outlineEdit";
-export type { EditOutline, OutlineSel, OutlineShape, OutlineEditor } from "./outlineEdit";
+export type { EditOutline, OutlineSel, OutlineShape, OutlineEditor, OutlineTool } from "./outlineEdit";
 export { PlanRooms, roomsWeights } from "./rooms0";
 export { PlanCentreLines, lineSideMenu, nearestOnNet, addCentrePoint, removeCentrePoint, CENTRE_LINE_ACTIONS } from "./centrelines";
 export type { CentreNet } from "./centrelines";

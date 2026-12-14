@@ -386,7 +386,12 @@ export function ShapesMenu({ x, y, shapes, current, note, onPick, onClose }: { x
 }
 
 /** The editor's tool pill (top left): Draw outline (pressed while drawing), Shapes with its dropdown, the hint, Cancel. */
-export function OutlineTools({ editor, shapes = [], note, at = "top-left" }: { editor: OutlineEditor; shapes?: OutlineShape[]; note?: ReactNode; at?: "top-left" | "top-right" | "bottom-left" }) {
+/** One more tool in the outline pill (after Shapes, hidden while drawing): a toggle in the Draw outline look. */
+export type OutlineTool = { id: string; label: ReactNode; icon?: IconName; pressed?: boolean; onClick: () => void; title?: string };
+
+/** The outline pill: Draw outline, Shapes, the app's own `tools`, the hint. `hint` replaces the editor's hint while
+ *  given (an app's tool that is pressed, its instructions). */
+export function OutlineTools({ editor, shapes = [], note, at = "top-left", tools = [], hint }: { editor: OutlineEditor; shapes?: OutlineShape[]; note?: ReactNode; at?: "top-left" | "top-right" | "bottom-left"; tools?: OutlineTool[]; hint?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const shut = useRef(0);
   return <CanvasPill at={at}>
@@ -395,7 +400,8 @@ export function OutlineTools({ editor, shapes = [], note, at = "top-left" }: { e
       <button className="st-shapes-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => { if (Date.now() - shut.current < 300) return; setOpen(true); }}>Shapes<Icon name="chevron" /></button>
       {open ? <ShapesMenu x={0} y={0} shapes={shapes} current={editor.value.points} note={note} onPick={editor.place} onClose={() => { setOpen(false); shut.current = Date.now(); }} /> : null}
     </span> : null}
-    <span className="st-outline-hint">{editor.hint}</span>
+    {!editor.drawing ? tools.map((t) => <button key={t.id} className="st-outline-drawbtn" aria-pressed={!!t.pressed} title={t.title} onClick={t.onClick}>{t.icon ? <Icon name={t.icon} /> : null}{t.label}</button>) : null}
+    <span className="st-outline-hint">{hint ?? editor.hint}</span>
     {editor.drawing ? <button className="st-outline-cancel" onClick={editor.cancelDraw}>Cancel</button> : null}
   </CanvasPill>;
 }

@@ -1,137 +1,46 @@
 // The cores placed automatically (H318, IN86): when a building is picked ("Use this building", src/site/apply.ts) and on
-// "Place the cores again" in a core's bar. Before H318 nothing placed them: the cores of the building open before (the
-// seed's two, or another project's) stayed where they were when they lay inside the new outline. Now they are spaced
-// evenly along one long facade, each core in the middle of an equal stretch of the building (each serves an equal stretch
-// of apartments), and the facade is chosen by its use: the long facade that gets the least sun, the one facing north
-// (from the site's north, `SiteRef.northDeg`, degrees clockwise from the plan's up; the plan's y points down), so the
-// sunny facade stays free for living rooms. Without a north (no site), or with north along the building so both long
-// facades get the same sun, the cores keep today's facade: the one most of them stand on, else her seed's (the
-// lower one on the plan, larger y). The cores keep their number, names, types and sizes; they stay inside the outline,
-// on the 0.625 m grid, and clear of the outline's ends (and of each other) by at least one apartment: her generator's
-// narrowest apartment at a building's end, a full-depth unit 7 grid steps (4.375 m) wide (her layout.ts MIN_UNIT_SPAN,
-// catalog.ts). A core that cannot be placed so is left out (the words say how many). No React here.
+// "Place the cores again" in a core's bar. Where they go is the shared rule of ui (decision H22,
+// @spatialtimber/ui building/cores.ts `placeCores` with the studio's options): on a rectangle evenly along the long
+// facade that gets the least sun, the one facing north (from the site's north, `SiteRef.northDeg`, degrees clockwise
+// from the plan's up; the plan's y points down), so the sunny facade stays free for living rooms; without a north, or
+// with north along the building, the facade most of them stand on, else her seed's (the lower one). On an L the first
+// core stands at the knee, against the shorter inner facade with its end at the inner corner, the others on the inner
+// facades, alternating legs. The clearance is one apartment from the facade's ends and between cores: her generator's
+// narrowest apartment at a building's end, a full-depth unit 7 grid steps (4.375 m) wide (her layout.ts MIN_UNIT_SPAN).
+// This file applies the rule to the building: the cores keep their number, names, types and sizes; a core that cannot
+// be placed is left out (the words say how many); the supports follow the cores (her `syncCoreAnchors`). No React here.
+import { APARTMENT_CLEAR, coreFacade as uiCoreFacade, isL, placeCores as uiPlaceCores, sideEdges, sideOfCore } from "@spatialtimber/ui/src/building/cores";
+import type { CoreFacade, CoreSize } from "@spatialtimber/ui/src/building/cores";
 import { CORE_TYPES, GRID_STEP, SUPPORT_MAX_SPACING, polygonArea, syncCoreAnchors } from "../building/her";
 import type { Point2D, Shape, SupportPoint } from "../building/her";
 import { coreAreaInside } from "../building/model";
 import type { BuildingInputs } from "../building/model";
 import { handSupportsThatFit, overSpacedAlong, placeSupportsKeeping, supportSpanOf } from "./supportsSpaced";
 
-/** One apartment clear of each end and between cores: her MIN_UNIT_SPAN (layout.ts), 7 grid steps. */
-export const END_CLEAR = 7 * GRID_STEP;
+export { facing, northVector, stations } from "@spatialtimber/ui/src/building/cores";
+export type { CoreFacade, Side } from "@spatialtimber/ui/src/building/cores";
+
+/** One apartment clear of each end and between cores: her MIN_UNIT_SPAN (layout.ts), 7 grid steps (ui's APARTMENT_CLEAR). */
+export const END_CLEAR = APARTMENT_CLEAR;
 const EPS = 1e-6;
-const DEG = Math.PI / 180;
 
-export type Side = "up" | "down" | "left" | "right";
-/** The outward normal of each side of the plan (y down: "up" is -y). */
-const NORMAL: Record<Side, Point2D> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+/** Her core types' sizes by id, for the rule (a typed core takes its type's size). */
+const TYPE_SIZES: Record<string, CoreSize> = Object.fromEntries(CORE_TYPES.map((t) => [t.id, { width: t.width, depth: t.depth }]));
 
-/** The plan's north as a unit vector (y down): `northDeg` clockwise from the plan's up. */
-export const northVector = (northDeg: number): Point2D => ({ x: Math.sin(northDeg * DEG), y: -Math.cos(northDeg * DEG) });
+const ptsOf = (ring: readonly Point2D[]): [number, number][] => ring.map((p) => [p.x, p.y]);
+const largestOutline = (shapes: readonly Shape[]) => shapes.filter((s) => s.kind === "contour").reduce<Shape | null>((a, c) => (!a || polygonArea(c.points) > polygonArea(a.points) ? c : a), null);
 
-/** The compass word for a side's outward normal, given north on the plan ("north", "north-east", ...). */
-export function facing(side: Side, northDeg: number): string {
-  const n = NORMAL[side];
-  // the normal's bearing clockwise from the plan's up, then from north
-  const planDeg = Math.atan2(n.x, -n.y) / DEG;
-  const b = (((planDeg - northDeg) % 360) + 360) % 360;
-  return ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][Math.round(b / 45) % 8];
-}
-
-type Edge = { a: Point2D; b: Point2D; side: Side; length: number };
-
-/** The axis-parallel edges of a ring with their outward side (a point just outside the edge's middle is not inside). */
-function sideEdges(ring: readonly Point2D[]): Edge[] {
-  const out: Edge[] = [];
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i], b = ring[(i + 1) % ring.length];
-    const dx = b.x - a.x, dy = b.y - a.y;
-    const length = Math.hypot(dx, dy);
-    if (length < EPS || (Math.abs(dx) > EPS && Math.abs(dy) > EPS)) continue;
-    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    const sides: Side[] = Math.abs(dy) < EPS ? ["up", "down"] : ["left", "right"];
-    const side = sides.find((s) => !inside(ring, { x: mid.x + NORMAL[s].x * 0.01, y: mid.y + NORMAL[s].y * 0.01 }));
-    if (side) out.push({ a, b, side, length });
-  }
-  return out;
-}
-
-function inside(ring: readonly Point2D[], p: Point2D): boolean {
-  let c = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const a = ring[i], b = ring[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) c = !c;
-  }
-  return c;
-}
-
-const boxOf = (pts: readonly Point2D[]) => ({
-  x0: Math.min(...pts.map((p) => p.x)), x1: Math.max(...pts.map((p) => p.x)),
-  y0: Math.min(...pts.map((p) => p.y)), y1: Math.max(...pts.map((p) => p.y)),
-});
-
-/** The side of the outline a core stands on: the side of its box nearest an outline edge of that side (within a
- *  quarter grid step), else null. */
-function sideOfCore(core: Shape, edges: readonly Edge[]): Side | null {
-  const k = boxOf(core.points);
-  let best: { side: Side; d: number } | null = null;
-  for (const e of edges) {
-    const horiz = e.side === "up" || e.side === "down";
-    const line = horiz ? e.a.y : e.a.x;
-    const face = e.side === "up" ? k.y0 : e.side === "down" ? k.y1 : e.side === "left" ? k.x0 : k.x1;
-    const [lo, hi] = horiz ? [Math.min(e.a.x, e.b.x), Math.max(e.a.x, e.b.x)] : [Math.min(e.a.y, e.b.y), Math.max(e.a.y, e.b.y)];
-    const [c0, c1] = horiz ? [k.x0, k.x1] : [k.y0, k.y1];
-    if (c1 < lo - EPS || c0 > hi + EPS) continue;
-    const d = Math.abs(face - line);
-    if (d <= GRID_STEP / 4 && (!best || d < best.d)) best = { side: e.side, d };
-  }
-  return best?.side ?? null;
-}
-
-/** A core's width along its facade and depth into the building: its type's, else its box's as it stands (along the side
- *  it stands on), else the shorter side as the width. */
-function sizeOf(core: Shape, edges: readonly Edge[]): { width: number; depth: number } {
-  const t = core.coreType ? CORE_TYPES.find((x) => x.id === core.coreType) : null;
-  if (t) return { width: t.width, depth: t.depth };
-  const k = boxOf(core.points);
-  const w = k.x1 - k.x0, h = k.y1 - k.y0;
-  const side = sideOfCore(core, edges);
-  if (side === "up" || side === "down") return { width: w, depth: h };
-  if (side === "left" || side === "right") return { width: h, depth: w };
-  return { width: Math.min(w, h), depth: Math.max(w, h) };
-}
-
-export type CoreFacade = {
-  side: Side;
-  /** why this facade: the one facing north the most, or today's (no north, or north along the building) */
-  why: "north" | "today";
-  /** the facade's compass word when north is known */
-  facing: string | null;
-};
-
-/** The long facade the cores go against (see the file's head). `outline` is the building's outline ring; `cores` the
- *  cores as they stand (for today's facade); `northDeg` null when the site gives no north. */
+/** The facade the cores go against (ui's `coreFacade`); on an L its inner facades (`why` "inner", the knee core's side),
+ *  as the placement gives it. `outline` is the building's outline ring; `cores` the cores as they stand (for today's
+ *  facade); `northDeg` null when the site gives no north. */
 export function coreFacade(outline: readonly Point2D[], cores: readonly Shape[], northDeg: number | null): CoreFacade | null {
-  const edges = sideEdges(outline);
-  if (!edges.length) return null;
-  const k = boxOf(outline);
-  const long: [Side, Side] = k.x1 - k.x0 >= k.y1 - k.y0 ? ["up", "down"] : ["left", "right"];
-  const has = long.filter((s) => edges.some((e) => e.side === s));
-  if (!has.length) return null;
-  const word = (s: Side) => (northDeg === null ? null : facing(s, northDeg));
-  if (northDeg !== null && has.length === 2) {
-    const n = northVector(northDeg);
-    const dot = (s: Side) => NORMAL[s].x * n.x + NORMAL[s].y * n.y;
-    const [a, b] = has;
-    // north within about 3 degrees of the building's long axis: both long facades get the same sun
-    if (Math.abs(dot(a) - dot(b)) > 0.1) {
-      const side = dot(a) > dot(b) ? a : b;
-      return { side, why: "north", facing: word(side) };
-    }
+  const ring = ptsOf(outline);
+  if (isL(ring)) {
+    const t = CORE_TYPES[0];
+    const r = uiPlaceCores<Shape>(ring, { count: 1, type: t.id, width: t.width, depth: t.depth }, { ...(cores.length ? { keep: cores } : {}), clearance: END_CLEAR, north: northDeg, typeSizes: TYPE_SIZES, leaveOut: true });
+    if (!("why" in r) && r.facade?.why === "inner") return r.facade;
   }
-  // today's facade: the long side most of the cores stand on, else her seed's (down, or right on an upright outline)
-  const count = (s: Side) => cores.filter((c) => sideOfCore(c, edges) === s).length;
-  const side = has.length === 1 ? has[0] : count(long[0]) > count(long[1]) ? long[0] : long[1];
-  return { side, why: "today", facing: word(side) };
+  return uiCoreFacade(outline, cores, northDeg);
 }
 
 export type CoresPlaced = {
@@ -143,85 +52,41 @@ export type CoresPlaced = {
   dropped: number;
 };
 
-/** Where `n` cores of the given widths stand along a facade from `t0` to `t1` (their left ends on the grid), or null
- *  when they do not fit: first each core in the middle of an equal stretch of the whole facade; when that brings a core
- *  nearer an end or another core than one apartment, equal gaps at the ends and between the cores. */
-export function stations(t0: number, t1: number, widths: readonly number[]): number[] | null {
-  const n = widths.length;
-  if (!n) return [];
-  // to the grid; a core halfway between two grid places goes toward the facade's middle, so the row stays symmetric
-  const mid = (t0 + t1) / 2;
-  const snap = (v: number, centre: number) => {
-    const q = v / GRID_STEP, f = q - Math.floor(q);
-    const k = Math.abs(f - 0.5) < 1e-6 ? (centre > mid + EPS ? Math.floor(q) : Math.ceil(q)) : Math.round(q);
-    return k * GRID_STEP;
-  };
-  const lay = (a: number, b: number) => widths.map((w, i) => { const c = a + ((i + 0.5) * (b - a)) / n; return snap(c - w / 2, c); });
-  const gaps = () => {
-    const g = (t1 - t0 - widths.reduce((x, w) => x + w, 0)) / (n + 1);
-    let at = t0;
-    return widths.map((w) => { const x = at + g; at = x + w; return snap(x, x + w / 2); });
-  };
-  const ok = (xs: number[]) =>
-    xs.every((x, i) => x >= t0 + END_CLEAR - EPS && x + widths[i] <= t1 - END_CLEAR + EPS && (i === 0 || x >= xs[i - 1] + widths[i - 1] + END_CLEAR - EPS));
-  const whole = lay(t0, t1);
-  if (ok(whole)) return whole;
-  const even = gaps();
-  return ok(even) ? even : null;
-}
-
-const r4 = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
-
-/** The building with its cores placed along the facade `coreFacade` chooses (see the file's head). Unchanged when there
- *  is no outline or no core. The supports, if any, follow the cores (her `syncCoreAnchors`, as a moved core's do).
- *  `sizesOn`: the shapes the cores stood among before (a pick replaces the outline), to read their sizes there. */
-/** IN103: `size` places every core at that size (the Cores layer's width along the facade and depth into the building). */
+/** The building with its cores placed by the shared rule (see the file's head). Unchanged when there is no outline or
+ *  no core. The supports, if any, follow the cores (her `syncCoreAnchors`, as a moved core's do).
+ *  `sizesOn`: the shapes the cores stood among before (a pick replaces the outline), to read their sizes there.
+ *  IN103: `size` places every core at that size (the Cores layer's width along the facade and depth into the building). */
 export function placeCores(b: BuildingInputs, opts: { nextId?: () => string; sizesOn?: readonly Shape[]; size?: { width: number; depth: number } } = {}): CoresPlaced {
   const nextId = opts.nextId ?? (() => `support-${Math.random().toString(36).slice(2, 10)}`);
   const contours = b.shapes.filter((s) => s.kind === "contour");
   const cores = b.shapes.filter((s) => s.kind === "core");
   const same: CoresPlaced = { building: b, facade: null, placed: 0, dropped: 0 };
-  if (!contours.length || !cores.length) return same;
   // the largest outline holds the cores
-  const outline = contours.reduce((a, c) => (polygonArea(c.points) > polygonArea(a.points) ? c : a));
-  const ring = outline.points;
-  const facade = coreFacade(ring, cores, b.site?.northDeg ?? null);
-  if (!facade) return same;
-  const edges = sideEdges(ring);
-  // a core's size read where it stood: on the outline before a pick (`sizesOn`), else on this one
-  const sizeEdges = opts.sizesOn?.length ? opts.sizesOn.filter((s) => s.kind === "contour").flatMap((c) => sideEdges(c.points)) : edges;
-  const sizes = cores.map((c) => opts.size ?? sizeOf(c, sizeEdges));
-  const horiz = facade.side === "up" || facade.side === "down";
-  // the facade: the longest edge of that side
-  const e = edges.filter((x) => x.side === facade.side).reduce((a, x) => (x.length > a.length ? x : a));
-  const [t0, t1] = horiz ? [Math.min(e.a.x, e.b.x), Math.max(e.a.x, e.b.x)] : [Math.min(e.a.y, e.b.y), Math.max(e.a.y, e.b.y)];
-  const line = horiz ? e.a.y : e.a.x;
-  const inward = facade.side === "up" || facade.side === "left" ? 1 : -1;
-  // as many as fit, in their order; the last ones are left out first
-  let n = cores.length;
-  let at: number[] | null = null;
-  for (; n > 0; n--) {
-    at = stations(t0, t1, sizes.slice(0, n).map((s) => s.width));
-    if (at) break;
-  }
-  if (!at) return { ...same, facade, dropped: cores.length };
-  let placed: Shape[] = [];
-  for (let i = 0; i < n; i++) {
-    const { width, depth } = sizes[i];
-    const u0 = at[i], u1 = at[i] + width;
-    const v0 = line, v1 = line + inward * depth;
-    // the facade edge first, as her cores are drawn
-    const pts: Point2D[] = horiz
-      ? [{ x: u0, y: v0 }, { x: u1, y: v0 }, { x: u1, y: v1 }, { x: u0, y: v1 }]
-      : [{ x: v0, y: u0 }, { x: v0, y: u1 }, { x: v1, y: u1 }, { x: v1, y: u0 }];
-    const core: Shape = { ...cores[i], points: pts.map((p) => ({ x: r4(p.x), y: r4(p.y) })) };
-    // inside the outline, wholly
-    if (coreAreaInside([outline], [core]) >= polygonArea(core.points) * 0.999) placed.push(core);
-  }
+  const outline = largestOutline(b.shapes);
+  if (!outline || !cores.length) return same;
+  // a core's size read where it stood: on the outlines before a pick (`sizesOn`; none among them: no side to read)
+  const before = opts.sizesOn?.length ? opts.sizesOn.filter((s) => s.kind === "contour").map((c) => c.points) : undefined;
+  const t = CORE_TYPES[0];
+  const r = uiPlaceCores<Shape>(ptsOf(outline.points), { count: cores.length, type: t.id, width: t.width, depth: t.depth }, {
+    keep: cores,
+    clearance: END_CLEAR,
+    north: b.site?.northDeg ?? null,
+    ...(opts.size ? { size: opts.size } : {}),
+    ...(before ? { sizesOn: before.length ? before : [[]] } : {}),
+    typeSizes: TYPE_SIZES,
+    leaveOut: true,
+  });
+  if ("why" in r) return same;
+  if (r.unchanged) return { ...same, facade: r.facade, dropped: r.dropped };
+  return withCoresPlaced(b, cores, r.cores, contours, r.facade, nextId);
+}
+
+/** The building with the cores `placed` in place of `cores` (the others of `cores` left out); the supports follow the
+ *  cores, one core after the other (her rule for a moved core). */
+function withCoresPlaced(b: BuildingInputs, cores: readonly Shape[], placed: readonly Shape[], contours: Shape[], facade: CoreFacade | null, nextId: () => string): CoresPlaced {
   const keepIds = new Set(placed.map((c) => c.id));
   const byId = new Map(placed.map((c) => [c.id, c] as const));
   const shapes = b.shapes.filter((s) => s.kind !== "core" || keepIds.has(s.id)).map((s) => byId.get(s.id) ?? s);
-  // the supports follow the cores, one core after the other (her rule for a moved core)
   let supportPoints: SupportPoint[] = b.supportPoints;
   if (supportPoints.length) {
     let now = cores.slice();
@@ -231,17 +96,34 @@ export function placeCores(b: BuildingInputs, opts: { nextId?: () => string; siz
       supportPoints = syncCoreAnchors(supportPoints, contours, now, before, after, nextId);
     }
   }
-  placed = shapes.filter((s) => s.kind === "core");
-  return { building: { ...b, shapes, supportPoints }, facade, placed: placed.length, dropped: cores.length - placed.length };
+  const now = shapes.filter((s) => s.kind === "core");
+  return { building: { ...b, shapes, supportPoints }, facade, placed: now.length, dropped: cores.length - now.length };
+}
+
+/** The Cores layer's placement in two words: "inner facades" on an L (its largest outline), else "least sun". */
+export function placementWord(b: Pick<BuildingInputs, "shapes">): string {
+  const outline = largestOutline(b.shapes);
+  return outline && isL(ptsOf(outline.points)) ? "inner facades" : "least sun";
 }
 
 /** The words of a placement, for the step's note ("the cores on the north-east facade, evenly spaced"). */
 export function placedWords(p: CoresPlaced): string {
   if (!p.facade || (!p.placed && !p.dropped)) return "";
-  const where = p.facade.why === "north" && p.facade.facing ? `the ${p.facade.facing} facade, the one with the least sun` : "the facade they stood on";
   const left = p.dropped ? `; ${p.dropped} ${p.dropped === 1 ? "core" : "cores"} left out (no room with an apartment at each end)` : "";
+  if (p.facade.why === "inner")
+    return p.placed ? `${p.placed === 1 ? "the core at the inner corner of the L" : `the ${p.placed} cores on the inner facades of the L, the first at its inner corner`}${left}` : `no room for the cores${left}`;
+  const where = p.facade.why === "north" && p.facade.facing ? `the ${p.facade.facing} facade, the one with the least sun` : "the facade they stood on";
   return p.placed ? `${p.placed === 1 ? "the core" : `the ${p.placed} cores`} on ${where}, evenly spaced${left}` : `no room for the cores${left}`;
 }
+
+// ── the refit below (coreFits, refitCores) reads an outline's sides and the side a core stands on with ui's sideEdges and sideOfCore ──
+
+const boxOf = (pts: readonly Point2D[]) => ({
+  x0: Math.min(...pts.map((p) => p.x)), x1: Math.max(...pts.map((p) => p.x)),
+  y0: Math.min(...pts.map((p) => p.y)), y1: Math.max(...pts.map((p) => p.y)),
+});
+
+const r4 = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
 
 // ── IN91 (H320): "Place all" moves the cores and places the supports again at once (IN134: by spacing) ──
 
