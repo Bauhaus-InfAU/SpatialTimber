@@ -1,6 +1,6 @@
 // The outline editor, live (useOutlineEditor on a fixed view): hover, click a side or point, drag the side's handle,
 // slide a point, drag the entrance ends, double-click to add or remove a point, right-click for the outline menu,
-// Draw outline and Shapes in the pill.
+// Draw outline, Shapes and an app's own tool (tools, hint) in the pill.
 import { useRef, useState } from "react";
 import { ContextMenu, OutlineTools, useContextMenu, useOutlineEditor } from "../src/index";
 import type { EditOutline, OutlineShape, Pt } from "../src/index";
@@ -15,6 +15,7 @@ const S = 40, X0 = -3, Y0 = -11;   // px per metre; the view's top-left in canva
 export function EditorDemo() {
   const [o, setO] = useState<EditOutline>(RECT);
   const [placed, setPlaced] = useState(false);
+  const [tool, setTool] = useState(false);
   const ed = useOutlineEditor({ value: o, onChange: setO });
   const ctx = useContextMenu<"canvas">();
   const stage = useRef<HTMLDivElement>(null);
@@ -30,7 +31,7 @@ export function EditorDemo() {
         {ed.layer(k, { placed })}
       </svg>
       {ed.menu(view, { w: W, h: H })}
-      <OutlineTools editor={ed} shapes={SHAPES} note="three shapes for the demo" />
+      <OutlineTools editor={ed} shapes={SHAPES} note="three shapes for the demo" tools={[{ id: "supports", label: "Support points · 2", icon: "support", pressed: tool, onClick: () => setTool(!tool), title: "An app's own tool (OutlineTools tools)" }]} hint={tool ? "click an outer wall to place a point · Esc to finish" : undefined} />
       {ctx.menu ? <ContextMenu look="list" x={ctx.menu.x} y={ctx.menu.y} title="Your outline" facts={[["Corners", String(o.points.length)]]} entries={ed.outlineEntries(SHAPES)} onPick={(id) => ed.pickOutline(id, SHAPES)} onClose={ctx.close} /> : null}
       <label style={{ position: "absolute", right: 10, top: 10, fontSize: 12 }}><input id="editor-placed" type="checkbox" checked={placed} onChange={(e) => setPlaced(e.target.checked)} /> plan placed</label>
       <pre id="editor-outline" style={{ position: "absolute", right: 8, bottom: 4, margin: 0, fontSize: 10, opacity: .6 }}>{JSON.stringify({ n: o.points.length, e: o.entrance })}</pre>

@@ -105,6 +105,8 @@ const Ico = {
   wallCore: <path d="M3 4h18v5H3Z M4 20h4v-3h4v-3h4v-3h4" />,
   entrance: <path d="M3 8h6 M15 8h6 M9 8v-.01M15 8v-.01 M12 20.5V12 M8.5 15.5 12 12l3.5 3.5" />,
   pen: <path d="M3 19.5l5-6.5 4.5 3 M13 14l7-7-2.5-2.5-7 7-.8 3.3Z" />,
+  // a support point on a wall (PlanSupports): a ring on a line
+  support: <path d="M3 15h5.5 M15.5 15H21 M12 18.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />,
   pointAdd: <path d="M3 18l7-6 9 3 M8.5 10.5h3v3h-3Z M18 3v6M15 6h6" />,
   pointRemove: <path d="M3 18l7-6 9 3 M8.5 10.5h3v3h-3Z M15 6h6" />,
   // the About sheet and the header
