@@ -24,6 +24,10 @@
 .ly-bhead .a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .ly-bhead .a:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 2px; border-radius: 3px; }
 .ly-bhead .a[disabled] { opacity: .5; cursor: default; }
+/* the cutting plane (2026-12-15): the Base row under the building's line, with its "Set in 3D" */
+.ly-bbase { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 12px; color: var(--st-ink); }
+.ly-bbase .k { font: 500 11px var(--st-mono); color: var(--st-gray); flex: none; }
+.ly-bbase .v { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ly-first { padding: 0 2px; }
 .ly-first .sn-linkbtn { font-size: inherit; }
 .ly-sec { position: relative; border-radius: 8px; background: var(--st-card); padding: 6px 10px 7px 11px; cursor: pointer; }

@@ -36,6 +36,8 @@ function shapeWords(before: readonly Shape[], after: readonly Shape[], kind: "co
 /** What changed from `a` to `b`, in a few words ("moved Core 1", "added 12 supports", "storeys 3 to 4"). */
 export function buildingChangeWords(a: BuildingInputs, b: BuildingInputs): string {
   if (!same(a.site?.buildings ?? null, b.site?.buildings ?? null)) return b.site ? `picked ${b.site.address ?? "another building"}` : "the building picked";
+  // the cutting plane (2026-12-15): the same building used again at another base
+  if (b.site?.cut && a.site && Math.abs((a.site.cut?.base ?? a.site.roofHeight) - b.site.cut.base) > 0.004) return `set the base to ${b.site.cut.base.toFixed(1)} m`;
   const outline = shapeWords(a.shapes, b.shapes, "contour");
   if (outline) return outline;
   if (!same(a.site, b.site)) return "placed the grid";

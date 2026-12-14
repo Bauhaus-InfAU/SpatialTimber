@@ -8,6 +8,7 @@
 // North on the plan (clockwise from the plan's up): north_deg = (90 - bearing) mod 360 (IN18).
 import polygonClipping from "polygon-clipping";
 import type { ViewerTransform } from "../building/herCanvas";
+import type { SiteCut } from "./cut";
 
 export const GRID_M = 0.625;
 /** One millimetre: how far a roof edge may come into a grid cell that still counts as whole (`setbackProposal`). */
@@ -27,14 +28,19 @@ export type SiteRef = {
   anchor: XZ;
   /** the compass bearing of the grid's +u axis, degrees (0 north, 90 east) */
   bearingDeg: number;
-  /** the height of the existing roof above the ground, metres (the highest point of the picked buildings) */
+  /** the roof the extension stands on, metres above the ground: the base of the cut (`cut`); a site picked before the
+   *  cutting plane keeps the height of its flat roof */
   roofHeight: number;
   /** north on the plan, degrees clockwise from the plan's up: (90 - bearingDeg) mod 360 */
   northDeg: number;
   /** how the proposed outline was set back from the roof (5.3, IN7) */
   setback: "first-grid-line";
-  /** the existing roof outline on the plan (metres, y down): one ring per part, outer rings only */
+  /** the existing roof outline on the plan (metres, y down): one ring per part, outer rings only; since the cutting
+   *  plane the section of the picked buildings at the base (site/cut.ts sectionTris) */
   roof: P2[][];
+  /** the cutting plane (2026-12-15): the base the building is cut at and its highest point; absent in a site picked
+   *  before it (drawn uncut, as then) */
+  cut?: SiteCut;
   /** the picked building's address, when the search knows it (H290) */
   address?: string;
 };

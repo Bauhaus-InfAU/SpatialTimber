@@ -14,7 +14,7 @@ import * as THREE from "three";
 import type { GroundData } from "./ground";
 import type { CrownSet, Ground3d, Palette, RGB, Tree3d, TreeForm } from "./look3d";
 import { CROWNS, crownFit, crownKind, crownMesh, crownR } from "./crowns";
-import { CUT, FOG, HATCH } from "./look3d";
+import { CUT, FOG } from "./look3d";
 import { TREE, crown2d, crown3d, treePose, trunkH } from "./trees";
 
 const v3 = (c: RGB) => new THREE.Vector3(c[0], c[1], c[2]);
@@ -50,16 +50,19 @@ float bayer(vec2 p) { vec2 q = mod(floor(p), 4.0); int i = int(q.x) + int(q.y) *
 
 // ── the buildings ───────────────────────────────────────────────────────────────────────────────────────────────────
 /** The colours one building material shows: its walls and roofs, and the same stepped back. */
-export type Tone = { wall: RGB; roof: RGB; wallBack: RGB; roofBack: RGB; side: number; ao: number; cut: boolean; /** the roof hatched in this colour (a selection that cannot be built on, look3d.ts HATCH) */ hatch?: RGB };
+export type Tone = { wall: RGB; roof: RGB; wallBack: RGB; roofBack: RGB; side: number; ao: number; cut: boolean };
+/** No cut: the height above which a building material draws nothing (`uClipY`, the cutting plane: `clipVariant`). */
+export const NO_CLIP = 1e6;
 export function cityMaterial(S: Shared, t: Tone): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { ...S, uWall: { value: v3(t.wall) }, uRoof: { value: v3(t.roof) }, uWallB: { value: v3(t.wallBack) }, uRoofB: { value: v3(t.roofBack) }, uSide: { value: t.side }, uAo: { value: t.ao }, uCutOn: { value: t.cut ? 1 : 0 }, uHatch: { value: v3(t.hatch ?? [0, 0, 0]) }, uHatchOn: { value: t.hatch ? 1 : 0 }, uHatchN: { value: new THREE.Vector2(...hatchNormal(90)) } },
+    uniforms: { ...S, uWall: { value: v3(t.wall) }, uRoof: { value: v3(t.roof) }, uWallB: { value: v3(t.wallBack) }, uRoofB: { value: v3(t.roofBack) }, uSide: { value: t.side }, uAo: { value: t.ao }, uCutOn: { value: t.cut ? 1 : 0 }, uClipY: { value: NO_CLIP } },
     vertexShader: /* glsl */ `varying vec3 vW;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `${FOG_GLSL}${CUT_GLSL}
-      uniform vec3 uWall, uRoof, uWallB, uRoofB, uSun, uHatch; uniform float uSide, uAo, uMeet, uBack, uCutOn, uHatchOn; uniform vec2 uHatchN;
+      uniform vec3 uWall, uRoof, uWallB, uRoofB, uSun; uniform float uSide, uAo, uMeet, uBack, uCutOn, uClipY;
       varying vec3 vW;
       void main() {
+        if (vW.y > uClipY) discard;
         float k = cutOf(vW) * uCutOn;
         if (k > 0.0 && bayer(gl_FragCoord.xy) > mix(1.0, ${CUT.keep.toFixed(2)}, k)) discard;
         vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
@@ -71,16 +74,6 @@ export function cityMaterial(S: Shared, t: Tone): THREE.ShaderMaterial {
         float slope = 1.0 + 0.06 * dot(n, uSun) - 0.03;
         float foot = mix(uAo, 1.0, smoothstep(0.0, 7.0, vW.y));
         vec3 col = base * mix(side * foot, slope, roof);
-        if (uHatchOn > 0.5) {
-          // the hatch of a selection that cannot be built on (ui's SITE_3D.hatch): lines on its roof at angleDeg to the
-          // plan's x axis (uHatchN: their normal in the scene, hatchNormal), a line every pitch metres, width metres
-          // wide; faded where finer than a pixel
-          float hu = dot(vW.xz, uHatchN) / ${HATCH.pitch.toFixed(4)};
-          float hw = fwidth(hu);
-          float hd = min(fract(hu), 1.0 - fract(hu));
-          float line = 1.0 - smoothstep(${(HATCH.width / 2 / HATCH.pitch).toFixed(4)} - hw, ${(HATCH.width / 2 / HATCH.pitch).toFixed(4)} + hw, hd);
-          col = mix(col, uHatch, line * roof * (1.0 - smoothstep(0.25, 0.5, hw)));
-        }
         col = mix(col, uBg, uMeet);
         col = mix(col, uBg, fogOf(vW));
         gl_FragColor = vec4(col, 1.0);
@@ -90,15 +83,6 @@ export function cityMaterial(S: Shared, t: Tone): THREE.ShaderMaterial {
   });
 }
 
-/** The normal (scene x, z) of the roof hatch's lines for a grid at `bearingDeg` (plan.ts gridToScene): the lines run at
- *  SITE_3D.hatch.angleDeg to the plan's x axis, so the hatch lies along the building as the grid does. */
-export function hatchNormal(bearingDeg: number, angleDeg = HATCH.angleDeg): [number, number] {
-  const b = (bearingDeg * Math.PI) / 180, a = (angleDeg * Math.PI) / 180;
-  const s = Math.sin(b), c = Math.cos(b);
-  // the plan's x axis in the scene is (s, -c), its y axis (down) is (c, s); the lines' normal on the plan (-sin a, cos a)
-  const nx = -Math.sin(a), ny = Math.cos(a);
-  return [nx * s + ny * c, -nx * c + ny * s];
-}
 
 /** The edges of one building as a line list, each edge marked eave (1: where a wall meets a roof, the outline seen from
  *  above) or inner (0: ridges, the corners of walls); an edge between two faces turned by less than `deg` is no edge. */
@@ -147,13 +131,14 @@ export function edgesOf(g: THREE.BufferGeometry, deg = 24): THREE.BufferGeometry
 }
 export function edgeMaterial(S: Shared, e: { color: RGB; a: number; backA: number; cut: boolean; outline: RGB; outlineA: number }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { ...S, uEdge: { value: v3(e.color) }, uEdgeA: { value: e.a }, uEdgeB: { value: e.backA }, uOut: { value: v3(e.outline) }, uOutA: { value: e.outlineA }, uCutOn: { value: e.cut ? 1 : 0 } },
+    uniforms: { ...S, uEdge: { value: v3(e.color) }, uEdgeA: { value: e.a }, uEdgeB: { value: e.backA }, uOut: { value: v3(e.outline) }, uOutA: { value: e.outlineA }, uCutOn: { value: e.cut ? 1 : 0 }, uClipY: { value: NO_CLIP } },
     vertexShader: /* glsl */ `attribute float kind; varying vec3 vW; varying float vK;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vK = kind; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `${FOG_GLSL}${CUT_GLSL}
-      uniform vec3 uEdge, uOut; uniform float uEdgeA, uEdgeB, uOutA, uMeet, uBack, uCutOn;
+      uniform vec3 uEdge, uOut; uniform float uEdgeA, uEdgeB, uOutA, uMeet, uBack, uCutOn, uClipY;
       varying vec3 vW; varying float vK;
       void main() {
+        if (vW.y > uClipY) discard;
         float a = mix(uEdgeA, uEdgeB, uBack);
         vec3 c = mix(uEdge, uOut, uMeet);
         a = mix(a, vK * uOutA, uMeet);
@@ -164,6 +149,86 @@ export function edgeMaterial(S: Shared, e: { color: RGB; a: number; backA: numbe
       }`,
     transparent: true, depthWrite: false,
   });
+}
+
+// ── the cutting plane (2026-12-15, site/cut.ts) ────────────────────────────────────────────────────────────────────
+/** A building or edge material that draws nothing above its own `uClipY` (the cut building): its other uniforms are the
+ *  same objects as `m`'s, so a change of style or theme (setTone, the edge colours) reaches it too. */
+export function clipVariant(m: THREE.ShaderMaterial, clipY = NO_CLIP): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...m.uniforms, uClipY: { value: clipY } },
+    vertexShader: m.vertexShader, fragmentShader: m.fragmentShader,
+    side: m.side, transparent: m.transparent, depthWrite: m.depthWrite,
+    polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits,
+  });
+}
+
+/** What the plane would remove, while a building is picked: its faces above `uClipY` as a faint fill of `color`. */
+export function ghostFillMaterial(S: Shared, g: { color: RGB; a: number }): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...S, uC: { value: v3(g.color) }, uA: { value: g.a }, uClipY: { value: NO_CLIP } },
+    vertexShader: /* glsl */ `varying vec3 vW;
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */ `${FOG_GLSL}
+      uniform vec3 uC; uniform float uA, uMeet, uClipY;
+      varying vec3 vW;
+      void main() {
+        if (vW.y < uClipY) discard;
+        float a = uA * (1.0 - uMeet) * (1.0 - fogOf(vW));
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(uC, a);
+      }`,
+    side: THREE.DoubleSide, transparent: true, depthWrite: false,
+  });
+}
+
+/** The edges of what the plane would remove: dashed (`dash` metres drawn, `gap` left), above `uClipY` only. */
+export function ghostEdgeMaterial(S: Shared, g: { color: RGB; a: number; dash: number; gap: number }): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...S, uC: { value: v3(g.color) }, uA: { value: g.a }, uClipY: { value: NO_CLIP } },
+    vertexShader: /* glsl */ `attribute float dist; varying vec3 vW; varying float vD;
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vD = dist; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */ `${FOG_GLSL}
+      uniform vec3 uC; uniform float uA, uMeet, uClipY;
+      varying vec3 vW; varying float vD;
+      void main() {
+        if (vW.y < uClipY) discard;
+        if (mod(vD, ${(g.dash + g.gap).toFixed(3)}) > ${g.dash.toFixed(3)}) discard;
+        float a = uA * (1.0 - uMeet) * (1.0 - fogOf(vW));
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(uC, a);
+      }`,
+    transparent: true, depthWrite: false,
+  });
+}
+
+/** A line list (`edgesOf`) with each segment's length along it (`dist`: 0 at its start), for the dashed ghost. */
+export function dashedEdges(edges: THREE.BufferGeometry): THREE.BufferGeometry {
+  const pos = edges.attributes.position;
+  const dist = new Float32Array(pos.count);
+  for (let i = 0; i + 1 < pos.count; i += 2) {
+    dist[i] = 0;
+    dist[i + 1] = Math.hypot(pos.getX(i + 1) - pos.getX(i), pos.getY(i + 1) - pos.getY(i), pos.getZ(i + 1) - pos.getZ(i));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", pos);
+  g.setAttribute("dist", new THREE.Float32BufferAttribute(dist, 1));
+  return g;
+}
+
+/** The cap that closes a cut building at its base: the section's triangles (scene x, z) at height `y`, and its
+ *  outline as edges (the rings, marked eave, as `edgesOf` marks the outline seen from above). */
+export function capGeometry(tris: readonly (readonly [number, number])[][], rings: readonly (readonly [number, number])[][], y: number): { cap: THREE.BufferGeometry; edges: THREE.BufferGeometry } {
+  const p: number[] = [];
+  for (const t of tris) for (const [x, z] of t) p.push(x, y, z);
+  const cap = new THREE.BufferGeometry();
+  cap.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
+  const e: number[] = [];
+  for (const r of rings) for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; e.push(a[0], y, a[1], b[0], y, b[1]); }
+  const edges = new THREE.BufferGeometry();
+  edges.setAttribute("position", new THREE.Float32BufferAttribute(e, 3));
+  edges.setAttribute("kind", new THREE.Float32BufferAttribute(new Array<number>(e.length / 3).fill(1), 1));
+  return { cap, edges };
 }
 
 // ── the ground ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -559,18 +624,15 @@ export function setTone(m: THREE.ShaderMaterial, t: Partial<Tone>): void {
   if (t.roofBack) u.uRoofB.value.set(...t.roofBack);
   if (t.side !== undefined) u.uSide.value = t.side;
   if (t.ao !== undefined) u.uAo.value = t.ao;
-  if (t.hatch && u.uHatch) u.uHatch.value.set(...t.hatch);
 }
 /** Lighter (k > 0) or darker (k < 0) by a share. */
 export const shift = (c: RGB, k: number): RGB => (k >= 0 ? [c[0] + (1 - c[0]) * k, c[1] + (1 - c[1]) * k, c[2] + (1 - c[2]) * k] : [c[0] * (1 + k), c[1] * (1 + k), c[2] * (1 + k)]);
 /** The tones of the materials of a palette: the city, the building under the pointer, the selection and the building
  *  in use (both in the accent). */
-export function tonesOf(p: Palette): { base: Tone; hover: Tone; picking: Tone; picked: Tone; refused: Tone } {
+export function tonesOf(p: Palette): { base: Tone; hover: Tone; picking: Tone; picked: Tone } {
   const base: Tone = { wall: p.wall, roof: p.roof, wallBack: p.wallBack, roofBack: p.roofBack, side: p.side, ao: p.ao, cut: true };
   const hover: Tone = { ...base, wall: shift(p.wall, p.hover), roof: shift(p.roof, p.hover), wallBack: shift(p.wall, p.hover), roofBack: shift(p.roof, p.hover), cut: false };
   const picked: Tone = { wall: p.pickWall, roof: p.pickRoof, wallBack: p.pickWall, roofBack: p.pickRoof, side: 0.2, ao: 0.75, cut: false };
   const picking: Tone = { ...picked, wall: shift(p.pickWall, 0.1), roof: shift(p.pickRoof, 0.1), wallBack: shift(p.pickWall, 0.1), roofBack: shift(p.pickRoof, 0.1) };
-  // variant A (2026-12-14): a selection that fails the building checks, a warm grey with its roof hatched
-  const refused: Tone = { wall: p.offWall, roof: p.offRoof, wallBack: p.offWall, roofBack: p.offRoof, side: 0.2, ao: 0.75, cut: false, hatch: p.offHatch };
-  return { base, hover, picking, picked, refused };
+  return { base, hover, picking, picked };
 }

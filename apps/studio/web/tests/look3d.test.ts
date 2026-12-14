@@ -4,10 +4,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { SITE_3D } from "@spatialtimber/ui";
-import { HATCH, LOOK3D_DEFAULT, groundColours, hexOf, over, palette, parseCss, readLook3d } from "../src/site/look3d";
+import { LOOK3D_DEFAULT, groundColours, hexOf, over, palette, parseCss, readLook3d } from "../src/site/look3d";
 import { TREE_VARIANTS, crown2d, crown3d, crownPath, hull, lobes, noiseRadius, treePose, trunkH } from "../src/site/trees";
-import { TREE3D, TREE_NEAR, catalogueRow, cityMaterial, cutoutGeometry, edgesOf, hatchNormal, hullMaterial, polygonTriangles, setTone, sharedUniforms, tonesOf, treeGroup, treeMaterial, trunkMaterial } from "../src/site/ground3d";
+import { TREE3D, TREE_NEAR, catalogueRow, cutoutGeometry, edgesOf, hullMaterial, polygonTriangles, sharedUniforms, treeGroup, treeMaterial, trunkMaterial } from "../src/site/ground3d";
 import { CROWNS, CROWN_N, crownFit, crownKind, crownMesh, crownR } from "../src/site/crowns";
 import type { TreeMats } from "../src/site/ground3d";
 
@@ -227,57 +226,4 @@ test("the trees take the server's height and class (5 fields) and also the old 3
     assert.ok(!/bayer/.test(mat.fragmentShader), "no screen pattern");
     assert.ok(mat.vertexShader.includes(TREE_NEAR.cut.toFixed(1)), "the near cut in the vertex shader");
   }
-});
-
-// Variant A (2026-12-14): a selection that cannot be built on is a warm grey with its roof hatched, its edges dark; the
-// pick and these greys are ui's SITE_3D (no colour of the studio's own for these states).
-test("a selection that cannot be built on: warm grey, not the accent, its hatch darker than its roof, in every style and theme", () => {
-  const lum = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-  const chroma = (c: readonly number[]) => Math.max(...c) - Math.min(...c);
-  for (const look of ["A", "B", "C"] as const)
-    for (const dark of [true, false]) {
-      const p = palette(look, dark);
-      const { pick, unavailable: u } = SITE_3D[dark ? "dark" : "light"];
-      assert.deepEqual([p.offWall, p.offRoof, p.offHatch, p.offEdge], [u.wall, u.roof, u.hatch, u.edge].map((h) => parseCss(h).rgb), "ui's unavailable");
-      assert.deepEqual([p.pickWall, p.pickRoof, p.pickEdge], [pick.wall, pick.roof, pick.edge].map((h) => parseCss(h).rgb), "ui's pick");
-      for (const c of [p.offWall, p.offRoof]) {
-        assert.ok(chroma(c) < 0.08, `${look} ${dark}: grey, not orange`);
-        assert.ok(c[0] >= c[2], `${look} ${dark}: warm`);
-        assert.ok(chroma(c) < chroma(p.pickWall) / 3);
-      }
-      assert.ok(lum(p.offHatch) < lum(p.offRoof) - 0.1, "the hatch a darker line");
-      assert.ok(lum(p.offEdge) < 0.2, "the edges dark");
-      assert.ok(lum(p.offRoof) > lum(p.offWall), "the roof a touch lighter");
-      const t = tonesOf(p);
-      assert.deepEqual(t.refused.hatch, p.offHatch);
-      assert.equal(t.picking.hatch, undefined, "a passing selection is not hatched");
-    }
-  // the material: the hatch only on the refused one, switched by a uniform (one shader for the city)
-  const U = sharedUniforms();
-  const t = tonesOf(palette("A", true));
-  const on = cityMaterial(U, t.refused), off = cityMaterial(U, t.picking);
-  assert.equal(on.uniforms.uHatchOn.value, 1);
-  assert.equal(off.uniforms.uHatchOn.value, 0);
-  assert.equal(on.fragmentShader, off.fragmentShader);
-  assert.equal(HATCH, SITE_3D.hatch);
-  assert.match(on.fragmentShader, new RegExp(`/ ${SITE_3D.hatch.pitch.toFixed(4)}`), "a line every pitch metres");
-  assert.match(on.fragmentShader, new RegExp((SITE_3D.hatch.width / 2 / SITE_3D.hatch.pitch).toFixed(4)), "width metres wide");
-  setTone(on, tonesOf(palette("A", false)).refused);
-  assert.deepEqual(on.uniforms.uHatch.value.toArray(), [...palette("A", false).offHatch], "a change of theme recolours the hatch");
-});
-
-test("the roof hatch's lines lie at SITE_3D.hatch.angleDeg to the plan's x axis, whatever the grid's bearing", () => {
-  const deg = (r: number) => (r * 180) / Math.PI;
-  for (const bearing of [90, 0, 30, 123.4, 200]) {
-    const n = hatchNormal(bearing);
-    assert.ok(Math.abs(Math.hypot(n[0], n[1]) - 1) < 1e-12, "a unit normal");
-    const line = [-n[1], n[0]];                                    // the lines' direction in the scene
-    const b = (bearing * Math.PI) / 180;
-    const px = [Math.sin(b), -Math.cos(b)];                        // the plan's x axis in the scene (plan.ts gridToScene)
-    const ang = deg(Math.acos(Math.abs(line[0] * px[0] + line[1] * px[1])));
-    assert.ok(Math.abs(ang - SITE_3D.hatch.angleDeg) < 1e-9, `${bearing}: ${ang}`);
-  }
-  // a grid along the scene's x (bearing 90): the lines from bottom left to top right of the plan
-  const n = hatchNormal(90);
-  assert.ok(Math.abs(n[0] + Math.SQRT1_2) < 1e-12 && Math.abs(n[1] - Math.SQRT1_2) < 1e-12);
 });

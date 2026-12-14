@@ -2,6 +2,7 @@
 // of the building (AP18) and its subdivisions. The server writes every file; the page only checks what it receives.
 import type { BuildingInputs } from "../building/model";
 import type { SiteRef } from "../site/plan";
+import { checkCut } from "../site/cut";
 import type { Apartment } from "../building/subdivision";
 import { OLD_PROJECT_FORMATS, PROJECT_FORMAT, PROJECT_VERSION } from "./contract";
 import { inUseOf } from "./chain";
@@ -26,7 +27,11 @@ function checkSite(raw: unknown): SiteRef | undefined {
   if (!s || typeof s !== "object") return undefined;
   const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
   if (typeof s.id !== "string" || !Array.isArray(s.buildings) || !s.anchor || !num(s.anchor.x) || !num(s.anchor.z) || !num(s.bearingDeg) || !num(s.roofHeight) || !num(s.northDeg) || !Array.isArray(s.roof)) return undefined;
-  return s as SiteRef;
+  // the cutting plane (2026-12-15): a cut that is not whole is left out, the site loads as one picked before the plane
+  if (s.cut === undefined) return s as SiteRef;
+  const { cut: given, ...rest } = s as SiteRef;
+  const cut = checkCut(given);
+  return (cut ? { ...rest, cut } : rest) as SiteRef;
 }
 
 // ── the versions of the building (AP18) ────────────────────────────────────────────────────────────────────────────

@@ -15,17 +15,17 @@ const pct = (a: number, b: number) => Math.round((100 * a) / b);
 /** The seven stages of one Run on the example, from the roof to the walls. */
 export const STUDIO_STAGES: HowStage[] = [
   {
-    title: "Site: an existing flat roof",
+    title: "Site: an existing building",
     by: "You",
     figure: <FigSite />,
-    text: `Pick an existing building on the 3D city model of Berlin; the extension stands on its roof, and only a flat roof can carry it. The studio reads the roof's height and outline and sets the new outline back to the first full 0.625 m grid line inside the roof. In the example the roof is ${E.roofHeight.toFixed(1)} m above the ground. A building can also be drawn by hand, without a site.`,
+    text: `Pick an existing building on the 3D city model of Berlin and drag its cutting plane to the height you build on; the building is cut there and the extension stands on the cut. The studio reads the cut's outline and sets the new outline back to the first full 0.625 m grid line inside it. In the example the base is ${E.roofHeight.toFixed(1)} m above the ground. A building can also be drawn by hand, without a site.`,
     steps: [
-      "Flat means faces within 5° of level, grouped in levels within 1 m, down to at least half the roof area.",
+      "The plane starts on the flat roof (faces within 5° of level, levels within 1 m), else at the eaves.",
       "The grid runs along the roof's longest edge; the outline keeps the grid cells wholly inside the roof, right angles only.",
       "An outline under 6.25 m either way, or over 19.4 × 59.4 m (the structure model's raster), is refused.",
     ],
     measured: [
-      { label: "Roof height", value: `${E.roofHeight.toFixed(1)} m` },
+      { label: "Base height", value: `${E.roofHeight.toFixed(1)} m` },
       { label: "New outline", value: "35.625 × 10 m", note: "57 × 16 grid cells, 356 m² a storey" },
     ],
   },
@@ -232,7 +232,7 @@ export const STUDIO_HOW: HowPage = {
       body: (
         <CannotDo items={[
           { title: "Only slab-like buildings", text: "One outline for every storey, at most 19.4 × 59.4 m and 5 storeys: the size of the structure model's raster." },
-          { title: "Only flat roofs in Berlin", text: "The site picker knows one city model; anywhere else the building is drawn by hand." },
+          { title: "Only buildings in Berlin", text: "The site picker knows one city model; anywhere else the building is drawn by hand." },
           { title: "Not every apartment gets an interior", text: "An outline the archive has no interior for stays empty unless the layout model is allowed; its layout may break a rule, and the log says which." },
           { title: "No structural proof", text: "The structure model sees walls as grid lines, without openings, thickness or loads; its numbers compare designs. An engineer checks the building." },
           { title: "One storey height", text: "Every storey is 2.8 m high; the studio does not change it yet." },
