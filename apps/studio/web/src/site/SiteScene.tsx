@@ -16,6 +16,7 @@ import { GRID_M, bearingTo, centredAnchor, defaultGrid, roofDims, edgeBearings, 
 import type { P2, RoofDims, SiteRef, XZ } from "./plan";
 import { flatRoof, flatShare, pickChecks, precheck, refusalOf, roofTrianglesAll } from "./precheck";
 import type { PickCheck, RoofFace } from "./precheck";
+import { SelectionChecks } from "./SelectionChecks";
 import type { SiteDef } from "./sites";
 import { addressOf, loadAddresses } from "./addresses";
 import { hasAddress, onAddress, takeAddress } from "./searchBus";
@@ -307,12 +308,13 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
           <span className="ss-card-t">
             <b>{selAddress ?? `${sel.ids.length} ${sel.ids.length === 1 ? "building" : "buildings"}`}</b>
             <span>{menuLine({ dims: sel.dims, height: sel.height, inUse: sel.inUse, count: sel.ids.length, cadastre: sel.cadastre })}</span>
-            {!sel.inUse && sel.checks.filter((c) => c.ok === false).map((c) => <span key={c.key} className="sn-warn" role="alert">{c.words}</span>)}
+            {/* variant A (2026-12-14): every building check as a row; when one fails, no "Use this building" */}
+            {!sel.inUse && <SelectionChecks checks={sel.checks} />}
           </span>
           {sel.inUse ? (
             <button ref={useBtn} type="button" className="st-btn st-btn--sm st-btn--ink" onClick={props.onKeep}>Back to it</button>
-          ) : (
-            <button ref={useBtn} type="button" className="st-btn st-btn--sm st-btn--ink" onClick={use} disabled={!!sel.refused} title={sel.refused ?? undefined}>Use this building</button>
+          ) : sel.refused ? null : (
+            <button ref={useBtn} type="button" className="st-btn st-btn--sm st-btn--ink" onClick={use}>Use this building</button>
           )}
           <button type="button" className="sd-x ss-clear" title="Clear the selection (Esc)" aria-label="Clear the selection" onClick={() => act.current.clear()}>×</button>
         </div>
@@ -426,7 +428,10 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
     const e = (c: boolean) => edgeMaterial(U, { color: pal.edge, a: pal.edgeA, backA: pal.edgeBackA, cut: c, outline: G.outline, outlineA: G.outlineA });
     return {
       base: cityMaterial(U, t.base), hover: cityMaterial(U, t.hover), picking: cityMaterial(U, t.picking), picked: cityMaterial(U, t.picked),
+      // variant A (2026-12-14): a selection that fails the building checks, grey with a hatched roof, its edges dark
+      refused: cityMaterial(U, t.refused),
       edge: e(true), edgePick: edgeMaterial(U, { color: pal.pickEdge, a: 0.55, backA: 0.55, cut: false, outline: G.outline, outlineA: G.outlineA }),
+      edgeRefused: edgeMaterial(U, { color: pal.offEdge, a: 0.7, backA: 0.7, cut: false, outline: G.outline, outlineA: G.outlineA }),
       // H370: the building in use while another is looked for: its edges drawn crisp in the ink, its walls as the city's
       edgeCurrent: edgeMaterial(U, { color: pal.edge, a: CURRENT_EDGE_A, backA: CURRENT_EDGE_A, cut: false, outline: G.outline, outlineA: G.outlineA }),
       trees: {
@@ -440,11 +445,12 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
   // a change of style or theme: new colours, the same geometry
   useLayoutEffect(() => {
     const t = tonesOf(pal);
-    setTone(mats.base, t.base); setTone(mats.hover, t.hover); setTone(mats.picking, t.picking); setTone(mats.picked, t.picked);
+    setTone(mats.base, t.base); setTone(mats.hover, t.hover); setTone(mats.picking, t.picking); setTone(mats.picked, t.picked); setTone(mats.refused, t.refused);
     const eu = mats.edge.uniforms;
     eu.uEdge.value.set(...pal.edge); eu.uEdgeA.value = pal.edgeA; eu.uEdgeB.value = pal.edgeBackA;
-    for (const m of [mats.edge, mats.edgePick, mats.edgeCurrent]) { m.uniforms.uOut.value.set(...G.outline); m.uniforms.uOutA.value = G.outlineA; }
+    for (const m of [mats.edge, mats.edgePick, mats.edgeCurrent, mats.edgeRefused]) { m.uniforms.uOut.value.set(...G.outline); m.uniforms.uOutA.value = G.outlineA; }
     mats.edgePick.uniforms.uEdge.value.set(...pal.pickEdge);
+    mats.edgeRefused.uniforms.uEdge.value.set(...pal.offEdge);
     mats.edgeCurrent.uniforms.uEdge.value.set(...pal.edge);
     recolourTrees(mats.trees, pal, G, dark);
     U.uBg.value.set(...G.bg);
@@ -763,17 +769,18 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
   // edges crisp, a label), pickRule.ts markOf
   useLayoutEffect(() => {
     const inUse = picked?.buildings ?? [];
-    const st = { selected, inUse, hovered, mode, phase };
+    // variant A (2026-12-14): the checks are for the whole selection, so every building of it is refused alike
+    const st = { selected, inUse, hovered, mode, phase, refused: !!sized?.refused };
     scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
       const mk = markOf(mesh.name, st);
-      mesh.material = mk === "picked" ? mats.picked : mk === "picking" ? mats.picking : mk === "hover" ? mats.hover : mats.base;
+      mesh.material = mk === "picked" ? mats.picked : mk === "picking" ? mats.picking : mk === "refused" ? mats.refused : mk === "hover" ? mats.hover : mats.base;
       const ls = mesh.userData.edges as THREE.LineSegments | undefined;
-      if (ls) ls.material = mk === "picked" || mk === "picking" ? mats.edgePick : mk === "current" ? mats.edgeCurrent : mats.edge;
+      if (ls) ls.material = mk === "picked" || mk === "picking" ? mats.edgePick : mk === "refused" ? mats.edgeRefused : mk === "current" ? mats.edgeCurrent : mats.edge;
     });
     invalidate();
-  }, [scene, selected, hovered, phase, picked, mats, invalidate, mode, areaTick]);
+  }, [scene, selected, hovered, phase, picked, mats, invalidate, mode, areaTick, sized]);
   // the label of the building in use while another is looked for: over the middle of its roof
   const currentAt = useMemo(() => {
     const ms = picked && mode === "search" && !locked ? meshesOf(picked.buildings) : [];
@@ -1120,7 +1127,7 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
       },
       marks: () => {
         const out: Record<string, string> = {};
-        scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.name) return; const k = m.material === mats.picked ? "picked" : m.material === mats.picking ? "picking" : (m.userData.edges as THREE.LineSegments | undefined)?.material === mats.edgeCurrent ? "current" : ""; if (k) out[m.name] = k; });
+        scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.name) return; const k = m.material === mats.picked ? "picked" : m.material === mats.picking ? "picking" : m.material === mats.refused ? "refused" : (m.userData.edges as THREE.LineSegments | undefined)?.material === mats.edgeCurrent ? "current" : ""; if (k) out[m.name] = k; });
         return out;
       },
       groundNear: (x: number, z: number, r = 600) => [...grounds.current.values()].filter((g) => g.d && Math.hypot(g.d.x - x, g.d.z - z) < r).length,

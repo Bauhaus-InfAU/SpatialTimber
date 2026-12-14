@@ -4,7 +4,7 @@
 // 59.375 m) is refused in the brief with the limit named, so nothing runs on it. The switch off gives version 53.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FLAT_MAX_DEG, FLAT_MIN_SHARE, L_SHAPES_ALLOWED, flatRoof, flatShare, pickChecks, pickRefusal, precheck, precheckOf, rasterFit, RASTER_MAX, refusalOf, roofTrianglesAll, shapeCheck, tooLargeWords, TOO_LARGE_NEEDS } from "../src/site/precheck";
+import { CANNOT_BUILD, FLAT_MAX_DEG, FLAT_MIN_SHARE, checkRows, L_SHAPES_ALLOWED, flatRoof, flatShare, pickChecks, pickRefusal, precheck, precheckOf, rasterFit, RASTER_MAX, refusalOf, roofTrianglesAll, shapeCheck, tooLargeWords, TOO_LARGE_NEEDS } from "../src/site/precheck";
 import type { RoofFace } from "../src/site/precheck";
 import { GRID_M, outlineOfTriangles, roofDims, setbackProposal } from "../src/site/plan";
 import type { P2, SiteRef } from "../src/site/plan";
@@ -162,7 +162,7 @@ test("checks at selection: a flat box passes every check, each with its words", 
   const k = byKey(cs);
   assert.equal(k.roof.words, "Roof 100 % flat");
   assert.equal(k.size.words, "Outline 30.00 x 12.50 m on the grid");
-  assert.equal(k.structure.words, "Fits the structure model (at most 19.375 x 59.375 m)");
+  assert.equal(k.structure.words, "Fits the structure model");
   assert.equal(k.shape.words, "Rectangle");
   assert.equal(refusalOf(cs), null);
 });
@@ -249,4 +249,33 @@ test("checks at selection: every failing check is said, one line each", () => {
     "Too large for the structure model: 62.50 x 25.00 m, at most 19.375 x 59.375 m",
     "L shape: L shapes come with the next engine version",
   ]);
+});
+
+// Variant A (2026-12-14): the card shows every check measured as a row (a check mark or a cross, ui's Icon, and the
+// words); when one fails "Cannot be built on here" above the rows, and SiteScene shows no "Use this building".
+test("the card's rows: a passing selection, a failing one, and checks not measured left out", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { SelectionChecks } = await import("../src/site/SelectionChecks");
+  const html = (faces: RoofFace[]) => renderToStaticMarkup(createElement(SelectionChecks, { checks: checksOf(faces) }));
+  const rows = (h: string) => [...h.matchAll(/<li class="(ok|no)" data-check="(\w+)"><svg[^]*?<\/svg><span>([^<]*)<\/span><\/li>/g)].map((m) => [m[1], m[2], m[3]]);
+  // a flat rectangle that fits: four rows, all ticked, no headline
+  const pass = html(rect(0, 0, 30, 12.5, 18));
+  assert.deepEqual(rows(pass), [["ok", "roof", "Roof 100 % flat"], ["ok", "size", "Outline 30.00 x 12.50 m on the grid"], ["ok", "structure", "Fits the structure model"], ["ok", "shape", "Rectangle"]]);
+  assert.doesNotMatch(pass, new RegExp(CANNOT_BUILD));
+  assert.match(pass, /<path d="M5 12\.5l4\.5 4\.5L19 7\.5"/, "ui's check mark");
+  // a long building: the structure row crossed, with its size and the limit; the headline above the rows
+  const fail = html(rect(0, 0, 88.125, 9.375, 18));
+  assert.ok(fail.indexOf(CANNOT_BUILD) >= 0 && fail.indexOf(CANNOT_BUILD) < fail.indexOf("<ul"), "the headline above the rows");
+  assert.deepEqual(rows(fail).map((r) => r[0]), ["ok", "ok", "no", "ok"]);
+  assert.equal(rows(fail)[2][2], "Too large for the structure model: 88.13 x 9.38 m, at most 19.375 x 59.375 m");
+  assert.match(fail, /<path d="M6 6l12 12M18 6L6 18"/, "ui's cross");
+  // no flat roof: one row, the outline's checks are not measured and left out
+  const none = checksOf([...rect(0, 0, 30, 6.25, 20, PITCH), ...rect(0, 6.25, 30, 12.5, 20, PITCH)]);
+  assert.deepEqual(checkRows(none).rows.map((r) => r.key), ["roof"]);
+  assert.equal(checkRows(none).refused, true);
+  // no checks (the switch off, or the building in use): nothing
+  assert.equal(renderToStaticMarkup(createElement(SelectionChecks, { checks: [] })), "");
+  // no em dash in the words
+  assert.doesNotMatch(pass + fail, /\u2014/);
 });

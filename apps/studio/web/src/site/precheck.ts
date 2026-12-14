@@ -149,9 +149,18 @@ export function pickChecks(share: number, proposal: readonly P2[] | null, allowL
   const r = rasterFit(proposal.map(([x, y]) => ({ x, y })))!;
   const size: PickCheck = small ? { key: "size", ok: false, words: small } : { key: "size", ok: true, words: `Outline ${r.w.toFixed(2)} x ${r.h.toFixed(2)} m on the grid` };
   const structure: PickCheck = r.fits
-    ? { key: "structure", ok: true, words: `Fits the structure model (at most ${LIMIT})` }
+    ? { key: "structure", ok: true, words: "Fits the structure model" }
     : { key: "structure", ok: false, words: `Too large for the structure model: ${r.w.toFixed(2)} x ${r.h.toFixed(2)} m, at most ${LIMIT}` };
   return [roof, size, structure, shapeCheck(proposal.length, allowL)];
+}
+
+/** What the selection card shows (variant A, the project lead's pick of 2026-12-14): a row per check measured (ok
+ *  null is left out), and whether the selection cannot be built on (any check failed: the card says so above the rows
+ *  and has no "Use this building"). */
+export const CANNOT_BUILD = "Cannot be built on here";
+export function checkRows(checks: readonly PickCheck[]): { refused: boolean; rows: (PickCheck & { ok: boolean })[] } {
+  const rows = checks.filter((c): c is PickCheck & { ok: boolean } => c.ok !== null);
+  return { refused: rows.some((c) => !c.ok), rows };
 }
 
 /** The words of the failed checks, one per line, or null when none failed. */

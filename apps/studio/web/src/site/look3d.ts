@@ -150,12 +150,33 @@ export type Palette = {
   side: number; ao: number;
   crown: RGB; crownBack: RGB; trunk: RGB;
   pickWall: RGB; pickRoof: RGB; pickEdge: RGB;
+  /** a selection that fails the building checks (variant A, 2026-12-14): walls, roof, the roof's hatch, edges */
+  offWall: RGB; offRoof: RGB; offHatch: RGB; offEdge: RGB;
   hover: number;
 };
 const H = (h: string): RGB => parseCss(h).rgb;
 const ACCENT = { pickWall: H("#C7704F"), pickRoof: H("#F0A88E"), pickEdge: H("#2B1A12") };
+/** A selected building that cannot be built on (variant A, 2026-12-14): a warm grey that reads as "off" on the dark
+ *  and the light ground, its roof hatched at 45 degrees in a darker line (HATCH), its edges dark.
+ *  TO BE REPLACED by ui's export (the design system is asked for a SITE_3D palette with pick and unavailable values for
+ *  both themes): then this constant is the one line that changes. */
+export const UNAVAILABLE_3D = {
+  dark: { offWall: "#6F6A62", offRoof: "#8C867B", offHatch: "#4A4640", offEdge: "#141413" },
+  light: { offWall: "#A29C91", offRoof: "#BEB8AD", offHatch: "#7E786E", offEdge: "#2B2A26" },
+} as const;
+const unavailable = (dark: boolean) => {
+  const u = UNAVAILABLE_3D[dark ? "dark" : "light"];
+  return { offWall: H(u.offWall), offRoof: H(u.offRoof), offHatch: H(u.offHatch), offEdge: H(u.offEdge) };
+};
+/** The hatch on the roof of a selection that cannot be built on: lines at 45 degrees `step` metres apart, `width` of a
+ *  step wide; faded out where the lines would be finer than a pixel. */
+export const HATCH = { step: 1.25, width: 0.1 };
 
 export function palette(look: LookId, dark: boolean): Palette {
+  return { ...lookPalette(look, dark), ...unavailable(dark) };
+}
+
+function lookPalette(look: LookId, dark: boolean): Omit<Palette, "offWall" | "offRoof" | "offHatch" | "offEdge"> {
   if (look === "A")
     return dark
       ? { wall: H("#2B2A26"), roof: H("#3B3934"), wallBack: H("#22211E"), roofBack: H("#2C2B27"), edge: H("#ECE9E1"), edgeA: 0.36, edgeBackA: 0.2, side: 0.16, ao: 0.62, crown: H("#3F4B37"), crownBack: H("#323A2D"), trunk: H("#2E2A24"), ...ACCENT, hover: 0.12 }

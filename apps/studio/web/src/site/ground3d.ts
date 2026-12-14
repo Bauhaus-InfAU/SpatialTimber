@@ -14,7 +14,7 @@ import * as THREE from "three";
 import type { GroundData } from "./ground";
 import type { CrownSet, Ground3d, Palette, RGB, Tree3d, TreeForm } from "./look3d";
 import { CROWNS, crownFit, crownKind, crownMesh, crownR } from "./crowns";
-import { CUT, FOG } from "./look3d";
+import { CUT, FOG, HATCH } from "./look3d";
 import { TREE, crown2d, crown3d, treePose, trunkH } from "./trees";
 
 const v3 = (c: RGB) => new THREE.Vector3(c[0], c[1], c[2]);
@@ -50,14 +50,14 @@ float bayer(vec2 p) { vec2 q = mod(floor(p), 4.0); int i = int(q.x) + int(q.y) *
 
 // ── the buildings ───────────────────────────────────────────────────────────────────────────────────────────────────
 /** The colours one building material shows: its walls and roofs, and the same stepped back. */
-export type Tone = { wall: RGB; roof: RGB; wallBack: RGB; roofBack: RGB; side: number; ao: number; cut: boolean };
+export type Tone = { wall: RGB; roof: RGB; wallBack: RGB; roofBack: RGB; side: number; ao: number; cut: boolean; /** the roof hatched in this colour (a selection that cannot be built on, look3d.ts HATCH) */ hatch?: RGB };
 export function cityMaterial(S: Shared, t: Tone): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { ...S, uWall: { value: v3(t.wall) }, uRoof: { value: v3(t.roof) }, uWallB: { value: v3(t.wallBack) }, uRoofB: { value: v3(t.roofBack) }, uSide: { value: t.side }, uAo: { value: t.ao }, uCutOn: { value: t.cut ? 1 : 0 } },
+    uniforms: { ...S, uWall: { value: v3(t.wall) }, uRoof: { value: v3(t.roof) }, uWallB: { value: v3(t.wallBack) }, uRoofB: { value: v3(t.roofBack) }, uSide: { value: t.side }, uAo: { value: t.ao }, uCutOn: { value: t.cut ? 1 : 0 }, uHatch: { value: v3(t.hatch ?? [0, 0, 0]) }, uHatchOn: { value: t.hatch ? 1 : 0 } },
     vertexShader: /* glsl */ `varying vec3 vW;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `${FOG_GLSL}${CUT_GLSL}
-      uniform vec3 uWall, uRoof, uWallB, uRoofB, uSun; uniform float uSide, uAo, uMeet, uBack, uCutOn;
+      uniform vec3 uWall, uRoof, uWallB, uRoofB, uSun, uHatch; uniform float uSide, uAo, uMeet, uBack, uCutOn, uHatchOn;
       varying vec3 vW;
       void main() {
         float k = cutOf(vW) * uCutOn;
@@ -71,6 +71,14 @@ export function cityMaterial(S: Shared, t: Tone): THREE.ShaderMaterial {
         float slope = 1.0 + 0.06 * dot(n, uSun) - 0.03;
         float foot = mix(uAo, 1.0, smoothstep(0.0, 7.0, vW.y));
         vec3 col = base * mix(side * foot, slope, roof);
+        if (uHatchOn > 0.5) {
+          // the hatch of a selection that cannot be built on: lines at 45 degrees on its roof, faded where too fine
+          float hu = (vW.x + vW.z) * 0.70711 / ${HATCH.step.toFixed(3)};
+          float hw = fwidth(hu);
+          float hd = min(fract(hu), 1.0 - fract(hu));
+          float line = 1.0 - smoothstep(${HATCH.width.toFixed(3)} - hw, ${HATCH.width.toFixed(3)} + hw, hd);
+          col = mix(col, uHatch, line * roof * (1.0 - smoothstep(0.25, 0.5, hw)));
+        }
         col = mix(col, uBg, uMeet);
         col = mix(col, uBg, fogOf(vW));
         gl_FragColor = vec4(col, 1.0);
@@ -539,15 +547,18 @@ export function setTone(m: THREE.ShaderMaterial, t: Partial<Tone>): void {
   if (t.roofBack) u.uRoofB.value.set(...t.roofBack);
   if (t.side !== undefined) u.uSide.value = t.side;
   if (t.ao !== undefined) u.uAo.value = t.ao;
+  if (t.hatch && u.uHatch) u.uHatch.value.set(...t.hatch);
 }
 /** Lighter (k > 0) or darker (k < 0) by a share. */
 export const shift = (c: RGB, k: number): RGB => (k >= 0 ? [c[0] + (1 - c[0]) * k, c[1] + (1 - c[1]) * k, c[2] + (1 - c[2]) * k] : [c[0] * (1 + k), c[1] * (1 + k), c[2] * (1 + k)]);
 /** The tones of the materials of a palette: the city, the building under the pointer, the selection and the building
  *  in use (both in the accent). */
-export function tonesOf(p: Palette): { base: Tone; hover: Tone; picking: Tone; picked: Tone } {
+export function tonesOf(p: Palette): { base: Tone; hover: Tone; picking: Tone; picked: Tone; refused: Tone } {
   const base: Tone = { wall: p.wall, roof: p.roof, wallBack: p.wallBack, roofBack: p.roofBack, side: p.side, ao: p.ao, cut: true };
   const hover: Tone = { ...base, wall: shift(p.wall, p.hover), roof: shift(p.roof, p.hover), wallBack: shift(p.wall, p.hover), roofBack: shift(p.roof, p.hover), cut: false };
   const picked: Tone = { wall: p.pickWall, roof: p.pickRoof, wallBack: p.pickWall, roofBack: p.pickRoof, side: 0.2, ao: 0.75, cut: false };
   const picking: Tone = { ...picked, wall: shift(p.pickWall, 0.1), roof: shift(p.pickRoof, 0.1), wallBack: shift(p.pickWall, 0.1), roofBack: shift(p.pickRoof, 0.1) };
-  return { base, hover, picking, picked };
+  // variant A (2026-12-14): a selection that fails the building checks, a warm grey with its roof hatched
+  const refused: Tone = { wall: p.offWall, roof: p.offRoof, wallBack: p.offWall, roofBack: p.offRoof, side: 0.2, ao: 0.75, cut: false, hatch: p.offHatch };
+  return { base, hover, picking, picked, refused };
 }

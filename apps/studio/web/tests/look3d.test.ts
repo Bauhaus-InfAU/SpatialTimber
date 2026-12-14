@@ -4,9 +4,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { LOOK3D_DEFAULT, groundColours, hexOf, over, palette, parseCss, readLook3d } from "../src/site/look3d";
+import { HATCH, LOOK3D_DEFAULT, UNAVAILABLE_3D, groundColours, hexOf, over, palette, parseCss, readLook3d } from "../src/site/look3d";
 import { TREE_VARIANTS, crown2d, crown3d, crownPath, hull, lobes, noiseRadius, treePose, trunkH } from "../src/site/trees";
-import { TREE3D, TREE_NEAR, catalogueRow, cutoutGeometry, edgesOf, hullMaterial, polygonTriangles, sharedUniforms, treeGroup, treeMaterial, trunkMaterial } from "../src/site/ground3d";
+import { TREE3D, TREE_NEAR, catalogueRow, cityMaterial, cutoutGeometry, edgesOf, hullMaterial, polygonTriangles, setTone, sharedUniforms, tonesOf, treeGroup, treeMaterial, trunkMaterial } from "../src/site/ground3d";
 import { CROWNS, CROWN_N, crownFit, crownKind, crownMesh, crownR } from "../src/site/crowns";
 import type { TreeMats } from "../src/site/ground3d";
 
@@ -226,4 +226,38 @@ test("the trees take the server's height and class (5 fields) and also the old 3
     assert.ok(!/bayer/.test(mat.fragmentShader), "no screen pattern");
     assert.ok(mat.vertexShader.includes(TREE_NEAR.cut.toFixed(1)), "the near cut in the vertex shader");
   }
+});
+
+// Variant A (2026-12-14): a selection that cannot be built on is a warm grey with its roof hatched, its edges dark; the
+// values stand in ONE constant (UNAVAILABLE_3D) until ui exports its palette.
+test("a selection that cannot be built on: warm grey, not the accent, its hatch darker than its roof, in every style and theme", () => {
+  const lum = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const chroma = (c: readonly number[]) => Math.max(...c) - Math.min(...c);
+  for (const look of ["A", "B", "C"] as const)
+    for (const dark of [true, false]) {
+      const p = palette(look, dark);
+      const u = UNAVAILABLE_3D[dark ? "dark" : "light"];
+      assert.deepEqual(p.offRoof, parseCss(u.offRoof).rgb, "from the one constant");
+      for (const c of [p.offWall, p.offRoof]) {
+        assert.ok(chroma(c) < 0.08, `${look} ${dark}: grey, not orange`);
+        assert.ok(c[0] >= c[2], `${look} ${dark}: warm`);
+        assert.ok(chroma(c) < chroma(p.pickWall) / 3);
+      }
+      assert.ok(lum(p.offHatch) < lum(p.offRoof) - 0.1, "the hatch a darker line");
+      assert.ok(lum(p.offEdge) < 0.2, "the edges dark");
+      assert.ok(lum(p.offRoof) > lum(p.offWall), "the roof a touch lighter");
+      const t = tonesOf(p);
+      assert.deepEqual(t.refused.hatch, p.offHatch);
+      assert.equal(t.picking.hatch, undefined, "a passing selection is not hatched");
+    }
+  // the material: the hatch only on the refused one, switched by a uniform (one shader for the city)
+  const U = sharedUniforms();
+  const t = tonesOf(palette("A", true));
+  const on = cityMaterial(U, t.refused), off = cityMaterial(U, t.picking);
+  assert.equal(on.uniforms.uHatchOn.value, 1);
+  assert.equal(off.uniforms.uHatchOn.value, 0);
+  assert.equal(on.fragmentShader, off.fragmentShader);
+  assert.match(on.fragmentShader, new RegExp(`/ ${HATCH.step.toFixed(3)}`));
+  setTone(on, tonesOf(palette("A", false)).refused);
+  assert.deepEqual(on.uniforms.uHatch.value.toArray(), [...palette("A", false).offHatch], "a change of theme recolours the hatch");
 });

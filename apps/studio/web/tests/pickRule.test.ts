@@ -183,3 +183,22 @@ test("one Ctrl+Z after the pick brings back the old building with its hand-set c
     studioUndo.clear();
   }
 });
+
+// Variant A (2026-12-14): a selection that fails the building checks is drawn refused (grey, its roof hatched), every
+// building of it alike (the checks are for the whole selection); a passing one stays orange.
+test("a selection that fails the building checks: every building of it refused, the rest as before", () => {
+  const s = { inUse: ["u1"], hovered: "y", mode: "search" as const, phase: "pick" as const };
+  assert.equal(markOf("x", { ...s, selected: ["x"], refused: true }), "refused");
+  assert.equal(markOf("x", { ...s, selected: ["x"], refused: false }), "picking");
+  assert.equal(markOf("x", { ...s, selected: ["x"] }), "picking", "no checks: orange as before");
+  // Shift: two buildings, one selection, one state
+  const sel = ["x", "z"];
+  assert.deepEqual(sel.map((id) => markOf(id, { ...s, selected: sel, refused: true })), ["refused", "refused"]);
+  assert.deepEqual(sel.map((id) => markOf(id, { ...s, selected: sel, refused: false })), ["picking", "picking"]);
+  // the others: the building in use keeps its calm mark, the hovered one lights up, the city is the city
+  assert.equal(markOf("u1", { ...s, selected: sel, refused: true }), "current");
+  assert.equal(markOf("y", { ...s, selected: sel, refused: true }), "hover");
+  assert.equal(markOf("w", { ...s, selected: sel, refused: true }), "base");
+  // the building in use selected as it is stays "picked" (it is not checked again)
+  assert.equal(markOf("u1", { ...s, selected: ["u1"], refused: true }), "picked");
+});
