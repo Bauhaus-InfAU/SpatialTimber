@@ -433,7 +433,7 @@ function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop
         onBackground={() => { ed.select(null); setSelSup(null); setSupMenu(null); }}
         legend={placed ? <PlanLegend plan={p!} measure={measure} detail={mode === "processed" ? v?.detail : null} highlight={hl} onHighlight={setHl} /> : undefined}
         kinds={<span className="lg-kinds"><KindLegend kinds={["facade", "party", "entrance"]} labels={{ facade: "outer wall", party: "inner wall" }} /><span className="lg-sup-key"><i />support point{outline.supports?.length ? ` · ${outline.supports.length}` : ""}</span></span>}
-        onPointer={(kind, q, e) => (running ? false : placePointer(kind, q) || supPointer(kind, q) || ed.pointer(kind, q, kRef.current, e))}
+        onPointer={(kind, q, e) => (running ? false : supPointer(kind, q) || placePointer(kind, q) || ed.pointer(kind, q, kRef.current, e))}
         overlay={(view_) => { viewRef.current = view_; return <div data-ui>{running ? null : ed.menu(view_, size())}</div>; }}>
         {(_v, k) => {
           kRef.current = k;
