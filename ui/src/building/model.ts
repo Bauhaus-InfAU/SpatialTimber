@@ -16,7 +16,7 @@ import barDoc from "../../../engines/apartment-mix/reference/inputs/bar-25x12.js
 import slabDoc from "../../../engines/apartment-mix/reference/inputs/A40-3S.json";
 
 export type { CoreTypeId, Shape, SupportPoint };
-export { GRID, snap, coreWhy, coreToward, coreMovedTo, isL, APARTMENT_CLEAR } from "./cores";
+export { GRID, snap, coreWhy, coreToward, coreMovedTo, coreRotated, isL, APARTMENT_CLEAR } from "./cores";
 export type { CorePlaceOptions, CoreFacade } from "./cores";
 
 export type Facing = "independent" | "mirrored";
@@ -154,7 +154,7 @@ export function coreMoved(b: Building, j: number, before: Shape): Building {
   return { ...b, columns, handCores: b.handCores + 1, preset: "own" };
 }
 
-/** Core `j` turned by 90° about its centre (the rule in ./cores.ts, coreRotated), the columns following it, or the reason
+/** Core `j` turned by 90° (the rule in ./cores.ts, coreRotated), the columns following it, or the reason
  *  it cannot turn. */
 export function rotateCore(b: Building, j: number): { building: Building } | { why: string } {
   const before = b.cores[j], turned = coreRotated(b.outline.points, b.cores, j);

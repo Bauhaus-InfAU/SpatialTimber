@@ -215,7 +215,7 @@ The rules for cores live once, in `@spatialtimber/ui/building/cores` (no React, 
 - On an L (six right-angled corners, one pointing in; `isL`) both give the same: the first core at the knee, against the shorter inner facade with its end at the inner corner, the others along the inner facades, alternating legs; the knee core needs no clearance at the corner, the others keep the caller's.
 - `coreWhy(outline, cores, j, points)`: null, or why core `j` cannot stand there ("it would leave the outline", "it would overlap Core 2").
 - `coreToward(outline, cores, j, from, to)` and `coreMovedTo(outline, cores, j, centre)`: a free move, one grid step at a time, never through a wall or a core.
-- `coreRotated(outline, cores, j)`: the core turned by 90 degrees about its centre on the grid (nudged up to two grid steps), or the reason. On a `Building`: `rotateCore(b, j)`, the columns following.
+- `coreRotated(outline, cores, j)`: the core turned by 90 degrees on the grid: a core standing on a facade stays on it with its middle kept along it (nudged along it up to two grid steps), a loose one turns about its centre (nudged up to two grid steps); or the reason. On a `Building`: `rotateCore(b, j)`, the columns following.
 
 ## Start over, About with links, How it works
 

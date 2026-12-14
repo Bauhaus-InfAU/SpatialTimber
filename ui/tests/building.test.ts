@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Pt } from "../src/planGeom";
 import { APARTMENT_CLEAR, bboxOf, coreMovedTo, coreToward, coreWhy, placeCores, replace, rotateCore, coreEntry, buildingOf, PRESETS } from "../src/building/model";
+import { coreRotated } from "../src/building/cores";
 import type { EditOutline } from "../src/outlineEdit";
 
 // an L: a 30 x 12.5 m bar with a 12.5 m wide wing 25 m up; the knee at (12.5, 12.5)
@@ -103,4 +104,21 @@ test("coreMovedTo moves a core's centre to a point as far as the outline allows"
   const q = bboxOf(pts);
   assert.equal(q.x + q.w, 30);
   assert.equal(coreWhy(L, r.cores, 1, pts), null);
+});
+
+test("a core on a facade turned by 90° stays on that facade, its middle where it was along it", () => {
+  const bar: Pt[] = [[0, 0], [25, 0], [25, 12.5], [0, 12.5]];
+  const core = { id: "c1", name: "Core 1", points: [{ x: 10, y: 6.25 }, { x: 15, y: 6.25 }, { x: 15, y: 12.5 }, { x: 10, y: 12.5 }] };   // 5 × 6.25 on the upper facade
+  const t = coreRotated(bar, [core], 0);
+  assert.ok("points" in t);
+  const q = bboxOf(t.points);
+  assert.equal(q.w, 6.25); assert.equal(q.h, 5);
+  assert.equal(q.y + q.h, 12.5, "still on the upper facade");
+  assert.ok(Math.abs(q.x + q.w / 2 - 12.5) <= 0.3125 + 1e-9, `middle kept along the facade: ${q.x + q.w / 2}`);
+  // a loose core turns about its centre
+  const loose = { id: "c2", name: "Core 2", points: [{ x: 10, y: 3.125 }, { x: 15, y: 3.125 }, { x: 15, y: 6.25 }, { x: 10, y: 6.25 }] };
+  const u = coreRotated(bar, [loose], 0);
+  assert.ok("points" in u);
+  const r = bboxOf(u.points);
+  assert.ok(Math.abs(r.x + r.w / 2 - 12.5) <= 0.3125 + 1e-9 && Math.abs(r.y + r.h / 2 - 4.6875) <= 0.3125 + 1e-9);
 });
