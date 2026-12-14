@@ -20,14 +20,14 @@ export type Link = {
 
 /** The project's own links, on every About sheet under "Project links": every paper of the project, newest first, so an
  *  app never lists one of them itself. Only what is public is listed; a paper that is
- *  submitted but not yet accepted is added once it may be named in public. Addresses still missing (the project's
- *  joint repository on GitHub, its website) stay "coming" until they exist. */
+ *  submitted but not yet accepted is added once it may be named in public. An address still
+ *  missing (the project website) stays "coming" until it exists. */
 export const PROJECT_LINKS: Link[] = [
   { kind: "website", title: "Project page at Bauhaus-Universität Weimar", url: PROJECT.url, state: "live" },
   { kind: "paper", title: "Rooftop Chess: Automated Design of Mixed Housing Vertical Extensions · CAADRIA 2027", state: "accepted" },
   { kind: "paper", title: "Modular Cross-scale Residential Layout Generation with Performance-aware Control · eCAADe 2026", url: "https://doi.org/10.52842/conf.ecaade.2026.1.261", state: "live" },
   { kind: "paper", title: "Bridging the Gap: Enhancing AI-Generated Floor Plans with Multi-Modal Data Integration · CAAD Futures 2025", address: "Springer CCIS 2941", state: "in press" },
-  { kind: "code", title: "The project's code", address: "github.com/Bauhaus-InfAU/SpatialTimber", state: "coming" },
+  { kind: "code", title: "The project's code", url: "https://github.com/Bauhaus-InfAU/SpatialTimber", state: "live" },
   { kind: "website", title: "Project website", address: "[DOMAIN]", state: "coming" },
 ];
 

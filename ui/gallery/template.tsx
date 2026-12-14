@@ -9,8 +9,8 @@ import type { DiagramEdge, DiagramNode, HowItWorks, Link } from "../src/index";
 
 /** The Structure Check's own links, as apps/structure/web/src/links.ts would hold them. */
 export const STRUCTURE_LINKS: Link[] = [
-  { kind: "code", title: "Structure model and its training", address: "github.com/Bauhaus-InfAU/SpatialTimber", state: "coming" },
-  { kind: "model", title: "Trained weights", address: "[MODEL REPOSITORY]", state: "coming" },
+  { kind: "code", title: "Structure model and its training", url: "https://github.com/Bauhaus-InfAU/SpatialTimber", state: "live" },
+  { kind: "model", title: "Trained weights", url: "https://huggingface.co/Bauhaus-InfAU/SpatialTimber-StructureSurrogate", state: "live" },
 ];
 
 const R = MEASURE_RAMP;

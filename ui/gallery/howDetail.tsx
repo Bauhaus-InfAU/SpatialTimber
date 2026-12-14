@@ -28,8 +28,8 @@ function wallCells(cols: number, rows: number, util?: boolean): (number | null)[
 const S = (label: string, children: ReactNode, keyed?: boolean) => <HowSketch label={label} keyed={keyed}>{children}</HowSketch>;
 
 export const DEEP_LINKS: Link[] = [
-  { kind: "code", title: "Structure model and its training", address: "github.com/Bauhaus-InfAU/SpatialTimber", state: "coming" },
-  { kind: "model", title: "Trained weights", address: "[MODEL REPOSITORY]", state: "coming" },
+  { kind: "code", title: "Structure model and its training", url: "https://github.com/Bauhaus-InfAU/SpatialTimber", state: "live" },
+  { kind: "model", title: "Trained weights", url: "https://huggingface.co/Bauhaus-InfAU/SpatialTimber-StructureSurrogate", state: "live" },
 ];
 
 export const DEEP_HOW: HowPage = {
