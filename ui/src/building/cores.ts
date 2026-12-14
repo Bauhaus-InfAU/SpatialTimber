@@ -11,8 +11,8 @@
 //   an equal stretch, kept `clearance` from the facade's ends and from each other (else equal gaps), the cores that do
 //   not fit left out (last first).
 // An L (six corners at right angles, one pointing in) is placed the same in both: the first core at the knee, against the
-// shorter inner facade with its end at the inner corner; the others on the inner facades, alternating legs, the other
-// leg first. The knee core needs no clearance at the corner; the others keep the caller's clearance.
+// shorter inner facade with its end at the inner corner; the others on the inner facades, alternating legs (a core whose leg in turn has no room goes to the other
+// leg), the other leg first. The knee core needs no clearance at the corner; the others keep the caller's clearance.
 import type { Pt } from "../planGeom";
 
 export const GRID = 0.625;
@@ -105,6 +105,8 @@ export function coreRotated(outline: readonly Pt[], cores: readonly CoreLike[], 
   const on = { x0: out(r.x0 - 0.01, cy), x1: out(r.x1 + 0.01, cy), y0: out(cx, r.y0 - 0.01), y1: out(cx, r.y1 + 0.01) };
   const tries: [number, number][] = [];
   const along = [0, -1, 1, -2, 2];
+  // a core in a corner (two sides on the outline) keeps both
+  if ((on.x0 || on.x1) && (on.y0 || on.y1)) tries.push([on.x0 ? r.x0 : r.x1 - h, on.y0 ? r.y0 : r.y1 - w]);
   if (on.y0) for (const d of along) tries.push([x0 + d * GRID, r.y0]);
   if (on.y1) for (const d of along) tries.push([x0 + d * GRID, r.y1 - w]);
   if (on.x0) for (const d of along) tries.push([r.x0, y0 + d * GRID]);
@@ -135,10 +137,10 @@ export function facing(side: Side, northDeg: number): string {
   const b = (((planDeg - northDeg) % 360) + 360) % 360;
   return ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][Math.round(b / 45) % 8];
 }
-type Edge = { a: P2; b: P2; side: Side; length: number };
+export type Edge = { a: P2; b: P2; side: Side; length: number };
 const insideP = (ring: readonly P2[], p: P2) => insidePoly([p.x, p.y], ring.map((q) => [q.x, q.y] as Pt));
 /** The axis-parallel edges of a ring with their outward side (a point just outside the edge's middle is not inside). */
-function sideEdges(ring: readonly P2[]): Edge[] {
+export function sideEdges(ring: readonly P2[]): Edge[] {
   const out: Edge[] = [];
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i], b = ring[(i + 1) % ring.length];
@@ -154,7 +156,7 @@ function sideEdges(ring: readonly P2[]): Edge[] {
 }
 /** The side of the outline a core stands on: the side of its box nearest an outline edge of that side (within a
  *  quarter grid step), else null. */
-function sideOfCore(core: CoreLike, edges: readonly Edge[]): Side | null {
+export function sideOfCore(core: CoreLike, edges: readonly Edge[]): Side | null {
   const k = boxOf(core.points);
   let best: { side: Side; d: number } | null = null;
   for (const e of edges) {
@@ -284,7 +286,15 @@ function onL(outline: readonly Pt[], sizes: readonly CoreSize[], clear: number):
   if (!knee) return null;
   const other = legs.find((g) => g !== knee)!;
   knee.idx.push(0);
-  for (let k = 1; k < sizes.length; k++) (k % 2 ? other : knee).idx.push(k);
+  // the others alternate legs, the other leg first; a core whose leg in turn has no room goes to the other leg if that
+  // has room, and the cores do not fit when neither has
+  const room = (g: typeof knee, idx: number[]) => stations(g === knee ? sizes[0].width : 0, g.L, (g === knee ? idx.slice(1) : idx).map((i) => sizes[i].width), clear) !== null;
+  for (let k = 1; k < sizes.length; k++) {
+    const first = k % 2 ? other : knee, second = first === knee ? other : knee;
+    const g = room(first, [...first.idx, k]) ? first : room(second, [...second.idx, k]) ? second : null;
+    if (!g) return null;
+    g.idx.push(k);
+  }
   const out: P2[][] = [];
   for (const g of [knee, other]) {
     const isKnee = g === knee, rest = isKnee ? g.idx.slice(1) : g.idx;

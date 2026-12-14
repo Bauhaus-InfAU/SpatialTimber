@@ -135,3 +135,29 @@ test("L_PRESET: an L within the structure model's envelope, two cores by the L r
   const again = replace(b, {});
   assert.deepEqual(again.cores.map((c) => c.points), b.cores.map((c) => c.points));
 });
+
+test("an L places a core on the other leg when the leg in turn has no room (the studio's case: legs 40 and 30, 13.75 deep)", () => {
+  const big: Pt[] = [[0, 0], [40, 0], [40, 13.75], [13.75, 13.75], [13.75, 30], [0, 30]];
+  for (const count of [3, 4, 5]) {
+    const keep = Array.from({ length: count }, (_, i) => ({ id: `k${i}`, kind: "core" as const, name: `Core ${i + 1}`, points: [] as { x: number; y: number }[] }));
+    const r = placeCores(big, settings, { keep, clearance: APARTMENT_CLEAR, size: { width: 5, depth: 6.25 }, leaveOut: true });
+    assert.ok("cores" in r);
+    // the knee core and two on the long leg (26.25 m with an apartment at each end and between); the knee leg has no room for more
+    assert.equal(r.cores.length, 3, `count ${count}`);
+    assert.equal(r.dropped, count - 3);
+    r.cores.forEach((s, j) => assert.equal(coreWhy(big, r.cores, j, s.points), null));
+  }
+  // without the clearance all five find room
+  const r5 = placeCores(big, { ...settings, count: 5 });
+  assert.ok("cores" in r5 && r5.cores.length === 5);
+});
+
+test("a corner core turned twice comes back where it stood", () => {
+  const bar: Pt[] = [[0, 0], [40, 0], [40, 13.75], [0, 13.75]];
+  const core = { id: "c", name: "Core 1", points: [{ x: 0, y: 7.5 }, { x: 5, y: 7.5 }, { x: 5, y: 13.75 }, { x: 0, y: 13.75 }] };
+  const once = coreRotated(bar, [core], 0);
+  assert.ok("points" in once);
+  const twice = coreRotated(bar, [{ ...core, points: once.points }], 0);
+  assert.ok("points" in twice);
+  assert.deepEqual(bboxOf(twice.points), bboxOf(core.points));
+});
