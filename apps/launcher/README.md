@@ -99,4 +99,3 @@ The server tests build a hub of small test apps in a temporary folder. They star
 - `app.json`: the launcher's own entry in the contract.
 - `server/server.mjs`: the server, plain Node with no packages.
 - `web/`: the page (React, Vite), built into `web/dist`. The shared look comes from `@spatialtimber/ui`.
-- `web/src/lineicons.tsx`: the tool icons, the line pictograms of the tab icons, each with its own short loop on hover.
