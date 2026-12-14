@@ -451,7 +451,7 @@ function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop
               score={(id) => { const r = p!.rooms.find((q) => q.id === id); return measure === "furn" && r?.score != null ? r.score.toFixed(0) : undefined; }}>
               <FurnitureLayer furniture={fu} look={measure ? "analysis" : undefined} />{mode === "processed" ? <MeasureOverlay plan={shown} detail={v?.detail} measure={measure} k={k} /> : null}</PlanDetail> : null}
             {ed.layer(k, { placed: placed || following })}
-            {outline.supports?.length || ghost ? <PlanSupports points={(outline.supports ?? []).map((q) => ({ at: Dy(q) }))} outline={outline.points.map(Dy)} k={k} selected={selSup} ghost={ghost ? Dy(ghost) : null}
+            {!ed.drawing && (outline.supports?.length || ghost) ? <PlanSupports points={(outline.supports ?? []).map((q) => ({ at: Dy(q) }))} outline={outline.points.map(Dy)} k={k} selected={selSup} ghost={ghost ? Dy(ghost) : null}
               onPick={running ? undefined : (i, e) => { if (e.button !== 0) return; e.stopPropagation(); ed.select(null); setSelSup(i); setSupMenu(null); supDrag.current = { i, moved: false }; }} /> : null}
           </>;
         }}
