@@ -75,5 +75,12 @@
 /* support points (2026-12-14): the kinds legend's key for them, a square as ui draws a column */
 .lg-kinds{display:inline-flex;align-items:center;gap:14px}
 .lg-sup-key{display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit}
-.lg-sup-key i{width:8px;height:8px;background:var(--st-plan-wall,var(--st-ink))}
+.lg-sup-key i{width:8px;height:8px;border-radius:50%;border:2px solid var(--st-clay)}
 .lg-hint { font:500 11px var(--st-mono); color:var(--st-ink-2); background:color-mix(in srgb, var(--st-card) 85%, transparent); border:1px solid var(--st-hair); border-radius:99px; padding:6px 12px; white-space:nowrap; }
+
+/* support points, look D: numbered clay rings (to move into ui) */
+.lg-sup-ring { fill: var(--st-canvas); stroke: var(--st-clay); stroke-width: 2.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
+.lg-sup [data-sel] .lg-sup-ring { fill: color-mix(in srgb, var(--st-clay) 35%, var(--st-canvas)); stroke-width: 3.5px; }
+.lg-sup-ghost { fill: none; stroke-width: 2px; stroke-dasharray: 3 2; }
+.lg-sup-n { font-family: var(--st-mono); font-weight: 600; fill: var(--st-ink); pointer-events: none; }
+.lg-sup-hit { fill: transparent; cursor: grab; }
