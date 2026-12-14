@@ -25,8 +25,16 @@ import type { Shown } from "../studio/stages";
 import type { Building } from "./useBuilding";
 import { useSettings } from "./useSettings";
 
-/** The steppers' ranges, as before (storeys 1 to 40, apartments per core 1 to 12, corridor 0.5 to 4 m by 0.125 m). */
-const LIMITS = { floors: [1, 40] as [number, number], perCore: [1, 12] as [number, number], corridor: [0.5, 4, 0.125] as [number, number, number] };
+/** The most storeys the structure model takes (2026-12-14: the storey stepper's top, before 40). */
+export const MAX_STOREYS = 5;
+/** The steppers' ranges: storeys 1 to MAX_STOREYS, apartments per core 1 to 12, corridor 0.5 to 4 m by 0.125 m. */
+export const LIMITS = { floors: [1, MAX_STOREYS] as [number, number], perCore: [1, 12] as [number, number], corridor: [0.5, 4, 0.125] as [number, number, number] };
+
+/** A project stored with more storeys than the stepper allows keeps them (never rewritten unasked): the stepper shows
+ *  the stored number, its + is off and its - goes to MAX_STOREYS; this line says why. Null within the limit. */
+export function storeysWarning(floors: number): string | null {
+  return floors > MAX_STOREYS ? `${floors} storeys: the structure model takes at most ${MAX_STOREYS}.` : null;
+}
 
 /** The per-type counts of the mix as the editor takes them: the apartments the mix gives and their size. */
 export function countsOf(perType: readonly { type: { id: string }; count: number; adjustedSize: number }[]): Record<string, { count: number; size: number }> {
@@ -43,6 +51,7 @@ export function MixTab({ s, shown, buildings, onChangeBuilding, drawn }: { s: Bu
   const note = versionNote(shown, buildings);
   const cap = capacityOf(footprintArea, b.program.floors, mix.netArea, mix.totalUnits);
   const showNote = locked || shown?.edit === "new";
+  const tooMany = storeysWarning(b.program.floors);
   return (
     <div className={`mx${locked ? " is-locked" : ""}`} data-units={`${mix.totalUnits} ${mix.totalUnits === 1 ? "apartment" : "apartments"}`}>
       <MixEditor<ApartmentType>
@@ -62,7 +71,7 @@ export function MixTab({ s, shown, buildings, onChangeBuilding, drawn }: { s: Bu
         drawnWords="the apartments drawn in Floor"
         diversify={b.diversifyFloors}
         onDiversify={s.setDiversify}
-        warnings={mix.warnings}
+        warnings={tooMany ? [tooMany, ...mix.warnings] : mix.warnings}
         colour={(t) => typeColour(S, t)}
         disabled={locked}
         note={

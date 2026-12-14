@@ -14,8 +14,8 @@ import * as THREE from "three";
 import type { ViewerTransform } from "../building/herCanvas";
 import { GRID_M, bearingTo, centredAnchor, defaultGrid, roofDims, edgeBearings, gridToScene, northDeg, orthoFor, outlineOfTriangles, planToScene, roofGridSegments, sceneToPlan, setbackProposal, snapBearing } from "./plan";
 import type { P2, RoofDims, SiteRef, XZ } from "./plan";
-import { flatRoof, pickRefusal, precheck, roofTrianglesAll } from "./precheck";
-import type { RoofFace } from "./precheck";
+import { flatRoof, flatShare, pickChecks, precheck, refusalOf, roofTrianglesAll } from "./precheck";
+import type { PickCheck, RoofFace } from "./precheck";
 import type { SiteDef } from "./sites";
 import { addressOf, loadAddresses } from "./addresses";
 import { hasAddress, onAddress, takeAddress } from "./searchBus";
@@ -307,7 +307,7 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
           <span className="ss-card-t">
             <b>{selAddress ?? `${sel.ids.length} ${sel.ids.length === 1 ? "building" : "buildings"}`}</b>
             <span>{menuLine({ dims: sel.dims, height: sel.height, inUse: sel.inUse, count: sel.ids.length, cadastre: sel.cadastre })}</span>
-            {sel.refused && !sel.inUse && <span className="sn-warn" role="alert">{sel.refused}</span>}
+            {!sel.inUse && sel.checks.filter((c) => c.ok === false).map((c) => <span key={c.key} className="sn-warn" role="alert">{c.words}</span>)}
           </span>
           {sel.inUse ? (
             <button ref={useBtn} type="button" className="st-btn st-btn--sm st-btn--ink" onClick={props.onKeep}>Back to it</button>
@@ -326,7 +326,7 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
 
 /** What the World tells the cards: the roofs selected, their height, whether they are the building in use, their
  *  width and length along the grid. */
-type Selection = { ids: string[]; height: number; inUse: boolean; phase: Phase; dims: [number, number] | null; cadastre: boolean; /** Q2: why it cannot be used, or null */ refused: string | null };
+type Selection = { ids: string[]; height: number; inUse: boolean; phase: Phase; dims: [number, number] | null; cadastre: boolean; /** Q2: why it cannot be used, or null */ refused: string | null; /** the building checks at selection (precheck.ts `pickChecks`; none with the switch off or for the building in use) */ checks: PickCheck[] };
 type WorldActs = { choose: (a: Address) => void; chooseFar: (a: Address) => Promise<string | null>; use: (address?: string | null) => void; clear: () => void };
 
 // ── the width and length of the selection on its roof (R29): two dimension lines along the grid, with their numbers ──
@@ -704,23 +704,27 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
 
   // H290 (R29): the selection's grid as "Use this building" would set it, and its width and length along that grid
   // Q2 (T032): with the pre-check, why the selection cannot be used (no flat roof, or one too small for an outline)
-  const sized = useMemo((): { g: { anchor: XZ; bearingDeg: number } | null; d: RoofDims | null; refused: string | null } | null => {
+  // 2026-12-14: every building check measured (precheck.ts `pickChecks`): the roof's flat share, the size, the
+  // structure model's raster and the shape; `refused` holds the words of those that fail
+  const sized = useMemo((): { g: { anchor: XZ; bearingDeg: number } | null; d: RoofDims | null; refused: string | null; checks: PickCheck[] } | null => {
     if (!geo) return null;
-    const rings = outlineOfTriangles(roofTris(geo.meshes, (x, z) => [x, z]));
+    const faces = roofFaces(geo.meshes, (x, z) => [x, z]);
+    const rings = outlineOfTriangles(precheck.on ? flatRoof(faces).tris : roofTrianglesAll(faces));
     const inUse = !!picked && same(picked.buildings, selected);
     const check = precheck.on && !inUse;
+    const verdict = (proposal: P2[] | null) => { const checks = pickChecks(flatShare(faces), proposal); return { checks, refused: refusalOf(checks) }; };
     const g = inUse ? { anchor: picked!.anchor, bearingDeg: picked!.bearingDeg } : defaultGrid(rings);
-    if (!g) return check ? { g: null, d: null, refused: pickRefusal(rings.length, null) } : null;
+    if (!g) return check ? { g: null, d: null, ...verdict(null) } : null;
     const plan = inUse ? picked!.roof : rings.map((r) => r.map(([x, z]) => sceneToPlan(x, z, g.anchor, g.bearingDeg)));
     const d = roofDims(plan);
-    const refused = check ? pickRefusal(rings.length, setbackProposal(plan, GRID_M, 0)) : null;
-    if (!d) return check ? { g: null, d: null, refused: refused ?? pickRefusal(0, null) } : null;
-    return { g, d, refused };
+    const v = check ? verdict(setbackProposal(plan, GRID_M, 0)) : { checks: [], refused: null };
+    if (!d) return check ? { g: null, d: null, ...(v.refused ? v : verdict(null)) } : null;
+    return { g, d, ...v };
   }, [geo, picked, selected]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // what the cards on the canvas show of the selection
   useEffect(() => {
-    onSelection(geo && selected.length ? { ids: [...selected], height: geo.height, inUse: !!picked && same(picked.buildings, selected), phase, dims: sized?.d ? [sized.d.width, sized.d.length] : null, cadastre: selected.some((id) => cadastre.current.has(id)), refused: sized?.refused ?? null } : null);
+    onSelection(geo && selected.length ? { ids: [...selected], height: geo.height, inUse: !!picked && same(picked.buildings, selected), phase, dims: sized?.d ? [sized.d.width, sized.d.length] : null, cadastre: selected.some((id) => cadastre.current.has(id)), refused: sized?.refused ?? null, checks: sized?.checks ?? [] } : null);
   }, [geo, selected, picked, phase, sized]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the hint for the phase

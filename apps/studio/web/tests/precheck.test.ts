@@ -4,7 +4,7 @@
 // 59.375 m) is refused in the brief with the limit named, so nothing runs on it. The switch off gives version 53.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FLAT_MAX_DEG, flatRoof, pickRefusal, precheck, precheckOf, rasterFit, RASTER_MAX, roofTrianglesAll, tooLargeWords, TOO_LARGE_NEEDS } from "../src/site/precheck";
+import { FLAT_MAX_DEG, FLAT_MIN_SHARE, L_SHAPES_ALLOWED, flatRoof, flatShare, pickChecks, pickRefusal, precheck, precheckOf, rasterFit, RASTER_MAX, refusalOf, roofTrianglesAll, shapeCheck, tooLargeWords, TOO_LARGE_NEEDS } from "../src/site/precheck";
 import type { RoofFace } from "../src/site/precheck";
 import { GRID_M, outlineOfTriangles, roofDims, setbackProposal } from "../src/site/plan";
 import type { P2, SiteRef } from "../src/site/plan";
@@ -144,4 +144,109 @@ test("the switch: info's precheck, on unless it is false", () => {
   assert.equal(precheckOf({}), true);
   assert.equal(precheckOf({ precheck: true }), true);
   assert.equal(precheckOf({ precheck: false }), false);
+});
+
+// ── the building checks at selection (2026-12-14): roof flat share, size, structure model, shape; all measured ──────
+/** The checks of a selection of these faces, as the site step's card gets them (the outline on the grid of the flat roof). */
+const checksOf = (faces: RoofFace[]) => {
+  const o = outline(faces);
+  return pickChecks(flatShare(faces), o.length ? setbackProposal(o, GRID_M, 0) : null);
+};
+const byKey = (cs: ReturnType<typeof pickChecks>) => Object.fromEntries(cs.map((c) => [c.key, c]));
+const PITCH = Math.cos((35 * Math.PI) / 180);
+
+test("checks at selection: a flat box passes every check, each with its words", () => {
+  const cs = checksOf(rect(0, 0, 30, 12.5, 18));
+  assert.deepEqual(cs.map((c) => c.key), ["roof", "size", "structure", "shape"], "all four, in this order");
+  assert.deepEqual(cs.map((c) => c.ok), [true, true, true, true]);
+  const k = byKey(cs);
+  assert.equal(k.roof.words, "Roof 100 % flat");
+  assert.equal(k.size.words, "Outline 30.00 x 12.50 m on the grid");
+  assert.equal(k.structure.words, "Fits the structure model (at most 19.375 x 59.375 m)");
+  assert.equal(k.shape.words, "Rectangle");
+  assert.equal(refusalOf(cs), null);
+});
+
+test("checks at selection: the roof's flat share over the upward faces (ny > 0.25, on the plan), 90 % needed", () => {
+  assert.equal(FLAT_MIN_SHARE, 0.9);
+  // a flat top 20 x 12.5 and a pitched wing 10 x 12.5: two thirds flat
+  const faces = [...rect(0, 0, 20, 12.5, 18), ...rect(20, 0, 30, 12.5, 20, PITCH)];
+  assert.ok(Math.abs(flatShare(faces) - 2 / 3) < 1e-9);
+  const k = byKey(checksOf(faces));
+  assert.equal(k.roof.ok, false);
+  assert.equal(k.roof.words, "Roof 67 % flat: at least 90 % must be flat");
+  assert.equal(k.size.ok, true, "the other checks are still measured, on the flat part");
+  assert.equal(k.shape.ok, true);
+  assert.equal(refusalOf(checksOf(faces)), "Roof 67 % flat: at least 90 % must be flat");
+  // a small housing pitched at 35 degrees on a large flat roof: 95 % flat passes
+  const most = [...rect(0, 0, 19, 12.5, 18), ...rect(19, 0, 20, 12.5, 19, PITCH)];
+  assert.equal(byKey(checksOf(most)).roof.words, "Roof 95 % flat");
+  // faces turned down and walls do not count; a slight slope within FLAT_MAX_DEG is flat
+  assert.equal(flatShare([...rect(0, 0, 10, 10, 18), ...rect(0, 0, 10, 10, 0, -1), ...rect(0, 0, 10, 1, 9, 0.1)]), 1);
+  assert.equal(flatShare(rect(0, 0, 10, 10, 18, Math.cos(((FLAT_MAX_DEG - 0.5) * Math.PI) / 180))), 1);
+  // just under the limit never reads as the limit
+  const under = pickChecks(0.8996, [[0, 0], [30, 0], [30, 12.5], [0, 12.5]]);
+  assert.equal(under[0].words, "Roof 89.9 % flat: at least 90 % must be flat");
+  assert.equal(pickChecks(0.9, [[0, 0], [30, 0], [30, 12.5], [0, 12.5]])[0].ok, true);
+});
+
+test("checks at selection: no flat roof says so once; the outline's checks are not measured", () => {
+  const faces = [...rect(0, 0, 30, 6.25, 20, PITCH), ...rect(0, 6.25, 30, 12.5, 20, PITCH)];
+  const cs = checksOf(faces);
+  assert.deepEqual(cs.map((c) => c.ok), [false, null, null, null]);
+  assert.equal(refusalOf(cs), "No flat roof: only a building with a flat roof can be built on");
+});
+
+test("checks at selection: not too small, as before (at least 6.25 m each way)", () => {
+  const k = byKey(checksOf(rect(0, 0, 30, 4, 18)));
+  assert.equal(k.size.ok, false);
+  assert.match(k.size.words, /^Its flat roof is too small: the outline would be 30\.00 x 3\.75 m, at least 6\.25 m each way/);
+  // no outline at all on the grid: the size fails, structure and shape are not measured
+  const none = pickChecks(1, null);
+  assert.deepEqual(none.map((c) => c.ok), [true, false, null, null]);
+  assert.match(none[1].words, /no outline on the 0\.625 m grid fits/);
+});
+
+test("checks at selection: an outline too large for the structure model is refused at once, its size and the limit named", () => {
+  const long = byKey(checksOf(rect(0, 0, 62.5, 12.5, 18)));
+  assert.equal(long.structure.ok, false);
+  assert.equal(long.structure.words, "Too large for the structure model: 62.50 x 12.50 m, at most 19.375 x 59.375 m");
+  assert.equal(long.shape.ok, true);
+  // either way round: 59.375 x 19.375 fits, 20 m across does not
+  assert.equal(byKey(checksOf(rect(0, 0, 59.375, 19.375, 18))).structure.ok, true);
+  assert.equal(byKey(checksOf(rect(0, 0, 19.375, 59.375, 18))).structure.ok, true);
+  assert.equal(byKey(checksOf(rect(0, 0, 30, 20, 18))).structure.ok, false);
+  // the same measure as after the pick (tooLargeWords on the outline)
+  const pts = setbackProposal(outline(rect(0, 0, 62.5, 12.5, 18)), GRID_M, 0)!.map(([x, y]) => ({ x, y }));
+  assert.ok(tooLargeWords(pts, true));
+});
+
+test("checks at selection: only rectangles; an L waits for the next engine version, more corners are counted", () => {
+  // an L: 30 x 12.5 and a wing 12.5 x 6.25
+  const L = [...rect(0, 0, 30, 12.5, 18), ...rect(0, 12.5, 12.5, 18.75, 18)];
+  const k = byKey(checksOf(L));
+  assert.equal(k.shape.ok, false);
+  assert.equal(k.shape.words, "L shape: L shapes come with the next engine version");
+  assert.equal(k.roof.ok && k.size.ok && k.structure.ok, true, "only the shape fails");
+  // a U: 8 corners
+  const U = [...rect(0, 0, 30, 6.25, 18), ...rect(0, 6.25, 6.25, 18.75, 18), ...rect(23.75, 6.25, 30, 18.75, 18)];
+  const u = byKey(checksOf(U));
+  assert.equal(u.shape.words, "8 corners: only rectangles can be built on so far");
+  // the switch for the next engine version: an L passes, the words for more corners name both
+  assert.equal(L_SHAPES_ALLOWED, false);
+  assert.deepEqual(shapeCheck(6, true), { key: "shape", ok: true, words: "L shape" });
+  assert.equal(shapeCheck(8, true).words, "8 corners: only rectangles and L shapes can be built on so far");
+  assert.equal(shapeCheck(4).ok, true);
+});
+
+test("checks at selection: every failing check is said, one line each", () => {
+  // a long L with a pitched wing: roof, structure and shape fail together
+  const faces = [...rect(0, 0, 62.5, 12.5, 18), ...rect(0, 12.5, 12.5, 25, 18), ...rect(62.5, 0, 100, 25, 21, PITCH)];
+  const cs = checksOf(faces);
+  assert.deepEqual(cs.map((c) => c.ok), [false, true, false, false]);
+  assert.deepEqual(refusalOf(cs)!.split("\n"), [
+    "Roof 50 % flat: at least 90 % must be flat",
+    "Too large for the structure model: 62.50 x 25.00 m, at most 19.375 x 59.375 m",
+    "L shape: L shapes come with the next engine version",
+  ]);
 });

@@ -9,6 +9,9 @@
 // - An outline larger than the structure model's raster (32 x 96 nodes of 0.625 m: 19.375 x 59.375 m) is refused in the
 //   brief: the Outline section is not set and says why, so nothing runs on it (the server refuses a fill and a
 //   structure run on it too, stc_studio/precheck.py).
+// - The building checks at selection (2026-12-14, `pickChecks`): every check is measured and returned, so the card can
+//   say all that fails: the roof (at least FLAT_MIN_SHARE of the upward roof area flat), the size (MIN_SIDE_M), the
+//   structure model's raster (as after the pick) and the shape (a rectangle; L shapes behind L_SHAPES_ALLOWED).
 // The switch: the server's `STC_STUDIO_PRECHECK` (default on; "0" or "off" switches it off), answered by `info` as
 // `precheck`; off, the studio behaves as version 53.
 import type { P2 } from "./plan";
@@ -82,6 +85,79 @@ export function pickRefusal(flatTris: number, proposal: readonly P2[] | null): s
   const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
   if (Math.min(w, h) < MIN_SIDE_M - 1e-6) return `Its flat roof is too small: the outline would be ${w.toFixed(2)} x ${h.toFixed(2)} m, at least ${MIN_SIDE_M} m each way is needed`;
   return null;
+}
+
+// ── the building checks at selection (2026-12-14): all of them measured, not only the first that fails ──────────────
+
+/** A selection passes the roof check when at least this share of its upward roof area is flat (within FLAT_MAX_DEG). */
+export const FLAT_MIN_SHARE = 0.9;
+
+/** The share of a selection's upward roof area (faces with ny > 0.25, area on the plan) that lies within FLAT_MAX_DEG
+ *  of level, over all its buildings together; 0 without an upward face. */
+export function flatShare(faces: readonly RoofFace[]): number {
+  const cos = Math.cos((FLAT_MAX_DEG * Math.PI) / 180);
+  let up = 0, flat = 0;
+  for (const f of faces) {
+    if (!(f.ny > 0.25)) continue;
+    const a = area(f.t);
+    up += a;
+    if (f.ny >= cos) flat += a;
+  }
+  return up > 1e-9 ? flat / up : 0;
+}
+
+/** The shape rule: the engine takes rectangles; L shapes come with its next version. Switch this to true to let an L
+ *  (an outline of 6 corners) pass the shape check. */
+export const L_SHAPES_ALLOWED = false;
+
+export type PickCheckKey = "roof" | "size" | "structure" | "shape";
+/** One check of a selection: passed (true), failed (false) or not measured (null: nothing to measure, as an outline
+ *  when the roof has no flat part), and its words. */
+export type PickCheck = { key: PickCheckKey; ok: boolean | null; words: string };
+
+/** The share in whole percent; a failing share is never rounded up to the limit (89.6 % reads 89.6 %, not 90 %). */
+function percent(share: number, ok: boolean): string {
+  const p = Math.round(share * 100);
+  return ok || p < FLAT_MIN_SHARE * 100 ? `${p} %` : `${(Math.floor(share * 1000) / 10).toFixed(1)} %`;
+}
+
+/** The shape check of an outline with this many corners (`allowL` is L_SHAPES_ALLOWED). */
+export function shapeCheck(corners: number, allowL = L_SHAPES_ALLOWED): PickCheck {
+  if (corners === 4) return { key: "shape", ok: true, words: "Rectangle" };
+  if (corners === 6) return allowL ? { key: "shape", ok: true, words: "L shape" } : { key: "shape", ok: false, words: "L shape: L shapes come with the next engine version" };
+  return { key: "shape", ok: false, words: `${corners} corners: only rectangles${allowL ? " and L shapes" : ""} can be built on so far` };
+}
+
+/** Every check of a selection, in this order: roof (the flat share of its roof, FLAT_MIN_SHARE), size (an outline on
+ *  the grid at least MIN_SIDE_M each way), structure (the outline fits the structure model's raster, as `rasterFit`)
+ *  and shape (a rectangle). `share` is `flatShare` of its faces; `proposal` the outline on the grid (`plan.ts`
+ *  setbackProposal of the flat roof, in the grid's frame), null when none fits. */
+export function pickChecks(share: number, proposal: readonly P2[] | null, allowL = L_SHAPES_ALLOWED): PickCheck[] {
+  const roofOk = share >= FLAT_MIN_SHARE - 1e-9;
+  const roof: PickCheck = share > 0
+    ? { key: "roof", ok: roofOk, words: roofOk ? `Roof ${percent(share, true)} flat` : `Roof ${percent(share, false)} flat: at least ${FLAT_MIN_SHARE * 100} % must be flat` }
+    : { key: "roof", ok: false, words: "No flat roof: only a building with a flat roof can be built on" };
+  if (!(share > 0)) {
+    const no = "not measured: no flat roof";
+    return [roof, { key: "size", ok: null, words: no }, { key: "structure", ok: null, words: no }, { key: "shape", ok: null, words: no }];
+  }
+  if (!proposal || !proposal.length) {
+    const no = "not measured: no outline";
+    return [roof, { key: "size", ok: false, words: pickRefusal(1, null)! }, { key: "structure", ok: null, words: no }, { key: "shape", ok: null, words: no }];
+  }
+  const small = pickRefusal(1, proposal);
+  const r = rasterFit(proposal.map(([x, y]) => ({ x, y })))!;
+  const size: PickCheck = small ? { key: "size", ok: false, words: small } : { key: "size", ok: true, words: `Outline ${r.w.toFixed(2)} x ${r.h.toFixed(2)} m on the grid` };
+  const structure: PickCheck = r.fits
+    ? { key: "structure", ok: true, words: `Fits the structure model (at most ${LIMIT})` }
+    : { key: "structure", ok: false, words: `Too large for the structure model: ${r.w.toFixed(2)} x ${r.h.toFixed(2)} m, at most ${LIMIT}` };
+  return [roof, size, structure, shapeCheck(proposal.length, allowL)];
+}
+
+/** The words of the failed checks, one per line, or null when none failed. */
+export function refusalOf(checks: readonly PickCheck[]): string | null {
+  const failed = checks.filter((c) => c.ok === false).map((c) => c.words);
+  return failed.length ? failed.join("\n") : null;
 }
 
 /** The outline's size along the plan's axes, and whether it fits the structure model's raster as the structure code
