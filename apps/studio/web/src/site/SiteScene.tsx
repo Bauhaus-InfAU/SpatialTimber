@@ -17,6 +17,7 @@ import type { P2, RoofDims, SiteRef, XZ } from "./plan";
 import { flatRoof, flatShare, pickChecks, precheck, refusalOf, roofTrianglesAll } from "./precheck";
 import type { PickCheck, RoofFace } from "./precheck";
 import { SelectionChecks } from "./SelectionChecks";
+import { SITE_3D } from "@spatialtimber/ui";
 import type { SiteDef } from "./sites";
 import { addressOf, loadAddresses } from "./addresses";
 import { hasAddress, onAddress, takeAddress } from "./searchBus";
@@ -31,7 +32,7 @@ import type { GroundData } from "./ground";
 import { useThemeName } from "./GroundMap";
 import { groundColours, look3d, mixRGB, onLook3d, over, palette, setLook3d } from "./look3d";
 import type { Ground3d, Look3dPick, MapTokens, Palette } from "./look3d";
-import { basePlane, catalogueRow, cityMaterial, cutoutMaterial, discMaterial, edgeMaterial, edgesOf, groundGroup, hullMaterial, recolourGround, setTone, sharedUniforms, tonesOf, treeGroup, treeMaterial, trunkMaterial } from "./ground3d";
+import { basePlane, catalogueRow, cityMaterial, cutoutMaterial, discMaterial, edgeMaterial, edgesOf, groundGroup, hatchNormal, hullMaterial, recolourGround, setTone, sharedUniforms, tonesOf, treeGroup, treeMaterial, trunkMaterial } from "./ground3d";
 import type { TreeMats } from "./ground3d";
 import { CityStream, groundBoxesAround, streamIndex } from "./stream";
 import { MENU_ROOM, footRoom, markOf, menuLine, menuPlace, nextSelection, sameSet, screenBox, startSelection } from "./pickRule";
@@ -74,8 +75,7 @@ export type SiteSceneProps = {
 export type SiteMode = "search" | "focus";
 
 // ── the look: H356 (IN122, IN124, IN125) replaces the Demonstrator's colours by the styles of site/look3d.ts, drawn by
-// site/ground3d.ts; the accent of the lines on the roof stays the studio's clay ─────────────────────────────────────────
-const CLAY = "#d97757";
+// site/ground3d.ts; the accent of the lines on the roof stays the studio's clay (ui's SITE_3D pick.line) ──────────────────
 const ROOF_LINE = "#6f6b63";
 const DIM_LINE = "#2b2a26";      // the width and length lines (R29): dark, so they read on the clay roof and the city
 const CURRENT_EDGE_A = 0.95;     // H370: the edges of the building in use while another is looked for (the city's: 0.36)
@@ -423,6 +423,7 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
   const G = useMemo(() => groundColours(readTokens(gl.domElement)), [theme, gl]); // eslint-disable-line react-hooks/exhaustive-deps
   const dark = theme !== "light";
   const pal = useMemo(() => palette(lk.look, dark), [lk.look, dark]);
+  const clay = SITE_3D[dark ? "dark" : "light"].pick.line;
   const mats = useMemo(() => {
     const t = tonesOf(pal);
     const e = (c: boolean) => edgeMaterial(U, { color: pal.edge, a: pal.edgeA, backA: pal.edgeBackA, cut: c, outline: G.outline, outlineA: G.outlineA });
@@ -771,6 +772,8 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
     const inUse = picked?.buildings ?? [];
     // variant A (2026-12-14): the checks are for the whole selection, so every building of it is refused alike
     const st = { selected, inUse, hovered, mode, phase, refused: !!sized?.refused };
+    // the hatch along the selection's grid, as "Use this building" would set it (north-south bearing without one)
+    mats.refused.uniforms.uHatchN.value.set(...hatchNormal(sized?.g?.bearingDeg ?? 90));
     scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
@@ -947,8 +950,8 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
   const lines = useMemo(() => {
     if (!picked) return [] as { pts: [number, number, number][]; color: string; w: number }[];
     const ring = (r: P2[], color: string, w: number) => ({ pts: [...r, r[0]].map(([x, y]) => { const s = planToScene(x, y, picked.anchor, picked.bearingDeg); return [s.x, planY + 0.05, s.z] as [number, number, number]; }), color, w });
-    return [...picked.roof.map((r) => ring(r, ROOF_LINE, 1.5)), ...contours.filter((c) => c.length >= 3).map((c) => ring(c, CLAY, 2))];
-  }, [picked, contours, planY]);
+    return [...picked.roof.map((r) => ring(r, ROOF_LINE, 1.5)), ...contours.filter((c) => c.length >= 3).map((c) => ring(c, clay, 2))];
+  }, [picked, contours, planY, clay]);
 
   // ── the director: the orbit, the turn to the plan and back (IN15) ────────────────────────────────────────────
   const anim = useRef<null | { kind: "down" | "up" | "fly"; t: number; from: { pos: THREE.Vector3; target: THREE.Vector3; up: THREE.Vector3; fov: number }; to: { pos: THREE.Vector3; target: THREE.Vector3; up: THREE.Vector3; fov: number } }>(null);
@@ -1319,20 +1322,20 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
       {gridGeo && (
         <group>
           <lineSegments geometry={gridGeo.minor} renderOrder={5}>
-            <lineBasicMaterial color={CLAY} transparent opacity={0.5} depthTest={false} depthWrite={false} toneMapped={false} />
+            <lineBasicMaterial color={clay} transparent opacity={0.5} depthTest={false} depthWrite={false} toneMapped={false} />
           </lineSegments>
           <lineSegments geometry={gridGeo.major} renderOrder={6}>
-            <lineBasicMaterial color={CLAY} transparent opacity={0.95} depthTest={false} depthWrite={false} toneMapped={false} />
+            <lineBasicMaterial color={clay} transparent opacity={0.95} depthTest={false} depthWrite={false} toneMapped={false} />
           </lineSegments>
         </group>
       )}
       {phase === "grid" && geo && anchor && dirEnd && (
-        <Line points={[[anchor.x, geo.height + 0.05, anchor.z], [dirEnd.x, geo.height + 0.05, dirEnd.z]]} color={CLAY} lineWidth={2} depthTest={false} renderOrder={7} />
+        <Line points={[[anchor.x, geo.height + 0.05, anchor.z], [dirEnd.x, geo.height + 0.05, dirEnd.z]]} color={clay} lineWidth={2} depthTest={false} renderOrder={7} />
       )}
       {phase === "grid" && geo && (anchor ?? dirEnd) && (
         <mesh position={[(anchor ?? dirEnd)!.x, geo.height + 0.06, (anchor ?? dirEnd)!.z]} renderOrder={8}>
           <sphereGeometry args={[0.5, 16, 16]} />
-          <meshBasicMaterial color={CLAY} depthTest={false} />
+          <meshBasicMaterial color={clay} depthTest={false} />
         </mesh>
       )}
       {!built && sized?.d && sized.g && geo && selected.length > 0 && phase === "pick" && (mode === "search" || (want === "3d" && picked)) && <Dims3d d={sized.d} g={sized.g} y={geo.height + 0.08} />}

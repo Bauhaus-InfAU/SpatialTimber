@@ -53,11 +53,11 @@ float bayer(vec2 p) { vec2 q = mod(floor(p), 4.0); int i = int(q.x) + int(q.y) *
 export type Tone = { wall: RGB; roof: RGB; wallBack: RGB; roofBack: RGB; side: number; ao: number; cut: boolean; /** the roof hatched in this colour (a selection that cannot be built on, look3d.ts HATCH) */ hatch?: RGB };
 export function cityMaterial(S: Shared, t: Tone): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { ...S, uWall: { value: v3(t.wall) }, uRoof: { value: v3(t.roof) }, uWallB: { value: v3(t.wallBack) }, uRoofB: { value: v3(t.roofBack) }, uSide: { value: t.side }, uAo: { value: t.ao }, uCutOn: { value: t.cut ? 1 : 0 }, uHatch: { value: v3(t.hatch ?? [0, 0, 0]) }, uHatchOn: { value: t.hatch ? 1 : 0 } },
+    uniforms: { ...S, uWall: { value: v3(t.wall) }, uRoof: { value: v3(t.roof) }, uWallB: { value: v3(t.wallBack) }, uRoofB: { value: v3(t.roofBack) }, uSide: { value: t.side }, uAo: { value: t.ao }, uCutOn: { value: t.cut ? 1 : 0 }, uHatch: { value: v3(t.hatch ?? [0, 0, 0]) }, uHatchOn: { value: t.hatch ? 1 : 0 }, uHatchN: { value: new THREE.Vector2(...hatchNormal(90)) } },
     vertexShader: /* glsl */ `varying vec3 vW;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `${FOG_GLSL}${CUT_GLSL}
-      uniform vec3 uWall, uRoof, uWallB, uRoofB, uSun, uHatch; uniform float uSide, uAo, uMeet, uBack, uCutOn, uHatchOn;
+      uniform vec3 uWall, uRoof, uWallB, uRoofB, uSun, uHatch; uniform float uSide, uAo, uMeet, uBack, uCutOn, uHatchOn; uniform vec2 uHatchN;
       varying vec3 vW;
       void main() {
         float k = cutOf(vW) * uCutOn;
@@ -72,11 +72,13 @@ export function cityMaterial(S: Shared, t: Tone): THREE.ShaderMaterial {
         float foot = mix(uAo, 1.0, smoothstep(0.0, 7.0, vW.y));
         vec3 col = base * mix(side * foot, slope, roof);
         if (uHatchOn > 0.5) {
-          // the hatch of a selection that cannot be built on: lines at 45 degrees on its roof, faded where too fine
-          float hu = (vW.x + vW.z) * 0.70711 / ${HATCH.step.toFixed(3)};
+          // the hatch of a selection that cannot be built on (ui's SITE_3D.hatch): lines on its roof at angleDeg to the
+          // plan's x axis (uHatchN: their normal in the scene, hatchNormal), a line every pitch metres, width metres
+          // wide; faded where finer than a pixel
+          float hu = dot(vW.xz, uHatchN) / ${HATCH.pitch.toFixed(4)};
           float hw = fwidth(hu);
           float hd = min(fract(hu), 1.0 - fract(hu));
-          float line = 1.0 - smoothstep(${HATCH.width.toFixed(3)} - hw, ${HATCH.width.toFixed(3)} + hw, hd);
+          float line = 1.0 - smoothstep(${(HATCH.width / 2 / HATCH.pitch).toFixed(4)} - hw, ${(HATCH.width / 2 / HATCH.pitch).toFixed(4)} + hw, hd);
           col = mix(col, uHatch, line * roof * (1.0 - smoothstep(0.25, 0.5, hw)));
         }
         col = mix(col, uBg, uMeet);
@@ -86,6 +88,16 @@ export function cityMaterial(S: Shared, t: Tone): THREE.ShaderMaterial {
     side: THREE.DoubleSide,
     polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
   });
+}
+
+/** The normal (scene x, z) of the roof hatch's lines for a grid at `bearingDeg` (plan.ts gridToScene): the lines run at
+ *  SITE_3D.hatch.angleDeg to the plan's x axis, so the hatch lies along the building as the grid does. */
+export function hatchNormal(bearingDeg: number, angleDeg = HATCH.angleDeg): [number, number] {
+  const b = (bearingDeg * Math.PI) / 180, a = (angleDeg * Math.PI) / 180;
+  const s = Math.sin(b), c = Math.cos(b);
+  // the plan's x axis in the scene is (s, -c), its y axis (down) is (c, s); the lines' normal on the plan (-sin a, cos a)
+  const nx = -Math.sin(a), ny = Math.cos(a);
+  return [nx * s + ny * c, -nx * c + ny * s];
 }
 
 /** The edges of one building as a line list, each edge marked eave (1: where a wall meets a roof, the outline seen from
