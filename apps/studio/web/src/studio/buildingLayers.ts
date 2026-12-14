@@ -10,6 +10,7 @@ import { GRID_STEP } from "../building/her";
 import type { BuildingInputs } from "../building/model";
 import type { Layer } from "../site/chain";
 import { handCount, paramsOf } from "../site/chain";
+import { placementWord } from "../site/cores";
 import { dimText } from "./dims";
 
 export type { Layer } from "../site/chain";
@@ -92,7 +93,7 @@ export function layerRow(layer: Layer, b: BuildingInputs, f: LayerFacts): LayerR
     const k = b.shapes.filter((s) => s.kind === "core").length;
     // the number placed, and the number asked for when they differ (one found no room, or was removed by hand)
     const of = k !== p.cores ? ` of ${p.cores}` : "";
-    return { value: k ? `${k}${of} · least sun` : p.cores ? `none of ${p.cores} placed` : "none yet", hand, ...ch, set: k > 0 };
+    return { value: k ? `${k}${of} · ${placementWord(b)}` : p.cores ? `none of ${p.cores} placed` : "none yet", hand, ...ch, set: k > 0 };
   }
   const k = b.supportPoints.length;
   return { value: k ? `${k}${f.red ? ` · ${f.red} too far apart` : ""} · max. span ${dimText(p.supports.span)} m` : "none yet", hand, ...ch, set: k > 0 };
