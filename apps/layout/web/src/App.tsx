@@ -4,7 +4,7 @@
 // right, the selected design furnished on the canvas; a switch between the raw and the processed version of every
 // design. One session in memory on the server; nothing is saved, Start over clears it all.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AppShell, ContextMenu, KindLegend, OutlineTools, PlanApartment, PlanColumns, useEngine, useOutlineEditor } from "@spatialtimber/ui";
+import { AppShell, ContextMenu, KindLegend, OutlineTools, PlanApartment, PlanSupports, SupportLegend, useEngine, useOutlineEditor } from "@spatialtimber/ui";
 import { inRange } from "@spatialtimber/ui";
 import type { EditOutline, MeasureRange, MenuEntry, OutlineShape, Pt, RangeSeries, RoomGroup } from "@spatialtimber/ui";
 import { DaylightUnder, EfficiencyUnder, FurnitureLayer, Head, MEASURES, MeasureOverlay, Performance, PlanDetail, PlanLegend, PlanPager, RoomWaffle, Tile, WindowsUnder, ZoomCanvas, boundsOf, detailLevel, measureFill, withClearRooms } from "./archiveParts";
@@ -48,8 +48,9 @@ function snapToFacade(o: EditOutline, q: Pt): Pt | null {
   }
   return best;
 }
-/** The support points carried over an edit of the outline: a point keeps its place along its side when the side moved
- *  (same side, same direction); a point that no longer lies inside an outer wall is dropped. */
+/** The support points carried over an edit of the outline: a point keeps its relative place along its side when the
+ *  side moved or changed length (same side, same direction), snapped to the grid; a point that no longer lies inside
+ *  an outer wall is dropped. A new outline (drawn, or a starting shape) clears them (Stage: onDrawn, onPlace). */
 function carrySupports(prev: Outline, next: EditOutline): Pt[] | undefined {
   if (!prev.supports?.length) return undefined;
   const out: Pt[] = [];
@@ -57,9 +58,13 @@ function carrySupports(prev: Outline, next: EditOutline): Pt[] | undefined {
     let p = q;
     const i = sideOf(prev, q);
     if (i >= 0 && next.points.length === prev.points.length) {
-      const a = prev.points[i], na = next.points[i], nb = next.points[(i + 1) % next.points.length];
-      const horiz = near(a[1], prev.points[(i + 1) % prev.points.length][1]);
-      if (horiz && near(na[1], nb[1])) p = [q[0], na[1]]; else if (!horiz && near(na[0], nb[0])) p = [na[0], q[1]];
+      const a = prev.points[i], b = prev.points[(i + 1) % prev.points.length], na = next.points[i], nb = next.points[(i + 1) % next.points.length];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), nL = Math.hypot(nb[0] - na[0], nb[1] - na[1]);
+      const u: Pt = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], nu: Pt = [(nb[0] - na[0]) / nL, (nb[1] - na[1]) / nL];
+      if (L > 0 && nL >= 2 * G - 1e-6 && near(u[0], nu[0]) && near(u[1], nu[1])) {
+        const t = Math.hypot(q[0] - a[0], q[1] - a[1]) / L, tn = Math.min(nL - G, Math.max(G, Math.round((t * nL) / G) * G));
+        p = [+(na[0] + nu[0] * tn).toFixed(6), +(na[1] + nu[1] * tn).toFixed(6)];
+      }
     }
     if (sideOf(next, p) >= 0 && !out.some((r) => near(r[0], p[0]) && near(r[1], p[1]))) out.push(p);
   }
@@ -339,7 +344,7 @@ function GenPill({ g, open, onOpen, running, drawing, generate, stop, ready }: {
 
 const total = (d: Design) => d.sample_s + (d.processed?.seconds ?? 0) + (d.processed?.furnish_s ?? 0);
 function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop, mode, setMode, d, run, measure, brush, live, err, setErr, fitKey, setFitKey, engineReady, nav, hl, setHl }: {
-  outline: Outline; setOutline: (o: Outline) => void; gen: Gen; setGen: (g: Gen) => void; view: View | null; running: Run | null; generate: () => void; stop: () => void;
+  outline: Outline; setOutline: React.Dispatch<React.SetStateAction<Outline>>; gen: Gen; setGen: (g: Gen) => void; view: View | null; running: Run | null; generate: () => void; stop: () => void;
   mode: Mode; setMode: (m: Mode) => void; d: Design | null; run: Run | null; measure: Measure | null; brush: MeasureRange | null; live: ReturnType<typeof useLive> | null; err: string | null; setErr: (e: string | null) => void;
   fitKey: number; setFitKey: (f: (x: number) => number) => void; engineReady: boolean;
   nav: { index: number; count: number; prev: () => void; next: () => void; close: () => void } | null;
@@ -354,6 +359,24 @@ function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop
   const [selSup, setSelSup] = useState<number | null>(null);
   const [supMenu, setSupMenu] = useState<{ i: number; x: number; y: number } | null>(null);
   const supDrag = useRef<{ i: number; moved: boolean } | null>(null);
+  // placing mode (the Support points button): each click near an outer wall puts a point there, snapped to the grid
+  const [placing, setPlacing] = useState(false);
+  const [ghost, setGhost] = useState<Pt | null>(null);
+  useEffect(() => { if (!placing) setGhost(null); }, [placing]);
+  useEffect(() => {
+    if (!placing) return;
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setPlacing(false); };
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
+  }, [placing]);
+  useEffect(() => { if (running || ed.drawing) setPlacing(false); }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
+  const placePointer = (kind: "down" | "move" | "up", q: Pt): boolean => {
+    if (!placing) return false;
+    const o = latest.current, w: Pt = [q[0], -q[1]], p = snapToFacade(o, w);
+    const ok = !!p && Math.hypot(p[0] - w[0], p[1] - w[1]) <= 1 && !(o.supports ?? []).some((r) => near(r[0], p[0]) && near(r[1], p[1]));
+    if (kind === "move") setGhost((g) => (ok ? (g && near(g[0], p![0]) && near(g[1], p![1]) ? g : p) : null));
+    if (kind === "down" && ok) { setSupports([...(o.supports ?? []), p!]); setGhost(null); }
+    return true;
+  };
   const setSupports = (sp: Pt[]) => setOutline({ ...latest.current, supports: sp.length ? sp : undefined });
   const addSupport = (side: number) => {
     const o = latest.current, a = o.points[side], b = o.points[(side + 1) % o.points.length];
@@ -378,8 +401,8 @@ function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop
   const ed = useOutlineEditor({ value: outline, onChange: (o) => setOutline({ ...o, supports: carrySupports(latest.current, o) }), entranceLength: Infinity,
     sideEntries: (i) => ((latest.current.kinds[i] ?? "facade") === "facade" ? [{ id: "support", label: "Add a support point here", icon: "plus" }] : []),
     onSidePick: (id, i) => { if (id === "support") addSupport(i); },
-    onDrawn: () => setFitKey((f) => f + 1),
-    onPlace: (s) => { const sh = SHAPES.find((q) => q.id === s.id); if (sh) setGen({ ...gen, rooms: sh.rooms }); setFitKey((f) => f + 1); } });
+    onDrawn: () => { setOutline((o) => ({ ...o, supports: undefined })); setFitKey((f) => f + 1); },
+    onPlace: (s) => { setOutline((o) => ({ ...o, supports: undefined })); const sh = SHAPES.find((q) => q.id === s.id); if (sh) setGen({ ...gen, rooms: sh.rooms }); setFitKey((f) => f + 1); } });
   const v = d ? ver(d, mode) : null;
   const p = v?.plan ?? null;
   const fu = mode === "processed" ? v?.furniture ?? null : null;
@@ -413,11 +436,11 @@ function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop
         const r = stage.current.getBoundingClientRect(), vv = viewRef.current;
         ed.doubleClick([(e.clientX - r.left - vv.tx) / vv.s, (e.clientY - r.top - vv.ty) / vv.s], 1 / vv.s);
       }}>
-      <ZoomCanvas zoomAt="bottom-right" level={(_z, s) => (l0 ? "outline" : detailLevel(1 / s) === 3 ? "detail" : "furniture")} bounds={bounds} fitKey={fitKey} pad={130} cursor={ed.drawing ? "crosshair" : undefined}
+      <ZoomCanvas zoomAt="bottom-right" level={(_z, s) => (l0 ? "outline" : detailLevel(1 / s) === 3 ? "detail" : "furniture")} bounds={bounds} fitKey={fitKey} pad={130} cursor={ed.drawing || placing ? "crosshair" : undefined}
         onBackground={() => { ed.select(null); setSelSup(null); setSupMenu(null); }}
         legend={placed ? <PlanLegend plan={p!} measure={measure} detail={mode === "processed" ? v?.detail : null} highlight={hl} onHighlight={setHl} /> : undefined}
-        kinds={<span className="lg-kinds"><KindLegend kinds={["facade", "party", "entrance"]} labels={{ facade: "outer wall", party: "inner wall" }} /><span className="lg-sup-key"><i />support point{outline.supports?.length ? ` · ${outline.supports.length}` : ""}</span></span>}
-        onPointer={(kind, q, e) => (running ? false : supPointer(kind, q) || ed.pointer(kind, q, kRef.current, e))}
+        kinds={<span className="lg-kinds"><KindLegend kinds={["facade", "party", "entrance"]} labels={{ facade: "outer wall", party: "inner wall" }} /><SupportLegend count={outline.supports?.length} /></span>}
+        onPointer={(kind, q, e) => (running ? false : supPointer(kind, q) || placePointer(kind, q) || ed.pointer(kind, q, kRef.current, e))}
         overlay={(view_) => { viewRef.current = view_; return <div data-ui>{running ? null : ed.menu(view_, size())}</div>; }}>
         {(_v, k) => {
           kRef.current = k;
@@ -428,20 +451,23 @@ function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop
               score={(id) => { const r = p!.rooms.find((q) => q.id === id); return measure === "furn" && r?.score != null ? r.score.toFixed(0) : undefined; }}>
               <FurnitureLayer furniture={fu} look={measure ? "analysis" : undefined} />{mode === "processed" ? <MeasureOverlay plan={shown} detail={v?.detail} measure={measure} k={k} /> : null}</PlanDetail> : null}
             {ed.layer(k, { placed: placed || following })}
-            {outline.supports?.length ? <PlanColumns points={outline.supports.map((q, i) => ({ id: `s${i}`, at: Dy(q) }))} k={k} level={0} editable={!running} selected={selSup}
+            {!ed.drawing && (outline.supports?.length || ghost) ? <PlanSupports points={(outline.supports ?? []).map((q) => ({ at: Dy(q) }))} outline={outline.points.map(Dy)} k={k} selected={selSup} ghost={ghost ? Dy(ghost) : null}
               onPick={running ? undefined : (i, e) => { if (e.button !== 0) return; e.stopPropagation(); ed.select(null); setSelSup(i); setSupMenu(null); supDrag.current = { i, moved: false }; }} /> : null}
           </>;
         }}
       </ZoomCanvas>
       <div data-ui><OutlineTools editor={ed} shapes={SHAPES} note={hasDesigns ? "a new outline clears the designs" : "a few starting outlines"} /></div>
       <div data-ui className="st-ar-float" data-at="top-right"><GenPill g={gen} open={menu?.id ?? null} onOpen={openMenu} running={running} drawing={view?.drawing ?? null} generate={generate} stop={stop} ready={engineReady} /></div>
-      {hasDesigns ? <div data-ui className="st-ar-float" data-at="top-left" style={{ top: 60 }}>
+      {!ed.drawing && !running ? <div data-ui className="st-ar-float" data-at="top-left" style={{ top: 60 }}>
         <div className="lg-toprow">
-          <div className="st-seg" role="tablist" aria-label="Version"><button className={mode === "raw" ? "active" : ""} onClick={() => setMode("raw")}>Raw</button><button className={mode === "processed" ? "active" : ""} onClick={() => setMode("processed")}>Processed</button></div>
+          <div className="st-seg"><button className={placing ? "active" : ""} aria-pressed={placing} title="Optional: where inner walls may meet the outer walls" onClick={() => { setPlacing(!placing); setSupMenu(null); ed.select(null); }}>
+            Support points{outline.supports?.length ? ` · ${outline.supports.length}` : ""}</button></div>
+          {placing ? <span className="lg-hint">click an outer wall to place a point · drag a point to move it, click it to delete · Esc to finish</span> : null}
+          {hasDesigns && !placing ? <><div className="st-seg" role="tablist" aria-label="Version"><button className={mode === "raw" ? "active" : ""} onClick={() => setMode("raw")}>Raw</button><button className={mode === "processed" ? "active" : ""} onClick={() => setMode("processed")}>Processed</button></div>
           {nav && d && !live ? <span className="lg-pick">
             <PlanPager title={`#${d.n} · ${d.type} · ${(p?.area ?? 0).toFixed(0)} m²`} index={nav.index} count={nav.count} onPrev={nav.prev} onNext={nav.next} />
             <button type="button" className="lg-pick-x" title="Show only the outline (Esc)" aria-label="Show only the outline" onClick={nav.close}>×</button>
-          </span> : null}
+          </span> : null}</> : null}
         </div>
       </div> : null}
       {err || run?.error || running?.error ? <div data-ui className="st-ar-float st-ar-placed lg-toast" data-at="top-right-2" onClick={() => setErr(null)}><span className="lg-err">could not run</span><b>{err ?? running?.error ?? run?.error}</b></div> : null}

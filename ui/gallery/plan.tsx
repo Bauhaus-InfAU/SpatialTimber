@@ -3,7 +3,7 @@
 // Lines and text stay the same on screen at any zoom.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { DOOR_DRAWN_M, MEASURE_RAMP, ROOM_COLOUR_DARK, TYPE_COLOUR, WALL_M, PlanApartment, PlanCore, PlanDefs, PlanDimension, PlanDoor, PlanEntrance, PlanEmpty, PlanFloorTag, PlanHandles, PlanLabel, PlanOpenSides, PlanWalls, PlanWindow, doorShape, windowDetail, nearestEdge, outwardNormal, isExteriorAt, wallThickness, kindFromRuns, rampColour, wallBand, wallRuns, windowShape, windowWidth } from "../src/index";
+import { DOOR_DRAWN_M, MEASURE_RAMP, ROOM_COLOUR_DARK, TYPE_COLOUR, WALL_M, PlanApartment, PlanCore, PlanDefs, PlanDimension, PlanDoor, PlanEntrance, PlanEmpty, PlanFloorTag, PlanHandles, PlanLabel, PlanOpenSides, PlanSupports, SupportLegend, PlanWalls, PlanWindow, doorShape, windowDetail, nearestEdge, outwardNormal, isExteriorAt, wallThickness, kindFromRuns, rampColour, wallBand, wallRuns, windowShape, windowWidth } from "../src/index";
 import type { KindOf, KindRun, Pt, RoomGroup } from "../src/index";
 
 type Room = { x: number; y: number; w: number; h: number; group: RoomGroup; name: string; area: string; value?: number };
@@ -188,7 +188,27 @@ export function PlanGallery() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(10, minmax(0, 1fr))", gap: 2, height: 26, marginTop: 6 }}>{MEASURE_RAMP.map((c) => <i key={c} style={{ background: c }} />)}</div>
         </div>
       </div>
+      <SupportsSample />
     </>
+  );
+}
+
+/** Support points on an apartment's outer walls (PlanSupports, look D): three placed, the second selected, a dashed ring
+ *  where the next click would place one. */
+function SupportsSample() {
+  const o: Pt[] = [[0, 0], [8.125, 0], [8.125, 13.75], [0, 13.75]], W = 360, k = 11 / W;
+  return (
+    <div style={{ marginTop: 18 }}>
+      <span className="st-label">Support points (where inner walls may meet the outer walls)</span>
+      <div className="st-canvas" style={{ display: "flex", gap: 24, alignItems: "center", borderRadius: 12, padding: 12, border: "1px solid var(--st-line)", marginTop: 6 }}>
+        <svg width={W} height={W * 16 / 11} viewBox="-1.5 -1 11 16" aria-hidden="true">
+          <path className="st-plan-common" d={"M" + o.map((p) => p.join(" ")).join("L") + "Z"} />
+          <path d={"M" + o.map((p) => p.join(" ")).join("L") + "Z"} fill="none" stroke="var(--st-ink)" strokeWidth={6 * k} />
+          <PlanSupports points={[{ at: [3.75, 0] }, { at: [8.125, 6.25] }, { at: [0, 9.375] }]} outline={o} k={k} selected={1} ghost={[4.375, 13.75]} onPick={() => {}} />
+        </svg>
+        <div><SupportLegend count={3} /><p className="st-muted" style={{ maxWidth: 360 }}>A hollow clay ring on the outer wall, numbered inside the apartment as its menu names it; the selected one filled; a dashed ring where the next click would place one.</p></div>
+      </div>
+    </div>
   );
 }
 

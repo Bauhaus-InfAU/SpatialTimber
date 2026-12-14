@@ -393,3 +393,9 @@ button.st-preview:hover { border-color: var(--st-gray-2); }
 .st-plan-col-edit { fill: color-mix(in srgb, var(--st-clay) 12%, transparent); stroke: var(--st-clay); stroke-width: 1.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
 .st-plan-col-edit[data-sel] { fill: color-mix(in srgb, var(--st-clay) 30%, transparent); stroke-width: 2.5px; }
 .st-plan-col-hit { fill: transparent; cursor: pointer; }
+/* support points on the outer walls (PlanSupports, look D): hollow clay rings, numbered inside */
+.st-plan-sup { fill: var(--st-canvas); stroke: var(--st-clay); stroke-width: 2.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
+.st-plan-sups [data-sel] .st-plan-sup { fill: color-mix(in srgb, var(--st-clay) 35%, var(--st-canvas)); stroke-width: 3.5px; }
+.st-plan-sup-ghost { fill: none; stroke-width: 2px; stroke-dasharray: 3 2; }
+.st-plan-sup-n { font-family: var(--st-mono); font-weight: 600; fill: var(--st-ink); pointer-events: none; }
+.st-plan-sup-hit { fill: transparent; cursor: grab; }

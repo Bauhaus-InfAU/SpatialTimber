@@ -1,6 +1,6 @@
 // Setting up a building on a canvas (lifted from the Apartment Mix's App.tsx and plan.tsx, behaviour unchanged; H22,
 // 2026-12-13): floor 1 is the building to edit, its outline with the outline editor, its cores and columns always shown
-// as editable (dragged: a core along its facade, a column along the facade; a click opens its menu beside it, a
+// as editable (dragged: a core anywhere inside the outline, off the other cores, a column along the facade; a click opens its menu beside it, a
 // right-click anywhere the full list), the floors below as greyed copies. The app keeps the Building in its state; every
 // change comes through onChange (live while a drag goes on).
 import { useMemo, useRef, useState } from "react";
@@ -13,15 +13,14 @@ import { PlanColumns, PlanCore, PlanFloorTag, PlanHandles } from "../planDraw";
 import type { Pt } from "../planGeom";
 import type { CanvasView } from "../interior";
 import { projectToFacade } from "../../../engines/apartment-mix/apartment-mix-app/src/supports";
-import { CORE_NAME, PRESETS, boxOf, buildingOf, contourOf, coreMoved, fl, floorDy, handId, placeColumns, removeCore, replace, setCoreType, snap } from "./model";
+import { CORE_NAME, PRESETS, boxOf, buildingOf, contourOf, coreEntry, coreMoved, coreToward, fl, floorDy, handId, placeColumns, removeCore, replace, rotateCore, setCoreType, snap } from "./model";
 import type { Building, CoreSettings, CoreTypeId, Facing, Preset, Shape, SupportPoint } from "./model";
 
 /** What is picked on floor 1 (an app's layer section can follow it). */
 export type BuildingPart = "outline" | "cores" | "supports";
-type Drag = { kind: "core"; j: number; from: Pt; base: Building; axis: "x" | "y"; moved: boolean } | { kind: "col"; i: number; base: Building; moved: boolean };
+type Drag = { kind: "core"; j: number; from: Pt; base: Building; at: [number, number]; moved: boolean } | { kind: "col"; i: number; base: Building; moved: boolean };
 type Menu = { x: number; y: number; on: "building" | "core" | "column"; i: number; look: "icons" | "list" };
 
-const coreEntry = (r: Pt[], floorBox: { y: number; h: number }) => { const b = boxOf(r); return b.y + b.h / 2 < floorBox.y + floorBox.h / 2 ? "bottom" as const : "top" as const; };
 const coreKind = (s: Shape) => (s.coreType === "twin-lift" ? "twin-lift" : "stair-wrap");
 
 export function useBuildingSetup({ value: b, onChange, disabled = false, presets = PRESETS, onPreset, onDrawn, onFit, onSelect, columnState }: {
@@ -81,9 +80,7 @@ export function useBuildingSetup({ value: b, onChange, disabled = false, presets
     if (disabled || !host.current) return;
     const r = viewRef.current, hb = host.current.getBoundingClientRect();
     const q: Pt = [(e.clientX - hb.left - r.tx) / r.s, (e.clientY - hb.top - r.ty) / r.s];
-    const cb = boxOf(b.cores[j].points.map(fl)), ob = boxOf(b.outline.points.map((p) => [p[0], -p[1]] as Pt));
-    const onLong = Math.abs(cb.y - ob.y) < 1e-6 || Math.abs(cb.y + cb.h - (ob.y + ob.h)) < 1e-6;
-    drag.current = { kind: "core", j, from: q, base: b, axis: onLong ? "x" : "y", moved: false };
+    drag.current = { kind: "core", j, from: q, base: b, at: [0, 0], moved: false };
     try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* not capturable */ }
     editor.select(null); setSelCore(j); setSelCol(null); pick("cores"); setMenu(null);
   };
@@ -103,13 +100,14 @@ export function useBuildingSetup({ value: b, onChange, disabled = false, presets
     if (!d) return false;
     if (kind === "move") {
       if (d.kind === "core") {
-        const dv = snap(d.axis === "x" ? q[0] - d.from[0] : -(q[1] - d.from[1]));
-        const base = d.base.cores[d.j], ob = boxOf(d.base.outline.points), cb = boxOf(base.points.map((p) => [p.x, p.y] as Pt));
-        const lo = d.axis === "x" ? ob.x - cb.x : ob.y - cb.y, hi = d.axis === "x" ? ob.x + ob.w - (cb.x + cb.w) : ob.y + ob.h - (cb.y + cb.h);
-        const t = Math.max(lo, Math.min(hi, dv));
-        const moved = { ...base, points: base.points.map((p) => (d.axis === "x" ? { x: p.x + t, y: p.y } : { x: p.x, y: p.y + t })) };
-        if (t !== 0) d.moved = true;
-        onChange({ ...d.base, cores: d.base.cores.map((c, j) => (j === d.j ? moved : c)) }, { live: true });
+        // free in both directions on the grid (coreToward: step by step, so it never passes through a core or a wall)
+        const base = d.base.cores[d.j], ok = coreToward(d.base.outline.points, d.base.cores, d.j, d.at, [snap(q[0] - d.from[0]), snap(-(q[1] - d.from[1]))]);
+        const at = (t: [number, number]) => base.points.map((p) => ({ x: p.x + t[0], y: p.y + t[1] }));
+        if (ok[0] !== d.at[0] || ok[1] !== d.at[1]) {
+          d.at = ok; d.moved = true;
+          const moved = { ...base, points: at(ok) };
+          onChange({ ...d.base, cores: d.base.cores.map((c, j) => (j === d.j ? moved : c)) }, { live: true });
+        }
       } else {
         const p = projectToFacade([contourOf(d.base.outline.points)], { x: q[0], y: -q[1] });
         if (p) { d.moved = true; onChange({ ...d.base, columns: d.base.columns.map((c, i) => (i === d.i ? { ...c, x: p.point.x, y: p.point.y } : c)) }, { live: true }); }
@@ -137,8 +135,9 @@ export function useBuildingSetup({ value: b, onChange, disabled = false, presets
   };
   const menuEntries = (m: Menu): { title: string; sub?: string; entries: MenuEntry[] } => {
     if (m.on === "core") {
-      const t = (b.cores[m.i]?.coreType ?? "stair-wrap") as CoreTypeId;
-      return { title: `Core ${m.i + 1}`, sub: CORE_NAME[t], entries: [{ title: "Stair" }, ...(["stair-wrap", "twin-lift"] as CoreTypeId[]).map((x) => ({ id: `type:${x}`, label: CORE_NAME[x], checked: t === x })), "-", { id: "core-add", label: "Add another core", icon: "duplicate" }, { id: "core-remove", label: "Remove the core", icon: "bin", danger: true, disabled: b.cores.length <= 1 }] };
+      const t = (b.cores[m.i]?.coreType ?? "stair-wrap") as CoreTypeId, turn = b.cores[m.i] ? rotateCore(b, m.i) : { why: "no core" };
+      const rotate: MenuEntry = "why" in turn ? { id: "core-rotate", label: `Rotate 90° (${turn.why})`, icon: "rotate", disabled: true } : { id: "core-rotate", label: "Rotate 90°", icon: "rotate" };
+      return { title: `Core ${m.i + 1}`, sub: CORE_NAME[t], entries: [{ title: "Stair" }, ...(["stair-wrap", "twin-lift"] as CoreTypeId[]).map((x) => ({ id: `type:${x}`, label: CORE_NAME[x], checked: t === x })), "-", rotate, { id: "core-add", label: "Add another core", icon: "duplicate" }, { id: "core-remove", label: "Remove the core", icon: "bin", danger: true, disabled: b.cores.length <= 1 }] };
     }
     if (m.on === "column") return { title: `Column ${m.i + 1}`, sub: "drag it along the facade", entries: [{ id: "col-remove", label: "Remove the column", icon: "bin", danger: true }] };
     const own = editor.outlineEntries(shapes);
@@ -149,6 +148,7 @@ export function useBuildingSetup({ value: b, onChange, disabled = false, presets
     if (id.startsWith("shape:")) return choosePreset(id.slice(6));
     if (id === "draw") return startDraw();
     if (id.startsWith("type:") && m) return change(setCoreType(b, m.i, id.slice(5) as CoreTypeId));
+    if (id === "core-rotate" && m) { const turn = rotateCore(b, m.i); if ("building" in turn) change(turn.building); return; }
     if (id === "core-add") return setCores({ count: Math.min(4, b.core.count + 1) });
     if (id === "core-remove" && m) { setSelCore(null); return change(removeCore(b, m.i)); }
     if (id === "cols") return setColumns(true);
@@ -205,15 +205,13 @@ export type BuildingSetup = ReturnType<typeof useBuildingSetup>;
  *  are there to be edited: the outline's corners as handles, the cores in clay with their handles, every column marked
  *  editable. A press on a core or a column starts its drag (a click opens its menu). */
 function EditLayer({ b, k, selCore, selColumn, onCoreDown, onColumnDown, columnState }: { b: Building; k: number; selCore: number | null; selColumn: number | null; onCoreDown: (j: number, e: RPointerEvent) => void; onColumnDown: (i: number, e: RPointerEvent) => void; columnState?: (id: string) => "served" | "unserved" | "awkward" | undefined }) {
-  const all = b.cores.flatMap((s) => s.points.map(fl));
-  const box = all.length ? boxOf(all) : { y: 0, h: 0 };
   const hit: CSSProperties = { pointerEvents: "all" };
   return (
     <g>
-      {b.cores.map((s, j) => { const r = s.points.map(fl), bb = boxOf(r); return (
+      {b.cores.map((s, j) => { const bb = boxOf(s.points.map(fl)); return (
         <g key={s.id} className="st-bld-core" onPointerDown={(e) => { if (e.button === 0) { e.stopPropagation(); onCoreDown(j, e); } }}>
           <rect x={bb.x} y={bb.y} width={bb.w} height={bb.h} fill="transparent" style={hit} />
-          <PlanCore x={bb.x} y={bb.y} w={bb.w} h={bb.h} k={k} type={coreKind(s)} entry={coreEntry(r, box)} selected={selCore === j} onHandleDown={(_end, e) => { e.stopPropagation(); onCoreDown(j, e); }} />
+          <PlanCore x={bb.x} y={bb.y} w={bb.w} h={bb.h} k={k} type={coreKind(s)} entry={coreEntry(s, b.outline.points)} selected={selCore === j} onHandleDown={(_end, e) => { e.stopPropagation(); onCoreDown(j, e); }} />
         </g>); })}
       <PlanColumns points={b.columns.map((p) => ({ id: p.id, at: fl(p), state: columnState?.(p.id) }))} k={k} level={0} editable selected={selColumn} onPick={(i, e) => { e.stopPropagation(); onColumnDown(i, e); }} />
       <PlanHandles points={b.outline.points.map((p) => [p[0], -p[1]] as Pt)} k={k} />
@@ -229,10 +227,10 @@ export function BuildingGhosts({ b, floors, k, tag = (n) => `Floor 1 of ${n} · 
   const bb = boxOf(o);
   return <>
     <PlanFloorTag x={bb.x} y={bb.y} text={tag(floors)} k={k} />
-    {Array.from({ length: Math.max(0, floors - 1) }, (_, j) => <Ghost key={j} outline={o} cores={b.cores} columns={b.columns} i={j + 1} dy={floorDy(j + 1, bb.h)} k={k} />)}
+    {Array.from({ length: Math.max(0, floors - 1) }, (_, j) => <Ghost key={j} outline={o} contour={b.outline.points} cores={b.cores} columns={b.columns} i={j + 1} dy={floorDy(j + 1, bb.h)} k={k} />)}
   </>;
 }
-function Ghost({ outline, cores, columns, i, dy, k }: { outline: Pt[]; cores: Shape[]; columns: SupportPoint[]; i: number; dy: number; k: number }) {
+function Ghost({ outline, contour, cores, columns, i, dy, k }: { outline: Pt[]; contour: Pt[]; cores: Shape[]; columns: SupportPoint[]; i: number; dy: number; k: number }) {
   const T = (q: Pt): Pt => [q[0], q[1] + dy];
   const o = outline.map(T), bb = boxOf(o);
   const d = "M" + o.map((q) => `${+q[0].toFixed(3)} ${+q[1].toFixed(3)}`).join("L") + "Z";
@@ -240,7 +238,7 @@ function Ghost({ outline, cores, columns, i, dy, k }: { outline: Pt[]; cores: Sh
     <g>
       <g className="st-bld-ghost">
         <path className="st-plan-common" d={d} />
-        {cores.map((s, j) => { const b = boxOf(s.points.map(fl).map(T)); return <PlanCore key={j} x={b.x} y={b.y} w={b.w} h={b.h} k={k} type={coreKind(s)} entry={b.y + b.h / 2 < bb.y + bb.h / 2 ? "bottom" : "top"} />; })}
+        {cores.map((s, j) => { const b = boxOf(s.points.map(fl).map(T)); return <PlanCore key={j} x={b.x} y={b.y} w={b.w} h={b.h} k={k} type={coreKind(s)} entry={coreEntry(s, contour)} />; })}
         <PlanColumns points={columns.map((p) => ({ id: p.id, at: T(fl(p)) }))} k={k} level={0} />
       </g>
       <PlanFloorTag x={bb.x} y={bb.y} text={`Floor ${i + 1} · as floor 1`} k={k} />

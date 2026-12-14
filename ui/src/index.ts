@@ -15,7 +15,7 @@ export { ROOM_GROUP, roomGroup, ROOM_COLOUR_DARK, ROOM_COLOUR_LIGHT, TYPE_COLOUR
 export type { RoomGroup, PlanDetail } from "./plan";
 export { WALL_M, WINDOW_M, windowWidth, wallThickness, windowAllowed, ENTRANCE_KINDS, kindFromRuns, runAt, planK, openRing, signedArea, pointInPolygon, outwardNormal, nearestEdge, isExteriorAt, wallRuns, wallBand, planWalls, ringsPath, windowShape, doorShape, openSides, onOpenSide, WALL_BUILDUP_M, wallLayers, wallOutline, corePlan, planWeights, PLAN_WINDOW_M, windowDetail, PLAN_TICK_M, gridTicks, insetPolygon, labelPoint } from "./planGeom";
 export type { Pt, WallSide, WallRun, WallShape, WallKind, KindOf, KindRun, WallOpts, WallLayer, CoreType, CoreElement } from "./planGeom";
-export { PLAN_LINE_PX, PLAN_TEXT_PX, PLAN_LABEL_SIZE, PlanDefs, PlanWalls, PlanWindow, PlanDoor, PlanLabel, PlanDimension, planDimParts, PlanApartment, PlanCore, PlanHandles, PlanFloorTag, PlanEmpty, PlanOpenSides, PlanEntrance, PlanPreview, PlanColumns, ColumnLegend, TypeLegend } from "./planDraw";
+export { PLAN_LINE_PX, PLAN_TEXT_PX, PLAN_LABEL_SIZE, PlanDefs, PlanWalls, PlanWindow, PlanDoor, PlanLabel, PlanDimension, planDimParts, PlanApartment, PlanCore, PlanHandles, PlanFloorTag, PlanEmpty, PlanOpenSides, PlanEntrance, PlanPreview, PlanColumns, ColumnLegend, PlanSupports, SupportLegend, TypeLegend } from "./planDraw";
 export type { PreviewPlan, ColumnState } from "./planDraw";
 export { ContextMenu, SelectionBar, useContextMenu, PLAN_ACTIONS } from "./menu";
 export type { MenuAction, MenuEntry } from "./menu";
@@ -50,3 +50,5 @@ export { PlanLoad, LoadLegend, utilColour, UTIL_OVER, UTIL_OVER_HATCH, UTIL_OVER
 export type { LoadWall, LoadCell, LoadStorey, LoadSeg } from "./planLoad";
 export { field as daylightField, fieldImage as daylightImage, darkLoops, darkArea, dayT } from "./daylightField";
 export type { Space as DaylightSpace, Field as DaylightField } from "./daylightField";
+export { SITE_3D } from "./site3d";
+export type { Site3DState, Site3DTheme } from "./site3d";
