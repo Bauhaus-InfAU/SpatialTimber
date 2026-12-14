@@ -456,18 +456,18 @@ function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop
           </>;
         }}
       </ZoomCanvas>
-      <div data-ui><OutlineTools editor={ed} shapes={SHAPES} note={hasDesigns ? "a new outline clears the designs" : "a few starting outlines"} /></div>
+      <div data-ui><OutlineTools editor={ed} shapes={SHAPES} note={hasDesigns ? "a new outline clears the designs" : "a few starting outlines"}
+        tools={running ? [] : [{ id: "supports", label: `Support points${outline.supports?.length ? ` · ${outline.supports.length}` : ""}`, icon: "support", pressed: placing,
+          title: "Optional: where inner walls may meet the outer walls", onClick: () => { setPlacing(!placing); setSupMenu(null); ed.select(null); } }]}
+        hint={placing ? "click an outer wall to place a point · drag a point to move it, click it to delete · Esc to finish" : undefined} /></div>
       <div data-ui className="st-ar-float" data-at="top-right"><GenPill g={gen} open={menu?.id ?? null} onOpen={openMenu} running={running} drawing={view?.drawing ?? null} generate={generate} stop={stop} ready={engineReady} /></div>
-      {!ed.drawing && !running ? <div data-ui className="st-ar-float" data-at="top-left" style={{ top: 60 }}>
+      {hasDesigns ? <div data-ui className="st-ar-float" data-at="top-left" style={{ top: 60 }}>
         <div className="lg-toprow">
-          <div className="st-seg"><button className={placing ? "active" : ""} aria-pressed={placing} title="Optional: where inner walls may meet the outer walls" onClick={() => { setPlacing(!placing); setSupMenu(null); ed.select(null); }}>
-            Support points{outline.supports?.length ? ` · ${outline.supports.length}` : ""}</button></div>
-          {placing ? <span className="lg-hint">click an outer wall to place a point · drag a point to move it, click it to delete · Esc to finish</span> : null}
-          {hasDesigns && !placing ? <><div className="st-seg" role="tablist" aria-label="Version"><button className={mode === "raw" ? "active" : ""} onClick={() => setMode("raw")}>Raw</button><button className={mode === "processed" ? "active" : ""} onClick={() => setMode("processed")}>Processed</button></div>
+          <div className="st-seg" role="tablist" aria-label="Version"><button className={mode === "raw" ? "active" : ""} onClick={() => setMode("raw")}>Raw</button><button className={mode === "processed" ? "active" : ""} onClick={() => setMode("processed")}>Processed</button></div>
           {nav && d && !live ? <span className="lg-pick">
             <PlanPager title={`#${d.n} · ${d.type} · ${(p?.area ?? 0).toFixed(0)} m²`} index={nav.index} count={nav.count} onPrev={nav.prev} onNext={nav.next} />
             <button type="button" className="lg-pick-x" title="Show only the outline (Esc)" aria-label="Show only the outline" onClick={nav.close}>×</button>
-          </span> : null}</> : null}
+          </span> : null}
         </div>
       </div> : null}
       {err || run?.error || running?.error ? <div data-ui className="st-ar-float st-ar-placed lg-toast" data-at="top-right-2" onClick={() => setErr(null)}><span className="lg-err">could not run</span><b>{err ?? running?.error ?? run?.error}</b></div> : null}
