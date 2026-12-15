@@ -40,6 +40,8 @@ export { borderPlaces, dragBorder, pickBorder, axisOf, rangeTo, grouped, capacit
 export type { MixType, Axis, AreaEnd, Capacity } from "./mixLogic";
 export { MixEditor, MixStepper, mixColour } from "./mixEditor";
 export { RunButton, SidePanel, PanelFoot } from "./shell";
+export { PlanRow } from "./planRow";
+export type { PlanRowBar } from "./planRow";
 export type { RunMenu, RunChoice } from "./shell";
 export type { MixProgram } from "./mixEditor";
 export { LayerSection, LayerRow, LayerStepper, LayerChoice, LayerNote } from "./layers";

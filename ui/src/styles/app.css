@@ -1285,3 +1285,30 @@ button.st-row:focus-visible { outline: 2px solid var(--st-clay); outline-offset:
 .st-panel-foot-note { flex: 1; min-width: 0; font: 400 var(--st-fs-panel-meta) / 1.35 var(--st-sans); color: var(--st-gray); }
 .st-panel-foot-acts { display: flex; align-items: center; gap: 6px; margin-left: auto; flex: none; }
 .st-panel-foot .st-btn--primary:disabled { opacity: .45; cursor: default; filter: none; }
+/* the choice on the clay tab: the proposal's fixed dark (#1A1917) for the inset and the picked segment, light text on
+   it, in both themes (the clay does not flip with the theme, so neither does what sits on it; the Mix, 2026-12-16) */
+.st-runbtn-choice:not([data-look="inline"]):is([data-state="idle"], [data-state="failed"]) .st-runbtn-seg { background: rgb(26 25 23 / .16); }
+.st-runbtn-choice:not([data-look="inline"]):is([data-state="idle"], [data-state="failed"]) .st-runbtn-seg > button:not([aria-checked="true"]):not(:disabled):hover { background: rgb(26 25 23 / .1); }
+.st-runbtn-choice:not([data-look="inline"]):is([data-state="idle"], [data-state="failed"]) .st-runbtn-seg > button[aria-checked="true"] { background: #1A1917; color: #FAF9F5; }
+.st-runbtn-choice:not([data-look="inline"]):is([data-state="idle"], [data-state="failed"]) .st-runbtn-seg > button:focus-visible { outline-color: #1A1917; }
+/* PlanRow (the studio's Variants, form B, 2026-12-16): rank, a small plan with its caption, the measure bars */
+button.st-row.st-prow { display: grid; grid-template-columns: 18px 128px minmax(0, 1fr); gap: 9px; align-items: center; padding: 7px 6px 7px 8px; }
+.st-prow-n { font: 500 11.5px/1 var(--st-mono); color: var(--st-gray); text-align: right; align-self: start; padding-top: 4px; }
+.st-prow[data-selected] .st-prow-n, .st-prow[data-selected] .st-prow-cap { color: var(--st-sel-ink); }
+.st-prow-thumb { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.st-prow-plan { display: block; width: 128px; min-height: 40px; }
+.st-prow-plan > svg { display: block; max-width: 100%; height: auto; }
+.st-prow-cap { display: flex; align-items: center; gap: 5px; font: 500 10.5px/1.2 var(--st-mono); color: var(--st-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-prow-use { margin-left: auto; padding: 2px 5px; border-radius: 4px; background: color-mix(in srgb, var(--st-ink) 10%, transparent); color: var(--st-ink-2); font: 600 9.5px/1 var(--st-mono); letter-spacing: .06em; text-transform: uppercase; }
+.st-prow-bars { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.st-prow-bars .st-blocks { display: grid; grid-template-columns: 36px minmax(0, 1fr) 34px; gap: 6px; align-items: center; width: 100%; font-size: 10.5px; }
+.st-prow-bars .st-blocks-label { font: 500 10px/1 var(--st-mono); color: var(--st-gray); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-prow-bars .st-blocks-text { font-size: 10.5px; text-align: right; }
+.st-prow-bars .st-bar { height: 5px; width: 100%; min-width: 0; }
+/* PanelFoot as the proposal draws it: on the card colour, what Apply would do above, Apply filling the row */
+.st-side-foot { border-top-color: var(--st-line); background: var(--st-card); padding: 11px 14px 13px; }
+.st-panel-foot { flex-direction: column; align-items: stretch; gap: 8px; }
+.st-panel-foot-note { font-size: 12.5px; color: var(--st-ink-2); line-height: 1.4; }
+.st-panel-foot-note b { color: var(--st-ink); }
+.st-panel-foot-acts { margin-left: 0; gap: 8px; }
+.st-panel-foot-acts .st-btn--primary { flex: 1; justify-content: center; order: -1; }
