@@ -91,3 +91,19 @@ test("unfurnished: a still hatch a tone darker than the face under it, at the pl
     }
   }
 });
+
+test("look A at level 3 and context K3: the drawings' values, open choices left open", () => {
+  for (const th of [EXTENSION_3D.dark, EXTENSION_3D.light]) {
+    const l = th.level3;
+    assert.equal(l.cut.outline.colour, "#2B2A26");
+    assert.equal(l.cut.outline.px, 2);
+    assert.equal(l.cut.heightM, null, "the full height until a lower cut is chosen");
+    assert.equal(l.furniture.style, "drawn");
+    assert.ok(l.side.shadeMax > 0 && l.side.shadeMax < 0.15);
+    assert.equal(l.door.entrance.colour, "#9E4A30");
+    assert.ok(th.context.apartment.faceOpacity === 0.08 && th.context.core.outline.colour === "#D97757");
+  }
+  assert.equal(EXTENSION_3D.dark.context.apartment.outline.colour, "#ECE9E1");
+  assert.equal(EXTENSION_3D.light.context.apartment.outline.colour, "#2B2A26");
+  assert.ok(lum(EXTENSION_3D.dark.context.below.side) < 50 && lum(EXTENSION_3D.light.context.below.side) > 200, "below recedes into each ground");
+});

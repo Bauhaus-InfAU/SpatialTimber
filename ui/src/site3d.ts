@@ -144,6 +144,15 @@ export type Extension3DTheme = {
     furniture: string;
     furnitureOpacity: number;
   };
+  /** the selected apartment at level 3, look A "plan on top" (the project lead's choice, 2026-12-15): the plan's level 3
+   *  build-up laid on the walls' cut tops, one heavy cut line round the whole cut, paper wall sides shaded by the light,
+   *  rooms' floors in their colours, furniture and doors drawn on the floor. Line widths in screen px (fat lines). Takes
+   *  the place of `detail` for the Design Studio; `detail` is kept. */
+  level3: Level3D;
+  /** the rest of the building while one apartment is selected, context K3 "thin line" (the full view keeps the bold
+   *  dash): the other apartments as see-through volumes with a thin outline (no dash, no halo), their rooms as hairlines
+   *  on the floor only, the core in clay, the storeys below receding */
+  context: Context3D;
   /** a missing apartment or value: no fill (`fillOpacity` 0), its outline `edge`, a hatch in `hatch` at `hatchOpacity`
    *  (geometry and drift in EXTENSION_3D.missingHatch) */
   missing: { fillOpacity: number; edge: string; hatch: string; hatchOpacity: number };
@@ -152,6 +161,87 @@ export type Extension3DTheme = {
    *  extension, the clay pick */
   base: { built: Site3DState; editing: Site3DState };
 };
+
+/** A line in screen px: its colour, width and opacity. */
+export type Line3D = { colour: string; px: number; opacity: number };
+
+/** Look A, the selected apartment at level 3 (see Extension3DTheme.level3). */
+export type Level3D = {
+  /** the walls' cut tops: the plan's build-up. CLT panels `clt` with a hatch in `hatch` at `angleDeg`, a line every
+   *  max(`pitchPx` on screen, `pitchMinM`) (as PLAN_SPEC); insulation and cladding fills; every layer outlined by `layerLine` */
+  cut: {
+    clt: string;
+    hatch: { colour: string; angleDeg: number; pitchPx: number; pitchMinM: number };
+    insulation: string;
+    cladding: string;
+    layerLine: Line3D;
+    /** one heavy line round the whole cut (the plan's cut line) */
+    outline: Line3D;
+    /** the height of the cut above the floor in metres; null: the walls' full height. A lower cut (1.2 m) is still open */
+    heightM: number | null;
+  };
+  /** the walls' sides: `paper` darkened by up to `shadeMax` away from the flat light, no seams; lines only at real
+   *  corners and jambs (`corner`), along the wall's foot (`foot`) and at the openings' sills and heads (`opening`) */
+  side: { paper: string; shadeMax: number; corner: Line3D; foot: Line3D; opening: Line3D };
+  /** the floors in the room colours (`room`); each room's edge in its own darker hue (`roomLine`) at `px` and `opacity` */
+  roomEdge: { px: number; opacity: number };
+  /** the furniture: `style` "drawn" (lines on the floor over a wash of `line.colour` at `wash` on closed pieces) or
+   *  "modelled" (blocks: sides, tops and edges in `block`); "modelled" is still open */
+  furniture: { style: "drawn" | "modelled"; line: Line3D; wash: number; block: { side: string; top: string; edge: Line3D } };
+  /** the doors drawn on the floor: the leaf and the swing; the entrance's leaf in `entrance.colour`, its doorway closed
+   *  by a panel in the wall's side colour darkened `panelDarken` with an edge `panelEdge` */
+  door: { leaf: Line3D; swing: Line3D; entrance: { colour: string; leafPx: number; panelDarken: number; panelEdge: Line3D } };
+  /** the windows: glass and frame */
+  glass: { colour: string; opacity: number };
+  frame: Line3D;
+};
+
+/** Context K3 (see Extension3DTheme.context). */
+export type Context3D = {
+  /** the other apartments: faces in their type colour at `faceOpacity`; their outline along the top and at the corners */
+  apartment: { faceOpacity: number; outline: Line3D };
+  /** their rooms: hairlines on the floor only, no room volumes */
+  room: Line3D;
+  /** the core: clay faces at `faceOpacity`, a clay outline */
+  core: { face: string; faceOpacity: number; outline: Line3D };
+  /** the storeys below the selected one, receding */
+  below: { side: string; top: string; edge: Line3D };
+};
+
+const INK = "#2B2A26";
+const LEVEL3: Level3D = {
+  cut: {
+    clt: "#FFFFFF",
+    hatch: { colour: "#BFB6A6", angleDeg: 45, pitchPx: 3, pitchMinM: 0.03 },
+    insulation: "#FFFFFF",
+    cladding: "#E9E3D9",
+    layerLine: { colour: "#45423D", px: 0.6, opacity: 1 },
+    outline: { colour: INK, px: 2, opacity: 1 },
+    heightM: null,
+  },
+  side: {
+    paper: "#F3F0E8",
+    shadeMax: 0.09,
+    corner: { colour: "#B8B1A3", px: 0.75, opacity: 1 },
+    foot: { colour: "#8F8B80", px: 0.9, opacity: 1 },
+    opening: { colour: "#A39E92", px: 0.6, opacity: 1 },
+  },
+  roomEdge: { px: 1, opacity: 0.75 },
+  furniture: {
+    style: "drawn",
+    line: { colour: INK, px: 0.75, opacity: 0.6 },
+    wash: 0.07,
+    block: { side: "#FBFAF7", top: "#FFFFFF", edge: { colour: "#8F8B80", px: 0.5, opacity: 1 } },
+  },
+  door: {
+    leaf: { colour: INK, px: 1.3, opacity: 0.85 },
+    swing: { colour: INK, px: 0.6, opacity: 0.6 },
+    entrance: { colour: "#9E4A30", leafPx: 1.6, panelDarken: 0.06, panelEdge: { colour: "#8F8B80", px: 0.6, opacity: 1 } },
+  },
+  glass: { colour: "#B9CDD6", opacity: 0.45 },
+  frame: { colour: "#8F8B80", px: 0.6, opacity: 1 },
+};
+const CORE_CONTEXT: Context3D["core"] = { face: "#D97757", faceOpacity: 0.12, outline: { colour: "#D97757", px: 0.75, opacity: 0.55 } };
 
 const rooms: Record<RoomGroup, string> = { ...ROOM_COLOUR_LIGHT, core: "#FFFFFF" };
 // visible, not loud: clearly darker than the face (contrast to it 2.0 on 1r peach, 3.0 on 3r olive), a fine line every 0.8 m
@@ -192,6 +282,13 @@ export const EXTENSION_3D: {
     unfurnished: UNFURNISHED,
     analysis: { dimOpacity: 0.12, roomsUnderWalls: 0.08, facadeOpacity: 0.25 },
     detail: DETAIL,
+    level3: LEVEL3,
+    context: {
+      apartment: { faceOpacity: 0.08, outline: { colour: "#ECE9E1", px: 1.3, opacity: 0.7 } },
+      room: { colour: "#ECE9E1", px: 0.5, opacity: 0.22 },
+      core: CORE_CONTEXT,
+      below: { side: "#242320", top: "#2A2925", edge: { colour: "#ECE9E1", px: 0.6, opacity: 0.18 } },
+    },
     missing: { fillOpacity: 0, edge: "#C9C5BD", hatch: "#C9C5BD", hatchOpacity: 0.55 },
     base: {
       built: { wall: "#E6E2D9", roof: "#F7F5F0", edge: "#8F8B80" },
@@ -210,6 +307,14 @@ export const EXTENSION_3D: {
     unfurnished: UNFURNISHED,
     analysis: { dimOpacity: 0.12, roomsUnderWalls: 0.08, facadeOpacity: 0.25 },
     detail: DETAIL,
+    level3: LEVEL3,
+    // on the light ground the light lines become ink, the outline at 0.8 of the dark theme's opacity
+    context: {
+      apartment: { faceOpacity: 0.08, outline: { colour: INK, px: 1.3, opacity: 0.56 } },
+      room: { colour: INK, px: 0.5, opacity: 0.22 },
+      core: CORE_CONTEXT,
+      below: { side: "#E3DED3", top: "#ECE8DF", edge: { colour: INK, px: 0.6, opacity: 0.18 } },
+    },
     missing: { fillOpacity: 0, edge: "#8F8B80", hatch: "#8F8B80", hatchOpacity: 0.6 },
     base: {
       built: { wall: "#D3CFC5", roof: "#E4E1D9", edge: "#6F6C63" },
