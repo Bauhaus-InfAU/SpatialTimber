@@ -218,8 +218,9 @@ export const tickTitle = (u: PerfUnits, i: number): string => (u.values[i] ? one
 // ── the plan ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** A unit as the plan colours it: its apartment, its room (null: the apartment as a whole), its place on the gradient
- *  and whether it misses the target. */
-export type PaintUnit = { apartment: string; room: string | null; t: number; miss: boolean };
+ *  and whether it misses the target; `words` its value as the panel says it ("75", "12.3 %", "yes"), for the 3D view's
+ *  hover label. */
+export type PaintUnit = { apartment: string; room: string | null; t: number; miss: boolean; words?: string };
 export type Paint = { line: string; title: string; units: PaintUnit[] };
 
 /** What the plan colours of a line: every unit with a value, along the strip's gradient. */
@@ -229,7 +230,8 @@ export function paintOf(line: string, title: string, u: PerfUnits, s: Strip = st
     title,
     units: s.ticks.map((k) => {
       const x = u.values[k.i];
-      return { apartment: x.apartment, room: x.room?.key ?? null, t: Math.round(k.t * 1000) / 1000, miss: k.miss };
+      const words = u.kind === "yesno" ? (x.yes ? u.yes ?? "yes" : u.no ?? "no") : num(x.value) ? unitValueWords(x.value, u) : undefined;
+      return { apartment: x.apartment, room: x.room?.key ?? null, t: Math.round(k.t * 1000) / 1000, miss: k.miss, ...(words !== undefined ? { words } : {}) };
     }),
   };
 }

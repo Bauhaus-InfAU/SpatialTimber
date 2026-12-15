@@ -19,6 +19,8 @@ import type { XZ } from "./plan";
 import { hitAt } from "../studio/anchor";
 import { pick } from "../studio/context";
 import { drawable, onStructure, structureNow } from "../parts/structureLayer";
+import { Extension3D } from "./extension3d/Extension3D";
+import { extStyle } from "./extension3d/style";
 
 export const LIFT_M = 4.5;          // how far the storeys above the selected one lift away
 const LIFT_S = 0.45;
@@ -61,7 +63,7 @@ const keyOf = (s: BuildInput | null): unknown[] => (s ? [s.data.floors, s.data.l
 
 export type StoreysFrame = { anchor: XZ; bearingDeg: number; baseY: number };
 
-export function Storeys3D({ built, frame, spread, sel, data, busy, onStorey }: {
+function Storeys3DToday({ built, frame, spread, sel, data, busy, onStorey }: {
   built: BuiltStoreys;
   frame: StoreysFrame;
   /** 0: the 2D stack; 1: the building (the director writes it during the turn) */
@@ -185,7 +187,7 @@ export function Storeys3D({ built, frame, spread, sel, data, busy, onStorey }: {
         return (
           <group key={i} ref={(g) => { groups.current[i] = g; }}>
             <mesh geometry={geos.storeys[i]} material={ghost ? mats.ghost : grey ? mats.grey : mats.solid} castShadow={!ghost} receiveShadow onClick={onClick(i)} raycast={ghost ? noRaycast : THREE.Mesh.prototype.raycast} renderOrder={ghost ? 2 : 0} />
-            {!ghost && (marks.get(i) ?? []).map((pts, k) => <Line key={k} points={pts} color={CLAY} lineWidth={3} />)}
+            {!ghost && (marks.get(i) ?? []).map((pts, k) => <Line key={k} points={pts} color={CLAY} lineWidth={3} toneMapped={false} />)}
           </group>
         );
       })}
@@ -196,4 +198,10 @@ export function Storeys3D({ built, frame, spread, sel, data, busy, onStorey }: {
       )}
     </group>
   );
+}
+
+/** The extension in style A "Cardboard" (extension3d/), or the look before it while the address asks for `?ext3d=today`
+ *  (a way back until the architect has seen Cardboard; extension3d/style.ts). */
+export function Storeys3D(props: Parameters<typeof Storeys3DToday>[0]): ReactElement {
+  return extStyle() === "today" ? <Storeys3DToday {...props} /> : <Extension3D {...props} />;
 }

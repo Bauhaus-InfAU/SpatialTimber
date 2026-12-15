@@ -19,6 +19,7 @@ import type { RoofFace } from "./precheck";
 import { baseWords, clampBase, cutFacts, cutOf, dragBase, outlineWords, sectionTris, stepBase } from "./cut";
 import type { CutFacts, SiteCut } from "./cut";
 import { SITE_3D } from "@spatialtimber/ui";
+import { baseOf } from "./extension3d/colours";
 import type { SiteDef } from "./sites";
 import { addressOf, loadAddresses } from "./addresses";
 import { hasAddress, hasRecut, onAddress, takeAddress, takeRecut } from "./searchBus";
@@ -31,13 +32,14 @@ import { Storeys3D, useBuiltStoreys } from "./Storeys3D";
 import type { StoreysFrame } from "./Storeys3D";
 import type { GroundData } from "./ground";
 import { useThemeName } from "./GroundMap";
-import { groundColours, look3d, mixRGB, onLook3d, over, palette, setLook3d } from "./look3d";
+import { groundColours, look3d, mixRGB, onLook3d, over, palette, parseCss, setLook3d } from "./look3d";
 import type { Ground3d, Look3dPick, MapTokens, Palette } from "./look3d";
 import { NO_CLIP, basePlane, capGeometry, catalogueRow, cityMaterial, clipVariant, cutoutMaterial, dashedEdges, discMaterial, edgeMaterial, edgesOf, ghostEdgeMaterial, ghostFillMaterial, groundGroup, hullMaterial, recolourGround, setTone, sharedUniforms, tonesOf, treeGroup, treeMaterial, trunkMaterial } from "./ground3d";
-import type { TreeMats } from "./ground3d";
+import type { Tone, TreeMats } from "./ground3d";
 import { CityStream, groundBoxesAround, streamIndex } from "./stream";
 import { MENU_ROOM, footRoom, markOf, menuLine, menuPlace, nextSelection, sameSet, screenBox, startSelection } from "./pickRule";
 import type { Rect } from "./pickRule";
+import { extStyle } from "./extension3d/style";
 /** The least room kept free at the foot of the view (the menu and the pill stood 86 px up before H370). */
 const FOOT_MIN = 86;
 
@@ -72,6 +74,9 @@ export type SiteSceneProps = {
   step?: StoreyStep | null;
   storeyH?: number;
   onLand?: (view: ViewerTransform) => void;
+  /** the building is being set up (Design Brief > Building: outline, cores or supports open): the building in use keeps
+   *  the clay pick even where an extension stands (EXTENSION_3D base.editing) */
+  editing?: boolean;
 };
 export type SiteMode = "search" | "focus";
 
@@ -79,7 +84,14 @@ export type SiteMode = "search" | "focus";
 // site/ground3d.ts; the accent of the lines on the roof stays the studio's clay (ui's SITE_3D pick.line) ──────────────────
 const ROOF_LINE = "#6f6b63";
 const DIM_LINE = "#2b2a26";      // the width and length lines (R29): dark, so they read on the clay roof and the city
-const CURRENT_EDGE_A = 0.95;     // H370: the edges of the building in use while another is looked for (the city's: 0.36)
+const CURRENT_EDGE_A = 0.95;
+/** The building in use once an extension stands on it: ui's EXTENSION_3D base.built (almost white in the dark theme, a
+ *  pale warm grey in the light one); before any extension, and while the building is set up, the clay pick as before. */
+const builtOf = (dark: boolean) => baseOf({ extension: true, editing: false, dark });
+const builtTone = (dark: boolean): Tone => {
+  const b = builtOf(dark), wall = parseCss(b.wall).rgb, roof = parseCss(b.roof).rgb;
+  return { wall, roof, wallBack: wall, roofBack: roof, side: 0.2, ao: 0.75, cut: false };
+};     // H370: the edges of the building in use while another is looked for (the city's: 0.36)
 
 const FOV = 34;
 const TOP_FOV = 2;           // the last part of the turn: almost parallel, then the orthographic camera takes over
@@ -427,7 +439,7 @@ function Hint({ picked, locked, hidden, storeysOn }: SiteSceneProps & { hidden?:
     hintBus.set = setText;
     return () => { hintBus.set = () => undefined; };
   }, []);
-  const base = storeysOn ? "Click a storey or pick one on the left; on the storey picked, a click selects an apartment, as on the plan." : locked ? (picked ? "This version's building is fixed; the 3D view shows it." : "This version is fixed; start a change of the building to pick one.") : text;
+  const base = storeysOn ? (extStyle() === "today" ? "Click a storey or pick one on the left; on the storey picked, a click selects an apartment, as on the plan." : "Click an apartment on any storey to select it, as on the plan; pick a storey on the left to see it alone.") : locked ? (picked ? "This version's building is fixed; the 3D view shows it." : "This version is fixed; start a change of the building to pick one.") : text;
   return base && !hidden ? <div className="ss-hint">{base}</div> : null;
 }
 
@@ -466,6 +478,8 @@ const FLAT_CROWN = 0.7;
 
 function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded: () => void } | null }; arrived3d: () => void; acts: { current: WorldActs }; onSelection: (s: Selection | null) => void; onLoading: (words: string | null) => void; built: BuiltStoreys | null; storey: number | null; onStorey: (i: number) => void; onBox: (r: Rect | null) => void; menuOn: boolean }) {
   const { site, picked, locked, want, view, contours, onPick, ctl, director, arrived3d, mode, gridAsk, acts, onSelection, onLoading, built, storey, onStorey, onBox, menuOn } = props;
+  // an extension stands on the building in use (its storeys drawn) and the building is not being set up
+  const extended = !!built && !props.editing;
   const { scene } = useGLTF(site.model);
   const size = useThree((s) => s.size);
   const set = useThree((s) => s.set);
@@ -500,6 +514,8 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
     return {
       base: cityMaterial(U, t.base), hover: cityMaterial(U, t.hover), picking: cityMaterial(U, t.picking), picked: cityMaterial(U, t.picked),
       edge: e(true), edgePick: edgeMaterial(U, { color: pal.pickEdge, a: 0.55, backA: 0.55, cut: false, outline: G.outline, outlineA: G.outlineA }),
+      // the building in use once an extension stands on it (EXTENSION_3D base.built): light, so the extension reads on it
+      built: cityMaterial(U, builtTone(dark)), edgeBuilt: edgeMaterial(U, { color: parseCss(builtOf(dark).edge).rgb, a: 0.55, backA: 0.55, cut: false, outline: G.outline, outlineA: G.outlineA }),
       // the cutting plane (2026-12-15): what it would remove, a faint fill and dashed edges in the ink of the 2D map
       ghost: ghostFillMaterial(U, { color: G.ink, a: 0.06 }), ghostEdge: ghostEdgeMaterial(U, { color: G.ink, a: 0.55, dash: 0.6, gap: 0.45 }),
       // H370: the building in use while another is looked for: its edges drawn crisp in the ink, its walls as the city's
@@ -515,11 +531,12 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
   // a change of style or theme: new colours, the same geometry
   useLayoutEffect(() => {
     const t = tonesOf(pal);
-    setTone(mats.base, t.base); setTone(mats.hover, t.hover); setTone(mats.picking, t.picking); setTone(mats.picked, t.picked);
+    setTone(mats.base, t.base); setTone(mats.hover, t.hover); setTone(mats.picking, t.picking); setTone(mats.picked, t.picked); setTone(mats.built, builtTone(dark));
     const eu = mats.edge.uniforms;
     eu.uEdge.value.set(...pal.edge); eu.uEdgeA.value = pal.edgeA; eu.uEdgeB.value = pal.edgeBackA;
     for (const m of [mats.edge, mats.edgePick, mats.edgeCurrent]) { m.uniforms.uOut.value.set(...G.outline); m.uniforms.uOutA.value = G.outlineA; }
     mats.edgePick.uniforms.uEdge.value.set(...pal.pickEdge);
+    mats.edgeBuilt.uniforms.uEdge.value.set(...parseCss(builtOf(dark).edge).rgb);
     mats.ghost.uniforms.uC.value.set(...G.ink); mats.ghostEdge.uniforms.uC.value.set(...G.ink);
     mats.edgeCurrent.uniforms.uEdge.value.set(...pal.edge);
     recolourTrees(mats.trees, pal, G, dark);
@@ -952,12 +969,13 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
       if (!mesh.isMesh) return;
       const mk = markOf(mesh.name, st);
       const slot = planeOn && selected.includes(mesh.name) ? "sel" : savedCut && inUse.includes(mesh.name) ? "use" : null;
-      mesh.material = variant(mk === "picked" ? mats.picked : mk === "picking" ? mats.picking : mk === "hover" ? mats.hover : mats.base, slot);
+      const lightBase = mk === "picked" && extended;
+      mesh.material = variant(lightBase ? mats.built : mk === "picked" ? mats.picked : mk === "picking" ? mats.picking : mk === "hover" ? mats.hover : mats.base, slot);
       const ls = mesh.userData.edges as THREE.LineSegments | undefined;
-      if (ls) ls.material = variant(mk === "picked" || mk === "picking" ? mats.edgePick : mk === "current" ? mats.edgeCurrent : mats.edge, slot);
+      if (ls) ls.material = variant(lightBase ? mats.edgeBuilt : mk === "picked" || mk === "picking" ? mats.edgePick : mk === "current" ? mats.edgeCurrent : mats.edge, slot);
     });
     paintCaps();
-  }, [scene, selected, hovered, phase, picked, mats, invalidate, mode, areaTick, planeOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [scene, selected, hovered, phase, picked, mats, invalidate, mode, areaTick, planeOn, extended]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the plane: a rectangle along the selection, PLANE_MARGIN beyond its footprint; its handle on the corner nearest the
   // camera (`corner`, followed as the view turns)
@@ -1572,7 +1590,7 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
         </group>
       )}
       {phase === "grid" && geo && anchor && dirEnd && (
-        <Line points={[[anchor.x, roofY + 0.05, anchor.z], [dirEnd.x, roofY + 0.05, dirEnd.z]]} color={clay} lineWidth={2} depthTest={false} renderOrder={7} />
+        <Line points={[[anchor.x, roofY + 0.05, anchor.z], [dirEnd.x, roofY + 0.05, dirEnd.z]]} color={clay} lineWidth={2} depthTest={false} renderOrder={7} toneMapped={false} />
       )}
       {phase === "grid" && geo && (anchor ?? dirEnd) && (
         <mesh position={[(anchor ?? dirEnd)!.x, roofY + 0.06, (anchor ?? dirEnd)!.z]} renderOrder={8}>
