@@ -523,7 +523,7 @@ type Placed = { key: number; x: number; z: number; mid: number; foot: number; r:
 function place(t: readonly number[], crown: CrownSet, kind?: number): Placed {
   const q = treePose(t[0], t[1], t[2]);
   if (crown === "catalogue") {
-    const k = kind ?? crownKind(t[0], t[1], t[4] ?? 0), r = crownR(t[2]), f = crownFit(k, r, t[3] ?? 0);
+    const k = kind ?? crownKind(t[0], t[1], t[4] ?? 0), r = crownR(t[2]), f = crownFit(k, r, TREE.scale * (t[3] ?? 0));   // the height scaled as the crown is
     return { key: k, x: t[0] / 10, z: t[1] / 10, mid: f.mid, foot: f.foot, r, rot: q.rot, sx: q.sx, sy: q.sy, sh: f.kH, tone: q.tone };
   }
   const foot = trunkH(q.r);

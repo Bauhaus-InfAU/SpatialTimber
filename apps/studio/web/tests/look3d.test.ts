@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { LOOK3D_DEFAULT, groundColours, hexOf, over, palette, parseCss, readLook3d } from "../src/site/look3d";
-import { TREE_VARIANTS, crown2d, crown3d, crownPath, hull, lobes, noiseRadius, treePose, trunkH } from "../src/site/trees";
+import { TREE_VARIANTS, crown2d, crown3d, crownPath, hull, lobes, noiseRadius, treePose, trunkH, TREE } from "../src/site/trees";
 import { TREE3D, TREE_NEAR, catalogueRow, cutoutGeometry, edgesOf, hullMaterial, polygonTriangles, sharedUniforms, treeGroup, treeMaterial, trunkMaterial } from "../src/site/ground3d";
 import { CROWNS, CROWN_N, crownFit, crownKind, crownMesh, crownR } from "../src/site/crowns";
 import type { TreeMats } from "../src/site/ground3d";
@@ -49,9 +49,10 @@ test("a tree's pose is seeded by its place: the same at every call, different be
   const a = treePose(1234, -567, 80), b = treePose(1234, -567, 80), c = treePose(1244, -567, 80);
   assert.deepEqual(a, b);
   assert.notDeepEqual(a, c);
-  assert.equal(a.r, 4);
-  assert.equal(treePose(0, 0, 0).r, 2.5);         // no crown given: 5 m
-  assert.equal(treePose(0, 0, 900).r, 11);        // at most 22 m
+  const near = (x: number, y: number) => assert.ok(Math.abs(x - y) < 1e-9, `${x} is ${y}`);
+  near(a.r, 4 * TREE.scale);                      // drawn at TREE.scale of the cadastre's crown
+  near(treePose(0, 0, 0).r, 2.5 * TREE.scale);    // no crown given: 5 m
+  near(treePose(0, 0, 900).r, 11 * TREE.scale);   // at most 22 m
   assert.ok(a.v >= 0 && a.v < TREE_VARIANTS);
   assert.ok(trunkH(4) >= 1.8);
 });
@@ -200,7 +201,7 @@ test("a tree's crown form: the column for a fastigiate cultivar, the cone for a 
 
 test("a crown's height: the cadastre's tree height where given (a broad crown within 0.8 to 1.25 of its form's own, a column within 0.7 to 1.4), the trunk at least 1.2 m and at most a third of the tree; the radius as the plan's", () => {
   const round = CROWNS.findIndex((f) => f.id === "round"), col = CROWNS.findIndex((f) => f.id === "column");
-  assert.equal(crownR(80), 4); assert.equal(crownR(0), 2.5);
+  assert.ok(Math.abs(crownR(80) - 4 * TREE.scale) < 1e-9); assert.ok(Math.abs(crownR(0) - 2.5 * TREE.scale) < 1e-9);
   const a = crownFit(round, 4, 0);
   assert.equal(a.kH, 1); assert.ok(a.foot >= 1.8 && Math.abs(a.mid - (a.foot + 4 * CROWNS[round].aspect)) < 1e-9);
   const b = crownFit(col, 2, 180);           // an 18 m Lombardy poplar 4 m wide

@@ -11,7 +11,9 @@ import type { TreeForm } from "./look3d";
 
 export const TREE_VARIANTS = 4;
 /** The crown's height over its width, and the trunk: as tall as `trunkK` times the crown's diameter, at least `trunkMin`. */
-export const TREE = { squash: 0.82, trunkK: 0.38, trunkMin: 1.8, trunkR: 0.11, trunkRk: 0.012, minD: 2, maxD: 22, noDataD: 5 };
+/** `scale`: the trees are drawn smaller than the cadastre gives them (crown and height alike, 2D and 3D), so they do
+ *  not stand over the buildings (the architect, 2026-12-15); 1 is the cadastre's size. */
+export const TREE = { scale: 0.7, squash: 0.82, trunkK: 0.38, trunkMin: 1.8, trunkR: 0.11, trunkRk: 0.012, minD: 2, maxD: 22, noDataD: 5 };
 
 /** A small deterministic generator (mulberry32) from an integer seed. */
 export function rng(seed: number): () => number {
@@ -32,7 +34,7 @@ export const treeSeed = (x: number, y: number): number => (Math.imul(Math.round(
 export type TreePose = { v: number; rot: number; sx: number; sy: number; r: number; tone: number };
 export function treePose(x: number, y: number, dDm: number): TreePose {
   const g = rng(treeSeed(x, y));
-  const d = dDm > 0 ? Math.min(TREE.maxD, Math.max(TREE.minD, dDm / 10)) : TREE.noDataD;
+  const d = TREE.scale * (dDm > 0 ? Math.min(TREE.maxD, Math.max(TREE.minD, dDm / 10)) : TREE.noDataD);
   return { v: Math.floor(g() * TREE_VARIANTS), rot: g() * Math.PI * 2, sx: 0.92 + g() * 0.16, sy: 0.92 + g() * 0.16, r: d / 2, tone: g() * 2 - 1 };
 }
 /** The trunk's height (m) for a crown radius. */
