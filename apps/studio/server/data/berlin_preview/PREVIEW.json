@@ -1,0 +1,48 @@
+{
+ "format": "stc-berlin-preview@1",
+ "what": "A frozen copy of the Berlin map data for the square around the demonstrator's site. The studio reads it when the full data is not on the computer; setup/README.md says how to get all of Berlin.",
+ "built": "2026-12-15",
+ "crs": "EPSG:25833",
+ "centre": [
+  392795.95,
+  5825964.65
+ ],
+ "extent": [
+  392295.95,
+  5825464.65,
+  393295.95,
+  5826464.65
+ ],
+ "sources": [
+  "3D building models LoD2, Geoportal Berlin, https://gdi.berlin.de/data/a_lod2/atom/",
+  "Ground layers (ALKIS buildings and plots, street survey, street network, trees), Geoportal Berlin WFS, https://gdi.berlin.de/services/wfs/"
+ ],
+ "licence": "Datenlizenz Deutschland Zero 2.0 (dl-de/zero-2.0), https://www.govdata.de/dl-de/zero-2-0; courtesy credit: Geodaten (c) Geoportal Berlin",
+ "not_included": "OpenStreetMap benches and playgrounds (the full data has them)",
+ "counts": {
+  "stream_buildings": 589,
+  "ground": {
+   "gebaeude": 919,
+   "flurstuecke": 519,
+   "fahrbahn": 91,
+   "gehweg": 1651,
+   "radweg": 4,
+   "parkflaeche": 50,
+   "gruenflaeche": 27,
+   "gleiskoerper": 20,
+   "strassenabschnitte": 75,
+   "strassenbaeume": 670,
+   "anlagenbaeume": 308,
+   "osm": 0
+  }
+ },
+ "files": {
+  "cache/addresses.sqlite": 131072,
+  "cache/stream/v1/392_5825.bin": 337468,
+  "cache/stream/v1/392_5826.bin": 210256,
+  "cache/stream/v1/393_5825.bin": 55428,
+  "cache/stream/v1/393_5826.bin": 115072,
+  "ground/berlin_ground.sqlite": 2756608
+ },
+ "made_by": "setup/fetch_berlin.py --preview"
+}

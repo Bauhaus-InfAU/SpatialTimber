@@ -30,7 +30,8 @@ from stc import config
 
 PREFIX = "/api/studio/"
 E0, N0 = 392795.9518, 5825964.6534          # the scene's origin (the Demonstrator's site anchor, EPSG:25833)
-BERLIN = config.berlin_data()               # rebuild R2: the Berlin map data (STC_BERLIN_DATA, default <hub>/local/data/berlin)
+BERLIN = config.berlin_data()               # rebuild R2: the Berlin map data (STC_BERLIN_DATA, default <hub>/local/data/berlin,
+                                            # else the preview pack in apps/studio/server/data/berlin_preview, 2026-12-15)
 LOD2_DIR = BERLIN / "lod2" / "berlin_full"
 GPKG = BERLIN / "ground" / "gebaeude.gpkg"
 STOREY_M = 3.0                               # the height of a storey for the cadastre's fallback
@@ -44,6 +45,42 @@ def cache_dir() -> Path:
     d = BERLIN / "cache"
     d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+# ── which map data: the full city or the preview pack (2026-12-15) ───────────────────────────────────────────────────
+
+FULL_DATA_WORDS = "All of Berlin: see setup/README.md."
+PREVIEW_WORDS = "Map data: a preview of the site's surroundings."
+OUTSIDE_SEARCH_WORDS = f"No address in the preview area matches. {FULL_DATA_WORDS}"
+OUTSIDE_AREA_WORDS = f"Outside the preview area: no buildings here. {FULL_DATA_WORDS}"
+
+
+def map_data(folder: Path | None = None) -> dict:
+    """What map data the site reads: "preview" (the pack of `setup/fetch_berlin.py --preview`, with the date it was
+    made, its extent and centre in EPSG:25833 and in the scene's metres, and the words the picker shows), "full" (the
+    whole city on this computer) or "none" (no folder)."""
+    d = folder or BERLIN
+    p = d / "PREVIEW.json"
+    if p.is_file():
+        try:
+            doc = json.loads(p.read_text(encoding="utf-8"))
+            e0, n0, e1, n1 = (float(v) for v in doc["extent"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return {"kind": "preview", "built": None, "extent": None, "words": f"{PREVIEW_WORDS} {FULL_DATA_WORDS}"}
+        km = lambda v: f"{v / 1000:g}"   # noqa: E731
+        return {"kind": "preview", "built": doc.get("built"), "extent": [e0, n0, e1, n1], "centre": doc.get("centre"),
+                "scene": [round(e0 - E0, 2), round(-(n1 - N0), 2), round(e1 - E0, 2), round(-(n0 - N0), 2)],
+                "words": f"{PREVIEW_WORDS[:-1]} ({km(e1 - e0)} x {km(n1 - n0)} km, {doc.get('built')}). {FULL_DATA_WORDS}"}
+    return {"kind": "full" if d.is_dir() else "none"}
+
+
+def in_preview(e: float, n: float, md: dict | None = None) -> bool | None:
+    """Whether a point (EPSG:25833) lies in the preview pack's extent; None with the full data."""
+    md = md or map_data()
+    if md["kind"] != "preview" or not md.get("extent"):
+        return None
+    e0, n0, e1, n1 = md["extent"]
+    return e0 <= e <= e1 and n0 <= n <= n1
 
 
 def index_path() -> Path:
@@ -197,6 +234,11 @@ def area(x: float, z: float, r: float = 200.0) -> dict:
         near = site_stream.area_near(e, n, r)
     except Exception:   # noqa: BLE001  (a broken or missing stream file: the zips answer)
         near = None
+    md = map_data()
+    if near is None and md["kind"] == "preview":
+        # 2026-12-15: the preview pack has no zips and no cadastre: no tile here means outside its area
+        return {"source": "outside", "x": x, "z": z, "r": r, "ground": 0.0, "hit": None, "buildings": [],
+                "licence": "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0", "message": OUTSIDE_AREA_WORDS}
     if near is not None:
         source = "lod2"
     else:
@@ -213,8 +255,11 @@ def area(x: float, z: float, r: float = 200.0) -> dict:
     zg = min(ground)
     hit = _hit(near, e, n)
     buildings = [{"id": b["id"], "p": _scene_rings(b["p"], zg)} for b in near]
-    return {"source": source, "x": x, "z": z, "r": r, "ground": round(zg, 2), "hit": hit, "buildings": buildings,
-            "licence": "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0"}
+    out = {"source": source, "x": x, "z": z, "r": r, "ground": round(zg, 2), "hit": hit, "buildings": buildings,
+           "licence": "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0"}
+    if hit is None and in_preview(e, n, md) is False:
+        out["message"] = OUTSIDE_AREA_WORDS
+    return out
 
 
 def _scene_rings(rings, zg: float) -> list:
@@ -267,9 +312,17 @@ def _q(query, k, default=None):
 def _site_search(query, body):
     q = str(_q(query, "q", "") or "")
     try:
-        return 200, {"q": q, "addresses": search(q)}
+        found = search(q)
     except FileNotFoundError as e:
         return 200, {"q": q, "addresses": [], "error": str(e)}
+    out = {"q": q, "addresses": found}
+    if not found and map_data()["kind"] == "preview":
+        out["note"] = OUTSIDE_SEARCH_WORDS      # 2026-12-15: the preview pack knows only the addresses around the site
+    return 200, out
+
+
+def _site_map_data(query, body):
+    return 200, map_data()
 
 
 def _site_area(query, body):
@@ -282,4 +335,5 @@ def _site_area(query, body):
 
 
 ROUTES = {("GET", PREFIX + "site_search"): _site_search,
+          ("GET", PREFIX + "site_map_data"): _site_map_data,
           ("GET", PREFIX + "site_area"): _site_area}

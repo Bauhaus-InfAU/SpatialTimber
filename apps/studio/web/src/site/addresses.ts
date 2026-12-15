@@ -77,14 +77,15 @@ export async function loadAddresses(url: string): Promise<Address[]> {
  *  only its own block's addresses; the whole city's, 380,435 of them, stay on the server). They carry no building yet
  *  (`b` null): the buildings around them are loaded when one is chosen (src/site/area.ts). An empty list when the
  *  server has no index (it says why in `error`). */
-export async function searchBerlin(query: string, signal?: AbortSignal): Promise<{ addresses: Address[]; error: string | null }> {
+export async function searchBerlin(query: string, signal?: AbortSignal): Promise<{ addresses: Address[]; error: string | null; note: string | null }> {
   try {
     const r = await fetch(`/api/studio/site_search?q=${encodeURIComponent(query)}`, { signal });
-    if (!r.ok) return { addresses: [], error: `HTTP ${r.status}` };
-    const d = (await r.json()) as { addresses?: Address[]; error?: string };
-    return { addresses: (d.addresses ?? []).map((a) => ({ ...a, b: null })), error: d.error ?? null };
+    if (!r.ok) return { addresses: [], error: `HTTP ${r.status}`, note: null };
+    // 2026-12-15: `note` on the preview map data, when nothing in its area matches (src/site/mapData.ts)
+    const d = (await r.json()) as { addresses?: Address[]; error?: string; note?: string };
+    return { addresses: (d.addresses ?? []).map((a) => ({ ...a, b: null })), error: d.error ?? null, note: d.note ?? null };
   } catch (e) {
-    return { addresses: [], error: (e as Error).name === "AbortError" ? null : String(e) };
+    return { addresses: [], error: (e as Error).name === "AbortError" ? null : String(e), note: null };
   }
 }
 

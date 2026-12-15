@@ -384,3 +384,15 @@ def test_the_store_tool_keeps_only_what_the_layers_read(tmp_path):
     con.close()
     assert set(json.loads(rows["flurstuecke"])["properties"]) <= {"zae", "nen", "afl"}
     assert set(json.loads(rows["strassenbaeume"])["properties"]) <= set(_store_tool().TREE_PROPS)
+
+
+def test_the_store_names_openstreetmap_in_its_licence_only_with_osm_rows(tmp_path):
+    """2026-12-15: the preview pack's store has no OSM rows; its licence is the Geoportal's alone."""
+    T = _store_tool()
+    layers = [(n, json.loads((FIX / f"{n}.json").read_text(encoding="utf-8"))["features"]) for n in T.KEEP]
+    osm = json.loads((FIX / "overpass.json").read_text(encoding="utf-8"))["elements"]
+    for name, els, want in (("with.sqlite", osm, f"{G.LICENCE}; {G.LICENCE_OSM}"), ("without.sqlite", [], G.LICENCE)):
+        T.build(tmp_path / name, layers, els, log=lambda *a: None)
+        con = sqlite3.connect(tmp_path / name)
+        assert json.loads(con.execute("SELECT value FROM meta WHERE key = 'licence'").fetchone()[0]) == want, name
+        con.close()

@@ -244,18 +244,38 @@ def surrogate_weights(roots: list[Path] | None = None) -> Path | None:
     return None
 
 
+BERLIN_PREVIEW_REL = Path("apps") / "studio" / "server" / "data" / "berlin_preview"   # the hub's bundled preview pack
+PREVIEW_WORD = "preview"   # STC_BERLIN_DATA=preview: the bundled pack even where the full data is on the computer
+
+
+def berlin_preview() -> Path | None:
+    """The preview pack of the Berlin map data in the hub (2026-12-15, `setup/fetch_berlin.py --preview`): the square
+    around the demonstrator's site, frozen and dated in its `PREVIEW.json`; None outside a hub or without the pack."""
+    hub = hub_root()
+    p = hub / BERLIN_PREVIEW_REL if hub is not None else None
+    return p if p is not None and (p / "PREVIEW.json").is_file() else None
+
+
 def berlin_data() -> Path:
-    """The Berlin map data the studio's site reads (`STC_BERLIN_DATA`, else `<hub>/local/data/berlin`, else
-    `data/berlin` beside the library's root): `lod2/berlin_full/` (the LoD2 tiles, Geoportal Berlin, dl-de/zero-2.0),
-    `ground/gebaeude.gpkg`, `ground/flurstuecke.gpkg` (when present) and `ground/berlin_ground.sqlite` (the cadastre
-    and the local ground store), and `cache/` (what the site makes of them: the address index, tiles, the stream and
-    the ground groups)."""
+    """The Berlin map data the studio's site reads (`STC_BERLIN_DATA`, else `<hub>/local/data/berlin` when it is there,
+    else the hub's preview pack `berlin_preview`, else `data/berlin` beside the library's root):
+    `lod2/berlin_full/` (the LoD2 tiles, Geoportal Berlin, dl-de/zero-2.0), `ground/gebaeude.gpkg`,
+    `ground/flurstuecke.gpkg` (when present) and `ground/berlin_ground.sqlite` (the cadastre and the local ground
+    store), and `cache/` (what the site makes of them: the address index, tiles, the stream and the ground groups). The
+    preview pack has the same layout without the zips and the GeoPackages; `STC_BERLIN_DATA=preview` picks it even
+    where the full data is there (a check of the pack on a machine that has both)."""
     env = (os.environ.get(ENV_BERLIN_DATA) or "").strip()
+    preview = berlin_preview()
+    if env.lower() == PREVIEW_WORD:
+        if preview is None:
+            raise HomeError(f"{ENV_BERLIN_DATA}=preview, but the hub has no preview pack at {BERLIN_PREVIEW_REL}")
+        return preview
     if env:
         return Path(env).expanduser().resolve()
     hub = hub_root()
     if hub is not None:
-        return hub / "local" / "data" / "berlin"
+        full = hub / "local" / "data" / "berlin"
+        return full if full.is_dir() or preview is None else preview
     return library_root().parent / "data" / "berlin"
 
 

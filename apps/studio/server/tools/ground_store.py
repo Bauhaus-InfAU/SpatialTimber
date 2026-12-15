@@ -126,8 +126,9 @@ def build(out: Path, layers, osm_elements, meta_extra: dict | None = None, log=p
     counts["osm"] = n
     log(f"osm: {n} elements")
     con.execute("CREATE INDEX features_layer ON features(layer)")
+    # the licence names ODbL only when OpenStreetMap rows are in (the preview pack has none, 2026-12-15)
     meta = {"format": G.STORE_FORMAT, "built": time.strftime("%Y-%m-%dT%H:%M:%S"), "crs": "EPSG:25833",
-            "licence": f"{G.LICENCE}; {G.LICENCE_OSM}", "counts": counts, "duplicates": dups, "without_geometry": nogeom,
+            "licence": f"{G.LICENCE}; {G.LICENCE_OSM}" if counts["osm"] else G.LICENCE, "counts": counts, "duplicates": dups, "without_geometry": nogeom,
             **(meta_extra or {})}
     con.executemany("INSERT INTO meta VALUES (?,?)", [(k, json.dumps(v, ensure_ascii=False)) for k, v in meta.items()])
     con.commit()

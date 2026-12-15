@@ -32,12 +32,13 @@ powershell -File setup\start_studio.ps1 -Port 8766 -StcHome <copy of the archive
 | `STC_STUDIO_PROJECTS` | the folder of the studio's projects |
 | `STC_STUDIO_HOME` | the studio's own state |
 | `STC_SCRATCH` | scratch space for runs |
-| `STC_BERLIN_DATA` | the Berlin city model and map data for the site picker |
+| `STC_BERLIN_DATA` | the Berlin city model and map data for the site picker; `preview` reads the bundled preview pack even where the full data is there |
 | `STC_GROUND_ONLINE` | `1` lets the 2D map ask the Geoportal Berlin and OpenStreetMap for what the local data lacks; off by default (nothing is fetched at run time) |
 | `STC_STRUCTURE_SERVICE` | the structure service, default `http://127.0.0.1:8775` |
 | `STC_LAYOUT_URL` | the layout service, default `http://127.0.0.1:8773` |
 
-The archive, the model weights and the Berlin data are not in git: the hub's `setup/repos.lock.json` lists them under `data_outside_git`.
+The archive, the model weights and the full Berlin data are not in git: the hub's `setup/repos.lock.json` lists them under `data_outside_git`.
+A preview of the Berlin map data is in git: `server/data/berlin_preview/`, the 1 x 1 km square around the site, frozen and dated in its `PREVIEW.json` (made by `setup/fetch_berlin.py --preview`). Without the full data in `local/data/berlin` the studio reads it, and the site picker says so; `setup/README.md` says how to get all of Berlin.
 
 ## Test it
 

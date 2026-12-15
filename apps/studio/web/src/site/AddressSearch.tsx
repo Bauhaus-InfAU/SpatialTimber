@@ -6,6 +6,7 @@
 // building selected" (site/searchBus.ts, site/SiteScene.tsx). No three.js here: the tab is in the first bundle.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Address } from "./addresses";
+import { noMatchWords } from "./mapData";
 import { loadAddresses, matchAddresses, mergeMatches, searchBerlin } from "./addresses";
 import { onFocusSearch } from "./searchBus";
 
@@ -30,12 +31,12 @@ export function AddressSearch({ addresses, onChoose, disabled = false }: { addre
   useEffect(() => onFocusSearch(() => { input.current?.focus(); input.current?.select(); }), []);
   const local = useMemo(() => matchAddresses(addresses, q, 8), [addresses, q]);
   // all of Berlin from the server (R29), a moment after the typing stops
-  const [city, setCity] = useState<{ q: string; list: Address[]; error: string | null }>({ q: "", list: [], error: null });
+  const [city, setCity] = useState<{ q: string; list: Address[]; error: string | null; note: string | null }>({ q: "", list: [], error: null, note: null });
   useEffect(() => {
     const t = q.trim();
     if (t.length < 3) return;
     const ac = new AbortController();
-    const h = window.setTimeout(() => void searchBerlin(t, ac.signal).then((r) => setCity({ q: t, list: r.addresses, error: r.error })), 160);
+    const h = window.setTimeout(() => void searchBerlin(t, ac.signal).then((r) => setCity({ q: t, list: r.addresses, error: r.error, note: r.note })), 160);
     return () => { window.clearTimeout(h); ac.abort(); };
   }, [q]);
   const hits = useMemo(() => mergeMatches(local, city.q === q.trim() ? city.list : [], 8), [local, city, q]);
@@ -75,7 +76,7 @@ export function AddressSearch({ addresses, onChoose, disabled = false }: { addre
             <li key={`${a.a}|${a.b}`} role="option" aria-selected={i === hi} className={i === hi ? "on" : ""} onMouseDown={(e) => { e.preventDefault(); choose(a); }} onMouseEnter={() => setHi(i)}>
               {a.a}{!a.b && <span className="q">Berlin</span>}
             </li>
-          )) : <li className="none">{city.q === q.trim() || q.trim().length < 3 ? (city.error && q.trim().length >= 3 ? city.error : "No address in Berlin matches") : "Searching Berlin ..."}</li>}
+          )) : <li className="none">{city.q === q.trim() || q.trim().length < 3 ? (q.trim().length >= 3 ? noMatchWords(city.note, city.error) : noMatchWords(null, null)) : "Searching Berlin ..."}</li>}
         </ul>
       )}
     </div>

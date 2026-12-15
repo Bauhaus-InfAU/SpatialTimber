@@ -5,7 +5,8 @@
 import * as THREE from "three";
 
 export type AreaBuilding = { id: string; p: [number, number, number][][] };
-export type AreaAnswer = { source: "lod2" | "cadastre"; x: number; z: number; r: number; ground: number; hit: string | null; buildings: AreaBuilding[]; licence?: string };
+/** `source` "outside" and `message` (2026-12-15): a place outside the preview map data's area (src/site/mapData.ts). */
+export type AreaAnswer = { source: "lod2" | "cadastre" | "outside"; x: number; z: number; r: number; ground: number; hit: string | null; buildings: AreaBuilding[]; licence?: string; message?: string };
 
 /** The triangles of one building: every polygon triangulated in its own plane (Newell's normal), as a flat array of
  *  positions (x, y, z per corner, three corners per triangle). */

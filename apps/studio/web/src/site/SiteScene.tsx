@@ -713,7 +713,8 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
       if (a.source === "cadastre") ms.forEach((m) => cadastre.current.add(m.name));
       areas.current.push({ x, z, r: a.r });
       setAreaTick((t) => t + 1);
-      onLoading(null);
+      onLoading(a.message ?? null);   // outside the preview map data's area: said for a moment (2026-12-15)
+      if (a.message) window.setTimeout(() => onLoading(null), 5000);
       return { hit: a.hit, source: a.source };
     } catch (e) {
       onLoading(`The buildings around ${label} could not be loaded: ${(e as Error).message}`);

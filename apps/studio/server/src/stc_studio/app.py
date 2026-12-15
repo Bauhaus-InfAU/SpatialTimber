@@ -149,6 +149,12 @@ def call_route(method: str, path: str, query: dict, body: dict | None):
         payload = {"ok": not failed, "app": "studio", "engine": _engine_pins(), "gpu": True}
         if failed:
             payload["error"] = failed
+        try:                                       # 2026-12-15: the map data the site reads, "preview" or "full"
+            from . import site as SI
+            md = SI.map_data()
+            payload["map_data"] = {k: md[k] for k in ("kind", "built", "extent") if k in md}
+        except Exception:  # noqa: BLE001
+            pass
         try:                                       # what the studio does now (left out when idle) and its workers
             from . import health as HE
             act = HE.activity()

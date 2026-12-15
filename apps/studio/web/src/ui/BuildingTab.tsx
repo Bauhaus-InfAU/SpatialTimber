@@ -32,6 +32,7 @@ import { CORE_TYPES, GRID_STEP } from "../building/her";
 import { CORE_TYPE_SHORT, sizeDiffers, typeTitle } from "../studio/coreMenu";
 import type { Building } from "./useBuilding";
 import { AddressSearch, useSiteAddresses } from "../site/AddressSearch";
+import { previewLine, useMapData } from "../site/mapData";
 import { postAddress, postRecut } from "../site/searchBus";
 import { siteBaseWords } from "../site/cut";
 import { siteById } from "../site/sites";
@@ -81,6 +82,7 @@ export function BuildingTab({ s, shown, buildings, changed, onFind, onSearch, la
   const head = changed ? versionLine(shown, buildings, changed) : null;
   const placed = b.shapes.some((x) => x.kind === "contour");
   const addresses = useSiteAddresses(siteById(site?.id).addresses);
+  const preview = previewLine(useMapData());
   return (
     <div className="bf-tab ly-tab" aria-label="The building's inputs">
       {head && (
@@ -91,6 +93,8 @@ export function BuildingTab({ s, shown, buildings, changed, onFind, onSearch, la
       )}
       {/* IN100, IN118: the one address search of the page */}
       <AddressSearch addresses={addresses} disabled={s.locked} onChoose={(a) => { (onSearch ?? onFind)(); postAddress(a); }} />
+      {/* 2026-12-15: on the preview map data (the square around the site), one plain line and where to get all of Berlin */}
+      {preview && <p className="ly-note" role="note">{preview}</p>}
       {site ? (
         <div className="ly-bhead">
           <b className="t">{site.address ?? `${site.buildings.length} ${site.buildings.length === 1 ? "building" : "buildings"}`}</b>
