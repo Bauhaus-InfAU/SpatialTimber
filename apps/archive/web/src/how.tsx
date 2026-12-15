@@ -80,7 +80,7 @@ const IO_MORE = (
       { label: "The plan", value: "rooms on the grid", note: "every 0.625 m square given to a room, with its doors and openings; in the example living room, open kitchen, bedroom, children's room, bath and hall" },
       { label: "The outline", value: "the kind of each side", note: "facade, neighbour, stair core or public corridor" },
       { label: "The check", value: "24 of 24 met", note: "furniture score 97.6" },
-      { label: "The measures", value: "6, shown in this app", note: "efficiency 85 %, daylight 93 %, 0.49 windows per 10 m², 3 walk-through rooms, wet rooms 0 of 1, 1 shaft" },
+      { label: "The measures", value: "6, shown in this app", note: "efficiency 85 %, daylight 89 %, 0.49 windows per 10 m², 3 walk-through rooms, wet rooms 0 of 1, 1 shaft" },
       { label: "Who designed it", value: "Claude Opus", note: "in Claude Code; model, tool, reasoning effort (here low), the prompt as sent and the brief" },
       { label: "The run", value: "1.2 minutes", note: "155,698 tokens, US$ 0.35 recorded cost" },
     ]} />
@@ -130,7 +130,7 @@ const STEPS_MORE = (
     <HowText>All by the project's own code, the same code the Design Studio uses, read from the plan's grid squares. On the example:</HowText>
     <HowFigureRow items={[
       { figure: ex1("eff", "Efficiency on the example"), caption: "Efficiency: 1 minus the hall's share of the floor. The hall (hatched) takes 15 % here: 85 %." },
-      { figure: ex1("day", "Daylight on the example"), caption: "Daylight: the share of the day rooms' floor within 3.75 m of a window, in straight lines inside the room. 3.9 m² of the living room lie farther: 93 %." },
+      { figure: ex1("day", "Daylight on the example"), caption: "Daylight: the share of the day rooms' floor within 3.75 m of a window, in straight lines inside the room; an open kitchen counts as part of the living room it opens onto. 7.0 m² of the living room and its kitchen lie farther: 89 %." },
       { figure: ex1("win", "Windows on the example"), caption: "Windows per 10 m²: a window is every straight piece of a room's outside wall of at least 1.25 m. 4 windows on 82 m²: 0.49." },
     ]} />
     <HowFigureRow items={[
@@ -236,7 +236,7 @@ export const ARCHIVE_HOW: HowItWorks = {
   },
   reading: {
     figure: (
-      <HowFigure label="The example interior coloured by daylight: the rooms at the windows daylit, the far part of the living room dark" legend={{ lo: "dark", hi: "daylit" }}>
+      <HowFigure label="The example interior coloured by daylight: the rooms at the windows daylit, the far part of the living room and its inner kitchen dark" legend={{ lo: "dark", hi: "daylit" }}>
         <Example show="day" px={380} at={{ x: 10, y: 2, h: 196 }} label="The example coloured by daylight" />
       </HowFigure>
     ),

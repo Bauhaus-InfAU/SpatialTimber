@@ -23,7 +23,7 @@ PANEL_M = 0.15
 CELL = G * G
 DAY = ("Living room", "Studio", "Bedroom", "Children")
 DARK_M = 3.75
-DETAIL_VERSION = 2   # one interior's detail (2: the open kitchen's side)
+DETAIL_VERSION = 3   # one interior's detail (2: the open kitchen's side; 3: open kitchens merged by their opening)
 
 # public room names (English, short) and the ui room group of each archive room type
 ROOM_NAME = {"Living room": "Living", "Bedroom": "Bedroom", "Children": "Child", "Kitchen": "Kitchen",
@@ -239,6 +239,32 @@ def shafts_of(iid: str, rec: dict, planj: dict, furniture: dict) -> dict:
     return {"count": sh.get("count"), "at": at, "beyond": sh.get("beyond"), "fixtures": fixtures}
 
 
+def _day_spaces(T, r) -> list:
+    """The engine's daylight spaces, with every open kitchen that opens onto a living room or studio counted as part of
+    it. The engine merges an open kitchen only through `entered_from`; where the living room is itself open to the
+    hall neither room has one, and the kitchen stayed a space of its own, so the living room's light stopped at the
+    kitchen (1,315 of the archive's 1,672 open kitchens). Here the opening the checker found (`p2` rooms' `open_to`) decides:
+    the kitchen's cells and windows join the room it opens onto and the distances are taken again over the joined floor."""
+    from ..evals.measures import qual as QM
+    S = T.daylight_spaces(r)
+    rooms = {x["char"]: x for x in r["meas"]["g"]["rooms"]}
+    open_to = {x.get("char"): x.get("open_to") or [] for x in ((r["meas"].get("p2") or {}).get("rooms") or [])}
+    own = {s["room"]: s for s in S if s["part"] == "dark"}
+    for c, k in rooms.items():
+        if k["type"] != "Open kitchen" or c not in own:
+            continue
+        host = next((o for o in open_to.get(c, [])
+                     if o in own and rooms.get(o, {}).get("type") in ("Living room", "Studio")), None)
+        if host is None:
+            continue
+        h, s = own[host], own.pop(c)
+        h["cells"] = list(h["cells"]) + list(s["cells"])
+        h["windows"] = list(h["windows"]) + list(s["windows"])
+        h["dist"] = QM.metrics().visible_distance(h["cells"], h["windows"])
+        S.remove(s)
+    return S
+
+
 def summary_of(iid: str, rec: dict, furniture=None, planj=None) -> dict:
     """The panel's and the plot's values of one interior (module docstring), with the rooms each concerns."""
     T, r, cm = _measured(rec["brief"], rec["plan"])
@@ -246,7 +272,7 @@ def summary_of(iid: str, rec: dict, furniture=None, planj=None) -> dict:
     types = {x["char"]: x["type"] for x in r["meas"]["g"]["rooms"]}
     day_floor = dark = 0.0
     dark_rooms = {}
-    for s in T.daylight_spaces(r):
+    for s in _day_spaces(T, r):
         if s["part"] != "dark" or types.get(s["room"]) not in DAY:
             continue
         n = len(s["cells"])
@@ -443,7 +469,7 @@ def detail_of(iid: str, rec: dict, planj: dict, furniture: dict | None) -> dict:
     V, L = cm["values"], cm.get("letters") or {}
     types = {x["char"]: x["type"] for x in r["meas"]["g"]["rooms"]}
     daylight = []
-    for s in T.daylight_spaces(r):
+    for s in _day_spaces(T, r):
         if s["part"] != "dark" or types.get(s["room"]) not in DAY:
             continue
         daylight.append({"room": L.get(s["room"], s["room"]), "windows": s["windows"],
@@ -471,7 +497,7 @@ def detail_of(iid: str, rec: dict, planj: dict, furniture: dict | None) -> dict:
 # (`STC_ARCHIVE_ROWS` overrides), named by the archive store's and the tools' stamp; rebuilt when missing or stale, an
 # interior whose stored content (ckey) is unchanged keeps its row from the last file of the same tools. Two processes
 # building at once are safe: each writes a temp name and renames it in place (the last one wins, both are equal).
-ROWS_VERSION = 1
+ROWS_VERSION = 2   # 2: daylight with every open kitchen merged into the living room it opens onto
 ROW_KEYS_EXTRA = ("eff", "day", "walk", "kitchen", "wet", "shafts")
 
 
