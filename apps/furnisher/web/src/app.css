@@ -135,8 +135,6 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-areabar { display: flex; gap: 2px; height: 10px; }
 .fu-areabar i { min-width: 4px; border-radius: 2px; }
 .fu-rl { margin: 0; }
-/* a picked list row is a button, not a fold row: the same light wash on hover as ui gives fold rows */
-.fu-rl-row:hover, .fu-case:hover { background: color-mix(in srgb, var(--st-ink) 4%, transparent); }
 .fu-rl-row { appearance: none; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 56px; align-items: center; gap: 10px; padding: 10px 6px; color: var(--st-ink); font: inherit; text-align: left; cursor: pointer; }
 .fu-rl-row:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 1px; }
 .fu-rl-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -325,21 +323,13 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-aptcard-all { appearance: none; border: 0; background: none; display: inline-flex; align-items: center; gap: 4px; font: 500 10px var(--st-mono); letter-spacing: .08em; color: var(--st-gray); cursor: pointer; padding: 4px; border-radius: 4px; }
 .fu-aptcard-all:hover { color: var(--st-ink); background: var(--st-hair); }
 .fu-aptcard-all svg { width: 12px; height: 12px; }
-.fu-piececard { border: 1px solid var(--st-hair); background: var(--st-card); box-shadow: inset 3px 0 0 var(--st-clay); border-radius: var(--st-r-sm, 6px); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.fu-piececard { border: 1px solid var(--st-line); background: var(--st-card); box-shadow: inset 3px 0 0 var(--st-clay), var(--st-shadow-sm); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .fu-piececard-head b { color: var(--st-sel-ink); }
 .fu-piececard.bad .fu-piececard-head b { color: var(--st-warn); }
 .fu-piececard-head { display: flex; justify-content: space-between; align-items: baseline; }
 .fu-piececard dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 11.5px; }
 .fu-piececard dt { color: var(--st-gray); }
 .fu-piececard dd { margin: 0; font-family: var(--st-mono); font-size: 11px; }
-.fu-ptable { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-.fu-ptable th { text-align: left; font: 500 9.5px var(--st-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--st-gray); padding: 6px 4px; border-bottom: 1px solid var(--st-line); }
-.fu-ptable td { padding: 7px 4px; vertical-align: top; font-family: var(--st-mono); font-size: 11px; }
-.fu-ptable td:nth-child(2) { font-family: var(--st-sans); font-size: 12px; }
-.fu-ptable td:nth-child(2) span { display: block; font-size: 11px; }
-.fu-ptable td:last-child, .fu-ptable th:last-child { text-align: right; }
-.fu-ptable tr.on td:first-child { box-shadow: inset 3px 0 0 var(--st-clay); padding-left: 8px; }
-.fu-ptable tr.on td:nth-child(2) b { color: var(--st-sel-ink); }
 .fu-vtile-dim { font: 500 11px var(--st-mono); color: var(--st-ink); }
 .fu-newvar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; position: relative; }
 
@@ -383,3 +373,8 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-how-total td { color: var(--st-ink); font-weight: 400 !important; }
 @media (max-width: 760px) { .fu-how-steps li { flex-direction: column; } }
 .fu-how-more { grid-column: 1 / -1; justify-self: start; margin-top: 4px; }
+
+/* the room's pieces (ui RankTable): the piece's name and its warning under each other */
+.fu-ptable { margin-top: 4px; }
+.fu-ptable-name { display: flex; flex-direction: column; gap: 2px; font-size: 12px; text-align: left; }
+.fu-ptable-name span { font-size: 11px; }
