@@ -54,6 +54,8 @@ export function App() {
   const [running, setRunning] = useState<Progress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pick, setPick] = useState(0);
+  // the ranked row under the pointer: shown on the canvas while the pointer is on it; a click keeps it (pick)
+  const [peek, setPeek] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState("all");
   const [scores, setScores] = useState<Scores | null>(null);
   const [layer, setLayer] = useState<Layer | null>(null);
@@ -62,7 +64,7 @@ export function App() {
   const stage = useRef<HTMLDivElement | null>(null);
 
   // ---- changes: every one clears the options ----
-  const clear = () => { runId.current++; setRange(null); setResult(null); setScores(null); setShown(0); setChanged(true); setError(null); };
+  const clear = () => { setPeek(null); runId.current++; setRange(null); setResult(null); setScores(null); setShown(0); setChanged(true); setError(null); };
   const change = (next: Building & { why?: string }) => { setB(next); clear(); };
   // the building: the shared setup of ui, the same as the Structure Check's; a drag changes it live, the
   // drop clears the options as every other change does
@@ -80,7 +82,7 @@ export function App() {
   const generate = async () => {
     if (blocked || running) return;
     const id = ++runId.current;
-    setError(null); setRange(null); setResult(null); setScores(null); setShown(0); setRunning({ stage: "Starting", fraction: 0 }); setChanged(false);
+    setPeek(null); setError(null); setRange(null); setResult(null); setScores(null); setShown(0); setRunning({ stage: "Starting", fraction: 0 }); setChanged(false);
     endTrial(); setTrial({ cands: [], after: false });
     preview.current!.start(inputs, (c) => { if (runId.current === id) setTrial((t) => { const cands = (t?.cands ?? []).slice(); cands[c.f] = c; return { cands, after: !!t?.after }; }); });
     live.current = { p: { stage: "Starting", fraction: 0 }, tick: window.setInterval(() => { const L = live.current, pv = preview.current!; if (L && pv.total) { const n = doneOf(L.p, pv.total); if (n) pv.want(n); } }, 140) };
@@ -145,7 +147,8 @@ export function App() {
   useEffect(() => { if ((scores?.state === "done" || scores?.state === "off") && !handPicked.current) setPick(bestOf(sortBy, scores, shown)); }, [scores?.state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- the frame ----
-  const option = result && result.options.length ? result.options[pick] ?? result.options[0] : null;
+  const view = result && peek !== null && peek < result.options.length ? peek : pick;
+  const option = result && result.options.length ? result.options[view] ?? result.options[0] : null;
   const floors = option ? option.floors.length : program.floors;
   // Structure picked: the option's slab load from the structure service, drawn under its apartments (load.ts)
   const [load, setLoad] = useState<(SlabLoad & { option: unknown }) | null>(null);
@@ -181,14 +184,14 @@ export function App() {
         types={types} onTypes={(t) => { setTypes(t); clear(); }} program={program} onProgram={(p) => { setProgram((x) => ({ ...x, ...p })); clear(); if (p.floors) setFitKey((f) => f + 1); }}
         onMixReset={() => { setTypes(startTypes()); setProgram((x) => ({ ...START_PROGRAM, floors: x.floors })); clear(); }}
         plan={plan} />}
-      right={<RightPanel options={result ? result.options : null} shown={shown} types={types} pick={pick} onPick={onPick} sortBy={sortBy} onSort={onSort} scores={scores} changed={changed} running={!!running} measure={measure} onMeasure={setMeasure} onHot={setHot} range={range} setRange={setRange} />}>
+      right={<RightPanel options={result ? result.options : null} shown={shown} types={types} pick={pick} view={view} onPeek={setPeek} onPick={onPick} sortBy={sortBy} onSort={onSort} scores={scores} changed={changed} running={!!running} measure={measure} onMeasure={setMeasure} onHot={setHot} range={range} setRange={setRange} />}>
       <div className="mix-stage" {...setup.hostProps} ref={(el) => { setup.hostProps.ref.current = el; stage.current = el; }}>
         <ZoomCanvas bounds={bounds} legend={<TypeLegend columns={cols} />} fitKey={`${fitKey}:${nShown}`} pad={90} cursor={drawing ? "crosshair" : undefined}
           onBackground={setup.onBackground} onPointer={setup.onPointer} onView={setup.onView}
           overlay={(view) => setup.overlay(view, { w: stage.current?.clientWidth ?? 1000, h: stage.current?.clientHeight ?? 800 })}>
           {(_v, k) => <>
               <PlanDefs k={k} /><style>{TRIAL_CSS}</style>{hot && /^[\w-]+$/.test(hot) ? <style>{`[data-t]:not([data-t="${hot}"]){opacity:.22;transition:opacity .12s}`}</style> : null}
-              {drawing ? null : option || running ? <Floors outline={b.outline.points} cores={b.cores} columns={b.columns} option={option} floors={floors} k={k} running={!!running} trial={trial} paint={paintOf(measure, scores?.byIndex.get(pick), option)} load={measure === "struct" && load?.option === option ? load.storeys : undefined} onHot={running ? undefined : setHot} /> : <BuildingGhosts b={b} floors={floors} k={k} />}
+              {drawing ? null : option || running ? <Floors outline={b.outline.points} cores={b.cores} columns={b.columns} option={option} floors={floors} k={k} running={!!running} trial={trial} paint={paintOf(measure, scores?.byIndex.get(view), option)} load={measure === "struct" && load?.option === option ? load.storeys : undefined} onHot={running ? undefined : setHot} /> : <BuildingGhosts b={b} floors={floors} k={k} />}
               {setup.layer(k, { columnState: (id) => stateOf(option?.supports, id) })}
             </>}
         </ZoomCanvas>

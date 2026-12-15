@@ -142,8 +142,10 @@ function detailOf(id: Measure, o: MixOption, sc: StudioScore | undefined, types:
   </>;
 }
 
-export function RightPanel({ options, shown, types, pick, onPick, sortBy, onSort, scores, changed, running, go, measure, onMeasure, onHot, range, setRange }: {
-  options: MixOption[] | null; shown: number; types: ApartmentType[]; pick: number; onPick: (i: number) => void; sortBy: string; onSort: (k: string) => void;
+export function RightPanel({ options, shown, types, pick, view, onPeek, onPick, sortBy, onSort, scores, changed, running, go, measure, onMeasure, onHot, range, setRange }: {
+  options: MixOption[] | null; shown: number; types: ApartmentType[]; pick: number;
+  /** The option on the canvas: the row under the pointer while there is one, else the picked one. */
+  view: number; onPeek: (i: number | null) => void; onPick: (i: number) => void; sortBy: string; onSort: (k: string) => void;
   scores: Scores | null; changed: boolean; running: boolean; go?: ReactNode; measure: Measure | null; onMeasure: (m: Measure | null) => void; onHot?: (t: string | null) => void;
   range: MeasureRange | null; setRange: (r: MeasureRange | null) => void;
 }) {
@@ -156,10 +158,10 @@ export function RightPanel({ options, shown, types, pick, onPick, sortBy, onSort
     </>
   );
   if (!options.length) return <>{go}<Section title="Result"><p className="mix-quiet">The engine found no floor plans for this building and mix. Try fewer apartments per core or another mix.</p></Section></>;
-  const o = options[pick] ?? options[0];
+  const o = options[view] ?? options[0];
   const units = o.floors.flatMap((f: any) => f.units);
   const avg = units.reduce((a: number, u: any) => a + u.area, 0) / Math.max(1, units.length);
-  const total = scores?.byIndex.get(pick)?.total;
+  const total = scores?.byIndex.get(view)?.total;
   const all = rowsOf(options, types, scores, shown, pick);
   // the range picked on the measure's card brushes the list: only the options with a value in it stay
   const rows = range && measure ? all.filter((r) => inRange(measureOf(measure, options[Number(r.id)], scores?.byIndex.get(Number(r.id)), types), range)) : all;
@@ -167,12 +169,12 @@ export function RightPanel({ options, shown, types, pick, onPick, sortBy, onSort
     <>
       {go}
       <Section fold title="The option on the canvas" summary={`${units.length} apts${total != null ? ` · all ${total.toFixed(2)}` : ""}`} note={`${units.length} apartments · ${avg.toFixed(1)} m² on average${total != null ? ` · all measures ${total.toFixed(2)}` : ""}`}>
-        <Measures options={options} pick={pick} types={types} scores={scores} on={measure} setOn={onMeasure} onHot={onHot} range={range} setRange={setRange} />
+        <Measures options={options} pick={view} types={types} scores={scores} on={measure} setOn={onMeasure} onHot={onHot} range={range} setRange={setRange} />
       </Section>
-      <Section fold summary={`no. ${pick + 1} on the canvas`} title={rows.length < all.length ? `${rows.length} of ${options.length} options in the range` : `${options.length} options, ranked`} note={scores?.state === "asking" ? "The scores are still coming in." : undefined}>
+      <Section fold summary={`no. ${view + 1} on the canvas`} title={rows.length < all.length ? `${rows.length} of ${options.length} options in the range` : `${options.length} options, ranked`} note={scores?.state === "asking" ? "The scores are still coming in." : undefined}>
           {/* every option; only this list scrolls (ui's st-side-fill), the option on the canvas stays above it */}
           <div className="st-side-fill">
-          <RankTable look="focus" ramp="high" columns={RANK_COLS} rows={rows} sort={sortBy} onSort={onSort} sortRow selected={String(pick)} onPick={(id) => onPick(Number(id))} lead="mix" />
+          <RankTable look="focus" ramp="high" columns={RANK_COLS} rows={rows} sort={sortBy} onSort={onSort} sortRow selected={String(pick)} onPick={(id) => onPick(Number(id))} onHover={(id) => onPeek(id === null ? null : Number(id))} lead="mix" />
           <p className="mix-quiet" style={{ marginTop: 6, fontSize: 11.5 }}>Deep orange is the highest of this list, pale the lowest.</p>
           {scores?.state === "off" ? <p className="mix-quiet" style={{ marginTop: 8 }}>Furnishable, shape and structure are not available ({scores.why}). The options rank by the mix match.</p> : null}
           </div>
