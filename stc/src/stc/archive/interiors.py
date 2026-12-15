@@ -23,7 +23,7 @@ PANEL_M = 0.15
 CELL = G * G
 DAY = ("Living room", "Studio", "Bedroom", "Children")
 DARK_M = 3.75
-DETAIL_VERSION = 3   # one interior's detail (2: the open kitchen's side; 3: open kitchens merged by their opening)
+DETAIL_VERSION = 4   # one interior's detail (2: the open kitchen's side; 3: open kitchens merged by their opening; 4: their windows joined)
 
 # public room names (English, short) and the ui room group of each archive room type
 ROOM_NAME = {"Living room": "Living", "Bedroom": "Bedroom", "Children": "Child", "Kitchen": "Kitchen",
@@ -41,6 +41,49 @@ def outline_key(rec: dict) -> str | None:
     return src.get("outline_key")
 
 
+def _kitchen_hosts(rooms: dict, open_to: dict) -> dict:
+    """{open kitchen: the living room or studio it opens onto} by the checker's openings (`_day_spaces` says why)."""
+    out = {}
+    for c, k in rooms.items():
+        if k.get("type") != "Open kitchen":
+            continue
+        host = next((o for o in open_to.get(c, []) if rooms.get(o, {}).get("type") in ("Living room", "Studio")), None)
+        if host is not None:
+            out[c] = host
+    return out
+
+
+def _window_count(rooms: list) -> int:
+    """The windows of an interior as the stored measure counts them (`windows_wm1`: each facade run of a room of at
+    least 2 grids, 1.25 m, is one window), except that an open kitchen and the room it opens onto are one space: a run
+    that goes on across the line between them is one window, not two (813 interiors counted one twice)."""
+    by = {r["char"]: r for r in rooms}
+    hosts = _kitchen_hosts(by, {c: ((r.get("plan2") or {}).get("open_to") or []) for c, r in by.items()})
+    groups: dict = {}
+    for c in by:
+        groups.setdefault(hosts.get(c, c), []).append(c)
+    n = 0
+    for members in groups.values():
+        if len(members) == 1:
+            n += int(by[members[0]].get("windows_wm1") or 0)
+            continue
+        lines: dict = {}
+        for c in members:
+            for o, line, a, b in by[c].get("facade_runs") or []:
+                lines.setdefault((o, line), []).append((a, b))
+        for iv in lines.values():
+            iv.sort()
+            lo, hi = iv[0]
+            for a, b in iv[1:]:
+                if a <= hi:
+                    hi = max(hi, b)
+                else:
+                    n += hi - lo >= 2
+                    lo, hi = a, b
+            n += hi - lo >= 2
+    return n
+
+
 def summary_row(iid: str, rec: dict) -> dict | None:
     """The Explore plot's row of one interior, from its stored measures (None: not a typed apartment with an area)."""
     m = rec["meas"]
@@ -50,7 +93,7 @@ def summary_row(iid: str, rec: dict) -> dict | None:
         return None
     rooms = m.get("rooms") or []
     hall = sum(float(r["area_m2"]) for r in rooms if r["type"] == "Corridor")
-    win = sum(float(r.get("windows_wm1") or 0) for r in rooms)
+    win = _window_count(rooms)
     hab = [r for r in rooms if r["type"] not in ("Corridor", "Bathroom", "WC")]
     fac = sum(1 for r in hab if float(r.get("facade_grids") or 0) > 0)
     furn = ((a.get("furn2") or {}).get("score"))
@@ -102,6 +145,8 @@ def plan_of(rec: dict, plan: dict | None = None, brief: dict | None = None, meas
     ds = model.door_sides()
     jn = P2.joints(model, ds)
     by = {r["char"]: r for r in m.get("rooms") or []}
+    # the light space each room belongs to: an open kitchen shares the one of the living room it opens onto
+    hosts = _kitchen_hosts(by, {c: ((r.get("plan2") or {}).get("open_to") or []) for c, r in by.items()})
     rooms = []
     for ch, typ in sorted(plan["legend"].items()):
         try:
@@ -118,7 +163,7 @@ def plan_of(rec: dict, plan: dict | None = None, brief: dict | None = None, meas
         furn = (r.get("furn2") or {}) if isinstance(r.get("furn2"), dict) else {}
         rooms.append({"id": ch, "type": typ, "name": ROOM_NAME.get(typ, typ), "polygon": poly, "windows": wins,
                       "area": round(float(cr["area_m2"]), 2), "area_drawn": _num(r.get("area_m2")),
-                      "score": _num(furn.get("score"))})
+                      "score": _num(furn.get("score")), "space": hosts.get(ch, ch)})
     doors = []
     for d in (m.get("doors") or []) if isinstance(m.get("doors"), list) else []:
         pt = d.get("point_m")
@@ -245,22 +290,24 @@ def _day_spaces(T, r) -> list:
     hall neither room has one, and the kitchen stayed a space of its own, so the living room's light stopped at the
     kitchen (1,315 of the archive's 1,672 open kitchens). Here the opening the checker found (`p2` rooms' `open_to`) decides:
     the kitchen's cells and windows join the room it opens onto and the distances are taken again over the joined floor."""
+    from ..archive import doors as D
     from ..evals.measures import qual as QM
     S = T.daylight_spaces(r)
     rooms = {x["char"]: x for x in r["meas"]["g"]["rooms"]}
     open_to = {x.get("char"): x.get("open_to") or [] for x in ((r["meas"].get("p2") or {}).get("rooms") or [])}
     own = {s["room"]: s for s in S if s["part"] == "dark"}
-    for c, k in rooms.items():
-        if k["type"] != "Open kitchen" or c not in own:
-            continue
-        host = next((o for o in open_to.get(c, [])
-                     if o in own and rooms.get(o, {}).get("type") in ("Living room", "Studio")), None)
-        if host is None:
-            continue
+    hosts = {c: h for c, h in _kitchen_hosts(rooms, open_to).items() if c in own and h in own}
+    if not hosts:
+        return S
+    M, K = QM.metrics(), D.Toolkit.get()
+    flags, _ = K.C.side_maps(D.shape_ctx(r["shape"]))
+    for c, host in hosts.items():
         h, s = own[host], own.pop(c)
         h["cells"] = list(h["cells"]) + list(s["cells"])
-        h["windows"] = list(h["windows"]) + list(s["windows"])
-        h["dist"] = QM.metrics().visible_distance(h["cells"], h["windows"])
+        # the windows of the joined floor: a facade run that goes on across the kitchen line is one window
+        fac = M.facade_segments(h["cells"], lambda i, j, side: flags.get((i, j, side)), 1)
+        h["windows"] = [f["seg"] for f in fac if f["grids"] >= K.rules.FACADE_MIN_GRIDS]
+        h["dist"] = M.visible_distance(h["cells"], h["windows"])
         S.remove(s)
     return S
 
@@ -497,7 +544,7 @@ def detail_of(iid: str, rec: dict, planj: dict, furniture: dict | None) -> dict:
 # (`STC_ARCHIVE_ROWS` overrides), named by the archive store's and the tools' stamp; rebuilt when missing or stale, an
 # interior whose stored content (ckey) is unchanged keeps its row from the last file of the same tools. Two processes
 # building at once are safe: each writes a temp name and renames it in place (the last one wins, both are equal).
-ROWS_VERSION = 2   # 2: daylight with every open kitchen merged into the living room it opens onto
+ROWS_VERSION = 3   # 2: daylight with every open kitchen merged into the living room it opens onto; 3: windows joined across it
 ROW_KEYS_EXTRA = ("eff", "day", "walk", "kitchen", "wet", "shafts")
 
 
