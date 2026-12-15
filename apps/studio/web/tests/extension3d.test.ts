@@ -1,7 +1,8 @@
 // The extension in 3D, style A "Cardboard" (src/site/extension3d, ui's EXTENSION_3D): Cardboard is the view, the look
 // before it only with ?ext3d=today; the colours follow the three modes (type colours, an apartment's rooms with the
 // rest faded, a measure over everything); a missing apartment or value is no face but the hatch; the core and the
-// corridors are white card, the stair treads and landings flat (top faces only, no risers, no slab); the base building
+// corridors are white card, the stair treads and the turn landing flat (top faces only, no risers, no slab; ui's buildCore
+// with its landings), the lift's shaft see-through; faded apartments keep their outline only; the base building
 // is light once an extension stands and the clay pick before one or while the building is set up.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -37,6 +38,8 @@ test("by default every room in its apartment's type colour, its line a darker hu
   assert.equal(c.apartment("unknown").look, "missing");
   assert.equal(c.room("unknown", bed).look, "missing");
   assert.deepEqual(c.shared(), { col: D.core.floor, line: D.core.line, look: "solid" });
+  assert.deepEqual(c.shared("shaft"), { col: D.core.shaft, line: D.core.line, look: "solid" });
+  assert.equal(c.shared("tread").col, D.core.tread);
 });
 
 test("an apartment selected: its rooms in the room colours, everything else faded to near transparent", () => {
@@ -84,7 +87,7 @@ const contour = rect(0, 0, 30, 12);
 const flat = (q: Quad) => q.every((p) => Math.abs(p[1] - q[0][1]) < 1e-9);
 const upright = (q: Quad) => Math.abs(q[0][1] - q[1][1]) < 1e-9 && Math.abs(q[2][1] - q[0][1]) > 0.1;
 
-test("the core: flat card treads and landings (no risers, no thickness), the shaft four upright cards, a well", () => {
+test("the core: flat card treads and ui's turn landing (no risers, no thickness), the shaft four upright cards, a well", () => {
   assert.equal(coreTypeFor(5, 6.25), "stair-wrap");
   assert.equal(coreTypeFor(5.625, 3.125), "twin-lift");
   assert.equal(entryOf({ x: 0, y: -1 }), "bottom");
@@ -99,7 +102,7 @@ test("the core: flat card treads and landings (no risers, no thickness), the sha
     const ys = k!.treads.map((q) => q[0][1]);
     assert.ok(Math.max(...ys) <= h + 1e-9 && Math.max(...ys) > h - 0.3, `the stair reaches the next floor: ${Math.max(...ys)}`);
     assert.ok(Math.min(...ys) >= 0 && Math.min(...ys) < 0.3);
-    assert.equal(k!.landings.length, 1, "one landing at the turn");
+    assert.equal(k!.landings.length, 1, "one landing at the turn (the floor landing is the core's floor card)");
     assert.ok(flat(k!.landings[0]));
     const ly = k!.landings[0][0][1];
     assert.ok(ly > 0.5 && ly < h - 0.5, `the landing halfway up: ${ly}`);
@@ -149,6 +152,8 @@ test("Cardboard: room boxes of the storey's height, white card floors, the dashe
     assert.ok(s.lines.positions.length > 0 && s.lines.positions.length === s.lines.colors.length);
     assert.ok(hasColour(s.lines, roomLine3D(TYPE_COLOUR["2r"])), "room lines a darker hue of the face");
     assert.ok(hasColour(s.lines, D.missing.edge), "the missing box's edges");
+    assert.equal(s.shaft.positions.length, 4 * 2 * 9, "the lift's shaft: four cards in their own see-through layer");
+    assert.ok(hasColour(s.lines, D.core.line), "the shaft's edges and the core's lines in full");
     // the corridor's floor is a card: one height only, just over the floor
     const ys = new Set<number>();
     for (let i = 1; i < s.solid.positions.length; i += 3) ys.add(Math.round(s.solid.positions[i] * 1000) / 1000);
@@ -171,5 +176,11 @@ test("Cardboard with an apartment selected: it stays solid, the rest goes to the
     assert.equal(s.missing.length, 0, "a missing place fades too");
     assert.ok(s.dashedFaded.length > 0 && s.dashed.length > 0);
     assert.ok(s.fadedLines.positions.length > 0);
+    assert.equal(s.shaft.positions.length, 0, "the shaft fades with the rest");
+    // fade.roomLines false: a faded apartment keeps no room lines, only its dashed outline; the faded thin lines are the
+    // core's and the corridor's
+    assert.equal(L.fade.roomLines, false);
+    const only = [1, 3, 5].map((i) => lin(parseInt(fade3D(L.core.line, L.fade).slice(i, i + 2), 16) / 255));
+    for (let i = 0; i < s.fadedLines.colors.length; i += 3) assert.ok(only.every((v, k) => Math.abs(s.fadedLines.colors[i + k] - v) < 1e-4), "no faded room line");
   }
 });

@@ -2,7 +2,7 @@
 // colour with thin lines a darker hue of its face, every apartment outlined by the thick dashed line along its top and
 // down its corners; no windows, no wall thickness, no slabs. The cores and the corridors are white card with no
 // thickness: the corridors' floor, the core's floor (the stairwell open from the second storey), the stair's treads and
-// landings flat, the lift's shaft four upright cards (core.ts). The colours come from colours.ts by the selection and
+// landings flat, the lift's shaft four see-through upright cards (core.ts). The colours come from colours.ts by the selection and
 // the measure shown. Per storey the layers: the solid faces, the faded faces (the rest while an apartment is selected),
 // the missing boxes (no face: the hatch, Extension3D.tsx), the thin lines (solid and faded, a colour per vertex) and the
 // dashed apartment lines (solid and faded). The frame is storeys.ts's: x the plan's x, z the plan's y, y up from the
@@ -22,6 +22,8 @@ export type ExtStorey = {
   solid: ExtLayer;
   /** the faded faces, drawn near transparent */
   faded: ExtLayer;
+  /** the lift's shafts, drawn see-through (EXTENSION_3D core.shaftOpacity) so they do not hide the stair */
+  shaft: ExtLayer;
   /** the missing boxes' faces (positions only: the hatch is drawn on them) */
   missing: Float32Array;
   /** thin lines, a colour per vertex: solid, and faded */
@@ -187,7 +189,7 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
   );
   let triangles = 0;
   const storeys = data.floors.map((fl, fi): ExtStorey => {
-    const W = { solid: new Writer(side), faded: new Writer(side), missing: new Writer(side, false) };
+    const W = { solid: new Writer(side), faded: new Writer(side), shaft: new Writer(side), missing: new Writer(side, false) };
     const L = { solid: new Lines(), faded: new Lines() };
     const D = { solid: new Lines(), faded: new Lines() };
     const first = fi === 0;
@@ -196,6 +198,8 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
       // the box: its faces in its look, its thin lines in its face's darker hue; a bottom only on the first storey
       if (f.look === "missing") W.missing.prism(rings, 0, top, f.col, first);
       else W[f.look].prism(rings, 0, top, f.col, first);
+      // a faded apartment keeps its room lines only if the theme says so (else its dashed outline alone)
+      if (f.look === "faded" && !c.T.fade.roomLines) return;
       for (const ring of rings) L[f.look === "faded" ? "faded" : "solid"].box(ring, 0, top, first, f.line);
     };
     for (const u of fl.input.units) {
@@ -212,9 +216,11 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
         if (first) dl.ring(ring, EXT_M.card, c.T.apartmentLine.colour);
       }
     }
-    // the shared floors and the cores: white card, faded with the rest while an apartment is selected
-    const sh = c.shared();
-    const wf = W[sh.look === "faded" ? "faded" : "solid"], lf = L[sh.look === "faded" ? "faded" : "solid"];
+    // the shared floors and the cores: white card, faded with the rest while an apartment is selected; the shaft's faces
+    // see-through (its edges full)
+    const sh = c.shared(), tr = c.shared("tread"), sf = c.shared("shaft");
+    const faded = sh.look === "faded";
+    const wf = W[faded ? "faded" : "solid"], lf = L[faded ? "faded" : "solid"], ws = faded ? W.faded : W.shaft;
     for (const r of fl.input.corridors ?? []) {
       wf.flat([r], EXT_M.card, sh.col);
       lf.ring(r, EXT_M.card, sh.line);
@@ -222,14 +228,18 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
     for (const k of cores) {
       wf.flat(!first && k.well ? [k.ring, k.well] : [k.ring], EXT_M.card, sh.col);
       lf.ring(k.ring, EXT_M.card, sh.line);
-      for (const q of [...k.treads, ...k.landings, ...k.shaft]) {
-        wf.quad(q, sh.col);
-        lf.quad(q, sh.line);
+      for (const q of [...k.treads, ...k.landings]) {
+        wf.quad(q, tr.col);
+        lf.quad(q, tr.line);
+      }
+      for (const q of k.shaft) {
+        ws.quad(q, sf.col);
+        lf.quad(q, sf.line);
       }
     }
-    const solid = W.solid.out(), faded = W.faded.out(), missing = W.missing.out().positions;
-    triangles += (solid.positions.length + faded.positions.length + missing.length) / 9;
-    return { index: fi, solid, faded, missing, lines: L.solid.out(), fadedLines: L.faded.out(), dashed: D.solid.pairs(), dashedFaded: D.faded.pairs(), top };
+    const solid = W.solid.out(), fadedFaces = W.faded.out(), shaft = W.shaft.out(), missing = W.missing.out().positions;
+    triangles += (solid.positions.length + fadedFaces.positions.length + shaft.positions.length + missing.length) / 9;
+    return { index: fi, solid, faded: fadedFaces, shaft, missing, lines: L.solid.out(), fadedLines: L.faded.out(), dashed: D.solid.pairs(), dashedFaded: D.faded.pairs(), top };
   });
   return { storeys, h, triangles };
 }

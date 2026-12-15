@@ -1,15 +1,13 @@
 // The open core in 3D, style A "Cardboard": all white, its stair flat card (treads only, no risers, no slab thickness),
-// its landings flat card, the lift's shaft as four white walls, the stairwell left open in the floor above. The treads
-// and the shaft are ui's `buildCore(c, h, EXTENSION_3D[t].core, { risers: false })`, the plan of ui's corePlan, which
-// draws the same stair as the design canvas (the engine's corePlan through building/her.ts). ui's buildCore has no
-// landings (TODO(ui): a landing quad per turn); they are taken here from the engine's plan of the same core: its
-// "landing" rectangle (the flat core's far end), else the corner between two runs at right angles (the deep core's L),
-// at the height halfway across the stair's turn. Plan metres (x, y); heights from the storey's floor (0) to the next
-// floor (h). Pure: no three (ui's storeys3d model is plain arrays).
+// its turn landing flat card, the lift's shaft as four see-through cards, the stairwell left open in the floor above.
+// All of it is ui's `buildCore(c, h, EXTENSION_3D[t].core, { risers: false, landings: true })`, the plan of ui's
+// corePlan, which draws the same stair as the design canvas. The floor landing at the entry is left out: the core's own
+// white floor card (build.ts) is that floor. Plan metres (x, y); heights from the storey's floor (0) to the next floor
+// (h). Pure: no three (ui's storeys3d model is plain arrays).
 import { EXTENSION_3D } from "@spatialtimber/ui";
-import { buildCore } from "@spatialtimber/ui/storeys3d";
+import { STOREYS_3D, buildCore } from "@spatialtimber/ui/storeys3d";
 import type { Core3D } from "@spatialtimber/ui/storeys3d";
-import { CORE_TYPES, coreFrame, corePlan, toWorld } from "../../building/her";
+import { CORE_TYPES, coreFrame, corePlan } from "../../building/her";
 import type { Shape } from "../../building/her";
 import type { XY } from "../../design/model";
 
@@ -19,7 +17,7 @@ export type Quad = [V3, V3, V3, V3];
 export type Core3d = {
   /** the core's outline */
   ring: XY[];
-  /** the stair's treads and landings, flat */
+  /** the stair's treads and its turn landing, flat */
   treads: Quad[];
   landings: Quad[];
   /** the lift's shaft: four upright cards */
@@ -28,8 +26,6 @@ export type Core3d = {
   well: XY[] | null;
 };
 
-type Rect = { u0: number; v0: number; u1: number; v1: number };
-const rectOf = (pts: { u: number; v: number }[]): Rect => ({ u0: Math.min(...pts.map((p) => p.u)), v0: Math.min(...pts.map((p) => p.v)), u1: Math.max(...pts.map((p) => p.u)), v1: Math.max(...pts.map((p) => p.v)) });
 
 /** The core's type by its proportions, as ui's corePlan picks it: flat and wide a "twin-lift", else a "stair-wrap". */
 export function coreTypeFor(width: number, depth: number): "stair-wrap" | "twin-lift" {
@@ -61,37 +57,22 @@ export function core3d(ring: XY[], contours: XY[][], h: number): Core3d | null {
   const type = coreTypeFor(frame.width, frame.depth);
   shape.coreType = type;
   if (!CORE_TYPES.some((t) => t.id === type)) return null;
-  const plan = corePlan(shape, cs);
-  if (!plan) return null;
+  if (!corePlan(shape, cs)) return null;     // a core the canvas draws no stair for stays its floor
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
   const c: Core3D = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), entry: entryOf(frame.fv), type };
-  const b = buildCore(c, h, EXTENSION_3D.light.core, { risers: false });
+  const b = buildCore(c, h, EXTENSION_3D.light.core, { risers: false, landings: true });
   const treads = quadsOf(b.steps.pos);
   const shaft = quadsOf(b.shaft.pos);
-  // the landings: the engine plan's rectangle, else the corner of an L between its two runs
-  const W = (u: number, v: number): XY => { const p = toWorld(plan.frame, u, v); return [p.x, p.y]; };
-  const runs = plan.elements.filter((e) => e.kind === "stair-run").map((e) => rectOf(e.points));
-  const lands: Rect[] = plan.elements.filter((e) => e.kind === "landing" && e.points.length >= 4).map((e) => rectOf(e.points));
-  if (!lands.length && runs.length === 2) {
-    const [r1, r2] = runs;
-    const tall = (r: Rect) => r.v1 - r.v0 > r.u1 - r.u0;
-    if (tall(r1) !== tall(r2)) {
-      const [a, bb] = tall(r1) ? [r1, r2] : [r2, r1];      // a runs along v, bb along u
-      lands.push({ u0: a.u0, u1: a.u1, v0: bb.v0, v1: bb.v1 });
-    }
-  }
-  // the turn's height: the middle of the largest step between the treads' heights
-  const hs = [...new Set(treads.map((q) => Math.round(q[0][1] * 1000) / 1000))].sort((p, q) => p - q);
-  let y = h / 2, gap = 0;
-  for (let i = 1; i < hs.length; i++) if (hs[i] - hs[i - 1] > gap) { gap = hs[i] - hs[i - 1]; y = (hs[i] + hs[i - 1]) / 2; }
-  const landings: Quad[] = lands.map((r) => [W(r.u0, r.v0), W(r.u1, r.v0), W(r.u1, r.v1), W(r.u0, r.v1)].map(([x, z]) => [x, y, z]) as Quad);
-  // the stairwell: the box of the runs and landings, a little inside the core so it never touches its outline
-  const all = [...runs, ...lands];
+  // the turn landing (the floor landing, at the storey's level, is the core's floor card)
+  const landings = quadsOf(b.landings.pos).filter((q) => q.some((p) => Math.abs(p[1] - STOREYS_3D.lift) > 1e-6));
+  // the stairwell: the box of the treads and the turn landing, a little inside the core so it never touches its outline
+  const all = [...treads, ...landings].flat();
   let well: XY[] | null = null;
   if (all.length) {
-    const bx = { u0: Math.min(...all.map((r) => r.u0)), v0: Math.min(...all.map((r) => r.v0)), u1: Math.max(...all.map((r) => r.u1)), v1: Math.max(...all.map((r) => r.v1)) };
     const e = 0.03;
-    well = [W(bx.u0 + e, bx.v0 + e), W(bx.u1 - e, bx.v0 + e), W(bx.u1 - e, bx.v1 - e), W(bx.u0 + e, bx.v1 - e)];
+    const x0 = Math.max(c.x + e, Math.min(...all.map((p) => p[0])) + e), x1 = Math.min(c.x + c.w - e, Math.max(...all.map((p) => p[0])) - e);
+    const z0 = Math.max(c.y + e, Math.min(...all.map((p) => p[2])) + e), z1 = Math.min(c.y + c.h - e, Math.max(...all.map((p) => p[2])) - e);
+    if (x1 > x0 && z1 > z0) well = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
   }
   return { ring: pts, treads, landings, shaft, well };
 }

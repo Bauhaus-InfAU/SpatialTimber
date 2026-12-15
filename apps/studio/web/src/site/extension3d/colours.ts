@@ -26,8 +26,8 @@ export type Colours = {
   apartment: (apt: string) => Face;
   /** a room in its apartment */
   room: (apt: string, room: { key: string; type: string }) => Face;
-  /** the cores and corridors: white, faded while an apartment is selected */
-  shared: () => Face;
+  /** the cores and corridors: white (the floor cards, the treads, the lift's shaft), faded while an apartment is selected */
+  shared: (part?: "floor" | "tread" | "shaft") => Face;
   /** the apartments selected */
   selected: ReadonlySet<string>;
 };
@@ -57,10 +57,10 @@ const unitColour = (u: PaintUnit): string => (u.miss ? MEASURE_RAMP[MEASURE_RAMP
 export function colours(a: { dark: boolean; typeOf: (apt: string) => string | null; selection: readonly SelectionItem[]; paint: Paint | null }): Colours {
   const T = EXTENSION_3D[a.dark ? "dark" : "light"];
   const selected = new Set(a.selection.map((s) => s.apartment));
-  const white = (look: Look) => face(T.core.floor, look, T, T.core.line);
+  const white = (look: Look) => (part: "floor" | "tread" | "shaft" = "floor") => face(T.core[part], look, T, T.core.line);
   const typed = (apt: string, look: Look = "solid"): Face => {
     const t = a.typeOf(apt);
-    return t ? face(t, look, T) : look === "faded" ? white("faded") : MISSING(T);
+    return t ? face(t, look, T) : look === "faded" ? white("faded")() : MISSING(T);
   };
   if (a.paint && a.paint.units.length) {
     const by = byApartment(a.paint);
@@ -79,7 +79,7 @@ export function colours(a: { dark: boolean; typeOf: (apt: string) => string | nu
       // a room the measure leaves out (a bathroom under Daylight): faded in its room colour, as the plan fades it
       return u ? face(unitColour(u), "solid", T) : face(T.room[roomGroup(r.type)], "faded", T, T.roomLine[roomGroup(r.type)]);
     };
-    return { mode: "measure", dark: a.dark, T, apartment, room, shared: () => white("solid"), selected };
+    return { mode: "measure", dark: a.dark, T, apartment, room, shared: white("solid"), selected };
   }
   if (selected.size) {
     return {
@@ -92,11 +92,11 @@ export function colours(a: { dark: boolean; typeOf: (apt: string) => string | nu
         const g = roomGroup(r.type);
         return face(T.room[g], "solid", T, T.roomLine[g]);
       },
-      shared: () => white("faded"),
+      shared: white("faded"),
       selected,
     };
   }
-  return { mode: "type", dark: a.dark, T, apartment: (apt) => typed(apt), room: (apt) => typed(apt), shared: () => white("solid"), selected };
+  return { mode: "type", dark: a.dark, T, apartment: (apt) => typed(apt), room: (apt) => typed(apt), shared: white("solid"), selected };
 }
 
 const hex2 = (h: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
