@@ -1219,3 +1219,16 @@ button.st-row:focus-visible { outline: 2px solid var(--st-clay); outline-offset:
 /* a layer's value in words (Cores: "automatic, an apartment clear of the ends") wraps inside the card, right-aligned; the label keeps its width */
 .st-ly-label { flex: none; max-width: 55%; }
 .st-ly-val { white-space: normal; min-width: 0; overflow-wrap: anywhere; }
+/* the studio's panel pass (2026-12-15): a long run estimate ends in an ellipsis (its full text as the tooltip); the
+   inline done and waiting states read on a clay bar; a long measure value wraps, right-aligned, never cut; a measure
+   being worked out shows a larger, breathing "…" */
+.st-runbtn { min-width: 0; }
+.st-runbtn-msg { flex: none; white-space: nowrap; }
+.st-runbtn-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-runbtn[data-look="inline"]:is([data-state="done"], [data-state="waiting"]), .st-runbtn-more[data-look="inline"]:is([data-state="done"], [data-state="waiting"]) { background: var(--st-paper); color: var(--st-ink); border-color: transparent; }
+.st-runbtn[data-look="inline"]:is([data-state="done"], [data-state="waiting"]) .st-runbtn-detail { color: var(--st-ink-2); }
+.st-perf-head > .st-perf-name { flex: none; max-width: 60%; }
+.st-perf-num { white-space: normal; min-width: 0; text-align: right; }
+.st-perf[data-waiting] .st-perf-num { font-size: 18px; line-height: 1; letter-spacing: .12em; animation: st-pulse 1s var(--st-ease) infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .st-perf[data-waiting] .st-perf-num { animation: none; } }
+.st-ly-acts .st-btn svg { width: 13px; height: 13px; flex: none; }

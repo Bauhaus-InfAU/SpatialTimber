@@ -7,6 +7,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Chevron } from "./rows";
+import { Icon } from "./brand";
 
 /** A − value + stepper. `step` with `min` and `max`, or `onMinus` and `onPlus` for steps the app counts itself. */
 export function LayerStepper({ label, value, shown, onChange, step = 1, min = -Infinity, max = Infinity, onMinus, onPlus, disabled = false }: {
@@ -92,8 +93,8 @@ export function LayerSection({ name, set = false, selected = false, off = false,
           <div className="st-ly-row">
             <span className="st-ly-hand">{hand}</span>
             <span className="st-ly-acts">
-              {onClear ? <button type="button" className="st-btn st-btn--sm st-btn--ghost" disabled={disabled || off} onClick={(e) => { e.stopPropagation(); onClear(); }}>{clearLabel}</button> : null}
-              <button type="button" className="st-btn st-btn--sm st-btn--secondary" disabled={disabled || off} onClick={(e) => { e.stopPropagation(); onPlace(); }}>{placeLabel}</button>
+              {onClear ? <button type="button" className="st-btn st-btn--sm st-btn--ghost" disabled={disabled || off} onClick={(e) => { e.stopPropagation(); onClear(); }}><Icon name="x" />{clearLabel}</button> : null}
+              <button type="button" className="st-btn st-btn--sm st-btn--secondary" disabled={disabled || off} onClick={(e) => { e.stopPropagation(); onPlace(); }}><Icon name="refresh" />{placeLabel}</button>
             </span>
           </div>
         ) : null}

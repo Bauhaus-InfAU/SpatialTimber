@@ -585,7 +585,7 @@ export function RunButton({ state = "idle", label = "Generate", estimate, messag
       title={blocked && typeof reason === "string" ? reason : undefined}>
       <Icon name={icon} />
       <span className="st-runbtn-msg">{label}</span>
-      {blocked ? (reason ? <span className="st-runbtn-detail">{reason}</span> : null) : estimate ? <span className="st-runbtn-detail">{estimate}</span> : null}
+      {blocked ? (reason ? <span className="st-runbtn-detail" title={typeof reason === "string" ? reason : undefined}>{reason}</span> : null) : estimate ? <span className="st-runbtn-detail" title={typeof estimate === "string" ? estimate : undefined}>{estimate}</span> : null}
     </button>
   );
   if (!menu) return main;
