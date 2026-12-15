@@ -81,8 +81,8 @@ declare const __ST_VERSION__: string | undefined;
  *  config (`@spatialtimber/ui/vite`); "dev" where a page is built without it. */
 export const VERSION: string = typeof __ST_VERSION__ === "string" ? __ST_VERSION__ : "dev";
 
-/** The project's authors: every tool credits one of them as lead author and all the others as co-authors. The
- *  professors are credited as supervision, not as authors. */
+/** The project's authors (the Research team on About lists them all). A tool credits only the people who worked on it
+ *  (TOOL_CREDITS). The professors are credited as supervision, not as authors. */
 export const TOOL_TEAM: string[] = ["Martin Bielik", "Iuliia Osintseva", "Patrick Schäferling", "Luyang Zhang"];
 
 /** The lead author of each tool. */
@@ -95,10 +95,26 @@ export const TOOL_LEAD: Partial<Record<AppName, string>> = {
   archive: "Martin Bielik",
 };
 
-/** A tool's credits: its lead author and the rest of `TOOL_TEAM` as co-authors; null where the app has no lead. */
-export function toolCredits(app: AppName | "home"): { lead: string; coAuthors: string[] } | null {
-  const lead = app === "home" ? undefined : TOOL_LEAD[app];
-  return lead ? { lead, coAuthors: TOOL_TEAM.filter((n) => n !== lead) } : null;
+/** One person on a tool's About: the name and what they did, in quiet words. */
+export type ToolCredit = { name: string; lead?: boolean; roles: string[] };
+
+/** Who worked on each tool (the project lead's form A, 2026-12-15): the lead first, then each co-author with their
+ *  contributions; only the people who worked on that tool, not the whole team. */
+export const TOOL_CREDITS: Partial<Record<AppName, ToolCredit[]>> = {
+  studio: [{ name: "Martin Bielik", lead: true, roles: ["concept", "development"] }],
+  archive: [{ name: "Martin Bielik", lead: true, roles: ["concept", "development"] }],
+  mix: [{ name: "Iuliia Osintseva", lead: true, roles: ["concept", "development"] }, { name: "Martin Bielik", roles: ["concept", "development", "prototype", "interface"] }],
+  furnisher: [{ name: "Iuliia Osintseva", lead: true, roles: ["concept", "development"] }, { name: "Martin Bielik", roles: ["concept", "development", "prototype", "interface"] }],
+  layout: [{ name: "Luyang Zhang", lead: true, roles: ["concept", "development"] }, { name: "Martin Bielik", roles: ["concept", "prototype", "interface"] }],
+  structure: [{ name: "Patrick Schäferling", lead: true, roles: ["concept", "development"] }, { name: "Martin Bielik", roles: ["prototype", "interface"] }],
+};
+
+/** A tool's credits: its lead author, its co-authors (only those who worked on it) and `people`, each with their
+ *  contributions, the lead first; null where the app has none. */
+export function toolCredits(app: AppName | "home"): { lead: string; coAuthors: string[]; people: ToolCredit[] } | null {
+  const people = app === "home" ? undefined : TOOL_CREDITS[app];
+  const lead = people?.find((p) => p.lead)?.name ?? (app === "home" ? undefined : TOOL_LEAD[app]);
+  return people && lead ? { lead, coAuthors: people.filter((p) => p.name !== lead).map((p) => p.name), people } : null;
 }
 
 /** Every author of each tool, the lead first (kept from the first draft; see `toolCredits`). */

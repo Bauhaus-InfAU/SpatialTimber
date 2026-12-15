@@ -109,12 +109,13 @@ export function About({ app, credits, links, onClose }: { app: AppName | "home";
           <p className="st-about-title">{PROJECT.title}</p>
         </header>
         {/* who made this tool and its own links, first and highlighted */}
-        {credits ? <section className="st-about-tool"><h3>This tool</h3><div>{credits}</div>{links?.length ? <div className="st-about-tool-links">{links.map((l) => <LinkLine key={l.title} l={l} onQr={setQr} />)}</div> : null}</section>
-          : tool ? (
+        {tool || credits ? (
             <section className="st-about-tool">
               <h3>This tool</h3>
-              <div className="st-about-tool-lead"><span>Lead author</span><b>{tool.lead}</b></div>
-              <div className="st-about-tool-co"><span>Co-authors</span>{tool.coAuthors.join(", ")}</div>
+              {tool ? <ul className="st-about-credits">{tool.people.map((p) => (
+                <li key={p.name} data-lead={p.lead ? "" : undefined}><b>{p.name}</b><span>{p.lead ? "lead · " : ""}{p.roles.join(", ")}</span></li>
+              ))}</ul> : null}
+              {credits ? <div className="st-about-tool-note">{credits}</div> : null}
               {links?.length ? <div className="st-about-tool-links">{links.map((l) => <LinkLine key={l.title} l={l} onQr={setQr} />)}</div> : null}
             </section>
           ) : null}

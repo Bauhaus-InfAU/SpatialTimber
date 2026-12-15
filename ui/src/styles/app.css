@@ -1267,3 +1267,13 @@ button.st-row:focus-visible { outline: 2px solid var(--st-clay); outline-offset:
 .st-runbtn-choice[data-look="inline"]:is([data-state="idle"], [data-state="failed"]) .st-runbtn-seg { background: color-mix(in srgb, var(--st-canvas) 16%, transparent); }
 .st-runbtn-choice[data-look="inline"]:is([data-state="idle"], [data-state="failed"]) .st-runbtn-seg > button[aria-checked="true"] { background: var(--st-canvas); color: var(--st-ink); }
 .st-runbtn-choice[data-look="inline"]:is([data-state="blocked"], [data-state="done"], [data-state="waiting"]) { border-top: 1px solid var(--st-line); }
+/* the tool's credits (the project lead's form A, 2026-12-15): one line per person, the name then the contribution in
+   quiet words; the lead first and larger, a co-author smaller */
+.st-about-credits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.st-about-credits li { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 10px; row-gap: 0; font-size: 13.5px; }
+.st-about-credits li b { font-weight: 600; color: var(--st-ink); }
+.st-about-credits li span { font: 400 12px var(--st-sans); color: var(--st-gray); }
+.st-about-credits li[data-lead] b { font-size: 17px; }
+.st-about-credits li[data-lead] { margin-bottom: 2px; }
+.st-about-tool-note { font-size: 12.5px; color: var(--st-ink-2); }
+.st-about-tool-note p { margin: 0; }
