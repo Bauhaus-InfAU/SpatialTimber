@@ -192,3 +192,16 @@ export function buildCore(c: Core3D, storeyH: number, col: { shaft: string; trea
   out.ring = [...r, r[0]].map((p) => C3(p, STOREYS_3D.lift * 2));
   return out;
 }
+
+/** The preview mark in 3D (the studio's Variants, 2026-12-16): the twelve edges of the box round `points` (plan metres,
+ *  y down as in the plan) from height `y0` to `y1`, `pad` metres clear, in this module's frame ([x, height, -y]). Draw
+ *  them as dashed ink lines with the 3D of your own (a LineDashedMaterial); a tag over the top corner is the app's. */
+export function previewBox3D(points: Pt[], y0: number, y1: number, pad = 0.3): [V3, V3][] {
+  if (!points.length) return [];
+  const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
+  const a = Math.min(...xs) - pad, b = Math.max(...xs) + pad, c = Math.min(...ys) - pad, d = Math.max(...ys) + pad;
+  const ring = (h: number): V3[] => [[a, h, -c], [b, h, -c], [b, h, -d], [a, h, -d]];
+  const lo = ring(y0), hi = ring(y1), e: [V3, V3][] = [];
+  for (let i = 0; i < 4; i++) { e.push([lo[i], lo[(i + 1) % 4]], [hi[i], hi[(i + 1) % 4]], [lo[i], hi[i]]); }
+  return e;
+}

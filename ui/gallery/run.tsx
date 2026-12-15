@@ -1,6 +1,6 @@
 // The studio's run in RunButton (2026-12-15): failed, done, waiting, the menu for the next press, look "inline" on a clay bar.
 import { useState } from "react";
-import { PanelFoot, PlanRow, RunButton, TYPE_COLOUR } from "../src/index";
+import { PanelFoot, PlanPreviewMark, PlanRow, RunButton, TYPE_COLOUR } from "../src/index";
 import type { RunMenu, RunChoice } from "../src/index";
 
 const label = { font: "500 10.5px var(--st-mono)", color: "var(--st-gray)", letterSpacing: ".06em", textTransform: "uppercase" as const };
@@ -40,6 +40,11 @@ export function RunDemo() {
         {[0, 1, 2, 3].map((i) => <PlanRow key={i} n={i + 1} plan={<MiniFloor seed={i} />} caption={`${24 - i} apts`} inUse={i === 2} selected={prow === i} onPick={() => setProw(i)}
           bars={[{ label: "mix", value: 0.92 - i * 0.07, text: (0.92 - i * 0.07).toFixed(2) }, { label: "furn.", value: 0.81 - i * 0.03, text: (0.81 - i * 0.03).toFixed(2) }, { label: "struct.", value: 0.7 + i * 0.05, text: (0.7 + i * 0.05).toFixed(2) }]} />)}
       </div>
+      <span style={label}>The preview mark on a plan (PlanPreviewMark): a dashed frame and a tag, one size at any zoom</span>
+      <svg width={340} height={150} viewBox="-1 -3 34 15" style={{ background: "var(--st-canvas)", borderRadius: 10 }}>
+        {[[0, 0, 7], [7, 0, 6], [13, 0, 9], [22, 0, 10]].map(([x, y, w], i) => <rect key={i} x={x} y={y} width={w - 0.1} height={6} fill={TYPE_COLOUR[(["2r", "1r", "3r", "4r"] as const)[i]]} />)}
+        <PlanPreviewMark points={[[13, 0], [22, 0], [22, 6], [13, 6]]} tag="preview · R1-3" k={0.1} />
+      </svg>
       <span style={label}>A panel's foot (PanelFoot in SidePanel's foot): Apply and Let go · nothing picked</span>
       <div style={{ width: 340, border: "1px solid var(--st-line)", borderRadius: 10, overflow: "hidden" }}>
         <div className="st-side-foot"><PanelFoot note="Variant 3 · 24 apartments" primary={{ label: "Apply", onClick: () => {} }} quiet={{ label: "Let go", onClick: () => {} }} /></div>

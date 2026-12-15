@@ -177,3 +177,25 @@ export type MeasureMark = "ramp" | "hatch" | "shade" | "good" | "faint" | "route
 export function MeasureLegend({ items }: { items: { mark: MeasureMark; label: ReactNode }[] }) {
   return <span className="st-kind-legend st-mlegend">{items.map((it, i) => <span key={i}><i data-mark={it.mark} />{it.label}</span>)}</span>;
 }
+
+/** The preview mark on a plan (the studio's Variants, 2026-12-16): what a pointed-at option would put there, before
+ *  it is applied. A dashed ink frame round `points` (or the outer ring of `rings`), `pad` px clear of it, and a small
+ *  tag on its top-left corner ("PREVIEW · R1-3", an interior's name). Coordinates in the plan's own frame (y down, as
+ *  drawn); `k` metres per screen px keeps the line and the tag one size at any zoom. Put it over the plan, above the
+ *  walls. */
+export function PlanPreviewMark({ points, rings, tag, k, pad = 6 }: { points?: Pt[]; rings?: Pt[][]; tag?: string; k: number; pad?: number }) {
+  const all = rings ? rings.flat() : points ?? [];
+  if (!all.length) return null;
+  const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]), p = pad * k;
+  const x0 = Math.min(...xs) - p, y0 = Math.min(...ys) - p, x1 = Math.max(...xs) + p, y1 = Math.max(...ys) + p;
+  const fs = 10.5 * k, padX = 7 * k, h = 18 * k, w = tag ? tag.length * fs * 0.76 + 2 * padX : 0;
+  return (
+    <g className="st-previewmark" pointerEvents="none">
+      <rect className="st-previewmark-frame" x={f(x0)} y={f(y0)} width={f(x1 - x0)} height={f(y1 - y0)} rx={f(3 * k)} />
+      {tag ? <g transform={`translate(${f(x0)} ${f(y0 - h)})`}>
+        <rect className="st-previewmark-tag" width={f(w)} height={f(h)} rx={f(3 * k)} />
+        <text className="st-previewmark-text" x={f(padX)} y={f(h / 2)} dominantBaseline="central" fontSize={f(fs)}>{tag}</text>
+      </g> : null}
+    </g>
+  );
+}

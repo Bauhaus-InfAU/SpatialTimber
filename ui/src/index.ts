@@ -25,7 +25,7 @@ export { MeasureBlocks, PerformanceCard, AreaWaffle, MeasureSteps, MeasureShare,
 export { RangeBar, inRange, binSeries, loadInRange, utilRangeSpec, UTIL_TICKS } from "./range";
 export type { MeasureRange, RangeSeries, RangeSpec } from "./range";
 export type { MeasureKind, PerformanceMeasure } from "./measures";
-export { smoothPath, rampMix, PlanMeasurePill, PlanDaylight, PlanRoomMark, PlanMeasureLine, PlanAccessTree, PlanShafts, AccessGraph, MeasureLegend } from "./measurePlan";
+export { smoothPath, rampMix, PlanMeasurePill, PlanDaylight, PlanRoomMark, PlanPreviewMark, PlanMeasureLine, PlanAccessTree, PlanShafts, AccessGraph, MeasureLegend } from "./measurePlan";
 export type { AccessNode, MeasureMark } from "./measurePlan";
 export { PlanOutline, outlineSideMenu, PlanPoints, PlanPlaced, POINT_ACTIONS } from "./outline";
 export type { OutlineEntrance, PlacedPlan } from "./outline";
