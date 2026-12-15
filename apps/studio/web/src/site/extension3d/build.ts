@@ -3,9 +3,9 @@
 // down its corners; no windows, no wall thickness, no slabs. The cores and the corridors are white card with no
 // thickness: the corridors' floor, the core's floor (the stairwell open from the second storey), the stair's treads and
 // landings flat, the lift's shaft four see-through upright cards (core.ts). The colours come from colours.ts by the selection and
-// the measure shown. Per storey the layers: the solid faces, the faded faces (the rest while an apartment is selected),
+// the measure shown. Per storey the layers: the solid faces, the ghosts' faces (the rest while an apartment is selected),
 // the missing boxes (no face: the hatch, Extension3D.tsx), the thin lines (solid and faded, a colour per vertex) and the
-// dashed apartment lines (solid and faded). The frame is storeys.ts's: x the plan's x, z the plan's y, y up from the
+// dashed apartment lines (every apartment alike, the ghosts too: they keep their outline readable). The frame is storeys.ts's: x the plan's x, z the plan's y, y up from the
 // storey's floor. Pure: three only for its triangulation.
 import { ShapeUtils, Vector2 } from "three";
 import type { XY } from "../../design/model";
@@ -20,7 +20,7 @@ export type ExtStorey = {
   index: number;
   /** opaque faces, a colour per vertex (the flat light baked in) */
   solid: ExtLayer;
-  /** the faded faces, drawn near transparent */
+  /** the ghosts' faces, drawn near transparent (EXTENSION_3D ghost.faceOpacity) */
   faded: ExtLayer;
   /** the lift's shafts, drawn see-through (EXTENSION_3D core.shaftOpacity) so they do not hide the stair */
   shaft: ExtLayer;
@@ -29,9 +29,10 @@ export type ExtStorey = {
   /** thin lines, a colour per vertex: solid, and faded */
   lines: ExtLayer;
   fadedLines: ExtLayer;
-  /** thick dashed apartment lines (point pairs): solid, and faded */
+  /** the dashed apartment lines (point pairs), every apartment alike: the selected ones and the ghosts */
   dashed: V3[];
-  dashedFaded: V3[];
+  /** the same line round the apartments' foot, drawn on the lowest storey shown only */
+  foot: V3[];
   /** the top of the storey's solids (the selection's outline lies just over it) */
   top: number;
 };
@@ -43,9 +44,6 @@ export const EXT_M = {
   card: 0.02,
   /** the dashed apartment line runs this far over the boxes' tops */
   dashOver: 0.06,
-  /** Walls: the carrying walls' utilisation lines run this far over the tops (under the dashed line, the main line), this thick (px) */
-  loadOver: 0.03,
-  loadPx: 4,
 } as const;
 
 // ── geometry helpers (as storeys.ts) ──
@@ -191,15 +189,13 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
   const storeys = data.floors.map((fl, fi): ExtStorey => {
     const W = { solid: new Writer(side), faded: new Writer(side), shaft: new Writer(side), missing: new Writer(side, false) };
     const L = { solid: new Lines(), faded: new Lines() };
-    const D = { solid: new Lines(), faded: new Lines() };
+    const D = new Lines(), F = new Lines();
     const first = fi === 0;
     const top = h;
     const put = (rings: readonly XY[][], f: Face) => {
       // the box: its faces in its look, its thin lines in its face's darker hue; a bottom only on the first storey
       if (f.look === "missing") W.missing.prism(rings, 0, top, f.col, first);
       else W[f.look].prism(rings, 0, top, f.col, first);
-      // a faded apartment keeps its room lines only if the theme says so (else its dashed outline alone)
-      if (f.look === "faded" && !c.T.fade.roomLines) return;
       for (const ring of rings) L[f.look === "faded" ? "faded" : "solid"].box(ring, 0, top, first, f.line);
     };
     for (const u of fl.input.units) {
@@ -207,13 +203,12 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
       const box = c.apartment(u.apt);
       if (rooms.length && box.look !== "missing") for (const r of rooms) put(r.rings, c.room(u.apt, { key: r.key, type: r.type }));
       else put(u.rings, box);
-      // the apartment's dashed line: along its top, down its corners, round its foot on the first storey
-      const dl = D[box.look === "faded" ? "faded" : "solid"];
+      // the apartment's dashed line: along its top, down its corners, round its foot (drawn on the lowest storey shown)
       for (const ring of u.rings) {
         const y = top + EXT_M.dashOver;
-        dl.ring(ring, y, c.T.apartmentLine.colour);
-        dl.risers(ring, 0, y, c.T.apartmentLine.colour);
-        if (first) dl.ring(ring, EXT_M.card, c.T.apartmentLine.colour);
+        D.ring(ring, y, c.T.apartmentLine.colour);
+        D.risers(ring, 0, y, c.T.apartmentLine.colour);
+        F.ring(ring, EXT_M.card, c.T.apartmentLine.colour);
       }
     }
     // the shared floors and the cores: white card, faded with the rest while an apartment is selected; the shaft's faces
@@ -239,7 +234,15 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
     }
     const solid = W.solid.out(), fadedFaces = W.faded.out(), shaft = W.shaft.out(), missing = W.missing.out().positions;
     triangles += (solid.positions.length + fadedFaces.positions.length + shaft.positions.length + missing.length) / 9;
-    return { index: fi, solid, faded: fadedFaces, shaft, missing, lines: L.solid.out(), fadedLines: L.faded.out(), dashed: D.solid.pairs(), dashedFaded: D.faded.pairs(), top };
+    return { index: fi, solid, faded: fadedFaces, shaft, missing, lines: L.solid.out(), fadedLines: L.faded.out(), dashed: D.pairs(), foot: F.pairs(), top };
   });
   return { storeys, h, triangles };
+}
+
+/** The storeys drawn (indices in the stack): the one picked in the floor selector alone; else, with apartments
+ *  selected, only their storeys; else all of them. The others are not drawn at all (the architect, 2026-12-15). */
+export function storeysShown(n: number, sel: number | null, selected: readonly number[]): Set<number> {
+  if (sel !== null && sel >= 0 && sel < n) return new Set([sel]);
+  const s = new Set(selected.filter((i) => i >= 0 && i < n));
+  return s.size ? s : new Set(Array.from({ length: n }, (_, i) => i));
 }

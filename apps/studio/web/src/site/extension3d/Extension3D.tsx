@@ -1,16 +1,18 @@
-// The storeys on the roof in style A "Cardboard" (ui's EXTENSION_3D; build.ts, colours.ts), the extension's 3D view. It
-// keeps Storeys3D's behaviour as it is: the 2D to 3D move (`spread`), the floor selector (the storeys above the selected
-// one lifted away as ghosts, those below grey), a click selects a storey, then an apartment or a room; the selection
-// outlined in clay. The drawing: by default the apartments in their type colours; one selected shows its rooms and the
-// rest fades to near transparent; a measure shown overrides both; a missing apartment or value is no face but a hatch
-// that drifts slowly (standing still under prefers-reduced-motion). Flat colours under the city's flat light, no shadows.
+// The storeys on the roof in style A "Cardboard" (ui's EXTENSION_3D; build.ts, colours.ts), the extension's 3D view, after
+// the old demonstrator's semi-transparent style. It keeps Storeys3D's behaviour: the 2D to 3D move (`spread`), the floor
+// selector, a click selects a storey, then an apartment or a room. A storey picked: only that storey is drawn. Apartments
+// selected: only their storeys are drawn, the selected apartments solid in their room colours, the others there ghosts
+// (faces near transparent, their outline kept); a room selected is outlined in clay all round. Every apartment carries
+// the same white dashed outline. By default the apartments in their type colours; a measure shown overrides the colours
+// (ghosts stay ghosts); a missing apartment or value is no face but a hatch that drifts slowly (standing still under
+// prefers-reduced-motion). Flat colours under the city's flat light, no shadows.
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import type { ReactElement } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import * as THREE from "three";
-import { EXTENSION_3D, SITE_3D, fade3D, utilColour3D } from "@spatialtimber/ui";
+import { EXTENSION_3D, SITE_3D } from "@spatialtimber/ui";
 import type { BuiltStoreys } from "../storeys";
 import { frameAngle } from "../storeys";
 import type { StoreysData } from "../storeysData";
@@ -21,11 +23,9 @@ import { useThemeName } from "../GroundMap";
 import { palette } from "../look3d";
 import type { Paint } from "../../studio/perfBrush";
 import { overlayLineNow, shownLine, subscribeOverlayLine } from "../../ui/usePerfOverlay";
-import { buildExtension, EXT_M } from "./build";
-import { colours } from "./colours";
+import { buildExtension, EXT_M, storeysShown } from "./build";
+import { colours, dashColour } from "./colours";
 
-const LIFT_M = 4.5;
-const LIFT_S = 0.45;
 /** how often the missing hatch's drift is drawn (ms): slow, so a few frames a second more than suffice */
 const HATCH_MS = 50;
 const noRaycast = () => undefined;
@@ -114,15 +114,11 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
   const H = EXTENSION_3D.missingHatch;
   const mats = useMemo(() => ({
     solid: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
-    faded: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: T.fade.faceOpacity, depthWrite: false }),
+    faded: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: T.ghost.faceOpacity, depthWrite: false }),
     shaft: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: T.core.shaftOpacity, depthWrite: false }),
     missing: hatchMaterial(T.missing.hatch, T.missing.hatchOpacity, T.missing.fillOpacity, H.pitchM, H.widthM),
-    // the floor selector: the storeys above the picked one lifted away as ghosts, those below in EXTENSION_3D's below
-    ghost: new THREE.MeshBasicMaterial({ color: T.fade.toward, toneMapped: false, transparent: true, opacity: T.fade.faceOpacity, depthWrite: false, side: THREE.DoubleSide }),
-    grey: new THREE.MeshBasicMaterial({ color: T.below.face, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
     line: new THREE.LineBasicMaterial({ vertexColors: true, toneMapped: false }),
-    fadedLine: new THREE.LineBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: T.fade.lineOpacity, depthWrite: false }),
-    faint: new THREE.LineBasicMaterial({ color: T.below.line, toneMapped: false }),
+    fadedLine: new THREE.LineBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: T.ghost.edgeOpacity, depthWrite: false }),
   }), [T, H]);
   useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
 
@@ -140,55 +136,60 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
 
   const groups = useRef<(THREE.Group | null)[]>([]);
   const n = ext3d.storeys.length;
-  const lift = useRef<number[]>([]);
-  const target = (i: number) => (sel !== null && i > sel ? LIFT_M : 0);
   const place = () => {
     const k = spread.current;
     for (let i = 0; i < n; i++) {
       const g = groups.current[i];
       if (!g) continue;
       const dy = built.storeys[i]?.dy ?? 0;
-      g.position.set(0, k * i * built.h + (lift.current[i] ?? 0), (1 - k) * dy);
+      g.position.set(0, k * i * built.h, (1 - k) * dy);
     }
   };
   const last = useRef(spread.current);
-  useFrame((_, dt) => {
-    let moving = false;
-    for (let i = 0; i < n; i++) {
-      const t = target(i);
-      const l = lift.current[i] ?? 0;
-      if (Math.abs(l - t) > 1e-3) {
-        const step = (LIFT_M / LIFT_S) * Math.min(dt, 0.05);
-        lift.current[i] = l < t ? Math.min(t, l + step) : Math.max(t, l - step);
-        moving = true;
-      } else lift.current[i] = t;
-    }
-    if (moving || last.current !== spread.current) {
+  useFrame(() => {
+    if (last.current !== spread.current) {
       last.current = spread.current;
       place();
       invalidate();
     }
   });
+
+  // the storeys drawn: the one picked alone, else the selected apartments' storeys, else all (build.ts storeysShown)
+  const shown = useMemo(() => {
+    const layouts = data.model.layouts;
+    const fis = data.selection.map((it) => {
+      const a = data.model.apartments.find((x) => x.id === it.apartment);
+      return a ? layouts.findIndex((l) => l.floor === a.floor) : -1;
+    });
+    return storeysShown(n, sel, fis);
+  }, [n, sel, data.selection, data.model]);
+  const lowest = Math.min(...shown);
   useEffect(() => {
     place();
     invalidate();
-  }, [geos, sel, frame.anchor.x, frame.anchor.z, frame.bearingDeg, frame.baseY]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [geos, shown, frame.anchor.x, frame.anchor.z, frame.bearingDeg, frame.baseY]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // the apartments and rooms selected, outlined in clay over the storey's top
+  // a room selected: its box outlined in clay all round (top, corners, foot); a selected apartment is marked by being
+  // the one drawn solid among ghosts, in the same white dash as every apartment
   const marks = useMemo(() => {
-    const out = new Map<number, [number, number, number][][]>();
+    const out = new Map<number, [number, number, number][]>();
     const layouts = data.model.layouts;
     for (const it of data.selection) {
+      if (!it.room) continue;
       const a = data.model.apartments.find((x) => x.id === it.apartment);
       if (!a) continue;
       const fi = layouts.findIndex((l) => l.floor === a.floor);
-      const unit = layouts[fi]?.units.find((u) => u.id === a.unitId);
-      if (!unit) continue;
-      const room = it.room ? data.model.shown[a.id]?.drawing?.rooms.find((r) => r.key === it.room?.key) : null;
-      const rings = room ? room.rings.map((r) => r.map(([x, y]) => ({ x, y }))) : unit.rings;
-      const y = (ext3d.storeys[fi]?.top ?? built.h) + EXT_M.dashOver + 0.03;
+      const room = data.model.shown[a.id]?.drawing?.rooms.find((r) => r.key === it.room?.key);
+      if (!room || fi < 0) continue;
+      const top = (ext3d.storeys[fi]?.top ?? built.h) + EXT_M.dashOver + 0.02, foot = EXT_M.card + 0.02;
       const list = out.get(fi) ?? [];
-      for (const r of rings) if (r.length > 2) list.push([...r, r[0]].map((p) => [p.x, y, p.y] as [number, number, number]));
+      for (const r of room.rings) {
+        const o = r.length > 1 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1] ? r.slice(0, -1) : r;
+        o.forEach((p, k) => {
+          const q = o[(k + 1) % o.length];
+          list.push([p[0], top, p[1]], [q[0], top, q[1]], [p[0], foot, p[1]], [q[0], foot, q[1]], [p[0], foot, p[1]], [p[0], top, p[1]]);
+        });
+      }
       out.set(fi, list);
     }
     return out;
@@ -243,54 +244,43 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
         const r = gl.domElement.getBoundingClientRect();
         return { apartment: a.id, x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
       },
+      // where an apartment's middle stands in the world, at its storey's top (for a close view)
+      centreOf: (id: string) => {
+        const a = data.model.apartments.find((x) => x.id === id);
+        const fi = a ? data.model.layouts.findIndex((l) => l.floor === a.floor) : -1;
+        const rooms = a ? data.model.shown[a.id]?.drawing?.rooms ?? [] : [];
+        const g = groups.current[fi];
+        const pts = rooms.flatMap((r) => r.rings[0] ?? []);
+        if (!g || !pts.length) return null;
+        const x = pts.reduce((s2, p) => s2 + p[0], 0) / pts.length, y = pts.reduce((s2, p) => s2 + p[1], 0) / pts.length;
+        return g.localToWorld(new THREE.Vector3(x, built.h, y)).toArray();
+      },
     };
     return () => { delete w.__ext3d; };
   }, [ext3d, data, built, n, camera, gl]);
 
-  // Walls: the carrying walls of the structure run along the boxes' tops, each in its utilisation's colour (ui's
-  // utilColour3D: the measure ramp from sand, so a low value does not read as white on the light base); faded with the
-  // rest while an apartment is selected; the walls that do not carry stay the rooms' thin lines
-  const loads = useMemo(() => built.loads.map((ws) => {
-    if (!ws.length) return null;
-    const y = built.h + EXT_M.loadOver;
-    const pts: [number, number, number][] = [], cols: [number, number, number][] = [];
-    for (const w of ws) {
-      const c = new THREE.Color(utilColour3D(w.util));
-      pts.push([w.a[0], y, w.a[1]], [w.b[0], y, w.b[1]]);
-      cols.push([c.r, c.g, c.b], [c.r, c.g, c.b]);
-    }
-    return { pts, cols };
-  }), [built]);
   const dash = T.apartmentLine;
-  const dashFaded = fade3D(dash.colour, T.fade);
+  const white = dashColour(T);
   return (
     <group position={[frame.anchor.x, frame.baseY, frame.anchor.z]} rotation-y={frameAngle(frame.bearingDeg)}>
       {ext3d.storeys.map((s, i) => {
-        const ghost = sel !== null && i > sel;
-        const grey = sel !== null && i < sel;
+        if (!shown.has(i)) return null;
         const g = geos[i];
-        const plain = !ghost && !grey;
         return (
           <group key={i} ref={(x) => { groups.current[i] = x; }}>
-            <mesh geometry={g.solid} material={ghost ? mats.ghost : grey ? mats.grey : mats.solid} onClick={onClick(i)} raycast={ghost ? noRaycast : THREE.Mesh.prototype.raycast} renderOrder={ghost ? 2 : 0} />
-            {g.faded && <mesh geometry={g.faded} material={ghost ? mats.ghost : grey ? mats.grey : mats.faded} onClick={onClick(i)} raycast={ghost ? noRaycast : THREE.Mesh.prototype.raycast} renderOrder={2} />}
-            {g.shaft && <mesh geometry={g.shaft} material={ghost ? mats.ghost : grey ? mats.grey : mats.shaft} onClick={onClick(i)} raycast={ghost ? noRaycast : THREE.Mesh.prototype.raycast} renderOrder={2} />}
-            {g.missing && <mesh geometry={g.missing} material={ghost ? mats.ghost : grey ? mats.grey : mats.missing} onClick={onClick(i)} raycast={ghost ? noRaycast : THREE.Mesh.prototype.raycast} renderOrder={3} />}
-            {!ghost && <lineSegments geometry={g.lines} material={grey ? mats.faint : mats.line} raycast={noRaycast} />}
-            {plain && g.fadedLines && <lineSegments geometry={g.fadedLines} material={mats.fadedLine} raycast={noRaycast} renderOrder={2} />}
-            {plain && s.dashed.length > 1 && dash.gapColour && (
-              <Line points={s.dashed} segments color={dash.gapColour} lineWidth={dash.widthPx} raycast={noRaycast} renderOrder={4} />
+            <mesh geometry={g.solid} material={mats.solid} onClick={onClick(i)} />
+            {g.faded && <mesh geometry={g.faded} material={mats.faded} onClick={onClick(i)} renderOrder={2} />}
+            {g.shaft && <mesh geometry={g.shaft} material={mats.shaft} onClick={onClick(i)} renderOrder={2} />}
+            {g.missing && <mesh geometry={g.missing} material={mats.missing} onClick={onClick(i)} renderOrder={3} />}
+            <lineSegments geometry={g.lines} material={mats.line} raycast={noRaycast} />
+            {g.fadedLines && <lineSegments geometry={g.fadedLines} material={mats.fadedLine} raycast={noRaycast} renderOrder={2} />}
+            {s.dashed.length > 1 && (
+              <Line points={s.dashed} segments color={white} lineWidth={dash.widthPx} dashed dashSize={dash.dashM} gapSize={dash.gapM} raycast={noRaycast} renderOrder={5} />
             )}
-            {plain && s.dashed.length > 1 && (
-              <Line renderOrder={5} points={s.dashed} segments color={dash.colour} lineWidth={dash.widthPx} dashed dashSize={dash.dashM} gapSize={dash.gapM} raycast={noRaycast} />
+            {i === lowest && s.foot.length > 1 && (
+              <Line points={s.foot} segments color={white} lineWidth={dash.widthPx} dashed dashSize={dash.dashM} gapSize={dash.gapM} raycast={noRaycast} renderOrder={5} />
             )}
-            {plain && s.dashedFaded.length > 1 && (
-              <Line points={s.dashedFaded} segments color={dashFaded} lineWidth={dash.widthPx} dashed dashSize={dash.dashM} gapSize={dash.gapM} transparent opacity={T.fade.lineOpacity} depthWrite={false} raycast={noRaycast} />
-            )}
-            {plain && loads[i] && (C.mode === "rooms"
-              ? <Line points={loads[i]!.pts} vertexColors={loads[i]!.cols} segments lineWidth={EXT_M.loadPx} transparent opacity={T.fade.lineOpacity} depthWrite={false} raycast={noRaycast} />
-              : <Line points={loads[i]!.pts} vertexColors={loads[i]!.cols} segments lineWidth={EXT_M.loadPx} raycast={noRaycast} />)}
-            {!ghost && (marks.get(i) ?? []).map((pts, k) => <Line key={k} points={pts} color={SITE_3D[dark ? "dark" : "light"].pick.line} lineWidth={3} raycast={noRaycast} />)}
+            {(marks.get(i)?.length ?? 0) > 1 && <Line points={marks.get(i)!} segments color={SITE_3D[dark ? "dark" : "light"].pick.line} lineWidth={3} raycast={noRaycast} renderOrder={6} />}
           </group>
         );
       })}

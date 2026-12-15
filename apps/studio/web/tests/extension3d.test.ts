@@ -6,12 +6,12 @@
 // is light once an extension stands and the clay pick before one or while the building is set up.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EXTENSION_3D, MEASURE_RAMP, SITE_3D, TYPE_COLOUR, fade3D, rampColour, roomLine3D } from "@spatialtimber/ui";
+import { EXTENSION_3D, MEASURE_RAMP, SITE_3D, TYPE_COLOUR, rampColour, roomLine3D } from "@spatialtimber/ui";
 import { extStyle, readExtStyle } from "../src/site/extension3d/style";
-import { baseOf, colours } from "../src/site/extension3d/colours";
+import { baseOf, colours, dashColour } from "../src/site/extension3d/colours";
 import { core3d, coreTypeFor, entryOf } from "../src/site/extension3d/core";
 import type { Quad } from "../src/site/extension3d/core";
-import { buildExtension, EXT_M } from "../src/site/extension3d/build";
+import { buildExtension, EXT_M, storeysShown } from "../src/site/extension3d/build";
 import type { ExtLayer } from "../src/site/extension3d/build";
 import type { StoreysData } from "../src/site/storeysData";
 import type { XY } from "../src/design/model";
@@ -42,34 +42,40 @@ test("by default every room in its apartment's type colour, its line a darker hu
   assert.equal(c.shared("tread").col, D.core.tread);
 });
 
-test("an apartment selected: its rooms in the room colours, everything else faded to near transparent", () => {
+test("an apartment selected: its rooms in the room colours, everything else a ghost (its own colour, the ghost's edge)", () => {
   for (const dark of [true, false]) {
     const T = EXTENSION_3D[dark ? "dark" : "light"];
     const c = colours({ dark, typeOf, selection: [{ apartment: "A", room: null, design: null }], paint: null });
     assert.equal(c.mode, "rooms");
     assert.deepEqual(c.room("A", bed), { col: T.room.bedroom, line: T.roomLine.bedroom, look: "solid" });
     assert.equal(c.room("A", kitchen).col, T.room.kitchen);
-    assert.deepEqual(c.room("B", bed), { col: fade3D(TYPE_COLOUR["4r"], T.fade), line: fade3D(roomLine3D(TYPE_COLOUR["4r"]), T.fade), look: "faded" });
+    assert.deepEqual(c.room("B", bed), { col: TYPE_COLOUR["4r"], line: T.ghost.edge, look: "faded" });
     assert.equal(c.apartment("B").look, "faded");
     assert.equal(c.apartment("unknown").look, "faded", "the rest fades, a missing place too");
-    assert.deepEqual(c.shared(), { col: fade3D(T.core.floor, T.fade), line: fade3D(T.core.line, T.fade), look: "faded" });
-    assert.ok(T.fade.faceOpacity <= 0.2, "near transparent");
+    assert.deepEqual(c.shared(), { col: T.core.floor, line: T.ghost.edge, look: "faded" });
+    assert.ok(T.ghost.faceOpacity >= 0.08 && T.ghost.faceOpacity <= 0.12, "semi-transparent as the old demonstrator's ghosts");
   }
 });
 
-test("a measure shown overrides the selection: its ramp; a room it leaves out faded; an apartment without a value missing", () => {
+test("a measure shown: its ramp; a room it leaves out faded; an apartment without a value missing; the others ghosts while one is selected", () => {
   const paint = { line: "daylight", title: "Daylight", units: [{ apartment: "A", room: "r1", t: 0, miss: false }, { apartment: "A", room: "r2", t: 0.95, miss: false }, { apartment: "B", room: null, t: 0.5, miss: true }] };
   const c = colours({ dark: true, typeOf, selection: [{ apartment: "A", room: null, design: null }], paint });
   assert.equal(c.mode, "measure");
   assert.equal(c.room("A", bed).col, rampColour(0));
   assert.equal(c.room("A", kitchen).col, rampColour(0.95));
   assert.equal(c.room("A", { key: "r9", type: "WC" }).look, "faded");
-  assert.equal(c.room("B", bed).col, MEASURE_RAMP[9]);
-  assert.equal(c.room("B", bed).look, "solid", "no fade under a measure");
   assert.equal(c.apartment("A").col, rampColour(0.95));                // as one box: its worst room
-  assert.equal(c.apartment("C").look, "missing");
-  assert.equal(c.room("C", bed).look, "missing");
-  assert.equal(c.shared().look, "solid");
+  // A selected: B and C are ghosts in their measure colours
+  assert.equal(c.room("B", bed).col, MEASURE_RAMP[9]);
+  assert.equal(c.room("B", bed).look, "faded");
+  assert.equal(c.shared().look, "faded");
+  // nothing selected: everything in its value, the one without a value missing
+  const c0 = colours({ dark: true, typeOf, selection: [], paint });
+  assert.equal(c0.room("B", bed).col, MEASURE_RAMP[9]);
+  assert.equal(c0.room("B", bed).look, "solid");
+  assert.equal(c0.apartment("C").look, "missing");
+  assert.equal(c0.room("C", bed).look, "missing");
+  assert.equal(c0.shared().look, "solid");
 });
 
 test("the base building: light once an extension stands, the clay pick before one and while Building is set up", () => {
@@ -159,28 +165,53 @@ test("Cardboard: room boxes of the storey's height, white card floors, the dashe
     for (let i = 1; i < s.solid.positions.length; i += 3) ys.add(Math.round(s.solid.positions[i] * 1000) / 1000);
     assert.ok(ys.has(EXT_M.card));
   }
-  // the dashed line: down the corners from the top, and round the foot of the first storey only
-  const foot = (s: (typeof b.storeys)[number]) => s.dashed.filter((p) => Math.abs(p[1] - EXT_M.card) < 1e-6).length;
-  assert.ok(foot(b.storeys[0]) > 0 && foot(b.storeys[1]) === 0);
+  // the dashed line: along the top and down the corners; its foot ring apart (drawn on the lowest storey shown)
+  for (const s of b.storeys) {
+    assert.equal(s.dashed.filter((p) => Math.abs(p[1] - EXT_M.card) < 1e-6).length, 0, "no foot in the top line");
+    assert.ok(s.foot.length > 0 && s.foot.every((p) => Math.abs(p[1] - EXT_M.card) < 1e-6));
+  }
 });
 
-test("Cardboard with an apartment selected: it stays solid, the rest goes to the faded layers", () => {
+test("Cardboard with an apartment selected: it stays solid, the rest goes to the ghost layers", () => {
   const c = colours({ dark: false, typeOf, selection: [{ apartment: "A", room: null, design: null }], paint: null });
   const b = buildExtension(data(), c, 3, 0.12);
   const L = EXTENSION_3D.light;
   for (const s of b.storeys) {
     assert.ok(hasColour(s.solid, L.room.bedroom) && hasColour(s.solid, L.room.kitchen), "A's rooms solid");
     assert.ok(!hasColour(s.solid, L.core.floor), "the core and the corridor fade with the rest");
-    assert.ok(hasColour(s.faded, fade3D(TYPE_COLOUR["4r"], L.fade)));
-    assert.ok(hasColour(s.faded, fade3D(L.core.floor, L.fade)));
+    assert.ok(hasColour(s.faded, TYPE_COLOUR["4r"]), "a ghost keeps its own colour");
+    assert.ok(hasColour(s.faded, L.core.floor));
     assert.equal(s.missing.length, 0, "a missing place fades too");
-    assert.ok(s.dashedFaded.length > 0 && s.dashed.length > 0);
+    // one white dash for every apartment, the ghosts too: as many line points as without a selection
+    assert.equal(s.dashed.length, buildExtension(data(), colours({ dark: false, typeOf, selection: [], paint: null }), 3, 0.12).storeys[s.index].dashed.length);
     assert.ok(s.fadedLines.positions.length > 0);
     assert.equal(s.shaft.positions.length, 0, "the shaft fades with the rest");
-    // fade.roomLines false: a faded apartment keeps no room lines, only its dashed outline; the faded thin lines are the
-    // core's and the corridor's
-    assert.equal(L.fade.roomLines, false);
-    const only = [1, 3, 5].map((i) => lin(parseInt(fade3D(L.core.line, L.fade).slice(i, i + 2), 16) / 255));
-    for (let i = 0; i < s.fadedLines.colors.length; i += 3) assert.ok(only.every((v, k) => Math.abs(s.fadedLines.colors[i + k] - v) < 1e-4), "no faded room line");
+    // the ghosts' edges (rooms, cores, corridors) all in the ghost's edge colour
+    const only = [1, 3, 5].map((i) => lin(parseInt(L.ghost.edge.slice(i, i + 2), 16) / 255));
+    for (let i = 0; i < s.fadedLines.colors.length; i += 3) assert.ok(only.every((v, k) => Math.abs(s.fadedLines.colors[i + k] - v) < 1e-4), "a ghost edge");
   }
+});
+
+test("the storeys drawn: the one picked alone, else the selected apartments' storeys, else all", () => {
+  assert.deepEqual([...storeysShown(3, null, [])], [0, 1, 2]);
+  assert.deepEqual([...storeysShown(3, 1, [])], [1]);
+  assert.deepEqual([...storeysShown(3, 1, [2])], [1], "the picked storey wins");
+  assert.deepEqual([...storeysShown(3, null, [2, 2])], [2]);
+  assert.deepEqual([...storeysShown(3, null, [0, 2])].sort(), [0, 2]);
+  assert.deepEqual([...storeysShown(3, null, [-1])], [0, 1, 2], "a selection not on a storey: all");
+});
+
+test("the dashed apartment line is white in both themes; under a measure the apartments not selected are ghosts", () => {
+  for (const dark of [true, false]) {
+    assert.equal(dashColour(EXTENSION_3D[dark ? "dark" : "light"]).toUpperCase(), "#FFFFFF");
+    assert.equal(EXTENSION_3D[dark ? "dark" : "light"].apartmentLine.gapColour, null, "the gaps stay empty");
+  }
+  const paint = { line: "daylight", title: "Daylight", units: [{ apartment: "A", room: null, t: 0.2, miss: false }, { apartment: "B", room: null, t: 0.8, miss: false }] };
+  const c = colours({ dark: true, typeOf, selection: [{ apartment: "A", room: null, design: null }], paint });
+  assert.equal(c.mode, "measure");
+  assert.equal(c.apartment("A").look, "solid");
+  assert.equal(c.apartment("B").look, "faded");
+  assert.equal(c.apartment("B").col, rampColour(0.8));
+  assert.equal(c.apartment("C").look, "faded", "a ghost without a value is no hatch, a ghost");
+  assert.equal(c.shared().look, "faded");
 });

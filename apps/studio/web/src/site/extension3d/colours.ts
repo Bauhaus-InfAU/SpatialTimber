@@ -1,21 +1,24 @@
 // The colours of the extension in 3D, style A "Cardboard" (ui's EXTENSION_3D), after the old demonstrator's three colour
 // modes. By default every apartment in its type's colour (the program fit, as the plan at the apartments' level). One or
 // more apartments selected: their rooms in the room colours, everything else (the other apartments, the corridors, the
-// cores) faded to near transparent and very light (`fade3D`). A measure shown in the Performance panel (its paint,
+// cores) ghosts as in the old demonstrator (EXTENSION_3D ghost: faces in their own colour near transparent, room edges
+// light; build.ts and Extension3D.tsx draw only the selected apartments' storeys). A measure shown in the Performance panel (its paint,
 // ui/MeasurePaint.tsx) overrides both: every room or apartment with a value on the oat to clay ramp, a room the measure
-// leaves out in an apartment it measures faded (as the plan fades it), an apartment without any value missing. A place
+// leaves out in an apartment it measures a ghost (as the plan fades it), an apartment without any value missing; with
+// apartments selected the others are ghosts in their measure colours. A place
 // in the floor plan without an apartment (no type colour) is missing too: no face, a drifting hatch (build.ts,
 // Extension3D.tsx). Every line is a darker hue of its own face (`roomLine3D`). Pure: no React, no three.
-import { EXTENSION_3D, MEASURE_RAMP, fade3D, rampColour, roomGroup, roomLine3D } from "@spatialtimber/ui";
+import { EXTENSION_3D, MEASURE_RAMP, rampColour, roomGroup, roomLine3D } from "@spatialtimber/ui";
 import type { Extension3DTheme, Site3DState } from "@spatialtimber/ui";
 import type { Paint, PaintUnit } from "../../studio/perfBrush";
 import type { SelectionItem } from "../../studio/contract";
 
 export type ColourMode = "type" | "rooms" | "measure";
-/** How a face is drawn: in its colour, faded (the rest while an apartment is selected; a room a measure leaves out), or
+/** How a face is drawn: in its colour, faded (a ghost: the rest while an apartment is selected; a room a measure leaves out), or
  *  missing (no face, the hatch). */
 export type Look = "solid" | "faded" | "missing";
-/** A face's colour and its line's (both already faded where the look is "faded"). */
+/** A face's colour and its line's (a ghost keeps its face colour, drawn at EXTENSION_3D ghost.faceOpacity; its edges in
+ *  ghost.edge). */
 export type Face = { col: string; line: string; look: Look };
 
 export type Colours = {
@@ -32,9 +35,9 @@ export type Colours = {
   selected: ReadonlySet<string>;
 };
 
-/** A face in its colour, or faded by the theme's fade. */
+/** A face in its colour, or a ghost (its own colour, the ghost's edge). */
 export function face(col: string, look: Look, T: Extension3DTheme, line = roomLine3D(col)): Face {
-  return look === "faded" ? { col: fade3D(col, T.fade), line: fade3D(line, T.fade), look } : { col, line, look };
+  return look === "faded" ? { col, line: T.ghost.edge, look } : { col, line, look };
 }
 const MISSING = (T: Extension3DTheme): Face => ({ col: T.missing.hatch, line: T.missing.edge, look: "missing" });
 
@@ -64,7 +67,11 @@ export function colours(a: { dark: boolean; typeOf: (apt: string) => string | nu
   };
   if (a.paint && a.paint.units.length) {
     const by = byApartment(a.paint);
-    const apartment = (apt: string): Face => {
+    // apartments selected under a measure: they keep their values, the rest are ghosts in theirs
+    const ghost = (apt: string) => selected.size > 0 && !selected.has(apt);
+    const fadeIf = (apt: string, f: Face): Face => (!ghost(apt) ? f : f.look === "solid" ? face(f.col, "faded", T, f.line) : f.look === "missing" ? white("faded")() : f);
+    const apartment = (apt: string): Face => fadeIf(apt, apartment0(apt));
+    const apartment0 = (apt: string): Face => {
       const x = by.get(apt);
       if (!x) return MISSING(T);
       if (x.all) return face(unitColour(x.all), "solid", T);
@@ -72,14 +79,15 @@ export function colours(a: { dark: boolean; typeOf: (apt: string) => string | nu
       const worst = [...x.rooms.values()].sort((p, q) => q.t - p.t)[0];
       return worst ? face(unitColour(worst), "solid", T) : MISSING(T);
     };
-    const room = (apt: string, r: { key: string; type: string }): Face => {
+    const room = (apt: string, r: { key: string; type: string }): Face => fadeIf(apt, room0(apt, r));
+    const room0 = (apt: string, r: { key: string; type: string }): Face => {
       const x = by.get(apt);
       if (!x) return MISSING(T);
       const u = x.rooms.get(r.key) ?? x.all;
-      // a room the measure leaves out (a bathroom under Daylight): faded in its room colour, as the plan fades it
+      // a room the measure leaves out (a bathroom under Daylight): a ghost in its room colour, as the plan fades it
       return u ? face(unitColour(u), "solid", T) : face(T.room[roomGroup(r.type)], "faded", T, T.roomLine[roomGroup(r.type)]);
     };
-    return { mode: "measure", dark: a.dark, T, apartment, room, shared: white("solid"), selected };
+    return { mode: "measure", dark: a.dark, T, apartment, room, shared: white(selected.size ? "faded" : "solid"), selected };
   }
   if (selected.size) {
     return {
@@ -98,6 +106,10 @@ export function colours(a: { dark: boolean; typeOf: (apt: string) => string | nu
   }
   return { mode: "type", dark: a.dark, T, apartment: (apt) => typed(apt), room: (apt) => typed(apt), shared: white("solid"), selected };
 }
+
+/** The dashed apartment line's colour: white in both themes (EXTENSION_3D apartmentLine, as the old demonstrator's), its
+ *  gaps empty. */
+export const dashColour = (T: Extension3DTheme): string => T.apartmentLine.colour;
 
 const hex2 = (h: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
 
