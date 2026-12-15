@@ -2,7 +2,7 @@
 // and without a box (head A), the rooms as blocks by area in their score colour, every room with its score large
 // (the room list, "score leads"), and for a selected room its score, what does not fit and why, drawn from the engine's
 // own library. Every number and reason comes from the engine's answer and the pinned library; nothing is invented.
-import { Icon, rampColour, roomGroup } from "@spatialtimber/ui";
+import { Icon, inkOn, rampColour, roomGroup } from "@spatialtimber/ui";
 import type { LibEntry, Pt, Rules, Variant } from "./engine/types";
 import { ROOM_TYPES, area, bounds, furnisherName, pieceName, roomLabel } from "./model";
 import type { Step } from "./engine/types";
@@ -75,7 +75,8 @@ export function ScoreLabel({ v, furnished }: { v: RoomVerdict | undefined; furni
   if (!furnished) return <span className="fu-badge none">–</span>;
   if (!v) return <span className="fu-badge none">…</span>;
   if (!v.ok) return <span className="fu-badge bad">fails</span>;
-  return <span className="fu-badge" style={{ background: rampColour(v.score, LO, 100.01) }}>{Math.round(v.score)}</span>;
+  const bg = rampColour(v.score, LO, 100.01);
+  return <span className="fu-badge" style={{ background: bg, color: inkOn(bg) }}>{Math.round(v.score)}</span>;
 }
 
 // ---- the room list (boards R1, R3, R5): every room, its plan colour, name, area and its score label. This replaces the "score leads" list. The engine's reason shows as the row's tooltip.
