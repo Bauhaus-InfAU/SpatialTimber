@@ -183,7 +183,7 @@ export function RightPanel({ options, shown, types, pick, onPick, sortBy, onSort
   return (
     <>
       {go}
-      <Section fold title="The option on the canvas" summary={`${units.length} apts${total != null ? ` · all ${total.toFixed(2)}` : ""}`} tag={`${units.length} apts · ${avg.toFixed(1)} m² avg${total != null ? ` · all ${total.toFixed(2)}` : ""}`}>
+      <Section fold title="The option on the canvas" summary={`${units.length} apts${total != null ? ` · all ${total.toFixed(2)}` : ""}`} tag={`${units.length} apts · ${avg.toFixed(1)} m²`} note={total != null ? `All measures together: ${total.toFixed(2)} of 1` : undefined}>
         <Measures options={options} pick={pick} types={types} scores={scores} on={measure} setOn={onMeasure} onHot={onHot} range={range} setRange={setRange} />
       </Section>
       <Section fold summary={`no. ${pick + 1} on the canvas`} title={rows.length < all.length ? `${rows.length} of ${options.length} options in the range` : `${options.length} options, ranked`} tag={scores?.state === "asking" ? "scoring" : scores?.state === "off" ? "scores not available" : undefined}>
