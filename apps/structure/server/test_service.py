@@ -131,6 +131,12 @@ def test_check():
     assert st == 200, v1
     assert len(v1["storeys"]) == 4 and len(v1["supports"]) == 18
     assert all("u" in c and "d" in c for s in v1["storeys"] for c in s["slab"])
+    # without the facade: only the cores' and the drawn walls stand, the supports stay on the outline, the load rises
+    st, v0 = call("POST", "/api/structure/check", {"building": {**b, "facade": False}, "walls": one, "client": "test"})
+    assert st == 200, v0
+    roles = {w["role"] for s in v0["storeys"] for w in s["walls"]}
+    assert "facade" not in roles and "core" in roles and len(v0["supports"]) == 18, roles
+    assert v0["measures"]["p99_util"] > v1["measures"]["p99_util"], (v0["measures"], v1["measures"])
     st, v3 = call("POST", "/api/structure/check", {"building": b, "walls": [wall(k, w["a"][0]) for k in range(3) for w in one], "client": "test",
                                                    "suggest": {"add": 3, "remove": 3}})
     assert st == 200, v3

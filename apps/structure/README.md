@@ -47,7 +47,7 @@ All under `/api/`, JSON, from 127.0.0.1 only; the full description with examples
 |---|---|
 | `GET /api/health` | the service and the model: loading, ready or failed; the engine, weights hash, device; what it is doing |
 | `GET /api/routes` | the routes offered |
-| `POST /api/structure/check` | this page's question: a building as drawn (outline, floors, supports, cores, walls), the utilisation of every wall piece and slab cell, the building's measures, and with `suggest` the walls that would help most to add or could be taken out |
+| `POST /api/structure/check` | this page's question: a building as drawn (outline, floors, supports, cores, walls; `facade: false` leaves the facade walls out), the utilisation of every wall piece and slab cell, the building's measures, and with `suggest` the walls that would help most to add or could be taken out |
 | `POST /api/structure/predict` | one prediction of a studio request with the walls as placed |
 | `POST /api/structure/runs` | a full structure run of the studio (walls, then thinning), queued; `GET .../runs/{run}`, `.../result`, `.../partial`, `.../live`, `POST .../cancel` follow it |
 | `POST /api/structure/outlines` | the outline measures of many studio requests, for ranking |

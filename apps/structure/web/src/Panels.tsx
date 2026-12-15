@@ -15,9 +15,9 @@ import type { Measure, Pick } from "./model";
 const Note = ({ children }: { children: ReactNode }) => <p className="sc-note">{children}</p>;
 
 // ---------------------------------------------------------------- left
-export function LeftPanel({ b, setup, layer, onLayer, floors, onFloors, scope, onScope, nWalls, onClearWalls, tab, disabled }: {
+export function LeftPanel({ b, setup, layer, onLayer, floors, onFloors, scope, onScope, facade, onFacade, nWalls, onClearWalls, tab, disabled }: {
   b: Building; setup: BuildingSetup; layer: BuildingPart | null; onLayer: (l: BuildingPart | null) => void; floors: number; onFloors: (n: number) => void;
-  scope: "one" | "all"; onScope: (s: "one" | "all") => void; nWalls: number; onClearWalls: () => void; tab: "check" | "ask"; disabled?: boolean;
+  scope: "one" | "all"; onScope: (s: "one" | "all") => void; facade: boolean; onFacade: (on: boolean) => void; nWalls: number; onClearWalls: () => void; tab: "check" | "ask"; disabled?: boolean;
 }) {
   const bTag = `${floors} floors · ${b.columns.length} columns`, wTag = nWalls ? `${nWalls} drawn` : "none yet";
   return (
@@ -30,6 +30,9 @@ export function LeftPanel({ b, setup, layer, onLayer, floors, onFloors, scope, o
       <Section title={tab === "check" ? "2 · Walls" : "2 · Walls by hand"} tag={wTag} fold summary={wTag}>
         <div className="st-rows">
           <ValueRow label="Draw on"><LayerChoice<"one" | "all"> label="Draw on" value={scope} disabled={disabled} onPick={onScope} options={[{ id: "one", label: "this floor" }, { id: "all", label: "every floor" }]} /></ValueRow>
+          <ValueRow label="Facade walls" title={facade ? "The outline stands as walls on every floor" : "Off: the building stands on its cores and the walls you draw"}>
+            <label className="st-toggle" aria-label="Facade walls"><input type="checkbox" checked={facade} disabled={disabled} onChange={(e) => onFacade(e.target.checked)} /><span className="track" /></label>
+          </ValueRow>
           <ValueRow label="Grid" title="Walls run from wall to wall on a 0.625 m grid"><span className="sc-val">0.625 m, wall to wall</span></ValueRow>
         </div>
         <LayerNote>{layer ? "Close the building's section to draw walls." : tab === "check" ? "Drag on a floor to draw a wall; click a wall for its menu. Each change is checked at once." : "Drag on a plan to draw a wall; click one for its menu. The model's pick follows every change."}</LayerNote>
@@ -176,7 +179,7 @@ export function AskPanel({ res, mode, onMode, rec, recN, nRecs, onApply, onNextB
       <Section title="The building now" fold summary={`utilisation ${pc(m.p99_util)} · deflection ${pc(m.max_disp_mm / dRef)}`}><div className="st-rows">
         <Row name="Utilisation" sub="99 of 100 spots use less" value={pc(m.p99_util)} />
         <Row name="Deflection" sub="the most a slab bends, against no inner walls" value={pc(m.max_disp_mm / dRef)} />
-        <Row name="Walls" sub="all floors, facade and cores included" value={`${m.wall_m.toFixed(0)} m`} />
+        <Row name="Walls" sub="all floors, every wall the model sees" value={`${m.wall_m.toFixed(0)} m`} />
       </div></Section>
     </>
   );

@@ -85,7 +85,7 @@ export const HOW: HowPage = {
           <StepSequence columns={4} title="Every time you draw a wall" steps={[
             { title: "Your plan", lines: ["The outline, its supports, the cores and your walls.", "Floor by floor, every point on the 0.625 m grid."], drawing: <PlanSketch /> },
             { title: "Onto the grid", lines: ["The long side along the 96 columns, the building centred.", "Larger than 19.375 × 59.375 m does not fit: the check stops."], drawing: <GridSketch /> },
-            { title: "Seventeen layers", lines: ["Per floor slab, X walls, Y walls; the roof; the supports.", "Facade and core walls are walls on every floor."], drawing: <StackSketch /> },
+            { title: "Seventeen layers", lines: ["Per floor slab, X walls, Y walls; the roof; the supports.", "Core walls, and the facade when on, are walls on every floor."], drawing: <StackSketch /> },
             { title: "Three helper layers", lines: ["Position along, position across, nearness to a support.", "The engine adds them: they tell the network where it is."], drawing: <HelperSketch /> },
             { title: "One pass", lines: ["20 layers in, 22 out, in one pass through the U-Net.", "About 5 ms on this machine's graphics card."], drawing: <NetSketch />, key: true },
             { title: "Units and mask", lines: ["Utilisation times 85, displacement times 10.", "Zero wherever the input has no material."], drawing: <ScaleSketch /> },

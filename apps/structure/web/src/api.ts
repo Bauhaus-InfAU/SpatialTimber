@@ -3,7 +3,7 @@
 import type { Pt } from "@spatialtimber/ui";
 
 export type Wall = { storey: number; a: Pt; b: Pt };
-export type CheckBuilding = { outline: Pt[]; floors: number; supports: Pt[]; cores: Pt[][] };
+export type CheckBuilding = { outline: Pt[]; floors: number; supports: Pt[]; cores: Pt[][]; facade?: boolean };
 export type Measures = { max_util: number; p99_util: number; mean_util: number; overloaded_px: number; max_disp_mm: number; wall_m: number; smooth: number; over_m: number; feasible?: boolean };
 export type Cell = { x: number; y: number; u: number; d: number };
 export type OutWall = { a: Pt; b: Pt; u: number; role: "facade" | "core" | "interior" };

@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AppShell, ContextMenu, Icon, Tip3D, UTIL_OVER_SWATCH, ZoomCanvas, useEngine, utilColour } from "@spatialtimber/ui";
 import type { MeasureRange, Pt } from "@spatialtimber/ui";
-import { PRESETS, blockedWhy, buildingOf, floorDy, stackBounds, useBuildingSetup } from "@spatialtimber/ui/building";
+import { PRESETS, placeColumns, blockedWhy, buildingOf, floorDy, stackBounds, useBuildingSetup } from "@spatialtimber/ui/building";
 import type { Building, BuildingPart } from "@spatialtimber/ui/building";
 import { Storeys3D } from "@spatialtimber/ui/storeys3d";
 import type { Hover3D, Look3D, Suggestion3D } from "@spatialtimber/ui/storeys3d";
@@ -12,7 +12,7 @@ import { check } from "./api";
 import type { CheckResult, Piece, Wall } from "./api";
 import { HOW } from "./how";
 import { TOOL_LINKS } from "./links";
-import { LIMITS, addPiece, canvasBox, coreBoxes, coresCanvas, cutOut, levelAt, loadStoreys, maxDefl, onlyShown, pc, pickAt, pickOnly, requestOf, sameWall, shownOf, tipOf, wallAt, wallFrom, wallLength, wallsInside } from "./model";
+import { LIMITS, addPiece, defaultWalls, canvasBox, coreBoxes, coresCanvas, cutOut, levelAt, loadStoreys, maxDefl, onlyShown, pc, pickAt, pickOnly, requestOf, sameWall, shownOf, tipOf, wallAt, wallFrom, wallLength, wallsInside } from "./model";
 import type { Measure, Pick, Shown } from "./model";
 import { AskPanel, LeftPanel, ResultPanel } from "./Panels";
 import type { AskMode, Step } from "./Panels";
@@ -27,20 +27,23 @@ const OFF_OPACITY = 0.3;
 const look3d = (on: Shown): Look3D => ({ slab: on.slabs ? "load" : "plain", walls: on.walls ? "load" : "plain", slabOpacity: on.slabs ? 1 : OFF_OPACITY, wallOpacity: on.walls ? 1 : OFF_OPACITY, hardFrom: 0 });
 const START = PRESETS.find((p) => p.key === "slab") ?? PRESETS[1] ?? PRESETS[0];
 const SUGGEST = { add: 5, remove: 5 };
+// a preset that comes without columns (the small and the long bar) gets the engine's columns, its cores kept: the
+// building here always rests on supports, also with the facade off
+const withSupports = (n: Building): Building => (n.preset !== "own" && !n.columns.length ? { ...n, withColumns: true, columns: placeColumns(n.outline.points, n.cores, n.facing) } : n);
 const stopped = (e: unknown) => (e as Error)?.name === "AbortError";
 
 export function App() {
   // ---- the building and the walls ----
-  const [b, setB] = useState<Building>(() => buildingOf(START));
+  const [b, setB] = useState<Building>(() => withSupports(buildingOf(START)));
   const [floors, setFloors] = useState(Math.min(LIMITS.maxFloors, START.floors));
-  const [walls, setWalls] = useState<Wall[]>([]);
+  const [walls, setWalls] = useState<Wall[]>(() => defaultWalls(buildingOf(START), Math.min(LIMITS.maxFloors, START.floors)));
   const [layer, setLayer] = useState<BuildingPart | null>(null);
   const [fitKey, setFitKey] = useState(0);
   const [scope, setScope] = useState<"one" | "all">("one");
   const changeBuilding = (next: Building) => { setB(next); setWalls((w) => wallsInside(w, next.outline.points, floors)); };
   const setup = useBuildingSetup({
-    value: b, onChange: (next, how) => (how?.live ? setB(next) : changeBuilding(next)),
-    onPreset: (p) => { setFloors(Math.min(LIMITS.maxFloors, p.floors)); setWalls([]); }, onFit: () => setFitKey((f) => f + 1),
+    value: b, onChange: (next, how) => (how?.live ? setB(withSupports(next)) : changeBuilding(withSupports(next))),
+    onPreset: (p) => { const n = Math.min(LIMITS.maxFloors, p.floors); setFloors(n); setWalls(defaultWalls(buildingOf(p), n)); }, onFit: () => setFitKey((f) => f + 1),
     onDrawn: () => setLayer(null), onSelect: setLayer,
   });
   const outlining = setup.editor.drawing;
@@ -49,6 +52,8 @@ export function App() {
 
   // ---- what is shown ----
   const [tab, setTab] = useState<"check" | "ask">("check");
+  // the facade's walls: off by default, the building standing on its cores and the walls drawn (the project lead, 2026-12-15)
+  const [facade, setFacade] = useState(false);
   const [measure, setMeasure] = useState<Measure>("util");
   const [range, setRange] = useState<MeasureRange | null>(null);
   const [fit3, setFit3] = useState(0);
@@ -69,7 +74,7 @@ export function App() {
   const [empty, setEmpty] = useState<CheckResult | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const req = useMemo(() => requestOf(b, floors), [b, floors]);
+  const req = useMemo(() => requestOf(b, floors, facade), [b, floors, facade]);
   const reqKey = JSON.stringify(req), wallsKey = JSON.stringify(walls);
   const shown = useRef<{ key: string; res: CheckResult } | null>(null);
   useEffect(() => {
@@ -172,7 +177,7 @@ export function App() {
       }
       const hit = levelAt(c, o, levels, 0.2);
       setFocus(hit?.level ?? null);
-      setPick(hit && live ? pickAt(live, walls, o, hit.level, hit.p, tol, pickOnly(colourOn), cores) : null);
+      setPick(hit && live ? pickAt(live, walls, facade ? o : [], hit.level, hit.p, tol, pickOnly(colourOn), cores) : null);
       setTipAt({ in: "plans", x: c[0] * view.s + view.tx, y: c[1] * view.s + view.ty });
       return;
     }
@@ -202,12 +207,12 @@ export function App() {
     autoId.current++; setAuto(false);
     if (outlining) setup.editor.cancelDraw();
     setup.select(null); setLayer(null);
-    setB(buildingOf(START)); setFloors(Math.min(LIMITS.maxFloors, START.floors)); setWalls([]);
-    setTab("check"); setMeasure("util"); setRange(null); setMode3d("exploded"); setFocus(null); setPick(null); setMenu(null); setDrawing(null); setShow({ slabs: true, walls: true });
+    setB(withSupports(buildingOf(START))); setFloors(Math.min(LIMITS.maxFloors, START.floors)); setWalls(defaultWalls(buildingOf(START), Math.min(LIMITS.maxFloors, START.floors)));
+    setTab("check"); setMeasure("util"); setRange(null); setMode3d("exploded"); setFocus(null); setPick(null); setMenu(null); setDrawing(null); setShow({ slabs: true, walls: true }); setFacade(false);
     setBefore(null); shown.current = null; setHistory([]); setStatus(null); setRecN(0); setAskMode("add"); setThreshold(1);
     setFitKey((f) => f + 1);
   };
-  const dirty = walls.length > 0 || b.preset !== START.key || floors !== START.floors || tab !== "check";
+  const dirty = JSON.stringify(walls) !== JSON.stringify(defaultWalls(buildingOf(START), Math.min(LIMITS.maxFloors, START.floors))) || facade || b.preset !== START.key || floors !== START.floors || tab !== "check";
 
   // ---- the frame ----
   const bounds = useMemo(() => { const s = stackBounds(o.length >= 3 ? o : [[0, 0], [10, 0], [10, 10], [0, 10]], floors + 1); return { x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1 }; }, [fitKey, floors]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -222,7 +227,7 @@ export function App() {
     const st = h && live && drawn ? drawn[h.level] : null;
     let p: Pick | null = null;
     if (h && st && live) {
-      if (h.kind === "wall" && colourOn.walls && h.wall != null) { const w = st.walls[h.wall]; if (w) p = pickAt(live, walls, o, h.level, [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], 0.05, "wall", cores); }
+      if (h.kind === "wall" && colourOn.walls && h.wall != null) { const w = st.walls[h.wall]; if (w) p = pickAt(live, walls, facade ? o : [], h.level, [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], 0.05, "wall", cores); }
       if (h.kind === "slab" && colourOn.slabs && h.cell != null) { const c = st.slab[h.cell]; if (c) p = pickAt(live, walls, o, h.level, [c.x + 0.3125, c.y + 0.3125], 0, "slab"); }
     }
     // kept inside the 3D box (it clips): the label stands centred above the point, about 170 px wide and 40 px tall
@@ -240,8 +245,8 @@ export function App() {
     </div>
   );
   const { state } = useEngine(pending);
-  const left = <LeftPanel b={b} setup={setup} layer={layer} onLayer={setLayer} floors={floors} onFloors={(n) => { setFloors(n); setWalls((ws) => ws.filter((w) => w.storey < n)); setFitKey((f) => f + 1); }}
-    scope={scope} onScope={setScope} nWalls={walls.length} onClearWalls={() => setWalls([])} tab={tab} disabled={auto} />;
+  const left = <LeftPanel b={b} setup={setup} layer={layer} onLayer={setLayer} floors={floors} onFloors={(n) => { setFloors(n); setWalls((ws) => [...ws.filter((w) => w.storey < n), ...defaultWalls(b, n).filter((w) => w.storey >= floors)]); setFitKey((f) => f + 1); }}
+    scope={scope} onScope={setScope} facade={facade} onFacade={setFacade} nWalls={walls.length} onClearWalls={() => setWalls([])} tab={tab} disabled={auto} />;
   // the 3D: on top of the result sidebar, fitted to its box; drag turns it, the wheel zooms, Fit turns it back
   const view3d = (
     <div className="sc-3dbox">
@@ -282,7 +287,7 @@ export function App() {
 
   return (
     <AppShell app="structure" engine={pending ? "busy" : state} links={TOOL_LINKS} how={HOW} headerRight={tabs}
-      onStartOver={startOver} startOverAsk={dirty ? "Back to the start building with no inner walls. Your building and its walls are cleared." : undefined}
+      onStartOver={startOver} startOverAsk={dirty ? "Back to the start building with its first walls. Your building and the walls you drew are cleared." : undefined}
       leftTitle="Input" rightTitle="Result" leftWidth={340} rightWidth={480} left={left} right={right}>
       <div className="sc-stage">
         <div className="sc-plans" {...setup.hostProps} ref={(el) => { setup.hostProps.ref.current = el; stage.current = el; }} onPointerLeave={() => { setFocus(null); setPick(null); setTipAt(null); }}>

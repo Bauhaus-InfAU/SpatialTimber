@@ -3,11 +3,12 @@ surrogate's raster, its loads and deflection, and, when asked, the gradient's su
 matters least, each suggestion checked exactly.
 
 Format structure-check@1 (request body of POST /api/structure/check):
-    {"building": {"outline": [[x, y], ...], "floors": 1..5, "supports": [[x, y], ...], "cores": [[[x, y], ...], ...]},
+    {"building": {"outline": [[x, y], ...], "floors": 1..5, "supports": [[x, y], ...], "cores": [[[x, y], ...], ...],
+                  "facade": true},                                     optional: false leaves the facade walls out
      "walls": [{"storey": 0.., "a": [x, y], "b": [x, y]}, ...],        interior walls the visitor drew, orthogonal
      "suggest": {"add": 5, "remove": 5, "length": 2.5}}                optional
-Metres, on the 0.625 m grid. The facade (the outline) and the cores' walls stand on every storey and are never
-suggested for removal. A support off the outline is moved to the nearest node of the outline.
+Metres, on the 0.625 m grid. The facade (the outline, unless "facade": false) and the cores' walls stand on every
+storey and are never suggested for removal. A support off the outline is moved to the nearest node of the outline.
 
 The engine is used as is: stbridge's encode (frame, steps, cell masks), evaluate (loaded pixels, metrics) and the
 gradient of thin.py (_Gradient: the smooth stress measure softplus(10 (u - 0.8)) / 10 summed over loaded pixels).
@@ -77,7 +78,8 @@ class Check:
         mask = E.cell_mask(f, [ring])
         for k in range(n + 1):
             x[E.slab_ch(k)][mask] = 1
-        facade = E.ring_steps(f, ring)
+        ring_steps = E.ring_steps(f, ring)
+        facade = ring_steps if bd.get("facade", True) else set()
         cores = set()
         for cr in bd.get("cores") or []:
             cores |= E.ring_steps(f, [{"x": float(p[0]), "y": float(p[1])} for p in cr])
@@ -90,8 +92,8 @@ class Check:
         for k in range(n):
             E.draw_steps(x, k, facade | cores | user[k])
         # supports: the nearest node of the outline
-        nodes = sorted({(r, c) for _, r, c in facade} | {(r, c + 1) for kd, r, c in facade if kd == "x"} |
-                       {(r + 1, c) for kd, r, c in facade if kd == "y"})
+        nodes = sorted({(r, c) for _, r, c in ring_steps} | {(r, c + 1) for kd, r, c in ring_steps if kd == "x"} |
+                       {(r + 1, c) for kd, r, c in ring_steps if kd == "y"})
         G = E.GRID
         placed = []
         for p in bd.get("supports") or []:

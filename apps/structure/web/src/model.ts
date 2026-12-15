@@ -19,9 +19,9 @@ const near = (a: number, b: number) => Math.abs(a - b) < EPS;
 export const pc = (u: number) => `${Math.round(u * 100)} %`;
 
 // ---------------------------------------------------------------- the question
-export function requestOf(b: Building, floors: number): CheckBuilding {
+export function requestOf(b: Building, floors: number, facade = false): CheckBuilding {
   return {
-    outline: b.outline.points.map((p) => [p[0], p[1]] as Pt), floors,
+    outline: b.outline.points.map((p) => [p[0], p[1]] as Pt), floors, facade,
     supports: b.columns.map((c) => [c.x, c.y] as Pt),
     cores: b.cores.map((s) => s.points.map((p) => [p.x, p.y] as Pt)),
   };
@@ -33,6 +33,28 @@ export const coreBoxes = (b: Building): Box[] => b.cores.map((s) => {
   const xs = s.points.map((p) => p.x), ys = s.points.map((p) => p.y);
   return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
 });
+/** the walls a building starts with (the project lead, 2026-12-15: a few inner walls in place of the facade, a little
+ *  different on every floor): a corridor wall along the cores' inner side and cross walls from the cores to the far
+ *  facade, in three patterns that turn floor by floor. Every point on the 0.625 m grid. */
+export function defaultWalls(b: Building, floors: number): Wall[] {
+  const o = b.outline.points, cs = coreBoxes(b).sort((p, q) => p.x0 - q.x0);
+  if (o.length < 3 || !cs.length) return [];
+  const X0 = Math.min(...o.map((p) => p[0])), X1 = Math.max(...o.map((p) => p[0])), Y0 = Math.min(...o.map((p) => p[1])), Y1 = Math.max(...o.map((p) => p[1]));
+  const first = cs[0], last = cs[cs.length - 1];
+  const top = Math.abs(first.y1 - Y1) <= Math.abs(first.y0 - Y0);       // the cores stand on the facade with the larger y
+  const yc = top ? first.y0 : first.y1, far = top ? Y0 : Y1;
+  const H = (k: number, xa: number, xb: number): Wall[] => (xb - xa >= 1 ? [{ storey: k, a: [xa, yc], b: [xb, yc] }] : []);
+  const V = (k: number, x: number): Wall[] => [{ storey: k, a: [x, Math.min(yc, far)], b: [x, Math.max(yc, far)] }];
+  const mid = snapG((first.x1 + (cs.length > 1 ? last.x0 : X1)) / 2);
+  const out: Wall[] = [];
+  for (let k = 0; k < floors; k++) {
+    const p = k % 3;
+    if (p === 0) out.push(...H(k, X0, first.x0), ...H(k, last.x1, X1));
+    else if (p === 1) out.push(...H(k, X0, first.x0), ...V(k, first.x1), ...V(k, cs.length > 1 ? last.x0 : first.x0));
+    else out.push(...H(k, first.x1, cs.length > 1 ? last.x0 : X1), ...(cs.length > 1 ? H(k, last.x1, X1) : []), ...V(k, first.x1), ...V(k, mid));
+  }
+  return out;
+}
 /** a slab cell (lower-left x, y) inside a core */
 export const inCore = (boxes: Box[], x: number, y: number) => boxes.some((c) => x >= c.x0 - EPS && x + G <= c.x1 + EPS && y >= c.y0 - EPS && y + G <= c.y1 + EPS);
 /** the cores as PlanCore and Storeys3D take them (canvas frame, y down), the entry towards the middle (the Mix's rule) */
