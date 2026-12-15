@@ -130,27 +130,6 @@
 /* the Performance panel (section 3): the indicators, the options of Floor, the measures with one gradient each */
 .sn-perf { display: flex; flex-direction: column; }
 
-/* the brushable strip of every measure (IN95, H329; ui/NumbersPanel.tsx MeasureStrip): one tick per unit over the
-   shared gradient, the threshold and the bad side hatched, a line's bands marked; a drag brushes, a click picks */
-.ms-stripcol { display: contents; }
-.ms-gr { position: relative; min-height: 7px; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
-.ms-gr .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--sn-r0), var(--sn-r3), var(--sn-r6), var(--sn-r9)); }
-.ms-gr.none { cursor: default; opacity: .22; }
-.ms-gr .ov { position: absolute; bottom: 0; right: 0; border-radius: 0 3px 3px 0; background: repeating-linear-gradient(45deg, var(--sn-hatch) 0 1.5px, var(--sn-over) 1.5px 4px); opacity: .85; }
-.ms-gr .th { position: absolute; top: 0; bottom: -2px; width: 2px; margin-left: -1px; background: var(--st-ink); border-radius: 1px; }
-.ms-gr .mk { position: absolute; top: 0; bottom: -2px; width: 0; margin-left: -.75px; border-left: 1.5px dashed var(--st-ink-2); }
-.ms-gr .dt { position: absolute; width: 3px; height: 5px; margin-left: -1.5px; border-radius: 1px; box-shadow: 0 0 0 .75px var(--st-ink-2); pointer-events: none; }
-.ms-gr .dt.miss { box-shadow: 0 0 0 .75px var(--st-ink); }
-.ms-gr.picking .dt { opacity: .3; }
-.ms-gr.picking .dt.sel, .ms-gr .dt.sel { opacity: 1; box-shadow: 0 0 0 1.5px var(--st-ink); z-index: 1; }
-.ms-gr .dt.hov { opacity: 1; box-shadow: 0 0 0 1.5px var(--st-ink); z-index: 2; }
-.ms-gr .br { position: absolute; top: -1px; bottom: -1px; border: 1px solid var(--st-ink-2); border-radius: 3px; background: color-mix(in srgb, var(--st-gray) 16%, transparent); pointer-events: none; }
-.ms-pick { display: flex; align-items: center; gap: 4px; min-width: 0; font: 500 11px/1.3 var(--st-mono); color: var(--st-ink); }
-.ms-pick { align-items: flex-start; }
-.ms-pick > span:first-child { min-width: 0; overflow-wrap: anywhere; }
-.ms-pick .pv { color: var(--st-ink-2); }
-.ms-clear { flex: none; width: 18px; height: 18px; border: 0; border-radius: 4px; background: none; color: var(--st-gray); font-size: 13px; line-height: 1; cursor: pointer; }
-.ms-clear:hover { background: var(--st-card); color: var(--st-ink); }
 .ms-xp .pf-words { margin: 0 0 4px; }
 .pf-r2 .pf-ask { margin: 6px 0; }
 /* the options of Floor: dense rows, a gradient per column (3B) */
@@ -202,7 +181,6 @@
 .sn-scene { display: contents; }
 .sn-scene.sn-off, .sn-scene.sn-off * { visibility: hidden !important; pointer-events: none !important; }
 /* two measures at once (IN79 3B, H294): the second row marked as the first, each with its hatch's square */
-.ms-main .pf-hatch { color: var(--st-ink-2); }
 .pf-legend .pf-hatch { flex: none; margin-right: 5px; vertical-align: -1px; color: var(--st-ink-2); }
 .pf-legend.two { gap: 10px; }
 .pf-legend.two .pf-legend-t { display: inline-flex; align-items: center; }

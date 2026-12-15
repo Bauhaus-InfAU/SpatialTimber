@@ -49,6 +49,8 @@
 
 /* ── Performance ── */
 /* a result of the building: ui's card, and what it opens into under it */
+.pk-general { display: flex; flex-direction: column; padding: 0 2px; }
+.pk-objects { display: flex; flex-direction: column; gap: 6px; }
 .pk-card { min-width: 0; }
 .pk-card > .st-perf { width: 100%; }
 .pk-detail { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 10px; font-size: var(--st-fs-panel-text); line-height: 1.45; color: var(--st-gray); }
@@ -62,16 +64,13 @@
 .ms .st-perf-head { flex-wrap: wrap; }
 .ms { margin: 0; padding: 0; min-width: 0; }
 .ms > .st-perf { width: 100%; }
-.ms-main { all: unset; cursor: pointer; color: inherit; font: inherit; }
-.ms-main:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 2px; border-radius: 3px; }
 .ms .st-perf-name { flex: none; max-width: 100%; display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
 .ms .st-perf-num { flex: 1 1 auto; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; font: 400 var(--st-fs-panel-text) var(--st-sans); color: var(--st-gray); }
-.ms-main { overflow: hidden; text-overflow: ellipsis; }
 .ms.quiet .st-perf-name, .ms.quiet .st-perf-num { color: var(--st-gray); }
 .ms-xp { padding: 2px 12px 10px; font-size: var(--st-fs-panel-text); line-height: 1.45; color: var(--st-ink-2); }
-.ms-xp .pf-words { margin: 0 0 4px; }
+.ms-xp .pf-words, .ms-xp .ms-pick, .ms-xp .ms-own { margin: 0; }
+.ms-xp .ms-pick, .ms-xp .ms-own { color: var(--st-ink); }
 .ms-xp .pf-exp { padding: 0; background: transparent; }
-.ms-gr .th { width: 0; background: transparent; border-left: 1.5px dashed var(--st-ink); margin-left: -.75px; top: -2px; bottom: -2px; }
 .pk-sub { margin: 10px 0 4px; }
 .pk-sub:first-child { margin-top: 0; }
 

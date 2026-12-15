@@ -98,7 +98,7 @@ import type { Layer } from "../studio/buildingLayers";
 import type { BriefTab } from "../studio/briefButton";
 import { BriefMark } from "./StepBar";
 import { PerfPanel } from "./PerfPanel";
-import { MAIN_MEASURES } from "../studio/perfPanel";
+import { QUALITY_MEASURES } from "../studio/perfPanel";
 import type { IndicatorFacts } from "../studio/perfPanel";
 import { floorOutOfDate, upToDateOf } from "../studio/perfKnown";
 import type { PerfAnswer } from "../studio/perf";
@@ -872,7 +872,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
         designsStamp={designsStamp}
         open={perfOpen}
         onToggle={() => setPerfOpen((x) => !x)}
-        main={MAIN_MEASURES}
+        main={QUALITY_MEASURES}
+        furnishable={opened.current && aptIds.length ? { filled: inUse.size, of: aptIds.length } : null}
         onAnswer={setPerfAnswer}
         brief={knowledge}
         touched={touched}
@@ -905,6 +906,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const chk = perfAnswer?.check?.counts ?? null;
   // the areas of the apartments drawn by type, the dots of the Mix tab's rows (IN82 part 1), only while Floor is up to date
   const drawnAreas = upToDate.floor && opened?.subdivision ? apartmentsOf(opened.subdivision).reduce<Record<string, number[]>>((acc, a) => ({ ...acc, [a.typeName]: [...(acc[a.typeName] ?? []), a.area] }), {}) : null;
+  // the apartments drawn by type: pointing at a type of Program fit lights them on the canvas
+  const typeApartments = upToDate.floor && opened?.subdivision ? apartmentsOf(opened.subdivision).reduce<Record<string, string[]>>((acc, a) => ({ ...acc, [a.typeName]: [...(acc[a.typeName] ?? []), a.id] }), {}) : null;
   const indicatorFacts: IndicatorFacts = {
     drawn,
     goal: b.building.types.map((t) => ({ name: t.name, share: t.share })),
@@ -1608,7 +1611,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
               }}
               onOpenSubdivision={(id) => void openSubdivision(id, !design)}
               measures={perf}
-              furnishable={opened.current && aptIds.length ? { filled: inUse.size, of: aptIds.length } : null}
+              typeApartments={typeApartments}
               runSummary={step === "interiors" || step === "structure" ? runHeadline(step, steps.ctl.data, aptIds, inUse) : null}
               run={step === "interiors" || step === "structure" ? numbersOf(step) : undefined}
             />

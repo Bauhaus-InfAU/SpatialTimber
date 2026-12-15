@@ -1,0 +1,78 @@
+// A measure's units as ui's range bar reads them (the Performance panel, 2026-12-15; ui RangeBar, the template the
+// Apartment Mix and the Archive use): the opened card shows the measure's ramp with the histogram of its units (rooms
+// or apartments), a marker at the selected apartment's value and two handles. The range picks the units whose value
+// lies in it; the panel brushes them (ui/usePerfOverlay.ts `setBrush`), so the plan and the 3D view keep their colours
+// and everything else steps back, as the strip's brush did before (studio/perfBrush.ts, IN95).
+// The ramp runs from the good end (pale, left) to the bad end (clay, right), as the plan colours the same units
+// (studio/perfBrush.ts `paintOf`, ui/MeasurePaint.tsx): a value's colour on the card is its colour on the plan.
+// Pure: no React.
+import type { PerfUnits, PerfUnitValue } from "./contract";
+import { stripOf, unitKey } from "./perfBrush";
+import { unitValueWords } from "./perfHist";
+
+/** A range of values, low to high; Infinity when the upper handle stands at the ramp's end (ui's MeasureRange). */
+export type Range = [number, number];
+
+/** What ui's RangeBar takes of a measure, without the range itself and its setter. */
+export type RangeScale = {
+  /** the ramp's ends, good first: reversed ([100, 70]) when higher is better */
+  domain: [number, number];
+  ticks: { v: number; label?: string; strong?: boolean }[];
+  bins: number;
+  format: (v: number) => string;
+  series: { label: string; values: number[] }[];
+};
+
+const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+/** A unit's value on the ramp: a yes/no line counts 0 (the good answer) or 1. */
+export const rangeValue = (x: PerfUnitValue, u: Pick<PerfUnits, "kind">): number | null => (u.kind === "yesno" ? (x.yes ? 1 : 0) : num(x.value) ? x.value : null);
+
+/** The scale of a measure's units; null without a unit that has a value. */
+export function rangeScale(u: PerfUnits): RangeScale | null {
+  const values = u.values.map((x) => rangeValue(x, u)).filter(num);
+  if (!values.length) return null;
+  if (u.kind === "yesno") {
+    return { domain: [0, 1], ticks: [{ v: 0, label: u.no ?? "no" }, { v: 1, label: u.yes ?? "yes" }], bins: 2, format: (v) => (v < 0.5 ? u.no ?? "no" : u.yes ?? "yes"), series: [{ label: u.units, values }] };
+  }
+  const s = stripOf(u);
+  let lo = s.lo ?? Math.min(...values);
+  let hi = s.hi ?? Math.max(...values);
+  // a range target is placed by its distance on the strip: here the values' own span
+  if (u.target?.better === "range") [lo, hi] = [Math.min(...values), Math.max(...values)];
+  if (hi - lo < 1e-9) hi = lo + (Math.abs(lo) > 1e-9 ? Math.abs(lo) * 0.1 : 1);
+  const domain: [number, number] = s.worse === "higher" ? [lo, hi] : [hi, lo];
+  const format = (v: number) => unitValueWords(Math.max(lo, Math.min(hi, v)), u);
+  const t = u.target && u.target.better !== "range" && num(u.target.value) && u.target.value > lo && u.target.value < hi ? u.target.value : null;
+  const bands = (u.bands ?? []).map((b) => b.upto).filter((v): v is number => num(v) && v > lo && v < hi);
+  const mid = t !== null ? [{ v: t, label: `${format(t)} limit`, strong: true }] : bands.length ? bands.map((v) => ({ v })) : [{ v: (lo + hi) / 2 }];
+  const ticks = [{ v: domain[0] }, ...mid, { v: domain[1] }].sort((a, b) => (domain[0] < domain[1] ? a.v - b.v : b.v - a.v));
+  const whole = u.whole && Number.isInteger(lo) && Number.isInteger(hi) && hi - lo <= 12;
+  return { domain, ticks, bins: whole ? hi - lo + 1 : 24, format, series: [{ label: u.units, values }] };
+}
+
+/** Whether a value lies in a range (ui's `inRange`). */
+export const within = (v: number | null, r: Range): boolean => v !== null && v >= r[0] - 1e-9 && v <= r[1] + 1e-9;
+
+/** The units (their keys) whose value lies in the range: what the range brushes on the plan. */
+export function keysIn(u: PerfUnits, r: Range): string[] {
+  return u.values.filter((x) => within(rangeValue(x, u), r)).map(unitKey);
+}
+
+/** The value of one apartment on the ramp: its own unit's, else the mean of its rooms'; null when it has none. */
+export function apartmentValue(u: PerfUnits, apartment: string): number | null {
+  const own = u.values.filter((x) => x.apartment === apartment).map((x) => rangeValue(x, u)).filter(num);
+  return own.length ? own.reduce((a, b) => a + b, 0) / own.length : null;
+}
+
+/** How good the units are together, 0 to 1 (the folded card's one bar, longer is better): the mean of the units'
+ *  places on the measure's own scale, read from the good end. */
+export function figureShare(u: PerfUnits): number | null {
+  const s = stripOf(u);
+  if (!s.ticks.length) return null;
+  return 1 - s.ticks.reduce((a, k) => a + k.t, 0) / s.ticks.length;
+}
+
+/** The section Architectural quality while it is folded: how far the designs are and how many analyses it holds. */
+export function qualitySummary(rows: readonly unknown[], status: string): string {
+  return [status.replace(/^(\d+)\/(\d+) designed/, "$1 of $2 designed"), `${rows.length} analyses`].filter(Boolean).join(" · ");
+}

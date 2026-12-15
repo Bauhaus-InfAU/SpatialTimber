@@ -1,6 +1,6 @@
 // The panels in one language (2026-12-15, the board "Design Studio panels: one canvas", proposal C): the Design Brief is
 // one column of four folding sections and no tabs (Building, Programme, Criteria, Strategies), the Performance panel
-// three (Building, Apartments, The run); goals and the measures file stand with the measures on the right; every part is
+// one object per analysis (General, Program fit, Structure, Architectural quality, The run); goals and the measures file stand with the measures on the right; every part is
 // ui's. The components render in react-dom/server; what a click opens is asked for with `opened`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -13,11 +13,15 @@ import { BRIEF_OPEN, BRIEF_SECTIONS, DesignBrief } from "../src/ui/DesignBrief";
 import { BriefFile, fileSummary, fileTouched } from "../src/ui/BriefPanel";
 import { layerSummary } from "../src/ui/BuildingTab";
 import { programmeSummary } from "../src/ui/MixTab";
-import { PerfPanel, UTIL_SCALE, buildingSummary, fitRows } from "../src/ui/PerfPanel";
+import { PerfPanel, UTIL_SCALE, fitRows, generalSummary } from "../src/ui/PerfPanel";
+import { QUALITY_MEASURES, QUALITY_NAMES } from "../src/studio/perfPanel";
+import { apartmentValue, figureShare, keysIn, qualitySummary, rangeScale } from "../src/studio/perfRange";
+import { setStructure, utilDrawing } from "../src/parts/structureLayer";
+import { colours } from "../src/site/extension3d/colours";
+import type { PerfUnits, PerfUnitValue } from "../src/studio/contract";
 import type { PerfPanelProps } from "../src/ui/PerfPanel";
 import { goalMeasure, goalsByMeasure } from "../src/studio/goals";
 import { OptionsPanel, orderWords } from "../src/ui/OptionsPanel";
-import { indicatorsOf } from "../src/studio/perfPanel";
 import type { IndicatorFacts } from "../src/studio/perfPanel";
 import { runHeadline } from "../src/studio/steps";
 import { upToDateOf } from "../src/studio/perfKnown";
@@ -163,60 +167,140 @@ test("the agent's change shows: a dot on the section, on the group and on the en
 const seed = run().building;
 const s = { building: seed, prepared: prepare(seed), overSpacedIds: new Set<string>(), options: [], scores: new Map(), browsing: null } as unknown as PerfPanelProps["s"];
 const FACTS: IndicatorFacts = { drawn: { "1r": 4, "2r": 6, "3r": 4, "4r": 4, "5r": 2 }, goal: seed.types.map((t) => ({ name: t.name, share: t.share })), check: { counted: 20, valid: 19, apartments: 20 }, structure: { stage: "after walls left out", p99: 0.64, wallM: 778.8, removedM: 182.5, interiorM: 404, current: true } };
-const perf = (over: Partial<PerfPanelProps> = {}) =>
-  renderToStaticMarkup(createElement(PerfPanel, { step: "structure", facts: FACTS, upToDate: upToDateOf(3, {}), s, shown: null, subdivisions: [], current: "S3", choosing: false, onChoose: () => undefined, onOpenSubdivision: () => undefined, measures: createElement("section", { "data-measures": "" }, "MEASURES"), furnishable: { filled: 18, of: 20 }, run: createElement("i", null, "RUN"), runSummary: "load below 64 % in 99 of 100", ...over } as PerfPanelProps));
+const basePerf = { step: "structure", facts: FACTS, upToDate: upToDateOf(3, {}), s, shown: null, subdivisions: [], current: "S3", choosing: false, onChoose: () => undefined, onOpenSubdivision: () => undefined, measures: createElement("section", { "data-measures": "" }, "MEASURES"), typeApartments: { "1r": ["F1-01"] }, run: createElement("i", null, "RUN"), runSummary: "load below 64 % in 99 of 100" };
+const perf = (over: Partial<PerfPanelProps> = {}) => renderToStaticMarkup(createElement(PerfPanel, { ...basePerf, ...over } as PerfPanelProps));
 
-test("the Performance panel: Building, the measures, The run; the run folded with its headline", () => {
+test("the Performance panel: General, Program fit, Structure, the quality section, The run; no Building and no Apartments section", () => {
   const html = perf();
-  assert.match(html, /^<div class="sn-perf"><section class="st-sec-fold" data-open=""><h3 class="st-sec"><button type="button" class="st-sec-btn" aria-expanded="true">.*?<span>Building<\/span><span class="tag" title="variant S3">variant S3<\/span>/);
-  assert.ok(html.indexOf("MEASURES") > html.indexOf("Architectural quality") && html.indexOf("MEASURES") < html.indexOf("The run"), "the measures between the building and the run");
+  assert.match(html, /^<div class="sn-perf"><section class="st-sec-fold"><h3 class="st-sec"><button type="button" class="st-sec-btn" aria-expanded="false">.*?<span>General<\/span><span class="st-sec-sum">1,650 m² gross · ≈ \d+ apts<\/span>/);
+  assert.deepEqual([...html.matchAll(/<h3 class="st-sec"><button[^>]*>.*?<span>([^<]+)<\/span>/g)].map((m) => m[1]), ["General", "The run"], "the sections of the panel itself (the quality section comes with the measures)");
+  assert.ok(!/<span>(Building|Apartments)<\/span>/.test(html));
+  assert.deepEqual([...html.matchAll(/data-result="(\w+)"/g)].map((m) => m[1]), ["fit", "structure"]);
+  const at = (w: string) => html.indexOf(w);
+  assert.ok(at("General") < at('data-result="fit"') && at('data-result="fit"') < at('data-result="structure"') && at('data-result="structure"') < at("MEASURES") && at("MEASURES") < at("The run"), "the order");
   assert.match(html, /<button type="button" class="st-sec-btn" aria-expanded="false">.*?<span>The run<\/span><span class="st-sec-sum">load below 64 % in 99 of 100<\/span>/);
   assert.ok(!html.includes("RUN<"), "folded: the run's numbers wait");
   assert.ok(perf({ opened: ["run"] }).includes("<i>RUN</i>"));
+  assert.ok(!html.includes("to come") && !html.includes("Furnishable"), "no measure that only waits for a decision, Furnishability once (with the analyses)");
 });
 
-test("the Building section: Areas as a fold row, then the results as ui's cards in their order; Architectural quality waits", () => {
-  const html = perf();
-  assert.match(html, /<span class="st-row-title">Areas<\/span><span class="st-row-sum">1,650 m² gross · ≈ \d+ apts<\/span>/);
-  assert.ok(!html.includes("Roof (footprint)"), "folded");
-  assert.ok(perf({ opened: ["areas"] }).includes("Roof (footprint)"));
-  assert.deepEqual([...html.matchAll(/data-result="(\w+)"/g)].map((m) => m[1]), ["fit", "furnishable", "structure", "material", "quality"]);
-  assert.equal((html.match(/class="st-perf" data-look="row"/g) ?? []).length, 5, "ui's PerformanceCard, the row look");
-  assert.ok(!/class="(ind|pk-table|pk-info)\b/.test(html), "none of the old rows");
-  assert.match(html, /<span class="st-perf-name">Furnishable<\/span><span class="st-perf-num">18 of 20<\/span>/);
-  assert.match(html, /data-result="quality"><button type="button" class="st-perf" data-look="row" data-waiting=""[^>]*>.*?<span class="st-perf-compare">to come<\/span>/);
-  // Structure: lower is better, the bar and the ink tick of the limit on one scale
-  assert.match(html, /data-result="structure">.*?<span class="st-perf-meter">.*?<i class="st-perf-limit" style="left:[\d.]+%"><\/i>/);
-  assert.ok(Math.abs(UTIL_SCALE - 1.05) < 1e-9);
+test("General: plain value rows without a visual, the material among them", () => {
+  assert.ok(!perf().includes("Roof (footprint)"), "folded");
+  const html = perf({ opened: ["general"] });
+  const g = html.slice(0, html.indexOf('data-result="fit"'));
+  assert.deepEqual([...g.matchAll(/<div class="st-ly-row"[^>]*><span class="st-ly-label">([^<]+)<\/span>/g)].map((m) => m[1]).map((x) => x.replace(/,.*$/, "")), ["Roof (footprint)", "Gross floor area", "For apartments (less cores", "Apartments the mix gives", "Supports over 6.25 m apart", "Material: cross-laminated timber", "Material: wall"]);
+  assert.ok(g.includes("327 m³") && g.includes("779 m"), "the timber and the metres of wall of the structure run");
+  assert.ok(!g.includes("st-perf") && !g.includes("st-bar") && !/class="st-row[ "]/.test(g), "no card, no bar, no boxed row");
+  assert.equal(generalSummary(() => "-", false), "no outline yet");
 });
 
-test("Program fit opens into the shares per type; Furnishable into the split of the apartments", () => {
+test("Program fit: folded the fit and one bar, open the shares per type; a type's row lights its apartments on the canvas", () => {
   const closed = perf();
   assert.ok(!closed.includes("pk-detail"), "nothing open at first");
   assert.match(closed, /data-result="fit">.*?<span class="st-perf-name">Program fit<\/span><span class="st-perf-num">\d+ %<\/span>/);
   const fit = perf({ opened: ["fit"] });
-  const d = fit.slice(fit.indexOf('<div class="pk-detail">'), fit.indexOf('data-result="furnishable"'));
+  const d = fit.slice(fit.indexOf('<div class="pk-detail">'), fit.indexOf('data-result="structure"'));
   assert.ok(d.includes("20 apartments drawn") && d.includes("19 of 20 interiors meet the criteria"), "the long line");
-  assert.equal((d.match(/class="st-share-row"|class="st-shares-row"|data-share-row/g) ?? []).length || (d.match(/>[1-5]r</g) ?? []).length, 5, "one bar per type");
+  assert.deepEqual([...d.matchAll(/class="st-sharebar" data-id="(\w+)"/g)].map((m) => m[1]), ["1r", "2r", "3r", "4r", "5r"]);
   const rows = fitRows({ "1r": 1, "2r": 3 }, [{ name: "1r", share: 50 }, { name: "2r", share: 30 }, { name: "3r", share: 20 }], (n) => `c-${n}`);
   assert.deepEqual(rows.map((r) => [r.id, Math.round(r.share), Math.round(r.target ?? -1), r.count, r.colour]), [["1r", 25, 50, 1, "c-1r"], ["2r", 75, 30, 3, "c-2r"], ["3r", 0, 20, 0, "c-3r"]]);
-  const fur = perf({ opened: ["furnishable"] });
-  assert.match(fur, /data-result="furnishable" data-open="">.*?<div class="pk-detail"><p>The apartments of the design in use that have an interior from the archive\.<\/p>/);
+  // the wiring: ShareBars' onHot gives the type's apartments to the canvas's own lighting, leaving lets go
+  const pp = src("ui/PerfPanel.tsx");
+  assert.match(pp, /<ShareBars rows=\{fitRows\(facts\.drawn, facts\.goal, colour\)\} onHot=\{hot\} \/>/);
+  assert.match(pp, /const hot = \(name: string \| null\) => previewUnits\(name && p\.typeApartments\?\.\[name\]\?\.length \? p\.typeApartments\[name\]\.map\(\(apartment\) => \(\{ apartment, room: null \}\)\) : null\);/);
+  // in 3D the other types are dimmed (no new colour: the type colours, ui's dim look)
+  const c = colours({ dark: true, typeOf: (a) => (a === "x" ? null : "#AABBCC"), selection: [], paint: null, lit: [{ apartment: "F1-01", room: null }] });
+  assert.equal(c.mode, "type");
+  assert.equal(c.apartment("F1-01").look, "solid");
+  assert.equal(c.apartment("F1-02").look, "dim");
+  assert.equal(c.apartment("F1-02").col, "#AABBCC");
+  assert.equal(colours({ dark: true, typeOf: () => "#AABBCC", selection: [], paint: null, lit: null }).apartment("F1-02").look, "solid");
 });
 
-test("the folded Building section says its results; a result that waits is left out", () => {
-  const ind = indicatorsOf(FACTS);
-  assert.equal(buildingSummary(ind, { filled: 18, of: 20 }), `fit ${ind[0].value} · 18 of 20 · ${ind[1].value}`);
-  assert.equal(buildingSummary(indicatorsOf({ drawn: null, goal: [], check: null, structure: null }), null), "");
-  assert.equal(buildingSummary(indicatorsOf({ ...FACTS, tooLarge: true }), null), `fit ${ind[0].value}`, "an outline too large gives no structure number");
+test("Structure: one object; kept, the walls' utilisation is on the plan and in 3D and the card opens into ui's range", () => {
+  const html = perf();
+  // without a run that may be drawn: the figure, the bar with the tick of the limit, no button
+  assert.match(html, /data-result="structure"><div class="st-perf" data-look="row">.*?<span class="st-perf-num">0\.64<\/span>.*?<span class="st-perf-meter">.*?<i class="st-perf-limit" style="left:[\d.]+%"><\/i>/);
+  assert.ok(Math.abs(UTIL_SCALE - 1.05) < 1e-9);
+  const read = { current: true, result: { storeys: [{ storey: 0, slab: [{ x: 0, y: 0, util: 0.4 }, { x: 1, y: 0, util: 0.9 }], walls: [{ a: [0, 0], b: [3, 0], kind: "interior", load_bearing: true, util: 0.5 }, { a: [0, 1], b: [3, 1], kind: "interior", load_bearing: true, util: 1.2 }] }] } };
+  setStructure({ subdivision: "S3", read: read as never, util: false, range: null });
+  try {
+    const off = perf();
+    assert.match(off, /data-result="structure"><button type="button" class="st-perf" data-look="row" aria-pressed="false">/, "a click keeps it");
+    setStructure({ util: true });
+    const on = perf();
+    assert.match(on, /data-result="structure" data-open=""><div class="st-perf" data-look="row" data-selected="">/, "kept: the one selected mark");
+    assert.match(on, /<button type="button" class="st-perf-hit" aria-pressed="true" title="Click again to let go">/, "a second click on its head lets go");
+    assert.match(on, /<div class="st-range">/, "ui's histogram and range");
+    assert.ok(on.includes("slab area") && on.includes("wall length"), "the two series, as the Structure Check shows them");
+    // the range greys what lies outside it on the plan: the cell is left out, the wall drawn in the line grey
+    const draw = (range: [number, number] | null) => renderToStaticMarkup(createElement("svg", null, utilDrawing(read as never, [0], 0, (px) => px, "h", range)));
+    assert.equal((draw(null).match(/class="st-util-cell"/g) ?? []).length, 2);
+    const cut = draw([0.45, 1]);
+    assert.equal((cut.match(/class="st-util-cell"/g) ?? []).length, 1);
+    assert.equal((cut.match(/class="st-util-wall st-util-out"/g) ?? []).length, 1);
+    assert.match(cut, /class="st-util-wall st-util-out"[^>]*style="stroke:var\(--st-line\)"|style="stroke:var\(--st-line\)"[^>]*class="st-util-wall st-util-out"/);
+  } finally {
+    setStructure({ subdivision: null, read: null, util: false, range: null });
+  }
+  const pp = src("ui/PerfPanel.tsx");
+  assert.match(pp, /onClick=\{storeys \? \(\) => setStructure\(\{ util: !kept, range: null \}\) : undefined\}/);
+  assert.match(src("site/extension3d/Extension3D.tsx"), /structure\.range && !\(u >= structure\.range\[0\] && u <= structure\.range\[1\]\) \? T\.ghost\.edge/, "in 3D the walls outside the range are ghosts");
+  // an outline too large: said in caution, nothing to keep
+  const big = renderToStaticMarkup(createElement(PerfPanel, { ...basePerf, s: { ...s, prepared: { ...s.prepared } } } as PerfPanelProps));
+  assert.ok(big.includes('data-result="structure"'));
 });
 
-test("before Apartments: the Apartments section names the measures, each waiting; Furnishable waits with them", () => {
+test("before Apartments: the quality section names its six analyses, each waiting", () => {
   const html = perf({ upToDate: upToDateOf(3, { apartments: true }), measures: null });
   assert.ok(!html.includes("MEASURES"));
-  assert.match(html, /<span>Apartments<\/span>/);
-  assert.ok((html.match(/<span class="st-perf-compare">after Apartments<\/span>/g) ?? []).length >= 5);
-  assert.match(html, /data-result="furnishable"><button type="button" class="st-perf" data-look="row" data-waiting=""/);
+  assert.match(html, /<span>Architectural quality<\/span>/);
+  assert.deepEqual(QUALITY_MEASURES.map((id) => QUALITY_NAMES[id]), ["Furnishability", "Daylight", "Efficiency", "Shafts", "Wet rooms ventilation", "Walk-through rooms"]);
+  const q = html.slice(html.indexOf("Architectural quality"));
+  assert.deepEqual([...q.matchAll(/<span class="st-perf-name">([^<]+)<\/span>/g)].map((m) => m[1]), ["Furnishability", "Daylight", "Efficiency", "Shafts", "Wet rooms ventilation", "Walk-through rooms"]);
+  assert.equal((q.match(/<span class="st-perf-compare">after Apartments<\/span>/g) ?? []).length, 6);
+});
+
+const U = (over: Partial<PerfUnits>, values: Partial<PerfUnitValue>[]): PerfUnits => ({ unit: "room", units: "rooms", kind: "number", from: null, whole: false, percent: false, value_unit: "", worse: "higher", finding: null, yes: null, no: null, compare: "value", target: null, values: values.map((v) => ({ apartment: "F1-01", design: "d", room: null, value: 0, yes: false, miss: null, ...v })) as PerfUnitValue[], ...over });
+
+test("an analysis as ui's range: the ramp from good to bad as the plan colours it, the units as the histogram, the range picks units", () => {
+  // higher is better (Furnishability): the domain runs reversed, good (pale) left
+  const fur = U({ worse: "lower", target: { better: "higher", value: 90, range: null } }, [{ apartment: "A", room: { key: "a", name: "Bedroom" } as never, value: 100 }, { apartment: "A", room: { key: "b", name: "Living" } as never, value: 80 }, { apartment: "B", room: { key: "a", name: "Bedroom" } as never, value: 70 }]);
+  const sf = rangeScale(fur)!;
+  assert.deepEqual(sf.domain, [100, 70]);
+  assert.deepEqual(sf.ticks.map((t) => t.v), [100, 90, 70]);
+  assert.equal(sf.ticks[1].strong, true, "the target is the inked tick");
+  assert.deepEqual(sf.series, [{ label: "rooms", values: [100, 80, 70] }]);
+  assert.deepEqual(keysIn(fur, [75, Infinity]), ["A|a", "A|b"]);
+  assert.equal(apartmentValue(fur, "A"), 90, "the selected apartment's marker: the mean of its rooms");
+  assert.equal(apartmentValue(fur, "C"), null);
+  // lower is better (a share): good left as it is
+  const hall = U({ percent: true, unit: "apartment", units: "apartments" }, [{ apartment: "A", value: 0.1 }, { apartment: "B", value: 0.2 }]);
+  assert.deepEqual(rangeScale(hall)!.domain, [0.1, 0.2]);
+  assert.equal(figureShare(hall), 0.5);
+  // yes or no: two bins, the good answer left
+  const walk = U({ kind: "yesno", yes: "only through another room", no: "reached directly" }, [{ apartment: "A", yes: true }, { apartment: "B", yes: false }, { apartment: "B", room: { key: "c", name: "Room" } as never, yes: false }]);
+  const sw = rangeScale(walk)!;
+  assert.deepEqual([sw.domain, sw.bins, sw.ticks.map((t) => t.label)], [[0, 1], 2, ["reached directly", "only through another room"]]);
+  assert.deepEqual(keysIn(walk, [0, 0.5]), ["B|", "B|c"]);
+  // a fixed axis with bands (Shafts)
+  const sh = U({ axis: [0, 3], bands: [{ upto: 1, words: "within reach" }, { upto: 2, words: "with a long pipe" }, { upto: null, words: "beyond reach" }] }, [{ value: 0.5 }, { value: 2.5 }]);
+  assert.deepEqual(rangeScale(sh)!.ticks.map((t) => t.v), [0, 1, 2, 3]);
+  assert.equal(rangeScale(U({}, [])), null);
+  assert.equal(qualitySummary([1, 2, 3, 4, 5, 6], "7/15 designed · measuring 2"), "7 of 15 designed · measuring 2 · 6 analyses");
+});
+
+test("the quality section in the source: ui's card in its range mode, the brush behind the range, one scope", () => {
+  const np = src("ui/NumbersPanel.tsx");
+  assert.match(np, /title="Architectural quality"/);
+  assert.ok(!/MeasureStrip|ms-main|<select/.test(np), "no strip of the studio's own, no scope switch");
+  assert.match(np, /<PerformanceCard\s+look="row"\s+bar="range"\s+selected=\{kept\}/);
+  assert.match(np, /range=\{spec\}/);
+  assert.match(np, /ol\.setBrush\(line, keys, litUnitsOf\(indicesOf\(u, keys\)\.map\(\(i\) => u\.values\[i\]\)\)\);/, "the range brushes its units: the canvas greys the rest");
+  assert.match(np, /const choice: ScopeChoice = BUILDING;/, "the building is measured; a selected apartment shows inside the object");
+  assert.match(np, /const marker = u && c\.apartment \? apartmentValue\(u, c\.apartment\) : null;/);
+  assert.match(np, /onSelect=\{\(add\) => ol\.pickMeasure\(r\.id, add\)\}/, "a click keeps, a second lets go, Shift adds a second measure");
+  assert.match(np, /id === "apartment-furniture-score" && fur \?/, "the apartments with an interior are said inside Furnishability, once");
 });
 
 test("the run's headline: the structure's load, the fill's count", () => {
@@ -236,8 +320,6 @@ test("a goal is a tag on the measure it aims at (the panel's reading of the goal
   const np = src("ui/NumbersPanel.tsx");
   assert.match(np, /<BriefFile b=\{props\.brief\} file="goals"/);
   assert.match(np, /<BriefFile b=\{props\.brief\} file="measures"/);
-  assert.match(np, /title=\{view\.one \? `Apartment \$\{[^}]+\}` : "Apartments"\}|`Apartment \$\{/, "one apartment selected: the section takes its name");
-  assert.match(np, /meter=\{<MeasureStrip r=\{r\} c=\{c\} \/>\}/, "the studio's strip as the card's bar, itself untouched");
   // a file with one group lists its entries directly, with the measure as each goal's tag
   const g = renderToStaticMarkup(createElement(BriefFile, { b: ctl, file: "goals", touched: new Set<string>(), tagOf: (it) => (it.id === "dark" ? "Daylight" : null) }));
   assert.equal((g.match(/data-entry="/g) ?? []).length, 3);

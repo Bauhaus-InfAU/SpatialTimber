@@ -64,6 +64,8 @@ export type StructureView = {
   /** the switches of the panel: the walls that do not carry drawn hollow, the utilisation colours */
   light: boolean;
   util: boolean;
+  /** the range of utilisation set on the Structure card (ui's range bar): what lies outside it is greyed; null: all */
+  range?: [number, number] | null;
   /** the Structure step is open (a click on an interior wall then shows its note) */
   active?: boolean;
   /** the note at the wall clicked last: where (the stack's frame) and its words */
@@ -175,7 +177,9 @@ export function onRunDesigns(segs: readonly Seg[], units: readonly { apt: string
 
 /** The utilisation drawn into the overlay: per floor of the stack (shifted by `offset * index`) the slab cells and the
  *  carrying walls coloured by value, the excluded cells hatched. `u` turns screen pixels into world units. */
-export function utilDrawing(read: StructureRead, floors: readonly number[], offset: number, u: (px: number) => number, hatchId = "st-util-hatch"): ReactNode {
+export function utilDrawing(read: StructureRead, floors: readonly number[], offset: number, u: (px: number) => number, hatchId = "st-util-hatch", range: readonly [number, number] | null = null): ReactNode {
+  // outside the range set on the card: a cell is left out (the plan shows through), a wall is drawn in the line grey
+  const inR = (v: number) => !range || (v >= range[0] && v <= range[1]);
   const idx = storeyIndex(floors);
   const cells: ReactNode[] = [];
   const walls: ReactNode[] = [];
@@ -190,14 +194,14 @@ export function utilDrawing(read: StructureRead, floors: readonly number[], offs
       if (c.excluded) {
         hatched = true;
         cells.push(h("rect", { key, x: c.x, y: c.y + dy, width: CELL_M, height: CELL_M, fill: `url(#${hatchId})`, className: "st-util-excluded" }));
-      } else if (typeof c.util === "number") {
+      } else if (typeof c.util === "number" && inR(c.util)) {
         if (isOver(c.util)) overs = true;
         cells.push(h("rect", { key, x: c.x, y: c.y + dy, width: CELL_M, height: CELL_M, fill: isOver(c.util) ? `url(#${hatchId}-over)` : utilColour(c.util), className: isOver(c.util) ? "st-util-cell st-util-over" : "st-util-cell" }));
       }
     }
     for (const w of st.walls) {
       if (!w.load_bearing || typeof w.util !== "number") continue;
-      walls.push(h("line", { key: `w${st.storey}:${w.a.join(",")}:${w.b.join(",")}`, x1: w.a[0], y1: w.a[1] + dy, x2: w.b[0], y2: w.b[1] + dy, stroke: isOver(w.util) ? OVER_WALL : utilColour(w.util), strokeWidth: u(3), strokeLinecap: "square", className: "st-util-wall" }));
+      walls.push(h("line", { key: `w${st.storey}:${w.a.join(",")}:${w.b.join(",")}`, x1: w.a[0], y1: w.a[1] + dy, x2: w.b[0], y2: w.b[1] + dy, ...(inR(w.util) ? { stroke: isOver(w.util) ? OVER_WALL : utilColour(w.util) } : { style: { stroke: "var(--st-line)" } }), strokeWidth: u(inR(w.util) ? 3 : 1.5), strokeLinecap: "square", className: inR(w.util) ? "st-util-wall" : "st-util-wall st-util-out" }));
     }
   }
   const sp = u(6);
@@ -325,7 +329,7 @@ export const structureLayer: CanvasLayer = {
     const html: ReactNode[] = [];
     if (s.light && view.detail === 0) svg.push(outlineLevelWalls(r, floors, view.model.offset, view.u));
     if (s.util || s.live) {
-      svg.push(h("g", { key: "util" }, utilDrawing(r, floors, view.model.offset, view.u)));
+      svg.push(h("g", { key: "util" }, utilDrawing(r, floors, view.model.offset, view.u, undefined, s.range ?? null)));
       if (s.util) html.push(utilLegend());
     }
     if (s.live) svg.push(liveMarks(s.live, view));

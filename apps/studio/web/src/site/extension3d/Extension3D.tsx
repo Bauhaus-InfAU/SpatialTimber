@@ -148,7 +148,8 @@ export function Extension3D({ built, frame, spread, sel, data, busy }: {
   const paint = useSyncExternalStore(subscribeOverlayLine, paint3d, paint3d);
   // the units the panel lights (a band hovered or held, the brush): the measure's other values dimmed
   const overlay = useSyncExternalStore(subscribeOverlayLine, overlayLineNow, overlayLineNow);
-  const lit = useMemo(() => (paint ? litNow(overlay.preview, overlay.brushUnits, overlay.lit) : null), [paint, overlay]);
+  // (without a measure: the apartments of a type pointed at in Program fit, the other types dimmed)
+  const lit = useMemo(() => litNow(overlay.preview, overlay.brushUnits, overlay.lit), [overlay]);
   // the Walls utilisation the panel's switch shows: the carrying walls as slabs, the rooms ghosts under them
   const structure = useSyncExternalStore(onStructure, structureNow, structureNow);
   const walls = structure.util && built.loads.some((l) => l.length > 0);
@@ -368,7 +369,7 @@ export function Extension3D({ built, frame, spread, sel, data, busy }: {
     const contours = data.floors[0]?.input.contours ?? [];
     return built.loads.map((ls, i) => {
       if (!ls.length) return null;
-      const r = wallSlabs(ls, contours, ext3d.storeys[i]?.top ?? built.h, side, (u) => (u > 1 ? UTIL_OVER : utilColour3D(u)), WALL_M, T.hover, hover?.i === i && hover.wall !== undefined ? hover.wall : -1);
+      const r = wallSlabs(ls, contours, ext3d.storeys[i]?.top ?? built.h, side, (u) => (structure.range && !(u >= structure.range[0] && u <= structure.range[1]) ? T.ghost.edge : u > 1 ? UTIL_OVER : utilColour3D(u)), WALL_M, T.hover, hover?.i === i && hover.wall !== undefined ? hover.wall : -1);
       const mk = (l: { positions: Float32Array; colors: Float32Array }) => {
         if (!l.positions.length) return null;
         const g = new THREE.BufferGeometry();
@@ -380,7 +381,7 @@ export function Extension3D({ built, frame, spread, sel, data, busy }: {
       // the inner and boundary walls solid, the facade's see-through (analysis.facadeOpacity)
       return { geo: mk(r.faces), facade: mk(r.facade), walls: r.walls, solidIdx: r.solidIdx, facadeIdx: r.facadeIdx };
     });
-  }, [walls, built, data.floors, ext3d, side, T, hover?.i, hover?.wall]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [walls, built, data.floors, ext3d, side, T, hover?.i, hover?.wall, structure.range]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => slabs?.forEach((x) => { x?.geo?.dispose(); x?.facade?.dispose(); }), [slabs]);
   // the wall the ray means (hover.ts pickSlab): the first solid slab along it, seen through the see-through facade
   // slabs; a facade slab only with no solid wall behind it. Hover and click take the same.

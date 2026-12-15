@@ -13,9 +13,10 @@
 // overlay shows on the canvas; the eye pins it (ui/usePerfOverlay.ts, one at a time; the legend chip's cross closes both,
 // and the row folds). The words are made in studio/perfView.ts and studio/perfHist.ts.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { PointerEvent as RPointerEvent } from "react";
+import type { ReactNode } from "react";
 import { ApiError, call } from "../api";
-import { ChangedDot, FoldRow, Icon, PerformanceCard, Section, Tag, ValueRow } from "@spatialtimber/ui";
+import { ChangedDot, FoldRow, Icon, MEASURE_RAMP, PerformanceCard, Section, SplitBar, Tag } from "@spatialtimber/ui";
+import type { RangeSpec } from "@spatialtimber/ui";
 import { entries, itemView, plain } from "../brief/model";
 import { BriefFile, fileTouched } from "./BriefPanel";
 import type { BriefCtl } from "./useBrief";
@@ -26,31 +27,27 @@ import { requestReveal } from "../studio/reveal";
 import { toolLabel } from "../studio/toolcard";
 import {
   analyticsRequest,
-  choiceKey,
-  defaultScope,
   designRequest,
-  followSelection,
   issueItem,
   issueTouches,
-  keepScope,
   pollMs,
   refSelect,
   scopeBody,
   scopeKey,
-  scopeOptions,
   scopeWords,
   selectAll,
-  selectionKey,
+  selectionApartments,
 } from "../studio/perf";
 import type { PerfAnswer, ScopeChoice } from "../studio/perf";
 import { targetWords } from "../studio/perfMark";
 import { ACCENT, histOf } from "../studio/perfHist";
 import type { HistBar } from "../studio/perfHist";
-import { CHECK, panelView } from "../studio/perfView";
+import { panelView } from "../studio/perfView";
 import { goalMeasure, goalsByMeasure } from "../studio/goals";
-import { MAIN_NAMES, measuresLead, shortValue } from "../studio/perfPanel";
-import { indicesOf, merge, nearestTick, paintOf, pickRange, pickWords, rampColour, stripOf, tickTitle, unitKey } from "../studio/perfBrush";
-import type { Strip } from "../studio/perfBrush";
+import { MAIN_NAMES, MEASURES_HINT, QUALITY_NAMES, shortValue } from "../studio/perfPanel";
+import { apartmentValue, figureShare, keysIn, qualitySummary, rangeScale } from "../studio/perfRange";
+import type { Range } from "../studio/perfRange";
+import { indicesOf, paintOf, pickWords, unitKey } from "../studio/perfBrush";
 import type { RowModel } from "../studio/perfView";
 import { HatchMark } from "./HatchMark";
 import { Fold } from "./SheetTask";
@@ -58,6 +55,9 @@ import "../styles/numbers.css";
 import { overlayLineNow, usePerfOverlay } from "./usePerfOverlay";
 import type { BarKey, LitUnit } from "./usePerfOverlay";
 import { useSettings } from "./useSettings";
+
+/** The panel's scope: the whole building. */
+const BUILDING: ScopeChoice = { kind: "building" };
 
 /** False while the tab has nothing to show: the tab is then hidden. */
 export const NUMBERS_READY = true;
@@ -92,6 +92,8 @@ export type PerformanceTabProps = {
    *  studio agent changed in its last answer */
   brief?: BriefCtl;
   touched?: ReadonlySet<string>;
+  /** the apartments of the design in use and how many of them have an interior: said once, inside Furnishability */
+  furnishable?: { filled: number; of: number } | null;
   /** the answer as it arrives (the panel's indicators read the Check's counts from it) */
   onAnswer?: (a: PerfAnswer | null) => void;
 };
@@ -126,6 +128,10 @@ type Ctx = {
   /** the brush (IN95, H329): the line brushed and its units' keys; brush a line's units (none: let go); preview units */
   brush?: { line: string; keys: string[] } | null;
   brushTo?: (line: string, u: PerfUnits, keys: string[]) => void;
+  /** the one apartment selected (its marker on every histogram), the range set on a measure and its setter */
+  apartment?: string | null;
+  range?: { line: string; value: Range } | null;
+  rangeTo?: (line: string, u: PerfUnits, v: Range | null) => void;
   preview?: (u: PerfUnits | null, idx: readonly number[]) => void;
 };
 
@@ -221,162 +227,51 @@ function Expanded({ r, c }: { r: RowModel; c: Ctx }) {
   );
 }
 
-/** The strip's sizes in px: the gradient bar, a tick and the rows ticks stack in above it, the pointer's slack. */
-const STRIP = { bar: 5, tickW: 3, tickH: 5, row: 6, click: 4, near: 7 } as const;
-
-/** A measure's strip (IN95, H329; studio/perfBrush.ts): one tick per unit with a value, placed from good (left) to bad
- *  (right) on the shared gradient, the threshold marked and the bad side hatched, a line's bands marked (Shafts); a drag
- *  brushes a range, a click picks the tick under the pointer, Shift adds, a click on the empty strip lets go; hovering
- *  previews the units on the plan. The pick is said in words under the strip. */
-function MeasureStrip({ r, c }: { r: RowModel; c: Ctx }) {
-  const u = r.units;
-  const s: Strip | null = useMemo(() => (u && u.values.length ? stripOf(u) : null), [u]);
-  const box = useRef<HTMLDivElement | null>(null);
-  const [drag, setDrag] = useState<{ x0: number; x1: number; add: boolean } | null>(null);
-  const [hov, setHov] = useState<number[]>([]);
-  const mine = c.brush && c.brush.line === r.id ? c.brush.keys : null;
-  const picked = useMemo(() => (u && mine ? indicesOf(u, mine) : []), [u, mine]);
-  const pickedSet = useMemo(() => new Set(picked), [picked]);
-  if (!u || !s) return <span className="ms-gr none" aria-hidden="true"><span className="bar" /></span>;
-  const h = STRIP.bar + 2 + s.rows * STRIP.row;
-  const at = (e: { clientX: number; clientY: number }) => {
-    const b = box.current!.getBoundingClientRect();
-    const fromBottom = b.bottom - e.clientY - STRIP.bar - 1;
-    return { x: (e.clientX - b.left) / Math.max(1, b.width), w: Math.max(1, b.width), row: fromBottom < 0 ? 0 : Math.floor(fromBottom / STRIP.row) };
-  };
-  const show = (idx: number[]) => {
-    setHov(idx);
-    c.preview?.(idx.length ? u : null, idx);
-  };
-  const keysOf = (idx: readonly number[]) => idx.map((i) => unitKey(u.values[i]));
-  const onDown = (e: RPointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    box.current?.setPointerCapture?.(e.pointerId);
-    const p = at(e);
-    setDrag({ x0: p.x, x1: p.x, add: e.shiftKey });
-  };
-  const onMove = (e: RPointerEvent<HTMLDivElement>) => {
-    const p = at(e);
-    if (drag) {
-      setDrag({ ...drag, x1: p.x });
-      show(Math.abs(p.x - drag.x0) * p.w < STRIP.click ? [] : pickRange(s, drag.x0, p.x));
-      return;
-    }
-    const i = nearestTick(s, p.x, p.row, STRIP.near / p.w);
-    if ((i === null && hov.length) || (i !== null && (hov.length !== 1 || hov[0] !== i))) show(i === null ? [] : [i]);
-  };
-  const onUp = (e: RPointerEvent<HTMLDivElement>) => {
-    if (!drag) return;
-    const p = at(e);
-    setDrag(null);
-    box.current?.releasePointerCapture?.(e.pointerId);
-    const add = drag.add || e.shiftKey;
-    let idx: number[];
-    if (Math.abs(p.x - drag.x0) * p.w < STRIP.click) {
-      const i = nearestTick(s, p.x, p.row, STRIP.near / p.w);
-      if (i === null) {
-        // a click on the empty strip lets the brush go (with Shift it keeps it)
-        if (!add) c.brushTo?.(r.id, u, []);
-        return;
-      }
-      idx = [i];
-    } else idx = pickRange(s, drag.x0, p.x);
-    c.brushTo?.(r.id, u, merge(mine ?? [], keysOf(idx), add));
-    show([]);
-  };
-  const onLeave = () => {
-    if (!drag) show([]);
-  };
-  const name = MAIN_NAMES[r.id] ?? r.title;
-  const lo = drag ? Math.min(drag.x0, drag.x1) : 0;
-  const words = hov.length && !drag ? pickWords(u, hov) : drag ? pickWords(u, hov) : "";
-  const pickedWords = picked.length ? pickWords(u, picked) : "";
-  return (
-    <span className="ms-stripcol">
-      <div
-        ref={box}
-        className={`ms-gr${s.thr === null ? " rel" : ""}${picked.length ? " picking" : ""}`}
-        style={{ height: h }}
-        role="group"
-        aria-label={`${name}: ${s.ticks.length} ${s.ticks.length === 1 ? u.unit : u.units} from good to bad; drag to pick a range, click a tick, Shift adds, Esc lets go`}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerLeave={onLeave}
-        onPointerCancel={() => {
-          setDrag(null);
-          show([]);
-        }}
-      >
-        <span className="bar" style={{ height: STRIP.bar }} />
-        {s.thr !== null && s.ticks.some((k) => k.miss) && <span className="ov" style={{ left: `${s.thr * 100}%`, height: STRIP.bar }} />}
-        {s.thr !== null && <span className="th" style={{ left: `${s.thr * 100}%` }} title="the threshold" />}
-        {s.marks.map((m, k) => (
-          <span key={`m${k}`} className="mk" style={{ left: `${m.x * 100}%` }} title={`up to here: ${m.words}`} />
-        ))}
-        {s.ticks.map((k) => (
-          <span
-            key={k.i}
-            className={`dt${k.miss ? " miss" : ""}${pickedSet.has(k.i) ? " sel" : ""}${hov.includes(k.i) ? " hov" : ""}`}
-            style={{ left: `${k.x * 100}%`, bottom: STRIP.bar + 1 + k.row * STRIP.row, background: rampColour(k.t, k.miss) }}
-            title={tickTitle(u, k.i)}
-          />
-        ))}
-        {drag && Math.abs(drag.x1 - drag.x0) > 0 && <span className="br" style={{ left: `${lo * 100}%`, width: `${Math.abs(drag.x1 - drag.x0) * 100}%` }} />}
-      </div>
-      {(pickedWords || words) && (
-        <span className="ms-pick" aria-live="polite">
-          {words && words !== pickedWords ? <span className="pv">{words}</span> : <span>{pickedWords}</span>}
-          {pickedWords && (
-            <button type="button" className="ms-clear" onClick={() => c.brushTo?.(r.id, u, [])} title="Let the pick go (Esc)" aria-label="Let the pick go">
-              ×
-            </button>
-          )}
-        </span>
-      )}
-    </span>
-  );
-}
-
-/** A measure as one card (R19, H288; IN95, H329; the panels' proposal C, 2026-12-15): ui's PerformanceCard in its row
- *  look, with the studio's brushable strip (`MeasureStrip`, unchanged) as its bar. The name is the button: pointing at
- *  the card previews the measure on the plan, a click on the name keeps it (the one selected mark) and opens its
- *  numbers under the card, a second click lets it go; Shift and a click adds it as a second measure beside the first,
- *  drawn with the hatch the other way (IN79 3B, H294). `goal`: the goal of the brief that aims at this measure, as a tag.
- *  The card is not a button as a whole, because the strip in it takes the pointer for the brush. */
-function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null }: { r: RowModel; c: Ctx; on: boolean; second?: boolean; onPoint: (on: boolean) => void; onSelect: (add: boolean) => void; goal?: string | null }) {
-  const name = MAIN_NAMES[r.id] ?? r.title;
+/** One analysis as one object (the Performance panel, 2026-12-15): ui's PerformanceCard in its row look with ui's range
+ *  bar. Folded it shows the building's figure and one bar (how good the units are together, longer is better).
+ *  Pointing at it previews the measure on the plan; a click keeps it (the one selected mark) and opens it into the
+ *  histogram of its units over the measure's ramp, with a marker at the selected apartment's value; a range dragged on
+ *  the ramp keeps the units in it coloured on the plan and in 3D and lets the rest step back (the brush of IN95, through
+ *  ui's range). A second click on its head lets it go; Shift and a click adds it as a second measure beside the first,
+ *  drawn with the hatch the other way (IN79 3B, H294). `goal`: the goal of the brief that aims at it, as a tag. */
+function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null, extra = null }: { r: RowModel; c: Ctx; on: boolean; second?: boolean; onPoint: (on: boolean) => void; onSelect: (add: boolean) => void; goal?: string | null; extra?: ReactNode }) {
+  const name = QUALITY_NAMES[r.id] ?? MAIN_NAMES[r.id] ?? r.title.replace(/[.\s]+$/, "");
   const kept = on || second;
+  const u = r.units;
+  const scale = useMemo(() => (u && u.values.length ? rangeScale(u) : null), [u]);
+  const shift = useRef(false);
+  const mine = c.brush && c.brush.line === r.id ? c.brush.keys : null;
+  const range = mine && c.range && c.range.line === r.id ? c.range.value : null;
+  const marker = u && c.apartment ? apartmentValue(u, c.apartment) : null;
+  const own = u && c.apartment ? u.values.map((x, i) => (x.apartment === c.apartment ? i : -1)).filter((i) => i >= 0) : [];
+  const spec: RangeSpec | undefined = scale && u
+    ? { ...scale, ramp: "measure", marker, markerLabel: c.apartment ?? undefined, value: range, onChange: (v) => c.rangeTo?.(r.id, u, v) }
+    : undefined;
   return (
-    <li className={`ms${kept ? " on" : ""}${r.quiet ? " quiet" : ""}`} data-measure={r.id} onPointerEnter={() => onPoint(true)} onPointerLeave={() => onPoint(false)}>
+    <li className={`ms${kept ? " on" : ""}${r.quiet ? " quiet" : ""}`} data-measure={r.id} title={kept ? undefined : `${name}: pointing previews it on the plan, a click keeps it and opens its histogram; Shift and click to add it beside the one shown. ${r.why}`} onPointerEnter={() => onPoint(true)} onPointerLeave={() => onPoint(false)} onClickCapture={(e) => { shift.current = e.shiftKey; }}>
       <PerformanceCard
         look="row"
+        bar="range"
         selected={kept}
-        share={null}
+        share={u ? figureShare(u) : null}
         label={
           <>
-            <button
-              type="button"
-              className="ms-main"
-              onClick={(e) => onSelect(e.shiftKey)}
-              aria-pressed={kept}
-              aria-expanded={kept}
-              title={kept ? `${name}: kept on the plan; click to let it go` : `${name}: pointing previews it on the plan, a click keeps it; Shift and click to add it beside the one shown. ${r.why}`}
-            >
-              {name}
-            </button>
+            {name}
             {c.two && kept && <HatchMark way={second ? "b" : "a"} />}
             {goal && <> <Tag title={`A goal of the brief aims at this measure: ${goal}`}>goal</Tag></>}
           </>
         }
         value={<span className="ms-vl" title={r.headline}>{shortValue(r.headline)}</span>}
-        meter={<MeasureStrip r={r} c={c} />}
-        compare={kept ? "Kept on the plan. Click its name again to let go." : undefined}
+        range={spec}
+        compare={kept ? undefined : r.quiet ? r.why || undefined : undefined}
+        onClick={() => onSelect(shift.current)}
       />
       {kept && (
-        <div className="ms-xp">
+        <div className="pk-detail ms-xp">
+          {mine && mine.length > 0 && u && <p className="ms-pick" aria-live="polite">In the range: {pickWords(u, indicesOf(u, mine))}</p>}
+          {own.length > 0 && u && <p className="ms-own">Selected: {pickWords(u, own)}</p>}
           <p className="pf-words">{r.headline}</p>
+          {extra}
           <Expanded r={r} c={c} />
         </div>
       )}
@@ -393,16 +288,15 @@ export function PerformanceTab(props: PerformanceTabProps) {
   const open = r2 || (props.open ?? own);
   const toggleRef = useRef<() => void>(() => undefined);
   toggleRef.current = props.onToggle ?? (() => setOwn((x) => !x));
-  const [choice, setChoice] = useState<ScopeChoice>(() => defaultScope(selection));
+  // one object per analysis reads the whole building; a selected apartment shows inside it (its marker, its line)
+  const choice: ScopeChoice = BUILDING;
+  const [range, setRange] = useState<{ line: string; value: Range } | null>(null);
   const [answer, setAnswer] = useState<PerfAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const asked = useRef(0);
-  /** the selection the panel made itself (a reference): it keeps the scope */
-  const mine = useRef<string | null>(null);
-  const selKey = useMemo(() => selectionKey(selection), [selection]);
   const ol = usePerfOverlay();
 
   // N opens and closes the tab (not while typing)
@@ -417,19 +311,6 @@ export function PerformanceTab(props: PerformanceTabProps) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-  // the tab follows the selection: a new one is shown, an emptied one falls back to the building; the one the panel
-  // made itself keeps the scope, so the list clicked in stays (the mark is used once: a later selection is the canvas's)
-  useEffect(() => {
-    const byPanel = mine.current !== null && mine.current === selKey;
-    mine.current = null;
-    setChoice((c) => followSelection(c, selection, byPanel));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selKey]);
-  useEffect(() => {
-    if (open) setChoice(defaultScope(selection));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
 
   const scope = scopeBody(choice, selection);
   const key = scopeKey(choice, selection);
@@ -560,6 +441,11 @@ export function PerformanceTab(props: PerformanceTabProps) {
     },
     [],   // eslint-disable-line react-hooks/exhaustive-deps
   );
+  // the brush let go elsewhere (Esc, the measure let go): the range goes with it
+  useEffect(() => {
+    if (!ol.brush) setRange(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!ol.brush]);
   // the legend chip's cross closed the expanded row's overlay: the row folds
   const lastExpanded = useRef<string | null>(null);
   useEffect(() => {
@@ -569,7 +455,8 @@ export function PerformanceTab(props: PerformanceTabProps) {
   }, [ol.expanded]);
 
   if (!NUMBERS_READY) return null;
-  const options = scopeOptions(answer?.floors ?? [], selection, choice);
+  const apts = selectionApartments(selection);
+  const one = apts.length === 1 ? apts[0] : null;
   const words = scopeWords(choice, selection);
   const ask = (title: string) => {
     const text = analyticsRequest(title, words);
@@ -581,8 +468,6 @@ export function PerformanceTab(props: PerformanceTabProps) {
   };
   const select = onSelect
     ? (items: SelectionItem[]) => {
-        mine.current = selectionKey(items);
-        setChoice((c) => keepScope(c, selection));
         onSelect(items);
         requestReveal(items);   // the canvas pans and zooms to it when it is off screen or very small (5.3)
       }
@@ -609,6 +494,19 @@ export function PerformanceTab(props: PerformanceTabProps) {
     held: ol.held,
     hover: (line, b) => ol.hoverBar(b ? { line, bar: b.index } : null, b ? litUnitsOf(b.units) : []),
     brush: ol.brush,
+    apartment: one,
+    range,
+    rangeTo: (line, u, v) => {
+      // the range brushes the units in it: they keep their colour on the plan and in 3D, the rest steps back
+      if (!v) {
+        setRange(null);
+        ol.clearBrush();
+        return;
+      }
+      const keys = keysIn(u, v);
+      setRange({ line, value: v });
+      ol.setBrush(line, keys, litUnitsOf(indicesOf(u, keys).map((i) => u.values[i])));
+    },
     brushTo: (line, u, keys) => ol.setBrush(line, keys, litUnitsOf(indicesOf(u, keys).map((i) => u.values[i]))),
     preview: (u, idx) => ol.previewUnits(u && idx.length ? litUnitsOf(idx.map((i) => u.values[i])) : null),
     hold: (line, b) => {
@@ -620,10 +518,14 @@ export function PerformanceTab(props: PerformanceTabProps) {
         );
     },
   };
-  const scopeLabel = options.find((o) => o.key === choiceKey(choice))?.label ?? answer?.scope.label ?? "";
 
   if (r2) {
     const goals = goalsByMeasure(props.brief?.view?.files?.goals);
+    const fur = props.furnishable ?? null;
+    const extraOf = (id: string): ReactNode =>
+      id === "apartment-furniture-score" && fur ? (
+        <SplitBar label="Apartments with an interior" parts={[{ id: "with", label: "with an interior", value: fur.filled, colour: MEASURE_RAMP[0] }, { id: "without", label: "without", value: fur.of - fur.filled, colour: MEASURE_RAMP[9] }]} />
+      ) : null;
     const gRows = (list: RowModel[]) => (
       <ul className="ms-rows">
         {list.map((r) => (
@@ -636,56 +538,38 @@ export function PerformanceTab(props: PerformanceTabProps) {
             onPoint={(on) => (on ? ol.pointMeasure(r.id) : overlayLineNow().pointed === r.id && ol.pointMeasure(null))}
             onSelect={(add) => ol.pickMeasure(r.id, add)}
             goal={goals[r.id] ?? null}
+            extra={extraOf(r.id)}
           />
         ))}
       </ul>
     );
-    // one apartment: its criteria check stands first (it is among "more" for several)
-    const check = view?.one ? [...view.rows, ...view.more].find((r) => r.id === CHECK) ?? null : null;
-    const more = view ? view.more.filter((r) => r !== check) : [];
+    const more = view ? view.more : [];
     const beyond = more.filter((r) => r.mark === "bad").length;
     const n = answer?.scope.apartments.length ?? 0;
-    const lead = view && !view.nothing ? measuresLead({ one: view.one, status: view.status, scope: scopeLabel, kept: ol.pinned ? MAIN_NAMES[ol.pinned] ?? allRows.find((x) => x.id === ol.pinned)?.title.replace(/\.$/, "") ?? null : null }) : "";
     const files = props.brief?.view?.files;
     const filesChanged = !!props.brief && !!props.touched && (fileTouched("goals", files?.goals, props.touched) || fileTouched("measures", files?.measures, props.touched));
+    const keptName = ol.pinned ? QUALITY_NAMES[ol.pinned] ?? MAIN_NAMES[ol.pinned] ?? allRows.find((x) => x.id === ol.pinned)?.title.replace(/[.\s]+$/, "") ?? null : null;
     return (
       <Section
-        title={view?.one && view.apartment ? `Apartment ${view.apartment}` : "Apartments"}
+        title="Architectural quality"
         fold
-        tag={view?.one ? undefined : n ? (choice.kind === "building" ? `all ${n}` : String(n)) : undefined}
-        summary={view ? [view.status.replace(/^(\d+)\/(\d+) designed/, "$1 of $2 designed"), `${view.rows.length} measures`].filter(Boolean).join(" · ") : undefined}
-        note={view ? <>{view.one && view.lines[0] ? <>{view.lines[0]}<br /></> : null}{lead}</> : undefined}
+        defaultOpen
+        tag={one ?? (n ? `all ${n}` : undefined)}
+        summary={view ? qualitySummary(view.rows, view.status) : undefined}
+        note={view && !view.nothing ? (keptName ? `${keptName} is shown on the plan. Drag on its ramp for a range; click its name again to let go.` : MEASURES_HINT) : undefined}
       >
-        <div className="st-rows pf-r2" aria-label="Measures">
-          <ValueRow label="Measured over" title="Measured over: the selection, a floor or the building">
-            <select
-              className="st-select"
-              value={choiceKey(choice)}
-              onChange={(e) => {
-                const o = options.find((x) => x.key === e.target.value);
-                if (o) setChoice(o.choice);
-              }}
-              aria-label="Measured over"
-            >
-              {options.map((o) => (
-                <option key={o.key} value={o.key}>{o.label}</option>
-              ))}
-            </select>
-          </ValueRow>
+        <div className="st-rows pf-r2" aria-label="Architectural quality">
           {error && <div className="st-alert st-alert--warning nm-alert">{error}</div>}
           {said && <div className="st-alert st-alert--warning nm-alert">{said}</div>}
           {view?.nothing && (
             <div className="pf-ask">
-              <p>{view.one ? "No design yet: Apartments fills the measures." : `Nothing designed yet in ${words}: Apartments fills the measures.`}</p>
-              <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={askDesign}><Icon name="send" /> 
-                {view.one ? "Ask for a design task" : `Ask for design tasks for ${words}`}
-              </button>
+              <p>Nothing designed yet in the building: Apartments fills the analyses.</p>
+              <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={askDesign}><Icon name="send" /> Ask for design tasks for the building</button>
             </div>
           )}
           {view && !view.nothing && (
             <>
-              {check && <PerformanceCard look="row" label="Criteria check" value={shortValue(check.headline)} share={null} meter={<></>} compare={check.why || undefined} />}
-              {gRows(view.rows.filter((r) => r !== check))}
+              {gRows(view.rows)}
               {more.length > 0 && (
                 <FoldRow title={`More measures (${more.length})`} summary={beyond ? `${beyond} beyond their threshold` : ""} open={moreOpen} onOpen={setMoreOpen}>
                   {gRows(more)}
@@ -701,7 +585,7 @@ export function PerformanceTab(props: PerformanceTabProps) {
               summaryOpen="from the brief"
             >
               <h4 className="st-sec pk-sub"><span>Goals</span></h4>
-              <BriefFile b={props.brief} file="goals" touched={props.touched} tagOf={(it) => { const m = goalMeasure(itemView(it).title); return m ? <Tag title="The measure this goal aims at">{(MAIN_NAMES[m] ?? m).replace(/ \(.*$/, "")}</Tag> : undefined; }} />
+              <BriefFile b={props.brief} file="goals" touched={props.touched} tagOf={(it) => { const m = goalMeasure(itemView(it).title); return m ? <Tag title="The measure this goal aims at">{(QUALITY_NAMES[m] ?? MAIN_NAMES[m] ?? m).replace(/ \(.*$/, "")}</Tag> : undefined; }} />
               <h4 className="st-sec pk-sub"><span>Measures</span></h4>
               <BriefFile b={props.brief} file="measures" touched={props.touched} />
             </FoldRow>

@@ -21,6 +21,21 @@ export const MAIN_NAMES: Readonly<Record<string, string>> = {
   shafts: "Shafts",
 };
 
+/** The analyses of the section Architectural quality, in their order (the Performance panel, 2026-12-15): each one object
+ *  that shows the building's figure folded and opens into its histogram; every other measure stands under "More
+ *  measures". "Wet rooms ventilation" is the server's line of bathrooms and WCs on an outside wall (a window can
+ *  ventilate them). */
+export const QUALITY_MEASURES: readonly string[] = ["apartment-furniture-score", "daylight-depth", "hall-share", "shafts", "wet-rooms-outside-wall", "walk-through-rooms"];
+export const QUALITY_NAMES: Readonly<Record<string, string>> = {
+  "apartment-furniture-score": "Furnishability",
+  "daylight-depth": "Daylight",
+  "hall-share": "Efficiency",
+  shafts: "Shafts",
+  "wet-rooms-outside-wall": "Wet rooms ventilation",
+  "walk-through-rooms": "Walk-through rooms",
+  "room-elongation": "Proportions",
+};
+
 /** The storey height and the wall thickness of the timber estimate (as the proposal: 2.8 m, 0.15 m CLT). */
 export const STOREY_H = 2.8;
 export const CLT_T = 0.15;

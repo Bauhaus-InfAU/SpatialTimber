@@ -1,25 +1,29 @@
 /** @jsxRuntime automatic */
-// The Performance panel, on the right in every step and the same in every step (the panels' proposal C, 2026-12-15;
-// before: R17, R19, R23, IN79, studio/perfPanel.ts): three folding sections in ui's one panel behaviour.
-// Building reads the whole design: Areas (a fold row: the roof, the gross floor area, the area for apartments, the
-// apartments the mix gives, the supports over 6.25 m apart; live from the drawing), then one card per result: Program
-// fit (opens into the share drawn per type against the goal, ui's ShareBars), Furnishable (the apartments with an
-// interior; opens into ui's SplitBar), Structure (the slab's utilisation, lower is better, a tick at its limit), Material
-// and Architectural quality, still to come. A click on a card opens its long text under it; nothing of these is drawn
-// on the plan, so no card carries the selected mark.
-// Apartments carries the measures (ui/NumbersPanel.tsx): the scope, the measures with their strips, "More measures",
-// the goals and the measures file of the brief; with one apartment selected the section takes its name.
-// The run is what the step's own run says (the fill, the structure run and the switches of its layers;
-// ui/StepPanel.tsx), folded with its headline as the summary.
+// The Performance panel, on the right in every step and the same in every step (the architect's review of proposal C,
+// 2026-12-15; before: R17, R19, R23, IN79, studio/perfPanel.ts). One object per analysis; no separate sections for the
+// building and for the apartments. In this order:
+// General, a folding section of plain value rows without a visual: the roof, the gross floor area, the area for
+// apartments, the apartments the mix gives, the supports over 6.25 m apart (live from the drawing), and the material
+// (the timber and the metres of wall of the structure run).
+// Program fit: folded the fit and one bar of the types drawn; open the share drawn per type against the goal (ui's
+// ShareBars). Pointing at a type's row lights that type's apartments on the plan and in 3D (the canvas's own fading,
+// ui/usePerfOverlay.ts `previewUnits`); leaving lets go.
+// Structure: folded the slab's utilisation and one bar with a tick at its limit. A click keeps it: the walls'
+// utilisation is drawn on the plan and in 3D (the switch of parts/structureLayer.ts that Walls and the 3D view read)
+// and the card opens into ui's histogram of the slab and the walls; a range dragged on it greys what lies outside.
+// Then the section Architectural quality with its analyses, "More measures" and the goals and measures of the brief
+// (ui/NumbersPanel.tsx), and the run of the step, folded (ui/StepPanel.tsx).
 // IN82 part 3 (H306, R40): never a number from an out-of-date step. Every result and measure only while its step is done
 // and up to date (`upToDate`, studio/perfKnown.ts), else waiting, with the step that brings it ("after Floor").
 // 2026-12-15: while the outline is too large for the structure model the Structure card reads "outline too large" in
 // caution, before and after a run (building/outlineCheck.ts; Walls skips the structure then).
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { FoldRow, LayerRow, MEASURE_RAMP, PerformanceCard, Section, ShareBars, SplitBar } from "@spatialtimber/ui";
+import { LayerRow, PerformanceCard, Section, ShareBars, SplitBar, utilRangeSpec } from "@spatialtimber/ui";
 import type { ShareRow } from "@spatialtimber/ui";
-import { indicatorsOf, MAIN_NAMES, MAIN_MEASURES, mixFit } from "../studio/perfPanel";
+import { indicatorsOf, QUALITY_MEASURES, QUALITY_NAMES, mixFit } from "../studio/perfPanel";
+import { drawable, onStructure, setStructure, structureNow } from "../parts/structureLayer";
+import { previewUnits } from "./usePerfOverlay";
 import { buildingRows, knownFacts } from "../studio/perfKnown";
 import type { UpToDate } from "../studio/perfKnown";
 import type { Indicator, IndicatorFacts } from "../studio/perfPanel";
@@ -44,15 +48,15 @@ export type PerfPanelProps = {
   choosing: boolean;
   onChoose: () => void;
   onOpenSubdivision: (id: string) => void;
-  /** the apartments of the design in use and how many of them have an interior (the Furnishable card); null before Floor */
-  furnishable?: { filled: number; of: number } | null;
-  /** the measures (ui/NumbersPanel.tsx `PerformanceTab` with `main`: the Apartments section), null before a subdivision is designed */
+  /** the apartments of the design in use by type name: pointing at a type of Program fit lights them on the canvas */
+  typeApartments?: Readonly<Record<string, readonly string[]>> | null;
+  /** the section Architectural quality (ui/NumbersPanel.tsx `PerformanceTab` with `main`), null before a subdivision is designed */
   measures: ReactNode;
   /** the step's own run: the fill, the structure run (ui/StepPanel.tsx `StepNumbers`) */
   run?: ReactNode;
   /** the run's headline, the summary of its folded section */
   runSummary?: string | null;
-  /** what is open at first: "areas", "run", and one result ("fit", "furnishable", "structure", "material", "quality"); nothing by default */
+  /** what is open at first: "general", "run", and "fit"; nothing by default */
   opened?: readonly string[];
   /** while the tree of variants is open: its comparison in place of the panel's body (H278) */
   instead?: ReactNode;
@@ -69,15 +73,15 @@ export function fitRows(drawn: Readonly<Record<string, number>>, goal: readonly 
   return names.map((name) => ({ id: name, label: name, share: n ? ((drawn[name] ?? 0) / n) * 100 : 0, target: gt ? (Math.max(0, goal.find((g) => g.name === name)?.share ?? 0) / gt) * 100 : undefined, count: drawn[name] ?? 0, colour: colour(name) }));
 }
 
-/** The Building section while it is folded: the results that have a value ("fit 91 % · 11 of 13 · 0.60"). */
-export function buildingSummary(ind: readonly Indicator[], furnishable: { filled: number; of: number } | null): string {
-  const of = (k: Indicator["key"]) => ind.find((x) => x.key === k && !x.empty && !x.caution)?.value ?? null;
-  return [of("fit") ? `fit ${of("fit")}` : null, furnishable ? `${furnishable.filled} of ${furnishable.of}` : null, of("structure")].filter(Boolean).join(" · ");
+/** The General section while it is folded: the gross floor area and the apartments ("1 840 m² gross · ≈ 22 apts"). */
+export function generalSummary(row: (k: string) => string, outline: boolean): string {
+  return outline ? `${row("gross")} gross · ${row("units")} apts` : "no outline yet";
 }
 
 export function PerfPanel(p: PerfPanelProps) {
   const S = useSettings();
-  const [open, setOpen] = useState<string | null>(() => p.opened?.find((k) => k !== "areas" && k !== "run") ?? null);
+  const [fitOpen, setFitOpen] = useState(() => !!p.opened?.includes("fit"));
+  const st = useSyncExternalStore(onStructure, structureNow, structureNow);
   if (p.instead !== undefined) return <div className="sn-perf">{p.instead}</div>;
   const pr = p.s.prepared;
   const facts = knownFacts(p.facts, p.upToDate);
@@ -92,63 +96,76 @@ export function PerfPanel(p: PerfPanelProps) {
     outline: pr.contours.length > 0,
   });
   const row = (k: string) => known.find((r) => r.key === k)?.value ?? "-";
-  const fur = p.upToDate.apartments ? p.furnishable ?? null : null;
   const by = (k: Indicator["key"]) => ind.find((x) => x.key === k)!;
   const colour = (name: string) => typeColour(S, { name });
   const fit = by("fit");
   const structure = by("structure");
   const material = by("material");
-  const quality = by("quality");
   const fitShare = facts.drawn ? mixFit(facts.drawn, facts.goal) : null;
   const util = facts.structure?.p99 ?? null;
-  const toggle = (k: string) => () => setOpen((x) => (x === k ? null : k));
-  const card = (x: Indicator, o: { share?: number | null; limit?: number; meter?: ReactNode; detail?: ReactNode; words?: boolean }) => (
-    <div className={`pk-card${x.caution ? " caution" : ""}`} data-result={x.key} data-open={open === x.key ? "" : undefined}>
-      {x.empty ? (
-        <PerformanceCard look="row" label={x.name} value="" share={null} waiting compare={x.value} onClick={toggle(x.key)} />
-      ) : (
-        <PerformanceCard look="row" label={x.name} value={x.value} share={o.share ?? null} limit={o.limit} meter={o.meter} compare={o.words && open !== x.key ? x.short : undefined} onClick={toggle(x.key)} />
-      )}
-      {open === x.key && (
-        <div className="pk-detail">
-          <p>{x.line}</p>
-          {!x.empty && o.detail}
-        </div>
-      )}
-    </div>
-  );
+  // the structure run that may be drawn on the design in use: kept, its utilisation is on the plan and in 3D
+  const read = p.upToDate.floor ? drawable(st, p.current) : null;
+  const storeys = read?.result?.storeys ?? null;
+  const kept = st.util && !!storeys && !structure.empty && !structure.caution;
+  const hot = (name: string | null) => previewUnits(name && p.typeApartments?.[name]?.length ? p.typeApartments[name].map((apartment) => ({ apartment, room: null })) : null);
   return (
     <div className="sn-perf">
-      <Section title="Building" fold tag={p.current ? `variant ${p.current}` : undefined} summary={buildingSummary(ind, fur) || undefined}>
-        <div className="st-rows" aria-label="What the building tells now">
-          <FoldRow title="Areas" defaultOpen={!!p.opened?.includes("areas")} summary={pr.contours.length ? `${row("gross")} gross · ${row("units")} apts` : "no outline yet"}>
-            {known.map((r) => (
-              <LayerRow key={r.key} label={r.name} title={r.title}>{r.value}</LayerRow>
-            ))}
-          </FoldRow>
-          {card(fit, {
-            share: fitShare,
-            meter: fit.bar ? <SplitBar keys={false} label="The types drawn" parts={fit.bar.map((t) => ({ id: t.name, label: t.name, value: t.share, colour: colour(t.name) }))} /> : undefined,
-            detail: facts.drawn ? <ShareBars rows={fitRows(facts.drawn, facts.goal, colour)} /> : null,
-          })}
-          <div className="pk-card" data-result="furnishable" data-open={open === "furnishable" ? "" : undefined}>
-            {fur ? (
-              <PerformanceCard look="row" label="Furnishable" value={`${fur.filled} of ${fur.of}`} share={fur.of ? fur.filled / fur.of : null} onClick={toggle("furnishable")} />
-            ) : (
-              <PerformanceCard look="row" label="Furnishable" value="" share={null} waiting compare="after Apartments" onClick={toggle("furnishable")} />
-            )}
-            {open === "furnishable" && (
-              <div className="pk-detail">
-                <p>The apartments of the design in use that have an interior from the archive{fur ? "" : ": Apartments fills this"}.</p>
-                {fur && <SplitBar label="Apartments with an interior" parts={[{ id: "with", label: "with an interior", value: fur.filled, colour: MEASURE_RAMP[9] }, { id: "without", label: "without", value: fur.of - fur.filled, colour: MEASURE_RAMP[0] }]} />}
-              </div>
-            )}
-          </div>
-          {card(structure, { share: util === null ? null : Math.min(1, util / UTIL_SCALE), limit: structure.caution ? undefined : 1 / UTIL_SCALE, meter: structure.caution ? <></> : undefined, words: !!structure.caution })}
-          {card(material, { meter: <></>, words: true })}
-          {card(quality, {})}
+      <Section title="General" fold defaultOpen={!!p.opened?.includes("general")} tag={p.current ? `variant ${p.current}` : undefined} summary={generalSummary(row, pr.contours.length > 0)}>
+        <div className="pk-general" aria-label="What the building tells now">
+          {known.map((r) => (
+            <LayerRow key={r.key} label={r.name} title={r.title}>{r.value}</LayerRow>
+          ))}
+          <LayerRow label="Material: cross-laminated timber" title={material.line}>{material.value}</LayerRow>
+          <LayerRow label="Material: wall" title={material.line}>{facts.structure?.wallM != null ? `${Math.round(facts.structure.wallM)} m` : material.value}</LayerRow>
         </div>
       </Section>
+      <div className="st-rows pk-objects" aria-label="Program fit and structure">
+        <div className="pk-card" data-result="fit" data-open={fitOpen ? "" : undefined}>
+          {fit.empty ? (
+            <PerformanceCard look="row" label={fit.name} value="" share={null} waiting compare={fit.value} onClick={() => setFitOpen((x) => !x)} />
+          ) : (
+            <PerformanceCard
+              look="row"
+              label={fit.name}
+              value={fit.value}
+              share={fitShare}
+              meter={fit.bar ? <SplitBar keys={false} label="The types drawn" parts={fit.bar.map((t) => ({ id: t.name, label: t.name, value: t.share, colour: colour(t.name) }))} /> : undefined}
+              onClick={() => setFitOpen((x) => !x)}
+            />
+          )}
+          {fitOpen && (
+            <div className="pk-detail" onMouseLeave={() => hot(null)}>
+              <p>{fit.line}</p>
+              {!fit.empty && facts.drawn && <ShareBars rows={fitRows(facts.drawn, facts.goal, colour)} onHot={hot} />}
+            </div>
+          )}
+        </div>
+        <div className={`pk-card${structure.caution ? " caution" : ""}`} data-result="structure" data-open={kept ? "" : undefined}>
+          {structure.empty ? (
+            <PerformanceCard look="row" label={structure.name} value="" share={null} waiting compare={structure.value} />
+          ) : structure.caution ? (
+            <PerformanceCard look="row" label={structure.name} value={structure.value} share={null} meter={<></>} compare={structure.short} />
+          ) : (
+            <PerformanceCard
+              look="row"
+              bar="range"
+              label={structure.name}
+              value={structure.value}
+              share={util === null ? null : Math.min(1, util / UTIL_SCALE)}
+              limit={kept ? undefined : 1 / UTIL_SCALE}
+              selected={kept}
+              range={storeys ? utilRangeSpec(storeys as never, st.range ?? null, (r) => setStructure({ range: r }), util) : undefined}
+              compare={kept ? undefined : storeys ? undefined : "its run is not of the designs in use now"}
+              onClick={storeys ? () => setStructure({ util: !kept, range: null }) : undefined}
+            />
+          )}
+          {kept && (
+            <div className="pk-detail">
+              <p>{structure.line}. Shown on the plan and in 3D; drag on the ramp for a range, click its name again to let go.</p>
+            </div>
+          )}
+        </div>
+      </div>
       {(p.upToDate.apartments && p.measures) || <WaitingMeasures />}
       {p.run && (
         <Section title="The run" fold defaultOpen={!!p.opened?.includes("run")} tag={p.step === "structure" ? "structure" : "fill"} summary={p.upToDate.floor ? p.runSummary ?? undefined : "after Floor"}>
@@ -160,13 +177,13 @@ export function PerfPanel(p: PerfPanelProps) {
   );
 }
 
-/** Before Apartments is done and up to date: the main measures named, waiting, each saying which step brings it. */
+/** Before Apartments is done and up to date: the analyses named, waiting, each saying which step brings it. */
 function WaitingMeasures() {
   return (
-    <Section title="Apartments" fold summary="after Apartments">
-      <div className="st-rows" aria-label="Measures">
-        {MAIN_MEASURES.map((id) => (
-          <PerformanceCard key={id} look="row" label={MAIN_NAMES[id]} value="" share={null} waiting compare="after Apartments" />
+    <Section title="Architectural quality" fold defaultOpen summary="after Apartments">
+      <div className="st-rows" aria-label="Architectural quality">
+        {QUALITY_MEASURES.map((id) => (
+          <PerformanceCard key={id} look="row" label={QUALITY_NAMES[id]} value="" share={null} waiting compare="after Apartments" />
         ))}
       </div>
     </Section>

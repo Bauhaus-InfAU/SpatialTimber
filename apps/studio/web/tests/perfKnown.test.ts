@@ -62,7 +62,7 @@ const OLD: IndicatorFacts = {
   structure: { stage: "after walls left out", p99: 0.64, wallM: 778.8, removedM: 182.5, interiorM: 404, current: true },
 };
 const MARK = "MEASURES-OF-THE-DESIGN";
-const panel = (up: PerfPanelProps["upToDate"], opened: string[] = ["areas", "fit"]) =>
+const panel = (up: PerfPanelProps["upToDate"], opened: string[] = ["general", "fit"]) =>
   renderToStaticMarkup(
     createElement(PerfPanel, { step: "building", facts: OLD, upToDate: up, s, shown: null, subdivisions: [], current: "S3", choosing: false, onChoose: () => undefined, onOpenSubdivision: () => undefined, measures: createElement("i", null, MARK), opened }),
   );
