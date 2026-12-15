@@ -1,5 +1,6 @@
 import polygonClipping from "polygon-clipping";
 import type { Point2D, Shape } from "./types";
+import { GRID_STEP } from "./types";
 import { boundingBox } from "./geometry";
 
 /**
@@ -16,7 +17,13 @@ import { boundingBox } from "./geometry";
  * The corner square stays with the longer leg, so the corner apartment is an
  * end unit with two facades.
  *
- * Each wing needs its own core, wholly inside it. Each core keeps its group of
+ * Each wing needs its own core, wholly inside it, or a core of the other wing
+ * standing against the seam with a face: that core serves both wings. Its
+ * side opens through a passage (a stretch of corridor as deep as a core) into
+ * the wing without a core, which is planned around the passage as around a
+ * core of its own; the passage's apartments belong to the serving core.
+ *
+ * Each core keeps its group of
  * apartments; its entry side is judged against the whole L, so the cut between
  * the wings never counts as a facade (the facade check after placement uses
  * the whole L as well).
@@ -35,6 +42,12 @@ export type Wing = {
   rect: Rect;
   /** The cores standing wholly inside it, in the wing's own order along its long side. */
   cores: Shape[];
+  /**
+   * A wing without a core of its own: the passage from the other wing's core
+   * that serves it, a corridor rectangle against the seam carrying that
+   * core's id. It is its only entry in `cores`.
+   */
+  passage?: Shape;
 };
 
 export type Wings = {
@@ -155,6 +168,7 @@ export function wingsOf(contours: Shape[], cores: Shape[]): WingsOrWhy {
   const pts = corners(contour.points);
   const box = boundingBox(pts);
   const options: { w: Wings; touching: number }[] = [];
+  const served: { w: Wings; touching: number }[] = [];
   for (const axis of ["y", "x"] as const) {
     const at = axis === "x" ? knee.x : knee.y;
     const a = half(pts, axis, at, 1);
@@ -163,9 +177,9 @@ export function wingsOf(contours: Shape[], cores: Shape[]): WingsOrWhy {
     const coresIn = (r: Rect) => cores.filter((c) => c.points.every((p) => inRect(r, p)));
     const ca = coresIn(a);
     const cb = coresIn(b);
-    if (ca.length === 0 || cb.length === 0 || ca.length + cb.length !== cores.length) continue;
-    const wa: Wing = { contour: rectShape(contour, a, "a"), rect: a, cores: wingOrder(a, ca) };
-    const wb: Wing = { contour: rectShape(contour, b, "b"), rect: b, cores: wingOrder(b, cb) };
+    if (ca.length + cb.length !== cores.length || (ca.length === 0 && cb.length === 0)) continue;
+    let wa: Wing = { contour: rectShape(contour, a, "a"), rect: a, cores: wingOrder(a, ca) };
+    let wb: Wing = { contour: rectShape(contour, b, "b"), rect: b, cores: wingOrder(b, cb) };
     // The wing that spans the whole building across the cut holds the corner square: it goes first.
     const across = (r: Rect) => (axis === "y" ? r.x1 - r.x0 : r.y1 - r.y0);
     const whole = axis === "y" ? box.maxX - box.minX : box.maxY - box.minY;
@@ -180,14 +194,68 @@ export function wingsOf(contours: Shape[], cores: Shape[]): WingsOrWhy {
       const onLine = Math.abs(Math.min(...k) - at) < EPS || Math.abs(Math.max(...k) - at) < EPS;
       return onLine && Math.min(hi, Math.max(...t)) - Math.max(lo, Math.min(...t)) > EPS;
     }).length;
+    if (ca.length === 0 || cb.length === 0) {
+      // One wing has no core: a core of the other against the seam serves it.
+      const empty = ca.length === 0 ? wa : wb;
+      const passage = passageInto(empty.rect, ca.length === 0 ? cb : ca, axis, at, lo, hi);
+      if (!passage) continue;
+      const fed: Wing = { ...empty, cores: [passage], passage };
+      if (ca.length === 0) wa = fed;
+      else wb = fed;
+      served.push({ w: { contour, wings: cornerFirst ? [wa, wb] : [wb, wa] }, touching });
+      continue;
+    }
     options.push({ w: { contour, wings: cornerFirst ? [wa, wb] : [wb, wa] }, touching });
   }
+  // A core serving both wings only where no cut gives each wing its own.
+  if (options.length === 0) options.push(...served);
   if (options.length === 0) {
-    return { why: "An L-shaped floor needs a core in each leg, each wholly inside its leg." };
+    return {
+      why: "An L-shaped floor needs a core in each leg, wholly inside it, or a core against the seam between the legs to serve both.",
+    };
   }
   // No core against the seam first; then the cut that keeps the longer leg whole.
   options.sort((p, q) => p.touching - q.touching || rectLong(q.w.wings[0].rect) - rectLong(p.w.wings[0].rect));
   return { wings: options[0].w, cuts: options.map((o) => o.w) };
+}
+
+/** Passage width along the seam, m: three grid cells. */
+const PASSAGE_WIDTH = 3 * GRID_STEP;
+/** Deepest passage, m: as deep as the reference core (stair-wrap, 6.25 m). */
+const PASSAGE_DEPTH = 10 * GRID_STEP;
+
+/**
+ * The passage from a core standing against the seam into the wing `r` that
+ * has none: a corridor rectangle on the seam, centred on the stretch of the
+ * core's face along the seam (at least the passage's width), reaching into the
+ * wing half its depth, rounded up to the grid and at most a core's depth. It
+ * carries the serving core's id. Null when no core has such a face.
+ */
+function passageInto(r: Rect, cores: Shape[], axis: "x" | "y", at: number, lo: number, hi: number): Shape | null {
+  const S = GRID_STEP;
+  const depth = Math.min(PASSAGE_DEPTH, Math.ceil(Math.min(r.x1 - r.x0, r.y1 - r.y0) / 2 / S - EPS) * S);
+  // Which way the wing lies from the cut line.
+  const into = (axis === "y" ? (r.y0 + r.y1) / 2 : (r.x0 + r.x1) / 2) > at ? 1 : -1;
+  let best: { core: Shape; t0: number; t1: number } | null = null;
+  for (const c of cores) {
+    const k = c.points.map((p) => (axis === "y" ? p.y : p.x));
+    const t = c.points.map((p) => (axis === "y" ? p.x : p.y));
+    const onLine = into > 0 ? Math.abs(Math.max(...k) - at) < EPS : Math.abs(Math.min(...k) - at) < EPS;
+    if (!onLine) continue;
+    const t0 = Math.max(lo, Math.min(...t));
+    const t1 = Math.min(hi, Math.max(...t));
+    if (t1 - t0 < PASSAGE_WIDTH - EPS) continue;
+    if (!best || t1 - t0 > best.t1 - best.t0 + EPS) best = { core: c, t0, t1 };
+  }
+  if (!best) return null;
+  const mid = (best.t0 + best.t1) / 2;
+  let p0 = Math.round((mid - PASSAGE_WIDTH / 2) / S) * S;
+  p0 = Math.max(best.t0, Math.min(best.t1 - PASSAGE_WIDTH, p0));
+  const p1 = p0 + PASSAGE_WIDTH;
+  const k0 = into > 0 ? at : at - depth;
+  const k1 = into > 0 ? at + depth : at;
+  const box: Rect = axis === "y" ? { x0: p0, y0: k0, x1: p1, y1: k1 } : { x0: k0, y0: p0, x1: k1, y1: p1 };
+  return { ...rectShape(best.core, box, "passage"), id: best.core.id, kind: best.core.kind, coreType: undefined };
 }
 
 /** The usable depth of the L's legs: the deeper of the two (what a full-depth end unit spans). */

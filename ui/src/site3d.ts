@@ -45,7 +45,7 @@ export const SITE_3D: { dark: Site3DTheme; light: Site3DTheme; hatch: { angleDeg
   hatch: { angleDeg: 45, pitch: 2, width: 0.4 },
 };
 
-// The extension in 3D, style A "Cardboard" (Martin's choice on the 3D style board, 2026-12-15, with his changes): the
+// The extension in 3D, style A "Cardboard" (the project lead's choice, 2026-12-15): the
 // rooms as light card in their plan colours with a line a darker hue of their own colour that steps back; the apartment
 // line dashed, thick and the model's main line; the core white, its stairs flat card (treads only, no risers, no slab);
 // one apartment selected fades the rest to near transparent and very light; a missing apartment or value is no box but
@@ -100,7 +100,7 @@ export type Extension3DTheme = {
     /** whether faded apartments keep their room lines (false: the apartment outline only) */
     roomLines: boolean };
   /** the storeys below the one the floor picker picked: a step apart from the base building in each theme. No longer
-   *  used by the Design Studio since other storeys are hidden while one is picked (Martin, 2026-12-15); kept. */
+   *  used by the Design Studio since other storeys are hidden while one is picked (2026-12-15); kept. */
   below: { face: string; line: string };
   /** the other apartments on the selected apartment's storey (the old demonstrator's ghosts): faces in their own colour at
    *  `faceOpacity`, room edges in `edge` at `edgeOpacity`, the apartment line kept; other storeys are not drawn. Replaces
@@ -108,14 +108,14 @@ export type Extension3DTheme = {
   ghost: { faceOpacity: number; edge: string; edgeOpacity: number };
   /** under the cursor, what can be picked (an apartment; a room once one apartment is selected): its face a lighter hue
    *  of its own colour, `hover3D(face, hover)` (HSL lightness `lighten` of the way to white, hue and saturation kept), the
-   *  edges unchanged. `glow` and `intensity` were the old demonstrator's emissive glow, too bright (Martin, 2026-12-15):
+   *  edges unchanged. `glow` and `intensity` were the old demonstrator's emissive glow, too bright on the type colours:
    *  intensity is 0, kept only so nothing breaks. */
   hover: { lighten: number; glow: string; intensity: number };
   /** an apartment placed without an interior (no archive interior): a still hatch over its faces in a darker tone of the
    *  colour under it, `unfurnished3D(face, unfurnished)` (HSL lightness down `darken`, hue kept), at `opacity` (on a
    *  ghost at ghost.edgeOpacity, so it reads like the ghost's edges). Lines at `angleDeg` to
    *  the plan's x axis, one every `spacingM` metres, `widthM` wide; the angle and rhythm of the 2D plan's no-design hatch
-   *  (45 degrees), not dense (Martin, 2026-12-15). On the analysis colours it darkens the ramp colour the same way. Never moves;
+   *  (45 degrees), sparse so it marks without disturbing. On the analysis colours it darkens the ramp colour the same way. Never moves;
    *  not the `missing` hatch (an apartment the mix could not place). */
   unfurnished: { darken: number; angleDeg: number; spacingM: number; widthM: number; opacity: number };
   /** the analyses in 3D: rooms or apartments in the measure ramp (rampColour, oat to clay, as the old demonstrator); a

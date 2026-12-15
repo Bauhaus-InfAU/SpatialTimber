@@ -193,7 +193,8 @@ What changed, what it measured and how to switch it off:
   automatically for cores on the other edge or for y-axis buildings).
 - L-shaped plans (a right-angled outline with six corners and one inner
   corner) are cut at the inner corner into two bars, each needing a core wholly
-  inside it; each bar is planned as above and the floors are merged
+  inside it, or a core of the other bar standing against the cut with a face:
+  that core serves both, through a passage into the bar without one; each bar is planned as above and the floors are merged
   (`lshape.ts`, `wings.ts`). Only Apartments-first plans them; Fragments
   declines an L. Other outlines (U, T, more corners, turned) still use one
   frame along the bounding box.

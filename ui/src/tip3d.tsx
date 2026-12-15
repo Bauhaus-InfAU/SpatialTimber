@@ -1,4 +1,4 @@
-// The hover label of a 3D view (the Design Studio's extension, Martin 2026-12-15): what is under the cursor, in the ui's
+// The hover label of a 3D view (the Design Studio's extension, 2026-12-15): what is under the cursor, in the ui's
 // tooltip look (the inverse surface of the context menu's tooltips), placed by the app at a screen point (the surface
 // hit projected to the view). A plain element, no three: the app projects the point and passes pixels relative to the
 // view's positioned box. It never takes the pointer, so it never steals the hover it describes.

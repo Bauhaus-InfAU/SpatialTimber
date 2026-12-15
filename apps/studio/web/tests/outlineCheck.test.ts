@@ -125,17 +125,17 @@ test("no floor plan from the engine: its own reason is Floor's reason, never an 
   assert.match(gen, /words: opts\.length \? `\$\{opts\.length\} options` : why \?\? "the generator found no subdivision for this brief"/);
 });
 
-test("the engine itself on an L with one core: no floor plan, and its warning is Floor's reason", () => {
+test("the engine itself on an L with one core against the seam: since the pin 15b671a it serves both legs and plans the floor", () => {
   const ref = new URL("../../../../engines/apartment-mix/reference/inputs/bar-25x12.json", import.meta.url);
   const b = inputsFromExport(JSON.parse(readFileSync(ref, "utf8")), { shares: [30, 30, 10, 20, 10], apartmentsPerCore: 4, corridorWidth: 1.5 });
   const L = [{ x: -12.5, y: -6.25 }, { x: 12.5, y: -6.25 }, { x: 12.5, y: 18.75 }, { x: 0, y: 18.75 }, { x: 0, y: 6.25 }, { x: -12.5, y: 6.25 }];
   const lb = { ...b, shapes: b.shapes.map((s) => (s.kind === "contour" ? { ...s, points: L } : s)) };
   const p = prepare(lb);
   assert.equal(p.activeCores.length, 1);
-  assert.equal(mixDeclines(p.contours, p.activeCores), L_NEEDS_CORES, "2026-12-15: skipped before the run, the engine's own wingsOf declines it");
+  assert.equal(mixDeclines(p.contours, p.activeCores), null, "the engine's own wingsOf takes it: the core serves both legs");
   const cat = buildRankedCatalog(p.inputs, p.combos, p.activeCores.length);
-  assert.equal(rankedOptions(cat).length, 0, "no floor plan");
-  assert.equal(engineReason(cat.warnings), "An L-shaped floor needs a core in each leg, each wholly inside its leg.");
+  assert.ok(rankedOptions(cat).length > 0, "floor plans");
+  assert.doesNotMatch(engineReason(cat.warnings) ?? "", /L-shaped floor needs/, "no decline of the L");
 });
 
 // ── a building of a given size ──
@@ -294,13 +294,18 @@ test("a Run on an outline that is not a rectangle: Floor skipped with its reason
 });
 
 
-test("an L whose cores stand all in one leg is skipped before the run; a core moved into the other leg lets it run", () => {
+test("an L whose cores stand all in one leg, none against the seam, is skipped before the run; a corner core or a core in the other leg lets it run", () => {
   // the project lead's case of 2026-12-15 on the served studio: a bar 39.375 x 12.5 and a leg 10.625 wide down to 19.375
   const L = { points: [{ x: 0, y: 0 }, { x: 39.375, y: 0 }, { x: 39.375, y: 19.375 }, { x: 28.75, y: 19.375 }, { x: 28.75, y: 12.5 }, { x: 0, y: 12.5 }] };
   const box = (x0: number, y0: number, x1: number, y1: number) => ({ points: [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }] });
   const atKnee = box(23.75, 6.25, 28.75, 12.5), inBar = box(10, 6.25, 15, 12.5);
-  assert.equal(mixDeclines([L], [atKnee, inBar]), L_NEEDS_CORES);
+  // since the pin 15b671a a core against the seam serves both legs: his case runs, with or without the bar's core
+  assert.equal(mixDeclines([L], [atKnee, inBar]), null, "the corner core serves the leg");
+  assert.equal(mixDeclines([L], [atKnee]), null, "the corner core alone serves both");
+  assert.equal(skipsOf([L], [atKnee, inBar]).floor, null);
+  // a core in the bar away from the seam still leaves the leg without one
+  assert.equal(mixDeclines([L], [inBar]), L_NEEDS_CORES);
+  assert.equal(skipsOf([L], [inBar]).floor, L_NEEDS_CORES);
   assert.equal(mixDeclines([L], [box(28.75, 6.25, 33.75, 12.5), inBar]), null, "one core wholly inside the right leg");
   assert.equal(mixDeclines([L], []), null, "no cores: the studio's own blocker speaks");
-  assert.equal(skipsOf([L], [atKnee, inBar]).floor, L_NEEDS_CORES);
 });
