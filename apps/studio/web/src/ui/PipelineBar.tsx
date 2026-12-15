@@ -177,7 +177,7 @@ export function PipelineBar(p: PipelineBarProps) {
                       </span>
                     )}
                   </b>
-                  <span className={`st${!will && WARN.includes(s.state) ? " warn" : ""}`}>{line}</span>
+                  <span className={`st${!will && WARN.includes(s.state) ? " warn" : ""}`}>{!will && s.skipped && <i className="st-caution-mark" aria-hidden="true" />}{line}</span>
                 </span>
                 {i < steps.length - 1 && <span className="sb-line" aria-hidden="true" />}
                 {s.state === "run" && <span className={`sb-prog${s.fraction === null ? " unknown" : ""}`} style={s.fraction !== null ? ({ "--p": pct(s.fraction) } as CSSProperties) : undefined} aria-hidden="true" />}
