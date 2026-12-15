@@ -22,23 +22,19 @@
 .lg-toast { max-width:360px; }
 
 /* the drawing in progress (Drawing.tsx) */
-.lg-noise { opacity:.85; }
-.lg-out { animation:lg-out .25s ease-in forwards; }
-@keyframes lg-out { to { opacity:0; } }
-.lg-in-cell { opacity:0; animation:lg-in-cell .35s ease-out forwards; }
-@keyframes lg-in-cell { 0% { opacity:0; } 30% { opacity:1; filter:brightness(1.9); } 100% { opacity:1; filter:none; } }
-.lg-gone { animation:lg-out .4s ease-in forwards; }
-.lg-glow { fill:none; stroke:var(--st-clay); stroke-linecap:round; filter:drop-shadow(0 0 .25px var(--st-clay)); animation:lg-glow 2.4s linear infinite; }
-@keyframes lg-glow { from { stroke-dashoffset:0; } to { stroke-dashoffset:-22; } }
-.lg-scan-loop { animation:lg-scan 2.4s linear infinite; }
-.lg-scan-once { animation:lg-scan 1s linear forwards; }
-@keyframes lg-scan { 0% { opacity:0; transform:translateY(0); } 8% { opacity:1; } 92% { opacity:1; transform:translateY(var(--lg-run)); } 100% { opacity:0; transform:translateY(var(--lg-run)); } }
+@keyframes lg-fade { to { opacity:0; } }
+.lg-gone { animation:lg-fade .4s ease-in forwards; }
 .lg-appear { animation:lg-appear .5s ease-out both; }
 @keyframes lg-appear { from { opacity:0; } to { opacity:1; } }
 .lg-file { animation:lg-file .65s cubic-bezier(.5,0,.3,1) forwards; transform-box:fill-box; transform-origin:0% 50%; }
 @keyframes lg-file { to { opacity:0; transform:translate(-14px, 0) scale(.3); } }
-.lg-caption { fill:var(--st-clay); }
-@media (prefers-reduced-motion: reduce) { .lg-glow, .lg-scan-loop, .lg-scan-once, .lg-wait, .lg-wait::before { animation:none; } }
+.lg-caption { fill:var(--st-ink-2); }
+/* the model's 8 steps (Drawing.tsx): each cell's room colour over its noise, one change per step, eased; the ticks count the steps */
+.lg-step { transition:opacity .18s ease-out; }
+.lg-ring { fill:none; stroke:var(--st-ink); stroke-linejoin:round; }
+.lg-tick { fill:var(--st-hair); }
+.lg-tick--done { fill:var(--st-clay); }
+@media (prefers-reduced-motion: reduce) { .lg-step { transition:none; } .lg-wait, .lg-wait::before { animation:none; } }
 
 /* the selected design on the canvas: the archive's pager, and a close that leaves only the outline */
 .lg-toprow { display: flex; align-items: center; gap: 8px; }
