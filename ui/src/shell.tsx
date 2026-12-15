@@ -8,6 +8,7 @@ import type { AppName } from "./project";
 import { PROJECT_LINKS, linkAddress } from "./links";
 import type { Link } from "./links";
 import { qrPath } from "./qr";
+import { Chevron } from "./rows";
 import { HowItWorksPage } from "./how";
 import type { HowItWorks, HowPage } from "./how";
 import zukunftbau from "./assets/zukunftbau_logo.svg";
@@ -453,13 +454,33 @@ export function ErrorNote({ title, text, onRetry }: { title: string; text?: stri
   );
 }
 
-/** A titled group inside a rail (the mono section line of the studio's panels). */
-export function Section({ title, tag, children, look = "mono" }: { title: string; tag?: string; children: ReactNode; look?: "mono" | "label" }) {
+/** A titled group inside a rail (the mono section line of the studio's panels). `fold` (one panel behaviour,
+ *  2026-12-15): a click on the header closes the section, and while closed the header shows `summary` (one line) at the
+ *  right in place of `tag`; `open`/`onOpen` keep it controlled, else it keeps its own state from `defaultOpen`. */
+export function Section({ title, tag, children, look = "mono", fold = false, summary, open, defaultOpen = true, onOpen }: {
+  title: string; tag?: string; children: ReactNode; look?: "mono" | "label";
+  fold?: boolean; summary?: ReactNode; open?: boolean; defaultOpen?: boolean; onOpen?: (open: boolean) => void;
+}) {
+  const [own, setOwn] = useState(defaultOpen);
+  const isOpen = !fold || (open ?? own);
   // look "label" (archive round 2): the head in the sans, 12 px bold capitals, for panels of figures
-  return (
+  const cls = "st-sec" + (look === "label" ? " st-sec--label" : "");
+  if (!fold) return (
     <section>
-      <h3 className={"st-sec" + (look === "label" ? " st-sec--label" : "")}><span>{title}</span>{tag ? <span className="tag">{tag}</span> : null}</h3>
+      <h3 className={cls}><span>{title}</span>{tag ? <span className="tag">{tag}</span> : null}</h3>
       {children}
+    </section>
+  );
+  const toggle = () => { if (open === undefined) setOwn(!isOpen); onOpen?.(!isOpen); };
+  return (
+    <section className="st-sec-fold" data-open={isOpen ? "" : undefined}>
+      <h3 className={cls}>
+        <button type="button" className="st-sec-btn" aria-expanded={isOpen} onClick={toggle}>
+          <Chevron /><span>{title}</span>
+          {isOpen ? (tag ? <span className="tag">{tag}</span> : null) : summary ? <span className="st-sec-sum">{summary}</span> : null}
+        </button>
+      </h3>
+      {isOpen ? children : null}
     </section>
   );
 }

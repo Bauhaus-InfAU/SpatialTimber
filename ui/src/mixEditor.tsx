@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as RKeyboardEvent, PointerEvent as RPointerEvent, ReactNode } from "react";
 import { Icon } from "./brand";
+import { FoldRow } from "./rows";
 import { TYPE_COLOUR } from "./plan";
 import { axisOf, borderPlaces, dragBorder, frameQueue, grouped, pickBorder, rangeTo } from "./mixLogic";
 import type { AreaEnd, Axis, Capacity, MixType } from "./mixLogic";
@@ -50,7 +51,11 @@ type Drag<T> =
 /** The type's colour: the apartment type colours by name (1r to 5r), else the type's own. */
 export const mixColour = (t: Pick<MixType, "name" | "color">): string => (TYPE_COLOUR as Record<string, string>)[t.name] ?? t.color ?? "var(--st-gray-2)";
 
-export function MixEditor<T extends MixType>({ types, onTypes, onType, onShare, balance = (ts) => ts, rebalance, program, onProgram, limits, capacity, capacityEmpty = "Draw the outline: the capacity follows from its roof.", counts, drawn, drawnWords = "the apartments drawn", diversify, onDiversify, warnings, colour = mixColour, disabled = false, note, onAddType, onRemoveType, onReset }: {
+export function MixEditor<T extends MixType>({ types, onTypes, onType, onShare, balance = (ts) => ts, rebalance, program, onProgram, limits, capacity, capacityEmpty = "Draw the outline: the capacity follows from its roof.", counts, drawn, drawnWords = "the apartments drawn", diversify, onDiversify, warnings, colour = mixColour, disabled = false, note, onAddType, onRemoveType, onReset, mixRow = false, mixOpen, onMixOpen, mixTitle = "Mix" }: {
+  /** One panel behaviour (2026-12-15): the mix (the share bar, the type rows and their foot) as a fold row titled
+   *  `mixTitle`, its summary the shares ("30 · 30 · 10 · 20 · 10 %"); `mixOpen`/`onMixOpen` keep it controlled, else it
+   *  starts open. Opening it puts nothing on the canvas, so it never carries the clay mark. */
+  mixRow?: boolean; mixOpen?: boolean; onMixOpen?: (open: boolean) => void; mixTitle?: string;
   types: T[];
   /** The types changed (a dragged border, a lock, an area). Unchanged types keep their object: skip the update when every one is the same. */
   onTypes: (types: T[]) => void;
@@ -160,6 +165,7 @@ export function MixEditor<T extends MixType>({ types, onTypes, onType, onShare, 
   );
 
   const selected = types.find((t) => t.id === sel) ?? null;
+  const shareWords = types.map((t) => fmt(t.share, t.share % 1 ? 1 : 0)).join(" · ") + " %";
   return (
     <div className="st-mx" data-disabled={disabled ? "" : undefined}>
       {note ? <div className="st-mx-note" role="note">{note}</div> : null}
@@ -173,6 +179,14 @@ export function MixEditor<T extends MixType>({ types, onTypes, onType, onShare, 
           Roof <b>{grouped(capacity.roof)} m²</b> × {capacity.floors} {capacity.floors === 1 ? "storey" : "storeys"} = <b>{grouped(capacity.gross)} m²</b> gross · about <b>{grouped(capacity.net)} m²</b> for apartments · <b>{capacity.units}</b> {capacity.units === 1 ? "apartment" : "apartments"}
         </> : capacityEmpty}</p> : null}
 
+        {mixRow ? <FoldRow title={mixTitle} summary={shareWords} summaryOpen={shareWords} open={mixOpen} defaultOpen onOpen={onMixOpen}>{mixBody()}</FoldRow> : mixBody()}
+        {warnings?.length ? <div className="st-alert st-alert--warning st-mx-warn">{warnings.join(" ")}</div> : null}
+      </fieldset>
+    </div>
+  );
+
+  function mixBody() {
+    return <>
         <div className="st-mx-bar" role="group" aria-label="The shares of the types: drag a border" onPointerDown={onBarDown} onPointerMove={onBarMove} onPointerUp={endDrag} onPointerCancel={endDrag}>
           {types.map((t) => (
             <span key={t.id} className="st-mx-seg" data-locked={t.locked ? "" : undefined} data-on={t.id === sel ? "" : undefined} style={{ flexGrow: Math.max(0, t.share), background: colour(t) }} title={`${t.name} ${fmt(t.share, t.share % 1 ? 1 : 0)} %${t.locked ? ", locked" : ""}`}>
@@ -233,8 +247,6 @@ export function MixEditor<T extends MixType>({ types, onTypes, onType, onShare, 
           </span>
           {drawn ? <span className="st-mx-legend"><i className="st-mx-dot" /> {drawnWords}</span> : null}
         </div> : null}
-        {warnings?.length ? <div className="st-alert st-alert--warning st-mx-warn">{warnings.join(" ")}</div> : null}
-      </fieldset>
-    </div>
-  );
+    </>;
+  }
 }

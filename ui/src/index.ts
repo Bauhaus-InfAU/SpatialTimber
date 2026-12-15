@@ -4,6 +4,7 @@ export { AppShell, AppHeader, About, EngineChip, useEngine, Busy, ErrorNote, Sec
 export type { Theme, EngineState, Health } from "./shell";
 // the template parts: links and QR on About, Start over, How it works
 export { QrCode } from "./shell";
+export { FoldRow, ValueRow, Chevron } from "./rows";
 export { PROJECT_LINKS, linkAddress } from "./links";
 export type { Link, LinkKind, LinkState } from "./links";
 export { qrMatrix, qrPath } from "./qr";

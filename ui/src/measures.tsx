@@ -63,15 +63,20 @@ export function PerformanceCard({ label, value, unit, share, compare, look = "st
   // look "row" (archive round 2, 2026-12-12): the name and the value on one line (value in mono, right), the blocks, then
   // the comparison left and `note` right ("shown on the plans", in the highlight). `onClick` makes it a button that
   // picks the measure; `selected` marks the one shown on the plans (highlight border and wash).
+  // an opened range card (its bar takes the pointer): the head, the name and the value line, stays the toggle, so a
+  // second click lets the measure go (one panel behaviour, 2026-12-15)
+  const hit = (head: ReactNode) => open && onClick
+    ? <button type="button" className="st-perf-hit" aria-pressed={!!selected} title="Click again to let go" onClick={onClick}>{head}</button>
+    : head;
   const body = look === "row"
-    ? <><span className="st-perf-head"><span className="st-perf-name">{label}</span><span className="st-perf-num">{value}{unit ? <> {unit}</> : null}</span></span>
+    ? <>{hit(<span className="st-perf-head"><span className="st-perf-name">{label}</span><span className="st-perf-num">{value}{unit ? <> {unit}</> : null}</span></span>)}
         {meter}
         {compare || note ? <span className="st-perf-foot"><span className="st-perf-compare">{compare}</span>{note ? <span className="st-perf-note">{note}</span> : null}</span> : null}</>
-    : <><span className="st-perf-label">{label}</span>
-        <span className="st-perf-value">{value}{unit ? <small>{unit}</small> : null}</span>
+    : <>{hit(<><span className="st-perf-label">{label}</span>
+        <span className="st-perf-value">{value}{unit ? <small>{unit}</small> : null}</span></>)}
         {meter}
         {compare ? <span className="st-perf-compare">{compare}</span> : null}{note ? <span className="st-perf-note">{note}</span> : null}</>;
-  // an opened range card is not a button (its bar takes the pointer)
+  // an opened range card is not a button as a whole (its bar takes the pointer); its head is (`hit`)
   return onClick && !open
     ? <button type="button" className="st-perf" data-look={look} data-selected={selected ? "" : undefined} aria-pressed={!!selected} onClick={onClick}>{body}</button>
     : <div className="st-perf" data-look={look} data-selected={selected ? "" : undefined}>{body}</div>;

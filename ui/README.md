@@ -53,6 +53,16 @@ Use the guideline, do not invent it: a design board is never drawn by hand in HT
 A board is static: no effects, no state changes. Show each state as its own board (a selected room with its menu open, a run in progress).
 What the package lacks for a board belongs in the package; meanwhile draw it in the app's own file, marked `TODO(ui)`, so it is easy to find and replace.
 
+## Panels: one behaviour (2026-12-15)
+
+The project lead's decision for the panels of every tool, the boxed version. Three levels: panel, section, row. Every row sits in one rounded box (card fill, hairline); hover brightens the hairline, nothing else moves.
+- `Section fold summary open defaultOpen onOpen`: a click on the header closes the section; closed, the header shows `summary` (one line) at the right. Without `fold` it stays as before.
+- `FoldRow({ title, summary, summaryOpen, open, defaultOpen, onOpen, selected })`: the chevron, the title, the summary at the right; opens in place. `ValueRow({ label, children })`: one control at the right, never folds, its label where the fold rows' titles stand. `st-rows` spaces rows by 6 px. `Chevron` alone for an app's own fold.
+- The chevron says open. Clay says on the canvas now (shown or edited). The one selected mark, in every tool and both panels: a 3 px clay stripe at the left edge and the title in `--st-sel-ink` (clay-dark on paper, clay on dark); no clay border, no clay wash. `FoldRow selected`, `LayerSection` (the building rows, now with a chevron, open while the plan edits them), the preset tiles, `PerformanceCard` (both looks), `OptionCard`, `ShapeTile`, `PlanPreview`, the archive cards and `RankTable` (the row number in clay) all carry it.
+- Toggles and choices: a measure and a plan edit let go on a second click; a preset and a ranked option are choices, one always on. `PerformanceCard` with `bar="range"`: once opened its head (the name and the value) stays the button, so a kept measure can be let go while the range bar takes the pointer.
+- `MixEditor mixRow` (`mixOpen`, `onMixOpen`, `mixTitle`): the mix as a fold row, its shares as the summary; the three steppers are value rows.
+- The thin minimal scrollbar on every scrolling part of the shell (`.st-app` and its dialogs), at no weight so an app's own rule still wins. `.st-side-fill`: a panel with a fixed head and one scrolling part below (the part in `.st-side-fill`; the panel stops scrolling as a whole).
+
 ## Results and measures
 
 - **Results under the canvas:** `AppShell` `bottom` (content), `bottomTitle` (default "Results"), `bottomCount` (a ReactNode: the number in `<b>`, shown large, then a short breakdown), `bottomHeight` (default 260). No grid; resizes by the grip on its top edge (120 to 720 px), folds to a 40 px bar; kept per app.

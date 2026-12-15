@@ -15,6 +15,7 @@
   --st-ink:#141413;
   --st-clay:#D97757;
   --st-clay-dark:#9E4A30;
+  --st-sel-ink:#9E4A30;        /* the title of a selected row (the one selected mark): clay-dark on paper */
   --st-paper:#FAF9F5;
   --st-card:#F0EEE6;
   --st-oat:#E3DACC;

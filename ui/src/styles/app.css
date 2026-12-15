@@ -987,3 +987,92 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
 .st-range-key i[data-look="line"] { width: 4px; background: var(--st-ink); opacity: .7; }
 .st-range-key svg path { fill: var(--st-ink); }
 .st-range-act { margin-left: auto; }
+
+/* ==================================================================
+   One behaviour for every panel (the project lead's decision, 2026-12-15, the boxed version; rows.tsx): panel, section,
+   row. Every row in one rounded box (card fill, hairline); hover brightens the hairline, nothing else moves. The one
+   selected mark of every tool: a 3 px clay stripe at the left edge and the title in --st-sel-ink; no clay border, no
+   clay wash. The chevron says open, clay says on the canvas now.
+   ================================================================== */
+.st-row { position: relative; min-width: 0; border: 1px solid var(--st-hair); border-radius: 10px; background: var(--st-card); }
+.st-row[data-fold]:hover, .st-row--value:hover { border-color: color-mix(in srgb, var(--st-ink) 26%, transparent); }
+.st-row[data-selected] { box-shadow: inset 3px 0 0 var(--st-clay); }
+.st-row-head { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 9px 12px; cursor: pointer; border-radius: 10px; }
+.st-row-head:focus-visible, .st-sec-btn:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 1px; }
+.st-row-head:disabled { cursor: default; opacity: .6; }
+.st-row-chev { flex: none; display: inline-flex; color: var(--st-gray); transition: transform .15s var(--st-ease, ease); }
+[aria-expanded="true"] > .st-row-chev { transform: rotate(90deg); }
+.st-row-title { font-size: 13px; font-weight: 600; color: var(--st-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.st-row[data-selected] .st-row-title { color: var(--st-sel-ink); }
+.st-row-sum { margin-left: auto; min-width: 0; font: 500 10.5px var(--st-mono); color: var(--st-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.st-row-body { display: flex; flex-direction: column; gap: 6px; padding: 2px 12px 11px 30px; font-size: 12px; color: var(--st-ink-2); }
+/* a value row: the label where the fold rows' titles stand (12 + 10 + 8 px), the control at the right */
+.st-row--value { display: flex; align-items: center; gap: 8px; padding: 5px 8px 5px 30px; min-height: 38px; box-sizing: border-box; }
+.st-row-ctl { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.st-rows { display: flex; flex-direction: column; gap: 6px; }
+
+/* a folding section: the whole header is the button, the chevron before the title, the summary at the right */
+.st-sec-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 2px; cursor: pointer; border-radius: 4px; }
+.st-sec-btn > span:nth-child(2) { flex: none; }
+.st-sec-btn .tag, .st-sec-sum { margin-left: auto; }
+.st-sec-sum { min-width: 0; font-size: 10px; letter-spacing: .08em; color: var(--st-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-sec-btn:hover { color: var(--st-ink-2); }
+.st-sec-fold:not([data-open]) .st-sec { margin-bottom: 0; }
+
+/* the thin minimal scrollbar for every scrolling part of the shell (as in the Design Studio): a thin thumb, no track,
+   no arrows. :where keeps it at no weight, so an app's own scrollbar rule still wins. */
+:where(.st-app, .st-app *, .st-about, .st-about *, .st-how-back, .st-how-back *) { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--st-ink) 22%, transparent) transparent; }
+
+/* the components on the one behaviour (2026-12-15) */
+/* the building rows (LayerSection): fold rows, the chevron open while the plan edits them (open = on the canvas) */
+.st-ly-sec { border: 1px solid var(--st-hair); border-radius: 10px; background: var(--st-card); padding: 0; }
+.st-ly-sec + .st-ly-sec { margin-top: 6px; }
+.st-ly-sec[data-selectable]:not([data-selected]):hover { background: var(--st-card); border-color: color-mix(in srgb, var(--st-ink) 26%, transparent); }
+.st-ly-head { min-height: 0; margin: 0; padding: 9px 12px; gap: 8px; }
+.st-ly-title { gap: 8px; font-size: 13px; }
+.st-ly-title b { font-weight: 600; }
+.st-ly-sec[data-selected] .st-ly-title b { color: var(--st-sel-ink); }
+.st-ly-tag { font: 500 10.5px var(--st-mono); }
+.st-ly-help { margin: 0; padding: 0 12px 6px 30px; }
+.st-ly-body { padding: 0 12px 0 30px; }
+.st-ly-sec[data-selected] .st-ly-body, .st-ly-body:has(> *) { padding-bottom: 10px; }
+/* the preset tiles: a choice, one always on; the selected tile carries the one mark */
+.st-bld-tile { border: 1px solid var(--st-hair); border-radius: 10px; background: var(--st-card); position: relative; }
+.st-bld-tile:hover:not(:disabled) { border-color: color-mix(in srgb, var(--st-ink) 26%, transparent); }
+.st-bld-tile[data-on] { border: 1px solid var(--st-hair); box-shadow: inset 3px 0 0 var(--st-clay); background: var(--st-card); }
+.st-bld-tile[data-on] span { color: var(--st-sel-ink); }
+/* the measure cards: the stripe and the name in clay, no clay border, no wash */
+.st-perf { border-color: var(--st-hair); border-radius: 10px; }
+.st-perf[data-selected], .st-perf[data-look="row"][data-selected] { border-color: var(--st-hair); background: var(--st-card); box-shadow: inset 3px 0 0 var(--st-clay); }
+.st-perf[data-look="row"][data-selected]::before { content: none; }
+.st-perf[data-selected] .st-perf-name, .st-perf[data-selected] .st-perf-label { color: var(--st-sel-ink); }
+/* an opened range card: its head stays the toggle while the range bar takes the pointer */
+.st-perf-hit { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; width: 100%; cursor: pointer; border-radius: 6px; }
+.st-perf-hit:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 2px; }
+/* the ranked table: the selected row's stripe at its left edge and its number in clay; no wash, no clay lines */
+.st-rank-table tr[data-on] td { background: var(--st-card); box-shadow: none; }
+.st-rank-table tr[data-on] td:first-child { box-shadow: inset 3px 0 0 var(--st-clay); color: var(--st-sel-ink); font-weight: 700; }
+.st-rank-table tr[data-on] td.lead { color: var(--st-sel-ink); }
+/* the mix editor's steppers: value rows (the same box, the label where the fold rows' titles stand) */
+.st-mx-stp { border: 1px solid var(--st-hair); border-radius: 10px; padding: 5px 8px 5px 30px; min-height: 38px; box-sizing: border-box; }
+.st-mx-stp small { font-size: 13px; font-weight: 600; color: var(--st-ink); }
+.st-mx-prog { gap: 6px; }
+.st-row-body:has(> .st-mx-bar) { padding-left: 12px; gap: 10px; }
+/* the other selected marks onto the one mark (the panel review, 2026-12-15) */
+.st-option[data-on] { border-color: var(--st-hair); background: var(--st-card); box-shadow: inset 3px 0 0 var(--st-clay); }
+.st-option[data-on] .st-option-body b { color: var(--st-sel-ink); }
+.st-tile[aria-pressed="true"] { border-color: var(--st-hair); box-shadow: inset 3px 0 0 var(--st-clay); }
+.st-tile[aria-pressed="true"] b { color: var(--st-sel-ink); }
+.st-ar-card[aria-pressed="true"] { border-color: transparent; box-shadow: inset 3px 0 0 var(--st-clay); }
+.st-ar-card[aria-pressed="true"] b { color: var(--st-sel-ink); }
+.st-rank[data-look="focus"] .st-rank-table tr[data-on] td:first-child { color: var(--st-sel-ink); font-weight: 700; }
+/* a panel with a fixed head and one scrolling part below: put the part in .st-side-fill (inside a Section or directly
+   in the panel); the panel stops scrolling as a whole, only the part scrolls (the thin scrollbar) */
+.st-side-body:has(.st-side-fill) { overflow: hidden; }
+.st-side-body > section:has(.st-side-fill) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.st-side-fill { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* measure rows boxed like every row; hover brightens the hairline only; the others stay at full strength */
+.st-perf[data-look="row"] { border-color: var(--st-hair); background: var(--st-card); }
+button.st-perf[data-look="row"]:hover, button.st-perf:hover { border-color: color-mix(in srgb, var(--st-ink) 26%, transparent); }
+button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: none; }
+:has(> .st-perf[data-look="row"][data-selected]) > .st-perf[data-look="row"]:not([data-selected]) { opacity: 1; }
