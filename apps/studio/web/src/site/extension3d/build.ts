@@ -2,7 +2,7 @@
 // colour with thin lines a darker hue of its face, every apartment outlined by the thick dashed line along its top and
 // down its corners; no windows, no wall thickness, no slabs. The cores and the corridors are white card with no
 // thickness: the corridors' floor, the core's floor (the stairwell open from the second storey), the stair's treads and
-// landings flat, the lift's shaft four see-through upright cards (core.ts). The colours come from colours.ts by the selection and
+// landings flat (none on the topmost storey: no flight rises to the roof), the lift's shaft four see-through upright cards (core.ts). The colours come from colours.ts by the selection and
 // the measure shown. Per storey the layers: the solid faces, the ghosts' faces (the rest while an apartment is selected),
 // the missing boxes (no face: the hatch, Extension3D.tsx), the still hatch over the apartments without an interior, the thin lines (solid and faded, a colour per vertex) and the
 // dashed apartment lines (every apartment alike, the ghosts too: they keep their outline readable). The frame is storeys.ts's: x the plan's x, z the plan's y, y up from the
@@ -291,7 +291,8 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
       }
       wf.flat(!first && k.well ? [k.ring, k.well] : [k.ring], EXT_M.card, sh.col);
       lf.ring(k.ring, EXT_M.card, sh.line);
-      for (const q of [...k.treads, ...k.landings]) {
+      // the topmost storey: no flight rising to the roof (no treads, no turn landing), only the arriving floor and the shaft
+      for (const q of fi === data.floors.length - 1 ? [] : [...k.treads, ...k.landings]) {
         wf.quad(q, tr.col);
         lf.quad(q, tr.line);
       }

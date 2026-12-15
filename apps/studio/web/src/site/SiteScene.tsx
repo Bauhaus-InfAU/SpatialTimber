@@ -39,6 +39,7 @@ import type { Tone, TreeMats } from "./ground3d";
 import { CityStream, groundBoxesAround, streamIndex } from "./stream";
 import { MENU_ROOM, footRoom, markOf, menuLine, menuPlace, nextSelection, sameSet, screenBox, startSelection } from "./pickRule";
 import type { Rect } from "./pickRule";
+import { extStyle } from "./extension3d/style";
 /** The least room kept free at the foot of the view (the menu and the pill stood 86 px up before H370). */
 const FOOT_MIN = 86;
 
@@ -438,7 +439,7 @@ function Hint({ picked, locked, hidden, storeysOn }: SiteSceneProps & { hidden?:
     hintBus.set = setText;
     return () => { hintBus.set = () => undefined; };
   }, []);
-  const base = storeysOn ? "Click a storey or pick one on the left; on the storey picked, a click selects an apartment, as on the plan." : locked ? (picked ? "This version's building is fixed; the 3D view shows it." : "This version is fixed; start a change of the building to pick one.") : text;
+  const base = storeysOn ? (extStyle() === "today" ? "Click a storey or pick one on the left; on the storey picked, a click selects an apartment, as on the plan." : "Click an apartment on any storey to select it, as on the plan; pick a storey on the left to see it alone.") : locked ? (picked ? "This version's building is fixed; the 3D view shows it." : "This version is fixed; start a change of the building to pick one.") : text;
   return base && !hidden ? <div className="ss-hint">{base}</div> : null;
 }
 

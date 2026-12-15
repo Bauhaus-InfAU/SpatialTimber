@@ -26,10 +26,11 @@ import { overlayLineNow, shownLine, subscribeOverlayLine } from "../../ui/usePer
 import { litNow } from "../../studio/perfBrush";
 import { onStructure, structureNow } from "../../parts/structureLayer";
 import { buildExtension, EXT_M, Writer, storeysShown, wallSlabs } from "./build";
-import { firstSolid, hitAlong, pickSlab, tipOf } from "./hover";
+import { firstSolid, hitAlong, isClick, pickSlab, stepBack, tipOf } from "./hover";
 import type { See } from "./hover";
 import { colours, dashColour, unitAt } from "./colours";
-import { buildDetail, detailedOf, wallsOf } from "./detail";
+import { buildDetail, detailedOf, previewColours, previewOf, wallsOf } from "./detail";
+import type { DetailStorey } from "./detail";
 
 /** how often the missing hatch's drift is drawn (ms): slow, so a few frames a second more than suffice */
 const HATCH_MS = 50;
@@ -129,13 +130,14 @@ function planHatchMaterial(line: string, angleDeg: number, pitchPx: number, pitc
   });
 }
 
-export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }: {
+export function Extension3D({ built, frame, spread, sel, data, busy }: {
   built: BuiltStoreys;
   frame: StoreysFrame;
   spread: { current: number };
   sel: number | null;
   data: StoreysData;
   busy: { current: boolean };
+  /** picks a storey alone; the Cardboard view leaves that to the picker on the left (Storeys3D's look before it uses it) */
   onStorey: (i: number) => void;
 }): ReactElement {
   const invalidate = useThree((s) => s.invalidate);
@@ -168,24 +170,31 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
   const hoverApt = hover && hover.wall === undefined ? hover.apt : null, hoverRoom = hover?.room ?? null;
   // the selected apartments with an interior: drawn at the plan's detail (detail.ts) instead of their room boxes
   const detailed = useMemo(() => detailedOf(data, walls), [data, walls]);
-  const ext3d = useMemo(() => buildExtension(data, C, built.h, side, hoverApt ? { apt: hoverApt, room: hoverRoom } : null, detailed), [data, C, built.h, side, hoverApt, hoverRoom, detailed]);
+  // the hover preview (context K3): another apartment under the pointer shown at the same detail until the pointer
+  // leaves it (detail.ts previewOf); its own boxes and line give way to it as the selected apartment's do
+  const preview = previewOf(data, k3, hoverApt, detailed);
+  const drawnDetail = useMemo(() => (preview ? new Set([...detailed, preview]) : detailed), [detailed, preview]);
+  const ext3d = useMemo(() => buildExtension(data, C, built.h, side, hoverApt ? { apt: hoverApt, room: hoverRoom } : null, drawnDetail), [data, C, built.h, side, hoverApt, hoverRoom, drawnDetail]);
   const detail = useMemo(() => {
     if (!detailed.size) return [];
-    return ext3d.storeys.map((_, fi) => {
-      const d = buildDetail(data, fi, detailed, C, built.h, side, hoverApt ? { apt: hoverApt, room: hoverRoom } : null);
-      if (!d) return null;
-      const mk = (l: { positions: Float32Array; colors: Float32Array }) => {
-        if (!l.positions.length) return null;
-        const g = new THREE.BufferGeometry();
-        g.setAttribute("position", new THREE.BufferAttribute(l.positions, 3));
-        g.setAttribute("color", new THREE.BufferAttribute(l.colors, 3));
-        g.computeBoundingSphere();
-        return g;
-      };
-      return { faces: mk(d.faces), glass: mk(d.glass), hatched: mk(d.hatched), wash: mk(d.wash), fat: d.fat, triangles: (d.faces.positions.length + d.glass.positions.length + d.hatched.positions.length + d.wash.positions.length) / 9 };
-    });
+    return ext3d.storeys.map((_, fi) => detailGeo(buildDetail(data, fi, detailed, C, built.h, side, hoverApt ? { apt: hoverApt, room: hoverRoom } : null)));
   }, [detailed, ext3d, data, C, built.h, side, hoverApt, hoverRoom]);
-  useEffect(() => () => detail.forEach((d) => { d?.faces?.dispose(); d?.glass?.dispose(); d?.hatched?.dispose(); d?.wash?.dispose(); }), [detail]);
+  useEffect(() => () => detail.forEach(disposeDetail), [detail]);
+  // the previews built once per apartment while the data, the colours and the selection stay (no rebuild per move)
+  const previews = useMemo(() => new Map<string, { fi: number; geo: ReturnType<typeof detailGeo> }>(), [data, C, built.h, side, detailed]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => previews.forEach((x) => disposeDetail(x.geo)), [previews]);
+  const pv = useMemo(() => {
+    if (!preview) return null;
+    let x = previews.get(preview);
+    if (!x) {
+      const a = data.model.apartments.find((q) => q.id === preview);
+      const fi = a ? data.model.layouts.findIndex((l) => l.floor === a.floor) : -1;
+      const withIt = colours({ dark, typeOf, selection: [...data.selection, { apartment: preview, room: null, design: null }], paint, lit, walls });
+      x = { fi, geo: fi >= 0 ? detailGeo(buildDetail(data, fi, new Set([preview]), previewColours(C, withIt), built.h, side)) : null };
+      previews.set(preview, x);
+    }
+    return x;
+  }, [preview, previews]); // eslint-disable-line react-hooks/exhaustive-deps
   const geos = useMemo(() => ext3d.storeys.map((s) => {
     const mk = (pos: Float32Array, col?: Float32Array) => {
       const g = new THREE.BufferGeometry();
@@ -330,7 +339,7 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
   // (hover.ts firstSolid, the same walk as the Walls analysis' slabs). One step along the ray into the box settles a hit
   // on its outline (hover.ts hitAlong). Hover and click use the same.
   const hitOf = (e: ThreeEvent<PointerEvent | MouseEvent>) => {
-    const x = firstSolid(e.intersections, (h) => ((h.object.userData as { see?: See }).see ?? null));
+    const x = firstSolid(e.intersections, (h) => ((h.object.userData as { see?: See }).see ?? null), (h) => (h.object.userData as { storey?: number }).storey ?? -1);
     const i = x ? (x.object.userData as { storey?: number }).storey ?? -1 : -1;
     const g = groups.current[i];
     if (!x || !g) return null;
@@ -387,9 +396,8 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
   };
   const onWallClick = (e: ThreeEvent<MouseEvent>) => {
     if (busy.current) return;
+    // a storey is picked alone only in the picker on the left (the architect, 2026-12-15): a click on a wall picks nothing
     e.stopPropagation();
-    const w = wallAt(e);
-    if (w && w.i !== sel) onStorey(w.i);
   };
   const onWall = (e: ThreeEvent<PointerEvent>) => {
     if (busy.current) return;
@@ -420,15 +428,15 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
   }, [hover?.apt, hover?.room, hover?.wall, hover?.i, data.model, slabs, C.mode, paint]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => invalidate(), [hover, invalidate]);
 
-  // a click selects what lights up under the pointer (an apartment; in a selected one, a room); on a core or a corridor
-  // it picks the storey
+  // a click selects what lights up under the pointer (an apartment on any storey shown; in a selected one, a room);
+  // nothing else: a storey is picked alone only in the picker on the left (the architect, 2026-12-15)
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     if (busy.current || e.delta > 4) return;
     e.stopPropagation();
     const h = hitOf(e);
     if (!h) return;
-    const { i, hit } = h;
-    if (!hit) { if (i !== sel) onStorey(i); return; }
+    const { hit } = h;
+    if (!hit) return;
     const shift = e.nativeEvent.shiftKey || e.nativeEvent.ctrlKey || e.nativeEvent.metaKey;
     data.onSelect(pick(data.selection, hit, shift));
   };
@@ -550,6 +558,35 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
     return () => { delete w.__ext3d; };
   }, [ext3d, detail, data, built, n, camera, gl]);
 
+  // the selected apartment's detail, or a preview's: walls, floors and furniture (detail.ts), hit as solid
+  const drawDetail = (d: ReturnType<typeof detailGeo>, i: number, key: string) => d && (
+    <group key={key}>
+      {d.faces && <mesh geometry={d.faces} material={mats.detail} userData={{ see: "solid", storey: i }} onClick={onClick} onPointerMove={onMove} onPointerOut={onOut} />}
+      {d.hatched && <mesh geometry={d.hatched} material={mats.hatched} raycast={noRaycast} />}
+      {d.wash && <mesh geometry={d.wash} material={mats.wash} raycast={noRaycast} renderOrder={1} />}
+      {d.fat.map((f, k) => (
+        <Line key={`f${k}`} points={f.pts} segments color={f.colour} lineWidth={f.px} transparent={f.opacity < 1} opacity={f.opacity} raycast={noRaycast} renderOrder={3} toneMapped={false} />
+      ))}
+      {d.glass && <mesh geometry={d.glass} material={mats.glass} raycast={noRaycast} renderOrder={2} />}
+    </group>
+  );
+  // a click outside the building (the ground, the city, empty space; not an orbit's drag): one step back (hover.ts
+  // stepBack). R3F calls onPointerMissed on the root when a click hits none of the extension's faces.
+  const downAt = useRef<[number, number] | null>(null);
+  useEffect(() => {
+    const el = gl.domElement;
+    const down = (e: PointerEvent) => { downAt.current = [e.clientX, e.clientY]; };
+    el.addEventListener("pointerdown", down);
+    return () => el.removeEventListener("pointerdown", down);
+  }, [gl]);
+  // (R3F may call it more than once for one click: the first call counts)
+  const missedBy = useRef<Event | null>(null);
+  const onMissed = (e: MouseEvent) => {
+    if (missedBy.current === e) return;
+    missedBy.current = e;
+    if (busy.current || e.type !== "click" || !isClick(downAt.current, [e.clientX, e.clientY])) return;
+    if (data.selection.length) data.onSelect(stepBack(data.selection));
+  };
   const dash = T.apartmentLine;
   const white = dashColour(T);
   // the ghosts take no hit while the walls are shown (the pointer goes through them to the slabs); while apartments
@@ -557,7 +594,7 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
   const ghostsQuiet = walls;
   const ghostSee: See = data.selection.length > 0 ? "through" : "solid";
   return (
-    <group position={[frame.anchor.x, frame.baseY, frame.anchor.z]} rotation-y={frameAngle(frame.bearingDeg)}>
+    <group position={[frame.anchor.x, frame.baseY, frame.anchor.z]} rotation-y={frameAngle(frame.bearingDeg)} onPointerMissed={onMissed}>
       {ext3d.storeys.map((s, i) => {
         if (!shown.has(i)) return null;
         const g = geos[i];
@@ -572,13 +609,8 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
             {slabs?.[i]?.facade && <mesh geometry={slabs[i]!.facade!} material={mats.facade} userData={{ slab: "facade", storey: i }} onPointerMove={onWall} onClick={onWallClick} onPointerOut={onOut} renderOrder={3} />}
             {g.shaft && <mesh geometry={g.shaft} material={mats.shaft} raycast={noRaycast} renderOrder={2} />}
             {g.missing && <mesh geometry={g.missing} material={mats.missing} userData={{ see: "solid", storey: i }} onClick={onClick} onPointerMove={onMove} onPointerOut={onOut} renderOrder={3} />}
-            {detail[i]?.faces && <mesh geometry={detail[i]!.faces!} material={mats.detail} userData={{ see: "solid", storey: i }} onClick={onClick} onPointerMove={onMove} onPointerOut={onOut} />}
-            {detail[i]?.hatched && <mesh geometry={detail[i]!.hatched!} material={mats.hatched} raycast={noRaycast} />}
-            {detail[i]?.wash && <mesh geometry={detail[i]!.wash!} material={mats.wash} raycast={noRaycast} renderOrder={1} />}
-            {detail[i]?.fat.map((f, k) => (
-              <Line key={`f${k}`} points={f.pts} segments color={f.colour} lineWidth={f.px} transparent={f.opacity < 1} opacity={f.opacity} raycast={noRaycast} renderOrder={3} toneMapped={false} />
-            ))}
-            {detail[i]?.glass && <mesh geometry={detail[i]!.glass!} material={mats.glass} raycast={noRaycast} renderOrder={2} />}
+            {drawDetail(detail[i], i, "d")}
+            {pv && pv.fi === i && drawDetail(pv.geo, i, "p")}
             {g.hatch && <mesh geometry={g.hatch} material={mats.hatch} raycast={noRaycast} renderOrder={1} />}
             {g.hatchGhost && <mesh geometry={g.hatchGhost} material={mats.hatchGhost} raycast={noRaycast} renderOrder={3} />}
             {g.coreFaces && <mesh geometry={g.coreFaces} material={mats.core} raycast={noRaycast} renderOrder={2} />}
@@ -613,4 +645,21 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
       })}
     </group>
   );
+}
+
+/** A detail model's geometry for three (its layers as buffers, its fat lines as they are), or null. */
+function detailGeo(d: DetailStorey | null) {
+  if (!d) return null;
+  const mk = (l: { positions: Float32Array; colors: Float32Array }) => {
+    if (!l.positions.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(l.positions, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(l.colors, 3));
+    g.computeBoundingSphere();
+    return g;
+  };
+  return { faces: mk(d.faces), glass: mk(d.glass), hatched: mk(d.hatched), wash: mk(d.wash), fat: d.fat, triangles: (d.faces.positions.length + d.glass.positions.length + d.hatched.positions.length + d.wash.positions.length) / 9 };
+}
+function disposeDetail(d: ReturnType<typeof detailGeo>) {
+  d?.faces?.dispose(); d?.glass?.dispose(); d?.hatched?.dispose(); d?.wash?.dispose();
 }

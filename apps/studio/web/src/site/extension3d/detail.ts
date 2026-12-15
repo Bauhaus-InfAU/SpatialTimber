@@ -434,3 +434,15 @@ export function cornersOf(r: readonly XY[]): XY[] {
     return Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (lu * lv)))) > Math.PI / 6;
   });
 }
+
+/** The hover preview while apartments are selected (context K3): the apartment under the pointer, when it is not one
+ *  of those at detail and has an interior, shown at the same detail until the pointer leaves it; else null. */
+export function previewOf(data: Pick<StoreysData, "model">, k3: boolean, hoverApt: string | null, detailed: ReadonlySet<string>): string | null {
+  return k3 && hoverApt && !detailed.has(hoverApt) && data.model.shown[hoverApt]?.drawing ? hoverApt : null;
+}
+
+/** The colours of a preview: `C` with it among the selected (its rooms in the room colours), each a lighter hue
+ *  (ui's hover3D at the theme's hover), so it tells itself apart from the selected apartment. */
+export function previewColours(C: Colours, withIt: Colours): Colours {
+  return { ...withIt, room: (apt, r) => { const f = withIt.room(apt, r); return { ...f, col: hover3D(f.col, C.T.hover) }; } };
+}

@@ -14,7 +14,8 @@ import type { Quad } from "../src/site/extension3d/core";
 import { buildExtension, EXT_M, storeysShown, unfurnishedOf, wallSlabs } from "../src/site/extension3d/build";
 import type { ExtLayer } from "../src/site/extension3d/build";
 import type { StoreysData } from "../src/site/storeysData";
-import { firstSolid, hitAlong, pickSlab, tipOf, typeWords } from "../src/site/extension3d/hover";
+import { firstSolid, hitAlong, isClick, pickSlab, stepBack, tipOf, typeWords } from "../src/site/extension3d/hover";
+import { previewColours, previewOf } from "../src/site/extension3d/detail";
 import type { See } from "../src/site/extension3d/hover";
 import { pick } from "../src/studio/context";
 import type { CanvasModel } from "../src/studio/anchor";
@@ -455,4 +456,61 @@ test("one apartment selected: the ghosts take hover and click, seen through to t
   assert.equal(front?.apartment, "F1-01");
   // something else between (the core, the base building) ends the walk at the ghost
   assert.equal(means([{ see: "through", point: [15, 3, 6], dir: [0, -1, 0] }, { see: null, point: [15, 2, 6], dir: [0, -1, 0] }, { see: "solid", point: [5, 1, 6], dir: [0, -1, 0] }])?.apartment, "F1-02");
+});
+
+test("every storey shown: a click on any storey's apartment selects it; a ghost of another storey in front of the selected apartment is what the pointer means; the outer face of an apartment at detail still hits it", () => {
+  // the hits along a ray in its order: a ghost of storey 2 (see-through), then the selected apartment's wall on storey 1
+  type H = { see: See; storey: number; id: string };
+  const hits: H[] = [{ see: "through", storey: 1, id: "F2-01 ghost" }, { see: "solid", storey: 0, id: "F1-01 wall" }];
+  assert.equal(firstSolid(hits, (h) => h.see, (h) => h.storey)?.id, "F2-01 ghost", "another storey's ghost wins");
+  assert.equal(firstSolid(hits, (h) => h.see)?.id, "F1-01 wall", "without storeys the walk looks through, as before");
+  const same: H[] = [{ see: "through", storey: 0, id: "F1-02 ghost" }, { see: "solid", storey: 0, id: "F1-01 wall" }];
+  assert.equal(firstSolid(same, (h) => h.see, (h) => h.storey)?.id, "F1-01 wall", "on the same storey the selected apartment behind its ghost neighbour wins");
+  // the outer face of an apartment at detail lies outside its outline by the facade's layers (0.245 m): a hit there
+  // still enters the apartment
+  const ring = (x0: number, x1: number) => [[{ x: x0, y: 0 }, { x: x1, y: 0 }, { x: x1, y: 12 }, { x: x0, y: 12 }]];
+  const model = { layouts: [{ floor: 0, units: [{ id: "w0", rings: ring(0, 10) }] }], offset: 20, apartments: [{ id: "F1-01", floor: 0, unitId: "w0", typeName: "2r", area: 120, plannedAs: null }], shown: {}, box: null } as unknown as CanvasModel;
+  assert.equal(hitAlong([-0.245, 1.2, 6], [1, -0.2, 0], 0, model)?.apartment, "F1-01");
+  assert.equal(hitAlong([-0.6, 1.2, 6], [1, -0.2, 0], 0, model), null, "farther out, nothing");
+});
+
+test("a click outside the building steps back: rooms to their apartments, apartments to none; a drag is no click", () => {
+  const r = { key: "r1", type: "Bedroom" };
+  assert.deepEqual(stepBack([{ apartment: "A", room: r, design: null }, { apartment: "A", room: { key: "r2" }, design: null }, { apartment: "B", room: null, design: null }]), [{ apartment: "A", room: null, design: null }, { apartment: "B", room: null, design: null }]);
+  assert.deepEqual(stepBack([{ apartment: "A", room: null, design: null }]), []);
+  assert.deepEqual(stepBack([]), []);
+  assert.ok(isClick([100, 100], [102, 103]));
+  assert.ok(!isClick([100, 100], [130, 100]), "an orbit");
+  assert.ok(!isClick(null, [100, 100]));
+});
+
+test("the hover preview: while an apartment is selected another one with an interior under the pointer shows at detail, in its room colours a lighter hue", () => {
+  const d = { model: { shown: { B: { drawing: {} }, C: {} } } } as unknown as StoreysData;
+  assert.equal(previewOf(d, true, "B", new Set(["A"])), "B");
+  assert.equal(previewOf(d, false, "B", new Set(["A"])), null, "not without a selection (the full view)");
+  assert.equal(previewOf(d, true, "A", new Set(["A"])), null, "the selected one is no preview");
+  assert.equal(previewOf(d, true, "C", new Set(["A"])), null, "no interior: the hatch and the tip only");
+  assert.equal(previewOf(d, true, null, new Set(["A"])), null);
+  const C = colours({ dark: true, typeOf, selection: [{ apartment: "A", room: null, design: null }], paint: null });
+  const withB = colours({ dark: true, typeOf, selection: [{ apartment: "A", room: null, design: null }, { apartment: "B", room: null, design: null }], paint: null });
+  const P = previewColours(C, withB);
+  assert.equal(P.room("B", bed).col, hover3D(D.room.bedroom, D.hover), "B's bedroom in the room colour, lighter");
+  assert.notEqual(P.room("B", bed).col, C.room("A", bed).col, "told apart from the selected one's");
+  // a preview is drawn at detail: its boxes and its dash give way (build.ts, as the selected one's)
+  const b = buildExtension(data(), withB, 3, 0.12, null, new Set(["A", "B"])).storeys[0];
+  assert.ok(!hasColour(b.faded, TYPE_COLOUR["4r"]), "no ghost box of B");
+  assert.equal(b.dashed.length, 0);
+});
+
+test("the topmost storey: no stair rising to the roof (no treads, no turn landing above its floor); the storeys below keep theirs", () => {
+  const h = 3;
+  const c = colours({ dark: true, typeOf, selection: [], paint: null });
+  const d = data();
+  const k = core3d(d.cores[0], [contour], h)!;
+  assert.ok(k.treads.length > 0, "a core with a stair");
+  const b = buildExtension(d, c, h, 0.16);
+  const above = (s: (typeof b.storeys)[number]) => { let n = 0; for (let i = 1; i < s.solid.positions.length; i += 3) { const x = s.solid.positions[i - 1], z = s.solid.positions[i + 1], y = s.solid.positions[i]; if (x > 10 && x < 15 && z < 6.25 && y > EXT_M.card + 1e-3) n++; } return n; };
+  assert.ok(above(b.storeys[0]) > 0, "the lower storey's flight rises");
+  assert.equal(above(b.storeys[b.storeys.length - 1]), 0, "nothing of the stair above the top storey's floor");
+  assert.equal(b.storeys[b.storeys.length - 1].shaft.positions.length, 4 * 2 * 9, "the lift's shaft as before");
 });
