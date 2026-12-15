@@ -107,7 +107,7 @@ export function ResultPanel({ res, before, beforeSame, storeys, d0, dRef, measur
   return (
     <>
       <Section title="The building" tag={`answered in ${ms} ms`} fold summary={`utilisation ${pc(value.util)} · deflection ${pc(value.defl)}`}>
-        <div className="sc-cards">
+        <div className="st-rows">
           {card("util", "Utilisation", b ? `${pc(b.p99_util)} before · 99 of 100 spots use less` : "99 of 100 spots use less")}
           {card("defl", "Deflection", b && beforeSame ? `${pc(b.max_disp_mm / dRef)} before · the most a slab bends` : "the most a slab bends")}
         </div>
