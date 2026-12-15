@@ -3,5 +3,5 @@
 // studio's versions) in its own package.json; ui declares no peer dependency for them (orchestrator, 2026-12-13).
 export { Storeys3D, tagText } from "./Storeys3D";
 export type { Storeys3DProps, Suggestion3D } from "./Storeys3D";
-export { LOOKS_3D, STOREYS_3D, SUPPORT_3D, HATCH_TILE, buildLevel, levelY, wallBox } from "./model";
+export { LOOKS_3D, STOREYS_3D, SUPPORT_3D, HATCH_TILE, buildLevel, buildCore, levelY, wallBox } from "./model";
 export type { Core3D, CoreLevel3D, Look3D, LookName, Level3D, Tris } from "./model";
