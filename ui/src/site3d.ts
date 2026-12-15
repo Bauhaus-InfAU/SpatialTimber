@@ -106,9 +106,11 @@ export type Extension3DTheme = {
    *  `faceOpacity`, room edges in `edge` at `edgeOpacity`, the apartment line kept; other storeys are not drawn. Replaces
    *  `fade` for a selection. */
   ghost: { faceOpacity: number; edge: string; edgeOpacity: number };
-  /** under the cursor, what can be picked (an apartment; a room once one apartment is selected): a warm-white emissive
-   *  lift of `intensity`, the edges unchanged (the old demonstrator's glow) */
-  hover: { glow: string; intensity: number };
+  /** under the cursor, what can be picked (an apartment; a room once one apartment is selected): its face a lighter hue
+   *  of its own colour, `hover3D(face, hover)` (HSL lightness `lighten` of the way to white, hue and saturation kept), the
+   *  edges unchanged. `glow` and `intensity` were the old demonstrator's emissive glow, too bright (Martin, 2026-12-15):
+   *  intensity is 0, kept only so nothing breaks. */
+  hover: { lighten: number; glow: string; intensity: number };
   /** the analyses in 3D: rooms or apartments in the measure ramp (rampColour, oat to clay, as the old demonstrator); a
    *  value outside the hovered band of the histogram at `dimOpacity`; no value as `missing`. Walls utilisation: the
    *  carrying walls as wall slabs (their thickness, the storey's height) in utilColour3D, over 1.0 UTIL_OVER, the rooms
@@ -170,7 +172,7 @@ export const EXTENSION_3D: {
     below: { face: "#A8A498", line: "#6F6C63" },
     // on the dark ground ink edges vanish: the ghosts' edges light
     ghost: { faceOpacity: 0.1, edge: "#ECE9E1", edgeOpacity: 0.4 },
-    hover: { glow: "#FFF1E8", intensity: 0.42 },
+    hover: { lighten: 0.2, glow: "#FFF1E8", intensity: 0 },
     analysis: { dimOpacity: 0.12, roomsUnderWalls: 0.08 },
     detail: DETAIL,
     missing: { fillOpacity: 0, edge: "#C9C5BD", hatch: "#C9C5BD", hatchOpacity: 0.55 },
@@ -187,7 +189,7 @@ export const EXTENSION_3D: {
     fade: { toward: "#FFFFFF", mix: 0.7, faceOpacity: 0.12, lineOpacity: 0.05, roomLines: false },
     below: { face: "#F1EEE7", line: "#A8A498" },
     ghost: { faceOpacity: 0.1, edge: "#141413", edgeOpacity: 0.5 },
-    hover: { glow: "#FFF1E8", intensity: 0.42 },
+    hover: { lighten: 0.2, glow: "#FFF1E8", intensity: 0 },
     analysis: { dimOpacity: 0.12, roomsUnderWalls: 0.08 },
     detail: DETAIL,
     missing: { fillOpacity: 0, edge: "#8F8B80", hatch: "#8F8B80", hatchOpacity: 0.6 },
@@ -214,4 +216,10 @@ export function utilColour3D(u: number): string {
   const t = Math.max(0, Math.min(1, u / 0.95)) * (ramp.length - 1), i = Math.min(ramp.length - 2, Math.floor(t)), k = t - i;
   const a = [1, 3, 5].map((j) => parseInt(ramp[i].slice(j, j + 2), 16)), b = [1, 3, 5].map((j) => parseInt(ramp[i + 1].slice(j, j + 2), 16));
   return "#" + a.map((v, j) => Math.round(v + (b[j] - v) * k).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+/** A face under the cursor: the same hue and saturation, its HSL lightness `lighten` of the way to white. */
+export function hover3D(face: string, h: { lighten: number }): string {
+  const [hh, ss, l] = hsl(face);
+  return hex([hh, ss, l + (1 - l) * Math.max(0, Math.min(1, h.lighten))]);
 }
