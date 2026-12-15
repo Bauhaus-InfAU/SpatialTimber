@@ -20,7 +20,6 @@ import { PlansLayer } from "./Plans";
 import type { Rec } from "./Plans";
 
 // About, "This tool": the people behind the model. People are named here only.
-const CREDITS = <p>The structure model was trained by Patrick Schäferling, TU Dresden.</p>;
 
 const START = PRESETS.find((p) => p.key === "slab") ?? PRESETS[1] ?? PRESETS[0];
 const SUGGEST = { add: 5, remove: 5 };
@@ -239,7 +238,7 @@ export function App() {
   const right = <>{view3d}{panel}</>;
 
   return (
-    <AppShell app="structure" engine={pending ? "busy" : state} links={TOOL_LINKS} how={HOW} credits={CREDITS} headerRight={tabs}
+    <AppShell app="structure" engine={pending ? "busy" : state} links={TOOL_LINKS} how={HOW} headerRight={tabs}
       onStartOver={startOver} startOverAsk={dirty ? "Back to the start building with no inner walls. Your building and its walls are cleared." : undefined}
       leftTitle="Input" rightTitle="Result" leftWidth={340} rightWidth={480} left={left} right={right}>
       <div className="sc-stage">
