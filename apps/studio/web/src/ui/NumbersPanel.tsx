@@ -49,6 +49,7 @@ import { apartmentValue, figureShare, keysIn, qualitySummary, rangeScale } from 
 import type { Range } from "../studio/perfRange";
 import { indicesOf, paintOf, pickWords, unitKey } from "../studio/perfBrush";
 import type { RowModel } from "../studio/perfView";
+import { setStructure, structureNow } from "../parts/structureLayer";
 import { HatchMark } from "./HatchMark";
 import { Fold } from "./SheetTask";
 import "../styles/numbers.css";
@@ -248,7 +249,7 @@ function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null,
     ? { ...scale, ramp: "measure", marker, markerLabel: c.apartment ?? undefined, value: range, onChange: (v) => c.rangeTo?.(r.id, u, v) }
     : undefined;
   return (
-    <li className={`ms${kept ? " on" : ""}${r.quiet ? " quiet" : ""}`} data-measure={r.id} title={kept ? undefined : `${name}: pointing previews it on the plan, a click keeps it and opens its histogram; Shift and click to add it beside the one shown. ${r.why}`} onPointerEnter={() => onPoint(true)} onPointerLeave={() => onPoint(false)} onClickCapture={(e) => { shift.current = e.shiftKey; }}>
+    <li className={`ms st-ar-perf-item${kept ? " on" : ""}${r.quiet ? " quiet" : ""}`} data-measure={r.id} title={kept ? undefined : `${name}: pointing previews it on the plan, a click keeps it and opens its histogram; Shift and click to add it beside the one shown. ${r.why}`} onPointerEnter={() => onPoint(true)} onPointerLeave={() => onPoint(false)} onClickCapture={(e) => { shift.current = e.shiftKey; }}>
       <PerformanceCard
         look="row"
         bar="range"
@@ -527,7 +528,7 @@ export function PerformanceTab(props: PerformanceTabProps) {
         <SplitBar label="Apartments with an interior" parts={[{ id: "with", label: "with an interior", value: fur.filled, colour: MEASURE_RAMP[0] }, { id: "without", label: "without", value: fur.of - fur.filled, colour: MEASURE_RAMP[9] }]} />
       ) : null;
     const gRows = (list: RowModel[]) => (
-      <ul className="ms-rows">
+      <ul className="ms-rows st-ar-perf-list">
         {list.map((r) => (
           <MeasureCard
             key={r.id}
@@ -536,7 +537,11 @@ export function PerformanceTab(props: PerformanceTabProps) {
             on={ol.pinned === r.id}
             second={ol.second === r.id}
             onPoint={(on) => (on ? ol.pointMeasure(r.id) : overlayLineNow().pointed === r.id && ol.pointMeasure(null))}
-            onSelect={(add) => ol.pickMeasure(r.id, add)}
+            onSelect={(add) => {
+              // one analysis is kept at a time: keeping this one lets a kept Structure go
+              if (structureNow().util) setStructure({ util: false, range: null });
+              ol.pickMeasure(r.id, add);
+            }}
             goal={goals[r.id] ?? null}
             extra={extraOf(r.id)}
           />

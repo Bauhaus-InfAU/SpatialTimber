@@ -49,7 +49,7 @@
 /* ── Performance ── */
 /* a result of the building: ui's card, and what it opens into under it */
 .pk-general { display: flex; flex-direction: column; padding: 0 2px; }
-.pk-objects { display: flex; flex-direction: column; gap: 6px; }
+/* (rows are not boxed, ui APP_RULES 20: the objects are ui's list of row measures, split by its hairlines) */
 .pk-card { min-width: 0; }
 .pk-card > .st-perf { width: 100%; }
 .pk-detail { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 10px; font-size: var(--st-fs-panel-text); line-height: 1.45; color: var(--st-gray); }
@@ -59,7 +59,7 @@
 
 /* a measure: ui's card with the studio's strip as its bar (the strip itself is untouched, styles/round2.css); the name
    is the button, because the strip takes the pointer for its range */
-.ms-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ms-rows { list-style: none; margin: 0; padding: 0; }
 .ms .st-perf-head { flex-wrap: wrap; }
 .ms { margin: 0; padding: 0; min-width: 0; }
 .ms > .st-perf { width: 100%; }

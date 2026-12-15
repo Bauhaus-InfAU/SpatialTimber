@@ -71,7 +71,7 @@ test("a project whose Floor is out of date: the panel shows no number of Floor, 
   const html = panel(upToDateOf(3, { apartments: floorOutOfDate([V("B1", true), V("B2", false)], [SUB], "S3") }));
   assert.ok(!html.includes("20 apartments drawn"), "no apartments of the old subdivision");
   assert.ok(!/Program fit<\/span><span class="st-perf-num">\d/.test(html), "no program fit number");
-  assert.match(html, /<div class="pk-card" data-result="fit"[^>]*><button type="button" class="st-perf" data-look="row" data-waiting=""/, "the card waits");
+  assert.match(html, /<div class="pk-card st-ar-perf-item" data-result="fit"[^>]*><button type="button" class="st-perf" data-look="row" data-waiting=""/, "the card waits");
   assert.ok(!html.includes("19 of 20"), "no interiors of the old design");
   assert.ok(!html.includes("0.64") && !html.includes("m³"), "no structure, no material");
   assert.ok(!html.includes(MARK), "no measures of the old design");

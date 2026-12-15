@@ -159,4 +159,4 @@
 .sn-sp-switches label.st-toggle { gap: 8px; }
 .sn-card .ck.st-toggle input, .sn-card .ck.st-toggle.last input { opacity: 0; transform: none; }
 /* the Run at the end of the steps: ui's RunButton, look inline (ui/PipelineBar.tsx); only its place is set here */
-.sb-runslot { position: relative; flex: none; margin-left: 14px; display: flex; align-items: center; }
+.sb-runslot { position: relative; flex: 0 50 auto; min-width: 230px; max-width: 440px; margin-left: 14px; display: flex; align-items: center; justify-content: flex-end; }

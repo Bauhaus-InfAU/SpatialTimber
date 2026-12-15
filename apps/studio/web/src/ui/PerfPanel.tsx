@@ -23,7 +23,7 @@ import { LayerRow, PerformanceCard, Section, ShareBars, SplitBar, utilRangeSpec 
 import type { ShareRow } from "@spatialtimber/ui";
 import { indicatorsOf, QUALITY_MEASURES, QUALITY_NAMES, mixFit } from "../studio/perfPanel";
 import { drawable, onStructure, setStructure, structureNow } from "../parts/structureLayer";
-import { previewUnits } from "./usePerfOverlay";
+import { closeOverlay, previewUnits } from "./usePerfOverlay";
 import { buildingRows, knownFacts } from "../studio/perfKnown";
 import type { UpToDate } from "../studio/perfKnown";
 import type { Indicator, IndicatorFacts } from "../studio/perfPanel";
@@ -107,6 +107,11 @@ export function PerfPanel(p: PerfPanelProps) {
   const read = p.upToDate.floor ? drawable(st, p.current) : null;
   const storeys = read?.result?.storeys ?? null;
   const kept = st.util && !!storeys && !structure.empty && !structure.caution;
+  // one analysis is kept at a time (the one selected mark): keeping Structure lets a kept quality analysis go
+  const keepStructure = () => {
+    if (!kept) closeOverlay();
+    setStructure({ util: !kept, range: null });
+  };
   const hot = (name: string | null) => previewUnits(name && p.typeApartments?.[name]?.length ? p.typeApartments[name].map((apartment) => ({ apartment, room: null })) : null);
   return (
     <div className="sn-perf">
@@ -119,8 +124,8 @@ export function PerfPanel(p: PerfPanelProps) {
           <LayerRow label="Material: wall" title={material.line}>{facts.structure?.wallM != null ? `${Math.round(facts.structure.wallM)} m` : material.value}</LayerRow>
         </div>
       </Section>
-      <div className="st-rows pk-objects" aria-label="Program fit and structure">
-        <div className="pk-card" data-result="fit" data-open={fitOpen ? "" : undefined}>
+      <div className="pk-objects st-ar-perf-list" aria-label="Program fit and structure">
+        <div className="pk-card st-ar-perf-item" data-result="fit" data-open={fitOpen ? "" : undefined}>
           {fit.empty ? (
             <PerformanceCard look="row" label={fit.name} value="" share={null} waiting compare={fit.value} onClick={() => setFitOpen((x) => !x)} />
           ) : (
@@ -140,7 +145,7 @@ export function PerfPanel(p: PerfPanelProps) {
             </div>
           )}
         </div>
-        <div className={`pk-card${structure.caution ? " caution" : ""}`} data-result="structure" data-open={kept ? "" : undefined}>
+        <div className={`pk-card st-ar-perf-item${structure.caution ? " caution" : ""}`} data-result="structure" data-open={kept ? "" : undefined}>
           {structure.empty ? (
             <PerformanceCard look="row" label={structure.name} value="" share={null} waiting compare={structure.value} />
           ) : structure.caution ? (
@@ -156,7 +161,7 @@ export function PerfPanel(p: PerfPanelProps) {
               selected={kept}
               range={storeys ? utilRangeSpec(storeys as never, st.range ?? null, (r) => setStructure({ range: r }), util) : undefined}
               compare={kept ? undefined : storeys ? undefined : "its run is not of the designs in use now"}
-              onClick={storeys ? () => setStructure({ util: !kept, range: null }) : undefined}
+              onClick={storeys ? keepStructure : undefined}
             />
           )}
           {kept && (
@@ -181,7 +186,7 @@ export function PerfPanel(p: PerfPanelProps) {
 function WaitingMeasures() {
   return (
     <Section title="Architectural quality" fold defaultOpen summary="after Apartments">
-      <div className="st-rows" aria-label="Architectural quality">
+      <div className="st-ar-perf-list" aria-label="Architectural quality">
         {QUALITY_MEASURES.map((id) => (
           <PerformanceCard key={id} look="row" label={QUALITY_NAMES[id]} value="" share={null} waiting compare="after Apartments" />
         ))}

@@ -244,7 +244,9 @@ test("Structure: one object; kept, the walls' utilisation is on the plan and in 
     setStructure({ subdivision: null, read: null, util: false, range: null });
   }
   const pp = src("ui/PerfPanel.tsx");
-  assert.match(pp, /onClick=\{storeys \? \(\) => setStructure\(\{ util: !kept, range: null \}\) : undefined\}/);
+  assert.match(pp, /onClick=\{storeys \? keepStructure : undefined\}/);
+  assert.match(pp, /if \(!kept\) closeOverlay\(\);\s+setStructure\(\{ util: !kept, range: null \}\);/, "one analysis kept at a time: a kept quality analysis is let go");
+  assert.match(src("ui/NumbersPanel.tsx"), /if \(structureNow\(\)\.util\) setStructure\(\{ util: false, range: null \}\);\s+ol\.pickMeasure\(r\.id, add\);/, "and the other way round");
   assert.match(src("site/extension3d/Extension3D.tsx"), /structure\.range && !\(u >= structure\.range\[0\] && u <= structure\.range\[1\]\) \? T\.ghost\.edge/, "in 3D the walls outside the range are ghosts");
   // an outline too large: said in caution, nothing to keep
   const big = renderToStaticMarkup(createElement(PerfPanel, { ...basePerf, s: { ...s, prepared: { ...s.prepared } } } as PerfPanelProps));
@@ -299,7 +301,7 @@ test("the quality section in the source: ui's card in its range mode, the brush 
   assert.match(np, /ol\.setBrush\(line, keys, litUnitsOf\(indicesOf\(u, keys\)\.map\(\(i\) => u\.values\[i\]\)\)\);/, "the range brushes its units: the canvas greys the rest");
   assert.match(np, /const choice: ScopeChoice = BUILDING;/, "the building is measured; a selected apartment shows inside the object");
   assert.match(np, /const marker = u && c\.apartment \? apartmentValue\(u, c\.apartment\) : null;/);
-  assert.match(np, /onSelect=\{\(add\) => ol\.pickMeasure\(r\.id, add\)\}/, "a click keeps, a second lets go, Shift adds a second measure");
+  assert.match(np, /ol\.pickMeasure\(r\.id, add\);/, "a click keeps, a second lets go, Shift adds a second measure");
   assert.match(np, /id === "apartment-furniture-score" && fur \?/, "the apartments with an interior are said inside Furnishability, once");
 });
 

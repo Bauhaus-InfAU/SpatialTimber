@@ -24,17 +24,17 @@
 .pf-ref { display: inline; padding: 0; border: 0; background: transparent; font: inherit; color: var(--st-sky); cursor: pointer; text-align: left; }
 .pf-ref:hover:not(:disabled) { text-decoration: underline; }
 .pf-ref:disabled { color: inherit; cursor: default; }
-.pf-ref.touch { background: color-mix(in srgb, var(--st-clay) 28%, transparent); border-radius: 3px; }
+.pf-ref.touch { font-weight: 600; }
 
 /* an expanded row: the issues, how it is computed */
-.pf-exp { padding: 4px 12px 10px 31px; display: flex; flex-direction: column; gap: 6px; background: var(--st-card); min-width: 0; }
+.pf-exp { padding: 4px 12px 10px 31px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .pf-exp p { margin: 0; }
-.pf-issues ul { list-style: none; margin: 3px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
-.pf-issues .pf-ref { display: block; width: 100%; padding: 3px 8px; border-radius: 6px; background: var(--st-paper); border-left: 3px solid var(--st-gray-2); color: var(--st-ink); font: 11.5px/1.4 var(--st-sans); }
-.pf-issues .pf-ref:hover:not(:disabled) { text-decoration: none; background: color-mix(in srgb, var(--st-sky) 12%, transparent); }
-.pf-issues .pf-ref.k-bad { border-left-color: var(--st-warn); }
-.pf-issues .pf-ref.k-warn { border-left-color: var(--st-caution); }
-.pf-issues .pf-ref.touch { background: color-mix(in srgb, var(--st-clay) 28%, transparent); }
+.pf-issues ul { list-style: none; margin: 3px 0 0; padding: 0; display: flex; flex-direction: column; }
+/* the issues are rows too (ui APP_RULES 20): plain, split by hairlines, a light wash on hover; no box, no stripe */
+.pf-issues .pf-ref { display: block; width: 100%; padding: 4px 2px; color: var(--st-ink); font: 11.5px/1.4 var(--st-sans); }
+.pf-issues li + li .pf-ref { border-top: 1px solid var(--st-hair); }
+.pf-issues .pf-ref:hover:not(:disabled) { text-decoration: none; background: color-mix(in srgb, var(--st-ink) 4%, transparent); }
+.pf-issues .pf-ref.touch { font-weight: 600; }
 .pf-issues-end { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 3px !important; }
 .pf-all { color: var(--st-sky); }
 
