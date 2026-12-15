@@ -476,6 +476,12 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
         out.sort((a, b2) => a.d - b2.d);
         return out[k] ?? null;
       },
+      // what the 3D view is built from, as plain data (no functions): for tools/export-apartment.ts, which works the
+      // plan's walls, doors and furniture out again with the studio's own code
+      data: () => ({
+        sid: data.sid, model: data.model, floors: data.floors, look: data.look, widths: data.widths, cores: data.cores,
+        storeys: ext3d.storeys.map((s, i) => ({ h: built.h, top: s.top, dy: built.storeys[i]?.dy ?? 0 })),
+      }),
       // an apartment's doors as the plan's walls give them (wallsOf), with its storey's panels, for a check of the door
       // marks on real data
       doors: (id: string) => {

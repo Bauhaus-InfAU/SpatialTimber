@@ -167,6 +167,16 @@ export function clipRect(r: Rect, keep: (p: XY) => boolean, step = 0.05): Rect[]
   return out.filter((q) => Math.abs(q[2] - q[0]) > 1e-6 && Math.abs(q[3] - q[1]) > 1e-6);
 }
 
+/** Whether a point of the floor belongs to the apartment of `outline` (its wall parts and openings): inside it, within
+ *  `near` of it, or within `out` of it outside every other apartment (`others`' rings). */
+export function keepOf(outline: readonly XY[][], others: readonly XY[][]): (p: XY) => boolean {
+  return (p: XY) => {
+    if (inRings(p, outline)) return true;
+    const d = distRings(p, outline);
+    return d <= DETAIL_M.near || (d <= DETAIL_M.out && !inRings(p, others));
+  };
+}
+
 /** A wall part's kind: a facade on the building's contour (and every layer of the envelope), a boundary on the
  *  apartment's outline, else an inner wall. */
 export function kindOf(r: Rect, layer: "panel" | "envelope", contours: readonly XY[][], outline: readonly XY[][]): WallKind {
@@ -227,11 +237,7 @@ export function buildDetail(data: StoreysData, fi: number, apts: ReadonlySet<str
   const others = fl.input.units.filter((u) => !apts.has(u.apt)).flatMap((u) => u.rings);
   for (const u of units) {
     const outline = u.rings;
-    const keep = (p: XY) => {
-      if (inRings(p, outline)) return true;
-      const d = distRings(p, outline);
-      return d <= DETAIL_M.near || (d <= DETAIL_M.out && !inRings(p, others));
-    };
+    const keep = keepOf(outline, others);
     // the floor: each room in its face colour (the room's, or the measure's), the one under the cursor lighter; its edges
     // just inside the walls (the room's line on the grid lies under them)
     const inset = Math.max(0, data.look.panel) / 2 + 0.02;
