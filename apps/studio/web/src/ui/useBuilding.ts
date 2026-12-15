@@ -30,7 +30,7 @@ import { floorRows, inShareOrder, scoresByKey } from "../building/ranking";
 import { reorderOptions } from "../studio/pipeline";
 import type { Mix } from "../studio/pipeline";
 import type { OptionScore, ScoresAnswer } from "../building/ranking";
-import { optionsDocOf, rankedOptions } from "../building/subdivision";
+import { isSameFloorsKey, optionsDocOf, rankedOptions } from "../building/subdivision";
 import { POLL_MS, foldAnswer, foldLive, liveStart } from "../studio/scoringLive";
 import type { LiveFold, LiveProgress } from "../studio/scoringLive";
 import type { BuildingVersion } from "../studio/contract";
@@ -99,8 +99,13 @@ export type AddWhat = "outline" | "core" | "support" | "supports";
 /** The building's own words for the one undo (H308): an edit made, its building before and after. */
 export type BuildingRecord = (before: BuildingInputs, after: BuildingInputs) => void;
 
-export function useBuilding(opts: { locked: boolean; active: boolean; onChange: (b: BuildingInputs) => void; say: (msg: string, err?: boolean) => void; folder?: string | null; fitArea?: () => { width: number; left: number } | null; onRecord?: BuildingRecord; shares?: Mix | null }) {
+export function useBuilding(opts: { locked: boolean; active: boolean; onChange: (b: BuildingInputs) => void; say: (msg: string, err?: boolean) => void; folder?: string | null; fitArea?: () => { width: number; left: number } | null; onRecord?: BuildingRecord; shares?: Mix | null; sameFloors?: boolean; keptHold?: boolean }) {
   const { locked, active, say } = opts;
+  // Floor's setting "Same plan on every floor" (the pipeline's settings): the engine plans one floor and repeats it. A
+  // catalogue is all of one kind; a switch drops the one held and the next Generate makes the other (below)
+  const sameFloors = !!opts.sameFloors;
+  const sameFloorsRef = useRef(sameFloors);
+  sameFloorsRef.current = sameFloors;
   // H341: Floor's shares (the pipeline's settings) order the options; a change re-sorts the kept ones, never generates
   const sharesRef = useRef<Mix | null>(opts.shares ?? null);
   sharesRef.current = opts.shares ?? null;
@@ -170,7 +175,7 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
   const workerRef = useRef<Worker | null>(null);
   // H352 (H341's leftover b): the snapshot of her last catalog and the building it was generated on, kept with the
   // project once ranked (`floor_kept`), and read back when the project opens on the same building
-  const snapRef = useRef<{ snapshot: unknown; building: BuildingInputs } | null>(null);
+  const snapRef = useRef<{ snapshot: unknown; building: BuildingInputs; sameFloors: boolean } | null>(null);
   const preparedRef = useRef<ReturnType<typeof prepare> | null>(null);
 
   /** Every change of the building: the last Generate no longer fits; the change goes to the server. Fixed: ignored.
@@ -237,8 +242,29 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
     save(b);
   }, []);
 
-  const prepared = useMemo(() => prepare(building), [building]);
+  const prepared = useMemo(() => prepare(building, { sameFloors }), [building, sameFloors]);
   preparedRef.current = prepared;
+  // "Same plan on every floor" switched: the options held are of the other kind and are never shown or ranked beside
+  // the new ones. They go (with a Generate or a ranking of them still running), and the kept ones of the project come
+  // back only when they are of the kind now asked for (the read of `floor_kept` below)
+  const sameWas = useRef(sameFloors);
+  useEffect(() => {
+    if (sameWas.current === sameFloors) return;
+    sameWas.current = sameFloors;
+    if (workerRef.current) setGenEnd((g) => ({ seq: g.seq + 1, ok: false, n: 0, words: "stopped: Same plan on every floor was switched" }));
+    workerRef.current?.terminate();
+    workerRef.current = null;
+    rankRun.current++;
+    snapRef.current = null;
+    setSolving(false);
+    setProgress(null);
+    setCatalog(null);
+    setOptions([]);
+    setOptionIndex(0);
+    setScores(new Map());
+    setLive(null);
+    setRanking("none");
+  }, [sameFloors]);
   const blockers = useMemo(() => readiness(building, prepared), [building, prepared]);
   const contours = prepared.contours;
   // IN93 (H328): red where two supports stand further apart than the Supports layer's largest span
@@ -692,11 +718,12 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
   const [keptTick, setKeptTick] = useState(0);
   const keepOptions = (folder: string, b: BuildingInputs, opts: OptionRef[], sc: Map<string, OptionScore>) => {
     const snap = snapRef.current;
-    if (!snap || canon(snap.building) !== canon(b)) return;
+    if (!snap || canon(snap.building) !== canon(b) || snap.sameFloors !== sameFloorsRef.current) return;
     keptDoc.current = { folder, doc: { building: b, snapshot: snap.snapshot, options: opts, scores: [...sc.entries()] }, pending: false };
     void call("floor_kept_write", { folder, building: b, snapshot: snap.snapshot, options: opts, scores: [...sc.entries()], ranking: "ranked" }).catch(() => undefined);
   };
-  const bKey = !options.length && !catalog && !solving && opts.folder ? `${opts.folder}|${canon(building)}` : "";
+  // `keptHold`: the project's settings are not read yet, so the kind asked for is not known: nothing comes back until it is
+  const bKey = !options.length && !catalog && !solving && opts.folder && !opts.keptHold ? `${opts.folder}|${sameFloors ? "same" : "free"}|${canon(building)}` : "";
   useEffect(() => {
     if (!bKey) return;
     const folder = opts.folder!;
@@ -717,8 +744,12 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
     const k = c.doc;
     if (c.pending || !k || folderRef.current !== folder || optionsRef.current.length || workerRef.current) return;
     if (canon(k.building) !== canon(buildingRef.current) || !preparedRef.current) return;
+    // the kept floor plans say their kind by their keys (`R`: one plan on every floor): only the kind now asked for
+    // comes back, the other stays in its file until a Generate replaces it
+    const keptSame = isSameFloorsKey(k.options[0]?.key);
+    if (keptSame !== sameFloorsRef.current) return;
     const cat = restoreCatalog(preparedRef.current.inputs, k.snapshot as Parameters<typeof restoreCatalog>[1]);
-    snapRef.current = { snapshot: k.snapshot, building: k.building };
+    snapRef.current = { snapshot: k.snapshot, building: k.building, sameFloors: keptSame };
     setCatalog(cat);
     setOptions(k.options);
     setOptionIndex(0);
@@ -861,6 +892,7 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
       return;
     }
     const { inputs, combos, activeCores } = prepared;
+    const same = sameFloors;     // the kind of this Generate's combinations (`prepared` is made with it)
     workerRef.current?.terminate();
     setSolving(true);
     setProgress({ stage: "Starting", fraction: 0 });
@@ -879,9 +911,9 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
         return;
       }
       if (msg.type === "done") {
-        snapRef.current = { snapshot: msg.snapshot, building: buildingRef.current };
+        snapRef.current = { snapshot: msg.snapshot, building: buildingRef.current, sameFloors: same };
         const cat = restoreCatalog(inputs, msg.snapshot);
-        const opts = rankedOptions(cat);
+        const opts = rankedOptions(cat, same);
         setCatalog(cat);
         setOptions(opts);
         setOptionIndex(0);
@@ -905,7 +937,7 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
     };
     const req: GenerateRequest = { job: "generate", inputs, combos, coreCount: activeCores.length };
     worker.postMessage(req);
-  }, [blockers, prepared, say, rankOptions]);
+  }, [blockers, prepared, sameFloors, say, rankOptions]);
 
   const cancelGenerate = useCallback(() => {
     if (workerRef.current) setGenEnd((g) => ({ seq: g.seq + 1, ok: false, n: 0, words: "stopped" }));

@@ -170,16 +170,29 @@ test("Floor's options kept (H341's leftover b): written once ranked, read back o
   const src = readFileSync(new URL("../src/ui/useBuilding.ts", import.meta.url), "utf8");
   // written after every score is in, with the snapshot of the Generate that made them, only for that building
   assert.match(src, /setRanking\("ranked"\);\s*keepOptions\(folder, b, inShareOrder\(sent, ans, sharesRef\.current\), scoresByKey\(sent, ans\)\)/);
-  assert.match(src, /if \(!snap \|\| canon\(snap\.building\) !== canon\(b\)\) return;/);
+  assert.match(src, /if \(!snap \|\| canon\(snap\.building\) !== canon\(b\) \|\| snap\.sameFloors !== sameFloorsRef\.current\) return;/);
   // read when the project opens with nothing generated, compared whole with the building now
   assert.match(src, /call<\{ kept: Kept \| null \}>\("floor_kept_read", \{ folder \}\)/);
   // held per folder and applied every time the browser is empty on the kept building (a project's open empties it more than once)
   assert.match(src, /\}, \[bKey, keptTick\]\);/);
   assert.match(src, /if \(canon\(k\.building\) !== canon\(buildingRef\.current\) \|\| !preparedRef\.current\) return;/);
   assert.match(src, /setOptions\(k\.options\);[\s\S]{0,80}setScores\(new Map\(k\.scores\)\);\s*setRanking\("ranked"\);/);
+  // Same plan on every floor: the kept floor plans come back only when they are of the kind now asked for (their keys
+  // say it), the read is asked again when the setting switches, and a switch empties the browser (catalogue, options,
+  // scores, a Generate or a ranking still running) so the two kinds are never listed or ranked together
+  assert.match(src, /const keptSame = isSameFloorsKey\(k\.options\[0\]\?\.key\);\s*if \(keptSame !== sameFloorsRef\.current\) return;\s*const cat = restoreCatalog/);
+  assert.match(src, /const bKey = [^\n]*&& !opts\.keptHold \? `\$\{opts\.folder\}\|\$\{sameFloors \? "same" : "free"\}\|\$\{canon\(building\)\}/);
+  assert.match(src, /if \(sameWas\.current === sameFloors\) return;[\s\S]{0,400}workerRef\.current\?\.terminate\(\);[\s\S]{0,200}rankRun\.current\+\+;\s*snapRef\.current = null;[\s\S]{0,200}setCatalog\(null\);\s*setOptions\(\[\]\);[\s\S]{0,80}setScores\(new Map\(\)\);[\s\S]{0,80}setRanking\("none"\);\s*\}, \[sameFloors\]\);/);
+  // a Generate asks the engine with the setting and names its options by it
+  assert.match(src, /const prepared = useMemo\(\(\) => prepare\(building, \{ sameFloors \}\), \[building, sameFloors\]\);/);
+  assert.match(src, /const opts = rankedOptions\(cat, same\);/);
   const app = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
   // the page records a variant only when no server step works and its designs read have stood (H341's leftover c)
   assert.match(app, /REC_SETTLE_MS/);
+  // the setting reaches the building's Generate from the pipeline's settings, and Floor's stamp records the kind taken
+  // (nothing kept comes back before the project's settings are read: the kind asked for is not known until then)
+  assert.match(app, /shares: pipe\.settings\.floor\.mix, sameFloors: pipe\.settings\.floor\.sameFloors, keptHold: !pipe\.loaded \}\);/);
+  assert.match(app, /floorMade\(\{[^\n]*mix: sh, sameFloors: isSameFloorsKey\(opt\.key\),/);
 });
 
 test("Apartments takes no walls out (H363, IN129): Walls' words in the fill's live lines stay Apartments' own stage", () => {

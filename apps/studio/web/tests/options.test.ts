@@ -46,6 +46,15 @@ test("Generated: the options in the order of the last Generate, tagged in use (t
   assert.deepEqual(rows.map((r) => r.index), [0, 1, 2, 3]);
 });
 
+test("Generated after a switch of Same plan on every floor: the options of one kind (keys R) are never tagged by a floor plan taken from the other (keys G), though both number their options alike", () => {
+  const subs = [sub("S1", "G1-1", 18), sub("S3", "G1-2", 20)];
+  const same = generatedRows([opt("R1-1"), opt("R1-2")], new Map(), subs, "B1", "S3");
+  assert.deepEqual(same.map((r) => [r.id, r.tags, r.subdivision, r.inUse]), [["R1-1", [], null, false], ["R1-2", [], null, false]]);
+  // and the other way round; a floor plan of the kind shown is tagged as before
+  const free = generatedRows([opt("G1-1"), opt("G1-2")], new Map(), [sub("S4", "R1-1", 12), sub("S5", "G1-2", 0)], "B1", "S5");
+  assert.deepEqual(free.map((r) => [r.id, r.tags, r.subdivision, r.inUse]), [["G1-1", [], null, false], ["G1-2", ["in use"], "S5", true]]);
+});
+
 const node = (n: Partial<TreeNode> & { id: string; kind: TreeNode["kind"] }): TreeNode => ({ step: 2, parent: null, auto: n.id, name: n.id, named: false, in_use: false, ...n });
 const T: Tree = {
   current: "I8",

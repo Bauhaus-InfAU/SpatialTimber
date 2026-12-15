@@ -75,8 +75,10 @@ export function coreAreaInside(contours: Shape[], cores: Shape[]): number {
   }
 }
 
-/** The generator's input for a building, as her App.tsx derives it (no count overrides). */
-export function prepare(b: BuildingInputs): Prepared {
+/** The generator's input for a building, as her App.tsx derives it (no count overrides). `sameFloors` (Floor's setting
+ *  "Same plan on every floor", studio/pipeline.ts): the engine then gives one-floor recipes, each marked `sameFloors`,
+ *  and its Generate plans one floor and repeats it on every storey; the catalogue is all of that kind. */
+export function prepare(b: BuildingInputs, opts: { sameFloors?: boolean } = {}): Prepared {
   const contours = b.shapes.filter((s) => s.kind === "contour");
   const cores = b.shapes.filter((s) => s.kind === "core");
   const activeCores = cores.filter((c) => coreAreaInside(contours, [c]) > 1e-6);
@@ -109,6 +111,7 @@ export function prepare(b: BuildingInputs): Prepared {
           // fixed off, as the Apartment Mix sends it (the project lead, 2026-12-15): the engine only sorts the floor
           // splits by it ("prefer different floors"); the storeys differ without it. A stored value is ignored.
           diversifyFloors: false,
+          sameFloors: !!opts.sameFloors,
         });
   const inputs: CatalogInputs = { contours, cores: activeCores, program: b.program, supportPoints: b.supportPoints, types: b.types };
   return { contours, cores, activeCores, footprintArea, coreFootprintArea, mix, combos, inputs };

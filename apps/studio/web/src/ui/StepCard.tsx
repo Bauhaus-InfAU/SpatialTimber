@@ -113,7 +113,7 @@ function FloorBody({ settings: s, set, floor }: StepCardProps) {
       <CriteriaMix
         step="floor"
         mix={mix}
-        onChange={(m) => set({ ...s, floor: { mix: m } })}
+        onChange={(m) => set({ ...s, floor: { ...s.floor, mix: m } })}
         points={(id) => {
           const pts = first?.points.parts[id];
           return pts === null || pts === undefined ? null : { text: `${pts.toFixed(1)} pts`, title: `${criterionOf("floor", id)?.name ?? id} gives ${first!.name} this many of its points` };
@@ -128,6 +128,16 @@ function FloorBody({ settings: s, set, floor }: StepCardProps) {
           "No floor plans kept in this page yet: the next Run generates them and takes the one with the most points."
         )}
       </p>
+      {/* the shared switch (`st-toggle`), as the sources of Apartments; a change generates the floor plans again */}
+      <div className="c4src">
+        <label className="ck st-toggle">
+          <input type="checkbox" checked={s.floor.sameFloors} onChange={(e) => set({ ...s, floor: { ...s.floor, sameFloors: e.target.checked } })} />
+          <span className="track" />
+          <span>
+            <b>Same plan on every floor</b> <span className="mute">One plan repeated on every storey. The mix is then matched by one floor alone, so less closely.</span>
+          </span>
+        </label>
+      </div>
       <Measured>
         <p>Each floor plan gets a total from 0 to 100 points: each share times that criterion's score (0 worst, 1 best), added. A floor plan that cuts through a locked apartment, then one with an apartment no interior can satisfy, comes last whatever its points.</p>
         <Hows step="floor" ids={mix.map((x) => x.id)} />

@@ -9,7 +9,8 @@ settings are stored with the project and recorded on every variant a run makes:
 
 `settings` has exactly this shape (H364, IN132: each mixer chooses its criteria from the pool `criteria_pool`):
 
-    {floor: {mix: [{id, share}]},                                       1 to 5 criteria of Floor, whole shares summing to 100
+    {floor: {mix: [{id, share}],                                        1 to 5 criteria of Floor, whole shares summing to 100
+             sameFloors: true | false},                                 "Same plan on every floor", off by default
      apartments: {mix: [{id, share}], sources: [archive | stretched | project | generated, ...],
                   place: "missing" | "unlocked", generator: {tries: 1..50, collect: 1..10}},
      walls: {tolerance: 0..20}}                                         per cent
@@ -23,6 +24,11 @@ ticked). `generator` (G3): "Most tries per apartment" (`tries`, default 5: G2 me
 19 of 20 with the right room count at 5 tries, about 17 s of GPU each) and "Layouts to collect" (`collect`, default 1:
 stop at the first complying one); read only when "generated" is a source.
 
+`floor.sameFloors` ("Same plan on every floor"): the page asks the apartment mix engine for one floor plan repeated on
+every storey instead of free floors (the engine's `buildCombinations({sameFloors})`); the server only keeps the value.
+A file without it reads as false. Floor's `made` entry records it (`made.floor.sameFloors`) when a run takes a floor
+plan, so the page can say Floor is out of date after a switch.
+
 Older files read as before (`check`): Floor's `shares` of the four goals {furnishable, shape, structure, program}
 become a mix in that order; Apartments' `shafts` n (or the other share named `stability`, or the old `walls`) becomes
 [{shafts, n}, {stability, 100 - n}]; `source` "archive" becomes sources [archive, project], "stretched" [archive,
@@ -34,7 +40,7 @@ Walls tolerance 5 % (Patrick's rule as in every request before, `formats` `tol` 
 
 `made` holds what each step last ran with, so the step bar can name why a step is out of date (a step's settings
 changed, the criteria changed, another floor plan): Floor's is written by the page when a run takes a floor plan
-(`pipeline_write` with `made.floor`: {subdivision, building, mix (H364; `shares` before), criteria, by}); Apartments' at the end of every fill
+(`pipeline_write` with `made.floor`: {subdivision, building, mix (H364; `shares` before), sameFloors, criteria, by}); Apartments' at the end of every fill
 (`stamp_fill`: {subdivision, run, scope, criteria, settings, by}); Walls' at the start of every structure run
 (`stamp_walls`: {subdivision, run, tolerance, by}). Each is the newest of its step in the project. `floors` keeps every
 floor plan a Run took with Floor's shares then, for the tree's "by Run" (`variants.tree`); a fill and a structure run
@@ -73,7 +79,8 @@ TRIES_MAX = 50                  # the service's most samples per apartment (apps
 COLLECT_MAX = 10
 STEPS = ("floor", "apartments", "walls")
 DEFAULTS = {"floor": {"mix": [{"id": "furnishable", "share": 60}, {"id": "shape", "share": 25},
-                              {"id": "structure", "share": 15}, {"id": "program", "share": 0}]},
+                              {"id": "structure", "share": 15}, {"id": "program", "share": 0}],
+                      "sameFloors": False},
             "apartments": {"mix": [{"id": "shafts", "share": 50}, {"id": "stability", "share": 50}],
                            "sources": list(SOURCES_DEFAULT), "place": "missing", "generator": dict(GENERATOR_DEFAULTS)},
             "walls": {"tolerance": 5}}
@@ -93,6 +100,12 @@ def _whole(v, lo: int, hi: int, what: str) -> int:
     if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v or int(v) != v or not lo <= v <= hi:
         raise PipelineError(f"{what} must be a whole number from {lo} to {hi}, is {v!r}")
     return int(v)
+
+
+def _flag(v, what: str) -> bool:
+    if not isinstance(v, bool):
+        raise PipelineError(f"{what} must be true or false, is {v!r}")
+    return v
 
 
 def _mix(step: str, v, where: str) -> list:
@@ -115,7 +128,9 @@ def check(settings) -> dict:
     fl = settings.get("floor")
     if fl is not None:
         if not isinstance(fl, dict):
-            raise PipelineError("floor must be {mix: [{id, share}]}")
+            raise PipelineError("floor must be {mix: [{id, share}], sameFloors}")
+        if fl.get("sameFloors") is not None:
+            out["floor"]["sameFloors"] = _flag(fl["sameFloors"], "floor.sameFloors")
         if fl.get("mix") is not None:
             out["floor"]["mix"] = _mix("floor", fl["mix"], "floor.mix")
         elif fl.get("shares") is not None:          # an older file: the four goals' shares
@@ -226,6 +241,8 @@ def write(p, settings=None, made=None) -> dict:
             raise PipelineError("made may only hold floor (Apartments and Walls are stamped by their runs)")
         if not isinstance(made.get("floor"), dict):
             raise PipelineError("made.floor must be an object")
+        if made["floor"].get("sameFloors") is not None:
+            _flag(made["floor"]["sameFloors"], "made.floor.sameFloors")
     with PJ.LOCK:
         doc = _load(p)
         if st is not None:
@@ -236,6 +253,8 @@ def write(p, settings=None, made=None) -> dict:
             sid = entry.get("subdivision")
             if isinstance(sid, str) and entry.get("by") == "run":
                 fm = {"mix": entry["mix"]} if entry.get("mix") is not None else {"shares": entry.get("shares")}
+                if entry.get("sameFloors") is True:
+                    fm["sameFloors"] = True
                 doc.setdefault("floors", {})[sid] = {"floor": fm, "at": entry["at"]}
         _save(p, doc)
     return {"settings": doc["settings"], "made": doc["made"]}

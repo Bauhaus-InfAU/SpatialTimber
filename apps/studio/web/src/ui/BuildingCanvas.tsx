@@ -12,7 +12,7 @@ import { AddMenu, SelectionBar } from "../site/SelectionBar";
 import { viewBoxOf } from "./fit";
 import { revealOnce } from "../studio/still";
 import { Canvas } from "../building/herCanvas";
-import { floorLayoutsOf } from "../building/subdivision";
+import { floorLayoutsOf, repeatedCoverage } from "../building/subdivision";
 import type { ChosenSubdivision } from "../building/subdivision";
 import type { Shown } from "../studio/stages";
 import type { Building } from "./useBuilding";
@@ -72,7 +72,7 @@ function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, 
   const herLayouts = useMemo(() => (coloured && one !== null ? [coloured[one]].filter(Boolean) : coloured), [coloured, one]);
   const restAll = !sel || (!sel.rolling && sel.pick === "all");
   const drawnFloors = coloured ? (restAll ? b.program.floors : 1) : 1;
-  const coverage = plain || !browse ? null : s.browseLayout?.supports ?? null;
+  const coverage = plain || !browse ? null : repeatedCoverage(s.browseLayout?.supports ?? null, s.browseLayout?.floors.length ?? 0);
   const herCoverage = coverage && one !== null ? { ...coverage, hitOnFloor: [coverage.hitOnFloor[one] ?? []] } : coverage;
   const ofKind = (k: string) => b.shapes.filter((x) => x.kind === k).map((x) => x.points.map((q) => [q.x, q.y] as XY));
   const contours = ofKind("contour");

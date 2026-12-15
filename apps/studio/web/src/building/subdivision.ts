@@ -6,12 +6,30 @@ import type { BuildingInputs } from "./model";
 /** One ranked option of a Generate: floor group `combo`, rank `rank` within it. */
 export type OptionRef = { key: string; combo: number; rank: number; score: number; selection: Selection };
 
-/** Every ranked building of the catalog, in her browsing order (floor group, then rank). */
-export function rankedOptions(cat: Catalog): OptionRef[] {
+/** The first letter of an option's key: `G` for a catalogue with free floors, `R` for one made with "Same plan on every
+ *  floor" (one plan repeated). The two kinds never share a key, so a floor plan taken from one is never read as an
+ *  option of the other (the tags "in use" and "filled before", the kept floor plans, the Floor step's "first of"). */
+export const KEY_FREE = "G";
+export const KEY_SAME = "R";
+/** An option (or a floor plan taken from it; an edited one keeps its key's start) is of a same-floors catalogue. */
+export const isSameFloorsKey = (key: string | null | undefined): boolean => typeof key === "string" && key.startsWith(KEY_SAME);
+
+/** The supports' coverage of a browsed option for a canvas that draws every storey: a same-floors building says its
+ *  one plan's hits once (`hitOnFloor` of one entry for several storeys); the same plan stands on every storey, so the
+ *  same supports are hit on each. Any other coverage as it is. */
+export function repeatedCoverage<C extends { hitOnFloor: string[][] }>(c: C | null | undefined, floors: number): C | null {
+  if (!c) return null;
+  return c.hitOnFloor.length === 1 && floors > 1 ? { ...c, hitOnFloor: Array.from({ length: floors }, () => c.hitOnFloor[0]) } : c;
+}
+
+/** Every ranked building of the catalog, in her browsing order (floor group, then rank). `sameFloors`: the catalogue
+ *  was generated with "Same plan on every floor" (its keys start with `R`). */
+export function rankedOptions(cat: Catalog, sameFloors = false): OptionRef[] {
   const out: OptionRef[] = [];
+  const letter = sameFloors ? KEY_SAME : KEY_FREE;
   (cat.space.buildings ?? []).forEach((list, combo) =>
     list.forEach((b, rank) =>
-      out.push({ key: `G${combo + 1}-${rank + 1}`, combo, rank, score: b.score, selection: { combo, floors: b.floors.map((f) => ({ ...f })) } }),
+      out.push({ key: `${letter}${combo + 1}-${rank + 1}`, combo, rank, score: b.score, selection: { combo, floors: b.floors.map((f) => ({ ...f })) } }),
     ),
   );
   return out;

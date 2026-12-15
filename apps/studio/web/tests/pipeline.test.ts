@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   APT_MIX_STEP, DEFAULT_PIPELINE, SCOPE_OF_PLACE, mixBorders, mixKey, mixMove, mixNearest, changeKind, changedSince, decidedBy, pipelineOf,
-  placeLine, placeWords, planRun, doneWords, elapsedWords, previewWords, programFit, rankFloor, reasonsOf, reorderOptions, runButton, sameApt, seamOf, floorFromKept, stepStates, timeOf, tookWords, willLine,
+  placeLine, placeWords, planRun, doneWords, elapsedWords, previewWords, programFit, rankFloor, reasonsOf, reorderOptions, runButton, sameApt, seamOf, floorFromKept, floorKindChanged, stepStates, timeOf, tookWords, willLine,
 } from "../src/studio/pipeline";
 import type { FloorRow, Mix, PipeFacts, Source } from "../src/studio/pipeline";
 
@@ -18,17 +18,23 @@ const FIT_FIRST = M({ furnishable: 40, shape: 20, structure: 10, program: 30 });
 
 test("the settings: exactly the shape and the defaults (H364: each mixer a list of chosen criteria, the sources a list); an older answer reads as before; a bad answer falls back part by part", () => {
   assert.deepEqual(DEFAULT_PIPELINE, {
-    floor: { mix: M({ furnishable: 60, shape: 25, structure: 15, program: 0 }) },
+    floor: { mix: M({ furnishable: 60, shape: 25, structure: 15, program: 0 }), sameFloors: false },
     apartments: { mix: M({ shafts: 50, stability: 50 }), sources: ["archive", "stretched", "project"], place: "missing", generator: { tries: 5, collect: 1 } },
     walls: { tolerance: 5 },
   });
+  assert.deepEqual(Object.keys(DEFAULT_PIPELINE.floor).sort(), ["mix", "sameFloors"], "Floor: the mix and Same plan on every floor (off), as the server's DEFAULTS");
   assert.deepEqual(Object.keys(DEFAULT_PIPELINE).sort(), ["apartments", "floor", "walls"]);
   assert.deepEqual(pipelineOf(null), DEFAULT_PIPELINE);
-  const good = { floor: { mix: M({ facade: 40, furnishable: 30, circulation: 30 }) }, apartments: { mix: M({ shafts: 30, stability: 30, furnish: 20, dark: 20 }), sources: ["archive", "project", "generated"], place: "unlocked", generator: { tries: 20, collect: 2 } }, walls: { tolerance: 12 } };
+  const good = { floor: { mix: M({ facade: 40, furnishable: 30, circulation: 30 }), sameFloors: true }, apartments: { mix: M({ shafts: 30, stability: 30, furnish: 20, dark: 20 }), sources: ["archive", "project", "generated"], place: "unlocked", generator: { tries: 20, collect: 2 } }, walls: { tolerance: 12 } };
   assert.deepEqual(pipelineOf(good), good);
+  // Same plan on every floor: an answer without it (an older file or server) reads as off, and so does a value that is not true or false
+  assert.equal(pipelineOf({ floor: { mix: good.floor.mix } }).floor.sameFloors, false);
+  for (const v of ["yes", 1, null, "true"]) assert.equal(pipelineOf({ floor: { mix: good.floor.mix, sameFloors: v } }).floor.sameFloors, false, String(v));
+  assert.equal(pipelineOf({ floor: { sameFloors: true } }).floor.sameFloors, true, "without a mix too");
+  assert.deepEqual(pipelineOf({ floor: { sameFloors: true } }).floor.mix, DEFAULT_PIPELINE.floor.mix);
   // an older answer: the four goals' shares, the shafts' share, the source switch
   const old = pipelineOf({ floor: { shares: { furnishable: 40, shape: 20, structure: 10, program: 30 } }, apartments: { shafts: 70, place: "unlocked", source: "archive" }, walls: { tolerance: 12 } });
-  assert.deepEqual(old, { floor: { mix: FIT_FIRST }, apartments: { mix: M({ shafts: 70, stability: 30 }), sources: ["archive", "project"], place: "unlocked", generator: { tries: 5, collect: 1 } }, walls: { tolerance: 12 } });
+  assert.deepEqual(old, { floor: { mix: FIT_FIRST, sameFloors: false }, apartments: { mix: M({ shafts: 70, stability: 30 }), sources: ["archive", "project"], place: "unlocked", generator: { tries: 5, collect: 1 } }, walls: { tolerance: 12 } });
   assert.deepEqual(pipelineOf({ apartments: { source: "stretched" } }).apartments.sources, ["archive", "stretched", "project"]);
   // shares not summing to 100, a place it does not know, a tolerance above 20: each part at its default
   const bad = pipelineOf({ floor: { shares: { furnishable: 50, shape: 20, structure: 10, program: 10 } }, apartments: { shafts: 30, place: "all" }, walls: { tolerance: 25 } });
@@ -144,7 +150,7 @@ test("each out-of-date reason, on the step it belongs to", () => {
   assert.deepEqual(reasonsOf(base({ buildingChange: { kind: "building", version: "B2" } })).floor, ["the building changed (B2)"]);
   assert.deepEqual(reasonsOf(base({ buildingChange: { kind: "mix", version: "B2" } })).floor, ["the brief's mix changed"]);
   // Floor's settings: only while the floor plan in use is the automatic first one and another now comes first
-  const moved = (o: Partial<PipeFacts>) => base({ ...o, settings: { ...DEFAULT_PIPELINE, floor: { mix: STRUCTURE_FIRST } } });
+  const moved = (o: Partial<PipeFacts>) => base({ ...o, settings: { ...DEFAULT_PIPELINE, floor: { ...DEFAULT_PIPELINE.floor, mix: STRUCTURE_FIRST } } });
   assert.deepEqual(reasonsOf(moved({ firstNow: "k9" })).floor, ["its settings changed"]);
   assert.deepEqual(reasonsOf(moved({ firstNow: "k5" })).floor, [], "the same floor plan still comes first");
   assert.deepEqual(reasonsOf(moved({ firstNow: "k9", floorByRun: false })).floor, [], "a floor plan you chose stays yours");
@@ -156,6 +162,35 @@ test("each out-of-date reason, on the step it belongs to", () => {
   assert.equal(willLine("floor", ["floor"], quick), `will take the first of ${quick.kept} kept`);
   assert.equal(timeOf(["floor"], true), "about 2 to 8 s");
   assert.match(runButton(stepStates(quick, {}, null, null), "end", null, null, null, null, true).sub, /^Floor, Apartments, Walls · about 25 to 80 s$/);
+  // Same plan on every floor switched since the Run that took the floor plan: always a reason (it changes the floor plans
+  // themselves), whatever comes first among the kept; the stamp without the value reads as off
+  const same = (on: boolean, o: Partial<PipeFacts> = {}) => base({ ...o, settings: { ...DEFAULT_PIPELINE, floor: { ...DEFAULT_PIPELINE.floor, sameFloors: on } } });
+  assert.deepEqual(reasonsOf(same(true)).floor, ["its settings changed"], "the same floor plan still first among the kept: out of date all the same");
+  assert.deepEqual(reasonsOf(same(true, { kept: 0, firstNow: null })).floor, ["its settings changed"]);
+  assert.equal(floorKindChanged(same(true)), true);
+  assert.equal(floorFromKept(same(true)), false, "never the first of the kept: they are of the other kind, Floor generates");
+  assert.equal(willLine("floor", ["floor"], same(true)), "will generate and take the best");
+  assert.equal(stepStates(same(true), {}, null, null)[0].state, "stale");
+  assert.equal(stepStates(same(true), {}, null, null)[0].line, "out of date: its settings changed");
+  assert.deepEqual(reasonsOf(same(true, { floorByRun: false })).floor, [], "a floor plan you chose stays yours");
+  assert.deepEqual(reasonsOf(same(false)).floor, [], "off and stamped without it: the same");
+  const stamped = (made: boolean, on: boolean) => {
+    const f = same(on);
+    f.made.floor = { ...f.made.floor!, sameFloors: made };
+    return f;
+  };
+  assert.deepEqual(reasonsOf(stamped(true, true)).floor, [], "made with it and still on");
+  assert.deepEqual(reasonsOf(stamped(true, false)).floor, ["its settings changed"], "made with it, switched off");
+  assert.deepEqual(reasonsOf(stamped(false, true)).floor, ["its settings changed"]);
+  assert.deepEqual(reasonsOf(stamped(false, false)).floor, []);
+  // with the mix moved too: one reason, not two; and still no take from the kept
+  const both = base({ firstNow: "k9", settings: { ...DEFAULT_PIPELINE, floor: { mix: STRUCTURE_FIRST, sameFloors: true } } });
+  assert.deepEqual(reasonsOf(both).floor, ["its settings changed"]);
+  assert.equal(floorFromKept(both), false);
+  // the stamp of another floor plan says nothing of the one in use
+  const other = same(true);
+  other.made.floor = { ...other.made.floor!, subdivision: "S4" };
+  assert.deepEqual(reasonsOf(other).floor, []);
   // the criteria (IN108): Floor and Apartments with the count
   const crit = reasonsOf(base({ criteria: { key: "c2", comply: 1249, total: 1711 } }));
   assert.deepEqual(crit.floor, ["the criteria changed (1,249 of 1,711 archive interiors comply)"]);
@@ -174,7 +209,7 @@ test("each out-of-date reason, on the step it belongs to", () => {
   oldStamp.made.apartments = { ...oldStamp.made.apartments!, settings: { shafts: 50, place: "missing", source: "stretched" } };
   assert.deepEqual(reasonsOf(oldStamp).apartments, []);
   // Floor's mix written by a Run (H364) compares the same way as the older shares
-  const newStamp = base({ settings: { ...DEFAULT_PIPELINE, floor: { mix: STRUCTURE_FIRST } }, firstNow: "k9" });
+  const newStamp = base({ settings: { ...DEFAULT_PIPELINE, floor: { ...DEFAULT_PIPELINE.floor, mix: STRUCTURE_FIRST } }, firstNow: "k9" });
   newStamp.made.floor = { subdivision: "S5", mix: STRUCTURE_FIRST, criteria: "c1", by: "run" };
   assert.deepEqual(reasonsOf(newStamp).floor, []);
   // Walls: the interiors, the tolerance, the supports, another floor plan
@@ -393,8 +428,38 @@ test("the cards: one pattern (mixer, a line per criterion with its ×, + Add cri
   assert.match(five, /class="addbtn" aria-expanded="false" disabled="">\+ Add criterion<\/button><span class="note">5 in use: take one out first<\/span>/);
   assert.equal((five.match(/role="slider"/g) ?? []).length, 4);
   // one criterion: no × (the last one stays)
-  const one = card("floor", { ...DEFAULT_PIPELINE, floor: { mix: M({ facade: 100 }) } });
+  const one = card("floor", { ...DEFAULT_PIPELINE, floor: { ...DEFAULT_PIPELINE.floor, mix: M({ facade: 100 }) } });
   assert.doesNotMatch(one, /class="gx"/);
+  // Floor: "Same plan on every floor", one switch of the package (st-toggle), off by default, with its line; after the
+  // mixer and before the lock line
+  assert.match(fl, /<label class="ck st-toggle"><input type="checkbox"\/><span class="track"><\/span><span><b>Same plan on every floor<\/b> <span class="mute">One plan repeated on every storey\. The mix is then matched by one floor alone, so less closely\.<\/span><\/span><\/label>/);
+  assert.equal((fl.match(/st-toggle/g) ?? []).length, 1);
+  assert.ok(fl.indexOf("class=\"c4m\"") < fl.indexOf("Same plan on every floor") && fl.indexOf("Same plan on every floor") < fl.indexOf("Locked apartments and rooms stay as they are."));
+  const sameOn = card("floor", { ...DEFAULT_PIPELINE, floor: { ...DEFAULT_PIPELINE.floor, sameFloors: true } });
+  assert.match(sameOn, /<input type="checkbox" checked=""\/><span class="track"><\/span><span><b>Same plan on every floor<\/b>/);
+  for (const st of ["apartments", "walls"] as const) assert.doesNotMatch(card(st), /Same plan on every floor/, `${st}: Floor's setting only`);
+  // a change of the mix keeps the switch, a change of the switch keeps the mix (what the card writes)
+  const wrote: (typeof DEFAULT_PIPELINE)[] = [];
+  const on = { ...DEFAULT_PIPELINE, floor: { mix: M({ facade: 60, shape: 40 }), sameFloors: true } };
+  const el = StepCard({ step: "floor", settings: on, set: (x) => wrote.push(x), onClose: () => {}, ...facts }) as unknown as { props: { children: unknown } };
+  const found: { type: unknown; props: Record<string, unknown> }[] = [];
+  const walk = (n: unknown): void => {
+    if (Array.isArray(n)) return n.forEach(walk);
+    if (!n || typeof n !== "object") return;
+    const e = n as { type: unknown; props?: Record<string, unknown> };
+    if (!e.props) return;
+    found.push({ type: e.type, props: e.props });
+    if (typeof e.type === "function" && e.type.name === "FloorBody") walk((e.type as (p: unknown) => unknown)(e.props));
+    else walk(e.props.children);
+  };
+  walk(el);
+  const mixer = found.find((x) => typeof x.type === "function" && typeof x.props.onChange === "function" && x.props.step === "floor");
+  const box = found.find((x) => x.type === "input" && x.props.type === "checkbox");
+  assert.ok(mixer && box, "the mixer and the switch are in Floor's card");
+  (mixer!.props.onChange as (m: unknown) => void)(M({ facade: 100 }));
+  (box!.props.onChange as (e: unknown) => void)({ target: { checked: false } });
+  assert.deepEqual(wrote.map((x) => x.floor), [{ mix: M({ facade: 100 }), sameFloors: true }, { mix: M({ facade: 60, shape: 40 }), sameFloors: false }]);
+  assert.deepEqual(wrote.map((x) => [x.apartments, x.walls]), [[on.apartments, on.walls], [on.apartments, on.walls]]);
   const wl = card("walls");
   assert.match(wl, /type="range" min="0" max="20" step="1"[^>]*value="5"/);
 });

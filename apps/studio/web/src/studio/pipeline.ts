@@ -40,14 +40,16 @@ export type Generator = { tries: number; collect: number };
 export const GENERATOR_DEFAULTS: Readonly<Generator> = { tries: 5, collect: 1 };
 export const TRIES_MAX = 50;
 export const COLLECT_MAX = 10;
-/** Exactly the server's shape (`stc_studio.pipeline`; H364: each mixer a list of chosen criteria). */
+/** Exactly the server's shape (`stc_studio.pipeline`; H364: each mixer a list of chosen criteria). Floor's `sameFloors`
+ *  ("Same plan on every floor", off by default): the apartment mix engine plans one floor and repeats it on every
+ *  storey; unlike the mix it changes the floor plans themselves, so a change of it always generates again. */
 export type PipelineSettings = {
-  floor: { mix: Mix };
+  floor: { mix: Mix; sameFloors: boolean };
   apartments: { mix: Mix; sources: Source[]; place: Place; generator: Generator };
   walls: { tolerance: number };
 };
 export const DEFAULT_PIPELINE: PipelineSettings = {
-  floor: { mix: [{ id: "furnishable", share: 60 }, { id: "shape", share: 25 }, { id: "structure", share: 15 }, { id: "program", share: 0 }] },
+  floor: { mix: [{ id: "furnishable", share: 60 }, { id: "shape", share: 25 }, { id: "structure", share: 15 }, { id: "program", share: 0 }], sameFloors: false },
   apartments: { mix: [{ id: "shafts", share: 50 }, { id: "stability", share: 50 }], sources: [...SOURCES_DEFAULT], place: "missing", generator: { ...GENERATOR_DEFAULTS } },
   walls: { tolerance: 5 },
 };
@@ -98,10 +100,12 @@ function aptOf(ap: Record<string, unknown>, out: PipelineSettings["apartments"])
 export function pipelineOf(raw: unknown): PipelineSettings {
   const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const out: PipelineSettings = JSON.parse(JSON.stringify(DEFAULT_PIPELINE));
-  const fl = r.floor as { mix?: unknown; shares?: unknown } | undefined;
+  const fl = r.floor as { mix?: unknown; shares?: unknown; sameFloors?: unknown } | undefined;
   if (fl && typeof fl === "object") {
     const m = checkMix("floor", fl.mix) ?? (fl.mix === undefined ? mixOfShares(fl.shares) : null);
     if (m) out.floor.mix = m;
+    // an answer without it (an older file or server) reads as off
+    out.floor.sameFloors = fl.sameFloors === true;
   }
   const ap = r.apartments as Record<string, unknown> | undefined;
   if (ap && typeof ap === "object") aptOf(ap, out.apartments);
@@ -296,7 +300,7 @@ export const PIPE_OF: Readonly<Partial<Record<Step, StepId>>> = { apartments: "f
 
 /** What each step last ran with (the server's `pipeline.json` `made`). */
 export type Made = {
-  floor?: { subdivision?: string; building?: string; mix?: Mix; shares?: Shares; criteria?: string | null; by?: string; of?: number; decided?: string | null } | null;
+  floor?: { subdivision?: string; building?: string; mix?: Mix; shares?: Shares; /** the floor plan was taken from a same-floors catalogue (absent: no) */ sameFloors?: boolean; criteria?: string | null; by?: string; of?: number; decided?: string | null } | null;
   apartments?: { subdivision?: string; run?: string; scope?: string; criteria?: string | null; settings?: unknown; by?: string } | null;
   walls?: { subdivision?: string; run?: string; tolerance?: number; by?: string } | null;
 };
@@ -365,9 +369,18 @@ const names = (xs: readonly string[], max = 3): string => (xs.length <= max ? xs
 const criteriaWords = (c: PipeFacts["criteria"]): string =>
   c && c.comply !== null && c.total !== null ? `the criteria changed (${c.comply.toLocaleString("en-GB")} of ${c.total.toLocaleString("en-GB")} archive interiors comply)` : "the criteria changed";
 
+/** "Same plan on every floor" differs from what the Run that took the floor plan in use ran with (its stamp
+ *  `made.floor.sameFloors`, absent: off): the floor plan is of the other kind, and so is every floor plan kept with it.
+ *  Only for a floor plan a Run took (one chosen by you stays yours). */
+export function floorKindChanged(f: PipeFacts): boolean {
+  const mf = f.made.floor;
+  return !!f.subdivision && f.floorByRun && !!mf && mf.subdivision === f.subdivision && (mf.sameFloors === true) !== f.settings.floor.sameFloors;
+}
+
 /** Why each step is out of date, in the bar's words (empty: it is not). The reasons of the proposal, section 02:
  *  Floor: the building or cores changed, the brief's mix changed, its ordering settings changed (only while the floor
- *  plan in use is the automatic first one and another now comes first), the criteria changed. Apartments: another floor
+ *  plan in use is the automatic first one and another now comes first), "Same plan on every floor" switched since the
+ *  Run that took the floor plan in use (always: it changes the floor plans themselves), the criteria changed. Apartments: another floor
  *  plan, the outlines moved, interiors taken out, its settings changed, the criteria changed. Walls: the interiors
  *  changed, its tolerance changed, the supports changed, another floor plan. */
 export function reasonsOf(f: PipeFacts): Record<StepId, string[]> {
@@ -378,7 +391,8 @@ export function reasonsOf(f: PipeFacts): Record<StepId, string[]> {
   const mf = f.made.floor;
   const floorAuto = !!sid && f.floorByRun && !!mf && mf.subdivision === sid;
   const madeMix = mf ? (checkMix("floor", mf.mix) ?? mixOfShares(mf.shares)) : null;
-  if (floorAuto && madeMix && !sameMix(madeMix, f.settings.floor.mix)) {
+  if (floorKindChanged(f)) out.floor.push("its settings changed");
+  else if (floorAuto && madeMix && !sameMix(madeMix, f.settings.floor.mix)) {
     // with the options kept, only when another floor plan now comes first; without them the shares alone say it
     if (f.kept > 0 ? !!f.firstNow && !!f.inUseKey && f.firstNow !== f.inUseKey : true) out.floor.push("its settings changed");
   }
@@ -499,10 +513,11 @@ export const TIMES: Readonly<Record<StepId, [number, number]>> = { floor: [40, 8
 export const FLOOR_KEPT_TIME: [number, number] = [2, 8];
 
 /** Floor is out of date only by its shares and the page keeps the floor plans of the building in use: a Run takes the
- *  first of them without generating. */
+ *  first of them without generating. Never after a switch of "Same plan on every floor": the kept ones are of the
+ *  other kind then, and Floor generates. */
 export const floorFromKept = (f: PipeFacts): boolean => {
   const r = reasonsOf(f).floor;
-  return f.kept > 0 && r.length > 0 && r.every((x) => x === "its settings changed");
+  return f.kept > 0 && !floorKindChanged(f) && r.length > 0 && r.every((x) => x === "its settings changed");
 };
 
 /** "about 25 to 70 s", "about 1 to 2.5 minutes": the sum of the steps' ranges, to 5 s (to half a minute above 90 s). */

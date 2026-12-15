@@ -56,7 +56,7 @@ def env(tmp_path, monkeypatch):
 
 
 DEFAULTS = {"floor": {"mix": [{"id": "furnishable", "share": 60}, {"id": "shape", "share": 25}, {"id": "structure", "share": 15},
-                              {"id": "program", "share": 0}]},
+                              {"id": "program", "share": 0}], "sameFloors": False},     # Same plan on every floor: off
             "apartments": {"mix": [{"id": "shafts", "share": 50}, {"id": "stability", "share": 50}],
                            "sources": ["archive", "stretched", "project"], "place": "missing",
                            "generator": {"tries": 5, "collect": 1}},          # G3: the layout generator off, 5 tries, collect 1
@@ -68,7 +68,8 @@ def test_settings_shape_and_defaults(env):
     r = ok("pipeline_read", {"folder": str(p)})
     assert r["settings"] == DEFAULTS and r["defaults"] == DEFAULTS and r["made"] == {}
     assert not (p / PL.FILE).exists()
-    new = {"floor": {"mix": [{"id": "facade", "share": 40}, {"id": "furnishable", "share": 30}, {"id": "circulation", "share": 30}]},
+    new = {"floor": {"mix": [{"id": "facade", "share": 40}, {"id": "furnishable", "share": 30}, {"id": "circulation", "share": 30}],
+                     "sameFloors": True},
            "apartments": {"mix": [{"id": "shafts", "share": 30}, {"id": "stability", "share": 30}, {"id": "furnish", "share": 20},
                                   {"id": "dark", "share": 20}], "sources": ["archive", "project", "generated"], "place": "unlocked",
                           "generator": {"tries": 20, "collect": 2}},
@@ -84,6 +85,8 @@ def test_settings_shape_and_defaults(env):
         {"floor": {"mix": [{"id": "furnishable", "share": 50}, {"id": "furnishable", "share": 50}]}},    # twice
         {"floor": {"mix": [{"id": "shafts", "share": 100}]}},                                            # Apartments' criterion
         {"floor": {"mix": []}},
+        {"floor": {"sameFloors": "yes"}},                                                                # true or false only
+        {"floor": {"sameFloors": 1}},
         {"apartments": {"mix": six}},                                                                    # six, at most five
         {"apartments": {"mix": [{"id": "north", "share": 100}]}},                                        # not built yet
         {"apartments": {"place": "all"}},
@@ -102,16 +105,27 @@ def test_settings_shape_and_defaults(env):
     for b in bad:
         st, ans = call("pipeline_write", {"folder": str(p), "settings": b})
         assert st == 400 and ans["error"], (b, ans)
-    assert "not built yet" in call("pipeline_write", {"folder": str(p), "settings": bad[7]})[1]["error"]
+    assert "not built yet" in call("pipeline_write", {"folder": str(p), "settings": bad[9]})[1]["error"]
+    assert call("pipeline_write", {"folder": str(p), "settings": bad[6]})[1]["error"] == "floor.sameFloors must be true or false, is 'yes'"
     assert (p / PL.FILE).read_bytes() == before
     # a part left out takes its default (the other packages rely on the whole shape)
     assert ok("pipeline_write", {"folder": str(p), "settings": {"walls": {"tolerance": 0}}})["settings"] == dict(DEFAULTS, walls={"tolerance": 0})
+    # Same plan on every floor: a file or a request without it reads as false; the mix left out keeps its default
+    assert PL.DEFAULTS["floor"]["sameFloors"] is False and set(PL.DEFAULTS["floor"]) == {"mix", "sameFloors"}
+    assert PL.check({"floor": {"mix": new["floor"]["mix"]}})["floor"] == {"mix": new["floor"]["mix"], "sameFloors": False}
+    assert PL.check({"floor": {"sameFloors": True}})["floor"] == {"mix": DEFAULTS["floor"]["mix"], "sameFloors": True}
+    doc = json.loads((p / PL.FILE).read_text(encoding="utf-8"))
+    del doc["settings"]["floor"]["sameFloors"]
+    doc["settings"]["floor"]["mix"] = new["floor"]["mix"]
+    (p / PL.FILE).write_text(json.dumps(doc), encoding="utf-8")
+    assert ok("pipeline_read", {"folder": str(p)})["settings"]["floor"] == {"mix": new["floor"]["mix"], "sameFloors": False}
     # H364: an older file's shape reads as before (the four goals' shares, the shafts' share, the source switch)
     old = {"floor": {"shares": {"furnishable": 40, "shape": 30, "structure": 20, "program": 10}},
            "apartments": {"shafts": 70, "place": "unlocked", "source": "archive"}, "walls": {"tolerance": 12}}
     got = ok("pipeline_write", {"folder": str(p), "settings": old})["settings"]
     assert got["floor"]["mix"] == [{"id": "furnishable", "share": 40}, {"id": "shape", "share": 30}, {"id": "structure", "share": 20},
                                    {"id": "program", "share": 10}]
+    assert got["floor"]["sameFloors"] is False
     assert got["apartments"] == {"mix": [{"id": "shafts", "share": 70}, {"id": "stability", "share": 30}], "sources": ["archive", "project"],
                                  "place": "unlocked", "generator": {"tries": 5, "collect": 1}}
     assert PL.check({"apartments": {"source": "stretched"}})["apartments"]["sources"] == ["archive", "stretched", "project"]
@@ -121,7 +135,8 @@ def test_settings_shape_and_defaults(env):
 
 def test_fill_and_walls_record_the_settings(env):
     p = env["p"]
-    settings = {"floor": {"mix": [{"id": "furnishable", "share": 60}, {"id": "shape", "share": 25}, {"id": "structure", "share": 15}]},
+    settings = {"floor": {"mix": [{"id": "furnishable", "share": 60}, {"id": "shape", "share": 25}, {"id": "structure", "share": 15}],
+                          "sameFloors": True},
                 "apartments": {"mix": [{"id": "shafts", "share": 0}, {"id": "stability", "share": 100}], "sources": ["archive", "project"],
                                "place": "missing", "generator": {"tries": 5, "collect": 1}}, "walls": {"tolerance": 12}}
     ok("fill_start", {"folder": str(p), "subdivision": "S1", "scope": "empty", "pipeline": settings, "by_run": True})
@@ -172,6 +187,19 @@ def test_floor_made_and_tree(env):
     mix = [{"id": "facade", "share": 60}, {"id": "two_sided", "share": 40}]
     ok("pipeline_write", {"folder": str(p), "made": {"floor": {"subdivision": "S2", "building": "B1", "mix": mix, "criteria": "k1", "by": "run"}}})
     assert PL.floors_made(p)["S2"]["floor"] == {"mix": mix}
+    assert "sameFloors" not in ok("pipeline_read", {"folder": str(p)})["made"]["floor"]      # a stamp without it: off
+    # Same plan on every floor: the stamp of a Run records it (the page then says Floor is out of date after a switch),
+    # and so does the floor plan's "by Run"; a value that is not true or false is refused and nothing is written
+    r = ok("pipeline_write", {"folder": str(p), "made": {"floor": {"subdivision": "S3", "building": "B1", "mix": mix, "sameFloors": True,
+                                                                     "criteria": "k1", "by": "run"}}})
+    assert r["made"]["floor"]["sameFloors"] is True and ok("pipeline_read", {"folder": str(p)})["made"]["floor"]["sameFloors"] is True
+    assert PL.floors_made(p)["S3"]["floor"] == {"mix": mix, "sameFloors": True}
+    r = ok("pipeline_write", {"folder": str(p), "made": {"floor": {"subdivision": "S4", "mix": mix, "sameFloors": False, "by": "run"}}})
+    assert r["made"]["floor"]["sameFloors"] is False and PL.floors_made(p)["S4"]["floor"] == {"mix": mix}
+    before = (p / PL.FILE).read_bytes()
+    st, ans = call("pipeline_write", {"folder": str(p), "made": {"floor": {"subdivision": "S5", "mix": mix, "sameFloors": "true", "by": "run"}}})
+    assert st == 400 and ans["error"] == "made.floor.sameFloors must be true or false, is 'true'"
+    assert (p / PL.FILE).read_bytes() == before
     st, ans = call("pipeline_write", {"folder": str(p), "made": {"walls": {"run": "R9"}}})
     assert st == 400 and "made may only hold floor" in ans["error"]
 

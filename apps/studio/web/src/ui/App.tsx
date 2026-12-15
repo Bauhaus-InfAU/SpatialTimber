@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { call } from "../api";
-import { apartmentsOf, choose, exportDocOf, idMap } from "../building/subdivision";
+import { apartmentsOf, choose, exportDocOf, idMap, isSameFloorsKey } from "../building/subdivision";
 import { changeKey } from "../brief/model";
 import type { Preview } from "../studio/apartment";
 import { buildContext, chips as makeChips, removeChip } from "../studio/context";
@@ -185,7 +185,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // H341: the pipeline's settings, stored with the project; Floor's shares order the options of a Generate
   const [critStamp, setCritStamp] = useState("");
   const pipe = usePipeline(folder, critStamp, p.say);
-  const b = useBuilding({ locked: !!opened && (!shown?.edit || choosing), active: !design && !outlineSid[0] && !layer, onChange: (x) => p.saveBuilding(x, saveTarget(shown)), say: p.say, folder, onRecord: (x, y) => recordRef.current?.(x, y), shares: pipe.settings.floor.mix });
+  const b = useBuilding({ locked: !!opened && (!shown?.edit || choosing), active: !design && !outlineSid[0] && !layer, onChange: (x) => p.saveBuilding(x, saveTarget(shown)), say: p.say, folder, onRecord: (x, y) => recordRef.current?.(x, y), shares: pipe.settings.floor.mix, sameFloors: pipe.settings.floor.sameFloors, keptHold: !pipe.loaded });
   useStillView(midRef, b.transform, b.setTransform);
   // Q1 (T033, the architect: "the outline cannot be released"): leaving a layer clears the building's selection on the plan
   const layerWas = useRef<Layer | null>(null);
@@ -522,7 +522,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       const id = await chooseOption(opt, `Run: the floor plan with the most points (${how})`);
       if (id) {
         setFloorDecided(dec?.words ?? null);
-        void pipeRef.current.floorMade({ subdivision: id, building: latest.current.opened?.buildingInUse ?? undefined, mix: sh, criteria: pipeRef.current.ready?.key ?? null, by: "run", of: x.options.length, decided: dec?.words ?? null });
+        void pipeRef.current.floorMade({ subdivision: id, building: latest.current.opened?.buildingInUse ?? undefined, mix: sh, sameFloors: isSameFloorsKey(opt.key), criteria: pipeRef.current.ready?.key ?? null, by: "run", of: x.options.length, decided: dec?.words ?? null });
       }
       return id ? { ok: true, words: `${id} (${opt.key}) in use, the first of ${keptWords(x.options.length)}${dec ? `, ${dec.words}` : ""}` } : { ok: false, words: `${opt.key} could not be taken` };
     },
