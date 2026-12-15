@@ -1216,3 +1216,6 @@ button.st-row:focus-visible { outline: 2px solid var(--st-clay); outline-offset:
 .st-ly-sec + .st-ly-sec[data-selectable]:not([data-selected]):hover { border-top-color: var(--st-hair); }
 .st-ly-sec[data-selected]:not([hidden]) { border: 1px solid var(--st-line); border-radius: 10px; background: var(--st-card); box-shadow: inset 3px 0 0 var(--st-clay), var(--st-shadow-sm); margin: 6px 0; }
 .st-ly-sec[data-selected] + .st-ly-sec:not([hidden]) { border-top-color: transparent; }
+/* a layer's value in words (Cores: "automatic, an apartment clear of the ends") wraps inside the card, right-aligned; the label keeps its width */
+.st-ly-label { flex: none; max-width: 55%; }
+.st-ly-val { white-space: normal; min-width: 0; overflow-wrap: anywhere; }
