@@ -36,11 +36,11 @@ export const ROOM_COLOUR_DARK: Record<RoomGroup, string> = {
   living: "#91543F",
   studio: "#844E3B",
   bedroom: "#4C6A88",
-  children: "#8B6D3C",
+  children: "#796037",
   kitchen: "#556143",
   "open-kitchen": "#556143",
   bathroom: "#466F6C",
-  wc: "#61837F",
+  wc: "#506865",
   corridor: "#636059",
   core: "#3E2C24", // the core in clay: clay 18 % over the dark canvas (design canvas, 2026-12-11)
   other: "#45433E",
