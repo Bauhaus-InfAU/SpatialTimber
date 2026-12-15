@@ -1,6 +1,5 @@
 ---
-license: other
-license_name: not-stated
+license: apache-2.0
 base_model: black-forest-labs/FLUX.1-schnell
 base_model_relation: adapter
 library_name: pytorch
@@ -139,9 +138,9 @@ The model adapts FLUX.1-schnell by Black Forest Labs and uses the FLUX.1-schnell
 
 ## Licence
 
-Not stated.
-The engine repository's `LICENSE` is GPL-3.0, for the code it inherits from UniCombine, and its `licenses/` folder holds the MIT notice of the iCCDM encoder code.
-Its `NOTICE` says the project's model files are external and pending release, and names no licence for them; it says that the official model card terms of FLUX.1-schnell and of the training adapter (Apache-2.0) apply to those two.
+Apache-2.0 for the three model files in this repository, by decision of the project lead (2026-12-15).
+The base model FLUX.1-schnell and the FLUX.1-schnell-training-adapter keep the terms of their own model cards (both Apache-2.0).
+The engine that runs the model is a separate code repository under GPL-3.0, for the code it inherits from UniCombine; its licenses/ folder holds the MIT notice of the iCCDM encoder code.
 
 ## Related papers
 

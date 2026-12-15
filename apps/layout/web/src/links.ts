@@ -1,11 +1,11 @@
 // The Layout Generator's own links on the About sheet and the How it works page (ui Link): this app's folder in the
-// public repository (live); the trained model stays "coming" until its repository exists. The project's own links come
-// from ui (PROJECT_LINKS).
+// public repository and the trained model on Hugging Face (both live). The project's own links come from ui
+// (PROJECT_LINKS).
 import type { Link } from "@spatialtimber/ui";
 
 export const LAYOUT_LINKS: Link[] = [
   { kind: "code", title: "This app's code and its model card", url: "https://github.com/Bauhaus-InfAU/SpatialTimber/tree/main/apps/layout", state: "live" },
-  { kind: "model", title: "Trained weights, Final Model v1", address: "[MODEL REPOSITORY]", state: "coming" },
+  { kind: "model", title: "Trained weights, Final Model v1 · Hugging Face", url: "https://huggingface.co/Bauhaus-InfAU/SpatialTimber-LayoutGenerator", state: "live" },
 ];
 
 /** Published works the model builds on (engine docs/references.md; the data: Swiss Dwellings on Zenodo; no licence stated here):

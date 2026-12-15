@@ -152,6 +152,7 @@ export const LAYOUT_HOW: HowPage = {
           { label: "ILI Global", value: "frozen + learned", note: "the count over 4 through a frozen numeric encoder from iCCDM (128) and a learned projection (768)" },
           { label: "Training helper", value: "training only", note: "the ostris FLUX.1-schnell training adapter; switched off when painting" },
           { label: "Learned in total", value: "133.9 M", note: "133,851,904 parameters in 693 tensors, a 535.9 MB file; everything else is frozen" },
+          { label: "Trained weights", value: "public", note: "on Hugging Face, Bauhaus-InfAU/SpatialTimber-LayoutGenerator, Apache-2.0; linked under Sources" },
         ]} />
         <StepSequence title="Painting one layout" columns={4} steps={[
           { title: "Encode the outline", lines: ["The 64 × 64 picture is enlarged to 512 × 512.", "The VAE encodes it into 1,024 tokens."], drawing: S("The outline picture", <ModelPicture />) },
