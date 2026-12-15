@@ -9,16 +9,16 @@
    text sizes come from PLAN_TEXT_PX times planK(cellPx). Walls are filled shapes (PlanWalls), not strokes. */
 
 :root, [data-theme] { /* also on each themed element, so the var() tokens below resolve in that element's theme */
-  /* room colours by function group (light theme) */
-  --st-plan-living: #E2BBA6;
-  --st-plan-studio: #D9AE97;
-  --st-plan-bedroom: #B9CBE0;
-  --st-plan-children: #D2DFEE;
-  --st-plan-kitchen: #CBD5B5;
-  --st-plan-open-kitchen: #DAE1C9;
-  --st-plan-bathroom: #A9CFCC;
-  --st-plan-wc: #C3DDDA;
-  --st-plan-corridor: #EEEAE1;
+  /* room colours by function group (light theme): the apartment types' hues per room, 55 % over the canvas (pick A, 2026-12-15) */
+  --st-plan-living: #E5AE99;
+  --st-plan-studio: #E3A58F;
+  --st-plan-bedroom: #A8C2DA;
+  --st-plan-children: #E0C496;
+  --st-plan-kitchen: #B0B99C;
+  --st-plan-open-kitchen: #B0B99C;
+  --st-plan-bathroom: #A2C6C1;
+  --st-plan-wc: #BBD7D2;
+  --st-plan-corridor: #BCB8B0;
   --st-plan-core: color-mix(in srgb, var(--st-clay) 18%, var(--st-canvas)); /* the core in clay at every level (design canvas, 2026-12-11) */
   --st-plan-other: #E3DACC;
   /* apartment types: the old demonstrator's pastels, 5r its amber */
@@ -62,15 +62,15 @@
 }
 
 :root[data-theme="dark"] {
-  --st-plan-living: #7A5140;
-  --st-plan-studio: #6B4738;
-  --st-plan-bedroom: #3E5670;
-  --st-plan-children: #4F6A88;
-  --st-plan-kitchen: #56653F;
-  --st-plan-open-kitchen: #62704B;
-  --st-plan-bathroom: #2F5F62;
-  --st-plan-wc: #3F6E6E;
-  --st-plan-corridor: #33312D;
+  --st-plan-living: #91543F;
+  --st-plan-studio: #844E3B;
+  --st-plan-bedroom: #4C6A88;
+  --st-plan-children: #8B6D3C;
+  --st-plan-kitchen: #556143;
+  --st-plan-open-kitchen: #556143;
+  --st-plan-bathroom: #466F6C;
+  --st-plan-wc: #61837F;
+  --st-plan-corridor: #636059;
   --st-plan-other: #45433E;
   --st-plan-halo: rgba(20, 19, 17, .55);
   --st-plan-label: #E6E2D9;

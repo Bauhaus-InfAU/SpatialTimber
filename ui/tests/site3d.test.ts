@@ -6,6 +6,8 @@ import { MEASURE_RAMP, ROOM_COLOUR_LIGHT } from "../src/plan";
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const lum = (h: string) => { const [r, g, b] = rgb(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+// the spread of r, g and b (0..255): under about 16 a colour is a grey and its hue is rounding noise
+const chroma = (h: string) => { const c = rgb(h); return Math.max(...c) - Math.min(...c); };
 const hue = (h: string) => { const [r, g, b] = rgb(h).map((v) => v / 255), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); return d === 0 ? 0 : (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60; };
 
 test("a room line is its face's own hue, darker", () => {
@@ -73,7 +75,7 @@ test("hover3D: a lighter hue of the face's own colour, never white", async () =>
     const h = hover3D(face, EXTENSION_3D.dark.hover);
     assert.ok(lum(h) > lum(face), `${h} lighter than ${face}`);
     assert.notEqual(h, "#FFFFFF");
-    if (hue(face) !== 0) assert.ok(Math.abs(hue(h) - hue(face)) < 4, `${h} keeps the hue of ${face}`);
+    if (chroma(face) > 16) assert.ok(Math.abs(hue(h) - hue(face)) < 4, `${h} keeps the hue of ${face}`);
   }
   assert.equal(hover3D("#808080", { lighten: 0 }), "#808080");
 });

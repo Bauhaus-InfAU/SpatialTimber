@@ -29,32 +29,34 @@ export const ROOM_GROUP: Record<string, RoomGroup> = {
 /** The group of a room type; an unknown type is "other" (a neutral fill). */
 export const roomGroup = (type: string): RoomGroup => ROOM_GROUP[type] ?? "other";
 
-/** The room colours on the dark canvas (the default theme), as in plan.css; the light theme's are the same groups, lighter. */
+/** The room colours on the dark canvas (the default theme), as in plan.css: the apartment types' hues given to room
+ *  functions, 62 % over the canvas (the project lead's pick A on the room colours board, 2026-12-15); the light theme's
+ *  are the same hues, 55 % over the light canvas. */
 export const ROOM_COLOUR_DARK: Record<RoomGroup, string> = {
-  living: "#7A5140",
-  studio: "#6B4738",
-  bedroom: "#3E5670",
-  children: "#4F6A88",
-  kitchen: "#56653F",
-  "open-kitchen": "#62704B",
-  bathroom: "#2F5F62",
-  wc: "#3F6E6E",
-  corridor: "#33312D",
+  living: "#91543F",
+  studio: "#844E3B",
+  bedroom: "#4C6A88",
+  children: "#8B6D3C",
+  kitchen: "#556143",
+  "open-kitchen": "#556143",
+  bathroom: "#466F6C",
+  wc: "#61837F",
+  corridor: "#636059",
   core: "#3E2C24", // the core in clay: clay 18 % over the dark canvas (design canvas, 2026-12-11)
   other: "#45433E",
 };
 
 /** The same rooms in the light theme (plan.css :root --st-plan-<group>), for pictures and 3D that need a value. */
 export const ROOM_COLOUR_LIGHT: Record<RoomGroup, string> = {
-  living: "#E2BBA6",
-  studio: "#D9AE97",
-  bedroom: "#B9CBE0",
-  children: "#D2DFEE",
-  kitchen: "#CBD5B5",
-  "open-kitchen": "#DAE1C9",
-  bathroom: "#A9CFCC",
-  wc: "#C3DDDA",
-  corridor: "#EEEAE1",
+  living: "#E5AE99",
+  studio: "#E3A58F",
+  bedroom: "#A8C2DA",
+  children: "#E0C496",
+  kitchen: "#B0B99C",
+  "open-kitchen": "#B0B99C",
+  bathroom: "#A2C6C1",
+  wc: "#BBD7D2",
+  corridor: "#BCB8B0",
   core: "#EFDBD0", // clay 18 % over the light canvas
   other: "#E3DACC",
 };

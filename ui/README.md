@@ -205,7 +205,7 @@ CSS: the archive's `ar-*` classes as `st-ar-*` (st-ar-left, st-ar-cards, st-ar-c
 
 ## Plan drawing
 
-Apartments in the old demonstrator's apartment-type pastels (1r peach, 2r clay, 3r olive, 4r sky, 5r amber); measures on the ramp from oat to clay; rooms in the muted function groups (room colours A), since zoomed in furniture and detail sit on them. Clay is the one highlight colour (checks, the chosen item, the main button). The rest follows the studio's design canvas, simplified.
+Apartments in the old demonstrator's apartment-type pastels (1r peach, 2r clay, 3r olive, 4r sky, 5r amber); measures on the ramp from oat to clay; rooms in the apartment types' own hues, one per room function (living clay, kitchen olive, bedroom sky, children amber, bath teal, WC light teal, hall grey), 62 % over the dark canvas and 55 % over the light one, so rooms and types read as one family (the project lead's pick A on the room colours board, 2026-12-15). The same hue means a room function inside an apartment and a type on a floor: the two are not shown in one view at the same level. Clay is the one highlight colour (checks, the chosen item, the main button). The rest follows the studio's design canvas, simplified.
 
 The drawing rules hold for every app. In short: geometry in metres scales with the zoom, lines and text do not.
 
