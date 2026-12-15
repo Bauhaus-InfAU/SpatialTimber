@@ -305,8 +305,14 @@ export type GenerateSettings = {
   buildingsPerGroup: number;
   maxOptions: number;
   nearCopyThreshold: number;
+  /** Floor groups that are placed before the best `floorGroups` are kept. */
+  floorGroupCandidates: number;
+  /** Per floor, the best plans that enter the pairing. */
+  floorCandidates: number;
 };
 export const DEFAULT_GENERATE_SETTINGS: GenerateSettings = {
+  floorGroupCandidates: CANDIDATES.combos,
+  floorCandidates: 8,
   floorGroups: MAX_OPTIONS,
   buildingsPerGroup: BUILDINGS_PER_COMBO,
   maxOptions: 100,
@@ -314,6 +320,8 @@ export const DEFAULT_GENERATE_SETTINGS: GenerateSettings = {
 };
 /** The limits before near copies were dropped: 125 options, every one kept. */
 export const UNFILTERED_SETTINGS: GenerateSettings = {
+  floorGroupCandidates: CANDIDATES.combos,
+  floorCandidates: 8,
   floorGroups: MAX_OPTIONS,
   buildingsPerGroup: BUILDINGS_PER_COMBO,
   maxOptions: Infinity,
@@ -572,6 +580,9 @@ export function buildRankedCatalog(
   onProgress?: (p: GenerateProgress) => void,
   settings: Partial<GenerateSettings> = {},
 ): Catalog {
+  if (combos.length > 0 && combos.every((c) => c.sameFloors) && combos[0].floors.length > 1) {
+    return buildRankedSame(inputs, combos, coreCount, onProgress, settings);
+  }
   const t0 = performance.now();
   const limits: GenerateSettings = { ...DEFAULT_GENERATE_SETTINGS, ...settings };
   onProgress?.({ stage: "Dealing candidates", fraction: 0 });
@@ -599,7 +610,7 @@ export function buildRankedCatalog(
     return (firstRow.length === 0 || firstRow.some(canBeEnd)) && (lastRow.length === 0 || lastRow.some(canBeEnd));
   };
 
-  const wide = buildVariantSpace(combos, coreCount, CANDIDATES, depth > 0 ? { grouping: groupingOk, order: orderOk } : {});
+  const wide = buildVariantSpace(combos, coreCount, { ...CANDIDATES, combos: limits.floorGroupCandidates }, depth > 0 ? { grouping: groupingOk, order: orderOk } : {});
   const staging = createCatalog(inputs, wide);
   // Placing is nearly all of the work; ranking and pruning take the last bit.
   staging.fillAll((done, total, engine) =>
@@ -708,7 +719,7 @@ export function buildRankedCatalog(
         }),
       );
       cands.sort((x, y) => x.score - y.score);
-      return cands.slice(0, FLOOR_CANDIDATES);
+      return cands.slice(0, limits.floorCandidates);
     });
     // Every combination of one candidate per floor, cheapest placement score first.
     let pairs: Cand[][] = [[]];
@@ -842,6 +853,59 @@ export function buildRankedCatalog(
     buildings: orderedResults,
     report,
   });
+  catalog.setFillMs(performance.now() - t0);
+  return catalog;
+}
+
+/**
+ * Generate for combinations marked `sameFloors`: the one recipe of each is
+ * placed and ranked as a one-floor building by buildRankedCatalog itself
+ * (every recipe is a floor group; all are kept unless `settings` says
+ * otherwise, and every kept plan of the floor enters, not only the best
+ * eight), and each plan it keeps is then repeated on every floor. A
+ * column counts as served when the one plan has a wall on it. The score of a
+ * building is its floor's score times the floors.
+ */
+function buildRankedSame(
+  inputs: CatalogInputs,
+  combos: Combo[],
+  coreCount: number,
+  onProgress?: (p: GenerateProgress) => void,
+  settings: Partial<GenerateSettings> = {},
+): Catalog {
+  const t0 = performance.now();
+  const n = combos[0].floors.length;
+  const one = combos.map((c) => ({ ...c, floors: [c.floors[0]] }));
+  const snap = buildRankedCatalog(inputs, one, coreCount, onProgress, {
+    floorGroupCandidates: one.length,
+    floorGroups: one.length,
+    floorCandidates: BUILDINGS_PER_COMBO,
+    ...settings,
+  }).snapshot();
+  const each = <T,>(make: (f: number) => T): T[] => Array.from({ length: n }, (_x, f) => make(f));
+  const onFloor = (fl: FloorLayout, f: number): FloorLayout =>
+    f === 0 ? fl : { ...fl, floor: f, units: fl.units.map((u) => ({ ...u, id: u.id.replace(/^f0-/, `f${f}-`) })) };
+  const space: VariantSpace = {
+    ...snap.space,
+    combos: snap.space.combos.map((c) => ({ ...c, floors: each((f) => ({ ...c.floors[0], floor: f })) })),
+    floors: snap.space.floors.map((fs) => each(() => fs[0])),
+    buildings: (snap.space.buildings ?? []).map((list) =>
+      list.map((b) => ({ ...b, floors: each(() => b.floors[0]), score: b.score * n })),
+    ),
+  };
+  const entries = snap.entries.flatMap(([key, layout]) => {
+    const [a, , b, c, e] = key.split(":");
+    return each((f): [string, FloorLayout | null] => [`${a}:${f}:${b}:${c}:${e}`, layout ? onFloor(layout, f) : null]);
+  });
+  const preferred = snap.preferred.flatMap(([key, engine]) => {
+    const [a, , b, c] = key.split(":");
+    return each((f): [string, Engine] => [`${a}:${f}:${b}:${c}`, engine]);
+  });
+  const buildings = snap.buildings.map(([key, r]): [string, BuildingResult] => [
+    key,
+    { ...r, floors: each((f) => onFloor(r.floors[0], f)) },
+  ]);
+  const catalog = restoreCatalog(inputs, { ...snap, space, entries, preferred, buildings });
   catalog.setFillMs(performance.now() - t0);
   return catalog;
 }

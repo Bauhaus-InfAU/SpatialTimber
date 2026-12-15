@@ -258,6 +258,7 @@ export function App() {
   // ─── Combinations preview ───────────────────────────────────────────────────
 
   const [diversifyFloors, setDiversifyFloors] = useState(false);
+  const [sameFloors, setSameFloors] = useState(false);
 
   const combos = useMemo(() => {
     if (mix.totalUnits === 0) return [];
@@ -269,8 +270,9 @@ export function App() {
       // exceeded, but no unit is ever dropped for it.
       floorSlotCap: Infinity,
       diversifyFloors,
+      sameFloors,
     });
-  }, [mix, program.floors, diversifyFloors]);
+  }, [mix, program.floors, diversifyFloors, sameFloors]);
 
   // ─── Variant space ──────────────────────────────────────────────────────────
   // Three explicit choices: A floor groups (per building), B core grouping and
@@ -940,6 +942,8 @@ Reload the page and try again.`);
         activeCoreCount={activeCores.length}
         diversifyFloors={diversifyFloors}
         onSetDiversifyFloors={setDiversifyFloors}
+        sameFloors={sameFloors}
+        onSetSameFloors={setSameFloors}
         layout={layout}
         solving={solving}
         progress={progress}

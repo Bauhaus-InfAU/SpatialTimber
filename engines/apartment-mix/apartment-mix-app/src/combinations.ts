@@ -68,6 +68,8 @@ export type Combination = {
   /** Worst per-floor packing gap before adjustment, m² — lower is tighter. */
   spread: number;
   warnings: string[];
+  /** Every floor carries the same recipe, and Generate repeats one plan on all of them (`sameFloors`). */
+  sameFloors?: boolean;
 };
 
 export type CoreStrategy = "balanced" | "clustered" | "staggered";
@@ -417,6 +419,7 @@ export function buildCombinations({
   floorSlotCap,
   staggeredSeeds = 8,
   diversifyFloors = false,
+  sameFloors = false,
 }: {
   mix: MixResult;
   floors: number;
@@ -430,8 +433,15 @@ export function buildCombinations({
    * first. Not a hard filter — same-floor combos just rank last.
    */
   diversifyFloors?: boolean;
+  /**
+   * Hard restriction: every floor gets the same recipe, and Generate repeats
+   * one plan on all floors (sameFloorCombinations). The requested mix is then
+   * matched by one floor alone, so it is matched worse.
+   */
+  sameFloors?: boolean;
 }): Combination[] {
   if (mix.totalUnits === 0 || floors <= 0 || floorNetArea <= 0) return [];
+  if (sameFloors) return sameFloorCombinations({ mix, floors, floorNetArea });
 
   const attempts: { strategy: CoreStrategy; seed: number }[] = [
     { strategy: "balanced", seed: 0 },
@@ -513,6 +523,113 @@ export function buildCombinations({
   }
 
   return out;
+}
+
+// ─── Same floors: one recipe repeated on every floor ─────────────────────────
+
+/** How many one-floor recipes the same-floors mode offers at most. */
+export const SAME_FLOOR_RECIPES = 18;
+
+/**
+ * Unit counts per type (in the order of `mix.perType`) for ONE floor that is
+ * repeated on every floor, best first. A recipe is a count per type whose
+ * units can fill the floor inside their area bands. Counts within two of the
+ * type's ideal count on one floor (its share of the floor) are tried; a 0 %
+ * type stays out. Ranked by the distance to the requested shares in percent
+ * points plus the size drift (how far the units at their mix sizes are from
+ * filling the floor, in percent of the floor). When no recipe fits the bands
+ * the one that misses them least is returned alone.
+ */
+export function sameFloorCounts(mix: MixResult, floorNetArea: number, limit = SAME_FLOOR_RECIPES): number[][] {
+  const types = mix.perType;
+  const shareSum = types.reduce((s, r) => s + r.type.share, 0);
+  if (shareSum <= 0 || floorNetArea <= 0) return [];
+  const frac = types.map((r) => r.type.share / shareSum);
+  const size = types.map((r) => (r.adjustedSize > 0 ? r.adjustedSize : r.type.targetArea));
+  const per100 = types.reduce((s, _r, i) => s + frac[i] * size[i], 0);
+  const ideal = frac.map((f) => (per100 > 0 ? (f * floorNetArea) / per100 : 0));
+  const ranges = types.map((_r, i) =>
+    frac[i] <= 0 ? [0] : Array.from({ length: 6 }, (_x, k) => Math.floor(ideal[i]) - 2 + k).filter((v) => v >= 0),
+  );
+  type Scored = { counts: number[]; off: number; miss: number };
+  const all: Scored[] = [];
+  const walk = (i: number, counts: number[]) => {
+    if (i === types.length) {
+      const total = counts.reduce((a, c) => a + c, 0);
+      if (total === 0) return;
+      const lo = counts.reduce((a, c, k) => a + c * types[k].type.minArea, 0);
+      const hi = counts.reduce((a, c, k) => a + c * types[k].type.maxArea, 0);
+      const at = counts.reduce((a, c, k) => a + c * size[k], 0);
+      const shares = counts.reduce((a, c, k) => a + Math.abs(c / total - frac[k]) * 100, 0);
+      all.push({
+        counts: [...counts],
+        off: shares + (Math.abs(floorNetArea - at) / floorNetArea) * 100,
+        miss: Math.max(0, lo - floorNetArea - 0.05) + Math.max(0, floorNetArea - hi - 0.05),
+      });
+      return;
+    }
+    for (const v of ranges[i]) walk(i + 1, [...counts, v]);
+  };
+  walk(0, []);
+  const byOff = (a: Scored, b: Scored) => a.off - b.off || a.counts.join(",").localeCompare(b.counts.join(","));
+  const fits = all.filter((r) => r.miss === 0).sort(byOff);
+  if (fits.length > 0) return fits.slice(0, limit).map((r) => r.counts);
+  return all.sort((a, b) => a.miss - b.miss || byOff(a, b)).slice(0, 1).map((r) => r.counts);
+}
+
+/**
+ * The same-floors mode: one Combination per one-floor recipe of
+ * sameFloorCounts, each with that recipe on every floor and marked
+ * `sameFloors`, so buildRankedCatalog plans one floor and repeats it.
+ */
+export function sameFloorCombinations({
+  mix,
+  floors,
+  floorNetArea,
+  limit = SAME_FLOOR_RECIPES,
+}: {
+  mix: MixResult;
+  floors: number;
+  floorNetArea: number;
+  limit?: number;
+}): Combination[] {
+  if (floors <= 0 || floorNetArea <= 0) return [];
+  return sameFloorCounts(mix, floorNetArea, limit).map((counts, index) => {
+    const recipe = (floorIndex: number): FloorCombo => {
+      const units: ComboUnit[] = [];
+      mix.perType.forEach((r, i) => {
+        const size = r.adjustedSize > 0 ? r.adjustedSize : r.type.targetArea;
+        for (let k = 0; k < counts[i]; k++) {
+          units.push({
+            key: `${r.type.id}-${k}`,
+            typeId: r.type.id,
+            name: r.type.name,
+            color: r.type.color,
+            area: size,
+            baseArea: size,
+            min: r.type.minArea,
+            max: r.type.maxArea,
+          });
+        }
+      });
+      const rawLeftover = floorNetArea - units.reduce((s, u) => s + u.baseArea, 0);
+      trueUpUnits(units, floorNetArea);
+      const ordered = orderFragment(units, "left");
+      const unitArea = ordered.reduce((s, u) => s + u.area, 0);
+      return { floor: floorIndex, targetArea: floorNetArea, units: ordered, unitArea, leftover: floorNetArea - unitArea, rawLeftover };
+    };
+    const floorCombos = Array.from({ length: floors }, (_x, f) => recipe(f));
+    const warnings: string[] = [];
+    if (Math.abs(floorCombos[0].leftover) > 0.5) warnings.push("The floor's units cannot fill it within their area ranges.");
+    return {
+      index,
+      label: `Combination ${index + 1}`,
+      floors: floorCombos,
+      spread: Math.abs(floorCombos[0].rawLeftover),
+      warnings,
+      sameFloors: true,
+    };
+  });
 }
 
 // ─── Variant: one floor's units shuffled between its cores ───────────────────

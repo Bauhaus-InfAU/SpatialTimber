@@ -187,6 +187,20 @@ instead of beside them (`middleCorridor.ts`), 1.875 m wide, so that band is
 What changed, what it measured and how to switch it off:
 [docs/2026-11-24-update.md](docs/2026-11-24-update.md).
 
+### Same plan on every floor
+
+`buildCombinations({ ..., sameFloors: true })` restricts the building to one
+floor plan repeated on every floor. It returns up to 18 recipes for one floor
+(`sameFloorCounts`: counts per type whose units fill the floor inside their
+area bands, nearest to the requested shares first), each marked `sameFloors`.
+`buildRankedCatalog` sees the mark, places and ranks each recipe as a one-floor
+building with all its rules (facade, columns, near copies) and repeats every
+plan it keeps on all floors. The catalog and its snapshot have the usual form.
+A column must then have a wall of that one plan on it, and the requested mix is
+matched by one floor alone, so it is matched worse than with free floors. In
+the app: the checkbox "Same plan on every floor" beside "Prefer different
+floors". Without the flag nothing changes.
+
 ### Known limits
 
 - Assumes a slab-like plan with all cores on one long edge (the frame flips

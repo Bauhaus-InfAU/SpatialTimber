@@ -78,6 +78,8 @@ type SidebarProps = {
   activeCoreCount: number;
   diversifyFloors: boolean;
   onSetDiversifyFloors: (on: boolean) => void;
+  sameFloors: boolean;
+  onSetSameFloors: (on: boolean) => void;
   layout: PlacementResult | null;
   solving: boolean;
   /** Progress of the running Generate; null when idle. */
@@ -642,6 +644,8 @@ export function Sidebar(props: SidebarProps) {
     activeCoreCount,
     diversifyFloors,
     onSetDiversifyFloors,
+    sameFloors,
+    onSetSameFloors,
     layout,
     solving,
     progress,
@@ -1156,6 +1160,10 @@ export function Sidebar(props: SidebarProps) {
                     onChange={(e) => onSetDiversifyFloors(e.target.checked)}
                   />
                   <span>Prefer different floors — floor groups whose floors differ from each other rank first</span>
+                </label>
+                <label className="diversify-row">
+                  <input type="checkbox" checked={sameFloors} onChange={(e) => onSetSameFloors(e.target.checked)} />
+                  <span>Same plan on every floor — one floor is planned and repeated; the mix is matched by that floor alone</span>
                 </label>
 
                 {space.combos[selection.combo]?.floors.map((floor, f) => {
