@@ -457,7 +457,8 @@ export function ErrorNote({ title, text, onRetry }: { title: string; text?: stri
 /** A titled group inside a rail (the mono section line of the studio's panels). `fold` (one panel behaviour,
  *  2026-12-15): a click on the header closes the section, and while closed the header shows `summary` (one line) at the
  *  right in place of `tag`; `open`/`onOpen` keep it controlled, else it keeps its own state from `defaultOpen`.
- *  `tag` is a short fact (a count, a reference, about 24 characters): it stays on one line and a longer one is cut with
+ *  `tag` is a short fact (a count, a reference): title and tag together at most 24 characters, which is what fits at
+ *  the narrowest panel (240 px) in either look; the tag is always the mono. It stays on one line and a longer one is cut with
  *  an ellipsis, the full text in its tooltip. An instruction or a longer sentence goes in `note`: one quiet line under
  *  the header, shown while the section is open. */
 export function Section({ title, tag, note, children, look = "mono", fold = false, summary, open, defaultOpen = true, onOpen }: {
