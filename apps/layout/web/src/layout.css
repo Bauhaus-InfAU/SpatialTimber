@@ -52,9 +52,11 @@
 /* the selected design on the canvas: the archive's pager, and a close that leaves only the outline */
 .lg-toprow { display: flex; align-items: center; gap: 8px; }
 .lg-pick { display: inline-flex; align-items: center; gap: 4px; }
-.lg-pick-x { appearance: none; width: 28px; height: 28px; border-radius: 999px; border: 1px solid var(--st-hair); background: var(--st-glass, rgba(34, 33, 30, .92)); color: var(--st-ink); font: 600 15px var(--st-sans); line-height: 1; cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
-.lg-pick-x:hover { background: color-mix(in srgb, var(--st-ink) 14%, var(--st-glass, rgba(34, 33, 30, .92))); }
+.lg-pick-x { appearance: none; width: 28px; height: 28px; border-radius: 999px; border: 1px solid var(--st-hair); background: var(--st-glass); color: var(--st-ink); font: 600 15px var(--st-sans); line-height: 1; cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+.lg-pick-x:hover { background: color-mix(in srgb, var(--st-ink) 14%, var(--st-glass)); }
 .lg-times { margin: -4px 0 10px; }
+.st-ar-float.lg-under[data-at] { top: 60px; }
+.st-ar-search-go.lg-stop { background: var(--st-hair); }
 
 /* setting up the outline at plan level 0: the editor keeps its handles, selection and dimensions, its wall bands give
    way to lines by kind (the kinds legend's marks, the outer wall much heavier on the canvas: outer wall 14 px, inner wall 2 px, entrance zone 6 px clay) */

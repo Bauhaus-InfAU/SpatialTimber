@@ -274,7 +274,7 @@ function GenPill({ g, open, onOpen, running, drawing, generate, stop, ready }: {
     const done = r.drawn;
     return <span className="st-ar-search" role="status"><span className="st-ar-search-n">{r.state === "starting" ? "Preparing the outline" : drawing ? `Drawing ${Math.min(r.designs, done + 1)} of ${r.designs}` : `All ${done} drawn, processing`} · {r.valid} valid · {s} s</span>
       <span className="st-ar-search-bar"><i style={{ width: `${Math.round((done / r.designs) * 100)}%` }} /></span>
-      <button type="button" className="st-ar-search-go" style={{ background: "var(--st-hair)" }} onClick={stop} disabled={!!r.stop}>{r.stop ? "Stopping" : "Stop"}</button></span>;
+      <button type="button" className="st-ar-search-go lg-stop" onClick={stop} disabled={!!r.stop}>{r.stop ? "Stopping" : "Stop"}</button></span>;
   }
   const btn = (id: MenuId, small: string, title: string, body: React.ReactNode) => (
     <button className="lg-gen-set" aria-expanded={open === id} title={title} onClick={(e) => onOpen(id, e.currentTarget)}><small>{small}</small><span>{body}</span></button>
@@ -412,7 +412,7 @@ function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop
             onClick: () => { setSupports(suggestSupports(latest.current)); setSelSup(null); setSupMenu(null); } }]}
         hint={placing ? "click an outer wall to place a point · drag a point to move it, click it to delete · Esc to finish" : undefined} /></div>
       <div data-ui className="st-ar-float" data-at="top-right"><GenPill g={gen} open={menu?.id ?? null} onOpen={openMenu} running={running} drawing={view?.drawing ?? null} generate={generate} stop={stop} ready={engineReady} /></div>
-      {hasDesigns ? <div data-ui className="st-ar-float" data-at="top-left" style={{ top: 60 }}>
+      {hasDesigns ? <div data-ui className="st-ar-float lg-under" data-at="top-left">
         <div className="lg-toprow">
           <div className="st-seg" role="tablist" aria-label="Version"><button className={mode === "raw" ? "active" : ""} onClick={() => setMode("raw")}>Raw</button><button className={mode === "processed" ? "active" : ""} onClick={() => setMode("processed")}>Processed</button></div>
           {nav && d && !live ? <span className="lg-pick">
