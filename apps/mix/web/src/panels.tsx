@@ -2,7 +2,7 @@
 // closed by default with a summary, open when selected) and 2 · Target mix (the studio's editor from ui, fed by the
 // engine). Right (what comes out): the reached mix against the target, the option on the canvas, the ranked options.
 import type { ReactNode } from "react";
-import { MEASURE_RAMP, MixEditor, PerformanceCard, RankTable, Section, betterShare, capacityOf, inRange } from "@spatialtimber/ui";
+import { MEASURE_RAMP, MixEditor, PerformanceCard, RankTable, Section, ShareBars, SplitBar, betterShare, capacityOf, inRange } from "@spatialtimber/ui";
 import type { MeasureRange } from "@spatialtimber/ui";
 import type { RankColumn, RankRow } from "@spatialtimber/ui";
 import { balanceShares, rebalanceShares } from "../../../../engines/apartment-mix/apartment-mix-app/src/mix";
@@ -50,26 +50,10 @@ const stack = (n: Record<string, number>, height = 10) => {
   return <div style={{ display: "flex", height, borderRadius: 2, overflow: "hidden" }}>{TYPES.map((t) => <div key={t} style={{ width: `${((n[t] ?? 0) / total) * 100}%`, background: typeVar(t) }} />)}</div>;
 };
 
+// One bar per type (ui's ShareBars): the reached share in the type colour, a tick at the target, the share and the count.
 function MixBars({ types, floors, onHot }: { types: ApartmentType[]; floors: any[]; onHot?: (t: string | null) => void }) {
-  // One bar per type: the reached share in the type colour, a tick at the target, the reached share and the count.
   const n = countOf(floors), total = Object.values(n).reduce((a, v) => a + v, 0), sh = sharesOf(types);
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      {TYPES.map((t) => {
-        const reached = total ? ((n[t] ?? 0) / total) * 100 : 0;
-        return (
-          <div key={t} data-t={t} onMouseEnter={onHot ? () => onHot(t) : undefined} onMouseLeave={onHot ? () => onHot(null) : undefined} style={{ display: "grid", gridTemplateColumns: "28px 1fr 92px", gap: 10, alignItems: "center", cursor: "default" }}>
-            <span style={{ font: "700 13px var(--st-sans)", color: "var(--st-ink)" }}>{t}</span>
-            <span style={{ position: "relative" }} title={`target ${(sh[t] ?? 0).toFixed(0)} %`}>
-              <span className="st-bar" style={{ width: "auto" }}><i style={{ width: `${reached}%`, background: typeVar(t) }} /></span>
-              <span style={{ position: "absolute", top: -3, bottom: -3, left: `calc(${sh[t] ?? 0}% - 1px)`, width: 2, background: "var(--st-ink)" }} />
-            </span>
-            <span className="st-blocks-text" style={{ textAlign: "right" }}>{reached.toFixed(0)} % · <b>{n[t] ?? 0}</b> apts</span>
-          </div>
-        );
-      })}
-    </div>
-  );
+  return <ShareBars onHot={onHot} rows={TYPES.map((t) => ({ id: t, label: t, share: total ? ((n[t] ?? 0) / total) * 100 : 0, target: sh[t] ?? 0, count: n[t] ?? 0, colour: typeVar(t) }))} />;
 }
 
 // The options ranked as the studio ranks its floor plans: all, mix, furn., shape, struct., each a ramp from pale (lowest
@@ -141,10 +125,9 @@ function detailOf(id: Measure, o: MixOption, sc: StudioScore | undefined, types:
   if (id === "mix") return <MixBars types={types} floors={o.floors} onHot={onHot} />;
   if (id === "furn") {
     if (!sc || !sc.furnishable.available) return <p className="mix-quiet">Every apartment is checked against the archive of furnished interiors. {sc && !sc.furnishable.available ? sc.furnishable.why : "It has not answered."}</p>;
-    const f = sc.furnishable, parts: [string, number, string][] = [["fits", f.yes, MEASURE_RAMP[9]], ["maybe", f.maybe, MEASURE_RAMP[5]], ["none", f.none, MEASURE_RAMP[0]]];
+    const f = sc.furnishable;
     return <>
-      <div style={{ display: "flex", height: 10, borderRadius: 2, overflow: "hidden" }}>{parts.map(([k, n, c]) => <div key={k} style={{ width: `${(n / Math.max(1, f.apartments)) * 100}%`, background: c }} />)}</div>
-      <div className="mix-perf-keys">{parts.map(([k, n, c]) => <span key={k}><i style={{ background: c }} />{n} {k}</span>)}</div>
+      <SplitBar label="Furnishable apartments" parts={[{ id: "yes", label: "fits", value: f.yes, colour: MEASURE_RAMP[9] }, { id: "maybe", label: "maybe", value: f.maybe, colour: MEASURE_RAMP[5] }, { id: "none", label: "none", value: f.none, colour: MEASURE_RAMP[0] }]} />
       <p className="mix-quiet">For each apartment the archive is searched for a furnished interior of its type in the archive that fits its outline: fits, fits with small changes (maybe), or none.</p>
     </>;
   }
