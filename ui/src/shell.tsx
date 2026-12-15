@@ -312,8 +312,11 @@ function usePanelState(key: string, width: number) {
  *  the canvas with a shadow, up to 900 px (or 70 % of the screen). `pulse`: when the number changes the panel's edge
  *  lights for a second (only lit, not animated, with reduced motion). Width and open state are kept per app in the
  *  browser. Used by `AppShell`; an app does not place it itself. */
-function Panel({ app, side, slot = side, title, badge, mark, head, pulse, width, children }: { app: string; side: Side; slot?: string; title: string; badge?: ReactNode; mark?: ReactNode; head?: ReactNode; pulse?: number; width: number; children: ReactNode }) {
-  const [st, setSt] = usePanelState(`spatialtimber.${app}.panel.${slot}`, width);
+function Panel({ app, side, slot = side, title, badge, mark, head, pulse, open, onOpen, width, children }: { app: string; side: Side; slot?: string; title: string; badge?: ReactNode; mark?: ReactNode; head?: ReactNode; pulse?: number; open?: boolean; onOpen?: (open: boolean) => void; width: number; children: ReactNode }) {
+  const [own, setOwn] = usePanelState(`spatialtimber.${app}.panel.${slot}`, width);
+  // `open`/`onOpen` make the open state controlled (an app opens a folded panel from outside); the width stays the panel's
+  const st = open === undefined ? own : { ...own, open };
+  const setSt = (next: { open: boolean; width: number }) => { setOwn(next); if (next.open !== st.open) onOpen?.(next.open); };
   const [vw, setVw] = useState(viewW);
   useEffect(() => { const on = () => setVw(viewW()); window.addEventListener("resize", on); return () => window.removeEventListener("resize", on); }, []);
   const [lit, setLit] = useState(false);
@@ -424,7 +427,7 @@ export function RunLine({ running, message, detail, progress, onStop, action, pr
  *  `left2Width`) is an optional second left panel right of the first, folding and resizing on its own. `bottom` (with
  *  `bottomTitle`, `bottomCount`, `bottomHeight`) is an optional region under the canvas for results (BottomPanel). The canvas carries the 0.625 m grid unless
  *  `grid={false}` (the launcher has none); put pills (`CanvasPill`) and the run line (`run`, a `RunLine`) over it: at the canvas foot, with `runAt="top"` at its top centre (above the pills; keep the top free of them), or with `runAt="top-right"` at its top right, clear of a top-left pill. */
-export function AppShell({ app, engine, credits, links, how, onStartOver, startOverAsk, headerRight, left, right, leftTitle = "Input", rightTitle = "Result", leftBadge, rightBadge, leftMark, rightMark, left2Mark, leftHead, rightHead, left2Head, leftPulse, rightPulse, left2Pulse, leftWidth = 320, rightWidth = 340, left2, left2Title = "More", left2Badge, left2Width = 330, bottom, bottomTitle = "Results", bottomCount, bottomHeight = 260, grid, run, runAt = "bottom", children }: {
+export function AppShell({ app, engine, credits, links, how, onStartOver, startOverAsk, headerRight, left, right, leftTitle = "Input", rightTitle = "Result", leftBadge, rightBadge, leftMark, rightMark, left2Mark, leftHead, rightHead, left2Head, leftPulse, rightPulse, left2Pulse, leftOpen, onLeftOpen, rightOpen, onRightOpen, left2Open, onLeft2Open, leftWidth = 320, rightWidth = 340, left2, left2Title = "More", left2Badge, left2Width = 330, bottom, bottomTitle = "Results", bottomCount, bottomHeight = 260, grid, run, runAt = "bottom", children }: {
   app: AppName | "home"; engine?: EngineState; credits?: ReactNode; headerRight?: ReactNode;
   /** passed on to `AppHeader`: this tool's links, its How it works page, Start over and its question */
   links?: Link[]; how?: HowItWorks | HowPage; onStartOver?: () => void; startOverAsk?: string;
@@ -433,6 +436,8 @@ export function AppShell({ app, engine, credits, links, how, onStartOver, startO
    *  `…Pulse` a number that lights the panel's edge for a second each time it changes. */
   leftMark?: ReactNode; rightMark?: ReactNode; left2Mark?: ReactNode; leftHead?: ReactNode; rightHead?: ReactNode; left2Head?: ReactNode;
   leftPulse?: number; rightPulse?: number; left2Pulse?: number;
+  /** Per panel, optional: the open state held by the app (`…Open`) and told back on every fold or open (`on…Open`). */
+  leftOpen?: boolean; onLeftOpen?: (open: boolean) => void; rightOpen?: boolean; onRightOpen?: (open: boolean) => void; left2Open?: boolean; onLeft2Open?: (open: boolean) => void;
   leftWidth?: number; rightWidth?: number; left2?: ReactNode; left2Title?: string; left2Badge?: ReactNode; left2Width?: number; bottom?: ReactNode; bottomTitle?: string; bottomCount?: ReactNode; bottomHeight?: number; grid?: boolean; run?: ReactNode; runAt?: "bottom" | "top" | "top-right"; children: ReactNode;
 }) {
   const withGrid = grid ?? app !== "home";
@@ -440,8 +445,8 @@ export function AppShell({ app, engine, credits, links, how, onStartOver, startO
     <div className="st-app">
       <AppHeader app={app} engine={engine} credits={credits} links={links} how={how} onStartOver={onStartOver} startOverAsk={startOverAsk}>{headerRight}</AppHeader>
       <div className="st-frame">
-        {left ? <Panel app={app} side="left" title={leftTitle} badge={leftBadge} mark={leftMark} head={leftHead} pulse={leftPulse} width={leftWidth}>{left}</Panel> : null}
-        {left2 ? <Panel app={app} side="left" slot="left2" title={left2Title} badge={left2Badge} mark={left2Mark} head={left2Head} pulse={left2Pulse} width={left2Width}>{left2}</Panel> : null}
+        {left ? <Panel app={app} side="left" title={leftTitle} badge={leftBadge} mark={leftMark} head={leftHead} pulse={leftPulse} open={leftOpen} onOpen={onLeftOpen} width={leftWidth}>{left}</Panel> : null}
+        {left2 ? <Panel app={app} side="left" slot="left2" title={left2Title} badge={left2Badge} mark={left2Mark} head={left2Head} pulse={left2Pulse} open={left2Open} onOpen={onLeft2Open} width={left2Width}>{left2}</Panel> : null}
         {(() => {
           const stage = (
             <main className={"st-stage" + (withGrid ? " st-canvas" : "")}>
@@ -451,7 +456,7 @@ export function AppShell({ app, engine, credits, links, how, onStartOver, startO
           );
           return bottom ? <div className="st-center">{stage}<BottomPanel app={app} title={bottomTitle} count={bottomCount} height={bottomHeight}>{bottom}</BottomPanel></div> : stage;
         })()}
-        {right ? <Panel app={app} side="right" title={rightTitle} badge={rightBadge} mark={rightMark} head={rightHead} pulse={rightPulse} width={rightWidth}>{right}</Panel> : null}
+        {right ? <Panel app={app} side="right" title={rightTitle} badge={rightBadge} mark={rightMark} head={rightHead} pulse={rightPulse} open={rightOpen} onOpen={onRightOpen} width={rightWidth}>{right}</Panel> : null}
       </div>
     </div>
   );

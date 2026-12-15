@@ -78,6 +78,14 @@ In `parts.tsx`, sample "Small parts" in the gallery. Rules 20 to 25 of `APP_RULE
 - Icons `brief`, `pin` and `seal` added to `Icon`.
 - A panel head that stays while the part below scrolls: put the scrolling part in `.st-side-fill` (in since d2d1a21).
 
+## For the studio's panels (2026-12-15)
+
+- `AppShell` `leftOpen`/`onLeftOpen`, `rightOpen`/`onRightOpen`, `left2Open`/`onLeft2Open`: the open state held by the app, so a button outside opens a folded panel; the width stays the panel's.
+- `FoldRow control`: a control at the right end of the head (a `st-toggle` for a criterion or a strategy); a click on it does not fold the row.
+- `PerformanceCard meter` (an app's own bar in place of ui's, such as the studio's MeasureStrip), `limit` (0..1, an ink tick at a limit; a lower-is-better measure gives its share and the limit's share) and `waiting` (the value reads "…", the bar is pale).
+- A `.st-select` in a `ValueRow` takes the row's height (28 px).
+- A Section or FoldRow summary may be a small picture (a mini bar): pass it as the `summary` node; it sits on the text's middle line.
+
 ## The run button: a tab hanging from the header (2026-12-15)
 
 - The project lead picked alternative E on the Mix's canvas. `RunButton` with `AppShell runAt="top"` hangs from the header's lower edge at the canvas top centre: square top corners, rounded bottom ones (`--st-r-md`), 40 px high, a small shadow only.

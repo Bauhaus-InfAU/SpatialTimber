@@ -19,20 +19,26 @@ export function Chevron() {
 /** A fold row: the chevron, `title`, `summary` at the right; a click on the head opens and closes it in place.
  *  `open`/`onOpen` keep it controlled (leave out for its own state, `defaultOpen`). `selected`: what it holds is on the
  *  canvas now (the clay stripe and the title in clay). `summaryOpen`: the summary while open (default none). */
-export function FoldRow({ title, summary, summaryOpen, open, defaultOpen = false, onOpen, selected = false, disabled = false, children }: {
+export function FoldRow({ title, summary, summaryOpen, open, defaultOpen = false, onOpen, selected = false, disabled = false, control, children }: {
   title: ReactNode; summary?: ReactNode; summaryOpen?: ReactNode; open?: boolean; defaultOpen?: boolean; onOpen?: (open: boolean) => void;
-  selected?: boolean; disabled?: boolean; children?: ReactNode;
+  selected?: boolean; disabled?: boolean;
+  /** A control at the right end of the head, outside the fold button (a switch for a criterion or a strategy): a click
+   *  on it does not fold the row. */
+  control?: ReactNode; children?: ReactNode;
 }) {
   const [own, setOwn] = useState(defaultOpen);
   const isOpen = open ?? own;
   const toggle = () => { if (open === undefined) setOwn(!isOpen); onOpen?.(!isOpen); };
+  const head = (
+    <button type="button" className="st-row-head" aria-expanded={isOpen} disabled={disabled} onClick={toggle}>
+      <Chevron />
+      <span className="st-row-title">{title}</span>
+      <span className="st-row-sum">{isOpen ? summaryOpen : summary}</span>
+    </button>
+  );
   return (
     <div className="st-row" data-fold="" data-open={isOpen ? "" : undefined} data-selected={selected ? "" : undefined}>
-      <button type="button" className="st-row-head" aria-expanded={isOpen} disabled={disabled} onClick={toggle}>
-        <Chevron />
-        <span className="st-row-title">{title}</span>
-        <span className="st-row-sum">{isOpen ? summaryOpen : summary}</span>
-      </button>
+      {control ? <div className="st-row-top">{head}<span className="st-row-ctl">{control}</span></div> : head}
       {isOpen && children ? <div className="st-row-body">{children}</div> : null}
     </div>
   );

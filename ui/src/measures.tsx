@@ -52,14 +52,24 @@ export function MeasureShare({ share }: { share: number | null }) {
 
 /** One measure of one item: its `label`, the `value` large with its `unit`, ten blocks for `share` 0..1 (how good, the
  *  app computes it), and `compare` under it ("better than 64 % of 3r"). */
-export function PerformanceCard({ label, value, unit, share, compare, look = "stack", bar = "solid", steps, step, selected, onClick, note, range }: { label: ReactNode; value: ReactNode; unit?: ReactNode; share: number | null; compare?: ReactNode; look?: "stack" | "row"; bar?: "solid" | "blocks" | "steps" | "share" | "range"; steps?: number; step?: number | null; selected?: boolean; onClick?: () => void; note?: ReactNode;
+export function PerformanceCard({ label, value, unit, share, compare, look = "stack", bar = "solid", steps, step, selected, onClick, note, range, meter: own, limit, waiting = false }: { label: ReactNode; value: ReactNode; unit?: ReactNode; share: number | null; compare?: ReactNode; look?: "stack" | "row"; bar?: "solid" | "blocks" | "steps" | "share" | "range"; steps?: number; step?: number | null; selected?: boolean; onClick?: () => void; note?: ReactNode;
   /** with bar "range": what the picked card's bar opens into (RangeBar: the ramp, histogram, marker, range handles);
    *  not picked, the card keeps its plain bar */
-  range?: RangeSpec }) {
+  range?: RangeSpec;
+  /** An app's own bar in place of ui's (the studio's MeasureStrip, 2026-12-15); the opened range still replaces it. */
+  meter?: ReactNode;
+  /** 0..1: an ink tick on the bar at a limit (a lower-is-better measure gives its share and the limit's share). */
+  limit?: number | null;
+  /** The value is being worked out: the value reads "…" and the bar is pale. */
+  waiting?: boolean }) {
   const open = bar === "range" && selected && range;
   // bar "steps" (a count: MeasureSteps with `steps` and `step`), "share" (a choice: MeasureShare of `share`), the
   // performance measures board 2026-12-13.
-  const meter = open ? <RangeBar spec={range} /> : bar === "steps" ? <MeasureSteps steps={steps ?? 8} at={step ?? null} /> : bar === "share" ? <MeasureShare share={share} /> : <MeasureBlocks value={share} look={bar === "range" ? "solid" : bar} />;
+  const plain = own ?? (bar === "steps" ? <MeasureSteps steps={steps ?? 8} at={step ?? null} /> : bar === "share" ? <MeasureShare share={share} /> : <MeasureBlocks value={waiting ? null : share} look={bar === "range" ? "solid" : bar} />);
+  const meter = open ? <RangeBar spec={range} /> : limit != null
+    ? <span className="st-perf-meter">{plain}<i className="st-perf-limit" style={{ left: `${Math.max(0, Math.min(1, limit)) * 100}%` }} /></span>
+    : plain;
+  if (waiting) value = "…";
   // look "row" (archive round 2, 2026-12-12): the name and the value on one line (value in mono, right), the blocks, then
   // the comparison left and `note` right ("shown on the plans", in the highlight). `onClick` makes it a button that
   // picks the measure; `selected` marks the one shown on the plans (highlight border and wash).
@@ -78,8 +88,8 @@ export function PerformanceCard({ label, value, unit, share, compare, look = "st
         {compare ? <span className="st-perf-compare">{compare}</span> : null}{note ? <span className="st-perf-note">{note}</span> : null}</>;
   // an opened range card is not a button as a whole (its bar takes the pointer); its head is (`hit`)
   return onClick && !open
-    ? <button type="button" className="st-perf" data-look={look} data-selected={selected ? "" : undefined} aria-pressed={!!selected} onClick={onClick}>{body}</button>
-    : <div className="st-perf" data-look={look} data-selected={selected ? "" : undefined}>{body}</div>;
+    ? <button type="button" className="st-perf" data-look={look} data-selected={selected ? "" : undefined} data-waiting={waiting ? "" : undefined} aria-pressed={!!selected} onClick={onClick}>{body}</button>
+    : <div className="st-perf" data-look={look} data-selected={selected ? "" : undefined} data-waiting={waiting ? "" : undefined} aria-busy={waiting || undefined}>{body}</div>;
 }
 
 /** An apartment's area as squares, one per m² (rounded), in its rooms' colours (the plan's, by group), room after room;

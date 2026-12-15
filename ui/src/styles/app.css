@@ -1138,3 +1138,15 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: no
 .st-runbtn-stop { width: 28px; height: 28px; }
 .st-runbtn-stop svg { width: 13px; height: 13px; }
 .st-runbtn[data-state="blocked"] { border: 1px solid var(--st-line); border-top: 0; }
+
+/* ---- studio needs (2026-12-15): FoldRow control, PerformanceCard limit and waiting, select in a value row, a picture as summary ---- */
+.st-row-top { display: flex; align-items: center; min-width: 0; }
+.st-row-top > .st-row-head { flex: 1; }
+.st-row-top > .st-row-ctl { flex: none; display: inline-flex; align-items: center; padding-right: 10px; }
+.st-perf-meter { position: relative; display: flex; width: 100%; }
+.st-perf-meter > * { flex: 1; }
+.st-perf-limit { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--st-ink); border-radius: 1px; }
+.st-perf[data-waiting] .st-perf-num, .st-perf[data-waiting] .st-perf-value { color: var(--st-gray); }
+.st-perf[data-waiting] .st-blocks, .st-perf[data-waiting] .st-perf-meter { opacity: .45; }
+.st-row--value .st-select { width: auto; min-width: 112px; height: 28px; max-width: 62%; padding: 0 26px 0 9px; font-size: var(--st-fs-panel-title); background-position: right 8px center; }
+.st-sec-sum > *, .st-row-sum > * { vertical-align: middle; } /* a small picture (a mini bar) as a summary */
