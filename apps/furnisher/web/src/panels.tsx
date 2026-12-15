@@ -115,7 +115,7 @@ export function ArchivePanel({ cases, current, onPick, onLit }: { cases: Case[] 
                         {l ? (() => { const r = c.rooms.find((x) => x.id === l)!; return <span className="fu-case-lit">{roomLabel(r.type)} · {r.area.toFixed(1)} m² · <b>{fmt1(r.score ?? 0)}</b></span>; })() : null}
                       </span>
                       <span className="fu-case-score"><b>{c.score != null ? c.score.toFixed(1) : "–"}</b>
-                        {wk ? <span className={(wk.score ?? 0) < 100 ? "low" : ""}>{(wk.score ?? 0) < 100 ? `${shortLabel(wk.type)} ${fmt1(wk.score ?? 0)}` : "all 100"}</span> : null}</span>
+                        {wk ? <span>{(wk.score ?? 0) < 100 ? `${shortLabel(wk.type)} ${fmt1(wk.score ?? 0)}` : "all 100"}</span> : null}</span>
                     </button>); })}
                 </div>
               ))}

@@ -182,18 +182,18 @@ export function RulesPanel({ base, rules, weights, apt, pdf, onRules, onWeights,
                           {vs.map((v, j) => { const [W, D] = sizeOf(v); return (
                             <div key={j} className="fu-vtile">
                               <button className={"fu-vtile-art fu-vtile-edit" + (editing && editing.name === name && editing.cat === rm.cat && editing.apt === at && editing.index === j ? " editing" : "")} data-room={roomGroup(rm.type)} title={`Edit variant ${j + 1} in the variant editor`}
-                                onClick={() => onEdit({ key: rm.key, cat: rm.cat, name, apt: at, index: j, from: null, roomLabel: rm.label })}><VariantSvg v={v} w={60} h={52} /><b className={j ? "later" : ""}>{j ? "×0.85" : "100 %"}</b><em>Edit</em></button>
+                                onClick={() => onEdit({ key: rm.key, cat: rm.cat, name, apt: at, index: j, from: null, roomLabel: rm.label })}><VariantSvg v={v} w={60} h={52} /><Tag tone={j ? "warn" : "plain"}>{j ? "×0.85" : "100 %"}</Tag><em>Edit</em></button>
                               <span className="fu-vtile-dim">{W.toFixed(2)} × {D.toFixed(2)}</span>
                               <span className="fu-vtile-free">free {dims(v, true)}</span>
                             </div>); })}
                           {fb ? (
                             <div className="fu-vtile fb" title={fb.label}>
-                              <div className="fu-vtile-art" data-room={roomGroup(rm.type)}><VariantSvg v={fb.v} w={60} h={52} /><b className="fb">−{r.fallbacks.penaltyPoints}</b></div>
+                              <div className="fu-vtile-art" data-room={roomGroup(rm.type)}><VariantSvg v={fb.v} w={60} h={52} /><Tag tone="warn">−{r.fallbacks.penaltyPoints}</Tag></div>
                               <span className="fu-vtile-dim">{dims(fb.v)}</span><span className="fu-vtile-free">free {dims(fb.v, true)}</span>
                             </div>
                           ) : null}
                         </div>
-                        {fb ? <span className="fu-small"><b className="fu-clay">If none fits:</b> the dashed one, a smaller piece, {r.fallbacks.penaltyPoints} points off the room.</span> : null}
+                        {fb ? <span className="fu-small fu-warn-l"><b>If none fits:</b> the dashed one, a smaller piece, {r.fallbacks.penaltyPoints} points off the room.</span> : null}
                         <div className="fu-newvar">
                           <Tag title="How the engine places it (its placing rules; not a setting)">{place === "free standing" ? "Free standing" : "Against a wall"}</Tag>
                           <button className="st-btn st-btn--ghost st-btn--sm" onClick={() => setNewMenu(newMenu === name ? null : name)} aria-expanded={newMenu === name}><Icon name="plus" /><span>Variant</span></button>

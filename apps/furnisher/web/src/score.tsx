@@ -2,7 +2,7 @@
 // and without a box (head A), the rooms as blocks by area in their score colour, every room with its score large
 // (the room list, "score leads"), and for a selected room its score, what does not fit and why, drawn from the engine's
 // own library. Every number and reason comes from the engine's answer and the pinned library; nothing is invented.
-import { Icon, inkOn, rampColour, roomGroup } from "@spatialtimber/ui";
+import { Icon, Tag, inkOn, rampColour, roomGroup } from "@spatialtimber/ui";
 import type { LibEntry, Pt, Rules, Variant } from "./engine/types";
 import { ROOM_TYPES, area, bounds, furnisherName, pieceName, roomLabel } from "./model";
 import type { Step } from "./engine/types";
@@ -128,7 +128,7 @@ export function PieceDetail({ room, v, i, moved, broken }: { room: Room; v: Room
           <dt>With free area</dt><dd>{ext2(st.bbox)} m{sc?.usedFallback ? " (smaller variant)" : ""}</dd>
           {sc ? <><dt>Positions</dt><dd>{pos(sc)}{sc.usedFallback && !sc.preferredCount ? ", none with the full area" : ""}</dd>
             <dt>Value</dt><dd>{sc.nodeScore.toFixed(2)} × {Math.round(sc.levelWeight * 100)} % = {pts(sc)}</dd></> : null}
-          <dt>Placed</dt><dd>{moved ? (broken?.length ? <span className="fu-clay">by hand: {broken.join(", ")}</span> : "by hand, keeps its points") : "by the engine"}</dd>
+          <dt>Placed</dt><dd>{moved ? (broken?.length ? <span className="fu-warn-l">by hand: {broken.join(", ")}</span> : "by hand, keeps its points") : "by the engine"}</dd>
         </dl>
       </div>
       {ss.length ? (
@@ -136,7 +136,7 @@ export function PieceDetail({ room, v, i, moved, broken }: { room: Room; v: Room
           <thead><tr><th /><th>Piece</th><th>Positions</th><th>× Weight</th><th>Pts</th></tr></thead>
           <tbody>{ss.map((x, k) => (
             <tr key={k} className={k === i ? "on" : ""}><td>{k + 1}</td>
-              <td><b>{pieceName(x.furnitureName)}</b>{x.usedFallback ? <span className="fu-clay">only the smaller variant fits</span> : null}</td>
+              <td><b>{pieceName(x.furnitureName)}</b>{x.usedFallback ? <span className="fu-warn-l">only the smaller variant fits</span> : null}</td>
               <td>{pos(x)} found</td><td>{x.nodeScore.toFixed(2)} × {Math.round(x.levelWeight * 100)} %</td><td><b>{pts(x)}</b></td></tr>
           ))}</tbody>
         </table>
@@ -205,12 +205,12 @@ export function RoomDetail({ room, v, rules, apt, onType, onRules, onExplain }: 
               <span className="st-label">What does not fit</span>
               {mis.map((m, i) => (
                 <div key={i} className="fu-mis-card">
-                  <div className="fu-mis-title"><b>{m.name}</b><span className="fu-mono-s fu-clay">first variant: 0 positions</span></div>
+                  <div className="fu-mis-title"><b>{m.name}</b><span className="fu-mono-s fu-warn-l">first variant: 0 positions</span></div>
                   <div className="fu-mis-pair">
                     <figure><VariantSvg v={m.failed} w={148} h={84} warn /><figcaption><span className="fu-warn-t">Does not fit</span><span className="fu-muted">free area {dims(m.failed.bboxBig.points)}</span></figcaption></figure>
                     {m.placed ? <figure><VariantSvg v={m.placed} w={148} h={84} /><figcaption><span>{m.placedNote}</span><span className="fu-muted">free area {dims(m.placed.bboxBig.points)}</span></figcaption></figure> : null}
                   </div>
-                  <div className="fu-mis-why"><span className="fu-cause">{m.cause}</span><span>{m.text}</span></div>
+                  <div className="fu-mis-why"><Tag tone="warn">{m.cause}</Tag><span>{m.text}</span></div>
                 </div>
               ))}
             </div>
