@@ -7,6 +7,9 @@
 // window: its parapet and its head across the wall (the head in its layers), the glass see-through in a thin frame
 // line. A door: its head over the gap, and on the floor the plan's mark (the leaf from the hinge, the quarter swing; the
 // entrance in clay-dark), no door standing in it; the entrance's doorway closed by a leaf panel at the wall's outer face.
+// Cut below the heads (level3.cut.heightM, 1.5 m): the windows open in the cut (the parapet to the sill, the glass up to
+// the cut, its top edge in the cut line), the doorways gaps; the cut outline and the hatch from the walls' parts only.
+// The furniture "modelled" (furniture3d.ts: each piece in parts), a part above the cut cut at it, its top hatched.
 // Every line is a fat line in px by its class (EXTENSION_3D level3): the cut, the door leaf, the room edge (a darker hue of the
 // room), the wall's foot, the corners (only real corners and the openings' jambs, never a seam between two parts of one
 // wall), the furniture, the swing and the layers. The floor in each room's face colour (the room colour, or the
@@ -24,6 +27,8 @@ import type { Colours } from "./colours";
 import { Writer, inside, open } from "./build";
 import type { ExtLayer } from "./build";
 import type { V3 } from "./core";
+import { bbox, modelPiece } from "./furniture3d";
+import type { Box } from "./furniture3d";
 
 export type WallKind = "facade" | "boundary" | "inner";
 /** A wall part's layer of the plan's build-up: the panels (CLT, carrying or light), the insulation, the cladding. */
@@ -186,26 +191,42 @@ export function buildDetail(data: StoreysData, fi: number, apts: ReadonlySet<str
       const rp = pen({ px: K.roomEdge.px, colour: T.roomLine[roomGroup(r.type)], opacity: K.roomEdge.opacity });
       for (const ring of r.rings) { const o = open(ring); if (o.length >= 3) ringAt(rp, insetPolygon(o as [number, number][], inset) as XY[], DETAIL_M.floor + 0.004); }
     }
-    // the furniture "drawn": its lines on the floor, a light wash on its closed pieces; "modelled": each piece's outline
-    // a block (furnitureBlock) with its edges, its lines on top
+    // the furniture "drawn": its lines on the floor, a light wash on its closed pieces; "modelled": each piece in parts
+    // (furniture3d.ts) with their edges and the symbol's detail lines on their tops; a part above the cut cut at it, its
+    // top hatched as the walls' CLT, its edges the ordinary ones
     const F3 = K.furniture;
     const fpen = pen(F3.line);
-    for (const pc of furnitureOf(u.plan!)) {
-      let fy = DETAIL_M.furniture as number;
-      if (F3.style === "modelled") {
-        const b = furnitureBlock(pc);
-        if (b) {
-          W.prism([b.ring], DETAIL_M.floor, b.height, F3.block.side, false, F3.block.top);
-          const be = pen(F3.block.edge);
-          ringAt(be, b.ring, b.height + 0.002);
-          for (const p of b.ring) up(be, p, DETAIL_M.floor, b.height);
-          fy = b.height + 0.004;
+    if (F3.style === "modelled") {
+      const be = pen(F3.block.edge), dl = pen(F3.block.detail);
+      const roomBox = (at: XY): Box => {
+        const r = u.plan!.rooms.find((x) => inRings(at, x.rings)) ?? null;
+        return bbox(open((r?.rings ?? outline)[0]));
+      };
+      for (const pc of furnitureOf(u.plan!)) {
+        const all = pc.lines.filter((l) => l.closed && Array.isArray(l.points) && l.points.length >= 3).flatMap((l) => l.points);
+        if (!all.length) continue;
+        const b = bbox(all);
+        for (const q of modelPiece(pc, roomBox([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]))) {
+          const y0 = Math.max(q.y0, DETAIL_M.floor);
+          if (y0 >= top - 0.005) continue;
+          const cut = q.y1 > top - 0.005;
+          const y1 = Math.min(q.y1, top - 0.005);
+          W.prism([q.ring], y0, y1, F3.block.side, y0 > DETAIL_M.floor, cut ? K.cut.clt : F3.block.top);
+          if (cut) Hh.flat([q.ring], y1 + 0.002, K.cut.clt);
+          ringAt(be, q.ring, y1 + 0.002);
+          if (y0 > DETAIL_M.floor + 1e-6) ringAt(be, q.ring, y0);
+          // a curved part (the WC's bowl) keeps its rings only: no edge up its facets
+          if (!q.smooth) for (const p of cornersOf(q.ring)) up(be, p, y0, y1);
+          for (const l of q.lines) if (Math.max(l.y, l.yb ?? l.y) < top - 0.005) seg(dl, [l.a[0], l.y, l.a[1]], [l.b[0], l.yb ?? l.y, l.b[1]]);
         }
       }
+    }
+    else for (const pc of furnitureOf(u.plan!)) {
+      const fy = DETAIL_M.furniture as number;
       for (const l of pc.lines) {
         const pts = l.points;
         if (!Array.isArray(pts) || pts.length < 2) continue;
-        if (F3.style === "drawn" && l.closed && pts.length >= 3 && F3.wash > 0) Wa.flat([pts as XY[]], DETAIL_M.furniture - 0.004, F3.line.colour);
+        if (l.closed && pts.length >= 3 && F3.wash > 0) Wa.flat([pts as XY[]], DETAIL_M.furniture - 0.004, F3.line.colour);
         for (let i = 0; i + 1 < pts.length + (l.closed ? 1 : 0); i++) {
           const a = pts[i], b = pts[(i + 1) % pts.length];
           seg(fpen, [a[0], fy, a[1]], [b[0], fy, b[1]]);
@@ -247,15 +268,18 @@ export function buildDetail(data: StoreysData, fi: number, apts: ReadonlySet<str
         if (Math.abs(i1 - p1) > 1e-6) part(rect(o.g0, o.g1, p1, i1), "ins", WINDOW_HEAD_M, top);
         if (Math.abs(c1 - i1) > 1e-6) part(rect(o.g0, o.g1, i1, c1), "clad", WINDOW_HEAD_M, top);
       }
+      // below the window's head the cut goes through the window: no head, the glass up to the cut, its top edge in the cut line
       const g = o.at + o.c * (o.inner + 0.04), fw = DETAIL_M.frame;
-      const y1 = Math.min(WINDOW_HEAD_M - fw, top);
+      const low = top < WINDOW_HEAD_M - 1e-6;
+      const y1 = low ? top : WINDOW_HEAD_M - fw;
       if (y1 > SILL_M + fw) {
         G.prism([ringOf(rect(o.g0 + fw, o.g1 - fw, g - 0.01, g + 0.01))], SILL_M + fw, y1, K.glass.colour, false);
         const P = (s: number): XY => (o.ax === "h" ? [s, g] : [g, s]);
         const F = pen(K.frame);
         const A = P(o.g0 + fw), B = P(o.g1 - fw);
         seg(F, [A[0], SILL_M + fw, A[1]], [B[0], SILL_M + fw, B[1]]);
-        if (y1 < top - 1e-6) seg(F, [A[0], y1, A[1]], [B[0], y1, B[1]]);
+        if (low) seg(pen(K.cut.outline), [A[0], top + 0.003, A[1]], [B[0], top + 0.003, B[1]]);
+        else if (y1 < top - 1e-6) seg(F, [A[0], y1, A[1]], [B[0], y1, B[1]]);
         up(F, A, SILL_M + fw, y1);
         up(F, B, SILL_M + fw, y1);
       }
@@ -309,6 +333,14 @@ export function buildDetail(data: StoreysData, fi: number, apts: ReadonlySet<str
     for (const x of wins) {
       const R = ringOf(x);
       ringAt(O, R, Math.min(SILL_M, top));
+      if (top < WINDOW_HEAD_M - 1e-6) {
+        // the cut through the window: the parapet's long faces meet the ground (its ends are the walls' ends, the cut's
+        // corners draw them)
+        const [x0, y0, x1, y1] = [Math.min(x[0], x[2]), Math.min(x[1], x[3]), Math.max(x[0], x[2]), Math.max(x[1], x[3])];
+        const along = x1 - x0 >= y1 - y0;
+        for (const [a, b] of along ? [[[x0, y0], [x1, y0]], [[x0, y1], [x1, y1]]] : [[[x0, y0], [x0, y1]], [[x1, y0], [x1, y1]]]) seg(Fo, [a[0], 0.004, a[1]], [b[0], 0.004, b[1]]);
+        continue;
+      }
       if (top > WINDOW_HEAD_M) ringAt(O, R, WINDOW_HEAD_M);
       for (const p of R) {
         up(O, p, 0, Math.min(SILL_M, top));
@@ -317,6 +349,8 @@ export function buildDetail(data: StoreysData, fi: number, apts: ReadonlySet<str
       }
     }
     for (const { r: x, ax } of doorways) {
+      // below the door's head the doorway is a gap in the cut: its sides are the walls' ends, drawn with the cut's corners
+      if (top <= DOOR_HEAD_M + 1e-6) continue;
       const R = ringOf(x);
       if (top > DOOR_HEAD_M) ringAt(O, R, DOOR_HEAD_M);
       for (const p of R) {
@@ -366,12 +400,6 @@ export function footRuns(p: XY, q: XY, doorways: readonly { r: Rect; ax: "h" | "
   return out;
 }
 
-function polyArea(r: readonly XY[]): number {
-  let s = 0;
-  for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; s += a[0] * b[1] - b[0] * a[1]; }
-  return s / 2;
-}
-
 /** A door's mark on the floor as the plan draws it: the leaf from the hinge `a` (shifted onto the wall's face as the plan
  *  shifts it) to its free end, swung 90 degrees, and the quarter swing from there to the opening's other end; null for a
  *  door of no width (its gap closed by the clearance at its ends). */
@@ -394,15 +422,15 @@ export function darken(hex: string, k: number): string {
   return "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, "0")).join("").toUpperCase();
 }
 
-/** A furniture piece as one block (the "modelled" furniture's stand-in until its parts are modelled): its largest closed
- *  outline, as high as its kind by the library's name (the footprint for a name not known). */
-export function furnitureBlock(pc: { name?: string; lines: { closed: boolean; points: XY[] }[] }): { ring: XY[]; height: number } | null {
-  const closed = pc.lines.filter((l) => l.closed && Array.isArray(l.points) && l.points.length >= 3);
-  const big = closed.map((l) => ({ l, a: Math.abs(polyArea(l.points)) })).sort((x, y) => y.a - x.a)[0];
-  if (!big) return null;
-  const n = (pc.name ?? "").toLowerCase();
-  const height = /^(wardrobe|closet|cabinet|shelf)/.test(n) ? 2.0 : /^(kitchen|counter)/.test(n) ? 0.9 : /^(sinc|sink|basin)/.test(n) ? 0.85
-    : /^(dining|table|desk)/.test(n) ? 0.75 : /^bathtub/.test(n) ? 0.55 : /^(bed|sofa|couch)/.test(n) ? 0.45 : /^(toilet|wc)/.test(n) ? 0.42
-    : /^shower/.test(n) ? 0.06 : big.a < 0.6 ? 0.45 : 0.75;
-  return { ring: open(big.l.points), height };
+/** The corners of a part's outline: the vertices where it turns by more than 30 degrees (a curved bowl keeps its few
+ *  real corners, not a line at every vertex). */
+export function cornersOf(r: readonly XY[]): XY[] {
+  const o = open(r);
+  return o.filter((p, i) => {
+    const a = o[(i - 1 + o.length) % o.length], b = o[(i + 1) % o.length];
+    const u = [p[0] - a[0], p[1] - a[1]], v = [b[0] - p[0], b[1] - p[1]];
+    const lu = Math.hypot(u[0], u[1]), lv = Math.hypot(v[0], v[1]);
+    if (lu < 1e-9 || lv < 1e-9) return false;
+    return Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (lu * lv)))) > Math.PI / 6;
+  });
 }

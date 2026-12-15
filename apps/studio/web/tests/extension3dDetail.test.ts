@@ -19,7 +19,7 @@ import { DEFAULT_SETTINGS } from "../src/studio/settings";
 import { colours, shade } from "../src/site/extension3d/colours";
 import { buildExtension } from "../src/site/extension3d/build";
 import type { ExtLayer } from "../src/site/extension3d/build";
-import { buildDetail, clipRect, darken, detailedOf, doorMark, entrancePanel, footRuns, furnitureBlock, kindOf } from "../src/site/extension3d/detail";
+import { buildDetail, clipRect, cornersOf, darken, detailedOf, doorMark, entrancePanel, footRuns, kindOf } from "../src/site/extension3d/detail";
 import type { Colours } from "../src/site/extension3d/colours";
 import type { DetailStorey } from "../src/site/extension3d/detail";
 
@@ -40,9 +40,10 @@ const penOf = (m: DetailStorey, l: { colour: string; px: number; opacity: number
 const segsOf = (f: { pts: [number, number, number][] } | undefined) => { const out: [number, number, number][][] = []; if (f) for (let i = 0; i + 1 < f.pts.length; i += 2) out.push([f.pts[i], f.pts[i + 1]]); return out; };
 
 /** One storey of the walls fixture; F1-04 (seven rooms, six doors) gets a piece of furniture; `windows` on its facade. */
-function data(selection: string[] = [APT], windows: FloorInput["windows"] = []): StoreysData {
+function data(selection: string[] = [APT], windows: FloorInput["windows"] = [], more: { name: string; lines: { closed: boolean; points: XY[] }[] }[] = []): StoreysData {
   const plans: Record<string, Placed> = { ...fx.plans };
-  plans[APT] = { ...plans[APT], furniture: [{ room: plans[APT].rooms[0].key, name: "bed", lines: [{ closed: true, points: centreBox(plans[APT].rooms[0].rings[0]) }] }] } as unknown as Placed;
+  const room = plans[APT].rooms[0].key;
+  plans[APT] = { ...plans[APT], furniture: [{ room, name: "bed", lines: [{ closed: true, points: centreBox(plans[APT].rooms[0].rings[0]) }] }, ...more.map((m) => ({ room, ...m }))] } as unknown as Placed;
   const input: FloorInput = { contours: fx.contour, units: fx.units.map((u) => ({ apt: u.apt, rings: u.rings, plan: plans[u.apt] ?? null, entrance: u.entrance })), windows };
   const shown = Object.fromEntries(Object.entries(plans).map(([k, d]) => [k, { drawing: d }]));
   return {
@@ -67,6 +68,8 @@ const hasColour = (l: ExtLayer, hex: string) => {
   return false;
 };
 const typeOf = () => TYPE_COLOUR["3r"];
+/** the colours with the furniture drawn (its lines on the floor), not modelled */
+const drawn = (c: Colours): Colours => ({ ...c, T: { ...c.T, level3: { ...c.T.level3, furniture: { ...c.T.level3.furniture, style: "drawn" } } } });
 /** A colour on a side face: under the flat light (colours.ts shade) for one of the four directions a wall faces. */
 const hasSide = (l: ExtLayer, hex: string, side: number) => {
   const near = (c: number[]) => { const t = c.map(lin); for (let i = 0; i < l.colors.length; i += 3) if (t.every((v, k) => Math.abs(l.colors[i + k] - v) < 1e-4)) return true; return false; };
@@ -93,10 +96,10 @@ test("the apartments at detail: the selected ones with an interior, none while t
   assert.equal(detailedOf(data([APT]), true).size, 0);
 });
 
-test("the detail model, look A: plain paper sides, the cut tops by layer, the floor in the rooms' colours with their edges, the furniture drawn; nothing above the storey, nothing of the neighbours", () => {
+test("the detail model, look A cut at the storey's height: plain paper sides, the cut tops by layer, the floor in the rooms' colours with their edges, the furniture drawn; nothing above the storey, nothing of the neighbours", () => {
   const d = data();
-  const c = colours({ dark: false, typeOf, selection: d.selection, paint: null });
-  const m = buildDetail(d, 0, new Set([APT]), c, H, 0.12);
+  const c = drawn(colours({ dark: false, typeOf, selection: d.selection, paint: null }));
+  const m = buildDetail(d, 0, new Set([APT]), c, H, 0.12, null, null);
   assert.ok(m, "a model");
   assert.ok(m.faces.positions.length > 0 && m.faces.positions.length === m.faces.colors.length);
   for (let i = 1; i < m.faces.positions.length; i += 3) assert.ok(m.faces.positions[i] >= 0 && m.faces.positions[i] <= H + 1e-6, "between the floor and the storey's height: no ceiling over it");
@@ -126,7 +129,8 @@ test("the detail model, look A: plain paper sides, the cut tops by layer, the fl
   assert.ok(all.bearing.length + all.light.length > 0);
 });
 
-test("a window on the apartment's facade: its frame, the glass apart (see-through), the wall above and below", () => {
+/** The fixture with a 1.25 m window on the facade edge the apartment's outline shares with the contour. */
+function withWindow(): StoreysData {
   // a 1.25 m window on the facade edge the apartment's outline shares with the contour
   const ring = fx.units.find((u) => u.apt === APT)!.rings[0];
   const onContour = (p: XY) => fx.contour.some((r) => r.some((a, i) => { const b = r[(i + 1) % r.length]; const ex = b[0] - a[0], ey = b[1] - a[1], l2 = ex * ex + ey * ey || 1; const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ey) / l2)); return Math.hypot(p[0] - a[0] - t * ex, p[1] - a[1] - t * ey) < 1e-6; }));
@@ -145,8 +149,13 @@ test("a window on the apartment's facade: its frame, the glass apart (see-throug
     }
   }
   assert.ok(d, "a place on the apartment's facade where the plan cuts a window");
-  const c = colours({ dark: true, typeOf, selection: d!.selection, paint: null });
-  const m = buildDetail(d!, 0, new Set([APT]), c, H, 0.16)!;
+  return d!;
+}
+
+test("a window on the apartment's facade, cut at the storey's height: its frame, the glass apart (see-through), the wall above and below", () => {
+  const d = withWindow();
+  const c = colours({ dark: true, typeOf, selection: d.selection, paint: null });
+  const m = buildDetail(d, 0, new Set([APT]), c, H, 0.16, null, null)!;
   const K2 = EXTENSION_3D.dark.level3;
   assert.ok(m.glass.positions.length > 0 && hasColour(m.glass, K2.glass.colour), "the glass, in its own layer");
   const frame = segsOf(penOf(m, K2.frame));
@@ -208,15 +217,18 @@ test("every door of the plan gets its mark on the floor: the leaf from the hinge
 test("the walls' edges come from their outline: a full-height edge only at a corner of the cut, never a seam between two parts", () => {
   const d = data();
   const c = colours({ dark: false, typeOf, selection: d.selection, paint: null });
-  const m = buildDetail(d, 0, new Set([APT]), c, H, 0.12)!;
-  const cut = penOf(m, K.cut.outline)!;
-  assert.ok(cut && cut.pts.length > 8, "the cut line round the tops");
-  const corners = new Set(cut.pts.map((q) => `${q[0].toFixed(3)},${q[2].toFixed(3)}`));
-  const edges = m.fat.flatMap((f) => { const out: [number, number, number][][] = []; for (let i = 0; i + 1 < f.pts.length; i += 2) out.push([f.pts[i], f.pts[i + 1]]); return out; });
-  assert.ok(penOf(m, K.cut.layerLine), "each layer outlined on the tops");
-  const full = edges.filter(([a, b]) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[2] - b[2]) < 1e-9 && Math.min(a[1], b[1]) < 1e-6 && Math.max(a[1], b[1]) > H - 1e-6);
-  assert.ok(full.length >= 4, "the corners");
-  for (const [a] of full) assert.ok(corners.has(`${a[0].toFixed(3)},${a[2].toFixed(3)}`), `a full-height edge at a corner of the cut: ${a[0].toFixed(2)}, ${a[2].toFixed(2)}`);
+  for (const at of [null, 1.5]) {
+    const m = buildDetail(d, 0, new Set([APT]), c, H, 0.12, null, at)!;
+    const top = at ?? H;
+    const cut = penOf(m, K.cut.outline)!;
+    assert.ok(cut && cut.pts.length > 8, "the cut line round the tops");
+    const corners = new Set(cut.pts.map((q) => `${q[0].toFixed(3)},${q[2].toFixed(3)}`));
+    const edges = m.fat.flatMap((f) => { const out: [number, number, number][][] = []; for (let i = 0; i + 1 < f.pts.length; i += 2) out.push([f.pts[i], f.pts[i + 1]]); return out; });
+    assert.ok(penOf(m, K.cut.layerLine), "each layer outlined on the tops");
+    const full = edges.filter(([a, b]) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[2] - b[2]) < 1e-9 && Math.min(a[1], b[1]) < 1e-6 && Math.max(a[1], b[1]) > top - 0.01);
+    assert.ok(full.length >= 4, "the corners");
+    for (const [a] of full) assert.ok(corners.has(`${a[0].toFixed(3)},${a[2].toFixed(3)}`), `a full-height edge at a corner of the cut: ${a[0].toFixed(2)}, ${a[2].toFixed(2)}`);
+  }
 });
 
 test("the wall's foot runs along the outline but not across a doorway; the entrance's panel at the face away from the apartment", () => {
@@ -233,29 +245,65 @@ test("the wall's foot runs along the outline but not across a doorway; the entra
   assert.equal(darken("#F3F0E8", 0.06), "#E4E2DA");
 });
 
-test("the cut lower than the storey (level3.cut.heightM): nothing above it, the windows' heads left out, the tops at the cut", () => {
-  const d = data();
+test("the cut at 1.5 m (level3.cut.heightM): nothing above it; the windows open in the cut (the parapet to the sill, the glass up to the cut, its top edge in the cut line); the doorways gaps; the entrance's panel up to the cut; the outline and the hatch from the walls only", () => {
+  assert.equal(K.cut.heightM, 1.5, "the token");
+  const top = K.cut.heightM!;
+  const d = withWindow();
   const c = colours({ dark: false, typeOf, selection: d.selection, paint: null });
-  const m = buildDetail(d, 0, new Set([APT]), c, H, 0.12, null, 1.2)!;
-  for (let i = 1; i < m.faces.positions.length; i += 3) assert.ok(m.faces.positions[i] <= 1.2 + 1e-6, "under the cut");
-  for (const f of m.fat) for (const q of f.pts) assert.ok(q[1] <= 1.2 + 0.01, "every line under the cut");
-  assert.ok(m.hatched.positions.length > 0 && Math.abs(m.hatched.positions[1] - 1.2) < 0.01, "the hatched tops at the cut");
-  // by default the token: null, the full height
-  assert.equal(K.cut.heightM, null);
-  const full = buildDetail(d, 0, new Set([APT]), c, H, 0.12)!;
-  assert.ok(Math.max(...Array.from(full.faces.positions).filter((_, i) => i % 3 === 1)) > H - 1e-6);
+  const m = buildDetail(d, 0, new Set([APT]), c, H, 0.12)!;
+  for (let i = 1; i < m.faces.positions.length; i += 3) assert.ok(m.faces.positions[i] <= top + 1e-6, "under the cut");
+  for (const f of m.fat) for (const q of f.pts) assert.ok(q[1] <= top + 0.01, "every line under the cut");
+  for (let i = 1; i < m.hatched.positions.length; i += 3) assert.ok(Math.abs(m.hatched.positions[i] - top) < 0.01, "the hatched tops at the cut");
+  // the window: no head, no head line; the sill's line; the glass from the sill to the cut, its top edge in the cut line
+  const op = segsOf(penOf(m, K.side.opening));
+  assert.ok(op.some(([a, b]) => Math.abs(a[1] - 0.9) < 1e-6 && Math.abs(b[1] - 0.9) < 1e-6), "the sill's line");
+  let gy = 0;
+  for (let i = 1; i < m.glass.positions.length; i += 3) gy = Math.max(gy, m.glass.positions[i]);
+  assert.ok(Math.abs(gy - top) < 1e-6, "the glass up to the cut");
+  const cutLines = segsOf(penOf(m, K.cut.outline));
+  const full = buildDetail(d, 0, new Set([APT]), c, H, 0.12, null, null)!;
+  const glassTop = segsOf(penOf(m, K.frame)).length;
+  assert.equal(glassTop, segsOf(penOf(full, K.frame)).length - 1, "the frame without its top: the cut line draws it");
+  // the openings break the cut's outline: more cut lines than at the full height, where the heads close them
+  assert.ok(cutLines.length > segsOf(penOf(full, K.cut.outline)).length + 4, "the outline from the walls only");
+  // the entrance's panel up to the cut
+  const P = darken(K.side.paper, K.door.entrance.panelDarken);
+  assert.ok(hasSide(m.faces, P, K.side.shadeMax), "the entrance's panel");
+  // a lower cut keeps working as a parameter
+  const low = buildDetail(d, 0, new Set([APT]), c, H, 0.12, null, 1.2)!;
+  for (let i = 1; i < low.faces.positions.length; i += 3) assert.ok(low.faces.positions[i] <= 1.2 + 1e-6);
 });
 
-test("the furniture's style (level3.furniture.style): drawn, lines on the floor; modelled, a block per piece with its lines on top", () => {
-  const d = data();
+test("the furniture modelled (level3.furniture.style): each piece in parts with the block's pens, a part above the cut cut at it with the CLT hatch and its ordinary edges; drawn: lines on the floor", () => {
+  assert.equal(K.furniture.style, "modelled", "the token");
+  const wardrobe = { name: "Wardrobe", lines: [{ closed: true, points: [[0, 0], [0.9, 0], [0.9, 0.6], [0, 0.6]] as XY[] }] };
+  const room = fx.plans[APT].rooms[0].rings[0];
+  const x = room.reduce((s, p) => s + p[0], 0) / room.length, y = room.reduce((s, p) => s + p[1], 0) / room.length;
+  wardrobe.lines[0].points = wardrobe.lines[0].points.map(([a, b]) => [a + x - 0.45, b + y + 0.6]);
+  const d = data([APT], [], [wardrobe]);
   const c = colours({ dark: false, typeOf, selection: d.selection, paint: null });
-  const modelled: Colours = { ...c, T: { ...c.T, level3: { ...K, furniture: { ...K.furniture, style: "modelled" } } } };
-  const m = buildDetail(d, 0, new Set([APT]), modelled, H, 0.12)!;
-  const b = furnitureBlock({ name: "bed", lines: [{ closed: true, points: [[0, 0], [1, 0], [1, 1], [0, 1]] }] })!;
-  assert.equal(b.height, 0.45);
-  assert.ok(hasColour(m.faces, K.furniture.block.top), "the block's top");
-  const f = penOf(m, K.furniture.line)!;
-  for (const q of f.pts) assert.ok(Math.abs(q[1] - (0.45 + 0.004)) < 1e-6, "the piece's lines on its top");
-  assert.equal(m.wash.positions.length, 0, "no wash on the floor under a block");
-  assert.equal(furnitureBlock({ name: "x", lines: [{ closed: false, points: [[0, 0], [1, 0]] }] }), null, "no closed outline, no block");
+  const m = buildDetail(d, 0, new Set([APT]), c, H, 0.12)!;
+  const B = K.furniture.block;
+  assert.ok(hasColour(m.faces, B.top), "the parts' tops");
+  assert.ok(hasSide(m.faces, B.side, K.side.shadeMax), "their sides");
+  const edges = segsOf(penOf(m, B.edge));
+  assert.ok(edges.length > 0, "their edges in the block's pen");
+  assert.equal(m.wash.positions.length, 0, "no wash on the floor");
+  assert.ok(!penOf(m, K.furniture.line), "no plan lines on the floor");
+  // the wardrobe's body (to 2.1 m) cut at 1.5: its top hatched as the CLT, edged in the block's pen, no heavier line
+  const [wx0, wz0] = wardrobe.lines[0].points[0], wx1 = wardrobe.lines[0].points[2][0];
+  const wz1 = wardrobe.lines[0].points[2][1];
+  const inW = (px: number, pz: number) => px >= wx0 - 1e-6 && px <= wx1 + 1e-6 && pz >= wz0 - 1e-6 && pz <= wz1 + 1e-6;
+  let hatched = 0;
+  for (let i = 0; i < m.hatched.positions.length; i += 3) if (inW(m.hatched.positions[i], m.hatched.positions[i + 2])) { hatched++; assert.ok(Math.abs(m.hatched.positions[i + 1] - 1.5) < 0.01); }
+  assert.ok(hatched > 0, "the cut wardrobe's top hatched");
+  assert.ok(edges.some(([a, b]) => inW(a[0], a[2]) && Math.abs(a[1] - 1.5) < 0.01 && Math.abs(b[1] - 1.5) < 0.01), "its top's edge in the block's pen");
+  assert.ok(!segsOf(penOf(m, K.cut.outline)).some(([a]) => inW(a[0], a[2])), "no cut line round it");
+  // drawn: the lines on the floor with their wash
+  const dr = buildDetail(d, 0, new Set([APT]), drawn(c), H, 0.12)!;
+  assert.ok(dr.wash.positions.length > 0 && penOf(dr, K.furniture.line));
+  assert.equal(segsOf(penOf(dr, B.edge)).length, 0);
+  // a part's corners: a box's four, a smooth ring's none
+  assert.equal(cornersOf([[0, 0], [1, 0], [1, 1], [0, 1]]).length, 4);
+  assert.equal(cornersOf(Array.from({ length: 32 }, (_, k) => [Math.cos(k / 5), Math.sin(k / 5)] as XY)).length, 0);
 });
