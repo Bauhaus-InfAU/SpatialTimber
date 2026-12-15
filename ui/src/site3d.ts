@@ -154,8 +154,8 @@ export type Extension3DTheme = {
 };
 
 const rooms: Record<RoomGroup, string> = { ...ROOM_COLOUR_LIGHT, core: "#FFFFFF" };
-// visible, not loud: a tone darker than the face, a fine line every 0.8 m
-const UNFURNISHED: Extension3DTheme["unfurnished"] = { darken: 0.16, angleDeg: 45, spacingM: 0.8, widthM: 0.06, opacity: 0.6 };
+// visible, not loud: clearly darker than the face (contrast to it 2.0 on 1r peach, 3.0 on 3r olive), a fine line every 0.8 m
+const UNFURNISHED: Extension3DTheme["unfurnished"] = { darken: 0.3, angleDeg: 45, spacingM: 0.8, widthM: 0.06, opacity: 0.85 };
 // the level 3 model is card on either ground: one set for both themes. Walls white card, the facade a step warmer; the
 // cut tops a warm mid grey, so from above it reads as the plan without a heavy outline
 const DETAIL: Extension3DTheme["detail"] = {
