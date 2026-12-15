@@ -308,12 +308,11 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
   return { storeys, h, triangles };
 }
 
-/** The storeys drawn (indices in the stack): the one picked in the floor selector alone; else, with apartments
- *  selected, only their storeys; else all of them. The others are not drawn at all (the architect, 2026-12-15). */
-export function storeysShown(n: number, sel: number | null, selected: readonly number[]): Set<number> {
+/** The storeys drawn (indices in the stack): the one picked in the floor selector alone; else all of them, also while
+ *  apartments are selected (the architect, 2026-12-15: a selection hides no storey). */
+export function storeysShown(n: number, sel: number | null): Set<number> {
   if (sel !== null && sel >= 0 && sel < n) return new Set([sel]);
-  const s = new Set(selected.filter((i) => i >= 0 && i < n));
-  return s.size ? s : new Set(Array.from({ length: n }, (_, i) => i));
+  return new Set(Array.from({ length: n }, (_, i) => i));
 }
 
 

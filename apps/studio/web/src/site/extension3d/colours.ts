@@ -2,7 +2,7 @@
 // modes. By default every apartment in its type's colour (the program fit, as the plan at the apartments' level). One or
 // more apartments selected: their rooms in the room colours, everything else (the other apartments, the corridors, the
 // cores) ghosts as in the old demonstrator (EXTENSION_3D ghost: faces in their own colour near transparent, room edges
-// light; build.ts and Extension3D.tsx draw only the selected apartments' storeys). A measure shown in the Performance panel (its paint,
+// light; a selection hides no storey, build.ts storeysShown). A measure shown in the Performance panel (its paint,
 // ui/MeasurePaint.tsx) overrides both: every room or apartment with a value on the oat to clay ramp, a room the measure
 // leaves out in an apartment it measures a ghost (as the plan fades it), an apartment without any value missing; with
 // apartments selected the others are ghosts in their measure colours. A place

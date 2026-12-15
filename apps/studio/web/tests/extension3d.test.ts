@@ -235,13 +235,10 @@ test("context K3: a context apartment's rooms as hairlines on the floor (the des
   assert.equal(buildExtension(d, w, 3, 0.12).storeys[0].context.length, 0, "no K3 under the Walls utilisation");
 });
 
-test("the storeys drawn: the one picked alone, else the selected apartments' storeys, else all", () => {
-  assert.deepEqual([...storeysShown(3, null, [])], [0, 1, 2]);
-  assert.deepEqual([...storeysShown(3, 1, [])], [1]);
-  assert.deepEqual([...storeysShown(3, 1, [2])], [1], "the picked storey wins");
-  assert.deepEqual([...storeysShown(3, null, [2, 2])], [2]);
-  assert.deepEqual([...storeysShown(3, null, [0, 2])].sort(), [0, 2]);
-  assert.deepEqual([...storeysShown(3, null, [-1])], [0, 1, 2], "a selection not on a storey: all");
+test("the storeys drawn: the one picked alone, else all of them; a selection hides none", () => {
+  assert.deepEqual([...storeysShown(3, null)], [0, 1, 2]);
+  assert.deepEqual([...storeysShown(3, 1)], [1], "the picked storey alone");
+  assert.deepEqual([...storeysShown(3, 5)], [0, 1, 2], "a storey not in the stack: all");
 });
 
 test("the dashed apartment line is white in both themes; under a measure the apartments not selected are ghosts", () => {

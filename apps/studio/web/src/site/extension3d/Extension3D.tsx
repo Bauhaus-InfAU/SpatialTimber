@@ -1,7 +1,7 @@
 // The storeys on the roof in style A "Cardboard" (ui's EXTENSION_3D; build.ts, colours.ts), the extension's 3D view, after
 // the old demonstrator's semi-transparent style. It keeps Storeys3D's behaviour: the 2D to 3D move (`spread`), the floor
-// selector, a click selects a storey, then an apartment or a room. A storey picked: only that storey is drawn. Apartments
-// selected: only their storeys are drawn, the selected apartments at the plan's detail (detail.ts: walls by kind with
+// selector, a click selects a storey, then an apartment or a room. A storey picked: only that storey is drawn, else all of
+// them, a selection hides none. Apartments selected: the selected apartments at the plan's detail (detail.ts: walls by kind with
 // cut tops, windows, doors, the floor in the room colours, the furniture; no ceiling), the others there ghosts
 // (faces near transparent, their outline kept); a room selected is outlined in clay all round. Every apartment carries
 // the same white dashed outline. By default the apartments in their type colours; a measure shown overrides the colours
@@ -267,15 +267,8 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
     }
   });
 
-  // the storeys drawn: the one picked alone, else the selected apartments' storeys, else all (build.ts storeysShown)
-  const shown = useMemo(() => {
-    const layouts = data.model.layouts;
-    const fis = data.selection.map((it) => {
-      const a = data.model.apartments.find((x) => x.id === it.apartment);
-      return a ? layouts.findIndex((l) => l.floor === a.floor) : -1;
-    });
-    return storeysShown(n, sel, fis);
-  }, [n, sel, data.selection, data.model]);
+  // the storeys drawn: the one picked alone, else all, a selection hides none (build.ts storeysShown)
+  const shown = useMemo(() => storeysShown(n, sel), [n, sel]);
   const lowest = Math.min(...shown);
   // context K3: the storeys below the lowest one drawn as one receding mass (the building's contour), its edges faint
   const mass = useMemo(() => {
@@ -457,10 +450,10 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
         const cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2;
         return { cores, centre: at(low, cx, (n * built.h) / 2, cz), base: at(low, cx, 0, cz), size: [b[2] - b[0], b[3] - b[1], n * built.h], axis: at(low, cx + 1, 0, cz) };
       },
-      // where on the page the k-th apartment of the top storey (by its number of rooms) shows its largest room's top,
-      // for a click as a visitor would make it
-      room: (k = 0, nth = 0) => {
-        const fi = n - 1, g = groups.current[fi];
+      // where on the page the k-th apartment of storey fi (the top one by default; by its number of rooms) shows its
+      // largest room's top, for a click as a visitor would make it
+      room: (k = 0, nth = 0, fi = n - 1) => {
+        const g = groups.current[fi];
         const layouts = data.model.layouts;
         if (!g) return null;
         const apts = data.model.apartments.filter((a) => a.floor === layouts[fi]?.floor && (data.model.shown[a.id]?.drawing?.rooms.length ?? 0) > 0);
@@ -475,6 +468,18 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
         const v = g.localToWorld(new THREE.Vector3(x, built.h, y)).project(camera);
         const r = gl.domElement.getBoundingClientRect();
         return { apartment: a.id, x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+      },
+      // an apartment's rooms: each one's type and where its middle stands in the world, on its floor (for a close view)
+      rooms: (id: string) => {
+        const a = data.model.apartments.find((x) => x.id === id);
+        const fi = a ? data.model.layouts.findIndex((l) => l.floor === a.floor) : -1;
+        const g = groups.current[fi];
+        if (!g) return [];
+        return (data.model.shown[id]?.drawing?.rooms ?? []).map((r) => {
+          const ring = r.rings[0] ?? [];
+          const x = ring.reduce((s2, p) => s2 + p[0], 0) / (ring.length || 1), y = ring.reduce((s2, p) => s2 + p[1], 0) / (ring.length || 1);
+          return { key: r.key, type: r.type, storey: fi, at: g.localToWorld(new THREE.Vector3(x, 0, y)).toArray() };
+        });
       },
       // where an apartment's middle stands in the world, at its storey's top (for a close view)
       centreOf: (id: string) => {
