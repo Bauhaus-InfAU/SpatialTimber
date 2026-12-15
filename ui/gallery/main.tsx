@@ -47,6 +47,7 @@ function Gallery() {
             <button className="st-btn st-btn--secondary">Secondary</button>
             <button className="st-btn st-btn--ghost">Ghost</button>
             <button className="st-btn st-btn--secondary st-btn--sm">Small</button>
+            <button className="st-btn st-btn--ghost st-btn--sm"><Icon name="plus" />Panel action</button>
           </div>
         </Section>
         <Section title="Choice" tag="st-seg, st-tabs">

@@ -78,6 +78,11 @@ In `parts.tsx`, sample "Small parts" in the gallery. Rules 20 to 25 of `APP_RULE
 - Icons `brief`, `pin` and `seal` added to `Icon`.
 - A panel head that stays while the part below scrolls: put the scrolling part in `.st-side-fill` (in since d2d1a21).
 
+## Panel actions (2026-12-15)
+
+- The project lead: clickable items in panels must be recognisable. Inside a side or bottom panel, every `st-btn--ghost` and `st-btn--secondary` has a resting box: a hairline, a 5 % ink fill, ink text and an optional leading `Icon` (grey, ink on hover); hover deepens fill and line. No clay, so it stays apart from the selected mark and from values. `st-btn--panel` gives the same look outside a panel.
+- No change is needed in an app that already uses ghost or secondary buttons in its panels. Give each action a leading icon where one fits (plus for Add, swap for Pick another, layers for Set in 3D).
+
 ## For the studio's panels (2026-12-15)
 
 - `AppShell` `leftOpen`/`onLeftOpen`, `rightOpen`/`onRightOpen`, `left2Open`/`onLeft2Open`: the open state held by the app, so a button outside opens a folded panel; the width stays the panel's.

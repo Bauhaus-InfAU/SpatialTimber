@@ -1,7 +1,7 @@
 // One behaviour for every panel (2026-12-15): sections that fold with a summary, fold rows and value rows in one box,
 // the one selected mark (a clay stripe and the title in clay), a measure that lets go on a second click.
 import { useState } from "react";
-import { FoldRow, MixEditor, PerformanceCard, Section, ValueRow, capacityOf } from "../src/index";
+import { FoldRow, Icon, MixEditor, PerformanceCard, Section, ValueRow, capacityOf } from "../src/index";
 import type { MixProgram, MixType } from "../src/index";
 
 const TYPES: MixType[] = [
@@ -32,6 +32,12 @@ export function PanelDemo() {
                 {lines.map((l) => <span key={l}>{l}</span>)}
               </FoldRow>
             ))}
+            <ValueRow label="Site"><span style={{ font: "600 13px var(--st-sans)" }}>Berlin, Lindenstraße</span></ValueRow>
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+            <button type="button" className="st-btn st-btn--panel st-btn--sm"><Icon name="layers" />Set in 3D</button>
+            <button type="button" className="st-btn st-btn--panel st-btn--sm"><Icon name="swap" />Pick another building</button>
+            <button type="button" className="st-btn st-btn--panel st-btn--sm"><Icon name="plus" />Add</button>
           </div>
         </Section>
         <Section title="2 · Target mix" fold summary={`${prog.floors} storeys · ${types.length} types`}>
