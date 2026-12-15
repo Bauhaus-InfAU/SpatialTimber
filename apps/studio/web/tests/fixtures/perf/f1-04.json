@@ -3561,12 +3561,76 @@
      "draw": "label",
      "apartment": "F1-04",
      "room": {
+      "key": "a",
+      "name": "Bedroom"
+     },
+     "kind": "note",
+     "issue": null,
+     "text": "100",
+     "at": [
+      -0.3125,
+      1.5625
+     ],
+     "angle": 0
+    },
+    {
+     "draw": "label",
+     "apartment": "F1-04",
+     "room": {
+      "key": "b",
+      "name": "Children"
+     },
+     "kind": "note",
+     "issue": null,
+     "text": "100",
+     "at": [
+      3.4375,
+      1.5625
+     ],
+     "angle": 0
+    },
+    {
+     "draw": "label",
+     "apartment": "F1-04",
+     "room": {
+      "key": "c",
+      "name": "Bathroom"
+     },
+     "kind": "note",
+     "issue": null,
+     "text": "100",
+     "at": [
+      -0.9375,
+      -2.1875
+     ],
+     "angle": 0
+    },
+    {
+     "draw": "label",
+     "apartment": "F1-04",
+     "room": {
+      "key": "e",
+      "name": "Open kitchen"
+     },
+     "kind": "note",
+     "issue": null,
+     "text": "100",
+     "at": [
+      -0.9375,
+      -4.6875
+     ],
+     "angle": 0
+    },
+    {
+     "draw": "label",
+     "apartment": "F1-04",
+     "room": {
       "key": "f",
       "name": "Living room"
      },
      "kind": "bad",
      "issue": 0,
-     "text": "no place for Sofa",
+     "text": "50 · no place for Sofa",
      "at": [
       0.9375,
       -5.9375

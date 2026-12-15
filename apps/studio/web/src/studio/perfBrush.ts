@@ -1,8 +1,9 @@
 // The brushable strip of a measure (IN95, H329; supersedes AP46's 10-bar histogram in the panel): every measure, the
-// main ones and those under "More", shows the same strip from good (left) to bad (right), one tick per unit with a value
+// main ones and those under "More", places its units from good (0) to bad (1), one tick per unit with a value
 // (a room, a sleeping room, a wet room, a hall, or the apartment where the line counts apartments), placed by its value
 // on the values' own span (and the per-unit target, so the threshold always lies on the strip), coloured along one
-// shared gradient (the ramp r0 to r9 of styles/round2.css by its place), the ticks beyond the threshold in the accent.
+// shared gradient (ui's measure ramp, MEASURE_RAMP, by its place: the good end clay, the bad end oat, as the Archive
+// and the Apartment Mix read it; the project lead, 2026-12-15), the ticks beyond the threshold in the caution colour.
 // Ticks that would touch stack upwards (at most `MAX_ROWS` rows). A yes/no line spreads its units evenly over its two
 // halves: the units without the finding on the good half, those with it on the bad half.
 // The brush: a drag selects the ticks in its range (`pickRange`), a click the tick under the pointer (`nearestTick`),
@@ -10,6 +11,7 @@
 // said in words under the strip ("4 rooms, 61 to 74"; `pickWords`). The canvas colours every unit of the line shown
 // along the same gradient (`paintOf`) and lights the selected ones by fading the rest (AP46's fading).
 // No React here; ui/NumbersPanel.tsx draws the strip, ui/MeasurePaint.tsx the colours on the plan.
+import { MEASURE_RAMP, rampColour as uiRampColour } from "@spatialtimber/ui";
 import type { PerfUnitValue, PerfUnits } from "./contract";
 import { unitValueWords } from "./perfHist";
 import { numWords } from "./perfStrip";
@@ -219,37 +221,60 @@ export const tickTitle = (u: PerfUnits, i: number): string => (u.values[i] ? one
 
 /** A unit as the plan colours it: its apartment, its room (null: the apartment as a whole), its place on the gradient
  *  and whether it misses the target; `words` its value as the panel says it ("75", "12.3 %", "yes"), for the 3D view's
- *  hover label. */
-export type PaintUnit = { apartment: string; room: string | null; t: number; miss: boolean; words?: string };
-export type Paint = { line: string; title: string; units: PaintUnit[] };
+ *  hover label; `value` the unit's own number and `yes` a yes/no line's answer (true: the finding), for the analyses
+ *  the plan draws as the Archive does (ui/MeasureMarks.tsx). */
+export type PaintUnit = { apartment: string; room: string | null; t: number; miss: boolean; words?: string; value?: number; yes?: boolean };
+/** `ends`: the ramp's two ends in words, for the plan's legend: the poor one (oat) and the good one (clay). */
+export type Paint = { line: string; title: string; units: PaintUnit[]; ends?: { poor: string; good: string } };
+
+/** The two ends of a line's ramp in words: a yes/no line's two answers, a number line's worst and best value on its
+ *  axis (Shafts: its last and first band); null without a unit. */
+export function endsOf(u: PerfUnits, s: Strip = stripOf(u)): { poor: string; good: string } | null {
+  if (!s.ticks.length) return null;
+  if (u.kind === "yesno") return { poor: u.yes ?? "yes", good: u.no ?? "no" };
+  const bs = u.bands ?? [];
+  if (bs.length > 1) return { poor: bs[bs.length - 1].words, good: bs[0].words };
+  if (s.lo === null || s.hi === null) return null;
+  const [poor, good] = s.worse === "higher" ? [s.hi, s.lo] : [s.lo, s.hi];
+  // a range target is placed by its distance from the range: its good end is "in the range"
+  if (u.target?.better === "range") return { poor: "far from the target", good: "in the target's range" };
+  return { poor: unitValueWords(poor, u), good: unitValueWords(good, u) };
+}
 
 /** What the plan colours of a line: every unit with a value, along the strip's gradient. */
 export function paintOf(line: string, title: string, u: PerfUnits, s: Strip = stripOf(u)): Paint {
+  const ends = endsOf(u, s);
   return {
     line,
     title,
+    ...(ends ? { ends } : {}),
     units: s.ticks.map((k) => {
       const x = u.values[k.i];
       const words = u.kind === "yesno" ? (x.yes ? u.yes ?? "yes" : u.no ?? "no") : num(x.value) ? unitValueWords(x.value, u) : undefined;
-      return { apartment: x.apartment, room: x.room?.key ?? null, t: Math.round(k.t * 1000) / 1000, miss: k.miss, ...(words !== undefined ? { words } : {}) };
+      const own = u.kind === "yesno" ? { yes: !!x.yes } : num(x.value) ? { value: x.value } : {};
+      return { apartment: x.apartment, room: x.room?.key ?? null, t: Math.round(k.t * 1000) / 1000, miss: k.miss, ...(words !== undefined ? { words } : {}), ...own };
     }),
   };
 }
 
-/** The shared gradient's ten steps, r0 (good) to r9 (bad), as the stylesheet's tokens (styles/theme.css, round2.css). */
-export const RAMP_TOKENS: readonly string[] = Array.from({ length: 10 }, (_, k) => `--sn-r${k}`);
+/** How good a place on the gradient is, 0 (the bad end, oat) to 1 (the good end, clay): the value ui's ramp takes. The
+ *  ramp runs the way the Archive and the Apartment Mix read it (the project lead, 2026-12-15): low and poor pale, high
+ *  and good clay. */
+export const goodness = (t: number): number => 1 - clamp01(Number.isNaN(t) ? 1 : t);
 
-/** The step of the ten-step ramp of a place on the gradient (0 good to 1 bad). */
-export const rampStep = (t: number): number => Math.max(0, Math.min(RAMP_TOKENS.length - 1, Math.round(clamp01(t) * (RAMP_TOKENS.length - 1))));
-
-/** The step of the ten-step ramp (r0 pale, r9 dark) of a place on the gradient, as a CSS colour. */
+/** The colour of a place on the gradient (0 good to 1 bad) on ui's measure ramp (`rampColour`, MEASURE_RAMP: the same
+ *  in both themes): good clay, bad oat; a unit that misses its target in the caution colour. */
 export function rampColour(t: number, miss = false): string {
   if (miss) return "var(--sn-over)";
-  return `var(${RAMP_TOKENS[rampStep(t)]})`;
+  return uiRampColour(goodness(t));
 }
 
+/** ui's measure ramp as RGB, oat (low, poor) to clay (high, good): the stops of a drawing that shades continuously. */
+export const RAMP_RGB: readonly (readonly [number, number, number])[] = MEASURE_RAMP.map((c) => [1, 3, 5].map((j) => parseInt(c.slice(j, j + 2), 16)) as [number, number, number]);
+
 /** A place on the same gradient blended between its steps, for a drawing that shades continuously (the daylight field,
- *  IN99): `stops` the steps' colours as RGB, r0 to r9, as the theme gives them (`RAMP_TOKENS`). */
+ *  IN99): `stops` the steps' colours as RGB in the order of `t` (the daylight field hands ui's ramp from clay to oat,
+ *  so bright is clay and dim is oat). */
 export function rampBlend(t: number, stops: readonly (readonly [number, number, number])[]): [number, number, number] {
   if (stops.length < 2) return stops.length ? [stops[0][0], stops[0][1], stops[0][2]] : [128, 128, 128];
   const x = clamp01(Number.isNaN(t) ? 1 : t) * (stops.length - 1);
@@ -258,8 +283,9 @@ export function rampBlend(t: number, stops: readonly (readonly [number, number, 
   return [0, 1, 2].map((c) => Math.round(stops[k][c] * (1 - f) + stops[k + 1][c] * f)) as [number, number, number];
 }
 
-/** The gradient as a CSS background, good (left) to bad: a legend's swatch. */
-export const rampCssAll = (): string => `linear-gradient(90deg, ${RAMP_TOKENS.map((v) => `var(${v})`).join(", ")})`;
+/** The gradient as a CSS background, ui's ramp as it runs everywhere: oat (left, low and poor) to clay (right, high and
+ *  good). */
+export const rampCssAll = (): string => `linear-gradient(90deg, ${MEASURE_RAMP.join(", ")})`;
 
 /** What keeps its colour on the plan while the rest fades (AP46): the units under the pointer, else those brushed, else
  *  a held bar's; null when nothing is picked (the plan shows the line's colours, nothing faded). */

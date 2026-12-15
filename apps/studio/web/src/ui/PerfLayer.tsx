@@ -21,7 +21,10 @@ import type { EditOverlay, PerfOverlayAnswer } from "../studio/contract";
 import type { CanvasLayer, LayerView } from "../studio/layers";
 import { againMs, canvasOverlay, drawingOf, labelWidth, litOf, overlayBody, placesOf, roundedLine, roundedRing, scopeFor, selectionFor, spreadLabels, withDraft } from "../studio/perfOverlay";
 import type { Drawing, DrawnItem, DrawnLabel, Lit, Overlay, XY } from "../studio/perfOverlay";
+import { lookOf } from "../studio/measureLook";
+import type { ArchiveLook } from "../studio/measureLook";
 import { litNow } from "../studio/perfBrush";
+import { OverMarks, drawnByMarks } from "./MeasureMarks";
 import { useEditorDraft, useEditorOverlay, wallsChangedOf } from "./editor/EditorLayer";
 import { overlayLineNow, usePerfOverlay } from "./usePerfOverlay";
 
@@ -89,6 +92,8 @@ function useSecondAnswer(body: object | null, key: string | null, stamp: unknown
 
 /** The overlay of the canvas's last render, which the layer draws (set by `usePerfCanvas` before the layers render). */
 let current: PerfCanvas | null = null;
+/** The same for the layers beside this one (ui/MeasurePaint.tsx reads the ways of Efficiency from it). */
+export const perfCanvasNow = (): PerfCanvas | null => current;
 
 /** The canvas's side of the overlay (called once by ui/DesignCanvas.tsx, before its layers render): asks the answer
  *  and builds the drawing at the canvas's level of detail. Null while no row is shown. */
@@ -164,7 +169,7 @@ export function usePerfCanvas(a: {
   const ans2 = a.enabled && ol.second && got2.answer && got2.answer.line === ol.second && got2.answer.subdivision === view.subdivision ? got2.answer : null;
   const built2 = useMemo(() => {
     if (!ans2) return null;
-    const overlay = canvasOverlay(withDraft(ans2, null));
+    const overlay = canvasOverlay(withDraft(ans2, null), false);
     const drawing = drawingOf(overlay, placesOf(view.model, ans2.scope.apartments), a.detail, { after: new Set(afterKey ? afterKey.split(",") : []) });
     return { overlay, drawing };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -196,9 +201,10 @@ export function legendLines(c: PerfCanvas): { text: string; hatch: "a" | "b" }[]
 /** The legend chip's words: the row and its count, the apartments being measured, a draft counted. */
 export function legendLine(c: PerfCanvas): string | null {
   if (c.error && !c.overlay) return `${c.line}: ${c.error}`;
-  // a line without drawings of its own (Efficiency, the apartments' lines): the plan's colours are its legend (IN95)
+  // a line without items of its own (Efficiency, the apartments' lines): the plan's colours are its legend (IN95); what
+  // they mean stands beside these words in ui's marks or ramp (ui/MeasureMarks.tsx `LookLegend`)
   const paint = overlayLineNow().paint;
-  if (c.overlay && !c.overlay.overlay && paint && paint.line === c.line) return `${paint.title}: ${paint.units.length} coloured, good to bad`;
+  if (c.overlay && !c.overlay.overlay && paint && paint.line === c.line) return `${paint.title}: ${paint.units.length} coloured`;
   if (!c.overlay || !c.overlay.overlay) return null;
   const extra = [c.computing > 0 ? `measuring ${c.computing}` : null, c.overlay.draft ? `${c.overlay.draft} draft` : null].filter(Boolean);
   return [c.overlay.legend, ...extra].join(" · ");
@@ -253,11 +259,12 @@ function Item({ it, u, hatch = "a" }: { it: DrawnItem; u: (px: number) => number
 }
 
 /** The row's items, zoomed in, in the canvas's overlay (world units): areas under lines under nodes and dots. */
-function PerfItems({ d, view, hatch = "a" }: { d: Drawing; view: LayerView; hatch?: "a" | "b" }) {
+function PerfItems({ d, view, hatch = "a", look = null }: { d: Drawing; view: LayerView; hatch?: "a" | "b"; look?: ArchiveLook | null }) {
   const u = view.u;
   const s = u(LOOK.hatch);
   const order = { area: 0, line: 1, entrance: 2, node: 3, dots: 4 } as Record<string, number>;
-  const items = d.items.filter((it) => it.draw in order).sort((a, b) => order[a.draw] - order[b.draw]);
+  // what ui's marks draw in the studio's place (the shafts and their drains) is left to them
+  const items = d.items.filter((it) => it.draw in order && !drawnByMarks(look, it)).sort((a, b) => order[a.draw] - order[b.draw]);
   return (
     <g className={`pf-items${hatch === "b" ? " pf-b" : ""}`}>
       {/* the first measure's clay hatch is ui's (PlanDefs: st-plan-hatch-bad, 45 degrees); the second's the studio's the
@@ -350,16 +357,23 @@ export function perfDrawn(c: PerfCanvas | null, view: LayerView): { svg: ReactNo
     const has = (x: Drawing | null | undefined): x is Drawing => !!x && x.detail !== 0 && (x.items.length > 0 || x.labels.length > 0);
     const d = has(c?.drawing) ? c!.drawing! : null;
     const d2 = has(c?.second?.drawing) ? c!.second!.drawing! : null;
-    if (!d && !d2) return null;
+    // the analyses the Archive has too: ui's marks over the plan (the access tree, the shafts and their drains)
+    const look = lookOf(c?.line);
+    const zoomedIn = (view.detail ?? 0) >= 1 && c?.drawing?.detail !== 0;
+    const over = c && zoomedIn ? OverMarks({ look, view, access: c.overlay?.access, items: d?.items ?? [] }) : null;
+    if (!d && !d2 && !over) return null;
+    // a shaft's number stands on its mark: its node's name is a label only where it says more ("S2 free")
+    const own = (d?.labels ?? []).filter((l) => !(look === "shafts" && l.nudge === "node" && !/\sfree$/.test(l.text)));
     // the two measures' labels spread together, so none covers another (H294)
-    const labels = { ...(d ?? d2!), labels: [...(d?.labels ?? []), ...(d2?.labels ?? []).map((l) => ({ ...l, key: `2:${l.key}` }))] };
+    const labels = d || d2 ? { ...(d ?? d2!), labels: [...own, ...(d2?.labels ?? []).map((l) => ({ ...l, key: `2:${l.key}` }))] } : null;
     return {
       svg: (
         <>
-          {d && <PerfItems d={d} view={view} />}
+          {d && <PerfItems d={d} view={view} look={look} />}
+          {over}
           {d2 && <PerfItems d={d2} view={view} hatch="b" />}
         </>
       ),
-      html: <PerfLabels d={labels} view={view} />,
+      html: labels ? <PerfLabels d={labels} view={view} /> : null,
     };
 }

@@ -11,8 +11,7 @@
   --sn-bar: var(--st-ink); --sn-bar-fg: var(--st-paper); --sn-bar-mute: var(--st-gray-2); --sn-bar-line: color-mix(in srgb, var(--st-paper) 16%, transparent); --sn-bar-on: var(--st-clay); --sn-bar-run: var(--st-clay-dark);
   --sn-canvas: var(--st-canvas); --sn-panel: var(--st-paper); --sn-glass-rgb: 255, 255, 255; --sn-glass2-rgb: 250, 249, 245; --sn-ink-rgb: 20, 20, 19; --sn-white: var(--st-white);
   --sn-tint: color-mix(in srgb, var(--st-clay) 13%, transparent); --sn-over: var(--st-warn); --sn-hatch: var(--st-ink); --sn-hatch2: var(--st-sky);
-  /* the measure ramp: the shared one of @spatialtimber/ui, oat (r0, low) to clay (r9, high), the same in both themes (request Q4) */
-  --sn-r0: var(--st-ramp-0); --sn-r1: var(--st-ramp-1); --sn-r2: var(--st-ramp-2); --sn-r3: var(--st-ramp-3); --sn-r4: var(--st-ramp-4); --sn-r5: var(--st-ramp-5); --sn-r6: var(--st-ramp-6); --sn-r7: var(--st-ramp-7); --sn-r8: var(--st-ramp-8); --sn-r9: var(--st-ramp-9);
+  /* the measure ramp is ui's own (--st-ramp-0 oat, low and poor, to --st-ramp-9 clay, high and good; MEASURE_RAMP): no copy here */
 }
 
 /* the app: no outer padding, the parts touch */

@@ -199,8 +199,13 @@ test("Program fit: folded the fit and one bar, open the shares per type; a type'
   assert.ok(!closed.includes("pk-detail"), "nothing open at first");
   assert.match(closed, /data-result="fit">.*?<span class="st-perf-name">Program fit<\/span><span class="st-perf-num">\d+ %<\/span>/);
   const fit = perf({ opened: ["fit"] });
-  const d = fit.slice(fit.indexOf('<div class="pk-detail">'), fit.indexOf('data-result="structure"'));
-  assert.ok(d.includes("20 apartments drawn") && d.includes("19 of 20 interiors meet the criteria"), "the long line");
+  // opened it is the same raised card as any other opened measure (ui's selected card), and the detail takes the
+  // place of the folded share bar; the long line stands behind the info button, closed at first
+  const d = fit.slice(fit.indexOf('data-result="fit"'), fit.indexOf('data-result="structure"'));
+  assert.match(d, /^data-result="fit" data-open=""><button type="button" class="st-perf" data-look="row" data-selected="" aria-pressed="true">/);
+  assert.ok(!d.includes("st-splitbar") && !closed.includes("st-sharebar") && closed.includes("st-splitbar"), "one or the other, never both");
+  assert.ok(!d.includes("20 apartments drawn") && !d.includes("ms-info\""), "no long line under it");
+  assert.match(d, /<div class="ms-info-row"><button type="button" class="st-icon-btn" data-size="sm" aria-label="How it is measured" title="How it is measured" aria-pressed="false">/);
   assert.deepEqual([...d.matchAll(/class="st-sharebar" data-id="(\w+)"/g)].map((m) => m[1]), ["1r", "2r", "3r", "4r", "5r"]);
   const rows = fitRows({ "1r": 1, "2r": 3 }, [{ name: "1r", share: 50 }, { name: "2r", share: 30 }, { name: "3r", share: 20 }], (n) => `c-${n}`);
   assert.deepEqual(rows.map((r) => [r.id, Math.round(r.share), Math.round(r.target ?? -1), r.count, r.colour]), [["1r", 25, 50, 1, "c-1r"], ["2r", 75, 30, 3, "c-2r"], ["3r", 0, 20, 0, "c-3r"]]);
@@ -266,28 +271,28 @@ test("before Apartments: the quality section names its six analyses, each waitin
 const U = (over: Partial<PerfUnits>, values: Partial<PerfUnitValue>[]): PerfUnits => ({ unit: "room", units: "rooms", kind: "number", from: null, whole: false, percent: false, value_unit: "", worse: "higher", finding: null, yes: null, no: null, compare: "value", target: null, values: values.map((v) => ({ apartment: "F1-01", design: "d", room: null, value: 0, yes: false, miss: null, ...v })) as PerfUnitValue[], ...over });
 
 test("an analysis as ui's range: the ramp from good to bad as the plan colours it, the units as the histogram, the range picks units", () => {
-  // higher is better (Furnishability): the domain runs reversed, good (pale) left
+  // higher is better (Furnishability): the domain as it is, good at the clay end (right), as ui's ramp means everywhere
   const fur = U({ worse: "lower", target: { better: "higher", value: 90, range: null } }, [{ apartment: "A", room: { key: "a", name: "Bedroom" } as never, value: 100 }, { apartment: "A", room: { key: "b", name: "Living" } as never, value: 80 }, { apartment: "B", room: { key: "a", name: "Bedroom" } as never, value: 70 }]);
   const sf = rangeScale(fur)!;
-  assert.deepEqual(sf.domain, [100, 70]);
-  assert.deepEqual(sf.ticks.map((t) => t.v), [100, 90, 70]);
+  assert.deepEqual(sf.domain, [70, 100]);
+  assert.deepEqual(sf.ticks.map((t) => t.v), [70, 90, 100]);
   assert.equal(sf.ticks[1].strong, true, "the target is the inked tick");
   assert.deepEqual(sf.series, [{ label: "rooms", values: [100, 80, 70] }]);
   assert.deepEqual(keysIn(fur, [75, Infinity]), ["A|a", "A|b"]);
   assert.equal(apartmentValue(fur, "A"), 90, "the selected apartment's marker: the mean of its rooms");
   assert.equal(apartmentValue(fur, "C"), null);
-  // lower is better (a share): good left as it is
+  // lower is better (a share): the domain runs reversed, so the good (low) share is at the clay end
   const hall = U({ percent: true, unit: "apartment", units: "apartments" }, [{ apartment: "A", value: 0.1 }, { apartment: "B", value: 0.2 }]);
-  assert.deepEqual(rangeScale(hall)!.domain, [0.1, 0.2]);
+  assert.deepEqual(rangeScale(hall)!.domain, [0.2, 0.1]);
   assert.equal(figureShare(hall), 0.5);
-  // yes or no: two bins, the good answer left
+  // yes or no: two bins, the good answer at the clay end (right)
   const walk = U({ kind: "yesno", yes: "only through another room", no: "reached directly" }, [{ apartment: "A", yes: true }, { apartment: "B", yes: false }, { apartment: "B", room: { key: "c", name: "Room" } as never, yes: false }]);
   const sw = rangeScale(walk)!;
-  assert.deepEqual([sw.domain, sw.bins, sw.ticks.map((t) => t.label)], [[0, 1], 2, ["reached directly", "only through another room"]]);
+  assert.deepEqual([sw.domain, sw.bins, sw.ticks.map((t) => t.label)], [[1, 0], 2, ["only through another room", "reached directly"]]);
   assert.deepEqual(keysIn(walk, [0, 0.5]), ["B|", "B|c"]);
   // a fixed axis with bands (Shafts)
   const sh = U({ axis: [0, 3], bands: [{ upto: 1, words: "within reach" }, { upto: 2, words: "with a long pipe" }, { upto: null, words: "beyond reach" }] }, [{ value: 0.5 }, { value: 2.5 }]);
-  assert.deepEqual(rangeScale(sh)!.ticks.map((t) => t.v), [0, 1, 2, 3]);
+  assert.deepEqual(rangeScale(sh)!.ticks.map((t) => t.v), [3, 2, 1, 0], "within reach at the clay end");
   assert.equal(rangeScale(U({}, [])), null);
   assert.equal(qualitySummary([1, 2, 3, 4, 5, 6], "7/15 designed · measuring 2"), "7 of 15 designed · measuring 2 · 6 analyses");
 });
@@ -302,7 +307,10 @@ test("the quality section in the source: ui's card in its range mode, the brush 
   assert.match(np, /const choice: ScopeChoice = BUILDING;/, "the building is measured; a selected apartment shows inside the object");
   assert.match(np, /const marker = u && c\.apartment \? apartmentValue\(u, c\.apartment\) : null;/);
   assert.match(np, /ol\.pickMeasure\(r\.id, add\);/, "a click keeps, a second lets go, Shift adds a second measure");
-  assert.match(np, /id === "apartment-furniture-score" && fur \?/, "the apartments with an interior are said inside Furnishability, once");
+  // opened, a measure shows its chart only: no summary sentence, no issues, no long text; how it is measured behind ui's info button
+  assert.ok(!/pf-issues|pf-words|ms-pick|ms-own|Select all|<Expanded|apartment-furniture-score" && fur/.test(np), "nothing listed under the chart");
+  assert.match(np, /note=\{kept && spec \? <InfoButton open=\{info\} onToggle=\{toggleInfo\} \/> : undefined\}/);
+  assert.match(np, /\{kept && info && \(\s*<InfoSection text=\{how\.text\} target=\{how\.target\}>/);
 });
 
 test("the run's headline: the structure's load, the fill's count", () => {
@@ -404,7 +412,7 @@ test("an issue that needs attention carries ui's warn tag, the rest none; a valu
   assert.equal(issueMark("warn"), null);
   assert.equal(issueMark("note"), null);
   assert.equal(issueMark("good"), null);
-  assert.match(src("ui/NumbersPanel.tsx"), /<Tag tone=\{mark\.tone\}>\{mark\.label\}<\/Tag>/);
+  assert.ok(!src("ui/NumbersPanel.tsx").includes("mark.label"), "the panel lists no issues any more (2026-12-16)");
   const long = "39 of 61 rooms with a floor darker than the line of the brief";
   assert.equal(shortValue(`${long} · worst F1-04`), long);
   const css = src("styles/panels.css").replace(/\/\*[\s\S]*?\*\//g, "");

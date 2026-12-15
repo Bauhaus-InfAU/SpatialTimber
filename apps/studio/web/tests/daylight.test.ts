@@ -34,6 +34,7 @@ import type { CanvasModel } from "../src/studio/anchor";
 import type { LayerView } from "../src/studio/layers";
 import { DAYLIGHT } from "../src/studio/look";
 import { rampBlend, rampCssAll } from "../src/studio/perfBrush";
+import { MEASURE_RAMP } from "@spatialtimber/ui";
 import { DEFAULT_SETTINGS, settingsOf } from "../src/studio/settings";
 import {
   DaylightLegend, DaylightRooms, FINE_BUDGET_MS, GLAZED_WORDS, LIVE_MS, cachedSpace, daylightCover, daylightLayer, daylightPending, drawnSpace, floorWindows, legendTitle, liveSpace,
@@ -251,9 +252,9 @@ test("IN99 the field's colours: the shared good-to-bad gradient of every measure
     prev = t;
   }
   assert.ok(Math.abs(fieldT(0) - 3 / 5.5) < 1e-12, "the threshold");
-  // the legend's swatch is the shared gradient's tokens, good to bad
+  // the legend's swatch is ui's ramp, oat (low, dim) to clay (high, bright)
   assert.equal(rampCss(), rampCssAll());
-  assert.ok(rampCss().indexOf("var(--sn-r0)") < rampCss().indexOf("var(--sn-r9)") && !/rgb\(/.test(rampCss()), rampCss());
+  assert.equal(rampCss(), `linear-gradient(90deg, ${MEASURE_RAMP.join(", ")})`);
   // the light at the threshold depth is the threshold; nearer brighter, farther dimmer
   assert.ok(Math.abs(lightLog2(3.75)) < 1e-12 && lightLog2(2) > 1.9 && lightLog2(5) < -1);
   assert.ok(Math.abs(lightLog2(4.4, 4.4)) < 1e-12, "the threshold follows the setting");
@@ -392,7 +393,7 @@ test("the layer (AP62): nothing while the Daylight line is off, whatever is sele
   resetOverlayLine();
   // the legend: one line, the ramp and the hatch at the threshold
   const leg = html(createElement(DaylightLegend, { depth: 4.4, shown: true }));
-  assert.ok(leg.includes("daylight") && leg.includes("bright to dim") && leg.includes("less light than 4.4 m from a full window"), leg);
+  assert.ok(leg.includes("daylight") && leg.includes("dim to bright") && leg.includes("less light than 4.4 m from a full window"), leg);
   assert.equal(html(createElement(DaylightLegend, {})), "", "no legend while no gradient is drawn");
 });
 
@@ -824,8 +825,12 @@ test("H160 the line's one view and its name: the Daylight line draws no dark cel
   assert.equal(litUnitsOf(null, v), null, "nothing fades for the line's focus");
   assert.deepEqual(litUnitsOf([{ apartment: "F1-04", room: "l" }], v), [{ apartment: "F1-04", room: "l" }], "a hovered bar still lights its rooms");
   // every other line as it was
-  const other = { ...base, line: "walk-through-rooms" } as Overlay;
+  const other = { ...base, line: "room-elongation" } as Overlay;
   assert.equal(canvasOverlay(other), other);
+  // the lines ui's marks draw as the Archive does: their own lines, dots and entrance are left out, the rest stays
+  const walk = { ...base, line: "walk-through-rooms", items: [...base.items, item("line", { points: [[0, 0], [1, 1]] }), item("node", { at: [0, 0] }), item("entrance", { at: [0, 0] })] } as Overlay;
+  assert.deepEqual(canvasOverlay(walk).items.map((x) => x.draw), ["area", "label"]);
+  assert.deepEqual(canvasOverlay(walk, false).items.length, 5, "as a second measure it keeps its own drawing");
   assert.deepEqual(litUnitsOf(null, other), [{ apartment: "F1-04", room: "l" }]);
   assert.equal(overlayOf({ ...base, focus: undefined, scope: { kind: "building", label: "", apartments: [] }, target: null, unit: "", tools: null } as never).focus.length, 0);
   // the name: the panel's row, the line that does not apply; the id and the briefs keep "daylight-depth" and "Dark area"

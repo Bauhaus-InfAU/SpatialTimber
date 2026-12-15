@@ -69,7 +69,7 @@ const panel = (up: PerfPanelProps["upToDate"], opened: string[] = ["general", "f
 
 test("a project whose Floor is out of date: the panel shows no number of Floor, Apartments or Walls, names the step that brings each, and shows what the building tells", () => {
   const html = panel(upToDateOf(3, { apartments: floorOutOfDate([V("B1", true), V("B2", false)], [SUB], "S3") }));
-  assert.ok(!html.includes("20 apartments drawn"), "no apartments of the old subdivision");
+  assert.ok(!html.includes("20 apartments drawn") && !html.includes('class="st-sharebar"'), "no apartments of the old subdivision");
   assert.ok(!/Program fit<\/span><span class="st-perf-num">\d/.test(html), "no program fit number");
   assert.match(html, /<div class="pk-card st-ar-perf-item" data-result="fit"[^>]*><button type="button" class="st-perf" data-look="row" data-waiting=""/, "the card waits");
   assert.ok(!html.includes("19 of 20"), "no interiors of the old design");
@@ -87,9 +87,11 @@ test("a project whose Floor is out of date: the panel shows no number of Floor, 
 
 test("every step up to date: its numbers come back; Walls out of date hides only structure and material", () => {
   const all = panel(upToDateOf(3, {}));
-  assert.ok(all.includes("20 apartments drawn") && all.includes("19 of 20 interiors") && all.includes("0.64") && all.includes(MARK));
+  // Program fit opened: its types' rows (its long sentence stands behind the info button now)
+  const ROWS = 'class="st-sharebar" data-id="1r"';
+  assert.ok(all.includes(ROWS) && !all.includes("20 apartments drawn") && all.includes("0.64") && all.includes(MARK));
   const walls = panel(upToDateOf(3, { structure: true }));
-  assert.ok(walls.includes("20 apartments drawn") && walls.includes(MARK));
+  assert.ok(walls.includes(ROWS) && walls.includes(MARK));
   assert.ok(!walls.includes("0.64") && walls.includes("after Walls"));
 });
 

@@ -98,8 +98,11 @@ def test_furnishability_focuses_the_rooms_below_100_and_labels_them(d):
     _, items = of("apartment-furniture-score", d, T_FURN)
     drawn, focus = OV.split_focus(items)
     assert focus == [{"apartment": "F9-01", "room": {"key": "l", "name": "Living room"}}, {"apartment": "F9-01", "room": {"key": "b", "name": "Bedroom"}}]
-    living, bed = drawn
-    assert living["draw"] == "label" and living["issue"] == 0 and living["text"] == "no place for Dining" and living["at"] == W(1.5, 1.5)
+    # every scored room carries its score: the rooms at 100 first (no issue of theirs), then the issues' rooms
+    *full, living, bed = drawn
+    assert full and all(x["draw"] == "label" and x["issue"] is None and x["kind"] == "note" and x["text"] == "100" for x in full)
+    assert living["draw"] == "label" and living["issue"] == 0 and living["text"].endswith(" \u00b7 no place for Dining") and living["at"] == W(1.5, 1.5)
+    assert living["text"].split(" ")[0].replace(".", "").isdigit(), "the score first"
     assert bed["draw"] == "label" and bed["issue"] == 1 and bed["text"] == "79" and bed["at"] == W(4.5, 1.5)
 
 
@@ -374,3 +377,33 @@ def test_the_daylight_line_is_shown_as_daylight_its_id_and_the_briefs_unchanged(
         "No title here at all and a long first sentence that runs on. Then more"
     assert PU.shown_text("hall-share", "Circulation share. The hall") == "Circulation share. The hall"
     assert OV.legend_words("Daylight", "daylight-depth", [{"apartment": "A", "issues": 1}], [{"apartment": "A"}]).startswith("Daylight:")
+
+
+# --------------------------------------------------------------------- the ways from the entrance (2026-12-15) --
+
+def test_access_is_the_archives_routes_in_world_metres(d):
+    """The ways the Archive draws (ui's PlanAccessTree and EfficiencyUnder), for the rows in `ACCESS`: the door tree of
+    the stored values by the plan's letters, a way to every room from the door its parent is entered by, in the world."""
+    from stc.archive import interiors as AI
+    assert OV.ACCESS == ("walk-through-rooms", "hall-share")
+    acc = OV.access_of(d)
+    assert acc["entered_from"] == {"b": "l", "h": "entrance", "k": "l", "l": "h", "t": "h"}      # the plan's letters
+    def near(p, q):        # the Archive's routes are rounded to the millimetre
+        return abs(p[0] - q[0]) < 1e-3 and abs(p[1] - q[1]) < 1e-3
+    assert acc["walk"] == ["b", "k"] and near(acc["entrance"], W(0.5, 0))
+    assert set(acc["routes"]) == set(acc["points"]) == {"b", "h", "k", "l", "t"}
+    # the hall's way starts at the entrance; the living room's runs through the hall and the door between them
+    assert near(acc["routes"]["h"][0], W(0.5, 0)) and near(acc["routes"]["l"][0], W(0.5, 0))
+    assert any(near(q, W(1.5, 1)) for q in acc["routes"]["l"])
+    # the bedroom is reached through the living room: its way starts at the living room's door and ends at its middle
+    assert near(acc["routes"]["b"][0], W(1.5, 1)) and any(near(q, W(4, 1.5)) for q in acc["routes"]["b"])
+    assert acc["routes"]["b"][-1] == acc["points"]["b"] and near(acc["points"]["b"], W(5, 2))
+    # the Archive's own routes, only moved into the world (the frame mirrors x)
+    doors = [{"at": [x * G, y * G], "into": r, "from": f, "entrance": f == "entrance"} for r, f, (x, y) in d.geo().doors]
+    own = AI.routes(PLAN, PLAN["legend"], doors, acc["entered_from"])
+    assert acc["routes"] == {ch: [W(x / G, y / G) for x, y in pts] for ch, pts in own["routes"].items()}
+    assert acc is OV.access_of(d), "kept per plan, doors and door tree"
+    # a design without a door tree, or whose plan is no grid, has no ways
+    bare = dict(VALUES, values={k: v for k, v in VALUES["values"].items() if k != "door-tree"})
+    assert OV.access_of(OV.Design("F9-01", "J1/F9-01/A", bare, PLAN, BRIEF, None)) is None
+    assert OV.access_of(OV.Design("F9-01", "J1/F9-01/A", VALUES, {"legend": PLAN["legend"]}, BRIEF, None)) is None

@@ -80,3 +80,10 @@
 .sn-card .c4gen { display: flex; flex-direction: column; gap: 2px; margin: -4px 0 8px; padding-left: 43px; }
 .sn-card .c4gen-r { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; font-size: 13px; color: var(--st-ink-2); }
 .bp-entry.off .st-row-title { color: var(--st-gray); }
+/* an opened measure's info (ui/MeasureInfo.tsx): the button's row under a card that is one button as a whole, and the
+   section it opens: how the measure is worked out, its target as one quiet last line */
+.ms-info-row { display: flex; justify-content: flex-end; padding: 2px 8px 0; }
+.ms-info { display: flex; flex-direction: column; gap: 6px; padding: 6px 12px 10px; font-size: var(--st-fs-panel-text); line-height: 1.45; color: var(--st-ink-2); }
+.ms-info p { margin: 0; }
+.ms-info-target { font: 10.5px/1.45 var(--st-mono); color: var(--st-gray); }
+.pk-fit-rows { display: block; }

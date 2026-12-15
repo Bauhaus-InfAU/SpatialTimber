@@ -963,6 +963,18 @@ export type PerfOverlayItem =
 /** A room (or with `room` null the whole apartment) that keeps its colour while everything else fades (AP46). */
 export type PerfFocus = { apartment: string; room: RoomRef | null };
 
+/** The ways from the entrance to every room of one design, as the Archive draws them (overlay.py `access_of`,
+ *  2026-12-15): the Archive's walking routes in the world metres of the apartment's floor, the rooms by the plan's
+ *  letters. `routes` per room its way from the door its parent room is entered by; `points` where each way ends;
+ *  `entered_from` the door tree (a room or "entrance"); `walk` the rooms reached only through another room. */
+export type PerfAccess = {
+  entrance: PerfPoint | null;
+  routes: Record<string, PerfPoint[]>;
+  points: Record<string, PerfPoint>;
+  entered_from: Record<string, string>;
+  walk: string[];
+};
+
 export type PerfOverlayAnswer = {
   format: "stc-studio-perf-overlay@1" | "stc-studio-next-perf-overlay@1";   // the second: its name before rebuild R7
   subdivision: string;
@@ -985,6 +997,9 @@ export type PerfOverlayAnswer = {
   computing: number;
   stale: number;
   tools: string | null;
+  /** only with the rows whose plan shows the ways from the entrance (Walk-through rooms, the circulation share): per
+   *  counted apartment its ways */
+  access?: Record<string, PerfAccess>;
 };
 
 /** S5: `edit_state` adds `overlay`, the draft's items of every row with an overlay (the same functions on the draft's

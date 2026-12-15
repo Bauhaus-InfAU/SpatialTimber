@@ -317,7 +317,10 @@ function Generated({ rows, options, ranking, solving, at, sort, onSort, onHover,
         action={(r) => <Use busy={busy} onUse={() => onUse(index(r.id))} />}
         lead={filled ? "" : undefined}
         unknown="-"
+        ramp="high"
       />
+      {/* the chips run the ramp's way, as the Apartment Mix's list (the project lead, 2026-12-15): every column's best is its highest */}
+      <p className="sn-optorder">Deep orange is the highest of this list, pale the lowest.</p>
     </>
   );
 }

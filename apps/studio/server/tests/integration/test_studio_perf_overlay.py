@@ -247,6 +247,21 @@ def test_numbers_md_has_the_check_row_and_the_issues(env):
 
 # --------------------------------------------------------------------------------- S4: the overlay route --
 
+def _access_in_the_rooms(o, drawings):
+    """The `access` of an answer: per counted apartment the ways from its entrance, every point inside the apartment's
+    drawing, a way to every room the door tree enters, the walk-through rooms among them."""
+    for apt, acc in o["access"].items():
+        rooms = {x["key"] for x in drawings[apt]["rooms"]}
+        xs = [x for r in drawings[apt]["rooms"] for lp in r["rings"] for x, _ in lp]
+        ys = [y for r in drawings[apt]["rooms"] for lp in r["rings"] for _, y in lp]
+        assert set(acc) == {"entrance", "routes", "points", "entered_from", "walk"}
+        assert acc["routes"] and set(acc["routes"]) <= set(acc["entered_from"]) <= rooms and set(acc["walk"]) <= set(acc["entered_from"])
+        assert "entrance" in acc["entered_from"].values() and acc["entrance"] is not None
+        for pts in list(acc["routes"].values()) + [[q] for q in acc["points"].values()] + [[acc["entrance"]]]:
+            for x, y in pts:
+                assert min(xs) - 1e-6 <= x <= max(xs) + 1e-6 and min(ys) - 1e-6 <= y <= max(ys) + 1e-6, (apt, x, y)
+
+
 def test_the_overlay_of_every_row_in_world_metres(env):
     p, (j1, _) = env["p"], env["jobs"]
     n = len(JP.t2core()["apartments"])
@@ -285,8 +300,15 @@ def test_the_overlay_of_every_row_in_world_metres(env):
         assert chk["design"] == f"{j1}/F1-02/A" and chk["state"] in (("ok",) if line == "check" else ("ok", "not applicable")), (line, chk)
         if chk["state"] == "not applicable":       # a line whose brief part is missing (no north) or with no room it judges
             assert chk["why"] and chk["mark"] == "none" and not [it for it in o["items"] if it["apartment"] == "F1-02"]
+        # 2026-12-15: the ways from the entrance, as the Archive draws them, only with the two rows that show them
+        assert ("access" in o) == (line in OV.ACCESS), line
+        if line in OV.ACCESS:
+            _access_in_the_rooms(o, drawings)
     hs = ok("performance_overlay", {"folder": str(p), "line": "hall-share", "scope": {"floor": 1}})
     assert hs["overlay"] is False and hs["items"] == [] and hs["focus"] == [] and all(a["apartment"].startswith("F1-") for a in hs["apartments"])
+    # the circulation share has no items, but its plan shows the ways from the entrance (ui's EfficiencyUnder)
+    assert set(hs["access"]) == {a["apartment"] for a in hs["apartments"] if a["state"] == "ok"} and hs["access"]
+    _access_in_the_rooms(hs, drawings)
     one = ok("performance_overlay", {"folder": str(p), "line": "check", "scope": {"apartments": ["F2-02"]}})
     assert [a["apartment"] for a in one["apartments"]] == ["F2-02"] and all(it["apartment"] == "F2-02" for it in one["items"])
 

@@ -14,6 +14,7 @@ the edit card does ("Living", "Bedroom 2"). Points are world metres of the canva
   first, and with `geometry` the drawing items of its overlay (each item names its issue by index in `issues`).
 - `decorate(p, sid, answer, aps, files)`: the fields S2 adds to the answer of `performance` (`perf.rows`).
 - `overlay(p, sid, line, scope, preview, draft)`: the answer of the route `performance_overlay` (S4).
+- `access_of(d)`: the ways from the entrance to every room of one design, as the Archive draws them (`ACCESS` lines).
 - `edit_overlay(...)`: the draft's items of every overlay row for `edit_state` (S5).
 - `issue_lines(answer)`: the issues of each row in words for `numbers.md` (S6).
 
@@ -57,6 +58,9 @@ OVERLAY = (CHECK, "apartment-furniture-score", "daylight-depth", "zoning-paths",
            "room-elongation", "sleeping-beside-day-zone", "room-corners", "door-depth", "hall-daylight", "north-only-rooms",
            "shafts")
 ISSUE_LINES = OVERLAY + ("apartment-type-drawn",)
+# the rows whose plan shows the ways from the entrance the way the Archive does (ui's PlanAccessTree for the
+# walk-through rooms, ui's EfficiencyUnder for the circulation share): their answer carries `access` (`access_of`)
+ACCESS = ("walk-through-rooms", "hall-share")
 # "shafts" (H312) is a building measure of its own: its row and overlay come from `shafts.py`, never from a design's values
 MARK_SLACK = 0.1            # perfMark.ts MARK_SLACK
 EPS = 1e-9
@@ -482,20 +486,28 @@ def _furniture(d: Design, mark, t, files, g):
     vc = (d.doc.get("check") or {}).get("furnisher") or {}
     miss_vc = {k: (x or {}).get("missing_steps") for k, x in (vc.get("rooms") or {}).items()}
     sets = (d.doc.get("internals") or {}).get("furniture-set") or {}
-    rows = []
+    rows, full = [], []
     for c, s in rooms.items():
         pl = d.L(c)
         miss = miss_vc.get(pl) or (sets.get(c) or {}).get("missing") or []
-        if _num(s) is None or (s >= 100 and not miss):
+        if _num(s) is None:
+            continue
+        if s >= 100 and not miss:
+            full.append((s, pl))
             continue
         rows.append((s, pl, [str(m) for m in miss]))
     rows.sort(key=lambda r: (r[0], r[1]))
     issues, items = [], []
+    # every scored room carries its score on the plan (one rule: a room without a number is not scored, the hall); a
+    # room at 100 is no issue, so its label belongs to none
+    if g:
+        for s, pl in sorted(full, key=lambda r: r[1]):
+            _keep(items, _label(d, g, pl, "note", None, _a1(s)))
     for s, pl, miss in rows:
         k = len(issues)
         if miss:
             issues.append(_issue("apartment-furniture-score", d, pl, f"{d.short(pl)}: no place for {PW.and_list(miss)} ({_a1(s)})", s, "bad"))
-            txt = f"no place for {PW.and_list(miss)}"
+            txt = f"{_a1(s)} · no place for {PW.and_list(miss)}"
         else:
             issues.append(_issue("apartment-furniture-score", d, pl, f"{d.short(pl)}: {_a1(s)} of 100", s, "warn"))
             txt = _a1(s)
@@ -1149,6 +1161,47 @@ def apartments_of(line: str, aps: list[dict], designs: dict, x: dict | None, tar
     return out_apts, items, issues
 
 
+_access_memo: dict = {}
+
+
+def access_of(d: Design) -> dict | None:
+    """The ways from the entrance to every room of one design, as the Archive draws them (2026-12-15): the walking
+    routes of `stc.archive.interiors.routes` (the Archive's own, on the design's plan, its doors and the door tree of
+    its stored values), every point in the world metres of the canvas. {entrance, routes {room: [points]}, points
+    {room: point}, entered_from {room: room or "entrance"}, walk [the walk-through rooms]}, the rooms by the plan's
+    letters; None for a design without a door tree or a plan that is no grid. Nothing is measured here: the door tree
+    and the walk-through rooms are the stored values', the routes only say where a walker goes."""
+    g = d.geo()
+    parent = {c: p for c, p in _parent(d).items() if isinstance(c, str) and isinstance(p, str)}
+    if g is None or not parent:
+        return None
+    doors = [{"at": [mid[0] * g.G, mid[1] * g.G], "into": room, "from": frm, "entrance": frm in ("entrance", "?entrance")}
+             for room, frm, mid in g.doors]
+    walk = sorted(d.L(c) for c in ((d.V.get("walk-through-rooms") or {}).get("rooms") or []))
+    key = repr((d.plan.get("grid"), sorted(parent.items()), doors, (g.sx, g.sy, g.ox, g.oy, g.G), walk))
+    hit = _access_memo.get(key)
+    if hit is not None:
+        return hit
+    try:
+        from stc.archive import interiors as AI
+        if abs(g.G - AI.G) > 1e-9:
+            return None
+        r = AI.routes({"grid": [str(row) for row in d.plan["grid"]]}, d.legend, doors, parent)
+    except Exception:   # noqa: BLE001  (a plan the routes cannot walk: no ways drawn for it)
+        return None
+
+    def w(pt):
+        return g.W(pt[0] / g.G, pt[1] / g.G)
+    out = {"entrance": w(r["entrance"]) if r.get("entrance") else None,
+           "routes": {ch: [w(q) for q in pts] for ch, pts in sorted(r["routes"].items()) if len(pts) > 1},
+           "points": {ch: w(q) for ch, q in sorted(r["points"].items()) if ch in parent},
+           "entered_from": dict(sorted(parent.items())), "walk": walk}
+    if len(_access_memo) > 400:
+        _access_memo.clear()
+    _access_memo[key] = out
+    return out
+
+
 def legend_words(title: str, line: str, apts: list[dict], issues: list) -> str:
     if line == CHECK:
         n = sum(1 for a in apts if a["value"] is False)
@@ -1205,11 +1258,17 @@ def overlay(p, sid: str, line: str, scope, preview: dict | None = None, draft: s
     has = line in OVERLAY
     out_apts, items, issues = apartments_of(line, aps, designs, x, target, files, geometry=has)
     drawn, focus = split_focus(items) if has else ([], [])
-    return {"format": FORMAT, "subdivision": sid, "line": line, "title": title, "overlay": has, "scope": sc, "target": target, "unit": unit,
-            "apartments": out_apts, "items": drawn, "focus": focus, "issues": issues[:MAX_ISSUES] if not has else issues,
-            "legend": legend_words(title, line, out_apts, issues),
-            "computing": sum(1 for ap in aps if ap["state"] == "computing" or ap.get("computing")) + (stamp_id is None and queue),
-            "stale": sum(1 for ap in aps if ap["stale"]), "tools": stamp_id}
+    out = {"format": FORMAT, "subdivision": sid, "line": line, "title": title, "overlay": has, "scope": sc, "target": target, "unit": unit,
+           "apartments": out_apts, "items": drawn, "focus": focus, "issues": issues[:MAX_ISSUES] if not has else issues,
+           "legend": legend_words(title, line, out_apts, issues),
+           "computing": sum(1 for ap in aps if ap["state"] == "computing" or ap.get("computing")) + (stamp_id is None and queue),
+           "stale": sum(1 for ap in aps if ap["stale"]), "tools": stamp_id}
+    if line in ACCESS:
+        # the ways from the entrance of every design the row counts, as the Archive draws them
+        counted = {e["apartment"] for e in out_apts if e["state"] == "ok"}
+        acc = {a: access_of(d) for a, d in sorted(designs.items()) if d is not None and a in counted}
+        out["access"] = {a: x for a, x in acc.items() if x}
+    return out
 
 
 # ------------------------------------------------------------------------------------- S5: the editor's draft --

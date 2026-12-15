@@ -3,8 +3,10 @@
 // or apartments), a marker at the selected apartment's value and two handles. The range picks the units whose value
 // lies in it; the panel brushes them (ui/usePerfOverlay.ts `setBrush`), so the plan and the 3D view keep their colours
 // and everything else steps back, as the strip's brush did before (studio/perfBrush.ts, IN95).
-// The ramp runs from the good end (pale, left) to the bad end (clay, right), as the plan colours the same units
-// (studio/perfBrush.ts `paintOf`, ui/MeasurePaint.tsx): a value's colour on the card is its colour on the plan.
+// The ramp runs from the bad end (oat, left) to the good end (clay, right), the way ui's range bar reads in the Archive
+// and the Apartment Mix (a domain may run reversed so better stays at the clay end; the project lead, 2026-12-15), as
+// the plan colours the same units (studio/perfBrush.ts `paintOf`, ui/MeasurePaint.tsx): a value's colour on the card is
+// its colour on the plan.
 // Pure: no React.
 import type { PerfUnits, PerfUnitValue } from "./contract";
 import { stripOf, unitKey } from "./perfBrush";
@@ -15,7 +17,8 @@ export type Range = [number, number];
 
 /** What ui's RangeBar takes of a measure, without the range itself and its setter. */
 export type RangeScale = {
-  /** the ramp's ends, good first: reversed ([100, 70]) when higher is better */
+  /** the ramp's ends, the bad one first (left, oat) and the good one last (right, clay): reversed ([6, 0]) when lower
+   *  is better */
   domain: [number, number];
   ticks: { v: number; label?: string; strong?: boolean }[];
   bins: number;
@@ -24,7 +27,7 @@ export type RangeScale = {
 };
 
 const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
-/** A unit's value on the ramp: a yes/no line counts 0 (the good answer) or 1. */
+/** A unit's value on the ramp: a yes/no line counts 0 (the good answer, at the clay end) or 1. */
 export const rangeValue = (x: PerfUnitValue, u: Pick<PerfUnits, "kind">): number | null => (u.kind === "yesno" ? (x.yes ? 1 : 0) : num(x.value) ? x.value : null);
 
 /** The scale of a measure's units; null without a unit that has a value. */
@@ -32,7 +35,7 @@ export function rangeScale(u: PerfUnits): RangeScale | null {
   const values = u.values.map((x) => rangeValue(x, u)).filter(num);
   if (!values.length) return null;
   if (u.kind === "yesno") {
-    return { domain: [0, 1], ticks: [{ v: 0, label: u.no ?? "no" }, { v: 1, label: u.yes ?? "yes" }], bins: 2, format: (v) => (v < 0.5 ? u.no ?? "no" : u.yes ?? "yes"), series: [{ label: u.units, values }] };
+    return { domain: [1, 0], ticks: [{ v: 1, label: u.yes ?? "yes" }, { v: 0, label: u.no ?? "no" }], bins: 2, format: (v) => (v < 0.5 ? u.no ?? "no" : u.yes ?? "yes"), series: [{ label: u.units, values }] };
   }
   const s = stripOf(u);
   let lo = s.lo ?? Math.min(...values);
@@ -40,7 +43,7 @@ export function rangeScale(u: PerfUnits): RangeScale | null {
   // a range target is placed by its distance on the strip: here the values' own span
   if (u.target?.better === "range") [lo, hi] = [Math.min(...values), Math.max(...values)];
   if (hi - lo < 1e-9) hi = lo + (Math.abs(lo) > 1e-9 ? Math.abs(lo) * 0.1 : 1);
-  const domain: [number, number] = s.worse === "higher" ? [lo, hi] : [hi, lo];
+  const domain: [number, number] = s.worse === "higher" ? [hi, lo] : [lo, hi];
   const format = (v: number) => unitValueWords(Math.max(lo, Math.min(hi, v)), u);
   const t = u.target && u.target.better !== "range" && num(u.target.value) && u.target.value > lo && u.target.value < hi ? u.target.value : null;
   const bands = (u.bands ?? []).map((b) => b.upto).filter((v): v is number => num(v) && v > lo && v < hi);
@@ -55,7 +58,11 @@ export const within = (v: number | null, r: Range): boolean => v !== null && v >
 
 /** The units (their keys) whose value lies in the range: what the range brushes on the plan. */
 export function keysIn(u: PerfUnits, r: Range): string[] {
-  return u.values.filter((x) => within(rangeValue(x, u), r)).map(unitKey);
+  // a fixed axis (the furniture score from 70, as the Archive's) holds values beyond its low end at that end: a range
+  // that starts there takes them in, as ui's range bar does at the high end
+  const lo = u.kind === "number" ? stripOf(u).lo : null;
+  const from: Range = lo !== null && r[0] <= lo + 1e-9 ? [-Infinity, r[1]] : r;
+  return u.values.filter((x) => within(rangeValue(x, u), from)).map(unitKey);
 }
 
 /** The value of one apartment on the ramp: its own unit's, else the mean of its rooms'; null when it has none. */

@@ -3,13 +3,15 @@
 // more apartments selected: their rooms in the room colours, everything else (the other apartments, the corridors, the
 // cores) ghosts as in the old demonstrator (EXTENSION_3D ghost: faces in their own colour near transparent, room edges
 // light; a selection hides no storey, build.ts storeysShown). A measure shown in the Performance panel (its paint,
-// ui/MeasurePaint.tsx) overrides both: every room or apartment with a value on the oat to clay ramp, a room the measure
+// ui/MeasurePaint.tsx) overrides both: every room or apartment with a value on the oat to clay ramp (good clay, poor
+// oat, as the plan and the Archive read it; the project lead, 2026-12-15), a room the measure
 // leaves out in an apartment it measures a ghost (as the plan fades it), an apartment without any value missing; with
 // apartments selected the others are ghosts in their measure colours. A place
 // in the floor plan without an apartment (no type colour) is missing too: no face, a drifting hatch (build.ts,
 // Extension3D.tsx). Every line is a darker hue of its own face (`roomLine3D`). Pure: no React, no three.
-import { EXTENSION_3D, MEASURE_RAMP, rampColour, roomGroup, roomLine3D } from "@spatialtimber/ui";
+import { EXTENSION_3D, MEASURE_NONE, rampColour, roomGroup, roomLine3D } from "@spatialtimber/ui";
 import type { Extension3DTheme, Site3DState } from "@spatialtimber/ui";
+import { goodness } from "../../studio/perfBrush";
 import type { Paint, PaintUnit } from "../../studio/perfBrush";
 import type { SelectionItem } from "../../studio/contract";
 
@@ -55,8 +57,9 @@ function byApartment(p: Paint): Map<string, { all: PaintUnit | null; rooms: Map<
   }
   return out;
 }
-/** A unit's colour on the measure ramp (one that misses its target at the ramp's end, as the plan's accent). */
-const unitColour = (u: PaintUnit): string => (u.miss ? MEASURE_RAMP[MEASURE_RAMP.length - 1] : rampColour(u.t));
+/** A unit's colour on the measure ramp: good clay, poor oat (`u.t` runs from good to bad, so the ramp takes its
+ *  goodness); one that misses its target stands at the ramp's poor end. */
+export const unitColour = (u: PaintUnit): string => rampColour(u.miss ? 0 : goodness(u.t));
 
 /** The colours of one picture: the apartments' type colours (`typeOf`: an apartment's colour as the floor's layout gives
  *  it, ui's TYPE_COLOUR; null for a place without an apartment), the selection, the measure's paint, the theme. */
@@ -80,7 +83,8 @@ export function colours(a: {
   };
   if (a.walls) {
     // the walls carry the picture: the rooms, cores and corridors ghosts (at analysis.roomsUnderWalls, Extension3D.tsx)
-    const g = (apt: string): Face => typed(apt, "faded");
+    // in ui's neutral, not their type colours (the project lead, 2026-12-16: no room colour under an analysis)
+    const g = (apt: string): Face => (isTyped(apt) ? face(MEASURE_NONE, "faded", T) : typed(apt, "faded"));
     return { mode: "walls", dark: a.dark, T, apartment: g, room: g, shared: white("faded"), selected, typed: isTyped };
   }
   if (a.paint && a.paint.units.length) {
@@ -106,8 +110,8 @@ export function colours(a: {
       const x = by.get(apt);
       if (!x) return MISSING(T);
       const u = x.rooms.get(r.key) ?? x.all;
-      // a room the measure leaves out (a bathroom under Daylight): a ghost in its room colour, as the plan fades it
-      return u ? face(unitColour(u), "solid", T) : face(T.room[roomGroup(r.type)], "faded", T, T.roomLine[roomGroup(r.type)]);
+      // a room the measure leaves out (a bathroom under Daylight): a ghost in ui's neutral, as the plan's ground
+      return u ? face(unitColour(u), "solid", T) : face(MEASURE_NONE, "faded", T);
     };
     return { mode: "measure", dark: a.dark, T, apartment, room, shared: white(selected.size ? "faded" : "solid"), selected, typed: isTyped };
   }

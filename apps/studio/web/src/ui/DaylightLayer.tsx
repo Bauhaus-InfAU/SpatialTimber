@@ -7,10 +7,11 @@
 // room or an apartment alone shows nothing (AP62). It is the line's one view: the measure's dark cells are not drawn over
 // it (ui/PerfLayer.tsx), the line's number keeps today's rule (`qual`, AP61 open point 6). At the rooms' and the
 // furniture level the gradient replaces the room colour: the field of each daylight space as a small image the browser
-// smooths, clipped to its rooms, along the shared good-to-bad gradient of every measure (IN99: bright the good end, dim
-// the bad end); in a habitable room or separate kitchen (an open kitchen
-// zone counted with the room it opens onto) the floor past the threshold (`daylight.depth_m`, 3.75 m) hatched as the
-// analyses hatch (dark grey, --st-ink-2, 7 px at 45 degrees, AP46) along the smooth threshold line; a hall, a bathroom or a WC
+// smooths, clipped to its rooms, along ui's measure ramp the way the Archive draws daylight (ui's DaylightUnder; the
+// project lead, 2026-12-15): lit clay at the window, dim oat inward; in a habitable room or separate kitchen (an open
+// kitchen zone counted with the room it opens onto) the floor past the threshold (`daylight.depth_m`, 3.75 m) hatched
+// in a fixed dark with its outline (7 px at 45 degrees, lines 1.8 px, outline 1.5 px, as ui's DaylightUnder), so the dim
+// floor draws the eye on oat in both themes; a hall, a bathroom or a WC
 // lit by its own facade or in the dim end, never hatched; the furniture, walls, doors and labels over it as over the room
 // colour. Nothing at the outline level or in any measure. The legend is one line above the frame's. The plan editor shows
 // the same in the apartment it edits while the line covers it (ui/editor/EditorLayer.tsx hands `DaylightRooms` to its
@@ -28,15 +29,16 @@
 // more to compute in one render than a frame's budget) a changed space is drawn from the coarser field (every 0.31 m,
 // window pieces every 0.156 m: WINDOWS.md 4 "Speed") and the fine one (every 0.156 m, pieces every 0.078 m) follows in
 // idle chunks once the change has settled; every other space comes from the cache.
-import { useContext, useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useContext, useEffect, useId, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
+import { MeasureLegend } from "@spatialtimber/ui";
 import { ringsPath } from "../design/model";
 import type { Placed, XY } from "../design/model";
 import { inRings } from "../studio/canvasDraw";
 import type { DrawnLists } from "../studio/canvasDraw";
-import { DAYLIGHT_LINE, apartmentLight, darkArea, darkLoops, daylightField, daylightSpaces, facadeSides, fieldImage, imageBox, legendWords, litKey, loopsPathOf, rampCss } from "../studio/daylight";
+import { DAYLIGHT_LINE, apartmentLight, darkArea, darkLoops, daylightField, daylightSpaces, facadeSides, fieldImage, imageBox, legendWords, litKey, loopsPathOf } from "../studio/daylight";
 import type { DaylightSpace, LitWindow, RampStops } from "../studio/daylight";
-import { RAMP_TOKENS } from "../studio/perfBrush";
+import { RAMP_RGB } from "../studio/perfBrush";
 import type { CanvasLayer, LayerView } from "../studio/layers";
 import { scopeFor } from "../studio/perfOverlay";
 import { DEFAULT_SETTINGS } from "../studio/settings";
@@ -47,8 +49,11 @@ import { overlayLineNow, secondLine, shownLine, usePerfOverlay } from "./usePerf
 import type { OverlayLine } from "./usePerfOverlay";
 import { useWindowsForWalls, windowOpen, windowsNow } from "./WindowsLayer";
 
-/** The hatch of the analyses (AP46; PerfLayer LOOK): 7 px apart at 45 degrees, lines of 1.4 px in the second ink (--st-ink-2). */
-export const HATCH = { gap: 7, line: 1.4, ink: "var(--st-ink-2)" } as const;
+/** The hatch of the dim floor, as ui's DaylightUnder draws it in the Archive: 7 px apart at 45 degrees, lines of 1.8 px
+ *  and the outline 1.5 px in a dark that is the same in both themes, so it holds on the ramp's oat end.
+ *  TODO(ui): ui keeps its own dark for this (DaylightUnder's, #2B2925) to itself; until it gives it out, ui's fixed ink
+ *  token stands in for it. */
+export const HATCH = { gap: 7, line: 1.8, outline: 1.5, ink: "var(--st-ink-fixed)" } as const;
 
 // ── what is drawn of a space, kept per geometry, light and threshold ──
 
@@ -61,45 +66,17 @@ const FIELD: Record<Quality, { n: number; div: number }> = { fine: { n: 4, div: 
 export type DrawnSpace = { image: string; box: { x: number; y: number; w: number; h: number }; hatch: string | null; dark: number; method: "facade" | "sky"; quality: Quality };
 // ── the colours: the shared gradient (IN99) ──
 
-/** Steps of grey from pale to dark: the gradient where no stylesheet is there to read (a render without a page). */
-export const GREY_STOPS: RampStops = RAMP_TOKENS.map((_, k) => {
-  const v = Math.round(236 - (k * 120) / (RAMP_TOKENS.length - 1));
+/** The field's colours, bright first: ui's measure ramp from clay (lit, at the window) to oat (dim), the same in both
+ *  themes. The field places a spot from bright (0) to dim (1) (studio/daylight.ts `fieldT`), so the stops run the
+ *  ramp from its clay end. */
+export const LIGHT_STOPS: RampStops = [...RAMP_RGB].reverse();
+/** Steps of grey from pale to dark: stops for a test that wants colours of its own. */
+export const GREY_STOPS: RampStops = Array.from({ length: 10 }, (_, k) => {
+  const v = Math.round(236 - (k * 120) / 9);
   return [v, v, v] as const;
 });
 const stopsKey = (stops: RampStops): string => stops.map((c) => c.join(",")).join(";");
 
-/** A CSS colour as RGB (#rgb, #rrggbb, rgb()/rgba()); null when it is none of these. */
-export function rgbOf(css: string): [number, number, number] | null {
-  const t = css.trim();
-  let m = /^#([0-9a-f]{6})$/i.exec(t);
-  if (m) return [0, 2, 4].map((k) => parseInt(m![1].slice(k, k + 2), 16)) as [number, number, number];
-  m = /^#([0-9a-f]{3})$/i.exec(t);
-  if (m) return [0, 1, 2].map((k) => parseInt(m![1][k] + m![1][k], 16)) as [number, number, number];
-  m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(t);
-  return m ? [Math.round(+m[1]), Math.round(+m[2]), Math.round(+m[3])] : null;
-}
-
-/** The shared gradient's steps as the page's theme gives them (perfBrush `RAMP_TOKENS` on :root). */
-export function readStops(): RampStops {
-  if (typeof document === "undefined" || typeof getComputedStyle !== "function") return GREY_STOPS;
-  const cs = getComputedStyle(document.documentElement);
-  const out = RAMP_TOKENS.map((v) => rgbOf(cs.getPropertyValue(v)));
-  return out.every((c) => c) ? (out as [number, number, number][]) : GREY_STOPS;
-}
-
-/** The gradient's steps, read again when the theme changes (studio/theme.ts sets `data-theme` on <html>). */
-export function useRampStops(): RampStops {
-  const [stops, setStops] = useState<RampStops>(readStops);
-  useEffect(() => {
-    if (typeof document === "undefined" || typeof MutationObserver === "undefined") return undefined;
-    const el = document.documentElement;
-    const o = new MutationObserver(() => setStops(readStops()));
-    o.observe(el, { attributes: true, attributeFilter: ["data-theme"] });
-    setStops(readStops());
-    return () => o.disconnect();
-  }, []);
-  return stops;
-}
 
 const KEEP = 160;
 const drawnCache = new Map<string, DrawnSpace>();
@@ -107,7 +84,7 @@ const spaceKey = (sp: DaylightSpace, depth: number, lit: readonly LitWindow[] | 
   `${q}|${depth}|${stopsKey(stops)}|${sp.part}|${sp.grid.g},${sp.grid.ox},${sp.grid.oy}|${sp.cells.map((c) => c.join(",")).join(" ")}|${sp.windows.map((w) => w.flat().join(",")).join(" ")}|${litKey(lit)}`;
 
 /** The drawing of a space from the cache when computed already (null: not yet). */
-export function cachedSpace(sp: DaylightSpace, depth: number, lit: readonly LitWindow[] | null = null, q: Quality = "fine", stops: RampStops = GREY_STOPS): DrawnSpace | null {
+export function cachedSpace(sp: DaylightSpace, depth: number, lit: readonly LitWindow[] | null = null, q: Quality = "fine", stops: RampStops = LIGHT_STOPS): DrawnSpace | null {
   const k = spaceKey(sp, depth, lit, q, stops);
   const hit = drawnCache.get(k);
   if (!hit) return null;
@@ -118,7 +95,7 @@ export function cachedSpace(sp: DaylightSpace, depth: number, lit: readonly LitW
 
 /** The drawing of a space at a threshold, rule A from its own windows or (with `lit`, D2) method C through those, from
  *  the cache (computed once per geometry, light, threshold and fineness). */
-export function drawnSpace(sp: DaylightSpace, depth: number, lit: readonly LitWindow[] | null = null, q: Quality = "fine", stops: RampStops = GREY_STOPS): DrawnSpace {
+export function drawnSpace(sp: DaylightSpace, depth: number, lit: readonly LitWindow[] | null = null, q: Quality = "fine", stops: RampStops = LIGHT_STOPS): DrawnSpace {
   const hit = cachedSpace(sp, depth, lit, q, stops);
   if (hit) return hit;
   const f = daylightField(sp, { windows: lit }, FIELD[q].n, FIELD[q].div);
@@ -209,7 +186,7 @@ export const daylightPending = (): number => pending.size;
 /** The drawing of a space in a slot (a plan's instance and room): the fine field when cached; else the fine one at once
  *  unless a change is live (a window being dragged, the slot's drawing changed within LIVE_MS, the render's budget
  *  spent), when the coarse field is drawn now and the fine one asked for once the change has settled. */
-export function liveSpace(slot: string, sp: DaylightSpace, depth: number, lit: readonly LitWindow[] | null, stops: RampStops = GREY_STOPS): DrawnSpace {
+export function liveSpace(slot: string, sp: DaylightSpace, depth: number, lit: readonly LitWindow[] | null, stops: RampStops = LIGHT_STOPS): DrawnSpace {
   const key = spaceKey(sp, depth, lit, "fine", stops);
   const fine = cachedSpace(sp, depth, lit, "fine", stops);
   const t = now();
@@ -337,9 +314,13 @@ export const legendTitle = (by: LitBy | null): string => (by === "windows" || by
 /** The legend's plain line on the walls (AP65). */
 export const GLAZED_WORDS = "walls without a placed window count as fully glazed";
 
-/** The one-line legend (WINDOWS.md 5): the ramp bright to dim, the hatch's meaning at the threshold, the walls without a
- *  window fully glazed; above the frame's legend; "with your windows" while a room shown has a placed window (D2). Shown
- *  while a gradient is drawn (`shown` forces it and `by` its light, for the tests). */
+/** What the legend says of the ramp, as ui's legend of the Archive's daylight: oat (left) the dim end, clay the bright. */
+export const RAMP_WORDS = "light from the windows: dim to bright";
+
+/** The one-line legend (WINDOWS.md 5), in ui's marks as the Archive's (MeasureLegend: the ramp from dim to bright, the
+ *  dark hatch): the hatch's meaning at the threshold, the walls without a window fully glazed; above the frame's
+ *  legend; "with your windows" while a room shown has a placed window (D2). Shown while a gradient is drawn (`shown`
+ *  forces it and `by` its light, for the tests). */
 export function DaylightLegend({ depth = DEFAULT_SETTINGS.daylight.depth, shown, by }: { depth?: number; shown?: boolean; by?: LitBy }) {
   const lit = useSyncExternalStore(subscribeLive, litNow, () => null);
   if (!(shown ?? !!lit)) return null;
@@ -347,12 +328,7 @@ export function DaylightLegend({ depth = DEFAULT_SETTINGS.daylight.depth, shown,
   return (
     <div className="dl-legend" aria-label="Daylight">
       <b>{legendTitle(by ?? lit)}</b>
-      <span>
-        <i className="dl-ramp" style={{ background: rampCss() }} /> {w.ramp}
-      </span>
-      <span>
-        <i className="dl-hatch" /> {w.hatch}
-      </span>
+      <MeasureLegend items={[{ mark: "ramp", label: RAMP_WORDS }, { mark: "shade", label: w.hatch }]} />
       <span className="dl-glazed">{GLAZED_WORDS}</span>
     </div>
   );
@@ -383,8 +359,8 @@ export function DaylightRooms({ d, dy, rooms, u, depth = DEFAULT_SETTINGS.daylig
 }): ReactNode {
   const ctx = useContext(WallsContext);
   const id = useId();
-  // the field's colours: the shared gradient as the theme gives it (IN99)
-  const stops = useRampStops();
+  // the field's colours: ui's measure ramp, lit clay to dim oat
+  const stops = LIGHT_STOPS;
   // drawn again when a window changes or moves, and when the fine fields of a settled change are ready
   useWindowsForWalls();
   useSyncExternalStore(subscribeRefined, refinedNow, refinedNow);
@@ -431,6 +407,7 @@ export function DaylightRooms({ d, dy, rooms, u, depth = DEFAULT_SETTINGS.daylig
             </clipPath>
             <image href={dr.image} x={dr.box.x} y={dr.box.y} width={dr.box.w} height={dr.box.h} preserveAspectRatio="none" clipPath={`url(#${clip})`} />
             {dr.hatch && <path d={dr.hatch} className="dl-dark" fill={`url(#${id}h)`} fillRule="evenodd" clipPath={`url(#${clip})`} />}
+            {dr.hatch && <path d={dr.hatch} className="dl-dark-line" fill="none" style={{ stroke: HATCH.ink }} strokeWidth={u(HATCH.outline)} clipPath={`url(#${clip})`} />}
           </g>
         );
       })}
@@ -473,7 +450,7 @@ export const daylightLayer: CanvasLayer = {
   tool: "daylight",
   key: "",
   label: "Daylight",
-  title: "Daylight while its line in the numbers is turned on: bright to dim, hatched past the threshold",
+  title: "Daylight while its line in the numbers is turned on: lit clay at the window to dim oat, hatched past the threshold",
   enabled: true,
   inSelect: true,
   render: (view) => {

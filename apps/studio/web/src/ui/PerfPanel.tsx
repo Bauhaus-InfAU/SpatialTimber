@@ -17,7 +17,7 @@
 // and up to date (`upToDate`, studio/perfKnown.ts), else waiting, with the step that brings it ("after Floor").
 // 2026-12-15: while the outline is too large for the structure model the Structure card reads "outline too large" in
 // caution, before and after a run (building/outlineCheck.ts; Walls skips the structure then).
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { LayerRow, PerformanceCard, Section, ShareBars, SplitBar, utilRangeSpec } from "@spatialtimber/ui";
 import type { ShareRow } from "@spatialtimber/ui";
@@ -35,6 +35,8 @@ import { tooLarge } from "../building/outlineCheck";
 import { precheck } from "../site/precheck";
 import type { Building } from "./useBuilding";
 import { useSettings } from "./useSettings";
+import { InfoButton, InfoRow, InfoSection } from "./MeasureInfo";
+import { setFitPaint } from "./MeasurePaint";
 
 export type PerfPanelProps = {
   step: Step;
@@ -78,9 +80,24 @@ export function generalSummary(row: (k: string) => string, outline: boolean): st
   return outline ? `${row("gross")} gross · ${row("units")} apts` : "no outline yet";
 }
 
+/** How the two results are worked out, for their info sections. */
+export const FIT_HOW = "The share of each apartment type among the apartments drawn, against the share the programme asks for; the figure is how much of the goal the drawn mix covers.";
+export const STRUCTURE_HOW = "How much of its capacity each slab cell and each carrying wall uses under the building's load, worked out by the structure model; the figure is the value 99 % of the slab stays below.";
+
 export function PerfPanel(p: PerfPanelProps) {
   const S = useSettings();
   const [fitOpen, setFitOpen] = useState(() => !!p.opened?.includes("fit"));
+  const [fitInfo, setFitInfo] = useState(false);
+  const [stInfo, setStInfo] = useState(false);
+  // Program fit opened: the plan shows each apartment in its type's colour on the neutral ground, no room colours
+  const types = p.instead === undefined && fitOpen ? p.typeApartments ?? null : null;
+  const fitKey = types ? Object.entries(types).map(([n, ids]) => `${n}:${typeColour(S, { name: n })}:${ids.join(",")}`).join("|") : "";
+  useEffect(() => {
+    if (!fitKey || !types) return;
+    setFitPaint(Object.fromEntries(Object.entries(types).flatMap(([n, ids]) => ids.map((id) => [id, typeColour(S, { name: n })] as const))));
+    return () => setFitPaint(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitKey]);
   const st = useSyncExternalStore(onStructure, structureNow, structureNow);
   if (p.instead !== undefined) return <div className="sn-perf">{p.instead}</div>;
   const pr = p.s.prepared;
@@ -134,16 +151,23 @@ export function PerfPanel(p: PerfPanelProps) {
               label={fit.name}
               value={fit.value}
               share={fitShare}
-              meter={fit.bar ? <SplitBar keys={false} label="The types drawn" parts={fit.bar.map((t) => ({ id: t.name, label: t.name, value: t.share, colour: colour(t.name) }))} /> : undefined}
+              selected={fitOpen}
+              meter={
+                // opened, the detail takes the place of the folded share bar (the project lead, 2026-12-16): one row per
+                // type, in the same raised card as any other opened measure (ui's selected card)
+                fitOpen && facts.drawn ? (
+                  <span className="pk-fit-rows" onMouseLeave={() => hot(null)}>
+                    <ShareBars rows={fitRows(facts.drawn, facts.goal, colour)} onHot={hot} />
+                  </span>
+                ) : fit.bar ? (
+                  <SplitBar keys={false} label="The types drawn" parts={fit.bar.map((t) => ({ id: t.name, label: t.name, value: t.share, colour: colour(t.name) }))} />
+                ) : undefined
+              }
               onClick={() => setFitOpen((x) => !x)}
             />
           )}
-          {fitOpen && (
-            <div className="pk-detail" onMouseLeave={() => hot(null)}>
-              <p>{fit.line}</p>
-              {!fit.empty && facts.drawn && <ShareBars rows={fitRows(facts.drawn, facts.goal, colour)} onHot={hot} />}
-            </div>
-          )}
+          {fitOpen && !fit.empty && <InfoRow open={fitInfo} onToggle={() => setFitInfo((x) => !x)} />}
+          {fitOpen && !fit.empty && fitInfo && <InfoSection text={FIT_HOW} target={fit.line} />}
         </div>
         <div className={`pk-card st-ar-perf-item${structure.caution ? " caution" : ""}`} data-result="structure" data-open={kept ? "" : undefined}>
           {structure.empty ? (
@@ -161,14 +185,11 @@ export function PerfPanel(p: PerfPanelProps) {
               selected={kept}
               range={storeys ? utilRangeSpec(storeys as never, st.range ?? null, (r) => setStructure({ range: r }), util) : undefined}
               compare={kept ? undefined : storeys ? undefined : "its run is not of the designs in use now"}
+              note={kept ? <InfoButton open={stInfo} onToggle={() => setStInfo((x) => !x)} /> : undefined}
               onClick={storeys ? keepStructure : undefined}
             />
           )}
-          {kept && (
-            <div className="pk-detail">
-              <p>{structure.line}. Shown on the plan and in 3D; drag on the ramp for a range, click its name again to let go.</p>
-            </div>
-          )}
+          {kept && stInfo && <InfoSection text={STRUCTURE_HOW} target={`${structure.line}.`} />}
         </div>
       </div>
       {(p.upToDate.apartments && p.measures) || <WaitingMeasures />}

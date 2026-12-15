@@ -42,8 +42,21 @@ button.pf-label { margin: 0; appearance: none; }
 /* the legend chip: the row and its count, the cross closes the overlay */
 .pf-legend { position: absolute; left: 14px; top: 14px; z-index: 5; display: inline-flex; align-items: center; gap: 4px; max-width: calc(100% - 340px); padding: 3px 4px 3px 12px; border-radius: var(--st-r-pill, 999px); background: rgba(var(--sn-glass2-rgb), .95); border: 1px solid var(--st-hair); box-shadow: 0 1px 6px rgba(20, 20, 19, .1); font: 500 11.5px var(--st-sans); color: var(--st-ink); pointer-events: auto; }
 .pf-legend-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* what the colours and marks mean: ui's marks or ramp legend inside the chip (2026-12-15), without a pill of its own */
+.pf-legend-marks { display: inline-flex; align-items: center; min-width: 0; margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--st-hair); }
+.pf-legend-marks:empty { display: none; }
+.pf-legend-marks .st-ramp-legend { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 11.5px; }
+.pf-legend-marks .st-mlegend { font-size: 11.5px; gap: 4px 12px; }
 .pf-legend-x { width: 22px; height: 22px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--st-ink-2); cursor: pointer; }
 .pf-legend-x:hover { background: color-mix(in srgb, var(--st-ink) 7%, transparent); }
 .pf-legend-x svg { width: 12px; height: 12px; }
 .pf-legend.err { border-color: color-mix(in srgb, var(--st-clay) 60%, transparent); color: var(--st-clay-dark); }
 .sd-overlay .pf-b.pf-line, .sd-overlay .pf-b.pf-node, .sd-overlay .pf-b.pf-dots { opacity: .72; }   /* the second measure (H294) */
+/* ui's access tree (Walk-through rooms) on the plan's neutral ground: that ground is ui's fixed dark neutral in both
+   themes (MEASURE_NONE), so the tree's ink and its nodes' ground take ui's fixed pair instead of the theme's (in the
+   light theme ink on the neutral would not read); a whole storey is drawn far smaller than one interior in the
+   Archive, so the ways are heavier than ui's default (sizes only, the colours stay ui's) */
+.mm-walk { --st-ink: var(--st-white-fixed); --st-canvas: var(--st-ink-fixed); }
+.mm-walk .st-access-route { stroke-width: 2.2px; stroke-opacity: .95; }
+.mm-walk .st-access-route[data-through] { stroke-width: 4px; }
+.mm-walk .st-access-ring { stroke-width: 3px; }

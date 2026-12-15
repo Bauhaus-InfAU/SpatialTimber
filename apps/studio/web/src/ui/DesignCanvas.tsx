@@ -90,7 +90,7 @@ import { barTools, cancelOthers, enabledLayers, hiddenApartments, layerOfTool, o
 import type { CanvasLayer, LayerTool } from "../studio/layers";
 import { fitBox } from "../studio/editor/gestures";
 import { onReveal, revealFor, ringsBox } from "../studio/reveal";
-import { layoutsColoured, typeColour } from "../studio/settings";
+import { DEFAULT_SETTINGS, layoutsColoured, typeColour } from "../studio/settings";
 import { useSettings } from "./useSettings";
 import { aptSheet, roomPick, roomSheet } from "../studio/nameTag";
 import { RoomNameTag } from "./NameTag";
@@ -134,9 +134,12 @@ import { BOX_PX, aptClasses, boxOf, boxPick, boxSelection, emptyWord, lockTitle,
 import { SketchMark } from "./SketchLayer";
 import { WallsProposalHtml, WallsProposalSvg } from "./WallsProposalLayer";
 import { legendLines, usePerfCanvas, usePerfLit } from "./PerfLayer";
+import { LookLegend } from "./MeasureMarks";
+import { RAMP_WORDS } from "./DaylightLayer";
+import { legendWords } from "../studio/daylight";
 import { HatchMark } from "./HatchMark";
 import { litByApartment } from "../studio/perfOverlay";
-import { closeOverlay } from "./usePerfOverlay";
+import { closeOverlay, usePerfOverlay } from "./usePerfOverlay";
 import "../styles/perfoverlay.css";
 import "../styles/apartments.css";
 import type { WallsViewProps } from "./WallsProposalLayer";
@@ -648,6 +651,7 @@ function DesignCanvasDrawn({
   const perfTag = perf?.drawing && perf.drawing.detail === 0 ? new Map(perf.drawing.apartments.filter((a) => a.words).map((a) => [a.apartment, a] as const)) : null;
   // the legend names the one or two measures drawn, each with its hatch (IN79 3B, H294)
   const perfLegend = perf ? legendLines(perf) : [];
+  const perfPaint = usePerfOverlay().paint;
   // what keeps its colour while everything else fades (AP46): a hovered or held bar's units, else the shown row's focus
   const litUnits = usePerfLit(perf);
   const fading = !!litUnits && !wallsView;
@@ -1402,6 +1406,12 @@ function DesignCanvasDrawn({
           {l.text}
         </span>
       ))}
+      {/* what the plan's colours and marks mean, in ui's marks as under the Archive's plan (one measure shown) */}
+      {perfLegend.length === 1 && perfPaint && perf && perfPaint.line === perf.line && (
+        <span className="pf-legend-marks">
+          <LookLegend paint={perfPaint} daylight={{ ramp: RAMP_WORDS, hatch: legendWords(S.daylight?.depth ?? DEFAULT_SETTINGS.daylight.depth).hatch }} />
+        </span>
+      )}
       <button type="button" className="pf-legend-x" aria-label="Close the overlay" title="Close the overlay" onClick={closeOverlay}>
         <Icon name="x" />
       </button>

@@ -25,6 +25,7 @@ import type { Dot, Mark, Target } from "./perfMark";
 import { numWords, pctWords, targetValues, valueWords, worstFirst } from "./perfStrip";
 import type { ByType, StripEntry, StripSpec } from "./perfStrip";
 import { unitHeadline } from "./perfHist";
+import { lookUnits } from "./measureLook";
 import { PERF_SHOWN } from "./settings";
 
 /** The four lines the outline decides (PERFORMANCE.md 1.1 point 1): shown in the header, never as rows. */
@@ -453,7 +454,7 @@ function measureRow(r: PerfRow, one: boolean, sel: readonly SelectionItem[]): Ro
   const spec = stripSpec(r, entries, t);
   const rm = rowMark(r);
   const issues = r.issues ?? [];
-  const units = r.units && Array.isArray(r.units.values) ? r.units : null;
+  const units = lookUnits(r.id, r.units && Array.isArray(r.units.values) ? r.units : null);
   // R19 (H284): data is a counted apartment with a value on the strip or with counted units; the dot by `lineDot`
   const data = (r.counts?.counted ?? 0) > 0 && (entries.length > 0 || (units?.values.length ?? 0) > 0);
   const d = lineDot(entries.length ? rm : { ...rm, mark: "none" }, data, units);

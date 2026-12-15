@@ -18,7 +18,7 @@
 // Pure functions: the layer (ui/PerfLayer.tsx) and the canvas (ui/DesignCanvas.tsx) draw what they return; tests in
 // tests/perfOverlay.test.ts on the golden answers (tests/fixtures/perf/overlay.json) and F1-04's (f1-04.json).
 import type { Detail } from "./canvasDraw";
-import type { EditOverlay, PerfFocus, PerfIssue, PerfIssueKind, PerfOverlayAnswer, PerfOverlayApartment, PerfOverlayItem, PerfPoint, RoomRef } from "./contract";
+import type { EditOverlay, PerfAccess, PerfFocus, PerfIssue, PerfIssueKind, PerfOverlayAnswer, PerfOverlayApartment, PerfOverlayItem, PerfPoint, RoomRef } from "./contract";
 
 export type XY = [number, number];
 
@@ -107,11 +107,13 @@ export type Overlay = {
   stale: number;
   /** the apartment whose items are the editor's draft (swapped in), else null */
   draft: string | null;
+  /** the ways from the entrance per apartment, with the rows that show them as the Archive does (contract `PerfAccess`) */
+  access?: Record<string, PerfAccess>;
 };
 
 /** The answer as it is, no draft swapped in. */
 export function overlayOf(a: PerfOverlayAnswer): Overlay {
-  return { line: a.line, title: a.title, overlay: a.overlay, apartments: a.apartments, items: a.items, focus: a.focus ?? [], issues: a.issues, legend: a.legend, computing: a.computing, stale: a.stale, draft: null };
+  return { line: a.line, title: a.title, overlay: a.overlay, apartments: a.apartments, items: a.items, focus: a.focus ?? [], issues: a.issues, legend: a.legend, computing: a.computing, stale: a.stale, draft: null, ...(a.access ? { access: a.access } : {}) };
 }
 
 /** The draft's swap (PERFORMANCE.md 5.4): the edited apartment's items, focus, issues, value, words and mark of this row
@@ -142,17 +144,28 @@ export function withDraft(a: PerfOverlayAnswer, edit: EditOverlay | null | undef
       ? { ...x, design: "draft", state: el.value === null && !el.items.length && el.mark === "none" ? x.state : "ok", value: el.value, words: el.words, mark: el.mark, draft: true, preview: false, stale: false, issues: el.issues.length, why: null }
       : x,
   );
-  return { ...base, apartments, items, focus, issues, legend: legendWords(a.title, a.line, apartments, issues), draft: apt };
+  // the ways from the entrance are the accepted design's: the draft's plan is being drawn, so it shows none
+  const access = base.access ? Object.fromEntries(Object.entries(base.access).filter(([k]) => k !== apt)) : undefined;
+  return { ...base, apartments, items, focus, issues, legend: legendWords(a.title, a.line, apartments, issues), draft: apt, ...(access ? { access } : {}) };
 }
 
 /** The Design performance line whose view is the daylight gradient (studio/daylight.ts DAYLIGHT_LINE, the measure's id). */
 const DAYLIGHT_LINE = "daylight-depth";
+const WALK_LINE = "walk-through-rooms";
+const WET_LINE = "wet-rooms-outside-wall";
 
 /** The overlay as the canvas draws it (AP62): the Daylight line's one view is the gradient with its hatch
  *  (ui/DaylightLayer.tsx), so for that line the measure's dark cells (its areas, and the labels they carry) are not drawn
  *  over it and nothing fades for its focus (a hovered or held bar still lights its units); the apartments' values
- *  zoomed out and the legend stay. Every other line as it is. */
-export function canvasOverlay(o: Overlay): Overlay {
+ *  zoomed out and the legend stay. Walk-through rooms and the wet rooms leave what ui's marks draw in their place (the
+ *  shafts keep their items: ui/PerfLayer.tsx hands them to ui's shafts). Every other line as it is. */
+export function canvasOverlay(o: Overlay, marks = true): Overlay {
+  // the analyses the Archive has too are drawn in ui's marks, as the Archive draws them (ui/MeasureMarks.tsx,
+  // 2026-12-15), so the studio's own drawing of the same thing steps aside; the labels stay. `marks` false: the second
+  // measure beside the first (H294) keeps the studio's own drawing with the hatch the other way
+  if (!marks) return o.line === DAYLIGHT_LINE ? { ...o, items: o.items.filter((it) => it.draw !== "area"), focus: [] } : o;
+  if (o.line === WALK_LINE) return { ...o, items: o.items.filter((it) => it.draw !== "line" && it.draw !== "node" && it.draw !== "entrance") };
+  if (o.line === WET_LINE) return { ...o, items: o.items.filter((it) => it.draw !== "line") };
   if (o.line !== DAYLIGHT_LINE) return o;
   return { ...o, items: o.items.filter((it) => it.draw !== "area"), focus: [] };
 }

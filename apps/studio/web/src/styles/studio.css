@@ -324,9 +324,7 @@ body { margin: 0; background: var(--st-ground); font-family: var(--st-sans); col
 /* the daylight gradient's legend (WINDOWS.md 5, D1; ui/DaylightLayer.tsx): one line above the frame's, in its look */
 .dl-legend { position: absolute; right: 14px; bottom: 44px; display: flex; align-items: center; gap: 12px; padding: 5px 11px; border-radius: var(--st-r-pill); background: rgba(var(--sn-glass2-rgb), .88); border: 1px solid var(--st-hair); font: 10.5px var(--st-mono); color: var(--st-gray); white-space: nowrap; pointer-events: none; }
 .dl-legend b { font-weight: 500; color: var(--st-ink-2); }
-.dl-legend span { display: inline-flex; align-items: center; gap: 5px; }
-.dl-legend i { display: inline-block; box-sizing: border-box; width: 22px; height: 10px; border: 1px solid var(--st-mute-2); }
-.dl-legend i.dl-hatch { background: var(--st-oat) repeating-linear-gradient(45deg, var(--st-ink-2) 0 1.2px, transparent 1.2px 5px); }
+/* its marks are ui's (MeasureLegend: the ramp from dim to bright, the dark hatch), as under the Archive's plan */
 .sd-overlay .dl-rooms image { image-rendering: auto; }
 /* while the gradient shows, a selected room keeps its outline only: no clay tint over the light */
 .sd-overlay:has(.dl-rooms) .sn-sel-room, .sd-overlay:has(.dl-rooms) .ex-sel-room { fill: none; }

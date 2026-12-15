@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type { PerfUnits, PerfUnitValue } from "../src/studio/contract";
 import type { PerfAnswer } from "../src/studio/perf";
-import { EDGE, MAX_ROWS, bandOf, indicesOf, litNow, merge, nearestTick, oneWords, paintOf, pickRange, pickWords, rampColour, spanWords, stackRows, stripOf, unitKey, worseOf } from "../src/studio/perfBrush";
+import { EDGE, MAX_ROWS, bandOf, goodness, indicesOf, litNow, merge, nearestTick, oneWords, paintOf, pickRange, pickWords, rampColour, spanWords, stackRows, stripOf, unitKey, worseOf } from "../src/studio/perfBrush";
+import { MEASURE_RAMP } from "@spatialtimber/ui";
 
 const B = (JSON.parse(readFileSync(new URL("./fixtures/perf/rows.json", import.meta.url), "utf8")) as { building: PerfAnswer }).building;
 const unitsOf = (id: string): PerfUnits => B.rows.find((r) => r.id === id)!.units!;
@@ -49,10 +50,12 @@ test("the values' own span: Furnishability's 40 rooms spread from 42.5 (bad, rig
   assert.ok(near(s.thr!, EDGE + (1 - 2 * EDGE) * (100 - 90) / (100 - 42.5)), "the threshold where 90 stands");
   assert.equal(s.ticks.filter((k) => k.miss).length, 3, "the 3 rooms below 90");
   for (const k of s.ticks) assert.equal(k.miss, k.x > s.thr!, "beyond the threshold exactly the misses");
+  // the colour: ui's ramp, good (t 0) clay, bad (t 1) oat; a miss in the accent
   assert.equal(rampColour(1, true), "var(--sn-over)");
-  assert.equal(rampColour(0), "var(--sn-r0)");
-  assert.equal(rampColour(1), "var(--sn-r9)");
-  assert.equal(rampColour(0.5), "var(--sn-r5)");
+  assert.equal(rampColour(0), MEASURE_RAMP[9]);
+  assert.equal(rampColour(1), MEASURE_RAMP[0]);
+  assert.equal(rampColour(0.25), MEASURE_RAMP[7]);
+  assert.deepEqual([goodness(0), goodness(1), goodness(2)], [1, 0, 0]);
 });
 
 test("Proportions and Efficiency: lower is better, the target widens the span so the threshold always lies on the strip", () => {

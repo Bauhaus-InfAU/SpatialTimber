@@ -66,17 +66,17 @@ test("a measure shown: its ramp; a room it leaves out faded; an apartment withou
   const paint = { line: "daylight", title: "Daylight", units: [{ apartment: "A", room: "r1", t: 0, miss: false }, { apartment: "A", room: "r2", t: 0.95, miss: false }, { apartment: "B", room: null, t: 0.5, miss: true }] };
   const c = colours({ dark: true, typeOf, selection: [{ apartment: "A", room: null, design: null }], paint });
   assert.equal(c.mode, "measure");
-  assert.equal(c.room("A", bed).col, rampColour(0));
-  assert.equal(c.room("A", kitchen).col, rampColour(0.95));
+  assert.equal(c.room("A", bed).col, rampColour(1 - 0));
+  assert.equal(c.room("A", kitchen).col, rampColour(1 - 0.95));
   assert.equal(c.room("A", { key: "r9", type: "WC" }).look, "faded");
-  assert.equal(c.apartment("A").col, rampColour(0.95));                // as one box: its worst room
+  assert.equal(c.apartment("A").col, rampColour(1 - 0.95));                // as one box: its worst room
   // A selected: B and C are ghosts in their measure colours
-  assert.equal(c.room("B", bed).col, MEASURE_RAMP[9]);
+  assert.equal(c.room("B", bed).col, MEASURE_RAMP[0]);
   assert.equal(c.room("B", bed).look, "faded");
   assert.equal(c.shared().look, "faded");
   // nothing selected: everything in its value, the one without a value missing
   const c0 = colours({ dark: true, typeOf, selection: [], paint });
-  assert.equal(c0.room("B", bed).col, MEASURE_RAMP[9]);
+  assert.equal(c0.room("B", bed).col, MEASURE_RAMP[0]);
   assert.equal(c0.room("B", bed).look, "solid");
   assert.equal(c0.apartment("C").look, "missing");
   assert.equal(c0.room("C", bed).look, "missing");
@@ -252,7 +252,7 @@ test("the dashed apartment line is white in both themes; under a measure the apa
   assert.equal(c.mode, "measure");
   assert.equal(c.apartment("A").look, "solid");
   assert.equal(c.apartment("B").look, "faded");
-  assert.equal(c.apartment("B").col, rampColour(0.8));
+  assert.equal(c.apartment("B").col, rampColour(1 - 0.8));
   assert.equal(c.apartment("C").look, "faded", "a ghost without a value is no hatch, a ghost");
   assert.equal(c.shared().look, "faded");
 });
@@ -294,8 +294,8 @@ test("the hover on the analysis colours: the ramp colour under the cursor, a lig
   const paint = { line: "daylight", title: "Daylight", units: [{ apartment: "B", room: null, t: 0.7, miss: false, words: "0.4" }] };
   const c = colours({ dark: false, typeOf, selection: [], paint });
   const lit = buildExtension(data(), c, 3, 0.12, { apt: "B", room: null }).storeys[0];
-  assert.ok(hasColour(lit.solid, hover3D(rampColour(0.7), EXTENSION_3D.light.hover)), "the ramp colour, lighter");
-  assert.ok(!hasColour(lit.solid, rampColour(0.7)), "not the plain ramp colour where hovered");
+  assert.ok(hasColour(lit.solid, hover3D(rampColour(1 - 0.7), EXTENSION_3D.light.hover)), "the ramp colour, lighter");
+  assert.ok(!hasColour(lit.solid, rampColour(1 - 0.7)), "not the plain ramp colour where hovered");
   assert.equal(EXTENSION_3D.light.hover.intensity, 0, "no emissive");
 });
 
@@ -304,15 +304,15 @@ test("analysis: a band lit in the panel dims the values outside it; the Walls ut
   const c = colours({ dark: true, typeOf, selection: [], paint, lit: [{ apartment: "A", room: "r1" }] });
   assert.equal(c.room("A", bed).look, "solid", "lit");
   assert.equal(c.room("A", kitchen).look, "dim", "outside the band");
-  assert.equal(c.room("A", kitchen).col, rampColour(0.9), "dimmed in its own value's colour");
+  assert.equal(c.room("A", kitchen).col, rampColour(1 - 0.9), "dimmed in its own value's colour");
   assert.equal(c.apartment("B").look, "dim");
   assert.equal(colours({ dark: true, typeOf, selection: [], paint, lit: null }).room("A", kitchen).look, "solid", "no band: nothing dims");
   const b = buildExtension(data(), c, 3, 0.16);
-  assert.ok(b.storeys[0].dim.positions.length > 0 && hasColour(b.storeys[0].dim, rampColour(0.9)));
+  assert.ok(b.storeys[0].dim.positions.length > 0 && hasColour(b.storeys[0].dim, rampColour(1 - 0.9)));
   assert.ok(D.analysis.dimOpacity > 0 && D.analysis.dimOpacity < 0.2);
   // the hover label's value
-  assert.deepEqual(unitAt(paint, "A", "r1"), { words: "0.82", colour: rampColour(0.1) });
-  assert.deepEqual(unitAt(paint, "B", "r7"), { words: "0.55", colour: rampColour(0.5) }, "a room of an apartment measured as one");
+  assert.deepEqual(unitAt(paint, "A", "r1"), { words: "0.82", colour: rampColour(1 - 0.1) });
+  assert.deepEqual(unitAt(paint, "B", "r7"), { words: "0.55", colour: rampColour(1 - 0.5) }, "a room of an apartment measured as one");
   assert.equal(unitAt(paint, "C", null), null);
   // the Walls utilisation: everything a ghost, no solid face of a room
   const w = colours({ dark: true, typeOf, selection: [], paint: null, walls: true });
@@ -404,7 +404,7 @@ test("the apartments without an interior carry the still hatch (a darker tone of
   // on an analysis colour: the ramp colour's darker tone
   const paint = { line: "efficiency", title: "Efficiency", units: [{ apartment: "B", room: null, t: 0.5, miss: false }] };
   const m = buildExtension(d, colours({ dark: true, typeOf, selection: [], paint }), 3, 0.16).storeys[0];
-  assert.ok(inB(m.hatch) && hasColour(m.hatch, unfurnished3D(rampColour(0.5), D.unfurnished)));
+  assert.ok(inB(m.hatch) && hasColour(m.hatch, unfurnished3D(rampColour(1 - 0.5), D.unfurnished)));
   // every apartment with an interior: no hatch at all
   (d.model as { shown: Record<string, unknown> }).shown = { A: { drawing: {} }, B: { drawing: {} } };
   const none = buildExtension(d, colours({ dark: true, typeOf, selection: [], paint: null }), 3, 0.16).storeys[0];

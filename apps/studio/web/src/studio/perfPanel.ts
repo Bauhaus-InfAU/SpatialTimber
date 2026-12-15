@@ -161,14 +161,7 @@ export function measuresLead(f: { one: boolean; status: string; scope: string; k
 // ── the options of Floor ────────────────────────────────────────────────────────────────────────────────────────────
 
 export type OptionCell = { text: string; t: number | null; title: string };
-/** One cell per column of an option: its words and where it stands among the options of the list (0 best, 1 worst). */
-export function rankCells(values: readonly (number | null)[], higherBetter = true): (number | null)[] {
-  const xs = values.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
-  if (!xs.length) return values.map(() => null);
-  const lo = Math.min(...xs);
-  const hi = Math.max(...xs);
-  return values.map((v) => (typeof v !== "number" || !Number.isFinite(v) ? null : hi > lo ? (higherBetter ? (hi - v) / (hi - lo) : (v - lo) / (hi - lo)) : 0));
-}
-
-/** The step of the ten-step ramp (r0 pale, r9 dark) for a place 0 to 1 from the good end. */
-export const rampStep = (t: number | null): number | null => (t === null ? null : Math.max(0, Math.min(9, Math.floor(t * 10))));
+/** Where each option stands among the options of the list (0 best, 1 worst) and the ramp's step of a place: ui's own
+ *  (its RankTable, lifted from here), no second copy (2026-12-15). The list's chips follow the values, the highest
+ *  clay (ui's RankTable `ramp="high"`, ui/OptionsPanel.tsx). */
+export { rankCells, rampStep } from "@spatialtimber/ui";
