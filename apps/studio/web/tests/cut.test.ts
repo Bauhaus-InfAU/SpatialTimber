@@ -54,6 +54,8 @@ function proposal(tris: [P2, P2, P2][]): P2[] | null {
   const g = defaultGrid(rings);
   return g ? setbackProposal(rings.map((r) => r.map(([x, z]) => sceneToPlan(x, z, g.anchor, g.bearingDeg))), GRID_M, 0) : null;
 }
+/** The words with their no-break spaces as plain ones. */
+const sp = (w: string) => w.replace(/\u00a0/g, " ");
 const key = (tris: [P2, P2, P2][]) => tris.map((t) => JSON.stringify(t)).sort();
 
 test("the section of a gable: the whole footprint at the eaves, a strip along the ridge higher up, nothing at the ridge", () => {
@@ -156,18 +158,19 @@ test("the arrow keys move 0.1 m, Shift and an arrow jump to the next snap (the l
 
 test("the card's rows follow the plane: the base and what it removes, the outline the studio would propose there", () => {
   const f = cutFacts(mansard(), 0)!;
-  assert.equal(baseWords(19.2, f), "19.2 m, the flat top");
-  assert.equal(baseWords(17.6, f), "17.6 m · 1.6 m of roof removed");
-  assert.equal(baseWords(16, f), "16.0 m, the eaves · 3.2 m of roof removed");
+  assert.equal(sp(baseWords(19.2, f)), "19.2 m, the flat top");
+  assert.equal(sp(baseWords(17.6, f)), "17.6 m · 1.6 m of roof removed");
+  assert.equal(sp(baseWords(16, f)), "16.0 m, the eaves · 3.2 m of roof removed");
   const g = cutFacts(gable(), 0)!;
-  assert.equal(baseWords(20, g), "20.0 m, the highest point");
-  assert.equal(baseWords(19.98, g), "20.0 m", "nothing to speak of removed");
+  assert.equal(sp(baseWords(20, g)), "20.0 m, the highest point");
+  assert.equal(sp(baseWords(19.98, g)), "20.0 m", "nothing to speak of removed");
   assert.equal(outlineWords([[0, 0], [15, 0], [15, 6.875], [0, 6.875]]), "up to 15.00 x 6.88 m");
   assert.equal(outlineWords(null), "no outline fits at this base");
   // the outline row on the mansard: the proposal on the section, smaller the higher the base
   const at = (b: number) => outlineWords(proposal(sectionTris(mansard(), b)));
   assert.match(at(16), /^up to 16\.\d\d x [78]\.\d\d m$/);
   assert.ok(proposal(sectionTris(mansard(), 19.2))!.length === 4);
+  assert.doesNotMatch(baseWords(16, f), /\d m/, "number and unit on one line");
   for (const w of [baseWords(17.6, f), at(17.6)]) assert.doesNotMatch(w, /\u2014/, "no em dash");
 });
 
@@ -176,10 +179,10 @@ test("what Use keeps of the cut, and the Building tab's Base row", () => {
   assert.deepEqual(cutOf(19.2, f), { base: 19.2, top: 19.2, at: "flat" });
   assert.deepEqual(cutOf(16, f), { base: 16, top: 19.2, at: "eaves" });
   assert.deepEqual(cutOf(17.6123456, f), { base: 17.612, top: 19.2 });
-  assert.equal(siteBaseWords({ roofHeight: 19.2 }), "19.2 m, flat roof", "a site picked before the plane was a flat roof");
-  assert.equal(siteBaseWords({ roofHeight: 19.2, cut: cutOf(19.2, f) }), "19.2 m, flat roof");
-  assert.equal(siteBaseWords({ roofHeight: 16, cut: cutOf(16, f) }), "16.0 m, pitched roof removed");
-  assert.equal(siteBaseWords({ roofHeight: 17.6, cut: cutOf(17.6, f) }), "17.6 m, 1.6 m of roof removed");
+  assert.equal(sp(siteBaseWords({ roofHeight: 19.2 })), "19.2 m, flat roof", "a site picked before the plane was a flat roof");
+  assert.equal(sp(siteBaseWords({ roofHeight: 19.2, cut: cutOf(19.2, f) })), "19.2 m, flat roof");
+  assert.equal(sp(siteBaseWords({ roofHeight: 16, cut: cutOf(16, f) })), "16.0 m, pitched roof removed");
+  assert.equal(sp(siteBaseWords({ roofHeight: 17.6, cut: cutOf(17.6, f) })), "17.6 m, 1.6 m of roof removed");
   // the same building used again at another base: one step of the undo, in words
   const site: SiteRef = { id: "berlin", buildings: ["x"], anchor: { x: 0, z: 0 }, bearingDeg: 90, roofHeight: 19.2, northDeg: 0, setback: "first-grid-line", roof: [[[0, 0], [13.4, 0], [13.4, 5.2], [0, 5.2]]], cut: cutOf(19.2, f) };
   const b = inputsFromExport(JSON.parse(readFileSync(path.join(REF, "inputs", "bar-25x12.json"), "utf8")), { shares: [30, 30, 10, 20, 10], apartmentsPerCore: 4, corridorWidth: 1.5 });
@@ -224,8 +227,8 @@ test("the Building tab: a Base row with the base in words and its Set in 3D", ()
   const site = (cut?: SiteRef["cut"]): SiteRef => ({ id: "berlin", buildings: ["x"], anchor: { x: 0, z: 0 }, bearingDeg: 90, roofHeight: 16, northDeg: 0, setback: "first-grid-line", roof: [[[0, 0], [16.6, 0], [16.6, 8.4], [0, 8.4]]], address: "Mendelstraße 13", ...(cut ? { cut } : {}) });
   const tab = (st: SiteRef) => renderToString(createElement(BuildingTab, { s: run([(s) => s.setBuilding((b) => ({ ...b, site: st }))]), shown: null, buildings: [], changed: null, onFind: () => undefined }));
   const html = tab(site({ base: 16, top: 19.2, at: "eaves" }));
-  assert.match(html, /<span class="k">Base<\/span><span class="v" data-row="base">16\.0 m, pitched roof removed<\/span><button type="button" class="a"[^>]*>Set in 3D<\/button>/);
-  assert.match(tab({ ...site(), roofHeight: 19.2 }), /data-row="base">19\.2 m, flat roof</);
+  assert.match(html, /<span class="k">Base<\/span><span class="v" data-row="base">16\.0\sm, pitched roof removed<\/span><button type="button" class="a"[^>]*>Set in 3D<\/button>/);
+  assert.match(tab({ ...site(), roofHeight: 19.2 }), /data-row="base">19\.2\sm, flat roof</);
   assert.doesNotMatch(html, /m high/, "the building's line no longer says the roof's height");
 });
 

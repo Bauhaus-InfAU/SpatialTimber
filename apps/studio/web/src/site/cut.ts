@@ -133,7 +133,8 @@ export function sectionTris(faces: readonly RoofFace[], base: number): [P2, P2, 
   return out;
 }
 
-const m1 = (v: number) => `${v.toFixed(1)} m`;
+/** A height in metres; the number and its unit kept on one line (a no-break space). */
+const m1 = (v: number) => `${v.toFixed(1)}\u00a0m`;
 
 /** The card's "base" row: "19.2 m, the flat top", "17.6 m · 1.6 m of roof removed", "16.0 m, the eaves · 3.2 m of
  *  roof removed", "21.4 m, the highest point". */
@@ -142,7 +143,7 @@ export function baseWords(base: number, f: CutFacts): string {
   if (at === "flat") return `${m1(base)}, the flat top`;
   if (at === "top") return `${m1(base)}, the highest point`;
   const removed = f.top - base;
-  const rm = removed >= 0.05 ? `${removed.toFixed(1)} m of roof removed` : "";
+  const rm = removed >= 0.05 ? `${m1(removed)} of roof removed` : "";
   if (at === "eaves") return `${m1(base)}, the eaves${rm ? ` · ${rm}` : ""}`;
   return rm ? `${m1(base)} · ${rm}` : m1(base);
 }
@@ -169,7 +170,7 @@ export function siteBaseWords(site: { roofHeight: number; cut?: SiteCut }): stri
   const removed = c.top - c.base;
   if (c.at === "flat" || removed < 0.05) return `${m1(c.base)}, flat roof`;
   if (c.at === "eaves") return `${m1(c.base)}, pitched roof removed`;
-  return `${m1(c.base)}, ${removed.toFixed(1)} m of roof removed`;
+  return `${m1(c.base)}, ${m1(removed)} of roof removed`;
 }
 
 /** A cut as a project file holds it, checked: null when it is not whole (the site then loads as one without a cut). */

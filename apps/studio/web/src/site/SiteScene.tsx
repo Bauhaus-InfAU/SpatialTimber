@@ -370,6 +370,12 @@ function Dims3d({ d, g, y }: { d: RoofDims; g: { anchor: XZ; bearingDeg: number 
  *  arrow to the next snap, Home and End to the limits; a double-click goes back to the start. */
 function BaseHandle({ base, facts, start, heightAt, set }: { base: number; facts: CutFacts; start: number; heightAt: (x: number, y: number) => number | null; set: (y: number) => void }) {
   const drag = useRef(false);
+  // the base last set: the handle is drawn in a root of its own (drei Html), so the scene's new base reaches it a beat
+  // after the key; quick presses (a held arrow) count on from the one before
+  const cur = useRef(base);
+  const seen = useRef(base);
+  if (seen.current !== base) { seen.current = base; cur.current = base; }
+  const put = (y: number) => { cur.current = y; set(y); };
   const end = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!drag.current) return;
     drag.current = false;
@@ -393,17 +399,17 @@ function BaseHandle({ base, facts, start, heightAt, set }: { base: number; facts
         onPointerMove={(e) => {
           if (!drag.current) return;
           const y = heightAt(e.clientX, e.clientY);
-          if (y !== null) set(dragBase(y, facts, e.altKey));
+          if (y !== null) put(dragBase(y, facts, e.altKey));
         }}
         onPointerUp={end}
         onPointerCancel={end}
-        onDoubleClick={() => set(start)}
+        onDoubleClick={() => put(start)}
         onKeyDown={(e) => {
           const dir = e.key === "ArrowUp" || e.key === "ArrowRight" ? 1 : e.key === "ArrowDown" || e.key === "ArrowLeft" ? -1 : 0;
-          const to = dir ? stepBase(base, dir, facts, e.shiftKey) : e.key === "Home" ? facts.min : e.key === "End" ? facts.max : null;
+          const to = dir ? stepBase(cur.current, dir, facts, e.shiftKey) : e.key === "Home" ? facts.min : e.key === "End" ? facts.max : null;
           if (to === null) return;
           e.preventDefault(); e.stopPropagation();
-          set(to);
+          put(to);
         }}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4-4 4 4M8 14l4 4 4-4" /></svg>
@@ -817,14 +823,16 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
   // what the cards on the canvas show of the selection
   useEffect(() => {
     const cut = live !== null && facts ? { base: baseWords(live, facts), outline: outlineWords(sized?.proposal ?? null) } : null;
-    onSelection(geo && selected.length ? { ids: [...selected], height: geo.height, inUse: inUseSel, phase, dims: sized?.d ? [sized.d.width, sized.d.length] : null, cadastre: selected.some((id) => cadastre.current.has(id)), cut, moved } : null);
+    // with the plane the card gives the highest point, from which the roof it removes is measured
+    onSelection(geo && selected.length ? { ids: [...selected], height: facts ? facts.top : geo.height, inUse: inUseSel, phase, dims: sized?.d ? [sized.d.width, sized.d.length] : null, cadastre: selected.some((id) => cadastre.current.has(id)), cut, moved } : null);
   }, [geo, selected, picked, phase, sized, live, facts, moved]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the hint for the phase
   useEffect(() => {
     if (locked) return;
     const n = selected.length;
-    const h = geo ? `${n} ${n === 1 ? "roof" : "roofs"}, ${geo.height.toFixed(1)} m high` : "";
+    // the building in use since the cutting plane: its base, as the Building tab gives it; else its highest point
+    const h = geo ? `${n} ${n === 1 ? "roof" : "roofs"}, ${inUseSel && savedCut ? `base at ${savedCut.base.toFixed(1)} m` : `${(facts ? facts.top : geo.height).toFixed(1)} m high`}` : "";
     hintBus.set(
       phase === "grid"
         ? anchor
@@ -836,7 +844,7 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
             ? "Search an address in the Design Brief's Building tab, or click the building to build on. Shift-click adds more roofs."
             : `${h}.`,
     );
-  }, [phase, anchor, selected, geo, picked, locked, mode]);
+  }, [phase, anchor, selected, geo, picked, locked, mode, facts, inUseSel, savedCut]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
