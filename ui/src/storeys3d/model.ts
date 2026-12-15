@@ -19,6 +19,9 @@ export type Look3D = {
   walls: "load" | "white" | "plain" | "line";
   /** the slab's opacity (1 solid) */
   slabOpacity: number;
+  /** the walls' opacity (default 1, solid); below 1 the slab reads through them (the Structure Check, 2026-12-15:
+   *  the walls not in focus, "plain", at 0.3) */
+  wallOpacity?: number;
   /** with slab "hard": from which utilisation a cell shows its colour */
   hardFrom: number;
 };

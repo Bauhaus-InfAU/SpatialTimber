@@ -170,11 +170,12 @@ function Scene({ storeys, outline, supports = [], storeyH = 3, mode = "compact",
       const solid = std(o), faded = std({ ...o, transparent: true, opacity: FADE * (o.opacity ?? 1), depthWrite: false });
       return { solid, faded };
     };
-    const slabOp = L.slabOpacity;
+    const slabOp = L.slabOpacity, wallOp = L.wallOpacity ?? 1;
     return {
       cells: pair({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, transparent: slabOp < 1, opacity: slabOp < 1 ? Math.min(1, slabOp * 3) : 1 }),
       hatch: pair({ map: hatch, polygonOffset: true, polygonOffsetFactor: -1 }),
-      walls: pair({ vertexColors: true }),
+      steps: pair({ vertexColors: true }),
+      walls: pair({ vertexColors: true, transparent: wallOp < 1, opacity: wallOp, depthWrite: wallOp >= 1 }),
       light: pair({ vertexColors: true, transparent: true, opacity: 0.45, depthWrite: false }),
       slab: pair({ color: cols.slab, transparent: slabOp < 1, opacity: slabOp, depthWrite: slabOp >= 1 }),
       add: { solid: std({ color: cols.clay, transparent: true, opacity: 0.38, depthWrite: false }), strong: std({ color: cols.clay, transparent: true, opacity: 0.62, depthWrite: false }) },
@@ -184,7 +185,7 @@ function Scene({ storeys, outline, supports = [], storeyH = 3, mode = "compact",
       line: new THREE.LineBasicMaterial({ vertexColors: true }),
       lineFaded: new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: FADE * 2 }),
     };
-  }, [hatch, cols.slab, cols.gray, cols.clay, L.slabOpacity]);
+  }, [hatch, cols.slab, cols.gray, cols.clay, L.slabOpacity, L.wallOpacity]);
   useEffect(() => () => Object.values(mats).forEach((m) => (m instanceof THREE.Material ? m.dispose() : Object.values(m).forEach((x) => x.dispose()))), [mats]);
 
   // the levels' heights: `spread` moves from compact (0) to exploded (1) in SPREAD_S, rendering only while it moves
@@ -275,13 +276,13 @@ function Scene({ storeys, outline, supports = [], storeyH = 3, mode = "compact",
           {k !== roofAt ? coreGeos.map((g, i) => (
             <group key={"core" + i}>
               {g.shaft ? <mesh geometry={g.shaft} material={pick(mats.shaft, k)} renderOrder={2} /> : null}
-              {g.steps ? <mesh geometry={g.steps} material={pick(mats.walls, k)} /> : null}
+              {g.steps ? <mesh geometry={g.steps} material={pick(mats.steps, k)} /> : null}
               <Line points={g.ring} color={cols.clay} lineWidth={1.6} transparent opacity={faded(k) ? 0.2 : 1} />
             </group>
           )) : null}
           {g.cells ? <mesh geometry={g.cells} userData={{ hit: "slab", level: k }} material={pick(mats.cells, k)} renderOrder={faded(k) ? 2 : 1} /> : null}
           {g.hatchCells ? <mesh geometry={g.hatchCells} userData={{ hit: "slab", level: k }} material={pick(mats.hatch, k)} renderOrder={faded(k) ? 2 : 1} /> : null}
-          {g.walls ? <mesh geometry={g.walls} userData={{ hit: "wall", level: k }} material={pick(mats.walls, k)} renderOrder={faded(k) ? 2 : 0} /> : null}
+          {g.walls ? <mesh geometry={g.walls} userData={{ hit: "wall", level: k }} material={pick(mats.walls, k)} renderOrder={faded(k) || (L.wallOpacity ?? 1) < 1 ? 2 : 0} /> : null}
           {g.hatchWalls ? <mesh geometry={g.hatchWalls} userData={{ hit: "wall", level: k }} material={pick(mats.hatch, k)} renderOrder={faded(k) ? 2 : 0} /> : null}
           {g.out ? <mesh geometry={g.out} userData={{ hit: "wall", level: k }} material={mats.out} renderOrder={2} /> : null}
           {g.light ? <mesh geometry={g.light} userData={{ hit: "wall", level: k }} material={pick(mats.light, k)} renderOrder={2} /> : null}

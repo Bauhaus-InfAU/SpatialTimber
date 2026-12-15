@@ -39,9 +39,12 @@ const SUGGEST: Suggestion3D[] = [
   { level: 2, a: [0, -3.75], b: [10, -3.75], change: "remove" },
 ];
 
+/** The Structure Check's Slabs look: the slab in the ramp, the walls plain grey and see-through (wallOpacity). */
+const SLABS_LOOK = { slab: "load", walls: "plain", slabOpacity: 1, hardFrom: 0, wallOpacity: 0.3 } as const;
+
 export function Storeys3DDemo() {
   const storeys = useMemo(() => Array.from({ length: 4 }, (_, k) => level(k, 4)), []);
-  const [look, setLook] = useState<LookName>("walls");
+  const [look, setLook] = useState<LookName | "slabs">("walls");
   const [mode, setMode] = useState<"compact" | "exploded">("compact");
   const [focus, setFocus] = useState<number | null>(null);
   const [hov, setHov] = useState<Hover3D | null>(null);
@@ -54,7 +57,7 @@ export function Storeys3DDemo() {
   return (
     <div style={{ display: "grid", gap: 10 }}>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-        <div className="st-seg">{(Object.keys(LOOKS_3D) as LookName[]).map((l) => <button key={l} className={l === look ? "active" : ""} onClick={() => setLook(l)}>{l}</button>)}</div>
+        <div className="st-seg">{([...Object.keys(LOOKS_3D), "slabs"] as (LookName | "slabs")[]).map((l) => <button key={l} className={l === look ? "active" : ""} onClick={() => setLook(l)}>{l}</button>)}</div>
         <div className="st-seg">{(["compact", "exploded"] as const).map((m) => <button key={m} className={m === mode ? "active" : ""} onClick={() => setMode(m)}>{m}</button>)}</div>
         <div className="st-seg">{[null, 0, 1, 2, 3].map((f) => <button key={String(f)} className={f === focus ? "active" : ""} onClick={() => setFocus(f)}>{f === null ? "No focus" : f === 3 ? "Roof" : `Floor ${f + 1}`}</button>)}</div>
         <button className={"st-btn st-btn--sm " + (suggest ? "st-btn--primary" : "st-btn--secondary")} onClick={() => setSuggest(!suggest)}>Suggestions</button>
@@ -70,7 +73,7 @@ export function Storeys3DDemo() {
           </svg>
         </div>
         <div className="st-canvas" style={{ height: 460, borderRadius: 10, overflow: "hidden", position: "relative" }}>
-          <Storeys3D storeys={storeys} outline={OUTLINE} supports={SUPPORTS} look={look} mode={mode} focus={focus} suggestions={suggest ? SUGGEST : []} cores={CORES} range={picked ? range : null} onLevel={(l) => l !== null && setFocus(l)} onHover={setHov} />
+          <Storeys3D storeys={storeys} outline={OUTLINE} supports={SUPPORTS} look={look === "slabs" ? SLABS_LOOK : look} mode={mode} focus={focus} suggestions={suggest ? SUGGEST : []} cores={CORES} range={picked ? range : null} onLevel={(l) => l !== null && setFocus(l)} onHover={setHov} />
           {/* the hover label (Tip3D) at the element under the pointer (onHover) */}
           {hov ? (() => {
             const st = storeys[hov.level], u = hov.kind === "wall" && hov.wall !== undefined ? st?.walls[hov.wall]?.util : hov.cell !== undefined ? st?.slab[hov.cell]?.util : undefined;
