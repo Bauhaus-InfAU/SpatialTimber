@@ -11,7 +11,7 @@ How every SpatialTimber app looks and behaves, for the people and agents who bui
 ## The frame
 
 4. The 0.625 m grid marks a true canvas only, a view with zoom and pan (`AppShell` gives it; `grid={false}` elsewhere). No grid behind lists, plots, cards or result strips. One stated exception: the Furnisher's variant editor keeps its own 10 cm grid, because furniture is sized in centimetres.
-5. Every panel can be resized and folded (`AppShell` panels, `left2` for a second left panel). Results that are not a canvas live in their own region, not floating over the canvas.
+5. Every panel can be resized and folded (`AppShell` panels, `left2` for a second left panel). Results that are not a canvas live in their own region, not floating over the canvas. One stated exception (the project lead, 2026-12-15): the Design Studio's Options list stays over the plan, because what it lists follows what is selected on the plan (the floor's subdivisions, or one apartment's options).
 6. No "open large" dialogs: the selected item gets its own canvas next to the overview, so the item, the collection and its performance are visible at once.
 7. The run line and its counts are light and small (`RunLine`); a big count of results belongs where the results are.
 
