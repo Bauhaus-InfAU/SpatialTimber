@@ -104,11 +104,11 @@ export function ExploreRight({ rows, x }: { rows: Row[]; x: ExploreState }) {
   if (!p) return <p className="st-ar-note">No interior in range. Widen a range in the plot.</p>;
   return (
     <div className="st-ar-right">
-      <Section fold look="label" title="Where the area goes" tag="one square = 1 m²" summary={`${p.area.toFixed(0)} m²`}>
+      <Section fold look="label" title="Where the area goes" note="One square is 1 m²." summary={`${p.area.toFixed(0)} m²`}>
         {plan ? <RoomWaffle plan={plan} highlight={x.hl} onHighlight={x.setHl} /> : <p className="st-ar-note">Loading the plan…</p>}
       </Section>
       <div className="st-ar-rule" />
-      <Section fold look="label" title="Performance" tag={`vs. all ${rows.filter((r) => r.type === p.type).length} ${p.type} · pick one to colour the plans`} summary={perfSummary(x.pinned, p)}>
+      <Section fold look="label" title="Performance" tag={`vs. all ${rows.filter((r) => r.type === p.type).length} ${p.type}`} note="Pick one to colour the plans." summary={perfSummary(x.pinned, p)}>
         <Performance row={p} rows={rows} measure={x.pinned} onMeasure={x.setMeasure} onPreview={x.setPreview} plan={plan} detail={x.details[p.id]}
           rangeOf={(m) => measureRange(m, p, rows, x.ranges, (r) => { x.setPicked(p.id); x.setRanges(r); }, x.axes, x.setAxes)} />
       </Section>

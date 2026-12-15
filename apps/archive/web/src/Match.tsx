@@ -202,11 +202,11 @@ export function MatchRight({ m }: { m: MatchState }) {
   return (
     <div className="st-ar-right">
       <div className="st-ar-head"><span className="st-ar-headnote st-ar-headnote--ink">{c.plan.type ?? ""} · {(c.plan.area ?? c.row?.area ?? 0).toFixed(0)} m² · {c.how}</span></div>
-      <Section fold look="label" title="Where the area goes" tag="one square = 1 m²" summary={`${(c.plan.area ?? c.row?.area ?? 0).toFixed(0)} m²`}>
+      <Section fold look="label" title="Where the area goes" note="One square is 1 m²." summary={`${(c.plan.area ?? c.row?.area ?? 0).toFixed(0)} m²`}>
         <RoomWaffle plan={c.plan} highlight={m.hl} onHighlight={m.setHl} />
       </Section>
       <div className="st-ar-rule" />
-      {row ? <Section fold look="label" title="Performance" tag={`vs. all ${m.rows.filter((r) => r.type === row.type).length} ${row.type} · pick one to colour the plans`} summary={perfSummary(m.pinned, row)}><Performance row={row} rows={m.rows} measure={m.pinned} onMeasure={m.setMeasure} onPreview={m.setPreview} /></Section> : null}
+      {row ? <Section fold look="label" title="Performance" tag={`vs. all ${m.rows.filter((r) => r.type === row.type).length} ${row.type}`} note="Pick one to colour the plans." summary={perfSummary(m.pinned, row)}><Performance row={row} rows={m.rows} measure={m.pinned} onMeasure={m.setMeasure} onPreview={m.setPreview} /></Section> : null}
       <div className="st-ar-fill" />
       <p className="st-ar-note">The ramp runs from oat (low) to clay (high) everywhere: in these bars, on the rooms of the plan and on the archive's plans. Point at a measure to see it on the plans; click to keep it, click it again to let go.</p>
     </div>
