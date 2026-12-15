@@ -52,5 +52,5 @@ export { field as daylightField, fieldImage as daylightImage, darkLoops, darkAre
 export type { Space as DaylightSpace, Field as DaylightField } from "./daylightField";
 export { Tip3D } from "./tip3d";
 export type { Tip3DProps } from "./tip3d";
-export { SITE_3D, EXTENSION_3D, roomLine3D, fade3D, utilColour3D, hover3D } from "./site3d";
+export { SITE_3D, EXTENSION_3D, roomLine3D, fade3D, utilColour3D, hover3D, unfurnished3D } from "./site3d";
 export type { Site3DState, Site3DTheme, Extension3DTheme } from "./site3d";

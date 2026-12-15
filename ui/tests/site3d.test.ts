@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EXTENSION_3D, SITE_3D, fade3D, roomLine3D } from "../src/site3d";
-import { ROOM_COLOUR_LIGHT } from "../src/plan";
+import { MEASURE_RAMP, ROOM_COLOUR_LIGHT } from "../src/plan";
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const lum = (h: string) => { const [r, g, b] = rgb(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -74,4 +74,18 @@ test("hover3D: a lighter hue of the face's own colour, never white", async () =>
     if (hue(face) !== 0) assert.ok(Math.abs(hue(h) - hue(face)) < 4, `${h} keeps the hue of ${face}`);
   }
   assert.equal(hover3D("#808080", { lighten: 0 }), "#808080");
+});
+
+test("unfurnished: a still hatch a tone darker than the face under it, at the plan's 45 degrees", async () => {
+  const { unfurnished3D } = await import("../src/site3d");
+  for (const th of [EXTENSION_3D.dark, EXTENSION_3D.light]) {
+    const u = th.unfurnished;
+    assert.equal(u.angleDeg, 45);
+    assert.ok(u.spacingM > u.widthM * 4 && u.opacity > 0 && u.opacity < 1);
+    for (const face of ["#788C5D", "#6A9BCC", "#EBC9B7", "#CF9F52", MEASURE_RAMP[0]]) {
+      const h = unfurnished3D(face, u);
+      assert.ok(lum(h) < lum(face) - 15, `${h} darker than ${face}`);
+      if (hue(face) !== 0) assert.ok(Math.abs(hue(h) - hue(face)) < 4, `${h} keeps the hue of ${face}`);
+    }
+  }
 });
