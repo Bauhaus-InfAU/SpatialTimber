@@ -26,7 +26,7 @@ import { overlayLineNow, shownLine, subscribeOverlayLine } from "../../ui/usePer
 import { litNow } from "../../studio/perfBrush";
 import { onStructure, structureNow } from "../../parts/structureLayer";
 import { buildExtension, EXT_M, storeysShown, wallSlabs } from "./build";
-import { hitAlong, tipOf } from "./hover";
+import { hitAlong, pickSlab, tipOf } from "./hover";
 import { colours, dashColour, unitAt } from "./colours";
 import { buildDetail, detailedOf } from "./detail";
 
@@ -311,14 +311,33 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
     });
   }, [walls, built, data.floors, ext3d, side, T, hover?.i, hover?.wall]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => slabs?.forEach((x) => { x?.geo?.dispose(); x?.facade?.dispose(); }), [slabs]);
-  const onWall = (i: number, facade: boolean) => (e: ThreeEvent<PointerEvent>) => {
+  // the wall the ray means (hover.ts pickSlab): the first solid slab along it, seen through the see-through facade
+  // slabs; a facade slab only with no solid wall behind it. Hover and click take the same.
+  const wallAt = (e: ThreeEvent<PointerEvent | MouseEvent>) => {
+    const hits = e.intersections.map((x) => {
+      const u = x.object.userData as { slab?: "facade" | "solid"; storey?: number };
+      return { slab: u.slab ?? null, storey: u.storey ?? -1, faceIndex: x.faceIndex ?? -1, point: x.point };
+    });
+    const h = pickSlab(hits);
+    const s = h ? slabs?.[h.storey] : null;
+    const k = h && s ? (h.slab === "facade" ? s.facadeIdx : s.solidIdx)[Math.floor(h.faceIndex / 12)] ?? -1 : -1;
+    return h && k >= 0 ? { i: h.storey, k, point: h.point } : null;
+  };
+  const onWallClick = (e: ThreeEvent<MouseEvent>) => {
     if (busy.current) return;
     e.stopPropagation();
+    const w = wallAt(e);
+    if (w && w.i !== sel) onStorey(w.i);
+  };
+  const onWall = (e: ThreeEvent<PointerEvent>) => {
+    if (busy.current) return;
+    e.stopPropagation();
+    const w = wallAt(e);
+    if (!w) { if (hover) setHover(null); return; }
+    const { i, k } = w;
     const g = groups.current[i];
-    const s = slabs?.[i];
-    const k = s ? (facade ? s.facadeIdx : s.solidIdx)[Math.floor((e.faceIndex ?? -1) / 12)] ?? -1 : -1;
-    if (!g || k < 0) return;
-    const p = g.worldToLocal(e.point.clone());
+    if (!g) return;
+    const p = g.worldToLocal(w.point.clone());
     if (hover && hover.i === i && hover.wall === k && Math.hypot(hover.at[0] - p.x, hover.at[1] - p.y, hover.at[2] - p.z) < 0.05) return;
     setHover({ i, apt: "", room: null, wall: k, at: [p.x, p.y, p.z] });
   };
@@ -454,8 +473,8 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
               ? <mesh geometry={g.faded} material={mats.faded} raycast={noRaycast} renderOrder={2} />
               : <mesh geometry={g.faded} material={mats.faded} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} renderOrder={2} />)}
             {g.dim && <mesh geometry={g.dim} material={mats.dim} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} renderOrder={2} />}
-            {slabs?.[i]?.geo && <mesh geometry={slabs[i]!.geo!} material={mats.solid} onPointerMove={onWall(i, false)} onPointerOut={onOut} />}
-            {slabs?.[i]?.facade && <mesh geometry={slabs[i]!.facade!} material={mats.facade} onPointerMove={onWall(i, true)} onPointerOut={onOut} renderOrder={3} />}
+            {slabs?.[i]?.geo && <mesh geometry={slabs[i]!.geo!} material={mats.solid} userData={{ slab: "solid", storey: i }} onPointerMove={onWall} onClick={onWallClick} onPointerOut={onOut} />}
+            {slabs?.[i]?.facade && <mesh geometry={slabs[i]!.facade!} material={mats.facade} userData={{ slab: "facade", storey: i }} onPointerMove={onWall} onClick={onWallClick} onPointerOut={onOut} renderOrder={3} />}
             {g.shaft && <mesh geometry={g.shaft} material={mats.shaft} raycast={noRaycast} renderOrder={2} />}
             {g.missing && <mesh geometry={g.missing} material={mats.missing} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} renderOrder={3} />}
             {detail[i]?.faces && <mesh geometry={detail[i]!.faces!} material={mats.detail} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} />}

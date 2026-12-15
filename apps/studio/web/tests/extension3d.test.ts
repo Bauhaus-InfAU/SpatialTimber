@@ -14,7 +14,7 @@ import type { Quad } from "../src/site/extension3d/core";
 import { buildExtension, EXT_M, storeysShown, unfurnishedOf, wallSlabs } from "../src/site/extension3d/build";
 import type { ExtLayer } from "../src/site/extension3d/build";
 import type { StoreysData } from "../src/site/storeysData";
-import { hitAlong, tipOf, typeWords } from "../src/site/extension3d/hover";
+import { hitAlong, pickSlab, tipOf, typeWords } from "../src/site/extension3d/hover";
 import type { CanvasModel } from "../src/studio/anchor";
 import type { XY } from "../src/design/model";
 
@@ -376,4 +376,20 @@ test("the apartments without an interior carry the still hatch (a darker tone of
   (d.model as { shown: Record<string, unknown> }).shown = { A: { drawing: {} }, B: { drawing: {} } };
   const none = buildExtension(d, colours({ dark: true, typeOf, selection: [], paint: null }), 3, 0.16).storeys[0];
   assert.equal(none.hatch.positions.length + none.hatchGhost.positions.length, 0);
+});
+
+test("the Walls analysis: a ray through a see-through facade slab picks the wall behind it; into empty space, the facade", () => {
+  type H = { slab: "facade" | "solid" | null; id: string };
+  // through the facade's slab onto an inner wall: the inner wall
+  assert.equal(pickSlab<H>([{ slab: "facade", id: "facade" }, { slab: "solid", id: "inner" }])?.id, "inner");
+  // through two facade layers (both faces of the slab) onto a boundary wall: still the wall behind
+  assert.equal(pickSlab<H>([{ slab: "facade", id: "f1" }, { slab: "facade", id: "f2" }, { slab: "solid", id: "boundary" }])?.id, "boundary");
+  // through the facade into empty space: the facade
+  assert.equal(pickSlab<H>([{ slab: "facade", id: "facade" }])?.id, "facade");
+  // something else after the facade (the core, the base building) ends the walk: the facade
+  assert.equal(pickSlab<H>([{ slab: "facade", id: "facade" }, { slab: null, id: "core" }, { slab: "solid", id: "far" }])?.id, "facade");
+  // a solid wall in front: itself; nothing but other things: none
+  assert.equal(pickSlab<H>([{ slab: "solid", id: "inner" }, { slab: "facade", id: "facade" }])?.id, "inner");
+  assert.equal(pickSlab<H>([{ slab: null, id: "core" }, { slab: "solid", id: "inner" }]), null);
+  assert.equal(pickSlab<H>([]), null);
 });

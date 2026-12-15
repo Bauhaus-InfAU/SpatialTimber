@@ -43,3 +43,20 @@ export function hitAlong(p: readonly [number, number, number], dir: readonly [nu
   const l = Math.hypot(dir[0], dir[1], dir[2]) || 1;
   return hitAt({ x: p[0] + (dir[0] / l) * step, y: p[2] + (dir[2] / l) * step + dy }, model);
 }
+
+/** A hit of the pointer's ray in the Walls analysis, in the ray's order: on a see-through facade slab, a solid wall slab
+ *  (inner or boundary), or anything else. */
+export type SlabHit = { slab: "facade" | "solid" | null };
+
+/** The wall the pointer means (hover and click alike): along the ray the first solid wall slab, looking through the
+ *  see-through facade slabs before it; the first facade slab only when no solid wall lies behind it. Anything else in
+ *  between ends the walk; null when the ray meets no slab first. */
+export function pickSlab<H extends SlabHit>(hits: readonly H[]): H | null {
+  let facade: H | null = null;
+  for (const h of hits) {
+    if (h.slab === "solid") return h;
+    if (h.slab === "facade") { facade ??= h; continue; }
+    break;
+  }
+  return facade;
+}
