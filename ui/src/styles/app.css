@@ -1207,3 +1207,10 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: no
 .st-mx-prog { gap: 0; }
 .st-mx-stp { border-color: transparent; background: transparent; border-radius: 0; }
 .st-mx-stp + .st-mx-stp { border-top-color: var(--st-hair); }
+/* the building layers (LayerSection) in B too: plain with hairlines, the layer being edited the raised card */
+.st-ly-sec { border-color: transparent; background: transparent; border-radius: 0; }
+.st-ly-sec + .st-ly-sec { margin-top: 0; border-top-color: var(--st-hair); }
+.st-ly-sec[data-selectable]:not([data-selected]):hover { border-color: transparent; background: color-mix(in srgb, var(--st-ink) 4%, transparent); }
+.st-ly-sec + .st-ly-sec[data-selectable]:not([data-selected]):hover { border-top-color: var(--st-hair); }
+.st-ly-sec[data-selected]:not([hidden]) { border: 1px solid var(--st-line); border-radius: 10px; background: var(--st-card); box-shadow: inset 3px 0 0 var(--st-clay), var(--st-shadow-sm); margin: 6px 0; }
+.st-ly-sec[data-selected] + .st-ly-sec:not([hidden]) { border-top-color: transparent; }
