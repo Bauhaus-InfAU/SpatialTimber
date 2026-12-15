@@ -59,7 +59,7 @@ export function seedBuilding(): BuildingInputs {
     supportPoints: [],
     types: DEFAULT_TYPES.map((t) => ({ ...t })),
     program: { ...DEFAULT_PROGRAM, floors: 3 },
-    diversifyFloors: false,
+    diversifyFloors: true,   // storeys may differ unless switched off (the project lead, 2026-12-15)
   };
 }
 
