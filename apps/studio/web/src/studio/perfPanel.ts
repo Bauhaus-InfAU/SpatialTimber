@@ -120,10 +120,16 @@ export function indicatorsOf(x: IndicatorFacts): Indicator[] {
 // (the strip of every measure is studio/perfBrush.ts since IN95, H329: one tick per unit; `gradientOf`, one tick per bar
 // of the 10-bar histogram, is gone)
 
-/** The short value at a row's right end: its headline up to the first " · " (the full one in the expanded row). */
+/** The tag of an issue under a kept analysis: the ones that need attention (they fail the check or miss the target)
+ *  carry ui's warn tag; the rest stay plain rows, their words say how close they are. */
+export function issueMark(kind: string): { tone: "warn"; label: string } | null {
+  return kind === "bad" ? { tone: "warn", label: "misses" } : null;
+}
+
+/** The value at a row's right end: its headline up to the first " · " (the full one in the expanded row); never cut,
+ *  a long one wraps in ui's card. */
 export function shortValue(headline: string): string {
-  const s = (headline || "").split(" · ")[0].trim();
-  return s.length > 34 ? `${s.slice(0, 33).trimEnd()}…` : s;
+  return (headline || "").split(" · ")[0].trim();
 }
 
 // ── the measures' lead sentence and their selection by the rail (D3 round 2) ────────────────────────────────────────────

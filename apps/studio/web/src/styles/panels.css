@@ -60,11 +60,9 @@
 /* a measure: ui's card with the studio's strip as its bar (the strip itself is untouched, styles/round2.css); the name
    is the button, because the strip takes the pointer for its range */
 .ms-rows { list-style: none; margin: 0; padding: 0; }
-.ms .st-perf-head { flex-wrap: wrap; }
 .ms { margin: 0; padding: 0; min-width: 0; }
 .ms > .st-perf { width: 100%; }
-.ms .st-perf-name { flex: none; max-width: 100%; display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
-.ms .st-perf-num { flex: 1 1 auto; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; font: 400 var(--st-fs-panel-text) var(--st-sans); color: var(--st-gray); }
+.ms .st-perf-name { display: inline-flex; align-items: baseline; gap: 6px; }
 .ms.quiet .st-perf-name, .ms.quiet .st-perf-num { color: var(--st-gray); }
 .ms-xp { padding: 2px 12px 10px; font-size: var(--st-fs-panel-text); line-height: 1.45; color: var(--st-ink-2); }
 .ms-xp .pf-words, .ms-xp .ms-pick, .ms-xp .ms-own { margin: 0; }

@@ -69,7 +69,7 @@ test("the Building rows: no Done button and no dimming of their own; 'Place from
   assert.ok(!idle.includes("Place from the settings"), "folded: no action");
   const html = tab(s, "cores");
   assert.match(section(html, "cores"), /<span class="st-ly-tag">editing on the plan<\/span>/);
-  assert.match(section(html, "cores"), /<button type="button" class="st-btn st-btn--sm st-btn--secondary">Place from the settings<\/button>/);
+  assert.match(section(html, "cores"), /<button type="button" class="st-btn st-btn--sm st-btn--secondary"><svg[^>]*>.*?<\/svg>Place from the settings<\/button>/);
 });
 
 test("the Building rows: a layer not ready is off, says 'not ready · needs', and cannot be opened", () => {

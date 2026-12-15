@@ -142,7 +142,7 @@ test("a locked version stays read-only: the layers, the search, the mix; and say
   const open = renderToStaticMarkup(createElement(DesignBrief, { b: ctl, building: s, shown: null, buildings: [], onChangeBuilding: () => undefined, touched: new Set<string>(), drawn: null, metBy: null, tab: "building", ask: 0, bt: { ...bt, layer: "cores" } } as never));
   const cores = open.slice(open.indexOf('data-layer="cores"'), open.indexOf('data-layer="supports"'));
   assert.ok((cores.match(/<button type="button" disabled=""[^>]*aria-label="[^"]*: (less|more)"/g) ?? []).length >= 6, "every stepper of the open layer is off");
-  assert.ok(!cores.includes("Place from the settings") || /disabled=""[^>]*>Place from the settings/.test(cores));
+  assert.ok(!cores.includes("Place from the settings") || /disabled=""[^>]*>(<svg[^>]*>.*?<\/svg>)?Place from the settings/.test(cores));
 });
 
 test("the agent's change shows: a dot on the section, on the group and on the entry, and the 'changed' tag in the open entry", () => {
@@ -396,4 +396,24 @@ test("every action in the two panels is ui's small button with a leading icon, n
     const code = src(f);
     for (const m of code.matchAll(/className="(st-btn[^"]*st-btn--(?:secondary|ghost)[^"]*)"/g)) assert.match(m[1], /st-btn--sm/, `${f}: ${m[1]}`);
   }
+});
+
+test("an issue that needs attention carries ui's warn tag, the rest none; a value is never cut", async () => {
+  const { issueMark, shortValue } = await import("../src/studio/perfPanel");
+  assert.deepEqual(issueMark("bad"), { tone: "warn", label: "misses" });
+  assert.equal(issueMark("warn"), null);
+  assert.equal(issueMark("note"), null);
+  assert.equal(issueMark("good"), null);
+  assert.match(src("ui/NumbersPanel.tsx"), /<Tag tone=\{mark\.tone\}>\{mark\.label\}<\/Tag>/);
+  const long = "39 of 61 rooms with a floor darker than the line of the brief";
+  assert.equal(shortValue(`${long} · worst F1-04`), long);
+  const css = src("styles/panels.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(!/\.ms \.st-perf-num/.test(css), "no local rule on the value: ui wraps it right-aligned");
+  assert.ok(!/text-overflow: ellipsis/.test(css.split("\n").filter((l) => /\.ms\b/.test(l)).join("\n")));
+});
+
+test("the run slot only places ui's button: one cap on its width, and the engine sheet's fade of disabled buttons taken off it", () => {
+  const css = src("styles/stepbar.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = css.split("\n").filter((l) => /\.sb-runslot/.test(l)).map((l) => l.trim());
+  assert.deepEqual(rules, [".sb-runslot { flex: none; max-width: 440px; margin-left: 14px; }", ".sb-runslot :is(.st-runbtn, .st-runbtn-more):disabled { opacity: 1; }"]);
 });

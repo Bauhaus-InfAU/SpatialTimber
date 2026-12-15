@@ -44,7 +44,7 @@ import { ACCENT, histOf } from "../studio/perfHist";
 import type { HistBar } from "../studio/perfHist";
 import { panelView } from "../studio/perfView";
 import { goalMeasure, goalsByMeasure } from "../studio/goals";
-import { MAIN_NAMES, MEASURES_HINT, QUALITY_NAMES, shortValue } from "../studio/perfPanel";
+import { MAIN_NAMES, MEASURES_HINT, QUALITY_NAMES, issueMark, shortValue } from "../studio/perfPanel";
 import { apartmentValue, figureShare, keysIn, qualitySummary, rangeScale } from "../studio/perfRange";
 import type { Range } from "../studio/perfRange";
 import { indicesOf, paintOf, pickWords, unitKey } from "../studio/perfBrush";
@@ -144,6 +144,7 @@ export const litUnitsOf = (units: readonly PerfUnitValue[]): LitUnit[] => units.
 /** An issue as a reference: a click selects its room (or apartment) on the canvas; Shift adds. */
 function Ref({ i, c, withId }: { i: PerfIssue; c: Ctx; withId: boolean }) {
   const touch = issueTouches(i, c.selection);
+  const mark = issueMark(i.kind);
   return (
     <button
       type="button"
@@ -152,6 +153,7 @@ function Ref({ i, c, withId }: { i: PerfIssue; c: Ctx; withId: boolean }) {
       onClick={(e) => c.select?.(refSelect(c.selection, issueItem(i), e.shiftKey))}
       title={`Select ${i.room ? `${i.apartment} · ${i.room.name}` : i.apartment} on the canvas for the chat (Shift adds)`}
     >
+      {mark && <><Tag tone={mark.tone}>{mark.label}</Tag> </>}
       {withId ? `${i.apartment} · ${i.words}` : i.words}
     </button>
   );
