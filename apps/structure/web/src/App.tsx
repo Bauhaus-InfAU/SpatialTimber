@@ -7,7 +7,7 @@ import type { MeasureRange, Pt } from "@spatialtimber/ui";
 import { PRESETS, blockedWhy, buildingOf, floorDy, stackBounds, useBuildingSetup } from "@spatialtimber/ui/building";
 import type { Building, BuildingPart } from "@spatialtimber/ui/building";
 import { Storeys3D } from "@spatialtimber/ui/storeys3d";
-import type { Suggestion3D } from "@spatialtimber/ui/storeys3d";
+import type { Hover3D, Look3D, Suggestion3D } from "@spatialtimber/ui/storeys3d";
 import { check } from "./api";
 import type { CheckResult, Piece, Wall } from "./api";
 import { HOW } from "./how";
@@ -21,6 +21,9 @@ import type { Rec } from "./Plans";
 
 // About, "This tool": the people behind the model. People are named here only.
 
+// the 3D's looks for the Slabs | Walls switch: the side shown in the ramp, the other in the slab's quiet grey
+const LOOK_SLABS: Look3D = { slab: "load", walls: "plain", slabOpacity: 1, hardFrom: 0 };
+const LOOK_WALLS: Look3D = { slab: "plain", walls: "load", slabOpacity: 1, hardFrom: 0 };
 const START = PRESETS.find((p) => p.key === "slab") ?? PRESETS[1] ?? PRESETS[0];
 const SUGGEST = { add: 5, remove: 5 };
 const stopped = (e: unknown) => (e as Error)?.name === "AbortError";
@@ -52,7 +55,8 @@ export function App() {
   const [focus, setFocus] = useState<number | null>(null);
   const [focus3, setFocus3] = useState<number | null>(null);
   const [pick, setPick] = useState<Pick | null>(null);
-  const [tipAt, setTipAt] = useState<Pt | null>(null);      // the pointer on the plans, px in the canvas's overlay
+  const box3 = useRef<HTMLDivElement | null>(null);
+  const [tipAt, setTipAt] = useState<{ in: "plans" | "3d"; x: number; y: number } | null>(null);   // the hover label's point, px in its view
   const [show, setShow] = useState<Shown>("slabs");
   const [drawing, setDrawing] = useState<{ wall: Wall; label: string } | null>(null);
   const [menu, setMenu] = useState<{ wall: Wall; x: number; y: number } | null>(null);
@@ -165,7 +169,7 @@ export function App() {
       const hit = levelAt(c, o, levels, 0.2);
       setFocus(hit?.level ?? null);
       setPick(hit && live ? pickAt(live, walls, o, hit.level, hit.p, tol, colourOn === "slabs" ? "slab" : "wall") : null);
-      setTipAt([c[0] * view.s + view.tx, c[1] * view.s + view.ty]);
+      setTipAt({ in: "plans", x: c[0] * view.s + view.tx, y: c[1] * view.s + view.ty });
       return;
     }
     const d = drag.current; drag.current = null;
@@ -207,6 +211,21 @@ export function App() {
   const shownFocus = focus ?? focus3;
   // the hover label: the element under the pointer on the plans, the shown measure's value, quiet while drawing or in a menu
   const tip = pick && live && !setupMode && !menu && !drawing ? tipOf(live, pick, measure, d0) : null;
+  const tipEl = (where: "plans" | "3d") => tip && tipAt?.in === where
+    ? <Tip3D x={tipAt.x} y={tipAt.y} label={tip.label} value={pc(tip.value)} swatch={measure === "util" && tip.value > 1 ? UTIL_OVER_SWATCH : utilColour(Math.min(0.999, tip.value))} /> : null;
+  // the 3D's hover: the wall or slab spot under the pointer, as the same pick as on the plans (only the shown side)
+  const onHover3 = (h: Hover3D | null) => {
+    const st = h && live && drawn ? drawn[h.level] : null;
+    let p: Pick | null = null;
+    if (h && st && live) {
+      if (h.kind === "wall" && colourOn === "walls" && h.wall != null) { const w = st.walls[h.wall]; if (w) p = pickAt(live, walls, o, h.level, [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], 0.05, "wall"); }
+      if (h.kind === "slab" && colourOn === "slabs" && h.cell != null) { const c = st.slab[h.cell]; if (c) p = pickAt(live, walls, o, h.level, [c.x + 0.3125, c.y + 0.3125], 0, "slab"); }
+    }
+    // kept inside the 3D box (it clips): the label stands centred above the point, about 170 px wide and 40 px tall
+    const W = box3.current?.clientWidth ?? 480, x = h ? Math.min(W - 90, Math.max(90, h.px[0])) : 0, y = h ? Math.max(46, h.px[1]) : 0;
+    setPick(p); setTipAt(p && h ? { in: "3d", x, y } : null);
+  };
+  useEffect(() => { setPick(null); setTipAt(null); }, [colourOn]);
   const suggestions: Suggestion3D[] = rec ? [{ level: rec.piece.storeys, a: rec.piece.a, b: rec.piece.b, change: rec.kind, strong: true }] : [];
   const field = tab === "ask" && live?.suggest ? { rows: live.suggest.field, mode: askMode } : null;
   const switchTab = (t: "check" | "ask") => { stopAuto(); setStatus(null); setTab(t); };
@@ -234,12 +253,13 @@ export function App() {
           <button type="button" role="tab" aria-selected={mode3d === "exploded"} className={mode3d === "exploded" ? "active" : ""} onClick={() => setMode3d("exploded")}>Exploded</button>
         </div>
       </div>
-      <div className="sc-3dbox-body">
+      <div className="sc-3dbox-body" ref={box3}>
         {live && storeys && !setupMode ? (
-          <Storeys3D key={fit3} storeys={drawn ?? storeys} outline={o} supports={live.supports} storeyH={3} mode={mode3d} focus={shownFocus} look="load"
+          <Storeys3D key={fit3} storeys={drawn ?? storeys} outline={o} supports={live.supports} storeyH={3} mode={mode3d} focus={shownFocus} look={colourOn === "slabs" ? LOOK_SLABS : LOOK_WALLS} onHover={onHover3}
             suggestions={suggestions} cores={coresCanvas(b)} selected={menu ? [[menu.wall.a, menu.wall.b]] : []} range={range}
             onLevel={setFocus3} label="The building in 3D, coloured by the measure shown" />
         ) : <div className="sc-3d-empty">{blocked ?? (setupMode ? "The 3D follows once the building is set: close the building's section." : "Asking the model…")}</div>}
+        {tipEl("3d")}
         <div className="sc-3dbox-foot"><span>drag to turn · wheel to zoom</span><button type="button" className="st-btn st-btn--panel st-btn--sm sc-3dbox-fit" onClick={() => setFit3((k) => k + 1)}><Icon name="fit" />Fit</button></div>
       </div>
     </div>
@@ -255,7 +275,7 @@ export function App() {
       onStartOver={startOver} startOverAsk={dirty ? "Back to the start building with no inner walls. Your building and its walls are cleared." : undefined}
       leftTitle="Input" rightTitle="Result" leftWidth={340} rightWidth={480} left={left} right={right}>
       <div className="sc-stage">
-        <div className="sc-plans" {...setup.hostProps} ref={(el) => { setup.hostProps.ref.current = el; stage.current = el; }} onPointerLeave={() => { setFocus(null); setPick(null); }}>
+        <div className="sc-plans" {...setup.hostProps} ref={(el) => { setup.hostProps.ref.current = el; stage.current = el; }} onPointerLeave={() => { setFocus(null); setPick(null); setTipAt(null); }}>
           <div className="sc-head" data-ui><b>Plans</b><span>{setupMode ? "set up the building on floor 1, as in the Apartment Mix" : "floor 1 on top · drag on a floor to draw a wall"}</span></div>
           <ZoomCanvas bounds={bounds} fitKey={`${fitKey}:${floors}:${tab}`} pad={56} legendReserve={0} minFit={3} cursor={outlining || !setupMode ? "crosshair" : undefined}
             onBackground={() => { setMenu(null); setup.onBackground(); }} onPointer={onPointer} onView={setup.onView}
@@ -264,7 +284,7 @@ export function App() {
               {menu ? <div data-ui><ContextMenu look="list" x={menu.x} y={menu.y} title={`Inner wall · ${wallLength(menu.wall).toFixed(2)} m`} sub={`Floor ${menu.wall.storey + 1}${menuU != null ? ` · utilisation up to ${pc(menuU)}` : ""}`}
                 entries={[{ id: "out", label: "Take it out", icon: "bin" }, ...(floors > 1 ? [{ id: "out-all", label: "Take it out on every floor", icon: "bin" as const }, { id: "copy", label: "Copy it to every floor", icon: "duplicate" as const }] : [])]}
                 onPick={menuPick} onClose={() => setMenu(null)} /></div> : null}
-              {tip && tipAt ? <Tip3D x={tipAt[0]} y={tipAt[1]} label={tip.label} value={pc(tip.value)} swatch={measure === "util" && tip.value > 1 ? UTIL_OVER_SWATCH : utilColour(Math.min(0.999, tip.value))} /> : null}
+              {tipEl("plans")}
             </>}>
             {(_v, k) => <PlansLayer k={k} b={b} setup={setup} setupMode={setupMode} floors={floors} storeys={drawn} plain={colourOn === "walls"} range={range} walls={walls} pending={pending}
               focus={shownFocus} pick={pick} drawing={drawing} selected={menu?.wall ?? null} field={field} rec={rec} />}
