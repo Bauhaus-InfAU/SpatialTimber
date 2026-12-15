@@ -36,10 +36,13 @@ export type ExtStorey = {
   /** thin lines, a colour per vertex: solid, and faded */
   lines: ExtLayer;
   fadedLines: ExtLayer;
-  /** the dashed apartment lines (point pairs), every apartment alike: the selected ones and the ghosts */
+  /** the dashed apartment lines (point pairs): the same white dash on every apartment, kept apart for the halo under
+   *  it (EXTENSION_3D apartmentLine.halo; on a ghost at ghost.edgeOpacity times halo.opacity) */
   dashed: V3[];
+  dashedGhost: V3[];
   /** the same line round the apartments' foot, drawn on the lowest storey shown only */
   foot: V3[];
+  footGhost: V3[];
   /** the top of the storey's solids (the selection's outline lies just over it) */
   top: number;
 };
@@ -200,7 +203,7 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
   const storeys = data.floors.map((fl, fi): ExtStorey => {
     const W = { solid: new Writer(side), faded: new Writer(side), dim: new Writer(side), shaft: new Writer(side), missing: new Writer(side, false), hatch: new Writer(side), hatchGhost: new Writer(side) };
     const L = { solid: new Lines(), faded: new Lines() };
-    const D = new Lines(), F = new Lines();
+    const D = new Lines(), F = new Lines(), DG = new Lines(), FG = new Lines();
     const first = fi === 0;
     const top = h;
     const put = (rings: readonly XY[][], f: Face, lit = false, unfurnished = false) => {
@@ -225,11 +228,14 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
       else if (rooms.length && box.look !== "missing") for (const r of rooms) put(r.rings, c.room(u.apt, { key: r.key, type: r.type }), on && (hover!.room === null || hover!.room === r.key));
       else put(u.rings, box, on && hover!.room === null, c.typed(u.apt) && unfurnishedOf(data, u.apt));
       // the apartment's dashed line: along its top, down its corners, round its foot (drawn on the lowest storey shown)
+      // a ghost's line apart (its halo fainter); an apartment at detail is never a ghost
+      const ghost = !detailed.has(u.apt) && box.look === "faded";
+      const [d, f] = ghost ? [DG, FG] : [D, F];
       for (const ring of u.rings) {
         const y = top + EXT_M.dashOver;
-        D.ring(ring, y, c.T.apartmentLine.colour);
-        D.risers(ring, 0, y, c.T.apartmentLine.colour);
-        F.ring(ring, EXT_M.card, c.T.apartmentLine.colour);
+        d.ring(ring, y, c.T.apartmentLine.colour);
+        d.risers(ring, 0, y, c.T.apartmentLine.colour);
+        f.ring(ring, EXT_M.card, c.T.apartmentLine.colour);
       }
     }
     // the shared floors and the cores: white card, faded with the rest while an apartment is selected; the shaft's faces
@@ -256,7 +262,7 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
     const solid = W.solid.out(), fadedFaces = W.faded.out(), dim = W.dim.out(), shaft = W.shaft.out(), missing = W.missing.out().positions;
     const hatch = W.hatch.out(), hatchGhost = W.hatchGhost.out();
     triangles += (solid.positions.length + fadedFaces.positions.length + dim.positions.length + shaft.positions.length + missing.length + hatch.positions.length + hatchGhost.positions.length) / 9;
-    return { index: fi, solid, faded: fadedFaces, dim, shaft, missing, hatch, hatchGhost,lines: L.solid.out(), fadedLines: L.faded.out(), dashed: D.pairs(), foot: F.pairs(), top };
+    return { index: fi, solid, faded: fadedFaces, dim, shaft, missing, hatch, hatchGhost,lines: L.solid.out(), fadedLines: L.faded.out(), dashed: D.pairs(), dashedGhost: DG.pairs(), foot: F.pairs(), footGhost: FG.pairs(), top };
   });
   return { storeys, h, triangles };
 }
@@ -278,14 +284,17 @@ export type LoadWall = { a: XY; b: XY; util: number; kind: "facade" | "boundary"
  *  kind's thickness (ui's WALL_M) centred on its line, the storey's height, its faces in its utilisation's colour
  *  (`colourOf`: utilColour3D, UTIL_OVER over 1.0), lit when hovered. Twelve triangles a wall, in order, so a hit's
  *  face index over 12 is the wall. Walls that do not carry are not in the run's list. */
-export function wallSlabs(loads: readonly { a: XY; b: XY; util: number; kind: "outline" | "interior" }[], contours: readonly XY[][], h: number, side: number, colourOf: (u: number) => string, thick: { facade: number; boundary: number; inner: number }, hover: { lighten: number } | null = null, lit = -1): { faces: ExtLayer; walls: LoadWall[] } {
+export function wallSlabs(loads: readonly { a: XY; b: XY; util: number; kind: "outline" | "interior" }[], contours: readonly XY[][], h: number, side: number, colourOf: (u: number) => string, thick: { facade: number; boundary: number; inner: number }, hover: { lighten: number } | null = null, lit = -1): { faces: ExtLayer; facade: ExtLayer; walls: LoadWall[]; solidIdx: number[]; facadeIdx: number[] } {
   const onContour = (p: XY, q: XY) => contours.some((r) => open(r).some((c0, k, o) => {
     const c1 = o[(k + 1) % o.length];
     const d = (x: XY) => { const ex = c1[0] - c0[0], ey = c1[1] - c0[1], l2 = ex * ex + ey * ey || 1; const t = Math.max(0, Math.min(1, ((x[0] - c0[0]) * ex + (x[1] - c0[1]) * ey) / l2)); return Math.hypot(x[0] - c0[0] - t * ex, x[1] - c0[1] - t * ey); };
     return d(p) < 0.3 && d(q) < 0.3;
   }));
-  const w = new Writer(side);
+  // the facade's slabs in their own layer (drawn see-through, EXTENSION_3D analysis.facadeOpacity), the inner and
+  // boundary ones solid; per layer the walls in the order of their triangles
+  const w = new Writer(side), wf = new Writer(side);
   const walls: LoadWall[] = [];
+  const solidIdx: number[] = [], facadeIdx: number[] = [];
   for (const x of loads) {
     const kind = x.kind === "interior" ? "inner" : onContour(x.a, x.b) ? "facade" : "boundary";
     const t = thick[kind];
@@ -294,8 +303,9 @@ export function wallSlabs(loads: readonly { a: XY; b: XY; util: number; kind: "o
     const nx = (-dy / l) * (t / 2), ny = (dx / l) * (t / 2);
     const ring: XY[] = [[x.a[0] + nx, x.a[1] + ny], [x.b[0] + nx, x.b[1] + ny], [x.b[0] - nx, x.b[1] - ny], [x.a[0] - nx, x.a[1] - ny]];
     const col = colourOf(x.util);
-    w.prism([ring], 0, h, hover && walls.length === lit ? hover3D(col, hover) : col, true);
+    (kind === "facade" ? facadeIdx : solidIdx).push(walls.length);
+    (kind === "facade" ? wf : w).prism([ring], 0, h, hover && walls.length === lit ? hover3D(col, hover) : col, true);
     walls.push({ a: x.a, b: x.b, util: x.util, kind, thick: t });
   }
-  return { faces: w.out(), walls };
+  return { faces: w.out(), facade: wf.out(), walls, solidIdx, facadeIdx };
 }

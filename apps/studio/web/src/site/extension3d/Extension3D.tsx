@@ -184,6 +184,7 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
     hatchGhost: stillHatchMaterial(T.ghost.edgeOpacity, T.unfurnished.angleDeg, T.unfurnished.spacingM, T.unfurnished.widthM),
     line: new THREE.LineBasicMaterial({ vertexColors: true, toneMapped: false }),
     fadedLine: new THREE.LineBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: T.ghost.edgeOpacity, depthWrite: false }),
+    facade: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: T.analysis.facadeOpacity, depthWrite: false }),
     detail: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide }),
     glass: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: T.detail.glassOpacity, depthWrite: false }),
     furniture: new THREE.LineBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: T.detail.furnitureOpacity }),
@@ -297,19 +298,25 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
     return built.loads.map((ls, i) => {
       if (!ls.length) return null;
       const r = wallSlabs(ls, contours, ext3d.storeys[i]?.top ?? built.h, side, (u) => (u > 1 ? UTIL_OVER : utilColour3D(u)), WALL_M, T.hover, hover?.i === i && hover.wall !== undefined ? hover.wall : -1);
-      const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.BufferAttribute(r.faces.positions, 3));
-      g.setAttribute("color", new THREE.BufferAttribute(r.faces.colors, 3));
-      g.computeBoundingSphere();
-      return { geo: g, walls: r.walls };
+      const mk = (l: { positions: Float32Array; colors: Float32Array }) => {
+        if (!l.positions.length) return null;
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(l.positions, 3));
+        g.setAttribute("color", new THREE.BufferAttribute(l.colors, 3));
+        g.computeBoundingSphere();
+        return g;
+      };
+      // the inner and boundary walls solid, the facade's see-through (analysis.facadeOpacity)
+      return { geo: mk(r.faces), facade: mk(r.facade), walls: r.walls, solidIdx: r.solidIdx, facadeIdx: r.facadeIdx };
     });
   }, [walls, built, data.floors, ext3d, side, T, hover?.i, hover?.wall]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => slabs?.forEach((x) => x?.geo.dispose()), [slabs]);
-  const onWall = (i: number) => (e: ThreeEvent<PointerEvent>) => {
+  useEffect(() => () => slabs?.forEach((x) => { x?.geo?.dispose(); x?.facade?.dispose(); }), [slabs]);
+  const onWall = (i: number, facade: boolean) => (e: ThreeEvent<PointerEvent>) => {
     if (busy.current) return;
     e.stopPropagation();
     const g = groups.current[i];
-    const k = Math.floor((e.faceIndex ?? -1) / 12);
+    const s = slabs?.[i];
+    const k = s ? (facade ? s.facadeIdx : s.solidIdx)[Math.floor((e.faceIndex ?? -1) / 12)] ?? -1 : -1;
     if (!g || k < 0) return;
     const p = g.worldToLocal(e.point.clone());
     if (hover && hover.i === i && hover.wall === k && Math.hypot(hover.at[0] - p.x, hover.at[1] - p.y, hover.at[2] - p.z) < 0.05) return;
@@ -447,7 +454,8 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
               ? <mesh geometry={g.faded} material={mats.faded} raycast={noRaycast} renderOrder={2} />
               : <mesh geometry={g.faded} material={mats.faded} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} renderOrder={2} />)}
             {g.dim && <mesh geometry={g.dim} material={mats.dim} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} renderOrder={2} />}
-            {slabs?.[i] && <mesh geometry={slabs[i]!.geo} material={mats.solid} onPointerMove={onWall(i)} onPointerOut={onOut} />}
+            {slabs?.[i]?.geo && <mesh geometry={slabs[i]!.geo!} material={mats.solid} onPointerMove={onWall(i, false)} onPointerOut={onOut} />}
+            {slabs?.[i]?.facade && <mesh geometry={slabs[i]!.facade!} material={mats.facade} onPointerMove={onWall(i, true)} onPointerOut={onOut} renderOrder={3} />}
             {g.shaft && <mesh geometry={g.shaft} material={mats.shaft} raycast={noRaycast} renderOrder={2} />}
             {g.missing && <mesh geometry={g.missing} material={mats.missing} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} renderOrder={3} />}
             {detail[i]?.faces && <mesh geometry={detail[i]!.faces!} material={mats.detail} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} />}
@@ -458,12 +466,13 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
             {g.hatchGhost && <mesh geometry={g.hatchGhost} material={mats.hatchGhost} raycast={noRaycast} renderOrder={3} />}
             <lineSegments geometry={g.lines} material={mats.line} raycast={noRaycast} />
             {g.fadedLines && <lineSegments geometry={g.fadedLines} material={mats.fadedLine} raycast={noRaycast} renderOrder={2} />}
-            {!walls && s.dashed.length > 1 && (
-              <Line points={s.dashed} segments color={white} lineWidth={dash.widthPx} dashed dashSize={dash.dashM} gapSize={dash.gapM} raycast={noRaycast} renderOrder={5} />
-            )}
-            {!walls && i === lowest && s.foot.length > 1 && (
-              <Line points={s.foot} segments color={white} lineWidth={dash.widthPx} dashed dashSize={dash.dashM} gapSize={dash.gapM} raycast={noRaycast} renderOrder={5} />
-            )}
+            {!walls && ([[s.dashed, dash.halo.opacity], [s.dashedGhost, T.ghost.edgeOpacity * dash.halo.opacity], ...(i === lowest ? [[s.foot, dash.halo.opacity], [s.footGhost, T.ghost.edgeOpacity * dash.halo.opacity]] : [])] as [[number, number, number][], number][]).map(([pts, op], k) => pts.length > 1 && (
+              <group key={k}>
+                {/* the halo: a soft dark band under the dashes only (the same dash pattern), its gaps empty */}
+                <Line points={pts} segments color={dash.halo.colour} lineWidth={dash.halo.widthPx} transparent opacity={op} depthWrite={false} dashed dashSize={dash.dashM} gapSize={dash.gapM} raycast={noRaycast} renderOrder={4} />
+                <Line points={pts} segments color={white} lineWidth={dash.widthPx} dashed dashSize={dash.dashM} gapSize={dash.gapM} raycast={noRaycast} renderOrder={5} />
+              </group>
+            ))}
             {hover?.i === i && tip && (
               <Html position={hover.at} zIndexRange={[40, 0]} style={{ pointerEvents: "none" }}>
                 <Tip3D x={0} y={0} {...tip} />

@@ -184,8 +184,14 @@ test("Cardboard with an apartment selected: it stays solid, the rest goes to the
     assert.ok(hasColour(s.faded, TYPE_COLOUR["4r"]), "a ghost keeps its own colour");
     assert.ok(hasColour(s.faded, L.core.floor));
     assert.equal(s.missing.length, 0, "a missing place fades too");
-    // one white dash for every apartment, the ghosts too: as many line points as without a selection
-    assert.equal(s.dashed.length, buildExtension(data(), colours({ dark: false, typeOf, selection: [], paint: null }), 3, 0.12).storeys[s.index].dashed.length);
+    // one white dash for every apartment, the ghosts too: as many line points as without a selection, the ghosts' kept
+    // apart for their fainter halo
+    const none = buildExtension(data(), colours({ dark: false, typeOf, selection: [], paint: null }), 3, 0.12).storeys[s.index];
+    assert.equal(none.dashedGhost.length, 0, "no ghost without a selection");
+    assert.equal(s.dashed.length + s.dashedGhost.length, none.dashed.length);
+    assert.ok(s.dashed.length > 0 && s.dashedGhost.length > 0, "A's line solid, B's a ghost's");
+    assert.ok(s.dashed.every((p) => p[0] <= 10 + 1e-6), "the solid line is A's (x 0 to 10)");
+    assert.equal(s.foot.length + s.footGhost.length, none.foot.length);
     assert.ok(s.fadedLines.positions.length > 0);
     assert.equal(s.shaft.positions.length, 0, "the shaft fades with the rest");
     // the ghosts' edges (rooms, cores, corridors) all in the ghost's edge colour
@@ -294,18 +300,26 @@ test("the carrying walls: slabs of their kind's thickness, the storey's height, 
   const r = wallSlabs(loads, [contour], 3, 0, colourOf, { facade: 0.35, boundary: 0.25, inner: 0.15 });
   assert.deepEqual(r.walls.map((x) => x.kind), ["facade", "boundary", "inner"]);
   assert.deepEqual(r.walls.map((x) => x.thick), [0.35, 0.25, 0.15]);
-  assert.equal(r.faces.positions.length / 9, 3 * 12, "twelve triangles a wall");
-  for (let i = 1; i < r.faces.positions.length; i += 3) assert.ok(r.faces.positions[i] === 0 || r.faces.positions[i] === 3, "from the floor to the storey's height");
-  // the first wall's slab is 0.35 thick across its line
+  // the facade's slab in its own (see-through) layer, the boundary and the inner wall solid; twelve triangles a wall
+  assert.equal(r.facade.positions.length / 9, 12, "the facade apart");
+  assert.equal(r.faces.positions.length / 9, 2 * 12);
+  assert.deepEqual(r.facadeIdx, [0]);
+  assert.deepEqual(r.solidIdx, [1, 2]);
+  for (const l of [r.faces, r.facade]) for (let i = 1; i < l.positions.length; i += 3) assert.ok(l.positions[i] === 0 || l.positions[i] === 3, "from the floor to the storey's height");
+  // the facade's slab is 0.35 thick across its line
   const zs: number[] = [];
-  for (let i = 0; i < 12 * 9; i += 3) zs.push(r.faces.positions[i + 2]);
+  for (let i = 0; i < 12 * 9; i += 3) zs.push(r.facade.positions[i + 2]);
   assert.ok(Math.abs(Math.max(...zs) - Math.min(...zs) - 0.35) < 1e-6, `0.35 thick: ${Math.max(...zs) - Math.min(...zs)}`);
-  assert.ok(hasColour(r.faces, UTIL_OVER) && hasColour(r.faces, utilColour3D(0.4)), "in the utilisation's colours");
+  assert.ok(hasColour(r.faces, UTIL_OVER) && hasColour(r.facade, utilColour3D(0.4)), "in the utilisation's colours");
+  assert.ok(D.analysis.facadeOpacity > 0 && D.analysis.facadeOpacity < 1, "the facade drawn see-through");
   // the hovered wall lighter
   const h = wallSlabs(loads, [contour], 3, 0, colourOf, { facade: 0.35, boundary: 0.25, inner: 0.15 }, D.hover, 1);
   let changed = 0;
   for (let i = 0; i < h.faces.colors.length; i++) if (Math.abs(h.faces.colors[i] - r.faces.colors[i]) > 1e-9) changed++;
   assert.equal(changed, 12 * 3 * 3, "the second wall's twelve triangles only");
+  // the facade's slab lit too, in its own layer
+  const hf = wallSlabs(loads, [contour], 3, 0, colourOf, { facade: 0.35, boundary: 0.25, inner: 0.15 }, D.hover, 0);
+  assert.ok(hf.facade.colors.some((v, i) => Math.abs(v - r.facade.colors[i]) > 1e-9), "the facade under the cursor lighter");
 });
 
 test("what the pointer hits: a ray at a lower storey's side face picks that storey's apartment (the one it enters)", () => {
