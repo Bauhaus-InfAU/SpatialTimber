@@ -1589,7 +1589,7 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
         </group>
       )}
       {phase === "grid" && geo && anchor && dirEnd && (
-        <Line points={[[anchor.x, roofY + 0.05, anchor.z], [dirEnd.x, roofY + 0.05, dirEnd.z]]} color={clay} lineWidth={2} depthTest={false} renderOrder={7} />
+        <Line points={[[anchor.x, roofY + 0.05, anchor.z], [dirEnd.x, roofY + 0.05, dirEnd.z]]} color={clay} lineWidth={2} depthTest={false} renderOrder={7} toneMapped={false} />
       )}
       {phase === "grid" && geo && (anchor ?? dirEnd) && (
         <mesh position={[(anchor ?? dirEnd)!.x, roofY + 0.06, (anchor ?? dirEnd)!.z]} renderOrder={8}>

@@ -187,7 +187,7 @@ function Storeys3DToday({ built, frame, spread, sel, data, busy, onStorey }: {
         return (
           <group key={i} ref={(g) => { groups.current[i] = g; }}>
             <mesh geometry={geos.storeys[i]} material={ghost ? mats.ghost : grey ? mats.grey : mats.solid} castShadow={!ghost} receiveShadow onClick={onClick(i)} raycast={ghost ? noRaycast : THREE.Mesh.prototype.raycast} renderOrder={ghost ? 2 : 0} />
-            {!ghost && (marks.get(i) ?? []).map((pts, k) => <Line key={k} points={pts} color={CLAY} lineWidth={3} />)}
+            {!ghost && (marks.get(i) ?? []).map((pts, k) => <Line key={k} points={pts} color={CLAY} lineWidth={3} toneMapped={false} />)}
           </group>
         );
       })}
