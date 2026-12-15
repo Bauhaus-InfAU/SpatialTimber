@@ -25,7 +25,7 @@
   "scripts": {
     "dev": "vite gallery --host 127.0.0.1 --port 8790 --strictPort",
     "typecheck": "tsc --noEmit -p .",
-    "test": "node --import tsx --test tests/mixLogic.test.ts tests/qr.test.ts tests/storeys3d.test.ts tests/range.test.ts tests/favicons.test.ts tests/building.test.ts"
+    "test": "node --import tsx --test tests/mixLogic.test.ts tests/qr.test.ts tests/storeys3d.test.ts tests/range.test.ts tests/favicons.test.ts tests/building.test.ts tests/site3d.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.0.0",

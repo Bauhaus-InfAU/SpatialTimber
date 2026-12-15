@@ -15,6 +15,13 @@ This is the SpatialTimber demonstrator: a home page, the Design Studio and five 
 - **Tests are honest.** Run what the folder's `README.md` names before you say something works. A failing test is reported as failing, with its output. Say plainly what you did not check.
 - **Changes to `main` go through a pull request** that the project lead approves. Do not push to `main`, do not force push, do not rewrite history.
 
+## When you set the project up for someone
+
+- Read `setup/README.md` first and follow it. It names every step and everything that is not in git.
+- **Say what is a preview.** A fresh clone carries only a preview of the Berlin map data: 1 x 1 km around the demonstrator's site (`apps/studio/server/data/berlin_preview`). When the set-up is done, tell the person so in plain words, and offer the full city: `setup/fetch_berlin.py`, about 4.5 GB and several hours. Start that download only when they say yes.
+- The same goes for the model files: say which tools cannot run without them, and where they come from (`setup/README.md`). Download nothing large unasked.
+- The preview pack is the one data set that is committed, on purpose. It is rebuilt only when the project lead asks for it.
+
 ## How to run things
 
 - Node 20.11.0 first on the path: `. setup\env.ps1` in PowerShell before any `npm`, `node` or server command.

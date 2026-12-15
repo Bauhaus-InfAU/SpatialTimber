@@ -4,6 +4,8 @@
 // roof, as the plan's "not available" hatch (in the dark theme a step lighter, so it shows on a dark roof). The city's
 // own buildings and trees stay the studio's styles.
 
+import { ROOM_COLOUR_LIGHT, type RoomGroup } from "./plan";
+
 export type Site3DState = {
   /** walls */
   wall: string;
@@ -42,3 +44,105 @@ export const SITE_3D: { dark: Site3DTheme; light: Site3DTheme; hatch: { angleDeg
    *  plan's x axis. */
   hatch: { angleDeg: 45, pitch: 2, width: 0.4 },
 };
+
+// The extension in 3D, style A "Cardboard" (Martin's choice on the 3D style board, 2026-12-15, with his changes): the
+// rooms as light card in their plan colours with a line a darker hue of their own colour that steps back; the apartment
+// line dashed, thick and the model's main line; the core white, its stairs flat card (treads only, no risers, no slab);
+// one apartment selected fades the rest to near transparent and very light; a missing apartment or value is no box but
+// a transparent volume with a slowly drifting hatch; the base building almost white once an extension stands, the clay
+// pick while Design Brief > Building is edited or before any extension.
+
+/** A colour as HSL (h in degrees, s and l 0 to 1). */
+function hsl(hex: string): [number, number, number] {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (d === 0) return [0, 0, l];
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+function hex([h, s, l]: [number, number, number]): string {
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return "#" + [r, g, b].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+/** A room's line in 3D: the same hue as its face, darker (lightness down by `by`, saturation a little up), so it reads
+ *  as the face's own edge and steps back behind the apartment line. */
+export function roomLine3D(face: string, by = 0.2): string {
+  const [h, s, l] = hsl(face);
+  return hex([h, Math.min(1, s * 1.1), Math.max(0, l - by)]);
+}
+
+const lines = (faces: Record<RoomGroup, string>) =>
+  Object.fromEntries(Object.entries(faces).map(([k, v]) => [k, roomLine3D(v)])) as Record<RoomGroup, string>;
+
+export type Extension3DTheme = {
+  /** each room group's face: the plan's light room colours in both themes (cardboard reads light on either ground);
+   *  the core white */
+  room: Record<RoomGroup, string>;
+  /** each room group's line: `roomLine3D` of its face, stepping back */
+  roomLine: Record<RoomGroup, string>;
+  /** the apartment's outline, the main line of the model: dashed, `widthPx` screen pixels, `dashM` drawn and `gapM` left
+   *  in metres along the line */
+  apartmentLine: { colour: string; widthPx: number; dashM: number; gapM: number };
+  /** the core all white: its shaft, its landings and the shared circulation floors (`floor`), its flat card stairs
+   *  (`tread`; `riser` for a caller that keeps risers) and its line; for `buildCore(c, h, EXTENSION_3D[t].core,
+   *  { risers: false })` */
+  core: { shaft: string; tread: string; riser: string; floor: string; line: string };
+  /** the rest of the building while one apartment is selected: each colour mixed toward `toward` by `mix`, faces drawn
+   *  at `faceOpacity`, lines at `lineOpacity`; replaces the 0.72 mute */
+  fade: { toward: string; mix: number; faceOpacity: number; lineOpacity: number };
+  /** a missing apartment or value: no fill (`fillOpacity` 0), its outline `edge`, a hatch in `hatch` at `hatchOpacity`
+   *  (geometry and drift in EXTENSION_3D.missingHatch) */
+  missing: { fillOpacity: number; edge: string; hatch: string; hatchOpacity: number };
+  /** the base building: `built` once an extension stands (almost white in the dark theme, a pale warm grey that still
+   *  reads in the light one); `editing` while Design Brief > Building is edited (outline, cores, supports) or before any
+   *  extension, the clay pick */
+  base: { built: Site3DState; editing: Site3DState };
+};
+
+const rooms: Record<RoomGroup, string> = { ...ROOM_COLOUR_LIGHT, core: "#FFFFFF" };
+const roomLines = lines(ROOM_COLOUR_LIGHT);
+
+/** The extension in 3D in each theme (sRGB hex), style A "Cardboard". */
+export const EXTENSION_3D: {
+  dark: Extension3DTheme;
+  light: Extension3DTheme;
+  /** the missing hatch, metres: a line every `pitchM`, `widthM` wide, at `angleDeg` to the plan's x axis, drifting
+   *  `driftMPerS` across its lines; standing still under prefers-reduced-motion */
+  missingHatch: { angleDeg: number; pitchM: number; widthM: number; driftMPerS: number };
+} = {
+  dark: {
+    room: rooms,
+    roomLine: { ...roomLines, core: "#C9C5BD" },
+    apartmentLine: { colour: "#2B2A26", widthPx: 3, dashM: 0.6, gapM: 0.35 },
+    core: { shaft: "#FFFFFF", tread: "#FFFFFF", riser: "#F1EEE7", floor: "#FFFFFF", line: "#C9C5BD" },
+    // toward the dark ground would vanish into it; toward white keeps a faint light trace
+    fade: { toward: "#FFFFFF", mix: 0.6, faceOpacity: 0.14, lineOpacity: 0.18 },
+    missing: { fillOpacity: 0, edge: "#C9C5BD", hatch: "#C9C5BD", hatchOpacity: 0.55 },
+    base: {
+      built: { wall: "#E6E2D9", roof: "#F7F5F0", edge: "#8F8B80" },
+      editing: { wall: SITE_3D.dark.pick.wall, roof: SITE_3D.dark.pick.roof, edge: SITE_3D.dark.pick.edge },
+    },
+  },
+  light: {
+    room: rooms,
+    roomLine: { ...roomLines, core: "#B9B2A5" },
+    apartmentLine: { colour: "#2B2A26", widthPx: 3, dashM: 0.6, gapM: 0.35 },
+    core: { shaft: "#FFFFFF", tread: "#FFFFFF", riser: "#F1EEE7", floor: "#FFFFFF", line: "#B9B2A5" },
+    fade: { toward: "#FFFFFF", mix: 0.7, faceOpacity: 0.12, lineOpacity: 0.15 },
+    missing: { fillOpacity: 0, edge: "#8F8B80", hatch: "#8F8B80", hatchOpacity: 0.6 },
+    base: {
+      built: { wall: "#D3CFC5", roof: "#E4E1D9", edge: "#6F6C63" },
+      editing: { wall: SITE_3D.light.pick.wall, roof: SITE_3D.light.pick.roof, edge: SITE_3D.light.pick.edge },
+    },
+  },
+  missingHatch: { angleDeg: 45, pitchM: 0.5, widthM: 0.08, driftMPerS: 0.2 },
+};
+
+/** A colour faded as `fade` says (mixed toward its `toward`); the opacity is the caller's. */
+export function fade3D(colour: string, f: { toward: string; mix: number }): string {
+  const a = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16)), b = [1, 3, 5].map((i) => parseInt(f.toward.slice(i, i + 2), 16));
+  return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * f.mix).toString(16).padStart(2, "0")).join("").toUpperCase();
+}

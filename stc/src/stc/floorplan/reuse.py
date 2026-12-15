@@ -883,7 +883,7 @@ def search(brief: dict, *, conditions=None, project_designs=(), files=None, zone
         for m in cond["measures"]:
             cs.append(_measure_state(ev, m["id"], m))
         for j in cond["judge"]:
-            cs.append({"name": "judge", "state": "judge", "value": j, "why": "Martin's words the tools cannot evaluate: the job's agent judges them"})
+            cs.append({"name": "judge", "state": "judge", "value": j, "why": "The architect's words the tools cannot evaluate: the job's agent judges them"})
         drop = False
         if cond["same_type"] and cs[0]["state"] == "not met":
             drop = True

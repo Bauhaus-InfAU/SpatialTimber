@@ -75,3 +75,14 @@ test("a core: the shaft's four sides, steps rising along the walking line to the
   assert.equal(c.ring.length, 5);
   assert.deepEqual(c.ring[2].slice(0, 1).concat(c.ring[2][2]), [5, 6.25], "the ring in the canvas frame: z is the canvas's y");
 });
+
+test("a core without risers (style A, flat card): treads only, half the quads, every one level", async () => {
+  const { buildCore } = await import("../src/storeys3d/model");
+  const at = { x: 0, y: 0, w: 5, h: 6.25, entry: "top" as const }, col = { shaft: "#888888", tread: "#ffffff", riser: "#888888" };
+  const full = buildCore(at, 3, col), flat = buildCore(at, 3, col, { risers: false });
+  assert.equal(flat.steps.pos.length * 2, full.steps.pos.length);
+  for (let i = 0; i < flat.steps.pos.length; i += 18) {
+    const ys = [1, 4, 7, 10, 13, 16].map((k) => flat.steps.pos[i + k]);
+    assert.ok(Math.max(...ys) - Math.min(...ys) < 1e-9, "a tread is flat");
+  }
+});

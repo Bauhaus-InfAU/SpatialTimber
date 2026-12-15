@@ -314,8 +314,14 @@ def comparable_link(l: dict) -> dict:
 
 
 def comparable_shape(d: dict) -> dict:
-    """A shape record without aliases and origins (which list every source that named it)."""
-    return {k: v for k, v in d.items() if k not in ("aliases", "origins")}
+    """A shape record without aliases and origins (which list every source that named it), and without its door wall
+    method's `decision` label (provenance words: the publication pass of 2026-12-14 took a person's name out of the
+    code's label, the archive's records keep the old words; the rule, the source and the result are still compared)."""
+    out = {k: v for k, v in d.items() if k not in ("aliases", "origins")}
+    dw = out.get("door_wall")
+    if isinstance(dw, dict) and isinstance(dw.get("method"), dict) and "decision" in dw["method"]:
+        out["door_wall"] = {**dw, "method": {k: v for k, v in dw["method"].items() if k != "decision"}}
+    return out
 
 
 def store(derived: dict, loc: dict, home=None, dry: bool = False) -> dict:
