@@ -1015,6 +1015,10 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
 .st-sec-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 2px; cursor: pointer; border-radius: 4px; }
 .st-sec-btn > span:nth-child(2) { flex: none; }
 .st-sec-btn .tag, .st-sec-sum { margin-left: auto; }
+/* Section tag: one line, cut with an ellipsis (full text in its tooltip); longer words go in note (2026-12-15) */
+.st-sec > span:first-child { flex: none; }
+.st-sec .tag, .st-sec-btn .tag { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-sec-note { margin: -6px 0 10px; font: 400 12px/1.4 var(--st-sans); color: var(--st-gray); }
 .st-sec-sum { min-width: 0; font-size: 10px; letter-spacing: .08em; color: var(--st-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-sec-btn:hover { color: var(--st-ink-2); }
 .st-sec-fold:not([data-open]) .st-sec { margin-bottom: 0; }

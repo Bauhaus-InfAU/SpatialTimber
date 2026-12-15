@@ -456,9 +456,12 @@ export function ErrorNote({ title, text, onRetry }: { title: string; text?: stri
 
 /** A titled group inside a rail (the mono section line of the studio's panels). `fold` (one panel behaviour,
  *  2026-12-15): a click on the header closes the section, and while closed the header shows `summary` (one line) at the
- *  right in place of `tag`; `open`/`onOpen` keep it controlled, else it keeps its own state from `defaultOpen`. */
-export function Section({ title, tag, children, look = "mono", fold = false, summary, open, defaultOpen = true, onOpen }: {
-  title: string; tag?: string; children: ReactNode; look?: "mono" | "label";
+ *  right in place of `tag`; `open`/`onOpen` keep it controlled, else it keeps its own state from `defaultOpen`.
+ *  `tag` is a short fact (a count, a reference, about 24 characters): it stays on one line and a longer one is cut with
+ *  an ellipsis, the full text in its tooltip. An instruction or a longer sentence goes in `note`: one quiet line under
+ *  the header, shown while the section is open. */
+export function Section({ title, tag, note, children, look = "mono", fold = false, summary, open, defaultOpen = true, onOpen }: {
+  title: string; tag?: string; note?: ReactNode; children: ReactNode; look?: "mono" | "label";
   fold?: boolean; summary?: ReactNode; open?: boolean; defaultOpen?: boolean; onOpen?: (open: boolean) => void;
 }) {
   const [own, setOwn] = useState(defaultOpen);
@@ -467,7 +470,8 @@ export function Section({ title, tag, children, look = "mono", fold = false, sum
   const cls = "st-sec" + (look === "label" ? " st-sec--label" : "");
   if (!fold) return (
     <section>
-      <h3 className={cls}><span>{title}</span>{tag ? <span className="tag">{tag}</span> : null}</h3>
+      <h3 className={cls}><span>{title}</span>{tag ? <span className="tag" title={tag}>{tag}</span> : null}</h3>
+      {note ? <p className="st-sec-note">{note}</p> : null}
       {children}
     </section>
   );
@@ -477,9 +481,10 @@ export function Section({ title, tag, children, look = "mono", fold = false, sum
       <h3 className={cls}>
         <button type="button" className="st-sec-btn" aria-expanded={isOpen} onClick={toggle}>
           <Chevron /><span>{title}</span>
-          {isOpen ? (tag ? <span className="tag">{tag}</span> : null) : summary ? <span className="st-sec-sum">{summary}</span> : null}
+          {isOpen ? (tag ? <span className="tag" title={tag}>{tag}</span> : null) : summary ? <span className="st-sec-sum">{summary}</span> : null}
         </button>
       </h3>
+      {isOpen && note ? <p className="st-sec-note">{note}</p> : null}
       {isOpen ? children : null}
     </section>
   );

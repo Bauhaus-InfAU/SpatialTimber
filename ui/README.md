@@ -62,6 +62,7 @@ The project lead's decision for the panels of every tool, the boxed version. Thr
 - Toggles and choices: a measure and a plan edit let go on a second click; a preset and a ranked option are choices, one always on. `PerformanceCard` with `bar="range"`: once opened its head (the name and the value) stays the button, so a kept measure can be let go while the range bar takes the pointer.
 - `MixEditor mixRow` (`mixOpen`, `onMixOpen`, `mixTitle`): the mix as a fold row, its shares as the summary; the three steppers are value rows.
 - The thin minimal scrollbar on every scrolling part of the shell (`.st-app` and its dialogs), at no weight so an app's own rule still wins. `.st-side-fill`: a panel with a fixed head and one scrolling part below (the part in `.st-side-fill`; the panel stops scrolling as a whole).
+- Section tag: a short fact (a count, a reference, about 24 characters). It stays on one line; a longer tag is cut with an ellipsis and shows in full in its tooltip. An instruction or a longer sentence goes in `note`: one quiet line under the header, shown while the section is open.
 
 ## Results and measures
 
