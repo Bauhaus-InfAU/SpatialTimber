@@ -159,11 +159,17 @@ export function App() {
   const nShown = floors;   // always the storeys set: the canvas does not jump between setting up, running and the result
   const bounds = useMemo(() => { const s = stackBounds(b.outline.points.length >= 3 ? b.outline.points : [[0, 0], [10, 0], [10, 10], [0, 10]], nShown); return { x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1 }; }, [fitKey, nShown]); // eslint-disable-line react-hooks/exhaustive-deps
   const estimate = lastRun && plan ? `about ${Math.max(1, Math.round((lastRun.ms / 1000) * ((plan.foot * program.floors) / lastRun.gross)))} s` : undefined;
+  // how the run treats the storeys, on the Generate tab: the engine's free run, or its same-floors mode
+  const floorsChoice = {
+    label: "Floors", value: sameFloors && program.floors >= 2 ? "same" : "mixed", onChange: (id: string) => { setSameFloors(id === "same"); clear(); },
+    disabled: program.floors < 2, title: "One storey: nothing to mix",
+    items: [{ id: "mixed", label: "mixed floors", title: "A different plan per storey: together they meet the mix" }, { id: "same", label: "same floors", title: "The same plan on every storey: one floor alone has to meet the mix" }],
+  };
   const go = running
     ? <RunButton state="running" message={running.stage === "Starting" ? "Generating floor plans" : running.stage}
         detail={doneOf(running, preview.current!.total) ? `${doneOf(running, preview.current!.total).toLocaleString("en-US")} of ${preview.current!.total.toLocaleString("en-US")} plans` : `${Math.round(running.fraction * 100)} %`} progress={running.fraction} onStop={stop} />
-    : blocked ? <RunButton state="blocked" reason={blocked} />
-    : <RunButton state="idle" label="Generate" estimate={estimate} onRun={() => void generate()} />;
+    : blocked ? <RunButton state="blocked" reason={blocked} choice={floorsChoice} />
+    : <RunButton state="idle" label="Generate" estimate={estimate} choice={floorsChoice} onRun={() => void generate()} />;
   const cols = b.columns.length > 0;
 
   return (
@@ -174,7 +180,6 @@ export function App() {
         building={<BuildingSections value={b} setup={setup} open={layer} onOpen={setLayer} disabled={!!running} why={b.why} />}
         types={types} onTypes={(t) => { setTypes(t); clear(); }} program={program} onProgram={(p) => { setProgram((x) => ({ ...x, ...p })); clear(); if (p.floors) setFitKey((f) => f + 1); }}
         onMixReset={() => { setTypes(startTypes()); setProgram((x) => ({ ...START_PROGRAM, floors: x.floors })); clear(); }}
-        sameFloors={sameFloors} onSameFloors={(on) => { setSameFloors(on); clear(); }}
         plan={plan} />}
       right={<RightPanel options={result ? result.options : null} shown={shown} types={types} pick={pick} onPick={onPick} sortBy={sortBy} onSort={onSort} scores={scores} changed={changed} running={!!running} measure={measure} onMeasure={setMeasure} onHot={setHot} range={range} setRange={setRange} />}>
       <div className="mix-stage" {...setup.hostProps} ref={(el) => { setup.hostProps.ref.current = el; stage.current = el; }}>
