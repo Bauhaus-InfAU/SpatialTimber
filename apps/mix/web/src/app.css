@@ -11,9 +11,7 @@
 
 /* floor 1: cores take the grab cursor (the columns' editable look is the ui's PlanColumns editable) */
 
-/* the right panel: the option on the canvas stays on top, only the options list scrolls */
-.st-side[data-side="right"] .st-side-body { overflow: hidden; }
-.mix-scroll { flex: 1; min-height: 120px; overflow: auto; margin: 0 -14px; padding: 0 14px; }
+/* the right panel: the option on the canvas stays on top, only the options list scrolls (ui's st-side-fill) */
 .mix-perf-list { display: flex; flex-direction: column; margin: 0 -12px; }
 .mix-perf-item { display: flex; flex-direction: column; }
 .mix-perf-detail { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 8px; }

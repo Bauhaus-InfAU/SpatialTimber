@@ -26,11 +26,11 @@ export function LeftPanel(p: {
   const nCore = b.cores.length, nCol = b.columns.length;
   return (
     <>
-      <Section title="1 · Building" tag={closed ? "outline not closed" : `${nCore} core${nCore === 1 ? "" : "s"} · ${nCol || "no"} columns`}>
+      <Section fold title="1 · Building" summary={closed ? "outline not closed" : `${nCore} core${nCore === 1 ? "" : "s"} · ${nCol || "no"} columns`} tag={closed ? "outline not closed" : `${nCore} core${nCore === 1 ? "" : "s"} · ${nCol || "no"} columns`}>
         {p.building}
       </Section>
-      <Section title="2 · Target mix" tag={`${p.program.floors} storeys`}>
-        <MixEditor types={p.types} onTypes={p.onTypes} balance={balanceShares} rebalance={rebalanceShares}
+      <Section fold title="2 · Target mix" summary={`${p.program.floors} storeys${p.plan ? ` · ${p.plan.units} apartments` : ""}`} tag={`${p.program.floors} storeys`}>
+        <MixEditor mixRow types={p.types} onTypes={p.onTypes} balance={balanceShares} rebalance={rebalanceShares}
           program={p.program} onProgram={p.onProgram} limits={{ floors: [1, 6], perCore: [1, 12] }}
           capacity={p.plan && !closed ? capacityOf(p.plan.foot, p.program.floors, p.plan.net, p.plan.units) : null} capacityEmpty="Draw the outline: the capacity follows from its roof."
           counts={p.plan?.counts} disabled={running} note={running ? "Generating: the mix waits." : undefined} onReset={p.onMixReset} />
@@ -183,17 +183,17 @@ export function RightPanel({ options, shown, types, pick, onPick, sortBy, onSort
   return (
     <>
       {go}
-      <Section title="The option on the canvas" tag={`${units.length} apts · ${avg.toFixed(1)} m² avg${total != null ? ` · all ${total.toFixed(2)}` : ""}`}>
+      <Section fold title="The option on the canvas" summary={`${units.length} apts${total != null ? ` · all ${total.toFixed(2)}` : ""}`} tag={`${units.length} apts · ${avg.toFixed(1)} m² avg${total != null ? ` · all ${total.toFixed(2)}` : ""}`}>
         <Measures options={options} pick={pick} types={types} scores={scores} on={measure} setOn={onMeasure} onHot={onHot} range={range} setRange={setRange} />
       </Section>
-      <div className="mix-scroll st-scroll">
-        <Section title={rows.length < all.length ? `${rows.length} of ${options.length} options in the range` : `${options.length} options, ranked`} tag={scores?.state === "asking" ? "scoring" : scores?.state === "off" ? "scores not available" : undefined}>
-          {/* every option; only this list scrolls, the option on the canvas stays above it */}
+      <Section fold summary={`no. ${pick + 1} on the canvas`} title={rows.length < all.length ? `${rows.length} of ${options.length} options in the range` : `${options.length} options, ranked`} tag={scores?.state === "asking" ? "scoring" : scores?.state === "off" ? "scores not available" : undefined}>
+          {/* every option; only this list scrolls (ui's st-side-fill), the option on the canvas stays above it */}
+          <div className="st-side-fill">
           <RankTable look="focus" ramp="high" columns={RANK_COLS} rows={rows} sort={sortBy} onSort={onSort} sortRow selected={String(pick)} onPick={(id) => onPick(Number(id))} lead="mix" />
           <p className="mix-quiet" style={{ marginTop: 6, fontSize: 11.5 }}>Deep orange is the highest of this list, pale the lowest.</p>
           {scores?.state === "off" ? <p className="mix-quiet" style={{ marginTop: 8 }}>Furnishable, shape and structure are not available ({scores.why}). The options rank by the mix match.</p> : null}
-        </Section>
-      </div>
+          </div>
+      </Section>
     </>
   );
 }
