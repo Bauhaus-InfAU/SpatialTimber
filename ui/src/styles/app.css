@@ -1312,3 +1312,14 @@ button.st-row.st-prow { display: grid; grid-template-columns: 18px 128px minmax(
 .st-panel-foot-note b { color: var(--st-ink); }
 .st-panel-foot-acts { margin-left: 0; gap: 8px; }
 .st-panel-foot-acts .st-btn--primary { flex: 1; justify-content: center; order: -1; }
+/* PerformanceCard action (the studio, 2026-12-16): a small button right after the name, outside the card's button */
+.st-perf-wrap { position: relative; }
+.st-perf-action-gap { display: inline-block; width: 20px; height: 1em; vertical-align: middle; }
+.st-perf-action { position: absolute; transform: translateY(-50%); display: inline-flex; align-items: center; }
+.st-perf-action > button { appearance: none; border: 0; background: transparent; padding: 2px; border-radius: 5px; color: var(--st-gray); cursor: pointer; display: grid; place-items: center; }
+.st-perf-action > button:hover { color: var(--st-ink); background: color-mix(in srgb, var(--st-ink) 8%, transparent); }
+.st-perf-action > button:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 1px; }
+.st-perf-action svg { width: 14px; height: 14px; }
+.st-perf-wrap + .st-perf-wrap > .st-perf[data-look="row"], .st-perf-wrap + .st-perf[data-look="row"], .st-perf[data-look="row"] + .st-perf-wrap > .st-perf[data-look="row"] { border-top-color: var(--st-hair); }
+.st-perf-wrap:has(> .st-perf[data-selected]) + .st-perf-wrap > .st-perf[data-look="row"]:not([hidden]), .st-perf-wrap > .st-perf[data-look="row"][data-selected] { border-top-color: var(--st-line); }
+.st-perf-wrap:has(> .st-perf[data-selected]) + .st-perf-wrap > .st-perf[data-look="row"]:not([data-selected]) { border-top-color: transparent; }

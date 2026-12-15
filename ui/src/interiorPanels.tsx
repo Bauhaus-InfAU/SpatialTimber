@@ -190,7 +190,7 @@ function inRing(p: Pt, ring: Pt[]): boolean {
 
 /** The daylight hatch and its outline: a fixed dark that holds on the ramp's oat end in both themes (the project lead,
  *  2026-12-15: the dim floor draws the eye). */
-const DAY_SHADE = "#2B2925";
+export const DAY_SHADE = "#2B2925";
 
 /** Daylight under the walls and the furniture (as the studio draws it; the archive, 6ad6d27): per daylight space the
  *  field of rule A from its windows as a smooth image along the ramp, clipped to the rooms the space covers, the floor

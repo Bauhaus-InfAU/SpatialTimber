@@ -1,6 +1,6 @@
 // The performance measures, live: pick a line to draw it on the plan.
 import { useState } from "react";
-import { PerformanceCard, PERFORMANCE_MEASURES, AccessGraph } from "../src/index";
+import { Icon, PerformanceCard, PERFORMANCE_MEASURES, AccessGraph } from "../src/index";
 
 const C: Record<string, { value: string; unit?: string; share: number | null; compare: string; bar?: "solid" | "steps" | "share"; steps?: number; step?: number }> = {
   furniture: { value: "94.9", share: 0.24, compare: "better than 24 % of 4r" },
@@ -18,7 +18,7 @@ export function MeasuresDemo() {
   return (
     <div style={{ display: "flex", gap: 40, alignItems: "flex-start", flexWrap: "wrap" }}>
       <div style={{ width: 380, display: "flex", flexDirection: "column" }}>
-        {PERFORMANCE_MEASURES.map((m) => { const c = C[m.id]; return <PerformanceCard key={m.id} look="row" label={m.label} value={c.value} unit={c.unit} share={c.share} compare={c.compare} bar={c.bar ?? "solid"} steps={c.steps} step={c.step} selected={sel === m.id} onClick={() => setSel(sel === m.id ? null : m.id)} />; })}
+        {PERFORMANCE_MEASURES.map((m) => { const c = C[m.id]; return <PerformanceCard key={m.id} look="row" label={m.label} value={c.value} unit={c.unit} share={c.share} compare={c.compare} bar={c.bar ?? "solid"} steps={c.steps} step={c.step} selected={sel === m.id} onClick={() => setSel(sel === m.id ? null : m.id)} action={<button type="button" aria-label={`About ${m.label}`} title={`About ${m.label}`} onClick={() => {}}><Icon name="info" /></button>} />; })}
       </div>
       <div className="st-card"><AccessGraph root={{ label: "Entrance", group: "entrance", children: [{ label: "Hall", group: "corridor", children: [{ label: "Living", group: "living", crossed: true, children: [{ label: "Kitchen", group: "open-kitchen" }, { label: "Bath", group: "bathroom", walk: true }] }, { label: "WC", group: "wc" }, { label: "Child", group: "children" }, { label: "Bedroom", group: "bedroom" }] }] }} /></div>
     </div>

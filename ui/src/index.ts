@@ -49,7 +49,7 @@ export { RankTable, rankCells, rampStep } from "./rankTable";
 export type { RankColumn, RankRow } from "./rankTable";
 export { flipY, BoardSize, boundsOf, detailLevel, PlanDrawing, withClearRooms, FurnitureLayer, ZoomCanvas, CanvasFloat, CanvasFoot, measureFoot, outlineOfPlan } from "./interior";
 export type { InteriorType, InteriorRow, InteriorMeasures, InteriorRoom, InteriorDoor, InteriorWallRun, InteriorPlan, InteriorFurniture, Bounds, CanvasView } from "./interior";
-export { INTERIOR_MEASURES, betterShare, measureFill, measureLegend, PlanLegend, MeasureOverlay, DaylightUnder, EfficiencyUnder, gettingAround, WAY_M, WindowsUnder, WINDOWS_GROUND, InteriorAccessTree, PanelHead, RoomWaffle, PerformancePanel, PlanTile } from "./interiorPanels";
+export { INTERIOR_MEASURES, betterShare, measureFill, measureLegend, PlanLegend, MeasureOverlay, DaylightUnder, EfficiencyUnder, gettingAround, WAY_M, WindowsUnder, WINDOWS_GROUND, DAY_SHADE, InteriorAccessTree, PanelHead, RoomWaffle, PerformancePanel, PlanTile } from "./interiorPanels";
 export type { InteriorMeasure, InteriorMeasureDef } from "./interiorPanels";
 export { PlanLoad, LoadLegend, utilColour, UTIL_OVER, UTIL_OVER_HATCH, UTIL_OVER_SWATCH, UTIL_EXCLUDED, LOAD_CELL_M } from "./planLoad";
 export type { LoadWall, LoadCell, LoadStorey, LoadSeg } from "./planLoad";
