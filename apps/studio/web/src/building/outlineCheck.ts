@@ -11,7 +11,7 @@
 //   would be planned as its bounding box, a wrong plan: Floor is skipped with ONLY_RECT_OR_L instead. An L the engine
 //   then declines (a core missing in a leg) gives the engine's own warning as Floor's reason (`engineReason`).
 
-import { lCorner } from "./her";
+import { lCorner, wingsOf } from "./her";
 
 /** The structure model's raster (encode.py H, W, GRID) and its most storeys (MAX_FLOORS). */
 export const MODEL = { rows: 32, cols: 96, step: 0.625, storeys: 5 } as const;
@@ -28,6 +28,8 @@ export const SIZE_ROW_WORDS = `Too large for the structure model: ${LIMIT_WORDS}
 export const STRUCTURE_SKIPPED = "outline too large";
 /** Floor's reason on an outline the apartment mix engine cannot take (neither a rectangle nor an L). */
 export const ONLY_RECT_OR_L = "only rectangular and L-shaped outlines for now";
+/** Floor's reason on an L whose cores the engine at its pin cannot split into its two wings (2026-12-15). */
+export const L_NEEDS_CORES = "each leg of the L needs a core wholly inside it: move a core, or Place from the settings";
 
 /** Python's round(): to the nearest whole number, a half to the even one (numpy's float64 rounds so too). */
 export function roundHalfEven(v: number): number {
@@ -124,13 +126,19 @@ export function isLShape(contours: readonly Ring[]): boolean {
 }
 
 /** THE rule of what the apartment mix engine at its pin declines, in one place: why it is not asked for this outline,
- *  or null when it is. A rectangle (`isRectangle`) or an L (`isLShape`) goes to the engine; the cores are not judged
- *  here (an L needs a core in each leg: the engine says so itself, and that warning is Floor's reason). Never a
- *  block: Floor is skipped with the reason. */
+ *  or null when it is. A rectangle (`isRectangle`) or an L (`isLShape`) goes to the engine. 2026-12-15: an L with
+ *  cores is asked only when the engine's own `wingsOf` can split it into two wings with its cores (it declines
+ *  otherwise, "An L-shaped floor needs a core in each leg"): Floor is skipped before the run with L_NEEDS_CORES instead
+ *  of failing after it. Without cores the studio's own blocker says so. Never a block: Floor is skipped with the
+ *  reason. */
 export function mixDeclines(contours: readonly Ring[], cores: readonly Ring[] = []): string | null {
-  void cores;
   if (!contours.length) return null;
-  return isRectangle(contours) || isLShape(contours) ? null : ONLY_RECT_OR_L;
+  if (isRectangle(contours)) return null;
+  if (!isLShape(contours)) return ONLY_RECT_OR_L;
+  if (!cores.length) return null;
+  type S = Parameters<typeof wingsOf>[0];
+  const w = wingsOf(contours as unknown as S, cores as unknown as S);
+  return w && "why" in w ? L_NEEDS_CORES : null;
 }
 
 /** The engine's own reason when Generate gave no floor plan (its warnings, per engine, as the worker hands them back:

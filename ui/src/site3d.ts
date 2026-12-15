@@ -4,7 +4,7 @@
 // roof, as the plan's "not available" hatch (in the dark theme a step lighter, so it shows on a dark roof). The city's
 // own buildings and trees stay the studio's styles.
 
-import { ROOM_COLOUR_LIGHT, type RoomGroup } from "./plan";
+import { MEASURE_RAMP, ROOM_COLOUR_LIGHT, type RoomGroup } from "./plan";
 
 export type Site3DState = {
   /** walls */
@@ -85,14 +85,22 @@ export type Extension3DTheme = {
   roomLine: Record<RoomGroup, string>;
   /** the apartment's outline, the main line of the model: dashed, `widthPx` screen pixels, `dashM` drawn and `gapM` left
    *  in metres along the line */
-  apartmentLine: { colour: string; widthPx: number; dashM: number; gapM: number };
+  apartmentLine: { colour: string; widthPx: number; dashM: number; gapM: number;
+    /** the gaps' own colour (a two-tone dash, so the line reads against a dark city at the silhouette); null: gaps empty */
+    gapColour: string | null };
   /** the core all white: its shaft, its landings and the shared circulation floors (`floor`), its flat card stairs
    *  (`tread`; `riser` for a caller that keeps risers) and its line; for `buildCore(c, h, EXTENSION_3D[t].core,
    *  { risers: false })` */
-  core: { shaft: string; tread: string; riser: string; floor: string; line: string };
+  core: { shaft: string; tread: string; riser: string; floor: string; line: string;
+    /** the shaft's faces drawn at this opacity (its edges in `line` full), so it does not hide the stair */
+    shaftOpacity: number };
   /** the rest of the building while one apartment is selected: each colour mixed toward `toward` by `mix`, faces drawn
    *  at `faceOpacity`, lines at `lineOpacity`; replaces the 0.72 mute */
-  fade: { toward: string; mix: number; faceOpacity: number; lineOpacity: number };
+  fade: { toward: string; mix: number; faceOpacity: number; lineOpacity: number;
+    /** whether faded apartments keep their room lines (false: the apartment outline only) */
+    roomLines: boolean };
+  /** the storeys below the one the floor picker picked: a step apart from the base building in each theme */
+  below: { face: string; line: string };
   /** a missing apartment or value: no fill (`fillOpacity` 0), its outline `edge`, a hatch in `hatch` at `hatchOpacity`
    *  (geometry and drift in EXTENSION_3D.missingHatch) */
   missing: { fillOpacity: number; edge: string; hatch: string; hatchOpacity: number };
@@ -116,10 +124,11 @@ export const EXTENSION_3D: {
   dark: {
     room: rooms,
     roomLine: { ...roomLines, core: "#C9C5BD" },
-    apartmentLine: { colour: "#2B2A26", widthPx: 3, dashM: 0.6, gapM: 0.35 },
-    core: { shaft: "#FFFFFF", tread: "#FFFFFF", riser: "#F1EEE7", floor: "#FFFFFF", line: "#C9C5BD" },
+    apartmentLine: { colour: "#2B2A26", widthPx: 3.5, dashM: 0.6, gapM: 0.35, gapColour: "#F7F5F0" },
+    core: { shaft: "#F1EEE7", tread: "#FFFFFF", riser: "#F1EEE7", floor: "#FFFFFF", line: "#C9C5BD", shaftOpacity: 0.35 },
     // toward the dark ground would vanish into it; toward white keeps a faint light trace
-    fade: { toward: "#FFFFFF", mix: 0.6, faceOpacity: 0.14, lineOpacity: 0.18 },
+    fade: { toward: "#FFFFFF", mix: 0.6, faceOpacity: 0.14, lineOpacity: 0.06, roomLines: false },
+    below: { face: "#A8A498", line: "#6F6C63" },
     missing: { fillOpacity: 0, edge: "#C9C5BD", hatch: "#C9C5BD", hatchOpacity: 0.55 },
     base: {
       built: { wall: "#E6E2D9", roof: "#F7F5F0", edge: "#8F8B80" },
@@ -129,9 +138,10 @@ export const EXTENSION_3D: {
   light: {
     room: rooms,
     roomLine: { ...roomLines, core: "#B9B2A5" },
-    apartmentLine: { colour: "#2B2A26", widthPx: 3, dashM: 0.6, gapM: 0.35 },
-    core: { shaft: "#FFFFFF", tread: "#FFFFFF", riser: "#F1EEE7", floor: "#FFFFFF", line: "#B9B2A5" },
-    fade: { toward: "#FFFFFF", mix: 0.7, faceOpacity: 0.12, lineOpacity: 0.15 },
+    apartmentLine: { colour: "#2B2A26", widthPx: 3, dashM: 0.6, gapM: 0.35, gapColour: null },
+    core: { shaft: "#F1EEE7", tread: "#FFFFFF", riser: "#F1EEE7", floor: "#FFFFFF", line: "#B9B2A5", shaftOpacity: 0.35 },
+    fade: { toward: "#FFFFFF", mix: 0.7, faceOpacity: 0.12, lineOpacity: 0.05, roomLines: false },
+    below: { face: "#F1EEE7", line: "#A8A498" },
     missing: { fillOpacity: 0, edge: "#8F8B80", hatch: "#8F8B80", hatchOpacity: 0.6 },
     base: {
       built: { wall: "#D3CFC5", roof: "#E4E1D9", edge: "#6F6C63" },
@@ -145,4 +155,15 @@ export const EXTENSION_3D: {
 export function fade3D(colour: string, f: { toward: string; mix: number }): string {
   const a = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16)), b = [1, 3, 5].map((i) => parseInt(f.toward.slice(i, i + 2), 16));
   return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * f.mix).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+/** A utilisation's colour on the Cardboard model: the measure ramp from its fourth step (sand) to clay over 0 to 0.95, so
+ *  a low value does not read as white against the light base and the white core; over 1.0 the ramp's top. The plans keep
+ *  utilColour (oat at 0). */
+export function utilColour3D(u: number): string {
+  const ramp = MEASURE_RAMP.slice(3);
+  if (!Number.isFinite(u)) return ramp[0];
+  const t = Math.max(0, Math.min(1, u / 0.95)) * (ramp.length - 1), i = Math.min(ramp.length - 2, Math.floor(t)), k = t - i;
+  const a = [1, 3, 5].map((j) => parseInt(ramp[i].slice(j, j + 2), 16)), b = [1, 3, 5].map((j) => parseInt(ramp[i + 1].slice(j, j + 2), 16));
+  return "#" + a.map((v, j) => Math.round(v + (b[j] - v) * k).toString(16).padStart(2, "0")).join("").toUpperCase();
 }

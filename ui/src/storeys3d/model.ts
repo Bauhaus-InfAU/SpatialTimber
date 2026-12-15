@@ -5,7 +5,7 @@
 import { LOAD_CELL_M, UTIL_OVER_HATCH, utilColour } from "../planLoad";
 import type { LoadStorey, LoadWall } from "../planLoad";
 import { WALL_M } from "../planGeom";
-import { corePlan } from "../planGeom";
+import { coreLandings, corePlan } from "../planGeom";
 import type { CoreType, Pt } from "../planGeom";
 
 /** How the storeys look, as material settings. The four presets are the Structure Check's looks A to D (its canvas,
@@ -132,16 +132,17 @@ export function linear(hex: string): [number, number, number] {
 export type Core3D = { x: number; y: number; w: number; h: number; entry?: "top" | "bottom" | "left" | "right"; type?: CoreType };
 /** A core built for one level (from its slab's top at 0 to the next slab's top at `storeyH`): the lift's shaft, the
  *  stair's treads and risers rising along the walking line (the corner landing flat), the opening's ring on the slab. */
-export type CoreLevel3D = { shaft: Tris; steps: Tris; ring: V3[] };
+/** `landings`: the stair's landings as flat plates (only with `buildCore`'s `landings` option, else empty). */
+export type CoreLevel3D = { shaft: Tris; steps: Tris; ring: V3[]; landings: Tris };
 
 /** Three's frame from the canvas frame (y down): x, height, z = the canvas's y. */
 const C3 = (p: Pt, h: number): V3 => [p[0], h, p[1]];
 
 /** Build a core for one level from ui's corePlan, as the 2D drawing has it (stairs exactly as
  *  in 2D). `col` the shaft's and the steps' colour. */
-export function buildCore(c: Core3D, storeyH: number, col: { shaft: string; tread: string; riser: string }, opts: { risers?: boolean } = {}): CoreLevel3D {
+export function buildCore(c: Core3D, storeyH: number, col: { shaft: string; tread: string; riser: string; floor?: string }, opts: { risers?: boolean; landings?: boolean } = {}): CoreLevel3D {
   const els = corePlan(c.x, c.y, c.w, c.h, c.entry ?? "bottom", c.type);
-  const out: CoreLevel3D = { shaft: tris(), steps: tris(), ring: [] };
+  const out: CoreLevel3D = { shaft: tris(), steps: tris(), ring: [], landings: tris() };
   const top = storeyH;
   const shaft = els.find((e) => e.kind === "shaft")?.points;
   if (shaft) for (let i = 0; i < 4; i++) {
@@ -176,6 +177,11 @@ export function buildCore(c: Core3D, storeyH: number, col: { shaft: string; trea
     const za = A.t * top, zb = B.t * top;
     if (opts.risers !== false) quad(out.steps, C3(pa[0], za), C3(pa[1], za), C3(pa[1], zb), C3(pa[0], zb), col.riser);    // the riser at A (none: flat card treads, style A)
     quad(out.steps, C3(pa[0], zb), C3(pa[1], zb), C3(qb[1], zb), C3(qb[0], zb), col.tread);    // the tread from A to B
+  }
+  // the landings (asked): the floor landing at the storey's level, the turn landing where the walking line has got to
+  if (opts.landings) for (const l of coreLandings(c.x, c.y, c.w, c.h, c.entry ?? "bottom", c.type)) {
+    const z = l.floor ? STOREYS_3D.lift : share(l.at) * top, q = l.points;
+    quad(out.landings, C3(q[0], z), C3(q[1], z), C3(q[2], z), C3(q[3], z), l.floor ? col.floor ?? col.tread : col.tread);
   }
   const r: Pt[] = [[c.x, c.y], [c.x + c.w, c.y], [c.x + c.w, c.y + c.h], [c.x, c.y + c.h]];
   out.ring = [...r, r[0]].map((p) => C3(p, STOREYS_3D.lift * 2));

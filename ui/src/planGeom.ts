@@ -504,6 +504,24 @@ export function corePlan(x: number, y: number, w: number, h: number, entry: "top
   return out;
 }
 
+/** The landings of a core's stair, the same frame as corePlan: the floor landing at the entry (the lobby strip or the
+ *  hall, `floor` true: at the storey's level) and the turn landing between the flights (at the height the walking line
+ *  has reached there). Each as a closed rectangle in world metres and the point the walking line passes on it. */
+export function coreLandings(x: number, y: number, w: number, h: number, entry: "top" | "bottom" | "left" | "right" = "bottom", type?: CoreType): { points: Pt[]; at: Pt; floor: boolean }[] {
+  const W = entry === "top" || entry === "bottom" ? w : h, D = entry === "top" || entry === "bottom" ? h : w;
+  const P = (u: number, v: number): Pt => entry === "top" ? [x + u, y + v] : entry === "bottom" ? [x + w - u, y + h - v] : entry === "left" ? [x + v, y + h - u] : [x + w - v, y + u];
+  const ty: CoreType = type ?? (W >= 4.5 && D < 0.75 * W ? "twin-lift" : "stair-wrap");
+  const rect = (u0: number, v0: number, u1: number, v1: number, floor: boolean) => ({ points: [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], at: P((u0 + u1) / 2, (v0 + v1) / 2), floor });
+  if (ty === "twin-lift") {
+    const shW = Math.min(2, W / 3), hallW = Math.min(1.5, W * 0.22), landW = Math.max(0.9, 0.16 * W), su1 = W - landW;
+    return [rect(shW, 0, shW + hallW, D, true), rect(su1, 0, W, D, false)];
+  }
+  const s = Math.min(1.2, W / 2.5, D / 2.5), shD = 0.45 * D, top = D - s - shD, lobby = Math.max(top, 0);
+  const out = [rect(0, D - s, s, D, false)];
+  if (lobby > 1e-6) out.unshift(rect(0, 0, W, lobby, true));
+  return out;
+}
+
 /** Whether a point (a door's position) lies on an open side of the plan (within `tol` metres): the studio draws no door
  *  where two rooms meet without a wall, so skip it. */
 export function onOpenSide(rooms: Pt[][], p: Pt, tol = 0.1): boolean {
