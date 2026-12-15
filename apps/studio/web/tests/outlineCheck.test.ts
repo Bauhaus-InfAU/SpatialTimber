@@ -3,17 +3,21 @@
 // the table of cases the server's test checks against make_frame of encode.py), never a block: on the plan ui's caution
 // drawing while the Outline layer is open, the Size row of the Building tab and the Structure row of the Performance
 // panel in caution, the Outline section set as any other, Walls skipped with "outline too large" in a Run, storeys over
-// 5 in caution; Floor skipped with its reason on an outline the apartment mix engine cannot take (not a rectangle).
+// 5 in caution; Floor skipped with its reason on an outline the apartment mix engine cannot take (neither a rectangle
+// nor an L), and the engine's own warning as Floor's reason when it gives no floor plan.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createElement, useState } from "react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
-import { LIMIT_WORDS, MAX_LONG, MAX_SHORT, MODEL, ONLY_RECTANGLES, SIZE_ROW_WORDS, STRUCTURE_SKIPPED, engineReason, isRectangle, mixDeclines, roundHalfEven, sizeCheck, sizeLines, skipsOf, storeysOver, tooLarge } from "../src/building/outlineCheck";
+import { LIMIT_WORDS, MAX_LONG, MAX_SHORT, MODEL, ONLY_RECT_OR_L, SIZE_ROW_WORDS, STRUCTURE_SKIPPED, engineReason, isLShape, isRectangle, mixDeclines, roundHalfEven, sizeCheck, sizeLines, skipsOf, storeysOver, tooLarge } from "../src/building/outlineCheck";
 import { rasterFit, precheck } from "../src/site/precheck";
 import { toolItems } from "../src/site/tools";
 import { briefState } from "../src/studio/briefButton";
 import { prepare } from "../src/building/model";
+import { buildRankedCatalog } from "../src/building/her";
+import { inputsFromExport } from "../src/building/io";
+import { rankedOptions } from "../src/building/subdivision";
 import type { BuildingInputs } from "../src/building/model";
 import { seedBuilding, useBuilding } from "../src/ui/useBuilding";
 import type { Building } from "../src/ui/useBuilding";
@@ -74,26 +78,64 @@ test("a rectangle is the apartment mix engine's slab (its bounding box); corners
   assert.equal(isRectangle([r, r]), false, "two contours are no slab");
   assert.equal(isRectangle([]), false);
   assert.deepEqual(skipsOf([r]), { floor: null, walls: null });
-  assert.deepEqual(skipsOf([L]), { floor: ONLY_RECTANGLES, walls: null });
-  assert.equal(ONLY_RECTANGLES, "only rectangular outlines until the next engine version");
+  assert.deepEqual(skipsOf([L]), { floor: null, walls: null }, "an L goes to the engine (two wings)");
+  assert.equal(ONLY_RECT_OR_L, "only rectangular and L-shaped outlines for now");
   const big = { points: [{ x: 0, y: 0 }, { x: 64.375, y: 0 }, { x: 64.375, y: 12.5 }, { x: 0, y: 12.5 }] };
   assert.deepEqual(skipsOf([big]), { floor: null, walls: STRUCTURE_SKIPPED });
   assert.deepEqual(skipsOf([big], [], false), { floor: null, walls: null }, "the pre-check's switch off: version 53");
   assert.deepEqual(skipsOf([]), { floor: null, walls: null }, "no outline: Floor needs it (the brief says so), nothing skipped");
-  // the one rule of what the engine declines (it widens to an L in this one place when the engine's next version lands)
+  // the one rule of what the engine declines: a rectangle or an L goes to it, nothing else
   assert.equal(mixDeclines([r]), null);
-  assert.equal(mixDeclines([L], []), ONLY_RECTANGLES);
+  assert.equal(mixDeclines([L], []), null);
   assert.equal(mixDeclines([]), null);
+});
+
+test("an L is the engine's own L (lCorner): six right-angled corners, one inner corner; anything else is skipped", () => {
+  const ring = (...xy: number[]) => ({ points: Array.from({ length: xy.length / 2 }, (_, i) => ({ x: xy[2 * i], y: xy[2 * i + 1] })) });
+  const L = ring(0, 0, 30, 0, 30, 18.75, 20, 18.75, 20, 12.5, 0, 12.5);
+  const Lcw = ring(0, 12.5, 20, 12.5, 20, 18.75, 30, 18.75, 30, 0, 0, 0);
+  const LonEdge = ring(0, 0, 15, 0, 30, 0, 30, 18.75, 20, 18.75, 20, 12.5, 0, 12.5);
+  const U = ring(0, 0, 30, 0, 30, 15, 22.5, 15, 22.5, 6.25, 7.5, 6.25, 7.5, 15, 0, 15);
+  const T = ring(0, 0, 30, 0, 30, 10, 20, 10, 20, 25, 10, 25, 10, 10, 0, 10);
+  const Z = ring(0, 0, 20, 0, 20, 10, 30, 10, 30, 20, 10, 20, 10, 10, 0, 10);
+  const chamfer = ring(0, 0, 30, 0, 30, 10, 25, 15, 0, 15);
+  const slanted = ring(0, 0, 30, 0, 30, 18.75, 20, 18.75, 18, 12.5, 0, 12.5);
+  // a cut mansard's roof outline: 12 corners, stepped
+  const mansard = ring(0, 0, 40, 0, 40, 2.5, 41.25, 2.5, 41.25, 10, 40, 10, 40, 12.5, 0, 12.5, 0, 10, -1.25, 10, -1.25, 2.5, 0, 2.5);
+  for (const [name, c] of Object.entries({ L, Lcw, LonEdge })) {
+    assert.equal(isLShape([c]), true, name);
+    assert.equal(mixDeclines([c]), null, name);
+  }
+  for (const [name, c] of Object.entries({ U, T, Z, chamfer, slanted, mansard })) {
+    assert.equal(isLShape([c]), false, name);
+    assert.equal(mixDeclines([c]), ONLY_RECT_OR_L, name);
+    assert.deepEqual(skipsOf([c]).floor, ONLY_RECT_OR_L, name);
+  }
+  assert.equal(mixDeclines([L, L]), ONLY_RECT_OR_L, "two contours: neither a rectangle nor an L");
 });
 
 test("no floor plan from the engine: its own reason is Floor's reason, never an empty plan", () => {
   const why = "An L-shaped floor needs a core in each leg, each wholly inside its leg.";
   assert.equal(engineReason({ freeform: [why], strips: [why, "Floor 2: no layout for this option."] }), why, "once, the per-floor lines left out");
+  assert.equal(engineReason({ freeform: [why], strips: ["Fragments plans bars only; an L-shaped floor is planned by Apartments-first."] }), why, "the bar engine's note on an L is no reason");
   assert.equal(engineReason({ freeform: [], strips: [] }), null);
   assert.equal(engineReason(null), null);
   const gen = readFileSync(new URL("../src/ui/useBuilding.ts", import.meta.url), "utf8");
   assert.match(gen, /const why = opts\.length \? null : engineReason\(msg\.snapshot\.warnings\);/);
   assert.match(gen, /words: opts\.length \? `\$\{opts\.length\} options` : why \?\? "the generator found no subdivision for this brief"/);
+});
+
+test("the engine itself on an L with one core: no floor plan, and its warning is Floor's reason", () => {
+  const ref = new URL("../../../../engines/apartment-mix/reference/inputs/bar-25x12.json", import.meta.url);
+  const b = inputsFromExport(JSON.parse(readFileSync(ref, "utf8")), { shares: [30, 30, 10, 20, 10], apartmentsPerCore: 4, corridorWidth: 1.5 });
+  const L = [{ x: -12.5, y: -6.25 }, { x: 12.5, y: -6.25 }, { x: 12.5, y: 18.75 }, { x: 0, y: 18.75 }, { x: 0, y: 6.25 }, { x: -12.5, y: 6.25 }];
+  const lb = { ...b, shapes: b.shapes.map((s) => (s.kind === "contour" ? { ...s, points: L } : s)) };
+  const p = prepare(lb);
+  assert.equal(p.activeCores.length, 1);
+  assert.equal(mixDeclines(p.contours, p.activeCores), null, "an L goes to the engine");
+  const cat = buildRankedCatalog(p.inputs, p.combos, p.activeCores.length);
+  assert.equal(rankedOptions(cat).length, 0, "no floor plan");
+  assert.equal(engineReason(cat.warnings), "An L-shaped floor needs a core in each leg, each wholly inside its leg.");
 });
 
 // ── a building of a given size ──
@@ -233,14 +275,14 @@ test("a Run: Walls skipped with 'outline too large' (done, not failed), the step
 });
 
 test("a Run on an outline that is not a rectangle: Floor skipped with its reason, nothing after it runs, never failed", () => {
-  const st = stepStates({ ...PF, subdivision: null, apartments: 0, withDesign: 0, filled: false, skip: { floor: ONLY_RECTANGLES } }, {}, null, null);
+  const st = stepStates({ ...PF, subdivision: null, apartments: 0, withDesign: 0, filled: false, skip: { floor: ONLY_RECT_OR_L } }, {}, null, null);
   assert.deepEqual(st.map((x) => [x.id, x.state, x.line]), [
-    ["floor", "done", `skipped: ${ONLY_RECTANGLES}`],
+    ["floor", "done", `skipped: ${ONLY_RECT_OR_L}`],
     ["apartments", "done", "skipped: no floor plan"],
     ["walls", "done", "skipped: no floor plan"],
   ]);
   assert.deepEqual(planRun(st), []);
-  assert.equal(endedWords({ step: "apartments", ok: true, skipped: true, halt: true, words: ONLY_RECTANGLES }), `Floor skipped: ${ONLY_RECTANGLES}`);
+  assert.equal(endedWords({ step: "apartments", ok: true, skipped: true, halt: true, words: ONLY_RECT_OR_L }), `Floor skipped: ${ONLY_RECT_OR_L}`);
   // the page's Run: Floor checks the skip before it generates; Walls before it starts a run, and takes the server's skip
   const src = readFileSync(new URL("../src/ui/useRun.ts", import.meta.url), "utf8");
   assert.match(src, /if \(n0\.skip\?\.floor\) return \{ step: s, ok: true, skipped: true, halt: true, words: n0\.skip\.floor \};\n[^\n]*\n\s*if \(opts\?\.floorKept\)|if \(n0\.skip\?\.floor\) return \{ step: s, ok: true, skipped: true, halt: true, words: n0\.skip\.floor \};/);

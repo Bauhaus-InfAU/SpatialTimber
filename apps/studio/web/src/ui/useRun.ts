@@ -44,7 +44,7 @@ export type RunNow = {
   /** H372: the designs read asked for at the fill's end is in (false while it is on its way) */
   designsRead?: boolean;
   /** 2026-12-15: a step skipped with its reason (building/outlineCheck.ts): Floor on an outline that is not a rectangle
-   *  (ONLY_RECTANGLES), the structure (Walls) on an outline too large for the structure model (STRUCTURE_SKIPPED) */
+   *  (ONLY_RECT_OR_L), the structure (Walls) on an outline too large for the structure model (STRUCTURE_SKIPPED) */
   skip?: { floor?: string | null; walls?: string | null };
 };
 

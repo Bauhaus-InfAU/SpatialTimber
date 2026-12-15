@@ -6,9 +6,12 @@
 //   test tests/outlineCheck.test.ts and the server's test_outline_check.py check the same table of cases against it.
 // - Too large is a warning, never a block: the outline can still be drawn and every step but the structure runs; the
 //   structure is then skipped as "outline too large" (the Walls step, the Performance panel's Structure row).
-// - The apartment mix engine at its pin takes the floor as its bounding box (engines/apartment-mix `makeFrame`,
-//   `pickAxis`: the slab from the box's lowest to its highest point either way); an outline that is not that box gets
-//   no subdivision from it: Floor is skipped with ONLY_RECTANGLES until the engine's next version.
+// - The apartment mix engine at its pin (6691678) plans a rectangle as one bar along its bounding box (`makeFrame`,
+//   `pickAxis`) and a right-angled L (six corners, one inner corner: its own `lCorner`) as two wings. Any other outline
+//   would be planned as its bounding box, a wrong plan: Floor is skipped with ONLY_RECT_OR_L instead. An L the engine
+//   then declines (a core missing in a leg) gives the engine's own warning as Floor's reason (`engineReason`).
+
+import { lCorner } from "./her";
 
 /** The structure model's raster (encode.py H, W, GRID) and its most storeys (MAX_FLOORS). */
 export const MODEL = { rows: 32, cols: 96, step: 0.625, storeys: 5 } as const;
@@ -23,8 +26,8 @@ export const LIMIT_WORDS = `at most ${f2(MAX_LONG)} x ${f2(MAX_SHORT)} m`;
 export const SIZE_ROW_WORDS = `Too large for the structure model: ${LIMIT_WORDS}. The structure will not be checked.`;
 /** The Structure row of the Performance panel, and the Walls step's reason, while the outline is too large. */
 export const STRUCTURE_SKIPPED = "outline too large";
-/** Floor's reason on an outline the apartment mix engine cannot take (not its bounding box). */
-export const ONLY_RECTANGLES = "only rectangular outlines until the next engine version";
+/** Floor's reason on an outline the apartment mix engine cannot take (neither a rectangle nor an L). */
+export const ONLY_RECT_OR_L = "only rectangular and L-shaped outlines for now";
 
 /** Python's round(): to the nearest whole number, a half to the even one (numpy's float64 rounds so too). */
 export function roundHalfEven(v: number): number {
@@ -114,22 +117,29 @@ export function isRectangle(contours: readonly { points: readonly { x: number; y
 
 type Ring = { points: readonly { x: number; y: number }[] };
 
-/** THE rule of what the apartment mix engine at its pin declines, in one place: why it is not asked for this outline
- *  (and these cores), or null when it is. Today a rectangle only (`isRectangle`, its slab is its bounding box); the
- *  engine's next version takes a right-angled L as well, and this is where the rule widens (the cores are passed for
- *  that rule: an L needs a core in each leg). Never a block: Floor is skipped with the reason. */
+/** The outline is an L as the apartment mix engine sees one: one right-angled contour of six corners with one inner
+ *  corner (the engine's own `lCorner`, so the two cannot disagree; corners on a straight edge do not count). */
+export function isLShape(contours: readonly Ring[]): boolean {
+  return lCorner(contours as unknown as Parameters<typeof lCorner>[0]) !== null;
+}
+
+/** THE rule of what the apartment mix engine at its pin declines, in one place: why it is not asked for this outline,
+ *  or null when it is. A rectangle (`isRectangle`) or an L (`isLShape`) goes to the engine; the cores are not judged
+ *  here (an L needs a core in each leg: the engine says so itself, and that warning is Floor's reason). Never a
+ *  block: Floor is skipped with the reason. */
 export function mixDeclines(contours: readonly Ring[], cores: readonly Ring[] = []): string | null {
   void cores;
   if (!contours.length) return null;
-  return isRectangle(contours) ? null : ONLY_RECTANGLES;
+  return isRectangle(contours) || isLShape(contours) ? null : ONLY_RECT_OR_L;
 }
 
 /** The engine's own reason when Generate gave no floor plan (its warnings, per engine, as the worker hands them back:
- *  the catalog's `warnings`), the per-floor lines left out; null without one. Shown as Floor's reason, never an empty
- *  plan. */
+ *  the catalog's `warnings`), the per-floor lines left out and the bar engine's standing note on an L (it plans bars
+ *  only and leaves every L to the other engine, so it is no reason); null without one. Shown as Floor's reason, never
+ *  an empty plan. */
 export function engineReason(warnings: Readonly<Record<string, readonly string[]>> | null | undefined): string | null {
   const seen = new Set<string>();
-  for (const ws of Object.values(warnings ?? {})) for (const w of ws ?? []) if (w && !/^Floor \d/.test(w)) seen.add(w.trim());
+  for (const ws of Object.values(warnings ?? {})) for (const w of ws ?? []) if (w && !/^Floor \d/.test(w) && !/plans bars only/.test(w)) seen.add(w.trim());
   return seen.size ? [...seen].join(" ") : null;
 }
 

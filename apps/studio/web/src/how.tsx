@@ -22,7 +22,7 @@ export const STUDIO_STAGES: HowStage[] = [
     steps: [
       "The plane starts on the flat roof (faces within 5° of level, levels within 1 m), else at the eaves.",
       "The grid runs along the roof's longest edge; the outline keeps the grid cells wholly inside the roof, right angles only.",
-      "An outline under 6.25 m either way, or over 19.4 × 59.4 m (the structure model's raster), is refused.",
+      "Nothing is refused: an outline over 19.4 × 59.4 m turns yellow, and its structure is not checked.",
     ],
     measured: [
       { label: "Base height", value: `${E.roofHeight.toFixed(1)} m` },
@@ -231,7 +231,7 @@ export const STUDIO_HOW: HowPage = {
       title: "Limits",
       body: (
         <CannotDo items={[
-          { title: "Only slab-like buildings", text: "One outline for every storey, at most 19.4 × 59.4 m and 5 storeys: the size of the structure model's raster." },
+          { title: "Only slab-like buildings", text: "One outline for every storey, a rectangle or an L, and at most 5 storeys. Over 19.4 × 59.4 m (the structure model's raster) the floors are planned but the structure is not checked." },
           { title: "Only buildings in Berlin", text: "The site picker knows one city model; anywhere else the building is drawn by hand." },
           { title: "Not every apartment gets an interior", text: "An outline the archive has no interior for stays empty unless the layout model is allowed; its layout may break a rule, and the log says which." },
           { title: "No structural proof", text: "The structure model sees walls as grid lines, without openings, thickness or loads; its numbers compare designs. An engineer checks the building." },
