@@ -6,15 +6,16 @@
 // is light once an extension stands and the clay pick before one or while the building is set up.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EXTENSION_3D, MEASURE_RAMP, SITE_3D, TYPE_COLOUR, rampColour, roomLine3D } from "@spatialtimber/ui";
+import { EXTENSION_3D, MEASURE_RAMP, SITE_3D, TYPE_COLOUR, hover3D, rampColour, roomLine3D, unfurnished3D, UTIL_OVER, utilColour3D } from "@spatialtimber/ui";
 import { extStyle, readExtStyle } from "../src/site/extension3d/style";
-import { baseOf, colours, dashColour } from "../src/site/extension3d/colours";
+import { baseOf, colours, dashColour, unitAt } from "../src/site/extension3d/colours";
 import { core3d, coreTypeFor, entryOf } from "../src/site/extension3d/core";
 import type { Quad } from "../src/site/extension3d/core";
-import { buildExtension, EXT_M, storeysShown } from "../src/site/extension3d/build";
+import { buildExtension, EXT_M, storeysShown, unfurnishedOf, wallSlabs } from "../src/site/extension3d/build";
 import type { ExtLayer } from "../src/site/extension3d/build";
 import type { StoreysData } from "../src/site/storeysData";
-import { tipOf, typeWords } from "../src/site/extension3d/hover";
+import { hitAlong, tipOf, typeWords } from "../src/site/extension3d/hover";
+import type { CanvasModel } from "../src/studio/anchor";
 import type { XY } from "../src/design/model";
 
 const rect = (x0: number, y0: number, x1: number, y1: number): XY[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -224,10 +225,10 @@ test("the hover label: an apartment's type, name and area; a room's name and are
   const a = { id: "F3-01", typeName: "4r", area: 91.24 };
   assert.deepEqual(tipOf(a, null), { eyebrow: "4-room apartment", label: "F3-01 · 91.2 m²" });
   assert.deepEqual(tipOf(a, { name: "Bedroom", area: 14.06 }), { eyebrow: "4-room apartment", label: "Bedroom · 14.1 m²" });
-  assert.deepEqual(tipOf(a, { name: "Bedroom", area: 14.06 }, { title: "Daylight", value: "0.82", colour: "#C5603C" }), { eyebrow: "Daylight · F3-01", label: "Bedroom · 14.1 m²", value: "0.82", swatch: "#C5603C" });
+  assert.deepEqual(tipOf(a, { name: "Bedroom", area: 14.06 }, { title: "Daylight", value: "0.82", colour: rampColour(0.8) }), { eyebrow: "Daylight · F3-01", label: "Bedroom · 14.1 m²", value: "0.82", swatch: rampColour(0.8) });
 });
 
-test("the hover lights the apartment (or, in a selected one, the room) under the cursor: its faces lifted toward the glow", () => {
+test("the hover lights the apartment (or, in a selected one, the room) under the cursor: its own colour, lighter", () => {
   const c = colours({ dark: true, typeOf, selection: [], paint: null });
   const plain = buildExtension(data(), c, 3, 0.16).storeys[0].solid.colors;
   const lit = buildExtension(data(), c, 3, 0.16, { apt: "B", room: null }).storeys[0].solid.colors;
@@ -235,12 +236,12 @@ test("the hover lights the apartment (or, in a selected one, the room) under the
   let up = 0, same = 0;
   for (let i = 0; i < plain.length; i++) { if (lit[i] > plain[i] + 1e-6) up++; else if (Math.abs(lit[i] - plain[i]) < 1e-9) same++; }
   assert.ok(up > 0 && same > 0, "B lifted, the rest unchanged");
-  const g = [1, 3, 5].map((k) => lin(parseInt(D.hover.glow.slice(k, k + 2), 16) / 255) * D.hover.intensity);
-  // B's top face: its type colour plus the glow, in linear light
-  const top = [1, 3, 5].map((k) => lin(parseInt(TYPE_COLOUR["4r"].slice(k, k + 2), 16) / 255));
+  // B's top face: its type colour as ui's hover3D lightens it (hue and saturation kept)
+  const hv = hover3D(TYPE_COLOUR["4r"], D.hover);
+  const top = [1, 3, 5].map((k) => lin(parseInt(hv.slice(k, k + 2), 16) / 255));
   let found = false;
-  for (let i = 0; i < lit.length; i += 3) if (top.every((v, k) => Math.abs(lit[i + k] - (v + g[k])) < 1e-4)) found = true;
-  assert.ok(found, "the top face lifted by the glow");
+  for (let i = 0; i < lit.length; i += 3) if (top.every((v, k) => Math.abs(lit[i + k] - v) < 1e-4)) found = true;
+  assert.ok(found, "the top face lightened");
   // a room of a selected apartment: only that room
   const cs = colours({ dark: true, typeOf, selection: [{ apartment: "A", room: null, design: null }], paint: null });
   const p0 = buildExtension(data(), cs, 3, 0.16).storeys[0].solid.colors;
@@ -248,4 +249,117 @@ test("the hover lights the apartment (or, in a selected one, the room) under the
   let changed = 0;
   for (let i = 0; i < p0.length; i++) if (Math.abs(p1[i] - p0[i]) > 1e-6) changed++;
   assert.ok(changed > 0 && changed < p0.length, "the bedroom lifted, the kitchen not (A alone is solid while selected)");
+});
+
+test("the hover on the analysis colours: the ramp colour under the cursor, a lighter hue of it", () => {
+  const paint = { line: "daylight", title: "Daylight", units: [{ apartment: "B", room: null, t: 0.7, miss: false, words: "0.4" }] };
+  const c = colours({ dark: false, typeOf, selection: [], paint });
+  const lit = buildExtension(data(), c, 3, 0.12, { apt: "B", room: null }).storeys[0];
+  assert.ok(hasColour(lit.solid, hover3D(rampColour(0.7), EXTENSION_3D.light.hover)), "the ramp colour, lighter");
+  assert.ok(!hasColour(lit.solid, rampColour(0.7)), "not the plain ramp colour where hovered");
+  assert.equal(EXTENSION_3D.light.hover.intensity, 0, "no emissive");
+});
+
+test("analysis: a band lit in the panel dims the values outside it; the Walls utilisation ghosts every room", () => {
+  const paint = { line: "daylight", title: "Daylight", units: [{ apartment: "A", room: "r1", t: 0.1, miss: false, words: "0.82" }, { apartment: "A", room: "r2", t: 0.9, miss: false, words: "0.31" }, { apartment: "B", room: null, t: 0.5, miss: false, words: "0.55" }] };
+  const c = colours({ dark: true, typeOf, selection: [], paint, lit: [{ apartment: "A", room: "r1" }] });
+  assert.equal(c.room("A", bed).look, "solid", "lit");
+  assert.equal(c.room("A", kitchen).look, "dim", "outside the band");
+  assert.equal(c.room("A", kitchen).col, rampColour(0.9), "dimmed in its own value's colour");
+  assert.equal(c.apartment("B").look, "dim");
+  assert.equal(colours({ dark: true, typeOf, selection: [], paint, lit: null }).room("A", kitchen).look, "solid", "no band: nothing dims");
+  const b = buildExtension(data(), c, 3, 0.16);
+  assert.ok(b.storeys[0].dim.positions.length > 0 && hasColour(b.storeys[0].dim, rampColour(0.9)));
+  assert.ok(D.analysis.dimOpacity > 0 && D.analysis.dimOpacity < 0.2);
+  // the hover label's value
+  assert.deepEqual(unitAt(paint, "A", "r1"), { words: "0.82", colour: rampColour(0.1) });
+  assert.deepEqual(unitAt(paint, "B", "r7"), { words: "0.55", colour: rampColour(0.5) }, "a room of an apartment measured as one");
+  assert.equal(unitAt(paint, "C", null), null);
+  // the Walls utilisation: everything a ghost, no solid face of a room
+  const w = colours({ dark: true, typeOf, selection: [], paint: null, walls: true });
+  assert.equal(w.mode, "walls");
+  assert.equal(w.room("A", bed).look, "faded");
+  assert.equal(w.apartment("B").look, "faded");
+  assert.equal(w.shared().look, "faded");
+});
+
+test("the carrying walls: slabs of their kind's thickness, the storey's height, in their utilisation's colour", () => {
+  const contour: XY[] = [[0, 0], [30, 0], [30, 12], [0, 12]];
+  const loads = [
+    { a: [0, 0] as XY, b: [10, 0] as XY, util: 0.4, kind: "outline" as const },        // on the contour: a facade
+    { a: [10, 0] as XY, b: [10, 12] as XY, util: 0.9, kind: "outline" as const },       // between two apartments
+    { a: [0, 6] as XY, b: [10, 6] as XY, util: 1.2, kind: "interior" as const },        // inside an apartment, over 1.0
+  ];
+  const colourOf = (u: number) => (u > 1 ? UTIL_OVER : utilColour3D(u));
+  const r = wallSlabs(loads, [contour], 3, 0, colourOf, { facade: 0.35, boundary: 0.25, inner: 0.15 });
+  assert.deepEqual(r.walls.map((x) => x.kind), ["facade", "boundary", "inner"]);
+  assert.deepEqual(r.walls.map((x) => x.thick), [0.35, 0.25, 0.15]);
+  assert.equal(r.faces.positions.length / 9, 3 * 12, "twelve triangles a wall");
+  for (let i = 1; i < r.faces.positions.length; i += 3) assert.ok(r.faces.positions[i] === 0 || r.faces.positions[i] === 3, "from the floor to the storey's height");
+  // the first wall's slab is 0.35 thick across its line
+  const zs: number[] = [];
+  for (let i = 0; i < 12 * 9; i += 3) zs.push(r.faces.positions[i + 2]);
+  assert.ok(Math.abs(Math.max(...zs) - Math.min(...zs) - 0.35) < 1e-6, `0.35 thick: ${Math.max(...zs) - Math.min(...zs)}`);
+  assert.ok(hasColour(r.faces, UTIL_OVER) && hasColour(r.faces, utilColour3D(0.4)), "in the utilisation's colours");
+  // the hovered wall lighter
+  const h = wallSlabs(loads, [contour], 3, 0, colourOf, { facade: 0.35, boundary: 0.25, inner: 0.15 }, D.hover, 1);
+  let changed = 0;
+  for (let i = 0; i < h.faces.colors.length; i++) if (Math.abs(h.faces.colors[i] - r.faces.colors[i]) > 1e-9) changed++;
+  assert.equal(changed, 12 * 3 * 3, "the second wall's twelve triangles only");
+});
+
+test("what the pointer hits: a ray at a lower storey's side face picks that storey's apartment (the one it enters)", () => {
+  // two storeys of two apartments side by side, 0..10 and 10..20 m, the plan's stack 20 m apart
+  const ring = (x0: number, x1: number) => [[{ x: x0, y: 0 }, { x: x1, y: 0 }, { x: x1, y: 12 }, { x: x0, y: 12 }]];
+  const model = {
+    layouts: [0, 1].map((f) => ({ floor: f, units: [{ id: `w${f}`, rings: ring(0, 10) }, { id: `e${f}`, rings: ring(10, 20) }] })),
+    offset: 20,
+    apartments: [0, 1].flatMap((f) => [{ id: `F${f + 1}-01`, floor: f, unitId: `w${f}`, typeName: "2r", area: 120, plannedAs: null }, { id: `F${f + 1}-02`, floor: f, unitId: `e${f}`, typeName: "3r", area: 120, plannedAs: null }]),
+    shown: {},
+    box: null,
+  } as unknown as CanvasModel;
+  // the lower storey (dy 0): a ray from the west at its west face (x = 0), a little down
+  assert.equal(hitAlong([0, 1.5, 6], [1, -0.2, 0.1], 0, model)?.apartment, "F1-01");
+  // the same face from inside the east apartment's side: a hit on the shared wall at x = 10 going east enters F1-02,
+  // going west enters F1-01 (the point alone, on the outline, could go either way)
+  assert.equal(hitAlong([10, 1.5, 6], [1, -0.3, 0], 0, model)?.apartment, "F1-02");
+  assert.equal(hitAlong([10, 1.5, 6], [-1, -0.3, 0], 0, model)?.apartment, "F1-01");
+  // the upper storey (dy 20): the same side face picks its own apartment
+  assert.equal(hitAlong([0, 1.5, 6], [1, -0.2, 0.1], 20, model)?.apartment, "F2-01");
+  // a top face: the ray goes down into the box
+  assert.equal(hitAlong([15, 3, 6], [0.2, -1, 0.3], 0, model)?.apartment, "F1-02");
+  // a ray leaving the building at its outline enters nothing
+  assert.equal(hitAlong([0, 1.5, 6], [-1, -0.2, 0], 0, model), null);
+});
+
+test("the apartments without an interior carry the still hatch (a darker tone of their face), the others none", () => {
+  // A shows a design, B none (no interior); C is a place without an apartment (the missing hatch, not this one)
+  const d = data();
+  (d.model as { shown: Record<string, unknown> }).shown = { A: { drawing: { rooms: [] } } };
+  assert.equal(unfurnishedOf(d, "A"), false);
+  assert.equal(unfurnishedOf(d, "B"), true);
+  const xs = (l: ExtLayer) => { const out: number[] = []; for (let i = 0; i < l.positions.length; i += 3) out.push(l.positions[i]); return out; };
+  const inB = (l: ExtLayer) => xs(l).every((x) => x >= 20 - 1e-6 && x <= 25 + 1e-6);
+  // solid: B's box hatched over its type colour (in its own layer, at unfurnished.opacity), A and C not
+  for (const dark of [true, false]) {
+    const T = EXTENSION_3D[dark ? "dark" : "light"];
+    const s = buildExtension(d, colours({ dark, typeOf, selection: [], paint: null }), 3, 0.16).storeys[0];
+    assert.ok(s.hatch.positions.length > 0, "B hatched");
+    assert.ok(inB(s.hatch), "only B: A has an interior, C is missing");
+    assert.equal(s.hatchGhost.positions.length, 0);
+    assert.ok(hasColour(s.hatch, unfurnished3D(TYPE_COLOUR["4r"], T.unfurnished)), "a darker tone of B's own colour");
+    assert.ok(s.missing.length > 0, "C keeps the missing hatch");
+  }
+  // a ghost (A selected): B's hatch goes with it into the ghosts' layer
+  const g = buildExtension(d, colours({ dark: true, typeOf, selection: [{ apartment: "A", room: null, design: null }], paint: null }), 3, 0.16).storeys[0];
+  assert.equal(g.hatch.positions.length, 0);
+  assert.ok(g.hatchGhost.positions.length > 0 && inB(g.hatchGhost));
+  // on an analysis colour: the ramp colour's darker tone
+  const paint = { line: "efficiency", title: "Efficiency", units: [{ apartment: "B", room: null, t: 0.5, miss: false }] };
+  const m = buildExtension(d, colours({ dark: true, typeOf, selection: [], paint }), 3, 0.16).storeys[0];
+  assert.ok(inB(m.hatch) && hasColour(m.hatch, unfurnished3D(rampColour(0.5), D.unfurnished)));
+  // every apartment with an interior: no hatch at all
+  (d.model as { shown: Record<string, unknown> }).shown = { A: { drawing: {} }, B: { drawing: {} } };
+  const none = buildExtension(d, colours({ dark: true, typeOf, selection: [], paint: null }), 3, 0.16).storeys[0];
+  assert.equal(none.hatch.positions.length + none.hatchGhost.positions.length, 0);
 });

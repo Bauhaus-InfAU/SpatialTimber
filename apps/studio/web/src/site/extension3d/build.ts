@@ -4,10 +4,11 @@
 // thickness: the corridors' floor, the core's floor (the stairwell open from the second storey), the stair's treads and
 // landings flat, the lift's shaft four see-through upright cards (core.ts). The colours come from colours.ts by the selection and
 // the measure shown. Per storey the layers: the solid faces, the ghosts' faces (the rest while an apartment is selected),
-// the missing boxes (no face: the hatch, Extension3D.tsx), the thin lines (solid and faded, a colour per vertex) and the
+// the missing boxes (no face: the hatch, Extension3D.tsx), the still hatch over the apartments without an interior, the thin lines (solid and faded, a colour per vertex) and the
 // dashed apartment lines (every apartment alike, the ghosts too: they keep their outline readable). The frame is storeys.ts's: x the plan's x, z the plan's y, y up from the
 // storey's floor. Pure: three only for its triangulation.
 import { ShapeUtils, Vector2 } from "three";
+import { hover3D, unfurnished3D } from "@spatialtimber/ui";
 import type { XY } from "../../design/model";
 import type { StoreysData } from "../storeysData";
 import type { Colours, Face } from "./colours";
@@ -22,10 +23,16 @@ export type ExtStorey = {
   solid: ExtLayer;
   /** the ghosts' faces, drawn near transparent (EXTENSION_3D ghost.faceOpacity) */
   faded: ExtLayer;
+  /** the values outside the band lit in the panel, drawn at EXTENSION_3D analysis.dimOpacity */
+  dim: ExtLayer;
   /** the lift's shafts, drawn see-through (EXTENSION_3D core.shaftOpacity) so they do not hide the stair */
   shaft: ExtLayer;
   /** the missing boxes' faces (positions only: the hatch is drawn on them) */
   missing: Float32Array;
+  /** the still hatch over the apartments without an interior (EXTENSION_3D unfurnished): their faces again in the
+   *  hatch's colour (unfurnished3D of the face's), over solid faces and over the ghosts' (drawn at their own opacities) */
+  hatch: ExtLayer;
+  hatchGhost: ExtLayer;
   /** thin lines, a colour per vertex: solid, and faded */
   lines: ExtLayer;
   fadedLines: ExtLayer;
@@ -82,12 +89,9 @@ const hexLin = (h: string): V3 => [1, 3, 5].map((i) => lin(parseInt(h.slice(i, i
 class Writer {
   p: number[] = [];
   c: number[] = [];
-  /** the hover's lift (linear light) added to the faces written while it is set: the old demonstrator's emissive glow */
-  lift: V3 | null = null;
   constructor(private side: number, private coloured = true) {}
   private tri(a: number[], b: number[], cc: number[], col: [number, number, number]) {
-    const l = this.lift ?? [0, 0, 0];
-    for (const q of [a, b, cc]) { this.p.push(q[0], q[1], q[2]); if (this.coloured) this.c.push(lin(col[0]) + l[0], lin(col[1]) + l[1], lin(col[2]) + l[2]); }
+    for (const q of [a, b, cc]) { this.p.push(q[0], q[1], q[2]); if (this.coloured) this.c.push(lin(col[0]), lin(col[1]), lin(col[2])); }
   }
   flat(rings: readonly XY[][], y: number, hex: string, up = true) {
     const col = shade(hex, [0, up ? 1 : -1, 0], this.side);
@@ -181,38 +185,42 @@ class Lines {
   }
 }
 
+/** An apartment without an interior: no design shown in it, the 2D canvas's test for its no-design hatch
+ *  (ui/DesignCanvas.tsx, `shown[id].drawing`; the taken out ones and those no run has reached yet included). */
+export const unfurnishedOf = (data: Pick<StoreysData, "model">, apt: string): boolean => !data.model.shown[apt]?.drawing;
+
 /** The storeys of the subdivision in Cardboard, with the colours of the moment. `h` the storey's height (today's),
  *  `side` how much darker a wall turned from the light is (the city's palette). */
 export function buildExtension(data: StoreysData, c: Colours, h: number, side: number, hover: { apt: string; room: string | null } | null = null): ExtBuilt {
-  // the hover's lift: EXTENSION_3D hover, its glow times its intensity added in linear light (as an emissive)
-  const glow = hexLin(c.T.hover.glow).map((v) => v * c.T.hover.intensity) as V3;
   const contours = data.floors[0]?.input.contours ?? [];
   const cores: (Core3d | { ring: XY[]; treads: []; landings: []; shaft: []; well: null })[] = data.cores.map(
     (r) => core3d(r, contours, h) ?? { ring: open(r), treads: [], landings: [], shaft: [], well: null },
   );
   let triangles = 0;
   const storeys = data.floors.map((fl, fi): ExtStorey => {
-    const W = { solid: new Writer(side), faded: new Writer(side), shaft: new Writer(side), missing: new Writer(side, false) };
+    const W = { solid: new Writer(side), faded: new Writer(side), dim: new Writer(side), shaft: new Writer(side), missing: new Writer(side, false), hatch: new Writer(side), hatchGhost: new Writer(side) };
     const L = { solid: new Lines(), faded: new Lines() };
     const D = new Lines(), F = new Lines();
     const first = fi === 0;
     const top = h;
-    const put = (rings: readonly XY[][], f: Face, lit = false) => {
+    const put = (rings: readonly XY[][], f: Face, lit = false, unfurnished = false) => {
       // the box: its faces in its look, its thin lines in its face's darker hue; a bottom only on the first storey
       if (f.look === "missing") W.missing.prism(rings, 0, top, f.col, first);
       else {
-        W[f.look].lift = lit ? glow : null;
-        W[f.look].prism(rings, 0, top, f.col, first);
-        W[f.look].lift = null;
+        // under the cursor: a lighter hue of its own colour (ui's hover3D), whatever the colour says (type, room, value)
+        const col = lit ? hover3D(f.col, c.T.hover) : f.col;
+        W[f.look].prism(rings, 0, top, col, first);
+        // without an interior: the still hatch over every face, a darker tone of the face's own colour
+        if (unfurnished) W[f.look === "solid" ? "hatch" : "hatchGhost"].prism(rings, 0, top, unfurnished3D(col, c.T.unfurnished), first);
       }
-      for (const ring of rings) L[f.look === "faded" ? "faded" : "solid"].box(ring, 0, top, first, f.line);
+      for (const ring of rings) L[f.look === "solid" ? "solid" : "faded"].box(ring, 0, top, first, f.line);
     };
     for (const u of fl.input.units) {
       const rooms = u.plan?.rooms ?? [];
       const box = c.apartment(u.apt);
       const on = hover?.apt === u.apt;
       if (rooms.length && box.look !== "missing") for (const r of rooms) put(r.rings, c.room(u.apt, { key: r.key, type: r.type }), on && (hover!.room === null || hover!.room === r.key));
-      else put(u.rings, box, on && hover!.room === null);
+      else put(u.rings, box, on && hover!.room === null, c.typed(u.apt) && unfurnishedOf(data, u.apt));
       // the apartment's dashed line: along its top, down its corners, round its foot (drawn on the lowest storey shown)
       for (const ring of u.rings) {
         const y = top + EXT_M.dashOver;
@@ -242,9 +250,10 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
         lf.quad(q, sf.line);
       }
     }
-    const solid = W.solid.out(), fadedFaces = W.faded.out(), shaft = W.shaft.out(), missing = W.missing.out().positions;
-    triangles += (solid.positions.length + fadedFaces.positions.length + shaft.positions.length + missing.length) / 9;
-    return { index: fi, solid, faded: fadedFaces, shaft, missing, lines: L.solid.out(), fadedLines: L.faded.out(), dashed: D.pairs(), foot: F.pairs(), top };
+    const solid = W.solid.out(), fadedFaces = W.faded.out(), dim = W.dim.out(), shaft = W.shaft.out(), missing = W.missing.out().positions;
+    const hatch = W.hatch.out(), hatchGhost = W.hatchGhost.out();
+    triangles += (solid.positions.length + fadedFaces.positions.length + dim.positions.length + shaft.positions.length + missing.length + hatch.positions.length + hatchGhost.positions.length) / 9;
+    return { index: fi, solid, faded: fadedFaces, dim, shaft, missing, hatch, hatchGhost,lines: L.solid.out(), fadedLines: L.faded.out(), dashed: D.pairs(), foot: F.pairs(), top };
   });
   return { storeys, h, triangles };
 }
@@ -257,3 +266,33 @@ export function storeysShown(n: number, sel: number | null, selected: readonly n
   return s.size ? s : new Set(Array.from({ length: n }, (_, i) => i));
 }
 
+
+/** A carrying wall of the structure run in 3D: its kind (a facade on the building's contour, a boundary on another
+ *  apartment outline, an inner wall), its thickness and its utilisation. */
+export type LoadWall = { a: XY; b: XY; util: number; kind: "facade" | "boundary" | "inner"; thick: number };
+
+/** The carrying walls of a storey as the old demonstrator drew them (its wallGeometry and heat): each a slab of its
+ *  kind's thickness (ui's WALL_M) centred on its line, the storey's height, its faces in its utilisation's colour
+ *  (`colourOf`: utilColour3D, UTIL_OVER over 1.0), lit when hovered. Twelve triangles a wall, in order, so a hit's
+ *  face index over 12 is the wall. Walls that do not carry are not in the run's list. */
+export function wallSlabs(loads: readonly { a: XY; b: XY; util: number; kind: "outline" | "interior" }[], contours: readonly XY[][], h: number, side: number, colourOf: (u: number) => string, thick: { facade: number; boundary: number; inner: number }, hover: { lighten: number } | null = null, lit = -1): { faces: ExtLayer; walls: LoadWall[] } {
+  const onContour = (p: XY, q: XY) => contours.some((r) => open(r).some((c0, k, o) => {
+    const c1 = o[(k + 1) % o.length];
+    const d = (x: XY) => { const ex = c1[0] - c0[0], ey = c1[1] - c0[1], l2 = ex * ex + ey * ey || 1; const t = Math.max(0, Math.min(1, ((x[0] - c0[0]) * ex + (x[1] - c0[1]) * ey) / l2)); return Math.hypot(x[0] - c0[0] - t * ex, x[1] - c0[1] - t * ey); };
+    return d(p) < 0.3 && d(q) < 0.3;
+  }));
+  const w = new Writer(side);
+  const walls: LoadWall[] = [];
+  for (const x of loads) {
+    const kind = x.kind === "interior" ? "inner" : onContour(x.a, x.b) ? "facade" : "boundary";
+    const t = thick[kind];
+    const dx = x.b[0] - x.a[0], dy = x.b[1] - x.a[1], l = Math.hypot(dx, dy);
+    if (l < 1e-6) continue;
+    const nx = (-dy / l) * (t / 2), ny = (dx / l) * (t / 2);
+    const ring: XY[] = [[x.a[0] + nx, x.a[1] + ny], [x.b[0] + nx, x.b[1] + ny], [x.b[0] - nx, x.b[1] - ny], [x.a[0] - nx, x.a[1] - ny]];
+    const col = colourOf(x.util);
+    w.prism([ring], 0, h, hover && walls.length === lit ? hover3D(col, hover) : col, true);
+    walls.push({ a: x.a, b: x.b, util: x.util, kind, thick: t });
+  }
+  return { faces: w.out(), walls };
+}

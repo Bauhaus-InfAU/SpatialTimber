@@ -1,7 +1,10 @@
 // What the hover label of the extension in 3D says (ui's Tip3D; the architect, 2026-12-15): an apartment its type over its
 // name and area ("4-room apartment", "F3-01 · 91.2 m²"); a room of the selected apartment the apartment's type over the
 // room's name and area ("Bedroom · 14.1 m²"); with an analysis shown, the analysis and the apartment over the room or
-// the apartment, its value and its colour on the ramp ("Daylight · F3-01", "Bedroom", "0.82"). Pure: no React, no three.
+// the apartment, its value and its colour on the ramp ("Daylight · F3-01", "Bedroom", "0.82"); and what a pointer hits
+// (`hitAlong`). Pure: no React, no three.
+import { hitAt } from "../../studio/anchor";
+import type { CanvasModel } from "../../studio/anchor";
 
 export type Tip = { eyebrow?: string; label: string; value?: string; swatch?: string };
 export type TipApartment = { id: string; typeName: string; area: number };
@@ -29,4 +32,14 @@ export function tipOf(apt: TipApartment, room: TipRoom | null, v: TipValue | nul
   }
   if (room) return { eyebrow: typeWords(apt.typeName), label: `${room.name} · ${m2(room.area)}` };
   return { eyebrow: typeWords(apt.typeName), label: `${apt.id} · ${m2(apt.area)}` };
+}
+
+/** What a pointer's ray hits on a storey (hover and click alike, so what lights up is what a click selects): the
+ *  apartment, and its room, whose box the ray enters at `p`, the nearest hit on any face of a drawn storey (its top or a
+ *  side). A hit on a side lies on the apartment's outline, where a point-in-plan test could go either way; one step of
+ *  `step` metres along the ray, into the box, settles it. `p` and `dir` in the storey's frame (x the plan's x, z its y),
+ *  `dy` the storey's shift in the plan's stack. */
+export function hitAlong(p: readonly [number, number, number], dir: readonly [number, number, number], dy: number, model: CanvasModel, step = 0.05): ReturnType<typeof hitAt> {
+  const l = Math.hypot(dir[0], dir[1], dir[2]) || 1;
+  return hitAt({ x: p[0] + (dir[0] / l) * step, y: p[2] + (dir[2] / l) * step + dy }, model);
 }
