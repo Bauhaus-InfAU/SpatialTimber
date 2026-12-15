@@ -58,7 +58,6 @@ function ordered(ds: Design[], m: Mode, sort: Sort): Design[] {
 const short = (why: string | null | undefined) => (why ?? "not valid").split(";")[0].replace(/(\d+) (\w+) where (\d+)/, "$1 of $3 $2").replace("Children", "child rooms").replace("Bathroom", "baths").replace(/_/g, " ");
 
 // ---- the session: a long poll on the server's state ----
-const GEN_KEY = "layout-session-gen";
 
 function useSession() {
   const [view, setView] = useState<View | null>(null);
@@ -112,21 +111,18 @@ export function App() {
   const [range, setRange] = useState<MeasureRange | null>(null);
   const brush = measure === pinned ? range : null;
 
-  // a fresh start when the page is opened (nothing is saved); a reload of the same tab (also the dev server's own reloads)
-  // takes the session up again if no other page has started a new one since
+  // an opened page takes up the session the service holds (its outline, designs and a run going), so a page opened
+  // later, or a second one, shows the same work; only Start over clears it (nothing is saved on disk either way)
   useEffect(() => {
-    const fresh = () => api.reset(SHAPES[0].outline).then((x) => { sessionStorage.setItem(GEN_KEY, String(x.gen)); apply(x); }).catch((e) => setErr(String(e.message ?? e)));
-    const mine = sessionStorage.getItem(GEN_KEY);
-    if (mine == null) { fresh(); return; }
+    const fresh = () => api.reset(SHAPES[0].outline).then(apply).catch((e) => setErr(String(e.message ?? e)));
     api.state(0, -1, 0).then((x) => {
-      if (String(x.gen) !== mine || !x.outline) { fresh(); return; }
+      if (!x.outline) { fresh(); return; }
       first.current = true; setOutline(x.outline); apply(x);
       const last = x.runs.length ? x.runs[x.runs.length - 1] : null;
       if (last) setGen({ rooms: last.rooms, designs: last.designs, stop: last.stop_after_valid });
       if (last && (last.state === "starting" || last.state === "running")) setFollow(true);
     }).catch(() => fresh());
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (view) sessionStorage.setItem(GEN_KEY, String(view.gen)); }, [view?.gen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // a changed outline starts from scratch: the server clears the designs
   const okey = JSON.stringify(outline);
