@@ -122,10 +122,10 @@ export function words(p: { storeys: number[]; a: Pt; b: Pt }, floors: number) {
 
 // ---------------------------------------------------------------- what is under the pointer
 /** a drawn wall, else a side of the facade, else the slab spot under p on a level */
-export function pickAt(res: CheckResult, walls: Wall[], outline: Pt[], level: number, p: Pt, tol: number): Pick | null {
+export function pickAt(res: CheckResult, walls: Wall[], outline: Pt[], level: number, p: Pt, tol: number, only?: "wall" | "slab"): Pick | null {
   const st = res.storeys[level];
   if (!st) return null;
-  if (level < res.floors) {
+  if (level < res.floors && only !== "slab") {
     const w = wallAt(walls, level, p, tol);
     if (w) return { kind: "wall", storey: level, a: w.a, b: w.b, role: "interior" };
     for (let i = 0; i < outline.length; i++) {
@@ -136,6 +136,7 @@ export function pickAt(res: CheckResult, walls: Wall[], outline: Pt[], level: nu
       }
     }
   }
+  if (only === "wall") return null;
   const c = st.slab.find((q) => p[0] >= q.x - EPS && p[0] < q.x + G && p[1] >= q.y - EPS && p[1] < q.y + G);
   return c ? { kind: "slab", storey: level, x: c.x, y: c.y } : null;
 }
@@ -170,3 +171,24 @@ export function loadStoreys(res: CheckResult, measure: Measure, d0: number, core
 
 /** a piece's effect on the typical high load, for its label */
 export const pieceLabel = (p: Piece, kind: "add" | "remove") => `${kind === "add" ? "Add" : "Out"} · ${pc(p.measures.p99_util)}`;
+
+/** which elements carry the colours on the plans and in 3D (the project lead, 2026-12-15: a switch, the other side
+ *  plain, so 2D and 3D read alike); Deflection is a slab value, so it always shows the slabs */
+export type Shown = "slabs" | "walls";
+export const shownOf = (measure: Measure, shown: Shown): Shown => (measure === "defl" ? "slabs" : shown);
+export const onlyShown = (ss: LoadStorey[], shown: Shown): LoadStorey[] => ss.map((s) => shown === "slabs"
+  ? { slab: s.slab, walls: s.walls.map((w) => ({ ...w, util: null })) }
+  : { slab: s.slab.map((c) => ({ ...c, util: null })), walls: s.walls });
+
+/** the hover label of an element: its name and the shown measure's value (a wall: its highest utilisation, or the
+ *  slab beside it bending at most) */
+export function tipOf(res: CheckResult, pick: Pick, measure: Measure, d0: number): { label: string; value: number } | null {
+  const st = res.storeys[pick.storey];
+  if (!st) return null;
+  if (pick.kind === "wall") {
+    const w = wallStats(st, pick, d0);
+    return { label: pick.role === "facade" ? "Facade wall" : "Inner wall", value: measure === "util" ? w.max : w.defl };
+  }
+  const c = st.slab.find((q) => near(q.x, pick.x) && near(q.y, pick.y));
+  return c ? { label: pick.storey < res.floors ? "Slab" : "Roof", value: measure === "util" ? c.u : Math.abs(c.d) / d0 } : null;
+}

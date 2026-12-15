@@ -13,10 +13,12 @@ import type { Pick } from "./model";
 
 export type Rec = { piece: Piece; kind: "add" | "remove"; label: string };
 
-export function PlansLayer({ k, b, setup, setupMode, floors, storeys, range, walls, pending, focus, pick, drawing, selected, field, rec }: {
+export function PlansLayer({ k, b, setup, setupMode, floors, storeys, plain = false, range, walls, pending, focus, pick, drawing, selected, field, rec }: {
   k: number; b: Building; setup: BuildingSetup; setupMode: boolean; floors: number;
   /** the answer's levels (floors and the roof), null before the first answer */
   storeys: LoadStorey[] | null; range: MeasureRange | null;
+  /** the slabs plain (the walls carry the colours): a quiet grey, as the 3D's slab */
+  plain?: boolean;
   walls: Wall[]; pending: boolean; focus: number | null; pick: Pick | null;
   drawing: { wall: Wall; label: string } | null; selected: Wall | null;
   field: { rows: FieldRow[]; mode: "add" | "remove" } | null; rec: Rec | null;
@@ -38,7 +40,7 @@ export function PlansLayer({ k, b, setup, setupMode, floors, storeys, range, wal
         return (
           <g key={i}>
             <PlanFloorTag x={bb.x} y={bb.y + dy} text={i < floors ? `Floor ${i + 1}` : "Roof"} k={k} />
-            <path d={ring} transform={`translate(0 ${dy})`} fill="none" stroke="var(--st-line)" strokeWidth={1 * k} />
+            <path d={ring} transform={`translate(0 ${dy})`} fill={plain ? "var(--st-gray)" : "none"} fillOpacity={plain ? 0.18 : undefined} stroke="var(--st-line)" strokeWidth={1 * k} />
             {storeys?.[i] ? <g transform={`translate(0 ${dy})`}><PlanLoad storey={storeys[i]} k={k} yUp range={range} selected={sel} /></g> : null}
             {i < floors ? cores.map((c, j) => <PlanCore key={j} x={c.x} y={c.y + dy} w={c.w} h={c.h} k={k} type={c.type} entry={c.entry} />) : null}
             {i === 0 ? <PlanColumns points={b.columns.map((p) => ({ id: p.id, at: fl(p) }))} k={k} level={1} /> : null}

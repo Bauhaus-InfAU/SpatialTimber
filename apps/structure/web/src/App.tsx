@@ -2,7 +2,7 @@
 // on the plans (left half), the effect at once in 3D (right half) and on the result panel; Ask the model: the gradient's
 // pick, one wall at a time or until a threshold. Every change is checked at once by the structure service.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AppShell, ContextMenu, Icon, ZoomCanvas, useEngine } from "@spatialtimber/ui";
+import { AppShell, ContextMenu, Icon, Tip3D, UTIL_OVER_SWATCH, ZoomCanvas, useEngine, utilColour } from "@spatialtimber/ui";
 import type { MeasureRange, Pt } from "@spatialtimber/ui";
 import { PRESETS, blockedWhy, buildingOf, floorDy, stackBounds, useBuildingSetup } from "@spatialtimber/ui/building";
 import type { Building, BuildingPart } from "@spatialtimber/ui/building";
@@ -12,8 +12,8 @@ import { check } from "./api";
 import type { CheckResult, Piece, Wall } from "./api";
 import { HOW } from "./how";
 import { TOOL_LINKS } from "./links";
-import { LIMITS, addPiece, canvasBox, coreBoxes, coresCanvas, cutOut, levelAt, loadStoreys, maxDefl, pc, pickAt, requestOf, sameWall, wallAt, wallFrom, wallLength, wallsInside } from "./model";
-import type { Measure, Pick } from "./model";
+import { LIMITS, addPiece, canvasBox, coreBoxes, coresCanvas, cutOut, levelAt, loadStoreys, maxDefl, onlyShown, pc, pickAt, requestOf, sameWall, shownOf, tipOf, wallAt, wallFrom, wallLength, wallsInside } from "./model";
+import type { Measure, Pick, Shown } from "./model";
 import { AskPanel, LeftPanel, ResultPanel } from "./Panels";
 import type { AskMode, Step } from "./Panels";
 import { PlansLayer } from "./Plans";
@@ -52,6 +52,8 @@ export function App() {
   const [focus, setFocus] = useState<number | null>(null);
   const [focus3, setFocus3] = useState<number | null>(null);
   const [pick, setPick] = useState<Pick | null>(null);
+  const [tipAt, setTipAt] = useState<Pt | null>(null);      // the pointer on the plans, px in the canvas's overlay
+  const [show, setShow] = useState<Shown>("slabs");
   const [drawing, setDrawing] = useState<{ wall: Wall; label: string } | null>(null);
   const [menu, setMenu] = useState<{ wall: Wall; x: number; y: number } | null>(null);
 
@@ -93,6 +95,9 @@ export function App() {
   const live = res && !blocked ? res : null;
   const storeys = useMemo(() => (live ? loadStoreys(live, measure, d0, cores) : null), [live, measure, d0, cores]);
   const onMeasure = (m: Measure) => { setMeasure(m); setRange(null); };
+  // the plans and the 3D colour one side, slabs or walls, the other plain; the panel counts both
+  const colourOn = shownOf(measure, show);
+  const drawn = useMemo(() => (storeys ? onlyShown(storeys, colourOn) : null), [storeys, colourOn]);
 
   // ---- Ask the model ----
   const [askMode, setAskMode] = useState<AskMode>("add");
@@ -159,7 +164,8 @@ export function App() {
       }
       const hit = levelAt(c, o, levels, 0.2);
       setFocus(hit?.level ?? null);
-      setPick(hit && live ? pickAt(live, walls, o, hit.level, hit.p, tol) : null);
+      setPick(hit && live ? pickAt(live, walls, o, hit.level, hit.p, tol, colourOn === "slabs" ? "slab" : "wall") : null);
+      setTipAt([c[0] * view.s + view.tx, c[1] * view.s + view.ty]);
       return;
     }
     const d = drag.current; drag.current = null;
@@ -189,7 +195,7 @@ export function App() {
     if (outlining) setup.editor.cancelDraw();
     setup.select(null); setLayer(null);
     setB(buildingOf(START)); setFloors(Math.min(LIMITS.maxFloors, START.floors)); setWalls([]);
-    setTab("check"); setMeasure("util"); setRange(null); setMode3d("exploded"); setFocus(null); setPick(null); setMenu(null); setDrawing(null);
+    setTab("check"); setMeasure("util"); setRange(null); setMode3d("exploded"); setFocus(null); setPick(null); setMenu(null); setDrawing(null); setShow("slabs");
     setBefore(null); shown.current = null; setHistory([]); setStatus(null); setRecN(0); setAskMode("add"); setThreshold(1);
     setFitKey((f) => f + 1);
   };
@@ -199,6 +205,8 @@ export function App() {
   const bounds = useMemo(() => { const s = stackBounds(o.length >= 3 ? o : [[0, 0], [10, 0], [10, 10], [0, 10]], floors + 1); return { x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1 }; }, [fitKey, floors]); // eslint-disable-line react-hooks/exhaustive-deps
   const stage = useRef<HTMLDivElement | null>(null);
   const shownFocus = focus ?? focus3;
+  // the hover label: the element under the pointer on the plans, the shown measure's value, quiet while drawing or in a menu
+  const tip = pick && live && !setupMode && !menu && !drawing ? tipOf(live, pick, measure, d0) : null;
   const suggestions: Suggestion3D[] = rec ? [{ level: rec.piece.storeys, a: rec.piece.a, b: rec.piece.b, change: rec.kind, strong: true }] : [];
   const field = tab === "ask" && live?.suggest ? { rows: live.suggest.field, mode: askMode } : null;
   const switchTab = (t: "check" | "ask") => { stopAuto(); setStatus(null); setTab(t); };
@@ -215,7 +223,12 @@ export function App() {
   const view3d = (
     <div className="sc-3dbox">
       <div className="sc-3dbox-head">
-        <b>3D</b><span>{shownFocus != null ? `${shownFocus < floors ? `floor ${shownFocus + 1}` : "the roof"} picked` : "the whole building"}</span>
+        <b>3D</b>
+        <div className="st-seg sc-3dbox-show" role="tablist" aria-label="Coloured in 2D and 3D">
+          <button type="button" role="tab" aria-selected={colourOn === "slabs"} className={colourOn === "slabs" ? "active" : ""} onClick={() => setShow("slabs")}>Slabs</button>
+          <button type="button" role="tab" aria-selected={colourOn === "walls"} className={colourOn === "walls" ? "active" : ""} disabled={measure === "defl"}
+            title={measure === "defl" ? "Deflection is a slab value: pick Utilisation to see the walls" : undefined} onClick={() => setShow("walls")}>Walls</button>
+        </div>
         <div className="st-seg sc-3dbox-seg" role="tablist" aria-label="3D">
           <button type="button" role="tab" aria-selected={mode3d === "compact"} className={mode3d === "compact" ? "active" : ""} onClick={() => setMode3d("compact")}>Compact</button>
           <button type="button" role="tab" aria-selected={mode3d === "exploded"} className={mode3d === "exploded" ? "active" : ""} onClick={() => setMode3d("exploded")}>Exploded</button>
@@ -223,7 +236,7 @@ export function App() {
       </div>
       <div className="sc-3dbox-body">
         {live && storeys && !setupMode ? (
-          <Storeys3D key={fit3} storeys={storeys} outline={o} supports={live.supports} storeyH={3} mode={mode3d} focus={shownFocus} look="walls"
+          <Storeys3D key={fit3} storeys={drawn ?? storeys} outline={o} supports={live.supports} storeyH={3} mode={mode3d} focus={shownFocus} look="load"
             suggestions={suggestions} cores={coresCanvas(b)} selected={menu ? [[menu.wall.a, menu.wall.b]] : []} range={range}
             onLevel={setFocus3} label="The building in 3D, coloured by the measure shown" />
         ) : <div className="sc-3d-empty">{blocked ?? (setupMode ? "The 3D follows once the building is set: close the building's section." : "Asking the model…")}</div>}
@@ -251,8 +264,9 @@ export function App() {
               {menu ? <div data-ui><ContextMenu look="list" x={menu.x} y={menu.y} title={`Inner wall · ${wallLength(menu.wall).toFixed(2)} m`} sub={`Floor ${menu.wall.storey + 1}${menuU != null ? ` · utilisation up to ${pc(menuU)}` : ""}`}
                 entries={[{ id: "out", label: "Take it out", icon: "bin" }, ...(floors > 1 ? [{ id: "out-all", label: "Take it out on every floor", icon: "bin" as const }, { id: "copy", label: "Copy it to every floor", icon: "duplicate" as const }] : [])]}
                 onPick={menuPick} onClose={() => setMenu(null)} /></div> : null}
+              {tip && tipAt ? <Tip3D x={tipAt[0]} y={tipAt[1]} label={tip.label} value={pc(tip.value)} swatch={measure === "util" && tip.value > 1 ? UTIL_OVER_SWATCH : utilColour(Math.min(0.999, tip.value))} /> : null}
             </>}>
-            {(_v, k) => <PlansLayer k={k} b={b} setup={setup} setupMode={setupMode} floors={floors} storeys={storeys} range={range} walls={walls} pending={pending}
+            {(_v, k) => <PlansLayer k={k} b={b} setup={setup} setupMode={setupMode} floors={floors} storeys={drawn} plain={colourOn === "walls"} range={range} walls={walls} pending={pending}
               focus={shownFocus} pick={pick} drawing={drawing} selected={menu?.wall ?? null} field={field} rec={rec} />}
           </ZoomCanvas>
           {outlining ? <div data-ui className="sc-hint">{setup.editor.hint}</div> : null}
