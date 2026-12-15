@@ -76,7 +76,7 @@ function RecMark({ rec, Y, k, first }: { rec: Rec; Y: (y: number) => number; k: 
       {rec.kind === "remove" ? <line x1={ax} y1={Y(ay)} x2={bx} y2={Y(by)} stroke="var(--st-clay)" strokeWidth={2.5 * k} strokeDasharray={`${5 * k} ${4 * k}`} /> : null}
       {first ? <g>
         <rect x={lx - (hor ? 44 * k : 0)} y={ly - 9 * k} width={88 * k} height={18 * k} rx={9 * k} fill="var(--st-clay)" />
-        <text x={lx + (hor ? 0 : 44 * k)} y={ly + 4 * k} textAnchor="middle" style={{ font: `600 ${10.5 * k}px var(--st-sans)`, fill: "#fff" }}>{rec.label}</text>
+        <text x={lx + (hor ? 0 : 44 * k)} y={ly + 4 * k} textAnchor="middle" style={{ font: `600 ${10.5 * k}px var(--st-sans)`, fill: "var(--st-on-clay)" }}>{rec.label}</text>
       </g> : null}
     </g>
   );
