@@ -26,7 +26,7 @@ export function LeftPanel(p: {
   const nCore = b.cores.length, nCol = b.columns.length;
   return (
     <>
-      <Section fold title="1 · Building" summary={closed ? "outline not closed" : `${nCore} core${nCore === 1 ? "" : "s"} · ${nCol || "no"} columns`} tag={closed ? "outline not closed" : `${nCore} core${nCore === 1 ? "" : "s"} · ${nCol || "no"} columns`}>
+      <Section fold title="1 · Building" summary={closed ? "outline not closed" : `${nCore} core${nCore === 1 ? "" : "s"} · ${nCol || "no"} columns`}>
         {p.building}
       </Section>
       <Section fold title="2 · Target mix" summary={`${p.program.floors} storeys${p.plan ? ` · ${p.plan.units} apartments` : ""}`} tag={`${p.program.floors} storeys`}>
@@ -183,10 +183,10 @@ export function RightPanel({ options, shown, types, pick, onPick, sortBy, onSort
   return (
     <>
       {go}
-      <Section fold title="The option on the canvas" summary={`${units.length} apts${total != null ? ` · all ${total.toFixed(2)}` : ""}`} tag={`${units.length} apts · ${avg.toFixed(1)} m²`} note={total != null ? `All measures together: ${total.toFixed(2)} of 1` : undefined}>
+      <Section fold title="The option on the canvas" summary={`${units.length} apts${total != null ? ` · all ${total.toFixed(2)}` : ""}`} note={`${units.length} apartments · ${avg.toFixed(1)} m² on average${total != null ? ` · all measures ${total.toFixed(2)}` : ""}`}>
         <Measures options={options} pick={pick} types={types} scores={scores} on={measure} setOn={onMeasure} onHot={onHot} range={range} setRange={setRange} />
       </Section>
-      <Section fold summary={`no. ${pick + 1} on the canvas`} title={rows.length < all.length ? `${rows.length} of ${options.length} options in the range` : `${options.length} options, ranked`} tag={scores?.state === "asking" ? "scoring" : scores?.state === "off" ? "scores not available" : undefined}>
+      <Section fold summary={`no. ${pick + 1} on the canvas`} title={rows.length < all.length ? `${rows.length} of ${options.length} options in the range` : `${options.length} options, ranked`} note={scores?.state === "asking" ? "The scores are still coming in." : undefined}>
           {/* every option; only this list scrolls (ui's st-side-fill), the option on the canvas stays above it */}
           <div className="st-side-fill">
           <RankTable look="focus" ramp="high" columns={RANK_COLS} rows={rows} sort={sortBy} onSort={onSort} sortRow selected={String(pick)} onPick={(id) => onPick(Number(id))} lead="mix" />
