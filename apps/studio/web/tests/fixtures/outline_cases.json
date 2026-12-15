@@ -1,0 +1,545 @@
+{
+ "about": "The outline against the structure model's frame (19.375 x 59.375 m): one table for the page's sizeCheck (web/src/building/outlineCheck.ts, tests/outlineCheck.test.ts) and the server's precheck, both checked against make_frame of stc/structure/vendor/stbridge/encode.py (server/tests/unit/test_outline_check.py).",
+ "cases": [
+  {
+   "name": "the frame exactly, long along x",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 59.375,
+       "y": 0.0
+      },
+      {
+       "x": 59.375,
+       "y": 19.375
+      },
+      {
+       "x": 0.0,
+       "y": 19.375
+      }
+     ]
+    }
+   ],
+   "fits": true,
+   "longOver": false,
+   "shortOver": false
+  },
+  {
+   "name": "the frame exactly, long along y",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 19.375,
+       "y": 0.0
+      },
+      {
+       "x": 19.375,
+       "y": 59.375
+      },
+      {
+       "x": 0.0,
+       "y": 59.375
+      }
+     ]
+    }
+   ],
+   "fits": true,
+   "longOver": false,
+   "shortOver": false
+  },
+  {
+   "name": "one cell too long",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 60.0,
+       "y": 0.0
+      },
+      {
+       "x": 60.0,
+       "y": 19.375
+      },
+      {
+       "x": 0.0,
+       "y": 19.375
+      }
+     ]
+    }
+   ],
+   "fits": false,
+   "longOver": true,
+   "shortOver": false
+  },
+  {
+   "name": "one cell too deep",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 59.375,
+       "y": 0.0
+      },
+      {
+       "x": 59.375,
+       "y": 20.0
+      },
+      {
+       "x": 0.0,
+       "y": 20.0
+      }
+     ]
+    }
+   ],
+   "fits": false,
+   "longOver": false,
+   "shortOver": true
+  },
+  {
+   "name": "the board's case: 64.38 x 12.50",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 64.375,
+       "y": 0.0
+      },
+      {
+       "x": 64.375,
+       "y": 12.5
+      },
+      {
+       "x": 0.0,
+       "y": 12.5
+      }
+     ]
+    }
+   ],
+   "fits": false,
+   "longOver": true,
+   "shortOver": false
+  },
+  {
+   "name": "a square 25 x 25: too deep",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 25.0,
+       "y": 0.0
+      },
+      {
+       "x": 25.0,
+       "y": 25.0
+      },
+      {
+       "x": 0.0,
+       "y": 25.0
+      }
+     ]
+    }
+   ],
+   "fits": false,
+   "longOver": false,
+   "shortOver": true
+  },
+  {
+   "name": "a square 20 x 20: too deep",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 20.0,
+       "y": 0.0
+      },
+      {
+       "x": 20.0,
+       "y": 20.0
+      },
+      {
+       "x": 0.0,
+       "y": 20.0
+      }
+     ]
+    }
+   ],
+   "fits": false,
+   "longOver": false,
+   "shortOver": true
+  },
+  {
+   "name": "a square 19.375 x 19.375",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 19.375,
+       "y": 0.0
+      },
+      {
+       "x": 19.375,
+       "y": 19.375
+      },
+      {
+       "x": 0.0,
+       "y": 19.375
+      }
+     ]
+    }
+   ],
+   "fits": true,
+   "longOver": false,
+   "shortOver": false
+  },
+  {
+   "name": "Karl-Marx-Allee 90: both too large",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 81.25,
+       "y": 0.0
+      },
+      {
+       "x": 81.25,
+       "y": 51.875
+      },
+      {
+       "x": 0.0,
+       "y": 51.875
+      }
+     ]
+    }
+   ],
+   "fits": false,
+   "longOver": true,
+   "shortOver": true
+  },
+  {
+   "name": "off the grid: 59.5 rounds to 95 cells",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 59.5,
+       "y": 0.0
+      },
+      {
+       "x": 59.5,
+       "y": 10.0
+      },
+      {
+       "x": 0.0,
+       "y": 10.0
+      }
+     ]
+    }
+   ],
+   "fits": true,
+   "longOver": false,
+   "shortOver": false
+  },
+  {
+   "name": "off the grid: 95.5 cells round to 96",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 59.6875,
+       "y": 0.0
+      },
+      {
+       "x": 59.6875,
+       "y": 10.0
+      },
+      {
+       "x": 0.0,
+       "y": 10.0
+      }
+     ]
+    }
+   ],
+   "fits": false,
+   "longOver": true,
+   "shortOver": false
+  },
+  {
+   "name": "off the grid and offset",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": 0.3,
+       "y": 1.7
+      },
+      {
+       "x": 59.9875,
+       "y": 1.7
+      },
+      {
+       "x": 59.9875,
+       "y": 11.7
+      },
+      {
+       "x": 0.3,
+       "y": 11.7
+      }
+     ]
+    }
+   ],
+   "fits": false,
+   "longOver": true,
+   "shortOver": false
+  },
+  {
+   "name": "31.5 cells deep round to 32",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 40.0,
+       "y": 0.0
+      },
+      {
+       "x": 40.0,
+       "y": 19.6875
+      },
+      {
+       "x": 0.0,
+       "y": 19.6875
+      }
+     ]
+    }
+   ],
+   "fits": false,
+   "longOver": false,
+   "shortOver": true
+  },
+  {
+   "name": "30.5 cells deep round to 30",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 40.0,
+       "y": 0.0
+      },
+      {
+       "x": 40.0,
+       "y": 19.0625
+      },
+      {
+       "x": 0.0,
+       "y": 19.0625
+      }
+     ]
+    }
+   ],
+   "fits": true,
+   "longOver": false,
+   "shortOver": false
+  },
+  {
+   "name": "an L that fits",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 59.375,
+       "y": 0
+      },
+      {
+       "x": 59.375,
+       "y": 19.375
+      },
+      {
+       "x": 49.375,
+       "y": 19.375
+      },
+      {
+       "x": 49.375,
+       "y": 8.75
+      },
+      {
+       "x": 0,
+       "y": 8.75
+      }
+     ]
+    }
+   ],
+   "fits": true,
+   "longOver": false,
+   "shortOver": false
+  },
+  {
+   "name": "an L too long",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 62.5,
+       "y": 0
+      },
+      {
+       "x": 62.5,
+       "y": 18.75
+      },
+      {
+       "x": 52.5,
+       "y": 18.75
+      },
+      {
+       "x": 52.5,
+       "y": 8.75
+      },
+      {
+       "x": 0,
+       "y": 8.75
+      }
+     ]
+    }
+   ],
+   "fits": false,
+   "longOver": true,
+   "shortOver": false
+  },
+  {
+   "name": "two contours together too long",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 30.0,
+       "y": 0.0
+      },
+      {
+       "x": 30.0,
+       "y": 12.5
+      },
+      {
+       "x": 0.0,
+       "y": 12.5
+      }
+     ]
+    },
+    {
+     "points": [
+      {
+       "x": 31.25,
+       "y": 0
+      },
+      {
+       "x": 61.25,
+       "y": 0
+      },
+      {
+       "x": 61.25,
+       "y": 12.5
+      },
+      {
+       "x": 31.25,
+       "y": 12.5
+      }
+     ]
+    }
+   ],
+   "fits": false,
+   "longOver": true,
+   "shortOver": false
+  },
+  {
+   "name": "negative coordinates",
+   "contours": [
+    {
+     "points": [
+      {
+       "x": -30,
+       "y": -10
+      },
+      {
+       "x": 29.375,
+       "y": -10
+      },
+      {
+       "x": 29.375,
+       "y": 9.375
+      },
+      {
+       "x": -30,
+       "y": 9.375
+      }
+     ]
+    }
+   ],
+   "fits": true,
+   "longOver": false,
+   "shortOver": false
+  }
+ ]
+}

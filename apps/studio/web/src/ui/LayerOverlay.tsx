@@ -1,3 +1,4 @@
+/** @jsxRuntime automatic */
 // The building's layers on the plan (IN93, H328 package D; studio/buildingLayers.ts): one SVG over both canvases of the plan, in
 // their shared view (ui/fit.ts `viewBoxOf`), so it stands over every step (Floor on her canvas, Apartments and Walls on
 // the design canvas). With no layer open it only holds thin hit areas on the building's elements of the first floor: a
@@ -8,7 +9,15 @@
 // the supports dragged along the facades, added by a click on a facade, selected and deleted. A drag is drawn here and
 // sent once when the pointer is let go, so it is one change of the building (one step of the one undo; the supports'
 // change keeps the design, IN94). Every other click passes through to the canvas below.
+// 2026-12-15 (the board "The outline's size check in 2D"): while the Outline layer is open the outline as shown (the
+// drag's too) is measured live against the structure model's frame (building/outlineCheck.ts `sizeCheck`, as the
+// structure code counts it); too large, ui's PlanTooLarge draws it in caution (the part beyond the frame hatched, the
+// frame dotted at its corner, the line by how much) over the dashed outline and under the handles, and the handles are
+// ui's PlanHandles in caution over the studio's own (kept as the hit areas). Nothing is refused for it.
 import { uiSheetOpen } from "../studio/uiSheet";
+import { PlanHandles, PlanTooLarge } from "@spatialtimber/ui";
+import { MAX_LONG, MAX_SHORT, outlinePoints, sizeCheck, sizeLines } from "../building/outlineCheck";
+import { precheck } from "../site/precheck";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { Point2D, Shape } from "../building/her";
@@ -210,6 +219,10 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
   // the one floor the layer is drawn on, in the plan's camera (0 at rest; while the selector rolls, the floor's way)
   const dy = overlayDy(floor, stack);
   const shift = dy ? `translate(0 ${dy})` : undefined;
+  // the outline as shown against the structure model's frame (the switch of the pre-check off: never too large)
+  const shownContours = contours.map((c) => ({ id: c.id, points: shownContour(c) }));
+  const fit = layer === "outline" && precheck.on ? sizeCheck(outlinePoints(shownContours)) : null;
+  const over = !!fit && !fit.fits;
 
   // ── no layer open: hit areas on the first floor's elements open their layer ──
   if (!layer) {
@@ -264,6 +277,10 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
           return <circle key={p.id} cx={q.x} cy={q.y} r={r} className={`ly-sup${red.has(p.id) ? " red" : ""}${sel === p.id ? " sel" : ""}`} strokeWidth={u(1.5)} />;
         })}
       </g>
+      {/* 2026-12-15: too large for the structure model, over the dashed outline and under the handles */}
+      {over && shownContours.map((c) => (
+        <PlanTooLarge key={`t${c.id}`} outline={c.points.map((q) => [q.x, q.y] as [number, number])} frame={[MAX_SHORT, MAX_LONG]} k={u(1)} words={sizeLines(fit).join("; ")} />
+      ))}
       {/* the first floor: the handles */}
       {layer === "outline" && contours.map((c) => {
         const pts = shownContour(c);
@@ -273,7 +290,9 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
               const z = pts[(i + 1) % pts.length];
               return <line key={`e${i}`} x1={a.x} y1={a.y} x2={z.x} y2={z.y} className="ly-grab-edge" strokeWidth={u(10)} onPointerDown={(e) => start(e, { kind: "edge", id: c.id, i, pts: null, moved: false, x: e.clientX, y: e.clientY })} onDoubleClick={(e) => { const w = world(e); if (w) edit(c.id, e, () => addCorner(c.points, i, w), "A corner added: drag one of its edges to make a step there, double-click it to remove it"); }} {...handlers} />;
             })}
-            {pts.map((a, i) => <rect key={`c${i}`} x={a.x - u(5)} y={a.y - u(5)} width={u(10)} height={u(10)} className="ly-corner" strokeWidth={u(1.5)} onPointerDown={(e) => start(e, { kind: "corner", id: c.id, i, pts: null, moved: false, x: e.clientX, y: e.clientY })} onDoubleClick={(e) => edit(c.id, e, () => removeCorner(c.points, i), "A corner removed")} {...handlers} />)}
+            {pts.map((a, i) => <rect key={`c${i}`} x={a.x - u(5)} y={a.y - u(5)} width={u(10)} height={u(10)} className={`ly-corner${over ? " ly-corner-hit" : ""}`} strokeWidth={u(1.5)} onPointerDown={(e) => start(e, { kind: "corner", id: c.id, i, pts: null, moved: false, x: e.clientX, y: e.clientY })} onDoubleClick={(e) => edit(c.id, e, () => removeCorner(c.points, i), "A corner removed")} {...handlers} />)}
+            {/* too large: ui's handles in caution, drawn over the studio's own (which stay the hit areas, unpainted) */}
+            {over && <g pointerEvents="none"><PlanHandles points={pts.map((q) => [q.x, q.y] as [number, number])} k={u(1)} shape="square" tone="caution" /></g>}
             {dims.edgeLabels && pts.map((a, i) => {
               const z = pts[(i + 1) % pts.length];
               const len = Math.hypot(z.x - a.x, z.y - a.y);

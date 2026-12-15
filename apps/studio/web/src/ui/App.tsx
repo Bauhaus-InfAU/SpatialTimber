@@ -63,7 +63,9 @@ import { PAGE_PARTS } from "../parts/index";
 import { DocSheetContext, ResearchSheet } from "./ResearchSheet";
 import type { DocOpen } from "../studio/documents";
 // the four steps (T022, IN78, IN79, H288; studio/steps.ts)
-import { fillRunning, madeUpTo, sceneHidden, stepN, stepName, structureNumbers, structureRunning } from "../studio/steps";
+import { endedWords, fillRunning, madeUpTo, sceneHidden, stepN, stepName, structureNumbers, structureRunning } from "../studio/steps";
+import { skipsOf } from "../building/outlineCheck";
+import { precheck } from "../site/precheck";
 import type { Step, StepFacts, View } from "../studio/steps";
 // the ribbon: the steps as linked functions, the canvas as the design in use (IN83, H316)
 import { canvasStep } from "../studio/ribbon";
@@ -458,6 +460,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
         ? "taking the first option"
         : null;
   const nowRef = useRef<RunNow | null>(null);
+  // 2026-12-15: the steps skipped on this outline (Floor: not a rectangle; Walls: too large for the structure model)
+  const stepSkip = skipsOf(b.prepared.contours, b.prepared.activeCores, precheck.on);
   const rankingBase = b.ranking === "scoring" || b.ranking === "structure" || (b.ranking === "best" && !sameMix(pipe.settings.floor.mix, DEFAULT_PIPELINE.floor.mix)) || resting;
   nowRef.current = {
     blockers: b.blockers,
@@ -481,6 +485,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     hasFloor: !!opened?.current,
     place: SCOPE_OF_PLACE[pipe.settings.apartments.place],
     designsRead: designsIn,
+    skip: stepSkip,
   };
   const pipeRef = useRef(pipe);
   pipeRef.current = pipe;
@@ -558,7 +563,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     const words = nowWords(run.run.steps[run.run.at], nowRef.current!);
     const parts = run.run.steps.map((s, i) => {
       const e = run.ended.find((x) => x.step === s);
-      if (e) return `done ${stepName(s)}: ${e.words}`;
+      if (e) return endedWords(e);
       if (i === run.run!.at) return `${stepName(s)}: ${words ?? "starting"}`;
       return `${stepName(s)} waits`;
     });
@@ -1056,6 +1061,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     designing: redesigning,
     // the answers of the subdivision in use are not in yet (the steps' key is the open one's once they are)
     reading: !!opened?.current && steps.ctl.key !== openKeyOf(folder, ws.current, opened.current),
+    skip: stepSkip,
   };
   const tSn = d.structure.result?.thinning ?? null;
   const pLines = {

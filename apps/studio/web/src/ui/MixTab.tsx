@@ -13,6 +13,8 @@
 // unlocked one through the engine's rebalanceShares) and the building's changes; the frame queue is the package's
 // (mixLogic `frameQueue`, the same as studio/mixTab.ts). The board's look (one control height, the quiet note, the
 // sections' mono headings) is the studio's stylesheet styles/panels.css.
+// 2026-12-15: storeys over the structure model's most are said in ui's caution colour, under the editor (its own
+// warnings box is the clay warning), as the outline too large is (building/outlineCheck.ts).
 import { MixEditor } from "@spatialtimber/ui";
 import type { MixProgram } from "@spatialtimber/ui";
 import { balanceShares, rebalanceShares } from "../building/her";
@@ -24,16 +26,17 @@ import { versionNote } from "../studio/stages";
 import type { Shown } from "../studio/stages";
 import type { Building } from "./useBuilding";
 import { useSettings } from "./useSettings";
+import { MODEL, storeysOver } from "../building/outlineCheck";
 
 /** The most storeys the structure model takes (2026-12-14: the storey stepper's top, before 40). */
-export const MAX_STOREYS = 5;
+export const MAX_STOREYS = MODEL.storeys;
 /** The steppers' ranges: storeys 1 to MAX_STOREYS, apartments per core 1 to 12, corridor 0.5 to 4 m by 0.125 m. */
 export const LIMITS = { floors: [1, MAX_STOREYS] as [number, number], perCore: [1, 12] as [number, number], corridor: [0.5, 4, 0.125] as [number, number, number] };
 
 /** A project stored with more storeys than the stepper allows keeps them (never rewritten unasked): the stepper shows
  *  the stored number, its + is off and its - goes to MAX_STOREYS; this line says why. Null within the limit. */
 export function storeysWarning(floors: number): string | null {
-  return floors > MAX_STOREYS ? `${floors} storeys: the structure model takes at most ${MAX_STOREYS}.` : null;
+  return storeysOver(floors);
 }
 
 /** The per-type counts of the mix as the editor takes them: the apartments the mix gives and their size. */
@@ -71,7 +74,7 @@ export function MixTab({ s, shown, buildings, onChangeBuilding, drawn }: { s: Bu
         drawnWords="the apartments drawn in Floor"
         diversify={b.diversifyFloors}
         onDiversify={s.setDiversify}
-        warnings={tooMany ? [tooMany, ...mix.warnings] : mix.warnings}
+        warnings={mix.warnings}
         colour={(t) => typeColour(S, t)}
         disabled={locked}
         note={
@@ -92,6 +95,7 @@ export function MixTab({ s, shown, buildings, onChangeBuilding, drawn }: { s: Bu
         onAddType={s.addType}
         onRemoveType={s.removeType}
       />
+      {tooMany && <p className="mx-caution" role="status">{tooMany}</p>}
     </div>
   );
 }

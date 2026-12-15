@@ -101,7 +101,8 @@ def _client():
 
 def start(p, sid: str, after_fill: bool = False, tolerance: int | None = None, pipeline: dict | None = None,
           by_run: bool = False) -> dict:
-    """Start a structure run of subdivision `sid`: {run}. Refused (StructureRunError, in words) while a fill (unless
+    """Start a structure run of subdivision `sid`: {run}; on a building too large for the structure model none is
+    started: {run: null, skipped: "outline too large", why} (2026-12-15, `precheck.skip_of`). Refused (StructureRunError, in words) while a fill (unless
     the fill itself calls, `after_fill`) or a structure run of the project is running, without an export, or when no
     apartment has a design in use. `tolerance` (H341, the Walls card): how much more than its load with every wall in
     place a spot may carry, in per cent, 0 to 20 (`tol` of the request, tolerance / 100); None: the project's pipeline
@@ -112,9 +113,9 @@ def start(p, sid: str, after_fill: bool = False, tolerance: int | None = None, p
     if not (_pj().subdivision_dir(p, sid) / "export.json").is_file():
         raise StructureRunError(f"{sid} has no export of the apartment-mix app (export.json); open it in the app once, then run")
     from . import precheck as PC
-    why = PC.refusal_of(_pj().subdivision_dir(p, sid))     # Q2 (T032, IN146): a building too large for the structure model
-    if why:
-        raise StructureRunError(f"a structure run cannot start: {why}")
+    skip = PC.skip_of(_pj().subdivision_dir(p, sid))     # 2026-12-15: a building too large for the structure model
+    if skip:
+        return dict(skip, run=None)          # skipped, not refused: nothing is blocked, the structure is not checked
     F = _fill()
     with _LOCK:
         why = (None if after_fill else F.busy(p)) or busy(p)
@@ -253,10 +254,15 @@ def finalize(p, sid: str, run: str) -> dict | None:
 
 
 def state(p, sid: str) -> dict:
-    """The newest structure run's state (`client.state` plus `run`); `none` without a run."""
+    """The newest structure run's state (`client.state` plus `run`); `none` without a run, `skipped` (with `skipped` and
+    `why`) without a run on a building too large for the structure model."""
     keys = ("state", "stage", "done", "total", "message", "seconds", "error")
     ids = run_ids(p, sid)
     if not ids:
+        from . import precheck as PC
+        skip = PC.skip_of(_pj().subdivision_dir(p, sid))      # 2026-12-15: skipped, with its reason, on a building too large
+        if skip:
+            return dict({k: None for k in keys}, run=None, state="skipped", done=0, total=0, message=skip["skipped"], **skip)
         return dict({k: None for k in keys}, run=None, state="none", done=0, total=0)
     run = ids[-1]
     rd = structure_dir(p, sid) / run

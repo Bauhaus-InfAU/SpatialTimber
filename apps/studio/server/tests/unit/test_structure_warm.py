@@ -23,6 +23,8 @@ def standin(monkeypatch):
         monkeypatch.delenv(k, raising=False)
     yield
     C.keep_warm(False)
+    from stc_studio import candidates as CA
+    CA.keep_pool(False)             # `A.warm_up` keeps the fills' pool too: left on, a later fill test measures in processes
 
 
 def limit_of(run_dir) -> float:

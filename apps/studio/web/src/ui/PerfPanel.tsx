@@ -9,6 +9,8 @@
 // gross floor area, the area for apartments, the apartments the mix gives, the supports over 6.25 m apart; live from the
 // drawing); every indicator and measure only while its step is done and up to date (`upToDate`, studio/perfKnown.ts),
 // else greyed with the step that brings it ("after Floor", "after Apartments", "after Walls").
+// 2026-12-15: while the outline is too large for the structure model the Structure row reads "outline too large" in
+// caution, before and after a run (building/outlineCheck.ts; Walls skips the structure then).
 import type { ReactNode } from "react";
 import { indicatorsOf, MAIN_NAMES, MAIN_MEASURES } from "../studio/perfPanel";
 import { buildingRows, knownFacts } from "../studio/perfKnown";
@@ -18,6 +20,8 @@ import type { SubdivisionRef } from "../studio/contract";
 import type { Shown } from "../studio/stages";
 import type { Step } from "../studio/steps";
 import { typeColour } from "../studio/settings";
+import { tooLarge } from "../building/outlineCheck";
+import { precheck } from "../site/precheck";
 import type { Building } from "./useBuilding";
 import { useSettings } from "./useSettings";
 
@@ -44,8 +48,8 @@ export type PerfPanelProps = {
 export function PerfPanel(p: PerfPanelProps) {
   const S = useSettings();
   if (p.instead !== undefined) return <div className="sn-perf">{p.instead}</div>;
-  const ind = indicatorsOf(knownFacts(p.facts, p.upToDate));
   const pr = p.s.prepared;
+  const ind = indicatorsOf({ ...knownFacts(p.facts, p.upToDate), tooLarge: precheck.on && tooLarge(pr.contours) });
   const known = buildingRows({
     footprintArea: pr.footprintArea,
     floors: p.s.building.program.floors,
@@ -82,7 +86,7 @@ export function PerfPanel(p: PerfPanelProps) {
               <Info text={x.line} />
             </div>
           ) : (
-            <div key={x.key} className="ind">
+            <div key={x.key} className={`ind${x.caution ? " caution" : ""}`}>
               <span className="k">{x.name}</span>
               <span className="v">{x.value}</span>
               {x.bar && (

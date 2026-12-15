@@ -71,7 +71,7 @@ const DOTS = svg(<path d="M6 12h.01M12 12h.01M18 12h.01" />, 3.2);
 const CHEVRON = svg(<path d="M6 9l6 6 6-6" />);
 
 /** The mark in a step's circle: a check when done, a cross when failed, else its number. */
-const mark = (s: PipeStep): ReactNode => (s.state === "done" || s.state === "gaps" ? CHECK : s.state === "failed" ? CROSS : s.n);
+const mark = (s: PipeStep): ReactNode => (s.skipped ? s.n : s.state === "done" || s.state === "gaps" ? CHECK : s.state === "failed" ? CROSS : s.n);
 /** The states whose line carries the ink dot of something to look at (out of date, gaps, needs, stopped, failed). */
 const WARN: readonly PipeStep["state"][] = ["stale", "gaps", "needs", "stopped", "failed"];
 const runIcon = (k: ButtonState["kind"]): ReactNode => (k === "running" ? STOP : k === "idle" || k === "done" ? CHECK : k === "reading" ? DOTS : PLAY);

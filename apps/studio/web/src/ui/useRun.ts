@@ -8,7 +8,7 @@
 // server cannot stop them).
 import { useCallback, useRef, useState } from "react";
 import type { Pending } from "../studio/steps";
-import { CALL_LIMIT_MS, fillRunOver, fillWords, withLimit, pct, progressWords, runLine, stepName, structureNumbers, structureRunning } from "../studio/steps";
+import { CALL_LIMIT_MS, endedWords, fillRunOver, fillWords, withLimit, pct, progressWords, runLine, stepName, structureNumbers, structureRunning } from "../studio/steps";
 import type { FillRun, FillState, Run, RunEnd, Step, StructureRead, StructureState } from "../studio/steps";
 import type { GenEnd } from "./useBuilding";
 import type { Started } from "./StepPanel";
@@ -43,6 +43,9 @@ export type RunNow = {
   place?: PlaceScope;
   /** H372: the designs read asked for at the fill's end is in (false while it is on its way) */
   designsRead?: boolean;
+  /** 2026-12-15: a step skipped with its reason (building/outlineCheck.ts): Floor on an outline that is not a rectangle
+   *  (ONLY_RECT_OR_L), the structure (Walls) on an outline too large for the structure model (STRUCTURE_SKIPPED) */
+  skip?: { floor?: string | null; walls?: string | null };
 };
 
 /** H372: how long the Apartments step of a run waits, after its fill ended, for the designs it put in use to be read
@@ -151,6 +154,9 @@ export function useRun(deps: RunDeps): RunCtl {
     if (s === "apartments") {
       const n0 = D.now();
       if (n0.blockers.length) return { step: s, ok: false, words: n0.blockers.join(" ") };
+      // 2026-12-15: the apartment mix engine takes only a rectangle: no Generate (never an empty or wrong plan), and
+      // nothing after it has a floor plan to work on
+      if (n0.skip?.floor) return { step: s, ok: true, skipped: true, halt: true, words: n0.skip.floor };
       if (opts?.floorKept) {
         // H341: only the shares changed: the kept floor plans are already in their order, Floor takes the first
         await until((x) => !x.ranking, 10 * 60 * 1000);
@@ -188,11 +194,15 @@ export function useRun(deps: RunDeps): RunCtl {
     }
     if (s === "structure") {
       const n0 = await until((x) => !!x.openKey && x.stepsKey === x.openKey, 60000);
+      // 2026-12-15: the structure model cannot take the outline: Walls is skipped with the reason, not failed
+      const skip = n0.skip?.walls || (n0.structureState.state === "skipped" ? n0.structureState.skipped || n0.structureState.message : null);
+      if (skip) return { step: s, ok: true, skipped: true, words: skip };
       let runId: string | null = null;
       if (structureRunning(n0.structureState) || n0.waiting.structure) runId = n0.structureState.run && structureRunning(n0.structureState) ? n0.structureState.run : n0.waiting.structure;
       else if (!again && !opts && n0.structure.current) return { step: s, ok: true, words: structureWords(n0.structure) };
       if (!runId) {
         const st = await stoppable(withLimit(D.find(), CALL_LIMIT_MS, "the start of the structure run"));
+        if (!st.run && st.skipped) return { step: s, ok: true, skipped: true, words: st.skipped };
         if (!st.run) return { step: s, ok: false, words: st.note || "the structure run did not start" };
         runId = st.run;
       }
@@ -230,7 +240,7 @@ export function useRun(deps: RunDeps): RunCtl {
           const e = await make(s, at === 0 ? again : false, many, opts);
           done.push(e);
           setEnded([...done]);
-          if (!e.ok) break;
+          if (!e.ok || e.halt) break;
         }
       } catch (e) {
         if (e instanceof Stopped) stopped = true;
@@ -248,9 +258,12 @@ export function useRun(deps: RunDeps): RunCtl {
         const bad = done.find((x) => !x.ok)!;
         setOutcome({ kind: "failed", step: bad.step, words: bad.words, at: Date.now() });
       } else {
-        setOutcome({ kind: "done", step: arrive, words: done.map((x) => x.words).filter(Boolean).join(" · "), at: Date.now(), ms: Date.now() - t0 });
-        d.current.show(arrive);
-        setLine(many ? `Arrived at ${stepName(arrive)}. ${done.map((x) => `done ${stepName(x.step)}: ${x.words}`).join(" · ")}` : `done ${stepName(steps[0])}: ${done[0]?.words ?? ""}`);
+        // a step that halts the run (2026-12-15: Floor skipped) is where it arrives
+        const halted = done.find((x) => x.halt)?.step ?? null;
+        const end = halted ?? arrive;
+        setOutcome({ kind: "done", step: end, words: done.map((x) => (x.skipped ? `${stepName(x.step)} skipped: ${x.words}` : x.words)).filter(Boolean).join(" · "), at: Date.now(), ms: Date.now() - t0 });
+        d.current.show(end);
+        setLine(many && !halted ? `Arrived at ${stepName(arrive)}. ${done.map(endedWords).join(" · ")}` : done.length ? done.map(endedWords).join(" · ") : `done ${stepName(steps[0])}: `);
       }
       setEnded([...done]);
       setRun(null);

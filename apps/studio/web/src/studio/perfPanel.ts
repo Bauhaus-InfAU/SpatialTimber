@@ -5,6 +5,7 @@
 // Proportions, Shafts), the rest folded under "more"; each with its brushable strip from good to bad (studio/perfBrush.ts,
 // IN95, H329). In Floor the ranked
 // options as dense rows with a gradient per column (`optionRows`). No React here.
+import { LIMIT_WORDS, SIZE_ROW_WORDS, STRUCTURE_SKIPPED } from "../building/outlineCheck";
 
 /** The main measures, in their order (R19; Shafts the fifth since H329). */
 export const MAIN_MEASURES: readonly string[] = ["daylight-depth", "apartment-furniture-score", "hall-share", "room-elongation", "shafts"];
@@ -48,6 +49,8 @@ export type Indicator = {
   short: string;
   empty: boolean;
   bar?: { name: string; share: number }[];
+  /** 2026-12-15: a warning to act on, in ui's caution colour (the structure while the outline is too large) */
+  caution?: boolean;
 };
 
 export type IndicatorFacts = {
@@ -58,10 +61,13 @@ export type IndicatorFacts = {
   check: { counted: number; valid: number; apartments: number } | null;
   /** the structure's numbers of the newest run: the stage it reached, the share of the slab, the wall length */
   structure: { stage: "outlines only" | "with the interiors' walls" | "after walls left out"; p99: number | null; wallM: number | null; removedM: number | null; interiorM: number | null; current: boolean } | null;
+  /** 2026-12-15: the outline is too large for the structure model (building/outlineCheck.ts): the structure is skipped */
+  tooLarge?: boolean;
 };
 
 const f2 = (x: number) => x.toFixed(2);
-/** The four indicators as the panel shows them. */
+/** The four indicators as the panel shows them (2026-12-15: Structure "outline too large" in caution while the outline
+ *  is too large for the structure model, before and after a run). */
 export function indicatorsOf(x: IndicatorFacts): Indicator[] {
   const out: Indicator[] = [];
   if (x.drawn) {
@@ -80,7 +86,10 @@ export function indicatorsOf(x: IndicatorFacts): Indicator[] {
     });
   } else out.push({ key: "fit", name: "Program fit", value: "after Floor", line: "Filled when the floor is cut into apartments: the outlines against the goal's mix, then the interiors that meet the criteria.", short: "", empty: true });
   const s = x.structure;
-  if (s && s.p99 !== null) {
+  if (x.tooLarge) {
+    // before and after a run: the structure model cannot take the outline, so Walls skips it
+    out.push({ key: "structure", name: "Structure", value: STRUCTURE_SKIPPED, line: SIZE_ROW_WORDS, short: `the structure model takes ${LIMIT_WORDS}`, empty: false, caution: true });
+  } else if (s && s.p99 !== null) {
     out.push({ key: "structure", name: "Structure", value: f2(s.p99), line: `99 % of the slab below ${f2(s.p99)} of its capacity (${s.stage})${s.current ? "" : "; outdated, Walls runs it again"}`, short: `99 % of the slab below ${f2(s.p99)} of its capacity${s.current ? "" : "; outdated"}`, empty: false });
   } else out.push({ key: "structure", name: "Structure", value: "after Walls", line: "The share of the slab's capacity: from the outlines, then with the interiors' walls, then with walls left out. Walls fills this.", short: "", empty: true });
   if (s && s.wallM !== null) {

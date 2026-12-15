@@ -30,6 +30,7 @@ import "./styles/runstage.css";   // what the canvas shows while a step of a Run
 import "./styles/briefui.css";   // the Design Brief in one visual language: the tabs' entries, switches, standard sentence (IN121, H355)
 import "./styles/stepbar.css";   // D3 round 1: the project button, the step bar in clay with the Run block, the switches
 import "./styles/panels.css";   // D3 round 2: the Design Brief and Performance panels, the generator's steppers
+import "./styles/caution.css";   // 2026-12-15: the studio's lines in ui's caution colour (an outline too large, storeys over 5)
 import { applyTheme as uiApplyTheme } from "@spatialtimber/ui";
 import { applyTheme, readTheme } from "./studio/theme";
 import { Root } from "./ui/Root";

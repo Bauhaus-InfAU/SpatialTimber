@@ -13,6 +13,7 @@ export { buildExport, exportCore } from "../../../../../engines/apartment-mix/ap
 export type { ExportDoc, ExportedCore, ExportedUnit } from "../../../../../engines/apartment-mix/apartment-mix-app/src/exportLayouts";
 export { CORE_TYPES, coreFrame, corePlan, resizeCoreToType, toWorld } from "../../../../../engines/apartment-mix/apartment-mix-app/src/corePlan";
 export type { CoreType, CoreTypeId } from "../../../../../engines/apartment-mix/apartment-mix-app/src/corePlan";
+export { lCorner } from "../../../../../engines/apartment-mix/apartment-mix-app/src/lshape";
 export { buildingIndexOf, clampSelection } from "../../../../../engines/apartment-mix/apartment-mix-app/src/variants";
 export type { Selection, VariantSpace } from "../../../../../engines/apartment-mix/apartment-mix-app/src/variants";
 export { SUPPORT_MAX_SPACING, facadeEdges, generateSupportPoints, overSpacedSupportIds, projectToFacade, syncCoreAnchors } from "../../../../../engines/apartment-mix/apartment-mix-app/src/supports";

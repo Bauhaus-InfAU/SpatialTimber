@@ -272,6 +272,9 @@ def structure_scores(doc: dict, order: list, *, home=None, reqs: dict | None = N
     opts = {o["index"]: o for o in doc["options"]}
     if not ok:
         return {i: {"state": "not available", "why": eng, "value": None} for i in opts}
+    from . import precheck as PC
+    if PC.on() and PC.raster_refusal(doc.get("building")):     # 2026-12-15: the structure model cannot take the building
+        return {i: {"state": "not available", "why": PC.SKIPPED, "value": None} for i in opts}
     home = Path(home) if home is not None else AA.archive_home()
     out, todo = {}, []
     for i in order:
