@@ -3,7 +3,7 @@
 // a focus level and suggested walls to try.
 import { useMemo, useState } from "react";
 import { Storeys3D, LOOKS_3D } from "../src/storeys3d";
-import type { Core3D, LookName, Suggestion3D } from "../src/storeys3d";
+import type { Core3D, Hover3D, LookName, Suggestion3D } from "../src/storeys3d";
 import { LOAD_CELL_M, LoadLegend, Tip3D, rampColour, PerformanceCard, PlanLoad, loadInRange, utilRangeSpec } from "../src/index";
 import type { MeasureRange } from "../src/index";
 import type { LoadStorey, LoadWall, Pt } from "../src/index";
@@ -44,6 +44,7 @@ export function Storeys3DDemo() {
   const [look, setLook] = useState<LookName>("walls");
   const [mode, setMode] = useState<"compact" | "exploded">("compact");
   const [focus, setFocus] = useState<number | null>(null);
+  const [hov, setHov] = useState<Hover3D | null>(null);
   const [suggest, setSuggest] = useState(true);
   const [picked, setPicked] = useState(true);
   const [range, setRange] = useState<MeasureRange | null>([0.5, 0.8]);
@@ -69,10 +70,13 @@ export function Storeys3DDemo() {
           </svg>
         </div>
         <div className="st-canvas" style={{ height: 460, borderRadius: 10, overflow: "hidden", position: "relative" }}>
-          <Storeys3D storeys={storeys} outline={OUTLINE} supports={SUPPORTS} look={look} mode={mode} focus={focus} suggestions={suggest ? SUGGEST : []} cores={CORES} range={picked ? range : null} onLevel={(l) => l !== null && setFocus(l)} />
-          {/* the hover label (Tip3D), two samples at fixed points: a room, an analysis value */}
-          <Tip3D x={150} y={120} eyebrow="4-room apartment" label="Bedroom · 14.1 m²" />
-          <Tip3D x={420} y={210} eyebrow="Daylight · F3-01" label="Living room" value="0.82" swatch={rampColour(0.82)} />
+          <Storeys3D storeys={storeys} outline={OUTLINE} supports={SUPPORTS} look={look} mode={mode} focus={focus} suggestions={suggest ? SUGGEST : []} cores={CORES} range={picked ? range : null} onLevel={(l) => l !== null && setFocus(l)} onHover={setHov} />
+          {/* the hover label (Tip3D) at the element under the pointer (onHover) */}
+          {hov ? (() => {
+            const st = storeys[hov.level], u = hov.kind === "wall" && hov.wall !== undefined ? st?.walls[hov.wall]?.util : hov.cell !== undefined ? st?.slab[hov.cell]?.util : undefined;
+            const name = hov.kind === "wall" ? (hov.wall !== undefined && st?.walls[hov.wall]?.kind === "outline" ? "Facade wall" : "Wall") : "Slab";
+            return <Tip3D x={hov.px[0]} y={hov.px[1]} eyebrow={`Floor ${hov.level + 1}`} label={name} value={typeof u === "number" ? `${Math.round(u * 100)} %` : undefined} swatch={typeof u === "number" ? rampColour(Math.min(1, u)) : undefined} />;
+          })() : null}
         </div>
       </div>
       <LoadLegend />

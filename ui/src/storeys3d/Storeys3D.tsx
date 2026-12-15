@@ -10,13 +10,14 @@ import type { ThreeEvent } from "@react-three/fiber";
 import { Billboard, Html, Line, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { LoadSeg, LoadStorey } from "../planLoad";
-import { UTIL_OVER_HATCH } from "../planLoad";
+import { LOAD_CELL_M, UTIL_OVER_HATCH } from "../planLoad";
 import type { Pt } from "../planGeom";
 import { LOOKS_3D, STOREYS_3D, SUPPORT_3D, buildCore, buildLevel, extent, levelY, linear, wallBox } from "./model";
 import type { Core3D, Level3D, Look3D, LookName, Tris } from "./model";
 
 /** A suggested wall: to add (a translucent clay wall) or to take away (the wall outlined in clay, dashed), on one level,
  *  on several, or stacked on all (every level with walls above it). */
+export type Hover3D = { level: number; kind: "wall" | "slab"; wall?: number; cell?: number; px: [number, number] };
 export type Suggestion3D = { level: number | number[] | "all"; a: Pt; b: Pt; change: "add" | "remove"; strong?: boolean };
 
 export type Storeys3DProps = {
@@ -46,6 +47,10 @@ export type Storeys3DProps = {
   tags?: boolean | ((level: number, n: number) => string);
   /** the pointer over a level in 3D (null when it leaves), so 3D can drive 2D too */
   onLevel?: (level: number | null) => void;
+  /** the element under the pointer in 3D (the Structure Check, 2026-12-15), for a hover label as in 2D (Tip3D): `wall`
+   *  and `cell` index storeys[level].walls and .slab as passed (cell absent on the slab outside every cell); `px` the
+   *  point in px in the view's box. A wall wins over the slab under it. null off the building or on leave. */
+  onHover?: (hit: Hover3D | null) => void;
   label?: string;
   className?: string;
   style?: CSSProperties;
@@ -115,7 +120,7 @@ const TAG_ROOM = 100;
 export function Storeys3D({ label = "The building's storeys in 3D, coloured by their load", className, style, ...p }: Storeys3DProps): ReactElement {
   return (
     <div className={"st-storeys3d" + (className ? " " + className : "")} style={{ position: "relative", width: "100%", height: "100%", ...style }} role="img" aria-label={label}
-      onPointerLeave={() => p.onLevel?.(null)}>
+      onPointerLeave={() => { p.onLevel?.(null); p.onHover?.(null); }}>
       <Canvas frameloop="demand" dpr={[1, 2]} gl={{ alpha: true, antialias: true }} camera={{ fov: 28, near: 0.5, far: 2000 }} style={{ background: "transparent", overflow: "visible" }}>
         <Scene {...p} />
       </Canvas>
@@ -123,14 +128,14 @@ export function Storeys3D({ label = "The building's storeys in 3D, coloured by t
   );
 }
 
-function Scene({ storeys, outline, supports = [], storeyH = 3, mode = "compact", focus = null, look = "walls", suggestions = [], selected = [], tags = true, cores = [], range = null, onLevel }: Omit<Storeys3DProps, "label" | "className" | "style">) {
+function Scene({ storeys, outline, supports = [], storeyH = 3, mode = "compact", focus = null, look = "walls", suggestions = [], selected = [], tags = true, cores = [], range = null, onLevel, onHover }: Omit<Storeys3DProps, "label" | "className" | "style">) {
   const L: Look3D = typeof look === "string" ? LOOKS_3D[look] : look;
   const cols = useThemeCols();
   const invalidate = useThree((s) => s.invalidate);
   const n = storeys.length;
 
   // geometry per level: rebuilt when the result, the look or the theme changes, never on focus or mode
-  const levels = useMemo(() => storeys.map((st, k) => buildLevel(st, k, storeyH, L, { white: cols.white, light: cols.light }, range)), [storeys, storeyH, range?.[0], range?.[1], L.slab, L.walls, L.hardFrom, cols.white, cols.light]); // eslint-disable-line react-hooks/exhaustive-deps
+  const levels = useMemo(() => storeys.map((st, k) => buildLevel(st, k, storeyH, L, { white: cols.white, light: cols.light, slab: cols.slab }, range)), [storeys, storeyH, range?.[0], range?.[1], L.slab, L.walls, L.hardFrom, cols.white, cols.light, cols.slab]); // eslint-disable-line react-hooks/exhaustive-deps
   const geos = useMemo(() => levels.map((lv: Level3D) => ({ cells: geometry(lv.cells), hatchCells: geometry(lv.hatchCells), walls: geometry(lv.walls), hatchWalls: geometry(lv.hatchWalls), light: geometry(lv.light), out: geometry(lv.out), lines: lines(lv) })), [levels]);
   useEffect(() => () => geos.forEach((g) => Object.values(g).forEach((x) => x?.dispose())), [geos]);
   // the slab: with the cores' openings, and closed (the roof)
@@ -225,6 +230,28 @@ function Scene({ storeys, outline, supports = [], storeyH = 3, mode = "compact",
 
   const hover = useRef<number | null>(null);
   const over = (k: number) => (e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); if (hover.current !== k) { hover.current = k; onLevel?.(k); } };
+  // the element under the pointer: the nearest tagged hit (a wall within half a metre behind a slab hit wins), then
+  // the wall nearest the point or the slab cell holding it, in plan metres of that level
+  const gl = useThree((s) => s.gl);
+  const hit = (k: number) => (e: ThreeEvent<PointerEvent>) => {
+    over(k)(e);
+    if (!onHover) return;
+    const tagged = e.intersections.filter((i) => i.object.userData?.hit && i.object.userData.level === k);
+    let h = tagged[0];
+    if (!h) { onHover(null); return; }
+    if (h.object.userData.hit === "slab") { const w = tagged.find((i) => i.object.userData.hit === "wall" && i.distance - h!.distance < 0.5); if (w) h = w; }
+    const g = groups.current[k]; if (!g) return;
+    const lp = g.worldToLocal(h.point.clone()), p: Pt = [lp.x, -lp.z], st = storeys[k];
+    const r = gl.domElement.getBoundingClientRect(), px: [number, number] = [e.nativeEvent.clientX - r.left, e.nativeEvent.clientY - r.top];
+    if (h.object.userData.hit === "wall") {
+      let best = -1, bd = Infinity;
+      st.walls.forEach((w, i) => { const d = segDist(p, w.a, w.b); if (d < bd) { bd = d; best = i; } });
+      onHover(best >= 0 ? { level: k, kind: "wall", wall: best, px } : { level: k, kind: "slab", px });
+      return;
+    }
+    const G = LOAD_CELL_M, ci = st.slab.findIndex((c) => p[0] >= c.x && p[0] < c.x + G && p[1] >= c.y && p[1] < c.y + G);
+    onHover({ level: k, kind: "slab", cell: ci >= 0 ? ci : undefined, px });
+  };
   const faded = (k: number) => focus !== null && focus !== undefined && k !== focus;
   const pick = <T,>(m: { solid: T; faded: T }, k: number) => (faded(k) ? m.faded : m.solid);
   const selLevel = focus ?? 0;
@@ -243,8 +270,8 @@ function Scene({ storeys, outline, supports = [], storeyH = 3, mode = "compact",
       <OrbitControls makeDefault target={target} enableDamping={false} maxPolarAngle={Math.PI * 0.48} minDistance={5} maxDistance={400} />
       {supports.map(([x, y], i) => <Support key={"c" + i} at={[x, -STOREYS_3D.slab, -y]} ink={cols.ink} ground={cols.canvas} faded={focus !== null && focus !== undefined && focus !== 0} />)}
       {geos.map((g, k) => (
-        <group key={k} ref={(r) => { groups.current[k] = r; }} onPointerMove={over(k)}>
-          {slabs ? <mesh geometry={k === roofAt ? slabs.closed : slabs.open} material={pick(mats.slab, k)} renderOrder={faded(k) ? 2 : 0} /> : null}
+        <group key={k} ref={(r) => { groups.current[k] = r; }} onPointerMove={hit(k)} onPointerOut={onHover ? () => onHover(null) : undefined}>
+          {slabs ? <mesh geometry={k === roofAt ? slabs.closed : slabs.open} userData={{ hit: "slab", level: k }} material={pick(mats.slab, k)} renderOrder={faded(k) ? 2 : 0} /> : null}
           {k !== roofAt ? coreGeos.map((g, i) => (
             <group key={"core" + i}>
               {g.shaft ? <mesh geometry={g.shaft} material={pick(mats.shaft, k)} renderOrder={2} /> : null}
@@ -252,12 +279,12 @@ function Scene({ storeys, outline, supports = [], storeyH = 3, mode = "compact",
               <Line points={g.ring} color={cols.clay} lineWidth={1.6} transparent opacity={faded(k) ? 0.2 : 1} />
             </group>
           )) : null}
-          {g.cells ? <mesh geometry={g.cells} material={pick(mats.cells, k)} renderOrder={faded(k) ? 2 : 1} /> : null}
-          {g.hatchCells ? <mesh geometry={g.hatchCells} material={pick(mats.hatch, k)} renderOrder={faded(k) ? 2 : 1} /> : null}
-          {g.walls ? <mesh geometry={g.walls} material={pick(mats.walls, k)} renderOrder={faded(k) ? 2 : 0} /> : null}
-          {g.hatchWalls ? <mesh geometry={g.hatchWalls} material={pick(mats.hatch, k)} renderOrder={faded(k) ? 2 : 0} /> : null}
-          {g.out ? <mesh geometry={g.out} material={mats.out} renderOrder={2} /> : null}
-          {g.light ? <mesh geometry={g.light} material={pick(mats.light, k)} renderOrder={2} /> : null}
+          {g.cells ? <mesh geometry={g.cells} userData={{ hit: "slab", level: k }} material={pick(mats.cells, k)} renderOrder={faded(k) ? 2 : 1} /> : null}
+          {g.hatchCells ? <mesh geometry={g.hatchCells} userData={{ hit: "slab", level: k }} material={pick(mats.hatch, k)} renderOrder={faded(k) ? 2 : 1} /> : null}
+          {g.walls ? <mesh geometry={g.walls} userData={{ hit: "wall", level: k }} material={pick(mats.walls, k)} renderOrder={faded(k) ? 2 : 0} /> : null}
+          {g.hatchWalls ? <mesh geometry={g.hatchWalls} userData={{ hit: "wall", level: k }} material={pick(mats.hatch, k)} renderOrder={faded(k) ? 2 : 0} /> : null}
+          {g.out ? <mesh geometry={g.out} userData={{ hit: "wall", level: k }} material={mats.out} renderOrder={2} /> : null}
+          {g.light ? <mesh geometry={g.light} userData={{ hit: "wall", level: k }} material={pick(mats.light, k)} renderOrder={2} /> : null}
           {g.lines ? <lineSegments geometry={g.lines} material={faded(k) ? mats.lineFaded : mats.line} /> : null}
           {suggestions.filter((s) => onLevel_(s.level, k, n)).map((s, i) => <Ghost key={i} s={s} h={storeyH - STOREYS_3D.slab} mats={mats.add} clay={cols.clay} />)}
           {tags ? <Html position={tagAt} center={false} zIndexRange={[10, 0]} style={{ pointerEvents: "none" }}>
@@ -268,6 +295,12 @@ function Scene({ storeys, outline, supports = [], storeyH = 3, mode = "compact",
       ))}
     </>
   );
+}
+
+function segDist(p: Pt, a: Pt, b: Pt): number {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2));
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
 }
 
 /** "Floor 1" up; the last level is "Roof" when nothing stands on it. */

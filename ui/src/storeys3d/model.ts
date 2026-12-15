@@ -14,8 +14,9 @@ export type Look3D = {
   /** load: every cell in the ramp; plain: the slab grey, nothing on it; over: grey, only cells over capacity hatched;
    *  hard: grey and see-through, the ramp only where a cell works over `hardFrom` */
   slab: "load" | "plain" | "over" | "hard";
-  /** load: walls in the ramp (over capacity hatched); white: a white model; line: walls as coloured lines only */
-  walls: "load" | "white" | "line";
+  /** load: walls in the ramp (over capacity hatched); white: a white model; plain: the slab's quiet grey (the Structure
+   *  Check, 2026-12-15: walls not coloured while the slab is); line: walls as coloured lines only */
+  walls: "load" | "white" | "plain" | "line";
   /** the slab's opacity (1 solid) */
   slabOpacity: number;
   /** with slab "hard": from which utilisation a cell shows its colour */
@@ -75,7 +76,7 @@ export function wallBox(t: Tris, a: Pt, b: Pt, w: number, y0: number, y1: number
 export const levelY = (k: number, storeyH: number, spread: number) => k * (storeyH + spread * STOREYS_3D.gap);
 
 /** Build one level of the result. `whiteCol`, `plainCol` are the theme's model white and slab grey. */
-export function buildLevel(st: LoadStorey, k: number, storeyH: number, look: Look3D, cols: { white: string; light: string }, range?: [number, number] | null): Level3D {
+export function buildLevel(st: LoadStorey, k: number, storeyH: number, look: Look3D, cols: { white: string; light: string; slab?: string }, range?: [number, number] | null): Level3D {
   const inR = (u: number | null | undefined) => !range || (typeof u === "number" && u >= range[0] && u <= range[1]);
   const S = STOREYS_3D, G = LOAD_CELL_M, y0 = 0, top = y0 + S.lift;
   const L: Level3D = { y0, cells: tris(), hatchCells: tris(), walls: tris(), hatchWalls: tris(), light: tris(), out: tris(), lines: [] };
@@ -100,7 +101,7 @@ export function buildLevel(st: LoadStorey, k: number, storeyH: number, look: Loo
   return L;
 }
 
-function addWall(L: Level3D, w: LoadWall, h0: number, h1: number, look: Look3D, cols: { white: string; light: string }) {
+function addWall(L: Level3D, w: LoadWall, h0: number, h1: number, look: Look3D, cols: { white: string; light: string; slab?: string }) {
   const S = STOREYS_3D;
   const u = typeof w.util === "number" ? w.util : null, over = u !== null && u > 1.0;
   if (!w.load_bearing) { wallBox(L.light, w.a, w.b, S.light, h0, h1, cols.light); return; }
@@ -110,6 +111,7 @@ function addWall(L: Level3D, w: LoadWall, h0: number, h1: number, look: Look3D, 
     return;
   }
   if (look.walls === "white") { wallBox(L.walls, w.a, w.b, th, h0, h1, cols.white); return; }
+  if (look.walls === "plain") { wallBox(L.walls, w.a, w.b, th, h0, h1, cols.slab ?? cols.white); return; }
   if (over) wallBox(L.hatchWalls, w.a, w.b, th, h0, h1, UTIL_OVER_HATCH.fill, true);
   else wallBox(L.walls, w.a, w.b, th, h0, h1, u === null ? cols.white : utilColour(u));
 }
