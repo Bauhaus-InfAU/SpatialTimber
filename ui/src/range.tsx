@@ -134,7 +134,7 @@ export function RangeBar({ spec }: { spec: RangeSpec }) {
             <text x={X(v)} y={top - 5} textAnchor={X(v) < 24 ? "start" : X(v) > W - 24 ? "end" : "middle"}>{j === 1 ? fmt(value![1] === Infinity ? hi_ : v) : fmt(v)}</text>
           </g>
         )) : null}
-        {tk.map((t, i) => <text key={i} className="st-range-tick" data-strong={t.strong ? "" : undefined} x={X(t.v)} y={rampY + RB + 13} textAnchor={X(t.v) <= 0.5 ? "start" : X(t.v) >= W - 0.5 ? "end" : "middle"}>{t.label ?? (format ? format(t.v) : pct(t.v))}</text>)}
+        {tickLabels(tk, X, W, format).map((t, i) => <text key={i} className="st-range-tick" data-strong={t.strong ? "" : undefined} x={t.x} y={rampY + RB + 13} textAnchor={t.anchor}>{t.text}</text>)}
       </svg>
       <span className="st-range-foot">
         {(spec.series ?? []).map((s, j) => <span key={j} className="st-range-key"><i data-look={(s.look ?? (j === 0 ? "area" : "line"))} />{s.label}</span>)}
@@ -170,3 +170,20 @@ export function utilRangeSpec(storeys: LoadStorey[], value: MeasureRange | null,
     series: [{ label: "slab area", values: sv, weights: sw, look: "area" }, { label: "wall length", values: wv, weights: ww, look: "line" }] };
 }
 
+
+/** The scale's labels that fit: a strong one (the limit) first, then the others in order; a label that would touch one
+ *  already placed is left out (the studio: "100" at the end and "90 limit" read as "190 limit"). Widths are estimated
+ *  for the 10.5 px mono of .st-range-tick. */
+export function tickLabels(tk: NonNullable<RangeSpec["ticks"]>, X: (v: number) => number, W: number, format?: (v: number) => string): { x: number; anchor: "start" | "middle" | "end"; text: string; strong: boolean }[] {
+  const CH = 6.4, GAP = 6;
+  const all = tk.map((t, i) => {
+    const x = X(t.v), text = t.label ?? (format ? format(t.v) : pct(t.v)), w = text.length * CH;
+    const anchor: "start" | "middle" | "end" = x <= 0.5 ? "start" : x >= W - 0.5 ? "end" : "middle";
+    const a = anchor === "start" ? x : anchor === "end" ? x - w : x - w / 2;
+    return { i, x, anchor, text, strong: !!t.strong, a, b: a + w };
+  });
+  const kept: typeof all = [];
+  for (const t of [...all.filter((t) => t.strong), ...all.filter((t) => !t.strong)])
+    if (!kept.some((k) => t.a < k.b + GAP && k.a < t.b + GAP)) kept.push(t);
+  return kept.sort((p, q) => p.i - q.i).map(({ x, anchor, text, strong }) => ({ x, anchor, text, strong }));
+}

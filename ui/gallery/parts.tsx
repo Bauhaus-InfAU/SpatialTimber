@@ -35,6 +35,7 @@ export function PartsDemo() {
         }))} />
         <div className="st-rows">
           <PerformanceCard look="row" label="Embodied carbon" value="[n]" unit="kg/m²" share={0.62} limit={0.75} compare="limit [n]" />
+          <PerformanceCard look="row" label="Daylight" value="22 of 66 rooms with dark floor" share={0.67} compare="a value in words: the lighter sans" />
           <PerformanceCard look="row" label="Daylight" value="[n]" share={0.4} waiting compare="being worked out" />
         </div>
         <span className="st-blocks-text" style={{ color: "var(--st-gray)" }}>{hot ? `pointer on ${hot}` : "point at a type"}</span>
