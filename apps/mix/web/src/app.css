@@ -15,6 +15,3 @@
 .mix-perf-list { display: flex; flex-direction: column; margin: 0 -12px; }
 .mix-perf-item { display: flex; flex-direction: column; }
 .mix-perf-detail { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
-/* the archive dims the other cards when one is picked; the item wrapper sits between, so the same rule here */
-.mix-perf-list:has(.st-perf[data-selected]) .st-perf:not([data-selected]) { opacity: .5; }
-.mix-perf-list:has(.st-perf[data-selected]) .st-perf:not([data-selected]):hover { opacity: 1; }
