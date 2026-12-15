@@ -9,6 +9,7 @@
 // storey's floor. Pure: three only for its triangulation.
 import { ShapeUtils, Vector2 } from "three";
 import { hover3D, unfurnished3D } from "@spatialtimber/ui";
+import type { Line3D } from "@spatialtimber/ui";
 import type { XY } from "../../design/model";
 import type { StoreysData } from "../storeysData";
 import type { Colours, Face } from "./colours";
@@ -45,7 +46,13 @@ export type ExtStorey = {
   footGhost: V3[];
   /** the top of the storey's solids (the selection's outline lies just over it) */
   top: number;
+  /** context K3 while apartments are selected (EXTENSION_3D context): the other apartments' outlines, their rooms'
+   *  hairlines on the floor and the core's clay outline, as fat lines (px); the core's clay faces see-through */
+  context: CtxLine[];
+  coreFaces: ExtLayer;
 };
+/** A fat line of the context: its segments (point pairs) and its pen. */
+export type CtxLine = { pts: V3[] } & Line3D;
 export type ExtBuilt = { storeys: ExtStorey[]; h: number; triangles: number };
 
 /** The style's measures (metres). */
@@ -201,7 +208,21 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
   );
   let triangles = 0;
   const storeys = data.floors.map((fl, fi): ExtStorey => {
-    const W = { solid: new Writer(side), faded: new Writer(side), dim: new Writer(side), shaft: new Writer(side), missing: new Writer(side, false), hatch: new Writer(side), hatchGhost: new Writer(side) };
+    const W = { solid: new Writer(side), faded: new Writer(side), dim: new Writer(side), shaft: new Writer(side), missing: new Writer(side, false), hatch: new Writer(side), hatchGhost: new Writer(side), core: new Writer(side) };
+    // context K3 while apartments are selected: the rest steps back behind the detail (no dash, no halo, no room volumes)
+    // (not under the Walls utilisation: the walls carry that picture, Extension3D.tsx)
+    const k3 = c.selected.size > 0 && c.mode !== "walls";
+    const X = c.T.context;
+    const ctx = new Map<string, CtxLine>();
+    const cpen = (l: Line3D) => { const k = `${l.colour}|${l.px}|${l.opacity}`; let x = ctx.get(k); if (!x) ctx.set(k, (x = { pts: [], ...l })); return x; };
+    const outlineBox = (L: CtxLine, r: readonly XY[], y0: number, y1: number) => {
+      const o = open(r);
+      o.forEach((p, i) => {
+        const q = o[(i + 1) % o.length], a = o[(i - 1 + o.length) % o.length];
+        L.pts.push([p[0], y1, p[1]], [q[0], y1, q[1]], [p[0], y0, p[1]], [q[0], y0, q[1]]);
+        if (Math.abs((p[0] - a[0]) * (q[1] - p[1]) - (p[1] - a[1]) * (q[0] - p[0])) > 1e-6) L.pts.push([p[0], y0, p[1]], [p[0], y1, p[1]]);
+      });
+    };
     const L = { solid: new Lines(), faded: new Lines() };
     const D = new Lines(), F = new Lines(), DG = new Lines(), FG = new Lines();
     const first = fi === 0;
@@ -224,12 +245,26 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
       const on = hover?.apt === u.apt;
       // an apartment drawn at the plan's detail keeps only its dashed line here: its walls, openings, floor and
       // furniture come from detail.ts
+      const ghost = !detailed.has(u.apt) && box.look === "faded";
       if (detailed.has(u.apt)) { /* drawn by detail.ts */ }
+      else if (k3 && ghost) {
+        // an apartment of the context: one see-through volume in its colour outlined thin along its top, its foot and
+        // its corners; its rooms only as hairlines on the floor
+        const col = on && hover!.room === null ? hover3D(box.col, c.T.hover) : box.col;
+        W.faded.prism(u.rings, 0, top, col, first);
+        if (c.typed(u.apt) && unfurnishedOf(data, u.apt)) W.hatchGhost.prism(u.rings, 0, top, unfurnished3D(col, c.T.unfurnished), first);
+        for (const ring of u.rings) outlineBox(cpen(X.apartment.outline), ring, 0.003, top + 0.003);
+        const dr = data.model.shown[u.apt]?.drawing;
+        const rr = dr && dr.placed ? dr.rooms : rooms;
+        for (const r of rr) for (const ring of r.rings) { const o = open(ring); o.forEach((p2, i) => { const q = o[(i + 1) % o.length]; cpen(X.room).pts.push([p2[0], 0.025, p2[1]], [q[0], 0.025, q[1]]); }); }
+        continue;
+      }
       else if (rooms.length && box.look !== "missing") for (const r of rooms) put(r.rings, c.room(u.apt, { key: r.key, type: r.type }), on && (hover!.room === null || hover!.room === r.key));
       else put(u.rings, box, on && hover!.room === null, c.typed(u.apt) && unfurnishedOf(data, u.apt));
       // the apartment's dashed line: along its top, down its corners, round its foot (drawn on the lowest storey shown)
-      // a ghost's line apart (its halo fainter); an apartment at detail is never a ghost
-      const ghost = !detailed.has(u.apt) && box.look === "faded";
+      // a ghost's line apart (its halo fainter); an apartment at detail is never a ghost; in context K3 the apartment
+      // at detail has none (its cut line carries it)
+      if (k3 && detailed.has(u.apt)) continue;
       const [d, f] = ghost ? [DG, FG] : [D, F];
       for (const ring of u.rings) {
         const y = top + EXT_M.dashOver;
@@ -248,6 +283,12 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
       lf.ring(r, EXT_M.card, sh.line);
     }
     for (const k of cores) {
+      if (k3) {
+        // the core in context K3: a see-through clay volume outlined in clay
+        W.core.prism([k.ring], 0, top, X.core.face, first);
+        outlineBox(cpen(X.core.outline), k.ring, 0.003, top + 0.003);
+        continue;
+      }
       wf.flat(!first && k.well ? [k.ring, k.well] : [k.ring], EXT_M.card, sh.col);
       lf.ring(k.ring, EXT_M.card, sh.line);
       for (const q of [...k.treads, ...k.landings]) {
@@ -260,9 +301,9 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
       }
     }
     const solid = W.solid.out(), fadedFaces = W.faded.out(), dim = W.dim.out(), shaft = W.shaft.out(), missing = W.missing.out().positions;
-    const hatch = W.hatch.out(), hatchGhost = W.hatchGhost.out();
+    const hatch = W.hatch.out(), hatchGhost = W.hatchGhost.out(), coreFaces = W.core.out();
     triangles += (solid.positions.length + fadedFaces.positions.length + dim.positions.length + shaft.positions.length + missing.length + hatch.positions.length + hatchGhost.positions.length) / 9;
-    return { index: fi, solid, faded: fadedFaces, dim, shaft, missing, hatch, hatchGhost,lines: L.solid.out(), fadedLines: L.faded.out(), dashed: D.pairs(), dashedGhost: DG.pairs(), foot: F.pairs(), footGhost: FG.pairs(), top };
+    return { index: fi, solid, faded: fadedFaces, dim, shaft, missing, hatch, hatchGhost,lines: L.solid.out(), fadedLines: L.faded.out(), dashed: D.pairs(), dashedGhost: DG.pairs(), foot: F.pairs(), footGhost: FG.pairs(), top, context: [...ctx.values()].filter((x) => x.pts.length > 1), coreFaces };
   });
   return { storeys, h, triangles };
 }

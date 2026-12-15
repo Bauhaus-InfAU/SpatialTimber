@@ -25,11 +25,11 @@ import type { Paint } from "../../studio/perfBrush";
 import { overlayLineNow, shownLine, subscribeOverlayLine } from "../../ui/usePerfOverlay";
 import { litNow } from "../../studio/perfBrush";
 import { onStructure, structureNow } from "../../parts/structureLayer";
-import { buildExtension, EXT_M, storeysShown, wallSlabs } from "./build";
+import { buildExtension, EXT_M, Writer, storeysShown, wallSlabs } from "./build";
 import { firstSolid, hitAlong, pickSlab, tipOf } from "./hover";
 import type { See } from "./hover";
 import { colours, dashColour, unitAt } from "./colours";
-import { buildDetail, defaultStyle, detailedOf, wallsOf } from "./detail";
+import { buildDetail, detailedOf, wallsOf } from "./detail";
 
 /** how often the missing hatch's drift is drawn (ms): slow, so a few frames a second more than suffice */
 const HATCH_MS = 50;
@@ -100,23 +100,32 @@ function stillHatchMaterial(a: number, angleDeg: number, pitch: number, width: n
 
 /** A hatched top (the plan's CLT): each vertex's colour as the ground, 45 degree lines in `line` every `pitch` metres,
  *  `width` wide, in plan (x, z). Opaque, still. */
-function planHatchMaterial(line: string, pitch: number, width: number): THREE.ShaderMaterial {
+/** The CLT tops' hatch (ui's EXTENSION_3D level3.cut.hatch, as the plan's): lines at `angleDeg` to the plan's x axis over
+ *  the top's own colour, a line every `pitchPx` on screen but never closer than `pitchMinM`: the pitch steps by
+ *  doubling (every other line drops out), so the lines never swim as the camera moves. */
+function planHatchMaterial(line: string, angleDeg: number, pitchPx: number, pitchMinM: number, widthPx = 1): THREE.ShaderMaterial {
+  const r = (angleDeg * Math.PI) / 180;
   return new THREE.ShaderMaterial({
-    uniforms: { uL: { value: new THREE.Color(line) }, uPitch: { value: pitch }, uWidth: { value: width } },
+    uniforms: { uL: { value: new THREE.Color(line) }, uS: { value: Math.sin(r) }, uC: { value: Math.cos(r) }, uPx: { value: pitchPx }, uMin: { value: pitchMinM }, uW: { value: widthPx } },
     vertexColors: true,
     vertexShader: /* glsl */ `varying vec3 vP; varying vec3 vCol;
       void main() { vP = position; vCol = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */ `uniform vec3 uL; uniform float uPitch; uniform float uWidth;
+    fragmentShader: /* glsl */ `uniform vec3 uL; uniform float uS; uniform float uC; uniform float uPx; uniform float uMin; uniform float uW;
       varying vec3 vP; varying vec3 vCol;
       void main() {
-        float s = (vP.z - vP.x) * 0.70710678;
-        float d = abs(fract(s / uPitch) - 0.5) * uPitch;
-        float aa = fwidth(s) * 0.75;
-        float on = smoothstep(0.5 * uPitch - 0.5 * uWidth - aa, 0.5 * uPitch - 0.5 * uWidth + aa, d);
+        float s = vP.z * uC - vP.x * uS;
+        float mpp = max(fwidth(s), 1e-7);
+        float k = max(0.0, ceil(log2(uPx * mpp / uMin)));
+        float P = uMin * exp2(k);
+        float d = abs(fract(s / P + 0.5) - 0.5) * P / mpp;
+        float on = 1.0 - smoothstep(0.5 * uW - 0.5, 0.5 * uW + 0.5, d);
         gl_FragColor = vec4(mix(vCol, uL, on), 1.0);
         #include <colorspace_fragment>
       }`,
     side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
   });
 }
 
@@ -151,17 +160,19 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
   }, [data.model]);
   const C = useMemo(() => colours({ dark, typeOf, selection: data.selection, paint, lit, walls }), [dark, typeOf, data.selection, paint, lit, walls]);
   const side = palette("A", dark).side;
+  // context K3 (EXTENSION_3D context): while apartments are selected (and the walls' utilisation is not shown) the rest
+  // steps back behind the detail; the full view keeps the bold dash
+  const k3 = data.selection.length > 0 && !walls;
   // the hover (set by the pointer below): what lights up, baked into the faces' colours
   const [hover, setHover] = useState<{ i: number; apt: string; room: string | null; wall?: number; at: [number, number, number] } | null>(null);
   const hoverApt = hover && hover.wall === undefined ? hover.apt : null, hoverRoom = hover?.room ?? null;
   // the selected apartments with an interior: drawn at the plan's detail (detail.ts) instead of their room boxes
   const detailed = useMemo(() => detailedOf(data, walls), [data, walls]);
   const ext3d = useMemo(() => buildExtension(data, C, built.h, side, hoverApt ? { apt: hoverApt, room: hoverRoom } : null, detailed), [data, C, built.h, side, hoverApt, hoverRoom, detailed]);
-  const style = useMemo(() => defaultStyle(C.T), [C.T]);
   const detail = useMemo(() => {
     if (!detailed.size) return [];
     return ext3d.storeys.map((_, fi) => {
-      const d = buildDetail(data, fi, detailed, C, built.h, side, hoverApt ? { apt: hoverApt, room: hoverRoom } : null, style);
+      const d = buildDetail(data, fi, detailed, C, built.h, side, hoverApt ? { apt: hoverApt, room: hoverRoom } : null);
       if (!d) return null;
       const mk = (l: { positions: Float32Array; colors: Float32Array }) => {
         if (!l.positions.length) return null;
@@ -173,7 +184,7 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
       };
       return { faces: mk(d.faces), glass: mk(d.glass), hatched: mk(d.hatched), wash: mk(d.wash), fat: d.fat, triangles: (d.faces.positions.length + d.glass.positions.length + d.hatched.positions.length + d.wash.positions.length) / 9 };
     });
-  }, [detailed, ext3d, data, C, built.h, side, hoverApt, hoverRoom, style]);
+  }, [detailed, ext3d, data, C, built.h, side, hoverApt, hoverRoom]);
   useEffect(() => () => detail.forEach((d) => { d?.faces?.dispose(); d?.glass?.dispose(); d?.hatched?.dispose(); d?.wash?.dispose(); }), [detail]);
   const geos = useMemo(() => ext3d.storeys.map((s) => {
     const mk = (pos: Float32Array, col?: Float32Array) => {
@@ -193,6 +204,7 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
       hatchGhost: s.hatchGhost.positions.length ? mk(s.hatchGhost.positions, s.hatchGhost.colors) : null,
       lines: mk(s.lines.positions, s.lines.colors),
       fadedLines: s.fadedLines.positions.length ? mk(s.fadedLines.positions, s.fadedLines.colors) : null,
+      coreFaces: s.coreFaces.positions.length ? mk(s.coreFaces.positions, s.coreFaces.colors) : null,
     };
   }), [ext3d]);
   useEffect(() => () => geos.forEach((g) => Object.values(g).forEach((x) => x?.dispose())), [geos]);
@@ -200,7 +212,10 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
   const H = EXTENSION_3D.missingHatch;
   const mats = useMemo(() => ({
     solid: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
-    faded: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: walls ? T.analysis.roomsUnderWalls : T.ghost.faceOpacity, depthWrite: false }),
+    faded: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: walls ? T.analysis.roomsUnderWalls : k3 ? T.context.apartment.faceOpacity : T.ghost.faceOpacity, depthWrite: false }),
+    // context K3: the core's clay faces see-through; the storeys below one receding mass
+    core: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: T.context.core.faceOpacity, depthWrite: false }),
+    below: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide }),
     dim: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: T.analysis.dimOpacity, depthWrite: false }),
     shaft: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: T.core.shaftOpacity, depthWrite: false }),
     missing: hatchMaterial(T.missing.hatch, T.missing.hatchOpacity, T.missing.fillOpacity, H.pitchM, H.widthM),
@@ -209,11 +224,12 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
     line: new THREE.LineBasicMaterial({ vertexColors: true, toneMapped: false }),
     fadedLine: new THREE.LineBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: T.ghost.edgeOpacity, depthWrite: false }),
     facade: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: T.analysis.facadeOpacity, depthWrite: false }),
-    detail: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide }),
-    glass: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: T.detail.glassOpacity, depthWrite: false }),
-    hatched: planHatchMaterial(style.hatch?.line ?? T.detail.furniture, style.hatch?.pitchM ?? 0.06, style.hatch?.widthM ?? 0.012),
-    wash: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: style.wash?.opacity ?? 0.09, depthWrite: false }),
-  }), [T, H, walls, style]);
+    // the level 3 model (EXTENSION_3D level3): its faces pushed back a little so its lines on their edges win
+    detail: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
+    glass: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: T.level3.glass.opacity, depthWrite: false }),
+    hatched: planHatchMaterial(T.level3.cut.hatch.colour, T.level3.cut.hatch.angleDeg, T.level3.cut.hatch.pitchPx, T.level3.cut.hatch.pitchMinM),
+    wash: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: T.level3.furniture.wash, depthWrite: false }),
+  }), [T, H, walls, k3]);
   useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
 
   // the hatch's drift: drawn a few times a second while a missing box is on screen (the canvas renders on demand)
@@ -238,7 +254,10 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
       const dy = built.storeys[i]?.dy ?? 0;
       g.position.set(0, k * i * built.h, (1 - k) * dy);
     }
+    // the mass of the storeys below stands from the ground to the lowest storey drawn, whatever the spread
+    if (massRef.current) massRef.current.scale.y = Math.max(k, 1e-3);
   };
+  const massRef = useRef<THREE.Group | null>(null);
   const last = useRef(spread.current);
   useFrame(() => {
     if (last.current !== spread.current) {
@@ -258,6 +277,27 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
     return storeysShown(n, sel, fis);
   }, [n, sel, data.selection, data.model]);
   const lowest = Math.min(...shown);
+  // context K3: the storeys below the lowest one drawn as one receding mass (the building's contour), its edges faint
+  const mass = useMemo(() => {
+    const contours = data.floors[0]?.input.contours ?? [];
+    if (!k3 || lowest <= 0 || !contours.length) return null;
+    const B = C.T.context.below;
+    const y0 = -lowest * built.h, y1 = -0.004;
+    const w = new Writer(side);
+    w.prism(contours, y0, y1, B.side, false, B.top);
+    const l = w.out();
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(l.positions, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(l.colors, 3));
+    g.computeBoundingSphere();
+    const pts: [number, number, number][] = [];
+    for (const r of contours) {
+      const o = r.length > 1 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1] ? r.slice(0, -1) : r;
+      o.forEach((p, i) => { const q = o[(i + 1) % o.length]; pts.push([p[0], y1, p[1]], [q[0], y1, q[1]], [p[0], y0, p[1]], [q[0], y0, q[1]], [p[0], y0, p[1]], [p[0], y1, p[1]]); });
+    }
+    return { geo: g, pts, edge: B.edge };
+  }, [k3, lowest, data.floors, built.h, side, C.T]);
+  useEffect(() => () => mass?.geo.dispose(), [mass]);
   useEffect(() => {
     place();
     invalidate();
@@ -536,6 +576,16 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
             {detail[i]?.glass && <mesh geometry={detail[i]!.glass!} material={mats.glass} raycast={noRaycast} renderOrder={2} />}
             {g.hatch && <mesh geometry={g.hatch} material={mats.hatch} raycast={noRaycast} renderOrder={1} />}
             {g.hatchGhost && <mesh geometry={g.hatchGhost} material={mats.hatchGhost} raycast={noRaycast} renderOrder={3} />}
+            {g.coreFaces && <mesh geometry={g.coreFaces} material={mats.core} raycast={noRaycast} renderOrder={2} />}
+            {s.context.map((l, k) => (
+              <Line key={`c${k}`} points={l.pts} segments color={l.colour} lineWidth={l.px} transparent opacity={l.opacity} depthWrite={false} raycast={noRaycast} renderOrder={3} toneMapped={false} />
+            ))}
+            {i === lowest && mass && (
+              <group ref={massRef}>
+                <mesh geometry={mass.geo} material={mats.below} raycast={noRaycast} />
+                <Line points={mass.pts} segments color={mass.edge.colour} lineWidth={mass.edge.px} transparent opacity={mass.edge.opacity} depthWrite={false} raycast={noRaycast} renderOrder={3} toneMapped={false} />
+              </group>
+            )}
             <lineSegments geometry={g.lines} material={mats.line} raycast={noRaycast} />
             {g.fadedLines && <lineSegments geometry={g.fadedLines} material={mats.fadedLine} raycast={noRaycast} renderOrder={2} />}
             {!walls && ([[s.dashed, dash.halo.opacity], [s.dashedGhost, T.ghost.edgeOpacity * dash.halo.opacity], ...(i === lowest ? [[s.foot, dash.halo.opacity], [s.footGhost, T.ghost.edgeOpacity * dash.halo.opacity]] : [])] as [[number, number, number][], number][]).map(([pts, op], k) => pts.length > 1 && (

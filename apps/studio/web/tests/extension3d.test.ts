@@ -176,30 +176,63 @@ test("Cardboard: room boxes of the storey's height, white card floors, the dashe
   }
 });
 
-test("Cardboard with an apartment selected: it stays solid, the rest goes to the ghost layers", () => {
-  const c = colours({ dark: false, typeOf, selection: [{ apartment: "A", room: null, design: null }], paint: null });
-  const b = buildExtension(data(), c, 3, 0.12);
-  const L = EXTENSION_3D.light;
-  for (const s of b.storeys) {
-    assert.ok(hasColour(s.solid, L.room.bedroom) && hasColour(s.solid, L.room.kitchen), "A's rooms solid");
-    assert.ok(!hasColour(s.solid, L.core.floor), "the core and the corridor fade with the rest");
-    assert.ok(hasColour(s.faded, TYPE_COLOUR["4r"]), "a ghost keeps its own colour");
-    assert.ok(hasColour(s.faded, L.core.floor));
-    assert.equal(s.missing.length, 0, "a missing place fades too");
-    // one white dash for every apartment, the ghosts too: as many line points as without a selection, the ghosts' kept
-    // apart for their fainter halo
-    const none = buildExtension(data(), colours({ dark: false, typeOf, selection: [], paint: null }), 3, 0.12).storeys[s.index];
-    assert.equal(none.dashedGhost.length, 0, "no ghost without a selection");
-    assert.equal(s.dashed.length + s.dashedGhost.length, none.dashed.length);
-    assert.ok(s.dashed.length > 0 && s.dashedGhost.length > 0, "A's line solid, B's a ghost's");
-    assert.ok(s.dashed.every((p) => p[0] <= 10 + 1e-6), "the solid line is A's (x 0 to 10)");
-    assert.equal(s.foot.length + s.footGhost.length, none.foot.length);
-    assert.ok(s.fadedLines.positions.length > 0);
-    assert.equal(s.shaft.positions.length, 0, "the shaft fades with the rest");
-    // the ghosts' edges (rooms, cores, corridors) all in the ghost's edge colour
-    const only = [1, 3, 5].map((i) => lin(parseInt(L.ghost.edge.slice(i, i + 2), 16) / 255));
-    for (let i = 0; i < s.fadedLines.colors.length; i += 3) assert.ok(only.every((v, k) => Math.abs(s.fadedLines.colors[i + k] - v) < 1e-4), "a ghost edge");
+test("Cardboard with an apartment selected, context K3: it stays solid, the rest steps back (see-through volumes outlined thin, no dash, no room volumes, the core in clay)", () => {
+  for (const dark of [false, true]) {
+    const c = colours({ dark, typeOf, selection: [{ apartment: "A", room: null, design: null }], paint: null });
+    const b = buildExtension(data(), c, 3, 0.12);
+    const T = EXTENSION_3D[dark ? "dark" : "light"], X = T.context;
+    const none = buildExtension(data(), colours({ dark, typeOf, selection: [], paint: null }), 3, 0.12);
+    for (const s of b.storeys) {
+      assert.ok(hasColour(s.solid, T.room.bedroom) && hasColour(s.solid, T.room.kitchen), "A's rooms solid");
+      assert.ok(!hasColour(s.solid, T.core.floor), "the corridor fades with the rest");
+      for (let i = 0; i < s.faded.positions.length; i += 3) if (s.faded.positions[i] > 10 && s.faded.positions[i] < 15 && s.faded.positions[i + 2] < 6.25) assert.fail("nothing of the core in the faded layer: it is clay now");
+      assert.ok(hasColour(s.faded, TYPE_COLOUR["4r"]), "a context apartment keeps its own colour");
+      assert.equal(s.missing.length, 0, "a missing place fades too");
+      // the context apartments: one volume each (B and C: 2 x 12 side triangles + 2 x 2 top + bottom on the first), no rooms
+      assert.equal(s.fadedLines.positions.length > 0, true, "the corridor's ring");
+      // no dash, no halo for the context; A's dash stays (not at detail here)
+      assert.equal(s.dashedGhost.length, 0, "no ghost dash");
+      assert.equal(s.footGhost.length, 0);
+      assert.ok(s.dashed.length > 0 && s.dashed.every((p) => p[0] <= 10 + 1e-6), "the dash is A's alone (x 0 to 10)");
+      assert.equal(s.shaft.positions.length, 0, "no shaft cards");
+      // the context's lines in their pens
+      const pen = (l: { colour: string; px: number; opacity: number }) => s.context.find((x) => x.colour === l.colour && x.px === l.px && x.opacity === l.opacity);
+      const out = pen(X.apartment.outline)!;
+      assert.ok(out && out.pts.length % 2 === 0, "the context apartments outlined");
+      assert.ok(out.pts.every((p) => p[0] >= 20 - 1e-6), "B and C outlined, not A");
+      // along the top and the foot, and at the corners only: B and C are rectangles, 4 edges top + 4 foot + 4 corners each
+      assert.equal(out.pts.length / 2, 2 * 12);
+      assert.ok(out.pts.some((p) => Math.abs(p[1] - (3 + 0.003)) < 1e-6), "along the top");
+      const core = pen(X.core.outline)!;
+      assert.ok(core && core.pts.length / 2 === 12, "the core outlined in clay");
+      assert.ok(hasColour(s.coreFaces, X.core.face), "the core a clay volume");
+      assert.ok(!pen(X.room), "B and C have no rooms drawn: no hairlines");
+    }
+    for (const s of none.storeys) {
+      assert.equal(s.context.length, 0, "the full view: no context lines");
+      assert.equal(s.coreFaces.positions.length, 0);
+      assert.ok(s.dashed.length > 0, "the full view keeps the bold dash");
+    }
   }
+});
+
+test("context K3: a context apartment's rooms as hairlines on the floor (the design shown, else the plan's), never as volumes; the apartment at detail without a dash", () => {
+  const d = data();
+  const rooms = [{ key: "q1", type: "Bedroom", rings: [rect(20, 0, 25, 5)] }, { key: "q2", type: "Living", rings: [rect(20, 5, 25, 12)] }];
+  (d.model as unknown as { shown: Record<string, unknown> }).shown = { B: { drawing: { placed: true, rooms } } };
+  const c = colours({ dark: false, typeOf, selection: [{ apartment: "A", room: null, design: null }], paint: null });
+  const X = EXTENSION_3D.light.context;
+  const s = buildExtension(d, c, 3, 0.12).storeys[0];
+  const hair = s.context.find((x) => x.colour === X.room.colour && x.px === X.room.px && x.opacity === X.room.opacity)!;
+  assert.ok(hair, "the hairlines");
+  assert.equal(hair.pts.length / 2, 8, "two rooms, four edges each");
+  assert.ok(hair.pts.every((p) => Math.abs(p[1] - 0.025) < 1e-6 && p[0] >= 20 - 1e-6), "on B's floor");
+  assert.ok(!hasColour(s.faded, EXTENSION_3D.light.room.bedroom), "no room volume");
+  const det = buildExtension(d, c, 3, 0.12, null, new Set(["A"])).storeys[0];
+  assert.equal(det.dashed.length + det.foot.length, 0, "A at detail: its cut line carries it, no dash");
+  // the Walls utilisation keeps its own picture: no context
+  const w = colours({ dark: false, typeOf, selection: [{ apartment: "A", room: null, design: null }], paint: null, walls: true });
+  assert.equal(buildExtension(d, w, 3, 0.12).storeys[0].context.length, 0, "no K3 under the Walls utilisation");
 });
 
 test("the storeys drawn: the one picked alone, else the selected apartments' storeys, else all", () => {

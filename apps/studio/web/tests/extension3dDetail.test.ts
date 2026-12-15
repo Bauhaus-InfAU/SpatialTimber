@@ -1,14 +1,16 @@
-// The selected apartment at the plan's detail in 3D (src/site/extension3d/detail.ts, ui's EXTENSION_3D detail): the
-// plan's own walls stood up, each part the apartment owns a box of the storey's height in its kind's colour with its cut
-// top in the plan's ink; a window's frame and glass; a door's head and its mark on the floor (no door standing in it);
-// the edges from the walls' outline (no seam between two parts of one wall); the floor in the rooms' colours, the
-// furniture's lines on it; no ceiling; the room boxes of that apartment not drawn.
+// The selected apartment at the plan's detail in 3D, look A "Plan on top" (src/site/extension3d/detail.ts, ui's
+// EXTENSION_3D level3): the plan's own walls stood up, each part the apartment owns a box to the cut with plain paper
+// sides and its layer's top (the CLT hatched, the insulation, the cladding); one heavy cut line round them, each layer
+// outlined; a window's glass in a frame line; a door's head and its mark on the floor (no door standing in it), the
+// entrance's doorway closed by a panel at its outer face; the edges from the walls' outline (corners, foot, openings; no
+// seam between two parts of one wall); the floor in the rooms' colours with edges in their darker hue, the furniture's
+// lines on it; no ceiling; a lower cut; the room boxes of that apartment not drawn.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { EXTENSION_3D, TYPE_COLOUR, UTIL_OVER, roomGroup } from "@spatialtimber/ui";
+import { EXTENSION_3D, TYPE_COLOUR, roomGroup } from "@spatialtimber/ui";
 import type { Placed, XY } from "../src/design/model";
 import type { StoreysData } from "../src/site/storeysData";
 import type { FloorInput, WallsLook } from "../src/studio/walls";
@@ -17,7 +19,9 @@ import { DEFAULT_SETTINGS } from "../src/studio/settings";
 import { colours, shade } from "../src/site/extension3d/colours";
 import { buildExtension } from "../src/site/extension3d/build";
 import type { ExtLayer } from "../src/site/extension3d/build";
-import { buildDetail, clipRect, defaultStyle, detailedOf, doorMark, kindOf } from "../src/site/extension3d/detail";
+import { buildDetail, clipRect, darken, detailedOf, doorMark, entrancePanel, footRuns, furnitureBlock, kindOf } from "../src/site/extension3d/detail";
+import type { Colours } from "../src/site/extension3d/colours";
+import type { DetailStorey } from "../src/site/extension3d/detail";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fx = JSON.parse(readFileSync(path.join(here, "fixtures", "walls", "floor1.json"), "utf8")) as {
@@ -29,6 +33,11 @@ const look: WallsLook = { panel: 0.15, insulation: 0.12, cladding: 0.05 };
 const APT = "F1-04";
 const H = 2.8;
 const L = EXTENSION_3D.light;
+const K = L.level3;
+/** the fat lines of a pen */
+const penOf = (m: DetailStorey, l: { colour: string; px: number; opacity: number }) => m.fat.find((f) => f.colour === l.colour && f.px === l.px && f.opacity === l.opacity);
+/** the segments of a fat line */
+const segsOf = (f: { pts: [number, number, number][] } | undefined) => { const out: [number, number, number][][] = []; if (f) for (let i = 0; i + 1 < f.pts.length; i += 2) out.push([f.pts[i], f.pts[i + 1]]); return out; };
 
 /** One storey of the walls fixture; F1-04 (seven rooms, six doors) gets a piece of furniture; `windows` on its facade. */
 function data(selection: string[] = [APT], windows: FloorInput["windows"] = []): StoreysData {
@@ -84,20 +93,24 @@ test("the apartments at detail: the selected ones with an interior, none while t
   assert.equal(detailedOf(data([APT]), true).size, 0);
 });
 
-test("the detail model: the plan's walls by kind with cut tops, doors as marks on the floor, the floor in the rooms' colours, the furniture; nothing above the storey, nothing of the neighbours", () => {
+test("the detail model, look A: plain paper sides, the cut tops by layer, the floor in the rooms' colours with their edges, the furniture drawn; nothing above the storey, nothing of the neighbours", () => {
   const d = data();
   const c = colours({ dark: false, typeOf, selection: d.selection, paint: null });
   const m = buildDetail(d, 0, new Set([APT]), c, H, 0.12);
   assert.ok(m, "a model");
   assert.ok(m.faces.positions.length > 0 && m.faces.positions.length === m.faces.colors.length);
   for (let i = 1; i < m.faces.positions.length; i += 3) assert.ok(m.faces.positions[i] >= 0 && m.faces.positions[i] <= H + 1e-6, "between the floor and the storey's height: no ceiling over it");
-  assert.ok(hasColour(m.faces, L.detail.cutTop), "the walls' cut tops in the plan's ink");
-  assert.ok(hasSide(m.faces, L.detail.wall.facade, 0.12), "a facade");
-  assert.ok(hasSide(m.faces, L.detail.wall.inner, 0.12), "an inner wall");
-  assert.ok(hasSide(m.faces, L.detail.wall.boundary, 0.12), "a wall to a neighbour");
-  assert.ok(!hasSide(m.faces, L.detail.door, 0.12) && !hasColour(m.faces, L.detail.door), "no door leaf standing");
-  for (const r of fx.plans[APT].rooms) assert.ok(hasColour(m.faces, L.room[roomGroup(r.type)]), `the floor of ${r.key} in its room colour`);
-  const furn = m.fat.find((f) => f.colour === L.detail.furniture && f.opacity === L.detail.furnitureOpacity);
+  assert.ok(hasSide(m.faces, K.side.paper, K.side.shadeMax), "the sides plain paper, shaded by the light");
+  for (const k of ["facade", "boundary", "inner"] as const) assert.ok(!hasSide(m.faces, L.detail.wall[k], K.side.shadeMax), `no side in the old ${k} colour`);
+  assert.ok(hasColour(m.faces, K.cut.clt) && hasColour(m.hatched, K.cut.clt), "the CLT tops, hatched in their own layer");
+  assert.ok(hasColour(m.faces, K.cut.cladding), "the cladding's band on top");
+  for (let i = 1; i < m.hatched.positions.length; i += 3) assert.ok(Math.abs(m.hatched.positions[i] - H) < 0.01, "the hatch on the tops only");
+  for (const r of fx.plans[APT].rooms) {
+    assert.ok(hasColour(m.faces, L.room[roomGroup(r.type)]), `the floor of ${r.key} in its room colour`);
+    assert.ok(penOf(m, { colour: L.roomLine[roomGroup(r.type)], px: K.roomEdge.px, opacity: K.roomEdge.opacity }), `the edge of ${r.key} in its darker hue`);
+  }
+  assert.ok(m.wash.positions.length > 0 && hasColour(m.wash, K.furniture.line.colour), "the wash on the closed pieces");
+  const furn = penOf(m, K.furniture.line);
   assert.ok(furn && furn.pts.length >= 4 * 2, "the bed's four lines");
   for (const q of furn!.pts) assert.ok(q[1] > 0 && q[1] < 0.1, "on the floor");
   // everything within the apartment's outline grown by the facade's layers
@@ -134,17 +147,25 @@ test("a window on the apartment's facade: its frame, the glass apart (see-throug
   assert.ok(d, "a place on the apartment's facade where the plan cuts a window");
   const c = colours({ dark: true, typeOf, selection: d!.selection, paint: null });
   const m = buildDetail(d!, 0, new Set([APT]), c, H, 0.16)!;
-  assert.ok(m.glass.positions.length > 0 && hasColour(m.glass, EXTENSION_3D.dark.detail.glass), "the glass, in its own layer");
-  assert.ok(hasColour(m.faces, EXTENSION_3D.dark.detail.frame), "the frame (its tops)");
+  const K2 = EXTENSION_3D.dark.level3;
+  assert.ok(m.glass.positions.length > 0 && hasColour(m.glass, K2.glass.colour), "the glass, in its own layer");
+  const frame = segsOf(penOf(m, K2.frame));
+  assert.ok(frame.length >= 4, "the frame: a line round the glass");
+  const op = segsOf(penOf(m, K2.side.opening));
+  assert.ok(op.some(([a, b]) => Math.abs(a[1] - 0.9) < 1e-6 && Math.abs(b[1] - 0.9) < 1e-6), "the sill's line");
+  assert.ok(op.some(([a, b]) => Math.abs(a[1] - 2.3) < 1e-6 && Math.abs(b[1] - 2.3) < 1e-6), "the head's line");
+  // the head over the window in its layers: the CLT's top, the insulation's, the cladding's
+  assert.ok(hasColour(m.faces, K2.cut.cladding), "the cladding over the window");
 });
 
-test("the apartment at detail draws no room boxes of its own in the Cardboard layers; its dashed line stays", () => {
+test("the apartment at detail draws no room boxes of its own in the Cardboard layers; its dash gives way to the cut line", () => {
   const d = data();
   const c = colours({ dark: false, typeOf, selection: d.selection, paint: null });
   const plain = buildExtension(d, c, H, 0.12).storeys[0];
   const det = buildExtension(d, c, H, 0.12, null, new Set([APT])).storeys[0];
   assert.ok(det.solid.positions.length < plain.solid.positions.length, "its room boxes left out");
-  assert.equal(det.dashed.length, plain.dashed.length, "the same dashed lines");
+  assert.ok(plain.dashed.length > 0, "the selected apartment, not at detail, keeps its dash");
+  assert.equal(det.dashed.length, 0, "at detail no dash: the cut line draws it (the others, context K3, have none)");
 });
 
 test("the room under the cursor: its floor a lighter hue of its colour", () => {
@@ -163,11 +184,18 @@ test("every door of the plan gets its mark on the floor: the leaf from the hinge
   const c = colours({ dark: false, typeOf, selection: d.selection, paint: null });
   const w = floorShapes(d.floors[0].input, look, d.widths).doors[APT];
   assert.ok(w.length >= 6, `the plan's doors: ${w.length}`);
-  const m = buildDetail(d, 0, new Set([APT]), c, H, 0.12, null, defaultStyle(L, "plan", UTIL_OVER))!;
+  const m = buildDetail(d, 0, new Set([APT]), c, H, 0.12)!;
   assert.deepEqual(m.doors, { drawn: w.length, skipped: 0 }, "a mark for each door");
-  const ent = m.fat.filter((f) => f.colour === UTIL_OVER);
+  const ent = m.fat.filter((f) => f.colour === K.door.entrance.colour);
   assert.equal(ent.length, 2, "the entrance: its leaf and its swing in its colour");
-  assert.ok(ent[0].px > ent[1].px && ent[0].pts.length === 2 && ent[1].pts.length > 2, "the leaf heavier than the swing");
+  const [eLeaf, eSwing] = ent[0].pts.length === 2 ? [ent[0], ent[1]] : [ent[1], ent[0]];
+  assert.ok(eLeaf.px === K.door.entrance.leafPx && eLeaf.px > eSwing.px && eSwing.pts.length > 2, "the leaf heavier than the swing");
+  const leaf = penOf(m, K.door.leaf)!, swing = penOf(m, K.door.swing)!;
+  assert.equal(leaf.pts.length, (w.length - 1) * 2, "a leaf for each inner door");
+  assert.ok(leaf.px > swing.px, "the leaf heavier than the swing");
+  // the entrance's doorway closed by a panel in the side's colour darkened, edged
+  assert.ok(hasSide(m.faces, darken(K.side.paper, K.door.entrance.panelDarken), K.side.shadeMax), "the entrance's panel");
+  assert.ok(penOf(m, K.door.entrance.panelEdge), "its edge");
   for (const f of m.fat) for (const q of f.pts) assert.ok(q[1] >= 0 && q[1] <= H + 0.01);
   // a mark: the leaf from the hinge to its free end, the swing a quarter circle round the hinge ending at the other end
   const mk = doorMark({ a: [0, 0], b: [0.9, 0], leaf: [0, 0.9], width: 0.9 })!;
@@ -181,12 +209,53 @@ test("the walls' edges come from their outline: a full-height edge only at a cor
   const d = data();
   const c = colours({ dark: false, typeOf, selection: d.selection, paint: null });
   const m = buildDetail(d, 0, new Set([APT]), c, H, 0.12)!;
-  const st = defaultStyle(L);
-  const cut = m.fat.find((f) => f.colour === st.cut!.colour && f.px === st.cut!.px)!;
+  const cut = penOf(m, K.cut.outline)!;
   assert.ok(cut && cut.pts.length > 8, "the cut line round the tops");
   const corners = new Set(cut.pts.map((q) => `${q[0].toFixed(3)},${q[2].toFixed(3)}`));
   const edges = m.fat.flatMap((f) => { const out: [number, number, number][][] = []; for (let i = 0; i + 1 < f.pts.length; i += 2) out.push([f.pts[i], f.pts[i + 1]]); return out; });
+  assert.ok(penOf(m, K.cut.layerLine), "each layer outlined on the tops");
   const full = edges.filter(([a, b]) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[2] - b[2]) < 1e-9 && Math.min(a[1], b[1]) < 1e-6 && Math.max(a[1], b[1]) > H - 1e-6);
   assert.ok(full.length >= 4, "the corners");
   for (const [a] of full) assert.ok(corners.has(`${a[0].toFixed(3)},${a[2].toFixed(3)}`), `a full-height edge at a corner of the cut: ${a[0].toFixed(2)}, ${a[2].toFixed(2)}`);
+});
+
+test("the wall's foot runs along the outline but not across a doorway; the entrance's panel at the face away from the apartment", () => {
+  // an edge along y = 0 from x 0 to 10 with a doorway from 4 to 5 whose long side lies on it
+  const runs = footRuns([0, 0], [10, 0], [{ r: [4, -0.075, 5, 0.075], ax: "h" }]);
+  assert.equal(runs.length, 1, "the doorway's long sides are 0.075 off the edge: no gap");
+  const on = footRuns([0, 0.075], [10, 0.075], [{ r: [4, -0.075, 5, 0.075], ax: "h" }]);
+  assert.deepEqual(on.map(([a, b]) => [a[0], b[0]]), [[0, 4], [5, 10]], "a gap at the doorway");
+  assert.deepEqual(footRuns([0, 0], [0, 6], [{ r: [-0.075, 2, 0, 3], ax: "v" }]).map(([a, b]) => [a[1], b[1]]), [[0, 2], [3, 6]]);
+  // the apartment above y = 0: an entrance in a wall along y = 0 gets its panel on the low face
+  const outline: XY[][] = [[[0, 0], [10, 0], [10, 8], [0, 8]]];
+  assert.deepEqual(entrancePanel([4, -0.075, 5, 0.075], true, outline), [4, -0.075, 5, -0.075 + 0.04]);
+  assert.deepEqual(entrancePanel([9.925, 3, 10.075, 4], false, outline), [10.075 - 0.04, 3, 10.075, 4]);
+  assert.equal(darken("#F3F0E8", 0.06), "#E4E2DA");
+});
+
+test("the cut lower than the storey (level3.cut.heightM): nothing above it, the windows' heads left out, the tops at the cut", () => {
+  const d = data();
+  const c = colours({ dark: false, typeOf, selection: d.selection, paint: null });
+  const m = buildDetail(d, 0, new Set([APT]), c, H, 0.12, null, 1.2)!;
+  for (let i = 1; i < m.faces.positions.length; i += 3) assert.ok(m.faces.positions[i] <= 1.2 + 1e-6, "under the cut");
+  for (const f of m.fat) for (const q of f.pts) assert.ok(q[1] <= 1.2 + 0.01, "every line under the cut");
+  assert.ok(m.hatched.positions.length > 0 && Math.abs(m.hatched.positions[1] - 1.2) < 0.01, "the hatched tops at the cut");
+  // by default the token: null, the full height
+  assert.equal(K.cut.heightM, null);
+  const full = buildDetail(d, 0, new Set([APT]), c, H, 0.12)!;
+  assert.ok(Math.max(...Array.from(full.faces.positions).filter((_, i) => i % 3 === 1)) > H - 1e-6);
+});
+
+test("the furniture's style (level3.furniture.style): drawn, lines on the floor; modelled, a block per piece with its lines on top", () => {
+  const d = data();
+  const c = colours({ dark: false, typeOf, selection: d.selection, paint: null });
+  const modelled: Colours = { ...c, T: { ...c.T, level3: { ...K, furniture: { ...K.furniture, style: "modelled" } } } };
+  const m = buildDetail(d, 0, new Set([APT]), modelled, H, 0.12)!;
+  const b = furnitureBlock({ name: "bed", lines: [{ closed: true, points: [[0, 0], [1, 0], [1, 1], [0, 1]] }] })!;
+  assert.equal(b.height, 0.45);
+  assert.ok(hasColour(m.faces, K.furniture.block.top), "the block's top");
+  const f = penOf(m, K.furniture.line)!;
+  for (const q of f.pts) assert.ok(Math.abs(q[1] - (0.45 + 0.004)) < 1e-6, "the piece's lines on its top");
+  assert.equal(m.wash.positions.length, 0, "no wash on the floor under a block");
+  assert.equal(furnitureBlock({ name: "x", lines: [{ closed: false, points: [[0, 0], [1, 0]] }] }), null, "no closed outline, no block");
 });
