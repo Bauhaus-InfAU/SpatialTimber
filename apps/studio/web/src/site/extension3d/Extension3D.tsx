@@ -26,7 +26,8 @@ import { overlayLineNow, shownLine, subscribeOverlayLine } from "../../ui/usePer
 import { litNow } from "../../studio/perfBrush";
 import { onStructure, structureNow } from "../../parts/structureLayer";
 import { buildExtension, EXT_M, storeysShown, wallSlabs } from "./build";
-import { hitAlong, pickSlab, tipOf } from "./hover";
+import { firstSolid, hitAlong, pickSlab, tipOf } from "./hover";
+import type { See } from "./hover";
 import { colours, dashColour, unitAt } from "./colours";
 import { buildDetail, defaultStyle, detailedOf, wallsOf } from "./detail";
 
@@ -291,21 +292,25 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
 
   // the hover: an apartment under the cursor lights up (it can be picked); in a selected apartment its room does; a
   // label at the point says what it is (ui's Tip3D)
-  // what the pointer's ray hits on storey i: the nearest face of an apartment box (top or side) of a drawn storey; one
-  // step along the ray into the box settles a hit on its outline (hover.ts hitAlong). Hover and click use the same.
-  const hitOf = (i: number, e: ThreeEvent<PointerEvent | MouseEvent>) => {
+  // what the pointer's ray means: along it the first solid face (an apartment box, the selected apartment's walls and
+  // floors at detail), seen through the ghosts while apartments are selected; a ghost only with nothing solid behind it
+  // (hover.ts firstSolid, the same walk as the Walls analysis' slabs). One step along the ray into the box settles a hit
+  // on its outline (hover.ts hitAlong). Hover and click use the same.
+  const hitOf = (e: ThreeEvent<PointerEvent | MouseEvent>) => {
+    const x = firstSolid(e.intersections, (h) => ((h.object.userData as { see?: See }).see ?? null));
+    const i = x ? (x.object.userData as { storey?: number }).storey ?? -1 : -1;
     const g = groups.current[i];
-    if (!g) return null;
-    const p = g.worldToLocal(e.point.clone());
-    const q = g.worldToLocal(e.point.clone().add(e.ray.direction));
-    return { p, hit: hitAlong([p.x, p.y, p.z], [q.x - p.x, q.y - p.y, q.z - p.z], built.storeys[i]?.dy ?? 0, data.model) };
+    if (!x || !g) return null;
+    const p = g.worldToLocal(x.point.clone());
+    const q = g.worldToLocal(x.point.clone().add(e.ray.direction));
+    return { i, p, hit: hitAlong([p.x, p.y, p.z], [q.x - p.x, q.y - p.y, q.z - p.z], built.storeys[i]?.dy ?? 0, data.model) };
   };
-  const onMove = (i: number) => (e: ThreeEvent<PointerEvent>) => {
+  const onMove = (e: ThreeEvent<PointerEvent>) => {
     if (busy.current) return;
     e.stopPropagation();
-    const h = hitOf(i, e);
+    const h = hitOf(e);
     if (!h) return;
-    const { p, hit } = h;
+    const { i, p, hit } = h;
     if (!hit || walls) { if (hover) setHover(null); return; }
     const byRoom = C.mode === "measure" && !!paint?.units.some((u) => u.room !== null);
     const room = hit.room && (byRoom || data.selection.some((x) => x.apartment === hit.apartment)) ? hit.room.key : null;
@@ -384,10 +389,12 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
 
   // a click selects what lights up under the pointer (an apartment; in a selected one, a room); on a core or a corridor
   // it picks the storey
-  const onClick = (i: number) => (e: ThreeEvent<MouseEvent>) => {
+  const onClick = (e: ThreeEvent<MouseEvent>) => {
     if (busy.current || e.delta > 4) return;
     e.stopPropagation();
-    const hit = hitOf(i, e)?.hit ?? null;
+    const h = hitOf(e);
+    if (!h) return;
+    const { i, hit } = h;
     if (!hit) { if (i !== sel) onStorey(i); return; }
     const shift = e.nativeEvent.shiftKey || e.nativeEvent.ctrlKey || e.nativeEvent.metaKey;
     data.onSelect(pick(data.selection, hit, shift));
@@ -494,8 +501,10 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
 
   const dash = T.apartmentLine;
   const white = dashColour(T);
-  // the ghosts take no hit while apartments are selected or the walls are shown (the pointer goes through them)
-  const ghostsQuiet = data.selection.length > 0 || walls;
+  // the ghosts take no hit while the walls are shown (the pointer goes through them to the slabs); while apartments
+  // are selected the pointer sees through them (hitOf) to the selected apartment, and on a ghost alone picks it
+  const ghostsQuiet = walls;
+  const ghostSee: See = data.selection.length > 0 ? "through" : "solid";
   return (
     <group position={[frame.anchor.x, frame.baseY, frame.anchor.z]} rotation-y={frameAngle(frame.bearingDeg)}>
       {ext3d.storeys.map((s, i) => {
@@ -503,16 +512,16 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
         const g = geos[i];
         return (
           <group key={i} ref={(x) => { groups.current[i] = x; }}>
-            <mesh geometry={g.solid} material={mats.solid} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} />
+            <mesh geometry={g.solid} material={mats.solid} userData={{ see: "solid", storey: i }} onClick={onClick} onPointerMove={onMove} onPointerOut={onOut} />
             {g.faded && (ghostsQuiet
               ? <mesh geometry={g.faded} material={mats.faded} raycast={noRaycast} renderOrder={2} />
-              : <mesh geometry={g.faded} material={mats.faded} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} renderOrder={2} />)}
-            {g.dim && <mesh geometry={g.dim} material={mats.dim} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} renderOrder={2} />}
+              : <mesh geometry={g.faded} material={mats.faded} userData={{ see: ghostSee, storey: i }} onClick={onClick} onPointerMove={onMove} onPointerOut={onOut} renderOrder={2} />)}
+            {g.dim && <mesh geometry={g.dim} material={mats.dim} userData={{ see: ghostSee, storey: i }} onClick={onClick} onPointerMove={onMove} onPointerOut={onOut} renderOrder={2} />}
             {slabs?.[i]?.geo && <mesh geometry={slabs[i]!.geo!} material={mats.solid} userData={{ slab: "solid", storey: i }} onPointerMove={onWall} onClick={onWallClick} onPointerOut={onOut} />}
             {slabs?.[i]?.facade && <mesh geometry={slabs[i]!.facade!} material={mats.facade} userData={{ slab: "facade", storey: i }} onPointerMove={onWall} onClick={onWallClick} onPointerOut={onOut} renderOrder={3} />}
             {g.shaft && <mesh geometry={g.shaft} material={mats.shaft} raycast={noRaycast} renderOrder={2} />}
-            {g.missing && <mesh geometry={g.missing} material={mats.missing} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} renderOrder={3} />}
-            {detail[i]?.faces && <mesh geometry={detail[i]!.faces!} material={mats.detail} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} />}
+            {g.missing && <mesh geometry={g.missing} material={mats.missing} userData={{ see: "solid", storey: i }} onClick={onClick} onPointerMove={onMove} onPointerOut={onOut} renderOrder={3} />}
+            {detail[i]?.faces && <mesh geometry={detail[i]!.faces!} material={mats.detail} userData={{ see: "solid", storey: i }} onClick={onClick} onPointerMove={onMove} onPointerOut={onOut} />}
             {detail[i]?.hatched && <mesh geometry={detail[i]!.hatched!} material={mats.hatched} raycast={noRaycast} />}
             {detail[i]?.wash && <mesh geometry={detail[i]!.wash!} material={mats.wash} raycast={noRaycast} renderOrder={1} />}
             {detail[i]?.fat.map((f, k) => (

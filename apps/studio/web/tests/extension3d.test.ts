@@ -14,7 +14,9 @@ import type { Quad } from "../src/site/extension3d/core";
 import { buildExtension, EXT_M, storeysShown, unfurnishedOf, wallSlabs } from "../src/site/extension3d/build";
 import type { ExtLayer } from "../src/site/extension3d/build";
 import type { StoreysData } from "../src/site/storeysData";
-import { hitAlong, pickSlab, tipOf, typeWords } from "../src/site/extension3d/hover";
+import { firstSolid, hitAlong, pickSlab, tipOf, typeWords } from "../src/site/extension3d/hover";
+import type { See } from "../src/site/extension3d/hover";
+import { pick } from "../src/studio/context";
 import type { CanvasModel } from "../src/studio/anchor";
 import type { XY } from "../src/design/model";
 
@@ -392,4 +394,35 @@ test("the Walls analysis: a ray through a see-through facade slab picks the wall
   assert.equal(pickSlab<H>([{ slab: "solid", id: "inner" }, { slab: "facade", id: "facade" }])?.id, "inner");
   assert.equal(pickSlab<H>([{ slab: null, id: "core" }, { slab: "solid", id: "inner" }]), null);
   assert.equal(pickSlab<H>([]), null);
+});
+
+test("one apartment selected: the ghosts take hover and click, seen through to the selected apartment's walls and rooms", () => {
+  // the same storey of two apartments side by side, F1-01 (0..10 m) selected and drawn at detail, F1-02 (10..20 m) a ghost
+  const ring = (x0: number, x1: number) => [[{ x: x0, y: 0 }, { x: x1, y: 0 }, { x: x1, y: 12 }, { x: x0, y: 12 }]];
+  const model = {
+    layouts: [{ floor: 0, units: [{ id: "w0", rings: ring(0, 10) }, { id: "e0", rings: ring(10, 20) }] }],
+    offset: 20,
+    apartments: [{ id: "F1-01", floor: 0, unitId: "w0", typeName: "2r", area: 120, plannedAs: null }, { id: "F1-02", floor: 0, unitId: "e0", typeName: "3r", area: 120, plannedAs: null }],
+    shown: {},
+    box: null,
+  } as unknown as CanvasModel;
+  // the ray's hits in its order, as three gives them: the mesh's role (userData.see) and the point
+  type H = { see: See; point: [number, number, number]; dir: [number, number, number] };
+  const means = (hits: H[]) => {
+    const x = firstSolid(hits, (h) => h.see);
+    return x ? hitAlong(x.point, x.dir, 0, model) : null;
+  };
+  const sel = [{ apartment: "F1-01", room: null, design: null }];
+  // a hover on the ghost's top with nothing behind it: the ghost, its whole apartment (no room), and a click picks it
+  const onGhost = means([{ see: "through", point: [15, 3, 6], dir: [0, -1, 0.1] }]);
+  assert.equal(onGhost?.apartment, "F1-02");
+  assert.deepEqual(pick(sel, onGhost, false).map((s) => s.apartment), ["F1-02"], "a click on a ghost selects it alone");
+  // a ray through the ghost's side onto the selected apartment's wall behind it: the selected apartment wins
+  const behind = means([{ see: "through", point: [10.0, 1.5, 6], dir: [-1, -0.2, 0] }, { see: "solid", point: [9.8, 1.5, 6], dir: [-1, -0.2, 0] }]);
+  assert.equal(behind?.apartment, "F1-01");
+  // the selected apartment's walls in front of a ghost: the selected one
+  const front = means([{ see: "solid", point: [9.9, 1.5, 6], dir: [1, -0.2, 0] }, { see: "through", point: [10.1, 1.5, 6], dir: [1, -0.2, 0] }]);
+  assert.equal(front?.apartment, "F1-01");
+  // something else between (the core, the base building) ends the walk at the ghost
+  assert.equal(means([{ see: "through", point: [15, 3, 6], dir: [0, -1, 0] }, { see: null, point: [15, 2, 6], dir: [0, -1, 0] }, { see: "solid", point: [5, 1, 6], dir: [0, -1, 0] }])?.apartment, "F1-02");
 });

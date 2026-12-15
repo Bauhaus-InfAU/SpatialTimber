@@ -44,19 +44,30 @@ export function hitAlong(p: readonly [number, number, number], dir: readonly [nu
   return hitAt({ x: p[0] + (dir[0] / l) * step, y: p[2] + (dir[2] / l) * step + dy }, model);
 }
 
+/** A hit of the pointer's ray in the ray's order: on something see-through (a facade slab in the Walls analysis, a
+ *  ghost while apartments are selected), something solid (a wall slab, the selected apartment's walls and rooms, a
+ *  box), or anything else. */
+export type See = "through" | "solid" | null;
+
+/** What the pointer means (hover and click alike): along the ray the first solid hit, looking through the see-through
+ *  ones before it; the first see-through hit only when nothing solid lies behind it. Anything else in between ends the
+ *  walk; null when the ray meets neither first. */
+export function firstSolid<H>(hits: readonly H[], see: (h: H) => See): H | null {
+  let through: H | null = null;
+  for (const h of hits) {
+    const s = see(h);
+    if (s === "solid") return h;
+    if (s === "through") { through ??= h; continue; }
+    break;
+  }
+  return through;
+}
+
 /** A hit of the pointer's ray in the Walls analysis, in the ray's order: on a see-through facade slab, a solid wall slab
  *  (inner or boundary), or anything else. */
 export type SlabHit = { slab: "facade" | "solid" | null };
 
-/** The wall the pointer means (hover and click alike): along the ray the first solid wall slab, looking through the
- *  see-through facade slabs before it; the first facade slab only when no solid wall lies behind it. Anything else in
- *  between ends the walk; null when the ray meets no slab first. */
+/** The wall the pointer means (firstSolid with the facade slabs see-through). */
 export function pickSlab<H extends SlabHit>(hits: readonly H[]): H | null {
-  let facade: H | null = null;
-  for (const h of hits) {
-    if (h.slab === "solid") return h;
-    if (h.slab === "facade") { facade ??= h; continue; }
-    break;
-  }
-  return facade;
+  return firstSolid(hits, (h) => (h.slab === "solid" ? "solid" : h.slab === "facade" ? "through" : null));
 }
