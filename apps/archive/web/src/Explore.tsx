@@ -11,13 +11,12 @@ import { DEFAULT_AXES, ParallelPlot, inRange, measureRange } from "./ParallelPlo
 import type { Measure, Ranges } from "./ParallelPlot";
 import type { RoomGroup } from "@spatialtimber/ui";
 import { flipY as D, FurnitureLayer, PlanDrawing as PlanDetail, ZoomCanvas, boundsOf, detailLevel, withClearRooms } from "@spatialtimber/ui";
-import { DaylightUnder, EfficiencyUnder, INTERIOR_MEASURES, MeasureOverlay, PanelHead, PerformancePanel, PlanLegend, PlanTile, RoomWaffle, WindowsUnder, betterShare, measureFill } from "@spatialtimber/ui";
+import { DaylightUnder, EfficiencyUnder, INTERIOR_MEASURES, MeasureOverlay, PerformancePanel, PlanLegend, PlanTile, RoomWaffle, Section, WindowsUnder, betterShare, measureFill } from "@spatialtimber/ui";
 
 // The archive's panels, legends and overlays are ui's (interiorPanels.tsx, design system b579c24, 9423038): one
 // implementation for the archive and the layout app. The names Match imports stay.
 export const MEASURES = INTERIOR_MEASURES;
 export const share = betterShare;
-export const Head = PanelHead;
 export const Performance = PerformancePanel;
 export const Tile = PlanTile;
 export { measureFill, PlanLegend, RoomWaffle };
@@ -94,17 +93,25 @@ export function ExploreLeft({ x }: { x: ExploreState }) {
   );
 }
 
+/** The folded Performance section's summary: the kept measure, else the furniture score. */
+export function perfSummary(kept: string | null | undefined, row: Row): string {
+  const m = kept ? INTERIOR_MEASURES.find((q) => q.id === kept) : undefined;
+  return m ? `${m.label.toLowerCase()} kept` : row.furn === null ? "furniture fails" : `furniture ${row.furn.toFixed(0)}`;
+}
+
 export function ExploreRight({ rows, x }: { rows: Row[]; x: ExploreState }) {
   const p = x.picked, plan = p ? x.plans[p.id] : undefined;
   if (!p) return <p className="st-ar-note">No interior in range. Widen a range in the plot.</p>;
   return (
     <div className="st-ar-right">
-      <Head title="Where the area goes" note="one square = 1 m²" />
-      {plan ? <RoomWaffle plan={plan} highlight={x.hl} onHighlight={x.setHl} /> : <p className="st-ar-note">Loading the plan…</p>}
+      <Section fold look="label" title="Where the area goes" tag="one square = 1 m²" summary={`${p.area.toFixed(0)} m²`}>
+        {plan ? <RoomWaffle plan={plan} highlight={x.hl} onHighlight={x.setHl} /> : <p className="st-ar-note">Loading the plan…</p>}
+      </Section>
       <div className="st-ar-rule" />
-      <Head title="Performance" note={`vs. all ${rows.filter((r) => r.type === p.type).length} ${p.type} · pick one to colour the plans`} />
-      <Performance row={p} rows={rows} measure={x.pinned} onMeasure={x.setMeasure} onPreview={x.setPreview} plan={plan} detail={x.details[p.id]}
-        rangeOf={(m) => measureRange(m, p, rows, x.ranges, (r) => { x.setPicked(p.id); x.setRanges(r); }, x.axes, x.setAxes)} />
+      <Section fold look="label" title="Performance" tag={`vs. all ${rows.filter((r) => r.type === p.type).length} ${p.type} · pick one to colour the plans`} summary={perfSummary(x.pinned, p)}>
+        <Performance row={p} rows={rows} measure={x.pinned} onMeasure={x.setMeasure} onPreview={x.setPreview} plan={plan} detail={x.details[p.id]}
+          rangeOf={(m) => measureRange(m, p, rows, x.ranges, (r) => { x.setPicked(p.id); x.setRanges(r); }, x.axes, x.setAxes)} />
+      </Section>
       <div className="st-ar-fill" />
       <p className="st-ar-note">Longer bars are better on every line. Point at a measure to see it on the plans; click to keep it and drag on its ramp for a range: the plot and the plans keep only what lies in it.</p>
     </div>
