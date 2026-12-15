@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit -p . && vite build",
     "typecheck": "tsc --noEmit -p .",
-    "test": "node --import tsx --test tests/smoke.test.ts"
+    "test": "node --import tsx --test tests/smoke.test.ts tests/supports.test.ts"
   },
   "dependencies": {
     "@spatialtimber/ui": "*",
