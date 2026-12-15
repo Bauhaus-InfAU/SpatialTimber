@@ -376,6 +376,7 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
 .st-mlegend i { width: 18px; height: 0; border-top: 2px solid var(--st-ink); }
 .st-mlegend i[data-mark="ramp"] { width: 34px; height: 8px; border: 0; border-radius: 2px; background: linear-gradient(to right, var(--st-ramp-0), var(--st-ramp-9)); }
 .st-mlegend i[data-mark="hatch"] { width: 14px; height: 10px; border: 0; border-radius: 2px; background: repeating-linear-gradient(-45deg, var(--st-clay) 0 1.2px, transparent 1.2px 4px); }
+.st-mlegend i[data-mark="shade"] { width: 14px; height: 10px; border: 1px solid #2B2925; border-radius: 2px; background: repeating-linear-gradient(-45deg, #2B2925 0 1.4px, var(--st-ramp-0) 1.4px 4px); }
 .st-mlegend i[data-mark="good"] { width: 14px; height: 10px; border: 0; border-radius: 2px; background: var(--st-ramp-0); }
 .st-mlegend i[data-mark="faint"] { width: 14px; height: 10px; border: 1px solid var(--st-line); border-radius: 2px; background: var(--st-canvas); }
 .st-mlegend i[data-mark="route"] { border-top: 1.5px solid var(--st-ink); opacity: .7; }

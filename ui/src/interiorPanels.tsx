@@ -98,7 +98,7 @@ export function measureFill(plan: InteriorPlan, m: InteriorMeasure | null, row?:
 /** The legend under the plan for a measure drawn with marks; null for the measures read by the ramp alone. */
 export function measureLegend(m: InteriorMeasure | null, around?: { m2: number; share: number } | null) {
   const L: Partial<Record<InteriorMeasure, [MeasureMark, string][]>> = {
-    day: [["ramp", "light from the windows: dim to bright"], ["hatch", "more than 3.75 m from a window it sees"], ["window", "window"], ["faint", "not a day room"]],
+    day: [["ramp", "light from the windows: dim to bright"], ["shade", "more than 3.75 m from a window it sees"], ["window", "window"], ["faint", "not a day room"]],
     walk: [["route", "the way from the entrance"], ["through", "the way through another room"], ["ring", "the room it crosses"], ["entrance", "entrance"]],
     shafts: [["shaft", "shaft"], ["pipe", "drain to its shaft"]],
     wet: [["good", "with an outside wall"], ["hatch", "without one"]],
@@ -188,6 +188,10 @@ function inRing(p: Pt, ring: Pt[]): boolean {
   return c;
 }
 
+/** The daylight hatch and its outline: a fixed dark that holds on the ramp's oat end in both themes (the project lead,
+ *  2026-12-15: the dim floor draws the eye). */
+const DAY_SHADE = "#2B2925";
+
 /** Daylight under the walls and the furniture (as the studio draws it; the archive, 6ad6d27): per daylight space the
  *  field of rule A from its windows as a smooth image along the ramp, clipped to the rooms the space covers, the floor
  *  past the threshold hatched along its smooth outline. Put it in PlanDrawing's `under` when the measure is daylight. */
@@ -213,7 +217,7 @@ export function DaylightUnder({ plan, detail, k }: { plan: InteriorPlan; detail:
     <g pointerEvents="none" className="st-ar-daylight">
       <defs>
         <pattern id={uid + "h"} patternUnits="userSpaceOnUse" width={s} height={s} patternTransform="rotate(45)">
-          <line x1={0} y1={0} x2={0} y2={s} stroke="var(--st-ink-2)" strokeWidth={1.4 * k} />
+          <line x1={0} y1={0} x2={0} y2={s} stroke={DAY_SHADE} strokeWidth={1.8 * k} />
         </pattern>
         {spaces.map((sp, i) => <clipPath key={i} id={uid + "c" + i}><path d={sp.clip} /></clipPath>)}
       </defs>
@@ -221,7 +225,7 @@ export function DaylightUnder({ plan, detail, k }: { plan: InteriorPlan; detail:
         <g key={i} clipPath={`url(#${uid}c${i})`}>
           <image href={sp.image.href} x={sp.image.x} y={sp.image.y} width={sp.image.w} height={sp.image.h} preserveAspectRatio="none" style={{ imageRendering: "auto" }} />
           {sp.hatch ? <path d={sp.hatch} fill={`url(#${uid}h)`} fillRule="evenodd" /> : null}
-          {sp.hatch ? <path d={sp.hatch} fill="none" stroke="var(--st-ink-2)" strokeWidth={1 * k} strokeOpacity={0.7} /> : null}
+          {sp.hatch ? <path d={sp.hatch} fill="none" stroke={DAY_SHADE} strokeWidth={1.5 * k} /> : null}
         </g>
       ) : null)}
     </g>

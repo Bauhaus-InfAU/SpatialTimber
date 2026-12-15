@@ -173,7 +173,7 @@ export function AccessGraph({ root, col = 88, row = 26 }: { root: AccessNode; co
 }
 
 /** The legend under a plan with a measure drawn: each mark the overlay uses, named. */
-export type MeasureMark = "ramp" | "hatch" | "good" | "faint" | "route" | "through" | "ring" | "entrance" | "shaft" | "pipe" | "edge" | "window";
+export type MeasureMark = "ramp" | "hatch" | "shade" | "good" | "faint" | "route" | "through" | "ring" | "entrance" | "shaft" | "pipe" | "edge" | "window";
 export function MeasureLegend({ items }: { items: { mark: MeasureMark; label: ReactNode }[] }) {
   return <span className="st-kind-legend st-mlegend">{items.map((it, i) => <span key={i}><i data-mark={it.mark} />{it.label}</span>)}</span>;
 }
