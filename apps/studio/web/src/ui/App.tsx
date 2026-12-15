@@ -524,7 +524,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
         setFloorDecided(dec?.words ?? null);
         void pipeRef.current.floorMade({ subdivision: id, building: latest.current.opened?.buildingInUse ?? undefined, mix: sh, sameFloors: isSameFloorsKey(opt.key), criteria: pipeRef.current.ready?.key ?? null, by: "run", of: x.options.length, decided: dec?.words ?? null });
       }
-      return id ? { ok: true, words: `${id} (${opt.key}) in use, the first of ${keptWords(x.options.length)}${dec ? `, ${dec.words}` : ""}` } : { ok: false, words: `${opt.key} could not be taken` };
+      return id ? { ok: true, id, words: `${id} (${opt.key}) in use, the first of ${keptWords(x.options.length)}${dec ? `, ${dec.words}` : ""}` } : { ok: false, words: `${opt.key} could not be taken` };
     },
     // H341: every start of the bar carries the pipeline's settings and "by Run"; Walls its tolerance
     fill: (scope) => ctlRef.current.fill(scope, { pipeline: pipeRef.current.settings, by_run: true }),

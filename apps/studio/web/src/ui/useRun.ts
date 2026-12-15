@@ -58,7 +58,7 @@ export type RunDeps = {
   generate: () => void;
   cancelGenerate: () => void;
   /** takes the first option of the last generation as the subdivision in use: its words, or why not */
-  chooseFirst: () => Promise<{ ok: boolean; words: string }>;
+  chooseFirst: () => Promise<{ ok: boolean; words: string; /** the subdivision taken, when one was */ id?: string | null }>;
   fill: (scope: "empty" | "unlocked") => Promise<Started>;
   find: () => Promise<Started>;
 };
@@ -107,6 +107,10 @@ export function useRun(deps: RunDeps): RunCtl {
   const [line, setLine] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<RunOutcome>(null);
   const stopRef = useRef(false);
+  // the floor plan Floor took in this run: Apartments and Walls wait until the page has it open. Without it they read
+  // the floor plan open before (its answers were in, so nothing waited) and filled that one (2026-12-15)
+  const taken = useRef<string | null>(null);
+  const openIsTaken = (x: RunNow): boolean => !!x.openKey && x.stepsKey === x.openKey && (!taken.current || x.openKey.endsWith(`|${taken.current}`));
   const going = useRef(false);
 
   const until = async (ok: (n: RunNow) => boolean, ms = LONG): Promise<RunNow> => {
@@ -161,6 +165,7 @@ export function useRun(deps: RunDeps): RunCtl {
         // H341: only the shares changed: the kept floor plans are already in their order, Floor takes the first
         await until((x) => !x.ranking, 10 * 60 * 1000);
         const c = await stoppable(withLimit(D.chooseFirst(), CALL_LIMIT_MS, "the choice of the floor plan"));
+        if (c.ok && c.id) taken.current = c.id;
         return { step: s, ok: c.ok, words: c.words };
       }
       const seq = n0.genEnd.seq;
@@ -172,11 +177,12 @@ export function useRun(deps: RunDeps): RunCtl {
       // the first of the rank when the server ranks them (H274), her first when it cannot
       await until((x) => !x.ranking, 10 * 60 * 1000);
       const c = await stoppable(withLimit(D.chooseFirst(), CALL_LIMIT_MS, "the choice of the floor plan"));
+      if (c.ok && c.id) taken.current = c.id;
       return { step: s, ok: c.ok, words: c.ok ? `${n.genEnd.words}; ${c.words}` : c.words };
     }
     if (s === "interiors") {
       // the answers of the subdivision now open (after a choice the page opens the new one first)
-      const n0 = await until((x) => !!x.openKey && x.stepsKey === x.openKey, 60000);
+      const n0 = await until(openIsTaken, 60000);
       // H341: the Run button passes the card's choice (opts.scope); any other start reads the same card (H352: one
       // control, `n0.place`): "only the missing" or "the missing and every unlocked one"; locked ones stay in both
       const scope = opts ? opts.scope : scopeForRun(n0.place ?? "empty", again, n0.apartments, n0.withDesign);
@@ -193,7 +199,7 @@ export function useRun(deps: RunDeps): RunCtl {
       return { step: s, ok: true, words: fillWords(m.fill, m.apartments) };
     }
     if (s === "structure") {
-      const n0 = await until((x) => !!x.openKey && x.stepsKey === x.openKey, 60000);
+      const n0 = await until(openIsTaken, 60000);
       // 2026-12-15: the structure model cannot take the outline: Walls is skipped with the reason, not failed
       const skip = n0.skip?.walls || (n0.structureState.state === "skipped" ? n0.structureState.skipped || n0.structureState.message : null);
       if (skip) return { step: s, ok: true, skipped: true, words: skip };
@@ -219,6 +225,7 @@ export function useRun(deps: RunDeps): RunCtl {
     if (going.current || !steps.length) return;
     going.current = true;
     stopRef.current = false;
+    taken.current = null;
     const done: RunEnd[] = [];
     setEnded([]);
     setOutcome(null);
