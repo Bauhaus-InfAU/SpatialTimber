@@ -38,7 +38,12 @@
   --st-changed:#9A6F1E;        /* the changed mark (an ochre dot), apart from the selected mark */
   --st-ground:#d7cdbd;
   /* state and contrast pairs (studio request, 2026-12-11) */
-  --st-on-clay:#FFFFFF;        /* text and icons on a clay fill */
+  --st-on-clay:#FFFFFF;
+  /* the same in both themes: text and grounds on things that keep their colour (ramp chips, type colours, the white logo strip, a QR code) */
+  --st-ink-fixed:#1A1917;
+  --st-white-fixed:#FFFFFF;
+  --st-gray-fixed:#6f6c63;
+  --st-gray-2-fixed:#8F8A80;        /* text and icons on a clay fill */
   --st-error:#C0392B;          /* failed, invalid: distinct from warn (clay-dark) */
   --st-caution:#D9B65B;        /* the middle step between ok and warn */
   --st-caution-ink:#8A6A12;    /* caution as text and thin lines: readable on paper */
@@ -58,6 +63,12 @@
   --st-fs-body:16px;
   --st-fs-small:13px;
   --st-fs-label:11px;
+  /* the panel scale (2026-12-15): five sizes for everything in a side panel */
+  --st-fs-panel-title:13px;    /* row, card and tab titles, panel body text (sans) */
+  --st-fs-panel-text:12px;     /* notes, keys, secondary lines (sans) */
+  --st-fs-panel-value:11.5px;  /* values and figures (mono) */
+  --st-fs-panel-meta:10.5px;   /* section heads, row summaries, tags (mono) */
+  --st-fs-panel-micro:9.5px;   /* table heads, section tags (mono, capitals) */
   --st-w-body:400;
   --st-w-medium:500;
   --st-w-display:600;

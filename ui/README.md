@@ -78,6 +78,13 @@ In `parts.tsx`, sample "Small parts" in the gallery. Rules 20 to 25 of `APP_RULE
 - Icons `brief`, `pin` and `seal` added to `Icon`.
 - A panel head that stays while the part below scrolls: put the scrolling part in `.st-side-fill` (in since d2d1a21).
 
+## Panel type sizes and fixed colours (2026-12-15)
+
+- Five panel sizes in `tokens.css`: `--st-fs-panel-title` 13 px (row, card and tab titles, body text), `--st-fs-panel-text` 12 px (notes, keys), `--st-fs-panel-value` 11.5 px (figures, mono), `--st-fs-panel-meta` 10.5 px (section heads, row summaries, tags), `--st-fs-panel-micro` 9.5 px (table heads, section tags). Use them for anything in a side panel; ui's own panel parts use them.
+- Colours that stay the same in both themes: `--st-ink-fixed`, `--st-white-fixed`, `--st-gray-fixed`, `--st-gray-2-fixed`, for text on ramp chips and type colours, the white logo strip and the QR card. Text on clay is `--st-on-clay` (white in light, ink in dark).
+- `MEASURE_NONE` (`--st-measure-none`): a room or apartment the measure says nothing about.
+- No hex value is left in `app.css` outside token blocks. `plan.css` keeps the drawing colours that `PLAN_SPEC.md` fixes.
+
 ## Results and measures
 
 - **Results under the canvas:** `AppShell` `bottom` (content), `bottomTitle` (default "Results"), `bottomCount` (a ReactNode: the number in `<b>`, shown large, then a short breakdown), `bottomHeight` (default 260). No grid; resizes by the grip on its top edge (120 to 720 px), folds to a 40 px bar; kept per app.

@@ -38,6 +38,7 @@
   --st-ramp-7: #CD7B5B;
   --st-ramp-8: #C96D4B;
   --st-ramp-9: #C5603C;
+  --st-measure-none: #3A3833;  /* MEASURE_NONE */
   --st-plan-over: var(--st-ink);
   /* lines, labels, dimensions, the canvas grid */
   --st-plan-wall: var(--st-ink);

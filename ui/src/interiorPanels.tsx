@@ -4,7 +4,7 @@
 // it), the colours of a measure on the plan and what they mean, and what the plan draws for each measure.
 import { useId, useMemo } from "react";
 import type { ReactNode } from "react";
-import { rampColour, roomGroup } from "./plan";
+import { MEASURE_NONE, rampColour, roomGroup } from "./plan";
 import type { RoomGroup } from "./plan";
 import { PlanPreview } from "./planDraw";
 import type { Pt } from "./planGeom";
@@ -58,7 +58,7 @@ export function betterShare(pool: number[], v: number | null, better: "high" | "
 }
 
 // ---------------------------------------------------------------- the colours of a measure on the plan
-const NO_SCORE = "#3A3833";   // a room the measure says nothing about (the board's neutral)
+const NO_SCORE = MEASURE_NONE;   // a room the measure says nothing about (plan.ts)
 const DAY = new Set(["Living room", "Studio", "Bedroom", "Children"]);
 
 function newMeasureFill(plan: InteriorPlan, m: InteriorMeasure, row: InteriorRow | null | undefined, none: string) {
