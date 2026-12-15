@@ -1085,6 +1085,9 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: no
 /* ---- small shared parts (parts.tsx, 2026-12-15) ---- */
 /* panel tabs: the tab in use in ink, clay is the selected mark only */
 .st-tab.active::after { background: var(--st-ink); }
+.st-tab { white-space: nowrap; }
+.st-side .st-tab { padding-left: 9px; padding-right: 9px; } /* three tabs with counts fit a 320 px panel */
+.st-side .st-tab.active::after { left: 6px; right: 6px; }
 .st-tab:disabled { color: var(--st-mute-2); cursor: default; }
 .st-tab-count { margin-left: 6px; font: 500 10px var(--st-mono); color: var(--st-gray); font-variant-numeric: tabular-nums; }
 /* read-only tag: mono on a hairline, never filled */

@@ -48,4 +48,4 @@ Canvas navigation and legends are the same in every app. The behaviour and the p
 22. Panel tabs (`Tabs`) switch the content of one panel; the tab in use is in ink with an ink underline.
 23. Read-only words and numbers are a `Tag`, never filled and never clickable; `.st-chip` is for filters only. An action with one icon is an `IconButton` with its name as tooltip; Add and similar inline actions are `st-btn--ghost st-btn--sm`.
 24. A Section tag is a short fact: title and tag together at most 24 characters. Longer words go in `note`.
-25. Stale states ("out of date") use `--st-warn`; `--st-error` is only for a failed run or invalid input.
+25. Stale states ("out of date") and partial results ("only the smaller variant fits", "none fits") use `--st-warn`, as a line of text or a `Tag tone="warn"`; `--st-error` is only for a failed run or invalid input. A low value is never clay text: the number is in ink, its good or bad is the ramp (`rampColour`) as a chip or bar. A fallback drawn as a dashed outline is dashed in `--st-line`, not in clay.
