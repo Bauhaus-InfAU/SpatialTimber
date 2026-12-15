@@ -28,7 +28,7 @@ import { onStructure, structureNow } from "../../parts/structureLayer";
 import { buildExtension, EXT_M, storeysShown, wallSlabs } from "./build";
 import { hitAlong, pickSlab, tipOf } from "./hover";
 import { colours, dashColour, unitAt } from "./colours";
-import { buildDetail, detailedOf } from "./detail";
+import { buildDetail, defaultStyle, detailedOf, wallsOf } from "./detail";
 
 /** how often the missing hatch's drift is drawn (ms): slow, so a few frames a second more than suffice */
 const HATCH_MS = 50;
@@ -97,6 +97,28 @@ function stillHatchMaterial(a: number, angleDeg: number, pitch: number, width: n
   });
 }
 
+/** A hatched top (the plan's CLT): each vertex's colour as the ground, 45 degree lines in `line` every `pitch` metres,
+ *  `width` wide, in plan (x, z). Opaque, still. */
+function planHatchMaterial(line: string, pitch: number, width: number): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { uL: { value: new THREE.Color(line) }, uPitch: { value: pitch }, uWidth: { value: width } },
+    vertexColors: true,
+    vertexShader: /* glsl */ `varying vec3 vP; varying vec3 vCol;
+      void main() { vP = position; vCol = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `uniform vec3 uL; uniform float uPitch; uniform float uWidth;
+      varying vec3 vP; varying vec3 vCol;
+      void main() {
+        float s = (vP.z - vP.x) * 0.70710678;
+        float d = abs(fract(s / uPitch) - 0.5) * uPitch;
+        float aa = fwidth(s) * 0.75;
+        float on = smoothstep(0.5 * uPitch - 0.5 * uWidth - aa, 0.5 * uPitch - 0.5 * uWidth + aa, d);
+        gl_FragColor = vec4(mix(vCol, uL, on), 1.0);
+        #include <colorspace_fragment>
+      }`,
+    side: THREE.DoubleSide,
+  });
+}
+
 export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }: {
   built: BuiltStoreys;
   frame: StoreysFrame;
@@ -134,10 +156,11 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
   // the selected apartments with an interior: drawn at the plan's detail (detail.ts) instead of their room boxes
   const detailed = useMemo(() => detailedOf(data, walls), [data, walls]);
   const ext3d = useMemo(() => buildExtension(data, C, built.h, side, hoverApt ? { apt: hoverApt, room: hoverRoom } : null, detailed), [data, C, built.h, side, hoverApt, hoverRoom, detailed]);
+  const style = useMemo(() => defaultStyle(C.T), [C.T]);
   const detail = useMemo(() => {
     if (!detailed.size) return [];
     return ext3d.storeys.map((_, fi) => {
-      const d = buildDetail(data, fi, detailed, C, built.h, side, hoverApt ? { apt: hoverApt, room: hoverRoom } : null);
+      const d = buildDetail(data, fi, detailed, C, built.h, side, hoverApt ? { apt: hoverApt, room: hoverRoom } : null, style);
       if (!d) return null;
       const mk = (l: { positions: Float32Array; colors: Float32Array }) => {
         if (!l.positions.length) return null;
@@ -147,10 +170,10 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
         g.computeBoundingSphere();
         return g;
       };
-      return { faces: mk(d.faces), glass: mk(d.glass), lines: mk(d.lines), furniture: mk(d.furniture), triangles: (d.faces.positions.length + d.glass.positions.length) / 9 };
+      return { faces: mk(d.faces), glass: mk(d.glass), hatched: mk(d.hatched), wash: mk(d.wash), fat: d.fat, triangles: (d.faces.positions.length + d.glass.positions.length + d.hatched.positions.length + d.wash.positions.length) / 9 };
     });
-  }, [detailed, ext3d, data, C, built.h, side, hoverApt, hoverRoom]);
-  useEffect(() => () => detail.forEach((d) => { d?.faces?.dispose(); d?.glass?.dispose(); d?.lines?.dispose(); d?.furniture?.dispose(); }), [detail]);
+  }, [detailed, ext3d, data, C, built.h, side, hoverApt, hoverRoom, style]);
+  useEffect(() => () => detail.forEach((d) => { d?.faces?.dispose(); d?.glass?.dispose(); d?.hatched?.dispose(); d?.wash?.dispose(); }), [detail]);
   const geos = useMemo(() => ext3d.storeys.map((s) => {
     const mk = (pos: Float32Array, col?: Float32Array) => {
       const g = new THREE.BufferGeometry();
@@ -187,8 +210,9 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
     facade: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: T.analysis.facadeOpacity, depthWrite: false }),
     detail: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide }),
     glass: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: T.detail.glassOpacity, depthWrite: false }),
-    furniture: new THREE.LineBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: T.detail.furnitureOpacity }),
-  }), [T, H, walls]);
+    hatched: planHatchMaterial(style.hatch?.line ?? T.detail.furniture, style.hatch?.pitchM ?? 0.06, style.hatch?.widthM ?? 0.012),
+    wash: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: style.wash?.opacity ?? 0.09, depthWrite: false }),
+  }), [T, H, walls, style]);
   useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
 
   // the hatch's drift: drawn a few times a second while a missing box is on screen (the canvas renders on demand)
@@ -445,6 +469,17 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
         out.sort((a, b2) => a.d - b2.d);
         return out[k] ?? null;
       },
+      // an apartment's doors as the plan's walls give them (wallsOf), with its storey's panels, for a check of the door
+      // marks on real data
+      doors: (id: string) => {
+        const a = data.model.apartments.find((x) => x.id === id);
+        const fi = a ? data.model.layouts.findIndex((l) => l.floor === a.floor) : -1;
+        const fl = data.floors[fi];
+        const w = fl ? wallsOf(fl.input, data) : null;
+        if (!w) return null;
+        const plan = fl.input.units.find((u) => u.apt === id)?.plan;
+        return { storey: fi, doors: w.doors[id] ?? [], planDoors: plan ? plan.doors.length : null, bearing: w.shapes.bearing, light: w.shapes.light };
+      },
       // the apartments without an interior (no design shown), with their storey
       unfurnished: () => data.model.apartments.filter((a) => !data.model.shown[a.id]?.drawing).map((a) => {
         const storey = data.model.layouts.findIndex((l) => l.floor === a.floor);
@@ -478,8 +513,11 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
             {g.shaft && <mesh geometry={g.shaft} material={mats.shaft} raycast={noRaycast} renderOrder={2} />}
             {g.missing && <mesh geometry={g.missing} material={mats.missing} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} renderOrder={3} />}
             {detail[i]?.faces && <mesh geometry={detail[i]!.faces!} material={mats.detail} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} />}
-            {detail[i]?.lines && <lineSegments geometry={detail[i]!.lines!} material={mats.line} raycast={noRaycast} />}
-            {detail[i]?.furniture && <lineSegments geometry={detail[i]!.furniture!} material={mats.furniture} raycast={noRaycast} renderOrder={1} />}
+            {detail[i]?.hatched && <mesh geometry={detail[i]!.hatched!} material={mats.hatched} raycast={noRaycast} />}
+            {detail[i]?.wash && <mesh geometry={detail[i]!.wash!} material={mats.wash} raycast={noRaycast} renderOrder={1} />}
+            {detail[i]?.fat.map((f, k) => (
+              <Line key={`f${k}`} points={f.pts} segments color={f.colour} lineWidth={f.px} transparent={f.opacity < 1} opacity={f.opacity} raycast={noRaycast} renderOrder={3} toneMapped={false} />
+            ))}
             {detail[i]?.glass && <mesh geometry={detail[i]!.glass!} material={mats.glass} raycast={noRaycast} renderOrder={2} />}
             {g.hatch && <mesh geometry={g.hatch} material={mats.hatch} raycast={noRaycast} renderOrder={1} />}
             {g.hatchGhost && <mesh geometry={g.hatchGhost} material={mats.hatchGhost} raycast={noRaycast} renderOrder={3} />}
@@ -488,8 +526,8 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
             {!walls && ([[s.dashed, dash.halo.opacity], [s.dashedGhost, T.ghost.edgeOpacity * dash.halo.opacity], ...(i === lowest ? [[s.foot, dash.halo.opacity], [s.footGhost, T.ghost.edgeOpacity * dash.halo.opacity]] : [])] as [[number, number, number][], number][]).map(([pts, op], k) => pts.length > 1 && (
               <group key={k}>
                 {/* the halo: a soft dark band under the dashes only (the same dash pattern), its gaps empty */}
-                <Line points={pts} segments color={dash.halo.colour} lineWidth={dash.halo.widthPx} transparent opacity={op} depthWrite={false} dashed dashSize={dash.dashM} gapSize={dash.gapM} raycast={noRaycast} renderOrder={4} />
-                <Line points={pts} segments color={white} lineWidth={dash.widthPx} dashed dashSize={dash.dashM} gapSize={dash.gapM} raycast={noRaycast} renderOrder={5} />
+                <Line points={pts} segments color={dash.halo.colour} lineWidth={dash.halo.widthPx} transparent opacity={op} depthWrite={false} dashed dashSize={dash.dashM} gapSize={dash.gapM} raycast={noRaycast} renderOrder={4} toneMapped={false} />
+                <Line points={pts} segments color={white} lineWidth={dash.widthPx} dashed dashSize={dash.dashM} gapSize={dash.gapM} raycast={noRaycast} renderOrder={5} toneMapped={false} />
               </group>
             ))}
             {hover?.i === i && tip && (
@@ -497,7 +535,7 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
                 <Tip3D x={0} y={0} {...tip} />
               </Html>
             )}
-            {(marks.get(i)?.length ?? 0) > 1 && <Line points={marks.get(i)!} segments color={SITE_3D[dark ? "dark" : "light"].pick.line} lineWidth={3} raycast={noRaycast} renderOrder={6} />}
+            {(marks.get(i)?.length ?? 0) > 1 && <Line points={marks.get(i)!} segments color={SITE_3D[dark ? "dark" : "light"].pick.line} lineWidth={3} raycast={noRaycast} renderOrder={6} toneMapped={false} />}
           </group>
         );
       })}
