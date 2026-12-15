@@ -108,9 +108,9 @@ export function ArchivePanel({ cases, current, onPick, onLit }: { cases: Case[] 
                 <div key={g.t} className="fu-group">
                   <div className="fu-group-head"><span>{g.t[0]}-ROOM</span><i /><span>{g.cs.length}</span></div>
                   {g.cs.map((c) => { const wk = weakest(c), l = lit?.c === c.id ? lit.r : null; return (
-                    <button key={c.id} className={"fu-case" + (c.id === current ? " active" : "")} onClick={() => onPick(c)} aria-current={c.id === current ? "true" : undefined} title={`Load plan ${c.id}`}>
+                    <button key={c.id} className="fu-case st-row" data-selected={c.id === current ? "" : undefined} onClick={() => onPick(c)} aria-current={c.id === current ? "true" : undefined} title={`Load plan ${c.id}`}>
                       <Thumb c={c} lit={l} />
-                      <span className="fu-case-text"><span><b>{caseArea(c).toFixed(0)} m²</b> <span className="fu-case-id">{c.id}</span></span>
+                      <span className="fu-case-text"><span className="st-row-title"><b>{caseArea(c).toFixed(0)} m²</b> <span className="fu-case-id">{c.id}</span></span>
                         <Strip c={c} lit={l} onLit={(r) => light(c, r)} />
                         {l ? (() => { const r = c.rooms.find((x) => x.id === l)!; return <span className="fu-case-lit">{roomLabel(r.type)} · {r.area.toFixed(1)} m² · <b>{fmt1(r.score ?? 0)}</b></span>; })() : null}
                       </span>

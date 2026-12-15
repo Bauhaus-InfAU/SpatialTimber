@@ -287,7 +287,7 @@ const PANEL_FOLD_AT = 150, PANEL_OVER_MAX = 900, PANEL_PULSE_MS = 1000;
 const viewW = () => (typeof window === "undefined" ? 1440 : window.innerWidth);
 const dockMax = (vw: number) => Math.max(PANEL_MAX, Math.round(vw * 0.25));
 const overMax = (vw: number) => Math.max(dockMax(vw), Math.min(PANEL_OVER_MAX, Math.round(vw * 0.7)));
-function usePanelState(key: string, width: number) {
+function usePanelState(key: string, width: number, defaultOpen = true) {
   // stored only once the visitor resizes or collapses, with the default it was made against: when an app changes its
   // default width, a width kept against an older default (or stored before the default was kept) gives way to the new one
   const read = (): { open: boolean; width: number } => {
@@ -295,7 +295,7 @@ function usePanelState(key: string, width: number) {
       const v = JSON.parse(localStorage.getItem(key) ?? "");
       if (typeof v?.width === "number") return { open: v.open !== false, width: v.base === width ? v.width : width };
     } catch { /* first visit */ }
-    return { open: true, width };
+    return { open: defaultOpen, width };
   };
   const [st, setState] = useState(read);
   const setSt = (next: { open: boolean; width: number }) => {
@@ -312,8 +312,10 @@ function usePanelState(key: string, width: number) {
  *  the canvas with a shadow, up to 900 px (or 70 % of the screen). `pulse`: when the number changes the panel's edge
  *  lights for a second (only lit, not animated, with reduced motion). Width and open state are kept per app in the
  *  browser. Used by `AppShell`; an app does not place it itself. */
-function Panel({ app, side, slot = side, title, badge, mark, head, pulse, open, onOpen, width, children }: { app: string; side: Side; slot?: string; title: string; badge?: ReactNode; mark?: ReactNode; head?: ReactNode; pulse?: number; open?: boolean; onOpen?: (open: boolean) => void; width: number; children: ReactNode }) {
-  const [own, setOwn] = usePanelState(`spatialtimber.${app}.panel.${slot}`, width);
+function Panel({ app, side, slot = side, title, badge, mark, head, pulse, open, onOpen, defaultOpen = true, width, children }: { app: string; side: Side; slot?: string; title: string;
+  /** folded on a first visit (the studio's Variants, 2026-12-15); the visitor's own fold or open is kept after that */
+  defaultOpen?: boolean; badge?: ReactNode; mark?: ReactNode; head?: ReactNode; pulse?: number; open?: boolean; onOpen?: (open: boolean) => void; width: number; children: ReactNode }) {
+  const [own, setOwn] = usePanelState(`spatialtimber.${app}.panel.${slot}`, width, defaultOpen);
   // `open`/`onOpen` make the open state controlled (an app opens a folded panel from outside); the width stays the panel's
   const st = open === undefined ? own : { ...own, open };
   const setSt = (next: { open: boolean; width: number }) => { setOwn(next); if (next.open !== st.open) onOpen?.(next.open); };
@@ -583,7 +585,7 @@ export function RunButton({ state = "idle", label = "Generate", estimate, messag
       title={blocked && typeof reason === "string" ? reason : undefined}>
       <Icon name={icon} />
       <span className="st-runbtn-msg">{label}</span>
-      {blocked ? (reason ? <span className="st-runbtn-detail">{reason}</span> : null) : estimate ? <span className="st-runbtn-detail">{estimate}</span> : null}
+      {blocked ? (reason ? <span className="st-runbtn-detail" title={typeof reason === "string" ? reason : undefined}>{reason}</span> : null) : estimate ? <span className="st-runbtn-detail" title={typeof estimate === "string" ? estimate : undefined}>{estimate}</span> : null}
     </button>
   );
   if (!menu) return main;

@@ -2,7 +2,7 @@
 // and without a box (head A), the rooms as blocks by area in their score colour, every room with its score large
 // (the room list, "score leads"), and for a selected room its score, what does not fit and why, drawn from the engine's
 // own library. Every number and reason comes from the engine's answer and the pinned library; nothing is invented.
-import { Icon, Tag, inkOn, rampColour, roomGroup } from "@spatialtimber/ui";
+import { Icon, RankTable, Tag, inkOn, rampColour, roomGroup } from "@spatialtimber/ui";
 import type { LibEntry, Pt, Rules, Variant } from "./engine/types";
 import { ROOM_TYPES, area, bounds, furnisherName, pieceName, roomLabel } from "./model";
 import type { Step } from "./engine/types";
@@ -82,21 +82,19 @@ export function ScoreLabel({ v, furnished }: { v: RoomVerdict | undefined; furni
 // ---- the room list (boards R1, R3, R5): every room, its plan colour, name, area and its score label. This replaces the "score leads" list. The engine's reason shows as the row's tooltip.
 export function RoomList({ plan, verdict, selId, onSel }: { plan: Plan; verdict: Record<string, RoomVerdict>; selId: string | null; onSel: (id: string) => void }) {
   return (
-    <ul className="fu-rl">
+    <div className="fu-rl st-rows">
       {plan.rooms.map((r) => {
         const v = verdict[r.id], f = !!furnisherName(r.type);
         return (
-          <li key={r.id}>
-            <button className={"fu-rl-row" + (selId === r.id ? " active" : "") + (f ? "" : " plain")} onClick={() => onSel(r.id)} title={v ? reasonOf(v) ?? undefined : undefined}>
+            <button key={r.id} className={"fu-rl-row st-row" + (f ? "" : " plain")} data-selected={selId === r.id ? "" : undefined} onClick={() => onSel(r.id)} title={v ? reasonOf(v) ?? undefined : undefined}>
               <i className="fu-swatch" data-room={roomGroup(r.type)} />
-              <span className="fu-rl-name">{roomLabel(r.type)}</span>
+              <span className="fu-rl-name st-row-title">{roomLabel(r.type)}</span>
               <span className="fu-rl-area">{area(r.polygon).toFixed(1)} m²</span>
               <ScoreLabel v={v} furnished={f} />
             </button>
-          </li>
         );
       })}
-    </ul>
+    </div>
   );
 }
 
@@ -132,14 +130,13 @@ export function PieceDetail({ room, v, i, moved, broken }: { room: Room; v: Room
         </dl>
       </div>
       {ss.length ? (
-        <table className="fu-ptable">
-          <thead><tr><th /><th>Piece</th><th>Positions</th><th>× Weight</th><th>Pts</th></tr></thead>
-          <tbody>{ss.map((x, k) => (
-            <tr key={k} className={k === i ? "on" : ""}><td>{k + 1}</td>
-              <td><b>{pieceName(x.furnitureName)}</b>{x.usedFallback ? <span className="fu-warn-l">only the smaller variant fits</span> : null}</td>
-              <td>{pos(x)} found</td><td>{x.nodeScore.toFixed(2)} × {Math.round(x.levelWeight * 100)} %</td><td><b>{pts(x)}</b></td></tr>
-          ))}</tbody>
-        </table>
+        // the room's pieces in ui's RankTable (it carries the one selected mark); chips by value, the highest clay, as the score ramp
+        <div className="fu-ptable"><RankTable lead="Piece" ramp="high" selected={String(i)}
+          columns={[{ key: "pos", label: "Positions", sortable: false }, { key: "pts", label: "Pts", sortable: false }]}
+          rows={ss.map((x, k) => ({ id: String(k), n: k + 1,
+            lead: <span className="fu-ptable-name"><b>{pieceName(x.furnitureName)}</b>{x.usedFallback ? <span className="fu-warn-l">smaller variant only</span> : null}</span>, title: `${x.nodeScore.toFixed(2)} × ${Math.round(x.levelWeight * 100)} % = ${pts(x)} points`,
+            values: { pos: pos(x), pts: pts(x) },
+            text: { pos: String(pos(x)), pts: String(pts(x)) } }))} /></div>
       ) : null}
     </div>
   );

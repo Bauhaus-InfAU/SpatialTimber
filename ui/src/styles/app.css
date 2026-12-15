@@ -995,7 +995,6 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
    clay wash. The chevron says open, clay says on the canvas now.
    ================================================================== */
 .st-row { position: relative; min-width: 0; border: 1px solid var(--st-hair); border-radius: 10px; background: var(--st-card); }
-.st-row[data-fold]:hover, .st-row--value:hover { border-color: color-mix(in srgb, var(--st-ink) 26%, transparent); }
 .st-row[data-selected] { box-shadow: inset 3px 0 0 var(--st-clay); }
 .st-row-head { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 9px 12px; cursor: pointer; border-radius: 10px; }
 .st-row-head:focus-visible, .st-sec-btn:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 1px; }
@@ -1078,7 +1077,7 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
 .st-side-fill { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 /* measure rows boxed like every row; hover brightens the hairline only; the others stay at full strength */
 .st-perf[data-look="row"] { border-color: var(--st-hair); background: var(--st-card); }
-button.st-perf[data-look="row"]:hover, button.st-perf:hover { border-color: color-mix(in srgb, var(--st-ink) 26%, transparent); }
+button.st-perf:not([data-look="row"]):hover { border-color: color-mix(in srgb, var(--st-ink) 26%, transparent); }
 button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: none; }
 :has(> .st-perf[data-look="row"][data-selected]) > .st-perf[data-look="row"]:not([data-selected]) { opacity: 1; }
 
@@ -1198,7 +1197,10 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: no
    the row-look measures alike, in every panel. ---- */
 :is(.st-row, .st-perf[data-look="row"]) { border-color: transparent; background: transparent; border-radius: 0; box-shadow: none; }
 .st-rows, .st-ar-perf-list { gap: 0; }
-:is(.st-row[data-fold], .st-row--value, button.st-perf[data-look="row"]):hover { border-color: transparent; background: color-mix(in srgb, var(--st-ink) 4%, transparent); }
+/* a row that is a button picks (button.st-row, e.g. a room list): the same plain row, pressable */
+button.st-row { appearance: none; font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer; }
+button.st-row:focus-visible { outline: 2px solid var(--st-clay); outline-offset: -2px; }
+:is(.st-row[data-fold], .st-row--value, button.st-perf[data-look="row"], button.st-row):not([data-selected]):hover { background: color-mix(in srgb, var(--st-ink) 4%, transparent); }
 :is(.st-row, .st-perf[data-look="row"]) + :is(.st-row, .st-perf[data-look="row"]), .st-ar-perf-item + .st-ar-perf-item > .st-perf[data-look="row"] { border-top-color: var(--st-hair); }
 :is(.st-row, .st-perf[data-look="row"])[data-selected]:not([hidden]) { border: 1px solid var(--st-line); border-radius: 10px; background: var(--st-card); box-shadow: inset 3px 0 0 var(--st-clay), var(--st-shadow-sm); margin: 6px 0; }
 :is(.st-row, .st-perf[data-look="row"])[data-selected] + :is(.st-row, .st-perf[data-look="row"]):not([hidden]),
@@ -1207,3 +1209,26 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: no
 .st-mx-prog { gap: 0; }
 .st-mx-stp { border-color: transparent; background: transparent; border-radius: 0; }
 .st-mx-stp + .st-mx-stp { border-top-color: var(--st-hair); }
+/* the building layers (LayerSection) in B too: plain with hairlines, the layer being edited the raised card */
+.st-ly-sec { border-color: transparent; background: transparent; border-radius: 0; }
+.st-ly-sec + .st-ly-sec { margin-top: 0; border-top-color: var(--st-hair); }
+.st-ly-sec[data-selectable]:not([data-selected]):hover { border-color: transparent; background: color-mix(in srgb, var(--st-ink) 4%, transparent); }
+.st-ly-sec + .st-ly-sec[data-selectable]:not([data-selected]):hover { border-top-color: var(--st-hair); }
+.st-ly-sec[data-selected]:not([hidden]) { border: 1px solid var(--st-line); border-radius: 10px; background: var(--st-card); box-shadow: inset 3px 0 0 var(--st-clay), var(--st-shadow-sm); margin: 6px 0; }
+.st-ly-sec[data-selected] + .st-ly-sec:not([hidden]) { border-top-color: transparent; }
+/* a layer's value in words (Cores: "automatic, an apartment clear of the ends") wraps inside the card, right-aligned; the label keeps its width */
+.st-ly-label { flex: none; max-width: 55%; }
+.st-ly-val { white-space: normal; min-width: 0; overflow-wrap: anywhere; }
+/* the studio's panel pass (2026-12-15): a long run estimate ends in an ellipsis (its full text as the tooltip); the
+   inline done and waiting states read on a clay bar; a long measure value wraps, right-aligned, never cut; a measure
+   being worked out shows a larger, breathing "…" */
+.st-runbtn { min-width: 0; }
+.st-runbtn-msg { flex: none; white-space: nowrap; }
+.st-runbtn-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-runbtn[data-look="inline"]:is([data-state="done"], [data-state="waiting"]), .st-runbtn-more[data-look="inline"]:is([data-state="done"], [data-state="waiting"]) { background: var(--st-paper); color: var(--st-ink); border-color: transparent; }
+.st-runbtn[data-look="inline"]:is([data-state="done"], [data-state="waiting"]) .st-runbtn-detail { color: var(--st-ink-2); }
+.st-perf-head > .st-perf-name { flex: none; max-width: 60%; }
+.st-perf-num { white-space: normal; min-width: 0; text-align: right; }
+.st-perf[data-waiting] .st-perf-num { font-size: 18px; line-height: 1; letter-spacing: .12em; animation: st-pulse 1s var(--st-ease) infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .st-perf[data-waiting] .st-perf-num { animation: none; } }
+.st-ly-acts .st-btn svg { width: 13px; height: 13px; flex: none; }

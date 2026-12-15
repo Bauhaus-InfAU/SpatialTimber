@@ -145,14 +145,13 @@ export function RulesPanel({ base, rules, weights, apt, pdf, onRules, onWeights,
         <span>Fallback</span><span>a smaller piece when one fits nowhere, {r.fallbacks.penaltyPoints} points off</span>
         <button className="st-btn st-btn--ghost st-btn--sm fu-how-more" onClick={() => openHowItWorks(SCORE_SECTION)}><Icon name="info" /><span>How scoring works</span></button>
       </div>
+      {/* the rooms as ui fold rows (one panel behaviour, 2026-12-15): the chevron says open; opening a room shows nothing on the canvas, so no selected mark */}
       <div className="fu-rrooms st-rows">
         {ROOMS.filter((rm) => r.pipeline[rm.key]).map((rm) => {
           const steps = r.pipeline[rm.key], on = room === rm.key, n = steps.length;
           const w = weights[rm.key] ?? defaultWeights(rm.key, n), sw = w.reduce((s, v) => s + v, 0) || 1;
           return (
-            <div key={rm.key} className="fu-rroom" data-rroom={rm.key}>
-              {/* a fold row (one panel behaviour, 2026-12-15): the chevron says open; opening a room shows nothing on the canvas, so no selected mark */}
-              <FoldRow title={<><i className="fu-swatch" data-room={roomGroup(rm.type)} />{rm.label}</>} open={on} onOpen={(o) => setRoom(o ? rm.key : null)}
+              <FoldRow key={rm.key} title={<><i className="fu-swatch" data-room={roomGroup(rm.type)} data-rroom={rm.key} />{rm.label}</>} open={on} onOpen={(o) => setRoom(o ? rm.key : null)}
                 summary={<span className="fu-rroom-thumbs">{steps.map((st) => { const v = entryOf(r, rm.cat, st[0], at)?.pieces[0]?.variants[0]; return v ? <VariantSvg key={st[0]} v={v} w={26} h={22} /> : null; })}</span>}
                 summaryOpen={`${n} piece${n === 1 ? "" : "s"}`}>
               {on ? (
@@ -225,7 +224,6 @@ export function RulesPanel({ base, rules, weights, apt, pdf, onRules, onWeights,
                 </div>
               ) : null}
               </FoldRow>
-            </div>
           );
         })}
       </div>
