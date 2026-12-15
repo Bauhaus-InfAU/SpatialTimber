@@ -26,8 +26,8 @@ def hashes(folder: Path) -> dict:
 
 def test_the_manifest_names_the_source_the_author_and_the_licence():
     assert MAN["repo"] == "https://github.com/Bauhaus-InfAU/SpatialTimber_DesignExplorer" and MAN["path_in_repo"] == "apartment-mix-app"
-    assert re.fullmatch(r"[0-9a-f]{40}", MAN["commit"]) and MAN["commit"].startswith("6691678f")
-    assert MAN["commit_date"].startswith("2026-12-15T00:38:28") and MAN["commit_subject"]
+    assert re.fullmatch(r"[0-9a-f]{40}", MAN["commit"]) and MAN["commit"].startswith("15b671af")
+    assert MAN["commit_date"].startswith("2026-12-15T11:32:56") and MAN["commit_subject"]
     assert MAN["author"] == "Iuliia Osintseva" and MAN["licence"]
     assert MAN["patches"] == [] and len(MAN["files"]) > 0
     assert all(re.fullmatch(r"[0-9a-f]{64}", h) for h in MAN["files"].values())

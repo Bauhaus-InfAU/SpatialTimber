@@ -129,18 +129,24 @@ function splitFloor(floor: FloorCombo, w: Wings): [FloorCombo, FloorCombo] {
   return [make(parts[0], groups[0]), make(parts[1], groups[1])];
 }
 
-/** The two wings' floors as one. */
-function mergeFloors(a: FloorLayout | undefined, b: FloorLayout | undefined, fragmentOffset: number): FloorLayout | undefined {
+/** The two wings' floors as one; a passage from a core serving both wings is corridor. */
+function mergeFloors(
+  a: FloorLayout | undefined,
+  b: FloorLayout | undefined,
+  fragmentOffset: number,
+  passages: Shape[],
+): FloorLayout | undefined {
   if (!a || !b) return undefined;
-  const corridors = [...(a.corridors ?? []), ...(b.corridors ?? [])];
+  const corridors = [...(a.corridors ?? []), ...(b.corridors ?? []), ...passages.map((p) => p.points)];
+  const passageArea = passages.reduce((s, p) => s + rectArea(boxOf(p)), 0);
   return {
     floor: a.floor,
     units: [...a.units, ...b.units.map((u) => ({ ...u, fragmentIndex: u.fragmentIndex + fragmentOffset }))],
     placedArea: a.placedArea + b.placedArea,
     leftoverArea: a.leftoverArea + b.leftoverArea,
-    ...(a.corridors || b.corridors ? { corridors } : {}),
-    ...(a.corridorArea !== undefined || b.corridorArea !== undefined
-      ? { corridorArea: (a.corridorArea ?? 0) + (b.corridorArea ?? 0) }
+    ...(a.corridors || b.corridors || passages.length ? { corridors } : {}),
+    ...(a.corridorArea !== undefined || b.corridorArea !== undefined || passages.length
+      ? { corridorArea: (a.corridorArea ?? 0) + (b.corridorArea ?? 0) + passageArea }
       : {}),
   };
 }
@@ -209,13 +215,14 @@ function solveCut(
   const a = solve(0);
   const b = solve(1);
   const offset = Math.max(0, ...a.floors.flatMap((f) => f.units.map((u) => u.fragmentIndex + 1)));
-  const floors = combination.floors.map((_f, i) => mergeFloors(a.floors[i], b.floors[i], offset));
+  const passages = wings.wings.flatMap((w) => (w.passage ? [w.passage] : []));
+  const floors = combination.floors.map((_f, i) => mergeFloors(a.floors[i], b.floors[i], offset, passages));
   return {
     floors,
     result: {
       axis: a.axis,
       fragmentCount: a.fragmentCount + b.fragmentCount,
-      corridorArea: a.corridorArea + b.corridorArea,
+      corridorArea: a.corridorArea + b.corridorArea + passages.reduce((s, p) => s + rectArea(boxOf(p)), 0),
       warnings: [...new Set([...a.warnings, ...b.warnings])],
       unplaced: a.unplaced + b.unplaced,
     },

@@ -29,7 +29,7 @@ export const STRUCTURE_SKIPPED = "outline too large";
 /** Floor's reason on an outline the apartment mix engine cannot take (neither a rectangle nor an L). */
 export const ONLY_RECT_OR_L = "only rectangular and L-shaped outlines for now";
 /** Floor's reason on an L whose cores the engine at its pin cannot split into its two wings (2026-12-15). */
-export const L_NEEDS_CORES = "each leg of the L needs a core wholly inside it: move a core, or Place from the settings";
+export const L_NEEDS_CORES = "each leg of the L needs a core wholly inside it, or one core against the seam between the legs to serve both: move a core, or Place from the settings";
 
 /** Python's round(): to the nearest whole number, a half to the even one (numpy's float64 rounds so too). */
 export function roundHalfEven(v: number): number {
@@ -128,7 +128,7 @@ export function isLShape(contours: readonly Ring[]): boolean {
 /** THE rule of what the apartment mix engine at its pin declines, in one place: why it is not asked for this outline,
  *  or null when it is. A rectangle (`isRectangle`) or an L (`isLShape`) goes to the engine. 2026-12-15: an L with
  *  cores is asked only when the engine's own `wingsOf` can split it into two wings with its cores (it declines
- *  otherwise, "An L-shaped floor needs a core in each leg"): Floor is skipped before the run with L_NEEDS_CORES instead
+ *  otherwise, "An L-shaped floor needs a core in each leg, wholly inside it, or a core against the seam between the legs to serve both"; since the pin 15b671a a core against the seam serves both wings): Floor is skipped before the run with L_NEEDS_CORES instead
  *  of failing after it. Without cores the studio's own blocker says so. Never a block: Floor is skipped with the
  *  reason. */
 export function mixDeclines(contours: readonly Ring[], cores: readonly Ring[] = []): string | null {
