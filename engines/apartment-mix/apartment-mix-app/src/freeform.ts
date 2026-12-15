@@ -415,12 +415,19 @@ function edgeHeld(geo: FloorGeometry, r: URect, u: number, a: number, b: number)
 const cloneUnit = (u: ComboUnit): ComboUnit => ({ ...u });
 const byAreaDesc = (a: ComboUnit, b: ComboUnit) => b.area - a.area;
 
-function buildGeometry(contours: Shape[], drawnCores: Shape[], program: Program): FloorGeometry {
+function buildGeometry(
+  contours: Shape[],
+  drawnCores: Shape[],
+  program: Program,
+  coreContours: Shape[] = contours,
+): FloorGeometry {
   // Flat cores carry a corridor strip along their entry edge; the engine sees
-  // core + strip as one obstacle whose faces doors may open onto.
-  const cores = drawnCores.map((c) => coreObstacle(c, contours, program));
+  // core + strip as one obstacle whose faces doors may open onto. The entry
+  // edge is judged against coreContours: the whole building when this floor
+  // is one wing of an L (wings.ts), else the floor itself.
+  const cores = drawnCores.map((c) => coreObstacle(c, coreContours, program));
   const fixedCorridors: MultiPoly = drawnCores
-    .map((c) => coreAccessStrip(c, contours, program))
+    .map((c) => coreAccessStrip(c, coreContours, program))
     .filter((p): p is Point2D[] => !!p)
     .map((p) => [toRing(p)]);
   const frame = makeFrame(
@@ -2454,12 +2461,15 @@ export function solveFreeform({
   program,
   combination,
   supportPoints,
+  coreContours,
 }: {
   contours: Shape[];
   cores: Shape[];
   program: Program;
   combination: Combination | null;
   supportPoints: SupportPoint[];
+  /** The outline the cores' entry sides are judged against, when it is not `contours` (one wing of an L, wings.ts). */
+  coreContours?: Shape[];
 }): PlacementResult {
   const warnings: string[] = [];
   const empty: PlacementResult = {
@@ -2486,7 +2496,7 @@ export function solveFreeform({
     warnings.push("No support points — seams are unanchored. Generate them in step 03.");
   }
 
-  const geo = buildGeometry(contours, cores, program);
+  const geo = buildGeometry(contours, cores, program, coreContours);
   // The brief is net; the plan is wall-to-wall. Work in geometric terms.
   const grossCombination = grossUpCombination(combination);
 

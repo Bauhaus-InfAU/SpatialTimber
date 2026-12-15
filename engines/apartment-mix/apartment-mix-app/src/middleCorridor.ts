@@ -1,3 +1,4 @@
+import { wingsOf } from "./lshape";
 import type { Point2D, Program, Shape } from "./types";
 import { GRID_STEP } from "./types";
 import { boundingBox } from "./geometry";
@@ -85,6 +86,11 @@ export function middleCorridorOf(
  */
 export function corridorAllowancePerFloor(contours: Shape[], cores: Shape[], program: Program): number {
   if (contours.length === 0) return 0;
+  // An L-shaped floor: each wing as the bar it is planned as (lshape.ts).
+  const wings = wingsOf(contours, cores);
+  if (wings && "wings" in wings) {
+    return wings.wings.wings.reduce((s, w) => s + corridorAllowancePerFloor([w.contour], w.cores, program), 0);
+  }
   const middle = middleCorridorOf(contours, cores, program);
   if (middle) return (middle.span[1] - middle.span[0]) * middle.width;
   const box = boundingBox(contours.flatMap((c) => c.points));

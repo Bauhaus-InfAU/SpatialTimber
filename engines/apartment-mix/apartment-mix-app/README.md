@@ -191,6 +191,12 @@ What changed, what it measured and how to switch it off:
 
 - Assumes a slab-like plan with all cores on one long edge (the frame flips
   automatically for cores on the other edge or for y-axis buildings).
+- L-shaped plans (a right-angled outline with six corners and one inner
+  corner) are cut at the inner corner into two bars, each needing a core wholly
+  inside it; each bar is planned as above and the floors are merged
+  (`lshape.ts`, `wings.ts`). Only Apartments-first plans them; Fragments
+  declines an L. Other outlines (U, T, more corners, turned) still use one
+  frame along the bounding box.
 - The snap moves walls that end on a facade; interior walls and the horizontal
   split between the two rows stay where the engine put them.
 
