@@ -54,13 +54,13 @@ export const EXT_M = {
 } as const;
 
 // ── geometry helpers (as storeys.ts) ──
-const open = (r: readonly XY[]): XY[] => (r.length > 1 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1] ? r.slice(0, -1) : [...r]);
+export const open = (r: readonly XY[]): XY[] => (r.length > 1 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1] ? r.slice(0, -1) : [...r]);
 function area(r: readonly XY[]): number {
   let s = 0;
   for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; s += a[0] * b[1] - b[0] * a[1]; }
   return s / 2;
 }
-function inside(p: XY, r: readonly XY[]): boolean {
+export function inside(p: XY, r: readonly XY[]): boolean {
   let c = false;
   for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
     const a = r[i], b = r[j];
@@ -86,7 +86,7 @@ const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 
 const hexLin = (h: string): V3 => [1, 3, 5].map((i) => lin(parseInt(h.slice(i, i + 2), 16) / 255)) as V3;
 
 /** Faces, a colour per vertex (or none: the missing boxes). */
-class Writer {
+export class Writer {
   p: number[] = [];
   c: number[] = [];
   constructor(private side: number, private coloured = true) {}
@@ -105,10 +105,10 @@ class Writer {
       }
     }
   }
-  /** A prism over plan rings from y0 to y1: its top, its sides (and its bottom when asked). */
-  prism(rings: readonly XY[][], y0: number, y1: number, hex: string, bottom = false) {
+  /** A prism over plan rings from y0 to y1: its top (in `topHex` when given), its sides (and its bottom when asked). */
+  prism(rings: readonly XY[][], y0: number, y1: number, hex: string, bottom = false, topHex = hex) {
     if (y1 - y0 < 1e-6) return;
-    this.flat(rings, y1, hex, true);
+    this.flat(rings, y1, topHex, true);
     if (bottom) this.flat(rings, y0, hex, false);
     for (const g of polygons(rings))
       for (const ring of [g.outer, ...g.holes]) {
@@ -139,7 +139,7 @@ class Writer {
 }
 
 /** Line segments, each drawn once (a shared edge of two rooms is one line, in the colour of the first). */
-class Lines {
+export class Lines {
   v: number[] = [];
   c: number[] = [];
   private seen = new Set<string>();
@@ -191,7 +191,7 @@ export const unfurnishedOf = (data: Pick<StoreysData, "model">, apt: string): bo
 
 /** The storeys of the subdivision in Cardboard, with the colours of the moment. `h` the storey's height (today's),
  *  `side` how much darker a wall turned from the light is (the city's palette). */
-export function buildExtension(data: StoreysData, c: Colours, h: number, side: number, hover: { apt: string; room: string | null } | null = null): ExtBuilt {
+export function buildExtension(data: StoreysData, c: Colours, h: number, side: number, hover: { apt: string; room: string | null } | null = null, detailed: ReadonlySet<string> = new Set()): ExtBuilt {
   const contours = data.floors[0]?.input.contours ?? [];
   const cores: (Core3d | { ring: XY[]; treads: []; landings: []; shaft: []; well: null })[] = data.cores.map(
     (r) => core3d(r, contours, h) ?? { ring: open(r), treads: [], landings: [], shaft: [], well: null },
@@ -219,7 +219,10 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
       const rooms = u.plan?.rooms ?? [];
       const box = c.apartment(u.apt);
       const on = hover?.apt === u.apt;
-      if (rooms.length && box.look !== "missing") for (const r of rooms) put(r.rings, c.room(u.apt, { key: r.key, type: r.type }), on && (hover!.room === null || hover!.room === r.key));
+      // an apartment drawn at the plan's detail keeps only its dashed line here: its walls, openings, floor and
+      // furniture come from detail.ts
+      if (detailed.has(u.apt)) { /* drawn by detail.ts */ }
+      else if (rooms.length && box.look !== "missing") for (const r of rooms) put(r.rings, c.room(u.apt, { key: r.key, type: r.type }), on && (hover!.room === null || hover!.room === r.key));
       else put(u.rings, box, on && hover!.room === null, c.typed(u.apt) && unfurnishedOf(data, u.apt));
       // the apartment's dashed line: along its top, down its corners, round its foot (drawn on the lowest storey shown)
       for (const ring of u.rings) {

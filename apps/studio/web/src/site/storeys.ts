@@ -23,9 +23,9 @@ import { pickWords } from "../studio/floorView";
 
 export const STOREY_M = 2.8;      // the briefs' storey height (DESIGN.md 5.2), when the building inputs give none
 export const DECK_M = 0.26;       // the timber deck's thickness
-const DOOR_HEAD_M = 2.1;
-const SILL_M = 0.9;
-const WINDOW_HEAD_M = 2.3;
+export const DOOR_HEAD_M = 2.1;
+export const SILL_M = 0.9;
+export const WINDOW_HEAD_M = 2.3;
 const THIN_M = 0.07;
 const FACADE_M = 0.3;             // Floor: the facade and the walls between apartments, before any interior is drawn
 const PARTITION_M = 0.12;              // a wall that does not carry, drawn thin (Walls)

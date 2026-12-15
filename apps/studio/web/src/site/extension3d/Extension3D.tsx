@@ -1,7 +1,8 @@
 // The storeys on the roof in style A "Cardboard" (ui's EXTENSION_3D; build.ts, colours.ts), the extension's 3D view, after
 // the old demonstrator's semi-transparent style. It keeps Storeys3D's behaviour: the 2D to 3D move (`spread`), the floor
 // selector, a click selects a storey, then an apartment or a room. A storey picked: only that storey is drawn. Apartments
-// selected: only their storeys are drawn, the selected apartments solid in their room colours, the others there ghosts
+// selected: only their storeys are drawn, the selected apartments at the plan's detail (detail.ts: walls by kind with
+// cut tops, windows, doors, the floor in the room colours, the furniture; no ceiling), the others there ghosts
 // (faces near transparent, their outline kept); a room selected is outlined in clay all round. Every apartment carries
 // the same white dashed outline. By default the apartments in their type colours; a measure shown overrides the colours
 // (ghosts stay ghosts); a missing apartment or value is no face but a hatch that drifts slowly (standing still under
@@ -27,6 +28,7 @@ import { onStructure, structureNow } from "../../parts/structureLayer";
 import { buildExtension, EXT_M, storeysShown, wallSlabs } from "./build";
 import { hitAlong, tipOf } from "./hover";
 import { colours, dashColour, unitAt } from "./colours";
+import { buildDetail, detailedOf } from "./detail";
 
 /** how often the missing hatch's drift is drawn (ms): slow, so a few frames a second more than suffice */
 const HATCH_MS = 50;
@@ -129,7 +131,26 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
   // the hover (set by the pointer below): what lights up, baked into the faces' colours
   const [hover, setHover] = useState<{ i: number; apt: string; room: string | null; wall?: number; at: [number, number, number] } | null>(null);
   const hoverApt = hover && hover.wall === undefined ? hover.apt : null, hoverRoom = hover?.room ?? null;
-  const ext3d = useMemo(() => buildExtension(data, C, built.h, side, hoverApt ? { apt: hoverApt, room: hoverRoom } : null), [data, C, built.h, side, hoverApt, hoverRoom]);
+  // the selected apartments with an interior: drawn at the plan's detail (detail.ts) instead of their room boxes
+  const detailed = useMemo(() => detailedOf(data, walls), [data, walls]);
+  const ext3d = useMemo(() => buildExtension(data, C, built.h, side, hoverApt ? { apt: hoverApt, room: hoverRoom } : null, detailed), [data, C, built.h, side, hoverApt, hoverRoom, detailed]);
+  const detail = useMemo(() => {
+    if (!detailed.size) return [];
+    return ext3d.storeys.map((_, fi) => {
+      const d = buildDetail(data, fi, detailed, C, built.h, side, hoverApt ? { apt: hoverApt, room: hoverRoom } : null);
+      if (!d) return null;
+      const mk = (l: { positions: Float32Array; colors: Float32Array }) => {
+        if (!l.positions.length) return null;
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(l.positions, 3));
+        g.setAttribute("color", new THREE.BufferAttribute(l.colors, 3));
+        g.computeBoundingSphere();
+        return g;
+      };
+      return { faces: mk(d.faces), glass: mk(d.glass), lines: mk(d.lines), furniture: mk(d.furniture), triangles: (d.faces.positions.length + d.glass.positions.length) / 9 };
+    });
+  }, [detailed, ext3d, data, C, built.h, side, hoverApt, hoverRoom]);
+  useEffect(() => () => detail.forEach((d) => { d?.faces?.dispose(); d?.glass?.dispose(); d?.lines?.dispose(); d?.furniture?.dispose(); }), [detail]);
   const geos = useMemo(() => ext3d.storeys.map((s) => {
     const mk = (pos: Float32Array, col?: Float32Array) => {
       const g = new THREE.BufferGeometry();
@@ -163,6 +184,9 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
     hatchGhost: stillHatchMaterial(T.ghost.edgeOpacity, T.unfurnished.angleDeg, T.unfurnished.spacingM, T.unfurnished.widthM),
     line: new THREE.LineBasicMaterial({ vertexColors: true, toneMapped: false }),
     fadedLine: new THREE.LineBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: T.ghost.edgeOpacity, depthWrite: false }),
+    detail: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide }),
+    glass: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: T.detail.glassOpacity, depthWrite: false }),
+    furniture: new THREE.LineBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: T.detail.furnitureOpacity }),
   }), [T, H, walls]);
   useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
 
@@ -323,7 +347,7 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
   useEffect(() => {
     const w = window as unknown as { __ext3d?: unknown };
     w.__ext3d = {
-      triangles: ext3d.triangles,
+      triangles: ext3d.triangles + detail.reduce((s2, d) => s2 + (d?.triangles ?? 0), 0),
       where: () => {
         const top = groups.current[n - 1], low = groups.current[0];
         if (!top || !low) return null;
@@ -405,7 +429,7 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
       }),
     };
     return () => { delete w.__ext3d; };
-  }, [ext3d, data, built, n, camera, gl]);
+  }, [ext3d, detail, data, built, n, camera, gl]);
 
   const dash = T.apartmentLine;
   const white = dashColour(T);
@@ -426,6 +450,10 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
             {slabs?.[i] && <mesh geometry={slabs[i]!.geo} material={mats.solid} onPointerMove={onWall(i)} onPointerOut={onOut} />}
             {g.shaft && <mesh geometry={g.shaft} material={mats.shaft} raycast={noRaycast} renderOrder={2} />}
             {g.missing && <mesh geometry={g.missing} material={mats.missing} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} renderOrder={3} />}
+            {detail[i]?.faces && <mesh geometry={detail[i]!.faces!} material={mats.detail} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} />}
+            {detail[i]?.lines && <lineSegments geometry={detail[i]!.lines!} material={mats.line} raycast={noRaycast} />}
+            {detail[i]?.furniture && <lineSegments geometry={detail[i]!.furniture!} material={mats.furniture} raycast={noRaycast} renderOrder={1} />}
+            {detail[i]?.glass && <mesh geometry={detail[i]!.glass!} material={mats.glass} raycast={noRaycast} renderOrder={2} />}
             {g.hatch && <mesh geometry={g.hatch} material={mats.hatch} raycast={noRaycast} renderOrder={1} />}
             {g.hatchGhost && <mesh geometry={g.hatchGhost} material={mats.hatchGhost} raycast={noRaycast} renderOrder={3} />}
             <lineSegments geometry={g.lines} material={mats.line} raycast={noRaycast} />
