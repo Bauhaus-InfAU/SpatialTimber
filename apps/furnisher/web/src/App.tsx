@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FURNISHER_LINKS } from "./links";
 import { FURNISHER_HOW, SCORE_SECTION } from "./how";
-import { AppShell, CanvasPill, ErrorNote, Icon, RunLine, RampLegend, openHowItWorks } from "@spatialtimber/ui";
+import { AppShell, CanvasPill, ErrorNote, Icon, RunLine, RampLegend, Tag, openHowItWorks } from "@spatialtimber/ui";
 import type { EngineState } from "@spatialtimber/ui";
 import { Canvas } from "./Canvas";
 import type { PieceAction, Sel, Tool } from "./Canvas";
@@ -200,7 +200,7 @@ export function App() {
         <WallsPanel walls={doc.walls} onChange={(w) => h.apply({ ...doc, walls: w })} />
       </>}
       run={<RunLine message={engineErr ? `Engine error: ${engineErr}` : busy ? "Furnishing…" : res && nRooms ? `${res.ans.rooms.length} room${res.ans.rooms.length === 1 ? "" : "s"} furnished in ${Math.round(res.ms)} ms` : "Nothing to furnish yet: draw a room or load an apartment"}>
-        {custom || Object.keys(weights).length ? <span className="st-chip fu-chip-custom" title="The furnishing rules were changed on the rules panel">custom rules</span> : null}
+        {custom || Object.keys(weights).length ? <Tag tone="changed" title="The furnishing rules were changed on the rules panel">custom rules</Tag> : null}
       </RunLine>}
       left2={<RulesPanel key={"r" + epoch} base={rules} rules={custom} weights={weights} apt={res?.ans.aptType ?? doc.plan.aptType ?? 3} pdf={pdf} onRules={setCustom} onWeights={setWeights} onEdit={setEditing} editing={editing} focus={focus} />}
       left2Title="Furnishing rules" left2Badge={custom || Object.keys(weights).length ? "changed" : undefined}

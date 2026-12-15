@@ -7,10 +7,10 @@ import type { EditOutline, MenuEntry, OutlineShape, Pt, WallKind } from "@spatia
 import { api } from "./api";
 import type { AptType, Found, Furniture, OutlineInfo, OutlineReq, Plan, Row, SearchView, StretchItem } from "./api";
 import { TYPES } from "./api";
-import { Head, Performance, PlanLegend, RoomWaffle, Tile, measureFill } from "./Explore";
+import { Performance, PlanLegend, RoomWaffle, Tile, measureFill, perfSummary } from "./Explore";
 import type { Measure } from "./Explore";
 import type { RoomGroup } from "@spatialtimber/ui";
-import { FurnitureLayer, PlanDrawing as PlanDetail, ZoomCanvas, boundsOf, detailLevel, withClearRooms } from "@spatialtimber/ui";
+import { FurnitureLayer, Section, PlanDrawing as PlanDetail, ZoomCanvas, boundsOf, detailLevel, withClearRooms } from "@spatialtimber/ui";
 
 const G = OUTLINE_GRID;
 /** Two kinds: outer (the facade, where windows go) and inner (no windows). The search runs with fit
@@ -166,7 +166,7 @@ export function MatchLeft({ m }: { m: MatchState }) {
   return (
     <div className="st-ar-left">
       <div className="st-ar-head"><span className="st-ar-sub"><b className="st-ar-count">{same + (st ?? 0)}</b> {same} same outline · {st ?? "–"} stretched</span><span className="st-ar-headnote">ranked by furniture score</span></div>
-      <Head title="Same outline" note={<span className="st-ar-mono-v">{m.found.length || same}</span>} />
+      <Section fold look="label" title="Same outline" tag={String(m.found.length || same)} summary={String(m.found.length || same)}>
       {m.found.length ? (
         <div className="st-ar-cards">{m.found.map((f) => (
           <Tile key={f.id} plan={f.plan} fill={measureFill(f.plan, m.measure, m.rows.find((r) => r.id === f.drawing))} tag={f.failed.length ? ruleName(f.failed[0]) : "same"} value={f.furn === null ? "fails" : f.furn.toFixed(1)} selected={pickedId === f.id} onClick={() => m.setChosen(f.id)} />
@@ -176,7 +176,8 @@ export function MatchLeft({ m }: { m: MatchState }) {
           <Tile key={it.id} plan={it.placed?.plan ?? m.plans[it.id]} fill={(it.placed?.plan ?? m.plans[it.id]) ? measureFill((it.placed?.plan ?? m.plans[it.id])!, m.measure, m.rows.find((r) => r.id === it.id)) : undefined} tag="same" value={it.furn === null ? "–" : it.furn.toFixed(1)} selected={pickedId === it.id} onClick={() => m.setChosen(it.id)} />
         ))}</div>
       ) : <p className="st-ar-note">{m.err ?? "No interior of this type has exactly this outline. Change the outline, or start from a preset (right-click the canvas)."}</p>}
-      <Head title="Stretched to fit" note={<span className="st-ar-mono-v">{st ?? "–"}</span>} />
+      </Section>
+      <Section fold look="label" title="Stretched to fit" tag={String(st ?? "–")} summary={String(st ?? "–")}>
       {m.foundSt.length ? (
         <div className="st-ar-cards">{m.foundSt.map((f) => (
           <Tile key={f.id} plan={f.plan} fill={measureFill(f.plan, m.measure, m.rows.find((r) => r.id === f.drawing))} tag={stretchWords(f.dx ?? 0, f.dy ?? 0)} value={f.furn === null ? "–" : f.furn.toFixed(1)} selected={pickedId === f.id} onClick={() => m.setChosen(f.id)} />
@@ -187,6 +188,7 @@ export function MatchLeft({ m }: { m: MatchState }) {
         ))}</div>
       ) : <p className="st-ar-note">{m.info?.stretched_error ? `Stretching is not available: ${m.info.stretched_error}` : st === null ? "Reading the stretch index…" : "No interior of this type fits by stretching it by whole bands."}</p>}
       {sts.length ? <p className="st-ar-note">Other interiors widened or narrowed by whole 0.625 m bands, never through a bath, kitchen or door.{st! > sts.length ? ` The best ${sts.length} of ${st} shown.` : ""}</p> : null}
+      </Section>
       <div className="st-ar-fill" />
       <p className="st-ar-note">{m.found.length ? "Every match placed and judged on your outline. Click one to place it." : "Found while you draw and placed on your outline at once. Search judges each one there. Click one to see it."}</p>
     </div>
@@ -200,10 +202,11 @@ export function MatchRight({ m }: { m: MatchState }) {
   return (
     <div className="st-ar-right">
       <div className="st-ar-head"><span className="st-ar-headnote st-ar-headnote--ink">{c.plan.type ?? ""} · {(c.plan.area ?? c.row?.area ?? 0).toFixed(0)} m² · {c.how}</span></div>
-      <Head title="Where the area goes" note="one square = 1 m²" />
-      <RoomWaffle plan={c.plan} highlight={m.hl} onHighlight={m.setHl} />
+      <Section fold look="label" title="Where the area goes" note="One square is 1 m²." summary={`${(c.plan.area ?? c.row?.area ?? 0).toFixed(0)} m²`}>
+        <RoomWaffle plan={c.plan} highlight={m.hl} onHighlight={m.setHl} />
+      </Section>
       <div className="st-ar-rule" />
-      {row ? <><Head title="Performance" note={`vs. all ${m.rows.filter((r) => r.type === row.type).length} ${row.type} · pick one to colour the plans`} /><Performance row={row} rows={m.rows} measure={m.pinned} onMeasure={m.setMeasure} onPreview={m.setPreview} /></> : null}
+      {row ? <Section fold look="label" title="Performance" note={`Against all ${m.rows.filter((r) => r.type === row.type).length} ${row.type}. Pick one to colour the plans.`} summary={perfSummary(m.pinned, row)}><Performance row={row} rows={m.rows} measure={m.pinned} onMeasure={m.setMeasure} onPreview={m.setPreview} /></Section> : null}
       <div className="st-ar-fill" />
       <p className="st-ar-note">The ramp runs from oat (low) to clay (high) everywhere: in these bars, on the rooms of the plan and on the archive's plans. Point at a measure to see it on the plans; click to keep it, click it again to let go.</p>
     </div>

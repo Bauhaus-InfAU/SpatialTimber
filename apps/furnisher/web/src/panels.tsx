@@ -94,7 +94,7 @@ export function ArchivePanel({ cases, current, onPick, onLit }: { cases: Case[] 
   const light = (c: Case, r: string | null) => { setLit(r ? { c: c.id, r } : null); onLit(c.id === current ? r : null); };
   const any = Object.values(rg).some(Boolean);
   return (
-    <Section title="Archive" tag={cases ? `${cases.length} plans` : undefined}>
+    <Section title="Archive" tag={cases ? `${cases.length} plans` : undefined} fold summary={cases ? (current && all.some((c) => c.id === current) ? `plan ${current}` : `${cases.length} plans`) : undefined}>
       {!cases ? <p className="fu-muted">Loading the archive…</p> : (
         <>
           <div className="fu-filters">
@@ -103,7 +103,7 @@ export function ArchivePanel({ cases, current, onPick, onLit }: { cases: Case[] 
             {FILTERS.map((f) => <Hist key={f.key} label={f.label} bins={f.bins} cases={all} range={rg[f.key] ?? null} onRange={(r) => setRg({ ...rg, [f.key]: r })} />)}
           </div>
           {!list.length ? <p className="fu-muted">No plan matches. Widen a filter or clear them.</p> : (
-            <div className="fu-cases">
+            <div className="fu-cases st-scroll">
               {groups.map((g) => (
                 <div key={g.t} className="fu-group">
                   <div className="fu-group-head"><span>{g.t[0]}-ROOM</span><i /><span>{g.cs.length}</span></div>
@@ -115,7 +115,7 @@ export function ArchivePanel({ cases, current, onPick, onLit }: { cases: Case[] 
                         {l ? (() => { const r = c.rooms.find((x) => x.id === l)!; return <span className="fu-case-lit">{roomLabel(r.type)} · {r.area.toFixed(1)} m² · <b>{fmt1(r.score ?? 0)}</b></span>; })() : null}
                       </span>
                       <span className="fu-case-score"><b>{c.score != null ? c.score.toFixed(1) : "–"}</b>
-                        {wk ? <span className={(wk.score ?? 0) < 100 ? "low" : ""}>{(wk.score ?? 0) < 100 ? `${shortLabel(wk.type)} ${fmt1(wk.score ?? 0)}` : "all 100"}</span> : null}</span>
+                        {wk ? <span>{(wk.score ?? 0) < 100 ? `${shortLabel(wk.type)} ${fmt1(wk.score ?? 0)}` : "all 100"}</span> : null}</span>
                     </button>); })}
                 </div>
               ))}
@@ -136,7 +136,7 @@ function Thick({ label, value, onChange }: { label: string; value: number; onCha
 }
 export function WallsPanel({ walls, onChange }: { walls: WallSet; onChange: (w: WallSet) => void }) {
   return (
-    <Section title="Walls" tag="drawing only">
+    <Section title="Walls" tag="drawing only" fold defaultOpen={false} summary={`${walls.facade.toFixed(2)} · ${walls.boundary.toFixed(2)} · ${walls.inner.toFixed(2)} m`}>
       <div className="fu-thicks">
         <Thick label="Facade" value={walls.facade} onChange={(facade) => onChange({ ...walls, facade })} />
         <Thick label="Boundary" value={walls.boundary} onChange={(boundary) => onChange({ ...walls, boundary })} />
@@ -157,7 +157,7 @@ export function DrawPanel({ image, tool, onTool, onLoad, onChange, onRemove, onE
     fr.readAsDataURL(f);
   };
   return (
-    <Section title="Draw" tag={image ? `image ${(image.w * image.m).toFixed(1)} m wide` : undefined}>
+    <Section title="Draw" tag={image ? `image ${(image.w * image.m).toFixed(1)} m wide` : undefined} fold summary={image ? `image ${(image.w * image.m).toFixed(1)} m wide` : "no image"}>
       <div className="fu-start">
         <button className="st-btn st-btn--secondary st-btn--sm" onClick={onEmpty}>Start an empty drawing</button>
       </div>
@@ -219,7 +219,7 @@ export function ResultPanel({ plan, verdict, score, complete, sel, onSel, onType
   const room = sel?.kind === "room" ? plan.rooms.find((r) => r.id === sel.id) : null;
   const pc = sel?.kind === "piece" ? sel : null, pRoom = pc ? plan.rooms.find((r) => r.id === pc.room) : null, pv = pRoom ? verdict[pRoom.id] : undefined;
   const list = furnished.length ? (
-    <Section title="Rooms">
+    <Section title="Rooms" fold summary={`${furnished.length} room${furnished.length === 1 ? "" : "s"}`}>
       <RoomList plan={plan} verdict={verdict} selId={room?.id ?? pRoom?.id ?? null} onSel={(id) => onSel({ kind: "room", id })} />
     </Section>
   ) : null;

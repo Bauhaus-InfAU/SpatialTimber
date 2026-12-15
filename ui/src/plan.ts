@@ -63,6 +63,9 @@ export const ROOM_COLOUR_LIGHT: Record<RoomGroup, string> = {
 export const TYPE_COLOUR = { "1r": "#EBC9B7", "2r": "#D97757", "3r": "#788C5D", "4r": "#6A9BCC", "5r": "#CF9F52" } as const;
 
 /** The measure ramp, low to high, ten steps: oat to clay (the old demonstrator's). */
+/** A room or apartment the measure says nothing about: the dark neutral under the ramp (also --st-measure-none). */
+export const MEASURE_NONE = "#3A3833";
+
 export const MEASURE_RAMP = ["#EAD9C6", "#E6CCB7", "#E2BEA7", "#DEB198", "#DAA389", "#D59679", "#D1886A", "#CD7B5B", "#C96D4B", "#C5603C"] as const;
 
 /** The ramp's colour for a value between `lo` and `hi` (clamped). */

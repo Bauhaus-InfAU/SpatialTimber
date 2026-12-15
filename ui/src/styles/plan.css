@@ -38,6 +38,7 @@
   --st-ramp-7: #CD7B5B;
   --st-ramp-8: #C96D4B;
   --st-ramp-9: #C5603C;
+  --st-measure-none: #3A3833;  /* MEASURE_NONE */
   --st-plan-over: var(--st-ink);
   /* lines, labels, dimensions, the canvas grid */
   --st-plan-wall: var(--st-ink);
@@ -289,7 +290,8 @@ rect.st-plan-handle { stroke-width: 1px; }
 .st-preview { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; margin: 0; border-radius: var(--st-r-md); border: 1px solid var(--st-line); background: var(--st-canvas); color: var(--st-ink); font: inherit; text-align: center; }
 button.st-preview { cursor: pointer; }
 button.st-preview:hover { border-color: var(--st-gray-2); }
-.st-preview[data-selected] { border-color: var(--st-clay); box-shadow: 0 0 0 1px var(--st-clay); }
+.st-preview[data-selected] { border-color: var(--st-line); box-shadow: inset 3px 0 0 var(--st-clay); }
+.st-preview[data-selected] .st-preview-cap b { color: var(--st-sel-ink); }
 .st-preview-plan { display: block; overflow: visible; }
 .st-preview-cap { display: flex; flex-direction: column; gap: 1px; max-width: 100%; }
 .st-preview-cap b { font-size: 12.5px; font-weight: 600; }

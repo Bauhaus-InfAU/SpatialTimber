@@ -87,4 +87,4 @@ export function crownFit(kind: number, r: number, hDm: number): { kH: number; fo
   return { kH, foot, mid: foot + (hn * kH) / 2 };
 }
 /** The crown's radius (m) for the cadastre's diameter (dm), as the 2D map takes it (trees.ts `treePose`). */
-export const crownR = (dDm: number): number => (dDm > 0 ? Math.min(TREE.maxD, Math.max(TREE.minD, dDm / 10)) : TREE.noDataD) / 2;
+export const crownR = (dDm: number): number => (TREE.scale * (dDm > 0 ? Math.min(TREE.maxD, Math.max(TREE.minD, dDm / 10)) : TREE.noDataD)) / 2;

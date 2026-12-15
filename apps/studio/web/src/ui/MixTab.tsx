@@ -1,4 +1,4 @@
-/** @jsxRuntime automatic */
+﻿/** @jsxRuntime automatic */
 // The Mix tab of the Design Brief (IN82 part 1, H306; option A of the proposal of round 3, R31; it replaces the sections
 // 03 Access and 04 Storeys and apartment mix of ui/InputsRail.tsx, their numbers dropped): the storeys, apartments per
 // core and corridor as three steppers on top; a capacity line (the roof times the storeys is the gross floor area, the
@@ -17,7 +17,7 @@
 // warnings box is the clay warning), as the outline too large is (building/outlineCheck.ts).
 import { MixEditor } from "@spatialtimber/ui";
 import type { MixProgram } from "@spatialtimber/ui";
-import { balanceShares, rebalanceShares } from "../building/her";
+import { balanceShares, DEFAULT_TYPES, rebalanceShares } from "../building/her";
 import type { ApartmentType } from "../building/her";
 import type { BuildingVersion } from "../studio/contract";
 import { capacityOf } from "../studio/mixTab";
@@ -72,8 +72,6 @@ export function MixTab({ s, shown, buildings, onChangeBuilding, drawn }: { s: Bu
         counts={countsOf(mix.perType)}
         drawn={drawn ?? null}
         drawnWords="the apartments drawn in Floor"
-        diversify={b.diversifyFloors}
-        onDiversify={s.setDiversify}
         warnings={mix.warnings}
         colour={(t) => typeColour(S, t)}
         disabled={locked}
@@ -92,8 +90,9 @@ export function MixTab({ s, shown, buildings, onChangeBuilding, drawn }: { s: Bu
             </>
           ) : undefined
         }
-        onAddType={s.addType}
-        onRemoveType={s.removeType}
+        // no "Add type" (the project lead, 2026-12-15): the standard types are the mix; a stored project with more
+        // keeps them and may still remove one
+        onRemoveType={b.types.length > DEFAULT_TYPES.length ? s.removeType : undefined}
       />
       {tooMany && <p className="mx-caution" role="status">{tooMany}</p>}
     </div>

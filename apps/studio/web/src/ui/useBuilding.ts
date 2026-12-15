@@ -59,7 +59,7 @@ export function seedBuilding(): BuildingInputs {
     supportPoints: [],
     types: DEFAULT_TYPES.map((t) => ({ ...t })),
     program: { ...DEFAULT_PROGRAM, floors: 3 },
-    diversifyFloors: false,
+    diversifyFloors: false,   // not offered: sent to the engine as off (building/model.ts)
   };
 }
 

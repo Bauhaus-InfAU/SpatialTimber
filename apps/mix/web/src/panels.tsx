@@ -2,7 +2,7 @@
 // closed by default with a summary, open when selected) and 2 · Target mix (the studio's editor from ui, fed by the
 // engine). Right (what comes out): the reached mix against the target, the option on the canvas, the ranked options.
 import type { ReactNode } from "react";
-import { MEASURE_RAMP, MixEditor, PerformanceCard, RankTable, Section, betterShare, capacityOf, inRange } from "@spatialtimber/ui";
+import { MEASURE_RAMP, MixEditor, PerformanceCard, RankTable, Section, ShareBars, SplitBar, betterShare, capacityOf, inRange } from "@spatialtimber/ui";
 import type { MeasureRange } from "@spatialtimber/ui";
 import type { RankColumn, RankRow } from "@spatialtimber/ui";
 import { balanceShares, rebalanceShares } from "../../../../engines/apartment-mix/apartment-mix-app/src/mix";
@@ -26,11 +26,11 @@ export function LeftPanel(p: {
   const nCore = b.cores.length, nCol = b.columns.length;
   return (
     <>
-      <Section title="1 · Building" tag={closed ? "outline not closed" : `${nCore} core${nCore === 1 ? "" : "s"} · ${nCol || "no"} columns`}>
+      <Section fold title="1 · Building" summary={closed ? "outline not closed" : `${nCore} core${nCore === 1 ? "" : "s"} · ${nCol || "no"} columns`}>
         {p.building}
       </Section>
-      <Section title="2 · Target mix" tag={`${p.program.floors} storeys`}>
-        <MixEditor types={p.types} onTypes={p.onTypes} balance={balanceShares} rebalance={rebalanceShares}
+      <Section fold title="2 · Target mix" summary={`${p.program.floors} storeys${p.plan ? ` · ${p.plan.units} apartments` : ""}`} tag={`${p.program.floors} storeys`}>
+        <MixEditor mixRow types={p.types} onTypes={p.onTypes} balance={balanceShares} rebalance={rebalanceShares}
           program={p.program} onProgram={p.onProgram} limits={{ floors: [1, 6], perCore: [1, 12] }}
           capacity={p.plan && !closed ? capacityOf(p.plan.foot, p.program.floors, p.plan.net, p.plan.units) : null} capacityEmpty="Draw the outline: the capacity follows from its roof."
           counts={p.plan?.counts} disabled={running} note={running ? "Generating: the mix waits." : undefined} onReset={p.onMixReset} />
@@ -50,26 +50,10 @@ const stack = (n: Record<string, number>, height = 10) => {
   return <div style={{ display: "flex", height, borderRadius: 2, overflow: "hidden" }}>{TYPES.map((t) => <div key={t} style={{ width: `${((n[t] ?? 0) / total) * 100}%`, background: typeVar(t) }} />)}</div>;
 };
 
+// One bar per type (ui's ShareBars): the reached share in the type colour, a tick at the target, the share and the count.
 function MixBars({ types, floors, onHot }: { types: ApartmentType[]; floors: any[]; onHot?: (t: string | null) => void }) {
-  // One bar per type: the reached share in the type colour, a tick at the target, the reached share and the count.
   const n = countOf(floors), total = Object.values(n).reduce((a, v) => a + v, 0), sh = sharesOf(types);
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      {TYPES.map((t) => {
-        const reached = total ? ((n[t] ?? 0) / total) * 100 : 0;
-        return (
-          <div key={t} data-t={t} onMouseEnter={onHot ? () => onHot(t) : undefined} onMouseLeave={onHot ? () => onHot(null) : undefined} style={{ display: "grid", gridTemplateColumns: "28px 1fr 92px", gap: 10, alignItems: "center", cursor: "default" }}>
-            <span style={{ font: "700 13px var(--st-sans)", color: "var(--st-ink)" }}>{t}</span>
-            <span style={{ position: "relative" }} title={`target ${(sh[t] ?? 0).toFixed(0)} %`}>
-              <span className="st-bar" style={{ width: "auto" }}><i style={{ width: `${reached}%`, background: typeVar(t) }} /></span>
-              <span style={{ position: "absolute", top: -3, bottom: -3, left: `calc(${sh[t] ?? 0}% - 1px)`, width: 2, background: "var(--st-ink)" }} />
-            </span>
-            <span className="st-blocks-text" style={{ textAlign: "right" }}>{reached.toFixed(0)} % · <b>{n[t] ?? 0}</b> apts</span>
-          </div>
-        );
-      })}
-    </div>
-  );
+  return <ShareBars onHot={onHot} rows={TYPES.map((t) => ({ id: t, label: t, share: total ? ((n[t] ?? 0) / total) * 100 : 0, target: sh[t] ?? 0, count: n[t] ?? 0, colour: typeVar(t) }))} />;
 }
 
 // The options ranked as the studio ranks its floor plans: all, mix, furn., shape, struct., each a ramp from pale (lowest
@@ -141,10 +125,9 @@ function detailOf(id: Measure, o: MixOption, sc: StudioScore | undefined, types:
   if (id === "mix") return <MixBars types={types} floors={o.floors} onHot={onHot} />;
   if (id === "furn") {
     if (!sc || !sc.furnishable.available) return <p className="mix-quiet">Every apartment is checked against the archive of furnished interiors. {sc && !sc.furnishable.available ? sc.furnishable.why : "It has not answered."}</p>;
-    const f = sc.furnishable, parts: [string, number, string][] = [["fits", f.yes, MEASURE_RAMP[9]], ["maybe", f.maybe, MEASURE_RAMP[5]], ["none", f.none, MEASURE_RAMP[0]]];
+    const f = sc.furnishable;
     return <>
-      <div style={{ display: "flex", height: 10, borderRadius: 2, overflow: "hidden" }}>{parts.map(([k, n, c]) => <div key={k} style={{ width: `${(n / Math.max(1, f.apartments)) * 100}%`, background: c }} />)}</div>
-      <div className="mix-perf-keys">{parts.map(([k, n, c]) => <span key={k}><i style={{ background: c }} />{n} {k}</span>)}</div>
+      <SplitBar label="Furnishable apartments" parts={[{ id: "yes", label: "fits", value: f.yes, colour: MEASURE_RAMP[9] }, { id: "maybe", label: "maybe", value: f.maybe, colour: MEASURE_RAMP[5] }, { id: "none", label: "none", value: f.none, colour: MEASURE_RAMP[0] }]} />
       <p className="mix-quiet">For each apartment the archive is searched for a furnished interior of its type in the archive that fits its outline: fits, fits with small changes (maybe), or none.</p>
     </>;
   }
@@ -183,17 +166,17 @@ export function RightPanel({ options, shown, types, pick, onPick, sortBy, onSort
   return (
     <>
       {go}
-      <Section title="The option on the canvas" tag={`${units.length} apts · ${avg.toFixed(1)} m² avg${total != null ? ` · all ${total.toFixed(2)}` : ""}`}>
+      <Section fold title="The option on the canvas" summary={`${units.length} apts${total != null ? ` · all ${total.toFixed(2)}` : ""}`} note={`${units.length} apartments · ${avg.toFixed(1)} m² on average${total != null ? ` · all measures ${total.toFixed(2)}` : ""}`}>
         <Measures options={options} pick={pick} types={types} scores={scores} on={measure} setOn={onMeasure} onHot={onHot} range={range} setRange={setRange} />
       </Section>
-      <div className="mix-scroll">
-        <Section title={rows.length < all.length ? `${rows.length} of ${options.length} options in the range` : `${options.length} options, ranked`} tag={scores?.state === "asking" ? "scoring" : scores?.state === "off" ? "scores not available" : undefined}>
-          {/* every option; only this list scrolls, the option on the canvas stays above it */}
+      <Section fold summary={`no. ${pick + 1} on the canvas`} title={rows.length < all.length ? `${rows.length} of ${options.length} options in the range` : `${options.length} options, ranked`} note={scores?.state === "asking" ? "The scores are still coming in." : undefined}>
+          {/* every option; only this list scrolls (ui's st-side-fill), the option on the canvas stays above it */}
+          <div className="st-side-fill">
           <RankTable look="focus" ramp="high" columns={RANK_COLS} rows={rows} sort={sortBy} onSort={onSort} sortRow selected={String(pick)} onPick={(id) => onPick(Number(id))} lead="mix" />
           <p className="mix-quiet" style={{ marginTop: 6, fontSize: 11.5 }}>Deep orange is the highest of this list, pale the lowest.</p>
           {scores?.state === "off" ? <p className="mix-quiet" style={{ marginTop: 8 }}>Furnishable, shape and structure are not available ({scores.why}). The options rank by the mix match.</p> : null}
-        </Section>
-      </div>
+          </div>
+      </Section>
     </>
   );
 }

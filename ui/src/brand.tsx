@@ -111,6 +111,10 @@ const Ico = {
   pointRemove: <path d="M3 18l7-6 9 3 M8.5 10.5h3v3h-3Z M15 6h6" />,
   // the About sheet and the header
   qr: <path d="M4 4h6v6H4Z M14 4h6v6h-6Z M4 14h6v6H4Z M14 14h2.5v2.5H14Z M18 18h2v2h-2Z M14 19.5h2 M19.5 14v2" />,
+  // the Design Studio panels (2026-12-15): the brief as a page with lines, a pin, a seal with a ribbon
+  brief: <path d="M6 3h9l4 4v14H6Z M15 3v4h4 M9 11h7 M9 14.5h7 M9 18h4" />,
+  pin: <path d="M9 3.5h6 M10 3.5v5L7 12.5h10L14 8.5v-5 M12 12.5V21" />,
+  seal: <path d="M12 14a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z M9 13.2 7.5 21l4.5-2.5 4.5 2.5-1.5-7.8 M10 9l1.5 1.5L14.5 7.5" />,
   book: <path d="M12 6.5C10.5 5 8 4.5 4 4.5v14c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-14c-4 0-6.5.5-8 2Z M12 6.5v14" />,
 };
 export type IconName = keyof typeof Ico;

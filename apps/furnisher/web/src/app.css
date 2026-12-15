@@ -15,7 +15,6 @@
 .fu-context-title { font-size: 12.5px; font-weight: 600; }
 .fu-context-row { display: flex; align-items: center; gap: 6px; }
 .fu-context .fu-small { white-space: normal; max-width: 300px; }
-.fu-seg-sm button { font-size: 11.5px; padding: 0 8px; }
 .fu-mono { font-family: var(--st-mono); font-size: 12.5px; min-width: 58px; text-align: center; }
 .fu-note-hint { color: var(--st-ink); border-color: var(--st-clay); }
 
@@ -44,7 +43,9 @@
 .fu-cases { display: flex; flex-direction: column; gap: 2px; max-height: 46vh; overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
 .fu-case { appearance: none; border: 0; background: transparent; border-radius: var(--st-r-md); padding: 6px; display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; align-items: center; gap: 10px; cursor: pointer; color: var(--st-ink); text-align: left; }
 .fu-case:hover { background: var(--st-hair); }
-.fu-case.active { background: var(--st-hair); box-shadow: inset 0 0 0 1.5px var(--st-clay); }
+/* the one selected mark (panel review 2026-12-15): a clay stripe at the left and the title in --st-sel-ink, no wash, no border */
+.fu-case.active { background: none; box-shadow: inset 3px 0 0 var(--st-clay); }
+.fu-case.active .fu-case-text > span:first-child b { color: var(--st-sel-ink); }
 .fu-case:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 1px; }
 .fu-thumb { width: 70px; height: 48px; display: block; }
 .fu-case-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12.5px; }
@@ -99,7 +100,6 @@
 .fu-rooms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .fu-rooms button { appearance: none; border: 0; background: transparent; width: 100%; display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 92px; align-items: center; gap: 10px; padding: 7px 8px; border-radius: var(--st-r-sm); cursor: pointer; color: var(--st-ink); text-align: left; font-size: 13.5px; }
 .fu-rooms button:hover { background: var(--st-hair); }
-.fu-rooms button.active { background: color-mix(in srgb, var(--st-clay) 14%, transparent); }
 .fu-swatch { width: 12px; height: 12px; border-radius: 3px; background: var(--st-plan-other); }
 .fu-swatch[data-room="living"] { background: var(--st-plan-living); } .fu-swatch[data-room="studio"] { background: var(--st-plan-studio); }
 .fu-swatch[data-room="bedroom"] { background: var(--st-plan-bedroom); } .fu-swatch[data-room="children"] { background: var(--st-plan-children); }
@@ -140,14 +140,14 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-rl li { border-bottom: 1px solid var(--st-line); }
 .fu-rl-row { appearance: none; border: 0; background: none; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 56px; align-items: center; gap: 10px; padding: 10px 6px; border-radius: var(--st-r-sm); color: var(--st-ink); font: inherit; text-align: left; cursor: pointer; }
 .fu-rl-row:hover { background: var(--st-hair); }
-.fu-rl-row.active { background: var(--st-hair); box-shadow: inset 2px 0 0 var(--st-clay); }
+.fu-rl-row.active { background: none; box-shadow: inset 3px 0 0 var(--st-clay); }
+.fu-rl-row.active .fu-rl-name { color: var(--st-sel-ink); }
 .fu-rl-row:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 1px; }
 .fu-rl-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .fu-rl-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fu-rl-row.plain .fu-rl-name { color: var(--st-gray); }
 .fu-rl-area { font-family: var(--st-mono); font-size: 10.5px; color: var(--st-gray); }
 .fu-rl-score { justify-self: end; font: 700 20px/1 var(--st-mono); font-variant-numeric: tabular-nums; color: var(--st-ink); }
-.fu-rl-score.low { color: var(--st-clay); }
 .fu-rl-score.bad { color: var(--st-warn); font-size: 13px; }
 .fu-rl-score.none { color: var(--st-gray); font-size: 14px; font-weight: 400; }
 .fu-detail { display: flex; flex-direction: column; gap: 12px; }
@@ -157,14 +157,15 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-mis { display: flex; flex-direction: column; gap: 8px; }
 .fu-mis-card { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--st-r-md); background: var(--st-hair); }
 .fu-mis-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
-.fu-clay { color: var(--st-clay); }
+/* no clay for low or partial values (APP_RULES 25: on the ramp clay means best): a text line in --st-warn; clay text only for the selected */
+.fu-warn-l { color: var(--st-warn); }
+.fu-sel { color: var(--st-sel-ink); }
 .fu-mis-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .fu-mis-pair figure { margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .fu-mis-pair figcaption { display: flex; flex-direction: column; font-size: 11.5px; line-height: 1.35; }
 .fu-mis-pair figcaption .fu-muted { font-size: 11px; font-family: var(--st-mono); }
 .fu-warn-t { color: var(--st-warn); font-weight: 600; }
 .fu-mis-why { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; line-height: 1.45; }
-.fu-cause { align-self: flex-start; font-family: var(--st-mono); font-size: 10px; letter-spacing: .1em; padding: 2px 6px; border-radius: var(--st-r-sm); background: color-mix(in srgb, var(--st-clay) 14%, transparent); color: var(--st-clay); }
 .fu-var { display: block; width: 100%; background: var(--st-paper); border-radius: var(--st-r-sm); }
 .fu-var-free { fill: color-mix(in srgb, var(--st-gray) 10%, transparent); stroke: var(--st-gray); stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; stroke-width: 1px; }
 .fu-var.warn .fu-var-free { fill: color-mix(in srgb, var(--st-warn) 10%, transparent); stroke: var(--st-warn); }
@@ -197,13 +198,11 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-group-head { display: flex; align-items: center; gap: 8px; padding: 12px 2px 6px; font-family: var(--st-mono); font-size: 10px; letter-spacing: .08em; color: var(--st-gray); }
 .fu-group-head i { flex: 1; height: 1px; background: var(--st-line); }
 .fu-cases .fu-case { grid-template-columns: 54px minmax(0, 1fr) auto; border-radius: 0; border-bottom: 1px solid var(--st-hair); padding: 8px 4px; width: 100%; }
-.fu-cases .fu-case.active { background: color-mix(in srgb, var(--st-clay) 10%, transparent); box-shadow: inset 2px 0 0 var(--st-clay); }
+.fu-cases .fu-case.active { background: none; box-shadow: inset 3px 0 0 var(--st-clay); }
 .fu-cases .fu-thumb { width: 54px; height: 40px; }
 .fu-case-text { gap: 4px; }
 .fu-case-lit { font-size: 11px; color: var(--st-ink); }
-.fu-case-lit b { color: var(--st-clay); }
 .fu-case-score span { font-size: 10px; color: var(--st-gray); white-space: nowrap; }
-.fu-case-score span.low { color: var(--st-clay); }
 .fu-case-score b { font-size: 13px; font-weight: 700; }
 .fu-strip { display: flex; gap: 2px; width: 120px; height: 13px; }
 .fu-strip i { display: flex; flex-direction: column; gap: 1px; min-width: 3px; }
@@ -221,20 +220,17 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-how { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; padding: 8px 10px; border-radius: var(--st-r-md); border: 1px solid var(--st-line); font-size: 11.5px; line-height: 1.35; color: var(--st-ink-2); }
 .fu-how b { grid-column: 1 / 3; color: var(--st-ink); font-weight: 600; font-size: 12px; }
 .fu-how span:nth-of-type(odd) { color: var(--st-gray); }
-.fu-rrooms { display: flex; flex-direction: column; gap: 2px; }
-.fu-rroom-head { appearance: none; border: 0; background: none; width: 100%; display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: var(--st-r-sm); color: var(--st-ink); font: inherit; cursor: pointer; text-align: left; }
-.fu-rroom-head:hover { background: var(--st-hair); }
-.fu-rroom.open > .fu-rroom-head { background: var(--st-hair); box-shadow: inset 2px 0 0 var(--st-clay); }
-.fu-rroom-head svg:last-child { width: 13px; height: 13px; color: var(--st-gray); }
-.fu-rroom-name { flex: 1; font-size: 13px; }
-.fu-rroom.open .fu-rroom-name { font-weight: 600; }
+/* the rooms as ui fold rows; the swatch before the title, the pieces with the full width of the row */
+.fu-rrooms .st-row-title .fu-swatch { display: inline-block; vertical-align: -1px; margin-right: 8px; }
+.fu-rrooms .st-row-sum { display: inline-flex; }
+.fu-rrooms .st-row-body { padding-left: 12px; }
 .fu-rroom-thumbs { display: flex; gap: 3px; }
 .fu-rroom-thumbs .fu-var { width: 26px; background: var(--st-hair); }
-.fu-rroom-body { display: flex; flex-direction: column; gap: 6px; padding: 6px 0 10px 6px; }
+.fu-rroom-body { display: flex; flex-direction: column; gap: 6px; }
 .fu-pc { appearance: none; font: inherit; color: var(--st-ink); text-align: left; border: 1px solid var(--st-line); background: transparent; border-radius: var(--st-r-md); padding: 8px; display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; gap: 10px; align-items: center; cursor: pointer; }
 .fu-pc:hover { background: var(--st-hair); }
 .fu-pc > svg { width: 13px; height: 13px; color: var(--st-gray); }
-.fu-pc.open { display: flex; flex-direction: column; align-items: stretch; gap: 9px; padding: 10px; cursor: default; background: var(--st-hair); border-color: var(--st-clay); }
+.fu-pc.open { display: flex; flex-direction: column; align-items: stretch; gap: 9px; padding: 10px; cursor: default; background: var(--st-card); border-color: var(--st-hair); }
 .fu-pc-thumb, .fu-vtile-art { display: block; border-radius: 6px; padding: 3px; background: color-mix(in srgb, var(--st-plan-other) 55%, transparent); }
 .fu-pc-thumb[data-room="bedroom"], .fu-vtile-art[data-room="bedroom"] { background: color-mix(in srgb, var(--st-plan-bedroom) 55%, transparent); }
 .fu-pc-thumb[data-room="children"], .fu-vtile-art[data-room="children"] { background: color-mix(in srgb, var(--st-plan-children) 55%, transparent); }
@@ -247,19 +243,14 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-pc-i { font-family: var(--st-mono); font-size: 10.5px; color: var(--st-gray); }
 .fu-pc-head { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
 .fu-pc-head b { flex: 1; }
-.fu-icon-btn { appearance: none; border: 0; background: none; padding: 3px; border-radius: 5px; color: var(--st-gray); cursor: pointer; display: inline-flex; }
-.fu-icon-btn:hover { background: var(--st-hair); color: var(--st-ink); }
-.fu-icon-btn svg { width: 14px; height: 14px; }
 .fu-num { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 6px; border-radius: 6px; background: var(--st-paper); border: 1px solid var(--st-line); font-family: var(--st-mono); font-size: 10px; color: var(--st-gray); }
 .fu-num:focus-within { border-color: var(--st-clay); }
 .fu-num input { width: 34px; border: 0; background: none; color: var(--st-ink); font: 11px var(--st-mono); text-align: right; padding: 0; outline: none; }
 .fu-vtiles { display: flex; flex-wrap: wrap; gap: 8px; }
 .fu-vtile { display: flex; flex-direction: column; gap: 4px; width: 88px; }
 .fu-vtile-art { position: relative; }
-.fu-vtile-art b { position: absolute; top: 3px; left: 3px; padding: 0 4px; border-radius: 4px; background: var(--st-paper); font: 700 9.5px/15px var(--st-mono); color: var(--st-ink); }
-.fu-vtile-art b.later { color: var(--st-clay); }
-.fu-vtile-art b.fb { color: var(--st-clay); }
-.fu-vtile.fb .fu-vtile-art { outline: 1px dashed var(--st-clay); outline-offset: -1px; }
+.fu-vtile-art .st-tag { position: absolute; top: 3px; left: 3px; height: 17px; padding: 0 5px; background: var(--st-paper); }
+.fu-vtile.fb .fu-vtile-art { outline: 1px dashed var(--st-line); outline-offset: -1px; }
 .fu-vtile-size { display: flex; flex-direction: column; gap: 3px; }
 .fu-vtile-size .fu-num input { width: 40px; }
 .fu-vtile-free { font-family: var(--st-mono); font-size: 9.5px; color: var(--st-gray); }
@@ -270,13 +261,15 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-howoge { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--st-r-md); background: var(--st-hair); color: var(--st-ink); text-decoration: none; font-size: 12px; }
 .fu-howoge svg { width: 15px; height: 15px; }
 .fu-howoge:hover { box-shadow: inset 0 0 0 1px var(--st-line); }
-.fu-chip-custom { color: var(--st-clay); }
 
 /* ---- variant editor (2026-12-11) ----------------------------------------------------------------------- */
 .fu-vtile-edit { appearance: none; border: 0; cursor: pointer; text-align: left; color: inherit; font: inherit; }
-.fu-vtile-edit em { position: absolute; right: 4px; bottom: 4px; padding: 1px 6px; border-radius: 5px; background: var(--st-clay); color: #1A1917; font: 600 10.5px var(--st-sans); font-style: normal; opacity: 0; transition: opacity .12s var(--st-ease); }
+.fu-vtile-edit em { position: absolute; right: 4px; bottom: 4px; padding: 1px 6px; border-radius: 5px; background: var(--st-clay); color: var(--st-on-clay); font: 600 10.5px var(--st-sans); font-style: normal; opacity: 0; transition: opacity .12s var(--st-ease); }
 .fu-vtile-edit:hover em, .fu-vtile-edit:focus-visible em { opacity: 1; }
-.fu-vtile-edit:hover, .fu-vtile-edit.editing { outline: 2px solid var(--st-clay); outline-offset: 1px; }
+.fu-vtile-edit:hover { outline: 1px solid color-mix(in srgb, var(--st-ink) 26%, transparent); outline-offset: 1px; }
+/* the variant open in the editor (on the canvas now): the one selected mark */
+.fu-vtile-edit.editing { box-shadow: inset 3px 0 0 var(--st-clay); }
+.fu-vtile:has(.fu-vtile-edit.editing) .fu-vtile-dim { color: var(--st-sel-ink); font-weight: 600; }
 .fu-newvar { position: relative; }
 .fu-newvar-menu { position: absolute; z-index: 5; left: 0; top: calc(100% + 4px); width: 240px; display: flex; flex-direction: column; padding: 6px; border-radius: var(--st-r-md); background: var(--st-paper); border: 1px solid var(--st-line); box-shadow: var(--st-shadow-float); }
 .fu-newvar-menu button { appearance: none; border: 0; background: none; text-align: left; padding: 7px 9px; border-radius: 7px; color: var(--st-ink); font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 1px; }
@@ -310,12 +303,10 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-ins section { display: flex; flex-direction: column; gap: 7px; }
 .fu-ins-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .fu-ins-row .fu-num input { width: 40px; }
-.fu-ins-chip { height: 24px; padding: 0 10px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 11.5px; background: var(--st-hair); color: var(--st-ink-2); }
-.fu-ins-chip.on { background: var(--st-ink); color: var(--st-paper); }
 .fu-chk { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.4; color: var(--st-ink-2); }
 .fu-chk i { flex: none; width: 16px; height: 16px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 700 10px var(--st-mono); font-style: normal; background: var(--st-hair); color: var(--st-ink); }
 .fu-chk.warn i { background: color-mix(in srgb, var(--st-warn) 20%, transparent); color: var(--st-warn); }
-.fu-chk.bad i { background: color-mix(in srgb, var(--st-clay) 20%, transparent); color: var(--st-clay); }
+.fu-chk.bad i { background: color-mix(in srgb, var(--st-error) 20%, transparent); color: var(--st-error); }
 .fu-chk.bad span { color: var(--st-ink); }
 .fu-ed-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fu-ed-hint { white-space: normal; max-width: calc(100% - 40px); width: max-content; text-align: center; flex-wrap: wrap; justify-content: center; }
@@ -325,7 +316,7 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-rl-row { grid-template-columns: 12px minmax(0, 1fr) auto 44px; padding: 7px 6px; }
 .fu-rl-name { font-size: 13px; font-weight: 500; }
 .fu-rl-area { justify-self: end; }
-.fu-badge { justify-self: end; min-width: 34px; text-align: center; padding: 2px 6px; border-radius: 4px; font: 700 12px/1.3 var(--st-mono); font-variant-numeric: tabular-nums; color: #1A1917; }
+.fu-badge { justify-self: end; min-width: 34px; text-align: center; padding: 2px 6px; border-radius: 4px; font: 700 12px/1.3 var(--st-mono); font-variant-numeric: tabular-nums; }
 .fu-badge.none { background: none; color: var(--st-gray); font-weight: 400; }
 .fu-badge.bad { background: none; color: var(--st-warn); }
 .fu-areabar-wrap { display: flex; flex-direction: column; gap: 5px; }
@@ -338,8 +329,9 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-aptcard-all { appearance: none; border: 0; background: none; display: inline-flex; align-items: center; gap: 4px; font: 500 10px var(--st-mono); letter-spacing: .08em; color: var(--st-gray); cursor: pointer; padding: 4px; border-radius: 4px; }
 .fu-aptcard-all:hover { color: var(--st-ink); background: var(--st-hair); }
 .fu-aptcard-all svg { width: 12px; height: 12px; }
-.fu-piececard { border: 1px solid var(--st-clay); border-radius: var(--st-r-sm, 6px); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-.fu-piececard.bad { border-color: var(--st-warn); }
+.fu-piececard { border: 1px solid var(--st-hair); background: var(--st-card); box-shadow: inset 3px 0 0 var(--st-clay); border-radius: var(--st-r-sm, 6px); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.fu-piececard-head b { color: var(--st-sel-ink); }
+.fu-piececard.bad .fu-piececard-head b { color: var(--st-warn); }
 .fu-piececard-head { display: flex; justify-content: space-between; align-items: baseline; }
 .fu-piececard dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 11.5px; }
 .fu-piececard dt { color: var(--st-gray); }
@@ -350,12 +342,10 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-ptable td:nth-child(2) { font-family: var(--st-sans); font-size: 12px; }
 .fu-ptable td:nth-child(2) span { display: block; font-size: 11px; }
 .fu-ptable td:last-child, .fu-ptable th:last-child { text-align: right; }
-.fu-ptable tr.on td { background: var(--st-hair); }
-.fu-rroom-count { margin-left: auto; font: 500 10.5px var(--st-mono); color: var(--st-gray); }
+.fu-ptable tr.on td:first-child { box-shadow: inset 3px 0 0 var(--st-clay); padding-left: 8px; }
+.fu-ptable tr.on td:nth-child(2) b { color: var(--st-sel-ink); }
 .fu-vtile-dim { font: 500 11px var(--st-mono); color: var(--st-ink); }
 .fu-newvar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; position: relative; }
-.fu-seg-sm span { padding: 4px 10px; border-radius: 999px; font-size: 11.5px; color: var(--st-ink-2); cursor: default; }
-.fu-seg-sm span.active { background: var(--st-ink); color: var(--st-paper); }
 
 /* three variants in a row, as on board R1 */
 .fu-vtiles { gap: 6px; } .fu-vtile { width: 66px; } .fu-vtile-free { font-size: 9.5px; white-space: nowrap; }

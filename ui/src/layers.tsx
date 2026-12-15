@@ -6,6 +6,7 @@
 // placing does stays the app's.
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { Chevron } from "./rows";
 
 /** A − value + stepper. `step` with `min` and `max`, or `onMinus` and `onPlus` for steps the app counts itself. */
 export function LayerStepper({ label, value, shown, onChange, step = 1, min = -Infinity, max = Infinity, onMinus, onPlus, disabled = false }: {
@@ -66,17 +67,19 @@ export function LayerSection({ name, set = false, selected = false, off = false,
   const [open, setOpen] = useState(false);
   const shownTag = tag ?? (selected ? "editing on the plan" : off ? "placed when you pick" : "");
   return (
-    <section className="st-ly-sec" data-selected={selected ? "" : undefined} data-off={off ? "" : undefined} data-selectable={onSelect && !off ? "" : undefined} aria-label={`The ${name.toLowerCase()} layer`}
+    <section className="st-ly-sec" data-set={set ? "" : undefined} data-selected={selected ? "" : undefined} data-off={off ? "" : undefined} data-selectable={onSelect && !off ? "" : undefined} aria-label={`The ${name.toLowerCase()} layer`}
       onClick={(e) => {
         if (!onSelect || off || selected) return;
         if ((e.target as HTMLElement).closest("button, input, select, textarea, a, label, [role=group]")) return;
         onSelect(true);
       }}>
       <div className="st-ly-head">
-        <button type="button" className="st-ly-title" aria-pressed={onSelect ? selected : undefined} disabled={off || !onSelect}
+        <button type="button" className="st-ly-title" aria-pressed={onSelect ? selected : undefined} aria-expanded={selected} disabled={off || !onSelect}
           onClick={(e) => { e.stopPropagation(); onSelect?.(!selected); }}
           title={off ? "Placed when the building is picked" : onSelect ? (selected ? `Stop editing the ${name.toLowerCase()} on the plan (Esc)` : `Edit the ${name.toLowerCase()} on the plan`) : undefined}>
-          <span className="st-ly-mark" data-set={set ? "" : undefined} aria-label={set ? "set" : "not set yet"}>{set ? "✓" : ""}</span>
+          {/* one panel behaviour (2026-12-15): a fold row, the chevron open while the plan edits the layer; whether it is
+              set shows in the summary at the right */}
+          <Chevron />
           <b>{name}</b>
         </button>
         {help ? <button type="button" className="st-ly-q" data-on={open ? "" : undefined} aria-expanded={open} aria-label={`How the ${name.toLowerCase()} is edited`} onClick={(e) => { e.stopPropagation(); setOpen((x) => !x); }}>?</button> : null}

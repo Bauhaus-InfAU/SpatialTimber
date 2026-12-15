@@ -53,6 +53,38 @@ Use the guideline, do not invent it: a design board is never drawn by hand in HT
 A board is static: no effects, no state changes. Show each state as its own board (a selected room with its menu open, a run in progress).
 What the package lacks for a board belongs in the package; meanwhile draw it in the app's own file, marked `TODO(ui)`, so it is easy to find and replace.
 
+## Panels: one behaviour (2026-12-15)
+
+The project lead's decision for the panels of every tool, the boxed version. Three levels: panel, section, row. Every row sits in one rounded box (card fill, hairline); hover brightens the hairline, nothing else moves.
+- `Section fold summary open defaultOpen onOpen`: a click on the header closes the section; closed, the header shows `summary` (one line) at the right. Without `fold` it stays as before.
+- `FoldRow({ title, summary, summaryOpen, open, defaultOpen, onOpen, selected })`: the chevron, the title, the summary at the right; opens in place. `ValueRow({ label, children })`: one control at the right, never folds, its label where the fold rows' titles stand. `st-rows` spaces rows by 6 px. `Chevron` alone for an app's own fold.
+- The chevron says open. Clay says on the canvas now (shown or edited). The one selected mark, in every tool and both panels: a 3 px clay stripe at the left edge and the title in `--st-sel-ink` (clay-dark on paper, clay on dark); no clay border, no clay wash. `FoldRow selected`, `LayerSection` (the building rows, now with a chevron, open while the plan edits them), the preset tiles, `PerformanceCard` (both looks), `OptionCard`, `ShapeTile`, `PlanPreview`, the archive cards and `RankTable` (the row number in clay) all carry it.
+- Toggles and choices: a measure and a plan edit let go on a second click; a preset and a ranked option are choices, one always on. `PerformanceCard` with `bar="range"`: once opened its head (the name and the value) stays the button, so a kept measure can be let go while the range bar takes the pointer.
+- `MixEditor mixRow` (`mixOpen`, `onMixOpen`, `mixTitle`): the mix as a fold row, its shares as the summary; the three steppers are value rows.
+- The thin minimal scrollbar on every scrolling part of the shell (`.st-app` and its dialogs), at no weight so an app's own rule still wins. `.st-side-fill`: a panel with a fixed head and one scrolling part below (the part in `.st-side-fill`; the panel stops scrolling as a whole).
+- Section tag: a short fact (a count, a reference). Title and tag together are at most 24 characters: at the narrowest panel (240 px) that is what fits beside either header look (measured 2026-12-15: beside "Performance" 13 characters, beside "Where the area goes" 4). A title of 20 characters or more takes no tag. It stays on one line; a longer tag is cut with an ellipsis and shows in full in its tooltip. An instruction or a longer sentence goes in `note`: one quiet line under the header, shown while the section is open.
+
+
+## Small parts (2026-12-15)
+
+In `parts.tsx`, sample "Small parts" in the gallery. Rules 20 to 25 of `APP_RULES.md` say when to use them.
+
+- `Tabs({tabs, value, onChange, label?})`: panel tabs, `tabs` as `{id, label, count?, disabled?}`. The tab in use is in ink with an ink underline (`.st-tab.active` changed from clay to ink everywhere).
+- `Tag({children, tone?: "plain" | "changed" | "warn", title?})`: a read-only word or number, mono on a hairline.
+- `ChangedDot({title?})`: the changed mark, a 7 px dot in the new token `--st-changed` (light #9A6F1E, dark #D9AE5C).
+- `IconButton({icon, label, onClick?, tone?: "danger", pressed?, disabled?, size?: "sm" | "md"})`: a square ghost button, 26 or 32 px, `label` as tooltip and accessible name.
+- `ShareBars({rows, unit?, onHot?})`: one bar per type, `rows` as `ShareRow {id, label, share, target?, count?, colour}` (shares 0 to 100): the reached share in the type colour, an ink tick at the target, share and count. `onHot` reports the row under the pointer.
+- `SplitBar({parts, keys?, label?})`: one bar split by count with a key under it, `parts` as `{id, label, value, colour}`.
+- Icons `brief`, `pin` and `seal` added to `Icon`.
+- A panel head that stays while the part below scrolls: put the scrolling part in `.st-side-fill` (in since d2d1a21).
+
+## Panel type sizes and fixed colours (2026-12-15)
+
+- Five panel sizes in `tokens.css`: `--st-fs-panel-title` 13 px (row, card and tab titles, body text), `--st-fs-panel-text` 12 px (notes, keys), `--st-fs-panel-value` 11.5 px (figures, mono), `--st-fs-panel-meta` 10.5 px (section heads, row summaries, tags), `--st-fs-panel-micro` 9.5 px (table heads, section tags). Use them for anything in a side panel; ui's own panel parts use them.
+- Colours that stay the same in both themes: `--st-ink-fixed`, `--st-white-fixed`, `--st-gray-fixed`, `--st-gray-2-fixed`, for text on ramp chips and type colours, the white logo strip and the QR card. Text on clay is `--st-on-clay` (white in light, ink in dark).
+- `MEASURE_NONE` (`--st-measure-none`): a room or apartment the measure says nothing about.
+- No hex value is left in `app.css` outside token blocks. `plan.css` keeps the drawing colours that `PLAN_SPEC.md` fixes.
+
 ## Results and measures
 
 - **Results under the canvas:** `AppShell` `bottom` (content), `bottomTitle` (default "Results"), `bottomCount` (a ReactNode: the number in `<b>`, shown large, then a short breakdown), `bottomHeight` (default 260). No grid; resizes by the grip on its top edge (120 to 720 px), folds to a 40 px bar; kept per app.
@@ -266,7 +298,7 @@ A `domain` may run reversed (`[6, 0]`) for measures where fewer is better: the r
 
 ## Tab icons
 
-A dark rounded tile (`FAVICON_TILE`) for all seven, the app's pictogram as a 1 px line and a faint rim in the app's colour (`FAVICON_COLOURS`, the palette in lighter shades); the tile holds on a light and a dark browser alike. The pictograms: the launcher a house, the Design Studio a pencil drawing a plan, the Apartment Archive four plans, the Apartment Mix a floor split into apartments, the Layout Generator a plan with rooms and a door, the Furnisher a chair from the side, the Structure Check a beam on two supports bending under a load. Colours: launcher near-white, Studio clay, Archive sky, Mix ochre, Layout olive, Furnisher peach, Structure red clay.
+A dark rounded tile (`FAVICON_TILE`) for all seven, the app's pictogram as a 1 px line and a faint rim in the app's colour (`FAVICON_COLOURS`, the palette in lighter shades); the tile holds on a light and a dark browser alike. The pictograms: the launcher a house, the Design Studio an open sheet with a pencil writing on it, the Apartment Archive four plans, the Apartment Mix a floor split into apartments, the Layout Generator a plan with rooms and a door, the Furnisher a chair from the side, the Structure Check a beam on two supports bending under a load. Colours: launcher near-white, Studio clay, Archive sky, Mix ochre, Layout olive, Furnisher peach, Structure red clay.
 The source is `favicons.mjs` (`@spatialtimber/ui/favicons`: `FAVICON_PATHS`, `FAVICON_COLOURS`, `FAVICON_TILE`, `faviconSvg(app)`, `faviconDataUrl(app)`; `FAVICON_INK`, line shades for a light or dark ground); the files in `src/assets/favicon/` are written from it.
 An app built with `appConfig(port)` gets its icon without a change: the config finds the app by its port and puts the icon into the page's head, in place of any icon link there. An app with its own Vite config adds `faviconPlugin("<app>")` from `@spatialtimber/ui/vite` to its plugins.
 The tab title is the app's public name, then " · SpatialTimber" (the launcher: "SpatialTimber"), as each index.html has it.

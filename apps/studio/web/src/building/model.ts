@@ -106,7 +106,9 @@ export function prepare(b: BuildingInputs): Prepared {
           floors: b.program.floors,
           floorNetArea: mix.netArea / b.program.floors,
           floorSlotCap: Infinity,
-          diversifyFloors: b.diversifyFloors,
+          // fixed off, as the Apartment Mix sends it (the project lead, 2026-12-15): the engine only sorts the floor
+          // splits by it ("prefer different floors"); the storeys differ without it. A stored value is ignored.
+          diversifyFloors: false,
         });
   const inputs: CatalogInputs = { contours, cores: activeCores, program: b.program, supportPoints: b.supportPoints, types: b.types };
   return { contours, cores, activeCores, footprintArea, coreFootprintArea, mix, combos, inputs };

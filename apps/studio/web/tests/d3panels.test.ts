@@ -103,7 +103,8 @@ test("the Mix tab is the package's MixEditor, with the studio's colours, the eng
   assert.equal((html.match(/class="st-mx-type"/g) ?? []).length, s.building.types.length);
   assert.equal((html.match(/class="st-mx-dot"/g) ?? []).length, 3, "two drawn 1r and the legend's");
   assert.match(html, /the apartments drawn in Floor/);
-  assert.match(html, /Different mix per floor/);
+  assert.ok(!html.includes("Different mix per floor"), "not offered: the engine gets it off (building/model.ts)");
+  assert.ok(!html.includes("Add type"), "no Add type");
   const counts = countsOf(s.prepared.mix.perType);
   for (const r of s.prepared.mix.perType) assert.deepEqual(counts[r.type.id], { count: r.count, size: r.adjustedSize });
   // a version shown and locked: the note, quiet, with its icon
