@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Pt } from "../src/planGeom";
-import { APARTMENT_CLEAR, L_PRESET, bboxOf, coreMovedTo, coreToward, coreWhy, placeCores, replace, rotateCore, coreEntry, buildingOf, PRESETS } from "../src/building/model";
+import { APARTMENT_CLEAR, L_PRESET, bboxOf, coreMovedTo, coreToward, coreWhy, placeCores, replace, rotateCore, coreEntry, buildingOf, PRESETS, placeEditorCores } from "../src/building/model";
 import { coreRotated } from "../src/building/cores";
 import type { EditOutline } from "../src/outlineEdit";
 
@@ -160,4 +160,39 @@ test("a corner core turned twice comes back where it stood", () => {
   const twice = coreRotated(bar, [{ ...core, points: once.points }], 0);
   assert.ok("points" in twice);
   assert.deepEqual(bboxOf(twice.points), bboxOf(core.points));
+});
+
+test("the editor places cores by the one shared rule: an apartment clear of the ends and between, the rest left out", () => {
+  const bar: Pt[] = [[0, 0], [25, 0], [25, 12.5], [0, 12.5]];
+  const outline: EditOutline = { points: bar, kinds: bar.map(() => "facade" as const), entrance: null };
+  const b = replace(buildingOf(PRESETS[0]), { outline, core: { count: 3, type: "stair-wrap", width: 5, depth: 6.25 } });
+  assert.equal(b.cores.length, 2);
+  assert.equal(b.dropped, 1);
+  for (const c of b.cores) { const q = bboxOf(c.points); assert.ok(q.x >= APARTMENT_CLEAR - 1e-9 && 25 - (q.x + q.w) >= APARTMENT_CLEAR - 1e-9, `clear of the ends: ${JSON.stringify(q)}`); assert.ok(q.y === 0 || q.y + q.h === 12.5, "on a long facade"); }
+  // on the facade the cores stood on (the preset's), not moved across
+  const was = bboxOf(buildingOf(PRESETS[0]).cores[0].points), now = bboxOf(b.cores[0].points);
+  assert.equal(now.y === 0, was.y === 0);
+  const two = replace(b, { core: { ...b.core, count: 2 } });
+  assert.equal(two.dropped, undefined);
+  // too short for even one: the reason
+  const stub: Pt[] = [[0, 0], [12.5, 0], [12.5, 12.5], [0, 12.5]];
+  const s = replace(b, { outline: { points: stub, kinds: stub.map(() => "facade" as const), entrance: null }, core: { ...b.core, count: 1 } });
+  assert.equal(s.cores.length, 0);
+  assert.match(s.why ?? "", /apartment at each end/);
+  // the shared rule's options give the same cores
+  const r = placeEditorCores(bar, { count: 2, type: "stair-wrap", width: 5, depth: 6.25 }, b.cores);
+  assert.ok("cores" in r);
+  assert.deepEqual(r.cores.map((c) => c.points), two.cores.map((c) => c.points));
+});
+
+test("new cores take ids and names not in use (a preset's cores core-2 and core-3)", () => {
+  const b = buildingOf(PRESETS[1]);
+  const standing = b.cores.map((c, i) => ({ ...c, id: `core-${i + 2}`, name: `Core ${i + 2}` }));
+  for (const count of [3, 4]) {
+    const r = placeEditorCores(b.outline.points, { ...b.core, count }, standing);
+    assert.ok("cores" in r);
+    const ids = r.cores.map((c) => c.id), names = r.cores.map((c) => c.name);
+    assert.equal(new Set(ids).size, ids.length, `ids unique: ${ids}`);
+    assert.equal(new Set(names).size, names.length, `names unique: ${names}`);
+  }
 });

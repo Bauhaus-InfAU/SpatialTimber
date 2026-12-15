@@ -67,8 +67,8 @@ export function BuildingSections({ value: b, setup, open, onOpen, disabled = fal
               options={(["stair-wrap", "twin-lift"] as CoreTypeId[]).map((t) => ({ id: t, label: CORE_NAME[t], title: CORE_TITLE[t] }))} /></LayerRow>
             <LayerRow label="Width"><LayerStepper label="Core width" value={b.core.width} shown={`${f2(b.core.width)} m`} step={GRID} min={coreLimits.size[0]} max={coreLimits.size[1]} disabled={disabled} onChange={(v) => setup.setCores({ width: v })} /></LayerRow>
             <LayerRow label="Depth"><LayerStepper label="Core depth" value={b.core.depth} shown={`${f2(b.core.depth)} m`} step={GRID} min={coreLimits.size[0]} max={coreLimits.size[1]} disabled={disabled} onChange={(v) => setup.setCores({ depth: v })} /></LayerRow>
-            <LayerRow label="Placement">automatic, the longest facade</LayerRow>
-            {reason ? <LayerNote strong>{reason}.</LayerNote> : null}
+            <LayerRow label="Placement">automatic, an apartment clear of the ends</LayerRow>
+            {reason ? <LayerNote strong>{reason}.</LayerNote> : b.dropped ? <LayerNote>{b.dropped === 1 ? "1 core" : `${b.dropped} cores`} left out: no room with an apartment at each end and between.</LayerNote> : null}
           </> : null}
         </LayerSection>
         <LayerSection name="Supports" set={nCol > 0} off={closed} selected={open === "supports"} onSelect={sel("supports")} disabled={disabled}

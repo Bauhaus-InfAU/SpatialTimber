@@ -5,7 +5,7 @@
 // preset keeps its own prepared cores and columns until something changes. The engine (engines/apartment-mix) is used,
 // never edited.
 import type { EditOutline } from "../outlineEdit";
-import { GRID, snap, coreRotated, placeCores as placeCoresRule } from "./cores";
+import { APARTMENT_CLEAR, GRID, snap, coreRotated, placeCores as placeCoresRule } from "./cores";
 import type { CorePlaceOptions, CoresPlacement } from "./cores";
 import type { Pt, WallKind } from "../planGeom";
 import { CORE_TYPES, coreFrame, resizeCoreToType } from "../../../engines/apartment-mix/apartment-mix-app/src/corePlan";
@@ -36,6 +36,8 @@ export type Building = {
   preset: string;
   /** Why no cores could be placed (the outline too small), if so. */
   why?: string;
+  /** Cores left out by the placement (no room with an apartment at each end), if any. */
+  dropped?: number;
 };
 
 export const CORE_NAME: Record<CoreTypeId, string> = { "stair-wrap": "stair round lift", "twin-lift": "straight stair" };
@@ -76,7 +78,7 @@ export function shapesOfDoc(doc: BuildingDoc): { contour: Shape; cores: Shape[];
  *  other leg), the columns placed by the engine. Not in PRESETS: an app adds it to its own list. */
 const L_OUTLINE: Pt[] = [[0, 0], [13.75, 0], [13.75, 5.625], [50, 5.625], [50, 19.375], [0, 19.375]];
 const lDoc = (): BuildingDoc => {
-  const placed = placeCores(L_OUTLINE, { count: 2, type: "stair-wrap", ...coreSize("stair-wrap") });
+  const placed = placeEditorCores(L_OUTLINE, { count: 2, type: "stair-wrap", ...coreSize("stair-wrap") });
   const cores = "cores" in placed ? placed.cores : [];
   return { building: { floors: 3, contours: [{ id: "contour-1", name: "Contour 1", points: L_OUTLINE.map(([x, y]) => ({ x, y })) }],
     cores: cores.map((c) => ({ id: c.id, name: c.name, type: c.coreType, points: c.points })),
@@ -134,11 +136,35 @@ export const placeColumns = (outline: Pt[], cores: Shape[], facing: Facing): Sup
 export const contourOf = (outline: Pt[]): Shape => ({ id: "contour-1", kind: "contour", name: "Contour 1", points: outline.map((p) => ({ x: p[0], y: p[1] })) });
 
 /** The building with a new outline or core settings: cores and columns placed again automatically. */
+/** The editor's placement, the one rule for every tool (the Design Studio's, ./cores.ts with options): one apartment
+ *  clear of the facade's ends and between the cores, on the long facade the cores stand on (`standing`, the cores as
+ *  they are), else the one with the larger y; on an L the knee core first. The cores that do not fit are left out (last
+ *  first, `dropped`); the reason when none fits. Ids and names of the standing cores are kept. */
+export function placeEditorCores(outline: Pt[], c: CoreSettings, standing: readonly Shape[] = []): { cores: Shape[]; dropped: number } | { why: string } {
+  if (outline.length < 3) return { why: "Close the outline to generate" };
+  // a new core takes the first id and name not in use (a preset's cores need not be core-1 .. n)
+  const ids = new Set(standing.slice(0, c.count).map((s) => s.id)), names = new Set(standing.slice(0, c.count).map((s) => s.name));
+  let nextN = 1;
+  const keep: Shape[] = Array.from({ length: c.count }, (_, k) => {
+    if (standing[k]) return { ...standing[k], coreType: c.type };
+    while (ids.has(`core-${nextN}`) || names.has(`Core ${nextN}`)) nextN++;
+    const id = `core-${nextN}`, name = `Core ${nextN}`;
+    ids.add(id); names.add(name);
+    return { id, kind: "core" as const, name, coreType: c.type, points: [] };
+  });
+  const r = placeCoresRule<Shape>(outline, c, { keep, clearance: APARTMENT_CLEAR, size: { width: c.width, depth: c.depth }, leaveOut: true });
+  if ("why" in r) return r;
+  if (r.cores.length && !r.unchanged) return { cores: r.cores, dropped: r.dropped };
+  const { w, h } = outlineSize(outline);
+  if (c.depth > Math.min(w, h) - 2 * GRID) return { why: `No room for a core: make the building at least ${(c.depth + 2 * GRID).toFixed(2)} m deep` };
+  return { why: `No room for a core with an apartment at each end: make the building at least ${(c.width + 2 * APARTMENT_CLEAR).toFixed(2)} m long` };
+}
+
 export function replace(b: Building, patch: Partial<Pick<Building, "outline" | "core" | "facing" | "withColumns">>): Building {
-  const next: Building = { ...b, ...patch, preset: "own", handCores: 0, handColumns: 0, why: undefined };
-  const placed = placeCores(next.outline.points, next.core);
+  const next: Building = { ...b, ...patch, preset: "own", handCores: 0, handColumns: 0, why: undefined, dropped: undefined };
+  const placed = placeEditorCores(next.outline.points, next.core, b.cores);
   if ("why" in placed) return { ...next, cores: [], columns: [], why: placed.why };
-  return { ...next, cores: placed.cores, columns: next.withColumns ? placeColumns(next.outline.points, placed.cores, next.facing) : [] };
+  return { ...next, cores: placed.cores, dropped: placed.dropped || undefined, columns: next.withColumns ? placeColumns(next.outline.points, placed.cores, next.facing) : [] };
 }
 
 export const handId = () => `col-hand-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
