@@ -115,7 +115,7 @@ test("a pick of a building too large says so at once", () => {
   const site: SiteRef = { id: "berlin", buildings: ["x"], anchor: { x: 0, z: 0 }, bearingDeg: 90, roofHeight: 20, northDeg: 0, setback: "first-grid-line", roof, address: "Karl-Marx-Allee 90" };
   const before = seedBuilding();
   const a = withSite(before, site);
-  assert.match(pickedWords(before, a, site), /Karl-Marx-Allee 90 picked: .*the outline is [0-9.]+ x [0-9.]+ m: larger than the structure model takes \(at most 19\.375 x 59\.375 m\), so nothing runs on it/);
+  assert.match(pickedWords(before, a, site), /Karl-Marx-Allee 90 picked: .*the outline is [0-9.]+ x [0-9.]+ m: larger than the structure model takes \(at most 19\.375 x 59\.375 m\), so its structure is not checked/);
   const small: SiteRef = { ...site, roof: [[[0, 0], [30, 0], [30, 12], [0, 12]]], address: "Small 1" };
   assert.doesNotMatch(pickedWords(before, withSite(before, small), small), /structure model/);
 });

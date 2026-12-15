@@ -7,9 +7,9 @@
 //   which is the footprint.
 // - Since the cutting plane (2026-12-15) no building is refused at selection: the base the extension stands on is set
 //   in 3D and the roof is the section there (site/cut.ts); the flat roof below gives the plane's start.
-// - An outline larger than the structure model's raster (32 x 96 nodes of 0.625 m: 19.375 x 59.375 m) is refused in the
-//   brief: the Outline section is not set and says why, so nothing runs on it (the server refuses a fill and a
-//   structure run on it too, stc_studio/precheck.py).
+// - An outline larger than the structure model's raster (32 x 96 nodes of 0.625 m: 19.375 x 59.375 m) is not refused
+//   (2026-12-15): the plan draws it in caution (ui's PlanTooLarge, building/outlineCheck.ts) and the structure is
+//   skipped with "outline too large" (the server's stc_studio/precheck.py skip_of).
 // The switch: the server's `STC_STUDIO_PRECHECK` (default on; "0" or "off" switches it off), answered by `info` as
 // `precheck`; off, the studio behaves as version 53.
 import type { P2 } from "./plan";

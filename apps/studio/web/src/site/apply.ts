@@ -86,9 +86,10 @@ export function citySiteOf(versions: readonly { building?: BuildingInputs | null
 export function pickedWords(before: BuildingInputs, a: SiteApplied, r: SiteRef, design: string | null = null): string {
   const dropped = [a.cores || (a.coresDropped ? `${a.coresDropped} core(s) outside the new outline removed` : ""), a.supportsDropped ? "the support points removed (+ Add, Supports places them again)" : ""].filter(Boolean).join(", ");
   const name = r.address ? `${r.address} picked` : "Building picked";
-  // Q2 (T032, IN146): an outline the structure model cannot take is said at once (the brief refuses it)
+  // Q2 (T032, IN146): an outline the structure model cannot take is said at once (since 2026-12-15 nothing is refused:
+  // the outline turns yellow in the plan and the structure is not checked)
   const large = a.proposed ? tooLargeWords(a.building.shapes.filter((x) => x.kind === "contour").flatMap((x) => x.points)) : null;
-  const first = a.proposed ? `${name}: the outline starts on the first full grid line inside the roof${dropped ? `; ${dropped}` : ""}${large ? `; the outline is ${large}, so nothing runs on it` : ""}` : `${name}: no grid cell fits inside its roof, so the outline stays as it was`;
+  const first = a.proposed ? `${name}: the outline starts on the first full grid line inside the roof${dropped ? `; ${dropped}` : ""}${large ? `; the outline is ${large}, so its structure is not checked` : ""}` : `${name}: no grid cell fits inside its roof, so the outline stays as it was`;
   const old = before.site;
   if (!old) return first;
   const work = workOn(before);
