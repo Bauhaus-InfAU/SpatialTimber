@@ -5,11 +5,11 @@
 import { boundingBox } from "../building/her";
 import type { BuildingInputs, Prepared } from "../building/model";
 import { supportsOffOutline } from "./supportsSpaced";
-import { TOO_LARGE_NEEDS, tooLargeWords } from "./precheck";
 
 export type ToolItemId = "building" | "outline" | "grid" | "cores" | "supports";
-/** `refused`: why the section is not set although it is drawn (Q2, T032: an outline larger than the structure model's
- *  raster), as the Run button says it */
+/** `refused`: why the section is not set although it is drawn, as the Run button says it (Q2, T032 set it on an outline
+ *  larger than the structure model's raster; since 2026-12-15 that is a warning only, building/outlineCheck.ts, and no
+ *  section is refused for it) */
 export type ToolItem = { id: ToolItemId; name: string; done: boolean; value: string; refused?: string };
 
 const f = (v: number, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : "-");
@@ -22,8 +22,8 @@ export function toolItems(b: BuildingInputs, p: Pick<Prepared, "contours" | "cor
   const n = site?.buildings.length ?? 0;
   const out = p.cores.length - p.activeCores.length;
   const off = b.supportPoints.length ? supportsOffOutline(b).length : 0;
-  // Q2 (T032, IN146): an outline the structure model cannot take is not set, with the limit named
-  const large = tooLargeWords(p.contours.flatMap((c) => c.points));
+  // 2026-12-15: an outline too large for the structure model is set as any other (the Size row and the plan warn; only
+  // the structure is skipped)
   return [
     {
       id: "building",
@@ -31,14 +31,12 @@ export function toolItems(b: BuildingInputs, p: Pick<Prepared, "contours" | "cor
       done: !!site,
       value: site ? `${address ?? `${n} ${n === 1 ? "building" : "buildings"}`}, roof at ${f(site.roofHeight)} m` : "find it in 3D and pick it",
     },
-    large
-      ? { id: "outline", name: "Outline", done: false, value: large, refused: TOO_LARGE_NEEDS }
-      : {
-          id: "outline",
-          name: "Outline",
-          done: p.contours.length > 0,
-          value: box ? `${f(box.maxX - box.minX, 2)} x ${f(box.maxY - box.minY, 2)} m, ${f(p.footprintArea, 0)} m²${site?.setback === "first-grid-line" ? ", set back to the grid" : ""}` : "draw the footprint of the extension",
-        },
+    {
+      id: "outline",
+      name: "Outline",
+      done: p.contours.length > 0,
+      value: box ? `${f(box.maxX - box.minX, 2)} x ${f(box.maxY - box.minY, 2)} m, ${f(p.footprintArea, 0)} m²${site?.setback === "first-grid-line" ? ", set back to the grid" : ""}` : "draw the footprint of the extension",
+    },
     {
       id: "grid",
       name: "Grid",

@@ -25,7 +25,8 @@ import type { Shown } from "../studio/stages";
 import { CORES_MAX, CORE_SIZE_MAX, CORE_SIZE_MIN, LAYERS, LAYER_NAME, OFFSET_MAX, SPAN_MAX, SPAN_MIN, paramsOf } from "../site/chain";
 import { roofDims } from "../site/plan";
 import { placementWord } from "../site/cores";
-import { tooLargeWords } from "../site/precheck";
+import { precheck } from "../site/precheck";
+import { SIZE_ROW_WORDS, tooLarge } from "../building/outlineCheck";
 import type { ToolItem } from "../site/tools";
 import { CORE_TYPES, GRID_STEP } from "../building/her";
 import { CORE_TYPE_SHORT, sizeDiffers, typeTitle } from "../studio/coreMenu";
@@ -79,7 +80,6 @@ export function BuildingTab({ s, shown, buildings, changed, onFind, onSearch, la
   const head = changed ? versionLine(shown, buildings, changed) : null;
   const placed = b.shapes.some((x) => x.kind === "contour");
   const addresses = useSiteAddresses(siteById(site?.id).addresses);
-  const large = tooLargeWords(s.prepared.contours.flatMap((c) => c.points));
   return (
     <div className="bf-tab ly-tab" aria-label="The building's inputs">
       {head && (
@@ -100,12 +100,6 @@ export function BuildingTab({ s, shown, buildings, changed, onFind, onSearch, la
           </button>
         </div>
       ) : null}
-      {/* Q2 (T032, IN146): an outline the structure model cannot take is refused here, with the limit */}
-      {large && (
-        <div className="bf-vline" role="alert">
-          <b>Too large for the structure model.</b> The outline is {large}. Nothing runs on it: make the outline smaller (the Outline layer's offset) or pick another building.
-        </div>
-      )}
       {site ? null : (
         <p className="bf-note ly-first">
           Search the address, or{" "}
@@ -158,6 +152,8 @@ function LayerSection({ l, s, active, layer, placed, facts, onLayer }: { l: Laye
   const row = layerRow(l, b, { ...facts, red: s.overSpacedIds.size });
   const p = paramsOf(b);
   const name = LAYER_NAME[l];
+  // 2026-12-15: an outline too large for the structure model: the Size row in caution with the sentence (never a block)
+  const large = l === "outline" && precheck.on && tooLarge(s.prepared.contours);
   const cores = b.shapes.filter((x) => x.kind === "core").length;
   // D3 round 2: the step's state from the readiness the chain knows (studio/stepStates.ts); a step not ready is off as
   // the layers are before a building is picked (nothing to place it on)
@@ -215,7 +211,8 @@ function LayerSection({ l, s, active, layer, placed, facts, onLayer }: { l: Laye
       <div className="ly-b">
         {l === "outline" && (
           <>
-            <Row label="Size"><span className="ly-val">{nr ? dash : row.set ? row.value.split(" · ")[0] : "not placed yet"}</span></Row>
+            <Row label="Size"><span className={`ly-val${large && !nr ? " caution" : ""}`}>{nr ? dash : row.set ? row.value.split(" · ")[0] : "not placed yet"}</span></Row>
+            {large && !nr && <p className="ly-note ly-caution" role="status">{SIZE_ROW_WORDS}</p>}
             <Row label="Offset to the grid">
               <Stepper label="Offset" value={nr ? dash : p.offset === 0 ? "first grid line" : `${p.offset} ${p.offset === 1 ? "step" : "steps"} in`} minus={!dis && !!b.site && p.offset > 0} plus={!dis && !!b.site && p.offset < OFFSET_MAX} onMinus={() => s.setLayerParams({ offset: p.offset - 1 })} onPlus={() => s.setLayerParams({ offset: p.offset + 1 })} />
             </Row>

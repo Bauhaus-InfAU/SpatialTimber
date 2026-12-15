@@ -4,7 +4,7 @@
 // 59.375 m) is refused in the brief with the limit named, so nothing runs on it. The switch off gives version 53.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CANNOT_BUILD, FLAT_MAX_DEG, FLAT_MIN_SHARE, checkRows, L_SHAPES_ALLOWED, flatRoof, flatShare, pickChecks, pickRefusal, precheck, precheckOf, rasterFit, RASTER_MAX, refusalOf, roofTrianglesAll, shapeCheck, tooLargeWords, TOO_LARGE_NEEDS } from "../src/site/precheck";
+import { CANNOT_BUILD, FLAT_MAX_DEG, FLAT_MIN_SHARE, checkRows, L_SHAPES_ALLOWED, flatRoof, flatShare, pickChecks, pickRefusal, precheckOf, rasterFit, RASTER_MAX, refusalOf, roofTrianglesAll, shapeCheck, tooLargeWords, TOO_LARGE_NEEDS } from "../src/site/precheck";
 import type { RoofFace } from "../src/site/precheck";
 import { GRID_M, outlineOfTriangles, roofDims, setbackProposal } from "../src/site/plan";
 import type { P2, SiteRef } from "../src/site/plan";
@@ -102,31 +102,24 @@ const large = (w: number, h: number): BuildingInputs => {
   return { ...b, shapes: [{ id: "c1", kind: "contour", name: "Contour 1", points: pts }, ...b.shapes.filter((s) => s.kind !== "contour")] };
 };
 
-test("an outline too large is refused in the brief: the Outline section not set, the run needs a smaller one, the limit named", () => {
+test("an outline too large is no longer refused in the brief (2026-12-15): the Outline section set, nothing needed, the run runs", () => {
   const b = large(81.25, 51.875);
   const items = toolItems(b, prepare(b));
   const o = items.find((i) => i.id === "outline")!;
-  assert.equal(o.done, false);
-  assert.match(o.value, /81\.25 x 51\.88 m: larger than the structure model takes \(at most 19\.375 x 59\.375 m\)/);
+  assert.equal(o.done, true);
+  assert.equal(o.refused, undefined);
+  assert.match(o.value, /^81\.25 x 51\.88 m/);
   const st = briefState(items, true);
-  assert.equal(st.ready, false);
-  assert.ok(st.missing.includes("outline"));
-  const n = needsOf(st)!;
-  assert.ok(n.words.includes(TOO_LARGE_NEEDS), n.words);
-  assert.match(needsTitle(n), /needs a smaller outline: the structure model takes at most 19\.375 x 59\.375 m.*: Brief, Building$/);
-  assert.match(briefWords(st, null).title, /a smaller outline \(the structure model takes at most 19\.375 x 59\.375 m\)/);
-  // the switch off: version 53
-  precheck.on = false;
-  try {
-    assert.equal(toolItems(b, prepare(b)).find((i) => i.id === "outline")!.done, true);
-  } finally {
-    precheck.on = true;
-  }
-  // an outline that fits is set as before
+  assert.ok(!st.missing.includes("outline"));
+  const n = needsOf(st);
+  assert.ok(!n || !n.words.includes(TOO_LARGE_NEEDS));
+  // the warning stands in the Size row, on the plan and in the Performance panel (tests/outlineCheck.test.ts)
   const ok = large(40, 13.75);
   const oi = toolItems(ok, prepare(ok)).find((i) => i.id === "outline")!;
   assert.equal(oi.done, true);
   assert.equal(oi.refused, undefined);
+  void needsTitle;
+  void briefWords;
 });
 
 test("a pick of a building too large says so at once", () => {

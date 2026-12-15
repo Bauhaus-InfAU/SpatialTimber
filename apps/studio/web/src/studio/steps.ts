@@ -157,7 +157,13 @@ export function openingStep(f: StepFacts): Step {
 }
 
 /** What a step of a run said when it ended. */
-export type RunEnd = { step: Step; ok: boolean; words: string };
+/** How a step of a run ended: made (ok), failed (not ok, with its reason), or skipped with its reason (2026-12-15: ok,
+ *  `skipped`; the structure on an outline too large, Floor on an outline that is not a rectangle); `halt` ends the run
+ *  there without a failure (nothing after it has anything to work on). */
+export type RunEnd = { step: Step; ok: boolean; words: string; skipped?: boolean; halt?: boolean };
+
+/** One ended step in the run's line: "done Floor: S3 in use", or "Walls skipped: outline too large". */
+export const endedWords = (e: RunEnd): string => (e.skipped ? `${stepName(e.step)} skipped: ${e.words}` : `done ${stepName(e.step)}: ${e.words}`);
 
 /** The one line of a run for the chat line: one step alone in its words ("Interiors: placing 5 of 13"); a run of more
  *  steps as the steps with their state ("To Walls. done Floor: S3 · Interiors: placing 5 of 13 · Structure
@@ -167,13 +173,13 @@ export function runLine(run: Run, ended: readonly RunEnd[], now: string | null, 
   if (last && !last.ok) return `${stepName(last.step)} stopped: ${last.words}`;
   const cur = run.steps[run.at] ?? null;
   if (stopped) {
-    const made = ended.filter((e) => e.ok).map((e) => `done ${stepName(e.step)}: ${e.words}`);
+    const made = ended.filter((e) => e.ok).map(endedWords);
     return [`Stopped at ${stepName(cur ?? run.arrive)}; you take over here.`, ...made].join(" · ");
   }
   if (run.steps.length === 1 && cur) return `${stepName(cur)}: ${now || "starting"}`;
   const parts = run.steps.map((s, i) => {
     const e = ended.find((x) => x.step === s);
-    if (e) return `done ${stepName(s)}: ${e.words}`;
+    if (e) return endedWords(e);
     if (i === run.at) return `${stepName(s)}: ${now || "starting"}`;
     return `${stepName(s)} waits`;
   });
@@ -201,8 +207,9 @@ export type FillStretched = { ran?: boolean; why?: string | null; stopped?: stri
 export type FillApartment = { apartment: string; unit?: string; fitting?: number; complying?: number; chosen?: string | null; reason?: string | null; failing?: Failing | null; chosen_fit?: string | null; stretched?: FillStretched | null };
 export type FillRun = { format?: string; run: string | null; at?: string; scope?: string; job?: string | null; engine?: string; seconds?: number; apartments?: FillApartment[]; filled?: number; empty?: number; warnings?: string[] | null; details?: string[] | null; failing?: Failing | null; structure?: string | null; structure_error?: string | null };
 
-export type StructurePhase = "none" | "running" | "done" | "failed";
-export type StructureState = { run?: string | null; state: StructurePhase; stage?: string | null; done?: number | null; total?: number | null; message?: string | null; seconds?: number | null; error?: string | null };
+/** `skipped` (2026-12-15): no run, the structure model cannot take the outline (`skipped` names why: "outline too large"). */
+export type StructurePhase = "none" | "running" | "done" | "failed" | "skipped";
+export type StructureState = { run?: string | null; state: StructurePhase; stage?: string | null; done?: number | null; total?: number | null; message?: string | null; seconds?: number | null; error?: string | null; skipped?: string | null };
 export type Measures = { max_util: number | null; p99_util?: number | null; mean_util?: number | null; overloaded_px?: number | null; max_disp?: number | null; wall_m?: number | null };
 export type ResultWall = { a: [number, number]; b: [number, number]; kind: "outline" | "interior"; load_bearing: boolean; util: number | null };
 export type ResultSlab = { x: number; y: number; util: number | null; excluded: boolean };

@@ -348,6 +348,10 @@ export type PipeFacts = {
   designing?: readonly string[];
   /** the answers of the subdivision in use (designs, fill, structure) are not read yet: Apartments and Walls are unknown */
   reading?: boolean;
+  /** 2026-12-15 (building/outlineCheck.ts `skipsOf`): a step skipped with its reason, never a block: Floor on an outline
+   *  that is not a rectangle (no floor plan for it, so Apartments and Walls have nothing to work on), the structure
+   *  (Walls) on an outline too large for the structure model */
+  skip?: { floor?: string | null; walls?: string | null };
 };
 
 /** The line of Apartments and Walls while the project's answers are read. */
@@ -402,7 +406,8 @@ export function reasonsOf(f: PipeFacts): Record<StepId, string[]> {
 }
 
 export type StepState = "none" | "done" | "gaps" | "stale" | "needs" | "wait" | "run" | "stopped" | "failed" | "busy";
-export type PipeStep = { id: StepId; n: number; name: string; state: StepState; line: string; reasons: string[]; locks: number; fraction: number | null };
+/** `skipped` (2026-12-15): the step is not run, for this reason; its state is "done" (a Run has nothing to do for it). */
+export type PipeStep = { id: StepId; n: number; name: string; state: StepState; line: string; reasons: string[]; locks: number; fraction: number | null; skipped?: string };
 
 /** What a run is doing now, for the bar: the plan, the step running (index), its words and fraction; the step that
  *  failed or was stopped after the last run, with its words. */
@@ -455,6 +460,13 @@ function stepStatesBare(f: PipeFacts, lines: DoneLines, run: RunView, after: Run
     if (busy) return { ...base, state: "busy" as const, line: busy };
     // IN144: what the brief lacks holds every run back, also once a floor plan is made (supports taken away after it)
     if (id === "floor" && f.needs) return { ...base, state: "needs" as const, line: f.needs };
+    // 2026-12-15: skipped with the reason: Floor (unless a floor plan of this building is in use), and with it the steps
+    // after it while no floor plan is; Walls once the apartments are placed (before, a Run skips it at its turn)
+    const sk = f.skip ?? {};
+    const floorSkip = !!sk.floor && (!madeFloor || reasons.floor.length > 0);
+    if (floorSkip && id === "floor") return { ...base, reasons: [], state: "done" as const, line: `skipped: ${sk.floor}`, skipped: sk.floor! };
+    if (floorSkip && !madeFloor) return { ...base, state: "done" as const, line: "skipped: no floor plan", skipped: "no floor plan" };
+    if (id === "walls" && sk.walls && madeApts && !f.structureRun) return { ...base, reasons: [], state: "done" as const, line: `skipped: ${sk.walls}`, skipped: sk.walls };
     if (reasons[id].length) return { ...base, state: "stale" as const, line: `out of date: ${reasons[id].join("; ")}` };
     if (!made[id]) return { ...base, state: "none" as const, line: "not made yet" };
     if (id === "apartments" && f.empty.length) {

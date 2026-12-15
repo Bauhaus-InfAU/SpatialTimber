@@ -1,0 +1,19 @@
+/* 2026-12-15, the board "The outline's size check in 2D": the studio's own lines in ui's caution colour (--st-caution),
+   a warning to act on, never a block. The plan's drawing of an outline too large is ui's (PlanTooLarge, PlanHandles tone
+   caution); these rules colour only the studio's own text around it. */
+
+/* the Outline layer's corner while ui's caution handle is drawn over it: still the hit area, no paint of its own */
+.ly-corner.ly-corner-hit { fill: transparent; stroke: transparent; }
+
+/* the Building tab's Size row and its sentence under an outline too large */
+.ly-val.caution { color: var(--st-caution); }
+.ly-note.ly-caution { color: var(--st-caution); }
+
+/* the Performance panel's Structure row while the outline is too large */
+.ind.caution .v, .ind.caution .d { color: var(--st-caution); }
+
+/* the Mix tab's line on storeys over the structure model's most */
+.mx-caution { margin: 8px 0 0; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--st-caution) 50%, transparent); border-radius: var(--st-r-md); background: color-mix(in srgb, var(--st-caution) 12%, transparent); color: var(--st-caution); font-size: 12px; line-height: 1.4; }
+
+/* a step of the step bar skipped with its reason (the structure on an outline too large, Floor on an outline that is not a rectangle) */
+.sb-step .st.caution { color: var(--st-caution); }

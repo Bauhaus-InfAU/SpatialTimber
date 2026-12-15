@@ -18,7 +18,9 @@ A fill run gives every apartment in scope an interior chosen by the structure en
    a design in use enters with that design as its single `fixed` candidate; an apartment without a candidate stays
    empty) through `stc.structure.client`; no single candidate or apartment can make the engine refuse the request
    (H276, `request_of` with `left_out`): what the request check or the engine cannot use is left out with its reason,
-   listed per apartment in `left_out`, and the rest is filled;
+   listed per apartment in `left_out`, and the rest is filled; on a building too large for the structure model
+   (2026-12-15, `precheck.skip_of`) no request is sent: each apartment gets the first of its complying interiors in the
+   search's order, the log's `structure_skipped` is "outline too large" and its warnings say so (`SKIP_WORDS`);
 3. placing: the chosen plans laid out as one job of kind `archive` (agent `placer`, the optional key `fill: {run, by}` in
    `job.json`, as `edits.py` lays out an edit), measured (at most 4 processes), ended done and put in use with
    `designs.accept`;
@@ -73,6 +75,9 @@ SCOPES = ("empty", "unlocked")
 STAGES = ["fill", "reloop"]
 REQUEST = "stc-structure-request@1"      # `stc.structure.formats.REQUEST`; the client validates the request
 WORKING = ("collecting", "choosing", "placing")
+# 2026-12-15: the fill's warning on a building too large for the structure model (`precheck.skip_of`)
+SKIP_WORDS = ("The structure was skipped: outline too large (the structure model takes at most 59.38 x 19.38 m); each "
+              "apartment got the first of its complying interiors")
 RUN_RE = re.compile(r"^F(\d+)$")
 TOOL = "studio-next fill"
 LETTER = "A"
@@ -284,10 +289,8 @@ def start(p, sid: str, scope: str = "empty", pipeline: dict | None = None, by_ru
     _pj().subdivision(p, sid)       # raises for a subdivision that does not exist
     if not (_pj().subdivision_dir(p, sid) / "export.json").is_file():
         raise FillError(f"{sid} has no export of the apartment-mix app (export.json); open it in the app once, then fill")
-    from . import precheck as PC
-    why = PC.refusal_of(_pj().subdivision_dir(p, sid))     # Q2 (T032, IN146): a building too large for the structure model
-    if why:
-        raise FillError(f"a fill cannot start: {why}")
+    # 2026-12-15: a building too large for the structure model is no longer refused here: the fill runs without the
+    # structure engine (`_run`, `precheck.skip_of`)
     from . import structure as ST
     with _LOCK:
         why = busy(p) or ST.busy(p)
@@ -526,7 +529,18 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
         left: dict = {}                 # H276: {apartment: [{candidate, reason}]} what the engine could not be given or use
         searching = FS.enabled()        # H351: the weighted search (module fill_search), else the engine's own passes
         req = None
-        if any(c["complying"] for c in cands.values()):
+        from . import precheck as PC
+        skip = PC.skip_of(_pj().subdivision_dir(p, sid))     # 2026-12-15: a building too large for the structure model
+        if skip and any(c["complying"] for c in cands.values()):
+            # the structure engine cannot take the building: no choosing by it; each apartment gets the first of its
+            # complying interiors in the search's order (one that complies before a generated one that does not)
+            for apt, c in cands.items():
+                pick = next((x for x in c["complying"] if x.get("complies") is not False), None) or (c["complying"][0] if c["complying"] else None)
+                if pick is not None:
+                    chosen[apt] = pick["id"]
+            warnings = [SKIP_WORDS]
+            secs["choose"] = 0.0
+        elif any(c["complying"] for c in cands.values()):
             t1 = time.time()
             req = request_of(p, sid, STAGES, cands, fixed, left_out=left)
             if searching:
@@ -570,7 +584,7 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
         if chosen:
             job, accepted, problems = place(p, sid, run, cands, chosen, files, zones, pool,
                                             on_done=lambda n: _set(p, sid, r, done=n, message=f"{n} of {len(chosen)} interiors measured"),
-                                            rooms=rooms)
+                                            rooms=rooms, skipped=skip["skipped"] if skip else None)
             _relock_rooms(p, sid, rooms, chosen, accepted)
         secs["place"] = round(time.time() - t2, 1)
     # the run's node right after its designs went in use (H352: before the log is written, so the designs in use and
@@ -638,6 +652,7 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
            "job": job, "engine": engine, "seconds": secs,
            "apartments": apts, "filled": len(accepted), "empty": len(ins) - len(accepted),
            "failing": C.failing_list(run_failing, titles), "warnings": warnings + rooms["kept"] + gen_warn, "details": details, "structure": None,
+           "structure_skipped": skip["skipped"] if skip else None,
            "pipeline": r.get("pipeline"), "by_run": bool(r.get("by_run")),
            "search": (dict(eng_res["search"]) if isinstance((eng_res or {}).get("search"), dict) else None)}
     from . import pipeline as PL       # H341: what Apartments last ran with (the step bar's reasons)
@@ -787,7 +802,7 @@ def _wmeasure(job):
 
 
 def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, zones: dict, pool, on_done=None,
-          rooms: dict | None = None) -> tuple[str, list, dict]:
+          rooms: dict | None = None, skipped: str | None = None) -> tuple[str, list, dict]:
     """The chosen plans as one job of kind `archive` (agent placer, `fill` in job.json), laid out as `edits._lay_out`
     lays out an edit, measured, ended done and accepted in `sid` one by one. Returns (job id, the apartments accepted,
     {apartment: why it was not placed})."""
@@ -836,7 +851,9 @@ def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, z
             Q.dump(d / "result" / "plans" / apt / f"{LETTER}.layout.json", layout)
             apts.append({"id": apt, "start": "new", "base": None, "outline_key": PJ.outline_key(brief), "candidate": cid})
             todo.append((apt, brief, layout))
-        summary = f"The fill {run} placed {len(todo)} interiors chosen by the structure engine among the complying ones."
+        summary = (f"The fill {run} placed {len(todo)} interiors, each the first of its complying ones; the structure "
+                   f"was skipped: {skipped}." if skipped else
+                   f"The fill {run} placed {len(todo)} interiors chosen by the structure engine among the complying ones.")
         Q.dump(d / "job.json", {"format": J.JOB_FORMAT, "id": jid, "kind": "archive", "title": f"Fill the apartments ({run})",
                                 "subdivision": sid, "apartments": [{k: v for k, v in x.items() if k != "candidate"} for x in apts],
                                 "summary": summary, "instructions": "", "comments": [], "review": False, "suggested": None,

@@ -3,6 +3,7 @@
 // page sends to the server). While `locked` (the version shown is fixed: a subdivision was chosen on it, AP18; or a
 // choice is being made) every edit is ignored: the canvas, the rail, the support tools, Undo, the template and Clear all
 // go through `setBuilding`, which returns at once. `useVersionSync` keeps the drawing on the version the page shows.
+import { engineReason, mixDeclines } from "../building/outlineCheck";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   assembleLayout,
@@ -851,6 +852,14 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
       say(blockers[0], true);
       return;
     }
+    // 2026-12-15: the apartment mix engine at its pin takes the floor as its bounding box; on any other outline it
+    // places nothing sensible, so it is not asked (Floor is skipped with the reason, building/outlineCheck.ts)
+    const declined = mixDeclines(prepared.contours, prepared.activeCores);
+    if (declined) {
+      say(`Floor skipped: ${declined}`);
+      setGenEnd((g) => ({ seq: g.seq + 1, ok: false, n: 0, words: `skipped: ${declined}` }));
+      return;
+    }
     const { inputs, combos, activeCores } = prepared;
     workerRef.current?.terminate();
     setSolving(true);
@@ -877,7 +886,11 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
         setOptions(opts);
         setOptionIndex(0);
         say(`${opts.length} subdivisions generated`);
-        setGenEnd((g) => ({ seq: g.seq + 1, ok: opts.length > 0, n: opts.length, words: opts.length ? `${opts.length} options` : "the generator found no subdivision for this brief" }));
+        // 2026-12-15: no floor plan: the engine's own reason when it gives one (e.g. "An L-shaped floor needs a core in
+        // each leg, each wholly inside its leg."), never an empty plan
+        const why = opts.length ? null : engineReason(msg.snapshot.warnings);
+        if (why) say(`Floor: ${why}`, true);
+        setGenEnd((g) => ({ seq: g.seq + 1, ok: opts.length > 0, n: opts.length, words: opts.length ? `${opts.length} options` : why ?? "the generator found no subdivision for this brief" }));
         void rankOptions(cat, opts, buildingRef.current);
       } else if (msg.type === "error") {
         say(`Generate failed: ${msg.message}`, true);

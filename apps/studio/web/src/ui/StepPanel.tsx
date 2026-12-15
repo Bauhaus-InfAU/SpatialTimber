@@ -20,7 +20,8 @@ import { OVER, RAMP, onStructure, setStructure, structureNow } from "../parts/st
 
 // ── the data: read, polled while a run works, the runs started ──
 
-export type Started = { run: string | null; note: string | null };
+/** `skipped` (2026-12-15): the server started no run and says why it skipped it ("outline too large"). */
+export type Started = { run: string | null; note: string | null; skipped?: string | null };
 
 export type StepsCtl = {
   data: StepsData;
@@ -108,10 +109,11 @@ export function useSteps(folder: string | null, sid: string | null, designsStamp
     setNote(null);
     let out: Started = { run: null, note: null };
     try {
-      const r = await caller<{ run?: string }>(name, { folder, subdivision: sid, ...extra });
+      const r = await caller<{ run?: string; skipped?: string }>(name, { folder, subdivision: sid, ...extra });
       const run = r && typeof r.run === "string" ? r.run : null;
+      const skipped = !run && r && typeof r.skipped === "string" ? r.skipped : null;
       if (run) setWaiting({ ...NO_PENDING, [what]: run, since: Date.now() });
-      out = { run, note: run ? null : "the server started no run" };
+      out = { run, note: run || skipped ? null : "the server started no run", skipped };
     } catch (e) {
       const words = failureOf(e).missing ? data.note ?? "This server does not run steps 3 and 4 yet." : e instanceof Error ? e.message : String(e);
       setNote(words);
@@ -279,9 +281,10 @@ function Structure({ ctl, switches, onSwitch }: StepNumbersProps) {
         {has && <p className="sn-sp-proof">{NOT_A_PROOF}</p>}
         {has && !read.current && <p className="sn-sp-stale">{outOfDateWords(read.stale_since)}</p>}
         {ss.state === "failed" && !running && <p className="sn-sp-note">The last run stopped: {ss.error || ss.message || "no reason given"}</p>}
+        {ss.state === "skipped" && !has && <p className="sn-sp-note sn-sp-skipped">Skipped: {ss.skipped || ss.message}. The structure model takes at most 59.38 x 19.38 m.</p>}
         {note && <p className="sn-sp-note">{note}</p>}
         {!note && data.note && <p className="sn-sp-note">{data.note}</p>}
-        {!note && !data.note && !running && !has && ss.state !== "failed" && <p className="sn-sp-quiet">No structure run yet.</p>}
+        {!note && !data.note && !running && !has && ss.state !== "failed" && ss.state !== "skipped" && <p className="sn-sp-quiet">No structure run yet.</p>}
       </div>
       <div className="sn-sp-switches">
         <label className={`st-toggle${has && read.current ? "" : " off"}`}>
