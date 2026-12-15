@@ -108,7 +108,7 @@ export function ExploreRight({ rows, x }: { rows: Row[]; x: ExploreState }) {
         {plan ? <RoomWaffle plan={plan} highlight={x.hl} onHighlight={x.setHl} /> : <p className="st-ar-note">Loading the plan…</p>}
       </Section>
       <div className="st-ar-rule" />
-      <Section fold look="label" title="Performance" tag={`vs. all ${rows.filter((r) => r.type === p.type).length} ${p.type}`} note="Pick one to colour the plans." summary={perfSummary(x.pinned, p)}>
+      <Section fold look="label" title="Performance" note={`Against all ${rows.filter((r) => r.type === p.type).length} ${p.type}. Pick one to colour the plans.`} summary={perfSummary(x.pinned, p)}>
         <Performance row={p} rows={rows} measure={x.pinned} onMeasure={x.setMeasure} onPreview={x.setPreview} plan={plan} detail={x.details[p.id]}
           rangeOf={(m) => measureRange(m, p, rows, x.ranges, (r) => { x.setPicked(p.id); x.setRanges(r); }, x.axes, x.setAxes)} />
       </Section>

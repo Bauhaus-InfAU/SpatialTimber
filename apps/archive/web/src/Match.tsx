@@ -206,7 +206,7 @@ export function MatchRight({ m }: { m: MatchState }) {
         <RoomWaffle plan={c.plan} highlight={m.hl} onHighlight={m.setHl} />
       </Section>
       <div className="st-ar-rule" />
-      {row ? <Section fold look="label" title="Performance" tag={`vs. all ${m.rows.filter((r) => r.type === row.type).length} ${row.type}`} note="Pick one to colour the plans." summary={perfSummary(m.pinned, row)}><Performance row={row} rows={m.rows} measure={m.pinned} onMeasure={m.setMeasure} onPreview={m.setPreview} /></Section> : null}
+      {row ? <Section fold look="label" title="Performance" note={`Against all ${m.rows.filter((r) => r.type === row.type).length} ${row.type}. Pick one to colour the plans.`} summary={perfSummary(m.pinned, row)}><Performance row={row} rows={m.rows} measure={m.pinned} onMeasure={m.setMeasure} onPreview={m.setPreview} /></Section> : null}
       <div className="st-ar-fill" />
       <p className="st-ar-note">The ramp runs from oat (low) to clay (high) everywhere: in these bars, on the rooms of the plan and on the archive's plans. Point at a measure to see it on the plans; click to keep it, click it again to let go.</p>
     </div>
