@@ -1192,3 +1192,18 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: no
 .st-btn--panel:focus-visible, :where(.st-side-body, .st-bottom-body) .st-btn:is(.st-btn--ghost, .st-btn--secondary):focus-visible { outline: 2px solid var(--st-ink); outline-offset: 1px; }
 .st-btn--panel svg, :where(.st-side-body, .st-bottom-body) .st-btn:is(.st-btn--ghost, .st-btn--secondary) svg { width: 14px; height: 14px; color: var(--st-gray); }
 .st-btn--panel:hover svg, :where(.st-side-body, .st-bottom-body) .st-btn:is(.st-btn--ghost, .st-btn--secondary):hover svg { color: var(--st-ink); }
+
+/* ---- panels B (the project lead's pick on the selected-mark board, 2026-12-15): rows sit plain on the panel, split by
+   hairlines; only the picked row is a card (raised, the clay stripe, a little air round it). Fold rows, value rows and
+   the row-look measures alike, in every panel. ---- */
+:is(.st-row, .st-perf[data-look="row"]) { border-color: transparent; background: transparent; border-radius: 0; box-shadow: none; }
+.st-rows, .st-ar-perf-list { gap: 0; }
+:is(.st-row[data-fold], .st-row--value, button.st-perf[data-look="row"]):hover { border-color: transparent; background: color-mix(in srgb, var(--st-ink) 4%, transparent); }
+:is(.st-row, .st-perf[data-look="row"]) + :is(.st-row, .st-perf[data-look="row"]), .st-ar-perf-item + .st-ar-perf-item > .st-perf[data-look="row"] { border-top-color: var(--st-hair); }
+:is(.st-row, .st-perf[data-look="row"])[data-selected]:not([hidden]) { border: 1px solid var(--st-line); border-radius: 10px; background: var(--st-card); box-shadow: inset 3px 0 0 var(--st-clay), var(--st-shadow-sm); margin: 6px 0; }
+:is(.st-row, .st-perf[data-look="row"])[data-selected] + :is(.st-row, .st-perf[data-look="row"]):not([hidden]),
+.st-ar-perf-item:has(> .st-perf[data-selected]) + .st-ar-perf-item > .st-perf[data-look="row"]:not([hidden]) { border-top-color: transparent; }
+/* the Mix editor's steppers are value rows too: plain, split by hairlines */
+.st-mx-prog { gap: 0; }
+.st-mx-stp { border-color: transparent; background: transparent; border-radius: 0; }
+.st-mx-stp + .st-mx-stp { border-top-color: var(--st-hair); }
