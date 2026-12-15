@@ -1235,3 +1235,15 @@ button.st-row:focus-visible { outline: 2px solid var(--st-clay); outline-offset:
 .st-perf-num[data-words] { font: 500 var(--st-fs-panel-text)/1.35 var(--st-sans); color: var(--st-ink-2); font-variant-numeric: tabular-nums; }
 /* the row look's unit in its own span: the figure bold mono, its words ("rooms below 90", "kg/m²") the lighter sans (the studio, 2026-12-15) */
 .st-perf-unit { font: 500 var(--st-fs-panel-text)/1.35 var(--st-sans); color: var(--st-ink-2); }
+/* the building's preset tiles (BuildingPanel, the Mix and the Structure Check) in B too (the project lead, 2026-12-15):
+   plain on the panel, split by upright hairlines; only the picked tile is the raised card with the clay stripe */
+.st-bld-tiles { gap: 0; }
+.st-bld-tile { border: 1px solid transparent; border-radius: 0; background: transparent; box-shadow: none; }
+.st-bld-tile + .st-bld-tile { border-left-color: var(--st-hair); }
+.st-bld-tile:not([data-on]):hover:not(:disabled) { border-color: transparent; background: color-mix(in srgb, var(--st-ink) 4%, transparent); color: var(--st-ink); }
+.st-bld-tile + .st-bld-tile:not([data-on]):hover:not(:disabled) { border-left-color: var(--st-hair); }
+.st-bld-tile[data-on] { border: 1px solid var(--st-line); border-radius: 10px; background: var(--st-card); box-shadow: inset 3px 0 0 var(--st-clay), var(--st-shadow-sm); margin: 0 4px; }
+.st-bld-tile[data-on] + .st-bld-tile { border-left-color: transparent; }
+.st-bld-tile[data-on]:first-child { margin-left: 0; }
+.st-bld-tile[data-on]:last-child { margin-right: 0; }
+.st-bld-tile[data-on]:hover:not(:disabled) { border-color: var(--st-line); }
