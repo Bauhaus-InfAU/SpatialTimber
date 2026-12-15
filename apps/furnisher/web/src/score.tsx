@@ -82,21 +82,19 @@ export function ScoreLabel({ v, furnished }: { v: RoomVerdict | undefined; furni
 // ---- the room list (boards R1, R3, R5): every room, its plan colour, name, area and its score label. This replaces the "score leads" list. The engine's reason shows as the row's tooltip.
 export function RoomList({ plan, verdict, selId, onSel }: { plan: Plan; verdict: Record<string, RoomVerdict>; selId: string | null; onSel: (id: string) => void }) {
   return (
-    <ul className="fu-rl">
+    <div className="fu-rl st-rows">
       {plan.rooms.map((r) => {
         const v = verdict[r.id], f = !!furnisherName(r.type);
         return (
-          <li key={r.id}>
-            <button className={"fu-rl-row" + (selId === r.id ? " active" : "") + (f ? "" : " plain")} onClick={() => onSel(r.id)} title={v ? reasonOf(v) ?? undefined : undefined}>
+            <button key={r.id} className={"fu-rl-row st-row" + (f ? "" : " plain")} data-selected={selId === r.id ? "" : undefined} onClick={() => onSel(r.id)} title={v ? reasonOf(v) ?? undefined : undefined}>
               <i className="fu-swatch" data-room={roomGroup(r.type)} />
-              <span className="fu-rl-name">{roomLabel(r.type)}</span>
+              <span className="fu-rl-name st-row-title">{roomLabel(r.type)}</span>
               <span className="fu-rl-area">{area(r.polygon).toFixed(1)} m²</span>
               <ScoreLabel v={v} furnished={f} />
             </button>
-          </li>
         );
       })}
-    </ul>
+    </div>
   );
 }
 
