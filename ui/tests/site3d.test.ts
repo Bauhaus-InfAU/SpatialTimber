@@ -57,10 +57,12 @@ test("closer to the old demonstrator: a white dash with empty gaps, ghosts, the 
   for (const t of [EXTENSION_3D.dark, EXTENSION_3D.light]) {
     assert.equal(t.apartmentLine.colour, "#FFFFFF");
     assert.equal(t.apartmentLine.gapColour, null);
-    assert.ok(t.ghost.faceOpacity >= 0.08 && t.ghost.faceOpacity <= 0.12 && t.ghost.edgeOpacity >= 0.4);
+    assert.ok(t.ghost.faceOpacity >= 0.08 && t.ghost.faceOpacity <= 0.12 && t.ghost.edgeOpacity >= 0.3);
     assert.equal(t.hover.intensity, 0, "no glow");
     assert.ok(t.analysis.dimOpacity === 0.12 && t.analysis.roomsUnderWalls === 0.08);
-    assert.ok(lum(t.detail.cutTop) < 60 && lum(t.detail.wall.inner) > 230);
+    assert.ok(lum(t.detail.cutTop) > 90 && lum(t.detail.cutTop) < 160 && lum(t.detail.wall.inner) > 230, "cut tops a mid grey, not ink");
+    assert.ok(t.apartmentLine.halo.opacity > 0 && t.apartmentLine.halo.widthPx > t.apartmentLine.widthPx);
+    assert.ok(t.analysis.facadeOpacity < 0.5);
   }
   assert.ok(lum(EXTENSION_3D.dark.ghost.edge) > 200, "dark: the ghosts' edges light");
 });

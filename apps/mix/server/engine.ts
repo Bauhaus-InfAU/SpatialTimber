@@ -1,4 +1,4 @@
-// The one door to the apartment mix engine (engines/apartment-mix, 6691678f, used unchanged).
+// The one door to the apartment mix engine (engines/apartment-mix, 15b671af, used unchanged).
 // `prepare` follows the derived state of the engine's own App.tsx (footprint, active cores, core shadow, corridor
 // allowance, wall factor, solveMix, buildCombinations) without React; `generate` then runs its ranked catalog headless.
 import polygonClipping from "polygon-clipping";

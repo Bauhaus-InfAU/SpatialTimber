@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { PRESETS, START_PROGRAM, blockedWhy, buildingOf, inputsOf, replace, startTypes } from "../src/model";
 import { planBuilding, runBuilding } from "../src/engine/run";
 
-// The page's own building model and the engine run it hands to the worker, on the presets (engines/apartment-mix 6691678f).
+// The page's own building model and the engine run it hands to the worker, on the presets (engines/apartment-mix 15b671af).
 test("every preset gets its cores and columns placed and can be generated", () => {
   for (const p of PRESETS) {
     const b = buildingOf(p);

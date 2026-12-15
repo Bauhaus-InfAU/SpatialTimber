@@ -1,4 +1,4 @@
-// One run of the engine (engines/apartment-mix, 6691678f, unchanged) on a building: the mix it plans, then its ranked
+// One run of the engine (engines/apartment-mix, 15b671af, unchanged) on a building: the mix it plans, then its ranked
 // catalog, flattened into the options the page lists. Pure, so the worker, the tests and the mock-ups share it.
 import { generate, planOf, prepare } from "../../../server/engine";
 import type { BuildingInputs } from "../../../server/engine";
