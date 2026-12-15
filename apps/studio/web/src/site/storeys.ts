@@ -68,7 +68,12 @@ export type BuiltStorey = {
   /** the plan box of the storey (x, z), for the camera */
   box: [number, number, number, number];
 };
-export type BuiltStoreys = { storeys: BuiltStorey[]; roof: Omit<BuiltStorey, "index" | "floor" | "dy" | "box"> | null; h: number; box: [number, number, number, number]; ms: number; triangles: number };
+export type BuiltStoreys = {
+  storeys: BuiltStorey[]; roof: Omit<BuiltStorey, "index" | "floor" | "dy" | "box"> | null; h: number; box: [number, number, number, number]; ms: number; triangles: number;
+  /** Walls: per storey (index in the stack) the carrying walls of the structure run with their utilisation, in the
+   *  floor's plan metres; empty without a run (the extension in Cardboard draws them, extension3d/build.ts) */
+  loads: { a: XY; b: XY; util: number }[][];
+};
 
 // ── the mesh writer ──
 class Mesh {
@@ -403,7 +408,13 @@ export function buildStoreys({ data, step, run, storeyH }: BuildInput): BuiltSto
   rm.prism(roofRings.length ? roofRings : contours, 0, DECK_M, col(LOOK3D.deck), col(LOOK3D.deckTop));
   triangles += rm.triangles;
   const ms = (typeof performance !== "undefined" ? performance.now() : 0) - t0;
-  return { storeys, roof: storeys.length ? rm.out() : null, h, box: all, ms, triangles };
+  const loads = data.floors.map(() => [] as { a: XY; b: XY; util: number }[]);
+  for (const st of aligned?.result?.storeys ?? []) {
+    const f = sIdx!.get(st.storey);
+    if (f === undefined || f < 0 || !loads[f]) continue;
+    for (const w of st.walls) if (w.load_bearing && typeof w.util === "number") loads[f].push({ a: [w.a[0], w.a[1]], b: [w.b[0], w.b[1]], util: w.util });
+  }
+  return { storeys, roof: storeys.length ? rm.out() : null, h, box: all, ms, triangles, loads };
 }
 
 /** The rotation about y and the place that put the storeys' frame (x the plan's x, z the plan's y) onto the site: the

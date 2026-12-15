@@ -101,9 +101,12 @@ export type Site3DProps = {
   citySite?: SiteRef | null;
   /** H328 package G: the design on the building in use; after another building replaces it, the message line says that it stays in Variants (H370) */
   design?: string | null;
+  /** Design Brief > Building is being set up (outline, cores or supports open): the building in use stays in the clay
+   *  pick, also where an extension stands */
+  editing?: boolean;
 };
 
-export function Site3D({ building, view, want, locked, onChange, onShown, mode, gridAsk = 0, onFind, onKeep, step, onLand, citySite = null, design = null }: Site3DProps) {
+export function Site3D({ building, view, want, locked, onChange, onShown, mode, gridAsk = 0, onFind, onKeep, step, onLand, citySite = null, design = null, editing = false }: Site3DProps) {
   const site = building.site ?? citySite ?? null;
   const shapes = building.shapes;
   const contours = useMemo(() => shapes.filter((k) => k.kind === "contour").map((c) => c.points.map((p) => [p.x, p.y] as P2)), [shapes]);
@@ -122,7 +125,7 @@ export function Site3D({ building, view, want, locked, onChange, onShown, mode, 
       <SiteScene
         site={siteById(site?.id)} picked={site} contours={contours} locked={locked} want={want} view={view} onPick={onPick} onShown={onShown ?? (() => undefined)}
         mode={mode ?? (site ? "focus" : "search")} gridAsk={gridAsk} onFind={onFind ?? (() => undefined)} onKeep={onKeep ?? (() => undefined)}
-        storeys={storeys} step={storeyStep} storeyH={building.storeyHeight ?? 2.8} onLand={onLand}
+        storeys={storeys} step={storeyStep} storeyH={building.storeyHeight ?? 2.8} onLand={onLand} editing={editing}
       />
     </Suspense>
   );
@@ -131,7 +134,7 @@ export function Site3D({ building, view, want, locked, onChange, onShown, mode, 
 /** The 3D view in her plan's area (ui/BuildingCanvas.tsx): a pick goes into the drawing and the view turns to the plan. */
 /** `onFind`: "Find another building" on the canvas (the city in 3D in search mode; the page also opens the Building tab
  *  of the brief, where the one address search stands, IN118, H355); without it the view only turns to search. */
-export function SiteLayer({ v, s, onPicked, step, citySite = null, design = null, onFind }: { v: SiteView; s: Building; onPicked?: (words: string) => void; step?: Step; citySite?: SiteRef | null; design?: string | null; onFind?: () => void }) {
+export function SiteLayer({ v, s, onPicked, step, citySite = null, design = null, onFind, editing = false }: { v: SiteView; s: Building; onPicked?: (words: string) => void; step?: Step; citySite?: SiteRef | null; design?: string | null; onFind?: () => void; editing?: boolean }) {
   if (!v.mounted) return null;
   return (
     <Site3D
@@ -147,6 +150,7 @@ export function SiteLayer({ v, s, onPicked, step, citySite = null, design = null
       step={step}
       citySite={citySite}
       design={design}
+      editing={editing}
       onLand={s.setTransform}
       onChange={(next, view, words) => {
         s.setBuilding(() => next);

@@ -1404,7 +1404,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
               <VariantPreview tree={tr.tree} id={ticked[0] ?? null} busy={tr.busy} onUse={(id) => void goBack(id)} onClose={() => setTicked([])} />
               </div>
             )}
-            {siteView.mounted && <div className={`sn-scene${sceneHidden(shownView) ? " sn-off" : ""}`}><SiteLayer v={siteView} s={b} onFind={findBuilding} onPicked={p.say} step={step} citySite={step === "building" ? null : citySiteOf(opened.buildings)} design={opened.current ? `${opened.current}: ${aptIds.length} apartments${inUse.size ? `, ${inUse.size} with an interior` : ""}` : null} /></div>}
+            {siteView.mounted && <div className={`sn-scene${sceneHidden(shownView) ? " sn-off" : ""}`}><SiteLayer v={siteView} s={b} onFind={findBuilding} onPicked={p.say} step={step} editing={!!layer} citySite={step === "building" ? null : citySiteOf(opened.buildings)} design={opened.current ? `${opened.current}: ${aptIds.length} apartments${inUse.size ? `, ${inUse.size} with an interior` : ""}` : null} /></div>}
             {/* one plan across the four steps (R25, H294; studio/still.ts): both canvases stay mounted in one box, a step shows one */}
             <div ref={stackRef} className="sn-stack" onDoubleClick={outline.onDoubleClick} onPointerDownCapture={(e) => (downAt.current = { x: e.clientX, y: e.clientY })} onClick={planClick}>
               {/* H352: while she places her canvas draws no floor plan (none exists yet), only the slab under the stand-in;

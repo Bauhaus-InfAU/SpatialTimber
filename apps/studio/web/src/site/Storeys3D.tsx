@@ -20,7 +20,7 @@ import { hitAt } from "../studio/anchor";
 import { pick } from "../studio/context";
 import { drawable, onStructure, structureNow } from "../parts/structureLayer";
 import { Extension3D } from "./extension3d/Extension3D";
-import { extPick } from "./extension3d/style";
+import { extStyle } from "./extension3d/style";
 
 export const LIFT_M = 4.5;          // how far the storeys above the selected one lift away
 const LIFT_S = 0.45;
@@ -200,8 +200,8 @@ function Storeys3DToday({ built, frame, spread, sel, data, busy, onStorey }: {
   );
 }
 
-/** Today's storeys, or one of the proposed styles when the page's address asks for it (`?ext3d=`, extension3d/style.ts). */
+/** The extension in style A "Cardboard" (extension3d/), or the look before it while the address asks for `?ext3d=today`
+ *  (a way back until the architect has seen Cardboard; extension3d/style.ts). */
 export function Storeys3D(props: Parameters<typeof Storeys3DToday>[0]): ReactElement {
-  const ext = extPick();
-  return ext.style === "today" ? <Storeys3DToday {...props} /> : <Extension3D {...props} pick={ext} />;
+  return extStyle() === "today" ? <Storeys3DToday {...props} /> : <Extension3D {...props} />;
 }
