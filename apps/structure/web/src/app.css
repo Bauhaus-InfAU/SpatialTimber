@@ -10,7 +10,9 @@
 .sc-3dbox-head b { font: 600 11.5px var(--st-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--st-ink); }
 .sc-3dbox-head span { font-size: 12px; color: var(--st-gray); }
 .sc-3dbox-seg { margin-left: auto; padding: 2px; }
-.sc-3dbox-show { padding: 2px; }
+.sc-3dbox-show { display: flex; align-items: center; gap: 14px; margin-left: 6px; }
+.sc-3dbox-show .st-toggle { font-size: 12px; gap: 7px; }
+.sc-3dbox-show .st-toggle:has(input:disabled) { opacity: .5; cursor: not-allowed; }
 .sc-3dbox-head .st-seg button { padding: 4px 10px; font-size: 12px; }
 .sc-3dbox-head .st-seg button:disabled { opacity: .45; cursor: not-allowed; }
 .sc-3dbox-body { position: relative; height: 320px; }

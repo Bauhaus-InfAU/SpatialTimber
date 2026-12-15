@@ -11,7 +11,7 @@ export const G = 0.625;
 export const LIMITS = { maxFloors: 5, maxSize: [19.375, 59.375] as [number, number] };
 export type Measure = "util" | "defl";
 /** the element under the pointer: a wall on a floor, or one slab spot (its lower-left corner) */
-export type Pick = { kind: "wall"; storey: number; a: Pt; b: Pt; role: "facade" | "interior" } | { kind: "slab"; storey: number; x: number; y: number };
+export type Pick = { kind: "wall"; storey: number; a: Pt; b: Pt; role: "facade" | "interior" | "core" } | { kind: "slab"; storey: number; x: number; y: number };
 
 const EPS = 1e-6;
 export const snapG = (v: number) => Math.round(v / G) * G;
@@ -122,12 +122,18 @@ export function words(p: { storeys: number[]; a: Pt; b: Pt }, floors: number) {
 
 // ---------------------------------------------------------------- what is under the pointer
 /** a drawn wall, else a side of the facade, else the slab spot under p on a level */
-export function pickAt(res: CheckResult, walls: Wall[], outline: Pt[], level: number, p: Pt, tol: number, only?: "wall" | "slab"): Pick | null {
+export function pickAt(res: CheckResult, walls: Wall[], outline: Pt[], level: number, p: Pt, tol: number, only?: "wall" | "slab", cores: Box[] = []): Pick | null {
   const st = res.storeys[level];
   if (!st) return null;
   if (level < res.floors && only !== "slab") {
     const w = wallAt(walls, level, p, tol);
     if (w) return { kind: "wall", storey: level, a: w.a, b: w.b, role: "interior" };
+    // a core's side: walls on every floor, in the analysis as any wall
+    for (const c of cores) {
+      const sides: [Pt, Pt][] = [[[c.x0, c.y0], [c.x1, c.y0]], [[c.x1, c.y0], [c.x1, c.y1]], [[c.x0, c.y1], [c.x1, c.y1]], [[c.x0, c.y0], [c.x0, c.y1]]];
+      const s = sides.find(([a, b]) => distToSeg(p, a, b) <= tol);
+      if (s) return { kind: "wall", storey: level, a: s[0], b: s[1], role: "core" };
+    }
     for (let i = 0; i < outline.length; i++) {
       const a = outline[i], b = outline[(i + 1) % outline.length];
       if ((near(a[0], b[0]) || near(a[1], b[1])) && distToSeg(p, a, b) <= tol) {
@@ -160,25 +166,32 @@ export function wallStats(st: Storey, w: { a: Pt; b: Pt }, d0: number) {
 /** the largest deflection of a slab spot in an answer (the empty building's is the 100 % of Deflection) */
 export const maxDefl = (res: CheckResult) => Math.max(1e-9, ...res.storeys.flatMap((s) => s.slab.map((c) => Math.abs(c.d))));
 
+/** a wall of the drawn storeys; `core` marks a core's side (drawn over the core in 2D) */
+export type CoreWall = LoadWall & { core?: boolean };
 /** the storeys as PlanLoad and Storeys3D take them, coloured by the measure: utilisation, or a slab's deflection against
- *  d0 (walls then neutral); the cores' walls and slab are left out (drawn as cores), the roof's slab kept */
+ *  d0 (walls then neutral); the cores' walls are walls as any other (the project lead, 2026-12-15: in the analysis, and
+ *  drawn), the slab inside a core left out (the core's opening), the roof's slab kept */
 export function loadStoreys(res: CheckResult, measure: Measure, d0: number, cores: Box[]): LoadStorey[] {
   return res.storeys.map((st, k) => ({
     slab: st.slab.filter((c) => k === res.floors || !inCore(cores, c.x, c.y)).map((c) => ({ x: c.x, y: c.y, util: measure === "util" ? c.u : Math.min(0.999, Math.abs(c.d) / d0) })),
-    walls: st.walls.filter((w) => w.role !== "core").map((w): LoadWall => ({ a: w.a, b: w.b, kind: w.role === "facade" ? "outline" : "interior", load_bearing: true, util: measure === "util" ? w.u : null })),
+    walls: st.walls.map((w): CoreWall => ({ a: w.a, b: w.b, kind: w.role === "facade" ? "outline" : "interior", load_bearing: true, util: measure === "util" ? w.u : null, ...(w.role === "core" ? { core: true } : {}) })),
   }));
 }
 
 /** a piece's effect on the typical high load, for its label */
 export const pieceLabel = (p: Piece, kind: "add" | "remove") => `${kind === "add" ? "Add" : "Out"} · ${pc(p.measures.p99_util)}`;
 
-/** which elements carry the colours on the plans and in 3D (the project lead, 2026-12-15: a switch, the other side
- *  plain, so 2D and 3D read alike); Deflection is a slab value, so it always shows the slabs */
-export type Shown = "slabs" | "walls";
-export const shownOf = (measure: Measure, shown: Shown): Shown => (measure === "defl" ? "slabs" : shown);
-export const onlyShown = (ss: LoadStorey[], shown: Shown): LoadStorey[] => ss.map((s) => shown === "slabs"
-  ? { slab: s.slab, walls: s.walls.map((w) => ({ ...w, util: null })) }
-  : { slab: s.slab.map((c) => ({ ...c, util: null })), walls: s.walls });
+/** which elements carry the colours on the plans and in 3D (the project lead, 2026-12-15: slabs and walls each on or
+ *  off, at least one on; an element turned off is plain and see-through, in 2D and 3D alike); Deflection is a slab
+ *  value, so it shows the slabs and never the walls */
+export type Shown = { slabs: boolean; walls: boolean };
+export const shownOf = (measure: Measure, on: Shown): Shown => (measure === "defl" ? { slabs: true, walls: false } : on);
+export const onlyShown = (ss: LoadStorey[], on: Shown): LoadStorey[] => ss.map((s) => ({
+  slab: on.slabs ? s.slab : s.slab.map((c) => ({ ...c, util: null })),
+  walls: on.walls ? s.walls : s.walls.map((w) => ({ ...w, util: null })),
+}));
+/** what the pointer picks: the elements turned on (both: a wall before the slab under it) */
+export const pickOnly = (on: Shown): "wall" | "slab" | undefined => (on.slabs && on.walls ? undefined : on.walls ? "wall" : "slab");
 
 /** the hover label of an element: its name and the shown measure's value (a wall: its highest utilisation, or the
  *  slab beside it bending at most) */
@@ -187,7 +200,7 @@ export function tipOf(res: CheckResult, pick: Pick, measure: Measure, d0: number
   if (!st) return null;
   if (pick.kind === "wall") {
     const w = wallStats(st, pick, d0);
-    return { label: pick.role === "facade" ? "Facade wall" : "Inner wall", value: measure === "util" ? w.max : w.defl };
+    return { label: pick.role === "facade" ? "Facade wall" : pick.role === "core" ? "Core wall" : "Inner wall", value: measure === "util" ? w.max : w.defl };
   }
   const c = st.slab.find((q) => near(q.x, pick.x) && near(q.y, pick.y));
   return c ? { label: pick.storey < res.floors ? "Slab" : "Roof", value: measure === "util" ? c.u : Math.abs(c.d) / d0 } : null;

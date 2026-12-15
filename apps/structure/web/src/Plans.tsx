@@ -9,16 +9,19 @@ import { BuildingGhosts, floorDy, fl } from "@spatialtimber/ui/building";
 import type { Building, BuildingSetup } from "@spatialtimber/ui/building";
 import type { FieldRow, Piece, Wall } from "./api";
 import { G, canvasBox, coresCanvas } from "./model";
-import type { Pick } from "./model";
+import type { Pick, CoreWall } from "./model";
 
 export type Rec = { piece: Piece; kind: "add" | "remove"; label: string };
 
-export function PlansLayer({ k, b, setup, setupMode, floors, storeys, plain = false, range, walls, pending, focus, pick, drawing, selected, field, rec }: {
+/** a wall turned off: see-through, as in 3D */
+const WALL_OFF = 0.3;
+
+export function PlansLayer({ k, b, setup, setupMode, floors, storeys, off = { slabs: false, walls: false }, range, walls, pending, focus, pick, drawing, selected, field, rec }: {
   k: number; b: Building; setup: BuildingSetup; setupMode: boolean; floors: number;
   /** the answer's levels (floors and the roof), null before the first answer */
   storeys: LoadStorey[] | null; range: MeasureRange | null;
-  /** the slabs plain (the walls carry the colours): a quiet grey, as the 3D's slab */
-  plain?: boolean;
+  /** sides turned off: slabs a quiet grey (as the 3D's slab), walls see-through */
+  off?: { slabs: boolean; walls: boolean };
   walls: Wall[]; pending: boolean; focus: number | null; pick: Pick | null;
   drawing: { wall: Wall; label: string } | null; selected: Wall | null;
   field: { rows: FieldRow[]; mode: "add" | "remove" } | null; rec: Rec | null;
@@ -40,9 +43,14 @@ export function PlansLayer({ k, b, setup, setupMode, floors, storeys, plain = fa
         return (
           <g key={i}>
             <PlanFloorTag x={bb.x} y={bb.y + dy} text={i < floors ? `Floor ${i + 1}` : "Roof"} k={k} />
-            <path d={ring} transform={`translate(0 ${dy})`} fill={plain ? "var(--st-gray)" : "none"} fillOpacity={plain ? 0.18 : undefined} stroke="var(--st-line)" strokeWidth={1 * k} />
-            {storeys?.[i] ? <g transform={`translate(0 ${dy})`}><PlanLoad storey={storeys[i]} k={k} yUp range={range} selected={sel} /></g> : null}
+            <path d={ring} transform={`translate(0 ${dy})`} fill={off.slabs ? "var(--st-gray)" : "none"} fillOpacity={off.slabs ? 0.18 : undefined} stroke="var(--st-line)" strokeWidth={1 * k} />
+            {storeys?.[i] ? <g transform={`translate(0 ${dy})`}>
+              <PlanLoad storey={{ slab: storeys[i].slab, walls: [] }} k={k} yUp range={range} />
+              <g opacity={off.walls ? WALL_OFF : 1}><PlanLoad storey={{ slab: [], walls: storeys[i].walls }} k={k} yUp range={range} selected={sel} /></g>
+            </g> : null}
             {i < floors ? cores.map((c, j) => <PlanCore key={j} x={c.x} y={c.y + dy} w={c.w} h={c.h} k={k} type={c.type} entry={c.entry} />) : null}
+            {/* the cores' sides are walls in the analysis: their load drawn again over the core's drawing */}
+            {storeys?.[i] && i < floors ? <g transform={`translate(0 ${dy})`} opacity={off.walls ? WALL_OFF : 1}><PlanLoad storey={{ slab: [], walls: storeys[i].walls.filter((w) => (w as CoreWall).core) }} k={k} yUp range={range} /></g> : null}
             {i === 0 ? <PlanColumns points={b.columns.map((p) => ({ id: p.id, at: fl(p) }))} k={k} level={1} /> : null}
             {/* drawn walls not yet in the answer: ink, at once */}
             {pending || !storeys ? walls.filter((w) => w.storey === i).map((w, j) => line(w, { stroke: "var(--st-ink)", strokeWidth: 3.5 * k, strokeLinecap: "square" }, "p" + j)) : null}

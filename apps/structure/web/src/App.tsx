@@ -12,7 +12,7 @@ import { check } from "./api";
 import type { CheckResult, Piece, Wall } from "./api";
 import { HOW } from "./how";
 import { TOOL_LINKS } from "./links";
-import { LIMITS, addPiece, canvasBox, coreBoxes, coresCanvas, cutOut, levelAt, loadStoreys, maxDefl, onlyShown, pc, pickAt, requestOf, sameWall, shownOf, tipOf, wallAt, wallFrom, wallLength, wallsInside } from "./model";
+import { LIMITS, addPiece, canvasBox, coreBoxes, coresCanvas, cutOut, levelAt, loadStoreys, maxDefl, onlyShown, pc, pickAt, pickOnly, requestOf, sameWall, shownOf, tipOf, wallAt, wallFrom, wallLength, wallsInside } from "./model";
 import type { Measure, Pick, Shown } from "./model";
 import { AskPanel, LeftPanel, ResultPanel } from "./Panels";
 import type { AskMode, Step } from "./Panels";
@@ -21,9 +21,10 @@ import type { Rec } from "./Plans";
 
 // About, "This tool": the people behind the model. People are named here only.
 
-// the 3D's looks for the Slabs | Walls switch: the side shown in the ramp, the other in the slab's quiet grey
-const LOOK_SLABS: Look3D = { slab: "load", walls: "plain", slabOpacity: 1, hardFrom: 0 };
-const LOOK_WALLS: Look3D = { slab: "plain", walls: "load", slabOpacity: 1, hardFrom: 0 };
+// the 3D's looks for the Slabs | Walls switch: the side shown in the ramp, the other in the slab's quiet grey and
+// see-through (the project lead, 2026-12-15)
+const OFF_OPACITY = 0.3;
+const look3d = (on: Shown): Look3D => ({ slab: on.slabs ? "load" : "plain", walls: on.walls ? "load" : "plain", slabOpacity: on.slabs ? 1 : OFF_OPACITY, wallOpacity: on.walls ? 1 : OFF_OPACITY, hardFrom: 0 });
 const START = PRESETS.find((p) => p.key === "slab") ?? PRESETS[1] ?? PRESETS[0];
 const SUGGEST = { add: 5, remove: 5 };
 const stopped = (e: unknown) => (e as Error)?.name === "AbortError";
@@ -57,7 +58,7 @@ export function App() {
   const [pick, setPick] = useState<Pick | null>(null);
   const box3 = useRef<HTMLDivElement | null>(null);
   const [tipAt, setTipAt] = useState<{ in: "plans" | "3d"; x: number; y: number } | null>(null);   // the hover label's point, px in its view
-  const [show, setShow] = useState<Shown>("slabs");
+  const [show, setShow] = useState<Shown>({ slabs: true, walls: true });
   const [drawing, setDrawing] = useState<{ wall: Wall; label: string } | null>(null);
   const [menu, setMenu] = useState<{ wall: Wall; x: number; y: number } | null>(null);
 
@@ -101,7 +102,10 @@ export function App() {
   const onMeasure = (m: Measure) => { setMeasure(m); setRange(null); };
   // the plans and the 3D colour one side, slabs or walls, the other plain; the panel counts both
   const colourOn = shownOf(measure, show);
-  const drawn = useMemo(() => (storeys ? onlyShown(storeys, colourOn) : null), [storeys, colourOn]);
+  const drawn = useMemo(() => (storeys ? onlyShown(storeys, colourOn) : null), [storeys, colourOn.slabs, colourOn.walls]); // eslint-disable-line react-hooks/exhaustive-deps
+  const look = useMemo(() => look3d(colourOn), [colourOn.slabs, colourOn.walls]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a toggle turns its side on or off; the last one on stays on
+  const toggle = (side: keyof Shown) => setShow((s) => { const n = { ...s, [side]: !s[side] }; return n.slabs || n.walls ? n : s; });
 
   // ---- Ask the model ----
   const [askMode, setAskMode] = useState<AskMode>("add");
@@ -168,7 +172,7 @@ export function App() {
       }
       const hit = levelAt(c, o, levels, 0.2);
       setFocus(hit?.level ?? null);
-      setPick(hit && live ? pickAt(live, walls, o, hit.level, hit.p, tol, colourOn === "slabs" ? "slab" : "wall") : null);
+      setPick(hit && live ? pickAt(live, walls, o, hit.level, hit.p, tol, pickOnly(colourOn), cores) : null);
       setTipAt({ in: "plans", x: c[0] * view.s + view.tx, y: c[1] * view.s + view.ty });
       return;
     }
@@ -199,7 +203,7 @@ export function App() {
     if (outlining) setup.editor.cancelDraw();
     setup.select(null); setLayer(null);
     setB(buildingOf(START)); setFloors(Math.min(LIMITS.maxFloors, START.floors)); setWalls([]);
-    setTab("check"); setMeasure("util"); setRange(null); setMode3d("exploded"); setFocus(null); setPick(null); setMenu(null); setDrawing(null); setShow("slabs");
+    setTab("check"); setMeasure("util"); setRange(null); setMode3d("exploded"); setFocus(null); setPick(null); setMenu(null); setDrawing(null); setShow({ slabs: true, walls: true });
     setBefore(null); shown.current = null; setHistory([]); setStatus(null); setRecN(0); setAskMode("add"); setThreshold(1);
     setFitKey((f) => f + 1);
   };
@@ -218,14 +222,14 @@ export function App() {
     const st = h && live && drawn ? drawn[h.level] : null;
     let p: Pick | null = null;
     if (h && st && live) {
-      if (h.kind === "wall" && colourOn === "walls" && h.wall != null) { const w = st.walls[h.wall]; if (w) p = pickAt(live, walls, o, h.level, [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], 0.05, "wall"); }
-      if (h.kind === "slab" && colourOn === "slabs" && h.cell != null) { const c = st.slab[h.cell]; if (c) p = pickAt(live, walls, o, h.level, [c.x + 0.3125, c.y + 0.3125], 0, "slab"); }
+      if (h.kind === "wall" && colourOn.walls && h.wall != null) { const w = st.walls[h.wall]; if (w) p = pickAt(live, walls, o, h.level, [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], 0.05, "wall", cores); }
+      if (h.kind === "slab" && colourOn.slabs && h.cell != null) { const c = st.slab[h.cell]; if (c) p = pickAt(live, walls, o, h.level, [c.x + 0.3125, c.y + 0.3125], 0, "slab"); }
     }
     // kept inside the 3D box (it clips): the label stands centred above the point, about 170 px wide and 40 px tall
     const W = box3.current?.clientWidth ?? 480, x = h ? Math.min(W - 90, Math.max(90, h.px[0])) : 0, y = h ? Math.max(46, h.px[1]) : 0;
     setPick(p); setTipAt(p && h ? { in: "3d", x, y } : null);
   };
-  useEffect(() => { setPick(null); setTipAt(null); }, [colourOn]);
+  useEffect(() => { setPick(null); setTipAt(null); }, [colourOn.slabs, colourOn.walls]);
   const suggestions: Suggestion3D[] = rec ? [{ level: rec.piece.storeys, a: rec.piece.a, b: rec.piece.b, change: rec.kind, strong: true }] : [];
   const field = tab === "ask" && live?.suggest ? { rows: live.suggest.field, mode: askMode } : null;
   const switchTab = (t: "check" | "ask") => { stopAuto(); setStatus(null); setTab(t); };
@@ -243,10 +247,16 @@ export function App() {
     <div className="sc-3dbox">
       <div className="sc-3dbox-head">
         <b>3D</b>
-        <div className="st-seg sc-3dbox-show" role="tablist" aria-label="Coloured in 2D and 3D">
-          <button type="button" role="tab" aria-selected={colourOn === "slabs"} className={colourOn === "slabs" ? "active" : ""} onClick={() => setShow("slabs")}>Slabs</button>
-          <button type="button" role="tab" aria-selected={colourOn === "walls"} className={colourOn === "walls" ? "active" : ""} disabled={measure === "defl"}
-            title={measure === "defl" ? "Deflection is a slab value: pick Utilisation to see the walls" : undefined} onClick={() => setShow("walls")}>Walls</button>
+        <div className="sc-3dbox-show" role="group" aria-label="Coloured in 2D and 3D: each on or off; off is see-through">
+          {(["slabs", "walls"] as const).map((side) => {
+            const why = measure === "defl" ? (side === "walls" ? "Deflection is a slab value: pick Utilisation to see the walls" : "Deflection is a slab value") : colourOn[side] && !colourOn[side === "slabs" ? "walls" : "slabs"] ? "One of the two stays on" : undefined;
+            return (
+              <label key={side} className="st-toggle" title={why}>
+                <span>{side === "slabs" ? "Slabs" : "Walls"}</span>
+                <input type="checkbox" checked={colourOn[side]} disabled={measure === "defl"} onChange={() => toggle(side)} /><span className="track" />
+              </label>
+            );
+          })}
         </div>
         <div className="st-seg sc-3dbox-seg" role="tablist" aria-label="3D">
           <button type="button" role="tab" aria-selected={mode3d === "compact"} className={mode3d === "compact" ? "active" : ""} onClick={() => setMode3d("compact")}>Compact</button>
@@ -255,7 +265,7 @@ export function App() {
       </div>
       <div className="sc-3dbox-body" ref={box3}>
         {live && storeys && !setupMode ? (
-          <Storeys3D key={fit3} storeys={drawn ?? storeys} outline={o} supports={live.supports} storeyH={3} mode={mode3d} focus={shownFocus} look={colourOn === "slabs" ? LOOK_SLABS : LOOK_WALLS} onHover={onHover3}
+          <Storeys3D key={fit3} storeys={drawn ?? storeys} outline={o} supports={live.supports} storeyH={3} mode={mode3d} focus={shownFocus} look={look} onHover={onHover3}
             suggestions={suggestions} cores={coresCanvas(b)} selected={menu ? [[menu.wall.a, menu.wall.b]] : []} range={range}
             onLevel={setFocus3} label="The building in 3D, coloured by the measure shown" />
         ) : <div className="sc-3d-empty">{blocked ?? (setupMode ? "The 3D follows once the building is set: close the building's section." : "Asking the model…")}</div>}
@@ -286,7 +296,7 @@ export function App() {
                 onPick={menuPick} onClose={() => setMenu(null)} /></div> : null}
               {tipEl("plans")}
             </>}>
-            {(_v, k) => <PlansLayer k={k} b={b} setup={setup} setupMode={setupMode} floors={floors} storeys={drawn} plain={colourOn === "walls"} range={range} walls={walls} pending={pending}
+            {(_v, k) => <PlansLayer k={k} b={b} setup={setup} setupMode={setupMode} floors={floors} storeys={drawn} off={{ slabs: !colourOn.slabs, walls: !colourOn.walls }} range={range} walls={walls} pending={pending}
               focus={shownFocus} pick={pick} drawing={drawing} selected={menu?.wall ?? null} field={field} rec={rec} />}
           </ZoomCanvas>
           {outlining ? <div data-ui className="sc-hint">{setup.editor.hint}</div> : null}

@@ -68,7 +68,7 @@ function ElementCard({ res, pick, d0 }: { res: CheckResult; pick: Pick; d0: numb
   if (pick.kind === "wall") {
     const w = wallStats(st, pick, d0);
     return box(<svg width={28} height={28} aria-hidden><rect x={3} y={3} width={22} height={22} rx={4} fill="none" stroke="var(--st-clay)" strokeWidth={1.5} /><line x1={14} y1={7} x2={14} y2={21} stroke="var(--st-ink)" strokeWidth={3.5} /></svg>,
-      pick.role === "facade" ? "Facade wall" : "Inner wall", `Floor ${pick.storey + 1} · ${w.len.toFixed(2)} m ${w.hor ? "along" : "across"}`,
+      pick.role === "facade" ? "Facade wall" : pick.role === "core" ? "Core wall" : "Inner wall", `Floor ${pick.storey + 1} · ${w.len.toFixed(2)} m ${w.hor ? "along" : "across"}`,
       <>
         <Row name="Utilisation, highest" sub="its most loaded 0.6 m" value={pc(w.max)} />
         <Row name="Utilisation, average" sub="along the whole wall" value={pc(w.mean)} />
