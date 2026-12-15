@@ -7,8 +7,8 @@
 export const FAVICON_PATHS = {
   // a house: the home of the ensemble
   home: "M2.5 7.25 L8 2.5 L13.5 7.25 V13.5 H2.5 Z",
-  // a pencil drawing the corner of a plan
-  studio: "M2.5 5.5 V13.5 H10.5 M11.75 2.25 L13.75 4.25 L7.25 10.75 L4.75 11.25 L5.25 8.75 Z M10.25 3.75 L12.25 5.75",
+  // an open sheet with a pencil writing on it (pen and paper, still read at 16 px)
+  studio: "M2.5 2.5 H8.5 M2.5 2.5 V13.5 H13.5 V8 M6 10 L6.5 7.75 L12 2.25 L13.75 4 L8.25 9.5 Z",
   // a pool of designs: four plans
   archive: "M2.5 2.5 H7 V7 H2.5 Z M9 2.5 H13.5 V7 H9 Z M2.5 9 H7 V13.5 H2.5 Z M9 9 H13.5 V13.5 H9 Z",
   // a floor split into apartments
