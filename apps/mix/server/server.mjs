@@ -4,7 +4,7 @@
 //                                     (worker.py in local/envs/stc, stc.floorplan.option_scores, no studio, no GPU);
 //                                     503 {why} while it is not available. Structure is not in it (the structure service).
 //   POST /api/shutdown                from this machine: ends the server
-// The engine (engines/apartment-mix, 6691678f) runs in the page, in a Web Worker, bundled at build time from the hub's
+// The engine (engines/apartment-mix, 15b671af) runs in the page, in a Web Worker, bundled at build time from the hub's
 // runtime copy; at start the server checks that copy's source files against the engine's manifest and says so in health.
 // Start (hub root or this app's folder): node apps/mix/server/server.mjs   (Node 20.11.0: . setup\env.ps1 first)
 import { createServer } from "node:http";
