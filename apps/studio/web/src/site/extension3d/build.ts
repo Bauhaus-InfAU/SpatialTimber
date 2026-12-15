@@ -82,9 +82,12 @@ const hexLin = (h: string): V3 => [1, 3, 5].map((i) => lin(parseInt(h.slice(i, i
 class Writer {
   p: number[] = [];
   c: number[] = [];
+  /** the hover's lift (linear light) added to the faces written while it is set: the old demonstrator's emissive glow */
+  lift: V3 | null = null;
   constructor(private side: number, private coloured = true) {}
   private tri(a: number[], b: number[], cc: number[], col: [number, number, number]) {
-    for (const q of [a, b, cc]) { this.p.push(q[0], q[1], q[2]); if (this.coloured) this.c.push(lin(col[0]), lin(col[1]), lin(col[2])); }
+    const l = this.lift ?? [0, 0, 0];
+    for (const q of [a, b, cc]) { this.p.push(q[0], q[1], q[2]); if (this.coloured) this.c.push(lin(col[0]) + l[0], lin(col[1]) + l[1], lin(col[2]) + l[2]); }
   }
   flat(rings: readonly XY[][], y: number, hex: string, up = true) {
     const col = shade(hex, [0, up ? 1 : -1, 0], this.side);
@@ -180,7 +183,9 @@ class Lines {
 
 /** The storeys of the subdivision in Cardboard, with the colours of the moment. `h` the storey's height (today's),
  *  `side` how much darker a wall turned from the light is (the city's palette). */
-export function buildExtension(data: StoreysData, c: Colours, h: number, side: number): ExtBuilt {
+export function buildExtension(data: StoreysData, c: Colours, h: number, side: number, hover: { apt: string; room: string | null } | null = null): ExtBuilt {
+  // the hover's lift: EXTENSION_3D hover, its glow times its intensity added in linear light (as an emissive)
+  const glow = hexLin(c.T.hover.glow).map((v) => v * c.T.hover.intensity) as V3;
   const contours = data.floors[0]?.input.contours ?? [];
   const cores: (Core3d | { ring: XY[]; treads: []; landings: []; shaft: []; well: null })[] = data.cores.map(
     (r) => core3d(r, contours, h) ?? { ring: open(r), treads: [], landings: [], shaft: [], well: null },
@@ -192,17 +197,22 @@ export function buildExtension(data: StoreysData, c: Colours, h: number, side: n
     const D = new Lines(), F = new Lines();
     const first = fi === 0;
     const top = h;
-    const put = (rings: readonly XY[][], f: Face) => {
+    const put = (rings: readonly XY[][], f: Face, lit = false) => {
       // the box: its faces in its look, its thin lines in its face's darker hue; a bottom only on the first storey
       if (f.look === "missing") W.missing.prism(rings, 0, top, f.col, first);
-      else W[f.look].prism(rings, 0, top, f.col, first);
+      else {
+        W[f.look].lift = lit ? glow : null;
+        W[f.look].prism(rings, 0, top, f.col, first);
+        W[f.look].lift = null;
+      }
       for (const ring of rings) L[f.look === "faded" ? "faded" : "solid"].box(ring, 0, top, first, f.line);
     };
     for (const u of fl.input.units) {
       const rooms = u.plan?.rooms ?? [];
       const box = c.apartment(u.apt);
-      if (rooms.length && box.look !== "missing") for (const r of rooms) put(r.rings, c.room(u.apt, { key: r.key, type: r.type }));
-      else put(u.rings, box);
+      const on = hover?.apt === u.apt;
+      if (rooms.length && box.look !== "missing") for (const r of rooms) put(r.rings, c.room(u.apt, { key: r.key, type: r.type }), on && (hover!.room === null || hover!.room === r.key));
+      else put(u.rings, box, on && hover!.room === null);
       // the apartment's dashed line: along its top, down its corners, round its foot (drawn on the lowest storey shown)
       for (const ring of u.rings) {
         const y = top + EXT_M.dashOver;
@@ -246,3 +256,4 @@ export function storeysShown(n: number, sel: number | null, selected: readonly n
   const s = new Set(selected.filter((i) => i >= 0 && i < n));
   return s.size ? s : new Set(Array.from({ length: n }, (_, i) => i));
 }
+

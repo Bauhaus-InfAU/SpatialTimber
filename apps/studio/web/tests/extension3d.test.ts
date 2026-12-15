@@ -14,6 +14,7 @@ import type { Quad } from "../src/site/extension3d/core";
 import { buildExtension, EXT_M, storeysShown } from "../src/site/extension3d/build";
 import type { ExtLayer } from "../src/site/extension3d/build";
 import type { StoreysData } from "../src/site/storeysData";
+import { tipOf, typeWords } from "../src/site/extension3d/hover";
 import type { XY } from "../src/design/model";
 
 const rect = (x0: number, y0: number, x1: number, y1: number): XY[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -214,4 +215,37 @@ test("the dashed apartment line is white in both themes; under a measure the apa
   assert.equal(c.apartment("B").col, rampColour(0.8));
   assert.equal(c.apartment("C").look, "faded", "a ghost without a value is no hatch, a ghost");
   assert.equal(c.shared().look, "faded");
+});
+
+test("the hover label: an apartment's type, name and area; a room's name and area; an analysis with its value", () => {
+  assert.equal(typeWords("4r"), "4-room apartment");
+  assert.equal(typeWords("1r"), "1-room apartment");
+  assert.equal(typeWords("Studio"), "Studio");
+  const a = { id: "F3-01", typeName: "4r", area: 91.24 };
+  assert.deepEqual(tipOf(a, null), { eyebrow: "4-room apartment", label: "F3-01 · 91.2 m²" });
+  assert.deepEqual(tipOf(a, { name: "Bedroom", area: 14.06 }), { eyebrow: "4-room apartment", label: "Bedroom · 14.1 m²" });
+  assert.deepEqual(tipOf(a, { name: "Bedroom", area: 14.06 }, { title: "Daylight", value: "0.82", colour: "#C5603C" }), { eyebrow: "Daylight · F3-01", label: "Bedroom · 14.1 m²", value: "0.82", swatch: "#C5603C" });
+});
+
+test("the hover lights the apartment (or, in a selected one, the room) under the cursor: its faces lifted toward the glow", () => {
+  const c = colours({ dark: true, typeOf, selection: [], paint: null });
+  const plain = buildExtension(data(), c, 3, 0.16).storeys[0].solid.colors;
+  const lit = buildExtension(data(), c, 3, 0.16, { apt: "B", room: null }).storeys[0].solid.colors;
+  assert.equal(plain.length, lit.length, "the same faces");
+  let up = 0, same = 0;
+  for (let i = 0; i < plain.length; i++) { if (lit[i] > plain[i] + 1e-6) up++; else if (Math.abs(lit[i] - plain[i]) < 1e-9) same++; }
+  assert.ok(up > 0 && same > 0, "B lifted, the rest unchanged");
+  const g = [1, 3, 5].map((k) => lin(parseInt(D.hover.glow.slice(k, k + 2), 16) / 255) * D.hover.intensity);
+  // B's top face: its type colour plus the glow, in linear light
+  const top = [1, 3, 5].map((k) => lin(parseInt(TYPE_COLOUR["4r"].slice(k, k + 2), 16) / 255));
+  let found = false;
+  for (let i = 0; i < lit.length; i += 3) if (top.every((v, k) => Math.abs(lit[i + k] - (v + g[k])) < 1e-4)) found = true;
+  assert.ok(found, "the top face lifted by the glow");
+  // a room of a selected apartment: only that room
+  const cs = colours({ dark: true, typeOf, selection: [{ apartment: "A", room: null, design: null }], paint: null });
+  const p0 = buildExtension(data(), cs, 3, 0.16).storeys[0].solid.colors;
+  const p1 = buildExtension(data(), cs, 3, 0.16, { apt: "A", room: "r1" }).storeys[0].solid.colors;
+  let changed = 0;
+  for (let i = 0; i < p0.length; i++) if (Math.abs(p1[i] - p0[i]) > 1e-6) changed++;
+  assert.ok(changed > 0 && changed < p0.length, "the bedroom lifted, the kitchen not (A alone is solid while selected)");
 });

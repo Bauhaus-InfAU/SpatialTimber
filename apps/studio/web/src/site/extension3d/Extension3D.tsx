@@ -6,13 +6,13 @@
 // the same white dashed outline. By default the apartments in their type colours; a measure shown overrides the colours
 // (ghosts stay ghosts); a missing apartment or value is no face but a hatch that drifts slowly (standing still under
 // prefers-reduced-motion). Flat colours under the city's flat light, no shadows.
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactElement } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
-import { Line } from "@react-three/drei";
+import { Html, Line } from "@react-three/drei";
 import * as THREE from "three";
-import { EXTENSION_3D, SITE_3D } from "@spatialtimber/ui";
+import { EXTENSION_3D, SITE_3D, Tip3D } from "@spatialtimber/ui";
 import type { BuiltStoreys } from "../storeys";
 import { frameAngle } from "../storeys";
 import type { StoreysData } from "../storeysData";
@@ -24,6 +24,7 @@ import { palette } from "../look3d";
 import type { Paint } from "../../studio/perfBrush";
 import { overlayLineNow, shownLine, subscribeOverlayLine } from "../../ui/usePerfOverlay";
 import { buildExtension, EXT_M, storeysShown } from "./build";
+import { tipOf } from "./hover";
 import { colours, dashColour } from "./colours";
 
 /** how often the missing hatch's drift is drawn (ms): slow, so a few frames a second more than suffice */
@@ -91,7 +92,10 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
   }, [data.model]);
   const C = useMemo(() => colours({ dark, typeOf, selection: data.selection, paint }), [dark, typeOf, data.selection, paint]);
   const side = palette("A", dark).side;
-  const ext3d = useMemo(() => buildExtension(data, C, built.h, side), [data, C, built.h, side]);
+  // the hover (set by the pointer below): what lights up, baked into the faces' colours
+  const [hover, setHover] = useState<{ i: number; apt: string; room: string | null; at: [number, number, number] } | null>(null);
+  const hoverApt = hover?.apt ?? null, hoverRoom = hover?.room ?? null;
+  const ext3d = useMemo(() => buildExtension(data, C, built.h, side, hoverApt ? { apt: hoverApt, room: hoverRoom } : null), [data, C, built.h, side, hoverApt, hoverRoom]);
   const geos = useMemo(() => ext3d.storeys.map((s) => {
     const mk = (pos: Float32Array, col?: Float32Array) => {
       const g = new THREE.BufferGeometry();
@@ -196,6 +200,32 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
   }, [data.selection, data.model, ext3d, built.h]);
   useEffect(() => invalidate(), [marks, mats, invalidate]);
 
+  // the hover: an apartment under the cursor lights up (it can be picked); in a selected apartment its room does; a
+  // label at the point says what it is (ui's Tip3D)
+  const onMove = (i: number) => (e: ThreeEvent<PointerEvent>) => {
+    if (busy.current) return;
+    e.stopPropagation();
+    const g = groups.current[i];
+    if (!g) return;
+    const p = g.worldToLocal(e.point.clone());
+    const hit = hitAt({ x: p.x, y: p.z + (built.storeys[i]?.dy ?? 0) }, data.model);
+    if (!hit) { if (hover) setHover(null); return; }
+    const room = hit.room && data.selection.some((x) => x.apartment === hit.apartment) ? hit.room.key : null;
+    const same = hover && hover.i === i && hover.apt === hit.apartment && hover.room === room;
+    if (same && Math.hypot(hover.at[0] - p.x, hover.at[1] - p.y, hover.at[2] - p.z) < 0.05) return;
+    setHover({ i, apt: hit.apartment, room, at: [p.x, p.y, p.z] });
+  };
+  const onOut = () => setHover(null);
+  useEffect(() => setHover(null), [data, C, shown]);
+  const tip = useMemo(() => {
+    if (!hover) return null;
+    const a = data.model.apartments.find((x) => x.id === hover.apt);
+    if (!a) return null;
+    const r = hover.room ? data.model.shown[a.id]?.drawing?.rooms.find((x) => x.key === hover.room) : null;
+    return tipOf(a, r ? { name: r.name, area: r.area_m2 } : null);
+  }, [hover?.apt, hover?.room, data.model]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => invalidate(), [hover, invalidate]);
+
   const onClick = (i: number) => (e: ThreeEvent<MouseEvent>) => {
     if (busy.current || e.delta > 4) return;
     e.stopPropagation();
@@ -228,7 +258,7 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
       },
       // where on the page the k-th apartment of the top storey (by its number of rooms) shows its largest room's top,
       // for a click as a visitor would make it
-      room: (k = 0) => {
+      room: (k = 0, nth = 0) => {
         const fi = n - 1, g = groups.current[fi];
         const layouts = data.model.layouts;
         if (!g) return null;
@@ -237,7 +267,8 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
         const a = apts[k];
         if (!a) return null;
         const areaOf = (r: [number, number][]) => Math.abs(r.reduce((s, p, i) => s + p[0] * r[(i + 1) % r.length][1] - r[(i + 1) % r.length][0] * p[1], 0));
-        const big = [...data.model.shown[a.id]!.drawing!.rooms].sort((x, y) => areaOf(y.rings[0] as [number, number][]) - areaOf(x.rings[0] as [number, number][]))[0];
+        const big = [...data.model.shown[a.id]!.drawing!.rooms].sort((x, y) => areaOf(y.rings[0] as [number, number][]) - areaOf(x.rings[0] as [number, number][]))[nth];
+        if (!big) return null;
         const ring = big.rings[0];
         const x = ring.reduce((s, p) => s + p[0], 0) / ring.length, y = ring.reduce((s, p) => s + p[1], 0) / ring.length;
         const v = g.localToWorld(new THREE.Vector3(x, built.h, y)).project(camera);
@@ -268,10 +299,10 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
         const g = geos[i];
         return (
           <group key={i} ref={(x) => { groups.current[i] = x; }}>
-            <mesh geometry={g.solid} material={mats.solid} onClick={onClick(i)} />
-            {g.faded && <mesh geometry={g.faded} material={mats.faded} onClick={onClick(i)} renderOrder={2} />}
-            {g.shaft && <mesh geometry={g.shaft} material={mats.shaft} onClick={onClick(i)} renderOrder={2} />}
-            {g.missing && <mesh geometry={g.missing} material={mats.missing} onClick={onClick(i)} renderOrder={3} />}
+            <mesh geometry={g.solid} material={mats.solid} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} />
+            {g.faded && <mesh geometry={g.faded} material={mats.faded} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} renderOrder={2} />}
+            {g.shaft && <mesh geometry={g.shaft} material={mats.shaft} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} renderOrder={2} />}
+            {g.missing && <mesh geometry={g.missing} material={mats.missing} onClick={onClick(i)} onPointerMove={onMove(i)} onPointerOut={onOut} renderOrder={3} />}
             <lineSegments geometry={g.lines} material={mats.line} raycast={noRaycast} />
             {g.fadedLines && <lineSegments geometry={g.fadedLines} material={mats.fadedLine} raycast={noRaycast} renderOrder={2} />}
             {s.dashed.length > 1 && (
@@ -279,6 +310,11 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
             )}
             {i === lowest && s.foot.length > 1 && (
               <Line points={s.foot} segments color={white} lineWidth={dash.widthPx} dashed dashSize={dash.dashM} gapSize={dash.gapM} raycast={noRaycast} renderOrder={5} />
+            )}
+            {hover?.i === i && tip && (
+              <Html position={hover.at} zIndexRange={[40, 0]} style={{ pointerEvents: "none" }}>
+                <Tip3D x={0} y={0} {...tip} />
+              </Html>
             )}
             {(marks.get(i)?.length ?? 0) > 1 && <Line points={marks.get(i)!} segments color={SITE_3D[dark ? "dark" : "light"].pick.line} lineWidth={3} raycast={noRaycast} renderOrder={6} />}
           </group>
