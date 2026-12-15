@@ -5,22 +5,23 @@
 // to three 0.183, @react-three/fiber 9 and drei 10, and changed: the pick and the grid are one tool, the roof's outline
 // and north go into the building inputs (`onPick`), and the camera turns to the plan (`orthoFor`) before the 2D canvas
 // takes over at the same pixels. Drawing the outline, cores and supports is done in 2D (5.3), not here.
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import { Html, Line, OrbitControls, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import type { ViewerTransform } from "../building/herCanvas";
-import { GRID_M, bearingTo, centredAnchor, defaultGrid, roofDims, edgeBearings, gridToScene, northDeg, orthoFor, outlineOfTriangles, planToScene, roofGridSegments, sceneToPlan, setbackProposal, snapBearing } from "./plan";
+import { GRID_M, bearingTo, centredAnchor, defaultGrid, roofDims, edgeBearings, gridToScene, northDeg, orthoFor, outlineOfTriangles, planToScene, roofGridSegments, sceneToGrid, sceneToPlan, setbackProposal, snapBearing } from "./plan";
 import type { P2, RoofDims, SiteRef, XZ } from "./plan";
-import { flatRoof, flatShare, pickChecks, precheck, refusalOf, roofTrianglesAll } from "./precheck";
-import type { PickCheck, RoofFace } from "./precheck";
-import { SelectionChecks } from "./SelectionChecks";
+import { flatRoof, precheck, roofTrianglesAll } from "./precheck";
+import type { RoofFace } from "./precheck";
+import { baseWords, clampBase, cutFacts, cutOf, dragBase, outlineWords, sectionTris, stepBase } from "./cut";
+import type { CutFacts, SiteCut } from "./cut";
 import { SITE_3D } from "@spatialtimber/ui";
 import type { SiteDef } from "./sites";
 import { addressOf, loadAddresses } from "./addresses";
-import { hasAddress, onAddress, takeAddress } from "./searchBus";
+import { hasAddress, hasRecut, onAddress, takeAddress, takeRecut } from "./searchBus";
 import { areaMeshes, fetchArea } from "./area";
 import type { Address } from "./addresses";
 import type { StoreysData } from "./storeysData";
@@ -32,7 +33,7 @@ import type { GroundData } from "./ground";
 import { useThemeName } from "./GroundMap";
 import { groundColours, look3d, mixRGB, onLook3d, over, palette, setLook3d } from "./look3d";
 import type { Ground3d, Look3dPick, MapTokens, Palette } from "./look3d";
-import { basePlane, catalogueRow, cityMaterial, cutoutMaterial, discMaterial, edgeMaterial, edgesOf, groundGroup, hatchNormal, hullMaterial, recolourGround, setTone, sharedUniforms, tonesOf, treeGroup, treeMaterial, trunkMaterial } from "./ground3d";
+import { NO_CLIP, basePlane, capGeometry, catalogueRow, cityMaterial, clipVariant, cutoutMaterial, dashedEdges, discMaterial, edgeMaterial, edgesOf, ghostEdgeMaterial, ghostFillMaterial, groundGroup, hullMaterial, recolourGround, setTone, sharedUniforms, tonesOf, treeGroup, treeMaterial, trunkMaterial } from "./ground3d";
 import type { TreeMats } from "./ground3d";
 import { CityStream, groundBoxesAround, streamIndex } from "./stream";
 import { MENU_ROOM, footRoom, markOf, menuLine, menuPlace, nextSelection, sameSet, screenBox, startSelection } from "./pickRule";
@@ -103,7 +104,8 @@ export function preload3d(model: string): void {
 }
 
 /** The faces of meshes that are not walls (turned up or down), each corner mapped by `to`, with their normal's up part,
- *  their mean height and their mesh (Q2, T032: site/precheck.ts picks the roof among them). */
+ *  their mean height, their mesh and the heights of their corners (Q2, T032: site/precheck.ts picks the roof among
+ *  them; the cutting plane's section, site/cut.ts, clips them at the base). */
 function roofFaces(meshes: THREE.Mesh[], to: (x: number, z: number) => P2): RoofFace[] {
   const out: RoofFace[] = [];
   const pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3(), n = new THREE.Vector3(), e = new THREE.Vector3();
@@ -123,18 +125,23 @@ function roofFaces(meshes: THREE.Mesh[], to: (x: number, z: number) => P2): Roof
       if (len < 1e-9) continue;
       const t: [P2, P2, P2] = [to(pa.x, pa.z), to(pb.x, pb.z), to(pc.x, pc.z)];
       const ny = n.y / len;
-      if (ny > 0.25 || ny < -0.5) out.push({ t, ny, y: (pa.y + pb.y + pc.y) / 3, part: m.name });
+      if (ny > 0.25 || ny < -0.5) out.push({ t, ny, y: (pa.y + pb.y + pc.y) / 3, part: m.name, h: [pa.y, pb.y, pc.y] });
     }
   }
   return out;
 }
 
-/** The roof's triangles of meshes: with the pre-check (Q2, T032) the flat roof only (site/precheck.ts `flatRoof`),
- *  without it every face turned up as in version 53. */
-function roofTris(meshes: THREE.Mesh[], to: (x: number, z: number) => P2): [P2, P2, P2][] {
-  const faces = roofFaces(meshes, to);
+/** The roof's triangles of a selection's faces: the section at `base` (the cutting plane, site/cut.ts); without a base
+ *  (a site picked before the plane, or the pre-check off) as before: the flat roof (Q2, T032: site/precheck.ts
+ *  `flatRoof`), or with the pre-check off every face turned up as in version 53. */
+function roofTris(faces: readonly RoofFace[], base: number | null): [P2, P2, P2][] {
+  if (base !== null) return sectionTris(faces, base);
   return precheck.on ? flatRoof(faces).tris : roofTrianglesAll(faces);
 }
+/** The cut building's materials draw nothing this far above the base (its roof faces there are the cap's). */
+const CLIP_EPS = 0.02;
+/** The plane reaches this far beyond the selection's footprint (metres). */
+const PLANE_MARGIN = 2;
 
 export default function SiteScene(props: SiteSceneProps): ReactElement {
   const { want, onShown } = props;
@@ -182,7 +189,7 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
     return () => { live = false; };
   }, [props.site.addresses]);
   const [sel, setSel] = useState<Selection | null>(null);
-  const act = useRef<WorldActs>({ choose: () => undefined, chooseFar: async () => null, use: () => undefined, clear: () => undefined });
+  const act = useRef<WorldActs>({ choose: () => undefined, chooseFar: async () => null, use: () => undefined, clear: () => undefined, recut: () => undefined });
   // the buildings around a place elsewhere in Berlin are being loaded (R29); where they come from the cadastre
   const [loadingArea, setLoadingArea] = useState<string | null>(null);
   const useBtn = useRef<HTMLButtonElement>(null);
@@ -211,7 +218,10 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
   const [busTick, setBusTick] = useState(0);
   useEffect(() => onAddress(() => setBusTick((n) => n + 1)), []);
   useEffect(() => {
-    if (!live3d || !searching || !loaded || !hasAddress()) return;
+    if (!live3d || !searching || !loaded) return;
+    // the Building tab's "Set in 3D" (the cutting plane, 2026-12-15): the building in use selected, with its plane
+    if (hasRecut() && takeRecut()) { act.current.recut(); return; }
+    if (!hasAddress()) return;
     const a = takeAddress();
     if (a) chooseAddress(a);
   }, [busTick, live3d, searching, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -308,12 +318,17 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
           <span className="ss-card-t">
             <b>{selAddress ?? `${sel.ids.length} ${sel.ids.length === 1 ? "building" : "buildings"}`}</b>
             <span>{menuLine({ dims: sel.dims, height: sel.height, inUse: sel.inUse, count: sel.ids.length, cadastre: sel.cadastre })}</span>
-            {/* variant A (2026-12-14): every building check as a row; when one fails, no "Use this building" */}
-            {!sel.inUse && <SelectionChecks checks={sel.checks} />}
+            {/* the cutting plane (2026-12-15): the base it sets and the outline the studio would propose there, live */}
+            {sel.cut && (
+              <span className="ss-rows" aria-live="polite">
+                <span className="ss-row"><span className="k">base</span><span data-row="base">{sel.cut.base}</span></span>
+                <span className="ss-row"><span className="k">outline</span><span data-row="outline">{sel.cut.outline}</span></span>
+              </span>
+            )}
           </span>
-          {sel.inUse ? (
+          {sel.inUse && !sel.moved ? (
             <button ref={useBtn} type="button" className="st-btn st-btn--sm st-btn--ink" onClick={props.onKeep}>Back to it</button>
-          ) : sel.refused ? null : (
+          ) : (
             <button ref={useBtn} type="button" className="st-btn st-btn--sm st-btn--ink" onClick={use}>Use this building</button>
           )}
           <button type="button" className="sd-x ss-clear" title="Clear the selection (Esc)" aria-label="Clear the selection" onClick={() => act.current.clear()}>×</button>
@@ -327,9 +342,10 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
 }
 
 /** What the World tells the cards: the roofs selected, their height, whether they are the building in use, their
- *  width and length along the grid. */
-type Selection = { ids: string[]; height: number; inUse: boolean; phase: Phase; dims: [number, number] | null; cadastre: boolean; /** Q2: why it cannot be used, or null */ refused: string | null; /** the building checks at selection (precheck.ts `pickChecks`; none with the switch off or for the building in use) */ checks: PickCheck[] };
-type WorldActs = { choose: (a: Address) => void; chooseFar: (a: Address) => Promise<string | null>; use: (address?: string | null) => void; clear: () => void };
+ *  width and length along the grid; the cutting plane's rows (null without a plane) and whether its base moved from the
+ *  one the building in use was cut at (then "Use this building" applies the new base). */
+type Selection = { ids: string[]; height: number; inUse: boolean; phase: Phase; dims: [number, number] | null; cadastre: boolean; cut: { base: string; outline: string } | null; moved: boolean };
+type WorldActs = { choose: (a: Address) => void; chooseFar: (a: Address) => Promise<string | null>; use: (address?: string | null) => void; clear: () => void; recut: () => void };
 
 // ── the width and length of the selection on its roof (R29): two dimension lines along the grid, with their numbers ──
 function Dims3d({ d, g, y }: { d: RoofDims; g: { anchor: XZ; bearingDeg: number }; y: number }) {
@@ -346,6 +362,60 @@ function Dims3d({ d, g, y }: { d: RoofDims; g: { anchor: XZ; bearingDeg: number 
       <Html position={P((d.x0 + d.x1) / 2, top - 1.4)} center zIndexRange={[4, 0]} className="ss-dim">{d.along.toFixed(2)} m</Html>
       <Html position={P(right + 1.6, (d.y0 + d.y1) / 2)} center zIndexRange={[4, 0]} className="ss-dim">{d.across.toFixed(2)} m</Html>
     </group>
+  );
+}
+
+// ── the cutting plane's handle (2026-12-15): one knob on the plane's corner nearest the camera, the height beside it ──
+/** Drag up or down (snaps to the heights the data knows, Alt moves freely); the arrow keys move 0.1 m, Shift and an
+ *  arrow to the next snap, Home and End to the limits; a double-click goes back to the start. */
+function BaseHandle({ base, facts, start, heightAt, set }: { base: number; facts: CutFacts; start: number; heightAt: (x: number, y: number) => number | null; set: (y: number) => void }) {
+  const drag = useRef(false);
+  // the base last set: the handle is drawn in a root of its own (drei Html), so the scene's new base reaches it a beat
+  // after the key; quick presses (a held arrow) count on from the one before
+  const cur = useRef(base);
+  const seen = useRef(base);
+  if (seen.current !== base) { seen.current = base; cur.current = base; }
+  const put = (y: number) => { cur.current = y; set(y); };
+  const end = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!drag.current) return;
+    drag.current = false;
+    e.currentTarget.classList.remove("on");
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+  };
+  return (
+    <div className="ss-cut">
+      <div
+        className="ss-cut-knob" role="slider" tabIndex={0} aria-label="Base height" aria-orientation="vertical"
+        aria-valuemin={facts.min} aria-valuemax={facts.max} aria-valuenow={base} aria-valuetext={`${base.toFixed(1)} m`}
+        title="Drag up or down to set the base (Alt: no snap). Arrows: 0.1 m, Shift and an arrow: the next snap. Double-click: back to the start."
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          e.preventDefault(); e.stopPropagation();
+          e.currentTarget.setPointerCapture(e.pointerId);
+          e.currentTarget.focus();
+          e.currentTarget.classList.add("on");
+          drag.current = true;
+        }}
+        onPointerMove={(e) => {
+          if (!drag.current) return;
+          const y = heightAt(e.clientX, e.clientY);
+          if (y !== null) put(dragBase(y, facts, e.altKey));
+        }}
+        onPointerUp={end}
+        onPointerCancel={end}
+        onDoubleClick={() => put(start)}
+        onKeyDown={(e) => {
+          const dir = e.key === "ArrowUp" || e.key === "ArrowRight" ? 1 : e.key === "ArrowDown" || e.key === "ArrowLeft" ? -1 : 0;
+          const to = dir ? stepBase(cur.current, dir, facts, e.shiftKey) : e.key === "Home" ? facts.min : e.key === "End" ? facts.max : null;
+          if (to === null) return;
+          e.preventDefault(); e.stopPropagation();
+          put(to);
+        }}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4-4 4 4M8 14l4 4 4-4" /></svg>
+      </div>
+      <span className="ss-cut-v">{base.toFixed(1)} m</span>
+    </div>
   );
 }
 
@@ -429,10 +499,9 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
     const e = (c: boolean) => edgeMaterial(U, { color: pal.edge, a: pal.edgeA, backA: pal.edgeBackA, cut: c, outline: G.outline, outlineA: G.outlineA });
     return {
       base: cityMaterial(U, t.base), hover: cityMaterial(U, t.hover), picking: cityMaterial(U, t.picking), picked: cityMaterial(U, t.picked),
-      // variant A (2026-12-14): a selection that fails the building checks, grey with a hatched roof, its edges dark
-      refused: cityMaterial(U, t.refused),
       edge: e(true), edgePick: edgeMaterial(U, { color: pal.pickEdge, a: 0.55, backA: 0.55, cut: false, outline: G.outline, outlineA: G.outlineA }),
-      edgeRefused: edgeMaterial(U, { color: pal.offEdge, a: 0.7, backA: 0.7, cut: false, outline: G.outline, outlineA: G.outlineA }),
+      // the cutting plane (2026-12-15): what it would remove, a faint fill and dashed edges in the ink of the 2D map
+      ghost: ghostFillMaterial(U, { color: G.ink, a: 0.06 }), ghostEdge: ghostEdgeMaterial(U, { color: G.ink, a: 0.55, dash: 0.6, gap: 0.45 }),
       // H370: the building in use while another is looked for: its edges drawn crisp in the ink, its walls as the city's
       edgeCurrent: edgeMaterial(U, { color: pal.edge, a: CURRENT_EDGE_A, backA: CURRENT_EDGE_A, cut: false, outline: G.outline, outlineA: G.outlineA }),
       trees: {
@@ -446,12 +515,12 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
   // a change of style or theme: new colours, the same geometry
   useLayoutEffect(() => {
     const t = tonesOf(pal);
-    setTone(mats.base, t.base); setTone(mats.hover, t.hover); setTone(mats.picking, t.picking); setTone(mats.picked, t.picked); setTone(mats.refused, t.refused);
+    setTone(mats.base, t.base); setTone(mats.hover, t.hover); setTone(mats.picking, t.picking); setTone(mats.picked, t.picked);
     const eu = mats.edge.uniforms;
     eu.uEdge.value.set(...pal.edge); eu.uEdgeA.value = pal.edgeA; eu.uEdgeB.value = pal.edgeBackA;
-    for (const m of [mats.edge, mats.edgePick, mats.edgeCurrent, mats.edgeRefused]) { m.uniforms.uOut.value.set(...G.outline); m.uniforms.uOutA.value = G.outlineA; }
+    for (const m of [mats.edge, mats.edgePick, mats.edgeCurrent]) { m.uniforms.uOut.value.set(...G.outline); m.uniforms.uOutA.value = G.outlineA; }
     mats.edgePick.uniforms.uEdge.value.set(...pal.pickEdge);
-    mats.edgeRefused.uniforms.uEdge.value.set(...pal.offEdge);
+    mats.ghost.uniforms.uC.value.set(...G.ink); mats.ghostEdge.uniforms.uC.value.set(...G.ink);
     mats.edgeCurrent.uniforms.uEdge.value.set(...pal.edge);
     recolourTrees(mats.trees, pal, G, dark);
     U.uBg.value.set(...G.bg);
@@ -663,23 +732,25 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
     });
   }, [pickedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // the buildings drawn as meshes of their own (the site model, the areas loaded) are blanked in the streamed cells
-  useEffect(() => { stream.setHidden(names()); }, [scene, areaTick]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the buildings drawn as meshes of their own (the site model, the areas loaded) are blanked in the streamed cells; the
+  // building in use always, so its uncut original never shows through (the cutting plane), also after a reload while
+  // its area is still being loaded
+  useEffect(() => { stream.setHidden(new Set([...names(), ...(picked?.buildings ?? [])])); }, [scene, areaTick, pickedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const meshesOf = (ids: string[]) => {
+  const meshesOf = (ids: readonly string[]) => {
     const set = new Set(ids);
     const out: THREE.Mesh[] = [];
     scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && set.has(m.name)) out.push(m); });
     return out;
   };
-  // the roof corners (for the anchor and the direction) and the selection's height
+  // the selection: its roof faces (scene x, z, with their corners' heights), its points on the plan, its foot, the
+  // direction of the cutting plane's frame and its height
   const geo = useMemo(() => {
     const meshes = meshesOf(selected);
     if (!meshes.length) return null;
     const box = new THREE.Box3();
     meshes.forEach((m) => box.expandByObject(m));
     const v = new THREE.Vector3();
-    const corners = new Map<string, XZ>();
     const foot: XZ[] = [];
     for (const m of meshes) {
       const pos = (m.geometry as THREE.BufferGeometry).attributes.position;
@@ -687,58 +758,81 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
       for (let i = 0; i < pos.count; i++) {
         v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
         foot.push({ x: v.x, z: v.z });
-        if (v.y >= box.max.y - 1.0) corners.set(`${Math.round(v.x * 4)},${Math.round(v.z * 4)}`, { x: v.x, z: v.z });
       }
     }
-    const edges = edgeBearings(outlineOfTriangles(roofTris(meshes, (x, z) => [x, z])));
+    const faces = roofFaces(meshes, (x, z) => [x, z]);
     // Q2 (T032): with the pre-check the roof's height is that of the flat roof taken (not a lift's housing above it)
-    const flatH = precheck.on ? flatRoof(roofFaces(meshes, (x, z) => [x, z])).height : null;
-    return { meshes, height: flatH ?? Math.round(box.max.y * 100) / 100, corners: [...corners.values()], foot, edges };
+    const flatH = precheck.on ? flatRoof(faces).height : null;
+    // the plane's frame lies along the longest edge of all that is turned up, so it stays while the plane moves
+    const bearing = edgeBearings(outlineOfTriangles(roofTrianglesAll(faces)))[0] ?? 0;
+    return { meshes, faces, foot, footY: box.min.y, bearing, height: flatH ?? Math.round(box.max.y * 100) / 100 };
   }, [scene, selected, areaTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const same = sameSet;
   const nearest = (p: XZ, among: XZ[]) => among.reduce((best, c) => ((c.x - p.x) ** 2 + (c.z - p.z) ** 2 < (best.x - p.x) ** 2 + (best.z - p.z) ** 2 ? c : best), among[0]);
 
-  /** The picked building as the building inputs keep it: the roof's outline from its roof faces, on the plan. */
-  const finish = (a: XZ, b: number, address?: string | null) => {
+  // ── the cutting plane (the project lead, 2026-12-15; site/cut.ts): a horizontal plane on the selection with one
+  // handle sets the base; the building is drawn cut there (below in the pick's orange, above a ghost), the card follows
+  // live; "Use this building" keeps the cut. Shift-click selections share the one plane ─────────────────────────────
+  const inUseSel = !!picked && same(picked.buildings, selected);
+  const savedCut = picked?.cut ?? null;
+  const facts = useMemo((): CutFacts | null => (geo && precheck.on ? cutFacts(geo.faces, geo.footY) : null), [geo]);
+  const planeOn = !!facts && !locked && mode === "search" && phase === "pick" && selected.length > 0 && !built;
+  // where the plane starts: the base the building in use was cut at; else the flat roof, else the eaves (cut.ts)
+  const startBase = facts ? (inUseSel && savedCut ? clampBase(savedCut.base, facts) : facts.start) : null;
+  const startKey = `${selected.join(",")}|${startBase ?? ""}`;
+  const [movedTo, setMovedTo] = useState<{ key: string; y: number } | null>(null);
+  const cutAt = movedTo && movedTo.key === startKey ? movedTo.y : startBase;
+  const setCutAt = (y: number) => { setMovedTo({ key: startKey, y }); invalidate(); };
+  /** the plane's height while it is shown, else null */
+  const live = planeOn && cutAt !== null ? cutAt : null;
+  /** the building in use selected with its plane moved: "Use this building" applies the new base */
+  const moved = inUseSel && live !== null && !!facts && Math.abs(live - (savedCut?.base ?? facts.start)) > 0.004;
+  /** the base the selection's roof is taken at: the plane's; else the cut of the building in use; else none (as before) */
+  const selBase = live ?? (inUseSel ? savedCut?.base ?? null : null);
+  // the outline and the grid follow the plane a moment behind it (a union of the roof's triangles each time)
+  const dBase = useDeferredValue(selBase);
+
+  /** The picked building as the building inputs keep it: the roof's outline at the base `at` (its section; null: the
+   *  flat roof, as before the plane) on the plan of `grid` (null: the grid "Use this building" sets), and the cut. */
+  const finish = (grid: { anchor: XZ; bearingDeg: number } | null, address: string | null | undefined, at: number | null, cut: SiteCut | null) => {
     if (!geo) return;
-    const roof = outlineOfTriangles(roofTris(geo.meshes, (x, z) => sceneToPlan(x, z, a, b)));
+    const tris = roofTris(geo.faces, at);
+    const g = grid ?? defaultGrid(outlineOfTriangles(tris));
+    if (!g) return;
+    const roof = outlineOfTriangles(tris.map((t) => t.map(([x, z]) => sceneToPlan(x, z, g.anchor, g.bearingDeg)) as [P2, P2, P2]));
     if (!roof.length) return;
     const r = (x: number) => Math.round(x * 1e4) / 1e4;
-    const keep = address ?? (picked && same(picked.buildings, selected) ? picked.address : undefined);
-    onPick({ id: site.id, buildings: [...selected], anchor: { x: r(a.x), z: r(a.z) }, bearingDeg: r(b), roofHeight: geo.height, northDeg: northDeg(r(b)), setback: "first-grid-line", roof, ...(keep ? { address: keep } : {}) });
+    const keep = address ?? (inUseSel ? picked!.address : undefined);
+    onPick({ id: site.id, buildings: [...selected], anchor: { x: r(g.anchor.x), z: r(g.anchor.z) }, bearingDeg: r(g.bearingDeg), roofHeight: cut ? cut.base : geo.height, northDeg: northDeg(r(g.bearingDeg)), setback: "first-grid-line", roof, ...(keep ? { address: keep } : {}), ...(cut ? { cut } : {}) });
   };
 
-  // H290 (R29): the selection's grid as "Use this building" would set it, and its width and length along that grid
-  // Q2 (T032): with the pre-check, why the selection cannot be used (no flat roof, or one too small for an outline)
-  // 2026-12-14: every building check measured (precheck.ts `pickChecks`): the roof's flat share, the size, the
-  // structure model's raster and the shape; `refused` holds the words of those that fail
-  const sized = useMemo((): { g: { anchor: XZ; bearingDeg: number } | null; d: RoofDims | null; refused: string | null; checks: PickCheck[] } | null => {
+  // H290 (R29): the selection's roof at the base (the section; the building in use as it was picked), the grid "Use this
+  // building" would set, its width and length along that grid, and the outline the studio would propose there
+  const sized = useMemo(() => {
     if (!geo) return null;
-    const faces = roofFaces(geo.meshes, (x, z) => [x, z]);
-    const rings = outlineOfTriangles(precheck.on ? flatRoof(faces).tris : roofTrianglesAll(faces));
-    const inUse = !!picked && same(picked.buildings, selected);
-    const check = precheck.on && !inUse;
-    const verdict = (proposal: P2[] | null) => { const checks = pickChecks(flatShare(faces), proposal); return { checks, refused: refusalOf(checks) }; };
-    const g = inUse ? { anchor: picked!.anchor, bearingDeg: picked!.bearingDeg } : defaultGrid(rings);
-    if (!g) return check ? { g: null, d: null, ...verdict(null) } : null;
-    const plan = inUse ? picked!.roof : rings.map((r) => r.map(([x, z]) => sceneToPlan(x, z, g.anchor, g.bearingDeg)));
-    const d = roofDims(plan);
-    const v = check ? verdict(setbackProposal(plan, GRID_M, 0)) : { checks: [], refused: null };
-    if (!d) return check ? { g: null, d: null, ...(v.refused ? v : verdict(null)) } : null;
-    return { g, d, ...v };
-  }, [geo, picked, selected]); // eslint-disable-line react-hooks/exhaustive-deps
+    const tris = roofTris(geo.faces, dBase);
+    const rings = outlineOfTriangles(tris);
+    const kept = inUseSel && !moved;
+    const g = kept ? { anchor: picked!.anchor, bearingDeg: picked!.bearingDeg } : defaultGrid(rings);
+    if (!g) return { rings, g: null, d: null as RoofDims | null, proposal: null as P2[] | null };
+    const plan = kept ? picked!.roof : rings.map((r) => r.map(([x, z]) => sceneToPlan(x, z, g.anchor, g.bearingDeg)));
+    return { rings, g, d: roofDims(plan), proposal: setbackProposal(plan, GRID_M, 0) };
+  }, [geo, picked, selected, dBase, moved]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // what the cards on the canvas show of the selection
   useEffect(() => {
-    onSelection(geo && selected.length ? { ids: [...selected], height: geo.height, inUse: !!picked && same(picked.buildings, selected), phase, dims: sized?.d ? [sized.d.width, sized.d.length] : null, cadastre: selected.some((id) => cadastre.current.has(id)), refused: sized?.refused ?? null, checks: sized?.checks ?? [] } : null);
-  }, [geo, selected, picked, phase, sized]); // eslint-disable-line react-hooks/exhaustive-deps
+    const cut = live !== null && facts ? { base: baseWords(live, facts), outline: outlineWords(sized?.proposal ?? null) } : null;
+    // with the plane the card gives the highest point, from which the roof it removes is measured
+    onSelection(geo && selected.length ? { ids: [...selected], height: facts ? facts.top : geo.height, inUse: inUseSel, phase, dims: sized?.d ? [sized.d.width, sized.d.length] : null, cadastre: selected.some((id) => cadastre.current.has(id)), cut, moved } : null);
+  }, [geo, selected, picked, phase, sized, live, facts, moved]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the hint for the phase
   useEffect(() => {
     if (locked) return;
     const n = selected.length;
-    const h = geo ? `${n} ${n === 1 ? "roof" : "roofs"}, ${geo.height.toFixed(1)} m high` : "";
+    // the building in use since the cutting plane: its base, as the Building tab gives it; else its highest point
+    const h = geo ? `${n} ${n === 1 ? "roof" : "roofs"}, ${inUseSel && savedCut ? `base at ${savedCut.base.toFixed(1)} m` : `${(facts ? facts.top : geo.height).toFixed(1)} m high`}` : "";
     hintBus.set(
       phase === "grid"
         ? anchor
@@ -750,7 +844,7 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
             ? "Search an address in the Design Brief's Building tab, or click the building to build on. Shift-click adds more roofs."
             : `${h}.`,
     );
-  }, [phase, anchor, selected, geo, picked, locked, mode]);
+  }, [phase, anchor, selected, geo, picked, locked, mode, facts, inUseSel, savedCut]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -762,28 +856,146 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
     return () => window.removeEventListener("keydown", onKey);
   }, [phase, anchor, want, invalidate, mode, picked, locked]);
 
+  // ── the cut in the scene: the materials that draw nothing above a height (ground3d.ts clipVariant: "sel" at the
+  // plane, "use" at the base the building in use was cut at), the caps that close the cut buildings at their base, and
+  // the ghost of what the plane would remove ────────────────────────────────────────────────────────────────────────
+  const variants = useMemo(() => ({ sel: new Map<THREE.Material, THREE.ShaderMaterial>(), use: new Map<THREE.Material, THREE.ShaderMaterial>(), orig: new Map<THREE.Material, THREE.Material>() }), []);
+  const clipY = useRef({ sel: NO_CLIP, use: NO_CLIP });
+  clipY.current = { sel: live !== null ? live + CLIP_EPS : NO_CLIP, use: savedCut ? savedCut.base + CLIP_EPS : NO_CLIP };
+  const variant = (m: THREE.ShaderMaterial, slot: "sel" | "use" | null): THREE.ShaderMaterial => {
+    if (!slot) return m;
+    let v = variants[slot].get(m);
+    if (!v) { v = clipVariant(m, clipY.current[slot]); variants[slot].set(m, v); variants.orig.set(v, m); }
+    return v;
+  };
+  useLayoutEffect(() => {
+    for (const slot of ["sel", "use"] as const) for (const v of variants[slot].values()) v.uniforms.uClipY.value = clipY.current[slot];
+    mats.ghost.uniforms.uClipY.value = live ?? NO_CLIP;
+    mats.ghostEdge.uniforms.uClipY.value = live ?? NO_CLIP;
+    invalidate();
+  }, [live, savedCut?.base]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const cutRoot = useMemo(() => { const g = new THREE.Group(); g.name = ""; return g; }, []);
+  const ghostRoot = useMemo(() => { const g = new THREE.Group(); g.name = ""; return g; }, []);
+  const caps = useRef<{ sel: THREE.Mesh | null; use: THREE.Mesh | null }>({ sel: null, use: null });
+  /** A cap: the section's triangles at the base and its outline, drawn in the material of the buildings it closes. */
+  const setCap = (slot: "sel" | "use", ids: readonly string[], tris: readonly [P2, P2, P2][] | null, rings: readonly P2[][], y: number | null) => {
+    const old = caps.current[slot];
+    if (old) { cutRoot.remove(old); old.geometry.dispose(); (old.userData.edges as THREE.LineSegments).geometry.dispose(); }
+    caps.current[slot] = null;
+    if (!tris || !tris.length || y === null) return;
+    const g = capGeometry(tris, rings, y);
+    const m = new THREE.Mesh(g.cap, mats.picking);
+    m.raycast = () => undefined;
+    const ls = new THREE.LineSegments(g.edges, mats.edge);
+    ls.raycast = () => undefined;
+    ls.renderOrder = 2;
+    m.add(ls);
+    m.userData = { edges: ls, ids: [...ids] };
+    cutRoot.add(m);
+    caps.current[slot] = m;
+  };
+  const paintCaps = () => {
+    for (const c of [caps.current.sel, caps.current.use]) {
+      if (!c) continue;
+      const first = meshesOf(c.userData.ids as string[])[0];
+      if (!first) continue;
+      c.material = first.material;
+      (c.userData.edges as THREE.LineSegments).material = (first.userData.edges as THREE.LineSegments | undefined)?.material ?? mats.edge;
+    }
+    invalidate();
+  };
+  // the plane's cap follows it at once (the section's triangles only; its outline comes with the card's a moment later)
+  const liveTris = useMemo(() => (geo && live !== null ? sectionTris(geo.faces, live) : null), [geo, live]);
+  useEffect(() => { setCap("sel", selected, liveTris, sized?.rings ?? [], live); paintCaps(); }, [liveTris, sized]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the building in use, cut at its base (after "Use this building", and after a reload once its meshes are there)
+  const useSection = useMemo(() => {
+    if (!picked?.cut) return null;
+    const ms = meshesOf(picked.buildings);
+    if (!ms.length) return null;
+    const tris = sectionTris(roofFaces(ms, (x, z) => [x, z]), picked.cut.base);
+    return { tris, rings: outlineOfTriangles(tris) };
+  }, [pickedKey, picked?.cut?.base, areaTick, scene]); // eslint-disable-line react-hooks/exhaustive-deps
+  const replanned = planeOn && !!picked && selected.some((id) => picked.buildings.includes(id));
+  useEffect(() => { setCap("use", picked?.buildings ?? [], replanned ? null : useSection?.tris ?? null, useSection?.rings ?? [], picked?.cut?.base ?? null); paintCaps(); }, [useSection, replanned]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the ghost: the selected buildings again, drawn only above the plane (their faces faint, their edges dashed)
+  useEffect(() => {
+    for (const c of [...ghostRoot.children]) ghostRoot.remove(c);
+    if (planeOn) for (const m of meshesOf(selected)) {
+      m.updateWorldMatrix(true, false);
+      const f = new THREE.Mesh(m.geometry, mats.ghost);
+      f.matrixAutoUpdate = false; f.matrix.copy(m.matrixWorld); f.raycast = () => undefined; f.renderOrder = 3;
+      ghostRoot.add(f);
+      const ls = m.userData.edges as THREE.LineSegments | undefined;
+      if (!ls) continue;
+      const dg = (m.userData.ghostEdges as THREE.BufferGeometry | undefined) ?? (m.userData.ghostEdges = dashedEdges(ls.geometry));
+      const l = new THREE.LineSegments(dg, mats.ghostEdge);
+      l.matrixAutoUpdate = false; l.matrix.copy(m.matrixWorld); l.raycast = () => undefined; l.renderOrder = 4;
+      ghostRoot.add(l);
+    }
+    invalidate();
+  }, [planeOn, selected, areaTick]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // the city's colours for the phase
   // H290, IN81: in search every building shows, the one under the pointer lights up and the building in use stays
   // marked; in focus the city steps back in tone around the building in use and stays solid (H356, IN124 5i), and with
   // the look "ii" the buildings between the eye and it are cut away near it (`backTo`, `cutTo`, eased in useFrame)
   // H370: the selected buildings are the only orange ones; the building in use, not selected, keeps a calm mark (its
-  // edges crisp, a label), pickRule.ts markOf
+  // edges crisp, a label), pickRule.ts markOf. The cutting plane: the selection cut at the plane, the building in use at
+  // its base.
   useLayoutEffect(() => {
     const inUse = picked?.buildings ?? [];
-    // variant A (2026-12-14): the checks are for the whole selection, so every building of it is refused alike
-    const st = { selected, inUse, hovered, mode, phase, refused: !!sized?.refused };
-    // the hatch along the selection's grid, as "Use this building" would set it (north-south bearing without one)
-    mats.refused.uniforms.uHatchN.value.set(...hatchNormal(sized?.g?.bearingDeg ?? 90));
+    const st = { selected, inUse, hovered, mode, phase };
     scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
       const mk = markOf(mesh.name, st);
-      mesh.material = mk === "picked" ? mats.picked : mk === "picking" ? mats.picking : mk === "refused" ? mats.refused : mk === "hover" ? mats.hover : mats.base;
+      const slot = planeOn && selected.includes(mesh.name) ? "sel" : savedCut && inUse.includes(mesh.name) ? "use" : null;
+      mesh.material = variant(mk === "picked" ? mats.picked : mk === "picking" ? mats.picking : mk === "hover" ? mats.hover : mats.base, slot);
       const ls = mesh.userData.edges as THREE.LineSegments | undefined;
-      if (ls) ls.material = mk === "picked" || mk === "picking" ? mats.edgePick : mk === "refused" ? mats.edgeRefused : mk === "current" ? mats.edgeCurrent : mats.edge;
+      if (ls) ls.material = variant(mk === "picked" || mk === "picking" ? mats.edgePick : mk === "current" ? mats.edgeCurrent : mats.edge, slot);
     });
-    invalidate();
-  }, [scene, selected, hovered, phase, picked, mats, invalidate, mode, areaTick, sized]);
+    paintCaps();
+  }, [scene, selected, hovered, phase, picked, mats, invalidate, mode, areaTick, planeOn]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the plane: a rectangle along the selection, PLANE_MARGIN beyond its footprint; its handle on the corner nearest the
+  // camera (`corner`, followed as the view turns)
+  const plane = useMemo(() => {
+    if (!geo) return null;
+    const o = { x: 0, z: 0 }, b = geo.bearing;
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    for (const p of geo.foot) { const [u, v] = sceneToGrid(p.x, p.z, o, b); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+    const M = PLANE_MARGIN;
+    const corners = ([[u0 - M, v0 - M], [u1 + M, v0 - M], [u1 + M, v1 + M], [u0 - M, v1 + M]] as const).map(([u, v]) => gridToScene(u, v, o, b));
+    const p = corners.map((c) => [c.x, 0, c.z]);
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute("position", new THREE.Float32BufferAttribute([...p[0], ...p[1], ...p[2], ...p[0], ...p[2], ...p[3]], 3));
+    return { corners, geom };
+  }, [geo]);
+  useEffect(() => () => plane?.geom.dispose(), [plane]);
+  const [corner, setCorner] = useState(0);
+  useFrame((st) => {
+    if (!plane || live === null) return;
+    const c = st.camera.position;
+    let k = 0;
+    plane.corners.forEach((p, i) => { if ((p.x - c.x) ** 2 + (p.z - c.z) ** 2 < (plane.corners[k].x - c.x) ** 2 + (plane.corners[k].z - c.z) ** 2) k = i; });
+    if (k !== corner) setCorner(k);
+  });
+  /** The height the pointer points at above the handle's corner: its ray met with the upright plane through the corner,
+   *  turned to the camera. */
+  const heightAt = (cx: number, cy: number): number | null => {
+    if (!plane) return null;
+    const st = root();
+    const r = st.gl.domElement.getBoundingClientRect();
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), st.camera);
+    const c = plane.corners[corner];
+    const n = new THREE.Vector3(st.camera.position.x - c.x, 0, st.camera.position.z - c.z);
+    if (n.lengthSq() < 1e-9) return null;
+    const hit = rc.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(n.normalize(), new THREE.Vector3(c.x, 0, c.z)), new THREE.Vector3());
+    return hit ? hit.y : null;
+  };
+  const inkColor = useMemo(() => new THREE.Color().setRGB(G.ink[0], G.ink[1], G.ink[2], THREE.SRGBColorSpace), [G]);
   // the label of the building in use while another is looked for: over the middle of its roof
   const currentAt = useMemo(() => {
     const ms = picked && mode === "search" && !locked ? meshesOf(picked.buildings) : [];
@@ -791,8 +1003,8 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
     const box = new THREE.Box3();
     ms.forEach((m) => box.expandByObject(m));
     const c = box.getCenter(new THREE.Vector3());
-    return [c.x, box.max.y + 4, c.z] as [number, number, number];
-  }, [pickedKey, areaTick, mode, locked, scene]); // eslint-disable-line react-hooks/exhaustive-deps
+    return [c.x, Math.min(box.max.y, picked?.cut?.base ?? Infinity) + 4, c.z] as [number, number, number];
+  }, [pickedKey, picked?.cut?.base, areaTick, mode, locked, scene]); // eslint-disable-line react-hooks/exhaustive-deps
   const showCurrent = !!currentAt && !built && phase === "pick" && !!picked && markOf(picked.buildings[0], { selected, inUse: picked.buildings, hovered: null, mode, phase }) === "current";
 
   // H370: the outline on screen of the building picked last, for the menu beside it (measured when a picture is drawn)
@@ -889,11 +1101,20 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
       else { setSelected([]); flyToPoint(a.x, a.z); if (!near && r) { onLoading(`No building of the model stands at ${a.a}`); window.setTimeout(() => onLoading(null), 4000); } }
       return hit;
     },
+    // "Use this building" (picking refuses nothing, the project lead 2026-12-15): the roof at the plane's base and the
+    // grid along it; the building in use with its plane moved is used again at the new base (one step of the undo)
     use: (address) => {
-      if (!sized?.g || sized.refused || busy.current) return;
-      finish(sized.g.anchor, sized.g.bearingDeg, address);
+      if (!geo || busy.current || (inUseSel && !moved)) return;
+      finish(null, address, live, live !== null && facts ? cutOf(live, facts) : null);
     },
     clear: () => setSelected([]),
+    // the Building tab's "Set in 3D": the building in use selected, its plane on it, the view flown to it
+    recut: () => {
+      if (!picked || busy.current) return;
+      setPhase("pick");
+      setSelected([...picked.buildings]);
+      flyTo(picked.buildings);
+    },
   };
   // the tool list's Grid: place the grid on the roof of the building in use again
   const askSeen = useRef(gridAsk);
@@ -915,11 +1136,11 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
     if (phase !== "grid" || !geo || busy.current) return;
     e.stopPropagation();
     const p = { x: e.point.x, z: e.point.z };
-    if (!anchor) { setDirEnd(nearest(p, geo.corners)); invalidate(); return; }
+    if (!anchor) { setDirEnd(nearest(p, roofCorners)); invalidate(); return; }
     const len = Math.hypot(p.x - anchor.x, p.z - anchor.z);
     if (len > 0.4) {
       // the direction follows the pointer and lies along the roof's edges when it comes near them
-      const b = snapBearing(bearingTo(anchor, p), geo.edges, SNAP_DEG);
+      const b = snapBearing(bearingTo(anchor, p), roofEdges, SNAP_DEG);
       setBearing(b);
       setDirEnd(gridToScene(len, 0, anchor, b));
     }
@@ -928,21 +1149,27 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
   const onPlaneClick = (e: ThreeEvent<MouseEvent>) => {
     if (phase !== "grid" || !geo || busy.current || e.delta > 4) return;
     e.stopPropagation();
-    if (!anchor) { setAnchor(nearest({ x: e.point.x, z: e.point.z }, geo.corners)); setDirEnd(null); return; }
+    if (!anchor) { setAnchor(nearest({ x: e.point.x, z: e.point.z }, roofCorners)); setDirEnd(null); return; }
     if (!dirEnd) return;
     setPhase("pick");
     // R33 (H300): the grid placed by hand keeps its direction and is centred on the roof like the default one
-    const roofPts = outlineOfTriangles(roofTris(geo.meshes, (x, z) => [x, z])).flat();
-    finish(centredAnchor(roofPts, bearing) ?? anchor, bearing, null);
+    // the cutting plane: the roof at the base the building was cut at (as before the plane without a cut), the cut kept
+    const roofPts = (sized?.rings ?? []).flat();
+    finish({ anchor: centredAnchor(roofPts, bearing) ?? anchor, bearingDeg: bearing }, null, selBase, inUseSel ? savedCut : null);
   };
 
+  // the grid placed by hand (the tool list's Grid): the roof at its base, its corners for the origin and its edges'
+  // directions for the turn
+  const roofY = geo ? selBase ?? geo.height : 0;
+  const roofCorners = useMemo(() => (sized?.rings ?? []).flat().map(([x, z]) => ({ x, z })), [sized]);
+  const roofEdges = useMemo(() => edgeBearings(sized?.rings ?? []), [sized]);
   // ── the grid on the roof while it is placed ───────────────────────────────────────────────────────────────────
   const gridGeo = useMemo(() => {
     if (phase !== "grid" || !anchor || !dirEnd || !geo) return null;
-    const { minor, major } = roofGridSegments(geo.foot, anchor, bearing, geo.height + 0.05);
+    const { minor, major } = roofGridSegments(geo.foot, anchor, bearing, roofY + 0.05);
     const mk = (a: number[]) => new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(a, 3));
     return { minor: mk(minor), major: mk(major) };
-  }, [phase, anchor, dirEnd, bearing, geo]);
+  }, [phase, anchor, dirEnd, bearing, geo, roofY]);
   useEffect(() => () => { gridGeo?.minor.dispose(); gridGeo?.major.dispose(); }, [gridGeo]);
 
   // ── the lines on the roof plane: the roof's outline and her outline (they stay when the city fades) ────────────
@@ -1130,7 +1357,7 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
       },
       marks: () => {
         const out: Record<string, string> = {};
-        scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.name) return; const k = m.material === mats.picked ? "picked" : m.material === mats.picking ? "picking" : m.material === mats.refused ? "refused" : (m.userData.edges as THREE.LineSegments | undefined)?.material === mats.edgeCurrent ? "current" : ""; if (k) out[m.name] = k; });
+        scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.name) return; const mt = variants.orig.get(m.material as THREE.Material) ?? m.material, et = (m.userData.edges as THREE.LineSegments | undefined)?.material as THREE.Material | undefined; const k = mt === mats.picked ? "picked" : mt === mats.picking ? "picking" : et && (variants.orig.get(et) ?? et) === mats.edgeCurrent ? "current" : ""; if (k) out[m.name] = k; });
         return out;
       },
       groundNear: (x: number, z: number, r = 600) => [...grounds.current.values()].filter((g) => g.d && Math.hypot(g.d.x - x, g.d.z - z) < r).length,
@@ -1313,8 +1540,22 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
       <group onPointerMove={onMove} onPointerOut={() => hovered && setHovered(null)} onClick={onClick} visible={!plainBase}>
         <primitive object={scene} />
       </group>
+      {/* the cutting plane: the caps of the cut buildings, the ghost of what the plane would remove, the plane and its handle */}
+      <primitive object={cutRoot} visible={!plainBase} />
+      <primitive object={ghostRoot} visible={!plainBase} />
+      {plane && live !== null && facts && (
+        <group>
+          <mesh geometry={plane.geom} position-y={live} renderOrder={12}>
+            <meshBasicMaterial color={inkColor} transparent opacity={0.08} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
+          </mesh>
+          <Line points={[...plane.corners, plane.corners[0]].map((c) => [c.x, live + 0.01, c.z] as [number, number, number])} color={inkColor} transparent opacity={0.45} lineWidth={1} renderOrder={13} toneMapped={false} />
+          <Html position={[plane.corners[corner].x, live, plane.corners[corner].z]} zIndexRange={[3, 0]}>
+            <BaseHandle base={live} facts={facts} start={startBase ?? facts.start} heightAt={heightAt} set={setCutAt} />
+          </Html>
+        </group>
+      )}
       {phase === "grid" && geo && (
-        <mesh position={[0, geo.height, 0]} rotation-x={-Math.PI / 2} onPointerMove={onPlaneMove} onClick={onPlaneClick}>
+        <mesh position={[0, roofY, 0]} rotation-x={-Math.PI / 2} onPointerMove={onPlaneMove} onClick={onPlaneClick}>
           <planeGeometry args={[800, 800]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
@@ -1330,15 +1571,15 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
         </group>
       )}
       {phase === "grid" && geo && anchor && dirEnd && (
-        <Line points={[[anchor.x, geo.height + 0.05, anchor.z], [dirEnd.x, geo.height + 0.05, dirEnd.z]]} color={clay} lineWidth={2} depthTest={false} renderOrder={7} />
+        <Line points={[[anchor.x, roofY + 0.05, anchor.z], [dirEnd.x, roofY + 0.05, dirEnd.z]]} color={clay} lineWidth={2} depthTest={false} renderOrder={7} />
       )}
       {phase === "grid" && geo && (anchor ?? dirEnd) && (
-        <mesh position={[(anchor ?? dirEnd)!.x, geo.height + 0.06, (anchor ?? dirEnd)!.z]} renderOrder={8}>
+        <mesh position={[(anchor ?? dirEnd)!.x, roofY + 0.06, (anchor ?? dirEnd)!.z]} renderOrder={8}>
           <sphereGeometry args={[0.5, 16, 16]} />
           <meshBasicMaterial color={clay} depthTest={false} />
         </mesh>
       )}
-      {!built && sized?.d && sized.g && geo && selected.length > 0 && phase === "pick" && (mode === "search" || (want === "3d" && picked)) && <Dims3d d={sized.d} g={sized.g} y={geo.height + 0.08} />}
+      {!built && sized?.d && sized.g && geo && selected.length > 0 && phase === "pick" && (mode === "search" || (want === "3d" && picked)) && <Dims3d d={sized.d} g={sized.g} y={roofY + 0.08} />}
       {showCurrent && currentAt && <Html position={currentAt} center zIndexRange={[3, 0]} className="ss-current">current building</Html>}
       {/* the roof's outline and her outline on the building in use; not while it only wears its calm mark (H370: the
           building picked is the only orange one) */}

@@ -32,7 +32,8 @@ import { CORE_TYPES, GRID_STEP } from "../building/her";
 import { CORE_TYPE_SHORT, sizeDiffers, typeTitle } from "../studio/coreMenu";
 import type { Building } from "./useBuilding";
 import { AddressSearch, useSiteAddresses } from "../site/AddressSearch";
-import { postAddress } from "../site/searchBus";
+import { postAddress, postRecut } from "../site/searchBus";
+import { siteBaseWords } from "../site/cut";
 import { siteById } from "../site/sites";
 
 /** The largest span between supports along a facade (the red ones are further apart). */
@@ -93,7 +94,15 @@ export function BuildingTab({ s, shown, buildings, changed, onFind, onSearch, la
       {site ? (
         <div className="ly-bhead">
           <b className="t">{site.address ?? `${site.buildings.length} ${site.buildings.length === 1 ? "building" : "buildings"}`}</b>
-          <div className="s">{[d ? `roof ${dimText(d.along)} x ${dimText(d.across)} m` : "", `${site.roofHeight.toFixed(1)} m high`, `north ${Math.round(site.northDeg)}°`].filter(Boolean).join(" · ")}</div>
+          <div className="s">{[d ? `roof ${dimText(d.along)} x ${dimText(d.across)} m` : "", `north ${Math.round(site.northDeg)}°`].filter(Boolean).join(" · ")}</div>
+          {/* the cutting plane (2026-12-15): the base the extension stands on, set again in 3D (Use then applies it, one step of the undo) */}
+          <div className="ly-bbase">
+            <span className="k">Base</span>
+            <span className="v" data-row="base">{siteBaseWords(site)}</span>
+            <button type="button" className="a" onClick={() => { (onSearch ?? onFind)(); postRecut(); }} disabled={s.locked} title="The building in use in 3D with its cutting plane: drag the plane, then Use this building">
+              Set in 3D
+            </button>
+          </div>
           {/* D3 round 2: a link under the building's line, as on the board */}
           <button type="button" className="a" onClick={onFind} disabled={s.locked} title="The city in 3D: pick another building; Floor, Apartments and Walls start over on it (the design in use stays in Variants)">
             Pick another building

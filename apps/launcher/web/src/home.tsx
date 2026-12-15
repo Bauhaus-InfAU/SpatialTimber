@@ -2,8 +2,7 @@
 // render the same components. Names and one-liners come from APPS in @spatialtimber/ui, never written here.
 import { useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import { APPS, Icon, PROJECT, Section } from "@spatialtimber/ui";
-import { LineIcon } from "./lineicons";
+import { APPS, Glyph, Icon, PROJECT, Section } from "@spatialtimber/ui";
 import type { AppName } from "@spatialtimber/ui";
 
 /** What a visitor sees of a tool: ready to open, starting, loading its model (a model service), not running, or a problem. */
@@ -45,17 +44,14 @@ function StateLine({ tool }: { tool: ToolView }) {
 
 /** One tool: the whole tile opens it when it is ready; a tool that is not running starts on a click (`onStart`: the
  *  apps start one by one, each on its own click); otherwise it shows what is happening. */
-/** `icon` draws another icon in place of the line icon (proposal boards only). */
-export type IconFn = (n: AppName, animated: boolean) => ReactNode;
-
-export function ToolTile({ tool, step, size = "tool", hover = false, onStart, icon }: { tool: ToolView; step?: string; size?: "tool" | "hero"; hover?: boolean; onStart?: (n: AppName) => void; icon?: IconFn }) {
+export function ToolTile({ tool, step, size = "tool", hover = false, onStart }: { tool: ToolView; step?: string; size?: "tool" | "hero"; hover?: boolean; onStart?: (n: AppName) => void }) {
   const a = APPS[tool.name];
   const startable = !!onStart && (tool.state === "stopped" || tool.state === "problem");
-  // The icon plays its loop only while the pointer is on the tile or it has the focus: both
+  // The glyph plays its loop only while the pointer is on the tile or it has the focus: both
   // versions are in the page and CSS shows one (home.css, .lh-glyph); `hover` shows the moving one on the boards.
   const body = (
     <>
-      <span className="lh-glyph" data-hover={hover ? "" : undefined}>{icon ? <>{icon(tool.name, false)}{icon(tool.name, true)}</> : <><LineIcon name={tool.name} play={false} /><LineIcon name={tool.name} play anim /></>}</span>
+      <span className="lh-glyph" data-hover={hover ? "" : undefined}><Glyph name={tool.name} /><Glyph name={tool.name} animated /></span>
       <span className="lh-tile-text">
         {step ? <span className="lh-step">{step}</span> : null}
         <span className="lh-name">{a.title}</span>
@@ -107,15 +103,15 @@ export function Intro() {
 }
 
 /** Layout A (proposed): the studio first and large, the five tools below it in the order of the design. */
-export function HomePath({ tools, hover, onStart, icon }: { tools: ToolView[]; hover?: AppName; onStart?: (n: AppName) => void; icon?: IconFn }) {
+export function HomePath({ tools, hover, onStart }: { tools: ToolView[]; hover?: AppName; onStart?: (n: AppName) => void }) {
   const by = (n: AppName) => tools.find((t) => t.name === n)!;
   return (
     <Page>
       <Intro />
-      <ToolTile tool={by("studio")} size="hero" hover={hover === "studio"} onStart={onStart} icon={icon} />
+      <ToolTile tool={by("studio")} size="hero" hover={hover === "studio"} onStart={onStart} />
       <div className="lh-row-head"><span className="st-label">The tools inside the studio, each on its own</span><span className="lh-rule" /></div>
       <div className="lh-tools">
-        {TOOL_ORDER.map((t) => <ToolTile key={t.name} tool={by(t.name)} step={t.step} hover={hover === t.name} onStart={onStart} icon={icon} />)}
+        {TOOL_ORDER.map((t) => <ToolTile key={t.name} tool={by(t.name)} step={t.step} hover={hover === t.name} onStart={onStart} />)}
       </div>
     </Page>
   );

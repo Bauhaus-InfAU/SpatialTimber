@@ -151,21 +151,15 @@ export type Palette = {
   side: number; ao: number;
   crown: RGB; crownBack: RGB; trunk: RGB;
   pickWall: RGB; pickRoof: RGB; pickEdge: RGB;
-  /** a selection that fails the building checks (variant A, 2026-12-14): walls, roof, the roof's hatch, edges */
-  offWall: RGB; offRoof: RGB; offHatch: RGB; offEdge: RGB;
   hover: number;
 };
 const H = (h: string): RGB => parseCss(h).rgb;
-/** The picked building (the accent) and a picked one that cannot be built on (variant A, 2026-12-14: a warm grey, its
- *  roof hatched, its edges dark): ui's SITE_3D, per theme. */
+/** The picked building (the accent): ui's SITE_3D, per theme. */
 const states = (dark: boolean) => {
-  const { pick, unavailable } = SITE_3D[dark ? "dark" : "light"];
-  return { pickWall: H(pick.wall), pickRoof: H(pick.roof), pickEdge: H(pick.edge), offWall: H(unavailable.wall), offRoof: H(unavailable.roof), offHatch: H(unavailable.hatch), offEdge: H(unavailable.edge) };
+  const { pick } = SITE_3D[dark ? "dark" : "light"];
+  return { pickWall: H(pick.wall), pickRoof: H(pick.roof), pickEdge: H(pick.edge) };
 };
 type States = ReturnType<typeof states>;
-/** The hatch on the roof of a selection that cannot be built on: ui's SITE_3D.hatch (metres on the roof: a line every
- *  `pitch`, `width` wide, at `angleDeg` to the plan's x axis). */
-export const HATCH = SITE_3D.hatch;
 
 export function palette(look: LookId, dark: boolean): Palette {
   return { ...lookPalette(look, dark), ...states(dark) };

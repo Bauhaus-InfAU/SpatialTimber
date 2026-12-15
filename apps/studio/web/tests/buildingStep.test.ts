@@ -117,7 +117,7 @@ test("the tool list: five items in order, each ticked when set, and the status l
   const picked = base({ shapes: [contour, core], site });
   const it = toolItems(picked, prepare(picked), "Mendelstraße 10");
   assert.equal(buildingStatus(it), "4 of 5 set: supports next");
-  assert.ok(it[0].value.startsWith("Mendelstraße 10, roof at 17.5 m"), it[0].value);
+  assert.ok(it[0].value.startsWith("Mendelstraße 10, base at 17.5 m"), it[0].value);
   assert.ok(it[1].value.startsWith("40.00 x 13.75 m"), it[1].value);
   const all = base({ shapes: [contour, core], site, supportPoints: [{ id: "s1", x: 0, y: 0 }] as BuildingInputs["supportPoints"] });
   assert.equal(buildingStatus(toolItems(all, prepare(all))), "5 of 5 set: ready for Floor");

@@ -65,7 +65,7 @@ function BuildingFacts({ s, shown }: RightListProps) {
       <Row title="New storeys" value={b.program.floors} />
       <Row title="Cores" value={activeCores.length} />
       <Row title="Support points on the facade" value={b.supportPoints.length} />
-      {b.site && <Row title="Existing roof" value={`${fmt(b.site.roofHeight, 1)} m high, north ${fmt(b.site.northDeg, 0)}°`} />}
+      {b.site && <Row title="Existing building" value={`base at ${fmt(b.site.roofHeight, 1)} m, north ${fmt(b.site.northDeg, 0)}°`} />}
       <p className="sn-quiet">{b.site ? "Picked in 3D in a block of Berlin; 3D picks another." : "3D picks the existing building in a block of Berlin."} The outline, the cores, the floors and the supports are set over the plan.</p>
     </>
   );

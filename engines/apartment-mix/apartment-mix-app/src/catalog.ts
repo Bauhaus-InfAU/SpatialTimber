@@ -3,6 +3,8 @@ import type { FloorLayout } from "./layout";
 import type { PlacementResult } from "./placement";
 import { solvePlacement } from "./placement";
 import { solveFreeform, thinCount } from "./freeform";
+import { wingDepth, wingsOf } from "./lshape";
+import { solveFreeformWings } from "./wings";
 import type { ApartmentType, Program, Shape, SupportPoint } from "./types";
 import type { Combination as Combo, ComboUnit } from "./combinations";
 import { MIN_UNIT_SPAN, bandSlack } from "./layout";
@@ -184,13 +186,30 @@ export function createCatalog(
     return out;
   };
 
+  // An L-shaped floor is planned as two wings by Apartments-first; the
+  // Fragments engine cuts along one frame and declines it (wings.ts).
+  const wings = wingsOf(inputs.contours, inputs.cores);
+  const declined = (why: string): PlacementResult => ({
+    floors: [],
+    axis: "x",
+    fragmentCount: 0,
+    corridorArea: 0,
+    warnings: [why],
+    unplaced: 0,
+  });
+
   /** Run one engine over a bundle of recipes; results come back in recipe order. */
   const run = (engine: Engine, recipes: FloorCombo[]): PlacementResult => {
     const bundle: Combination = { index: 0, label: "catalog", floors: recipes, spread: 0, warnings: [] };
-    const raw =
-      engine === "freeform"
+    const raw = !wings
+      ? engine === "freeform"
         ? solveFreeform({ ...inputs, combination: bundle })
-        : solvePlacement({ ...inputs, combination: bundle, coreStrategy: "balanced" });
+        : solvePlacement({ ...inputs, combination: bundle, coreStrategy: "balanced" })
+      : "why" in wings
+        ? declined(wings.why)
+        : engine === "freeform"
+          ? solveFreeformWings({ cuts: wings.cuts, program: inputs.program, combination: bundle, supportPoints: inputs.supportPoints })
+          : declined("Fragments plans bars only; an L-shaped floor is planned by Apartments-first.");
     const result: PlacementResult = { ...raw, floors: raw.floors.map((fl) => checkFacades(retypeUnits(fl, inputs.types), inputs.contours)) };
     axis = result.axis;
     fragmentCount = Math.max(fragmentCount, result.fragmentCount);
@@ -562,7 +581,10 @@ export function buildRankedCatalog(
   // maximum cannot span the depth at the minimum overall width can never work there.
   const pts = inputs.contours.flatMap((c) => c.points);
   const box = pts.length ? boundingBox(pts) : null;
-  const depth = box ? Math.min(box.maxX - box.minX, box.maxY - box.minY) : 0;
+  // An L's end units span the depth of a leg, not of its bounding box.
+  const wings = wingsOf(inputs.contours, inputs.cores);
+  const depth =
+    wings && "wings" in wings ? wingDepth(wings.wings) : box ? Math.min(box.maxX - box.minX, box.maxY - box.minY) : 0;
   const minEndArea = MIN_UNIT_SPAN * depth;
   const canBeEnd = (u: ComboUnit) => u.max * wallFactorFor(u.max) >= minEndArea - 1;
   const orderOk = (g: Grouping) => {

@@ -2,7 +2,7 @@
 // flies to the address and lets the building be picked is loaded on demand (site/SiteScene.tsx, React.lazy). This bus
 // carries an address chosen in the tab to the scene: the tab posts it, the scene takes it as soon as it shows the city
 // in 3D in search mode (an address chosen while the view still turns waits for it). It also carries "focus the search"
-// from the canvas's "Find another building" to the tab's field. No React and no three.js here.
+// from the canvas's "Find another building" to the tab's field, and the tab's "Set in 3D" (the cutting plane) to the scene. No React and no three.js here.
 import type { Address } from "./addresses";
 
 type Listener = () => void;
@@ -31,6 +31,22 @@ export const hasAddress = (): boolean => pending !== null;
 export function onAddress(f: Listener): () => void {
   chooseListeners.add(f);
   return () => { chooseListeners.delete(f); };
+}
+
+/** The Building tab's "Set in 3D" (the cutting plane, 2026-12-15): the scene selects the building in use with its plane
+ *  as soon as it shows the city in 3D in search mode (as an address waits for it). */
+let recut = false;
+export function postRecut(): void {
+  recut = true;
+  for (const f of chooseListeners) f();
+}
+/** Whether "Set in 3D" waits for the scene. */
+export const hasRecut = (): boolean => recut;
+/** "Set in 3D" taken once. */
+export function takeRecut(): boolean {
+  const r = recut;
+  recut = false;
+  return r;
 }
 
 /** "Find another building" on the canvas: the tab's field takes the focus. */

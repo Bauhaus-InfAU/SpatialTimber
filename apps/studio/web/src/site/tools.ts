@@ -29,7 +29,7 @@ export function toolItems(b: BuildingInputs, p: Pick<Prepared, "contours" | "cor
       id: "building",
       name: "Building and roof",
       done: !!site,
-      value: site ? `${address ?? `${n} ${n === 1 ? "building" : "buildings"}`}, roof at ${f(site.roofHeight)} m` : "find it in 3D and pick it",
+      value: site ? `${address ?? `${n} ${n === 1 ? "building" : "buildings"}`}, base at ${f(site.roofHeight)} m` : "find it in 3D and pick it",
     },
     {
       id: "outline",
