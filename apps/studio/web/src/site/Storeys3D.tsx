@@ -19,6 +19,8 @@ import type { XZ } from "./plan";
 import { hitAt } from "../studio/anchor";
 import { pick } from "../studio/context";
 import { drawable, onStructure, structureNow } from "../parts/structureLayer";
+import { Extension3D } from "./extension3d/Extension3D";
+import { extPick } from "./extension3d/style";
 
 export const LIFT_M = 4.5;          // how far the storeys above the selected one lift away
 const LIFT_S = 0.45;
@@ -61,7 +63,7 @@ const keyOf = (s: BuildInput | null): unknown[] => (s ? [s.data.floors, s.data.l
 
 export type StoreysFrame = { anchor: XZ; bearingDeg: number; baseY: number };
 
-export function Storeys3D({ built, frame, spread, sel, data, busy, onStorey }: {
+function Storeys3DToday({ built, frame, spread, sel, data, busy, onStorey }: {
   built: BuiltStoreys;
   frame: StoreysFrame;
   /** 0: the 2D stack; 1: the building (the director writes it during the turn) */
@@ -196,4 +198,10 @@ export function Storeys3D({ built, frame, spread, sel, data, busy, onStorey }: {
       )}
     </group>
   );
+}
+
+/** Today's storeys, or one of the proposed styles when the page's address asks for it (`?ext3d=`, extension3d/style.ts). */
+export function Storeys3D(props: Parameters<typeof Storeys3DToday>[0]): ReactElement {
+  const ext = extPick();
+  return ext.style === "today" ? <Storeys3DToday {...props} /> : <Extension3D {...props} pick={ext} />;
 }
