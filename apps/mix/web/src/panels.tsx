@@ -186,7 +186,7 @@ export function RightPanel({ options, shown, types, pick, onPick, sortBy, onSort
       <Section title="The option on the canvas" tag={`${units.length} apts · ${avg.toFixed(1)} m² avg${total != null ? ` · all ${total.toFixed(2)}` : ""}`}>
         <Measures options={options} pick={pick} types={types} scores={scores} on={measure} setOn={onMeasure} onHot={onHot} range={range} setRange={setRange} />
       </Section>
-      <div className="mix-scroll">
+      <div className="mix-scroll st-scroll">
         <Section title={rows.length < all.length ? `${rows.length} of ${options.length} options in the range` : `${options.length} options, ranked`} tag={scores?.state === "asking" ? "scoring" : scores?.state === "off" ? "scores not available" : undefined}>
           {/* every option; only this list scrolls, the option on the canvas stays above it */}
           <RankTable look="focus" ramp="high" columns={RANK_COLS} rows={rows} sort={sortBy} onSort={onSort} sortRow selected={String(pick)} onPick={(id) => onPick(Number(id))} lead="mix" />
