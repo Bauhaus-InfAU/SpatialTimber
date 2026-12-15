@@ -30,11 +30,11 @@ export const ROOM_GROUP: Record<string, RoomGroup> = {
 export const roomGroup = (type: string): RoomGroup => ROOM_GROUP[type] ?? "other";
 
 /** The room colours on the dark canvas (the default theme), as in plan.css: the apartment types' hues given to room
- *  functions, 62 % over the canvas (the project lead's pick A on the room colours board, 2026-12-15); the light theme's
+ *  functions, 62 % over the canvas (the project lead's pick A on the room colours board, 2026-12-15), the living room and studio a quiet plum (his L3, 2026-12-16); the light theme's
  *  are the same hues, 55 % over the light canvas. */
 export const ROOM_COLOUR_DARK: Record<RoomGroup, string> = {
-  living: "#91543F",
-  studio: "#844E3B",
+  living: "#6F5876",
+  studio: "#67526E",
   bedroom: "#4C6A88",
   children: "#796037",
   kitchen: "#556143",
@@ -48,8 +48,8 @@ export const ROOM_COLOUR_DARK: Record<RoomGroup, string> = {
 
 /** The same rooms in the light theme (plan.css :root --st-plan-<group>), for pictures and 3D that need a value. */
 export const ROOM_COLOUR_LIGHT: Record<RoomGroup, string> = {
-  living: "#E5AE99",
-  studio: "#E3A58F",
+  living: "#CFBFD8",
+  studio: "#D6C8DD",
   bedroom: "#A8C2DA",
   children: "#E0C496",
   kitchen: "#B0B99C",

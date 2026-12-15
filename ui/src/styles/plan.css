@@ -10,8 +10,8 @@
 
 :root, [data-theme] { /* also on each themed element, so the var() tokens below resolve in that element's theme */
   /* room colours by function group (light theme): the apartment types' hues per room, 55 % over the canvas (pick A, 2026-12-15) */
-  --st-plan-living: #E5AE99;
-  --st-plan-studio: #E3A58F;
+  --st-plan-living: #CFBFD8;
+  --st-plan-studio: #D6C8DD;
   --st-plan-bedroom: #A8C2DA;
   --st-plan-children: #E0C496;
   --st-plan-kitchen: #B0B99C;
@@ -62,8 +62,8 @@
 }
 
 :root[data-theme="dark"] {
-  --st-plan-living: #91543F;
-  --st-plan-studio: #844E3B;
+  --st-plan-living: #6F5876;
+  --st-plan-studio: #67526E;
   --st-plan-bedroom: #4C6A88;
   --st-plan-children: #796037;
   --st-plan-kitchen: #556143;
