@@ -19,25 +19,18 @@
 .sn-optpan .segs button { border: 0; background: none; padding: 4px 10px; border-radius: 7px; font: 12px var(--st-sans); color: var(--st-ink-2); cursor: pointer; }
 .sn-optpan .segs button.on { background: var(--st-ink); color: var(--st-paper); }
 .sn-optpan .segs i { font: normal 500 10.5px var(--st-mono); opacity: .7; margin-left: 5px; }
-.sn-optpan .bd { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 6px 10px; scrollbar-width: thin; }
+.sn-optpan .bd { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 6px 10px; }
 .sn-optpan .ft { flex: none; display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--st-line-soft); font-size: 12px; color: var(--st-gray); }
 .sn-optpan .ft .fn { margin-left: auto; font: 500 11px var(--st-mono); }
 .sn-optorder { margin: 2px 2px 4px; font-size: 11.5px; color: var(--st-gray); }
-.sn-optpan .rk th { background: var(--st-paper); }
-.sn-optpan .rk th button { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
-.sn-optpan .rk th.srt button { color: var(--st-ink); text-decoration: underline; text-decoration-color: var(--st-clay); text-underline-offset: 3px; }
-.sn-optpan .rk tr.prev td { background: var(--sn-tint); box-shadow: inset 0 1.5px 0 var(--st-clay), inset 0 -1.5px 0 var(--st-clay); }
-.sn-optpan .rk td.tg { font-family: var(--st-sans); white-space: normal; }
-.sn-optpan .rk td.act { width: 1%; }
 
-.sn-optpan .src { display: inline-block; font: 600 10px var(--st-mono); letter-spacing: .03em; border-radius: 5px; padding: 1px 6px; margin-right: 3px; white-space: nowrap; background: var(--st-card); color: var(--st-ink-2); }
-.sn-optpan .src.use { background: var(--st-ink); color: var(--st-paper); }
-.sn-optpan .src.arc { background: color-mix(in srgb, var(--st-ok) 22%, transparent); color: var(--st-ok); }
 
 .sn-optlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .sn-optlist li { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 9px; background: var(--st-card); cursor: pointer; }
 .sn-optlist li:hover { filter: brightness(1.05); }
-.sn-optlist li.prev { background: var(--sn-tint); box-shadow: inset 0 0 0 1.5px var(--st-clay); }
+/* the previewed row: the one selected mark (ui APP_RULES 20), a clay stripe at its left and its name in the selected ink */
+.sn-optlist li[data-selected] { box-shadow: inset 3px 0 0 var(--st-clay); }
+.sn-optlist li[data-selected] .w b { color: var(--st-sel-ink); }
 .sn-optlist li.faded { opacity: .55; }
 .sn-optlist .th { flex: none; width: 92px; height: 52px; display: grid; place-items: center; }
 .sn-optlist .th svg { width: 92px; height: 52px; }
@@ -46,16 +39,14 @@
 .sn-optlist.hist { gap: 0; }
 .sn-optlist.hist li { background: transparent; padding-left: 26px; border-radius: 8px; }
 .sn-optlist.hist li::before { content: ""; position: absolute; left: 11px; top: 0; bottom: 0; border-left: 1.5px solid var(--st-line); }
-.sn-optlist.hist li.prev { background: var(--sn-tint); }
 .sn-optlist.hist .dot { position: absolute; left: 6px; top: 50%; margin-top: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--st-paper); border: 2px solid var(--st-ink-2); z-index: 1; }
 .sn-optlist.hist .dot.on { background: var(--st-clay); border-color: var(--st-clay); }
-.sn-optuse { flex: none; border: 0; border-radius: 7px; padding: 3px 10px; background: var(--st-clay); color: #fff; font: 600 12px var(--st-sans); cursor: pointer; }
-.sn-optuse:disabled { opacity: .5; cursor: default; }
+.sn-optuse { flex: none; }
 
 /* the banner of a preview, at the top centre of the plan */
 .sn-optban { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 27; display: flex; gap: 10px; align-items: center; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--st-ink); color: var(--st-paper); font-size: 12.5px; box-shadow: var(--st-shadow-float); white-space: nowrap; max-width: calc(100% - 40px); }
 .sn-optban > span { overflow: hidden; text-overflow: ellipsis; }
-.sn-optban .u { border: 0; border-radius: 7px; padding: 3px 10px; background: var(--st-clay); color: #fff; font: 600 12.5px var(--st-sans); cursor: pointer; }
+.sn-optban .u { border: 0; border-radius: 7px; padding: 3px 10px; background: var(--st-clay); color: var(--st-white-fixed); font: 600 12.5px var(--st-sans); cursor: pointer; }
 .sn-optban .bk { border: 0; background: none; color: inherit; opacity: .75; font: 12.5px var(--st-sans); cursor: pointer; }
 .sn-optban .bk:hover { opacity: 1; }
 

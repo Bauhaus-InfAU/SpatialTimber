@@ -15,7 +15,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent } from "react";
 import { ApiError, call } from "../api";
-import { plain } from "../brief/model";
+import { ChangedDot, FoldRow, Icon, PerformanceCard, Section, Tag, ValueRow } from "@spatialtimber/ui";
+import { entries, itemView, plain } from "../brief/model";
+import { BriefFile, fileTouched } from "./BriefPanel";
+import type { BriefCtl } from "./useBrief";
 import type { Preview } from "../studio/apartment";
 import type { PerfIssue, PerfUnitValue, PerfUnits, SelectionItem } from "../studio/contract";
 import { fillChat } from "../studio/fill";
@@ -41,15 +44,14 @@ import {
 } from "../studio/perf";
 import type { PerfAnswer, ScopeChoice } from "../studio/perf";
 import { targetWords } from "../studio/perfMark";
-import type { Dot, Mark } from "../studio/perfMark";
-import { ACCENT, HIST, HIST_W, barTip, histOf, unitWords } from "../studio/perfHist";
-import type { Hist, HistBar } from "../studio/perfHist";
-import { panelView } from "../studio/perfView";
-import { MAIN_NAMES, measureLook, measuresLead, shortValue } from "../studio/perfPanel";
+import { ACCENT, histOf } from "../studio/perfHist";
+import type { HistBar } from "../studio/perfHist";
+import { CHECK, panelView } from "../studio/perfView";
+import { goalMeasure, goalsByMeasure } from "../studio/goals";
+import { MAIN_NAMES, measuresLead, shortValue } from "../studio/perfPanel";
 import { indicesOf, merge, nearestTick, paintOf, pickRange, pickWords, rampColour, stripOf, tickTitle, unitKey } from "../studio/perfBrush";
 import type { Strip } from "../studio/perfBrush";
-import type { PanelView, RowModel } from "../studio/perfView";
-import { Icon } from "./Header";
+import type { RowModel } from "../studio/perfView";
 import { HatchMark } from "./HatchMark";
 import { Fold } from "./SheetTask";
 import "../styles/numbers.css";
@@ -62,8 +64,6 @@ export const NUMBERS_READY = true;
 
 /** Issues listed in an expanded row before "and n more". */
 const ISSUES_SHOWN = 12;
-/** Issues named in one apartment's row before "+n". */
-const REFS_INLINE = 3;
 
 export type PerformanceTabProps = {
   folder: string;
@@ -88,6 +88,10 @@ export type PerformanceTabProps = {
   /** round 2 (R19, H288): the rows of the main section in their order (the rest under "more"); each row a gradient, a
    *  click selects it and draws it on the plan, a small arrow expands its numbers; always open, no eye */
   main?: readonly string[] | null;
+  /** the brief, for the goals and the measures file that stand in this panel (the panels' proposal C), and the lines the
+   *  studio agent changed in its last answer */
+  brief?: BriefCtl;
+  touched?: ReadonlySet<string>;
   /** the answer as it arrives (the panel's indicators read the Check's counts from it) */
   onAnswer?: (a: PerfAnswer | null) => void;
 };
@@ -97,23 +101,6 @@ function typing(t: EventTarget | null): boolean {
   if (!el || !el.tagName) return false;
   return el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
 }
-
-const MARK_WORD: Record<Mark, string> = { good: "good", ok: "ok", bad: "bad", none: "not marked" };
-
-/** The dot before a line's name (R19, H284; studio/perfMark.ts `lineDot`): good, ok or bad (a ring while only some
- *  apartments are counted), a grey dash for data without a threshold, a faint grey dot only without data. */
-function MarkDot({ mark, ring, title }: { mark: Dot; ring?: boolean; title?: string }) {
-  const judged = mark !== "none" && mark !== "open";
-  const t = title ?? `${mark === "open" ? "not judged" : MARK_WORD[mark]}${ring && judged ? " so far: only some apartments are counted" : ""}`;
-  return <span className={`pf-mark m-${mark}${ring && judged ? " ring" : ""}`} aria-label={t} title={t} />;
-}
-
-const EyeSvg = () => (
-  <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-    <path d="M1.5 10s3.2-5.5 8.5-5.5S18.5 10 18.5 10s-3.2 5.5-8.5 5.5S1.5 10 1.5 10z" fill="none" stroke="currentColor" strokeWidth="1.5" />
-    <circle cx="10" cy="10" r="2.6" fill="currentColor" />
-  </svg>
-);
 
 type Ctx = {
   one: boolean;
@@ -145,75 +132,8 @@ type Ctx = {
 /** The units of a bar as the canvas lights them. */
 export const litUnitsOf = (units: readonly PerfUnitValue[]): LitUnit[] => units.map((x) => ({ apartment: x.apartment, room: x.room?.key ?? null }));
 
-/** A bar's words for its title: "50 to 60: 1", "only through another room: 3", "6 corners: none". */
-const barTitle = (b: HistBar) => `${b.words}${b.units.length ? `: ${b.units.length}` : ": none"}`;
-
-/** The histogram of a row (PERFORMANCE.md 8.2): 10 bars of one width, their heights the units in each tenth of the
- *  range, grey on the good side and grey to the accent on the bad side, the target dashed; a bar is a button (hover
- *  lights its units, a click holds it and zooms the canvas to them). An empty box keeps the column for a row without
- *  units. */
-function Histogram({ r, h, c }: { r: RowModel; h: Hist | null; c: Ctx }) {
-  if (!h || !h.n) return <span className="pf-hist empty" style={{ width: HIST_W, height: HIST.h }} aria-hidden="true" />;
-  const what = r.units ? `${h.n} ${h.n === 1 ? r.units.unit : r.units.units}` : `${h.n}`;
-  return (
-    <div className="pf-hist" style={{ width: HIST_W, height: HIST.h }} role="group" aria-label={`${r.title}: ${what} in 10 bars`}>
-      {h.bars.map((b) => {
-        const on = c.held?.line === r.id && c.held.bar === b.index;
-        const hov = c.hovered?.line === r.id && c.hovered.bar === b.index;
-        return (
-          <button
-            key={b.index}
-            type="button"
-            className={`pf-bar${on ? " held" : ""}${hov ? " hov" : ""}${b.units.length ? "" : " empty"}`}
-            style={{ height: b.height, background: b.colour }}
-            aria-label={`${r.title}, ${barTitle(b)}`}
-            aria-pressed={on}
-            title={barTitle(b)}
-            onMouseEnter={() => c.hover(r.id, b)}
-            onMouseLeave={() => c.hover(r.id, null)}
-            onFocus={() => c.hover(r.id, b)}
-            onBlur={() => c.hover(r.id, null)}
-            onClick={() => c.hold(r.id, b)}
-          />
-        );
-      })}
-      {h.targetX !== null && <span className="pf-hist-target" style={{ left: h.targetX }} aria-hidden="true" />}
-    </div>
-  );
-}
-
 /** Under a row, the hovered (else the held) bar's words and its units as references: a click selects the room for the
  *  chat, Shift adds. */
-function BarTip({ r, h, c }: { r: RowModel; h: Hist | null; c: Ctx }) {
-  const key = c.hovered?.line === r.id ? c.hovered : c.held?.line === r.id ? c.held : null;
-  const u = r.units;
-  if (!key || !h || !u) return null;
-  const b = h.bars[key.bar];
-  if (!b) return null;
-  const tip = barTip(b, u);
-  return (
-    <div className="pf-tip" aria-live="polite">
-      <span className="pf-tip-h">{tip.head}{tip.units.length ? ": " : ": none"}</span>
-      {tip.units.map((x, k) => (
-        <span key={k}>
-          {k > 0 && ", "}
-          <button
-            type="button"
-            className="pf-ref"
-            disabled={!c.select}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={(e) => c.select?.(refSelect(c.selection, { apartment: x.apartment, room: x.room, design: x.design && x.design !== "draft" ? x.design : c.designOf(x.apartment) }, e.shiftKey))}
-            title={`Select ${x.room ? `${x.apartment} · ${x.room.name}` : x.apartment} on the canvas for the chat (Shift adds)`}
-          >
-            {unitWords(x, u)}
-          </button>
-        </span>
-      ))}
-      {tip.more > 0 && <span className="pf-small"> and {tip.more} more</span>}
-    </div>
-  );
-}
-
 /** An issue as a reference: a click selects its room (or apartment) on the canvas; Shift adds. */
 function Ref({ i, c, withId }: { i: PerfIssue; c: Ctx; withId: boolean }) {
   const touch = issueTouches(i, c.selection);
@@ -248,13 +168,13 @@ function Issues({ r, c }: { r: RowModel; c: Ctx }) {
       </ul>
       <p className="pf-issues-end">
         {rest > 0 && (
-          <button type="button" className="sn-linkbtn" onClick={() => setAll(true)}>
+          <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={() => setAll(true)}><Icon name="more" /> 
             and {rest} more
           </button>
         )}
         {capped && <span className="pf-small"> the {r.issues.length} worst of {r.issuesTotal} are listed</span>}
         {c.select && r.issues.length > 1 && (
-          <button type="button" className="sn-linkbtn pf-all" onClick={(e) => c.select?.(selectAll(c.selection, r.issues, e.shiftKey))} title="Select every room of these issues for the chat (Shift adds)">
+          <button type="button" className="st-btn st-btn--secondary st-btn--sm pf-all" onClick={(e) => c.select?.(selectAll(c.selection, r.issues, e.shiftKey))} title="Select every room of these issues for the chat (Shift adds)"><Icon name="select" /> 
             Select all ({r.issues.length})
           </button>
         )}
@@ -282,7 +202,7 @@ function How({ r, c }: { r: RowModel; c: Ctx }) {
       {noTool && (
         <div className="nm-notool">
           {row.no_tool && <span className="nm-help">{row.no_tool}</span>}
-          <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={() => c.ask(r.title)}>
+          <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={() => c.ask(r.title)}><Icon name="send" /> 
             Ask for an analytics task
           </button>
         </div>
@@ -298,59 +218,6 @@ function Expanded({ r, c }: { r: RowModel; c: Ctx }) {
       <Issues r={r} c={c} />
       <How r={r} c={c} />
     </div>
-  );
-}
-
-function Row({ r, c, open, onToggle }: { r: RowModel; c: Ctx; open: boolean; onToggle: () => void }) {
-  const h = useMemo(() => (r.units ? histOf(r.units, c.accent) : null), [r.units, c.accent]);
-  const refs = c.one ? r.issues.slice(0, REFS_INLINE) : [];
-  const more = c.one ? r.issues.length - refs.length : 0;
-  const pinned = c.pinned === r.id;
-  const showing = c.shown === r.id;
-  return (
-    <li className={`pf-row m-${r.mark}${open ? " open" : ""}${r.touches ? " touch" : ""}`}>
-      <div className="pf-line">
-        <button type="button" className="pf-main" onClick={onToggle} aria-expanded={open} title={open ? "fold" : "expand: the issues, how it is computed" + (r.overlay ? "; its overlay shows on the canvas" : "")}>
-          <MarkDot mark={r.dot} ring={r.ring} title={`${r.why}${r.ring && r.dot !== "none" && r.dot !== "open" ? " (so far: only some apartments are counted)" : ""}`} />
-          <span className="pf-title">{r.title}</span>
-        </button>
-        <Histogram r={r} h={h} c={c} />
-        {r.overlay ? (
-          <button
-            type="button"
-            className={`pf-eye${pinned ? " on" : ""}${showing ? " showing" : ""}`}
-            aria-pressed={pinned}
-            onClick={() => c.togglePin(r.id)}
-            title={pinned ? "Unpin the overlay on the canvas" : "Keep this line's overlay on the canvas, also when the row or the panel is closed"}
-          >
-            <EyeSvg />
-          </button>
-        ) : (
-          <span className="pf-eye-gap" />
-        )}
-        <div className={`pf-sub${r.quiet ? " quiet" : ""}`}>
-          <span className="pf-words" onClick={onToggle}>{r.headline}</span>
-          {refs.length > 0 && (
-            <>
-              {" · "}
-              {refs.map((i, k) => (
-                <span key={k}>
-                  {k > 0 && ", "}
-                  <Ref i={i} c={c} withId={false} />
-                </span>
-              ))}
-              {more > 0 && (
-                <button type="button" className="sn-linkbtn pf-plus" onClick={onToggle}>
-                  +{more}
-                </button>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-      <BarTip r={r} h={h} c={c} />
-      {open && <Expanded r={r} c={c} />}
-    </li>
   );
 }
 
@@ -472,64 +339,48 @@ function MeasureStrip({ r, c }: { r: RowModel; c: Ctx }) {
   );
 }
 
-/** A measure as one row (R19, H288; IN95, H329): its mark (H284's truthful dot), its full name, its short value; under
- *  them its brushable strip (`MeasureStrip`). A click on the name selects it (the row shows it) and colours it on the
- *  plan; Shift and a click adds it as a second measure beside the first, drawn with the hatch the other way (IN79 3B,
- *  H294), the row then showing its hatch; the small arrow at its end expands its numbers. Every measure is selectable. */
-function GradientRow({ r, c, open, onToggle, on, second = false, look, onPoint, onSelect }: { r: RowModel; c: Ctx; open: boolean; onToggle: () => void; on: boolean; second?: boolean; look: { rail: "full" | "faint" | null; dim: boolean }; onPoint: (on: boolean) => void; onSelect: (add: boolean) => void }) {
+/** A measure as one card (R19, H288; IN95, H329; the panels' proposal C, 2026-12-15): ui's PerformanceCard in its row
+ *  look, with the studio's brushable strip (`MeasureStrip`, unchanged) as its bar. The name is the button: pointing at
+ *  the card previews the measure on the plan, a click on the name keeps it (the one selected mark) and opens its
+ *  numbers under the card, a second click lets it go; Shift and a click adds it as a second measure beside the first,
+ *  drawn with the hatch the other way (IN79 3B, H294). `goal`: the goal of the brief that aims at this measure, as a tag.
+ *  The card is not a button as a whole, because the strip in it takes the pointer for the brush. */
+function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null }: { r: RowModel; c: Ctx; on: boolean; second?: boolean; onPoint: (on: boolean) => void; onSelect: (add: boolean) => void; goal?: string | null }) {
   const name = MAIN_NAMES[r.id] ?? r.title;
-  // D3 round 2 (board "Right panel: Performance"): no dot before the name; its short verdict in sans on the right; the
-  // strip under them; the rail on the left (faint while pointed at, full while kept; ui's performance set, f812e3c)
+  const kept = on || second;
   return (
-    <li
-      className={`ms${on ? " on" : ""}${second ? " on2" : ""}${r.quiet ? " quiet" : ""}${open ? " open" : ""}${look.rail ? ` rail-${look.rail}` : ""}${look.dim ? " dim" : ""}`}
-      onPointerEnter={() => onPoint(true)}
-      onPointerLeave={() => onPoint(false)}
-    >
-      <span className="ms-rail" aria-hidden="true" />
-      <span className="ms-h">
-        <button
-          type="button"
-          className="ms-main"
-          onClick={(e) => onSelect(e.shiftKey)}
-          aria-pressed={on || second}
-          title={on || second ? `${name}: kept on the plan; click to clear it` : `${name}: pointing previews it on the plan, a click keeps it; Shift and click to add it beside the one shown. ${r.why}`}
-        >
-          <span className="nm">{name}</span>
-          {c.two && (on || second) && <HatchMark way={second ? "b" : "a"} />}
-        </button>
-        <span className="vl" title={r.headline}>{shortValue(r.headline)}</span>
-        <button type="button" className="ms-ex" onClick={onToggle} aria-expanded={open} aria-label={`the numbers of ${name}`} title={open ? "fold the numbers" : "the numbers and what they mean"}>
-          {open ? "▾" : "▸"}
-        </button>
-      </span>
-      <span className="ms-r2">
-        <MeasureStrip r={r} c={c} />
-      </span>
-      {open && (
+    <li className={`ms${kept ? " on" : ""}${r.quiet ? " quiet" : ""}`} data-measure={r.id} onPointerEnter={() => onPoint(true)} onPointerLeave={() => onPoint(false)}>
+      <PerformanceCard
+        look="row"
+        selected={kept}
+        share={null}
+        label={
+          <>
+            <button
+              type="button"
+              className="ms-main"
+              onClick={(e) => onSelect(e.shiftKey)}
+              aria-pressed={kept}
+              aria-expanded={kept}
+              title={kept ? `${name}: kept on the plan; click to let it go` : `${name}: pointing previews it on the plan, a click keeps it; Shift and click to add it beside the one shown. ${r.why}`}
+            >
+              {name}
+            </button>
+            {c.two && kept && <HatchMark way={second ? "b" : "a"} />}
+            {goal && <> <Tag title={`A goal of the brief aims at this measure: ${goal}`}>goal</Tag></>}
+          </>
+        }
+        value={<span className="ms-vl" title={r.headline}>{shortValue(r.headline)}</span>}
+        meter={<MeasureStrip r={r} c={c} />}
+        compare={kept ? "Kept on the plan. Click its name again to let go." : undefined}
+      />
+      {kept && (
         <div className="ms-xp">
           <p className="pf-words">{r.headline}</p>
           <Expanded r={r} c={c} />
         </div>
       )}
     </li>
-  );
-}
-
-function HeaderCounts({ v }: { v: PanelView }) {
-  const { counts, ring } = v.marks;
-  const n = counts.good + counts.ok + counts.bad;
-  if (!n) return null;
-  const word = (m: Mark) => `${counts[m]} ${MARK_WORD[m]}${ring[m] ? " so far" : ""}`;
-  return (
-    <span className="pf-counts" aria-label={`${word("good")}, ${word("ok")}, ${word("bad")}`}>
-      {(["good", "ok", "bad"] as const).map((m) => (
-        <span key={m} className="pf-count" title={`${word(m)}${ring[m] ? ": a ring rests on part of the scope" : ""}`}>
-          <MarkDot mark={m} ring={ring[m]} title="" />
-          {counts[m]}
-        </span>
-      ))}
-    </span>
   );
 }
 
@@ -770,152 +621,94 @@ export function PerformanceTab(props: PerformanceTabProps) {
     },
   };
   const scopeLabel = options.find((o) => o.key === choiceKey(choice))?.label ?? answer?.scope.label ?? "";
-  const toggleRow = (id: string) => setOpenRow((x) => (x === id ? null : id));
-  const rowsOf = (list: RowModel[]) => (
-    <ul className="pf-rows">
-      {list.map((r) => (
-        <Row key={r.id} r={r} c={ctx} open={openRow === r.id} onToggle={() => toggleRow(r.id)} />
-      ))}
-    </ul>
-  );
 
   if (r2) {
+    const goals = goalsByMeasure(props.brief?.view?.files?.goals);
     const gRows = (list: RowModel[]) => (
       <ul className="ms-rows">
         {list.map((r) => (
-          <GradientRow
+          <MeasureCard
             key={r.id}
             r={r}
             c={ctx}
-            open={openRow === r.id}
-            onToggle={() => toggleRow(r.id)}
             on={ol.pinned === r.id}
             second={ol.second === r.id}
-            look={measureLook(r.id, { kept: ol.pinned, second: ol.also, pointed: ol.pointed })}
             onPoint={(on) => (on ? ol.pointMeasure(r.id) : overlayLineNow().pointed === r.id && ol.pointMeasure(null))}
             onSelect={(add) => ol.pickMeasure(r.id, add)}
+            goal={goals[r.id] ?? null}
           />
         ))}
       </ul>
     );
+    // one apartment: its criteria check stands first (it is among "more" for several)
+    const check = view?.one ? [...view.rows, ...view.more].find((r) => r.id === CHECK) ?? null : null;
+    const more = view ? view.more.filter((r) => r !== check) : [];
+    const beyond = more.filter((r) => r.mark === "bad").length;
+    const n = answer?.scope.apartments.length ?? 0;
+    const lead = view && !view.nothing ? measuresLead({ one: view.one, status: view.status, scope: scopeLabel, kept: ol.pinned ? MAIN_NAMES[ol.pinned] ?? allRows.find((x) => x.id === ol.pinned)?.title.replace(/\.$/, "") ?? null : null }) : "";
+    const files = props.brief?.view?.files;
+    const filesChanged = !!props.brief && !!props.touched && (fileTouched("goals", files?.goals, props.touched) || fileTouched("measures", files?.measures, props.touched));
     return (
-      <section className="pf-r2" aria-label="Measures">
-        <h3 className="st-sec"><span>Measures</span></h3>
-        {/* D3 round 2: the sentence and the scope as a select on one line; the sentence fixed for one apartment */}
-        <div className="pf-lead">
-          <span className="pf-leadt">
-            {view && !view.nothing ? measuresLead({ one: view.one, status: view.status, scope: scopeLabel, kept: ol.pinned ? MAIN_NAMES[ol.pinned] ?? allRows.find((x) => x.id === ol.pinned)?.title.replace(/\.$/, "") ?? null : null }) : ""}
-          </span>
-          <select
-            className="nm-scope pf-scope"
-            value={choiceKey(choice)}
-            onChange={(e) => {
-              const o = options.find((x) => x.key === e.target.value);
-              if (o) setChoice(o.choice);
-            }}
-            aria-label="Measure"
-            title="Measured over: the selection, a floor or the building"
-          >
-            {options.map((o) => (
-              <option key={o.key} value={o.key}>{o.label}</option>
-            ))}
-          </select>
-        </div>
-        {error && <div className="st-alert st-alert--warning nm-alert">{error}</div>}
-        {said && <div className="st-alert st-alert--warning nm-alert">{said}</div>}
-        {view?.nothing && (
-          <div className="pf-ask">
-            <p>{view.one ? "No design yet: Apartments fills the measures." : `Nothing designed yet in ${words}: Apartments fills the measures.`}</p>
-            <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={askDesign}>
-              {view.one ? "Ask for a design task" : `Ask for design tasks for ${words}`}
-            </button>
-          </div>
-        )}
-        {view && !view.nothing && (
-          <>
-            {gRows(view.rows)}
-            {view.more.length > 0 && (
-              <div className={`pf-morefold${moreOpen ? " on" : ""}`}>
-                <button type="button" className="pf-morebtn" onClick={() => setMoreOpen((x) => !x)} aria-expanded={moreOpen}>
-                  <span className={`sn-fold${moreOpen ? " on" : ""}`}><Icon name="chevron" /></span>
-                  <span className="pf-morelabel">More measures ({view.more.length})</span>
-                  {!moreOpen && view.more.some((r) => r.mark === "bad") && <span className="pf-small"> {view.more.filter((r) => r.mark === "bad").length} beyond their threshold</span>}
-                </button>
-                {moreOpen && gRows(view.more)}
-              </div>
-            )}
-            {view.na && <p className="pf-na">{view.na}</p>}
-          </>
-        )}
-      </section>
-    );
-  }
-  return (
-    <section className={`pf-tab${open ? " open" : ""}`} aria-label={S.names.performance}>
-      <header className="pf-head">
-        <button type="button" className="pf-toggle" onClick={() => toggleRef.current()} aria-expanded={open} title={`The ${S.names.performance.toLowerCase()} of your selection, a floor or the building, measured as the ${S.names.knowledge} says (N)`}>
-          <span className="sd-eyebrow">{S.names.performance}</span>
-          {!open && view?.status && <span className="pf-status">{view.status}</span>}
-          {view && !view.nothing && <HeaderCounts v={view} />}
-          {!open && scopeLabel && <span className="pf-scope-words">{scopeLabel}</span>}
-          <span className={`sn-fold${open ? " on" : ""}`}><Icon name="chevron" /></span>
-        </button>
-        {open && (
-          <select
-            className="nm-scope pf-scope"
-            value={choiceKey(choice)}
-            onChange={(e) => {
-              const o = options.find((x) => x.key === e.target.value);
-              if (o) setChoice(o.choice);
-            }}
-            aria-label="Show the numbers of"
-          >
-            {options.map((o) => (
-              <option key={o.key} value={o.key}>{o.label}</option>
-            ))}
-          </select>
-        )}
-      </header>
-      {open && (
-        <div className="pf-body st-scroll">
+      <Section
+        title={view?.one && view.apartment ? `Apartment ${view.apartment}` : "Apartments"}
+        fold
+        tag={view?.one ? undefined : n ? (choice.kind === "building" ? `all ${n}` : String(n)) : undefined}
+        summary={view ? [view.status.replace(/^(\d+)\/(\d+) designed/, "$1 of $2 designed"), `${view.rows.length} measures`].filter(Boolean).join(" · ") : undefined}
+        note={view ? <>{view.one && view.lines[0] ? <>{view.lines[0]}<br /></> : null}{lead}</> : undefined}
+      >
+        <div className="st-rows pf-r2" aria-label="Measures">
+          <ValueRow label="Measured over" title="Measured over: the selection, a floor or the building">
+            <select
+              className="st-select"
+              value={choiceKey(choice)}
+              onChange={(e) => {
+                const o = options.find((x) => x.key === e.target.value);
+                if (o) setChoice(o.choice);
+              }}
+              aria-label="Measured over"
+            >
+              {options.map((o) => (
+                <option key={o.key} value={o.key}>{o.label}</option>
+              ))}
+            </select>
+          </ValueRow>
           {error && <div className="st-alert st-alert--warning nm-alert">{error}</div>}
           {said && <div className="st-alert st-alert--warning nm-alert">{said}</div>}
-          {answer?.missing_measures && <p className="nm-status">The {S.names.knowledge} has no measures file, so no line is ticked.</p>}
-          {view && (
-            <div className={`pf-lines${view.one ? " one" : ""}`}>
-              {view.lines.map((l, i) => (
-                <p key={i} className={i === 0 ? "first" : ""}>{l}</p>
-              ))}
-              {answer && answer.stale > 0 && <p className="pf-small">{answer.stale} with values of an older tool version, computed again</p>}
-            </div>
-          )}
           {view?.nothing && (
             <div className="pf-ask">
-              <p>{view.one ? "No design yet." : `Nothing designed yet in ${words}.`}</p>
-              <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={askDesign}>
+              <p>{view.one ? "No design yet: Apartments fills the measures." : `Nothing designed yet in ${words}: Apartments fills the measures.`}</p>
+              <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={askDesign}><Icon name="send" /> 
                 {view.one ? "Ask for a design task" : `Ask for design tasks for ${words}`}
               </button>
             </div>
           )}
           {view && !view.nothing && (
             <>
-              {view.rows.length === 0 && <p className="nm-empty">No measure is ticked in the {S.names.knowledge}.</p>}
-              {rowsOf(view.rows)}
-              {view.more.length > 0 && (
-                <div className={`pf-morefold${moreOpen ? " on" : ""}`}>
-                  <button type="button" className="pf-morebtn" onClick={() => setMoreOpen((x) => !x)} aria-expanded={moreOpen}>
-                    <span className={`sn-fold${moreOpen ? " on" : ""}`}><Icon name="chevron" /></span>
-                    <span className="pf-morelabel">More ({view.more.length})</span>
-                    {!moreOpen && <span className="pf-small"> {view.more.map((r) => r.title).join(", ")}</span>}
-                  </button>
-                  {moreOpen && rowsOf(view.more)}
-                </div>
+              {check && <PerformanceCard look="row" label="Criteria check" value={shortValue(check.headline)} share={null} meter={<></>} compare={check.why || undefined} />}
+              {gRows(view.rows.filter((r) => r !== check))}
+              {more.length > 0 && (
+                <FoldRow title={`More measures (${more.length})`} summary={beyond ? `${beyond} beyond their threshold` : ""} open={moreOpen} onOpen={setMoreOpen}>
+                  {gRows(more)}
+                </FoldRow>
               )}
               {view.na && <p className="pf-na">{view.na}</p>}
             </>
           )}
+          {props.brief && props.touched && (
+            <FoldRow
+              title={<>{filesChanged && <ChangedDot title="changed by the studio agent" />}{filesChanged ? " " : ""}Goals and measures</>}
+              summary={files ? `${entries("goals", files.goals?.counts.ticked ?? 0)} · ${entries("measures", files.measures?.counts.ticked ?? 0)}` : ""}
+              summaryOpen="from the brief"
+            >
+              <h4 className="st-sec pk-sub"><span>Goals</span></h4>
+              <BriefFile b={props.brief} file="goals" touched={props.touched} tagOf={(it) => { const m = goalMeasure(itemView(it).title); return m ? <Tag title="The measure this goal aims at">{(MAIN_NAMES[m] ?? m).replace(/ \(.*$/, "")}</Tag> : undefined; }} />
+              <h4 className="st-sec pk-sub"><span>Measures</span></h4>
+              <BriefFile b={props.brief} file="measures" touched={props.touched} />
+            </FoldRow>
+          )}
         </div>
-      )}
-    </section>
-  );
+      </Section>
+    );
+  }
+  return null;
 }

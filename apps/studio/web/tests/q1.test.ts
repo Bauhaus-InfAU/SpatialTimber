@@ -35,7 +35,7 @@ test("1. place from the settings: every placed layer with the switch on, only ha
   assert.equal(placeOffered({ hand: "", off: false, q1: false }), false, "version 53: none without hand adjustments");
   assert.equal(placeOffered({ hand: "1 adjusted by hand", off: false, q1: false }), true);
   const tab = src("ui/BuildingTab.tsx");
-  assert.match(tab, /placeOffered\(\{ hand: row\.hand, off, q1 \}\) && \(/, "the section asks the rule");
+  assert.match(tab, /onPlace=\{active && placeOffered\(\{ hand: row\.hand, off, q1 \}\) \? \(\) => s\.placeLayer\(l\) : undefined\}/, "the row asks the rule");
   assert.match(tab, /s\.placeLayer\(l\)/, "the button places the layer again (and the ones after it)");
 });
 
@@ -46,7 +46,7 @@ test("2. leaving a layer releases its selection and the focus inside its section
   assert.equal(leaveReleases({ was: true, now: true, q1: true }), false);
   assert.equal(leaveReleases({ was: true, now: false, q1: false }), false, "version 53: the focus ring stays");
   const tab = src("ui/BuildingTab.tsx");
-  assert.match(tab, /if \(release && el && sec\.current\?\.contains\(el\)\) el\.blur\(\);/, "the section lets go of the focus inside it");
+  assert.match(tab, /if \(release && el && box\.current\?\.contains\(el\)\) el\.blur\(\);/, "the section lets go of the focus inside it");
   const app = src("ui/App.tsx");
   assert.match(app, /if \(leaveReleases\(\{ was: !!was, now: !!layer, q1: REQUEST_ON\.q1 \}\)\) clearBuildingSelection\(\);/, "the page clears the building's selection");
 });
@@ -61,7 +61,8 @@ test("3. a click on a layer's section: opens it; on the open one outside its con
   assert.equal(sectionClick({ active: false, off: false, control: false, q1: false }), "open");
   const tab = src("ui/BuildingTab.tsx");
   assert.match(tab, /const a = sectionClick\(\{ active, off, control, q1 \}\);/);
-  assert.match(tab, /else if \(a === "close"\) onLayer\(null\);/);
+  assert.match(tab, /if \(a === "close"\) onLayer\(null\);/);
+  assert.match(tab, /onSelect=\{\(on\) => onLayer\(on \? l : null\)\}/, "opening a closed row is ui's LayerSection");
 });
 
 const seg = (low: string, high: string): Segment => ({ axis: "v", line: 12, from: 3, to: 9, id: "v12:3-9", low, high, kind: "apartment", movable: true });

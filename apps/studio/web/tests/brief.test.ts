@@ -143,8 +143,8 @@ test("H278: the criteria's table between the lines is drawn as a table that scro
   assert.equal(tableOf("Some words that run on."), null);
   assert.equal(tableOf("| a | b | c |"), null, "one row is no table");
   const html = renderToStaticMarkup(createElement(Para, { text }));
-  assert.match(html, /class="bp-table st-scroll"><table>/);
+  assert.match(html, /class="bp-table st-scroll"><table class="st-table">/);
   assert.match(html, /<th>Type<\/th>/);
   assert.ok(!html.includes("|") && !html.includes("&lt;!--"), html);
-  assert.equal(renderToStaticMarkup(createElement(Para, { text: "Words." })), '<li class="bp-para">Words.</li>');
+  assert.equal(renderToStaticMarkup(createElement(Para, { text: "Words." })), '<p class="bp-para">Words.</p>');
 });

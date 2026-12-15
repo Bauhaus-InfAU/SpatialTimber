@@ -1,8 +1,8 @@
 // The studio, one screen in six parts (IN76, H272; docs/integration/LAYOUT_proposal_H268.html; AP9: the architect talks,
 // selects and comments; agents act): the top line (the project), the step bar (the six steps, the navigation and the one
-// place that makes a step: ui/StepBar.tsx, a run to the end in ui/useRun.ts), the left bar in the steps that need input
-// (1 Brief and 2 Apartments: ui/InputsRail.tsx), the plan (her canvas in steps 0 to 2, the design canvas in 3 to 5), one
-// list on the right (ui/RightList.tsx: the options when a step has options, its numbers otherwise) and one chat line
+// place that makes a step: ui/StepBar.tsx, a run to the end in ui/useRun.ts), the Design Brief on the left (what goes in:
+// ui/DesignBrief.tsx), the plan (her canvas in steps 0 to 2, the design canvas in 3 to 5), the Performance panel on the
+// right (what comes out: ui/PerfPanel.tsx), the Options over the plan (ui/OptionsPanel.tsx) and one chat line
 // under the plan (ui/Chat.tsx), which opens upward while a conversation goes on and says in words what runs; a job's
 // sheet, a document and the studio's versions open from their message in it, over the plan.
 // The walls a job proposes (step 3, STEP3.md section 4): App reads the walls cards (ui/WallsCard.tsx), shows an option
@@ -63,7 +63,7 @@ import { PAGE_PARTS } from "../parts/index";
 import { DocSheetContext, ResearchSheet } from "./ResearchSheet";
 import type { DocOpen } from "../studio/documents";
 // the four steps (T022, IN78, IN79, H288; studio/steps.ts)
-import { endedWords, fillRunning, madeUpTo, sceneHidden, stepN, stepName, structureNumbers, structureRunning } from "../studio/steps";
+import { endedWords, fillRunning, madeUpTo, runHeadline, sceneHidden, stepN, stepName, structureNumbers, structureRunning } from "../studio/steps";
 import { skipsOf } from "../building/outlineCheck";
 import { precheck } from "../site/precheck";
 import type { Step, StepFacts, View } from "../studio/steps";
@@ -311,12 +311,16 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // ── the steps as functions (IN83, H316): no step is a view. The building is open to set up only while the brief is
   // open on its Building tab (IN88, H320; or while no floor plan is in use); otherwise the canvas shows the design in use
   // as far as it exists (studio/ribbon.ts `canvasStep`). The links of the ribbon are kept per project in this browser.
+  // 2026-12-15 (the panels' proposal C): the brief has no tabs; `briefTab` is the section the page asks for, opened and
+  // brought into view each time it is asked (`briefAsk`)
   const [briefTab, setBriefTabState] = useState<BriefTab>("mix");
-  // the last tab other than Building: building mode goes back to it (a run, Esc, "Show the design")
+  const [briefAsk, setBriefAsk] = useState(0);
+  // the last section other than Building: building mode goes back to it (a run, Esc, "Show the design")
   const lastTab = useRef<BriefTab | null>(null);
   const setBriefTab = (t: BriefTab) => {
     if (t !== "building") lastTab.current = t;
     setBriefTabState(t);
+    setBriefAsk((n) => n + 1);
   };
   const [briefPulse, setBriefPulse] = useState(0);
   // H341: the step whose settings card is open, and where the next press of Run stops
@@ -870,6 +874,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
         onToggle={() => setPerfOpen((x) => !x)}
         main={MAIN_MEASURES}
         onAnswer={setPerfAnswer}
+        brief={knowledge}
+        touched={touched}
       />
     ) : null;
   const numbersOf = (k: "interiors" | "structure") => (
@@ -1385,7 +1391,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
           style={{ "--lw": `${briefPanel.layout.column}px`, "--rw": `${perfPanel.layout.column}px` } as CSSProperties}
         >
           <SidePanel id="brief" side="left" title="Design Brief" ctl={briefPanel} count={briefCount} mark={briefMark} pulse={briefPulse}>
-            <DesignBrief b={knowledge} building={b} shown={shown} buildings={opened.buildings} onChangeBuilding={openBuildingTab} touched={touched} drawn={drawnAreas} tab={briefTab} onTab={setBriefTab} bt={briefBt} metBy={metBy} />
+            <DesignBrief b={knowledge} building={b} shown={shown} buildings={opened.buildings} onChangeBuilding={openBuildingTab} touched={touched} drawn={drawnAreas} tab={briefTab} ask={briefAsk} bt={briefBt} metBy={metBy} />
           </SidePanel>
           <div ref={midRef} className={`sn-mid${treeOpen ? " tree-open" : ""}`}>
             {treeOpen && (
@@ -1602,6 +1608,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
               }}
               onOpenSubdivision={(id) => void openSubdivision(id, !design)}
               measures={perf}
+              furnishable={opened.current && aptIds.length ? { filled: inUse.size, of: aptIds.length } : null}
+              runSummary={step === "interiors" || step === "structure" ? runHeadline(step, steps.ctl.data, aptIds, inUse) : null}
               run={step === "interiors" || step === "structure" ? numbersOf(step) : undefined}
             />
           </SidePanel>

@@ -1,29 +1,21 @@
 /** @jsxRuntime automatic */
-// The one brief of the project (AP10), set like a marked-up specification sheet over the canvas: the four design
-// files as tabs, each tab a list of the lines' titles with their tick boxes in the margin (DP22); a click on a title
-// opens the line: its sentence with the numbers as editable dimensions, and its whole text (title and sentence)
-// editable; "expand all" and "collapse all" for each tab (copied from
-// studio/src/ui/BriefPanel.tsx and changed here only: one brief for all apartments, no message to the designer, no copy
-// between apartments; "back to the master copy" instead). Every change is written to the files at once; lines the studio
-// agent changed in its last answer are highlighted. IN75 (H269): the sheet (`BriefSheet`) shows the files it is given:
-// the drawer of the design knowledge goals, strategies and measures, step 1's rail the criteria; over each file the line
-// whether it follows the repo's standard or was changed in the project, with the lines that differ, "take the standard
-// over", and the project's notices of the standard. IN121 (H355): an entry is switched on and off by a small switch
-// (IN124 3a, the off ones in muted text), the actions name what they add ("Add a goal", never "a line"), no ruled
-// margin, and over a file one plain sentence only where the project differs from the standard ("Use the standard").
+// The files of the brief in the panels (the panels' proposal C, 2026-12-15; before: a sheet per tab, AP10, DP22, IN75,
+// IN121): Criteria and Strategies are sections of the Design Brief on the left, Goals and the Measures file stand in the
+// Performance panel on the right, where measures are read. One file (`BriefFile`): over it, only where the project
+// differs from the standard, one plain sentence with "Use the standard"; then one fold row per group of the file with
+// "n of m on" as its summary, and in it one entry per line: ui's FoldRow with the switch as its control (on or off),
+// its numbers as the summary; opened, the sentence with the numbers as editable dimensions, its whole text editable,
+// what enforces a criterion (ui/CheckBadge.tsx) and how many interiors meet it. A table of the file (the room types) is
+// a table in its own box that scrolls sideways. Every change is written to the files at once. What the studio agent
+// changed in its last answer carries the changed mark (ui's ChangedDot before the title, a Tag in the opened entry), on
+// the entry, its group and its section, so it shows while they are folded.
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
-import { ENTRY, FILE_HINT, fileLabel, rowFacts, KNOWLEDGE_FILES, changeKey, tableOf, cleanTitle, editSource, itemView, joinNumber, noticesOf, sections, setAllOpen, splitNumber, standardSentence, toggleOpen } from "../brief/model";
-import type { FileId, Item, LineCheck } from "../brief/model";
+import type { KeyboardEvent, ReactNode } from "react";
+import { ChangedDot, FoldRow, Icon, IconButton, Tag } from "@spatialtimber/ui";
+import { ENTRY, FILE_HINT, rowFacts, changeKey, tableOf, cleanTitle, editSource, itemView, joinNumber, noticesOf, sections, splitNumber, standardSentence, toggleOpen } from "../brief/model";
+import type { Block, DesignFile, FileId, Item, LineCheck } from "../brief/model";
 import { CheckBadge } from "./CheckBadge";
 import type { BriefCtl } from "./useBrief";
-import { useSettings } from "./useSettings";
-
-const X = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
-    <path d="M6 6l12 12M18 6L6 18" />
-  </svg>
-);
 
 /** A number in bold, shown as a dimension; a click turns it into a field (Enter or leaving it saves, Escape cancels). */
 function NumberChip({ value, disabled, onSave }: { value: string; disabled: boolean; onSave: (v: string) => Promise<boolean> }) {
@@ -132,14 +124,16 @@ function TextEditor({ title0, sentence0, busy, onSave, onCancel, saveLabel }: {
       {bad && <div className="bp-editor-bad">{bad}</div>}
       <div className="bp-addrow">
         <span className="st-help" title="Numbers between two pairs of stars (**2.5 m**) stay editable on their own; in a sentence without stars every number becomes one.">Say which apartments it is for, if not all. Numbers stay editable.</span>
-        <button type="button" className="st-btn st-btn--sm st-btn--ghost" onClick={onCancel}>Cancel</button>
+        <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={onCancel}><Icon name="x" /> Cancel</button>
         <button type="button" className="st-btn st-btn--sm st-btn--ink" onClick={() => void save()} disabled={busy || !title.trim() || !sentence.trim()}>{saveLabel}</button>
       </div>
     </div>
   );
 }
 
-function ItemRow({ file, it, b, flash, open, onToggle, compact = false, met = null, check = null }: { file: FileId; it: Item; b: BriefCtl; flash: boolean; open: boolean; onToggle: () => void; compact?: boolean; met?: { met: number; of: number } | null; check?: LineCheck | null }) {
+/** One entry of a file: a fold row with its switch. `tag` replaces the numbers in the summary (a goal: the measure it
+ *  aims at). */
+function Entry({ file, it, b, flash, open, onToggle, met = null, check = null, tag }: { file: FileId; it: Item; b: BriefCtl; flash: boolean; open: boolean; onToggle: () => void; met?: { met: number; of: number } | null; check?: LineCheck | null; tag?: ReactNode }) {
   const [confirm, setConfirm] = useState(false);
   const [editing, setEditing] = useState(false);
   useEffect(() => {
@@ -154,34 +148,23 @@ function ItemRow({ file, it, b, flash, open, onToggle, compact = false, met = nu
   const one = ENTRY[file].one;
   let bi = -1;
   const lock = b.running;
+  const chips = rowFacts(it).chips;
   return (
-    <li className={`bp-item${it.ticked ? " on" : ""}${flash ? " flash" : ""}${open ? " open" : ""} o-${it.origin}`}>
-      {/* IN124 3a: a small switch; the off ones in muted text */}
-      <label className="st-toggle bp-tick bp-switch" title={it.ticked ? `On: click to switch this ${one} off` : `Off: click to switch this ${one} on`}>
-        <input type="checkbox" role="switch" checked={it.ticked} disabled={lock} aria-label={`${v.title}: ${it.ticked ? "on" : "off"}`} onChange={(e) => void b.edit({ op: "tick", file, id: it.id, ticked: e.target.checked })} />
-        <span className="track" />
-      </label>
-      <div className="bp-body-col">
-        <button type="button" className="bp-ititle" onClick={onToggle} aria-expanded={open} title={open ? "Close the details" : "Open the details"}>
-          <span className={`bp-caret${open ? " open" : ""}`} aria-hidden="true">›</span>
-          <span className={`bp-title-text${v.titled ? "" : " derived"}`}>{v.title}</span>
-        </button>
-        {compact && !open && (() => {
-          const f = rowFacts(it);
-          return (
-            <span className="bp-row-facts" onClick={onToggle}>
-              {f.chips.map((c, k) => (
-                <span key={k} className="bp-chip">{c}</span>
-              ))}
-              <span className="bp-scope">{f.scope}</span>
-            </span>
-          );
-        })()}
-        {check && <CheckBadge c={check} b={b} />}
-        {compact && it.ticked && met && (
-          <span className="bp-met">{met.of ? <><b>{met.met} of {met.of}</b> interiors meet it</> : "applies to none of the interiors"}</span>
-        )}
-        {open && !editing && (
+    <div className={`bp-entry${it.ticked ? "" : " off"}`} data-entry={it.id ?? ""} data-changed={flash ? "" : undefined}>
+      <FoldRow
+        title={<>{flash && <ChangedDot title="changed by the studio agent" />}{flash ? " " : ""}<span className={`bp-title-text${v.titled ? "" : " derived"}`}>{v.title}</span></>}
+        summary={tag ?? chips.join(" · ")}
+        summaryOpen={tag}
+        open={open}
+        onOpen={onToggle}
+        control={
+          <label className="st-toggle bp-switch" title={it.ticked ? `On: click to switch this ${one} off` : `Off: click to switch this ${one} on`}>
+            <input type="checkbox" role="switch" checked={it.ticked} disabled={lock} aria-label={`${v.title}: ${it.ticked ? "on" : "off"}`} onChange={(e) => void b.edit({ op: "tick", file, id: it.id, ticked: e.target.checked })} />
+            <span className="track" />
+          </label>
+        }
+      >
+        {!editing && (
           <p className="bp-text">
             {v.segments.map((sg, i) => {
               if ("t" in sg) return <span key={i}>{sg.t}</span>;
@@ -192,7 +175,7 @@ function ItemRow({ file, it, b, flash, open, onToggle, compact = false, met = nu
             {!v.titled && <span className="bp-untitled"> (no title of its own yet)</span>}
           </p>
         )}
-        {open && editing && (
+        {editing && (
           <TextEditor
             title0={editSource(it).title}
             sentence0={editSource(it).sentence}
@@ -206,31 +189,28 @@ function ItemRow({ file, it, b, flash, open, onToggle, compact = false, met = nu
             }}
           />
         )}
-      </div>
-      <span className="bp-meta">
-        {it.origin === "own" && <span className="bp-origin own" title={`A ${one} added in this project, not in the standard`}>own</span>}
-        {it.origin === "changed" && (
-          <span className="bp-origin changed" title={`The standard: ${(it.master_text ?? "").replace(/\*\*/g, "")}`}>
-            changed
-          </span>
-        )}
-        {open && !editing && (
-          <button type="button" className="bp-edit" disabled={lock} onClick={() => setEditing(true)} title="Edit the title and the sentence">
-            edit text
-          </button>
-        )}
-        <button
-          type="button"
-          className={`bp-remove${confirm ? " confirm" : ""}`}
-          disabled={lock}
-          onClick={() => (confirm ? void b.edit({ op: "remove", file, id: it.id }) : setConfirm(true))}
-          title={confirm ? `Click again to remove the ${one}` : `Remove this ${one}`}
-          aria-label={confirm ? `confirm removing the ${one}` : `remove the ${one}`}
-        >
-          {confirm ? "remove?" : X}
-        </button>
-      </span>
-    </li>
+        {check && <CheckBadge c={check} b={b} />}
+        {it.ticked && met && <span className="bp-met">{met.of ? <><b>{met.met} of {met.of}</b> interiors meet it</> : "applies to none of the interiors"}</span>}
+        <span className="bp-acts">
+          {flash && <Tag tone="changed" title="Changed by the studio agent in its last answer">changed</Tag>}
+          {it.origin === "own" && <Tag title={`A ${one} added in this project, not in the standard`}>own</Tag>}
+          {it.origin === "changed" && <Tag title={`The standard: ${(it.master_text ?? "").replace(/\*\*/g, "")}`}>differs</Tag>}
+          <span className="bp-acts-sp" />
+          {!editing && (
+            <button type="button" className="st-btn st-btn--secondary st-btn--sm" disabled={lock} onClick={() => setEditing(true)} title="Edit the title and the sentence"><Icon name="edit" /> 
+              Edit text
+            </button>
+          )}
+          {confirm ? (
+            <button type="button" className="st-btn st-btn--secondary st-btn--sm" disabled={lock} onClick={() => void b.edit({ op: "remove", file, id: it.id })} title={`Click again to remove the ${one}`} aria-label={`confirm removing the ${one}`}><Icon name="bin" /> 
+              Remove?
+            </button>
+          ) : (
+            <IconButton icon="x" tone="danger" label={`Remove this ${one}`} disabled={lock} onClick={() => setConfirm(true)} />
+          )}
+        </span>
+      </FoldRow>
+    </div>
   );
 }
 
@@ -239,8 +219,8 @@ function AddEntry({ file, section, b }: { file: FileId; section: string | null; 
   const one = ENTRY[file].one;
   if (!open)
     return (
-      <button type="button" className="bp-add" onClick={() => setOpen(true)} disabled={b.running} title={section ? `Add a ${one} to ${section}` : `Add a ${one}`}>
-        <span>+</span> {`Add a ${one}`}
+      <button type="button" className="st-btn st-btn--secondary st-btn--sm bp-addbtn" onClick={() => setOpen(true)} disabled={b.running} title={section ? `Add a ${one} to ${section}` : `Add a ${one}`}><Icon name="plus" /> 
+        {`Add a ${one}`}
       </button>
     );
   return (
@@ -256,26 +236,6 @@ function AddEntry({ file, section, b }: { file: FileId; section: string | null; 
         return ok;
       }}
     />
-  );
-}
-
-export function Reset({ b, files }: { b: BriefCtl; files: readonly FileId[] }) {
-  const [ask, setAsk] = useState(false);
-  useEffect(() => {
-    if (!ask) return;
-    const t = setTimeout(() => setAsk(false), 5000);
-    return () => clearTimeout(t);
-  }, [ask]);
-  return ask ? (
-    <span className="bp-copy-ask">
-      Replace {files.length === 1 ? "the file" : `these ${files.length} files`} with the standard?
-      <button type="button" className="st-btn st-btn--sm st-btn--ink" onClick={() => { setAsk(false); void b.reset(files); }}>Replace</button>
-      <button type="button" className="st-btn st-btn--sm st-btn--ghost" onClick={() => setAsk(false)}>Keep</button>
-    </span>
-  ) : (
-    <button type="button" className="sn-linkbtn" onClick={() => setAsk(true)} disabled={b.running} title="The replaced files are kept in brief/.history">
-      Use the standard
-    </button>
   );
 }
 
@@ -300,16 +260,13 @@ function StandardBar({ b, file }: { b: BriefCtl; file: FileId }) {
             <span className="bp-copy-ask">
               Replace this project's {ENTRY[file].many} with the standard? Its own version is kept in brief/.history.
               <button type="button" className="st-btn st-btn--sm st-btn--ink" onClick={use}>Use the standard</button>
-              <button type="button" className="st-btn st-btn--sm st-btn--ghost" onClick={() => setAsk(false)}>Keep</button>
+              <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={() => setAsk(false)}><Icon name="check" /> Keep</button>
             </span>
           ) : (
-            <button type="button" className="sn-linkbtn" onClick={() => setAsk(true)} disabled={b.running}>Use the standard</button>
+            <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={() => setAsk(true)} disabled={b.running}><Icon name="reset" /> Use the standard</button>
           )}
           {s && s.state === "changed" && s.differs.length > 0 && (
-            <>
-              {" · "}
-              <button type="button" className="sn-linkbtn quiet" onClick={() => setShow((x) => !x)} aria-expanded={show}>{show ? "hide" : "what differs"}</button>
-            </>
+            <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={() => setShow((x) => !x)} aria-expanded={show}><Icon name="info" /> {show ? "hide" : "what differs"}</button>
           )}
         </p>
       )}
@@ -322,7 +279,7 @@ function StandardBar({ b, file }: { b: BriefCtl; file: FileId }) {
       )}
       {st?.measuring && <p>The interiors are being measured in the background for the newer file.</p>}
       {ns.length > 0 && (
-        <button type="button" className="sn-linkbtn quiet" onClick={() => setNotes((x) => !x)} aria-expanded={notes}>
+        <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={() => setNotes((x) => !x)} aria-expanded={notes}><Icon name="info" /> 
           {notes ? "hide what the standard changed here" : `what the standard changed here (${ns.length})`}
         </button>
       )}
@@ -333,116 +290,113 @@ function StandardBar({ b, file }: { b: BriefCtl; file: FileId }) {
   );
 }
 
-/** The files `files` of the brief as tabs, each a sheet of its lines (the drawer and step 1 share it). */
-/** A paragraph between the lines; a Markdown table drawn as a table in its own scrolling box (H278). */
+/** A paragraph between the lines; a Markdown table drawn as a table in its own box that scrolls sideways (H278). */
 export function Para({ text }: { text: string }) {
   const t = tableOf(text);
-  if (!t) return <li className="bp-para">{text}</li>;
+  if (!t) return <p className="bp-para">{text}</p>;
   return (
-    <li className="bp-para bp-tablebox">
-      <div className="bp-table st-scroll">
-        <table>
-          <thead>
-            <tr>{t.head.map((c, i) => <th key={i}>{c}</th>)}</tr>
-          </thead>
-          <tbody>
-            {t.rows.map((r, k) => (
-              <tr key={k}>{r.map((c, i) => <td key={i}>{c}</td>)}</tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </li>
+    <div className="bp-table st-scroll">
+      <table className="st-table">
+        <thead>
+          <tr>{t.head.map((c, i) => <th key={i}>{c}</th>)}</tr>
+        </thead>
+        <tbody>
+          {t.rows.map((r, k) => (
+            <tr key={k}>{r.map((c, i) => <td key={i}>{c}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
-export function BriefSheet({ b, files, touched, compact = false, metBy = null }: { b: BriefCtl; files: readonly FileId[]; touched: Set<string>; compact?: boolean; metBy?: Record<string, { met: number; of: number }> | null }) {
-  const S = useSettings();
+const isItem = (bl: Block): bl is Item => bl.kind === "item";
+
+/** A file while its section is folded: "24 of 31 on"; null while it is not read yet. */
+export function fileSummary(file: DesignFile | undefined): string | null {
+  return file ? `${file.counts.ticked} of ${file.counts.total} on` : null;
+}
+
+/** Whether the studio agent changed a line of this file in its last answer (the changed mark of its section). */
+export function fileTouched(file: FileId, f: DesignFile | undefined, touched: ReadonlySet<string>): boolean {
+  return !!f && f.blocks.some((bl) => isItem(bl) && touched.has(changeKey(file, bl.id)));
+}
+
+/** One file of the brief as rows (see the head of this file). `tagOf` gives an entry its tag (a goal: its measure);
+ *  `metBy` how many interiors meet a criterion. */
+export function BriefFile({ b, file, touched, metBy = null, tagOf, opened }: { b: BriefCtl; file: FileId; touched: ReadonlySet<string>; metBy?: Record<string, { met: number; of: number }> | null; tagOf?: (it: Item) => ReactNode;
+  /** the ids of the entries open at first (none by default) */
+  opened?: readonly string[] }) {
   const v = b.view;
-  const tab = files.includes(b.tab) ? b.tab : files[0];
-  const file = v?.files?.[tab];
-  const secs = useMemo(() => (file ? sections(file) : []), [file]);
-  const [aboutOpen, setAboutOpen] = useState(false);
-  const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const f = v?.files?.[file];
+  const secs = useMemo(() => (f ? sections(f) : []), [f]);
+  const [open, setOpen] = useState<Set<string>>(() => new Set((opened ?? []).map((id) => changeKey(file, id))));
+  const [about, setAbout] = useState(false);
   if (b.error) return <div className="st-alert st-alert--warning">{b.error}</div>;
-  if (!v) return <p className="bp-empty">Reading the {files.length === 1 ? fileLabel(files[0], S.names).toLowerCase() : S.names.knowledge} ...</p>;
-  const missing = (v.missing ?? []).filter((m) => files.some((f) => m === `${f}.md`));
-  return (
+  if (!v || !f) return <p className="bp-empty">Reading the {ENTRY[file].many} ...</p>;
+  const missing = (v.missing ?? []).filter((m) => m === `${file}.md`);
+  const entry = (bl: Item) => (
+    <Entry
+      key={bl.id}
+      file={file}
+      it={bl}
+      b={b}
+      flash={touched.has(changeKey(file, bl.id))}
+      open={open.has(changeKey(file, bl.id))}
+      onToggle={() => setOpen((o) => toggleOpen(o, changeKey(file, bl.id)))}
+      met={metBy?.[bl.id ?? ""] ?? null}
+      check={file === "criteria" && bl.id ? (v.checks?.lines?.[bl.id] ?? null) : null}
+      tag={tagOf?.(bl)}
+    />
+  );
+  const blocks = (list: Block[]) => (
     <>
-      {files.length > 1 && (
-        <div className="st-tabs bp-tabs" role="tablist">
-          {files.map((f) => {
-            const c = v.files?.[f]?.counts;
-            return (
-              <button key={f} role="tab" aria-selected={tab === f} className={`st-tab${tab === f ? " active" : ""}`} onClick={() => b.setTab(f)}>
-                {fileLabel(f, S.names)}
-                {c && <span className="bp-count">{c.ticked}/{c.total}</span>}
-              </button>
-            );
-          })}
-        </div>
-      )}
-      <div className="bp-sheet st-scroll" role="tabpanel">
-        {file && (
-          <>
-            <StandardBar b={b} file={tab} />
-            <div className="bp-about">
-              <button type="button" className="bp-about-toggle" onClick={() => setAboutOpen((x) => !x)} aria-expanded={aboutOpen}>
-                <span className="bp-eyebrow">{tab === "measures" ? fileLabel("measures", S.names) : file.title}</span>
-                <span className="bp-about-hint">{FILE_HINT[tab]} · {aboutOpen ? "hide" : "about this file"}</span>
-              </button>
-              <span className="bp-expand">
-                <button type="button" className="sn-linkbtn" onClick={() => setOpen((o) => setAllOpen(o, tab, file, true))}>expand all</button>
-                <button type="button" className="sn-linkbtn" onClick={() => setOpen((o) => setAllOpen(o, tab, file, false))}>collapse all</button>
-              </span>
-              {aboutOpen && file.intro.map((p, i) => <p key={i} className="bp-intro">{p}</p>)}
-            </div>
-            {secs.map((sec, k) => (
-              <section key={`${sec.heading}-${k}`} className="bp-sec">
-                {sec.heading && <h3 className="bp-sec-head">{sec.heading}</h3>}
-                <ol className="bp-list">
-                  {sec.blocks.map((bl, i) =>
-                    bl.kind === "item" ? (
-                      <ItemRow
-                        key={bl.id}
-                        file={tab}
-                        it={bl}
-                        b={b}
-                        flash={touched.has(changeKey(tab, bl.id))}
-                        open={open.has(changeKey(tab, bl.id))}
-                        onToggle={() => setOpen((o) => toggleOpen(o, changeKey(tab, bl.id)))}
-                        compact={compact}
-                        met={metBy?.[bl.id] ?? null}
-                        check={tab === "criteria" && bl.id ? (v.checks?.lines?.[bl.id] ?? null) : null}
-                      />
-                    ) : bl.kind === "para" ? (
-                      <Para key={`p${i}`} text={bl.text} />
-                    ) : null,
-                  )}
-                </ol>
-                <AddEntry file={tab} section={sec.heading} b={b} />
-              </section>
-            ))}
-            {secs.length === 0 && <AddEntry file={tab} section={null} b={b} />}
-            {missing.length > 0 && <div className="st-alert st-alert--warning">Missing in the folder: {missing.join(", ")}. Set the file back to the standard.</div>}
-          </>
-        )}
-      </div>
+      {list.some(isItem) && <div className="st-rows">{list.filter(isItem).map(entry)}</div>}
+      {list.map((bl, i) => (bl.kind === "para" ? <Para key={`p${i}`} text={bl.text} /> : null))}
     </>
   );
-}
-
-/** The design knowledge in step 1's left bar (IN76, H272: the drawer of the brief went into the left bar): the reset of
- *  the files, a line while the studio agent answers, and the sheet of goals, strategies and measures. */
-export function KnowledgeBody({ b, touched }: { b: BriefCtl; touched: Set<string> }) {
   return (
-    <>
-      {b.running && (
-        <div className="bp-busy">
-          <span className="bp-pulse" /> The studio agent is answering; your own edits wait until it has.
-        </div>
+    <div className="bp-file" data-file={file}>
+      <StandardBar b={b} file={file} />
+      {f.intro.length > 0 && (
+        <p className="bp-hint">
+          {FILE_HINT[file]}
+          {" · "}
+          <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={() => setAbout((x) => !x)} aria-expanded={about}><Icon name="info" /> {about ? "hide" : "about this file"}</button>
+        </p>
       )}
-      <BriefSheet b={b} files={KNOWLEDGE_FILES} touched={touched} />
-    </>
+      {about && f.intro.map((p, i) => <p key={i} className="bp-intro">{p}</p>)}
+      <div className="st-rows">
+        {secs.map((sec, k) => {
+          const items = sec.blocks.filter(isItem);
+          if (!sec.heading)
+            return (
+              <div key={`s${k}`} className="bp-loose">
+                {blocks(sec.blocks)}
+                <AddEntry file={file} section={null} b={b} />
+              </div>
+            );
+          // a file with one group (the goals): its entries stand in the file itself, the group's name over them
+          if (secs.length === 1)
+            return (
+              <div key={`s${k}`} className="bp-loose" data-group={sec.heading}>
+                {blocks(sec.blocks)}
+                {(items.length > 0 || !sec.blocks.length) && <AddEntry file={file} section={sec.heading} b={b} />}
+              </div>
+            );
+          const on = items.filter((x) => x.ticked).length;
+          const changed = items.some((x) => touched.has(changeKey(file, x.id)));
+          const sum = items.length ? `${on} of ${items.length} on` : "";
+          return (
+            <FoldRow key={`${sec.heading}-${k}`} defaultOpen={items.some((x) => open.has(changeKey(file, x.id)))} title={<>{changed && <ChangedDot title="changed by the studio agent" />}{changed ? " " : ""}{sec.heading}</>} summary={sum} summaryOpen={sum}>
+              {blocks(sec.blocks)}
+              {(items.length > 0 || !sec.blocks.length) && <AddEntry file={file} section={sec.heading} b={b} />}
+            </FoldRow>
+          );
+        })}
+      </div>
+      {secs.length === 0 && <AddEntry file={file} section={null} b={b} />}
+      {missing.length > 0 && <div className="st-alert st-alert--warning">Missing in the folder: {missing.join(", ")}. Set the file back to the standard.</div>}
+    </div>
   );
 }

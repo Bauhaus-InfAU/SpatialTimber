@@ -62,15 +62,16 @@ const OLD: IndicatorFacts = {
   structure: { stage: "after walls left out", p99: 0.64, wallM: 778.8, removedM: 182.5, interiorM: 404, current: true },
 };
 const MARK = "MEASURES-OF-THE-DESIGN";
-const panel = (up: PerfPanelProps["upToDate"]) =>
+const panel = (up: PerfPanelProps["upToDate"], opened: string[] = ["areas", "fit"]) =>
   renderToStaticMarkup(
-    createElement(PerfPanel, { step: "building", facts: OLD, upToDate: up, s, shown: null, subdivisions: [], current: "S3", choosing: false, onChoose: () => undefined, onOpenSubdivision: () => undefined, measures: createElement("i", null, MARK) }),
+    createElement(PerfPanel, { step: "building", facts: OLD, upToDate: up, s, shown: null, subdivisions: [], current: "S3", choosing: false, onChoose: () => undefined, onOpenSubdivision: () => undefined, measures: createElement("i", null, MARK), opened }),
   );
 
 test("a project whose Floor is out of date: the panel shows no number of Floor, Apartments or Walls, names the step that brings each, and shows what the building tells", () => {
   const html = panel(upToDateOf(3, { apartments: floorOutOfDate([V("B1", true), V("B2", false)], [SUB], "S3") }));
   assert.ok(!html.includes("20 apartments drawn"), "no apartments of the old subdivision");
-  assert.ok(!/Program fit<\/span><span class="v">\d/.test(html), "no program fit number");
+  assert.ok(!/Program fit<\/span><span class="st-perf-num">\d/.test(html), "no program fit number");
+  assert.match(html, /<div class="pk-card" data-result="fit"[^>]*><button type="button" class="st-perf" data-look="row" data-waiting=""/, "the card waits");
   assert.ok(!html.includes("19 of 20"), "no interiors of the old design");
   assert.ok(!html.includes("0.64") && !html.includes("m³"), "no structure, no material");
   assert.ok(!html.includes(MARK), "no measures of the old design");
@@ -94,8 +95,12 @@ test("every step up to date: its numbers come back; Walls out of date hides only
 
 test("Floor out of date: the step's own run (the fill, the structure run) is not shown either, its place says after Floor", () => {
   const RUN = "RUN-OF-THE-OLD-DESIGN";
-  const props = (up: PerfPanelProps["upToDate"]): PerfPanelProps => ({ step: "structure", facts: OLD, upToDate: up, s, shown: null, subdivisions: [], current: "S3", choosing: false, onChoose: () => undefined, onOpenSubdivision: () => undefined, measures: null, run: createElement("i", null, RUN) });
+  const props = (up: PerfPanelProps["upToDate"]): PerfPanelProps => ({ step: "structure", facts: OLD, upToDate: up, s, shown: null, subdivisions: [], current: "S3", choosing: false, onChoose: () => undefined, onOpenSubdivision: () => undefined, measures: null, run: createElement("i", null, RUN), runSummary: "load below 60 % in 99 of 100", opened: ["run"] });
   const out = renderToStaticMarkup(createElement(PerfPanel, props(upToDateOf(3, { apartments: true }))));
   assert.ok(!out.includes(RUN) && out.includes("after Floor: the building changed"));
   assert.ok(renderToStaticMarkup(createElement(PerfPanel, props(upToDateOf(3, {})))).includes(RUN));
+  // folded, as the panel opens: the run's headline as the section's summary, its numbers behind the fold
+  const folded = renderToStaticMarkup(createElement(PerfPanel, { ...props(upToDateOf(3, {})), opened: [] }));
+  assert.ok(!folded.includes(RUN) && folded.includes("load below 60 % in 99 of 100"));
+  assert.ok(renderToStaticMarkup(createElement(PerfPanel, { ...props(upToDateOf(3, { apartments: true })), opened: [] })).includes(">after Floor<"), "out of date: the summary says which step brings it");
 });

@@ -19,11 +19,8 @@ import { MixEditor } from "@spatialtimber/ui";
 import type { MixProgram } from "@spatialtimber/ui";
 import { balanceShares, DEFAULT_TYPES, rebalanceShares } from "../building/her";
 import type { ApartmentType } from "../building/her";
-import type { BuildingVersion } from "../studio/contract";
 import { capacityOf } from "../studio/mixTab";
 import { typeColour } from "../studio/settings";
-import { versionNote } from "../studio/stages";
-import type { Shown } from "../studio/stages";
 import type { Building } from "./useBuilding";
 import { useSettings } from "./useSettings";
 import { MODEL, storeysOver } from "../building/outlineCheck";
@@ -46,14 +43,15 @@ export function countsOf(perType: readonly { type: { id: string }; count: number
   return out;
 }
 
-export function MixTab({ s, shown, buildings, onChangeBuilding, drawn }: { s: Building; shown: Shown | null; buildings: BuildingVersion[]; onChangeBuilding: () => void; drawn?: Readonly<Record<string, readonly number[]>> | null }) {
+/** The Programme section of the Design Brief (the panels proposal C, 2026-12-15): the three steppers as value rows, the
+ *  capacity line, and the mix as one fold row whose summary is the shares (ui MixEditor `mixRow`). The version note
+ *  stands over the brief (ui/DesignBrief.tsx), not in the editor. */
+export function MixTab({ s, drawn, mixOpen, onMixOpen }: { s: Building; drawn?: Readonly<Record<string, readonly number[]>> | null; mixOpen?: boolean; onMixOpen?: (open: boolean) => void }) {
   const S = useSettings();
   const b = s.building;
   const { mix, footprintArea, contours } = s.prepared;
   const locked = s.locked;
-  const note = versionNote(shown, buildings);
   const cap = capacityOf(footprintArea, b.program.floors, mix.netArea, mix.totalUnits);
-  const showNote = locked || shown?.edit === "new";
   const tooMany = storeysWarning(b.program.floors);
   return (
     <div className={`mx${locked ? " is-locked" : ""}`} data-units={`${mix.totalUnits} ${mix.totalUnits === 1 ? "apartment" : "apartments"}`}>
@@ -75,21 +73,10 @@ export function MixTab({ s, shown, buildings, onChangeBuilding, drawn }: { s: Bu
         warnings={mix.warnings}
         colour={(t) => typeColour(S, t)}
         disabled={locked}
-        note={
-          showNote ? (
-            <>
-              <span className="mx-note-t">
-                <InfoIcon />
-                <span>{note.text}</span>
-              </span>
-              {note.change && (
-                <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={onChangeBuilding} disabled={s.solving}>
-                  Change the building
-                </button>
-              )}
-            </>
-          ) : undefined
-        }
+        mixRow
+        mixTitle="Mix"
+        mixOpen={mixOpen}
+        onMixOpen={onMixOpen}
         // no "Add type" (the project lead, 2026-12-15): the standard types are the mix; a stored project with more
         // keeps them and may still remove one
         onRemoveType={b.types.length > DEFAULT_TYPES.length ? s.removeType : undefined}
@@ -99,11 +86,7 @@ export function MixTab({ s, shown, buildings, onChangeBuilding, drawn }: { s: Bu
   );
 }
 
-/** The quiet note's icon (the board's info circle). */
-export function InfoIcon() {
-  return (
-    <svg className="mx-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M12 11v5.5 M12 7.6v.2" />
-    </svg>
-  );
+/** The Programme section while it is folded: the storeys and the apartments the mix gives ("3 storeys · 13"). */
+export function programmeSummary(floors: number, units: number): string {
+  return `${floors} ${floors === 1 ? "storey" : "storeys"} · ${units}`;
 }

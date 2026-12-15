@@ -481,3 +481,14 @@ const CELL = 0.625;
 export const pct = (x: number): string => `${Math.round(x * 100)}\u202f%`;
 export const NOT_A_PROOF = "comparison between designs, not a structural proof";
 export const OUT_OF_DATE = "out of date: the interiors changed since this run";
+
+/** The headline of a step's run, the summary of the Performance panel's folded section "The run": for Walls where the
+ *  load stays in 99 of 100 places, for Apartments how many apartments are filled; null without a run to speak of. */
+export function runHeadline(step: Step, d: StepsData, apartments: readonly string[], inUse: ReadonlySet<string>): string | null {
+  if (step === "structure") {
+    const p99 = structureNumbers(d.structure.result).p99;
+    return p99 === null ? "no run yet" : `load below ${pct(p99)} in 99 of 100`;
+  }
+  if (step === "interiors") return apartments.length ? `${apartments.filter((a) => inUse.has(a)).length} of ${apartments.length} filled` : null;
+  return null;
+}

@@ -129,15 +129,6 @@ export function measuresLead(f: { one: boolean; status: string; scope: string; k
   return head ? `${head}. ${tail}` : tail;
 }
 
-/** How a measure's row is drawn (D3 round 2, ui's performance set f812e3c "the selected measure"): the one pointed at
- *  previews on the plan with a faint clay rail (45 %); a kept one (the first or the second) carries the full 3 px rail
- *  and every other row drops to half strength, except the one pointed at. */
-export function measureLook(id: string, s: { kept: string | null; second?: string | null; pointed: string | null }): { rail: "full" | "faint" | null; dim: boolean } {
-  const kept = id === s.kept || (!!s.second && id === s.second);
-  const rail = kept ? "full" : id === s.pointed ? "faint" : null;
-  return { rail, dim: !!s.kept && !kept && id !== s.pointed };
-}
-
 // ── the options of Floor ────────────────────────────────────────────────────────────────────────────────────────────
 
 export type OptionCell = { text: string; t: number | null; title: string };

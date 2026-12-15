@@ -60,16 +60,18 @@ test("a panel's kept state read back: broken or missing is the default, a width 
 test("the panel drawn: open with its name, the arrow and the handle; collapsed a strip with its name and count that opens it", () => {
   const ctl = (collapsed: boolean, width = 320) => ({ state: { width, collapsed }, set: () => undefined, layout: layoutOf({ width, collapsed }), toggle: () => undefined });
   const open = renderToStaticMarkup(panel({ id: "brief", side: "left", title: "Design Brief", ctl: ctl(false), count: 24 }, createElement("p", null, "rows")));
-  assert.match(open, /class="sn-panel sn-panel-left"/);
-  assert.match(open, /<span class="t">Design Brief<\/span>/);
-  assert.match(open, /aria-label="collapse the Design Brief"/);
+  assert.match(open, /<aside class="st-side sn-panel sn-panel-left" data-side="left"/, "ui's side panel, placed in the studio's grid");
+  assert.match(open, /<span class="st-side-title">Design Brief<\/span>/);
+  assert.match(open, /<button type="button" class="st-side-fold"[^>]*aria-label="Collapse the Design Brief panel"/);
+  assert.match(open, /<div class="st-side-body st-scroll"><p>rows<\/p><\/div>/, "the thin scrollbar");
+  assert.ok(!/class="sn-(ph|pb|px|grip|strip)\b/.test(open), "no panel markup of the studio's own");
   assert.match(open, /role="separator"/);
   assert.match(open, /<p>rows<\/p>/);
   const wide = renderToStaticMarkup(panel({ id: "brief", side: "left", title: "Design Brief", ctl: ctl(false, 700) }, null));
-  assert.match(wide, /sn-panel-left over/, "wider than a column it lies over the plan");
+  assert.match(wide, /sn-panel-left"[^>]* data-over=""/, "wider than a column it lies over the plan");
   const strip = renderToStaticMarkup(panel({ id: "perf", side: "right", title: "Performance", ctl: ctl(true), count: 4 }, createElement("p", null, "rows")));
-  assert.match(strip, /class="sn-panel sn-panel-right collapsed"/);
-  assert.match(strip, /<span class="vn">Performance<\/span><span class="c">4<\/span>/);
+  assert.match(strip, /class="st-side st-side--closed sn-panel sn-panel-right"/);
+  assert.match(strip, /<span class="st-side-strip-title">Performance<\/span><span class="st-side-strip-badge">4<\/span>/);
   assert.doesNotMatch(strip, /rows/, "collapsed, the body is not drawn");
 });
 

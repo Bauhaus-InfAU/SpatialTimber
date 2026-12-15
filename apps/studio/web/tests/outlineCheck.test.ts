@@ -206,17 +206,18 @@ function realBuilding(b: BuildingInputs): Building {
   return { ...s, building: { ...s.building, shapes: b.shapes }, prepared: prepare({ ...s.building, shapes: b.shapes }) } as Building;
 }
 function outlineSection(html: string): string {
-  const a = html.lastIndexOf("<section", html.indexOf('data-layer="outline"'));
+  const a = html.indexOf('data-layer="outline"');
   return html.slice(a, html.indexOf("</section>", a));
 }
-const tab = (s: Building) => renderToString(createElement(BuildingTab, { s, shown: null, buildings: [], changed: null, onFind: () => undefined, layer: null, onLayer: () => undefined, facts: { hasSubdivision: false, nextVersion: null } }));
+const tab = (s: Building, layer: "outline" | null = "outline") => renderToString(createElement(BuildingTab, { s, onFind: () => undefined, layer, onLayer: () => undefined, facts: { hasSubdivision: false, nextVersion: null } }));
 
 test("the Building tab: the Size row in caution with the sentence while the outline is too large; as ever when it fits", () => {
   const big = outlineSection(tab(realBuilding(sized(64.375, 12.5))));
-  assert.match(big, /<span class="ly-val caution">64\.37⁵ x 12\.50 m<\/span>/);
-  assert.ok(big.includes(`<p class="ly-note ly-caution" role="status">${SIZE_ROW_WORDS}</p>`));
+  assert.match(big, /<span class="st-ly-val ly-val caution">64\.37⁵ × 12\.50 m<\/span>/);
+  assert.match(outlineSection(tab(realBuilding(sized(64.375, 12.5)), null)), /<span class="st-ly-tag">64\.37⁵ × 12\.50 m · too large<\/span>/, "folded: the summary says so");
+  assert.ok(big.includes(`<p class="st-ly-note ly-note ly-caution" role="status">${SIZE_ROW_WORDS}</p>`));
   const fits = outlineSection(tab(realBuilding(sized(52.5, 12.5))));
-  assert.match(fits, /<span class="ly-val">52\.50 x 12\.50 m<\/span>/);
+  assert.match(fits, /<span class="st-ly-val ly-val">52\.50 × 12\.50 m<\/span>/);
   assert.ok(!fits.includes("caution"));
   const whole = tab(realBuilding(sized(64.375, 12.5)));
   assert.ok(!whole.includes("Nothing runs on it") && !whole.includes('role="alert"'), "no refusal in the tab");
@@ -235,8 +236,8 @@ test("the Performance panel: Structure reads 'outline too large' in caution, bef
     const s = { building: b, prepared: prepare(b), overSpacedIds: new Set<string>(), options: [], scores: new Map(), browsing: null } as unknown as PerfPanelProps["s"];
     return renderToStaticMarkup(createElement(PerfPanel, { step: "building", facts, upToDate: upToDateOf(0, {}), s, shown: null, subdivisions: [], current: null, choosing: false, onChoose: () => undefined, onOpenSubdivision: () => undefined, measures: null }));
   };
-  assert.match(panel(sized(64.375, 12.5)), /<div class="ind caution"><span class="k">Structure<\/span><span class="v">outline too large<\/span>/);
-  assert.match(panel(sized(52.5, 12.5)), /<span class="k">Structure<\/span><span class="v">after Walls<\/span>/);
+  assert.match(panel(sized(64.375, 12.5)), /<div class="pk-card caution" data-result="structure">.*?<span class="st-perf-name">Structure<\/span><span class="st-perf-num">outline too large<\/span>/);
+  assert.match(panel(sized(52.5, 12.5)), /<div class="pk-card" data-result="structure">.*?<span class="st-perf-name">Structure<\/span>.*?<span class="st-perf-compare">after Walls<\/span>/);
 });
 
 // ── the storeys ──
@@ -244,10 +245,10 @@ test("the Performance panel: Structure reads 'outline too large' in caution, bef
 test("the Mix tab: storeys over 5 said in caution, not in the editor's clay warning", () => {
   const s0 = realBuilding(sized(52.5, 12.5));
   const s = { ...s0, building: { ...s0.building, program: { ...s0.building.program, floors: 8 } } } as Building;
-  const html = renderToStaticMarkup(createElement(MixTab, { s, shown: null, buildings: [], onChangeBuilding: () => undefined }));
+  const html = renderToStaticMarkup(createElement(MixTab, { s }));
   assert.ok(html.includes('<p class="mx-caution" role="status">8 storeys: the structure model takes at most 5.</p>'));
   assert.ok(!/st-alert--warning[^<]*8 storeys/.test(html));
-  const ok = renderToStaticMarkup(createElement(MixTab, { s: s0, shown: null, buildings: [], onChangeBuilding: () => undefined }));
+  const ok = renderToStaticMarkup(createElement(MixTab, { s: s0 }));
   assert.ok(!ok.includes("mx-caution"));
 });
 

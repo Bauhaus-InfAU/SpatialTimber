@@ -1,17 +1,15 @@
 /** @jsxRuntime automatic */
-// The Building tab of the Design Brief (IN93, H328 package D; proposal 2 of the target layout;
-// redesigned by IN120, IN124 1A and 2-1, H355): on top the one address search of the page over all of Berlin (IN100,
-// IN118; site/AddressSearch.tsx), which flies the city in 3D to the address, where its building is picked; once a
-// building is used, its card ("Pick another building"); below, the three layers Outline, Cores and Supports stacked, all
-// open at once, one row per parameter (placed from them when the building is picked, site/chain.ts). A click on a
-// section makes its layer the one edited on the plan (IN93: one at a time; as does a click on its element on the plan,
-// ui/LayerOverlay.tsx); the active one carries an accent bar on its left edge, its title in the accent colour and
-// "editing on the plan" in a neutral tone (2-1). The help of each layer stands behind its small "?"; what a change does
-// to the design now is said in the active section before any edit (studio/buildingLayers.ts `changeWords`: the supports
-// keep it, IN94; an outline or core change starts a new version). Opening this tab changes nothing on the canvas. Every
-// change goes through `useBuilding`, one step of the studio's one undo.
-import { Fragment, useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+// The Building section of the Design Brief (the panels' proposal C, 2026-12-15; before: the Building tab, IN93, IN120,
+// IN124): four rows in ui's one panel behaviour. Site, a fold row with the address as its summary: the one address
+// search of the page (IN100, IN118; site/AddressSearch.tsx), the building's facts, its base ("Set in 3D") and "Pick
+// another building". Then the three layers Outline, Cores and Supports as ui's LayerSection: folded, each says what is
+// placed; a click opens it, and the open one is the layer edited on the plan (IN93: one at a time; as does a click on
+// its element on the plan, ui/LayerOverlay.tsx), so it carries the one selected mark. A second click on its title, or
+// Esc, ends the editing. The help of each layer stands behind its "?"; what a change does to the design now is said in
+// the open row before any edit (studio/buildingLayers.ts `changeWords`). Every change goes through `useBuilding`, one
+// step of the studio's one undo.
+import { useEffect, useRef } from "react";
+import { FoldRow, Icon, LayerChoice, LayerNote, LayerRow, LayerSection, LayerStepper } from "@spatialtimber/ui";
 import type { BuildingVersion } from "../studio/contract";
 import { SECTION_NAME } from "../studio/briefButton";
 import { dimText } from "../studio/dims";
@@ -42,25 +40,21 @@ export const MAX_SPAN = SPAN_MAX;
 
 export type BuildingTabProps = {
   s: Building;
-  shown: Shown | null;
-  buildings: BuildingVersion[];
-  /** the version of the building changed but not used yet, and the one it came from */
-  changed: { version: string; from: string } | null;
   /** "Pick another building": the city in 3D in search mode, the cursor in the search (IN118) */
   onFind: () => void;
   /** an address chosen in the search: the city in 3D in search mode (the scene then flies to it, site/searchBus.ts) */
   onSearch?: () => void;
-  /** kept for the wiring of IN88; the grid is no layer (IN93) */
-  onGrid?: () => void;
-  onChangeBuilding?: () => void;
   /** the layer open on the plan, and opening or closing one */
   layer?: Layer | null;
   onLayer?: (l: Layer | null) => void;
   /** a floor plan is in use, and the version a change of the outline or the cores would start */
   facts?: { hasSubdivision: boolean; nextVersion: string | null };
+  /** the Site row, open or folded (left out: open while no building is picked) */
+  siteOpen?: boolean;
+  onSiteOpen?: (open: boolean) => void;
 };
 
-/** The version line on top of the tab, when the building in use was changed and the design does not use it yet. */
+/** The version line over the brief, when the building in use was changed and the design does not use it yet. */
 export function versionLine(shown: Shown | null, buildings: BuildingVersion[], changed: { version: string; from: string } | null): { head: string; text: string; change: boolean } {
   if (changed && shown && shown.version === changed.version)
     return { head: `Building ${changed.version}`, text: `, changed from ${changed.from}: the design stays on ${changed.from} (in Variants) until Floor runs again on ${changed.version}.`, change: false };
@@ -75,92 +69,73 @@ export function setWords(items: readonly ToolItem[]): string {
   return `${done} of ${items.length} set: ${next ? `${SECTION_NAME[next.id].toLowerCase()} next` : "ready for Floor"}`;
 }
 
-export function BuildingTab({ s, shown, buildings, changed, onFind, onSearch, layer = null, onLayer = () => undefined, facts = { hasSubdivision: false, nextVersion: null } }: BuildingTabProps) {
+/** A layer's summary while its row is folded: what is placed, in the plan's numbers ("35.62 × 10.00 m",
+ *  "2 · L-stair · 5.00 × 6.25", "18 · span 6.25 m"); the words of a layer not placed yet otherwise. */
+export function layerSummary(l: Layer, s: Pick<Building, "building" | "overSpacedIds">, value: string, set: boolean): string {
+  if (!set) return value;
+  const b = s.building;
+  const p = paramsOf(b);
+  if (l === "outline") return value.split(" · ")[0].replace(" x ", " × ");
+  if (l === "cores") {
+    const k = b.shapes.filter((x) => x.kind === "core").length;
+    return `${k !== p.cores ? `${k} of ${p.cores}` : k} · ${CORE_TYPE_SHORT[p.coreType].replace(/^Type \d · /, "")} · ${dimText(p.coreSize.width)} × ${dimText(p.coreSize.depth)}`;
+  }
+  const far = s.overSpacedIds.size;
+  return `${b.supportPoints.length}${far ? ` · ${far} too far` : ""} · span ${dimText(p.supports.span)} m`;
+}
+
+/** The Building section's rows: Site, then the three layers. */
+export function BuildingTab({ s, onFind, onSearch, layer = null, onLayer = () => undefined, facts = { hasSubdivision: false, nextVersion: null }, siteOpen, onSiteOpen }: BuildingTabProps) {
   const b = s.building;
   const site = b.site ?? null;
   const d = site ? roofDims(site.roof) : null;
-  const head = changed ? versionLine(shown, buildings, changed) : null;
   const placed = b.shapes.some((x) => x.kind === "contour");
   const addresses = useSiteAddresses(siteById(site?.id).addresses);
   const preview = previewLine(useMapData());
+  const find = () => (onSearch ?? onFind)();
   return (
-    <div className="bf-tab ly-tab" aria-label="The building's inputs">
-      {head && (
-        <div className="bf-vline changed">
-          <b>{head.head}</b>
-          {head.text}
-        </div>
-      )}
-      {/* IN100, IN118: the one address search of the page */}
-      <AddressSearch addresses={addresses} disabled={s.locked} onChoose={(a) => { (onSearch ?? onFind)(); postAddress(a); }} />
-      {/* 2026-12-15: on the preview map data (the square around the site), one plain line and where to get all of Berlin */}
-      {preview && <p className="ly-note" role="note">{preview}</p>}
-      {site ? (
-        <div className="ly-bhead">
-          <b className="t">{site.address ?? `${site.buildings.length} ${site.buildings.length === 1 ? "building" : "buildings"}`}</b>
-          <div className="s">{[d ? `roof ${dimText(d.along)} x ${dimText(d.across)} m` : "", `north ${Math.round(site.northDeg)}°`].filter(Boolean).join(" · ")}</div>
-          {/* the cutting plane (2026-12-15): the base the extension stands on, set again in 3D (Use then applies it, one step of the undo) */}
-          <div className="ly-bbase">
-            <span className="k">Base</span>
-            <span className="v" data-row="base">{siteBaseWords(site)}</span>
-            <button type="button" className="a" onClick={() => { (onSearch ?? onFind)(); postRecut(); }} disabled={s.locked} title="The building in use in 3D with its cutting plane: drag the plane, then Use this building">
-              Set in 3D
+    <div className="st-rows bf-rows" aria-label="The building's inputs">
+      <FoldRow title="Site" summary={site ? site.address ?? `${site.buildings.length} ${site.buildings.length === 1 ? "building" : "buildings"}` : "no building yet"} open={siteOpen} defaultOpen={!site} onOpen={onSiteOpen}>
+        {/* IN100, IN118: the one address search of the page */}
+        <AddressSearch addresses={addresses} disabled={s.locked} onChoose={(a) => { find(); postAddress(a); }} />
+        {/* 2026-12-15: on the preview map data (the square around the site), one plain line and where to get all of Berlin */}
+        {preview && <LayerNote>{preview}</LayerNote>}
+        {site ? (
+          <>
+            <LayerRow label="Address">{site.address ?? `${site.buildings.length} ${site.buildings.length === 1 ? "building" : "buildings"}`}</LayerRow>
+            {d && <LayerRow label="Roof">{`${dimText(d.along)} × ${dimText(d.across)} m`}</LayerRow>}
+            <LayerRow label="North">{`${Math.round(site.northDeg)}°`}</LayerRow>
+            {/* the cutting plane (2026-12-15): the base the extension stands on, set again in 3D (Use then applies it, one step of the undo) */}
+            <LayerRow label="Base"><span className="st-ly-val" data-row="base">{siteBaseWords(site)}</span></LayerRow>
+            <div className="bf-acts">
+              <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={() => { find(); postRecut(); }} disabled={s.locked} title="The building in use in 3D with its cutting plane: drag the plane, then Use this building"><Icon name="layers" /> 
+                Set in 3D
+              </button>
+              <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={onFind} disabled={s.locked} title="The city in 3D: pick another building; Floor, Apartments and Walls start over on it (the design in use stays in Variants)"><Icon name="swap" /> 
+                Pick another building
+              </button>
+            </div>
+          </>
+        ) : (
+          <LayerNote>
+            Search the address, or{" "}
+            <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={onFind} disabled={s.locked} title="The city in 3D, where a click on a building picks it"><Icon name="swap" /> 
+              pick the building in the city in 3D
             </button>
-          </div>
-          {/* D3 round 2: a link under the building's line, as on the board */}
-          <button type="button" className="a" onClick={onFind} disabled={s.locked} title="The city in 3D: pick another building; Floor, Apartments and Walls start over on it (the design in use stays in Variants)">
-            Pick another building
-          </button>
-        </div>
-      ) : null}
-      {site ? null : (
-        <p className="bf-note ly-first">
-          Search the address, or{" "}
-          <button type="button" className="sn-linkbtn" onClick={onFind} disabled={s.locked} title="The city in 3D, where a click on a building picks it">
-            pick the building in the city in 3D
-          </button>
-          : the outline, the cores and the supports are then placed from the settings below.
-        </p>
-      )}
-      {/* D3 round 2: the steps under the package's mono heading, divided by a 1 px line */}
-      <section className="ly-steps" aria-label="Floor plan">
-        <h3 className="st-sec"><span>Floor plan</span></h3>
-        {LAYERS.map((l, i) => (
-          <Fragment key={l}>
-            {i > 0 && <div className="ly-div" aria-hidden="true" />}
-            <LayerSection l={l} s={s} active={layer === l} layer={layer} placed={placed} facts={facts} onLayer={onLayer} />
-          </Fragment>
-        ))}
-      </section>
+            : the outline, the cores and the supports are then placed from the settings below.
+          </LayerNote>
+        )}
+      </FoldRow>
+      {LAYERS.map((l) => (
+        <LayerPart key={l} l={l} s={s} active={layer === l} layer={layer} placed={placed} facts={facts} onLayer={onLayer} />
+      ))}
     </div>
   );
 }
 
-function Stepper({ value, onMinus, onPlus, minus, plus, label }: { value: ReactNode; onMinus: () => void; onPlus: () => void; minus: boolean; plus: boolean; label: string }) {
-  return (
-    <span className="ly-stepper" role="group" aria-label={label}>
-      <button type="button" onClick={onMinus} disabled={!minus} aria-label={`${label}: less`}>−</button>
-      <span className="v">{value}</span>
-      <button type="button" onClick={onPlus} disabled={!plus} aria-label={`${label}: more`}>+</button>
-    </span>
-  );
-}
-
-/** One parameter: its label on the left, its control or value on the right. */
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="ly-pr">
-      <span className="ly-pl">{label}</span>
-      {children}
-    </div>
-  );
-}
-
-/** One layer as a section (1A): its title with the set mark, the small "?" of its help, "editing on the plan" when it
- *  is the active one (2-1), then its parameters one per row. A click anywhere in it makes it the active layer; a click on
- *  the title of the active one closes it. Before a building is picked the parameters show, greyed. */
-function LayerSection({ l, s, active, layer, placed, facts, onLayer }: { l: Layer; s: Building; active: boolean; layer: Layer | null; placed: boolean; facts: { hasSubdivision: boolean; nextVersion: string | null }; onLayer: (l: Layer | null) => void }) {
-  const [help, setHelp] = useState(false);
+/** One layer as ui's LayerSection: folded with its summary; open while it is the layer edited on the plan, then with
+ *  its parameters one per row. Before a building is picked it is off ("placed when you pick"). */
+function LayerPart({ l, s, active, layer, placed, facts, onLayer }: { l: Layer; s: Building; active: boolean; layer: Layer | null; placed: boolean; facts: { hasSubdivision: boolean; nextVersion: string | null }; onLayer: (l: Layer | null) => void }) {
   const b = s.building;
   const row = layerRow(l, b, { ...facts, red: s.overSpacedIds.size });
   const p = paramsOf(b);
@@ -168,121 +143,91 @@ function LayerSection({ l, s, active, layer, placed, facts, onLayer }: { l: Laye
   // 2026-12-15: an outline too large for the structure model: the Size row in caution with the sentence (never a block)
   const large = l === "outline" && precheck.on && tooLarge(s.prepared.contours);
   const cores = b.shapes.filter((x) => x.kind === "core").length;
-  // D3 round 2: the step's state from the readiness the chain knows (studio/stepStates.ts); a step not ready is off as
-  // the layers are before a building is picked (nothing to place it on)
+  // the step's state from the readiness the chain knows (studio/stepStates.ts); a step not ready is off as the layers are
+  // before a building is picked (nothing to place it on)
   const look: StepLook = stepLook(l, stepFacts(s), layer, row.hand);
   const nr = look.state === "notReady";
   const off = !placed || nr;
   const dis = s.locked || off;
-  const dash = "–";
   const q1 = REQUEST_ON.q1;
-  // Q1 (T033): leaving the layer (Esc, its title, a click on its section, a click elsewhere) lets go of the keyboard focus
-  // inside the section, whose clay ring made the layer look selected still
-  const sec = useRef<HTMLElement | null>(null);
+  // Q1 (T033): leaving the layer (Esc, its title, a click elsewhere) lets go of the keyboard focus inside the row, whose
+  // ring made the layer look selected still
+  const box = useRef<HTMLDivElement | null>(null);
   const was = useRef(active);
   useEffect(() => {
     const release = leaveReleases({ was: was.current, now: active, q1 });
     was.current = active;
     const el = typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null;
-    if (release && el && sec.current?.contains(el)) el.blur();
+    if (release && el && box.current?.contains(el)) el.blur();
   }, [active, q1]);
+  const tag = active ? undefined : nr ? look.note : off ? undefined : [layerSummary(l, s, row.value, row.set), large ? "too large" : ""].filter(Boolean).join(" · ");
   return (
-    <section
-      ref={sec}
-      className={`ly-sec${active ? " sel" : ""}${off ? " off" : ""}${nr ? " nr" : ""}${look.dim ? " dim" : ""}`}
+    <div
+      ref={box}
       data-layer={l}
-      aria-label={`The ${name} layer`}
+      data-set={row.set ? "" : undefined}
       onClick={(e) => {
-        const control = !!(e.target as HTMLElement | null)?.closest?.("button, input, select, textarea, a, label, [role=group]");
+        // Q1 (T033): a click on the open row outside its controls leaves the layer, as Esc does (opening a closed row is
+        // ui's LayerSection)
+        const control = !!(e.target as HTMLElement).closest("button, input, select, textarea, a, label, [role=group]");
         const a = sectionClick({ active, off, control, q1 });
-        if (a === "open") onLayer(l);
-        else if (a === "close") onLayer(null);
+        if (a === "close") onLayer(null);
       }}
     >
-      <div className="ly-h">
-        <button
-          type="button"
-          className="ly-ht"
-          aria-pressed={active}
-          disabled={off}
-          onClick={(e) => { e.stopPropagation(); onLayer(active ? null : l); }}
-          title={off ? "Placed when the building is picked" : active ? `Stop editing the ${name.toLowerCase()} on the plan (Esc)` : `Edit the ${name.toLowerCase()} on the plan`}
-        >
-          <span className={`ly-mark${row.set ? " set" : ""}`} aria-label={row.set ? "set" : nr ? "not ready" : "not set yet"}>{row.set ? <CheckIcon /> : ""}</span>
-          <b>{name}</b>
-        </button>
-        <button type="button" className={`ly-q${help ? " on" : ""}`} aria-expanded={help} aria-label={`How the ${name.toLowerCase()} is edited`} title={hint(l)} onClick={(e) => { e.stopPropagation(); setHelp((x) => !x); }}>?</button>
-        <span className="ly-tag">{look.note || (off ? "placed when you pick" : "")}</span>
-        {/* D3 round 2: Done ends the editing on the plan, as the title and Esc do */}
-        {active && (
-          <button type="button" className="st-btn st-btn--secondary st-btn--sm ly-done" onClick={(e) => { e.stopPropagation(); onLayer(null); }} title={`Stop editing the ${name.toLowerCase()} on the plan (Esc)`}>
-            Done
-          </button>
-        )}
-      </div>
-      {help && <p className="ly-help">{hint(l)}</p>}
-      <div className="ly-b">
-        {l === "outline" && (
+      <LayerSection
+        name={name}
+        set={row.set}
+        selected={active}
+        off={off}
+        tag={tag}
+        help={hint(l)}
+        onSelect={(on) => onLayer(on ? l : null)}
+        onPlace={active && placeOffered({ hand: row.hand, off, q1 }) ? () => s.placeLayer(l) : undefined}
+        placeLabel="Place from the settings"
+        hand={row.hand}
+        disabled={s.locked}
+      >
+        {active && l === "outline" && (
           <>
-            <Row label="Size"><span className={`ly-val${large && !nr ? " caution" : ""}`}>{nr ? dash : row.set ? row.value.split(" · ")[0] : "not placed yet"}</span></Row>
-            {large && !nr && <p className="ly-note ly-caution" role="status">{SIZE_ROW_WORDS}</p>}
-            <Row label="Offset to the grid">
-              <Stepper label="Offset" value={nr ? dash : p.offset === 0 ? "first grid line" : `${p.offset} ${p.offset === 1 ? "step" : "steps"} in`} minus={!dis && !!b.site && p.offset > 0} plus={!dis && !!b.site && p.offset < OFFSET_MAX} onMinus={() => s.setLayerParams({ offset: p.offset - 1 })} onPlus={() => s.setLayerParams({ offset: p.offset + 1 })} />
-            </Row>
+            <LayerRow label="Size"><span className={`st-ly-val ly-val${large ? " caution" : ""}`}>{row.set ? row.value.split(" · ")[0].replace(" x ", " × ") : "not placed yet"}</span></LayerRow>
+            {large && <p className="st-ly-note ly-note ly-caution" role="status">{SIZE_ROW_WORDS}</p>}
+            <LayerRow label="Offset to the grid">
+              <LayerStepper label="Offset" value={p.offset} shown={p.offset === 0 ? "first grid line" : `${p.offset} ${p.offset === 1 ? "step" : "steps"} in`} min={0} max={OFFSET_MAX} disabled={dis || !b.site} onChange={(v) => s.setLayerParams({ offset: v })} />
+            </LayerRow>
           </>
         )}
-        {l === "cores" && (
+        {active && l === "cores" && (
           <>
-            <Row label="Count">
-              <Stepper label="Cores" value={nr ? dash : cores !== p.cores && !off ? `${cores} of ${p.cores}` : p.cores} minus={!dis && p.cores > 1} plus={!dis && p.cores < CORES_MAX} onMinus={() => s.setLayerParams({ cores: p.cores - 1 })} onPlus={() => s.setLayerParams({ cores: p.cores + 1 })} />
-            </Row>
-            <Row label="Placement"><span className="ly-val" title={placementWord(b) === "inner facades" ? "On the inner facades of the L, the first at its inner corner" : "On the facade with the least sun"}>{nr ? dash : placementWord(b)}</span></Row>
-            {/* IN133: her core types; a pick sets the width and depth to the type's size and places the cores again */}
-            <Row label="Type">
-              <span className="bf-seg ly-types" role="group" aria-label="Core type">
-                {CORE_TYPES.map((t) => (
-                  <button key={t.id} type="button" className={p.coreType === t.id ? "on" : ""} aria-pressed={p.coreType === t.id} disabled={dis} onClick={() => p.coreType !== t.id && s.setLayerParams({ coreType: t.id })} title={typeTitle(t.id)}>
-                    {CORE_TYPE_SHORT[t.id].replace(/^Type /, "")}
-                  </button>
-                ))}
-              </span>
-            </Row>
+            <LayerRow label="Count">
+              <LayerStepper label="Cores" value={p.cores} shown={cores !== p.cores && !off ? `${cores} of ${p.cores}` : p.cores} min={1} max={CORES_MAX} disabled={dis} onChange={(v) => s.setLayerParams({ cores: v })} />
+            </LayerRow>
+            <LayerRow label="Placement" title={placementWord(b) === "inner facades" ? "On the inner facades of the L, the first at its inner corner" : "On the facade with the least sun"}>{placementWord(b)}</LayerRow>
+            {/* IN133: the core types; a pick sets the width and depth to the type's size and places the cores again */}
+            <LayerRow label="Type">
+              <LayerChoice label="Core type" value={p.coreType} disabled={dis} onPick={(id) => s.setLayerParams({ coreType: id })} options={CORE_TYPES.map((t) => ({ id: t.id, label: CORE_TYPE_SHORT[t.id].replace(/^Type /, ""), title: typeTitle(t.id) }))} />
+            </LayerRow>
             {/* IN103: the cores' size, along the facade and into the building, on the grid */}
-            <Row label="Width">
-              <Stepper label="Core width" value={nr ? dash : `${dimText(p.coreSize.width)} m`} minus={!dis && p.coreSize.width > CORE_SIZE_MIN + 1e-6} plus={!dis && p.coreSize.width < CORE_SIZE_MAX - 1e-6} onMinus={() => s.setLayerParams({ coreSize: { ...p.coreSize, width: p.coreSize.width - GRID_STEP } })} onPlus={() => s.setLayerParams({ coreSize: { ...p.coreSize, width: p.coreSize.width + GRID_STEP } })} />
-            </Row>
-            <Row label="Depth">
-              <Stepper label="Core depth" value={nr ? dash : `${dimText(p.coreSize.depth)} m`} minus={!dis && p.coreSize.depth > CORE_SIZE_MIN + 1e-6} plus={!dis && p.coreSize.depth < CORE_SIZE_MAX - 1e-6} onMinus={() => s.setLayerParams({ coreSize: { ...p.coreSize, depth: p.coreSize.depth - GRID_STEP } })} onPlus={() => s.setLayerParams({ coreSize: { ...p.coreSize, depth: p.coreSize.depth + GRID_STEP } })} />
-            </Row>
-            {sizeDiffers(p.coreType, p.coreSize) && <p className="ly-note ly-typesize">{sizeDiffers(p.coreType, p.coreSize)}</p>}
-            {!off && cores !== p.cores && <p className="ly-note">{cores} of {p.cores} placed: no room for more, or removed by hand.</p>}
+            <LayerRow label="Width">
+              <LayerStepper label="Core width" value={p.coreSize.width} shown={`${dimText(p.coreSize.width)} m`} step={GRID_STEP} min={CORE_SIZE_MIN} max={CORE_SIZE_MAX} disabled={dis} onChange={(v) => s.setLayerParams({ coreSize: { ...p.coreSize, width: v } })} />
+            </LayerRow>
+            <LayerRow label="Depth">
+              <LayerStepper label="Core depth" value={p.coreSize.depth} shown={`${dimText(p.coreSize.depth)} m`} step={GRID_STEP} min={CORE_SIZE_MIN} max={CORE_SIZE_MAX} disabled={dis} onChange={(v) => s.setLayerParams({ coreSize: { ...p.coreSize, depth: v } })} />
+            </LayerRow>
+            {sizeDiffers(p.coreType, p.coreSize) && <LayerNote>{sizeDiffers(p.coreType, p.coreSize)}</LayerNote>}
+            {!off && cores !== p.cores && <LayerNote>{cores} of {p.cores} placed: no room for more, or removed by hand.</LayerNote>}
           </>
         )}
-        {l === "supports" && (
+        {active && l === "supports" && (
           <>
-            <Row label="Max. span">
-              <Stepper label="Max. span" value={nr ? dash : `${dimText(p.supports.span)} m`} minus={!dis && p.supports.span > SPAN_MIN + 1e-6} plus={!dis && p.supports.span < SPAN_MAX - 1e-6} onMinus={() => s.setLayerParams({ supports: { span: p.supports.span - GRID_STEP } })} onPlus={() => s.setLayerParams({ supports: { span: p.supports.span + GRID_STEP } })} />
-            </Row>
-            <Row label="Points">
-              <span className="ly-val">
-                {nr ? dash : off ? "none yet" : b.supportPoints.length}
-                {s.overSpacedIds.size ? <span className="ly-far"> · {s.overSpacedIds.size} too far apart</span> : null}
-              </span>
-            </Row>
+            <LayerRow label="Max. span">
+              <LayerStepper label="Max. span" value={p.supports.span} shown={`${dimText(p.supports.span)} m`} step={GRID_STEP} min={SPAN_MIN} max={SPAN_MAX} disabled={dis} onChange={(v) => s.setLayerParams({ supports: { span: v } })} />
+            </LayerRow>
+            <LayerRow label="Points">{`${b.supportPoints.length}${s.overSpacedIds.size ? ` · ${s.overSpacedIds.size} too far apart` : ""}`}</LayerRow>
           </>
         )}
-        {placeOffered({ hand: row.hand, off, q1 }) && (
-          <div className="ly-pr">
-            {/* the hand adjustments stand in the title's note, unless that says "editing on the plan" */}
-            <span className="ly-hand">{active ? row.hand : ""}</span>
-            <button type="button" className="ly-link" disabled={s.locked} onClick={(e) => { e.stopPropagation(); s.placeLayer(l); }} title={row.hand ? `The ${name.toLowerCase()} placed again from the settings: the hand adjustments go (one Ctrl+Z brings them back)` : `The ${name.toLowerCase()} placed again from the settings (one Ctrl+Z brings the last ones back)`}>
-              Place from the settings
-            </button>
-          </div>
-        )}
-        {active && row.change && <p className={`ly-change${row.keeps ? "" : " new"}`}>{row.change}</p>}
-      </div>
-    </section>
+        {active && row.change && <LayerNote strong={!row.keeps}>{row.change}</LayerNote>}
+      </LayerSection>
+    </div>
   );
 }
 
@@ -296,13 +241,4 @@ function hint(l: Layer): string {
 function stepFacts(s: Building): StepFacts {
   const b = s.building;
   return { site: !!b.site, contour: b.shapes.some((x) => x.kind === "contour"), cores: b.shapes.filter((x) => x.kind === "core").length, supports: b.supportPoints.length };
-}
-
-/** The done mark's check (the board's: a clay disc, the check in white). */
-function CheckIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 12.5l4.5 4.5L19 7.5" />
-    </svg>
-  );
 }

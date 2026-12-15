@@ -225,9 +225,13 @@ function run(calls: ((s: Building) => void)[] = []): Building {
 
 test("the Building tab: a Base row with the base in words and its Set in 3D", () => {
   const site = (cut?: SiteRef["cut"]): SiteRef => ({ id: "berlin", buildings: ["x"], anchor: { x: 0, z: 0 }, bearingDeg: 90, roofHeight: 16, northDeg: 0, setback: "first-grid-line", roof: [[[0, 0], [16.6, 0], [16.6, 8.4], [0, 8.4]]], address: "Mendelstraße 13", ...(cut ? { cut } : {}) });
-  const tab = (st: SiteRef) => renderToString(createElement(BuildingTab, { s: run([(s) => s.setBuilding((b) => ({ ...b, site: st }))]), shown: null, buildings: [], changed: null, onFind: () => undefined }));
+  const tab = (st: SiteRef) => renderToString(createElement(BuildingTab, { s: run([(s) => s.setBuilding((b) => ({ ...b, site: st }))]), onFind: () => undefined, siteOpen: true }));
   const html = tab(site({ base: 16, top: 19.2, at: "eaves" }));
-  assert.match(html, /<span class="k">Base<\/span><span class="v" data-row="base">16\.0\sm, pitched roof removed<\/span><button type="button" class="a"[^>]*>Set in 3D<\/button>/);
+  assert.match(html, /<span class="st-ly-label">Base<\/span><span class="st-ly-val" data-row="base">16\.0\sm, pitched roof removed<\/span>/);
+  assert.match(html, /<button type="button" class="st-btn st-btn--secondary st-btn--sm"[^>]*><svg[^>]*>.*?<\/svg>\s*Set in 3D<\/button>/, "an action with ui's look and a leading icon");
+  const folded = renderToString(createElement(BuildingTab, { s: run([(s) => s.setBuilding((b) => ({ ...b, site: site() }))]), onFind: () => undefined, siteOpen: false }));
+  assert.match(folded, /<span class="st-row-title">Site<\/span><span class="st-row-sum">Mendelstraße 13<\/span>/, "folded: the address as the summary");
+  assert.ok(!folded.includes("Set in 3D"));
   assert.match(tab({ ...site(), roofHeight: 19.2 }), /data-row="base">19\.2\sm, flat roof</);
   assert.doesNotMatch(html, /m high/, "the building's line no longer says the roof's height");
 });

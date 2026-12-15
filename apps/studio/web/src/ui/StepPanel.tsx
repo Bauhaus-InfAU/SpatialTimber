@@ -17,6 +17,7 @@ import type { Caller, Pending, StepsData } from "../studio/steps";
 import { answerOrder } from "../studio/answerOrder";
 import { PLACED_READING } from "../studio/pipeline";
 import { OVER, RAMP, onStructure, setStructure, structureNow } from "../parts/structureLayer";
+import { ValueRow } from "@spatialtimber/ui";
 
 // ── the data: read, polled while a run works, the runs started ──
 
@@ -286,19 +287,20 @@ function Structure({ ctl, switches, onSwitch }: StepNumbersProps) {
         {!note && data.note && <p className="sn-sp-note">{data.note}</p>}
         {!note && !data.note && !running && !has && ss.state !== "failed" && ss.state !== "skipped" && <p className="sn-sp-quiet">No structure run yet.</p>}
       </div>
-      <div className="sn-sp-switches">
-        <label className={`st-toggle${has && read.current ? "" : " off"}`}>
-          <input type="checkbox" checked={switches.light} onChange={(e) => onSwitch("light", e.target.checked)} />
-          <span className="track" />
-          <span className="sn-sp-swatch hollow" />
-          walls that do not carry
-        </label>
-        <label className={`st-toggle${has && read.current ? "" : " off"}`}>
-          <input type="checkbox" checked={switches.util} onChange={(e) => onSwitch("util", e.target.checked)} />
-          <span className="track" />
-          <span className="sn-sp-ramp" style={{ background: `linear-gradient(90deg, ${RAMP.map(([v, c]) => `${c} ${Math.round((v / 1.05) * 100)}%`).join(", ")}, ${RAMP[RAMP.length - 1][1]} 95%, ${OVER} 95%)` }} />
-          utilisation
-        </label>
+      {/* the two layers of the plan, each a value row with its switch (the panels' proposal C) */}
+      <div className="st-rows sn-sp-switches">
+        <ValueRow label={<><span className="sn-sp-swatch hollow" /> walls that do not carry</>}>
+          <label className={`st-toggle${has && read.current ? "" : " off"}`}>
+            <input type="checkbox" checked={switches.light} aria-label="walls that do not carry" onChange={(e) => onSwitch("light", e.target.checked)} />
+            <span className="track" />
+          </label>
+        </ValueRow>
+        <ValueRow label={<><span className="sn-sp-ramp" style={{ background: `linear-gradient(90deg, ${RAMP.map(([v, c]) => `${c} ${Math.round((v / 1.05) * 100)}%`).join(", ")}, ${RAMP[RAMP.length - 1][1]} 95%, ${OVER} 95%)` }} /> utilisation</>}>
+          <label className={`st-toggle${has && read.current ? "" : " off"}`}>
+            <input type="checkbox" checked={switches.util} aria-label="utilisation" onChange={(e) => onSwitch("util", e.target.checked)} />
+            <span className="track" />
+          </label>
+        </ValueRow>
       </div>
     </>
   );

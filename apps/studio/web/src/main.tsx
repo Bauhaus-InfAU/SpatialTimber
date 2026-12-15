@@ -19,7 +19,6 @@ import "./styles/editor.css";
 import "./styles/research.css";   // the research sheet (AP69, H167)
 import "./styles/steps.css";   // the step bar and the panel of steps 3 and 4 (T022, H226)
 import "./styles/round2.css";   // the layout of review round 2: the bar, the two panels, the chat line (IN79, H288)
-import "./styles/mix.css";   // the Mix tab of the Design Brief (IN82 part 1, H306)
 import "./styles/theme.css";   // the dark theme (default) and the light one (IN79, H288)
 import "./styles/ribbon.css";   // the ribbon: the steps as linked functions (IN83, H316)
 import "./styles/options.css";   // Options over the plan (IN83, H316)
