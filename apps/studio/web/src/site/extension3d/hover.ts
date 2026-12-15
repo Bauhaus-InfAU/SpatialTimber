@@ -79,14 +79,5 @@ export function pickSlab<H extends SlabHit>(hits: readonly H[]): H | null {
   return firstSolid(hits, (h) => (h.slab === "solid" ? "solid" : h.slab === "facade" ? "through" : null));
 }
 
-/** A click outside the building (the ground, the city, empty space; not a drag): one step back, as the architect asked
- *  (2026-12-15): selected rooms go back to their apartments; apartments to no selection. */
-export function stepBack<T extends { apartment: string; room: unknown | null }>(sel: readonly T[]): T[] {
-  if (!sel.some((s) => s.room !== null)) return [];
-  const out: T[] = [];
-  for (const s of sel) if (!out.some((o) => o.apartment === s.apartment)) out.push({ ...s, room: null });
-  return out;
-}
-
 /** Whether a pointer's press and release lie close enough for a click (an orbit's drag is none). */
 export const isClick = (down: readonly [number, number] | null, up: readonly [number, number], px = 4): boolean => !!down && Math.hypot(up[0] - down[0], up[1] - down[1]) <= px;

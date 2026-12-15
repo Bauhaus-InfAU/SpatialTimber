@@ -14,7 +14,7 @@ import type { Quad } from "../src/site/extension3d/core";
 import { buildExtension, EXT_M, storeysShown, unfurnishedOf, wallSlabs } from "../src/site/extension3d/build";
 import type { ExtLayer } from "../src/site/extension3d/build";
 import type { StoreysData } from "../src/site/storeysData";
-import { firstSolid, hitAlong, isClick, pickSlab, stepBack, tipOf, typeWords } from "../src/site/extension3d/hover";
+import { firstSolid, hitAlong, isClick, pickSlab, tipOf, typeWords } from "../src/site/extension3d/hover";
 import { previewColours, previewOf } from "../src/site/extension3d/detail";
 import type { See } from "../src/site/extension3d/hover";
 import { pick } from "../src/studio/context";
@@ -474,11 +474,7 @@ test("every storey shown: a click on any storey's apartment selects it; a ghost 
   assert.equal(hitAlong([-0.6, 1.2, 6], [1, -0.2, 0], 0, model), null, "farther out, nothing");
 });
 
-test("a click outside the building steps back: rooms to their apartments, apartments to none; a drag is no click", () => {
-  const r = { key: "r1", type: "Bedroom" };
-  assert.deepEqual(stepBack([{ apartment: "A", room: r, design: null }, { apartment: "A", room: { key: "r2" }, design: null }, { apartment: "B", room: null, design: null }]), [{ apartment: "A", room: null, design: null }, { apartment: "B", room: null, design: null }]);
-  assert.deepEqual(stepBack([{ apartment: "A", room: null, design: null }]), []);
-  assert.deepEqual(stepBack([]), []);
+test("a click outside the building: a drag is no click", () => {
   assert.ok(isClick([100, 100], [102, 103]));
   assert.ok(!isClick([100, 100], [130, 100]), "an orbit");
   assert.ok(!isClick(null, [100, 100]));

@@ -26,7 +26,7 @@ import { overlayLineNow, shownLine, subscribeOverlayLine } from "../../ui/usePer
 import { litNow } from "../../studio/perfBrush";
 import { onStructure, structureNow } from "../../parts/structureLayer";
 import { buildExtension, EXT_M, Writer, storeysShown, wallSlabs } from "./build";
-import { firstSolid, hitAlong, isClick, pickSlab, stepBack, tipOf } from "./hover";
+import { firstSolid, hitAlong, isClick, pickSlab, tipOf } from "./hover";
 import type { See } from "./hover";
 import { colours, dashColour, unitAt } from "./colours";
 import { buildDetail, detailedOf, previewColours, previewOf, wallsOf } from "./detail";
@@ -570,8 +570,8 @@ export function Extension3D({ built, frame, spread, sel, data, busy }: {
       {d.glass && <mesh geometry={d.glass} material={mats.glass} raycast={noRaycast} renderOrder={2} />}
     </group>
   );
-  // a click outside the building (the ground, the city, empty space; not an orbit's drag): one step back (hover.ts
-  // stepBack). R3F calls onPointerMissed on the root when a click hits none of the extension's faces.
+  // a click outside the building (the ground, the city, empty space; not an orbit's drag) lets the selection go, exactly as
+  // Esc does (the architect, 2026-12-15: both work the same). R3F calls onPointerMissed on the root when a click hits none of the extension's faces.
   const downAt = useRef<[number, number] | null>(null);
   useEffect(() => {
     const el = gl.domElement;
@@ -585,7 +585,7 @@ export function Extension3D({ built, frame, spread, sel, data, busy }: {
     if (missedBy.current === e) return;
     missedBy.current = e;
     if (busy.current || e.type !== "click" || !isClick(downAt.current, [e.clientX, e.clientY])) return;
-    if (data.selection.length) data.onSelect(stepBack(data.selection));
+    if (data.selection.length) data.onSelect([]);
   };
   const dash = T.apartmentLine;
   const white = dashColour(T);
