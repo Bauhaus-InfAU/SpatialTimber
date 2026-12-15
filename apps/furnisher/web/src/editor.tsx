@@ -4,7 +4,7 @@
 // the variant into this session's rules (the Furnishing rules panel); nothing is written anywhere, Start over drops it.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent as RME, PointerEvent as RPE, ReactElement } from "react";
-import { Icon, PlanDimension, Section, ZoomCanvas } from "@spatialtimber/ui";
+import { Icon, IconButton, PlanDimension, Section, Tag, ZoomCanvas } from "@spatialtimber/ui";
 import type { Pt, Rules, Variant } from "./engine/types";
 import { entryOf, frameOf, loc } from "./rules";
 import { pieceName } from "./model";
@@ -291,7 +291,7 @@ export function EditorInspector({ ed }: { ed: EditorState }) {
         {fe ? <div className="fu-ins-row"><Num label="W" value={fe.u1 - fe.u0} onCommit={(v) => ed.setD({ ...d, free: resize(d.free, v, fe.t1 - fe.t0) }, true)} /><Num label="D" value={fe.t1 - fe.t0} onCommit={(v) => ed.setD({ ...d, free: resize(d.free, fe.u1 - fe.u0, v) }, true)} /><span className="fu-muted fu-small">{d.free.length} corners</span></div> : null}
         <p className="fu-muted fu-small">The space the piece needs clear around it. Any outline: draw it with Free area, or drag its corners.</p></Section>
       <Section title="Against a wall" look="label" fold summary={wl?.length === 2 ? "one wall" : wl?.length === 3 ? "corner" : "not set"}>
-        <div className="fu-ins-row"><span className={"fu-ins-chip" + (wl?.length === 2 ? " on" : "")}>One wall</span><span className={"fu-ins-chip" + (wl?.length === 3 ? " on" : "")}>Corner</span></div>
+        <div className="fu-ins-row"><Tag title="One wall edge makes a piece against one wall, two edges that meet a corner piece">{wl?.length === 2 ? "One wall" : wl?.length === 3 ? "Corner" : "No wall edge yet"}</Tag></div>
         <p className="fu-muted fu-small">With Wall edge, click the edge of the free area that stands on the wall; two edges that meet make a corner piece. Whether a piece may stand free (the dining table) is set in the engine per piece, not here.</p></Section>
       <Section title="Body" look="label" fold summary={wd(be)}>
         {be ? <div className="fu-ins-row"><Num label="W" value={be.u1 - be.u0} onCommit={(v) => ed.setD({ ...d, body: resize(d.body, v, be.t1 - be.t0) }, true)} /><Num label="D" value={be.t1 - be.t0} onCommit={(v) => ed.setD({ ...d, body: resize(d.body, be.u1 - be.u0, v) }, true)} /></div> : null}
@@ -299,8 +299,8 @@ export function EditorInspector({ ed }: { ed: EditorState }) {
       <Section title="Lines" look="label" fold summary={`${d.lines.length} shape${d.lines.length === 1 ? "" : "s"}`}>
         <div className="fu-ins-row"><span className="fu-small">{d.lines.length} shape{d.lines.length === 1 ? "" : "s"}</span>{se ? <span className="fu-small fu-clay">1 selected</span> : null}</div>
         {se && s?.kind === "line" ? <div className="fu-ins-row"><Num label="W" value={se.u1 - se.u0} onCommit={(v) => ed.setD({ ...d, lines: d.lines.map((l, i) => (i === s.i ? { ...l, pts: resize(l.pts, v, se.t1 - se.t0) } : l)) }, true)} /><Num label="D" value={se.t1 - se.t0} onCommit={(v) => ed.setD({ ...d, lines: d.lines.map((l, i) => (i === s.i ? { ...l, pts: resize(l.pts, se.u1 - se.u0, v) } : l)) }, true)} />
-          <button className="fu-icon-btn" title="Duplicate" onClick={() => { ed.setD({ ...d, lines: [...d.lines, { ...d.lines[s.i], pts: d.lines[s.i].pts.map((p) => [r4(p[0] + 0.1), r4(p[1] + 0.1)] as Pt) }] }, true); ed.setSel({ kind: "line", i: d.lines.length }); }}><Icon name="duplicate" /></button>
-          <button className="fu-icon-btn" title="Delete" onClick={() => { ed.setD({ ...d, lines: d.lines.filter((_, i) => i !== s.i) }, true); ed.setSel(null); }}><Icon name="bin" /></button></div> : null}
+          <IconButton icon="duplicate" label="Duplicate" onClick={() => { ed.setD({ ...d, lines: [...d.lines, { ...d.lines[s.i], pts: d.lines[s.i].pts.map((p) => [r4(p[0] + 0.1), r4(p[1] + 0.1)] as Pt) }] }, true); ed.setSel({ kind: "line", i: d.lines.length }); }} />
+          <IconButton icon="bin" label="Delete" tone="danger" onClick={() => { ed.setD({ ...d, lines: d.lines.filter((_, i) => i !== s.i) }, true); ed.setSel(null); }} /></div> : null}
         <p className="fu-muted fu-small">Drawing only: they show the piece on the plan; the engine does not check them.</p></Section>
       <Section title="Check" look="label" fold summary={open ? `${open} to look at` : "all fine"}>
         {ch.items.map((x, i) => <div key={i} className={"fu-chk" + (x.ok && !x.warn ? "" : x.warn ? " warn" : " bad")}><i>{x.ok && !x.warn ? "✓" : "!"}</i><span>{x.text}</span></div>)}

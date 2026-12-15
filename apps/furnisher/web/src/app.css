@@ -15,7 +15,6 @@
 .fu-context-title { font-size: 12.5px; font-weight: 600; }
 .fu-context-row { display: flex; align-items: center; gap: 6px; }
 .fu-context .fu-small { white-space: normal; max-width: 300px; }
-.fu-seg-sm button { font-size: 11.5px; padding: 0 8px; }
 .fu-mono { font-family: var(--st-mono); font-size: 12.5px; min-width: 58px; text-align: center; }
 .fu-note-hint { color: var(--st-ink); border-color: var(--st-clay); }
 
@@ -246,9 +245,6 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-pc-i { font-family: var(--st-mono); font-size: 10.5px; color: var(--st-gray); }
 .fu-pc-head { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
 .fu-pc-head b { flex: 1; }
-.fu-icon-btn { appearance: none; border: 0; background: none; padding: 3px; border-radius: 5px; color: var(--st-gray); cursor: pointer; display: inline-flex; }
-.fu-icon-btn:hover { background: var(--st-hair); color: var(--st-ink); }
-.fu-icon-btn svg { width: 14px; height: 14px; }
 .fu-num { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 6px; border-radius: 6px; background: var(--st-paper); border: 1px solid var(--st-line); font-family: var(--st-mono); font-size: 10px; color: var(--st-gray); }
 .fu-num:focus-within { border-color: var(--st-clay); }
 .fu-num input { width: 34px; border: 0; background: none; color: var(--st-ink); font: 11px var(--st-mono); text-align: right; padding: 0; outline: none; }
@@ -269,7 +265,6 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-howoge { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--st-r-md); background: var(--st-hair); color: var(--st-ink); text-decoration: none; font-size: 12px; }
 .fu-howoge svg { width: 15px; height: 15px; }
 .fu-howoge:hover { box-shadow: inset 0 0 0 1px var(--st-line); }
-.fu-chip-custom { color: var(--st-clay); }
 
 /* ---- variant editor (2026-12-11) ----------------------------------------------------------------------- */
 .fu-vtile-edit { appearance: none; border: 0; cursor: pointer; text-align: left; color: inherit; font: inherit; }
@@ -312,8 +307,6 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-ins section { display: flex; flex-direction: column; gap: 7px; }
 .fu-ins-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .fu-ins-row .fu-num input { width: 40px; }
-.fu-ins-chip { height: 24px; padding: 0 10px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 11.5px; background: var(--st-hair); color: var(--st-ink-2); }
-.fu-ins-chip.on { color: var(--st-ink); font-weight: 600; }
 .fu-chk { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.4; color: var(--st-ink-2); }
 .fu-chk i { flex: none; width: 16px; height: 16px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 700 10px var(--st-mono); font-style: normal; background: var(--st-hair); color: var(--st-ink); }
 .fu-chk.warn i { background: color-mix(in srgb, var(--st-warn) 20%, transparent); color: var(--st-warn); }
@@ -357,8 +350,6 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-ptable tr.on td:nth-child(2) b { color: var(--st-sel-ink); }
 .fu-vtile-dim { font: 500 11px var(--st-mono); color: var(--st-ink); }
 .fu-newvar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; position: relative; }
-.fu-seg-sm span { padding: 4px 10px; border-radius: 999px; font-size: 11.5px; color: var(--st-ink-2); cursor: default; }
-.fu-seg-sm span.active { background: var(--st-ink); color: var(--st-paper); }
 
 /* three variants in a row, as on board R1 */
 .fu-vtiles { gap: 6px; } .fu-vtile { width: 66px; } .fu-vtile-free { font-size: 9.5px; white-space: nowrap; }

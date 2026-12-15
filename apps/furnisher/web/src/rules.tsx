@@ -5,7 +5,7 @@
 // and placement order (the engine's code is unchanged), weights are applied to the engine's per-piece points in the app.
 import { useEffect, useState } from "react";
 import { SCORE_SECTION } from "./how";
-import { FoldRow, Icon, roomGroup, openHowItWorks } from "@spatialtimber/ui";
+import { FoldRow, Icon, IconButton, Tag, roomGroup, openHowItWorks } from "@spatialtimber/ui";
 import type { LibEntry, Pt, Rules, Variant } from "./engine/types";
 import { VariantSvg } from "./score";
 import { pieceName } from "./model";
@@ -174,8 +174,8 @@ export function RulesPanel({ base, rules, weights, apt, pdf, onRules, onWeights,
                       <div key={name} className="fu-pc open">
                         <div className="fu-pc-head"><span className="fu-pc-i">{si + 1}</span><b>{ni ? `or ${pieceName(name)}` : pieceName(name)}</b>
                           {ni === 0 ? <NumIn label="Weight" unit="%" min={0} max={100} value={w[si] * 100} onCommit={(v) => setWeight(rm.key, n, si, v)} /> : <span className="fu-muted fu-small">alternative, same step</span>}
-                          <button className="fu-icon-btn" onClick={() => remove(rm.key, si, name)} title={`Take the ${pieceName(name).toLowerCase()} out of the ${rm.label.toLowerCase()}`} aria-label="Remove the piece"><Icon name="x" /></button>
-                          <button className="fu-icon-btn" onClick={() => setPiece(null)} aria-label="Close the piece"><Icon name="chevron" /></button>
+                          <IconButton icon="x" tone="danger" label={`Take the ${pieceName(name).toLowerCase()} out of the ${rm.label.toLowerCase()}`} onClick={() => remove(rm.key, si, name)} />
+                          <IconButton icon="chevron" label="Close the piece" onClick={() => setPiece(null)} />
                         </div>
                         <span className="fu-muted fu-small">Variants, in order of preference</span>
                         <div className="fu-vtiles">
@@ -195,7 +195,7 @@ export function RulesPanel({ base, rules, weights, apt, pdf, onRules, onWeights,
                         </div>
                         {fb ? <span className="fu-small"><b className="fu-clay">If none fits:</b> the dashed one, a smaller piece, {r.fallbacks.penaltyPoints} points off the room.</span> : null}
                         <div className="fu-newvar">
-                          <div className="st-seg fu-seg-sm" title="How the engine places it (its placing rules; not a setting)"><span className={place === "against a wall" ? "active" : ""}>Against a wall</span><span className={place === "free standing" ? "active" : ""}>Free standing</span></div>
+                          <Tag title="How the engine places it (its placing rules; not a setting)">{place === "free standing" ? "Free standing" : "Against a wall"}</Tag>
                           <button className="st-btn st-btn--ghost st-btn--sm" onClick={() => setNewMenu(newMenu === name ? null : name)} aria-expanded={newMenu === name}><Icon name="plus" /><span>Variant</span></button>
                           {newMenu === name ? (
                             <div className="fu-newvar-menu" role="menu">
