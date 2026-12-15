@@ -3,20 +3,19 @@
    MixEditor, PerformanceCard, ShareBars, SplitBar, Tag, ChangedDot); this sheet only places them: gaps, a sized
    picture, the indent of rows in a row. ui's tokens only, no colour of its own. Loaded last (src/main.tsx). */
 
-/* ── the frame: ui's side panel in the studio's own grid (ui/SidePanel.tsx) ── */
-.sn-work > .sn-panel { z-index: 6; }
-.sn-work > .sn-panel-left { grid-column: 1; justify-self: start; }
-.sn-work > .sn-panel-right { grid-column: 3; justify-self: end; }
-.sn-work > .sn-panel[data-over] { z-index: 30; }
-.sn-panel .st-side-body { overscroll-behavior: contain; }
+/* ── the frame: ui's SidePanel at both ends of ui's st-frame row, the plan between ── */
+.sn-work.st-frame > .sn-mid { flex: 1 1 0; }
+.sn-work > .st-side { z-index: 6; }
+.sn-work > .st-side[data-over] { z-index: 30; }
+.sn-work > .st-side .st-side-body { overscroll-behavior: contain; }
 
 /* ── both panels: the sections under each other ── */
 .sn-brief, .sn-perf { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 /* rows inside an open row: set in from the row's chevron */
-.sn-panel .st-row-body:has(> .st-rows), .sn-panel .st-row-body:has(> .bp-file), .sn-panel .st-row-body:has(> .ms-rows) { padding-left: 12px; }
+.sn-work > .st-side .st-row-body:has(> .st-rows), .sn-work > .st-side .st-row-body:has(> .bp-file), .sn-work > .st-side .st-row-body:has(> .ms-rows) { padding-left: 12px; }
 /* an open row shows its whole title */
-.sn-panel .st-row[data-open] > .st-row-top .st-row-title, .sn-panel .st-row[data-open] > .st-row-head .st-row-title { white-space: normal; }
-.sn-panel .st-btn--sm { box-sizing: border-box; }
+.sn-work > .st-side .st-row[data-open] > .st-row-top .st-row-title, .sn-work > .st-side .st-row[data-open] > .st-row-head .st-row-title { white-space: normal; }
+.sn-work > .st-side .st-btn--sm { box-sizing: border-box; }
 
 /* ── the Design Brief ── */
 /* a line over the sections: the agent at work, a version that is not the one drawn, a locked version */
@@ -42,8 +41,8 @@
 .bp-loose { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 /* every action in the panels is ui's small secondary button, also inside a sentence */
 .bp-addbtn { align-self: flex-start; }
-.sn-panel p > .st-btn--sm, .sn-panel .bp-hint > .st-btn--sm { display: inline-flex; vertical-align: baseline; margin: 2px 0; }
-.sn-panel .sn-standard { padding: 0; margin: 0; font-size: var(--st-fs-panel-text); line-height: 1.45; color: var(--st-ink-2); }
+.sn-work > .st-side p > .st-btn--sm, .sn-work > .st-side .bp-hint > .st-btn--sm { display: inline-flex; vertical-align: baseline; margin: 2px 0; }
+.sn-work > .st-side .sn-standard { padding: 0; margin: 0; font-size: var(--st-fs-panel-text); line-height: 1.45; color: var(--st-ink-2); }
 /* the criteria's state under the section's head: a plain line */
 .st-sec-note .sn-crit-state { margin: 0; padding: 0; background: transparent; color: inherit; font-size: inherit; }
 

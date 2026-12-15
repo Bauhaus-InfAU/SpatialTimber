@@ -66,7 +66,7 @@
 .sn-views .c { font: 500 11px var(--st-mono); margin-left: 6px; opacity: .75; }
 
 /* the work area: the brief, the plan, the performance */
-.sd-body.sn-work { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: var(--lw, 320px) minmax(0, 1fr) var(--rw, 340px); gap: 0; --bp-right: calc(var(--rw, 340px) + 8px); --bp-w: min(560px, 44vw); }
+.sd-body.sn-work { position: relative; flex: 1; min-height: 0; display: flex; gap: 0; --bp-right: calc(340px + 8px); --bp-w: min(560px, 44vw); }
 .sn-work > .sn-mid { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 0; background: var(--sn-canvas); }
 .sn-work > .sn-mid > .sd-centre { flex: 1; min-height: 0; }
 .sn-work .sn-mid .sd-viewer { border: 0; border-radius: 0; box-shadow: none; background: var(--sn-canvas); }

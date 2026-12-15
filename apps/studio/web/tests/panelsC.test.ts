@@ -331,11 +331,23 @@ test("a goal is a tag on the measure it aims at (the panel's reading of the goal
 
 // ── the frame, the Options, what is gone ──
 
-test("the frame: ui's side panel look on the studio's own state; the run button stays in the step bar", () => {
-  const sp = src("ui/SidePanel.tsx");
-  for (const c of ["st-side", "st-side-head", "st-side-title", "st-side-fold", "st-side-body st-scroll", "st-side-grip", "st-side-strip"]) assert.ok(sp.includes(c), c);
-  assert.match(sp, /TODO\(ui\)/, "what ui lacks for AppShell to take over is said in the file");
-  assert.ok(src("ui/PipelineBar.tsx").includes("sb-run") || /Run/.test(src("ui/PipelineBar.tsx")), "the step bar keeps its Run block");
+test("the frame: ui's SidePanel in ui's st-frame row and ui's RunButton inline in the step bar; nothing of the studio's own left", () => {
+  const ui = readdirSync(new URL("../src/ui", import.meta.url)), st = readdirSync(new URL("../src/studio", import.meta.url));
+  assert.ok(!ui.includes("SidePanel.tsx") && !st.includes("panels.ts"), "the local panel and its state are gone");
+  const app = src("ui/App.tsx");
+  assert.match(app, /import \{ SidePanel \} from "@spatialtimber\/ui";/);
+  assert.match(app, /className=\{`sd-body sn-work st-frame\$\{drawerOpen \? " brief-open" : ""\}`\}/);
+  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="left" title="Design Brief" width=\{panelW\.left\} open=\{briefOpen\} onOpen=\{setBriefOpen\} badge=\{briefCount\} mark=\{briefMark\} pulse=\{briefPulse\}>/, "the Brief button opens it, the strip carries the mark and the count, the agent's change pulses it");
+  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" title="Performance" width=\{panelW\.right\}>/);
+  assert.match(app, /const expandBrief = \(\) => setBriefOpen\(true\);/);
+  const bar = src("ui/PipelineBar.tsx");
+  assert.match(bar, /<RunButton \{\.\.\.run\} \/>/, "every prop in one object");
+  assert.match(bar, /look: "inline",/);
+  assert.match(bar, /onPreview: setPv,/, "the studio's own preview of the steps");
+  assert.match(bar, /menu: b\.kind === "running" \? undefined : \{ label: "Where to stop", items: STOP_CHOICES\.map\(\(c\) => \(\{ id: c\.id, label: c\.words \}\)\), value: stopAfter, onChange: \(id\) => p\.onStopAfter\(id as StopAfter\), hint: "For the next press only\." \}/);
+  assert.match(bar, /onBlocked: p\.onNeeds,/);
+  const css = ["pipeline.css", "stepbar.css", "panels.css", "round2.css"].map((f) => src(`styles/${f}`)).join("\n");
+  assert.ok(!/\.(sn-runw|sn-runb|sn-runarr|sn-runmenu|sb-run|sb-run-main|sb-run-ic|sb-run-t|sb-run-more|sn-panel|sn-panel-left|sn-panel-right)(?![\w-])/.test(css), "their rules are gone");
 });
 
 test("the Options list: ui's ranked table and tags, the previewed row with the one selected mark, no colour of its own", () => {

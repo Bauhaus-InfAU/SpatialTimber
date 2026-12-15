@@ -304,7 +304,7 @@ test("apartments without an interior on a floor plan no fill has run on are miss
 // ── the bar and the cards drawn (ui/PipelineBar.tsx, ui/StepCard.tsx) ──
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PipelineBar } from "../src/ui/PipelineBar";
+import { PipelineBar, RUN_STATE } from "../src/ui/PipelineBar";
 import { StepCard } from "../src/ui/StepCard";
 
 const brief = { ready: true, missing: 0, changed: null, line: "ready", title: "", onClick: () => {} };
@@ -321,12 +321,14 @@ test("the bar (D3 round 1: in clay, the Run block at the end of the steps): thre
   // the status in full: no step line is cut (no ellipsis), an out-of-date line carries the ink dot
   assert.match(html, /<span class="st warn">out of date: 3 missing/);
   assert.doesNotMatch(html, /…/);
-  assert.match(html, /class="sn-runw sb-run k-lit"><button type="button" class="sn-runb sb-run-main"[^>]*><span class="sb-run-ic" aria-hidden="true"><svg[\s\S]*?<\/svg><\/span><span class="sb-run-t"><b>Run 2 steps<\/b><small>Apartments, Walls · about 25 to 70 s<\/small>/);
+  // the Run is ui's RunButton, inline at the end of the bar (ui 920fff2), with the studio's words
+  assert.match(html, /<div class="sb-runslot" data-run="lit"[^>]*><div class="st-runbtn-wrap" data-look="inline"><button type="button" class="st-runbtn" data-state="idle" data-look="inline" data-split="">[\s\S]*?<span class="st-runbtn-msg">Run 2 steps<\/span><span class="st-runbtn-detail">Apartments, Walls · about 25 to 70 s<\/span>/);
+  assert.deepEqual(RUN_STATE, { lit: "idle", failed: "failed", blocked: "blocked", running: "running", idle: "done", done: "done", reading: "waiting" });
   assert.match(html, /aria-label="Where to stop"/);
   assert.doesNotMatch(html, /sn-lk|Run all three|Run both|>Generate<|>Fill<|>Optimise</);
   const running = renderToStaticMarkup(createElement(PipelineBar, { ...props, steps: stepStates(f, {}, { plan: ["apartments", "walls"], at: 0, words: "choosing interiors: 6 of 13", fraction: 0.4 }, null), button: runButton(steps, "end", { plan: ["apartments", "walls"], at: 0, words: "choosing interiors: 6 of 13", fraction: 0.4 }, null) }));
-  assert.match(running, /sn-runw sb-run k-running" style="--p:20%"/);
-  assert.match(running, /<b>Stop<\/b><small>Apartments, step 1 of 2<\/small>/);
+  assert.match(running, /<div class="st-runbtn" data-state="running" data-look="inline" role="status" style="--st-run-p:20%">/, "the whole run's fraction, a fill behind the words");
+  assert.match(running, /<span class="st-runbtn-msg">Running<\/span><span class="st-runbtn-detail">Apartments, step 1 of 2<\/span><button type="button" class="st-runbtn-stop"[^>]*aria-label="Stop"/);
   assert.match(running, /class="sn-pst sb-step k-run"[\s\S]*?<span class="st">choosing interiors: 6 of 13<\/span>[\s\S]*?<span class="sb-prog" style="--p:40%"/, "the running step: its words and its progress");
   assert.match(running, /k-wait[\s\S]*waits for Apartments/);
   assert.doesNotMatch(running, /aria-label="Where to stop"/, "no menu while running");
@@ -335,9 +337,9 @@ test("the bar (D3 round 1: in clay, the Run block at the end of the steps): thre
   assert.match(v, /<div class="st-seg sb-views" role="tablist" aria-label="What the canvas shows"><button type="button" role="tab" aria-selected="true" class="active">Plan<\/button><button type="button" role="tab" aria-selected="false" class="">3D<\/button><button type="button" role="tab" aria-selected="false" class="">Variants<i>4<\/i><\/button><\/div>/);
   // the Run block in its other states: up to date, done
   const idle = renderToStaticMarkup(createElement(PipelineBar, { ...props, button: runButton(stepStates(base(), {}, null, null), "end", null, null) }));
-  assert.match(idle, /sb-run k-idle[\s\S]*<b>Up to date<\/b><small>every step is current<\/small>/);
+  assert.match(idle, /data-run="idle"[\s\S]*class="st-runbtn" data-state="done" data-look="inline" data-split="" disabled="" aria-disabled="true"[\s\S]*<span class="st-runbtn-msg">Up to date<\/span><span class="st-runbtn-detail">every step is current<\/span>/);
   const done = renderToStaticMarkup(createElement(PipelineBar, { ...props, button: runButton(stepStates(base(), {}, null, null), "end", null, null, null, { ms: 28000, words: "42 options; S2 (G4-2) in use, the first of 42 floor plans" }) }));
-  assert.match(done, /sb-run k-done[\s\S]*<b>Done in 28 s<span class="sb-wide"> · 42 options<\/span><\/b><small><span class="sb-narrow">42 options · <\/span>S2 \(G4-2\) in use, the first of 42 floor plans<\/small>/, "on a narrow bar the number of options moves under the title");
+  assert.match(done, /data-run="done"[\s\S]*data-state="done"[\s\S]*<span class="st-runbtn-msg">Done in 28 s · 42 options<\/span><span class="st-runbtn-detail">S2 \(G4-2\) in use, the first of 42 floor plans<\/span>/);
 });
 
 test("the cards: one pattern (mixer, a line per criterion with its ×, + Add criterion, the lock line, How it is measured), no presets (H364); Floor's three borders as sliders; the sources as checkboxes, Place as one checkbox with its line; the tolerance 0 to 20", () => {

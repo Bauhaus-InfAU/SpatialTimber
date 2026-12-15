@@ -71,7 +71,8 @@ import type { Step, StepFacts, View } from "../studio/steps";
 import { canvasStep } from "../studio/ribbon";
 import { applyTheme, keepTheme, readTheme } from "../studio/theme";
 import type { Theme } from "../studio/theme";
-import { SidePanel, usePanel } from "./SidePanel";
+import { SidePanel } from "@spatialtimber/ui";
+import { PANEL_APP, panelOpenStored, panelWidth as sidePanelWidth } from "../studio/panelFrame";
 import { DesignBrief } from "./DesignBrief";
 import { SiteLayer, usePrefetch3d, useSiteView } from "../site/SiteLayer";
 import { focusSearch } from "../site/searchBus";
@@ -359,12 +360,13 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // opened, so "Pick another building" finds them at once (site/SiteLayer.tsx prefetch3d)
   usePrefetch3d(!!opened, b.building.site?.id ?? null);
   // the two panels that stay (IN79): the Design Brief on the left, the Performance on the right
-  const briefPanel = usePanel("brief");
-  const perfPanel = usePanel("perf");
+  // (ui's SidePanel in a row of ui's st-frame, ui 920fff2: it keeps its width and, for the Performance, its open state;
+  // the brief's open state is held here, because the Brief button opens a folded brief)
+  const [briefOpen, setBriefOpen] = useState(() => panelOpenStored("left"));
+  const [panelW] = useState(() => { const vw = typeof window === "undefined" ? 1440 : window.innerWidth; return { left: sidePanelWidth("left", vw), right: sidePanelWidth("right", vw) }; });
   // IN93 (H328): opening the Building tab changes nothing on the canvas (no building mode, IN88's goes); the building
   // is edited in its layers (ui/LayerOverlay.tsx) over whatever step the canvas shows
-  const briefOpen = !briefPanel.state.collapsed;
-  const expandBrief = () => briefPanel.set((x) => (x.collapsed ? { ...x, collapsed: false } : x));
+  const expandBrief = () => setBriefOpen(true);
   const openBuildingTab = () => {
     setBriefTab("building");
     expandBrief();
@@ -1390,10 +1392,9 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       {p.infoError && !opened && <div className="st-alert st-alert--warning sn-server">The studio's server does not answer ({p.infoError}).</div>}
       {opened && (
         <div
-          className={`sd-body sn-work${drawerOpen ? " brief-open" : ""}`}
-          style={{ "--lw": `${briefPanel.layout.column}px`, "--rw": `${perfPanel.layout.column}px` } as CSSProperties}
+          className={`sd-body sn-work st-frame${drawerOpen ? " brief-open" : ""}`}
         >
-          <SidePanel id="brief" side="left" title="Design Brief" ctl={briefPanel} count={briefCount} mark={briefMark} pulse={briefPulse}>
+          <SidePanel app={PANEL_APP} side="left" title="Design Brief" width={panelW.left} open={briefOpen} onOpen={setBriefOpen} badge={briefCount} mark={briefMark} pulse={briefPulse}>
             <DesignBrief b={knowledge} building={b} shown={shown} buildings={opened.buildings} onChangeBuilding={openBuildingTab} touched={touched} drawn={drawnAreas} tab={briefTab} ask={briefAsk} bt={briefBt} metBy={metBy} />
           </SidePanel>
           <div ref={midRef} className={`sn-mid${treeOpen ? " tree-open" : ""}`}>
@@ -1596,7 +1597,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
               />
             </div>
           </div>
-          <SidePanel id="perf" side="right" title="Performance" ctl={perfPanel}>
+          <SidePanel app={PANEL_APP} side="right" title="Performance" width={panelW.right}>
             <PerfPanel
               step={step}
               facts={indicatorFacts}

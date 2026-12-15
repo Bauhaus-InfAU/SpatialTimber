@@ -7,7 +7,6 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { LAST_PROJECT_KEY, LOOK3D_KEY, oldKeyOf, panelKey, readKey, THEME_KEY } from "../src/studio/storage";
 import { readTheme } from "../src/studio/theme";
-import { panelKey as panelsPanelKey } from "../src/studio/panels";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -22,7 +21,6 @@ test("the keys carry the studio's name and each has its name before R7", () => {
   assert.deepEqual([THEME_KEY, LOOK3D_KEY, LAST_PROJECT_KEY, panelKey("left")].map(oldKeyOf),
     ["stc.studio-next.theme", "stc.studio-next.look3d", "stc-studio-next:last-project", "stc.studio-next.panel.left"]);
   assert.equal(oldKeyOf("stc.request.q1"), null);
-  assert.equal(panelsPanelKey("right"), "stc.studio.panel.right");
 });
 
 test("an old key's value is taken over once when the new key is missing; the new key wins; the old one stays", () => {
