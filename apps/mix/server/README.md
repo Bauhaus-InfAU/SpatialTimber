@@ -4,7 +4,7 @@ A small Node server (no dependencies), `server.mjs`, on 127.0.0.1:8772.
 
 Start (hub root, Node 20.11.0): `node apps/mix/server/server.mjs`. Build the page first: `npm run build --workspace @spatialtimber/app-mix`.
 
-The engine (`engines/apartment-mix`, commit ec84f0d5) does not run here: it runs in the page, in a Web Worker, bundled at build time from the hub's runtime copy (`web/src/engine/`). At start the server checks that copy's source files against the engine's `manifest.json` and refuses to start when they differ.
+The engine (`engines/apartment-mix`, commit 6691678f) does not run here: it runs in the page, in a Web Worker, bundled at build time from the hub's runtime copy (`web/src/engine/`). At start the server checks that copy's source files against the engine's `manifest.json` and refuses to start when they differ.
 
 Routes:
 

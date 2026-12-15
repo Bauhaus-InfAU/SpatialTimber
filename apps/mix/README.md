@@ -2,7 +2,7 @@
 
 One of the SpatialTimber demonstrator apps. You give a building (outline, stair cores, support columns, storeys) and a target mix of apartment types; the page subdivides every floor into apartments and corridors, many ways, and ranks the whole buildings it finds. Each option is scored on four measures: mix match, furnishable, shape and structure.
 
-The subdivision is a procedure, not a trained model: the apartment mix generator (`engines/apartment-mix`, commit ec84f0d5), used unchanged. It runs in the page, in a Web Worker. The page's "How it works" explains it step by step on one real run.
+The subdivision is a procedure, not a trained model: the apartment mix generator (`engines/apartment-mix`, commit 6691678f), used unchanged. It runs in the page, in a Web Worker. The page's "How it works" explains it step by step on one real run.
 
 ## Layout
 
@@ -60,7 +60,7 @@ The page's model and a headless engine run on the presets (`web/tests`), then th
 
 The "How it works" page states only what these show:
 
-- the engine's code and its README and update notes, `engines/apartment-mix` at ec84f0d5 (`mix.ts`, `combinations.ts`, `variants.ts`, `freeform.ts`, `placement.ts`, `snap.ts`, `frontage.ts`, `middleCorridor.ts`, `walls.ts`, `catalog.ts`);
+- the engine's code and its README and update notes, `engines/apartment-mix` at 6691678f (`mix.ts`, `combinations.ts`, `variants.ts`, `freeform.ts`, `placement.ts`, `snap.ts`, `frontage.ts`, `middleCorridor.ts`, `walls.ts`, `catalog.ts`);
 - the engine repository's specification and method notes (`Apartment_mix_SPEC.md`, `Apartment_mix_HOWTO.md`);
 - `stc/src/stc/floorplan/option_scores.py` for furnishable, shape and the total;
 - `apps/structure/INTERFACE.md` for the structure score and the slab load;

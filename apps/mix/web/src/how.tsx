@@ -351,11 +351,12 @@ export const MIX_HOW: HowPage = {
         { label: "Narrowest part", value: "3.75 m", note: "4.375 m with windows on two sides" },
         { label: "Facade per room", value: "2.5 m", note: "one square to spare on a single run" },
         { label: "Storeys", value: "1 to 6", note: "in this app" },
-        { label: "Cores", value: "up to 4", note: "in this app; all on one long edge" },
+        { label: "Cores", value: "up to 4", note: "in this app; on the long edge of a bar, on the inner edges of an L" },
+        { label: "Outlines", value: "bar or L", note: "an L is cut at its inner corner into two bars, each with its own core" },
         { label: "Options", value: "up to 125", note: "5 floor groups × 25 buildings" },
       ]} />
       <CannotDo items={[
-        { title: "Cores anywhere", text: "It assumes a slab with all cores on one long edge; a courtyard or a core in the middle is outside what it was built for." },
+        { title: "Any outline", text: "It plans a bar, or an L as two bars cut at the inner corner (only the Apartments-first method; each leg needs a core of its own). U, T, courtyard or turned outlines are outside what it was built for." },
         { title: "Different floors", text: "Every storey has the same outline; set-backs, a different ground floor or a roof storey are not modelled." },
         { title: "Interior walls on columns", text: "The snap moves only walls that reach the facade; interior walls and the split between the two rows stay where they were cut." },
         { title: "Structure while cutting", text: "The engine places walls by rules and the column snap; the structural load is measured afterwards, not optimised." },

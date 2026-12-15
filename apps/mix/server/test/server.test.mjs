@@ -20,8 +20,8 @@ test.after(() => { if (srv.exitCode === null) srv.kill(); });
 test("health answers the contract and names the checked engine", async () => {
   const h = await (await fetch(`${BASE}/api/health`)).json();
   assert.equal(h.ok, true); assert.equal(h.app, "mix"); assert.equal(h.gpu, false);
-  assert.equal(h.engine.set, "apartment-mix-ec84f0d");
-  assert.match(h.engine.commit, /^ec84f0d5/);
+  assert.equal(h.engine.set, "apartment-mix-6691678");
+  assert.match(h.engine.commit, /^6691678f/);
   assert.equal(h.studio, undefined);   // no other app is asked
   assert.equal(h.structure.answering, false);
   assert.ok(Array.isArray(h.workers) && h.workers[0].name === "scores worker");

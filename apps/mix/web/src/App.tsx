@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AppShell, PlanDefs, RunButton, TypeLegend, ZoomCanvas, useEngine } from "@spatialtimber/ui";
 import type { MeasureRange } from "@spatialtimber/ui";
-import { BuildingGhosts, BuildingSections, stackBounds, useBuildingSetup } from "@spatialtimber/ui/building";
+import { BuildingGhosts, BuildingSections, L_PRESET, stackBounds, useBuildingSetup } from "@spatialtimber/ui/building";
 import { Engine, Preview } from "./engine/client";
 import { planBuilding } from "./engine/run";
 import type { MixOption, Plan, Progress } from "./engine/run";
@@ -21,6 +21,8 @@ import { MIX_LINKS } from "./links";
 import { MIX_HOW } from "./how";
 
 const START = PRESETS[1];
+// The three buildings offered: the small bar, the slab and the L (the engine plans L-shaped floors as two wings).
+const MIX_PRESETS = [PRESETS[0], PRESETS[1], L_PRESET];
 type Result = { options: MixOption[]; ms: number; gross: number };
 
 export function App() {
@@ -64,7 +66,7 @@ export function App() {
   // the building: the shared setup of ui, the same as the Structure Check's; a drag changes it live, the
   // drop clears the options as every other change does
   const setup = useBuildingSetup({
-    value: b, onChange: (next, how) => (how?.live ? setB(next) : change(next)), disabled: !!running,
+    presets: MIX_PRESETS, value: b, onChange: (next, how) => (how?.live ? setB(next) : change(next)), disabled: !!running,
     onPreset: (p) => setProgram((x) => ({ ...x, floors: p.floors })), onFit: () => setFitKey((f) => f + 1),
     onDrawn: () => setLayer(null), onSelect: setLayer,
   });
