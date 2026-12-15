@@ -4,10 +4,10 @@
 // right, the selected design furnished on the canvas; a switch between the raw and the processed version of every
 // design. One session in memory on the server; nothing is saved, Start over clears it all.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AppShell, ContextMenu, KindLegend, OutlineTools, PlanApartment, PlanSupports, SupportLegend, useEngine, useOutlineEditor } from "@spatialtimber/ui";
+import { AppShell, ContextMenu, Section, KindLegend, OutlineTools, PlanApartment, PlanSupports, SupportLegend, useEngine, useOutlineEditor } from "@spatialtimber/ui";
 import { inRange } from "@spatialtimber/ui";
 import type { EditOutline, MeasureRange, MenuEntry, OutlineShape, Pt, RangeSeries, RoomGroup } from "@spatialtimber/ui";
-import { DaylightUnder, EfficiencyUnder, FurnitureLayer, Head, MEASURES, MeasureOverlay, Performance, PlanDetail, PlanLegend, PlanPager, RoomWaffle, Tile, WindowsUnder, ZoomCanvas, boundsOf, detailLevel, measureFill, withClearRooms } from "./archiveParts";
+import { DaylightUnder, EfficiencyUnder, FurnitureLayer, MEASURES, MeasureOverlay, Performance, PlanDetail, PlanLegend, PlanPager, RoomWaffle, Tile, WindowsUnder, ZoomCanvas, boundsOf, detailLevel, measureFill, withClearRooms } from "./archiveParts";
 import type { Measure, Row } from "./archiveParts";
 import { api, merge } from "./api";
 import type { Design, Mode, Run, Version, View } from "./api";
@@ -221,8 +221,8 @@ function DesignsPanel({ designs, runs, order, mode, sort, setSort, sel, pick, me
         {pending.map((d) => <div key={"p" + d.n} className="lg-wait">processing #{d.n}</div>)}
         {drawing ? <div className="lg-wait">drawing #{drawing.n}</div> : null}
       </div>
-      {failed.length ? <><div className="st-ar-head"><span className="st-ar-lbl">Not valid</span><span className="st-ar-headnote st-ar-mono-v">{failed.length}</span></div>
-        <div className="st-ar-cards lg-off">{failed.map((d) => <Tile key={d.n} plan={d.raw?.plan ?? undefined} tag={short(ver(d, mode)?.why)} value={`#${d.n}`} selected={d.n === sel} onClick={() => pick(d.n)} />)}</div></> : null}
+      {failed.length ? <Section look="label" fold title="Not valid" tag={String(failed.length)} summary={`${failed.length} ${failed.length === 1 ? "design" : "designs"}`}>
+        <div className="st-ar-cards lg-off">{failed.map((d) => <Tile key={d.n} plan={d.raw?.plan ?? undefined} tag={short(ver(d, mode)?.why)} value={`#${d.n}`} selected={d.n === sel} onClick={() => pick(d.n)} />)}</div></Section> : null}
       <div className="st-ar-fill" />
       <p className="st-ar-note">Valid: a plan with the right number of rooms{mode === "processed" ? ", as the studio reads it" : ", counted as the model drew them"}. Every other rule only orders them. Nothing is saved; Start over clears it all.</p>
     </div>
@@ -244,12 +244,13 @@ function PerfPanel({ d, mode, rows, stale, pinned, setPinned, setPreview, follow
     <div className="st-ar-right">
       <div className="st-ar-head"><span className="st-ar-headnote st-ar-headnote--ink">{d.type} · {(p?.area ?? 0).toFixed(0)} m² · #{d.n} · run {d.run}</span></div>
       <p className="st-ar-note lg-times">Drawn by the model in {d.sample_s.toFixed(1)} s{d.processed?.seconds != null ? `, processed in ${d.processed.seconds.toFixed(1)} s` : ""}{d.processed?.furnish_s != null ? `, furnished in ${d.processed.furnish_s.toFixed(1)} s` : ""}.</p>
-      {p ? <><Head title="Where the area goes" note="one square = 1 m²" /><RoomWaffle plan={p} highlight={hl} onHighlight={setHl} /><div className="st-ar-rule" /></> : null}
+      {p ? <><Section look="label" fold title="Where the area goes" tag="one square = 1 m²" summary={`${p.rooms.length} rooms · ${(p.area ?? 0).toFixed(0)} m²`}><RoomWaffle plan={p} highlight={hl} onHighlight={setHl} /></Section><div className="st-ar-rule" /></> : null}
       {mode === "processed" && v?.valid && v.row ? <>
-        <Head title="Performance" note={rows === null ? "the archive's interiors are loading" : rows.length ? `vs. all ${rows.length} ${d.type} of the archive · pick one to colour the plans` : "pick one to colour the plans"} />
+        <Section look="label" fold title="Performance" tag={rows === null ? "the archive's interiors are loading" : rows.length ? `vs. all ${rows.length} ${d.type} of the archive · pick one to colour the plans` : "pick one to colour the plans"}
+          summary={pinned ? `plans coloured by ${(MEASURES.find((m) => m.id === pinned)?.label ?? pinned).toLowerCase()}` : `${MEASURES.filter((m) => m.perf).length} measures`}>
         {rows !== null && !rows.length ? <p className="st-ar-note lg-noarchive">Comparison with the archive not available: its measured interiors have not been prepared on this machine. The bars show the design on its own scale.</p>
           : stale ? <p className="st-ar-note">Compared with the archive as last measured; it has changed since.</p> : null}
-        <div className={rows !== null && !rows.length ? "lg-nocompare" : undefined}><Performance row={v.row} rows={rows ?? []} measure={pinned} onMeasure={(m) => setPinned(m === pinned ? null : m)} onPreview={setPreview} plan={v.plan ?? undefined} detail={v.detail} range={range} onRange={setRange} extra={extra} /></div>
+        <div className={rows !== null && !rows.length ? "lg-nocompare" : undefined}><Performance row={v.row} rows={rows ?? []} measure={pinned} onMeasure={(m) => setPinned(m === pinned ? null : m)} onPreview={setPreview} plan={v.plan ?? undefined} detail={v.detail} range={range} onRange={setRange} extra={extra} /></div></Section>
       </> : mode === "processed" ? <p className="st-ar-note">{v ? `Not valid after processing: ${short(v.why)}. The studio's code could not read a plan of ${d.type} from the model's labels, so there is nothing to measure.` : "Processing…"}</p>
         : <p className="st-ar-note">A raw design is the model's labels as drawn: no doors, no windows, no furniture. The measures need the processed version: switch to Processed on the canvas.</p>}
       <div className="st-ar-fill" />
