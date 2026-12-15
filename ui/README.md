@@ -78,6 +78,12 @@ In `parts.tsx`, sample "Small parts" in the gallery. Rules 20 to 25 of `APP_RULE
 - Icons `brief`, `pin` and `seal` added to `Icon`.
 - A panel head that stays while the part below scrolls: put the scrolling part in `.st-side-fill` (in since d2d1a21).
 
+## The run button: a tab hanging from the header (2026-12-15)
+
+- The project lead picked alternative E on the Mix's canvas. `RunButton` with `AppShell runAt="top"` hangs from the header's lower edge at the canvas top centre: square top corners, rounded bottom ones (`--st-r-md`), 40 px high, a small shadow only.
+- Idle: clay with the play icon, the label and the estimate in mono. Running: paper with a clay edge on its three free sides, the progress as a fill behind the message, the stop button inside. Blocked: quiet, the reason in `--st-warn`.
+- Every tool with one run action uses it in this place.
+
 ## Side panels: head slot, strip mark, over the canvas, pulse (2026-12-15)
 
 - `AppShell` takes per panel (left, left2, right): `…Head` (a slot in the open head before the collapse button), `…Mark` (above the title on the folded strip, e.g. `ChangedDot`), `…Badge` (the count under it, as before) and `…Pulse` (a number; each change lights the panel's edge in clay for a second, only lit with reduced motion).

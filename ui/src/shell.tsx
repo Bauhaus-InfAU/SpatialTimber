@@ -517,8 +517,9 @@ export function Section({ title, tag, note, children, look = "mono", fold = fals
   );
 }
 
-/** The run as one compact pill (the run line's chips repeat the input panel), for
- *  `runAt="top"`. Idle: clay, the play icon, `label` and the `estimate`. Running: paper with a clay edge, the progress
+/** The run as a tab hanging from the header (the project lead's pick, 2026-12-15): at the canvas top centre on the
+ *  header's lower edge, square top corners, rounded bottom ones, 40 px; for `runAt="top"` (the run line's chips repeat
+ *  the input panel, so there are none). Idle: clay, the play icon, `label` and the `estimate`. Running: paper with a clay edge, the progress
  *  (0..1, leave it out while unknown) as a fill behind `message` and `detail`, a round × for `onStop`. Blocked: quiet,
  *  `reason` says what is missing. */
 export function RunButton({ state = "idle", label = "Generate", estimate, message = "Generating", detail, progress, reason, onRun, onStop }: {
