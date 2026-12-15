@@ -230,7 +230,8 @@ rect.st-plan-handle { stroke-width: 1px; }
 .st-plan-name { fill: var(--st-plan-label); font-family: var(--st-sans); font-weight: 500; }
 .st-plan-name.quiet { fill: var(--st-plan-area); }
 .st-plan-size { fill: var(--st-plan-area); font-family: var(--st-mono); }
-.st-plan-badge { fill: var(--st-ramp-5); stroke: none; }
+/* an ink hairline ring: the badge is told from the floor under it, also the clay badge on the clay living room (room colours A) */
+.st-plan-badge { fill: var(--st-ramp-5); stroke: color-mix(in srgb, var(--st-ink) 75%, transparent); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .st-plan-score { fill: #1A1917; font-family: var(--st-mono); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
 :is(.st-plan-name, .st-plan-size)[data-room="living"] { stroke: var(--st-plan-living); }
 :is(.st-plan-name, .st-plan-size)[data-room="studio"] { stroke: var(--st-plan-studio); }
@@ -359,6 +360,7 @@ button.st-preview:hover { border-color: var(--st-gray-2); }
 /* the outline editor: the draft while drawing; canvas text not selectable (a double-click adds a point) */
 .st-outline-draft { fill: none; stroke: var(--st-clay); stroke-width: 2px; vector-effect: non-scaling-stroke; stroke-dasharray: 6 4; }
 .st-outline-editor, .st-outline-drawing { user-select: none; -webkit-user-select: none; }
+.st-outline-case { fill: none; stroke: var(--st-canvas); stroke-width: 7px; stroke-linejoin: miter; vector-effect: non-scaling-stroke; pointer-events: none; }
 .st-outline-on { fill: none; stroke: var(--st-clay); stroke-opacity: 1; stroke-width: 3px; stroke-linejoin: miter; vector-effect: non-scaling-stroke; pointer-events: none; }
 /* over a placed plan only the clay line, no thin line under it (the selected side's dash shows its gaps on the plan) */
 .st-outline-editor[data-placed] .st-outline-line { display: none; }
