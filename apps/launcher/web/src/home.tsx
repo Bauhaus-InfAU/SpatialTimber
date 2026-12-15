@@ -62,7 +62,8 @@ export function ToolTile({ tool, step, size = "tool", hover = false, onStart }: 
     </>
   );
   const cls = "lh-tile" + (size === "hero" ? " lh-tile--hero" : "");
-  if (tool.state === "ready") return <a className={cls} data-state="ready" data-hover={hover ? "" : undefined} href={tool.url}>{body}</a>;
+  // A ready tool opens in a new tab, so the home page stays open behind it.
+  if (tool.state === "ready") return <a className={cls} data-state="ready" data-hover={hover ? "" : undefined} href={tool.url} target="_blank" rel="noopener">{body}</a>;
   if (startable) return <button type="button" className={cls} data-state={tool.state} data-startable="" onClick={() => onStart!(tool.name)}>{body}</button>;
   return <div className={cls} data-state={tool.state}>{body}</div>;
 }
