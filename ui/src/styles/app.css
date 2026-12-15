@@ -1278,3 +1278,10 @@ button.st-row:focus-visible { outline: 2px solid var(--st-clay); outline-offset:
 .st-about-credits li[data-lead] { margin-bottom: 2px; }
 .st-about-tool-note { font-size: 12.5px; color: var(--st-ink-2); }
 .st-about-tool-note p { margin: 0; }
+/* a panel's pinned foot (SidePanel foot, PanelFoot; the studio's Variants, 2026-12-16): under the scrolling body, a
+   hairline above, the note left, the quiet action and the primary one right */
+.st-side-foot { flex: none; padding: 10px 14px 12px; border-top: 1px solid var(--st-hair); background: var(--st-paper); }
+.st-panel-foot { display: flex; align-items: center; gap: 10px; }
+.st-panel-foot-note { flex: 1; min-width: 0; font: 400 var(--st-fs-panel-meta) / 1.35 var(--st-sans); color: var(--st-gray); }
+.st-panel-foot-acts { display: flex; align-items: center; gap: 6px; margin-left: auto; flex: none; }
+.st-panel-foot .st-btn--primary:disabled { opacity: .45; cursor: default; filter: none; }

@@ -313,7 +313,9 @@ function usePanelState(key: string, width: number, defaultOpen = true) {
  *  the canvas with a shadow, up to 900 px (or 70 % of the screen). `pulse`: when the number changes the panel's edge
  *  lights for a second (only lit, not animated, with reduced motion). Width and open state are kept per app in the
  *  browser. Used by `AppShell`; an app does not place it itself. */
-function Panel({ app, side, slot = side, title, badge, mark, head, pulse, open, onOpen, defaultOpen = true, width, children }: { app: string; side: Side; slot?: string; title: string;
+function Panel({ app, side, slot = side, title, badge, mark, head, pulse, open, onOpen, defaultOpen = true, width, foot, children }: { app: string; side: Side; slot?: string; title: string;
+  /** pinned under the scrolling body, e.g. a PanelFoot with Apply (the studio's Variants, 2026-12-16) */
+  foot?: ReactNode;
   /** folded on a first visit (the studio's Variants, 2026-12-15); the visitor's own fold or open is kept after that */
   defaultOpen?: boolean; badge?: ReactNode; mark?: ReactNode; head?: ReactNode; pulse?: number; open?: boolean; onOpen?: (open: boolean) => void; width: number; children: ReactNode }) {
   const [own, setOwn] = usePanelState(`spatialtimber.${app}.panel.${slot}`, width, defaultOpen);
@@ -357,9 +359,30 @@ function Panel({ app, side, slot = side, title, badge, mark, head, pulse, open, 
         <button className="st-side-fold" onClick={() => setSt({ ...st, open: false })} aria-label={`Collapse the ${title} panel`} aria-expanded={true}><Icon name={side === "left" ? "prev" : "next"} /></button>
       </div>
       <div className="st-side-body">{children}</div>
+      {foot ? <div className="st-side-foot">{foot}</div> : null}
       <div className="st-side-grip" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         onDoubleClick={() => setSt({ open: true, width })} title="Drag to resize, double-click to reset" />
     </aside>
+  );
+}
+
+/** A panel's foot (the studio's Variants, 2026-12-16): one primary action (Apply: makes the picked option the design)
+ *  and an optional quiet one (Let go), with a short `note` before them (what Apply would do, or why it cannot). Put it
+ *  in SidePanel's `foot`: it stays pinned under the scrolling body. `primary.disabled` greys Apply out while nothing
+ *  is picked; give `primary.title` to say why. */
+export function PanelFoot({ primary, quiet, note }: {
+  primary: { label: ReactNode; onClick: () => void; disabled?: boolean; title?: string };
+  quiet?: { label: ReactNode; onClick: () => void; disabled?: boolean; title?: string };
+  note?: ReactNode;
+}) {
+  return (
+    <div className="st-panel-foot">
+      {note ? <span className="st-panel-foot-note">{note}</span> : null}
+      <span className="st-panel-foot-acts">
+        {quiet ? <button type="button" className="st-btn st-btn--ghost" onClick={quiet.onClick} disabled={quiet.disabled} title={quiet.title}>{quiet.label}</button> : null}
+        <button type="button" className="st-btn st-btn--primary" onClick={primary.onClick} disabled={primary.disabled} title={primary.title}>{primary.label}</button>
+      </span>
+    </div>
   );
 }
 

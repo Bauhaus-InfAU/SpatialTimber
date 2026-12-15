@@ -1,6 +1,6 @@
 // The studio's run in RunButton (2026-12-15): failed, done, waiting, the menu for the next press, look "inline" on a clay bar.
 import { useState } from "react";
-import { RunButton } from "../src/index";
+import { PanelFoot, RunButton } from "../src/index";
 import type { RunMenu, RunChoice } from "../src/index";
 
 const label = { font: "500 10.5px var(--st-mono)", color: "var(--st-gray)", letterSpacing: ".06em", textTransform: "uppercase" as const };
@@ -27,6 +27,11 @@ export function RunDemo() {
       <RunButton label="Generate" estimate="about 40 s" choice={choice} onRun={() => {}} />
       <RunButton label="Generate" estimate="about 40 s" choice={{ ...choice, disabled: true, title: "One storey: nothing to mix" }} onRun={() => {}} />
       <RunButton state="blocked" label="Generate" reason="needs an outline" choice={choice} onBlocked={() => {}} />
+      <span style={label}>A panel's foot (PanelFoot in SidePanel's foot): Apply and Let go · nothing picked</span>
+      <div style={{ width: 340, border: "1px solid var(--st-line)", borderRadius: 10, overflow: "hidden" }}>
+        <div className="st-side-foot"><PanelFoot note="Variant 3 · 24 apartments" primary={{ label: "Apply", onClick: () => {} }} quiet={{ label: "Let go", onClick: () => {} }} /></div>
+        <div className="st-side-foot"><PanelFoot note="Pick a variant to apply it" primary={{ label: "Apply", onClick: () => {}, disabled: true, title: "Nothing picked" }} /></div>
+      </div>
       <span style={label}>look="inline" on a clay bar</span>
       <div style={{ display: "flex", gap: 12, alignItems: "center", padding: 10, borderRadius: 10, background: "var(--st-clay)" }}>
         <RunButton look="inline" label={run} estimate="about 3 min" menu={menu} onRun={() => {}} />

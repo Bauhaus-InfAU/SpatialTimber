@@ -39,7 +39,7 @@ export type { PlotAxis, LegendKind, PlotRanges, PlotValue } from "./explore";
 export { borderPlaces, dragBorder, pickBorder, axisOf, rangeTo, grouped, capacityOf, frameQueue } from "./mixLogic";
 export type { MixType, Axis, AreaEnd, Capacity } from "./mixLogic";
 export { MixEditor, MixStepper, mixColour } from "./mixEditor";
-export { RunButton, SidePanel } from "./shell";
+export { RunButton, SidePanel, PanelFoot } from "./shell";
 export type { RunMenu, RunChoice } from "./shell";
 export type { MixProgram } from "./mixEditor";
 export { LayerSection, LayerRow, LayerStepper, LayerChoice, LayerNote } from "./layers";
