@@ -7,7 +7,7 @@
 | Commit | `45bdce79a2978a1df441b1fe02cc8395c72c6a1a` ("upload layout for bugfixing") |
 | Commit date | 2026-10-13 16:25 +02:00 |
 | Copied | 2026-10-16, by `stc.serve.studio.vendor.extract` (H032) |
-| Permission | Martin, 2026-10-16: "there is absolutely no problem with copying from iuliias point of view" (decision AP7) |
+| Permission | given for the engine's authors by the project lead, 2026-10-16 (decision AP7) |
 
 ## What was copied
 
