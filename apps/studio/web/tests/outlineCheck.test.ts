@@ -236,7 +236,7 @@ test("the Performance panel: Structure reads 'outline too large' in caution, bef
     const s = { building: b, prepared: prepare(b), overSpacedIds: new Set<string>(), options: [], scores: new Map(), browsing: null } as unknown as PerfPanelProps["s"];
     return renderToStaticMarkup(createElement(PerfPanel, { step: "building", facts, upToDate: upToDateOf(0, {}), s, shown: null, subdivisions: [], current: null, choosing: false, onChoose: () => undefined, onOpenSubdivision: () => undefined, measures: null }));
   };
-  assert.match(panel(sized(64.375, 12.5)), /<div class="pk-card st-ar-perf-item caution" data-result="structure">.*?<span class="st-perf-name">Structure<\/span><span class="st-perf-num">outline too large<\/span>/);
+  assert.match(panel(sized(64.375, 12.5)), /<div class="pk-card st-ar-perf-item caution" data-result="structure">.*?<span class="st-perf-name">Structure<\/span><span class="st-perf-num" data-words="">outline too large<\/span>/);
   assert.match(panel(sized(52.5, 12.5)), /<div class="pk-card st-ar-perf-item" data-result="structure">.*?<span class="st-perf-name">Structure<\/span>.*?<span class="st-perf-compare">after Walls<\/span>/);
 });
 

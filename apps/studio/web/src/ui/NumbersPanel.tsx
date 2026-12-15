@@ -44,7 +44,7 @@ import { ACCENT, histOf } from "../studio/perfHist";
 import type { HistBar } from "../studio/perfHist";
 import { panelView } from "../studio/perfView";
 import { goalMeasure, goalsByMeasure } from "../studio/goals";
-import { MAIN_NAMES, MEASURES_HINT, QUALITY_NAMES, issueMark, shortValue } from "../studio/perfPanel";
+import { MAIN_NAMES, MEASURES_HINT, QUALITY_NAMES, figureAndWords, issueMark, shortValue } from "../studio/perfPanel";
 import { apartmentValue, figureShare, keysIn, qualitySummary, rangeScale } from "../studio/perfRange";
 import type { Range } from "../studio/perfRange";
 import { indicesOf, paintOf, pickWords, unitKey } from "../studio/perfBrush";
@@ -264,7 +264,7 @@ function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null,
             {goal && <> <Tag title={`A goal of the brief aims at this measure: ${goal}`}>goal</Tag></>}
           </>
         }
-        value={<span className="ms-vl" title={r.headline}>{shortValue(r.headline)}</span>}
+        {...figureAndWords(shortValue(r.headline))}
         range={spec}
         compare={kept ? undefined : r.quiet ? r.why || undefined : undefined}
         onClick={() => onSelect(shift.current)}

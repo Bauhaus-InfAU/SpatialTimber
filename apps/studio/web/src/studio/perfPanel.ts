@@ -126,6 +126,14 @@ export function issueMark(kind: string): { tone: "warn"; label: string } | null 
   return kind === "bad" ? { tone: "warn", label: "misses" } : null;
 }
 
+/** A headline as ui's card takes it: a leading figure ("15 of 91", "10", "0.56") is the value and the words after it
+ *  the unit, so the figure keeps the bold figures type; a headline without a leading figure stays one string, which
+ *  ui sets in its lighter type for words. */
+export function figureAndWords(short: string): { value: string; unit?: string } {
+  const m = /^(\d[\d.,]*(?: of \d[\d.,]*)?)\s+(\S.*)$/.exec(short);
+  return m ? { value: m[1], unit: m[2] } : { value: short };
+}
+
 /** The value at a row's right end: its headline up to the first " · " (the full one in the expanded row); never cut,
  *  a long one wraps in ui's card. */
 export function shortValue(headline: string): string {

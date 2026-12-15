@@ -159,8 +159,5 @@
 .sn-sp-switches label.st-toggle { gap: 8px; }
 .sn-card .ck.st-toggle input, .sn-card .ck.st-toggle.last input { opacity: 0; transform: none; }
 /* the Run at the end of the steps: ui's RunButton, look inline (ui/PipelineBar.tsx); only its place is set here: it keeps its own
-   width up to a cap, so the steps keep theirs (ui ends a longer estimate in an ellipsis). The canvas sheet the page
-   takes from the Apartment Mix engine fades every disabled button to .45; ui's run button shows its resting states
-   (up to date, waiting) as a disabled button in full paper and ink, so that fade is taken off it here */
+   width up to a cap, so the steps keep theirs (ui ends a longer estimate in an ellipsis) */
 .sb-runslot { flex: none; max-width: 440px; margin-left: 14px; }
-.sb-runslot :is(.st-runbtn, .st-runbtn-more):disabled { opacity: 1; }

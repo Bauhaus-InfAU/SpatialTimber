@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 // studio's own (copied from the old studio's src/styles) and the rebuilt studio's. The ui's sheets are taken one by one, not its
 // styles.css: that one also brings its web fonts, which the studio does not take (the studio's type stays as it was).
 // The frame's sheet (app.css) comes before the components so the body keeps the components' type size.
-import "../../../../engines/apartment-mix/apartment-mix-app/src/styles.css";
+import "./styles/engine.css";   // her sheet, in the cascade layer "engine" so its bare element rules never beat ui or the studio
 import "@spatialtimber/ui/src/styles/tokens.css";
 import "@spatialtimber/ui/src/styles/app.css";
 import "@spatialtimber/ui/src/styles/components.css";

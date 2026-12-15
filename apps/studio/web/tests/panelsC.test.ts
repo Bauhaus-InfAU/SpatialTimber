@@ -412,8 +412,26 @@ test("an issue that needs attention carries ui's warn tag, the rest none; a valu
   assert.ok(!/text-overflow: ellipsis/.test(css.split("\n").filter((l) => /\.ms\b/.test(l)).join("\n")));
 });
 
-test("the run slot only places ui's button: one cap on its width, and the engine sheet's fade of disabled buttons taken off it", () => {
+test("the run slot only places ui's button (one cap on its width); the engine's sheet comes in inside the cascade layer engine, so its bare element rules never beat ui or the studio", () => {
   const css = src("styles/stepbar.css").replace(/\/\*[\s\S]*?\*\//g, "");
   const rules = css.split("\n").filter((l) => /\.sb-runslot/.test(l)).map((l) => l.trim());
-  assert.deepEqual(rules, [".sb-runslot { flex: none; max-width: 440px; margin-left: 14px; }", ".sb-runslot :is(.st-runbtn, .st-runbtn-more):disabled { opacity: 1; }"]);
+  assert.deepEqual(rules, [".sb-runslot { flex: none; max-width: 440px; margin-left: 14px; }"]);
+  assert.match(src("styles/engine.css"), /@import "[^"]*engines\/apartment-mix\/apartment-mix-app\/src\/styles\.css" layer\(engine\);/);
+  assert.match(src("styles/engine.css").replace(/\/\*[\s\S]*?\*\//g, ""), /layer\(engine\);\s*:where\(button:disabled\) \{ opacity: 1; \}\s*$/, "one rule of no specificity takes the engine's fade off disabled buttons");
+  const main = src("main.tsx");
+  assert.match(main, /import "\.\/styles\/engine\.css";/);
+  assert.ok(!/import "[^"]*engines\/[^"]*\.css"/.test(main), "the engine sheet is never imported bare");
+  assert.ok(main.indexOf("styles/engine.css") < main.indexOf("@spatialtimber/ui/src/styles/tokens.css"), "the layer is declared first");
+  const own = readdirSync(new URL("../src/styles", import.meta.url)).filter((f) => f.endsWith(".css") && f !== "engine.css");
+  for (const f of own) assert.ok(!/@layer|layer\(/.test(src("styles/" + f)), f + " stays unlayered");
+});
+
+test("a headline that is a figure plus words goes to ui's card as value and unit; one without a leading figure stays a string", async () => {
+  const { figureAndWords } = await import("../src/studio/perfPanel");
+  assert.deepEqual(figureAndWords("15 of 91 rooms below 90"), { value: "15 of 91", unit: "rooms below 90" });
+  assert.deepEqual(figureAndWords("10 shafts for 19 apartments"), { value: "10", unit: "shafts for 19 apartments" });
+  assert.deepEqual(figureAndWords("1,5 of 2.5 m"), { value: "1,5 of 2.5", unit: "m" });
+  assert.deepEqual(figureAndWords("no rooms measured yet"), { value: "no rooms measured yet" });
+  assert.deepEqual(figureAndWords("0.56"), { value: "0.56" });
+  assert.match(src("ui/NumbersPanel.tsx"), /\{\.\.\.figureAndWords\(shortValue\(r\.headline\)\)\}/);
 });
