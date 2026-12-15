@@ -24,7 +24,7 @@ test("Cardboard: rooms light card, the core white, the base clay while edited an
     assert.equal(t.core.tread, "#FFFFFF");
     assert.equal(t.core.floor, "#FFFFFF");
     assert.ok(t.apartmentLine.widthPx >= 3 && t.apartmentLine.dashM > 0 && t.apartmentLine.gapM > 0);
-    assert.ok(lum(t.roomLine.living) > lum(t.apartmentLine.colour) + 60, "the room line steps back behind the apartment line");
+    assert.ok(Math.abs(lum(t.roomLine.living) - lum(t.apartmentLine.colour)) > 60, "the room line apart from the apartment line");
     assert.ok(t.fade.faceOpacity <= 0.2 && t.missing.fillOpacity === 0);
     assert.ok(lum(t.base.built.wall) > lum(t.base.editing.wall) + 40, "built: lighter than the clay");
   }
@@ -45,11 +45,22 @@ test("utilColour3D starts at sand, not oat, and ends at clay", async () => {
   assert.ok(lum(utilColour3D(0)) < lum(EXTENSION_3D.light.base.built.roof) - 10, "a low value darker than the light base");
 });
 
-test("the tuning after the first render: a two-tone dash in dark, the shaft see-through, faded lines quiet, below apart from the base", () => {
-  assert.ok(EXTENSION_3D.dark.apartmentLine.gapColour && lum(EXTENSION_3D.dark.apartmentLine.gapColour) > 230);
+test("the tuning after the first render: the shaft see-through, faded lines quiet, below apart from the base", () => {
   for (const t of [EXTENSION_3D.dark, EXTENSION_3D.light]) {
     assert.ok(t.core.shaftOpacity < 0.5);
     assert.ok(t.fade.lineOpacity <= 0.06 && t.fade.roomLines === false);
     assert.ok(Math.abs(lum(t.below.face) - lum(t.base.built.wall)) > 20, "below reads apart from the base");
   }
+});
+
+test("closer to the old demonstrator: a white dash with empty gaps, ghosts, the warm hover glow, level 3 detail", () => {
+  for (const t of [EXTENSION_3D.dark, EXTENSION_3D.light]) {
+    assert.equal(t.apartmentLine.colour, "#FFFFFF");
+    assert.equal(t.apartmentLine.gapColour, null);
+    assert.ok(t.ghost.faceOpacity >= 0.08 && t.ghost.faceOpacity <= 0.12 && t.ghost.edgeOpacity >= 0.4);
+    assert.equal(t.hover.glow, "#FFF1E8");
+    assert.ok(t.analysis.dimOpacity === 0.12 && t.analysis.roomsUnderWalls === 0.08);
+    assert.ok(lum(t.detail.cutTop) < 60 && lum(t.detail.wall.inner) > 230);
+  }
+  assert.ok(lum(EXTENSION_3D.dark.ghost.edge) > 200, "dark: the ghosts' edges light");
 });

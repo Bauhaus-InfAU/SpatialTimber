@@ -50,5 +50,7 @@ export { PlanLoad, LoadLegend, utilColour, UTIL_OVER, UTIL_OVER_HATCH, UTIL_OVER
 export type { LoadWall, LoadCell, LoadStorey, LoadSeg } from "./planLoad";
 export { field as daylightField, fieldImage as daylightImage, darkLoops, darkArea, dayT } from "./daylightField";
 export type { Space as DaylightSpace, Field as DaylightField } from "./daylightField";
+export { Tip3D } from "./tip3d";
+export type { Tip3DProps } from "./tip3d";
 export { SITE_3D, EXTENSION_3D, roomLine3D, fade3D, utilColour3D } from "./site3d";
 export type { Site3DState, Site3DTheme, Extension3DTheme } from "./site3d";
