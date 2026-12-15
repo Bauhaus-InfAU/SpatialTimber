@@ -35,6 +35,7 @@
   --st-white:#FFFFFF;
   --st-ok:#788C5D;
   --st-warn:#9E4A30;
+  --st-changed:#9A6F1E;        /* the changed mark (an ochre dot), apart from the selected mark */
   --st-ground:#d7cdbd;
   /* state and contrast pairs (studio request, 2026-12-11) */
   --st-on-clay:#FFFFFF;        /* text and icons on a clay fill */

@@ -64,6 +64,20 @@ The project lead's decision for the panels of every tool, the boxed version. Thr
 - The thin minimal scrollbar on every scrolling part of the shell (`.st-app` and its dialogs), at no weight so an app's own rule still wins. `.st-side-fill`: a panel with a fixed head and one scrolling part below (the part in `.st-side-fill`; the panel stops scrolling as a whole).
 - Section tag: a short fact (a count, a reference). Title and tag together are at most 24 characters: at the narrowest panel (240 px) that is what fits beside either header look (measured 2026-12-15: beside "Performance" 13 characters, beside "Where the area goes" 4). A title of 20 characters or more takes no tag. It stays on one line; a longer tag is cut with an ellipsis and shows in full in its tooltip. An instruction or a longer sentence goes in `note`: one quiet line under the header, shown while the section is open.
 
+
+## Small parts (2026-12-15)
+
+In `parts.tsx`, sample "Small parts" in the gallery. Rules 20 to 25 of `APP_RULES.md` say when to use them.
+
+- `Tabs({tabs, value, onChange, label?})`: panel tabs, `tabs` as `{id, label, count?, disabled?}`. The tab in use is in ink with an ink underline (`.st-tab.active` changed from clay to ink everywhere).
+- `Tag({children, tone?: "plain" | "changed" | "warn", title?})`: a read-only word or number, mono on a hairline.
+- `ChangedDot({title?})`: the changed mark, a 7 px dot in the new token `--st-changed` (light #9A6F1E, dark #D9AE5C).
+- `IconButton({icon, label, onClick?, tone?: "danger", pressed?, disabled?, size?: "sm" | "md"})`: a square ghost button, 26 or 32 px, `label` as tooltip and accessible name.
+- `ShareBars({rows, unit?, onHot?})`: one bar per type, `rows` as `ShareRow {id, label, share, target?, count?, colour}` (shares 0 to 100): the reached share in the type colour, an ink tick at the target, share and count. `onHot` reports the row under the pointer.
+- `SplitBar({parts, keys?, label?})`: one bar split by count with a key under it, `parts` as `{id, label, value, colour}`.
+- Icons `brief`, `pin` and `seal` added to `Icon`.
+- A panel head that stays while the part below scrolls: put the scrolling part in `.st-side-fill` (in since d2d1a21).
+
 ## Results and measures
 
 - **Results under the canvas:** `AppShell` `bottom` (content), `bottomTitle` (default "Results"), `bottomCount` (a ReactNode: the number in `<b>`, shown large, then a short breakdown), `bottomHeight` (default 260). No grid; resizes by the grip on its top edge (120 to 720 px), folds to a 40 px bar; kept per app.

@@ -43,7 +43,7 @@ export function PanelDemo() {
           </div>
         </Section>
       </div>
-      <Section title="The option on the canvas" fold tag="21 apts · 63.3 m² avg · all 0.92" note="Pick a measure to colour the plan." summary={measure ? `coloured by ${measure.toLowerCase()}` : "all 0.92"}>
+      <Section title="The option on the canvas" fold note="21 apartments · 63.3 m² on average. Pick a measure to colour the plan." summary={measure ? `coloured by ${measure.toLowerCase()}` : "all 0.92"}>
         <div className="st-rows">
           {[["Mix match", 0.97], ["Furnishable", 0.95], ["Shape", 0.97], ["Structure", 0.61]].map(([n, v]) => (
             <PerformanceCard key={n as string} look="row" label={n as string} value={(v as number).toFixed(2)} share={v as number} selected={measure === n}
