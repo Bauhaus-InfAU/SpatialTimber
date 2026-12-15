@@ -87,7 +87,10 @@ export type Extension3DTheme = {
    *  in metres along the line */
   apartmentLine: { colour: string; widthPx: number; dashM: number; gapM: number;
     /** the gaps' own colour (a two-tone dash, so the line reads against a dark city at the silhouette); null: gaps empty */
-    gapColour: string | null };
+    gapColour: string | null;
+    /** a soft dark band under each dash only (the same dash, the gaps stay empty), `widthPx` wide at `opacity`, so the white
+     *  dash reads on pale rooms and against a light city */
+    halo: { colour: string; widthPx: number; opacity: number } };
   /** the core all white: its shaft, its landings and the shared circulation floors (`floor`), its flat card stairs
    *  (`tread`; `riser` for a caller that keeps risers) and its line; for `buildCore(c, h, EXTENSION_3D[t].core,
    *  { risers: false })` */
@@ -122,9 +125,13 @@ export type Extension3DTheme = {
    *  value outside the hovered band of the histogram at `dimOpacity`; no value as `missing`. Walls utilisation: the
    *  carrying walls as wall slabs (their thickness, the storey's height) in utilColour3D, over 1.0 UTIL_OVER, the rooms
    *  ghosted at `roomsUnderWalls`, the walls that do not carry not drawn. */
-  analysis: { dimOpacity: number; roomsUnderWalls: number };
-  /** the selected apartment at level 3 (the plan's detail in 3D): walls with their thickness by kind (WALL_M), their faces
-   *  by kind and their cut tops in `cutTop` (the plan's poché); openings cut through with a `frame` and `glass` at
+  analysis: { dimOpacity: number; roomsUnderWalls: number;
+    /** the facade's wall slabs in the Walls analysis at this opacity, so they do not wrap the building into one mass and
+     *  the inner walls read through them; the inner and boundary walls stay solid */
+    facadeOpacity: number };
+  /** the selected apartment at level 3 (the plan's detail in 3D): walls with the plan's real build-up thickness (the
+   *  Design Studio's floor shapes; WALL_M only for the Walls analysis slabs), their faces by kind and their cut tops in
+   *  `cutTop` (a warm mid grey: the plan's ink read as a heavy black outline from above); openings cut through with a `frame` and `glass` at
    *  `glassOpacity`, a door leaf in `door`; the floor in the room's face colour (`room`), the furniture drawn on it in
    *  `furniture` at `furnitureOpacity`; no ceiling */
   detail: {
@@ -150,10 +157,10 @@ const rooms: Record<RoomGroup, string> = { ...ROOM_COLOUR_LIGHT, core: "#FFFFFF"
 // visible, not loud: a tone darker than the face, a fine line every 0.8 m
 const UNFURNISHED: Extension3DTheme["unfurnished"] = { darken: 0.16, angleDeg: 45, spacingM: 0.8, widthM: 0.06, opacity: 0.6 };
 // the level 3 model is card on either ground: one set for both themes. Walls white card, the facade a step warmer; the
-// cut tops in the plan's ink so from above it reads as the plan
+// cut tops a warm mid grey, so from above it reads as the plan without a heavy outline
 const DETAIL: Extension3DTheme["detail"] = {
   wall: { facade: "#E6DFD2", boundary: "#EEEAE1", inner: "#F7F5F0" },
-  cutTop: "#2B2A26",
+  cutTop: "#8F8B80",
   frame: "#8F8B80",
   glass: "#B9CDD6",
   glassOpacity: 0.45,
@@ -174,16 +181,16 @@ export const EXTENSION_3D: {
   dark: {
     room: rooms,
     roomLine: { ...roomLines, core: "#C9C5BD" },
-    apartmentLine: { colour: "#FFFFFF", widthPx: 3, dashM: 0.8, gapM: 0.25, gapColour: null },
+    apartmentLine: { colour: "#FFFFFF", widthPx: 3, dashM: 0.8, gapM: 0.25, gapColour: null, halo: { colour: "#2B2A26", widthPx: 5, opacity: 0.3 } },
     core: { shaft: "#F1EEE7", tread: "#FFFFFF", riser: "#F1EEE7", floor: "#FFFFFF", line: "#C9C5BD", shaftOpacity: 0.35 },
     // toward the dark ground would vanish into it; toward white keeps a faint light trace
     fade: { toward: "#FFFFFF", mix: 0.6, faceOpacity: 0.14, lineOpacity: 0.06, roomLines: false },
     below: { face: "#A8A498", line: "#6F6C63" },
     // on the dark ground ink edges vanish: the ghosts' edges light
     ghost: { faceOpacity: 0.1, edge: "#ECE9E1", edgeOpacity: 0.4 },
-    hover: { lighten: 0.2, glow: "#FFF1E8", intensity: 0 },
+    hover: { lighten: 0.32, glow: "#FFF1E8", intensity: 0 },
     unfurnished: UNFURNISHED,
-    analysis: { dimOpacity: 0.12, roomsUnderWalls: 0.08 },
+    analysis: { dimOpacity: 0.12, roomsUnderWalls: 0.08, facadeOpacity: 0.25 },
     detail: DETAIL,
     missing: { fillOpacity: 0, edge: "#C9C5BD", hatch: "#C9C5BD", hatchOpacity: 0.55 },
     base: {
@@ -194,14 +201,14 @@ export const EXTENSION_3D: {
   light: {
     room: rooms,
     roomLine: { ...roomLines, core: "#B9B2A5" },
-    apartmentLine: { colour: "#FFFFFF", widthPx: 3, dashM: 0.8, gapM: 0.25, gapColour: null },
+    apartmentLine: { colour: "#FFFFFF", widthPx: 3, dashM: 0.8, gapM: 0.25, gapColour: null, halo: { colour: "#2B2A26", widthPx: 5, opacity: 0.45 } },
     core: { shaft: "#F1EEE7", tread: "#FFFFFF", riser: "#F1EEE7", floor: "#FFFFFF", line: "#B9B2A5", shaftOpacity: 0.35 },
     fade: { toward: "#FFFFFF", mix: 0.7, faceOpacity: 0.12, lineOpacity: 0.05, roomLines: false },
     below: { face: "#F1EEE7", line: "#A8A498" },
-    ghost: { faceOpacity: 0.1, edge: "#141413", edgeOpacity: 0.5 },
-    hover: { lighten: 0.2, glow: "#FFF1E8", intensity: 0 },
+    ghost: { faceOpacity: 0.1, edge: "#6F6C63", edgeOpacity: 0.35 },
+    hover: { lighten: 0.32, glow: "#FFF1E8", intensity: 0 },
     unfurnished: UNFURNISHED,
-    analysis: { dimOpacity: 0.12, roomsUnderWalls: 0.08 },
+    analysis: { dimOpacity: 0.12, roomsUnderWalls: 0.08, facadeOpacity: 0.25 },
     detail: DETAIL,
     missing: { fillOpacity: 0, edge: "#8F8B80", hatch: "#8F8B80", hatchOpacity: 0.6 },
     base: {
