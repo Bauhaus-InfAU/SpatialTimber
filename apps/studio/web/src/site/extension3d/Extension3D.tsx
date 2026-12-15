@@ -534,9 +534,11 @@ export function Extension3D({ built, frame, spread, sel, data, busy, onStorey }:
             {g.fadedLines && <lineSegments geometry={g.fadedLines} material={mats.fadedLine} raycast={noRaycast} renderOrder={2} />}
             {!walls && ([[s.dashed, dash.halo.opacity], [s.dashedGhost, T.ghost.edgeOpacity * dash.halo.opacity], ...(i === lowest ? [[s.foot, dash.halo.opacity], [s.footGhost, T.ghost.edgeOpacity * dash.halo.opacity]] : [])] as [[number, number, number][], number][]).map(([pts, op], k) => pts.length > 1 && (
               <group key={k}>
-                {/* the halo: a soft dark band under the dashes only (the same dash pattern), its gaps empty */}
+                {/* the halo: a soft dark band under the dashes only (the same dash pattern), its gaps empty. Both lines go in the
+                    transparent pass (renderOrder orders only within a pass): an opaque dash was drawn first and the halo
+                    over it, which greyed it to 192 */}
                 <Line points={pts} segments color={dash.halo.colour} lineWidth={dash.halo.widthPx} transparent opacity={op} depthWrite={false} dashed dashSize={dash.dashM} gapSize={dash.gapM} raycast={noRaycast} renderOrder={4} toneMapped={false} />
-                <Line points={pts} segments color={white} lineWidth={dash.widthPx} dashed dashSize={dash.dashM} gapSize={dash.gapM} raycast={noRaycast} renderOrder={5} toneMapped={false} />
+                <Line points={pts} segments color={white} lineWidth={dash.widthPx} transparent dashed dashSize={dash.dashM} gapSize={dash.gapM} raycast={noRaycast} renderOrder={5} toneMapped={false} />
               </group>
             ))}
             {hover?.i === i && tip && (

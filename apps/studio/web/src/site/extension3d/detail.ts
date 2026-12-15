@@ -69,11 +69,21 @@ export type DetailStorey = {
   doors: { drawn: number; skipped: number };
 };
 
-/** A ui CSS token of the page (a six digit hex), or "" without a page (the tests). */
+/** A ui CSS token of the plan in the light theme (a six digit hex), or "" without a page (the tests). The level 3
+ *  model is card on either ground (ui's EXTENSION_3D detail), so it takes the plan's light values in both themes: the
+ *  tokens as the page's plain :root rule sets them (the dark theme overrides them on :root[data-theme=dark]). */
 export function cssVar(name: string): string {
-  if (typeof document === "undefined" || typeof getComputedStyle === "undefined") return "";
-  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toUpperCase() : "";
+  if (typeof document === "undefined") return "";
+  for (const sheet of Array.from(document.styleSheets)) {
+    let rules: CSSRuleList;
+    try { rules = sheet.cssRules; } catch { continue; }
+    for (const r of Array.from(rules)) {
+      if (!(r instanceof CSSStyleRule) || r.selectorText.trim() !== ":root") continue;
+      const v = r.style.getPropertyValue(name).trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(v)) return v.toUpperCase();
+    }
+  }
+  return "";
 }
 
 /** The style of ui's EXTENSION_3D: walls by kind with their cut tops, edges a darker hue of the wall, the furniture in
