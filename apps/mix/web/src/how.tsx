@@ -191,7 +191,7 @@ const subdivision: HowStage[] = [
       "score: +40 per wall too close to a column to reach it, +4 per column without a wall, +15 per repeated piece",
       "the 25 best buildings per floor group are kept: up to 125 options",
     ],
-    text: "Floors are tied together by the mix and by the columns, so whole buildings are ranked. A column is served once a wall of any floor stands on it. A building with a wall too close to a column to snap (it would leave no room for a partition) or with an apartment short of facade is not offered while any building avoids them.",
+    text: "Floors are tied together by the mix and by the columns, so whole buildings are ranked. A column is served once a wall of any floor stands on it. A building with a wall too close to a column to snap (it would leave no room for a partition) or with an apartment short of facade is not offered while any building avoids them. With \"same floors\" on the Generate button one plan is repeated on every storey instead: up to 18 mixes for a single floor are tried, the nearest to the target first, a column then needs a wall of that one plan, and the mix is met by one floor alone, so it is met worse.",
     measured: [{ label: "Options here", value: `${data.run.options}`, note: `in ${fmt(data.run.ms / 1000, 1)} s on a desktop` }, { label: "Columns served", value: `${sc.supports.served.length} of ${cols.length}`, note: "the option ranked first by the scores" }],
   },
 ];
