@@ -72,8 +72,6 @@ export function MixTab({ s, shown, buildings, onChangeBuilding, drawn }: { s: Bu
         counts={countsOf(mix.perType)}
         drawn={drawn ?? null}
         drawnWords="the apartments drawn in Floor"
-        diversify={b.diversifyFloors}
-        onDiversify={s.setDiversify}
         warnings={mix.warnings}
         colour={(t) => typeColour(S, t)}
         disabled={locked}
