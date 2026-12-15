@@ -4,7 +4,7 @@
 // right, the selected design furnished on the canvas; a switch between the raw and the processed version of every
 // design. One session in memory on the server; nothing is saved, Start over clears it all.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AppShell, ContextMenu, Section, KindLegend, OutlineTools, PlanApartment, PlanSupports, SupportLegend, useEngine, useOutlineEditor } from "@spatialtimber/ui";
+import { AppShell, ContextMenu, RunButton, Section, KindLegend, OutlineTools, PlanApartment, PlanSupports, SupportLegend, useEngine, useOutlineEditor } from "@spatialtimber/ui";
 import { inRange } from "@spatialtimber/ui";
 import type { EditOutline, MeasureRange, MenuEntry, OutlineShape, Pt, RangeSeries, RoomGroup } from "@spatialtimber/ui";
 import { DaylightUnder, EfficiencyUnder, FurnitureLayer, MEASURES, MeasureOverlay, Performance, PlanDetail, PlanLegend, PlanPager, RoomWaffle, Tile, WindowsUnder, ZoomCanvas, boundsOf, detailLevel, measureFill, withClearRooms } from "./archiveParts";
@@ -180,15 +180,16 @@ export function App() {
   const dirty = designs.length > 0 || !!running || okey !== JSON.stringify(SHAPES[0].outline);
   return (
     <AppShell app="layout" engine={running ? "busy" : engine} links={LAYOUT_LINKS} how={LAYOUT_HOW} onStartOver={restart}
+      run={<RunTab gen={gen} running={running} drawing={view?.drawing ?? null} generate={generate} stop={stop} ready={view?.model === "ready"} />} runAt="top"
       startOverAsk={dirty ? `Back to the first outline: ${designs.length ? `the ${designs.length} designs drawn and the outline you drew are` : "the outline you drew is"} cleared.` : undefined}
       left2Title="Designs" left2Badge={String(valid)} left2Width={400}
       left2={<DesignsPanel designs={designs} runs={runs} order={order} mode={mode} sort={sort} setSort={setSort} sel={follow ? null : sel} pick={pick} measure={measure} brush={brush} drawing={view?.drawing ?? null} />}
       rightTitle="Performance" rightBadge={picked && !follow ? `#${picked.n}` : undefined}
       right={<PerfPanel d={follow ? null : picked} mode={mode} rows={rows} stale={stale} pinned={pinned} setPinned={setPinned} setPreview={setPreview} following={follow && !!running} hl={hl} setHl={setHl}
         range={range} setRange={setRange} extra={pinned && mode === "processed" ? sessionSeries(order, pinned) : undefined} />}>
-      <Stage outline={outline} setOutline={setOutline} gen={gen} setGen={setGen} view={view} running={running} generate={generate} stop={stop}
+      <Stage outline={outline} setOutline={setOutline} gen={gen} setGen={setGen} view={view} running={running}
         mode={mode} setMode={setMode} d={follow ? null : picked} run={pickedRun} measure={measure} brush={brush} live={follow ? live : null} err={err} setErr={setErr}
-        fitKey={fitKey} setFitKey={setFitKey} engineReady={view?.model === "ready"}
+        fitKey={fitKey} setFitKey={setFitKey}
         nav={nav} hl={hl} setHl={setHl} />
     </AppShell>
   );
@@ -267,16 +268,22 @@ const GEN_MENUS = (g: Gen): Record<MenuId, { title: string; entries: MenuEntry[]
 });
 const aboutS = (n: number) => Math.round((n * 4.4) / 5) * 5;
 
-function GenPill({ g, open, onOpen, running, drawing, generate, stop, ready }: { g: Gen; open: MenuId | null; onOpen: (m: MenuId, el: HTMLElement) => void; running: Run | null; drawing: View["drawing"]; generate: () => void; stop: () => void; ready: boolean }) {
+/** ui's run tab at the canvas top centre: Generate with the estimate; while running the progress, the count and the stop */
+function RunTab({ gen, running, drawing, generate, stop, ready }: { gen: Gen; running: Run | null; drawing: View["drawing"]; generate: () => void; stop: () => void; ready: boolean }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { if (!running) return; const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, [running]);
   if (running) {
-    const r = running, s = Math.max(0, Math.round(now / 1000 - r.started));
-    const done = r.drawn;
-    return <span className="st-ar-search" role="status"><span className="st-ar-search-n">{r.state === "starting" ? "Preparing the outline" : drawing ? `Drawing ${Math.min(r.designs, done + 1)} of ${r.designs}` : `All ${done} drawn, processing`} · {r.valid} valid · {s} s</span>
-      <span className="st-ar-search-bar"><i style={{ width: `${Math.round((done / r.designs) * 100)}%` }} /></span>
-      <button type="button" className="st-ar-search-go lg-stop" onClick={stop} disabled={!!r.stop}>{r.stop ? "Stopping" : "Stop"}</button></span>;
+    const r = running, s = Math.max(0, Math.round(now / 1000 - r.started)), done = r.drawn;
+    const message = r.stop ? "Stopping" : r.state === "starting" ? "Preparing the outline" : drawing ? `Drawing ${Math.min(r.designs, done + 1)} of ${r.designs}` : `All ${done} drawn, processing`;
+    return <RunButton state="running" message={message} detail={`${r.valid} valid · ${s} s`} progress={r.state === "starting" ? undefined : done / r.designs} onStop={r.stop ? undefined : stop} />;
   }
+  if (!ready) return <RunButton state="blocked" label="Generate" reason="Model loading" />;
+  return <RunButton state="idle" label="Generate" estimate={`${gen.designs} designs · about ${aboutS(gen.designs)} s`} onRun={generate} />;
+}
+
+// the run's settings as a pill at the canvas top right, hidden while a run is on
+function GenPill({ g, open, onOpen, running }: { g: Gen; open: MenuId | null; onOpen: (m: MenuId, el: HTMLElement) => void; running: Run | null }) {
+  if (running) return null;
   const btn = (id: MenuId, small: string, title: string, body: React.ReactNode) => (
     <button className="lg-gen-set" aria-expanded={open === id} title={title} onClick={(e) => onOpen(id, e.currentTarget)}><small>{small}</small><span>{body}</span></button>
   );
@@ -287,16 +294,15 @@ function GenPill({ g, open, onOpen, running, drawing, generate, stop, ready }: {
       {btn("designs", "Designs per run", "How many designs the model draws for this outline in one run, about 4.5 s each", <><b>{g.designs}</b> · about {aboutS(g.designs)} s</>)}
       <span className="st-ar-search-sep" />
       {btn("stop", "Stop the run", "The run ends when all designs are drawn, or earlier once this many valid ones are found", g.stop == null ? <>when <b>all</b> are drawn</> : <>after <b>{g.stop} valid</b></>)}
-      <button type="button" className="st-ar-search-go" onClick={generate} disabled={!ready} title={ready ? undefined : "The model is loading"}>{ready ? "Generate" : "Model loading"}</button>
     </span>
   );
 }
 
 const total = (d: Design) => d.sample_s + (d.processed?.seconds ?? 0) + (d.processed?.furnish_s ?? 0);
-function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop, mode, setMode, d, run, measure, brush, live, err, setErr, fitKey, setFitKey, engineReady, nav, hl, setHl }: {
-  outline: Outline; setOutline: React.Dispatch<React.SetStateAction<Outline>>; gen: Gen; setGen: (g: Gen) => void; view: View | null; running: Run | null; generate: () => void; stop: () => void;
+function Stage({ outline, setOutline, gen, setGen, view, running, mode, setMode, d, run, measure, brush, live, err, setErr, fitKey, setFitKey, nav, hl, setHl }: {
+  outline: Outline; setOutline: React.Dispatch<React.SetStateAction<Outline>>; gen: Gen; setGen: (g: Gen) => void; view: View | null; running: Run | null;
   mode: Mode; setMode: (m: Mode) => void; d: Design | null; run: Run | null; measure: Measure | null; brush: MeasureRange | null; live: ReturnType<typeof useLive> | null; err: string | null; setErr: (e: string | null) => void;
-  fitKey: number; setFitKey: (f: (x: number) => number) => void; engineReady: boolean;
+  fitKey: number; setFitKey: (f: (x: number) => number) => void;
   nav: { index: number; count: number; prev: () => void; next: () => void; close: () => void } | null;
   hl: RoomGroup | null; setHl: (g: RoomGroup | null) => void;
 }) {
@@ -380,7 +386,7 @@ function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop
   const mm = menu ? GEN_MENUS(gen)[menu.id] : null;
   const hasDesigns = (view?.designs.length ?? 0) > 0;
   return (
-    <div className="st-ar-stage lg-stage" ref={stage} data-l0={l0 ? "" : undefined} data-placing={placing ? "" : undefined}
+    <div className="st-ar-stage lg-stage" ref={stage} data-l0={l0 ? "" : undefined} data-placing={placing ? "" : undefined} data-running={running ? "" : undefined}
       onDoubleClick={(e) => {
         if ((e.target as HTMLElement).closest("[data-ui]") || !stage.current || running) return;
         const r = stage.current.getBoundingClientRect(), vv = viewRef.current;
@@ -412,7 +418,7 @@ function Stage({ outline, setOutline, gen, setGen, view, running, generate, stop
           { id: "suggest", label: "Suggest", title: "Place support points as the training floors had them: about every 5.6 m along each outer wall (replaces the points there are)",
             onClick: () => { setSupports(suggestSupports(latest.current)); setSelSup(null); setSupMenu(null); } }]}
         hint={placing ? "click an outer wall to place a point · drag a point to move it, click it to delete · Esc to finish" : undefined} /></div>
-      <div data-ui className="st-ar-float" data-at="top-right"><GenPill g={gen} open={menu?.id ?? null} onOpen={openMenu} running={running} drawing={view?.drawing ?? null} generate={generate} stop={stop} ready={engineReady} /></div>
+      <div data-ui className="st-ar-float lg-genat" data-at="top-left"><GenPill g={gen} open={menu?.id ?? null} onOpen={openMenu} running={running} /></div>
       {hasDesigns ? <div data-ui className="st-ar-float lg-under" data-at="top-left">
         <div className="lg-toprow">
           <div className="st-seg" role="tablist" aria-label="Version"><button className={mode === "raw" ? "active" : ""} onClick={() => setMode("raw")}>Raw</button><button className={mode === "processed" ? "active" : ""} onClick={() => setMode("processed")}>Processed</button></div>
