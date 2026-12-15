@@ -103,6 +103,8 @@ body { margin: 0; background: var(--st-ground); font-family: var(--st-sans); col
 .sd-toolbar { top: 14px; left: auto; right: 16px; transform: none; }
 .sd-browser { bottom: 16px; padding: 6px 6px 6px 8px; }
 .sd-csep { width: 1px; height: 20px; background: var(--st-hair); }
+/* a divider with nothing on one side is not drawn: the lone full screen button sits centred in its pill */
+.sd-toolbar > .sd-csep:first-child, .sd-toolbar > .sd-csep:last-child, .sd-toolbar > .sd-csep + .sd-csep { display: none; }
 .sd-switch { display: inline-flex; align-items: center; gap: 5px; font: 500 10.5px var(--st-mono); color: var(--st-gray); cursor: pointer; letter-spacing: .04em; }
 .sd-switch input { accent-color: var(--st-clay); margin: 0; }
 .sd-iconbtn { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; color: var(--st-ink-2); }
