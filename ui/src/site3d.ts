@@ -99,8 +99,35 @@ export type Extension3DTheme = {
   fade: { toward: string; mix: number; faceOpacity: number; lineOpacity: number;
     /** whether faded apartments keep their room lines (false: the apartment outline only) */
     roomLines: boolean };
-  /** the storeys below the one the floor picker picked: a step apart from the base building in each theme */
+  /** the storeys below the one the floor picker picked: a step apart from the base building in each theme. No longer
+   *  used by the Design Studio since other storeys are hidden while one is picked (Martin, 2026-12-15); kept. */
   below: { face: string; line: string };
+  /** the other apartments on the selected apartment's storey (the old demonstrator's ghosts): faces in their own colour at
+   *  `faceOpacity`, room edges in `edge` at `edgeOpacity`, the apartment line kept; other storeys are not drawn. Replaces
+   *  `fade` for a selection. */
+  ghost: { faceOpacity: number; edge: string; edgeOpacity: number };
+  /** under the cursor, what can be picked (an apartment; a room once one apartment is selected): a warm-white emissive
+   *  lift of `intensity`, the edges unchanged (the old demonstrator's glow) */
+  hover: { glow: string; intensity: number };
+  /** the analyses in 3D: rooms or apartments in the measure ramp (rampColour, oat to clay, as the old demonstrator); a
+   *  value outside the hovered band of the histogram at `dimOpacity`; no value as `missing`. Walls utilisation: the
+   *  carrying walls as wall slabs (their thickness, the storey's height) in utilColour3D, over 1.0 UTIL_OVER, the rooms
+   *  ghosted at `roomsUnderWalls`, the walls that do not carry not drawn. */
+  analysis: { dimOpacity: number; roomsUnderWalls: number };
+  /** the selected apartment at level 3 (the plan's detail in 3D): walls with their thickness by kind (WALL_M), their faces
+   *  by kind and their cut tops in `cutTop` (the plan's poché); openings cut through with a `frame` and `glass` at
+   *  `glassOpacity`, a door leaf in `door`; the floor in the room's face colour (`room`), the furniture drawn on it in
+   *  `furniture` at `furnitureOpacity`; no ceiling */
+  detail: {
+    wall: { facade: string; boundary: string; inner: string };
+    cutTop: string;
+    frame: string;
+    glass: string;
+    glassOpacity: number;
+    door: string;
+    furniture: string;
+    furnitureOpacity: number;
+  };
   /** a missing apartment or value: no fill (`fillOpacity` 0), its outline `edge`, a hatch in `hatch` at `hatchOpacity`
    *  (geometry and drift in EXTENSION_3D.missingHatch) */
   missing: { fillOpacity: number; edge: string; hatch: string; hatchOpacity: number };
@@ -111,6 +138,18 @@ export type Extension3DTheme = {
 };
 
 const rooms: Record<RoomGroup, string> = { ...ROOM_COLOUR_LIGHT, core: "#FFFFFF" };
+// the level 3 model is card on either ground: one set for both themes. Walls white card, the facade a step warmer; the
+// cut tops in the plan's ink so from above it reads as the plan
+const DETAIL: Extension3DTheme["detail"] = {
+  wall: { facade: "#E6DFD2", boundary: "#EEEAE1", inner: "#F7F5F0" },
+  cutTop: "#2B2A26",
+  frame: "#8F8B80",
+  glass: "#B9CDD6",
+  glassOpacity: 0.45,
+  door: "#FFFFFF",
+  furniture: "#2B2A26",
+  furnitureOpacity: 0.7,
+};
 const roomLines = lines(ROOM_COLOUR_LIGHT);
 
 /** The extension in 3D in each theme (sRGB hex), style A "Cardboard". */
@@ -124,11 +163,16 @@ export const EXTENSION_3D: {
   dark: {
     room: rooms,
     roomLine: { ...roomLines, core: "#C9C5BD" },
-    apartmentLine: { colour: "#2B2A26", widthPx: 3.5, dashM: 0.6, gapM: 0.35, gapColour: "#F7F5F0" },
+    apartmentLine: { colour: "#FFFFFF", widthPx: 3, dashM: 0.8, gapM: 0.25, gapColour: null },
     core: { shaft: "#F1EEE7", tread: "#FFFFFF", riser: "#F1EEE7", floor: "#FFFFFF", line: "#C9C5BD", shaftOpacity: 0.35 },
     // toward the dark ground would vanish into it; toward white keeps a faint light trace
     fade: { toward: "#FFFFFF", mix: 0.6, faceOpacity: 0.14, lineOpacity: 0.06, roomLines: false },
     below: { face: "#A8A498", line: "#6F6C63" },
+    // on the dark ground ink edges vanish: the ghosts' edges light
+    ghost: { faceOpacity: 0.1, edge: "#ECE9E1", edgeOpacity: 0.4 },
+    hover: { glow: "#FFF1E8", intensity: 0.42 },
+    analysis: { dimOpacity: 0.12, roomsUnderWalls: 0.08 },
+    detail: DETAIL,
     missing: { fillOpacity: 0, edge: "#C9C5BD", hatch: "#C9C5BD", hatchOpacity: 0.55 },
     base: {
       built: { wall: "#E6E2D9", roof: "#F7F5F0", edge: "#8F8B80" },
@@ -138,10 +182,14 @@ export const EXTENSION_3D: {
   light: {
     room: rooms,
     roomLine: { ...roomLines, core: "#B9B2A5" },
-    apartmentLine: { colour: "#2B2A26", widthPx: 3, dashM: 0.6, gapM: 0.35, gapColour: null },
+    apartmentLine: { colour: "#FFFFFF", widthPx: 3, dashM: 0.8, gapM: 0.25, gapColour: null },
     core: { shaft: "#F1EEE7", tread: "#FFFFFF", riser: "#F1EEE7", floor: "#FFFFFF", line: "#B9B2A5", shaftOpacity: 0.35 },
     fade: { toward: "#FFFFFF", mix: 0.7, faceOpacity: 0.12, lineOpacity: 0.05, roomLines: false },
     below: { face: "#F1EEE7", line: "#A8A498" },
+    ghost: { faceOpacity: 0.1, edge: "#141413", edgeOpacity: 0.5 },
+    hover: { glow: "#FFF1E8", intensity: 0.42 },
+    analysis: { dimOpacity: 0.12, roomsUnderWalls: 0.08 },
+    detail: DETAIL,
     missing: { fillOpacity: 0, edge: "#8F8B80", hatch: "#8F8B80", hatchOpacity: 0.6 },
     base: {
       built: { wall: "#D3CFC5", roof: "#E4E1D9", edge: "#6F6C63" },

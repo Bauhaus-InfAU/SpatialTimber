@@ -4,7 +4,7 @@
 import { useMemo, useState } from "react";
 import { Storeys3D, LOOKS_3D } from "../src/storeys3d";
 import type { Core3D, LookName, Suggestion3D } from "../src/storeys3d";
-import { LOAD_CELL_M, LoadLegend, PerformanceCard, PlanLoad, loadInRange, utilRangeSpec } from "../src/index";
+import { LOAD_CELL_M, LoadLegend, Tip3D, rampColour, PerformanceCard, PlanLoad, loadInRange, utilRangeSpec } from "../src/index";
 import type { MeasureRange } from "../src/index";
 import type { LoadStorey, LoadWall, Pt } from "../src/index";
 
@@ -70,6 +70,9 @@ export function Storeys3DDemo() {
         </div>
         <div className="st-canvas" style={{ height: 460, borderRadius: 10, overflow: "hidden", position: "relative" }}>
           <Storeys3D storeys={storeys} outline={OUTLINE} supports={SUPPORTS} look={look} mode={mode} focus={focus} suggestions={suggest ? SUGGEST : []} cores={CORES} range={picked ? range : null} onLevel={(l) => l !== null && setFocus(l)} />
+          {/* the hover label (Tip3D), two samples at fixed points: a room, an analysis value */}
+          <Tip3D x={150} y={120} eyebrow="4-room apartment" label="Bedroom · 14.1 m²" />
+          <Tip3D x={420} y={210} eyebrow="Daylight · F3-01" label="Living room" value="0.82" swatch={rampColour(0.82)} />
         </div>
       </div>
       <LoadLegend />
