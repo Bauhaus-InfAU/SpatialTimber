@@ -9,16 +9,16 @@
    text sizes come from PLAN_TEXT_PX times planK(cellPx). Walls are filled shapes (PlanWalls), not strokes. */
 
 :root, [data-theme] { /* also on each themed element, so the var() tokens below resolve in that element's theme */
-  /* room colours by function group (light theme) */
-  --st-plan-living: #E2BBA6;
-  --st-plan-studio: #D9AE97;
-  --st-plan-bedroom: #B9CBE0;
-  --st-plan-children: #D2DFEE;
-  --st-plan-kitchen: #CBD5B5;
-  --st-plan-open-kitchen: #DAE1C9;
-  --st-plan-bathroom: #A9CFCC;
-  --st-plan-wc: #C3DDDA;
-  --st-plan-corridor: #EEEAE1;
+  /* room colours by function group (light theme): the apartment types' hues per room, 55 % over the canvas (pick A, 2026-12-15) */
+  --st-plan-living: #E5AE99;
+  --st-plan-studio: #E3A58F;
+  --st-plan-bedroom: #A8C2DA;
+  --st-plan-children: #E0C496;
+  --st-plan-kitchen: #B0B99C;
+  --st-plan-open-kitchen: #B0B99C;
+  --st-plan-bathroom: #A2C6C1;
+  --st-plan-wc: #BBD7D2;
+  --st-plan-corridor: #BCB8B0;
   --st-plan-core: color-mix(in srgb, var(--st-clay) 18%, var(--st-canvas)); /* the core in clay at every level (design canvas, 2026-12-11) */
   --st-plan-other: #E3DACC;
   /* apartment types: the old demonstrator's pastels, 5r its amber */
@@ -62,15 +62,15 @@
 }
 
 :root[data-theme="dark"] {
-  --st-plan-living: #7A5140;
-  --st-plan-studio: #6B4738;
-  --st-plan-bedroom: #3E5670;
-  --st-plan-children: #4F6A88;
-  --st-plan-kitchen: #56653F;
-  --st-plan-open-kitchen: #62704B;
-  --st-plan-bathroom: #2F5F62;
-  --st-plan-wc: #3F6E6E;
-  --st-plan-corridor: #33312D;
+  --st-plan-living: #91543F;
+  --st-plan-studio: #844E3B;
+  --st-plan-bedroom: #4C6A88;
+  --st-plan-children: #8B6D3C;
+  --st-plan-kitchen: #556143;
+  --st-plan-open-kitchen: #556143;
+  --st-plan-bathroom: #466F6C;
+  --st-plan-wc: #61837F;
+  --st-plan-corridor: #636059;
   --st-plan-other: #45433E;
   --st-plan-halo: rgba(20, 19, 17, .55);
   --st-plan-label: #E6E2D9;
@@ -230,7 +230,8 @@ rect.st-plan-handle { stroke-width: 1px; }
 .st-plan-name { fill: var(--st-plan-label); font-family: var(--st-sans); font-weight: 500; }
 .st-plan-name.quiet { fill: var(--st-plan-area); }
 .st-plan-size { fill: var(--st-plan-area); font-family: var(--st-mono); }
-.st-plan-badge { fill: var(--st-ramp-5); stroke: none; }
+/* an ink hairline ring: the badge is told from the floor under it, also the clay badge on the clay living room (room colours A) */
+.st-plan-badge { fill: var(--st-ramp-5); stroke: color-mix(in srgb, var(--st-ink) 75%, transparent); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .st-plan-score { fill: #1A1917; font-family: var(--st-mono); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
 :is(.st-plan-name, .st-plan-size)[data-room="living"] { stroke: var(--st-plan-living); }
 :is(.st-plan-name, .st-plan-size)[data-room="studio"] { stroke: var(--st-plan-studio); }
@@ -359,6 +360,7 @@ button.st-preview:hover { border-color: var(--st-gray-2); }
 /* the outline editor: the draft while drawing; canvas text not selectable (a double-click adds a point) */
 .st-outline-draft { fill: none; stroke: var(--st-clay); stroke-width: 2px; vector-effect: non-scaling-stroke; stroke-dasharray: 6 4; }
 .st-outline-editor, .st-outline-drawing { user-select: none; -webkit-user-select: none; }
+.st-outline-case { fill: none; stroke: var(--st-canvas); stroke-width: 7px; stroke-linejoin: miter; vector-effect: non-scaling-stroke; pointer-events: none; }
 .st-outline-on { fill: none; stroke: var(--st-clay); stroke-opacity: 1; stroke-width: 3px; stroke-linejoin: miter; vector-effect: non-scaling-stroke; pointer-events: none; }
 /* over a placed plan only the clay line, no thin line under it (the selected side's dash shows its gaps on the plan) */
 .st-outline-editor[data-placed] .st-outline-line { display: none; }

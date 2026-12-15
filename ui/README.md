@@ -94,6 +94,8 @@ In `parts.tsx`, sample "Small parts" in the gallery. Rules 20 to 25 of `APP_RULE
 ## The run button: a tab hanging from the header (2026-12-15)
 
 - The project lead picked alternative E on the Mix's canvas. `RunButton` with `AppShell runAt="top"` hangs from the header's lower edge at the canvas top centre: square top corners, rounded bottom ones (`--st-r-md`), 40 px high, a small shadow only.
+- One run button in every tool (2026-12-15, for the studio's Run): `RunButton` also has `state` "failed" (clay, refresh icon, a press runs again), "done" (nothing to run: quiet, a check, not pressable) and "waiting" (quiet, dots, not pressable); `menu` (`RunMenu`: label, items, value, onChange, hint) splits a chevron off the right end for a choice for the next press, keyboard included, a dot while a choice other than the first is set; `onPreview(on)` on hover and focus in idle and failed, for the app to show what a press would do; `onBlocked` makes a blocked button a way to what is missing; `look="inline"` is the same button with round corners in ink, for a bar of the app's own (it reads on clay). The same props work in both placements, so moving a run from an app's bar to the hanging tab is one line.
+- `SidePanel` is AppShell's side panel for an app that keeps its own frame: put it in a row with the class `st-frame`, with the same props as AppShell's panels plus `side` and `slot`.
 - Idle: clay with the play icon, the label and the estimate in mono. Running: paper with a clay edge on its three free sides, the progress as a fill behind the message, the stop button inside. Blocked: quiet, the reason in `--st-warn`.
 - Every tool with one run action uses it in this place.
 
@@ -205,7 +207,7 @@ CSS: the archive's `ar-*` classes as `st-ar-*` (st-ar-left, st-ar-cards, st-ar-c
 
 ## Plan drawing
 
-Apartments in the old demonstrator's apartment-type pastels (1r peach, 2r clay, 3r olive, 4r sky, 5r amber); measures on the ramp from oat to clay; rooms in the muted function groups (room colours A), since zoomed in furniture and detail sit on them. Clay is the one highlight colour (checks, the chosen item, the main button). The rest follows the studio's design canvas, simplified.
+Apartments in the old demonstrator's apartment-type pastels (1r peach, 2r clay, 3r olive, 4r sky, 5r amber); measures on the ramp from oat to clay; rooms in the apartment types' own hues, one per room function (living clay, kitchen olive, bedroom sky, children amber, bath teal, WC light teal, hall grey), 62 % over the dark canvas and 55 % over the light one, so rooms and types read as one family (the project lead's pick A on the room colours board, 2026-12-15). The same hue means a room function inside an apartment and a type on a floor: the two are not shown in one view at the same level. Clay is the one highlight colour (checks, the chosen item, the main button). The rest follows the studio's design canvas, simplified.
 
 The drawing rules hold for every app. In short: geometry in metres scales with the zoom, lines and text do not.
 

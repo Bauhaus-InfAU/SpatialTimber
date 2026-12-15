@@ -42,7 +42,7 @@
 .ly-menu-f { display: flex; justify-content: flex-end; gap: 6px; margin-top: 3px; }
 
 /* the layer over the plan: over both canvases, only its marks take the pointer */
-.ly-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; overflow: visible; }
+.ly-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; overflow: hidden; }   /* cut at the canvas: the outline never lies over the header or the panels */
 .ly-hit-edge { fill: none; stroke: transparent; pointer-events: stroke; cursor: pointer; }
 .ly-hit-area { fill: transparent; stroke: none; pointer-events: fill; cursor: pointer; }
 .ly-hit-edge:hover { stroke: color-mix(in srgb, var(--st-clay) 35%, transparent); }

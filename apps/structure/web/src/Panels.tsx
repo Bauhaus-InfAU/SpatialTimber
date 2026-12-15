@@ -4,7 +4,7 @@
 // summary, every row in the same box (ui's ValueRow), and the one selected mark (a clay stripe, the title in clay) on what
 // is on the plans now: the element under the pointer, the model's pick.
 import type { ReactNode } from "react";
-import { LayerChoice, LayerNote, LayerStepper, PerformanceCard, Section, ValueRow, loadInRange, utilRangeSpec } from "@spatialtimber/ui";
+import { Icon, LayerChoice, LayerNote, LayerStepper, PerformanceCard, Section, ValueRow, loadInRange, utilRangeSpec } from "@spatialtimber/ui";
 import type { LoadStorey, MeasureRange, RangeSpec } from "@spatialtimber/ui";
 import { BuildingSections } from "@spatialtimber/ui/building";
 import type { Building, BuildingPart, BuildingSetup } from "@spatialtimber/ui/building";
@@ -33,7 +33,7 @@ export function LeftPanel({ b, setup, layer, onLayer, floors, onFloors, scope, o
           <ValueRow label="Grid" title="Walls run from wall to wall on a 0.625 m grid"><span className="sc-val">0.625 m, wall to wall</span></ValueRow>
         </div>
         <LayerNote>{layer ? "Close the building's section to draw walls." : tab === "check" ? "Drag on a floor to draw a wall; click a wall for its menu. Each change is checked at once." : "Drag on a plan to draw a wall; click one for its menu. The model's pick follows every change."}</LayerNote>
-        {nWalls ? <div className="sc-acts"><button type="button" className="st-btn st-btn--ghost st-btn--sm" disabled={disabled} onClick={onClearWalls}>Clear all walls</button></div> : null}
+        {nWalls ? <div className="sc-acts"><button type="button" className="st-btn st-btn--ghost st-btn--sm" disabled={disabled} onClick={onClearWalls}><Icon name="bin" />Clear all walls</button></div> : null}
       </Section>
     </>
   );
@@ -154,7 +154,7 @@ export function AskPanel({ res, mode, onMode, rec, recN, nRecs, onApply, onNextB
             <span>typical high load {pc(m.p99_util)} → <b>{pc(rec.measures.p99_util)}</b> · highest {pc(m.max_util)} → {pc(rec.measures.max_util)}</span>
             <div className="sc-acts">
               <button type="button" className="st-btn st-btn--primary st-btn--sm" onClick={onApply}>{mode === "add" ? "Add it" : "Take it out"}</button>
-              {nRecs > 1 ? <button type="button" className="st-btn st-btn--ghost st-btn--sm" onClick={onNextBest}>Show the next best</button> : null}
+              {nRecs > 1 ? <button type="button" className="st-btn st-btn--ghost st-btn--sm" onClick={onNextBest}><Icon name="next" />Show the next best</button> : null}
             </div>
           </div>
         ) : res.suggest ? <div className="sc-element-empty">{mode === "add" ? "No wall left to add." : "No drawn wall to take out: draw some first, or add them."}</div> : null}
@@ -162,8 +162,8 @@ export function AskPanel({ res, mode, onMode, rec, recN, nRecs, onApply, onNextB
           <span>{mode === "add" ? "Or keep adding until the typical high load is under" : "Or keep taking out while the typical high load stays under"}</span>
           <div className="st-slider-row"><input className="st-slider" type="range" min={70} max={150} step={1} value={Math.round(threshold * 100)} disabled={running} onChange={(e) => onThreshold(+e.target.value / 100)} /><b>{pc(threshold)}</b></div>
           {running
-            ? <button type="button" className="st-btn st-btn--secondary" onClick={onStop}>Stop</button>
-            : <button type="button" className="st-btn st-btn--secondary" disabled={!rec} onClick={onRun}>{mode === "add" ? "Keep adding" : "Keep taking out"}</button>}
+            ? <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={onStop}><Icon name="stop" />Stop</button>
+            : <button type="button" className="st-btn st-btn--secondary st-btn--sm" disabled={!rec} onClick={onRun}><Icon name="play" />{mode === "add" ? "Keep adding" : "Keep taking out"}</button>}
         </div>
         {error ? <Note>{error}</Note> : null}
       </Section>

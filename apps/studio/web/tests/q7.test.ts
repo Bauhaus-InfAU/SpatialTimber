@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { startFloor, floorSegments } from "../src/studio/editor/floor";
 import type { FloorSource, HerPoint } from "../src/studio/editor/floor";
-import { closedWallCursor, closedWallPress, closedWallRefusal, floorTargetAt, handleTitle, wallHandles } from "../src/studio/editor/gestures";
+import { closedWallCursor, closedWallPress, closedWallRefusal, floorTargetAt, handleTitle, handlesShown, wallHandles } from "../src/studio/editor/gestures";
 import type { FloorHitInput } from "../src/studio/editor/gestures";
 
 const G = 0.625;
@@ -80,7 +80,7 @@ test("none with the switch off (version 53), none while the walls are the open l
   assert.deepEqual(wallHandles(segs(), () => false, { wallsOpen: true, q1: true }), []);
   const floor = src("ui/editor/FloorLevel.tsx");
   assert.match(floor, /\{view\.wallsOpen === false && REQUEST_ON\.q1 && \(\n\s*<g className="ex-wallhandles">/, "drawn only behind the switch, walls closed");
-  assert.match(floor, /wallHandles\(floorSegments\(st, fl\.floor\), lockedOf\(view\), \{ wallsOpen: view\.wallsOpen !== false, q1: REQUEST_ON\.q1 \}\)/);
+  assert.match(floor, /handlesShown\(wallHandles\(floorSegments\(st, fl\.floor\), lockedOf\(view\), \{ wallsOpen: view\.wallsOpen !== false, q1: REQUEST_ON\.q1 \}\), shown\)/);
   assert.match(floor, /if \(only !== null && only !== undefined && fi !== only\) return null;/, "on the floor shown only");
 });
 
@@ -103,7 +103,7 @@ test("a press on the handle is a press on its wall: the same held-back press as 
   const comp = floor.slice(floor.indexOf("export function WallHandleSvg"), floor.indexOf("export function FloorSvg"));
   assert.ok(comp.length > 0);
   assert.doesNotMatch(comp, /onPointer|onMouse|onClick/, "no handler of its own: Q1's code path only");
-  assert.match(comp, /className=\{`ly-corner ly-size-\$\{dir\} ex-wallhandle/, "the plan's corner handle, with the resize cursor's class");
+  assert.match(comp, /className=\{`st-plan-handle ly-size-\$\{dir\} ex-wallhandle/, "ui's plan handle, with the resize cursor's class");
   assert.match(comp, /<Icon name="lock" \/>/, "the studio's lock");
   assert.match(comp, /<title>\{title\}<\/title>/);
   const css = src("styles/editor.css");
@@ -116,4 +116,16 @@ test("a press on the handle is a press on its wall: the same held-back press as 
 test("the cursor over a wall Q1 takes, set while hovering", () => {
   const floor = src("ui/editor/FloorLevel.tsx");
   assert.match(floor, /view\.setCursor\?\.\(latent && t0\.kind === "wall" \? closedWallCursor\(t0\.seg, closedWallRefusal\(t0\.seg, lockedOf\(view\)\)\) : floorCursorOf\(t\)\);/);
+});
+
+test("the handles are not drawn permanently: the wall under the pointer, the wall selected, the walls round a selected apartment", () => {
+  const hs = wallHandles(segs(), () => false, { wallsOpen: false, q1: true });
+  assert.ok(hs.length >= 1);
+  const h = hs[0];
+  assert.deepEqual(handlesShown(hs, { hover: null, sel: null, apartments: new Set() }), [], "none at rest");
+  assert.ok(handlesShown(hs, { hover: h.seg.id, sel: null, apartments: new Set() }).includes(h));
+  assert.ok(handlesShown(hs, { hover: null, sel: h.seg.id, apartments: new Set() }).includes(h));
+  assert.ok(handlesShown(hs, { hover: null, sel: null, apartments: new Set([h.seg.low]) }).includes(h));
+  assert.ok(handlesShown(hs, { hover: null, sel: null, apartments: new Set([h.seg.high]) }).includes(h));
+  assert.deepEqual(handlesShown(hs, { hover: "none", sel: "none", apartments: new Set(["none"]) }), []);
 });

@@ -4,7 +4,7 @@
 // The worked example is the engine's own answer for the start apartment 81a5b061 (server test: 93.63). Readings of ours
 // are marked "our reading".
 import type { ReactNode, SVGProps } from "react";
-import { CannotDo, HowFigure, HowList, HowSketch, HowSplit, HowSub, HowText, IoFigure, Walkthrough, rampColour } from "@spatialtimber/ui";
+import { CannotDo, HowFigure, HowList, HowSketch, HowSplit, HowSub, HowText, IoFigure, Walkthrough, inkOn, rampColour } from "@spatialtimber/ui";
 import type { HowPage } from "@spatialtimber/ui";
 import { BENCHMARK_DATA, FURNISHER_LINKS, RULE_SOURCE } from "./links";
 
@@ -110,7 +110,7 @@ function Apartment({ x, y, s, labels }: { x: number; y: number; s: number; label
       return (
         <g key={r.name}>
           <path d={"M" + pts.map((p) => p.join(" ")).join("L") + "Z"} fill={r.score == null ? "none" : rampColour(r.score, 0, 100)} stroke={INK} strokeWidth={1.3} />
-          {labels ? (r.score != null ? <T x={cx} y={cy + 4} anchor="middle" w={600} c="#1d1b19" size={s > 15 ? 12 : 10.5}>{r.score}</T> : <T x={cx} y={cy + 4} anchor="middle" c={GRAY}>–</T>) : null}
+          {labels ? (r.score != null ? <T x={cx} y={cy + 4} anchor="middle" w={600} c={inkOn(rampColour(r.score, 0, 100))} size={s > 15 ? 12 : 10.5}>{r.score}</T> : <T x={cx} y={cy + 4} anchor="middle" c={GRAY}>–</T>) : null}
         </g>
       );
     })}

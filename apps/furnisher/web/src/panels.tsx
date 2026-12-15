@@ -99,7 +99,7 @@ export function ArchivePanel({ cases, current, onPick, onLit }: { cases: Case[] 
         <>
           <div className="fu-filters">
             <div className="fu-filters-head"><b>{list.length}</b><span>of {all.length} plans</span><span className="fu-grow" />
-              {any ? <button className="st-btn st-btn--ghost st-btn--sm" onClick={() => setRg({})}>Clear</button> : null}</div>
+              {any ? <button className="st-btn st-btn--ghost st-btn--sm" onClick={() => setRg({})}><Icon name="x" /><span>Clear</span></button> : null}</div>
             {FILTERS.map((f) => <Hist key={f.key} label={f.label} bins={f.bins} cases={all} range={rg[f.key] ?? null} onRange={(r) => setRg({ ...rg, [f.key]: r })} />)}
           </div>
           {!list.length ? <p className="fu-muted">No plan matches. Widen a filter or clear them.</p> : (
@@ -159,7 +159,7 @@ export function DrawPanel({ image, tool, onTool, onLoad, onChange, onRemove, onE
   return (
     <Section title="Draw" tag={image ? `image ${(image.w * image.m).toFixed(1)} m wide` : undefined} fold summary={image ? `image ${(image.w * image.m).toFixed(1)} m wide` : "no image"}>
       <div className="fu-start">
-        <button className="st-btn st-btn--secondary st-btn--sm" onClick={onEmpty}>Start an empty drawing</button>
+        <button className="st-btn st-btn--secondary st-btn--sm" onClick={onEmpty}><Icon name="pen" /><span>Start an empty drawing</span></button>
       </div>
       {!image ? (
         <label className={"fu-drop" + (drop ? " over" : "")} onDragOver={(e) => { e.preventDefault(); setDrop(true); }} onDragLeave={() => setDrop(false)} onDrop={(e) => { e.preventDefault(); setDrop(false); read(e.dataTransfer.files[0]); }}>
@@ -170,9 +170,9 @@ export function DrawPanel({ image, tool, onTool, onLoad, onChange, onRemove, onE
       ) : (
         <div className="fu-img">
           <div className="fu-img-row">
-            <button className={"st-btn st-btn--sm " + (tool === "scale" ? "st-btn--primary" : "st-btn--secondary")} onClick={() => onTool(tool === "scale" ? "select" : "scale")}>Set scale</button>
-            <button className={"st-btn st-btn--sm " + (tool === "image" ? "st-btn--primary" : "st-btn--secondary")} onClick={() => onTool(tool === "image" ? "select" : "image")}>Move</button>
-            <button className="st-btn st-btn--ghost st-btn--sm" onClick={onRemove}>Remove</button>
+            <button className={"st-btn st-btn--sm " + (tool === "scale" ? "st-btn--primary" : "st-btn--secondary")} onClick={() => onTool(tool === "scale" ? "select" : "scale")}><Icon name="fit" /><span>Set scale</span></button>
+            <button className={"st-btn st-btn--sm " + (tool === "image" ? "st-btn--primary" : "st-btn--secondary")} onClick={() => onTool(tool === "image" ? "select" : "image")}><Icon name="select" /><span>Move</span></button>
+            <button className="st-btn st-btn--ghost st-btn--sm" onClick={onRemove}><Icon name="bin" /><span>Remove</span></button>
           </div>
           <div className="st-slider-row">
             <span className="fu-muted">Opacity</span>

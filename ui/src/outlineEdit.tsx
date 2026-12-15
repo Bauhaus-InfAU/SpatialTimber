@@ -314,7 +314,9 @@ export function useOutlineEditor({ value: o, onChange, grid = OUTLINE_GRID, minC
         // selected side, whose running dash then shows with real gaps
         const n = o.points.length, s0 = sel && "seg" in sel && o.points[sel.seg] ? sel.seg : -1;
         const pts = s0 < 0 ? [...o.points, o.points[0]] : Array.from({ length: n }, (_, j) => o.points[(s0 + 1 + j) % n]);
-        return <path className="st-outline-on" d={"M" + pts.map((p) => `${p[0]} ${-p[1]}`).join("L") + (s0 < 0 ? "Z" : "")} />;
+        // a casing in the canvas colour under the clay line keeps it on any room fill (the living room is clay too, room colours A)
+        const d = "M" + pts.map((p) => `${p[0]} ${-p[1]}`).join("L") + (s0 < 0 ? "Z" : "");
+        return <><path className="st-outline-case" d={d} /><path className="st-outline-on" d={d} /></>;
       })() : null}
       <PlanOutline points={o.points.map(Dy)} kinds={o.kinds} k={k} side="mid" bands={!placed} entrance={o.entrance}
         selectedSeg={sel && "seg" in sel ? sel.seg : null} selectedPoint={sel && "point" in sel ? sel.point : null} over={!placed && (over || dragging)}

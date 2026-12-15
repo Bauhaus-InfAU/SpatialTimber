@@ -566,6 +566,11 @@ export function closedWallRefusal(seg: { low: string; high: string }, locked: (a
  *  beside a locked apartment keeps its handle, muted, with Q1's refusal as its title and the cursor of a disabled
  *  control. A press on a handle is a press on its wall (the handle lies on the wall line, within its pick tolerance). */
 export type WallHandle = { seg: Segment; at: XY; cursor: string; refusal: string | null };
+/** The handles drawn (the architect, 2026-12-15: not permanently): the one of the wall under the pointer, of the wall
+ *  selected, and those of the walls round a selected apartment. */
+export function handlesShown(hs: readonly WallHandle[], f: { hover: string | null; sel: string | null; apartments: ReadonlySet<string> }): WallHandle[] {
+  return hs.filter((h) => h.seg.id === f.hover || h.seg.id === f.sel || f.apartments.has(h.seg.low) || f.apartments.has(h.seg.high));
+}
 export function wallHandles(segs: readonly Segment[], locked: (apt: string) => boolean, f: { wallsOpen: boolean; q1: boolean }): WallHandle[] {
   if (!f.q1 || f.wallsOpen) return [];
   return segs

@@ -1138,6 +1138,34 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: no
 .st-runbtn-stop { width: 28px; height: 28px; }
 .st-runbtn-stop svg { width: 13px; height: 13px; }
 .st-runbtn[data-state="blocked"] { border: 1px solid var(--st-line); border-top: 0; }
+/* the studio's run (2026-12-15): failed, done, waiting; a menu split off the right end; look "inline" (ink, all corners round) */
+.st-runbtn[data-state="blocked"]:not(:disabled) { cursor: pointer; }
+.st-runbtn[data-state="blocked"]:not(:disabled):hover { border-color: color-mix(in srgb, var(--st-ink) 38%, transparent); }
+.st-runbtn[data-state="failed"]:hover { filter: brightness(1.06); }
+.st-runbtn:is([data-state="done"], [data-state="waiting"]) { cursor: default; background: var(--st-card); color: var(--st-ink-2); border: 1px solid var(--st-line); border-top: 0; }
+.st-runbtn:is([data-state="done"], [data-state="waiting"]) .st-runbtn-detail { color: var(--st-gray); opacity: 1; }
+.st-runbtn:is([data-state="done"], [data-state="waiting"], [data-state="failed"]) > svg path { fill: none; }
+.st-runbtn-wrap { position: relative; display: inline-flex; align-items: stretch; max-width: 100%; }
+.st-runbtn[data-split] { border-bottom-right-radius: 0; }
+.st-runbtn-more { appearance: none; position: relative; flex: none; width: 34px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-left: 1px solid color-mix(in srgb, var(--st-on-clay) 35%, transparent); border-radius: 0 0 var(--st-r-md) 0; background: var(--st-clay); color: var(--st-on-clay); cursor: pointer; box-shadow: var(--st-shadow-sm); }
+.st-runbtn-more:hover { filter: brightness(1.06); }
+.st-runbtn-more:focus-visible { outline: 2px solid var(--st-ink); outline-offset: 2px; }
+.st-runbtn-more svg { width: 14px; height: 14px; }
+.st-runbtn-more:is([data-state="done"], [data-state="waiting"], [data-state="blocked"]) { background: var(--st-card); color: var(--st-ink-2); border: 1px solid var(--st-line); border-top: 0; }
+.st-runbtn-dot { position: absolute; top: 7px; right: 7px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.st-runbtn-menu { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; min-width: 220px; display: flex; flex-direction: column; padding: 4px; border: 1px solid var(--st-line); border-radius: var(--st-r-md); background: var(--st-paper); box-shadow: var(--st-shadow-sm); }
+.st-runbtn-menu [role="menuitemradio"] { appearance: none; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 0; border-radius: 6px; background: none; color: var(--st-ink); font: 500 var(--st-fs-panel-text) var(--st-sans); text-align: left; cursor: pointer; }
+.st-runbtn-menu [role="menuitemradio"]:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--st-ink) 8%, transparent); outline: none; }
+.st-runbtn-menu [aria-checked="true"] { color: var(--st-sel-ink); font-weight: 600; }
+.st-runbtn-ck { width: 14px; height: 14px; flex: none; display: grid; place-items: center; }
+.st-runbtn-ck svg { width: 14px; height: 14px; }
+.st-runbtn-hint { margin: 4px 10px 4px 32px; font: 400 var(--st-fs-panel-meta) var(--st-sans); color: var(--st-gray); }
+.st-runbtn[data-look="inline"], .st-runbtn-more[data-look="inline"] { border-radius: var(--st-r-md); box-shadow: none; }
+.st-runbtn[data-look="inline"]:is([data-state="idle"], [data-state="failed"]), .st-runbtn-more[data-look="inline"]:is([data-state="idle"], [data-state="failed"]) { background: var(--st-ink); color: var(--st-canvas); }
+.st-runbtn-more[data-look="inline"] { border-left-color: color-mix(in srgb, var(--st-canvas) 35%, transparent); border-radius: 0 var(--st-r-md) var(--st-r-md) 0; }
+.st-runbtn[data-look="inline"][data-split] { border-radius: var(--st-r-md) 0 0 var(--st-r-md); }
+.st-runbtn[data-look="inline"]:is([data-state="running"], [data-state="blocked"], [data-state="done"], [data-state="waiting"]), .st-runbtn-more[data-look="inline"]:is([data-state="blocked"], [data-state="done"], [data-state="waiting"]) { border-top-width: 1px; border-top-style: solid; }
+.st-runbtn[data-look="inline"][data-state="running"] { border-top: 1.5px solid var(--st-clay); }
 
 /* ---- studio needs (2026-12-15): FoldRow control, PerformanceCard limit and waiting, select in a value row, a picture as summary ---- */
 .st-row-top { display: flex; align-items: center; min-width: 0; }

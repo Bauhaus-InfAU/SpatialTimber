@@ -31,7 +31,7 @@ import { studioUndo } from "../../studio/undo";
 import { clampSteps, metres, piecesOf, refOf } from "../../studio/editor/segments";
 import { dimText } from "../../studio/dims";
 import type { Limit, Segment, Stop, WallPiece } from "../../studio/editor/segments";
-import { PICK_PX, REST_MS, closedWallCursor, closedWallPress, closedWallRefusal, floorCursorOf, floorDragOf, floorRestWords, floorTakes, floorTargetAt, gripOf, handleTitle, isDragMove, keyAction, pointerKind, wallHandles, wallKeySteps } from "../../studio/editor/gestures";
+import { PICK_PX, REST_MS, closedWallCursor, closedWallPress, closedWallRefusal, floorCursorOf, floorDragOf, floorRestWords, floorTakes, floorTargetAt, gripOf, handleTitle, handlesShown, isDragMove, keyAction, pointerKind, wallHandles, wallKeySteps } from "../../studio/editor/gestures";
 import type { FloorHitInput, FloorTarget, PointerKind, WallHandle } from "../../studio/editor/gestures";
 import { dragSteps } from "../../studio/editor/move";
 import type { LayerKey, LayerPointer } from "../../studio/layers";
@@ -672,16 +672,15 @@ const pieceLine = (p: WallPiece, dy: number) =>
 const segLine = (s: Pick<Segment, "axis" | "line" | "from" | "to">, dy: number) =>
   s.axis === "v" ? `M ${s.line * GF} ${s.from * GF + dy} L ${s.line * GF} ${s.to * GF + dy}` : `M ${s.from * GF} ${s.line * GF + dy} L ${s.to * GF} ${s.line * GF + dy}`;
 
-/** Q7: the handle of a wall between apartments, the plan's corner handle (`ly-corner`, 10 px, as the outline's corners in
- *  the Building tab) at the wall's middle, with the wall's resize cursor. It lets the pointer through (a press on it is
+/** Q7: the handle of a wall between apartments, ui's square plan handle (`st-plan-handle`, 8 px) at the wall's middle, with the wall's resize cursor. It lets the pointer through (a press on it is
  *  the press on its wall, Q1's drag). Beside a locked apartment it is muted with the studio's lock beside it, and takes
  *  the pointer only for its title: Q1's refusal (a press still reaches the canvas: the wall stays, the card says why). */
 export function WallHandleSvg({ h, dy, u }: { h: WallHandle; dy: number; u: (px: number) => number }) {
   const x = h.at[0] * GF;
   const y = h.at[1] * GF + dy;
-  const r = u(5);
+  const r = u(4);   // ui's square handle: 8 px (PlanHandles)
   const dir = h.seg.axis === "v" ? "x" : "y";
-  const square = <rect x={x - r} y={y - r} width={2 * r} height={2 * r} className={`ly-corner ly-size-${dir} ex-wallhandle${h.refusal ? " locked" : ""}`} strokeWidth={u(1.5)} data-wall={h.seg.id} />;
+  const square = <rect x={x - r} y={y - r} width={2 * r} height={2 * r} className={`st-plan-handle ly-size-${dir} ex-wallhandle${h.refusal ? " locked" : ""}`} data-wall={h.seg.id} />;
   if (!h.refusal) return square;
   // the lock beside the square on a small round ground, across the wall (right of an upright wall, below a level one)
   const s = u(12);
@@ -782,7 +781,9 @@ export function FloorSvg({ view }: { view: EditorView }) {
             if (only !== null && only !== undefined && fi !== only) return null;
             if (!st.floors.some((f) => f.floor === fl.floor)) return null;
             const dy = view.model.offset * fi;
-            return wallHandles(floorSegments(st, fl.floor), lockedOf(view), { wallsOpen: view.wallsOpen !== false, q1: REQUEST_ON.q1 }).map((h) => <WallHandleSvg key={`${fl.floor}:${h.seg.id}`} h={h} dy={dy} u={u} />);
+            // not permanently: the wall under the pointer, the wall selected, the walls round a selected apartment
+            const shown = { hover: hov && hov.fi === fi && (hov.target.kind === "wall" || hov.target.kind === "grip") ? hov.target.seg.id : null, sel: s.sel && s.sel.fi === fi ? s.sel.seg.id : null, apartments: new Set(view.selection.map((x) => x.apartment)) };
+            return handlesShown(wallHandles(floorSegments(st, fl.floor), lockedOf(view), { wallsOpen: view.wallsOpen !== false, q1: REQUEST_ON.q1 }), shown).map((h) => <WallHandleSvg key={`${fl.floor}:${h.seg.id}`} h={h} dy={dy} u={u} />);
           })}
         </g>
       )}
