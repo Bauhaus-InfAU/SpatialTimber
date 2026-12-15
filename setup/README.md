@@ -8,7 +8,7 @@ This page is written for people and for coding agents alike. An agent asked to "
 
 1. Clone: `git -c core.autocrlf=false clone https://github.com/Bauhaus-InfAU/SpatialTimber.git`
 2. `powershell -ExecutionPolicy Bypass -File setup\bootstrap.ps1` checks the tools, makes the two Python environments `local\envs\stc` and `local\envs\structure`, installs and builds the pages, and takes data from a bundle folder if one is given. It only adds what is missing and never overwrites or deletes. It ends with the machine check. The Layout Generator's own environment `local\envs\ag050` (conda, torch with CUDA) is not automated: follow `docs\installation.md` of the repository `SpatialTimber-Apartment_Generators` at tag v0.5.0.
-3. Get the data that is not in git, see "What is not in git and how to get it" below.
+3. Get the data that is not in git, see "What is not in git and how to get it" below. The Berlin map comes with a preview in the repository; the model files and the archive do not.
 4. `powershell -NoProfile -ExecutionPolicy Bypass -File setup\check.ps1` lists what is still missing. It reads only.
 5. Start: `setup\buttons\Start SpatialTimber.cmd` (the home page on http://127.0.0.1:8760/), `setup\buttons\Start studio.cmd` (the Design Studio on http://127.0.0.1:8765/).
 
@@ -56,7 +56,11 @@ State of this part: the two project repositories are public and their checksums 
 
 ### Berlin map data
 
-The Design Studio's site step reads the city of Berlin from `local\data\berlin` (or the folder named by `STC_BERLIN_DATA`): the 3D building model, the ground (plots, streets, pavements, trees), and the building footprints with their addresses. About 4.5 GB. The project does not republish this data. `fetch_berlin.py` gets it from the providers and builds the rest:
+The Design Studio's site step reads a map of Berlin: the 3D building model, the ground (plots, streets, pavements, trees) and the addresses. It comes in two sizes.
+
+**The preview pack, always there.** The repository carries a small frozen copy for the 1 x 1 km square around the demonstrator's site: `apps\studio\server\data\berlin_preview`, about 3.6 MB, with `PREVIEW.json` naming its date, extent, sources and licence. A fresh clone runs the studio on it without any download, and everybody sees the same city whatever the providers change later. On the preview the studio says so where a building is picked, its `/api/health` reports the map data as "preview", an address outside the square is answered with "outside the preview area", and the 3D city ends at the square. It has no OpenStreetMap benches and playgrounds. It is rebuilt only on purpose, with `fetch_berlin.py --preview <empty folder> --data <work folder>`, which never overwrites a pack.
+
+**All of Berlin, an optional download.** About 4.5 GB in `local\data\berlin` (or the folder named by `STC_BERLIN_DATA`). When it is there the studio uses it and the preview is ignored. The project does not republish this data. `fetch_berlin.py` gets it from the providers and builds the rest:
 
 ```
 local\envs\stc\Scripts\python.exe setup\fetch_berlin.py
@@ -74,6 +78,7 @@ local\envs\stc\Scripts\python.exe setup\fetch_berlin.py
 
 What to know before running it:
 
+- Whoever sets the project up for someone, person or agent, tells them that they see the preview and offers this download. It is started only when they want it.
 - It needs the environment `local\envs\stc` (made by `bootstrap.ps1`) and the network. It is the only thing here that fetches from outside; the running tools never do.
 - Every step is resumable and skips what is already there. Stop it and start it again at will. It never overwrites a finished file: to rebuild one, move the old file away first.
 - One step or several: `--steps lod2` or `--steps store,buildings,index`. Another folder: `--data <folder>`.

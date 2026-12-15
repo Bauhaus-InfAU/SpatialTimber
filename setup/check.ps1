@@ -53,7 +53,7 @@ $things = @(
     @{ p = "local\envs\structure\Scripts\python.exe"; what = "Python for the structure model"; need = $true },
     @{ p = "local\models\fem_surrogate\best_model.pth"; what = "structure model weights"; need = $true },
     @{ p = "local\models\ag"; what = "Layout Generator model files"; need = $true },
-    @{ p = "local\data\berlin"; what = "Berlin map data"; need = $true },
+    @{ p = "local\data\berlin"; what = "Berlin map data, the whole city"; need = $false; note = "not there: the Design Studio shows the preview pack only (1 x 1 km around the site). All of Berlin: setup\fetch_berlin.py, see setup\README.md" },
     @{ p = "archive\.git"; what = "the archive repository (the studio's data root)"; need = $true },
     @{ p = "local\studio\home"; what = "studio home"; need = $true },
     @{ p = "local\studio\projects"; what = "studio projects"; need = $true },
@@ -63,7 +63,7 @@ $things = @(
 )
 foreach ($t in $things) {
     $found = (Test-Path (Join-Path $hub $t.p)) -or ($t.alt -and (Test-Path (Join-Path $hub $t.alt)))
-    if ($found) { Line OK $t.what $t.p } elseif ($t.need) { Line MISSING $t.what $t.p } else { Line NOTE $t.what ($t.p + " not there yet") }
+    if ($found) { Line OK $t.what $t.p } elseif ($t.need) { Line MISSING $t.what $t.p } else { Line NOTE $t.what $(if ($t.note) { $t.note } else { $t.p + " not there yet" }) }
 }
 
 Section "Servers right now"
