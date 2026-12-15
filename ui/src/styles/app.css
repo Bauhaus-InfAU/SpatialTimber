@@ -1233,3 +1233,5 @@ button.st-row:focus-visible { outline: 2px solid var(--st-clay); outline-offset:
 @media (prefers-reduced-motion: reduce) { .st-perf[data-waiting] .st-perf-num { animation: none; } }
 .st-ly-acts .st-btn svg { width: 13px; height: 13px; flex: none; }
 .st-perf-num[data-words] { font: 500 var(--st-fs-panel-text)/1.35 var(--st-sans); color: var(--st-ink-2); font-variant-numeric: tabular-nums; }
+/* the row look's unit in its own span: the figure bold mono, its words ("rooms below 90", "kg/m²") the lighter sans (the studio, 2026-12-15) */
+.st-perf-unit { font: 500 var(--st-fs-panel-text)/1.35 var(--st-sans); color: var(--st-ink-2); }
