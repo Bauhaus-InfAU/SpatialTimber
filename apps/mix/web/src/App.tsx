@@ -46,6 +46,7 @@ export function App() {
   const [b, setB] = useState<Building & { why?: string }>(() => buildingOf(START));
   const [types, setTypes] = useState<ApartmentType[]>(startTypes);
   const [program, setProgram] = useState<Program>({ ...START_PROGRAM, floors: START.floors });
+  const [sameFloors, setSameFloors] = useState(false);   // the engine's restricted run: one plan repeated on every storey
   const [result, setResult] = useState<Result | null>(null);
   const [lastRun, setLastRun] = useState<{ ms: number; gross: number } | null>(null);
   const [shown, setShown] = useState(0);
@@ -71,7 +72,7 @@ export function App() {
     onDrawn: () => setLayer(null), onSelect: setLayer,
   });
   const drawing = setup.editor.drawing, closed = setup.closed;
-  const inputs = useMemo(() => inputsOf(b, types, program), [b, types, program]);
+  const inputs = useMemo(() => inputsOf(b, types, program, sameFloors), [b, types, program, sameFloors]);
   const plan: Plan | null = useMemo(() => { if (closed || !b.cores.length) return null; try { return planBuilding(inputs); } catch { return null; } }, [inputs, closed, b.cores.length]);
   const blocked = blockedWhy(b, drawing);
 
@@ -120,7 +121,7 @@ export function App() {
     runId.current++;
     if (drawing) setup.editor.cancelDraw();
     setup.select(null);
-    setB(buildingOf(START)); setTypes(startTypes()); setProgram({ ...START_PROGRAM, floors: START.floors });
+    setB(buildingOf(START)); setTypes(startTypes()); setProgram({ ...START_PROGRAM, floors: START.floors }); setSameFloors(false);
     setRange(null); setResult(null); setScores(null); setShown(0); setLastRun(null); setError(null); setChanged(false);
     setPick(0); setSortBy("all"); handPicked.current = false; setLayer(null); setMeasure("mix"); setHot(null);
     setFitKey((f) => f + 1);
@@ -173,6 +174,7 @@ export function App() {
         building={<BuildingSections value={b} setup={setup} open={layer} onOpen={setLayer} disabled={!!running} why={b.why} />}
         types={types} onTypes={(t) => { setTypes(t); clear(); }} program={program} onProgram={(p) => { setProgram((x) => ({ ...x, ...p })); clear(); if (p.floors) setFitKey((f) => f + 1); }}
         onMixReset={() => { setTypes(startTypes()); setProgram((x) => ({ ...START_PROGRAM, floors: x.floors })); clear(); }}
+        sameFloors={sameFloors} onSameFloors={(on) => { setSameFloors(on); clear(); }}
         plan={plan} />}
       right={<RightPanel options={result ? result.options : null} shown={shown} types={types} pick={pick} onPick={onPick} sortBy={sortBy} onSort={onSort} scores={scores} changed={changed} running={!!running} measure={measure} onMeasure={setMeasure} onHot={setHot} range={range} setRange={setRange} />}>
       <div className="mix-stage" {...setup.hostProps} ref={(el) => { setup.hostProps.ref.current = el; stage.current = el; }}>

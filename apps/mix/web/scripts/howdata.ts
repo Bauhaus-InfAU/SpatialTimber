@@ -1,6 +1,6 @@
 // The "How it works" figures' data: every stage of one real engine run on the app's start building (preset "Slab on
 // columns", 40 x 13.75 m, 2 cores, 3 storeys, the start mix), so the drawn sequence shows what the engine does, not a
-// sketch of it. The engine (engines/apartment-mix 15b671af) is used unchanged, through the app's own adapter.
+// sketch of it. The engine (engines/apartment-mix 0a3147a0) is used unchanged, through the app's own adapter.
 //   npx tsx scripts/howdata.ts  ->  src/how/data.json
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";

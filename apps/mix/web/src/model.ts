@@ -18,6 +18,6 @@ export const START_PROGRAM: Program = { floors: 3, apartmentsPerCore: 4, corrido
 export const startTypes = (): ApartmentType[] => DEFAULT_TYPES.map((t, i) => ({ ...t, share: START_SHARES[i] }));
 
 /** What the engine gets. */
-export function inputsOf(b: Building, types: ApartmentType[], program: Program): BuildingInputs {
-  return { shapes: [contourOf(b.outline.points), ...b.cores], supportPoints: b.columns, types, program, diversifyFloors: false };
+export function inputsOf(b: Building, types: ApartmentType[], program: Program, sameFloors = false): BuildingInputs {
+  return { shapes: [contourOf(b.outline.points), ...b.cores], supportPoints: b.columns, types, program, diversifyFloors: false, sameFloors };
 }

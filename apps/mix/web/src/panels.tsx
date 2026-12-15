@@ -2,7 +2,7 @@
 // closed by default with a summary, open when selected) and 2 · Target mix (the studio's editor from ui, fed by the
 // engine). Right (what comes out): the reached mix against the target, the option on the canvas, the ranked options.
 import type { ReactNode } from "react";
-import { MEASURE_RAMP, MixEditor, PerformanceCard, RankTable, Section, ShareBars, SplitBar, betterShare, capacityOf, inRange } from "@spatialtimber/ui";
+import { LayerChoice, LayerRow, MEASURE_RAMP, MixEditor, PerformanceCard, RankTable, Section, ShareBars, SplitBar, betterShare, capacityOf, inRange } from "@spatialtimber/ui";
 import type { MeasureRange } from "@spatialtimber/ui";
 import type { RankColumn, RankRow } from "@spatialtimber/ui";
 import { balanceShares, rebalanceShares } from "../../../../engines/apartment-mix/apartment-mix-app/src/mix";
@@ -20,7 +20,7 @@ export type { BuildingPart as Layer } from "@spatialtimber/ui/building";
 export function LeftPanel(p: {
   b: Building; closed: boolean; running: boolean; building: ReactNode;
   types: ApartmentType[]; onTypes: (t: ApartmentType[]) => void; program: Program; onProgram: (patch: Partial<Program>) => void; onMixReset: () => void;
-  plan: Plan | null; go?: ReactNode;
+  plan: Plan | null; go?: ReactNode; sameFloors: boolean; onSameFloors: (on: boolean) => void;
 }) {
   const { b, closed, running } = p;
   const nCore = b.cores.length, nCol = b.columns.length;
@@ -34,6 +34,11 @@ export function LeftPanel(p: {
           program={p.program} onProgram={p.onProgram} limits={{ floors: [1, 6], perCore: [1, 12] }}
           capacity={p.plan && !closed ? capacityOf(p.plan.foot, p.program.floors, p.plan.net, p.plan.units) : null} capacityEmpty="Draw the outline: the capacity follows from its roof."
           counts={p.plan?.counts} disabled={running} note={running ? "Generating: the mix waits." : undefined} onReset={p.onMixReset} />
+        {/* the engine's restricted run: one plan repeated on every storey, so the mix is met by one floor alone */}
+        <LayerRow label="Floor plans" title="Different: every storey gets its own plan, and together they meet the mix. Same: one plan is repeated on every storey, so the mix is met by one floor alone.">
+          <LayerChoice label="Floor plans" value={p.sameFloors ? "same" : "mixed"} disabled={running || p.program.floors < 2} onPick={(id) => p.onSameFloors(id === "same")}
+            options={[{ id: "mixed", label: "different", title: "A different plan per storey" }, { id: "same", label: "same", title: "The same plan on every storey" }]} />
+        </LayerRow>
       </Section>
       {p.go}
     </>

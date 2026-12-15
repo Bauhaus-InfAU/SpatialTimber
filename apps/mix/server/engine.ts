@@ -1,4 +1,4 @@
-// The one door to the apartment mix engine (engines/apartment-mix, 15b671af, used unchanged).
+// The one door to the apartment mix engine (engines/apartment-mix, 0a3147a0, used unchanged).
 // `prepare` follows the derived state of the engine's own App.tsx (footprint, active cores, core shadow, corridor
 // allowance, wall factor, solveMix, buildCombinations) without React; `generate` then runs its ranked catalog headless.
 import polygonClipping from "polygon-clipping";
@@ -6,7 +6,7 @@ import { polygonArea } from "../../../engines/apartment-mix/apartment-mix-app/sr
 import { solveMix } from "../../../engines/apartment-mix/apartment-mix-app/src/mix";
 import type { MixResult } from "../../../engines/apartment-mix/apartment-mix-app/src/mix";
 import { coreShadowAreaPerFloor } from "../../../engines/apartment-mix/apartment-mix-app/src/placement";
-import { buildCombinations } from "../../../engines/apartment-mix/apartment-mix-app/src/combinations";
+import { buildCombinations, sameFloorCounts } from "../../../engines/apartment-mix/apartment-mix-app/src/combinations";
 import type { Combination } from "../../../engines/apartment-mix/apartment-mix-app/src/combinations";
 import { buildRankedCatalog } from "../../../engines/apartment-mix/apartment-mix-app/src/catalog";
 import type { Catalog, CatalogInputs, GenerateProgress } from "../../../engines/apartment-mix/apartment-mix-app/src/catalog";
@@ -25,6 +25,8 @@ export type BuildingInputs = {
   types: ApartmentType[];
   program: Program;
   diversifyFloors: boolean;
+  /** The engine's same-floors mode: one plan repeated on every storey. Off or absent: every storey planned freely. */
+  sameFloors?: boolean;
 };
 
 export type Prepared = {
@@ -92,12 +94,22 @@ export function planOf(b: BuildingInputs): { contours: Shape[]; activeCores: Sha
   return { contours, activeCores, footprintArea, mix };
 }
 
+/** The engine's same-floors mode asked for and possible (more than one storey). */
+export const sameFloorsOn = (b: BuildingInputs) => !!b.sameFloors && b.program.floors > 1;
+
+/** Same-floors mode: the apartments per type of the engine's first recipe for one storey (the nearest to the mix), by type id. */
+export function storeyCounts(b: BuildingInputs): Record<string, number> {
+  const { mix } = planOf(b);
+  const first = sameFloorCounts(mix, mix.netArea / b.program.floors)[0] ?? [];
+  return Object.fromEntries(mix.perType.map((r, i) => [r.type.id, first[i] ?? 0]));
+}
+
 export function prepare(b: BuildingInputs): Prepared {
   const { contours, activeCores, footprintArea, mix } = planOf(b);
   const combos =
     mix.totalUnits === 0
       ? []
-      : buildCombinations({ mix, floors: b.program.floors, floorNetArea: mix.netArea / b.program.floors, floorSlotCap: Infinity, diversifyFloors: b.diversifyFloors });
+      : buildCombinations({ mix, floors: b.program.floors, floorNetArea: mix.netArea / b.program.floors, floorSlotCap: Infinity, diversifyFloors: b.diversifyFloors, sameFloors: sameFloorsOn(b) });
   const inputs: CatalogInputs = { contours, cores: activeCores, program: b.program, supportPoints: b.supportPoints, types: b.types };
   return { contours, activeCores, footprintArea, mix, combos, inputs };
 }
