@@ -77,7 +77,7 @@
     },
     {
       "path": "local\\\\data\\\\berlin",
-      "what": "Berlin map data, 4.5 GB: LoD2 buildings, ground store, address index and caches (make_bundle.ps1 -Berlin)"
+      "what": "Berlin map data, 4.5 GB: LoD2 buildings, ground store, address index and caches. Got from the providers by setup\\\\fetch_berlin.py (setup\\\\README.md), or carried in a bundle (make_bundle.ps1 -Berlin)"
     },
     {
       "path": "local\\\\models\\\\fem_surrogate\\\\best_model.pth",

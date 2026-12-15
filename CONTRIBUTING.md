@@ -28,7 +28,7 @@ Issues are read in batches, sorted by tool, and answered in the issue. An issue 
 
 ## What is not in this repository
 
-Model weights, the Berlin map data, the archive of designed apartments and the local documents are not in git. `setup/repos.lock.json` lists them under `data_outside_git`, and `NOTICE` says which terms apply to what. Never commit model files, data sets, the housing guideline's PDF, passwords or keys.
+Model weights, the Berlin map data, the archive of designed apartments and the local documents are not in git. `setup/repos.lock.json` lists them under `data_outside_git`, `setup/README.md` says how to get each of them, and `NOTICE` says which terms apply to what. Never commit model files, data sets, the housing guideline's PDF, passwords or keys.
 
 ## Wording
 
