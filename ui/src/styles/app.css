@@ -995,7 +995,6 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
    clay wash. The chevron says open, clay says on the canvas now.
    ================================================================== */
 .st-row { position: relative; min-width: 0; border: 1px solid var(--st-hair); border-radius: 10px; background: var(--st-card); }
-.st-row[data-fold]:hover, .st-row--value:hover { border-color: color-mix(in srgb, var(--st-ink) 26%, transparent); }
 .st-row[data-selected] { box-shadow: inset 3px 0 0 var(--st-clay); }
 .st-row-head { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 9px 12px; cursor: pointer; border-radius: 10px; }
 .st-row-head:focus-visible, .st-sec-btn:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 1px; }
@@ -1078,7 +1077,7 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
 .st-side-fill { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 /* measure rows boxed like every row; hover brightens the hairline only; the others stay at full strength */
 .st-perf[data-look="row"] { border-color: var(--st-hair); background: var(--st-card); }
-button.st-perf[data-look="row"]:hover, button.st-perf:hover { border-color: color-mix(in srgb, var(--st-ink) 26%, transparent); }
+button.st-perf:not([data-look="row"]):hover { border-color: color-mix(in srgb, var(--st-ink) 26%, transparent); }
 button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: none; }
 :has(> .st-perf[data-look="row"][data-selected]) > .st-perf[data-look="row"]:not([data-selected]) { opacity: 1; }
 
@@ -1198,7 +1197,10 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: no
    the row-look measures alike, in every panel. ---- */
 :is(.st-row, .st-perf[data-look="row"]) { border-color: transparent; background: transparent; border-radius: 0; box-shadow: none; }
 .st-rows, .st-ar-perf-list { gap: 0; }
-:is(.st-row[data-fold], .st-row--value, button.st-perf[data-look="row"]):hover { border-color: transparent; background: color-mix(in srgb, var(--st-ink) 4%, transparent); }
+/* a row that is a button picks (button.st-row, e.g. a room list): the same plain row, pressable */
+button.st-row { appearance: none; font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer; }
+button.st-row:focus-visible { outline: 2px solid var(--st-clay); outline-offset: -2px; }
+:is(.st-row[data-fold], .st-row--value, button.st-perf[data-look="row"], button.st-row):not([data-selected]):hover { background: color-mix(in srgb, var(--st-ink) 4%, transparent); }
 :is(.st-row, .st-perf[data-look="row"]) + :is(.st-row, .st-perf[data-look="row"]), .st-ar-perf-item + .st-ar-perf-item > .st-perf[data-look="row"] { border-top-color: var(--st-hair); }
 :is(.st-row, .st-perf[data-look="row"])[data-selected]:not([hidden]) { border: 1px solid var(--st-line); border-radius: 10px; background: var(--st-card); box-shadow: inset 3px 0 0 var(--st-clay), var(--st-shadow-sm); margin: 6px 0; }
 :is(.st-row, .st-perf[data-look="row"])[data-selected] + :is(.st-row, .st-perf[data-look="row"]):not([hidden]),
