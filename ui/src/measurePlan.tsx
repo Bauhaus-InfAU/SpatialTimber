@@ -56,7 +56,7 @@ export function PlanDaylight({ cells, k, reach = 3.75, dark }: { cells: { x: num
       {cells.map((c, i) => {
         const lit = c.d !== null && c.d <= reach;
         // a hair of overlap so neighbouring cells meet without seams
-        return <rect key={i} x={f(c.x)} y={f(c.y)} width={f(c.s + 0.01)} height={f(c.s + 0.01)} className={lit ? "st-daylight-lit" : "st-daylight-dark"} fill={lit ? rampMix((c.d as number) / reach) : undefined} />;
+        return <rect key={i} x={f(c.x)} y={f(c.y)} width={f(c.s + 0.01)} height={f(c.s + 0.01)} className={lit ? "st-daylight-lit" : "st-daylight-dark"} fill={lit ? rampMix(1 - (c.d as number) / reach) : undefined} />;
       })}
       {dark?.map((p, i) => <PlanMeasurePill key={i} at={p.at} text={`${p.area.toFixed(1).replace(/\.0$/, "")} m² dark`} k={k} />)}
     </g>

@@ -131,7 +131,7 @@ export type PerformanceMeasure = { id: string; label: string; unit: string; kind
 export const PERFORMANCE_MEASURES: readonly PerformanceMeasure[] = [
   { id: "furniture", label: "Furniture fits", unit: "", kind: "bar", text: "how well the furniture fits", plan: "the furniture's fit, room by room", axis: { label: "Furniture", unit: "score" } },
   { id: "efficiency", label: "Efficiency", unit: "% rooms", kind: "bar", text: "the share of the floor that is rooms, not hall", plan: "the hall hatched", axis: { label: "Efficiency", unit: "rooms, not hall" } },
-  { id: "daylight", label: "Daylight", unit: "% daylit", kind: "bar", text: "of the living and sleeping floor", plan: "PlanDaylight: oat at the window to clay at 3.75 m, beyond hatched", axis: { label: "Daylight", unit: "daylit floor" } },
+  { id: "daylight", label: "Daylight", unit: "% daylit", kind: "bar", text: "of the living and sleeping floor", plan: "PlanDaylight: clay (bright) at the window to oat (dim) at 3.75 m, beyond hatched", axis: { label: "Daylight", unit: "daylit floor" } },
   { id: "windows", label: "Windows", unit: "per 10 m²", kind: "bar", text: "window length per 10 m² of floor", plan: "the windows", axis: { label: "Windows", unit: "per 10 m²" } },
   { id: "walkthrough", label: "Walk-through rooms", unit: "rooms", kind: "steps", text: "reached through another room", plan: "PlanAccessTree, and AccessGraph in the card", axis: { label: "Walk-through", unit: "rooms, fewer up" } },
   { id: "kitchen", label: "Open kitchen", unit: "", kind: "share", text: "open or a room of its own", plan: "the open side dashed in clay", axis: { label: "Kitchen", unit: "open or separate" } },

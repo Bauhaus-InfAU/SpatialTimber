@@ -98,13 +98,13 @@ export function measureFill(plan: InteriorPlan, m: InteriorMeasure | null, row?:
 /** The legend under the plan for a measure drawn with marks; null for the measures read by the ramp alone. */
 export function measureLegend(m: InteriorMeasure | null, around?: { m2: number; share: number } | null) {
   const L: Partial<Record<InteriorMeasure, [MeasureMark, string][]>> = {
-    day: [["ramp", "light from the windows: bright to dim"], ["hatch", "more than 3.75 m from a window it sees"], ["window", "window"], ["faint", "not a day room"]],
+    day: [["ramp", "light from the windows: dim to bright"], ["hatch", "more than 3.75 m from a window it sees"], ["window", "window"], ["faint", "not a day room"]],
     walk: [["route", "the way from the entrance"], ["through", "the way through another room"], ["ring", "the room it crosses"], ["entrance", "entrance"]],
     shafts: [["shaft", "shaft"], ["pipe", "drain to its shaft"]],
     wet: [["good", "with an outside wall"], ["hatch", "without one"]],
     eff: [["route", around ? `getting around ${around.m2.toFixed(1)} m² · ${Math.round(around.share * 100)} % of the floor` : "the ways from the entrance, 0.9 m wide"], ["hatch", "hall"]],
     kitchen: [["edge", "where the kitchen opens to the living room"]],
-    win: [["ramp", "light from each window, oat at the window to clay 3 m in"], ["window", "window"]],
+    win: [["ramp", "light from each window: dim 3 m in to bright at the window"], ["window", "window"]],
   };
   const items = m ? L[m] : undefined;
   return items ? <MeasureLegend items={items.map(([mark, label]) => ({ mark, label }))} /> : null;
@@ -308,16 +308,19 @@ function windowFrame(c: Pt, ring: Pt[]): { foot: Pt; u: Pt; n: Pt } {
 }
 
 /** Windows on the plan (the archive, 183e18e, in the measure ramp): each window's light as a soft fan into its room,
- *  oat at the window to clay 3 m in, clipped to the room, over rooms in WINDOWS_GROUND (measureFill does that for win).
+ *  clay (bright) at the window to oat (dim) 3 m in, clipped to the rooms of the window's light space (`space`, an open
+ *  kitchen with its living room; the room alone without it), over rooms in WINDOWS_GROUND (measureFill does that for win).
  *  Put it in PlanDrawing's `under` when the measure is windows. */
 export function WindowsUnder({ plan, k: _k }: { plan: InteriorPlan; k: number }) {
   const uid = useId().replace(/:/g, "");
   const ring = (pts: Pt[]) => "M" + pts.map((p) => flipY(p).map((v) => v.toFixed(3)).join(" ")).join("L") + "Z";
+  const spaceOf = (r: InteriorPlan["rooms"][number]) => r.space ?? r.id;
+  const clipOf = (r: InteriorPlan["rooms"][number]) => plan.rooms.filter((o) => o === r || (r.space !== undefined && spaceOf(o) === r.space)).map((o) => ring(o.polygon)).join("");
   const fans = plan.rooms.flatMap((r, ri) => r.windows.map((c, wi) => {
     const { foot, u, n } = windowFrame(c, r.polygon), h = winWidth(r.type) / 2, far = h + FAN_SPREAD * FAN_M;
     const q = (s: number, d: number): Pt => [foot[0] + u[0] * s + n[0] * d, foot[1] + u[1] * s + n[1] * d];
     const a = flipY(foot), b = flipY(q(0, FAN_M));
-    return { key: `${ri}-${wi}`, clip: ring(r.polygon), shape: ring([q(-h, -0.05), q(h, -0.05), q(far, FAN_M), q(-far, FAN_M)]), a, b };
+    return { key: `${ri}-${wi}`, clip: clipOf(r), shape: ring([q(-h, -0.05), q(h, -0.05), q(far, FAN_M), q(-far, FAN_M)]), a, b };
   }));
   return (
     <g pointerEvents="none" className="st-ar-windows">
@@ -325,9 +328,9 @@ export function WindowsUnder({ plan, k: _k }: { plan: InteriorPlan; k: number })
         <filter id={uid + "b"} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation={0.22} /></filter>
         {fans.map((f) => (
           <linearGradient key={f.key} id={uid + "g" + f.key} gradientUnits="userSpaceOnUse" x1={f.a[0]} y1={f.a[1]} x2={f.b[0]} y2={f.b[1]}>
-            <stop offset={0} stopColor={rampMix(0)} />
-            <stop offset={0.5} stopColor={rampMix(0.45)} />
-            <stop offset={1} stopColor={rampMix(1)} />
+            <stop offset={0} stopColor={rampMix(1)} />
+            <stop offset={0.5} stopColor={rampMix(0.55)} />
+            <stop offset={1} stopColor={rampMix(0)} />
           </linearGradient>
         ))}
         {fans.map((f) => <clipPath key={f.key} id={uid + "c" + f.key}><path d={f.clip} /></clipPath>)}
@@ -341,8 +344,8 @@ export function WindowsUnder({ plan, k: _k }: { plan: InteriorPlan; k: number })
   );
 }
 
-/** The ground the window fans lie on: every room in the ramp's clay end. */
-export const WINDOWS_GROUND = rampMix(1);
+/** The ground the window fans lie on: every room in the ramp's low (oat, dim) end. */
+export const WINDOWS_GROUND = rampMix(0);
 
 const NAME: Record<string, string> = { "Living room": "Living", Children: "Child", "Open kitchen": "Kitchen", Bathroom: "Bath", Corridor: "Hall" };
 const ORDER = ["Corridor", "Living room", "Studio", "Open kitchen", "Kitchen", "Bedroom", "Children", "Bathroom", "WC"];

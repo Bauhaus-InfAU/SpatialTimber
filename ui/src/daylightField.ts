@@ -93,8 +93,9 @@ function padded(f: Field, cap = 12): { v: Float32Array; w: number; h: number } {
 /** A padded sub-point (x, y from its corner) in plan metres, y up. */
 const padXY = (f: Field, x: number, y: number): Pt => [(f.i0 + (x - 0.5) / f.n) * G, (f.j0 + (y - 0.5) / f.n) * G];
 
-/** The place on the ramp (0 oat, 1 clay) of a distance: as the studio's light ramp, the threshold a little past the
- *  middle, twice the threshold the dim end. */
+/** How dim the floor is at a distance (0 at the window, 1 the dim end): as the studio's light ramp, the threshold a
+ *  little past the middle, twice the threshold the dim end. On the ramp the light is 1 − t: lit clay (high), dim oat
+ *  (low), as the ramp means everywhere (the project lead, 2026-12-15). */
 export const dayT = (d: number, reach: number): number => !Number.isFinite(d) ? 1 : d <= reach ? 0.55 * (d / reach) : Math.min(1, 0.55 + 0.45 * (d - reach) / reach);
 
 const RGB = MEASURE_RAMP.map((c) => [1, 3, 5].map((j) => parseInt(c.slice(j, j + 2), 16)));
@@ -114,7 +115,7 @@ export function fieldImage(f: Field, reach: number): { href: string; x: number; 
   if (!ctx) return null;
   const img = ctx.createImageData(w, h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const [r, g, b] = rampRGB(dayT(v[y * w + x], reach));
+    const [r, g, b] = rampRGB(1 - dayT(v[y * w + x], reach));
     const o = ((h - 1 - y) * w + x) * 4;
     img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255;
   }

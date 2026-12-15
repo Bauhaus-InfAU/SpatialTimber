@@ -44,7 +44,10 @@ export interface InteriorMeasures {
   shafts: { count: number; at: Pt[]; beyond: number; fixtures: { kind: string; room: string; at: Pt; shaft: number | null }[] } | null;
 }
 
-export interface InteriorRoom { id: string; type: string; name: string; polygon: Pt[]; windows: Pt[]; area: number; area_drawn: number | null; score: number | null }
+export interface InteriorRoom { id: string; type: string; name: string; polygon: Pt[]; windows: Pt[]; area: number; area_drawn: number | null; score: number | null;
+  /** The light space the room belongs to (the archive's plan, 2026-12-15): its own id, or for an open kitchen and the
+   *  living room or studio it opens onto that room's id. Window light spreads over the rooms of one space. */
+  space?: string }
 export interface InteriorDoor { at: Pt; into: string; from?: string | null; entrance: boolean }
 export interface InteriorWallRun { kind: string; a: Pt; b: Pt }
 /** One interior's plan, metres, y up. */
