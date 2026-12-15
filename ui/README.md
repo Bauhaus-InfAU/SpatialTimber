@@ -94,6 +94,8 @@ In `parts.tsx`, sample "Small parts" in the gallery. Rules 20 to 25 of `APP_RULE
 ## The run button: a tab hanging from the header (2026-12-15)
 
 - The project lead picked alternative E on the Mix's canvas. `RunButton` with `AppShell runAt="top"` hangs from the header's lower edge at the canvas top centre: square top corners, rounded bottom ones (`--st-r-md`), 40 px high, a small shadow only.
+- One run button in every tool (2026-12-15, for the studio's Run): `RunButton` also has `state` "failed" (clay, refresh icon, a press runs again), "done" (nothing to run: quiet, a check, not pressable) and "waiting" (quiet, dots, not pressable); `menu` (`RunMenu`: label, items, value, onChange, hint) splits a chevron off the right end for a choice for the next press, keyboard included, a dot while a choice other than the first is set; `onPreview(on)` on hover and focus in idle and failed, for the app to show what a press would do; `onBlocked` makes a blocked button a way to what is missing; `look="inline"` is the same button with round corners in ink, for a bar of the app's own (it reads on clay). The same props work in both placements, so moving a run from an app's bar to the hanging tab is one line.
+- `SidePanel` is AppShell's side panel for an app that keeps its own frame: put it in a row with the class `st-frame`, with the same props as AppShell's panels plus `side` and `slot`.
 - Idle: clay with the play icon, the label and the estimate in mono. Running: paper with a clay edge on its three free sides, the progress as a fill behind the message, the stop button inside. Blocked: quiet, the reason in `--st-warn`.
 - Every tool with one run action uses it in this place.
 

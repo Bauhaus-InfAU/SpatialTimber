@@ -394,6 +394,12 @@ function BottomPanel({ app, title, count, height, children }: { app: string; tit
 }
 const BOTTOM_MIN = 120, BOTTOM_MAX = 720;
 
+/** AppShell's side panel for an app that keeps its own frame (the studio: its step bar spans the width between the header
+ *  and the panels). Put it in a row with the class st-frame: the panels at its ends, the canvas between. The props are
+ *  AppShell's per panel; `side` "left" or "right", `slot` names it when two share a side (width and open state are kept
+ *  per app and slot). */
+export const SidePanel = Panel;
+
 /** A glass pill floating over the canvas, as in the studio: the result picker, a view switch, zoom, a legend chip.
  *  `at`: where on the canvas (top-left, top-right, left, bottom-right, bottom-left). Several at one place: put them in
  *  one pill. `round` gives the fully rounded shape of a switch. */
@@ -526,27 +532,80 @@ export function Section({ title, tag, note, children, look = "mono", fold = fals
  *  header's lower edge, square top corners, rounded bottom ones, 40 px; for `runAt="top"` (the run line's chips repeat
  *  the input panel, so there are none). Idle: clay, the play icon, `label` and the `estimate`. Running: paper with a clay edge, the progress
  *  (0..1, leave it out while unknown) as a fill behind `message` and `detail`, a round × for `onStop`. Blocked: quiet,
- *  `reason` says what is missing. */
-export function RunButton({ state = "idle", label = "Generate", estimate, message = "Generating", detail, progress, reason, onRun, onStop }: {
-  state?: "idle" | "running" | "blocked"; label?: ReactNode; estimate?: ReactNode; message?: ReactNode; detail?: ReactNode; progress?: number; reason?: ReactNode;
-  onRun?: () => void; onStop?: () => void;
+ *  `reason` says what is missing; with `onBlocked` a click goes there (to what is missing).
+ *  The studio's run (2026-12-15), all optional: "failed" (clay, the refresh icon: a press runs again), "done" (nothing to
+ *  run: quiet, a check, not pressable; `label` "Up to date", `estimate` the line after it) and "waiting" (reading:
+ *  quiet, dots, not pressable). `menu` splits a chevron off the right end with a menu of choices for the next press
+ *  (arrow keys, Enter, Esc; a dot while a choice other than the first is set). `onPreview` is told when the pointer or
+ *  the focus rests on the button and leaves it, in idle and failed (the app shows what a press would do). `look`
+ *  "inline": the same button with all corners rounded and ink in place of clay, for a bar of the app's own (it reads
+ *  on clay); "tab" (default) as above. Label, estimate and detail are the app's own words. */
+export type RunMenu = { label: string; items: { id: string; label: ReactNode }[]; value: string; onChange: (id: string) => void; hint?: ReactNode };
+export function RunButton({ state = "idle", label = "Generate", estimate, message = "Generating", detail, progress, reason, onRun, onStop, onBlocked, onPreview, menu, look = "tab" }: {
+  state?: "idle" | "running" | "blocked" | "failed" | "done" | "waiting"; label?: ReactNode; estimate?: ReactNode; message?: ReactNode; detail?: ReactNode; progress?: number; reason?: ReactNode;
+  onRun?: () => void; onStop?: () => void; onBlocked?: () => void; onPreview?: (on: boolean) => void; menu?: RunMenu; look?: "tab" | "inline";
 }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement | null>(null), more = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const items = () => Array.from(wrap.current?.querySelectorAll<HTMLButtonElement>(".st-runbtn-menu [role=menuitemradio]") ?? []);
+    (items().find((b) => b.getAttribute("aria-checked") === "true") ?? items()[0])?.focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setOpen(false); more.current?.focus(); return; }
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      const l = items(), at = l.indexOf(document.activeElement as HTMLButtonElement);
+      l[(at + (e.key === "ArrowDown" ? 1 : l.length - 1)) % l.length]?.focus();
+    };
+    const away = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
+    window.addEventListener("keydown", key); window.addEventListener("pointerdown", away);
+    return () => { window.removeEventListener("keydown", key); window.removeEventListener("pointerdown", away); };
+  }, [open]);
   if (state === "running") {
     const p = progress === undefined ? undefined : Math.round(Math.max(0, Math.min(1, progress)) * 100);
     return (
-      <div className="st-runbtn" data-state="running" role="status" style={p === undefined ? undefined : { ["--st-run-p" as string]: `${p}%` }} data-unknown={p === undefined ? "" : undefined}>
+      <div className="st-runbtn" data-state="running" data-look={look} role="status" style={p === undefined ? undefined : { ["--st-run-p" as string]: `${p}%` }} data-unknown={p === undefined ? "" : undefined}>
         <span className="st-runbtn-msg">{message}</span>
         {detail ? <span className="st-runbtn-detail">{detail}</span> : null}
         {onStop ? <button type="button" className="st-runbtn-stop" onClick={onStop} aria-label="Stop" title="Stop"><Icon name="x" /></button> : null}
       </div>
     );
   }
-  const blocked = state === "blocked";
-  return (
-    <button type="button" className="st-runbtn" data-state={state} disabled={blocked} onClick={blocked ? undefined : onRun} title={blocked && typeof reason === "string" ? reason : undefined}>
-      <Icon name="play" />
+  const blocked = state === "blocked", still = state === "done" || state === "waiting", previews = state === "idle" || state === "failed";
+  const pv = (on: boolean) => { if (previews) onPreview?.(on); };
+  const icon = state === "failed" ? "refresh" : state === "done" ? "check" : state === "waiting" ? "more" : "play";
+  const main = (
+    <button type="button" className="st-runbtn" data-state={state} data-look={look} data-split={menu ? "" : undefined}
+      disabled={(blocked && !onBlocked) || still} aria-disabled={still || undefined}
+      onClick={blocked ? onBlocked : still ? undefined : () => { setOpen(false); onRun?.(); }}
+      onMouseEnter={() => pv(true)} onMouseLeave={() => pv(false)} onFocus={() => pv(true)} onBlur={() => pv(false)}
+      title={blocked && typeof reason === "string" ? reason : undefined}>
+      <Icon name={icon} />
       <span className="st-runbtn-msg">{label}</span>
       {blocked ? (reason ? <span className="st-runbtn-detail">{reason}</span> : null) : estimate ? <span className="st-runbtn-detail">{estimate}</span> : null}
     </button>
+  );
+  if (!menu) return main;
+  const set = menu.value !== menu.items[0]?.id;
+  return (
+    <div className="st-runbtn-wrap" data-look={look} ref={wrap}>
+      {main}
+      <button type="button" ref={more} className="st-runbtn-more" data-state={state} data-look={look} aria-haspopup="menu" aria-expanded={open}
+        aria-label={menu.label} title={menu.label} onClick={() => setOpen(!open)}>
+        <Icon name="chevron" />{set ? <i className="st-runbtn-dot" aria-hidden="true" /> : null}
+      </button>
+      {open ? (
+        <div className="st-runbtn-menu" role="menu" aria-label={menu.label}>
+          {menu.items.map((it) => (
+            <button key={it.id} type="button" role="menuitemradio" aria-checked={menu.value === it.id}
+              onClick={() => { menu.onChange(it.id); setOpen(false); more.current?.focus(); }}>
+              <span className="st-runbtn-ck" aria-hidden="true">{menu.value === it.id ? <Icon name="check" /> : null}</span>{it.label}
+            </button>
+          ))}
+          {menu.hint ? <p className="st-runbtn-hint">{menu.hint}</p> : null}
+        </div>
+      ) : null}
+    </div>
   );
 }

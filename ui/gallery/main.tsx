@@ -13,6 +13,7 @@ import { OutlineDemo } from "./outline";
 import { EditorDemo } from "./editor";
 import { MixDemo } from "./mix";
 import { RunButton } from "../src/index";
+import { RunDemo } from "./run";
 import { LayersDemo, RankDemo } from "./layers";
 import { LoadDemo } from "./load";
 import { Storeys3DDemo } from "./storeys3d";
@@ -94,7 +95,7 @@ function Gallery() {
           <div style={{ background: "#F4F1EA", padding: "14px 18px", borderRadius: 10, width: "max-content" }}><PartnerLogos /></div>
         </Section>
         <Section title="Parallel plot" tag="ParallelPlot"><PlotDemo /></Section>
-        <Section title="Run button" tag="RunButton, AppShell runAt top"><div style={{ display: "flex", flexDirection: "column", gap: 14, alignItems: "flex-start" }}><RunButton estimate="about 13 s" onRun={() => {}} /><RunButton state="running" message="Generating floor plans" detail="dealing candidates · 60 %" progress={0.6} onStop={() => {}} /><RunButton state="blocked" reason="Close the outline to generate" /></div></Section>
+        <Section title="Run button" tag="RunButton, AppShell runAt top"><div style={{ display: "flex", flexDirection: "column", gap: 14, alignItems: "flex-start" }}><RunButton estimate="about 13 s" onRun={() => {}} /><RunButton state="running" message="Generating floor plans" detail="dealing candidates · 60 %" progress={0.6} onStop={() => {}} /><RunButton state="blocked" reason="Close the outline to generate" /><RunDemo /></div></Section>
         <Section title="Panels: one behaviour" tag="Section fold, FoldRow, ValueRow, MixEditor mixRow, the one selected mark"><PanelDemo /></Section>
         <Section title="Small parts" tag="Tabs, Tag, ChangedDot, IconButton, ShareBars, SplitBar"><PartsDemo /></Section>
         <Section title="Target mix" tag="MixEditor"><MixDemo /></Section>
