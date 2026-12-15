@@ -1,0 +1,38 @@
+// The site's and the extension's 3D values (ui/src/site3d.ts).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { EXTENSION_3D, SITE_3D, fade3D, roomLine3D } from "../src/site3d";
+import { ROOM_COLOUR_LIGHT } from "../src/plan";
+
+const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const lum = (h: string) => { const [r, g, b] = rgb(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const hue = (h: string) => { const [r, g, b] = rgb(h).map((v) => v / 255), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); return d === 0 ? 0 : (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60; };
+
+test("a room line is its face's own hue, darker", () => {
+  for (const face of Object.values(ROOM_COLOUR_LIGHT)) {
+    const line = roomLine3D(face);
+    assert.match(line, /^#[0-9A-F]{6}$/);
+    assert.ok(lum(line) < lum(face) - 20, `${line} darker than ${face}`);
+    if (hue(face) !== 0) assert.ok(Math.abs(hue(line) - hue(face)) < 4, `${line} keeps the hue of ${face}`);
+  }
+});
+
+test("Cardboard: rooms light card, the core white, the base clay while edited and light once built", () => {
+  for (const t of [EXTENSION_3D.dark, EXTENSION_3D.light]) {
+    assert.equal(t.room.living, ROOM_COLOUR_LIGHT.living);
+    assert.equal(t.room.core, "#FFFFFF");
+    assert.equal(t.core.tread, "#FFFFFF");
+    assert.equal(t.core.floor, "#FFFFFF");
+    assert.ok(t.apartmentLine.widthPx >= 3 && t.apartmentLine.dashM > 0 && t.apartmentLine.gapM > 0);
+    assert.ok(lum(t.roomLine.living) > lum(t.apartmentLine.colour) + 60, "the room line steps back behind the apartment line");
+    assert.ok(t.fade.faceOpacity <= 0.2 && t.missing.fillOpacity === 0);
+    assert.ok(lum(t.base.built.wall) > lum(t.base.editing.wall) + 40, "built: lighter than the clay");
+  }
+  assert.equal(EXTENSION_3D.dark.base.editing.roof, SITE_3D.dark.pick.roof);
+  assert.ok(lum(EXTENSION_3D.dark.base.built.roof) > 235, "dark theme: almost white");
+});
+
+test("fade3D mixes toward the fade colour", () => {
+  assert.equal(fade3D("#000000", { toward: "#FFFFFF", mix: 0.5 }), "#808080");
+  assert.equal(fade3D("#D97757", { toward: "#FFFFFF", mix: 0 }), "#D97757");
+});

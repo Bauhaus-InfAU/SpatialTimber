@@ -139,7 +139,7 @@ const C3 = (p: Pt, h: number): V3 => [p[0], h, p[1]];
 
 /** Build a core for one level from ui's corePlan, as the 2D drawing has it (stairs exactly as
  *  in 2D). `col` the shaft's and the steps' colour. */
-export function buildCore(c: Core3D, storeyH: number, col: { shaft: string; tread: string; riser: string }): CoreLevel3D {
+export function buildCore(c: Core3D, storeyH: number, col: { shaft: string; tread: string; riser: string }, opts: { risers?: boolean } = {}): CoreLevel3D {
   const els = corePlan(c.x, c.y, c.w, c.h, c.entry ?? "bottom", c.type);
   const out: CoreLevel3D = { shaft: tris(), steps: tris(), ring: [] };
   const top = storeyH;
@@ -174,7 +174,7 @@ export function buildCore(c: Core3D, storeyH: number, col: { shaft: string; trea
     const same = Math.hypot(pa[0][0] - pb[0][0], pa[0][1] - pb[0][1]) < Math.hypot(pa[0][0] - pb[1][0], pa[0][1] - pb[1][1]);
     const qb = same ? pb : [pb[1], pb[0]];
     const za = A.t * top, zb = B.t * top;
-    quad(out.steps, C3(pa[0], za), C3(pa[1], za), C3(pa[1], zb), C3(pa[0], zb), col.riser);    // the riser at A
+    if (opts.risers !== false) quad(out.steps, C3(pa[0], za), C3(pa[1], za), C3(pa[1], zb), C3(pa[0], zb), col.riser);    // the riser at A (none: flat card treads, style A)
     quad(out.steps, C3(pa[0], zb), C3(pa[1], zb), C3(qb[1], zb), C3(qb[0], zb), col.tread);    // the tread from A to B
   }
   const r: Pt[] = [[c.x, c.y], [c.x + c.w, c.y], [c.x + c.w, c.y + c.h], [c.x, c.y + c.h]];

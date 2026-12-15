@@ -224,6 +224,8 @@ The rules for cores live once, in `@spatialtimber/ui/building/cores` (no React, 
 
 `SITE_3D` (`src/site3d.ts`): the site view's states as JS values for three.js, per theme (`dark`, `light`). `pick` the picked building, usable (walls, roof, edges and the clay lines on its roof); `unavailable` a picked building that cannot be used, a warm grey with a darker 45 degree hatch on its roof (`hatch`: angle, pitch and line width in metres). The city's own styles stay the Design Studio's.
 
+`EXTENSION_3D` (`src/site3d.ts`): the extension in 3D, style A "Cardboard", per theme. `room` the faces (the plan's light room colours in both themes, the core white); `roomLine` each face's line, `roomLine3D(face)` a darker hue of the face that steps back; `apartmentLine` the main line, dashed and thick (`widthPx`, `dashM`, `gapM`); `core` all white (shaft, treads, landings and shared circulation `floor`, its `line`), stairs as flat card with `buildCore(c, h, EXTENSION_3D[t].core, { risers: false })`; `fade` the rest of the building while one apartment is selected (`fade3D(colour, fade)` mixes a colour, faces and lines at their opacities); `missing` a missing apartment or value, no fill and a hatch that drifts (`missingHatch`, standing still under reduced motion); `base.built` the base building once an extension stands, `base.editing` the clay pick while Design Brief > Building is edited or before any extension.
+
 ## Start over, About with links, How it works
 
 Three parts every tool carries; the gallery shows them in a tool with the header button "Start over, About, How it works" (`gallery/template.tsx`).
