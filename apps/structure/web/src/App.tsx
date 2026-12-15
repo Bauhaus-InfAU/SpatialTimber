@@ -2,7 +2,7 @@
 // on the plans (left half), the effect at once in 3D (right half) and on the result panel; Ask the model: the gradient's
 // pick, one wall at a time or until a threshold. Every change is checked at once by the structure service.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AppShell, ContextMenu, ZoomCanvas, useEngine } from "@spatialtimber/ui";
+import { AppShell, ContextMenu, Icon, ZoomCanvas, useEngine } from "@spatialtimber/ui";
 import type { MeasureRange, Pt } from "@spatialtimber/ui";
 import { PRESETS, blockedWhy, buildingOf, floorDy, stackBounds, useBuildingSetup } from "@spatialtimber/ui/building";
 import type { Building, BuildingPart } from "@spatialtimber/ui/building";
@@ -228,7 +228,7 @@ export function App() {
             suggestions={suggestions} cores={coresCanvas(b)} selected={menu ? [[menu.wall.a, menu.wall.b]] : []} range={range}
             onLevel={setFocus3} label="The building in 3D, coloured by the measure shown" />
         ) : <div className="sc-3d-empty">{blocked ?? (setupMode ? "The 3D follows once the building is set: close the building's section." : "Asking the model…")}</div>}
-        <div className="sc-3dbox-foot"><span>drag to turn · wheel to zoom</span><button type="button" className="sc-3dbox-fit" onClick={() => setFit3((k) => k + 1)}>Fit</button></div>
+        <div className="sc-3dbox-foot"><span>drag to turn · wheel to zoom</span><button type="button" className="st-btn st-btn--panel st-btn--sm sc-3dbox-fit" onClick={() => setFit3((k) => k + 1)}><Icon name="fit" />Fit</button></div>
       </div>
     </div>
   );
