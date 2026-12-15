@@ -400,9 +400,9 @@ button.st-preview:hover { border-color: var(--st-gray-2); }
 .st-plan-sup-n { font-family: var(--st-mono); font-weight: 600; fill: var(--st-ink); pointer-events: none; }
 .st-plan-sup-hit { fill: transparent; cursor: grab; }
 /* an input outline too large for a model (PlanTooLarge): caution outline, hatch beyond the frame, the frame dotted */
-.st-plan-toolarge-outline { fill: none; stroke: var(--st-caution); stroke-width: 2px; vector-effect: non-scaling-stroke; pointer-events: none; }
+.st-plan-toolarge-outline { fill: none; stroke: var(--st-caution-ink); stroke-width: 2px; vector-effect: non-scaling-stroke; pointer-events: none; }
 .st-plan-toolarge-over { pointer-events: none; }
 .st-plan-toolarge-hatch { stroke: var(--st-caution); stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
-.st-plan-toolarge-frame { fill: none; stroke: var(--st-caution); stroke-width: 1.5px; stroke-dasharray: 1 4; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
-.st-plan-toolarge-text { font-family: var(--st-mono); font-weight: 500; fill: var(--st-caution); pointer-events: none; }
-.st-plan-handles[data-tone="caution"] .st-plan-handle { fill: var(--st-caution); }
+.st-plan-toolarge-frame { fill: none; stroke: var(--st-caution-ink); stroke-width: 1.5px; stroke-dasharray: 1 4; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.st-plan-toolarge-text { font-family: var(--st-mono); font-weight: 500; fill: var(--st-caution-ink); pointer-events: none; }
+.st-plan-handles[data-tone="caution"] .st-plan-handle { fill: var(--st-caution); stroke: var(--st-caution-ink); }

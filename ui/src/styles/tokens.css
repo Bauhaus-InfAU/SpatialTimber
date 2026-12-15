@@ -39,6 +39,7 @@
   --st-on-clay:#FFFFFF;        /* text and icons on a clay fill */
   --st-error:#C0392B;          /* failed, invalid: distinct from warn (clay-dark) */
   --st-caution:#D9B65B;        /* the middle step between ok and warn */
+  --st-caution-ink:#8A6A12;    /* caution as text and thin lines: readable on paper */
   --st-inverse:#141413;        /* an inverted surface: toasts, ink badges, tooltips */
   --st-on-inverse:#F4F1EA;     /* text on --st-inverse */
   /* wall build-up at large scale, inside a plan wall (studio's wall section; CLT fill is --st-card, insulation --st-paper) */
