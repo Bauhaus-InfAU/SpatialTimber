@@ -142,7 +142,8 @@ export function MeasureOverlay({ plan, detail, measure, k }: { plan: InteriorPla
     // the field itself is DaylightUnder, in PlanDrawing's `under` (under the walls and the furniture)
     return (
       <g pointerEvents="none">
-        {plan.rooms.filter((r) => !DAY.has(r.type)).map((r) => <PlanRoomMark key={r.id} points={r.polygon.map(flipY)} look="faint" k={k} />)}
+        {/* washed out: a room no daylight space covers (an open kitchen merged into the living room's daylight is a day room) */}
+        {plan.rooms.filter((r) => !DAY.has(r.type) && !detail.daylight.some((sp) => sp.cells.some(([x, y]) => inRing([(x + 0.5) * G, (y + 0.5) * G], r.polygon)))).map((r) => <PlanRoomMark key={r.id} points={r.polygon.map(flipY)} look="faint" k={k} />)}
         {detail.daylight.flatMap((d) => d.windows.map((w, i) => <PlanMeasureLine key={d.room + i} points={[flipY(w[0]), flipY(w[1])]} dashed={false} k={k} />))}
       </g>
     );
