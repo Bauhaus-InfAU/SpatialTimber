@@ -95,6 +95,7 @@ export function ResultPanel({ res, before, beforeSame, storeys, d0, dRef, measur
   const m = res.measures, b = before?.measures;
   const value = { util: m.p99_util, defl: m.max_disp_mm / dRef };
   const ms = Math.max(1, Math.round(res.seconds.predict * 1000));
+  // the measures are a choice, one always on (the project lead, 2026-12-15): a selected card has no click
   const card = (id: Measure, label: string, compare: string) => (
     <PerformanceCard look="row" bar="range" label={label} value={pc(value[id])} share={Math.min(1, id === "util" ? value[id] / 3 : value[id])} compare={compare}
       selected={measure === id} onClick={measure === id ? undefined : () => onMeasure(id)}
