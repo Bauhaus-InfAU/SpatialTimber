@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createElement, useState } from "react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
-import { LIMIT_WORDS, MAX_LONG, MAX_SHORT, MODEL, ONLY_RECT_OR_L, SIZE_ROW_WORDS, STRUCTURE_SKIPPED, engineReason, isLShape, isRectangle, mixDeclines, roundHalfEven, sizeCheck, sizeLines, skipsOf, storeysOver, tooLarge } from "../src/building/outlineCheck";
+import { LIMIT_WORDS, L_NEEDS_CORES, MAX_LONG, MAX_SHORT, MODEL, ONLY_RECT_OR_L, SIZE_ROW_WORDS, STRUCTURE_SKIPPED, engineReason, isLShape, isRectangle, mixDeclines, roundHalfEven, sizeCheck, sizeLines, skipsOf, storeysOver, tooLarge } from "../src/building/outlineCheck";
 import { rasterFit, precheck } from "../src/site/precheck";
 import { toolItems } from "../src/site/tools";
 import { briefState } from "../src/studio/briefButton";
@@ -132,7 +132,7 @@ test("the engine itself on an L with one core: no floor plan, and its warning is
   const lb = { ...b, shapes: b.shapes.map((s) => (s.kind === "contour" ? { ...s, points: L } : s)) };
   const p = prepare(lb);
   assert.equal(p.activeCores.length, 1);
-  assert.equal(mixDeclines(p.contours, p.activeCores), null, "an L goes to the engine");
+  assert.equal(mixDeclines(p.contours, p.activeCores), L_NEEDS_CORES, "2026-12-15: skipped before the run, the engine's own wingsOf declines it");
   const cat = buildRankedCatalog(p.inputs, p.combos, p.activeCores.length);
   assert.equal(rankedOptions(cat).length, 0, "no floor plan");
   assert.equal(engineReason(cat.warnings), "An L-shaped floor needs a core in each leg, each wholly inside its leg.");
@@ -291,4 +291,16 @@ test("a Run on an outline that is not a rectangle: Floor skipped with its reason
   assert.match(src, /if \(!e\.ok \|\| e\.halt\) break;/);
   const gen = readFileSync(new URL("../src/ui/useBuilding.ts", import.meta.url), "utf8");
   assert.ok(gen.indexOf("const declined = mixDeclines(prepared.contours, prepared.activeCores);") < gen.indexOf("new Worker("), "a Generate on its own never asks the engine either");
+});
+
+
+test("an L whose cores stand all in one leg is skipped before the run; a core moved into the other leg lets it run", () => {
+  // the project lead's case of 2026-12-15 on the served studio: a bar 39.375 x 12.5 and a leg 10.625 wide down to 19.375
+  const L = { points: [{ x: 0, y: 0 }, { x: 39.375, y: 0 }, { x: 39.375, y: 19.375 }, { x: 28.75, y: 19.375 }, { x: 28.75, y: 12.5 }, { x: 0, y: 12.5 }] };
+  const box = (x0: number, y0: number, x1: number, y1: number) => ({ points: [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }] });
+  const atKnee = box(23.75, 6.25, 28.75, 12.5), inBar = box(10, 6.25, 15, 12.5);
+  assert.equal(mixDeclines([L], [atKnee, inBar]), L_NEEDS_CORES);
+  assert.equal(mixDeclines([L], [box(28.75, 6.25, 33.75, 12.5), inBar]), null, "one core wholly inside the right leg");
+  assert.equal(mixDeclines([L], []), null, "no cores: the studio's own blocker speaks");
+  assert.equal(skipsOf([L], [atKnee, inBar]).floor, L_NEEDS_CORES);
 });
