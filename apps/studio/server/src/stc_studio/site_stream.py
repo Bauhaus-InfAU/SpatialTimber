@@ -486,6 +486,99 @@ def read_cell(path: Path, level: int, c: int) -> bytes:
         return f.read(ln)
 
 
+# ── a built tile cut to a box (the preview pack of the map data, setup/fetch_berlin.py) ───────────────────────────────
+
+def _cell_raw(b: bytes) -> dict:
+    """A cell's arrays as stored (positions as integers times q), for re-encoding without a change of a coordinate."""
+    (magic, level, wide, _, ox, oz, q, nb, nv, nt, ne, ni, nid, _) = HEAD.unpack_from(b, 0)
+    assert magic == b"BZC1", magic
+    it, sz, o = (np.uint32 if wide else np.uint16), (4 if wide else 2), HEAD.size
+    out = {"level": level, "ox": ox, "oz": oz, "q": q}
+    for key, dt, k, size in (("pos", np.int16, nv * 3, 2), ("tri", it, nt * 3, sz), ("eav", it, ne * 2, sz), ("inn", it, ni * 2, sz)):
+        out[key] = np.frombuffer(b, dtype=dt, count=k, offset=o).astype(np.int64)
+        o += k * size + (-(k * size) % 4)
+    out["pos"] = out["pos"].reshape(-1, 3)
+    out["tri"], out["eav"], out["inn"] = out["tri"].reshape(-1, 3), out["eav"].reshape(-1, 2), out["inn"].reshape(-1, 2)
+    out["mf"] = np.frombuffer(b, dtype=np.float32, count=nb * 4, offset=o).reshape(-1, 4); o += nb * 16
+    out["mu"] = np.frombuffer(b, dtype=np.uint32, count=nb * 6, offset=o).reshape(-1, 6).astype(np.int64); o += nb * 24
+    out["ids"] = b[o:o + nid].decode("utf-8").split("\n") if nid else []
+    return out
+
+
+def _cell_keep(b: bytes, keep) -> tuple[bytes, int]:
+    """The cell with only the buildings `keep(centre e, centre n)` says yes to, and how many; the kept buildings' bytes
+    are as they were (the same origin and step q, their vertices, triangles and lines renumbered)."""
+    if not b:
+        return b"", 0
+    r = _cell_raw(b)
+    nb = len(r["ids"])
+    # a building's vertices are one run (cell_chunk appends them building by building): from its lowest index used to
+    # the next building's lowest
+    lo = []
+    for k in range(nb):
+        t0, tc, e0, ec, i0, ic = (int(v) for v in r["mu"][k])
+        used = np.concatenate([r["tri"][t0:t0 + tc].ravel(), r["eav"][e0:e0 + ec].ravel(), r["inn"][i0:i0 + ic].ravel()])
+        lo.append(int(used.min()) if used.size else (lo[-1] if lo else 0))
+    hi = lo[1:] + [len(r["pos"])]
+    pos, tri, eav, inn, mf, mu, ids = [], [], [], [], [], [], []
+    nv = nt = ne = ni = 0
+    for k in range(nb):
+        cx, cz = float(r["mf"][k][0]), float(r["mf"][k][1])
+        if not keep(cx + S.E0, S.N0 - cz):
+            continue
+        t0, tc, e0, ec, i0, ic = (int(v) for v in r["mu"][k])
+        shift = nv - lo[k]
+        pos.append(r["pos"][lo[k]:hi[k]])
+        tri.append(r["tri"][t0:t0 + tc] + shift); eav.append(r["eav"][e0:e0 + ec] + shift); inn.append(r["inn"][i0:i0 + ic] + shift)
+        mf.append(r["mf"][k]); mu.append((nt, tc, ne, ec, ni, ic)); ids.append(r["ids"][k])
+        nv += hi[k] - lo[k]; nt += tc; ne += ec; ni += ic
+    if not ids:
+        return b"", 0
+    wide = nv > 65535
+    it = np.uint32 if wide else np.uint16
+    idb = "\n".join(ids).encode("utf-8")
+    head = HEAD.pack(b"BZC1", r["level"], 1 if wide else 0, 0, r["ox"], r["oz"], r["q"], len(ids), nv, nt, ne, ni, len(idb), 0)
+    cat = lambda xs, w: np.concatenate(xs).reshape(-1, w)   # noqa: E731
+    parts = [head, _pad4(cat(pos, 3).astype(np.int16).tobytes()), _pad4(cat(tri, 3).astype(it).tobytes()),
+             _pad4(cat(eav, 2).astype(it).tobytes()), _pad4(cat(inn, 2).astype(it).tobytes()),
+             np.asarray(mf, dtype=np.float32).tobytes(), np.asarray(mu, dtype=np.uint32).tobytes(), _pad4(idb)]
+    return b"".join(parts), len(ids)
+
+
+def clip_tile(src: Path, dst: Path, box: tuple[float, float, float, float]) -> dict:
+    """A built tile cut to a box (e0, n0, e1, n1 in EPSG:25833): a building is kept when its centre lies in the box, on
+    both levels; its bytes stay as they were. Written as `dst` (a `.bin` file, else a folder for `<te>_<tn>.bin`) by a temporary
+    name, then renamed. Returns the tile, the buildings kept on level 0 and the bytes."""
+    data = Path(src).read_bytes()
+    magic, ver, te, tn, n = struct.unpack_from("<4sIiiI", data, 0)
+    if magic != b"BZT1" or ver != VERSION:
+        raise ValueError(f"not a tile of version {VERSION}: {src}")
+    e0, n0, e1, n1 = (float(v) for v in box)
+    keep = lambda e, nn: e0 <= e <= e1 and n0 <= nn <= n1   # noqa: E731
+    chunks, kept = [], 0
+    for k in range(n):
+        off, ln = struct.unpack_from("<II", data, 20 + 8 * k)
+        ch, m = _cell_keep(data[off:off + ln] if ln else b"", keep)
+        chunks.append(ch)
+        if k < PER * PER:
+            kept += m
+    head = struct.pack("<4sIiiI", b"BZT1", VERSION, te, tn, n)
+    off = len(head) + n * 8
+    table = []
+    for ch in chunks:
+        table.append(struct.pack("<II", off, len(ch)))
+        off += len(ch)
+    out = head + b"".join(table) + b"".join(chunks)
+    p = Path(dst)
+    if p.suffix != ".bin":     # a folder (made when missing): the tile's own name in it
+        p = p / f"{te}_{tn}.bin"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_bytes(out)
+    tmp.replace(p)
+    return {"tile": f"{te}_{tn}", "buildings": kept, "bytes": len(out)}
+
+
 # ── the buildings around a point for `site_area` (site.py), read from the built tiles ─────────────────────────────────
 
 _parsed: dict[tuple[str, int, int], dict | None] = {}
@@ -554,11 +647,25 @@ _guard = threading.Lock()
 _on_disk: tuple[Path, set[tuple[int, int]]] | None = None
 
 
+def built_on_disk(folder: Path | None = None) -> list[tuple[int, int]]:
+    """The tiles built for streaming (`<te>_<tn>.bin` in `cache/stream/v1/`), (te, tn) in km of EPSG:25833."""
+    d = folder or stream_dir()
+    out = []
+    if d.is_dir():
+        for p in d.iterdir():
+            m = re.fullmatch(r"(\d+)_(\d+)\.bin", p.name)
+            if m:
+                out.append((int(m.group(1)), int(m.group(2))))
+    return sorted(out)
+
+
 def _disk() -> set[tuple[int, int]]:
-    """The tiles on disk (read once per folder of the city model)."""
+    """The tiles on disk (read once per folder of the city model): those with a zip, and (2026-12-15, the preview pack
+    of the map data has the built tiles without their zips) those built for streaming. A tile built here later always
+    has its zip, so the set made once stays whole."""
     global _on_disk
     if _on_disk is None or _on_disk[0] != S.LOD2_DIR:
-        _on_disk = (S.LOD2_DIR, set(tiles_on_disk()))
+        _on_disk = (S.LOD2_DIR, set(tiles_on_disk()) | set(built_on_disk()))
     return _on_disk[1]
 
 

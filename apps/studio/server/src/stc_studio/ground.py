@@ -24,6 +24,10 @@ local ground store exists (`STC_GROUND_STORE`, else `ground/berlin_ground.sqlite
 by `tools/ground_store.py` from the WFS and Overpass answers for the whole city), every group not in the cache is read
 from it and neither the WFS nor the Overpass API is asked. The store hands back the same GeoJSON features and Overpass
 elements the services give, so `build_group` makes the same layers; its source is `local`.
+
+2026-12-15 (the repository's rule: nothing is fetched at run time): the WFS and the Overpass API are asked only with
+STC_GROUND_ONLINE=1 (`online`). By default a group not in the cache or the store comes from the GeoPackages or is named
+missing, with words that say the map data on this computer lacks it.
 """
 from __future__ import annotations
 
@@ -77,6 +81,17 @@ ALL_GROUPS = [*GROUPS, *OSM_GROUPS]
 
 _locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
 _locks_guard = threading.Lock()
+
+
+ENV_ONLINE = "STC_GROUND_ONLINE"
+
+
+def online() -> bool:
+    """Whether the map may ask the WFS and the Overpass API (2026-12-15, the repository's rule: nothing is fetched at
+    run time). Off unless STC_GROUND_ONLINE=1: without the local store a group then comes from the cache or the
+    GeoPackages on disk, else it is named missing. `tools/ground_store.py`, which builds the store, asks the services
+    on purpose and is not held by this."""
+    return (os.environ.get(ENV_ONLINE) or "").strip() == "1"
 
 
 def wfs_base() -> str:
@@ -455,12 +470,14 @@ def _words(groups: list[str]) -> str:
     return what[0] if len(what) == 1 else ", ".join(what[:-1]) + " and " + what[-1]
 
 
-def missing_words(missing: list[str], offline: list[str]) -> str | None:
-    """What the map lacks, in words, or None when it has everything from the WFS, the Overpass API or the cache."""
+def missing_words(missing: list[str], offline: list[str], net: bool = True) -> str | None:
+    """What the map lacks, in words, or None when it has everything from the WFS, the Overpass API or the cache.
+    `net` False (the default since 2026-12-15, `online`): nothing was asked, so the words say the copy lacks them."""
     parts = []
     geo = [g for g in missing if g not in OSM_GROUPS]
     if geo:
-        parts.append(f"No {_words(geo)}: the Geoportal Berlin did not answer.")
+        parts.append(f"No {_words(geo)}: the Geoportal Berlin did not answer." if net else
+                     f"No {_words(geo)}: the map data on this computer does not have them here.")
     # OpenStreetMap's benches and playgrounds come late or not at all; the map says nothing about them (2026-12-09)
     if offline:
         parts.append(f"The {_words(offline)} come from the copy on this computer.")
@@ -507,8 +524,8 @@ def _osm_layers(key: str, g: str, bbox, clip, folder) -> dict | None:
 
 def ground(x: float, z: float, r: float = R_DEFAULT) -> dict:
     """The ground layers of the box around the scene point (x, z): every group from the cache, else from the local
-    store of the whole city when it is there (T031; then nothing is asked over the network), else the WFS (then kept),
-    else (footprints and plots) the GeoPackages, else named missing."""
+    store of the whole city when it is there (T031; then nothing is asked over the network), else the WFS (then kept;
+    only with STC_GROUND_ONLINE=1, `online`), else (footprints and plots) the GeoPackages, else named missing."""
     from shapely.geometry import box
     cx, cz, rr, key = box_key(x, z, r)
     e, n = S.E0 + cx, S.N0 - cz
@@ -536,6 +553,7 @@ def ground(x: float, z: float, r: float = R_DEFAULT) -> dict:
                 except (OSError, ValueError):
                     pass
             todo.append(g)
+        net = online()
         if todo and store_ready():
             # T031: the whole city is on this computer; no request leaves it
             for g in todo:
@@ -544,17 +562,18 @@ def ground(x: float, z: float, r: float = R_DEFAULT) -> dict:
                 out.update(build_group(g, local_group(g, bbox), clip))
                 sources[g] = "local"
             todo = []
-        osm = [g for g in todo if g in OSM_GROUPS]
+        osm = [g for g in todo if g in OSM_GROUPS] if net else []
         todo = [g for g in todo if g not in OSM_GROUPS]
+        got: dict = {g: None for g in todo}   # offline (the default): nothing is asked; the cache or the GeoPackages answer
         if todo:
-            with ThreadPoolExecutor(max_workers=len(todo)) as pool:
-                futs = {g: pool.submit(fetch_group, g, bbox) for g in todo}
-                got = {}
-                for g, fu in futs.items():
-                    try:
-                        got[g] = fu.result()
-                    except Exception:   # noqa: BLE001  (no network, a dead host, a broken answer: the fallback decides)
-                        got[g] = None
+            if net:
+                with ThreadPoolExecutor(max_workers=len(todo)) as pool:
+                    futs = {g: pool.submit(fetch_group, g, bbox) for g in todo}
+                    for g, fu in futs.items():
+                        try:
+                            got[g] = fu.result()
+                        except Exception:   # noqa: BLE001  (no network, a dead host, a broken answer: the fallback decides)
+                            got[g] = None
             for g in todo:
                 if got[g] is not None:
                     layers = build_group(g, got[g], clip)
@@ -583,7 +602,7 @@ def ground(x: float, z: float, r: float = R_DEFAULT) -> dict:
         out["licence"] = f"{LICENCE}; {LICENCE_OSM}"
     out["sources"] = sources
     out["missing"] = missing
-    out["message"] = missing_words(missing, [g for g in ALL_GROUPS if sources.get(g) == "gpkg"])
+    out["message"] = missing_words(missing, [g for g in ALL_GROUPS if sources.get(g) == "gpkg"], net)
     return out
 
 

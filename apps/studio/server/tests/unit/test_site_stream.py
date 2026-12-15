@@ -210,3 +210,60 @@ def test_stream_routes_skip_the_app_lock_and_the_index_is_kept(city):
             break
         time.sleep(0.05)
     assert T.index()["tiles"] == [[te, tn, 1]]                  # made again after the build
+
+
+# ── 2026-12-15: the preview pack of the map data (a built tile cut to a box, read without its zip) ────────────────────
+
+def test_a_tile_clipped_to_a_box_that_holds_it_all_is_the_same_bytes(city, tmp_path):
+    te, tn = city["te"], city["tn"]
+    T.write_tile(te, tn)
+    src = T.tile_path(te, tn)
+    st = T.clip_tile(src, tmp_path / "all.bin", (city["e0"], city["n0"], city["e0"] + 1000, city["n0"] + 1000))
+    assert (tmp_path / "all.bin").read_bytes() == src.read_bytes()
+    assert st == {"tile": f"{te}_{tn}", "buildings": 3, "bytes": src.stat().st_size}
+
+
+def test_a_clip_keeps_the_buildings_whose_centre_is_in_the_box_on_both_levels_unchanged(city, tmp_path):
+    te, tn = city["te"], city["tn"]
+    T.write_tile(te, tn)
+    full = T.tile_path(te, tn).read_bytes()
+    out = tmp_path / "pack"
+    out.mkdir()
+    # B1 (centre 105, 106) and H1 (305, 304) in, B2 (904, 904) out
+    st = T.clip_tile(T.tile_path(te, tn), out, (city["e0"], city["n0"], city["e0"] + 500, city["n0"] + 500))
+    data = (out / f"{te}_{tn}.bin").read_bytes()
+    assert st["buildings"] == 2 and st["bytes"] == len(data) < len(full)
+    assert [c for c in range(16) if _cell(data, 0, c)] == [0, 5] and [c for c in range(16) if _cell(data, 1, c)] == [0, 5]
+    for lv, c in ((0, 0), (0, 5), (1, 0), (1, 5)):
+        a, b = _cell(full, lv, c), _cell(data, lv, c)
+        assert b["ids"] == a["ids"] and b["q"] == a["q"]
+        for k in ("positions", "triangles", "eaves", "inners", "centres", "ranges"):
+            assert (b[k] == a[k]).all(), (lv, c, k)
+    # a cell of two buildings, one cut away: the other's vertices and indices renumbered, its faces the same
+    two = {"id": "A", "c": (0.0, 0.0), "z0": 1.0, "v": [(0, 0, 0), (5, 0, 0), (5, 3, 0), (9, 9, 9)], "t": [(0, 1, 2)], "e": [(0, 1)], "i": [(1, 2)]}
+    other = {"id": "Z", "c": (500.0, 0.0), "z0": 2.0, "v": [(1, 1, 1), (2, 2, 2), (3, 1, 3)], "t": [(0, 1, 2), (2, 1, 0)], "e": [(1, 2)], "i": []}
+    ch = T.cell_chunk(0, 0.0, 0.0, [two, other])
+    kept, m = T._cell_keep(ch, lambda e, n: e - S.E0 > 100)
+    assert m == 1
+    d0, d1 = T.cell_parse(ch), T.cell_parse(kept)
+    assert d1["ids"] == ["Z"] and d1["q"] == d0["q"] and len(d1["positions"]) == 3
+    assert (d1["positions"][d1["triangles"]] == d0["positions"][d0["triangles"][1:]]).all()
+    assert d1["eaves"].tolist() == [[1, 2]] and d1["ranges"].tolist() == [[0, 2, 0, 1, 0, 0]]
+    assert T._cell_keep(ch, lambda e, n: False) == (b"", 0) and T._cell_keep(b"", lambda e, n: True) == (b"", 0)
+
+
+def test_without_the_zips_the_built_tiles_are_the_city_and_site_area_reads_them(city, tmp_path, monkeypatch):
+    te, tn = city["te"], city["tn"]
+    T.write_tile(te, tn)
+    pack = tmp_path / "pack" / "cache"
+    T.clip_tile(T.tile_path(te, tn), pack / "stream" / f"v{T.VERSION}", (city["e0"], city["n0"], city["e0"] + 500, city["n0"] + 500))
+    monkeypatch.setattr(S, "LOD2_DIR", tmp_path / "no_zips")          # no zip at all, as in the preview pack
+    monkeypatch.setattr(S, "cache_dir", lambda: pack)
+    assert T.tiles_on_disk() == [] and T.built_on_disk() == [(te, tn)]
+    ix = T.index()
+    assert ix["tiles"] == [[te, tn, 1]] and ix["built"] == 1
+    raw = T.cells([f"{te}_{tn}_0_0", f"{te}_{tn}_15_0", f"{te + 1}_{tn}_0_0"])
+    assert [struct.unpack_from("<II", raw, 8 + 8 * k)[0] for k in range(3)] == [0, 0, 2]   # B2's cell is empty, no tile east
+    a = S.area(city["e0"] + 105 - S.E0, -(city["n0"] + 106 - S.N0), 100)
+    assert a["source"] == "lod2" and a["hit"] == "B1" and a["ground"] == 40.0
+    assert S.area(city["e0"] + 304 - S.E0, -(city["n0"] + 304 - S.N0), 60)["hit"] == "H1"

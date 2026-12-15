@@ -56,6 +56,7 @@ def wfs(monkeypatch, tmp_path):
     monkeypatch.setattr(G, "GPKG_BUILDINGS", tmp_path / "none_b.gpkg")
     monkeypatch.setattr(G, "GPKG_PLOTS", tmp_path / "none_p.gpkg")
     monkeypatch.setattr(G, "STORE", tmp_path / "none_store.sqlite")   # T031: these tests are of the WFS path
+    monkeypatch.setenv(G.ENV_ONLINE, "1")      # 2026-12-15: the WFS path only with STC_GROUND_ONLINE=1 (off by default)
     return state
 
 
@@ -168,6 +169,36 @@ def test_without_the_wfs_or_the_geopackages_every_group_is_missing_and_said(wfs)
                             "answer.")
     assert a["licence"] == "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0"
     assert all(a[k] == [] for ks in G.KEYS.values() for k in ks)
+
+
+def test_by_default_nothing_is_asked_over_the_network_and_the_map_says_what_the_copy_lacks(wfs, monkeypatch):
+    """2026-12-15 (the repository's rule: nothing is fetched at run time): without STC_GROUND_ONLINE=1 neither the WFS
+    nor the Overpass API is asked; without a store or GeoPackages every group is missing and said so."""
+    monkeypatch.delenv(G.ENV_ONLINE)
+    assert G.online() is False
+    a = G.ground(X, Z, R)
+    assert wfs["calls"] == []
+    assert a["missing"] == list(G.ALL_GROUPS) and a["sources"] == {}
+    assert a["message"] == ("No building outlines, plot lines and numbers, street surfaces, street names and trees: the map data on "
+                            "this computer does not have them here.")
+    assert a["licence"] == "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0"
+    for v in ("0", "", "yes"):
+        monkeypatch.setenv(G.ENV_ONLINE, v)
+        assert G.online() is False, v
+
+
+def test_by_default_the_geopackages_still_answer_and_nothing_is_kept(wfs, tmp_path, monkeypatch):
+    monkeypatch.delenv(G.ENV_ONLINE)
+    e, n = S.E0 + 40, S.N0 - 70
+    sq = lambda x0, y0, w: [(x0, y0), (x0 + w, y0), (x0 + w, y0 + w), (x0, y0 + w), (x0, y0)]   # noqa: E731
+    _gpkg(tmp_path / "b.gpkg", "gebaeude", [(("B1",), sq(e - 5, n - 5, 10))], ["uuid"])
+    monkeypatch.setattr(G, "GPKG_BUILDINGS", tmp_path / "b.gpkg")
+    a = G.ground(X, Z, R)
+    assert wfs["calls"] == []
+    assert a["sources"] == {"footprints": "gpkg"} and len(a["bld"]) == 1
+    assert a["message"] == ("No plot lines and numbers, street surfaces, street names and trees: the map data on this computer does "
+                            "not have them here. The building outlines come from the copy on this computer.")
+    assert not (tmp_path / "cache" / "ground" / "40_70_50").exists()
 
 
 def test_the_route_answers_and_asks_for_a_point(wfs):
