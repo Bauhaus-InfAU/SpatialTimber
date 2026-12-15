@@ -1,7 +1,7 @@
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../src/styles/index.css";
-import { APPS, AppShell, Busy, EngineChip, ErrorNote, Glyph, Icon, Section, applyTheme, PartnerLogos, AppHeader } from "../src/index";
+import { APPS, AppShell, Busy, ChangedDot, EngineChip, ErrorNote, Glyph, Icon, IconButton, Section, applyTheme, PartnerLogos, AppHeader } from "../src/index";
 import { FAVICON_PATHS, faviconDataUrl, type FaviconApp } from "../favicons.mjs";
 import type { AppName, EngineState } from "../src/index";
 import { PlanGallery } from "./plan";
@@ -32,11 +32,13 @@ function Gallery() {
   const [tab, setTab] = useState("Rules");
   const [v, setV] = useState(40);
   const [busy, setBusy] = useState(false);
+  const [pulse, setPulse] = useState(0);
   if (demo) return <FrameDemo onBack={() => setDemo(false)} />;
   if (tpl) return <TemplateDemo onBack={() => setTpl(false)} />;
   return (
     <AppShell app="home" engine="ready" headerRight={<><button className="st-topbtn" onClick={() => setDemo(true)}>See the frame in a tool</button><button className="st-topbtn" onClick={() => setTpl(true)}>Start over, About, How it works</button></>}
-      leftTitle="Controls" rightTitle="States"
+      leftTitle="Controls" rightTitle="States" leftMark={<ChangedDot title="the brief changed" />} leftBadge="12" rightPulse={pulse}
+      rightHead={<IconButton icon="pin" label="Pulse this panel (rightPulse)" onClick={() => setPulse(pulse + 1)} />}
       left={<>
         <Section title="Buttons">
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

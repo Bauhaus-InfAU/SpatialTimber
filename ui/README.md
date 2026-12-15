@@ -78,6 +78,12 @@ In `parts.tsx`, sample "Small parts" in the gallery. Rules 20 to 25 of `APP_RULE
 - Icons `brief`, `pin` and `seal` added to `Icon`.
 - A panel head that stays while the part below scrolls: put the scrolling part in `.st-side-fill` (in since d2d1a21).
 
+## Side panels: head slot, strip mark, over the canvas, pulse (2026-12-15)
+
+- `AppShell` takes per panel (left, left2, right): `…Head` (a slot in the open head before the collapse button), `…Mark` (above the title on the folded strip, e.g. `ChangedDot`), `…Badge` (the count under it, as before) and `…Pulse` (a number; each change lights the panel's edge in clay for a second, only lit with reduced motion).
+- Dragged narrower than 150 px a panel folds to its strip. Dragged wider than its column's widest (560 px, or a quarter of a wide screen) it lies over the canvas with a shadow, up to 900 px or 70 % of the screen; the canvas keeps its width.
+- Sample: the gallery's own frame (the pin in the States head pulses it, the Controls strip has a mark and a count).
+
 ## Panel type sizes and fixed colours (2026-12-15)
 
 - Five panel sizes in `tokens.css`: `--st-fs-panel-title` 13 px (row, card and tab titles, body text), `--st-fs-panel-text` 12 px (notes, keys), `--st-fs-panel-value` 11.5 px (figures, mono), `--st-fs-panel-meta` 10.5 px (section heads, row summaries, tags), `--st-fs-panel-micro` 9.5 px (table heads, section tags). Use them for anything in a side panel; ui's own panel parts use them.

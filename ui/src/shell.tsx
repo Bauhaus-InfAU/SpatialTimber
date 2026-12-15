@@ -281,6 +281,12 @@ export function AppHeader({ app, engine, credits, links, how, onStartOver, start
 // ---- the frame: side panels, canvas, pills, run line -----------------------------
 type Side = "left" | "right";
 const PANEL_MIN = 240, PANEL_MAX = 560;
+/** Dragged narrower than this a side panel folds to its strip; dragged wider than its column's widest (`dockMax`) it
+ *  lies over the canvas, up to `overMax` (2026-12-15, for the studio). */
+const PANEL_FOLD_AT = 150, PANEL_OVER_MAX = 900, PANEL_PULSE_MS = 1000;
+const viewW = () => (typeof window === "undefined" ? 1440 : window.innerWidth);
+const dockMax = (vw: number) => Math.max(PANEL_MAX, Math.round(vw * 0.25));
+const overMax = (vw: number) => Math.max(dockMax(vw), Math.min(PANEL_OVER_MAX, Math.round(vw * 0.7)));
 function usePanelState(key: string, width: number) {
   // stored only once the visitor resizes or collapses, with the default it was made against: when an app changes its
   // default width, a width kept against an older default (or stored before the default was kept) gives way to the new one
@@ -300,34 +306,49 @@ function usePanelState(key: string, width: number) {
 }
 
 /** A side panel of the frame: a title with a collapse button, its content scrolling, a grip on its inner edge to resize
- *  it (double-click: back to its width), collapsed a 40 px strip with the title upright and an optional `badge`. Width and
- *  open state are kept per app in the browser. Used by `AppShell`; an app does not place it itself. */
-function Panel({ app, side, slot = side, title, badge, width, children }: { app: string; side: Side; slot?: string; title: string; badge?: ReactNode; width: number; children: ReactNode }) {
+ *  it (double-click: back to its width), collapsed a 40 px strip with the title upright, an optional `mark` above it and
+ *  a `badge` (a count) under it. `head` sits in the head between the title and the collapse button. Dragged narrower
+ *  than 150 px it folds; dragged wider than its column's widest (560 px, or a quarter of a wide screen) it lies over
+ *  the canvas with a shadow, up to 900 px (or 70 % of the screen). `pulse`: when the number changes the panel's edge
+ *  lights for a second (only lit, not animated, with reduced motion). Width and open state are kept per app in the
+ *  browser. Used by `AppShell`; an app does not place it itself. */
+function Panel({ app, side, slot = side, title, badge, mark, head, pulse, width, children }: { app: string; side: Side; slot?: string; title: string; badge?: ReactNode; mark?: ReactNode; head?: ReactNode; pulse?: number; width: number; children: ReactNode }) {
   const [st, setSt] = usePanelState(`spatialtimber.${app}.panel.${slot}`, width);
+  const [vw, setVw] = useState(viewW);
+  useEffect(() => { const on = () => setVw(viewW()); window.addEventListener("resize", on); return () => window.removeEventListener("resize", on); }, []);
+  const [lit, setLit] = useState(false);
+  useEffect(() => { if (!pulse) return; setLit(true); const t = setTimeout(() => setLit(false), PANEL_PULSE_MS); return () => clearTimeout(t); }, [pulse]);
   const drag = useRef<{ x: number; w: number } | null>(null);
-  const down = (e: React.PointerEvent) => { drag.current = { x: e.clientX, w: st.width }; (e.target as Element).setPointerCapture(e.pointerId); };
+  const [dragging, setDragging] = useState(false);
+  const down = (e: React.PointerEvent) => { if (e.button !== 0) return; drag.current = { x: e.clientX, w: Math.min(st.width, overMax(vw)) }; setDragging(true); (e.target as Element).setPointerCapture(e.pointerId); };
   const move = (e: React.PointerEvent) => {
     if (!drag.current) return;
-    const dx = (e.clientX - drag.current.x) * (side === "left" ? 1 : -1);
-    setSt({ open: true, width: Math.round(Math.min(PANEL_MAX, Math.max(PANEL_MIN, drag.current.w + dx))) });
+    const w = drag.current.w + (e.clientX - drag.current.x) * (side === "left" ? 1 : -1);
+    if (w < PANEL_FOLD_AT) { drag.current = null; setDragging(false); setSt({ open: false, width: st.width }); return; }
+    setSt({ open: true, width: Math.round(Math.min(overMax(vw), Math.max(PANEL_MIN, w))) });
   };
-  const up = () => { drag.current = null; };
+  const up = () => { drag.current = null; setDragging(false); };
   if (!st.open) {
     return (
-      <aside className="st-side st-side--closed" data-side={side}>
-        <button className="st-side-strip" onClick={() => setSt({ ...st, open: true })} aria-label={`Open the ${title} panel`}>
+      <aside className="st-side st-side--closed" data-side={side} data-pulse={lit ? "" : undefined}>
+        <button className="st-side-strip" onClick={() => setSt({ ...st, open: true })} aria-label={`Open the ${title} panel`} aria-expanded={false}>
           <Icon name={side === "left" ? "next" : "prev"} />
+          {mark ? <span className="st-side-strip-mark">{mark}</span> : null}
           <span className="st-side-strip-title">{title}</span>
-          {badge ? <span className="st-side-strip-badge">{badge}</span> : null}
+          {badge != null && badge !== "" ? <span className="st-side-strip-badge">{badge}</span> : null}
         </button>
       </aside>
     );
   }
+  const w = Math.min(st.width, overMax(vw)), dock = dockMax(vw), over = w > dock;
+  // over the canvas: the panel keeps its column (dock) in the row and reaches past it by a negative margin
+  const style = over ? { width: w, [side === "left" ? "marginRight" : "marginLeft"]: dock - w } : { width: w };
   return (
-    <aside className="st-side" data-side={side} style={{ width: st.width }}>
+    <aside className="st-side" data-side={side} data-over={over ? "" : undefined} data-dragging={dragging ? "" : undefined} data-pulse={lit ? "" : undefined} style={style}>
       <div className="st-side-head">
         <span className="st-side-title">{title}</span>
-        <button className="st-side-fold" onClick={() => setSt({ ...st, open: false })} aria-label={`Collapse the ${title} panel`}><Icon name={side === "left" ? "prev" : "next"} /></button>
+        {head ? <span className="st-side-extra">{head}</span> : null}
+        <button className="st-side-fold" onClick={() => setSt({ ...st, open: false })} aria-label={`Collapse the ${title} panel`} aria-expanded={true}><Icon name={side === "left" ? "prev" : "next"} /></button>
       </div>
       <div className="st-side-body">{children}</div>
       <div className="st-side-grip" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
@@ -398,15 +419,20 @@ export function RunLine({ running, message, detail, progress, onStop, action, pr
 
 /** The frame every app stands in: the header, then the canvas between two side panels. `left` and `right` are the
  *  panels' content (leave one out for no panel), `leftTitle`/`rightTitle` their names (default Input and Result),
- *  `leftBadge`/`rightBadge` a short value shown on the collapsed strip. `left2` (with `left2Title`, `left2Badge`,
+ *  `leftBadge`/`rightBadge` a short value shown on the collapsed strip, `…Mark` a mark above it, `…Head` a slot in the
+ *  open panel's head, `…Pulse` lights the panel's edge for a second when it changes (Panel). `left2` (with `left2Title`, `left2Badge`,
  *  `left2Width`) is an optional second left panel right of the first, folding and resizing on its own. `bottom` (with
  *  `bottomTitle`, `bottomCount`, `bottomHeight`) is an optional region under the canvas for results (BottomPanel). The canvas carries the 0.625 m grid unless
  *  `grid={false}` (the launcher has none); put pills (`CanvasPill`) and the run line (`run`, a `RunLine`) over it: at the canvas foot, with `runAt="top"` at its top centre (above the pills; keep the top free of them), or with `runAt="top-right"` at its top right, clear of a top-left pill. */
-export function AppShell({ app, engine, credits, links, how, onStartOver, startOverAsk, headerRight, left, right, leftTitle = "Input", rightTitle = "Result", leftBadge, rightBadge, leftWidth = 320, rightWidth = 340, left2, left2Title = "More", left2Badge, left2Width = 330, bottom, bottomTitle = "Results", bottomCount, bottomHeight = 260, grid, run, runAt = "bottom", children }: {
+export function AppShell({ app, engine, credits, links, how, onStartOver, startOverAsk, headerRight, left, right, leftTitle = "Input", rightTitle = "Result", leftBadge, rightBadge, leftMark, rightMark, left2Mark, leftHead, rightHead, left2Head, leftPulse, rightPulse, left2Pulse, leftWidth = 320, rightWidth = 340, left2, left2Title = "More", left2Badge, left2Width = 330, bottom, bottomTitle = "Results", bottomCount, bottomHeight = 260, grid, run, runAt = "bottom", children }: {
   app: AppName | "home"; engine?: EngineState; credits?: ReactNode; headerRight?: ReactNode;
   /** passed on to `AppHeader`: this tool's links, its How it works page, Start over and its question */
   links?: Link[]; how?: HowItWorks | HowPage; onStartOver?: () => void; startOverAsk?: string;
   left?: ReactNode; right?: ReactNode; leftTitle?: string; rightTitle?: string; leftBadge?: ReactNode; rightBadge?: ReactNode;
+  /** Per panel: `…Mark` above the title on the folded strip, `…Head` in the open head before the collapse button,
+   *  `…Pulse` a number that lights the panel's edge for a second each time it changes. */
+  leftMark?: ReactNode; rightMark?: ReactNode; left2Mark?: ReactNode; leftHead?: ReactNode; rightHead?: ReactNode; left2Head?: ReactNode;
+  leftPulse?: number; rightPulse?: number; left2Pulse?: number;
   leftWidth?: number; rightWidth?: number; left2?: ReactNode; left2Title?: string; left2Badge?: ReactNode; left2Width?: number; bottom?: ReactNode; bottomTitle?: string; bottomCount?: ReactNode; bottomHeight?: number; grid?: boolean; run?: ReactNode; runAt?: "bottom" | "top" | "top-right"; children: ReactNode;
 }) {
   const withGrid = grid ?? app !== "home";
@@ -414,8 +440,8 @@ export function AppShell({ app, engine, credits, links, how, onStartOver, startO
     <div className="st-app">
       <AppHeader app={app} engine={engine} credits={credits} links={links} how={how} onStartOver={onStartOver} startOverAsk={startOverAsk}>{headerRight}</AppHeader>
       <div className="st-frame">
-        {left ? <Panel app={app} side="left" title={leftTitle} badge={leftBadge} width={leftWidth}>{left}</Panel> : null}
-        {left2 ? <Panel app={app} side="left" slot="left2" title={left2Title} badge={left2Badge} width={left2Width}>{left2}</Panel> : null}
+        {left ? <Panel app={app} side="left" title={leftTitle} badge={leftBadge} mark={leftMark} head={leftHead} pulse={leftPulse} width={leftWidth}>{left}</Panel> : null}
+        {left2 ? <Panel app={app} side="left" slot="left2" title={left2Title} badge={left2Badge} mark={left2Mark} head={left2Head} pulse={left2Pulse} width={left2Width}>{left2}</Panel> : null}
         {(() => {
           const stage = (
             <main className={"st-stage" + (withGrid ? " st-canvas" : "")}>
@@ -425,7 +451,7 @@ export function AppShell({ app, engine, credits, links, how, onStartOver, startO
           );
           return bottom ? <div className="st-center">{stage}<BottomPanel app={app} title={bottomTitle} count={bottomCount} height={bottomHeight}>{bottom}</BottomPanel></div> : stage;
         })()}
-        {right ? <Panel app={app} side="right" title={rightTitle} badge={rightBadge} width={rightWidth}>{right}</Panel> : null}
+        {right ? <Panel app={app} side="right" title={rightTitle} badge={rightBadge} mark={rightMark} head={rightHead} pulse={rightPulse} width={rightWidth}>{right}</Panel> : null}
       </div>
     </div>
   );
