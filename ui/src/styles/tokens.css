@@ -34,6 +34,7 @@
   --st-gray-2:#A8A498;
   --st-white:#FFFFFF;
   --st-ok:#788C5D;
+  --st-ok-ink:#4f5f3b;         /* text in the ok colour */
   --st-warn:#9E4A30;
   --st-changed:#9A6F1E;        /* the changed mark (an ochre dot), apart from the selected mark */
   --st-ground:#d7cdbd;
