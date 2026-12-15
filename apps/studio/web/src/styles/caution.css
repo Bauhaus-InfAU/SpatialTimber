@@ -9,9 +9,6 @@
 .ly-val.caution { color: var(--st-caution-ink); }
 .ly-note.ly-caution { color: var(--st-caution-ink); }
 
-/* the Performance panel's Structure row while the outline is too large */
-.ind.caution .v, .ind.caution .d { color: var(--st-caution-ink); }
-
 /* the Mix tab's line on storeys over the structure model's most */
 .mx-caution { margin: 8px 0 0; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--st-caution) 50%, transparent); border-radius: var(--st-r-md); background: color-mix(in srgb, var(--st-caution) 12%, transparent); color: var(--st-caution-ink); font-size: 12px; line-height: 1.4; }
 

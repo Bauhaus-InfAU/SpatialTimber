@@ -21,6 +21,21 @@ export const MAIN_NAMES: Readonly<Record<string, string>> = {
   shafts: "Shafts",
 };
 
+/** The analyses of the section Architectural quality, in their order (the Performance panel, 2026-12-15): each one object
+ *  that shows the building's figure folded and opens into its histogram; every other measure stands under "More
+ *  measures". "Wet rooms ventilation" is the server's line of bathrooms and WCs on an outside wall (a window can
+ *  ventilate them). */
+export const QUALITY_MEASURES: readonly string[] = ["apartment-furniture-score", "daylight-depth", "hall-share", "shafts", "wet-rooms-outside-wall", "walk-through-rooms"];
+export const QUALITY_NAMES: Readonly<Record<string, string>> = {
+  "apartment-furniture-score": "Furnishability",
+  "daylight-depth": "Daylight",
+  "hall-share": "Efficiency",
+  shafts: "Shafts",
+  "wet-rooms-outside-wall": "Wet rooms ventilation",
+  "walk-through-rooms": "Walk-through rooms",
+  "room-elongation": "Proportions",
+};
+
 /** The storey height and the wall thickness of the timber estimate (as the proposal: 2.8 m, 0.15 m CLT). */
 export const STOREY_H = 2.8;
 export const CLT_T = 0.15;
@@ -105,10 +120,24 @@ export function indicatorsOf(x: IndicatorFacts): Indicator[] {
 // (the strip of every measure is studio/perfBrush.ts since IN95, H329: one tick per unit; `gradientOf`, one tick per bar
 // of the 10-bar histogram, is gone)
 
-/** The short value at a row's right end: its headline up to the first " · " (the full one in the expanded row). */
+/** The tag of an issue under a kept analysis: the ones that need attention (they fail the check or miss the target)
+ *  carry ui's warn tag; the rest stay plain rows, their words say how close they are. */
+export function issueMark(kind: string): { tone: "warn"; label: string } | null {
+  return kind === "bad" ? { tone: "warn", label: "misses" } : null;
+}
+
+/** A headline as ui's card takes it: a leading figure ("15 of 91", "10", "0.56") is the value and the words after it
+ *  the unit, so the figure keeps the bold figures type; a headline without a leading figure stays one string, which
+ *  ui sets in its lighter type for words. */
+export function figureAndWords(short: string): { value: string; unit?: string } {
+  const m = /^(\d[\d.,]*(?: of \d[\d.,]*)?)\s+(\S.*)$/.exec(short);
+  return m ? { value: m[1], unit: m[2] } : { value: short };
+}
+
+/** The value at a row's right end: its headline up to the first " · " (the full one in the expanded row); never cut,
+ *  a long one wraps in ui's card. */
 export function shortValue(headline: string): string {
-  const s = (headline || "").split(" · ")[0].trim();
-  return s.length > 34 ? `${s.slice(0, 33).trimEnd()}…` : s;
+  return (headline || "").split(" · ")[0].trim();
 }
 
 // ── the measures' lead sentence and their selection by the rail (D3 round 2) ────────────────────────────────────────────
@@ -127,15 +156,6 @@ export function measuresLead(f: { one: boolean; status: string; scope: string; k
   const head = f.one ? [scope ? `${scope} only` : "", status].filter(Boolean).join(", ") : status;
   const tail = f.kept ? `${f.kept} colours the plan; click it again to clear.` : MEASURES_HINT;
   return head ? `${head}. ${tail}` : tail;
-}
-
-/** How a measure's row is drawn (D3 round 2, ui's performance set f812e3c "the selected measure"): the one pointed at
- *  previews on the plan with a faint clay rail (45 %); a kept one (the first or the second) carries the full 3 px rail
- *  and every other row drops to half strength, except the one pointed at. */
-export function measureLook(id: string, s: { kept: string | null; second?: string | null; pointed: string | null }): { rail: "full" | "faint" | null; dim: boolean } {
-  const kept = id === s.kept || (!!s.second && id === s.second);
-  const rail = kept ? "full" : id === s.pointed ? "faint" : null;
-  return { rail, dim: !!s.kept && !kept && id !== s.pointed };
 }
 
 // ── the options of Floor ────────────────────────────────────────────────────────────────────────────────────────────

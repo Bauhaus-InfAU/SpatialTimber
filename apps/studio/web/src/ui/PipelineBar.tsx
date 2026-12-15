@@ -6,12 +6,14 @@
 // step that is not made or out of date, in order, to the end: its words say how much it will do; while the pointer rests
 // on it (or it has the keyboard focus) the steps it will run get a clay outline with what each will do, the others fade,
 // and a line under the bar sums it up; its arrow offers "Stop after Floor" and "Stop after Apartments" for the next press;
-// while it runs it is Stop, with the progress of the whole run along its bottom edge. The view switch stays at the end.
+// while it runs it shows the progress of the whole run as a fill behind its words, with a round Stop. The button is ui's
+// RunButton (look "inline", ui 920fff2); the preview, the words and the states are the studio's. The view switch stays at the end.
 // D3 round 1 (the architect's go 2026-12-13; boards Frame and StepCard; styles/stepbar.css): the whole bar in clay, all text
 // ink; the steps large with their status in full (up to two lines, never cut); the running step an ink inset with its
 // progress; Run and Stop ink buttons in one block at the end of the steps that carries the run's status; the open step a
 // tab in its card's colour with the card hanging from it as one shape; the views on the right. Same behaviour.
-import type { CSSProperties, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import { RunButton } from "@spatialtimber/ui";
 import { useEffect, useRef, useState } from "react";
 import type { BriefButtonProps } from "./StepBar";
 import { PIPE_NAME } from "../studio/pipeline";
@@ -65,21 +67,18 @@ const svg = (d: ReactNode, w = 2.4) => (
 );
 const CHECK = svg(<path d="M5 12.5l4.5 4.5L19 7.5" />, 2.6);
 const CROSS = svg(<path d="M7 7l10 10M17 7L7 17" />, 2.6);
-const PLAY = <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" /></svg>;
-const STOP = <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" /></svg>;
-const DOTS = svg(<path d="M6 12h.01M12 12h.01M18 12h.01" />, 3.2);
-const CHEVRON = svg(<path d="M6 9l6 6 6-6" />);
 
 /** The mark in a step's circle: a check when done, a cross when failed, else its number. */
 const mark = (s: PipeStep): ReactNode => (s.skipped ? s.n : s.state === "done" || s.state === "gaps" ? CHECK : s.state === "failed" ? CROSS : s.n);
 /** The states whose line carries the ink dot of something to look at (out of date, gaps, needs, stopped, failed). */
 const WARN: readonly PipeStep["state"][] = ["stale", "gaps", "needs", "stopped", "failed"];
-const runIcon = (k: ButtonState["kind"]): ReactNode => (k === "running" ? STOP : k === "idle" || k === "done" ? CHECK : k === "reading" ? DOTS : PLAY);
+/** The studio's button states as ui's RunButton names them: something to run is idle; nothing to run (up to date, or
+ *  just done) is done; reading the project is waiting. */
+export const RUN_STATE: Readonly<Record<ButtonState["kind"], NonNullable<ComponentProps<typeof RunButton>["state"]>>> = { lit: "idle", failed: "failed", blocked: "blocked", running: "running", idle: "done", done: "done", reading: "waiting" };
 
 export function PipelineBar(p: PipelineBarProps) {
   const { steps, button: b, stopAfter, open, view, onView, variants = null, brief } = p;
   const [pv, setPv] = useState(false);
-  const [menu, setMenu] = useState(false);
   const wrap = useRef<HTMLDivElement | null>(null);
   const stepRefs = useRef<Partial<Record<StepId, HTMLButtonElement | null>>>({});
   const [cardAt, setCardAt] = useState<{ left: number; width: number }>({ left: 0, width: 440 });
@@ -105,27 +104,35 @@ export function PipelineBar(p: PipelineBarProps) {
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
   }, [open, steps.length]);
-  // Esc closes the menu, then the card
+  // Esc closes the card (the Run's menu closes itself, in ui)
   useEffect(() => {
-    if (!menu && !open) return;
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (menu) setMenu(false);
-      else p.onOpen(null);
+      if (e.key !== "Escape" || document.querySelector(".st-runbtn-menu")) return;
+      p.onOpen(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [menu, open, p]);
-  const press = () => {
-    setMenu(false);
-    if (b.kind === "running") p.onStop();
-    else if (b.kind === "blocked") p.onNeeds?.();
-    else if (b.kind === "lit" || b.kind === "failed") p.onRun();
-  };
+  }, [open, p]);
   const pct = (x: number | null) => (x === null ? null : `${Math.round(Math.max(0, Math.min(1, x)) * 100)}%`);
-  const whole = b.kind === "running" ? pct(b.overall ?? b.fraction) : null;
-  // "Done in 3 min 30 s · 32 options": on a narrow bar the options' number goes to the line under the title
-  const opts = b.kind === "done" ? /^(Done in .+?) · (\d[\d,]* options)$/.exec(b.label) : null;
+  // The one Run of the studio is ui's RunButton (ui 920fff2), inline at the end of the bar: every prop in this one
+  // object, so moving it to the header's hanging tab is one line (look). The words are the studio's
+  // (studio/pipeline.ts `buttonState`); while it runs the progress is the whole run's fraction, a fill behind the text.
+  const run: ComponentProps<typeof RunButton> = {
+    look: "inline",
+    state: RUN_STATE[b.kind],
+    label: b.label,
+    estimate: b.sub,
+    reason: b.sub,
+    message: "Running",
+    detail: b.sub,
+    progress: b.kind === "running" ? b.overall ?? b.fraction ?? undefined : undefined,
+    onRun: p.onRun,
+    onStop: p.onStop,
+    onBlocked: p.onNeeds,
+    onPreview: setPv,
+    menu: b.kind === "running" ? undefined : { label: "Where to stop", items: STOP_CHOICES.map((c) => ({ id: c.id, label: c.words })), value: stopAfter, onChange: (id) => p.onStopAfter(id as StopAfter), hint: "For the next press only." },
+  };
   return (
     <div className="sn-pipe-wrap" ref={wrap}>
       <div className="sb-bar">
@@ -185,67 +192,8 @@ export function PipelineBar(p: PipelineBarProps) {
             );
           })}
         </div>
-        <div className={`sn-runw sb-run k-${b.kind}`} style={whole !== null ? ({ "--p": whole } as CSSProperties) : undefined}>
-          <button
-            type="button"
-            className="sn-runb sb-run-main"
-            onClick={press}
-            onMouseEnter={() => setPv(true)}
-            onMouseLeave={() => setPv(false)}
-            onFocus={() => setPv(true)}
-            onBlur={() => setPv(false)}
-            title={b.title}
-            aria-describedby={previewing ? "sn-pipe-note" : undefined}
-            aria-disabled={b.kind === "idle" || b.kind === "done" || b.kind === "reading"}
-          >
-            <span className="sb-run-ic" aria-hidden="true">{runIcon(b.kind)}</span>
-            <span className="sb-run-t">
-              {opts ? (
-                <>
-                  <b>
-                    {opts[1]}
-                    <span className="sb-wide"> · {opts[2]}</span>
-                  </b>
-                  <small>
-                    <span className="sb-narrow">{opts[2]} · </span>
-                    {b.sub}
-                  </small>
-                </>
-              ) : (
-                <>
-                  <b>{b.label}</b>
-                  <small>{b.sub}</small>
-                </>
-              )}
-            </span>
-          </button>
-          {b.kind !== "running" && (
-            <button type="button" className="sn-runarr sb-run-more" aria-haspopup="menu" aria-expanded={menu} aria-label="Where to stop" title="Where to stop (for the next press)" onClick={() => setMenu((m) => !m)}>
-              {CHEVRON}
-              {stopAfter !== "end" && <i className="dot" />}
-            </button>
-          )}
-          {menu && (
-            <div className="sn-runmenu" role="menu" aria-label="Where to stop">
-              {STOP_CHOICES.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={stopAfter === c.id}
-                  className={stopAfter === c.id ? "on" : ""}
-                  onClick={() => {
-                    p.onStopAfter(c.id);
-                    setMenu(false);
-                  }}
-                >
-                  <span className="ck" aria-hidden="true">{stopAfter === c.id ? "✓" : ""}</span>
-                  {c.words}
-                </button>
-              ))}
-              <p className="hint">For the next press only.</p>
-            </div>
-          )}
+        <div className="sb-runslot" data-run={b.kind} title={b.title}>
+          <RunButton {...run} />
         </div>
         {view && onView && (
           <div className="st-seg sb-views" role="tablist" aria-label="What the canvas shows">

@@ -1,0 +1,9 @@
+/* The canvas classes of the Apartment Mix engine, taken whole and unchanged, inside the cascade layer "engine": every
+   rule of ui and of the studio is unlayered and so wins over it, whatever its selector. The engine sheet opens with
+   bare element rules (:root, *, html and body, button, button:disabled, input) that would otherwise beat ui's. */
+@import "../../../../../engines/apartment-mix/apartment-mix-app/src/styles.css" layer(engine);
+
+/* A layer only loses where another rule speaks: the engine's fade of every disabled button (opacity .45) still reached
+   the buttons whose own sheet sets no opacity (ui's run button at rest). This one unlayered rule of no specificity
+   takes the fade back; any rule of ui or of the studio that fades its own disabled control still wins over it. */
+:where(button:disabled) { opacity: 1; }

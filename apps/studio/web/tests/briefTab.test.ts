@@ -18,7 +18,7 @@ import type { ToolItem } from "../src/site/tools";
 import { seedBuilding } from "../src/ui/useBuilding";
 import { BriefMark, StepBar } from "../src/ui/StepBar";
 import type { StepBarProps } from "../src/ui/StepBar";
-import { SidePanel } from "../src/ui/SidePanel";
+import { SidePanel } from "@spatialtimber/ui";
 import { setWords } from "../src/ui/BuildingTab";
 
 const item = (id: ToolItem["id"], done: boolean): ToolItem => ({ id, name: id, done, value: "" });
@@ -167,13 +167,17 @@ test("with the building not complete Floor says what it needs and links to the b
 });
 
 test("the folded brief shows the same indicator as the Brief button; the pulse respects reduced motion", () => {
-  const ctl = { state: { width: 320, collapsed: true }, set: () => undefined, layout: { column: 36, over: false }, toggle: () => undefined };
   const mark = createElement(BriefMark, { ready: false, missing: 2, changed: true });
-  const html = renderToStaticMarkup(createElement(SidePanel, { id: "brief", side: "left", title: "Design Brief", ctl, count: 24, mark, children: null }));
-  assert.match(html, /<button type="button" class="sn-strip"[^>]*><span class="sn-bmark" aria-hidden="true">2<i class="dot"><\/i><\/span><span class="vn">Design Brief<\/span>/);
-  const css = readFileSync(new URL("../src/styles/brieftab.css", import.meta.url), "utf8");
-  assert.match(css, /\.sn-panel\.pulse \{ animation: sn-brief-pulse 1s/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.sn-panel\.pulse \{ animation: none;/);
+  const html = renderToStaticMarkup(createElement(SidePanel, { app: "studio", side: "left", title: "Design Brief", width: 340, open: false, badge: 24, mark, children: null }));
+  assert.match(html, /<button class="st-side-strip"[^>]*><svg[^>]*>.*?<\/svg><span class="st-side-strip-mark"><span class="sn-bmark" aria-hidden="true">2<i class="dot"><\/i><\/span><\/span><span class="st-side-strip-title">Design Brief<\/span><span class="st-side-strip-badge">24<\/span>/);
+  // the pulse is ui's side panel's (data-pulse, st-side-pulse), its reduced-motion rule with it
+  const pulsing = renderToStaticMarkup(createElement(SidePanel, { app: "studio", side: "left", title: "Design Brief", width: 340, open: true, pulse: 1, children: null }));
+  assert.match(pulsing, /<aside class="st-side" data-side="left"/);
+  const ui = readFileSync(new URL("../../../../ui/src/styles/app.css", import.meta.url), "utf8");
+  assert.match(ui, /\.st-side\[data-pulse\] \{ animation: st-side-pulse 1s/);
+  assert.match(ui, /@media \(prefers-reduced-motion: reduce\) \{ \.st-side\[data-pulse\] \{ animation: none;/);
+  const css = readFileSync(new URL("../src/styles/brieftab.css", import.meta.url), "utf8") + readFileSync(new URL("../src/styles/panels.css", import.meta.url), "utf8");
+  assert.ok(!/sn-brief-pulse|\.sn-panel\.pulse/.test(css), "no pulse of the studio's own");
 });
 
 // IN93 (H328) changed this test: the tab no longer drives a building mode (see above)

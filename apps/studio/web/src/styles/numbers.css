@@ -6,143 +6,53 @@
    issues as references (sky blue, as links). Paper ground like the brief, values in mono, the marks in the studio's ok
    and warn colours, clay only for the offer of a task. Tokens: /common/tokens.css.
    ================================================================== */
-.pf-tab { min-height: 0; display: flex; flex-direction: column; background: var(--st-card); border: 1px solid var(--st-hair); border-radius: var(--st-r-card); box-shadow: var(--st-shadow-card); overflow: hidden; }
-.pf-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px 9px 18px; flex: none; }
-.pf-tab.open .pf-head { border-bottom: 1px solid var(--st-hair); }
-.pf-toggle { flex: 1; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; min-width: 0; color: var(--st-ink); }
-.pf-counts { display: inline-flex; align-items: center; gap: 9px; font: 600 11px var(--st-mono); color: var(--st-ink-2); }
-.pf-count { display: inline-flex; align-items: center; gap: 4px; }
-.pf-scope-words { font-size: 11px; color: var(--st-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.pf-toggle .sn-fold { margin-left: auto; }
-.pf-scope { font-size: 12px; padding: 2px 6px; max-width: 34%; }
-.pf-body { overflow-y: auto; min-height: 0; flex: 1; padding: 0 0 10px; background: var(--st-paper); }
-.pf-mark { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--st-gray-2, #b0aea5); }
-.pf-mark.m-good { background: var(--st-ok); }
-.pf-mark.m-ok { background: #D9B65B; }
-.pf-mark.m-bad { background: var(--st-warn); }
-.pf-mark.m-none { background: var(--st-gray-2, #b0aea5); opacity: .45; }   /* no data yet (R19, H284) */
 /* data without a threshold: not judged, a grey dash (R19, H284; studio/perfMark.ts lineDot) */
-.pf-mark.m-open { height: 2px; border-radius: 1px; background: var(--st-gray, #87867f); }
 /* a ring: the mark rests on part of the scope ("good so far") */
-.pf-mark.ring { background: transparent; box-shadow: inset 0 0 0 2px var(--st-gray-2, #b0aea5); }
-.pf-mark.m-good.ring { box-shadow: inset 0 0 0 2px var(--st-ok); }
-.pf-mark.m-ok.ring { box-shadow: inset 0 0 0 2px #D9B65B; }
-.pf-mark.m-bad.ring { box-shadow: inset 0 0 0 2px var(--st-warn); }
-.pf-status { font: 500 10.5px var(--st-mono); color: var(--st-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
-.pf-head .pf-counts { gap: 7px; flex: none; }
-.pf-toggle .sd-eyebrow { flex: 0 0 min-content; }   /* two lines at their own width, so the status keeps its room */
+   /* two lines at their own width, so the status keeps its room */
 .pf-small { margin: 0; font: 10.5px/1.45 var(--st-mono); color: var(--st-gray); }
 
 /* the lines above the rows: coverage, types, outline (several); the apartment's header and programme (one) */
-.pf-lines { padding: 8px 14px 7px; display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid var(--st-line-soft); }
-.pf-lines p { margin: 0; font: 10.5px/1.45 var(--st-mono); color: var(--st-gray); }
-.pf-lines p.first { color: var(--st-ink-2); }
-.pf-lines.one p.first { font: 600 12.5px/1.35 var(--st-sans); color: var(--st-ink); }
-.pf-lines.one p { font: 12px/1.4 var(--st-sans); color: var(--st-ink-2); }
 .pf-ask { padding: 10px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .pf-ask p { margin: 0; font-size: 12.5px; color: var(--st-gray); }
 .pf-ask .st-btn { border-color: var(--st-clay); color: var(--st-clay-dark); }
 
 /* a row: mark, title, the strip of the apartments, the eye; under it the headline (or one apartment's value and rooms) */
-.pf-rows { list-style: none; margin: 0; padding: 0; }
-.pf-row { border-top: 1px solid var(--st-line-soft); }
-.pf-rows > .pf-row:first-child { border-top: 0; }
 .pf-line { display: grid; grid-template-columns: minmax(0, 1fr) 136px 26px; align-items: center; column-gap: 8px; padding: 6px 6px 6px 14px; }
 .pf-line:hover { background: color-mix(in srgb, var(--st-ink) 2.5%, transparent); }
-.pf-row.open > .pf-line { background: var(--st-card); }
-.pf-row.touch > .pf-line { background: color-mix(in srgb, var(--st-clay) 10%, transparent); }
-.pf-main { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 8px; min-width: 0; background: transparent; border: 0; padding: 0; cursor: pointer; text-align: left; color: var(--st-ink); }
-.pf-title { flex: 1 1 auto; min-width: 0; font: 600 12.5px/1.3 var(--st-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pf-eye { grid-column: 3; grid-row: 1 / span 2; width: 24px; height: 22px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--st-r-sm); background: transparent; color: var(--st-gray-2, #b0aea5); cursor: pointer; }
-.pf-eye:hover { color: var(--st-ink-2); background: color-mix(in srgb, var(--st-ink) 5%, transparent); }
-.pf-eye.showing { color: var(--st-ink-2); }
-.pf-eye.on { color: var(--st-ink); background: var(--st-card); box-shadow: inset 0 0 0 1px var(--st-line); }
-.pf-eye-gap { grid-column: 3; grid-row: 1; }
-.pf-sub { grid-column: 1; grid-row: 2; padding: 1px 6px 0 17px; font: 11.5px/1.45 var(--st-sans); color: var(--st-ink-2); min-width: 0; overflow-wrap: anywhere; }
-.pf-sub.quiet { color: var(--st-gray); }
-.pf-words { cursor: pointer; }
-.pf-plus { margin-left: 4px; }
 
 /* a reference: a click selects the room (or the apartment) on the canvas for the chat */
 .pf-ref { display: inline; padding: 0; border: 0; background: transparent; font: inherit; color: var(--st-sky); cursor: pointer; text-align: left; }
 .pf-ref:hover:not(:disabled) { text-decoration: underline; }
 .pf-ref:disabled { color: inherit; cursor: default; }
-.pf-ref.touch { background: color-mix(in srgb, var(--st-clay) 28%, transparent); border-radius: 3px; }
+.pf-ref.touch { font-weight: 600; }
 
 /* an expanded row: the issues, how it is computed */
-.pf-exp { padding: 4px 12px 10px 31px; display: flex; flex-direction: column; gap: 6px; background: var(--st-card); min-width: 0; }
+.pf-exp { padding: 4px 12px 10px 31px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .pf-exp p { margin: 0; }
-.pf-issues ul { list-style: none; margin: 3px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
-.pf-issues .pf-ref { display: block; width: 100%; padding: 3px 8px; border-radius: 6px; background: var(--st-paper); border-left: 3px solid var(--st-gray-2, #b0aea5); color: var(--st-ink); font: 11.5px/1.4 var(--st-sans); }
-.pf-issues .pf-ref:hover:not(:disabled) { text-decoration: none; background: color-mix(in srgb, var(--st-sky) 12%, transparent); }
-.pf-issues .pf-ref.k-bad { border-left-color: var(--st-warn); }
-.pf-issues .pf-ref.k-warn { border-left-color: #D9B65B; }
-.pf-issues .pf-ref.touch { background: color-mix(in srgb, var(--st-clay) 28%, transparent); }
+.pf-issues ul { list-style: none; margin: 3px 0 0; padding: 0; display: flex; flex-direction: column; }
+/* the issues are rows too (ui APP_RULES 20): plain, split by hairlines, a light wash on hover; no box, no stripe */
+.pf-issues .pf-ref { display: block; width: 100%; padding: 4px 2px; color: var(--st-ink); font: 11.5px/1.4 var(--st-sans); }
+.pf-issues li + li .pf-ref { border-top: 1px solid var(--st-hair); }
+.pf-issues .pf-ref:hover:not(:disabled) { text-decoration: none; background: color-mix(in srgb, var(--st-ink) 4%, transparent); }
+.pf-issues .pf-ref.touch { font-weight: 600; }
 .pf-issues-end { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 3px !important; }
 .pf-all { color: var(--st-sky); }
 
 /* the histogram of a line (PERFORMANCE.md 8.2, AP46; studio/perfHist.ts): 10 rounded bars of 10 px, 4 px apart, the
    target dashed; a bar is a button (hover lights its units on the canvas, a click holds it) */
-.pf-hist { grid-column: 2; grid-row: 1 / span 2; position: relative; display: flex; align-items: flex-end; gap: 4px; flex: none; align-self: center; }
-.pf-hist.empty { display: block; }
 .pf-bar { width: 10px; flex: none; padding: 0; border: 0; border-radius: 5px; cursor: pointer; outline-offset: 1px; }
 .pf-bar.empty { cursor: default; }
 .pf-bar.hov, .pf-bar:focus-visible { outline: 2px solid var(--st-ink); }
 .pf-bar.held { outline: 2px solid var(--st-ink); box-shadow: 0 0 0 4px rgba(20, 20, 19, .08); }
-.pf-hist-target { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed var(--st-gray, #6e6961); pointer-events: none; }
-/* under the row: the hovered (else held) bar's words and its units as references */
-.pf-tip { padding: 0 12px 6px 31px; font: 11.5px/1.45 var(--st-sans); color: var(--st-ink); min-width: 0; overflow-wrap: anywhere; }
-.pf-tip-h { color: var(--st-ink-2); }
 
 /* More, and the lines that apply nowhere */
-.pf-morefold { border-top: 1px solid var(--st-line-soft); }
-.pf-morebtn { display: flex; align-items: baseline; gap: 6px; width: 100%; padding: 7px 14px; border: 0; background: transparent; cursor: pointer; text-align: left; font: 500 12px var(--st-sans); color: var(--st-ink-2); }
-.pf-morebtn .sn-fold { align-self: center; margin: 0; }
-.pf-morelabel { white-space: nowrap; flex: none; }
-.pf-morebtn .pf-small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.pf-morefold.on .pf-rows { border-top: 1px solid var(--st-line-soft); }
-.pf-na { margin: 0; padding: 6px 14px 4px; font: 10.5px/1.45 var(--st-mono); color: var(--st-gray-2, #b0aea5); }
+.pf-na { margin: 0; padding: 6px 14px 4px; font: 10.5px/1.45 var(--st-mono); color: var(--st-gray-2); }
 .pf-text { font-size: 12px; line-height: 1.45; color: var(--st-ink-2); }
 .pf-how { font: 10.5px/1.45 var(--st-mono); color: var(--st-ink-2); }
 .pf-by { color: var(--st-gray); }
-.pf-word { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin-right: 4px; }
-.pf-word.m-good { color: var(--st-ok); }
-.pf-word.m-ok { color: #9a7a1f; }
-.pf-word.m-bad { color: var(--st-warn); }
-.pf-word.m-none { color: var(--st-gray); }
 .pf-exp .nm-notool { padding: 0; }
-.nm-head { display: flex; align-items: flex-start; gap: 10px; padding: 12px 12px 8px 16px; border-bottom: 1px solid var(--st-hair); flex: none; }
-.nm-head-t { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
-.nm-scope { font: 600 13.5px var(--st-sans); color: var(--st-ink); background: transparent; border: 1px solid var(--st-line); border-radius: var(--st-r-sm); padding: 4px 8px; max-width: 100%; }
-.nm-close { border: 0; background: transparent; color: var(--st-gray); width: 28px; height: 28px; border-radius: var(--st-r-pill); cursor: pointer; padding: 5px; }
-.nm-close:hover { background: var(--st-card); color: var(--st-ink); }
-.nm-close svg { width: 100%; height: 100%; }
-.nm-status { margin: 0; padding: 7px 16px; font: 10.5px/1.45 var(--st-mono); color: var(--st-gray); border-bottom: 1px solid var(--st-line-soft); flex: none; }
 .nm-alert { margin: 8px 12px; font-size: 12px; }
-.nm-body { overflow-y: auto; min-height: 0; flex: 1; padding: 4px 0 16px; }
-.nm-empty { margin: 16px; font-size: 13px; color: var(--st-gray); }
-.nm-section h4 { margin: 12px 16px 4px; font: 500 9.5px var(--st-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--st-gray); }
-.nm-section ul { list-style: none; margin: 0; padding: 0; }
-.nm-row { border-top: 1px solid var(--st-line-soft); }
-.nm-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; width: 100%; text-align: left; background: transparent; border: 0; padding: 8px 16px; cursor: pointer; color: var(--st-ink); }
-.nm-line:hover { background: color-mix(in srgb, var(--st-ink) 3%, transparent); }
-.nm-row.open .nm-line { background: var(--st-card); }
-.nm-title { font: 500 13px/1.3 var(--st-sans); letter-spacing: -.005em; }
-.nm-value { font: 600 12.5px/1.3 var(--st-mono); text-align: right; white-space: nowrap; max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
-.nm-value.none { color: var(--st-gray-2); font-weight: 400; }
-.nm-small { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 10px; font: 10px/1.4 var(--st-mono); color: var(--st-gray); }
-.nm-more { grid-column: 1 / -1; font: 10.5px/1.45 var(--st-mono); color: var(--st-ink-2); }
-.nm-note { grid-column: 1 / -1; font: 10px/1.4 var(--st-mono); color: var(--st-gray-2); }
-.nm-by { color: var(--st-sky); }
-.nm-stale { color: var(--st-clay-dark); }
 .nm-notool { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 0 16px 9px; font-size: 12px; color: var(--st-gray); }
 .nm-notool .st-btn { border-color: var(--st-clay); color: var(--st-clay-dark); }
 .nm-help { flex-basis: 100%; font: 10.5px/1.45 var(--st-mono); color: var(--st-ink-2); }
-.nm-per { width: calc(100% - 24px); margin: 2px 12px 10px; border-collapse: collapse; font: 10.5px/1.4 var(--st-mono); }
-.nm-per td { padding: 3px 4px; border-top: 1px solid var(--st-line-soft); vertical-align: top; }
-.nm-per td.a { white-space: nowrap; color: var(--st-ink); }
-.nm-per td.v { text-align: right; white-space: nowrap; }
-.nm-per td.d { color: var(--st-gray); word-break: break-word; }
-.nm-per td.d .f { display: block; color: var(--st-gray-2); }
-.nm-per tr.off td.v { color: var(--st-gray-2); }
 /* its height: as much as the list gives it (IN76, steps.css .sn-list) */

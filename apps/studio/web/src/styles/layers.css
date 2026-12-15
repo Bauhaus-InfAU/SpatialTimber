@@ -16,49 +16,16 @@
 .bf-search-list li.on { background: color-mix(in srgb, var(--st-gray) 14%, transparent); }
 .bf-search-list li.none { color: var(--st-gray); cursor: default; }
 .bf-search-list li .q { color: var(--st-gray); font-size: 11px; margin-left: 6px; }
-.ly-bhead { padding: 2px 2px 2px; display: flex; flex-direction: column; gap: 1px; }
-.ly-bhead-t { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.ly-bhead .t { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 620; color: var(--st-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ly-bhead .s { font: 500 11px var(--st-mono); color: var(--st-gray); }
-.ly-bhead .a { all: unset; flex: none; font-size: 11.5px; color: var(--st-clay-dark); cursor: pointer; }
-.ly-bhead .a:hover { text-decoration: underline; text-underline-offset: 2px; }
-.ly-bhead .a:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 2px; border-radius: 3px; }
-.ly-bhead .a[disabled] { opacity: .5; cursor: default; }
 /* the cutting plane (2026-12-15): the Base row under the building's line, with its "Set in 3D" */
-.ly-bbase { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 12px; color: var(--st-ink); }
-.ly-bbase .k { font: 500 11px var(--st-mono); color: var(--st-gray); flex: none; }
-.ly-bbase .v { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ly-first { padding: 0 2px; }
-.ly-first .sn-linkbtn { font-size: inherit; }
-.ly-sec { position: relative; border-radius: 8px; background: var(--st-card); padding: 6px 10px 7px 11px; cursor: pointer; }
-.ly-sec.sel { cursor: default; box-shadow: inset 3px 0 0 var(--st-clay); }
-.ly-sec.off { cursor: default; }
-.ly-sec.off .ly-b { opacity: .55; }
-.ly-h { display: flex; align-items: center; gap: 6px; min-height: 22px; margin-bottom: 2px; }
-.ly-ht { all: unset; display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--st-ink); cursor: pointer; border-radius: 4px; }
-.ly-ht b { font-weight: 640; }
-.ly-ht[disabled] { cursor: default; }
-.ly-ht:focus-visible, .ly-q:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 2px; }
-.ly-sec:not(.sel):not(.off):hover { background: color-mix(in srgb, var(--st-card) 88%, var(--st-ink) 12%); }
-.ly-q { all: unset; width: 15px; height: 15px; border-radius: 50%; display: inline-grid; place-items: center; font: 600 10px/1 var(--st-sans); color: var(--st-gray); border: 1px solid var(--st-line); cursor: pointer; }
-.ly-q:hover, .ly-q.on { color: var(--st-ink); border-color: var(--st-gray); }
-.ly-tag { margin-left: auto; font-size: 11px; color: var(--st-gray); white-space: nowrap; }
-.ly-help { margin: 2px 0 5px; font-size: 11.5px; line-height: 1.4; color: var(--st-gray); }
-.ly-b { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--st-ink-2); }
 .ly-pr { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 24px; }
 .ly-pl { color: var(--st-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ly-val { font: 500 11.5px var(--st-mono); color: var(--st-ink); text-align: right; white-space: nowrap; }
-.ly-far { color: var(--st-gray); }
-.ly-hand { font: 500 11px var(--st-mono); color: var(--st-gray); }
-.ly-note, .ly-change { margin: 2px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--st-gray); }
-.ly-change.new { color: var(--st-ink-2); }
+.ly-note { margin: 2px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--st-gray); }
 .ly-stepper { display: inline-flex; align-items: center; border: 1px solid var(--st-line); border-radius: 7px; overflow: hidden; background: transparent; }
 .ly-stepper button { border: 0; background: none; width: 22px; height: 21px; font: 600 13px var(--st-sans); color: var(--st-ink); cursor: pointer; }
 .ly-stepper button:hover:not([disabled]) { background: color-mix(in srgb, var(--st-gray) 14%, transparent); }
 .ly-stepper button[disabled] { color: var(--st-gray); opacity: .45; cursor: default; }
 .ly-stepper .v { min-width: 30px; padding: 0 5px; text-align: center; font: 600 11.5px var(--st-mono); color: var(--st-ink); white-space: nowrap; }
-.ly-sec .bf-seg { padding: 1px; }
-.ly-sec .bf-seg button { padding: 2px 8px; font-size: 11px; }
 .ly-types button { white-space: nowrap; }
 .ly-types button[disabled] { cursor: default; opacity: .6; }
 
@@ -100,15 +67,11 @@
 
 /* the apartment outlines' entry in Floor (H296), on the plan */
 .ly-outline-entry { position: absolute; top: 128px; left: 14px; z-index: 4; }
-/* IN100: each layer row says whether it is set, as the step bar does: a tick on a filled ring when placed, an empty ring
-   when not yet (the Brief button's sn-bmark, smaller); no locks, only the open layer is editable anyway. D3 round 2: the
-   set mark in clay, as ui's layer sections (d61beaa) */
-.ly-mark { flex: none; width: 15px; height: 15px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid var(--st-gray); display: grid; place-items: center; font: 700 10px/1 var(--st-sans); color: #fff; opacity: .9; }
-.ly-mark.set { border-color: var(--st-clay); background: var(--st-clay); opacity: 1; }
+
 /* IN102: the Cores layer: free floor draws a new core, a core's edges and corners resize it */
 .ly-grab-floor { fill: transparent; pointer-events: all; cursor: crosshair; }
+.ly-core-new { stroke-dasharray: 4 3; }
 .ly-size-x { cursor: ew-resize; }
 .ly-size-y { cursor: ns-resize; }
 .ly-corner.ly-size-a { cursor: nwse-resize; }
 .ly-corner.ly-size-b { cursor: nesw-resize; }
-.ly-core-new { stroke-dasharray: 4 3; }

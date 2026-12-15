@@ -1,21 +1,32 @@
 /** @jsxRuntime automatic */
-// The Performance panel of round 2, on the right in every step and the same in every step (R17, R19, R23, IN79; H288;
-// section 3 of the proposal; studio/perfPanel.ts): the building's indicators at the top (program fit, structure,
-// material, architectural quality to come; each says which step fills it while it has nothing; the ranked options of
-// Floor moved to Options over the plan, IN83, H316: ui/OptionsPanel.tsx), then the measures (the four main ones, the
-// rest under "more"; ui/NumbersPanel.tsx in its round-2 form), then what the step's own run says (the fill, the
-// structure run and the switches of its layers; ui/StepPanel.tsx).
-// IN82 part 3 (H306, R40): never a number from an out-of-date step. On top what the building alone tells (the roof, the
-// gross floor area, the area for apartments, the apartments the mix gives, the supports over 6.25 m apart; live from the
-// drawing); every indicator and measure only while its step is done and up to date (`upToDate`, studio/perfKnown.ts),
-// else greyed with the step that brings it ("after Floor", "after Apartments", "after Walls").
-// 2026-12-15: while the outline is too large for the structure model the Structure row reads "outline too large" in
+// The Performance panel, on the right in every step and the same in every step (the architect's review of proposal C,
+// 2026-12-15; before: R17, R19, R23, IN79, studio/perfPanel.ts). One object per analysis; no separate sections for the
+// building and for the apartments. In this order:
+// General, a folding section of plain value rows without a visual: the roof, the gross floor area, the area for
+// apartments, the apartments the mix gives, the supports over 6.25 m apart (live from the drawing), and the material
+// (the timber and the metres of wall of the structure run).
+// Program fit: folded the fit and one bar of the types drawn; open the share drawn per type against the goal (ui's
+// ShareBars). Pointing at a type's row lights that type's apartments on the plan and in 3D (the canvas's own fading,
+// ui/usePerfOverlay.ts `previewUnits`); leaving lets go.
+// Structure: folded the slab's utilisation and one bar with a tick at its limit. A click keeps it: the walls'
+// utilisation is drawn on the plan and in 3D (the switch of parts/structureLayer.ts that Walls and the 3D view read)
+// and the card opens into ui's histogram of the slab and the walls; a range dragged on it greys what lies outside.
+// Then the section Architectural quality with its analyses, "More measures" and the goals and measures of the brief
+// (ui/NumbersPanel.tsx), and the run of the step, folded (ui/StepPanel.tsx).
+// IN82 part 3 (H306, R40): never a number from an out-of-date step. Every result and measure only while its step is done
+// and up to date (`upToDate`, studio/perfKnown.ts), else waiting, with the step that brings it ("after Floor").
+// 2026-12-15: while the outline is too large for the structure model the Structure card reads "outline too large" in
 // caution, before and after a run (building/outlineCheck.ts; Walls skips the structure then).
+import { useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { indicatorsOf, MAIN_NAMES, MAIN_MEASURES } from "../studio/perfPanel";
+import { LayerRow, PerformanceCard, Section, ShareBars, SplitBar, utilRangeSpec } from "@spatialtimber/ui";
+import type { ShareRow } from "@spatialtimber/ui";
+import { indicatorsOf, QUALITY_MEASURES, QUALITY_NAMES, mixFit } from "../studio/perfPanel";
+import { drawable, onStructure, setStructure, structureNow } from "../parts/structureLayer";
+import { closeOverlay, previewUnits } from "./usePerfOverlay";
 import { buildingRows, knownFacts } from "../studio/perfKnown";
 import type { UpToDate } from "../studio/perfKnown";
-import type { IndicatorFacts } from "../studio/perfPanel";
+import type { Indicator, IndicatorFacts } from "../studio/perfPanel";
 import type { SubdivisionRef } from "../studio/contract";
 import type { Shown } from "../studio/stages";
 import type { Step } from "../studio/steps";
@@ -37,19 +48,44 @@ export type PerfPanelProps = {
   choosing: boolean;
   onChoose: () => void;
   onOpenSubdivision: (id: string) => void;
-  /** the measures (ui/NumbersPanel.tsx `PerformanceTab` with `main`), null before a subdivision is designed */
+  /** the apartments of the design in use by type name: pointing at a type of Program fit lights them on the canvas */
+  typeApartments?: Readonly<Record<string, readonly string[]>> | null;
+  /** the section Architectural quality (ui/NumbersPanel.tsx `PerformanceTab` with `main`), null before a subdivision is designed */
   measures: ReactNode;
   /** the step's own run: the fill, the structure run (ui/StepPanel.tsx `StepNumbers`) */
   run?: ReactNode;
+  /** the run's headline, the summary of its folded section */
+  runSummary?: string | null;
+  /** what is open at first: "general", "run", and "fit"; nothing by default */
+  opened?: readonly string[];
   /** while the tree of variants is open: its comparison in place of the panel's body (H278) */
   instead?: ReactNode;
 };
 
+/** The scale of the Structure card's bar: the utilisation up to a little over the limit (1.0), as the plan's ramp. */
+export const UTIL_SCALE = 1.05;
+
+/** The share drawn per type against the goal's, for ui's ShareBars: every type of the goal and every type drawn. */
+export function fitRows(drawn: Readonly<Record<string, number>>, goal: readonly { name: string; share: number }[], colour: (name: string) => string): ShareRow[] {
+  const n = Object.values(drawn).reduce((a, b) => a + b, 0);
+  const gt = goal.reduce((a, g) => a + Math.max(0, g.share), 0);
+  const names = [...new Set([...goal.map((g) => g.name), ...Object.keys(drawn)])].sort();
+  return names.map((name) => ({ id: name, label: name, share: n ? ((drawn[name] ?? 0) / n) * 100 : 0, target: gt ? (Math.max(0, goal.find((g) => g.name === name)?.share ?? 0) / gt) * 100 : undefined, count: drawn[name] ?? 0, colour: colour(name) }));
+}
+
+/** The General section while it is folded: the gross floor area and the apartments ("1 840 m² gross · ≈ 22 apts"). */
+export function generalSummary(row: (k: string) => string, outline: boolean): string {
+  return outline ? `${row("gross")} gross · ${row("units")} apts` : "no outline yet";
+}
+
 export function PerfPanel(p: PerfPanelProps) {
   const S = useSettings();
+  const [fitOpen, setFitOpen] = useState(() => !!p.opened?.includes("fit"));
+  const st = useSyncExternalStore(onStructure, structureNow, structureNow);
   if (p.instead !== undefined) return <div className="sn-perf">{p.instead}</div>;
   const pr = p.s.prepared;
-  const ind = indicatorsOf({ ...knownFacts(p.facts, p.upToDate), tooLarge: precheck.on && tooLarge(pr.contours) });
+  const facts = knownFacts(p.facts, p.upToDate);
+  const ind = indicatorsOf({ ...facts, tooLarge: precheck.on && tooLarge(pr.contours) });
   const known = buildingRows({
     footprintArea: pr.footprintArea,
     floors: p.s.building.program.floors,
@@ -59,95 +95,102 @@ export function PerfPanel(p: PerfPanelProps) {
     overSpaced: p.s.overSpacedIds.size,
     outline: pr.contours.length > 0,
   });
-  // D3 round 2 (board "Right panel: Performance"): the building figures as the package's table; each result one value
-  // and one line, its long text behind an info icon; the sections under the package's mono heading
+  const row = (k: string) => known.find((r) => r.key === k)?.value ?? "-";
+  const by = (k: Indicator["key"]) => ind.find((x) => x.key === k)!;
+  const colour = (name: string) => typeColour(S, { name });
+  const fit = by("fit");
+  const structure = by("structure");
+  const material = by("material");
+  const fitShare = facts.drawn ? mixFit(facts.drawn, facts.goal) : null;
+  const util = facts.structure?.p99 ?? null;
+  // the structure run that may be drawn on the design in use: kept, its utilisation is on the plan and in 3D
+  const read = p.upToDate.floor ? drawable(st, p.current) : null;
+  const storeys = read?.result?.storeys ?? null;
+  const kept = st.util && !!storeys && !structure.empty && !structure.caution;
+  // one analysis is kept at a time (the one selected mark): keeping Structure lets a kept quality analysis go
+  const keepStructure = () => {
+    if (!kept) closeOverlay();
+    setStructure({ util: !kept, range: null });
+  };
+  const hot = (name: string | null) => previewUnits(name && p.typeApartments?.[name]?.length ? p.typeApartments[name].map((apartment) => ({ apartment, room: null })) : null);
   return (
     <div className="sn-perf">
-      <section className="pk-sec" aria-label="What the building tells now">
-        <h3 className="st-sec"><span>Building</span><span className="tag">what we know now</span></h3>
-        <table className="st-table pk-table">
-          <tbody>
-            {known.map((r) => (
-              <tr key={r.key} title={r.title}>
-                <td>{r.name}</td>
-                <td className="num">{r.value}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-      <section className="pk-sec" aria-label="Results">
-        <h3 className="st-sec"><span>Results</span></h3>
-        {ind.map((x) =>
-          x.empty ? (
-            <div key={x.key} className="ind empty later">
-              <span className="k">{x.name}</span>
-              <span className="v">{x.value}</span>
-              <Info text={x.line} />
-            </div>
+      <Section title="General" fold defaultOpen={!!p.opened?.includes("general")} tag={p.current ? `variant ${p.current}` : undefined} summary={generalSummary(row, pr.contours.length > 0)}>
+        <div className="pk-general" aria-label="What the building tells now">
+          {known.map((r) => (
+            <LayerRow key={r.key} label={r.name} title={r.title}>{r.value}</LayerRow>
+          ))}
+          <LayerRow label="Material: cross-laminated timber" title={material.line}>{material.value}</LayerRow>
+          <LayerRow label="Material: wall" title={material.line}>{facts.structure?.wallM != null ? `${Math.round(facts.structure.wallM)} m` : material.value}</LayerRow>
+        </div>
+      </Section>
+      <div className="pk-objects st-ar-perf-list" aria-label="Program fit and structure">
+        <div className="pk-card st-ar-perf-item" data-result="fit" data-open={fitOpen ? "" : undefined}>
+          {fit.empty ? (
+            <PerformanceCard look="row" label={fit.name} value="" share={null} waiting compare={fit.value} onClick={() => setFitOpen((x) => !x)} />
           ) : (
-            <div key={x.key} className={`ind${x.caution ? " caution" : ""}`}>
-              <span className="k">{x.name}</span>
-              <span className="v">{x.value}</span>
-              {x.bar && (
-                <span className="bar2" aria-hidden="true">
-                  {x.bar.map((t) => (
-                    <i key={t.name} style={{ width: `${t.share * 100}%`, background: typeColour(S, { name: t.name }) }} title={`${t.name} ${Math.round(t.share * 100)} %`} />
-                  ))}
-                </span>
-              )}
-              <span className="d">
-                {x.short}
-                {x.short !== x.line && <Info text={x.line} />}
-              </span>
+            <PerformanceCard
+              look="row"
+              label={fit.name}
+              value={fit.value}
+              share={fitShare}
+              meter={fit.bar ? <SplitBar keys={false} label="The types drawn" parts={fit.bar.map((t) => ({ id: t.name, label: t.name, value: t.share, colour: colour(t.name) }))} /> : undefined}
+              onClick={() => setFitOpen((x) => !x)}
+            />
+          )}
+          {fitOpen && (
+            <div className="pk-detail" onMouseLeave={() => hot(null)}>
+              <p>{fit.line}</p>
+              {!fit.empty && facts.drawn && <ShareBars rows={fitRows(facts.drawn, facts.goal, colour)} onHot={hot} />}
             </div>
-          ),
-        )}
-      </section>
+          )}
+        </div>
+        <div className={`pk-card st-ar-perf-item${structure.caution ? " caution" : ""}`} data-result="structure" data-open={kept ? "" : undefined}>
+          {structure.empty ? (
+            <PerformanceCard look="row" label={structure.name} value="" share={null} waiting compare={structure.value} />
+          ) : structure.caution ? (
+            <PerformanceCard look="row" label={structure.name} value={structure.value} share={null} meter={<></>} compare={structure.short} />
+          ) : (
+            <PerformanceCard
+              look="row"
+              bar="range"
+              label={structure.name}
+              value={structure.value}
+              share={util === null ? null : Math.min(1, util / UTIL_SCALE)}
+              limit={kept ? undefined : 1 / UTIL_SCALE}
+              selected={kept}
+              range={storeys ? utilRangeSpec(storeys as never, st.range ?? null, (r) => setStructure({ range: r }), util) : undefined}
+              compare={kept ? undefined : storeys ? undefined : "its run is not of the designs in use now"}
+              onClick={storeys ? keepStructure : undefined}
+            />
+          )}
+          {kept && (
+            <div className="pk-detail">
+              <p>{structure.line}. Shown on the plan and in 3D; drag on the ramp for a range, click its name again to let go.</p>
+            </div>
+          )}
+        </div>
+      </div>
       {(p.upToDate.apartments && p.measures) || <WaitingMeasures />}
       {p.run && (
-        <>
-          <h3 className="st-sec pk-runh"><span>{p.step === "structure" ? "The structure run" : "The fill"}</span></h3>
+        <Section title="The run" fold defaultOpen={!!p.opened?.includes("run")} tag={p.step === "structure" ? "structure" : "fill"} summary={p.upToDate.floor ? p.runSummary ?? undefined : "after Floor"}>
           {/* the run's numbers belong to the subdivision in use: with Floor out of date they are of the old design */}
           {p.upToDate.floor ? p.run : <p className="sn-quiet pk-later">after Floor: the building changed since this subdivision was made; its {p.step === "structure" ? "structure run" : "fill"} is shown again once Floor is made on the new building.</p>}
-        </>
+        </Section>
       )}
     </div>
   );
 }
 
-/** Before Apartments is done and up to date: the four main measures named, greyed, each saying which step brings it. */
+/** Before Apartments is done and up to date: the analyses named, waiting, each saying which step brings it. */
 function WaitingMeasures() {
   return (
-    <section className="pf-r2" aria-label="Measures">
-      <h3 className="st-sec"><span>Measures</span></h3>
-      <ul className="ms-rows">
-        {MAIN_MEASURES.map((id) => (
-          <li key={id} className="ms quiet">
-            <span className="ms-rail" aria-hidden="true" />
-            <span className="ms-h">
-              <span className="ms-main" aria-disabled="true" title="no data yet: Apartments brings it">
-                <span className="nm">{MAIN_NAMES[id]}</span>
-              </span>
-              <span className="vl">after Apartments</span>
-            </span>
-            <span className="ms-r2">
-              <span className="ms-gr none" aria-hidden="true"><span className="bar" /></span>
-            </span>
-          </li>
+    <Section title="Architectural quality" fold defaultOpen summary="after Apartments">
+      <div className="st-ar-perf-list" aria-label="Architectural quality">
+        {QUALITY_MEASURES.map((id) => (
+          <PerformanceCard key={id} look="row" label={QUALITY_NAMES[id]} value="" share={null} waiting compare="after Apartments" />
         ))}
-      </ul>
-    </section>
-  );
-}
-
-/** A result's long text behind an info icon (its title, and the label read out). */
-function Info({ text }: { text: string }) {
-  return (
-    <span className="pk-info" role="img" aria-label={text} title={text}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M12 11v5.5 M12 7.6v.2" />
-      </svg>
-    </span>
+      </div>
+    </Section>
   );
 }

@@ -6,11 +6,26 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DEFAULT_THEME, keepTheme, parseTheme, readTheme, THEME_KEY } from "../src/studio/theme";
-import { clampWidth, COLLAPSE_AT, DEFAULTS, DOCK_MAX, dragTo, layoutOf, MIN_W, parsePanel, STRIP_W } from "../src/studio/panels";
+import { PANEL_WIDTH, openOf, panelStoreKey, panelWidth } from "../src/studio/panelFrame";
 import { rowFacts } from "../src/brief/model";
-import { SidePanel } from "../src/ui/SidePanel";
-type SP = Parameters<typeof SidePanel>[0];
-const panel = (p: Omit<SP, "children" | "ctl"> & { ctl: unknown }, children: SP["children"]) => createElement(SidePanel, { ...p, children } as SP);
+import { SidePanel } from "@spatialtimber/ui";
+
+test("the two panels are ui's SidePanel: open with its name, the arrow and the handle; folded a strip with its name and count; their widths at first", () => {
+  const open = renderToStaticMarkup(createElement(SidePanel, { app: "studio", side: "left", title: "Design Brief", width: 340, open: true, badge: 24, children: createElement("p", null, "rows") }));
+  assert.match(open, /<aside class="st-side" data-side="left" style="width:340px">/);
+  assert.match(open, /<span class="st-side-title">Design Brief<\/span>/);
+  assert.match(open, /<button class="st-side-fold"[^>]*aria-label="Collapse the Design Brief panel"/);
+  assert.match(open, /<div class="st-side-body"><p>rows<\/p><\/div><div class="st-side-grip"/);
+  const strip = renderToStaticMarkup(createElement(SidePanel, { app: "studio", side: "right", title: "Performance", width: 360, open: false, badge: 4, children: createElement("p", null, "rows") }));
+  assert.match(strip, /<aside class="st-side st-side--closed" data-side="right">/);
+  assert.match(strip, /<span class="st-side-strip-title">Performance<\/span><span class="st-side-strip-badge">4<\/span>/);
+  assert.doesNotMatch(strip, /rows/, "folded, the body is not drawn");
+  // the widths at first, wider on a wide screen (IN81), and the open state ui keeps
+  assert.deepEqual([panelWidth("left"), panelWidth("right")], [PANEL_WIDTH.left, PANEL_WIDTH.right]);
+  assert.deepEqual([panelWidth("left", 2560), panelWidth("right", 2560), panelWidth("right", 1280), panelWidth("left", 5000)], [422, 448, 360, 480]);
+  assert.equal(panelStoreKey("left"), "spatialtimber.studio.panel.left");
+  assert.deepEqual([openOf(null), openOf("{not json"), openOf(JSON.stringify({ open: false, width: 300 })), openOf(JSON.stringify({ open: true, width: 300 }))], [true, true, false, true]);
+});
 
 const memory = () => {
   const m = new Map<string, string>();
@@ -31,46 +46,6 @@ test("the theme: dark by default, light when kept, anything else the default; a 
   assert.equal(readTheme(refusing), "dark");
   assert.doesNotThrow(() => keepTheme("light", refusing));
   assert.equal(readTheme(null), "dark");
-});
-
-test("a panel: dragged narrower than the edge it collapses, else its width clamped; wider than a column it lies over the plan; collapsed a strip", () => {
-  const open = { width: 320, collapsed: false };
-  assert.deepEqual(dragTo(COLLAPSE_AT - 1, 1440, open), { width: 320, collapsed: true }, "the width is kept for opening again");
-  assert.deepEqual(dragTo(200, 1440, open), { width: MIN_W, collapsed: false });
-  assert.deepEqual(dragTo(700, 1440, open), { width: 700, collapsed: false });
-  assert.equal(clampWidth(5000, 1440), 900);
-  assert.equal(clampWidth(5000, 1000), 700, "never more than 70 % of the window");
-  assert.deepEqual(layoutOf(open), { column: 320, over: false });
-  assert.deepEqual(layoutOf({ width: 700, collapsed: false }), { column: DOCK_MAX, over: true });
-  assert.deepEqual(layoutOf({ width: 700, collapsed: true }), { column: STRIP_W, over: false });
-  assert.deepEqual(layoutOf({ width: 600, collapsed: false }, 2560), { column: 600, over: false }, "a 27 inch screen of 2560 px docks up to 640 px (IN81)");
-  assert.deepEqual(layoutOf({ width: 700, collapsed: false }, 2560), { column: 640, over: true });
-});
-
-test("a panel's kept state read back: broken or missing is the default, a width out of range is clamped", () => {
-  assert.deepEqual(parsePanel(null, "brief"), DEFAULTS.brief);
-  assert.deepEqual(parsePanel("{not json", "perf"), DEFAULTS.perf);
-  assert.deepEqual(parsePanel(JSON.stringify({ width: 12, collapsed: true }), "brief"), { width: MIN_W, collapsed: true });
-  assert.deepEqual(parsePanel(JSON.stringify({ width: 455.4 }), "brief"), { width: 455, collapsed: false });
-  assert.deepEqual(parsePanel(null, "brief", 2560), { width: 422, collapsed: false }, "wider on a 27 inch screen (IN81)");
-  assert.deepEqual(parsePanel(null, "perf", 2560), { width: 448, collapsed: false });
-  assert.deepEqual(parsePanel(null, "perf", 1280), DEFAULTS.perf, "never below the default");
-});
-
-test("the panel drawn: open with its name, the arrow and the handle; collapsed a strip with its name and count that opens it", () => {
-  const ctl = (collapsed: boolean, width = 320) => ({ state: { width, collapsed }, set: () => undefined, layout: layoutOf({ width, collapsed }), toggle: () => undefined });
-  const open = renderToStaticMarkup(panel({ id: "brief", side: "left", title: "Design Brief", ctl: ctl(false), count: 24 }, createElement("p", null, "rows")));
-  assert.match(open, /class="sn-panel sn-panel-left"/);
-  assert.match(open, /<span class="t">Design Brief<\/span>/);
-  assert.match(open, /aria-label="collapse the Design Brief"/);
-  assert.match(open, /role="separator"/);
-  assert.match(open, /<p>rows<\/p>/);
-  const wide = renderToStaticMarkup(panel({ id: "brief", side: "left", title: "Design Brief", ctl: ctl(false, 700) }, null));
-  assert.match(wide, /sn-panel-left over/, "wider than a column it lies over the plan");
-  const strip = renderToStaticMarkup(panel({ id: "perf", side: "right", title: "Performance", ctl: ctl(true), count: 4 }, createElement("p", null, "rows")));
-  assert.match(strip, /class="sn-panel sn-panel-right collapsed"/);
-  assert.match(strip, /<span class="vn">Performance<\/span><span class="c">4<\/span>/);
-  assert.doesNotMatch(strip, /rows/, "collapsed, the body is not drawn");
 });
 
 test("a criterion as a compact row: its numbers as chips in order, the sentence as plain words", () => {

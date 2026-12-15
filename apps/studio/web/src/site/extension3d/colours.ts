@@ -127,7 +127,10 @@ export function colours(a: {
       typed: isTyped,
     };
   }
-  return { mode: "type", dark: a.dark, T, apartment: (apt) => typed(apt), room: (apt) => typed(apt), shared: white("solid"), selected, typed: isTyped };
+  // a type pointed at in the panel's Program fit: its apartments stay, the other types are dimmed
+  const hot = a.lit && a.lit.length ? new Set(a.lit.map((u) => u.apartment)) : null;
+  const look = (apt: string): Look => (hot && !hot.has(apt) ? "dim" : "solid");
+  return { mode: "type", dark: a.dark, T, apartment: (apt) => typed(apt, look(apt)), room: (apt) => typed(apt, look(apt)), shared: white("solid"), selected, typed: isTyped };
 }
 
 /** The measure's unit at an apartment or a room (a room's own unit, else its apartment's): its value in words and its

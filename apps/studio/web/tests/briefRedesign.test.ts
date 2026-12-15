@@ -13,8 +13,7 @@ import { renderToString } from "react-dom/server";
 import { useBuilding } from "../src/ui/useBuilding";
 import type { Building } from "../src/ui/useBuilding";
 import { BuildingTab } from "../src/ui/BuildingTab";
-import { BriefSheet } from "../src/ui/BriefPanel";
-import { CriteriaRows } from "../src/ui/CriteriaRows";
+import { BriefFile } from "../src/ui/BriefPanel";
 import type { BriefCtl } from "../src/ui/useBrief";
 import type { DesignFile, FileId, Item, StandardFile } from "../src/brief/model";
 import { LAYERS } from "../src/site/chain";
@@ -41,7 +40,7 @@ function run(calls: ((s: Building) => void)[] = []): Building {
 }
 
 const tab = (s: Building, layer: Layer | null) =>
-  renderToString(createElement(BuildingTab, { s, shown: null, buildings: [], changed: null, onFind: () => undefined, layer, onLayer: () => undefined, facts: { hasSubdivision: true, nextVersion: "B2" } }));
+  renderToString(createElement(BuildingTab, { s, onFind: () => undefined, layer, onLayer: () => undefined, facts: { hasSubdivision: true, nextVersion: "B2" } }));
 
 /** The html of one layer's section. */
 function section(html: string, l: Layer): string {
@@ -69,52 +68,47 @@ test("one address search in the page: in the Building tab, none on the 3D canvas
   assert.match(scene, /takeAddress\(\)/, "the scene takes the address chosen in the tab (site/searchBus.ts)");
 });
 
-test("all three layers at once, each with its parameters (IN120, 1A)", () => {
-  const html = tab(run(), null);
-  assert.deepEqual([...html.matchAll(/<section class="ly-sec[^"]*" data-layer="(\w+)"/g)].map((m) => m[1]), [...LAYERS]);
-  const want: Record<Layer, string[]> = { outline: ["Size", "Offset to the grid"], cores: ["Count", "Placement", "Width", "Depth"], supports: ["Max. span", "Points"] };
+test("the three layers as ui's layer sections, folded with what is placed; the one edited on the plan open with its parameters (proposal C)", () => {
+  const s = run();
+  const idle = tab(s, null);
+  assert.deepEqual([...idle.matchAll(/<div data-layer="(\w+)"/g)].map((m) => m[1]), [...LAYERS]);
+  assert.equal((idle.match(/<section class="st-ly-sec"/g) ?? []).length, 3, "ui's LayerSection, no local copy");
+  assert.ok(!/class="ly-(sec|stepper|pr|pl|mark|div|done|link)\b/.test(idle), "none of the studio's own row classes");
+  assert.ok(!idle.includes("st-ly-stepper"), "folded: no parameter is shown");
+  assert.match(section(idle, "outline"), /<span class="st-ly-tag">[\d.]+[⁵]? × [\d.]+[⁵]? m<\/span>/, "the outline's size as its summary");
+  assert.match(section(idle, "cores"), /<span class="st-ly-tag">\d+ · [^<]+ · [\d.]+ × [\d.]+<\/span>/);
+  const want: Record<Layer, string[]> = { outline: ["Size", "Offset to the grid"], cores: ["Count", "Placement", "Type", "Width", "Depth"], supports: ["Max. span", "Points"] };
   for (const l of LAYERS) {
-    const h = section(html, l);
-    for (const label of want[l]) assert.ok(h.includes(`<span class="ly-pl">${label}</span>`), `${l}: ${label}`);
+    const h = section(tab(s, l), l);
+    for (const label of want[l]) assert.ok(new RegExp(`<span class="st-ly-label"[^>]*>${label.replace(".", "\\.")}</span>`).test(h), `${l}: ${label}`);
   }
   // IN134 (H367): one placement of the supports, by spacing; the independent/mirrored row is gone
-  assert.ok(!section(html, "supports").includes(`<span class="ly-pl">Placement</span>`), "supports: no Placement row");
-  assert.ok(!/independent|mirrored/.test(section(html, "supports")), "supports: no mode");
-  assert.equal((html.match(/class="ly-stepper"/g) ?? []).length, 5, "offset, count, width, depth, max. span");
-  assert.ok(!/aria-expanded="false"[^>]*class="ly-h/.test(html), "no section is folded");
+  assert.ok(!/independent|mirrored/.test(section(tab(s, "supports"), "supports")), "supports: no mode");
+  const steppers = LAYERS.map((l) => (section(tab(s, l), l).match(/class="st-ly-stepper"/g) ?? []).length);
+  assert.deepEqual(steppers, [1, 3, 1], "offset; count, width, depth; max. span");
 });
 
-test("the layer edited on the plan: one active section, its class per layer, 'editing on the plan' (IN93, IN120, 2-1)", () => {
+test("the layer edited on the plan: one selected section, 'editing on the plan' (IN93, IN120, 2-1; ui APP_RULES 20)", () => {
   const s = run();
-  assert.equal((tab(s, null).match(/ly-sec sel/g) ?? []).length, 0, "none active");
+  assert.equal((tab(s, null).match(/data-selected=""/g) ?? []).length, 0, "none selected");
   for (const l of LAYERS) {
     const html = tab(s, l);
-    assert.deepEqual([...html.matchAll(/<section class="ly-sec sel" data-layer="(\w+)"/g)].map((m) => m[1]), [l], `only ${l} active`);
+    assert.equal((html.match(/data-selected=""/g) ?? []).length, 1, `only ${l} carries the selected mark`);
+    assert.match(section(html, l), /data-selected=""/);
     assert.equal((html.match(/editing on the plan/g) ?? []).length, 1);
     assert.match(section(html, l), /aria-pressed="true"/);
     for (const o of LAYERS.filter((x) => x !== l)) assert.match(section(html, o), /aria-pressed="false"/);
   }
 });
 
-test("the active section carries no error colours: an accent bar and the title in the accent, no fill, no border colour, no red", () => {
+test("the selected mark is ui's: the studio's sheets hold no rule for a selected row, a clay border or a wash in the panels", () => {
   const css = readdirSync(path.join(SRC, "styles")).filter((f) => f.endsWith(".css")).map((f) => read(`styles/${f}`)).join("\n");
   const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
-  const active = rules.filter((r) => /\.ly-sec\.sel\b/.test(r.sel));
-  assert.ok(active.length >= 2, "the active section has its rules");
-  for (const r of active) {
-    assert.ok(!/(^|;)\s*background/.test(r.body), `no fill: ${r.sel}`);
-    assert.ok(!/border(-color|-left)?\s*:/.test(r.body), `no border colour: ${r.sel}`);
-    assert.ok(!/#(C0392B|D9534F|F08A7A|D6A03C)|--ly-tint|--ly-orange|rgba\(\s*224,\s*137,\s*107/i.test(r.body), `no error or warning tokens: ${r.sel}`);
-  }
-  assert.ok(active.some((r) => /box-shadow:\s*inset 3px 0 0 var\(--st-clay\)/.test(r.body)), "the accent bar on the left edge");
-  // D3 round 2 (board "Left panel: Design Brief"): the edited step keeps its title in ink; the rail, "editing on the plan"
-  // and the other steps at half strength say which one is edited
-  assert.ok(!active.some((r) => /\.ly-ht b/.test(r.sel) && /color:\s*var\(--st-clay-dark\)/.test(r.body)), "the title stays in ink");
-  assert.ok(rules.some((r) => /\.ly-sec\.dim\b/.test(r.sel) && /opacity:\s*\.5/.test(r.body)), "the other steps at half strength");
-  assert.ok(rules.some((r) => r.sel === ".ly-mark.set" && /background:\s*var\(--st-clay\)/.test(r.body)), "done: a clay mark, not green");
-  const tag = rules.find((r) => r.sel === ".ly-tag");
-  assert.ok(tag && /color:\s*var\(--st-gray\)/.test(tag.body), "'editing on the plan' in a neutral tone");
-  assert.ok(!rules.some((r) => /\.ly-row/.test(r.sel)), "the old rows' orange border and tint are gone");
+  assert.ok(!rules.some((r) => /\.ly-(sec|row|mark|ht|tag)\b/.test(r.sel)), "the old layer rows' rules are gone");
+  assert.ok(!rules.some((r) => /\.st-(ly-sec|row|perf)\b[^,{]*\[data-selected\]/.test(r.sel)), "ui marks the selected row; no local rule on it");
+  assert.ok(!rules.some((r) => /^\.ms\.on\b/.test(r.sel)), "the kept measure has no wash of its own");
+  const panels = read("styles/panels.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(panels), "the panels' sheet holds no colour of its own");
 });
 
 // ── the other tabs ──
@@ -144,13 +138,10 @@ const visible = (html: string) => [...html.matchAll(/(?:title|aria-label|placeho
 
 test("the actions name what they add, never 'a line' (IN121)", () => {
   for (const [file, one] of [["goals", "goal"], ["strategies", "strategy"], ["measures", "measure"], ["criteria", "criterion"]] as const) {
-    const html = renderToString(createElement(BriefSheet, { b: ctl(file, "follows"), files: [file], touched: new Set<string>() }));
+    const html = renderToString(createElement(BriefFile, { b: ctl(file, "follows"), file, touched: new Set<string>() }));
     assert.match(html, new RegExp(`Add a ${one}<`), `${file}: Add a ${one}`);
     assert.ok(!LINE.test(visible(html)), `${file}: no "line" a user reads`);
   }
-  const crit = renderToString(createElement(CriteriaRows, { b: ctl("criteria", "follows"), touched: new Set<string>(), metBy: null }));
-  assert.match(crit, /1 criterion not checked yet/);
-  assert.ok(!LINE.test(visible(crit)), "the criteria's state speaks of criteria");
   // the words the components hold but do not render here (confirmations, the editor, errors, the chat's list of changes)
   const strings = (src: string) => {
     const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
@@ -158,7 +149,7 @@ test("the actions name what they add, never 'a line' (IN121)", () => {
     const jsx = [...code.matchAll(/>([^<>{}]*[A-Za-z][^<>{}]*)</g)].map((m) => m[1]);
     return [...lits, ...jsx];
   };
-  for (const f of ["ui/BriefPanel.tsx", "ui/DesignBrief.tsx", "ui/CriteriaRows.tsx", "ui/CheckBadge.tsx"]) {
+  for (const f of ["ui/BriefPanel.tsx", "ui/DesignBrief.tsx", "ui/CheckBadge.tsx"]) {
     const bad = strings(read(f)).filter((t) => LINE.test(t));
     assert.deepEqual(bad, [], `${f}: no user-facing "line"`);
   }
@@ -167,29 +158,23 @@ test("the actions name what they add, never 'a line' (IN121)", () => {
 });
 
 test("no band over a file that follows the standard; one plain sentence with 'Use the standard' where it differs (IN121)", () => {
-  const follows = renderToString(createElement(BriefSheet, { b: ctl("goals", "follows"), files: ["goals"], touched: new Set<string>() }));
+  const follows = renderToString(createElement(BriefFile, { b: ctl("goals", "follows"), file: "goals", touched: new Set<string>() }));
   assert.ok(!/sn-standard|bp-copy|Follows the standard|A line may name|back to the standard/i.test(follows), "nothing needs saying");
-  const differs = renderToString(createElement(BriefSheet, { b: ctl("goals", "changed"), files: ["goals"], touched: new Set<string>() }));
+  const differs = renderToString(createElement(BriefFile, { b: ctl("goals", "changed"), file: "goals", touched: new Set<string>() }));
   assert.match(differs, /This project&#x27;s goals differ from the standard \(1 change\)\./);
-  assert.match(differs, />Use the standard</);
+  assert.match(differs, /<button type="button" class="st-btn st-btn--secondary st-btn--sm"><svg[^>]*>.*?<\/svg>\s*Use the standard<\/button>/, "an action with ui's look and a leading icon");
   assert.ok(!/text-transform|bp-copy-label/.test(differs));
   assert.ok(!/A line may name|bp-copy-label/.test(read("ui/DesignBrief.tsx") + read("ui/BriefPanel.tsx")), "the grey band is gone");
-  const css = read("styles/brief.css");
-  assert.ok(!/\.bp-sheet\s*\{[^}]*linear-gradient/.test(css), "no ruled margin (the red vertical line through the text)");
 });
 
-test("an entry is switched on and off by a small switch, the off ones muted (IN124 3a)", () => {
-  const html = renderToString(createElement(BriefSheet, { b: ctl("goals", "follows"), files: ["goals"], touched: new Set<string>() }));
+test("an entry is a fold row with ui's switch in its head; the off ones muted (IN124 3a; proposal C)", () => {
+  const html = renderToString(createElement(BriefFile, { b: ctl("goals", "follows"), file: "goals", touched: new Set<string>() }));
   assert.equal((html.match(/role="switch"/g) ?? []).length, 2);
-  assert.equal((html.match(/class="st-toggle bp-tick bp-switch"/g) ?? []).length, 2);
+  assert.equal((html.match(/<span class="st-row-ctl"><label class="st-toggle bp-switch"/g) ?? []).length, 2, "the switch stands in the row's head, outside its fold button");
   assert.ok(!html.includes('class="box"'), "no checkbox square");
   assert.match(html, /aria-label="Little dark area\.: on"/);
-  assert.match(html, /<li class="bp-item [^"]*o-own"/);
-  assert.match(html, /<li class="bp-item on /, "the one switched on");
-  assert.match(html, /<li class="bp-item o-own"/, "the one switched off carries no .on (muted text)");
-  // the light theme's grey track must not cover the clay of a switch that is on (found in the proof, H355)
-  const css = read("styles/briefui.css").replace(/\/\*[\s\S]*?\*\//g, "");
-  for (const m of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
-    if (/data-theme/.test(m[1]) && /\.track\s*$/.test(m[1].trim()) && /background/.test(m[2])) assert.match(m[1], /:not\(:checked\)/, `a theme rule on the track leaves the on state alone: ${m[1].trim()}`);
-  }
+  assert.match(html, /<div class="bp-entry" data-entry="dark"/, "the one switched on");
+  assert.match(html, /<div class="bp-entry off" data-entry="hall"/, "the one switched off is muted");
+  assert.match(html, /<span class="st-row-sum">15 %<\/span>/, "a folded entry says its numbers");
+  assert.match(read("styles/panels.css"), /\.bp-entry\.off \.st-row-title \{ color: var\(--st-gray\); \}/);
 });

@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 // studio's own (copied from the old studio's src/styles) and the rebuilt studio's. The ui's sheets are taken one by one, not its
 // styles.css: that one also brings its web fonts, which the studio does not take (the studio's type stays as it was).
 // The frame's sheet (app.css) comes before the components so the body keeps the components' type size.
-import "../../../../engines/apartment-mix/apartment-mix-app/src/styles.css";
+import "./styles/engine.css";   // her sheet, in the cascade layer "engine" so its bare element rules never beat ui or the studio
 import "@spatialtimber/ui/src/styles/tokens.css";
 import "@spatialtimber/ui/src/styles/app.css";
 import "@spatialtimber/ui/src/styles/components.css";
@@ -19,7 +19,6 @@ import "./styles/editor.css";
 import "./styles/research.css";   // the research sheet (AP69, H167)
 import "./styles/steps.css";   // the step bar and the panel of steps 3 and 4 (T022, H226)
 import "./styles/round2.css";   // the layout of review round 2: the bar, the two panels, the chat line (IN79, H288)
-import "./styles/mix.css";   // the Mix tab of the Design Brief (IN82 part 1, H306)
 import "./styles/theme.css";   // the dark theme (default) and the light one (IN79, H288)
 import "./styles/ribbon.css";   // the ribbon: the steps as linked functions (IN83, H316)
 import "./styles/options.css";   // Options over the plan (IN83, H316)

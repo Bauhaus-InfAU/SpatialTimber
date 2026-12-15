@@ -33,32 +33,6 @@
 .sn-pipe .sn-pst.dim { opacity: .45; }
 
 /* the one Run button */
-.sn-pipe .sn-runw { position: relative; flex: none; display: flex; align-items: stretch; height: 52px; margin-left: 10px; border-radius: 12px; border: 1.5px solid var(--sn-bar-line); overflow: visible; }
-.sn-pipe .sn-runb { display: flex; align-items: center; gap: 10px; min-width: 168px; max-width: 300px; padding: 0 14px; border: 0; border-radius: 11px 0 0 11px; background: transparent; color: var(--sn-bar-fg); font: inherit; text-align: left; cursor: pointer; }
-.sn-pipe .sn-runb .ic { font-size: 14px; width: 16px; text-align: center; }
-.sn-pipe .sn-runb .rtx { display: flex; flex-direction: column; min-width: 0; }
-.sn-pipe .sn-runb .rtx b { font: 650 14.5px/1.2 var(--st-sans); white-space: nowrap; }
-.sn-pipe .sn-runb .rtx small { font-size: 11.5px; line-height: 1.3; color: var(--sn-bar-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sn-pipe .sn-runb:focus-visible, .sn-pipe .sn-runarr:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 2px; }
-.sn-pipe .sn-runarr { position: relative; flex: none; width: 34px; display: grid; place-items: center; border: 0; border-left: 1px solid var(--sn-bar-line); border-radius: 0 11px 11px 0; background: transparent; color: var(--sn-bar-fg); cursor: pointer; }
-.sn-pipe .sn-runarr svg { width: 16px; height: 16px; }
-.sn-pipe .sn-runarr .dot { position: absolute; top: 9px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--st-warn); }
-.sn-pipe .sn-runw.k-lit { background: var(--st-clay); border-color: var(--st-clay); }
-.sn-pipe .sn-runw.k-lit .sn-runb, .sn-pipe .sn-runw.k-lit .sn-runarr, .sn-pipe .sn-runw.k-lit .rtx small { color: #fff; }
-.sn-pipe .sn-runw.k-lit .sn-runarr { border-left-color: rgba(255, 255, 255, .35); }
-.sn-pipe .sn-runw.k-lit:hover { filter: brightness(1.06); }
-.sn-pipe .sn-runw.k-idle .sn-runb, .sn-pipe .sn-runw.k-done .sn-runb, .sn-pipe .sn-runw.k-reading .sn-runb { cursor: default; }
-.sn-pipe .sn-runw.k-blocked { opacity: .6; }
-.sn-pipe .sn-runw.k-running { background: var(--sn-bar-fg); border-color: var(--sn-bar-fg); }
-.sn-pipe .sn-runw.k-running .sn-runb, .sn-pipe .sn-runw.k-running .rtx small { color: var(--sn-bar); border-radius: 11px; }
-.sn-pipe .sn-runw .pg { position: absolute; left: 0; bottom: 0; height: 4px; width: var(--p, 0%); background: var(--st-clay); border-radius: 0 0 0 11px; transition: width .4s ease; }
-.sn-pipe .sn-runw.k-failed { border-color: #C0392B; }
-.sn-pipe .sn-runw.k-failed .rtx small { color: #C0392B; }
-.sn-pipe .sn-runmenu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; min-width: 220px; padding: 6px; border-radius: 12px; background: var(--st-card); color: var(--st-ink); border: 1px solid var(--st-line); box-shadow: var(--st-shadow-float); }
-.sn-pipe .sn-runmenu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: 500 13px var(--st-sans); text-align: left; cursor: pointer; }
-.sn-pipe .sn-runmenu button:hover, .sn-pipe .sn-runmenu button:focus-visible { background: var(--sn-tint, rgba(217, 119, 87, .12)); outline: none; }
-.sn-pipe .sn-runmenu .ck { width: 14px; color: var(--st-clay); }
-.sn-pipe .sn-runmenu .hint { margin: 4px 10px 2px; font-size: 11.5px; color: var(--st-gray); }
 
 /* the line under the bar while Run is previewed */
 .sn-pipe-note { position: absolute; left: 0; right: 0; top: 100%; z-index: 35; padding: 7px 18px; background: var(--sn-bar); color: var(--sn-bar-fg); border-top: 1px solid var(--sn-bar-line); font-size: 12.5px; box-shadow: var(--st-shadow-sm); }
@@ -157,11 +131,8 @@
 
 /* narrower screens: the lines go first, then the kicker; at phone width the bar scrolls and Run keeps its place */
 @media (max-width: 1500px) {
-  .sn-pipe .sn-runb { min-width: 140px; }
 }
 @media (max-width: 1200px) {
-  .sn-pipe .sn-runw { height: 44px; }
-  .sn-pipe .sn-runb .rtx small { display: none; }
 }
 @media (max-width: 720px) {
   .sn-bar.sn-rib.sn-pipe { height: auto; flex-wrap: wrap; }
@@ -171,10 +142,6 @@
   .sn-pipe .sn-pst { padding: 4px 4px; gap: 4px; height: 44px; }
   .sn-pipe .sn-pst .n { width: 22px; height: 22px; font-size: 11px; }
   .sn-pipe .nm { font-size: 13px; }
-  .sn-pipe .sn-runw { margin-left: 4px; height: 44px; }
-  .sn-pipe .sn-runb { min-width: 0; padding: 0 8px; gap: 6px; }
-  .sn-pipe .sn-runb .rtx b { font-size: 12.5px; }
-  .sn-pipe .sn-runarr { width: 26px; }
   .sn-pipe .sn-views { margin: 0 6px; }
   .sn-pipe .sn-views button { padding: 6px 8px; }
   .sn-pipe-note { padding: 6px 10px; font-size: 12px; }

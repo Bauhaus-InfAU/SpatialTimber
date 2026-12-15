@@ -15,12 +15,22 @@ import { herLabel, scoreWords } from "../building/ranking";
 import type { OptionRef } from "../building/subdivision";
 import { APT_TABS, FLOOR_TABS, buttonWords, keyStep } from "../studio/options";
 import type { AptRow, AptTab, FloorRow, FloorTab, Subject } from "../studio/options";
-import { rampStep, rankCells } from "../studio/perfPanel";
 import { planOf } from "../studio/tree";
 import type { Tree } from "../studio/tree";
-import { orderWords } from "./RightList";
+import { RankTable, Tag } from "@spatialtimber/ui";
+import type { RankColumn, RankRow } from "@spatialtimber/ui";
+import type { Building } from "./useBuilding";
 
-type Ranking = Parameters<typeof orderWords>[0];
+type Ranking = Building["ranking"];
+
+/** The order the options are listed in, in words. */
+export function orderWords(ranking: Ranking): string {
+  if (ranking === "ranked") return "best first";
+  if (ranking === "best") return "best first (the best is certain; the others' structure scores still coming)";
+  if (ranking === "scoring" || ranking === "structure") return "best first so far (ranking ...)";
+  if (ranking === "failed") return "in the generator's order (the ranking failed)";
+  return "in the generator's order";
+}
 import { SmallPlanSvg } from "./TreeView";
 import { PlanOverlay } from "./PlanMarks";
 import type { ViewerTransform } from "../building/herCanvas";
@@ -211,7 +221,7 @@ export function OptionsPanel(p: OptionsPanelProps) {
             ))}
           </div>
         </div>
-        <div className="bd" onMouseLeave={() => setHover(null)}>
+        <div className="bd st-scroll" onMouseLeave={() => setHover(null)}>
           {isFloor ? (
             fTab === "generated" ? (
               <Generated rows={fRows} options={p.floor.options} ranking={p.floor.ranking} solving={p.floor.solving} at={at} sort={sort} onSort={setSort} onHover={setHover} onPin={pin} onUse={(i) => p.onUse(floorPick(fRows[i], "generated"))} busy={!!p.busy} />
@@ -243,71 +253,71 @@ export function PreviewBanner({ pick, onUse, onBack, busy = false }: { pick: Opt
   );
 }
 
+/** A row's words (in use, filled before, used before, mirrored): ui's read-only tags. */
 const Tags = ({ tags }: { tags: string[] }) => (
   <>
     {tags.map((t) => (
-      <span key={t} className={`src ${t === "in use" ? "use" : t === "mirrored" ? "arc" : "gen"}`}>{t}</span>
+      <Tag key={t}>{t}</Tag>
     ))}
   </>
 );
 
+const Use = ({ busy, onUse }: { busy: boolean; onUse: () => void }) => (
+  <button type="button" className="st-btn st-btn--sm st-btn--primary sn-optuse" disabled={busy} onClick={(e) => { e.stopPropagation(); onUse(); }}>Use</button>
+);
+
+/** The columns of the generated floor plans: the rank's total (its head brings the ranked order back) and its three parts. */
+const RANK_COLUMNS: RankColumn[] = [
+  { key: "rank", label: "all", title: "The rank's total: furnishable, shape and structure weighted. Click for the ranked order." },
+  { key: "furnishable", label: "furn.", title: "Sort by furnishable" },
+  { key: "shape", label: "shape", title: "Sort by shape" },
+  { key: "structure", label: "struct.", title: "Sort by structure" },
+];
+
 function Generated({ rows, options, ranking, solving, at, sort, onSort, onHover, onPin, onUse, busy }: { rows: FloorRow[]; options: readonly OptionRef[]; ranking: Ranking; solving: boolean; at: number | null; sort: SortKey; onSort: (s: SortKey) => void; onHover: (i: number) => void; onPin: (i: number) => void; onUse: (i: number) => void; busy: boolean }) {
   if (!rows.length) return <p className="sn-quiet">{solving ? "Generating; the options come here." : "Nothing generated in this session yet: Generate (or Run all three) in the ribbon lists the floor plans here, best first."}</p>;
-  const sc = rows.map((r) => r.score);
-  const fur = rankCells(sc.map((x) => (x && x.furnishable.available ? x.furnishable.share : null)));
-  const shp = rankCells(sc.map((x) => x?.shape.value ?? null));
-  const str = rankCells(sc.map((x) => (x && x.structure.state === "done" ? x.structure.value : null)));
-  const tot = rankCells(sc.map((x) => x?.total ?? null));
-  const cell = (t: number | null, text: string, title: string) => {
-    const k = rampStep(t);
-    return (
-      <td title={title}>
-        <span className={`cell${k === null ? " na" : ` r${k}`}`}>{text}</span>
-      </td>
-    );
-  };
-  const th = (k: SortKey, name: string) => (
-    <th className={sort === k ? "srt" : ""} aria-sort={sort === k ? "descending" : undefined}>
-      <button type="button" onClick={() => onSort(k)} title={`Sort by ${name}`}>
-        {name}
-        {sort === k && k !== "rank" ? " ↓" : ""}
-      </button>
-    </th>
-  );
+  // ui's ranked table (the copy of this list that ui lifted): the rows come in the order shown, so the index of a row is
+  // the one the keys and the preview count in; the table's own sort of the same column leaves that order as it is
+  const filled = rows.some((r) => r.tags.some((t) => t !== "in use"));
+  const list: RankRow[] = rows.map((r, i) => {
+    const sc = r.score;
+    const by = Object.fromEntries(scoreWords(sc).map((x) => [x.key, x]));
+    const o = options[r.index ?? 0];
+    const text: Record<string, string> = {};
+    if (sc?.total != null) text.rank = sc.total.toFixed(2);
+    for (const k of ["furnishable", "shape", "structure"] as const) if (by[k]?.value) text[k] = by[k].value;
+    return {
+      id: r.id,
+      n: (r.index ?? i) + 1,
+      values: {
+        rank: sc?.total ?? null,
+        furnishable: sc && sc.furnishable.available ? sc.furnishable.share : null,
+        shape: sc?.shape.value ?? null,
+        structure: sc && sc.structure.state === "done" ? sc.structure.value : null,
+      },
+      text,
+      titles: { rank: "the rank's total: furnishable, shape and structure weighted", furnishable: by.furnishable?.title, shape: by.shape?.title, structure: by.structure?.title },
+      lead: filled ? <Tags tags={r.tags.filter((t) => t !== "in use")} /> : undefined,
+      inUse: r.inUse,
+      title: o ? `${r.id} (${herLabel(o)})` : r.id,
+    };
+  });
+  const index = (id: string) => rows.findIndex((r) => r.id === id);
   return (
     <>
       <p className="sn-optorder">{rows.length} options, {orderWords(ranking)}</p>
-      <table className="rk">
-        <thead>
-          <tr>
-            {th("rank", "#")}
-            <th>all</th>
-            {th("furnishable", "furn.")}
-            {th("shape", "shape")}
-            {th("structure", "struct.")}
-            <th />
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => {
-            const w = scoreWords(sc[i]);
-            const by = Object.fromEntries(w.map((x) => [x.key, x]));
-            const o = options[r.index ?? 0];
-            return (
-              <tr key={r.id} className={`${i === at ? "prev" : ""}${r.inUse ? " use" : ""}`} onMouseEnter={() => onHover(i)} onClick={() => onPin(i)} title={o ? `${r.id} (${herLabel(o)})` : r.id}>
-                <td className="n">{(r.index ?? i) + 1}</td>
-                {cell(tot[i], sc[i]?.total != null ? sc[i]!.total!.toFixed(2) : "-", "the rank's total: furnishable, shape and structure weighted")}
-                {cell(fur[i], by.furnishable?.value ?? "-", by.furnishable?.title ?? "")}
-                {cell(shp[i], by.shape?.value ?? "-", by.shape?.title ?? "")}
-                {cell(str[i], by.structure?.value ?? "-", by.structure?.title ?? "")}
-                <td className="tg"><Tags tags={r.tags} /></td>
-                <td className="act">{!r.inUse && i === at && <button type="button" className="sn-optuse" disabled={busy} onClick={(e) => { e.stopPropagation(); onUse(i); }}>Use</button>}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <RankTable
+        columns={RANK_COLUMNS}
+        rows={list}
+        sort={sort === "rank" ? undefined : sort}
+        onSort={(k) => onSort(k as SortKey)}
+        selected={at !== null && rows[at] ? rows[at].id : null}
+        onPick={(id) => onPin(index(id))}
+        onHover={(id) => { if (id !== null) onHover(index(id)); }}
+        action={(r) => <Use busy={busy} onUse={() => onUse(index(r.id))} />}
+        lead={filled ? "" : undefined}
+        unknown="-"
+      />
     </>
   );
 }
@@ -318,13 +328,13 @@ function PlanList({ rows, tree, at, onHover, onPin, onUse, busy, empty }: { rows
   return (
     <ul className="sn-optlist">
       {rows.map((r, i) => (
-        <li key={r.id} className={`${i === at ? "prev" : ""}${r.inUse ? " use" : ""}`} onMouseEnter={() => onHover(i)} onClick={() => onPin(i)}>
+        <li key={r.id} className={r.inUse ? "use" : ""} data-selected={i === at ? "" : undefined} onMouseEnter={() => onHover(i)} onClick={() => onPin(i)}>
           <span className="th"><SmallPlanSvg plan={planOf(tree, r.id)} /></span>
           <span className="w">
             <b>{r.label}</b> <Tags tags={r.tags} />
             <small>{r.line}{r.at ? ` · ${when(r.at)}` : ""}</small>
           </span>
-          {!r.inUse && i === at && <button type="button" className="sn-optuse" disabled={busy} onClick={(e) => { e.stopPropagation(); onUse(i); }}>Use</button>}
+          {!r.inUse && i === at && <Use busy={busy} onUse={() => onUse(i)} />}
         </li>
       ))}
     </ul>
@@ -336,13 +346,13 @@ function AptList({ rows, history, at, onHover, onPin, onUse, busy, empty }: { ro
   return (
     <ul className={`sn-optlist${history ? " hist" : ""}`}>
       {rows.map((r, i) => (
-        <li key={`${r.id}-${i}`} className={`${i === at ? "prev" : ""}${r.inUse ? " use" : ""}${r.drawable || r.inUse ? "" : " faded"}`} onMouseEnter={() => onHover(i)} onClick={() => onPin(i)} title={r.why ?? undefined}>
+        <li key={`${r.id}-${i}`} className={`${r.inUse ? "use" : ""}${r.drawable || r.inUse ? "" : " faded"}`} data-selected={i === at ? "" : undefined} onMouseEnter={() => onHover(i)} onClick={() => onPin(i)} title={r.why ?? undefined}>
           {history && <span className={`dot${r.now ? " on" : ""}`} aria-hidden="true" />}
           <span className="w">
             <b>{r.label}</b> <Tags tags={r.tags} />
             <small>{r.line}{r.score !== null ? ` · furnishable ${Math.round(r.score)}` : ""}{r.at ? ` · ${when(r.at)}` : ""}{r.why && !r.inUse ? ` · ${r.why}` : ""}</small>
           </span>
-          {!r.inUse && r.drawable && i === at && <button type="button" className="sn-optuse" disabled={busy} onClick={(e) => { e.stopPropagation(); onUse(i); }}>Use</button>}
+          {!r.inUse && r.drawable && i === at && <Use busy={busy} onUse={() => onUse(i)} />}
         </li>
       ))}
     </ul>

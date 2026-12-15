@@ -4,6 +4,7 @@
 // and when it is tried on the archive the summary shows here (how many archive interiors comply, three that do not, the
 // brief's archive count with the check) with Approve and Reject. A line "not checked yet" is never counted as met.
 import { useState } from "react";
+import { Icon, Tag } from "@spatialtimber/ui";
 import { call } from "../api";
 import type { LineCheck } from "../brief/model";
 import type { BriefCtl } from "./useBrief";
@@ -47,17 +48,17 @@ export function CheckBadge({ c, b }: { c: LineCheck; b: BriefCtl }) {
   const s = p?.summary;
   return (
     <div className={`bp-check s-${c.state}`} data-check-state={c.state} data-pending={p?.state ?? ""}>
-      {c.state === "project" && <span className="bp-check-tag ok" title={`Approved project check ${c.check ?? ""}`}>project check</span>}
+      {c.state === "project" && <Tag title={`Approved project check ${c.check ?? ""}`}>project check</Tag>}
       {c.state === "none" && c.ticked && (
-        <span className="bp-check-tag none" title={c.why ?? ""}>
+        <Tag tone="warn" title={c.why ?? ""}>
           not checked yet{KIND[c.kind] ? ` · ${KIND[c.kind]}` : ""}
-        </span>
+        </Tag>
       )}
       {p?.state === "writing" && <span className="bp-check-note"><span className="bp-pulse" /> A studio agent writes the check ({p.job}) and tries it on the archive.</span>}
       {p?.state === "failed" && (
         <span className="bp-check-note bad">
           The check {p.id} did not pass: {s?.words ?? "the job failed"}{" "}
-          <button type="button" className="sn-linkbtn" disabled={busy} onClick={() => void start()}>write it again</button>
+          <button type="button" className="st-btn st-btn--secondary st-btn--sm" disabled={busy} onClick={() => void start()}><Icon name="refresh" /> write it again</button>
         </span>
       )}
       {p?.state === "ready" && s && (
@@ -77,12 +78,12 @@ export function CheckBadge({ c, b }: { c: LineCheck; b: BriefCtl }) {
           )}
           <span className="bp-check-acts">
             <button type="button" className="st-btn st-btn--sm st-btn--primary" disabled={busy} onClick={() => void decide("approve")}>Approve</button>
-            <button type="button" className="st-btn st-btn--sm" disabled={busy} onClick={() => void decide("reject")}>Reject</button>
+            <button type="button" className="st-btn st-btn--sm st-btn--secondary" disabled={busy} onClick={() => void decide("reject")}><Icon name="x" /> Reject</button>
           </span>
         </div>
       )}
       {c.state === "none" && c.ticked && !p && c.id && (
-        <button type="button" className="sn-linkbtn" disabled={busy} onClick={() => void start()}>write a check</button>
+        <button type="button" className="st-btn st-btn--secondary st-btn--sm" disabled={busy} onClick={() => void start()}><Icon name="pen" /> write a check</button>
       )}
       {err && <span className="bp-check-note bad">{err}</span>}
     </div>
