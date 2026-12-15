@@ -10,8 +10,8 @@
 
 :root, [data-theme] { /* also on each themed element, so the var() tokens below resolve in that element's theme */
   /* room colours by function group (light theme): the apartment types' hues per room, 55 % over the canvas (pick A, 2026-12-15) */
-  --st-plan-living: #CFBFD8;
-  --st-plan-studio: #D6C8DD;
+  --st-plan-living: #D4B3C8;
+  --st-plan-studio: #D8BDCF;
   --st-plan-bedroom: #A8C2DA;
   --st-plan-children: #E0C496;
   --st-plan-kitchen: #B0B99C;

@@ -48,8 +48,8 @@ export const ROOM_COLOUR_DARK: Record<RoomGroup, string> = {
 
 /** The same rooms in the light theme (plan.css :root --st-plan-<group>), for pictures and 3D that need a value. */
 export const ROOM_COLOUR_LIGHT: Record<RoomGroup, string> = {
-  living: "#CFBFD8",
-  studio: "#D6C8DD",
+  living: "#D4B3C8",
+  studio: "#D8BDCF",
   bedroom: "#A8C2DA",
   children: "#E0C496",
   kitchen: "#B0B99C",
