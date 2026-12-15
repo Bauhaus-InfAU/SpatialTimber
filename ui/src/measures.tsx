@@ -81,7 +81,7 @@ export function PerformanceCard({ label, value, unit, share, compare, look = "st
     ? <button type="button" className="st-perf-hit" aria-pressed={!!selected} title="Click again to let go" onClick={onClick}>{head}</button>
     : head;
   const body = look === "row"
-    ? <>{hit(<span className="st-perf-head"><span className="st-perf-name">{label}</span><span className="st-perf-num" data-words={words ? "" : undefined}>{value}{unit ? <> {unit}</> : null}</span></span>)}
+    ? <>{hit(<span className="st-perf-head"><span className="st-perf-name">{label}</span><span className="st-perf-num" data-words={words ? "" : undefined}>{value}{unit ? <> <span className="st-perf-unit">{unit}</span></> : null}</span></span>)}
         {meter}
         {compare || note ? <span className="st-perf-foot"><span className="st-perf-compare">{compare}</span>{note ? <span className="st-perf-note">{note}</span> : null}</span> : null}</>
     : <>{hit(<><span className="st-perf-label">{label}</span>
