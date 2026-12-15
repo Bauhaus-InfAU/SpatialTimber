@@ -4,6 +4,8 @@ studio needs from it. The data is not in git and is not republished by this proj
     local\\envs\\stc\\Scripts\\python.exe setup\\fetch_berlin.py                 # everything, into local\\data\\berlin
     local\\envs\\stc\\Scripts\\python.exe setup\\fetch_berlin.py --steps lod2    # one step (or several, comma separated)
     local\\envs\\stc\\Scripts\\python.exe setup\\fetch_berlin.py --sample --data local\\scratch\\berlin_sample   # a 2 x 2 km test
+    local\\envs\\stc\\Scripts\\python.exe setup\\fetch_berlin.py --preview <pack folder> --data local\\scratch\\berlin_preview_work
+                                    # build the preview pack again: 1 x 1 km around the site, see "The preview pack" below
 
 Steps, in order (each is resumable and skips what is already there):
 
@@ -23,6 +25,13 @@ Sources and their terms:
     Courtesy credit: Geodaten (c) Geoportal Berlin.
 
     OpenStreetMap, through the Overpass API: benches and playgrounds. (c) OpenStreetMap contributors, ODbL 1.0.
+
+The preview pack: the repository carries a small frozen copy of the same data for the 1 x 1 km square around the
+demonstrator's site (apps/studio/server/data/berlin_preview), which the studio reads when the full data is not there.
+`--preview <folder>` builds such a pack: it runs the steps for that square in the work folder given by `--data`
+(without OpenStreetMap, whose licence asks for share-alike on redistribution), then writes into <folder> the ground
+store, the address index, the streamed city cut to the square, and PREVIEW.json with date, extent, sources and
+licence. It is built again only on purpose: the point of the pack is that everybody sees the same city.
 
 The servers throttle bursts, so the script asks one thing at a time with a pause and waits longer after a failure.
 The whole city takes several hours, most of it in the wfs step. `raw/` (the downloads the store and the GeoPackage
@@ -53,7 +62,16 @@ WFS = "https://gdi.berlin.de/services/wfs/"
 OVERPASS = "https://overpass-api.de/api/interpreter"
 BBOX = (369000.0, 5799000.0, 416000.0, 5838000.0)             # the whole of Berlin, EPSG:25833
 SAMPLE_BBOX = (392000.0, 5825000.0, 394000.0, 5827000.0)       # 2 x 2 km around the demonstrator's site
-SAMPLE_TILES = {"392_5825", "393_5825", "392_5826", "393_5826"}
+SITE = (392795.95, 5825964.65)                                 # the origin of the studio's site scene, EPSG:25833
+PREVIEW_HALF_M = 500.0
+PREVIEW_BBOX = (SITE[0] - PREVIEW_HALF_M, SITE[1] - PREVIEW_HALF_M, SITE[0] + PREVIEW_HALF_M, SITE[1] + PREVIEW_HALF_M)
+LICENCE_BERLIN = "Datenlizenz Deutschland Zero 2.0 (dl-de/zero-2.0), https://www.govdata.de/dl-de/zero-2-0; courtesy credit: Geodaten (c) Geoportal Berlin"
+
+
+def tiles_of(bb) -> set[str]:
+    """The 1 x 1 km LoD2 tiles (named by their south-west corner in km) that meet a box."""
+    return {f"{te}_{tn}" for te in range(int(bb[0] // 1000), int(bb[2] // 1000) + 1)
+            for tn in range(int(bb[1] // 1000), int(bb[3] // 1000) + 1)}
 PAGE = 10000
 LAYERS = {   # name: (service, typename); the names are those of GROUPS in apps/studio/server/src/stc_studio/ground.py
     "gebaeude": ("alkis_gebaeude", "alkis_gebaeude:gebaeude"),
@@ -107,14 +125,15 @@ def put(path: Path, body: bytes) -> None:
 
 # ---------------------------------------------------------------------------------------------------------- lod2
 
-def step_lod2(data: Path, sample: bool) -> None:
+def step_lod2(data: Path, ext: dict | None) -> None:
     out = data / "lod2" / "berlin_full"
     feed = get(LOD2_FEED).decode("utf-8", "replace")
     urls = sorted(set(re.findall(r'href="([^"]+/LoD2_\d+_\d+\.zip)"', feed)))
     if not urls:
         raise SystemExit(f"lod2: no tiles named in {LOD2_FEED}; the feed's form has changed")
-    if sample:
-        urls = [u for u in urls if re.search(r"LoD2_(\d+_\d+)\.zip", u).group(1) in SAMPLE_TILES]
+    if ext:
+        want = tiles_of(ext["bbox"])
+        urls = [u for u in urls if re.search(r"LoD2_(\d+_\d+)\.zip", u).group(1) in want]
     say(f"lod2: {len(urls)} tiles named by the feed")
     have = 0
     for i, u in enumerate(urls, 1):
@@ -136,8 +155,8 @@ def step_lod2(data: Path, sample: bool) -> None:
 
 # ----------------------------------------------------------------------------------------------------------- wfs
 
-def step_wfs(data: Path, sample: bool) -> None:
-    bb = SAMPLE_BBOX if sample else BBOX
+def step_wfs(data: Path, ext: dict | None) -> None:
+    bb = ext["bbox"] if ext else BBOX
     box = ",".join(f"{v:.0f}" for v in bb) + ",EPSG:25833"
     for name, (svc, tn) in LAYERS.items():
         d = data / "raw" / "wfs" / name
@@ -172,15 +191,19 @@ def step_wfs(data: Path, sample: bool) -> None:
 
 # ----------------------------------------------------------------------------------------------------------- osm
 
-def step_osm(data: Path, sample: bool) -> None:
+def step_osm(data: Path, ext: dict | None) -> None:
     out = data / "raw" / "osm.json"
     if out.exists():
         say("osm: already done")
         return
+    if ext and not ext["osm"]:
+        put(out, json.dumps({"version": 0.6, "osm3s": {"timestamp_osm_base": None}, "elements": []}).encode("utf-8"))
+        say("osm: left out on purpose, an empty answer written")
+        return
     sys.path.insert(0, str(STUDIO / "src"))
     from stc_studio import ground as G   # latlon_of: EPSG:25833 to degrees, the studio's own conversion
 
-    bb0, n_side = (SAMPLE_BBOX, 1) if sample else (BBOX, 4)   # one query for the whole city is refused: 4 x 4 parts
+    bb0, n_side = (ext["bbox"], 1) if ext else (BBOX, 4)   # one query for the whole city is refused: 4 x 4 parts
     tiles = data / "raw" / "osm_tiles"
     dx, dy = (bb0[2] - bb0[0]) / n_side, (bb0[3] - bb0[1]) / n_side
     for i in range(n_side):
@@ -228,7 +251,7 @@ def run_tool(data: Path, args: list[str]) -> None:
         raise SystemExit(f"{args[0]} ended with code {r.returncode}")
 
 
-def step_store(data: Path, sample: bool) -> None:
+def step_store(data: Path, ext: dict | None) -> None:
     out = data / "ground" / "berlin_ground.sqlite"
     if out.exists():
         say(f"store: {out} is there already")
@@ -237,7 +260,7 @@ def step_store(data: Path, sample: bool) -> None:
     run_tool(data, ["tools/ground_store.py", str(data / "raw" / "wfs"), str(data / "raw" / "osm.json"), str(out)])
 
 
-def step_index(data: Path, sample: bool) -> None:
+def step_index(data: Path, ext: dict | None) -> None:
     out = data / "cache" / "addresses.sqlite"
     if out.exists():
         say(f"index: {out} is there already")
@@ -246,13 +269,13 @@ def step_index(data: Path, sample: bool) -> None:
     run_tool(data, ["tools/site_addresses.py", "--index", "--gpkg", str(data / "ground" / "gebaeude.gpkg"), "--out", str(out)])
 
 
-def step_stream(data: Path, sample: bool) -> None:
+def step_stream(data: Path, ext: dict | None) -> None:
     run_tool(data, ["tools/site_stream.py", "--all", "--workers", str(max(1, min(12, (os.cpu_count() or 4) - 2)))])
 
 
 # ----------------------------------------------------------------------------------------------------- buildings
 
-def step_buildings(data: Path, sample: bool) -> None:
+def step_buildings(data: Path, ext: dict | None) -> None:
     """ground/gebaeude.gpkg: the WFS layer alkis_gebaeude:gebaeude as a GeoPackage, table `gebaeude` with the
     R*Tree `rtree_gebaeude_geom`, which is what the studio's site and address code read."""
     out = data / "ground" / "gebaeude.gpkg"
@@ -319,6 +342,59 @@ def step_buildings(data: Path, sample: bool) -> None:
     say(f"buildings: done, {fid} footprints in {out}")
 
 
+# ------------------------------------------------------------------------------------------------- preview pack
+
+def write_preview(data: Path, pack: Path, ext: dict) -> None:
+    """The pack the repository carries: what the studio reads, for the extent only. `data` is the finished work folder."""
+    import shutil
+
+    if pack.exists() and any(pack.iterdir()):
+        raise SystemExit(f"preview: {pack} is not empty. A pack is never overwritten: move the old one away first.")
+    sys.path.insert(0, str(STUDIO / "src"))
+    from stc_studio import site_stream as T
+
+    box = ext["bbox"]
+    files = []
+    for rel in ("ground/berlin_ground.sqlite", "cache/addresses.sqlite"):
+        dst = pack / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(data / rel, dst)
+        files.append(rel)
+    src_dir = T.stream_dir()                       # of the work folder: STC_BERLIN_DATA is set to it in main()
+    dst_dir = pack / src_dir.relative_to(data)
+    buildings = 0
+    for src in sorted(src_dir.glob("*.bin")):
+        r = T.clip_tile(src, dst_dir, box)
+        buildings += int(r.get("buildings", 0))
+        if not r.get("buildings"):
+            (dst_dir / src.name).unlink(missing_ok=True)   # a tile with nothing in the square is not carried
+        else:
+            files.append((dst_dir / src.name).relative_to(pack).as_posix())
+    con = sqlite3.connect(f"file:{(pack / 'ground' / 'berlin_ground.sqlite').as_posix()}?mode=ro", uri=True)
+    meta = dict(con.execute("SELECT key, value FROM meta").fetchall())
+    con.close()
+    doc = {
+        "format": "stc-berlin-preview@1",
+        "what": "A frozen copy of the Berlin map data for the square around the demonstrator's site. The studio reads it when the full data is not on the computer; setup/README.md says how to get all of Berlin.",
+        "built": time.strftime("%Y-%m-%d"),
+        "crs": "EPSG:25833",
+        "centre": list(SITE),
+        "extent": list(box),
+        "sources": [
+            "3D building models LoD2, Geoportal Berlin, https://gdi.berlin.de/data/a_lod2/atom/",
+            "Ground layers (ALKIS buildings and plots, street survey, street network, trees), Geoportal Berlin WFS, https://gdi.berlin.de/services/wfs/",
+        ],
+        "licence": LICENCE_BERLIN,
+        "not_included": "OpenStreetMap benches and playgrounds (the full data has them)",
+        "counts": {"stream_buildings": buildings, "ground": json.loads(meta.get("counts", "{}"))},
+        "files": {f: (pack / f).stat().st_size for f in sorted(files)},
+        "made_by": "setup/fetch_berlin.py --preview",
+    }
+    put(pack / "PREVIEW.json", (json.dumps(doc, indent=1, ensure_ascii=False) + "\n").encode("utf-8"))
+    total = sum(doc["files"].values())
+    say(f"preview: {len(files)} files, {total / 1e6:.2f} MB, {buildings} buildings in the streamed city, in {pack}")
+
+
 RUN = {"lod2": step_lod2, "wfs": step_wfs, "osm": step_osm, "store": step_store, "buildings": step_buildings,
        "index": step_index, "stream": step_stream}
 
@@ -328,20 +404,28 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--data", type=Path, help="the Berlin data folder (default: STC_BERLIN_DATA, else local/data/berlin of this repository)")
     ap.add_argument("--steps", default=",".join(STEPS), help="comma separated, of: " + ", ".join(STEPS))
     ap.add_argument("--sample", action="store_true", help="a 2 x 2 km test around the demonstrator's site; needs --data, never the real folder")
+    ap.add_argument("--preview", type=Path, metavar="PACK", help="build the preview pack (1 x 1 km around the site) into this empty folder; needs --data as the work folder")
     a = ap.parse_args(argv)
     steps = [s.strip() for s in a.steps.split(",") if s.strip()]
     bad = [s for s in steps if s not in RUN]
     if bad:
         ap.error(f"unknown steps: {', '.join(bad)}")
-    if a.sample and not a.data:
-        ap.error("--sample needs --data, so that a test never lands in the real data folder")
+    if (a.sample or a.preview) and not a.data:
+        ap.error("--sample and --preview need --data, so that they never land in the real data folder")
+    if a.sample and a.preview:
+        ap.error("--sample or --preview, not both")
+    ext = {"bbox": SAMPLE_BBOX, "osm": True} if a.sample else {"bbox": PREVIEW_BBOX, "osm": False} if a.preview else None
     data = (a.data or Path(os.environ.get("STC_BERLIN_DATA") or HUB / "local" / "data" / "berlin")).resolve()
-    say(f"Berlin data folder: {data}" + ("  (sample: 2 x 2 km)" if a.sample else ""))
+    os.environ["STC_BERLIN_DATA"] = str(data)      # the studio's code, imported below, reads its folder from this
+    say(f"Berlin data folder: {data}" + ("  (sample: 2 x 2 km)" if a.sample else "  (work folder of the preview pack)" if a.preview else ""))
     t0 = time.time()
     for s in STEPS:
         if s in steps:
             say(f"--- {s}")
-            RUN[s](data, a.sample)
+            RUN[s](data, ext)
+    if a.preview:
+        say("--- preview")
+        write_preview(data, a.preview.resolve(), ext)
     say(f"finished in {(time.time() - t0) / 60:.1f} min")
     return 0
 
