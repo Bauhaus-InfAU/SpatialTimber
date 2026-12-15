@@ -86,3 +86,19 @@ test("a core without risers (style A, flat card): treads only, half the quads, e
     assert.ok(Math.max(...ys) - Math.min(...ys) < 1e-9, "a tread is flat");
   }
 });
+
+test("a core's landings (asked): the floor landing at the storey's level, the turn landing part way up, each flat", async () => {
+  const { buildCore, STOREYS_3D: S } = await import("../src/storeys3d/model");
+  const col = { shaft: "#888888", tread: "#ffffff", riser: "#888888", floor: "#fefefe" };
+  for (const at of [{ x: 0, y: 0, w: 5, h: 6.25, entry: "top" as const, type: "stair-wrap" as const }, { x: 0, y: 0, w: 5.625, h: 3.125, entry: "bottom" as const, type: "twin-lift" as const }]) {
+    assert.equal(buildCore(at, 3, col).landings.pos.length, 0, "none unless asked");
+    const l = buildCore(at, 3, col, { landings: true }).landings;
+    assert.equal(l.pos.length, 2 * 18, `${at.type}: two landings`);
+    const level = (k: number) => [1, 4, 7, 10, 13, 16].map((j) => l.pos[k * 18 + j]);
+    const zs = [0, 1].map(level);
+    for (const z of zs) assert.ok(Math.max(...z) - Math.min(...z) < 1e-9, "flat");
+    assert.ok(Math.abs(zs[0][0] - S.lift) < 1e-9, "the floor landing at the storey's level");
+    assert.ok(zs[1][0] > 0.3 && zs[1][0] < 2.7, `the turn landing part way up (${zs[1][0]})`);
+    assert.equal(l.col[0], "#fefefe");
+  }
+});
