@@ -117,3 +117,34 @@ test("a drag changes the building at most once per animation frame, with the new
   frames.forEach((f) => f());
   assert.deepEqual(applied, [], "dropped: forgotten");
 });
+
+// The storey stepper (2026-12-14): 1 to 5, the most the structure model takes (before 1 to 40). A project stored with
+// more keeps its number (never rewritten unasked): the stepper shows it, + is off, - goes to 5, and a line says why.
+test("the storey stepper takes 1 to 5; a stored project with more keeps its number and is told why", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { MixStepper } = await import("@spatialtimber/ui");
+  const { LIMITS, MAX_STOREYS, storeysWarning } = await import("../src/ui/MixTab");
+  assert.equal(MAX_STOREYS, 5);
+  assert.deepEqual(LIMITS.floors, [1, 5]);
+  const stepper = (value: number) => {
+    const set: number[] = [];
+    const el = MixStepper({ name: "Storeys", value, set: (v) => set.push(v), min: LIMITS.floors[0], max: LIMITS.floors[1] });
+    const html = renderToStaticMarkup(createElement(() => el));
+    const buttons = (el.props.children[1].props.children as { props: { onClick: () => void } }[]).filter((c) => c?.props?.onClick);
+    return { html, less: buttons[0].props.onClick, more: buttons[1].props.onClick, set };
+  };
+  const at5 = stepper(5);
+  assert.match(at5.html, /aria-label="more: Storeys" disabled=""/, "+ is off at 5");
+  assert.doesNotMatch(at5.html, /aria-label="less: Storeys" disabled=""/);
+  const at4 = stepper(4);
+  at4.more();
+  assert.deepEqual(at4.set, [5]);
+  const at8 = stepper(8);
+  assert.match(at8.html, /<b>8<\/b>/, "the stored number is shown as it is");
+  assert.match(at8.html, /aria-label="more: Storeys" disabled=""/);
+  at8.less();
+  assert.deepEqual(at8.set, [5], "- goes to the limit");
+  assert.equal(storeysWarning(5), null);
+  assert.equal(storeysWarning(8), "8 storeys: the structure model takes at most 5.");
+});

@@ -1,12 +1,13 @@
 // Q2 (ticket T032, IN146; 2026-12-10): the pre-check of the picked building. The outline comes from the flat
-// roof (a set-back storey's roof, not the footprint; a lift's housing does not count); a building without a flat roof
-// large enough cannot be picked, with the reason; an outline larger than the structure model's raster (19.375 x
-// 59.375 m) is refused in the brief with the limit named, so nothing runs on it. The switch off gives version 53.
+// roof (a set-back storey's roof, not the footprint; a lift's housing does not count); an outline larger than the
+// structure model's raster (19.375 x 59.375 m) is refused in the brief with the limit named, so nothing runs on it. The
+// switch off gives version 53. Since the cutting plane (2026-12-15) no building is refused at selection
+// (tests/cut.test.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FLAT_MAX_DEG, flatRoof, pickRefusal, precheck, precheckOf, rasterFit, RASTER_MAX, roofTrianglesAll, tooLargeWords, TOO_LARGE_NEEDS } from "../src/site/precheck";
+import { FLAT_MAX_DEG, flatRoof, precheck, precheckOf, rasterFit, RASTER_MAX, roofTrianglesAll, tooLargeWords, TOO_LARGE_NEEDS } from "../src/site/precheck";
 import type { RoofFace } from "../src/site/precheck";
-import { GRID_M, outlineOfTriangles, roofDims, setbackProposal } from "../src/site/plan";
+import { outlineOfTriangles, roofDims } from "../src/site/plan";
 import type { P2, SiteRef } from "../src/site/plan";
 import { briefState, briefWords, needsOf, needsTitle } from "../src/studio/briefButton";
 import { toolItems } from "../src/site/tools";
@@ -68,19 +69,6 @@ test("several buildings: each its own roof level", () => {
   const faces = [...rect(0, 0, 15, 12, 18, 1, "a"), ...rect(15, 0, 30, 12, 16.5, 1, "b")];
   assert.deepEqual(dims(faces), [30, 12]);
   assert.equal(flatRoof(faces).height, 18);
-});
-
-test("a building without a flat roof, or with one too small, cannot be picked, with the reason", () => {
-  const ny = Math.cos((35 * Math.PI) / 180);
-  const pitched = [...rect(0, 0, 30, 6, 20, ny), ...rect(0, 6, 30, 12, 20, ny)];
-  assert.equal(flatRoof(pitched).tris.length, 0);
-  assert.match(pickRefusal(outline(pitched).length, null)!, /^No flat roof: only a building with a flat roof can be built on/);
-  // a flat roof 4 x 30: its grid outline is narrower than 6.25 m
-  const narrow = outline(rect(0, 0, 30, 4, 18));
-  assert.match(pickRefusal(narrow.length, setbackProposal(narrow, GRID_M, 0))!, /^Its flat roof is too small: the outline would be 30\.00 x 3\.75 m, at least 6\.25 m each way/);
-  assert.match(pickRefusal(1, null)!, /no outline on the 0\.625 m grid fits/);
-  const fine = outline(rect(0, 0, 30, 12, 18));
-  assert.equal(pickRefusal(fine.length, setbackProposal(fine, GRID_M, 0)), null);
 });
 
 test("the structure model's raster: 19.375 x 59.375 m either way round, one cell more is too large", () => {

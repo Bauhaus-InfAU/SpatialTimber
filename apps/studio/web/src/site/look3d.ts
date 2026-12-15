@@ -9,6 +9,7 @@
 // colours are the 2D map's own (styles/site.css `--gm-*`, theme.css `--sn-canvas`, `--sn-ink-rgb`), blended over the
 // canvas into solid colours, so the plan seen straight down in 3D is the 2D map, colour for colour.
 
+import { SITE_3D } from "@spatialtimber/ui";
 import { LOOK3D_KEY, readKey } from "../studio/storage";
 
 export type LookId = "A" | "B" | "C";
@@ -153,20 +154,29 @@ export type Palette = {
   hover: number;
 };
 const H = (h: string): RGB => parseCss(h).rgb;
-const ACCENT = { pickWall: H("#C7704F"), pickRoof: H("#F0A88E"), pickEdge: H("#2B1A12") };
+/** The picked building (the accent): ui's SITE_3D, per theme. */
+const states = (dark: boolean) => {
+  const { pick } = SITE_3D[dark ? "dark" : "light"];
+  return { pickWall: H(pick.wall), pickRoof: H(pick.roof), pickEdge: H(pick.edge) };
+};
+type States = ReturnType<typeof states>;
 
 export function palette(look: LookId, dark: boolean): Palette {
+  return { ...lookPalette(look, dark), ...states(dark) };
+}
+
+function lookPalette(look: LookId, dark: boolean): Omit<Palette, keyof States> {
   if (look === "A")
     return dark
-      ? { wall: H("#2B2A26"), roof: H("#3B3934"), wallBack: H("#22211E"), roofBack: H("#2C2B27"), edge: H("#ECE9E1"), edgeA: 0.36, edgeBackA: 0.2, side: 0.16, ao: 0.62, crown: H("#3F4B37"), crownBack: H("#323A2D"), trunk: H("#2E2A24"), ...ACCENT, hover: 0.12 }
-      : { wall: H("#DEDAD0"), roof: H("#EDEAE3"), wallBack: H("#E6E3DB"), roofBack: H("#F1EFEA"), edge: H("#141413"), edgeA: 0.42, edgeBackA: 0.22, side: 0.12, ao: 0.78, crown: H("#A9B78F"), crownBack: H("#C3CCB1"), trunk: H("#8C8273"), ...ACCENT, hover: -0.08 };
+      ? { wall: H("#2B2A26"), roof: H("#3B3934"), wallBack: H("#22211E"), roofBack: H("#2C2B27"), edge: H("#ECE9E1"), edgeA: 0.36, edgeBackA: 0.2, side: 0.16, ao: 0.62, crown: H("#3F4B37"), crownBack: H("#323A2D"), trunk: H("#2E2A24"), hover: 0.12 }
+      : { wall: H("#DEDAD0"), roof: H("#EDEAE3"), wallBack: H("#E6E3DB"), roofBack: H("#F1EFEA"), edge: H("#141413"), edgeA: 0.42, edgeBackA: 0.22, side: 0.12, ao: 0.78, crown: H("#A9B78F"), crownBack: H("#C3CCB1"), trunk: H("#8C8273"), hover: -0.08 };
   if (look === "B")
     return dark
-      ? { wall: H("#77726A"), roof: H("#9A9488"), wallBack: H("#4E4B45"), roofBack: H("#625E57"), edge: H("#1A1917"), edgeA: 0.5, edgeBackA: 0.35, side: 0.2, ao: 0.6, crown: H("#69755A"), crownBack: H("#535C48"), trunk: H("#4A4136"), ...ACCENT, hover: 0.12 }
-      : { wall: H("#B8B1A4"), roof: H("#CFC9BD"), wallBack: H("#CBC5BA"), roofBack: H("#DCD7CE"), edge: H("#141413"), edgeA: 0.45, edgeBackA: 0.28, side: 0.18, ao: 0.68, crown: H("#8E9B76"), crownBack: H("#A9B297"), trunk: H("#6E6252"), ...ACCENT, hover: -0.1 };
+      ? { wall: H("#77726A"), roof: H("#9A9488"), wallBack: H("#4E4B45"), roofBack: H("#625E57"), edge: H("#1A1917"), edgeA: 0.5, edgeBackA: 0.35, side: 0.2, ao: 0.6, crown: H("#69755A"), crownBack: H("#535C48"), trunk: H("#4A4136"), hover: 0.12 }
+      : { wall: H("#B8B1A4"), roof: H("#CFC9BD"), wallBack: H("#CBC5BA"), roofBack: H("#DCD7CE"), edge: H("#141413"), edgeA: 0.45, edgeBackA: 0.28, side: 0.18, ao: 0.68, crown: H("#8E9B76"), crownBack: H("#A9B297"), trunk: H("#6E6252"), hover: -0.1 };
   return dark
-    ? { wall: H("#CFC9BC"), roof: H("#ECE8DF"), wallBack: H("#8E897F"), roofBack: H("#A6A196"), edge: H("#141413"), edgeA: 0, edgeBackA: 0, side: 0.24, ao: 0.62, crown: H("#7D8A6A"), crownBack: H("#5D6650"), trunk: H("#5A5045"), ...ACCENT, hover: -0.12 }
-    : { wall: H("#E9E5DD"), roof: H("#FFFFFF"), wallBack: H("#F0EDE6"), roofBack: H("#FAF8F4"), edge: H("#141413"), edgeA: 0, edgeBackA: 0, side: 0.22, ao: 0.72, crown: H("#B4C09D"), crownBack: H("#C9D0B9"), trunk: H("#9A8E7E"), ...ACCENT, hover: -0.08 };
+    ? { wall: H("#CFC9BC"), roof: H("#ECE8DF"), wallBack: H("#8E897F"), roofBack: H("#A6A196"), edge: H("#141413"), edgeA: 0, edgeBackA: 0, side: 0.24, ao: 0.62, crown: H("#7D8A6A"), crownBack: H("#5D6650"), trunk: H("#5A5045"), hover: -0.12 }
+    : { wall: H("#E9E5DD"), roof: H("#FFFFFF"), wallBack: H("#F0EDE6"), roofBack: H("#FAF8F4"), edge: H("#141413"), edgeA: 0, edgeBackA: 0, side: 0.22, ao: 0.72, crown: H("#B4C09D"), crownBack: H("#C9D0B9"), trunk: H("#9A8E7E"), hover: -0.08 };
 }
 
 /** The 3D view's fog: beyond `near` metres (on the ground) from the point the view looks at the city goes into the

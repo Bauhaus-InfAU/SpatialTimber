@@ -31,6 +31,16 @@
 .ss-card > button { flex: none; }
 .ss-card-t b { font: 600 13px var(--st-sans); color: var(--st-ink); }
 .ss-clear { font-size: 16px; line-height: 1; }
+/* the cutting plane (2026-12-15): the card's rows (base, outline) and the plane's handle (site/SiteScene.tsx BaseHandle) */
+.ss-rows { display: grid; gap: 1px; margin-top: 3px; }
+.ss-row { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; line-height: 17px; color: var(--st-ink); }
+.ss-row .k { font: 500 10.5px var(--st-mono); color: var(--st-gray); min-width: 50px; flex: none; }
+.ss-cut { display: flex; align-items: center; gap: 8px; transform: translate(-13px, -50%); white-space: nowrap; }
+.ss-cut-knob { width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; background: var(--st-clay); border: 2px solid var(--st-white); box-shadow: var(--st-shadow-float); display: grid; place-items: center; cursor: ns-resize; touch-action: none; flex: none; }
+.ss-cut-knob svg { width: 16px; height: 16px; fill: none; stroke: var(--st-on-clay); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ss-cut-knob:focus-visible { outline: 2px solid var(--st-ink); outline-offset: 2px; }
+.ss-cut-knob.on { transform: scale(1.12); }
+.ss-cut-v { font: 600 11.5px var(--st-mono); color: var(--st-on-clay); background: var(--st-clay); padding: 2px 7px; border-radius: 6px; pointer-events: none; }
 /* H370: the label of the building in use while another is looked for (its calm mark, with its crisp edges) */
 .ss-current { font: 600 10.5px var(--st-mono); letter-spacing: .02em; color: var(--st-ink); background: rgba(var(--sn-glass2-rgb), .9); border: 1px solid var(--st-hair); padding: 2px 7px; border-radius: 6px; white-space: nowrap; pointer-events: none; }
 .ss-dim { font: 600 11px var(--st-mono); color: #fff; background: color-mix(in srgb, var(--st-clay) 92%, transparent); padding: 1px 6px; border-radius: 6px; white-space: nowrap; pointer-events: none; }

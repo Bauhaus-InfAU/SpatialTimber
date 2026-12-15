@@ -56,7 +56,7 @@ export function selectionFacts(b: BuildingInputs, ids: readonly string[], picked
     if (!site || !d) return none;
     const box = { x0: d.x0, y0: d.y0, x1: d.x1, y1: d.y1 };
     if (picked.kind === "roof")
-      return { title: site.address ?? "The building", numbers: [`roof ${m(d.along)} x ${m(d.across)}`, `${site.roofHeight.toFixed(1)} m high`], box, core: null, deletable: false, supports: false, kind: "roof" };
+      return { title: site.address ?? "The building", numbers: [`roof ${m(d.along)} x ${m(d.across)}`, `base at ${site.roofHeight.toFixed(1)} m`], box, core: null, deletable: false, supports: false, kind: "roof" };
     const [a0, a1] = gridGaps(d.x0, d.x1), [c0, c1] = gridGaps(d.y0, d.y1);
     const pair = (p: number, q: number) => (Math.abs(p - q) < 0.006 ? `${m(p)} at both ends` : `${m(p)} and ${m(q)}`);
     return { title: "Grid", numbers: [`${GRID_M} m`, `to the roof's edges: ${pair(a0, a1)} along, ${pair(c0, c1)} across`, `north ${Math.round(site.northDeg)}°`], box, core: null, deletable: false, supports: false, kind: "grid" };

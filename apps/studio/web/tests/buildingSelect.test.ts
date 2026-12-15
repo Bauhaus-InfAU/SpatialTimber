@@ -128,7 +128,7 @@ test("the bar's numbers: the grid's gaps to the roof's edges, a core's size and 
   assert.equal(g.kind, "grid");
   assert.deepEqual(g.numbers, ["0.625 m", "to the roof's edges: 0.31 m at both ends along, 0.30 m at both ends across", "north 0°"]);
   const roof = selectionFacts(b, [], { kind: "roof" });
-  assert.deepEqual([roof.title, roof.numbers[1]], ["Damerowstrasse 58B", "15.2 m high"]);
+  assert.deepEqual([roof.title, roof.numbers[1]], ["Damerowstrasse 58B", "base at 15.2 m"]);
   const core = b.shapes.find((s) => s.kind === "core")!;
   const c = selectionFacts(b, [core.id], null);
   assert.deepEqual([c.title, c.kind, c.deletable, c.core?.id], ["Core 1", "core", true, core.id]);

@@ -1,6 +1,6 @@
 # Design Studio
 
-The Design Studio takes a timber extension on an existing roof from the site to furnished, checked apartments. You pick a flat roof (or draw a building), set an apartment mix and the plan rules; one Run cuts every storey into apartments, gives every apartment a checked and furnished interior, and shows how hard every wall works. It joins the project's other tools: the Apartment Mix engine, the Apartment Archive, the Furnisher, the Layout Generator and Structure Check.
+The Design Studio takes a timber extension on an existing roof from the site to furnished, checked apartments. You pick an existing building and set with a cutting plane the height you build on (or draw a building), set an apartment mix and the plan rules; one Run cuts every storey into apartments, gives every apartment a checked and furnished interior, and shows how hard every wall works. It joins the project's other tools: the Apartment Mix engine, the Apartment Archive, the Furnisher, the Layout Generator and Structure Check.
 
 How it works, step by step on one example, is the page "How it works" in the studio's header; every statement on it and its source in the code are in `HOW.md`.
 

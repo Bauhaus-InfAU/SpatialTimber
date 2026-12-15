@@ -84,7 +84,7 @@ export function FigSite() {
       <text x={ox + L + 6} y={top - 2 * sh * k + 3} style={T}>4 new storeys</text>
       <text x={ox + L + 6} y={top - 2 * sh * k + 15} style={S}>timber</text>
       <text x={ox + L + 6} y={top + 30} style={T}>existing block</text>
-      <text x={ox + L + 6} y={top + 42} style={S}>roof at {E.roofHeight.toFixed(1)} m</text>
+      <text x={ox + L + 6} y={top + 42} style={S}>base at {E.roofHeight.toFixed(1)} m</text>
       <polygon points={pts(rf, E.roof)} fill="var(--st-plan-other)" stroke="var(--st-ink-2)" strokeWidth={1} />
       <polygon points={pts(rf, E.outline)} fill="none" stroke="var(--st-clay-dark)" strokeWidth={1.6} />
       <text x={rf.x(0)} y={rf.y(BH) - 8} style={S}>the roof from above</text>

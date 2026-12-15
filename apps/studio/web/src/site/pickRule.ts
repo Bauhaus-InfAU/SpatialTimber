@@ -15,9 +15,10 @@ export function nextSelection(selected: readonly string[], id: string, multi: bo
   return selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id];
 }
 
-/** How a building of the scene is drawn. "picking": selected (orange); "picked": the building in use, selected as it is
- *  (orange, the focus view and "Back to it"); "current": the building in use while another is looked for (a calm mark,
- *  not orange); "hover": under the pointer; "base": the city. */
+/** How a building of the scene is drawn. "picking": selected (orange; picking refuses nothing, the project lead
+ *  2026-12-15); "picked": the building in use, selected as it is (orange, the focus view and "Back to it"); "current":
+ *  the building in use while another is looked for (a calm mark, not orange); "hover": under the pointer; "base": the
+ *  city. */
 export type Mark = "picking" | "picked" | "current" | "hover" | "base";
 
 export function markOf(id: string, s: { selected: readonly string[]; inUse: readonly string[]; hovered: string | null; mode: "search" | "focus"; phase: "pick" | "grid" }): Mark {
