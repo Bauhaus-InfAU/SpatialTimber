@@ -541,11 +541,16 @@ export function Section({ title, tag, note, children, look = "mono", fold = fals
  *  (arrow keys, Enter, Esc; a dot while a choice other than the first is set). `onPreview` is told when the pointer or
  *  the focus rests on the button and leaves it, in idle and failed (the app shows what a press would do). `look`
  *  "inline": the same button with all corners rounded and ink in place of clay, for a bar of the app's own (it reads
- *  on clay); "tab" (default) as above. Label, estimate and detail are the app's own words. */
+ *  on clay); "tab" (default) as above. Label, estimate and detail are the app's own words.
+ *  `choice` (the Mix's floors choice, the project lead's way B, 2026-12-15): a segmented choice inside the tab, right of
+ *  the run part, always in sight while not running (hidden while running): two or more segments on a darker inset, the
+ *  picked one in ink. A click on a segment sets the choice only, it never runs. `disabled` greys it out (with `title`
+ *  saying why, e.g. below 2 storeys); while "waiting" it is disabled too. Arrow keys move between segments. */
+export type RunChoice = { label: string; items: { id: string; label: ReactNode; title?: string }[]; value: string; onChange: (id: string) => void; disabled?: boolean; title?: string };
 export type RunMenu = { label: string; items: { id: string; label: ReactNode }[]; value: string; onChange: (id: string) => void; hint?: ReactNode };
-export function RunButton({ state = "idle", label = "Generate", estimate, message = "Generating", detail, progress, reason, onRun, onStop, onBlocked, onPreview, menu, look = "tab" }: {
+export function RunButton({ state = "idle", label = "Generate", estimate, message = "Generating", detail, progress, reason, onRun, onStop, onBlocked, onPreview, menu, choice, look = "tab" }: {
   state?: "idle" | "running" | "blocked" | "failed" | "done" | "waiting"; label?: ReactNode; estimate?: ReactNode; message?: ReactNode; detail?: ReactNode; progress?: number; reason?: ReactNode;
-  onRun?: () => void; onStop?: () => void; onBlocked?: () => void; onPreview?: (on: boolean) => void; menu?: RunMenu; look?: "tab" | "inline";
+  onRun?: () => void; onStop?: () => void; onBlocked?: () => void; onPreview?: (on: boolean) => void; menu?: RunMenu; choice?: RunChoice; look?: "tab" | "inline";
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement | null>(null), more = useRef<HTMLButtonElement | null>(null);
@@ -578,7 +583,7 @@ export function RunButton({ state = "idle", label = "Generate", estimate, messag
   const pv = (on: boolean) => { if (previews) onPreview?.(on); };
   const icon = state === "failed" ? "refresh" : state === "done" ? "check" : state === "waiting" ? "more" : "play";
   const main = (
-    <button type="button" className="st-runbtn" data-state={state} data-look={look} data-split={menu ? "" : undefined}
+    <button type="button" className="st-runbtn" data-state={state} data-look={look} data-split={menu || choice ? "" : undefined}
       disabled={(blocked && !onBlocked) || still} aria-disabled={still || undefined}
       onClick={blocked ? onBlocked : still ? undefined : () => { setOpen(false); onRun?.(); }}
       onMouseEnter={() => pv(true)} onMouseLeave={() => pv(false)} onFocus={() => pv(true)} onBlur={() => pv(false)}
@@ -588,11 +593,33 @@ export function RunButton({ state = "idle", label = "Generate", estimate, messag
       {blocked ? (reason ? <span className="st-runbtn-detail" title={typeof reason === "string" ? reason : undefined}>{reason}</span> : null) : estimate ? <span className="st-runbtn-detail" title={typeof estimate === "string" ? estimate : undefined}>{estimate}</span> : null}
     </button>
   );
-  if (!menu) return main;
+  if (!menu && !choice) return main;
+  const chOff = !!choice?.disabled || state === "waiting";
+  const chKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!choice || chOff || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
+    e.preventDefault();
+    const at = choice.items.findIndex((it) => it.id === choice.value), n = choice.items.length;
+    const next = choice.items[(Math.max(at, 0) + (e.key === "ArrowRight" ? 1 : n - 1)) % n];
+    if (next) { choice.onChange(next.id); (e.currentTarget.querySelector(`[data-id="${next.id}"]`) as HTMLButtonElement | null)?.focus(); }
+  };
+  const seg = choice ? (
+    <div className="st-runbtn-choice" role="radiogroup" aria-label={choice.label} aria-disabled={chOff || undefined} title={chOff ? choice.title : undefined}
+      data-state={state} data-look={look} data-split={menu ? "" : undefined} data-off={chOff ? "" : undefined} onKeyDown={chKey}>
+      <span className="st-runbtn-seg">
+        {choice.items.map((it) => {
+          const on = it.id === choice.value;
+          return <button key={it.id} type="button" role="radio" aria-checked={on} data-id={it.id} tabIndex={on ? 0 : -1} disabled={chOff}
+            title={chOff ? choice.title : it.title} onClick={() => { if (!on) choice.onChange(it.id); }}>{it.label}</button>;
+        })}
+      </span>
+    </div>
+  ) : null;
+  if (!menu) return <div className="st-runbtn-wrap" data-look={look} ref={wrap}>{main}{seg}</div>;
   const set = menu.value !== menu.items[0]?.id;
   return (
     <div className="st-runbtn-wrap" data-look={look} ref={wrap}>
       {main}
+      {seg}
       <button type="button" ref={more} className="st-runbtn-more" data-state={state} data-look={look} aria-haspopup="menu" aria-expanded={open}
         aria-label={menu.label} title={menu.label} onClick={() => setOpen(!open)}>
         <Icon name="chevron" />{set ? <i className="st-runbtn-dot" aria-hidden="true" /> : null}

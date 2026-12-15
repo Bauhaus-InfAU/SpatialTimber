@@ -1247,3 +1247,23 @@ button.st-row:focus-visible { outline: 2px solid var(--st-clay); outline-offset:
 .st-bld-tile[data-on]:first-child { margin-left: 0; }
 .st-bld-tile[data-on]:last-child { margin-right: 0; }
 .st-bld-tile[data-on]:hover:not(:disabled) { border-color: var(--st-line); }
+/* RunButton's choice (the Mix's floors choice, way B, 2026-12-15): inside the tab, right of the run part; a segmented
+   control on a darker inset, the picked segment in ink. It takes the tab's colour in every state. */
+.st-runbtn-choice { position: relative; flex: none; display: flex; align-items: center; height: 40px; padding: 0 8px 0 0; margin-left: -10px; border-radius: 0 0 var(--st-r-md) 0; background: var(--st-clay); color: var(--st-on-clay); box-shadow: var(--st-shadow-sm); }
+.st-runbtn-choice[data-split] { border-radius: 0; }
+.st-runbtn-choice { clip-path: inset(0 -24px -24px 0); }
+.st-runbtn-choice:is([data-state="blocked"], [data-state="done"], [data-state="waiting"]) { background: var(--st-card); color: var(--st-ink-2); border: 1px solid var(--st-line); border-top: 0; border-left: 0; }
+.st-runbtn-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 8px; background: color-mix(in srgb, var(--st-ink) 16%, transparent); }
+.st-runbtn-seg > button { appearance: none; border: 0; padding: 4px 10px; border-radius: 6px; background: transparent; color: inherit; font: 500 12px var(--st-sans); white-space: nowrap; cursor: pointer; }
+.st-runbtn-seg > button:not([aria-checked="true"]):not(:disabled):hover { background: color-mix(in srgb, var(--st-ink) 10%, transparent); }
+.st-runbtn-seg > button[aria-checked="true"] { background: var(--st-ink); color: var(--st-canvas); font-weight: 600; cursor: default; }
+.st-runbtn-seg > button:focus-visible { outline: 2px solid var(--st-ink); outline-offset: 1px; }
+.st-runbtn-choice[data-off] .st-runbtn-seg { opacity: .5; }
+.st-runbtn-choice[data-off] .st-runbtn-seg > button { cursor: default; }
+.st-runbtn-choice[data-split] + .st-runbtn-more { border-left-color: color-mix(in srgb, var(--st-on-clay) 35%, transparent); }
+.st-runbtn-choice[data-look="inline"] { border-radius: 0 var(--st-r-md) var(--st-r-md) 0; box-shadow: none; }
+.st-runbtn-choice[data-look="inline"][data-split] { border-radius: 0; }
+.st-runbtn-choice[data-look="inline"]:is([data-state="idle"], [data-state="failed"]) { background: var(--st-ink); color: var(--st-canvas); }
+.st-runbtn-choice[data-look="inline"]:is([data-state="idle"], [data-state="failed"]) .st-runbtn-seg { background: color-mix(in srgb, var(--st-canvas) 16%, transparent); }
+.st-runbtn-choice[data-look="inline"]:is([data-state="idle"], [data-state="failed"]) .st-runbtn-seg > button[aria-checked="true"] { background: var(--st-canvas); color: var(--st-ink); }
+.st-runbtn-choice[data-look="inline"]:is([data-state="blocked"], [data-state="done"], [data-state="waiting"]) { border-top: 1px solid var(--st-line); }

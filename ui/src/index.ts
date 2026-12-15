@@ -39,7 +39,7 @@ export { borderPlaces, dragBorder, pickBorder, axisOf, rangeTo, grouped, capacit
 export type { MixType, Axis, AreaEnd, Capacity } from "./mixLogic";
 export { MixEditor, MixStepper, mixColour } from "./mixEditor";
 export { RunButton, SidePanel } from "./shell";
-export type { RunMenu } from "./shell";
+export type { RunMenu, RunChoice } from "./shell";
 export type { MixProgram } from "./mixEditor";
 export { LayerSection, LayerRow, LayerStepper, LayerChoice, LayerNote } from "./layers";
 export { RankTable, rankCells, rampStep } from "./rankTable";
