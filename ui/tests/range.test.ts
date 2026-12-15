@@ -56,3 +56,12 @@ test("3D with a range: cells in it in colour in every look, walls outside grey, 
 test("binSeries on a reversed domain: fewer is better, the high values in the first bins", () => {
   assert.deepEqual(binSeries({ label: "walk", values: [0, 6, 5.9] }, [6, 0], 2), [2, 1]);
 });
+
+test("tickLabels: the limit stays and an end label that would touch it is left out", async () => {
+  const { tickLabels } = await import("../src/range");
+  const W = 300, X = (v: number) => (v / 100) * W;
+  const got = tickLabels([{ v: 0 }, { v: 50 }, { v: 90, label: "90 limit", strong: true }, { v: 100 }], X, W, (v) => String(v));
+  assert.deepEqual(got.map((t) => t.text), ["0", "50", "90 limit"]);
+  const apart = tickLabels([{ v: 0 }, { v: 50, label: "50 limit", strong: true }, { v: 100 }], X, W, (v) => String(v));
+  assert.deepEqual(apart.map((t) => t.text), ["0", "50 limit", "100"]);
+});

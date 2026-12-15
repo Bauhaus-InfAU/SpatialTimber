@@ -1232,3 +1232,4 @@ button.st-row:focus-visible { outline: 2px solid var(--st-clay); outline-offset:
 .st-perf[data-waiting] .st-perf-num { font-size: 18px; line-height: 1; letter-spacing: .12em; animation: st-pulse 1s var(--st-ease) infinite alternate; }
 @media (prefers-reduced-motion: reduce) { .st-perf[data-waiting] .st-perf-num { animation: none; } }
 .st-ly-acts .st-btn svg { width: 13px; height: 13px; flex: none; }
+.st-perf-num[data-words] { font: 500 var(--st-fs-panel-text)/1.35 var(--st-sans); color: var(--st-ink-2); font-variant-numeric: tabular-nums; }

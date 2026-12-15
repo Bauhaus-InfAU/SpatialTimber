@@ -70,6 +70,8 @@ export function PerformanceCard({ label, value, unit, share, compare, look = "st
     ? <span className="st-perf-meter">{plain}<i className="st-perf-limit" style={{ left: `${Math.max(0, Math.min(1, limit)) * 100}%` }} /></span>
     : plain;
   if (waiting) value = "…";
+  // a value in words ("22 of 66 rooms with dark floor") in the lighter sans, not the bold mono of a figure (the studio, 2026-12-15)
+  const words = !waiting && typeof value === "string" && /[a-z]{3,}.*\s.*[a-z]{3,}/i.test(value) && value.length > 14;
   // look "row" (archive round 2, 2026-12-12): the name and the value on one line (value in mono, right), the blocks, then
   // the comparison left and `note` right ("shown on the plans", in the highlight). `onClick` makes it a button that
   // picks the measure; `selected` marks the one shown on the plans (highlight border and wash).
@@ -79,7 +81,7 @@ export function PerformanceCard({ label, value, unit, share, compare, look = "st
     ? <button type="button" className="st-perf-hit" aria-pressed={!!selected} title="Click again to let go" onClick={onClick}>{head}</button>
     : head;
   const body = look === "row"
-    ? <>{hit(<span className="st-perf-head"><span className="st-perf-name">{label}</span><span className="st-perf-num">{value}{unit ? <> {unit}</> : null}</span></span>)}
+    ? <>{hit(<span className="st-perf-head"><span className="st-perf-name">{label}</span><span className="st-perf-num" data-words={words ? "" : undefined}>{value}{unit ? <> {unit}</> : null}</span></span>)}
         {meter}
         {compare || note ? <span className="st-perf-foot"><span className="st-perf-compare">{compare}</span>{note ? <span className="st-perf-note">{note}</span> : null}</span> : null}</>
     : <>{hit(<><span className="st-perf-label">{label}</span>
