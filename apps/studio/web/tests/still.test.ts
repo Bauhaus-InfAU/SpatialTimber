@@ -156,7 +156,7 @@ test("H294 finding D: in 3D the plan's drawing tools and meta line are not drawn
 test("a click on the plan lets a picked floor plan go; a drag and the plan's controls keep it; no click folds the Options", async () => {
   const { readFileSync } = await import("node:fs");
   const app = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
-  assert.ok(app.includes('<div ref={stackRef} className="sn-stack" onDoubleClick={outline.onDoubleClick} onPointerDownCapture={(e) => (downAt.current = { x: e.clientX, y: e.clientY })} onClick={planClick}>'), "the plan's box takes the click");
+  assert.ok(app.includes('<div ref={stackRef} className="sn-stack" onDoubleClick={outline.onDoubleClick} onPointerDownCapture={(e) => (downAt.current = { x: e.clientX, y: e.clientY })} onClickCapture={planClick}>'), "the plan's box takes the click, before the canvas does");
   const fn = app.slice(app.indexOf("const planClick"), app.indexOf("const planClick") + 600);
   assert.match(fn, /if \(!optPicked \|\| optPicked\.kind === "design" \|\| !d \|\| Math\.hypot\(e\.clientX - d\.x, e\.clientY - d\.y\) > 4\) return;/, "only a picked floor plan, and a drag is not a click");
   assert.match(fn, /closest\?\.\("button, input, \[data-ui\]"\)\) return;/, "the controls over the plan keep the pick");

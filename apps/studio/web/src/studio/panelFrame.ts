@@ -58,3 +58,28 @@ export function panelsAfter(p: Panels, which: keyof Panels, open: boolean): Pane
 export function panelsAtStart(kept: Panels): Panels {
   return kept.brief && kept.options && kept.performance ? { ...kept, options: false } : kept;
 }
+
+/** Keeps a panel's open state where ui keeps it, when the page folded or opened it by the rule (ui stores only what the
+ *  architect did on the panel itself): a reload then shows the panels as they were left. The width kept stays; with
+ *  nothing kept yet, the panel's width at first (`width`). */
+export function keepPanelOpen(side: PanelSlot, open: boolean, width: number): void {
+  try {
+    const store = globalThis.localStorage;
+    if (!store) return;
+    type Kept = { open?: unknown; width?: unknown; base?: unknown } | null;
+    const read = (): Kept => {
+      try {
+        return JSON.parse(store.getItem(panelStoreKey(side)) ?? "") as Kept;
+      } catch {
+        return null;
+      }
+    };
+    const v = read();
+    if (v && typeof v === "object" && typeof v.width === "number") {
+      if (v.open === open) return;
+      store.setItem(panelStoreKey(side), JSON.stringify({ ...v, open }));
+    } else store.setItem(panelStoreKey(side), JSON.stringify({ open, width, base: width }));
+  } catch {
+    /* private mode: nothing is kept */
+  }
+}

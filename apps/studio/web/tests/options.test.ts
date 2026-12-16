@@ -12,7 +12,7 @@ import type { OptionScore } from "../src/building/ranking";
 import type { AptDesigns, DesignRow, SelectionItem, SubdivisionRef } from "../src/studio/contract";
 import { aptHistory, aptMeasures, aptRows, floorMeasures, generatedRows, lineageOf, optionChips, optionCount, sortApt, sortFloor, subjectOf, treeFloorRows } from "../src/studio/options";
 import type { FloorRow } from "../src/studio/options";
-import { openOf, panelWidth, panelsAfter, panelsAtStart } from "../src/studio/panelFrame";
+import { keepPanelOpen, openOf, panelOpenStored, panelWidth, panelsAfter, panelsAtStart } from "../src/studio/panelFrame";
 import { buildContext, removeChip } from "../src/studio/context";
 import { readFileSync } from "node:fs";
 import type { Tree, TreeNode } from "../src/studio/tree";
@@ -172,6 +172,21 @@ test("the rule of the panels: opening one right panel folds the other; with the 
   assert.deepEqual(panelsAtStart({ brief: false, options: true, performance: true }), { brief: false, options: true, performance: true });
   assert.deepEqual([openOf(null, false), openOf("{not json", false), openOf(JSON.stringify({ open: true, width: 340 }), false), openOf(JSON.stringify({ open: false, width: 340 }), false)], [false, false, true, false], "folded until the architect opened it");
   assert.equal(panelWidth("right2", 2560), 340);
+  // a panel the rule folded is kept folded where ui keeps the panels (its own form), the width kept stays
+  const kept = new Map<string, string>([["spatialtimber.studio.panel.right", JSON.stringify({ open: true, width: 420, base: 360 })]]);
+  const had = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) } });
+  try {
+    keepPanelOpen("right", false, 360);
+    assert.deepEqual(JSON.parse(kept.get("spatialtimber.studio.panel.right")!), { open: false, width: 420, base: 360 });
+    assert.equal(panelOpenStored("right"), false);
+    keepPanelOpen("right2", true, 340);
+    assert.deepEqual(JSON.parse(kept.get("spatialtimber.studio.panel.right2")!), { open: true, width: 340, base: 340 });
+    assert.equal(panelOpenStored("right2", false), true);
+  } finally {
+    if (had) Object.defineProperty(globalThis, "localStorage", had);
+    else delete (globalThis as { localStorage?: unknown }).localStorage;
+  }
   const app = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
   assert.match(app, /panelsAtStart\(\{ brief: panelOpenStored\("left"\), options: panelOpenStored\("right2", false\), performance: panelOpenStored\("right"\) \}\)/);
   assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" slot="right2" title="Options" defaultOpen=\{false\} width=\{panelW\.options\} open=\{panels\.options\} onOpen=\{\(open\) => setPanels\(\(x\) => panelsAfter\(x, "options", open\)\)\}/);

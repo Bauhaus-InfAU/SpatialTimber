@@ -73,7 +73,7 @@ import { applyTheme, keepTheme, readTheme } from "../studio/theme";
 import type { Theme } from "../studio/theme";
 import { SidePanel } from "@spatialtimber/ui";
 import { PanelFoot } from "@spatialtimber/ui";
-import { PANEL_APP, panelOpenStored, panelWidth as sidePanelWidth, panelsAfter, panelsAtStart } from "../studio/panelFrame";
+import { PANEL_APP, keepPanelOpen, panelOpenStored, panelWidth as sidePanelWidth, panelsAfter, panelsAtStart } from "../studio/panelFrame";
 import { DesignBrief } from "./DesignBrief";
 import { SiteLayer, usePrefetch3d, useSiteView } from "../site/SiteLayer";
 import { focusSearch } from "../site/searchBus";
@@ -362,6 +362,12 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const briefOpen = panels.brief;
   const setBriefOpen = (open: boolean) => setPanels((x) => panelsAfter(x, "brief", open));
   const [panelW] = useState(() => { const vw = typeof window === "undefined" ? 1440 : window.innerWidth; return { left: sidePanelWidth("left", vw), right: sidePanelWidth("right", vw), options: sidePanelWidth("right2", vw) }; });
+  // a panel the rule folded is kept folded where ui keeps the panels, so a reload shows them as they were left
+  useEffect(() => {
+    keepPanelOpen("left", panels.brief, panelW.left);
+    keepPanelOpen("right2", panels.options, panelW.options);
+    keepPanelOpen("right", panels.performance, panelW.right);
+  }, [panels, panelW]);
   // IN93 (H328): opening the Building tab changes nothing on the canvas (no building mode, IN88's goes); the building
   // is edited in its layers (ui/LayerOverlay.tsx) over whatever step the canvas shows
   const expandBrief = () => setBriefOpen(true);
@@ -1468,7 +1474,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
             )}
             {siteView.mounted && <div className={`sn-scene${sceneHidden(shownView) ? " sn-off" : ""}`}><SiteLayer v={siteView} s={b} onFind={findBuilding} onPicked={p.say} step={step} editing={!!layer} citySite={step === "building" ? null : citySiteOf(opened.buildings)} design={opened.current ? `${opened.current}: ${aptIds.length} apartments${inUse.size ? `, ${inUse.size} with an interior` : ""}` : null} /></div>}
             {/* one plan across the four steps (R25, H294; studio/still.ts): both canvases stay mounted in one box, a step shows one */}
-            <div ref={stackRef} className="sn-stack" onDoubleClick={outline.onDoubleClick} onPointerDownCapture={(e) => (downAt.current = { x: e.clientX, y: e.clientY })} onClick={planClick}>
+            <div ref={stackRef} className="sn-stack" onDoubleClick={outline.onDoubleClick} onPointerDownCapture={(e) => (downAt.current = { x: e.clientX, y: e.clientY })} onClickCapture={planClick}>
               {/* H352: while she places her canvas draws no floor plan (none exists yet), only the slab under the stand-in;
                   while the options are scored, the first of them (studio/runStage.ts herDuringFloor) */}
               <BuildingCanvas hidden={!plans.her.on} meta={flipShown ? (restHere ? `${flipShown} · the best of ${b.options.length}` : `${flipShown} · ${scoredCount}`) : null} plain={step === "building" && !floorShow.option} readOnly={hasOutline} browse={herPreview || floorShow.option} s={b} shown={shown} chosen={floorShow.inUse ? ((herPreview && !outline.showInUse) || step === "building" ? null : opened.subdivision) : null} inUseFirst={floorShow.inUse && outline.showInUse} chosenId={opened.current} v3={siteView} say={p.say} floor={floorShown} standIn={floorNow?.id === "floor-place" ? { fraction: floorNow.fraction ?? 0 } : null} />
