@@ -118,7 +118,6 @@ import type { LiveFrame } from "../studio/live";
 import type { AptWait } from "../studio/runStage";
 import { supportSquares } from "../studio/supportSquares";
 import { sourceBadge } from "../studio/archive";
-import { Seal } from "./ArchiveCards";
 import { CANVAS_LAYERS } from "./canvasLayers";
 import { enterRetyping, settleEditor, useEditorApartment, useEditorHidden } from "./editor/EditorLayer";
 import { DoorMarkSvg, WallsContext, WallsSvg } from "./editor/PlanSvg";
@@ -219,7 +218,6 @@ function DesignCanvasDrawn({
   inContext,
   onAttach,
   onAccept,
-  onApprove,
   onShowCandidate,
   onOpenDesign,
   working,
@@ -265,8 +263,6 @@ function DesignCanvasDrawn({
   inContext: ReadonlySet<string>;
   onAttach: (id: string) => void;
   onAccept: (proposal: string) => void;
-  /** The architect approves a design of the list or takes the approval back (AR35) */
-  onApprove?: (proposal: string, approved: boolean) => void;
   onShowCandidate?: (apartment: string, proposal: string) => void;
   /** open the sheet of a design's job at that design (from the apartment's list of designs, AP20) */
   onOpenDesign?: (job: string, proposal: string) => void;
@@ -1722,7 +1718,6 @@ function DesignCanvasDrawn({
               return (
                 <div key={`acc${apt}`} className="sn-accept-tag sn-hit-ignore" style={{ left: at.x, top: at.y }}>
                   {sourceBadge(x.plan!.source) && <span className="sn-src-badge" title={x.plan!.source_line ?? undefined}>{sourceBadge(x.plan!.source)}</span>}
-                  <Seal a={x.plan!.approved} short />
                   {others.length > 1 &&
                     others.map((q) => {
                       const qk = q.proposal.split("/").pop()!;
@@ -1740,20 +1735,6 @@ function DesignCanvasDrawn({
                     </button>
                   )}
                 </div>
-              );
-            })}
-
-          {Object.entries(shown)
-            .filter(([apt, x]) => !x.proposal && !x.preview && x.accepted && designs[apt]?.accepted_approved)
-            .map(([apt]) => {
-              const p = placed[apt];
-              if (!p) return null;
-              const at = toScreen(p.top);
-              return (
-                <span key={`seal${apt}`} className="sn-seal-tag sn-hit-ignore" style={{ left: at.x, top: at.y }}>
-                  <Seal a={designs[apt]?.accepted_approved} short />
-                  {sourceBadge(designs[apt]?.accepted_source) && <span className="sn-src-badge">{sourceBadge(designs[apt]?.accepted_source)}</span>}
-                </span>
               );
             })}
 
@@ -1936,18 +1917,11 @@ function DesignCanvasDrawn({
                   </button>
                   <PlanFlags flags={r.flags} where="list" />
                   <span className="sn-drow-act">
-                    {r.seal && <span className="sn-seal" title={r.seal}><Icon name="seal" /></span>}
                     {r.accepted && <span className="sn-accepted"><Icon name="check" /> accepted</span>}
                     {!r.accepted && r.before && <span className="sn-drow-before" title="accepted before">earlier</span>}
                     {r.action && (
                       <button type="button" className="st-btn st-btn--sm st-btn--primary" onClick={() => onAccept(r.id)} title={r.action === "replace" ? `Replace the accepted design of ${listApt} with ${r.variant}` : `Accept ${r.variant} for ${listApt}`}>
                         {r.action === "replace" ? "Replace" : "Accept"}
-                      </button>
-                    )}
-                    {r.approve && onApprove && (
-                      <button type="button" className={r.approve.approved ? "sn-linkbtn sn-approve-link" : "sn-linkbtn sn-unapprove"} onClick={() => onApprove(r.id, r.approve!.approved)}
-                        title={r.approve.approved ? `Approve ${r.variant}: only your click sets it` : `Take back the approval of ${r.variant}`}>
-                        {r.approve.approved ? "approve" : "withdraw"}
                       </button>
                     )}
                     <button type="button" className="sn-linkbtn" onClick={() => onOpenDesign?.(r.job, r.id)} title={`Open the ${S.names.sheet} of ${r.job} at ${r.variant}`}>{S.names.sheet}</button>

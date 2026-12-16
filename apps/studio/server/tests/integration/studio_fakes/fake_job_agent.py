@@ -36,7 +36,7 @@ Its behaviour comes from `FAKE:<word>` tokens in the job's MESSAGE.md (the job's
 - reuse (H054, decision AP22; archive jobs): the fake runs the archive stand-in's search per apartment (as the job's
   tool `python tools/reuse.py` would, into `apts/<apt>/work/reuse/`, with the job's `conditions.json`,
   `project_designs.json` and the archive home of `tools/settings.json`) and: `reuse-copy` copies candidate 1 with its
-  `source` block; `reuse-claim` copies it and claims an approval in the block; `reuse-change` copies it, changes one cell
+  `source` block; `reuse-claim` copies it and adds a field `approved` of its own to the block (older agents wrote one; the studio drops it); `reuse-change` copies it, changes one cell
   and still claims `changed: false`; `reuse-ghost` writes its own plan with a `source` naming an archive drawing no
   candidate has; `reuse-forge` overwrites the tool's candidate 1 with its own plan (the wrapper's copy is not made) and
   places that. Except for `reuse-forge`, the fake keeps the copies the job's `reuse` wrapper keeps

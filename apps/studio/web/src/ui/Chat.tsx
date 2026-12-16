@@ -42,7 +42,7 @@ import { agentChoices, agentLine, jobsStamp, answerRequest, answerText, apartmen
 import { jobPictureUrl } from "../studio/urls";
 import type { AgentChoice } from "../studio/jobs";
 import { fmtCost } from "../design/model";
-import { ApprovalCardView, ArchiveCardView } from "./ArchiveCards";
+import { ArchiveCardView } from "./ArchiveCards";
 import { PartCardView } from "./PartCard";
 import { WindowCardView, useWindowCards } from "./WindowCards";
 import { DocumentsButton, DocumentsPanel } from "./DocumentsPanel";
@@ -346,9 +346,6 @@ function TurnView({
           {(t.archive ?? []).map((c) => (
             <ArchiveCardView key={c.id} card={c} busy={false} onAdd={(near) => void chat.archiveConfirm(c.id, near)} onDismiss={() => void chat.archiveDismiss(c.id)} />
           ))}
-          {(t.approvals ?? []).map((c) => (
-            <ApprovalCardView key={c.id} card={c} busy={false} onApprove={(d) => props.onApprove(d, true, c.id)} onNotNow={() => void chat.approvalDismiss(c.id)} />
-          ))}
           {(t.parts ?? []).map((c) => (
             <PartCardView key={c.id} card={c} busy={false} onAct={(a) => void chat.cardAct(c.id, a)} />
           ))}
@@ -414,8 +411,6 @@ type ChatProps = {
   /** what runs, in words, said in the header line in place of its own words (the step bar's run, IN76) */
   status?: string | null;
   buildContext: () => CanvasContext;
-  /** The architect's click on an approval card's Approve (AR35) */
-  onApprove: (design: string, approved: boolean, card?: string | null) => void;
   /** stores the comment still open on the canvas (a sketch being drawn, a text in a new comment's box) when the architect sends; the chat stores it first, attaches it to the message and then sends (studio/sendDraft.ts) */
   storeOpenComment?: StoreOpen;
   /** attach a comment to the next message as a chip */

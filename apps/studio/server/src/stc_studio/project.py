@@ -20,7 +20,7 @@ written atomically (a temporary file, then `os.replace`).
     jobs/J<n>/                           the jobs (WP2)
 
 `project.json`: `{format, version, id, name, created, updated, generator: {repo, commit}, buildings: [{id: "B1", created,
-from, building}], subdivisions: [{id, key, chosen, apartments, building: "B1", from}], current, building_in_use, next: {job, comment, card, archive_card, approval_card}}`.
+from, building}], subdivisions: [{id, key, chosen, apartments, building: "B1", from}], current, building_in_use, next: {job, comment, card, archive_card}}`.
 `building_in_use` and `current` are the design in use as one chain (H300, `in_use`): the building the user set last
 and the subdivision in use on it; a change of the building makes the new version the building in use with no
 subdivision in use, so Floor, Apartments and Walls show nothing until they are made again (the older subdivisions and
@@ -73,7 +73,7 @@ PREFIX = "/api/studio/"
 APT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$")
 SUB_RE = re.compile(r"^S[1-9][0-9]{0,5}$")
 VER_RE = re.compile(r"^B[1-9][0-9]{0,5}$")
-NEXT_PREFIX = {"job": "J", "comment": "C", "card": "O", "archive_card": "R", "approval_card": "V",   # R, V: ARCHIVE.md
+NEXT_PREFIX = {"job": "J", "comment": "C", "card": "O", "archive_card": "R",                         # R: ARCHIVE.md
                "sketch": "K", "upload": "U", "tool": "T", "note": "N",   # K, U, T, N: STEP2.md section 0
                "variant": "I",                                           # I: the interior variants (variants.py, H278)
                "check": "L"}                                             # L: the checks of criteria lines (criteria_checks.py, H343)
@@ -237,13 +237,13 @@ def outline_key(brief: dict) -> str:
 
 
 def next_id(p, kind: str) -> str:
-    """The next free id of `kind` (job J<n>, comment C<n>, card O<n>, archive card R<n>, approval card V<n>, sketch K<n>,
+    """The next free id of `kind` (job J<n>, comment C<n>, card O<n>, archive card R<n>, sketch K<n>,
     upload U<n>, tool card T<n>, research note N<n>, interior variant I<n>), counted in project.json."""
     if kind not in NEXT_PREFIX:
         raise ProjectError(f"unknown id kind {kind!r}")
     with LOCK:
         doc = load(p)
-        nx = dict({"job": 1, "comment": 1, "card": 1}, **(doc.get("next") or {}))   # R, V, K, U, T and N are added when first drawn
+        nx = dict({"job": 1, "comment": 1, "card": 1}, **(doc.get("next") or {}))   # R, K, U, T and N are added when first drawn
         n = int(nx.get(kind, 1))
         nx[kind] = n + 1
         save(p, dict(doc, next=nx))

@@ -9,7 +9,7 @@
 //   differs}]}]`, the report may be null, `details` are keyed by the whole proposal id.
 import type { FileId } from "../brief/model";
 import { anchorPlace } from "./anchor";
-import type { ApprovalCard, ArchiveCard } from "./archive";
+import type { ArchiveCard } from "./archive";
 import type { AptDesigns, ChatState, JobSheet, OptionCard, PartCard, Turn } from "./contract";
 import { designsMap } from "./contract";
 import { settingsCardOf } from "./settings";
@@ -110,12 +110,11 @@ export function normChat(raw: unknown, folder: string): ChatState {
     }
     const answers = refs.map(obj).filter((r) => r?.type === "answer").map((r) => String(r!.id));
     const archive = refs.map(obj).filter((r) => r?.type === "archive" && obj(r.archive)).map((r) => r!.archive as unknown as ArchiveCard);
-    const approvals = refs.map(obj).filter((r) => r?.type === "approval" && obj(r.approval)).map((r) => r!.approval as unknown as ApprovalCard);
     const research = refs.map(obj).filter((r) => r?.type === "research").map((r) => ({ id: String(r!.id), title: str(r!.title) ?? undefined }));
     const settings = refs.map(obj).filter((r) => r?.type === "settings").map((r) => settingsCardOf(r)).filter((x): x is SettingsCard => !!x);
     const parts = refs.map(obj).filter((r) => r?.type === "part" && obj(r.part_card)).map((r) => partCardOf(r!.part_card)).filter((x): x is PartCard => !!x);
     const windows = refs.map(obj).filter((r) => r?.type === "windows").map((r) => ({ id: str(r!.id), words: str(r!.words) ?? "" }));
-    return { ...(t as unknown as Turn), auto: !!t.auto, jobs, cards, answers, archive, approvals, research, settings, parts, ...(windows.length ? { windows } : {}) };
+    return { ...(t as unknown as Turn), auto: !!t.auto, jobs, cards, answers, archive, research, settings, parts, ...(windows.length ? { windows } : {}) };
   });
   const live = obj(c.live) as ChatState["live"];
   const rev = typeof c.settings_rev === "number" && Number.isInteger(c.settings_rev) ? c.settings_rev : null;
@@ -133,7 +132,6 @@ export function normDesigns(raw: unknown): Record<string, AptDesigns> {
     out[apt] = {
       ...(d as unknown as AptDesigns),
       accepted: acc ?? null,
-      accepted_approved: (obj(ao?.approved) as AptDesigns["accepted_approved"]) ?? null,
       accepted_source: (obj(ao?.source) as AptDesigns["accepted_source"]) ?? null,
     };
   }

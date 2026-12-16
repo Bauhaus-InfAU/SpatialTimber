@@ -35,12 +35,12 @@ A plan of an archive job that comes from a candidate of `python tools/reuse.py <
 
 ```json
 "source": {"kind": "archive", "fit": "outline", "drawing": "<drawing hash>", "pl_id": "<archive placement>",
-           "design": null, "sym": "mx", "changed": false, "approved": null,
+           "design": null, "sym": "mx", "changed": false,
            "provenance": {"model": "gpt-6-astra", "project": null, "brief": "A40-3S", "record": "C057", "time": "2026-10-10T..."}}
 ```
 
 - `kind`: `archive` (a drawing of the archive), `project` (a design of this project: `design` is its id, such as `J7/F2-03/A`) or `new`.
-- Copy the block as it is, also when you adapt the plan. The studio recomputes it after your turn from the tool's candidate files and the approvals it froze when the architect confirmed the job: `changed` is false only when your plan's cells, legend and doors equal the candidate's; `approved` is never taken from your file (only the architect approves a design, with a click). A block that names no candidate of your reuse runs is recorded as a new design.
+- Copy the block as it is, also when you adapt the plan. The studio recomputes it after your turn from the tool's candidate files: `changed` is false only when your plan's cells, legend and doors equal the candidate's. A block that names no candidate of your reuse runs is recorded as a new design.
 - A design report of such a plan may hold `conditions`: one entry per condition the tool left to judge (`judge`), `{"name": "judge", "state": "met" | "not met", "how": "one sentence: how you judged it"}`.
 - Plans of design jobs carry no `source` block.
 

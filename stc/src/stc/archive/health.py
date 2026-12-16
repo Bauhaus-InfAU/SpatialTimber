@@ -4,7 +4,7 @@
 fix}`: `severity` `info` (worth knowing), `fix` (a fix exists: `fix.by` `server`, an append-only step the studio can run
 on the architect's OK, or `orchestrator`, a step for the repository's orchestrator) or `stop` (something no tool should touch:
 The architect and the orchestrator look first). `fix.kind` names the step (`measure_placement`, `shape_measures`,
-`replay_addition`, `approval_verdict`, `withdraw_verdict`, `similar_index`, `link_near`, `commit`, `code_update`). A
+`replay_addition`, `similar_index`, `link_near`, `commit`, `code_update`). A
 finding's `id` is stable (the check and a hash of where), so a fix card can name it. Nothing is written: not the archive,
 not the cache, not git (`git --no-optional-locks`).
 
@@ -21,8 +21,7 @@ committed (files and lines the removal record names, AR37; fix by the orchestrat
 (stop). A verdict or lineage line that names a drawing the removal record (`tables/removed.jsonl`, `stc archive remove`)
 says was removed is stated, not dangling: one info finding counts them. With `project`: additions of the project's ledger (`archive.json`)
 missing from the archive (replay, by the server), its designs whose check under the project's current brief and files
-differs (info), project approvals in force without their archive verdict and withdrawn ones whose verdict still holds
-(fix by the server), approvals whose context changed while the design now fails a ticked criterion (info).
+differs (info).
 """
 from __future__ import annotations
 
@@ -77,8 +76,8 @@ def _fix(what: str, by: str, kind: str, **kw) -> dict:
 
 
 def check(home=None, project=None, *, recheck: bool = True) -> dict:
-    """The health check (module docstring). `project`: a studio project folder (its ledger `archive.json`, its
-    approvals `approvals.json` and its current brief). `recheck`: run the plan checker again on the designs added from
+    """The health check (module docstring). `project`: a studio project folder (its ledger `archive.json`
+    and its current brief). `recheck`: run the plan checker again on the designs added from
     studio projects (about a second each). Returns `{checked, counts, findings}`."""
     from .. import config
     home = Path(home) if home is not None else config.resolve_home(None).path
@@ -207,7 +206,7 @@ def _placements(rep: _Report, root: Path, occs, pls, vers: dict) -> None:
         if o.get("archive") != ADD.SOURCE_ARCHIVE or not o.get("shape_id"):
             continue
         if (o["hash"], o["shape_id"], o.get("sym") or "id") not in by_drawn and not _format2(root, o["hash"]):
-            rep.add("placements", "fix", f"the added occurrence {o['occ_id']} has no measured placement (step 6 of the addition "
+            rep.add("placements", "fix", f"the added occurrence {o['occ_id']} has no measured placement (step 5 of the addition "
                     "did not run or failed)", {"occ_id": o["occ_id"], "hash": o["hash"], "shape_id": o["shape_id"], "sym": o.get("sym")},
                     _fix("measure the placement into the archive", "server", "measure_placement",
                          key=[o["hash"], o["shape_id"], o.get("sym") or "id"], occ_id=o["occ_id"]))
@@ -490,7 +489,6 @@ def _project(rep: _Report, home: Path, root: Path, project: Path, occs, verdicts
     if lp.is_file():
         ledger = json.loads(lp.read_text(encoding="utf-8"))
     occ_ids = {o["occ_id"] for o in occs}
-    vids = {v["verdict_id"] for v in verdicts}
     near_children = {(l.get("child") or {}).get("hash") for l in lineage if l.get("relation") == ST.NEAR}
     for a in ledger.get("additions") or []:
         if a.get("status") in ("left_out", "refused") or not a.get("hash"):
@@ -498,8 +496,6 @@ def _project(rep: _Report, home: Path, root: Path, project: Path, occs, verdicts
         miss = []
         if a.get("occ_id") and a["occ_id"] not in occ_ids:
             miss.append("occurrence")
-        if a.get("verdict_id") and a["verdict_id"] not in vids:
-            miss.append("approval verdict")
         if a.get("lineage") and a["hash"] not in near_children:
             miss.append("near-duplicate link")
         if not (root / Store.drawing_rel(a["hash"])).is_file():
@@ -509,33 +505,6 @@ def _project(rep: _Report, home: Path, root: Path, project: Path, occs, verdicts
                     f"{', '.join(miss)} is not in the archive", {"design": a.get("design"), "card": a.get("card"), "missing": miss},
                     _fix("write the addition again from the ledger (the same bytes)", "server", "replay_addition", design=a.get("design"),
                          card=a.get("card")))
-    # project approvals against the archive's verdicts
-    ap = {}
-    af = project / "approvals.json"
-    if af.is_file():
-        ap = json.loads(af.read_text(encoding="utf-8"))
-    latest = {}
-    for e in ap.get("entries") or []:
-        latest[e.get("design")] = e
-    eff = ST.approvals(home)
-    withdrawn = {v.get("refers_to") for v in verdicts if v.get("kind") == ST.WITHDRAWS}
-    mine = defaultdict(list)
-    for v in verdicts:
-        if v.get("kind") != ST.APPROVED or v["verdict_id"] in withdrawn:
-            continue
-        s0 = (v.get("sources") or [{}])[0]
-        if (s0.get("project") or {}).get("path_sha256") == psha:
-            mine[s0.get("design")].append(v)
-    for design, e in sorted(latest.items(), key=lambda kv: str(kv[0])):
-        h = e.get("drawing")
-        in_arch = bool(h) and (root / Store.drawing_rel(h)).is_file()
-        if e.get("approved") and in_arch and not mine.get(design):
-            rep.add("approvals", "fix", f"the project approval of {design} has no verdict in the archive, where its drawing is",
-                    {"design": design, "hash": h}, _fix("write the approval verdict", "server", "approval_verdict", design=design, hash=h))
-        if not e.get("approved") and mine.get(design):
-            rep.add("approvals", "fix", f"the approval of {design} was withdrawn in the project but its archive verdict still holds",
-                    {"design": design, "verdicts": [v["verdict_id"] for v in mine[design]]},
-                    _fix("write the withdrawal", "server", "withdraw_verdict", design=design, verdicts=[v["verdict_id"] for v in mine[design]]))
     if not recheck:
         return
     # checks under the project's current brief and files
@@ -549,7 +518,6 @@ def _project(rep: _Report, home: Path, root: Path, project: Path, occs, verdicts
         cur["zones.md"] = zp.read_text(encoding="utf-8")
     if len([k for k in cur if k != "zones.md"]) < 4:
         return
-    files_sha = hashlib.sha256(json.dumps(cur, sort_keys=True).encode("utf-8")).hexdigest()
     for o in occs:
         if not ST.is_studio_occurrence(o) or (o.get("project") or {}).get("path_sha256") != psha:
             continue
@@ -562,17 +530,10 @@ def _project(rep: _Report, home: Path, root: Path, project: Path, occs, verdicts
             got = None
         if got is None:
             continue
-        now, logged, c = got
+        now, logged, _c = got
         if now != logged:
             rep.add("project_rechecks", "info", f"{st_.get('design')} is checked differently under the project's current brief: "
                     f"logged {logged}, now {now} (the brief changed)", {"design": st_.get("design"), "logged": logged, "now": now})
-        e = latest.get(st_.get("design"))
-        ctx = (e or {}).get("context") or {}
-        failed_ticked = [x["id"] for x in c["lines"] if x["file"] == "criteria" and x["covered"] and x["verdict"] == "not met"]
-        if e and e.get("approved") and (ctx.get("files_sha256") not in (None, files_sha) or ctx.get("rule_set") not in (None, "base-2026-10-13")) \
-                and failed_ticked:
-            rep.add("approval_context", "info", f"{st_.get('design')} was approved under other files or rules and now fails "
-                    f"{', '.join(failed_ticked)}", {"design": st_.get("design"), "failed": failed_ticked})
 
 
 def text(res: dict) -> str:

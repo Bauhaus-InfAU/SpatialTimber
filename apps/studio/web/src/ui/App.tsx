@@ -701,13 +701,6 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     void p.refresh();
     void comments.reload();
   };
-  // The architect's click approves a design or takes the approval back (AR35): a button of the sheet or the designs list, or
-  // the Approve of an approval card in the chat
-  const approve = async (design: string, approved: boolean, card?: string | null) => {
-    await designs.approve(design, approved, card);
-    void sh.reload();
-    void chat.reload();
-  };
 
   // ── the walls jobs propose (step 3): the cards, the view over the plan, Accept and Not now ──
   const walls = useWallsCards(folder, jobs.jobs);
@@ -1528,7 +1521,6 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
                 inContext={inContext}
                 onAttach={onAttach}
                 onAccept={(id) => void accept([id])}
-                onApprove={(id, approved) => void approve(id, approved)}
                 onShowCandidate={(apt, proposal) => setCandidates((c) => ({ ...c, [apt]: proposal }))}
                 onOpenDesign={openDesign}
                 working={workingByApartment(jobs.jobs, ws.current)}
@@ -1639,7 +1631,6 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
                 }}
                 storeOpenComment={storeOpenComment}
                 onAttachComment={onAttach}
-                onApprove={(dd, approved, card) => void approve(dd, approved, card)}
                 onUndoSettings={undoSetting}
                 walls={{ cards: walls.cards, render: renderWallsCard }}
                 open={talkOpen}
@@ -1696,7 +1687,6 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
               onShowPlan={showPlan}
               onAccept={(ids) => void accept(ids)}
               onAcceptAll={(job) => void acceptAll(job)}
-              onApprove={(id, approved) => void approve(id, approved)}
               designs={designs.map}
               typeOf={(apt) => opened?.subdivision?.apartments.find((x) => x.id === apt)?.typeName ?? null}
               walls={

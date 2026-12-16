@@ -1,15 +1,14 @@
-// Reuse, approval and the archive on the page (AP22, AR34, AR35; src/studio/archive.ts, ARCHIVE.md 5.4), on
-// answers in the shapes the server gives (designs.py, sheet.py, chat.py with archive_add.py and approvals.py): the
-// Approve button only on designs with measures, its seal and the withdrawal; the source chip and "mirrored" in the
-// designs list; the sheet's source line and conditions table, and the conditions among the inputs; the archive card's
-// rows with each near duplicate's tick unticked by default and Add sending only the ticked ones; the approval card's
-// button calling design_approve with the card; the direct placement's label.
+// Reuse and the archive on the page (AP22, AR34; src/studio/archive.ts, ARCHIVE.md 5.4), on answers in the shapes
+// the server gives (designs.py, sheet.py, chat.py with archive_add.py): the source chip and "mirrored" in the designs
+// list; the sheet's source line and conditions table, and the conditions among the inputs; the archive card's rows with
+// each near duplicate's tick unticked by default and Add sending only the ticked ones; the direct placement's label.
+// Answers of stored older data may still carry the fields of the approval of designs (removed): they are ignored.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { api } from "../src/api";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { addBody, addSummary, approveAction, archiveTag, cameFrom, canAdd, cardStateText, checkBody, checkCounts, checkHeading, checkSentence, checkWords, conditionRows, conditionsText, footLine, inArchiveText, nearRows, rowWords, sealText, sourceBadge, sourceChip, variantOf } from "../src/studio/archive";
+import { addBody, addSummary, archiveTag, cameFrom, canAdd, cardStateText, checkBody, checkCounts, checkHeading, checkSentence, checkWords, conditionRows, conditionsText, footLine, inArchiveText, nearRows, rowWords, sourceBadge, sourceChip, variantOf } from "../src/studio/archive";
 import type { ArchiveCard, ArchiveRow, ArchiveStatus } from "../src/studio/archive";
 import { ArchiveCheck } from "../src/ui/ArchiveAdd";
 import type { ArchiveAsk } from "../src/ui/ArchiveAdd";
@@ -20,35 +19,26 @@ import { agentChoices, agentLabel, KIND_LABEL, PLACER_LABEL } from "../src/studi
 import { normChat, normDesigns, normSheet } from "../src/studio/normalize";
 import { inputsModel } from "../src/studio/sheet";
 
-const MARTIN = { by: "the architect", at: "2026-10-18T10:02:11", via: "button" };
+// what older stored data carried for an approved design: the page ignores it
+const OLD_APPROVAL = { by: "the architect", at: "2026-10-18T10:02:11", via: "button" };
 const row = (id: string, o: Record<string, unknown> = {}) => {
   const [job, , letter] = id.split("/");
   return { id, job, letter, variant: `${job}-${letter}`, title: `Title of ${job}`, kind: "archive", agent: { name: "placer", model: "none" },
     finished: "2026-10-18T10:00:00", concept: null, verdict: null, valid: true, furniture_score: 70, picture: null, accepted: false,
-    accepted_before: [], fits: true, why: null, measured: true, approved: null, source: null, ...o };
+    accepted_before: [], fits: true, why: null, measured: true, source: null, ...o };
 };
 
-test("the Approve button only on designs with measures; the seal; the same button withdraws", () => {
-  assert.equal(approveAction({ measured: false, approved: null }), null);
-  assert.equal(approveAction({ approved: null }), null);
-  assert.deepEqual(approveAction({ measured: true, approved: null }), { label: "Approve", approved: true });
-  assert.deepEqual(approveAction({ measured: true, approved: MARTIN }), { label: "Withdraw approval", approved: false });
-  assert.equal(sealText(null), null);
-  assert.match(sealText(MARTIN)!, /^Approved, 18 Oct/);
-  assert.match(sealText({ ...MARTIN, where: "archive" })!, /in the archive/);
-});
-
-test("the designs list: seal, approve or withdraw, the source chip and mirrored", () => {
+test("the designs list: the source chip and mirrored; no seal and no approve, also on older data that carries an approval", () => {
   const ans = {
     subdivision: "S2",
     apartments: {
       "F1-02": {
-        accepted: { proposal: "J3/F1-02/A", at: "2026-10-18T11:00:00", outline_key: "k", approved: MARTIN, source: { kind: "archive" } },
+        accepted: { proposal: "J3/F1-02/A", at: "2026-10-18T11:00:00", outline_key: "k", approved: OLD_APPROVAL, source: { kind: "archive" } },
         drawing: null, fits: true, outline_key: "k", history: [], proposals: [], working: [],
         designs: [
           row("J5/F1-02/A", { source: { kind: "project", design: "J1/F1-06/A", variant: "J1-A", subdivision: "S1", sym: "mx", mirrored: true, changed: false } }),
           row("J4/F1-02/A", { source: { kind: "archive", drawing: "dz1-abc", sym: "id", mirrored: false, changed: true, provenance: { model: "gpt-6-astra", brief: "T2-core", record: "R057" } } }),
-          row("J3/F1-02/A", { accepted: true, approved: MARTIN, source: null }),
+          row("J3/F1-02/A", { accepted: true, approved: OLD_APPROVAL, source: null }),
           row("J2/F1-02/A", { measured: false }),
         ],
       },
@@ -56,15 +46,15 @@ test("the designs list: seal, approve or withdraw, the source chip and mirrored"
   };
   const m = normDesigns(ans);
   assert.equal(m["F1-02"].accepted, "J3/F1-02/A");
-  assert.deepEqual(m["F1-02"].accepted_approved, MARTIN);
+  assert.ok(!("accepted_approved" in m["F1-02"]));
+  assert.equal(m["F1-02"].accepted_source!.kind, "archive");
   const rows = designRows(m["F1-02"], null, "F1-02");
   assert.equal(rows[0].source!.text, "from J1-A (S1), mirrored");
   assert.match(rows[0].source!.title, /From this project: J1\/F1-06\/A, unchanged/);
   assert.equal(rows[1].source!.text, "from the archive, adapted");
   assert.match(rows[1].source!.title, /gpt-6-astra, T2-core, R057/);
   assert.equal(rows[2].source, null);
-  assert.deepEqual(rows.map((r) => !!r.seal), [false, false, true, false]);
-  assert.deepEqual(rows.map((r) => r.approve?.label ?? null), ["Approve", "Approve", "Withdraw approval", null]);
+  for (const r of rows) assert.ok(!("seal" in r) && !("approve" in r));
   assert.equal(sourceBadge(ans.apartments["F1-02"].designs[0].source as never), "J1-A · S1");
   assert.equal(sourceBadge({ kind: "archive" }), "archive");
   assert.equal(sourceBadge({ kind: "new" }), null);
@@ -79,13 +69,12 @@ test("the sheet: source line, conditions table, conditions among the inputs", ()
         kind: "archive",
         plans: [
           {
-            proposal: "J5/F1-02/A", apartment: "F1-02", job: "J5", measured: true, approved: null, picture: "plans/F1-02/A.png",
+            proposal: "J5/F1-02/A", apartment: "F1-02", job: "J5", measured: true, picture: "plans/F1-02/A.png",
             source: { kind: "project", design: "J1/F1-06/A", variant: "J1-A", subdivision: "S1", changed: false },
             source_line: "From this project: J1 F1-06 A in S1, unchanged.",
             conditions: [
               { name: "measure apartment-furniture-score", state: "met", value: 92, why: null, judged: null },
               { name: "judge", state: "judge", value: "bright", why: "the tools cannot evaluate this", judged: { state: "met", how: "the living room has two windows" } },
-              { name: "approved", state: "not met", value: false, why: null, judged: null },
             ],
           },
         ],
@@ -103,19 +92,19 @@ test("the sheet: source line, conditions table, conditions among the inputs", ()
   assert.deepEqual(t.map((r) => [r.name, r.state, r.tone]), [
     ["measure apartment-furniture-score", "met", "ok"],
     ["judge", "judged by the agent: met", "ok"],
-    ["approved", "not met", "no"],
   ]);
   assert.match(t[1].detail, /two windows/);
   assert.deepEqual(conditionRows([{ name: "judge", state: "judge", why: "only the agent" }]).map((r) => r.state), ["left to the agent"]);
   const f = inputsModel(sh).fields.find((x) => x.k === "Conditions")!;
-  assert.match(f.v, /from this project; exactly the same outline; approved only; apartment-furniture-score at least 90; "bright" \(judged by the agent\); asks you before adapting/);
+  // `approved: true` among the conditions of an older stored job says nothing on the page
+  assert.match(f.v, /from this project; exactly the same outline; apartment-furniture-score at least 90; "bright" \(judged by the agent\); asks you before adapting/);
   assert.equal(conditionsText({}), null);
 });
 
 const CARD = {
   id: "R1", type: "archive", kind: "add", turn: 3, state: "open", note: "add floor 1", job: null, confirmed: null, results: [], problems: [],
   rows: [
-    { design: "J1/F1-02/A", apartment: "F1-02", job: "J1", letter: "A", variant: "J1-A", status: "new", picture_url: "/api/studio/card_picture?card=R1&key=J1-F1-02-A", approved: MARTIN, near: null },
+    { design: "J1/F1-02/A", apartment: "F1-02", job: "J1", letter: "A", variant: "J1-A", status: "new", picture_url: "/api/studio/card_picture?card=R1&key=J1-F1-02-A", approved: OLD_APPROVAL, near: null },
     { design: "J1/F1-04/A", apartment: "F1-04", job: "J1", letter: "A", variant: "J1-A", status: "exact", near: null },
     { design: "J1/F1-05/A", apartment: "F1-05", job: "J1", letter: "A", variant: "J1-A", status: "near", near: { hash: "dz1-x", agreement: 0.9123, approved: null, picture_url: "/api/studio/card_picture?card=R1&key=J1-F1-05-A.near" } },
     { design: "J1/F1-07/A", apartment: "F1-07", job: "J1", letter: "A", variant: "J1-A", status: "refused", why: "the plan is in polygon form (no cells)", near: null },
@@ -127,7 +116,7 @@ test("the archive card: four row kinds, the near duplicate's tick unticked, Add 
     cards: [{ type: "archive", id: "R1", archive: CARD }, { type: "approval", id: "V1", approval: { id: "V1", turn: 3, state: "open", rows: [{ design: "J1/F1-02/A", apartment: "F1-02", job: "J1", variant: "J1-A" }] } }] }] }, "C:/p");
   const t = chat.turns[0];
   assert.equal(t.archive!.length, 1);
-  assert.equal(t.approvals!.length, 1);
+  assert.ok(!("approvals" in t), "an approval card of an older stored chat is not read");
   assert.deepEqual(t.cards, []);
   const c = t.archive![0] as ArchiveCard;
   assert.deepEqual(c.rows.map((r) => rowWords(r)), [
@@ -149,7 +138,7 @@ test("the archive card: four row kinds, the near duplicate's tick unticked, Add 
   assert.match(cardStateText({ ...c, state: "failed", results: [{ status: "new", problems: ["step 6 (measures): boom"] }] })!, /step 6 \(measures\): boom/);
 });
 
-test("Add and the approval card call the server with exactly the ticked ids and the card", async () => {
+test("Add calls the server with exactly the ticked ids and the card", async () => {
   const sent: { url: string; body: unknown }[] = [];
   const real = globalThis.fetch;
   globalThis.fetch = (async (url: string, init?: { body?: string }) => {
@@ -158,16 +147,12 @@ test("Add and the approval card call the server with exactly the ticked ids and 
   }) as typeof fetch;
   try {
     await api.archiveConfirm("C:/p", "R1", addBody(CARD as ArchiveCard, new Set(["J1/F1-05/A"])).near);
-    await api.designApprove("C:/p", "J1/F1-02/A", true, "V1");
-    await api.designApprove("C:/p", "J1/F1-02/A", false);
-    await api.approvalDismiss("C:/p", "V1");
   } finally {
     globalThis.fetch = real;
   }
-  assert.deepEqual(sent.map((s) => s.url.split("/").pop()), ["archive_confirm", "design_approve", "design_approve", "approval_dismiss"]);
+  assert.deepEqual(sent.map((s) => s.url.split("/").pop()), ["archive_confirm"]);
   assert.deepEqual(sent[0].body, { folder: "C:/p", card: "R1", near: ["J1/F1-05/A"] });
-  assert.deepEqual(sent[1].body, { folder: "C:/p", design: "J1/F1-02/A", approved: true, card: "V1" });
-  assert.deepEqual(sent[2].body, { folder: "C:/p", design: "J1/F1-02/A", approved: false });
+  assert.ok(!("designApprove" in api) && !("approvalDismiss" in api));
 });
 
 test("the direct placement's label and the archive check's kind", () => {
@@ -288,14 +273,14 @@ test("the page asks the server itself: archive_ask with the designs, archive_sta
   assert.match(sent[2].url, /archive_card\?folder=C%3A%2Fp&card=R3$/);
 });
 
-test("the design sheet: a design approved before keeps its button to take the approval back, any other gets the archive's line (In the archive, or the one button Add to archive); no offer to approve on the sheet", () => {
+test("the design sheet: every design gets the archive's line (In the archive, or the one button Add to archive); no seal, no approve, no withdraw anywhere on the page", () => {
   const sheet = src("ui/JobSheet.tsx");
-  assert.equal([...sheet.matchAll(/\.approved \? <ApproveButton .*?\/> : <SheetArchive /g)].length, 2, "the plan card and the plan's details");
-  assert.equal([...sheet.matchAll(/<ApproveButton /g)].length, 2, "nowhere else");
+  assert.equal([...sheet.matchAll(/&& <SheetArchive /g)].length, 2, "the plan card and the plan's details");
+  assert.equal([...sheet.matchAll(/<SheetArchive /g)].length, 2, "nowhere else, and under no other condition than the job being done");
   const add = src("ui/ArchiveAdd.tsx");
   assert.match(add, />Add to archive<\/button>/);
   assert.match(add, /if \(status\.in_archive\) return <span className="sn-inarchive">\{inArchiveText\(status\)\}<\/span>;/);
   assert.ok(!/review/i.test(add) && !/checkbox/.test(add));
-  // the button that withdraws is as it was
-  assert.deepEqual(approveAction({ measured: true, approved: MARTIN }), { label: "Withdraw approval", approved: false });
+  for (const f of ["ui/JobSheet.tsx", "ui/DesignCanvas.tsx", "ui/ArchiveCards.tsx", "ui/ArchiveAdd.tsx", "ui/Chat.tsx", "ui/App.tsx", "studio/archive.ts", "studio/apartment.ts", "studio/normalize.ts", "api.ts", "styles/table.css"])
+    assert.ok(!/approv|withdraw|\bseal/i.test(src(f)), f);
 });

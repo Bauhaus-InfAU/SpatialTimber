@@ -31,11 +31,10 @@ job. The runs of the agent are the steps `agent`, `agent.2`, ... with their logs
 
 Reuse (decision AP22, ARCHIVE.md section 1.6): every plan of an `archive` job gets its `source` block
 recomputed here, after the agent's turn and before a review or the measures, from the candidate files of its apartment
-(`agent/apts/<apt>/**/*.candidate.json`), the plan and the approvals frozen at confirm (`frozen/`, outside the agent's
+(`agent/apts/<apt>/**/*.candidate.json`), the plan and what was frozen at confirm (`frozen/`, outside the agent's
 reach): `changed` is false only when the plan's cells, legend and doors equal the placed candidate's and its drawing
 the candidate is one the job's reuse tool wrote (the copies its wrapper keeps in `frozen/candidates/`, out of the
-agent's reach; the direct placement's own folder for the placer); `approved` comes from the frozen approvals, never from
-the agent's file; a `source` naming no such candidate becomes `new` (its `adapted_from` kept). When the agent changed
+agent's reach; the direct placement's own folder for the placer); a `source` naming no such candidate becomes `new` (its `adapted_from` kept). When the agent changed
 its tools or their settings (`frozen/tools.json`), the run lists it as a problem and no plan of the job keeps a source. A plan of a design job carries no `source`. An `archive_check` job
 first runs the archive's health check (read only) into `result/health.json` (a copy in the agent's folder).
 
@@ -585,28 +584,16 @@ def recompute_source(d: Path, job: dict, run: dict, apt: str, k: str, plan: dict
     if base is None:
         if claimed and claimed.get("kind") in ("archive", "project"):
             run["problems"].append(f"plans/{apt}/{k}: its source names no candidate of this job's reuse runs; it is recorded as a new design")
-        return {"kind": "new", "adapted_from": plan.get("adapted_from"), "changed": None, "approved": None}
+        return {"kind": "new", "adapted_from": plan.get("adapted_from"), "changed": None}
     src = json.loads(json.dumps(base["source"]))
     src["candidate"] = base.get("id")
     changed = not _same_plan(plan, base["plan"])
-    frozen = Q.load(d / "frozen" / "approvals.json") or {}
     if src.get("kind") == "project" and not any(isinstance(x, dict) and x.get("id") == src.get("design")
                                                 for x in Q.load(d / "frozen" / "project_designs.json") or []):
         run["problems"].append(f"plans/{apt}/{k}: its candidate names {src.get('design')}, which is no design of the project at confirm; "
                                "it is recorded as a new design")
-        return {"kind": "new", "adapted_from": plan.get("adapted_from"), "changed": None, "approved": None}
+        return {"kind": "new", "adapted_from": plan.get("adapted_from"), "changed": None}
     src["changed"] = changed
-    approved = None
-    if not changed and src.get("kind") == "project":
-        a = (frozen.get("project") or {}).get(src.get("design"))
-        approved = dict(a, where="project") if isinstance(a, dict) else None
-    elif not changed and src.get("kind") == "archive":
-        v = (frozen.get("archive") or {}).get(src.get("drawing"))
-        if isinstance(v, dict):
-            approved = {"by": v.get("who") or v.get("by") or "the architect", "at": v.get("when") or v.get("at"), "where": "archive"}
-        elif v:
-            approved = {"by": "the architect", "at": None, "where": "archive"}
-    src["approved"] = approved
     if changed and plan.get("adapted_from") is None:
         src["adapted_from"] = base.get("id")
     return src

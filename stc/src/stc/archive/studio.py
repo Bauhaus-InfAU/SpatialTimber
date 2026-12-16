@@ -1,5 +1,4 @@
-"""Designs of studio projects added to the archive, and approvals (ARCHIVE.md sections 2 and 3; decisions AR34,
-AR35, AR36).
+"""Designs of studio projects added to the archive (ARCHIVE.md section 3; decisions AR34, AR36).
 
 - `drawing_hash(brief, plan)`: the archive identity of a plan (`dz1` hash in the canonical frame of the apartment's
   outline key, the symmetry `sym` that maps the stored drawing onto the plan as drawn, the `sh1` shape id of the brief
@@ -9,8 +8,8 @@ AR35, AR36).
   an earlier new design of the same card) or `refused`, with the look-alikes.
 - `add_designs(home, items, near_ok, confirmed_at)`: the append of section 3.2, design by design: the shape (step 1), the
   blobs (2), the drawing and its occurrence through `stc.archive.add` (3), the `near_duplicate_of` lineage line when
-  The architect ticked it (4), the approval verdict when the design's project approval is in force (5), the occurred placement
-  measured into the committed archive (6). Every write is keyed or content-addressed, so a second run with the same
+  The architect ticked it (4), the occurred placement
+  measured into the committed archive (5). Every write is keyed or content-addressed, so a second run with the same
   inputs writes nothing; no clock is read (the times come from the items and `confirmed_at`).
 - Plans with open pieces of wall or free-standing walls (drawing format 2, docs/open_walls.md) are added as the archive
   import writes them (decision IN90, H324; `refill_import.drawing_record`, `placed`, `recompute_hash`, `_add`): format 2,
@@ -19,8 +18,6 @@ AR35, AR36).
   tools'. The look-alike search compares room types cell by cell, so it reads both formats. A format-1 plan is written
   byte for byte as before. The occurrence records the effective rule set the design's check was judged by
   (`design_ruleset`: the model's rule set with the ticks of the job's criteria, or the older set an older check names).
-- `approve`, `withdraw`, `approvals`: the archive's approval verdicts (`kind` `approved`, `level` `drawing`; a withdrawal
-  is a `withdraws` line), written only by the server on the architect's click (AR35).
 
 Every write goes through `stc.archive.store` under the archive lock: files are written once, table lines are appended
 only for new keys; nothing in the archive is changed or removed. AR36: the libraries of B30-3S and A40-3S never offer a
@@ -28,7 +25,6 @@ drawing all of whose occurrences come from studio projects (`is_studio_occurrenc
 """
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 
@@ -42,10 +38,7 @@ TOL = 1e-12
 ROOT = "studio-next"             # the `root` of verdict sources and the brief id prefix (archive data: the studio's
                                  # name before rebuild R7, kept)
 SHAPE_ROOT = "studio-next project"
-APPROVED = "approved"
-WITHDRAWS = "withdraws"
 NEAR = "near_duplicate_of"
-VERDICTS = "tables/verdicts.jsonl"
 LINEAGE = "tables/lineage.jsonl"
 MEASURE_RUN_KIND = "studio_add"
 BLOB_FORMAT = "studio-next-blob@1"
@@ -269,7 +262,7 @@ def drawing_hash(brief, plan) -> dict:
 # ------------------------------------------------------------------------------------------------- the archive ---
 
 class _View:
-    """What precheck and add need from the archive, read once (drawn originals by outline key, occurrences, approvals);
+    """What precheck and add need from the archive, read once (drawn originals by outline key, occurrences);
     `note_new` keeps the designs added in this call."""
 
     def __init__(self, home):
@@ -277,7 +270,6 @@ class _View:
         self.root = ADD.archive_root(self.home)
         self._by_key: dict[str, list[dict]] | None = None
         self._occ: dict[str, list[dict]] | None = None
-        self._appr: dict | None = None
         self._added: dict[str, dict] = {}
         self._index: dict = {}
 
@@ -316,11 +308,6 @@ class _View:
             self._occ = out
         return self._occ
 
-    def approvals(self) -> dict:
-        if self._appr is None:
-            self._appr = approvals(self.home)
-        return self._appr
-
     def provenance(self, h: str) -> dict | None:
         occs = self.occurrences.get(h) or []
         if not occs:
@@ -339,7 +326,6 @@ class _View:
 
     def forget_tables(self) -> None:
         self._occ = None
-        self._appr = None
         self._index.pop("pairs", None)
 
 
@@ -390,7 +376,6 @@ def _check_one(v: _View, it: dict, card: list[dict]) -> dict:
     key = rec["outline_key"]
     W, H, _cells, syms = outline_syms(key)
     mine = type_labels(prep["layout"], W, H)
-    appr = v.approvals()
     near = []
     for doc in v.by_key(key):
         if doc["hash"] == h:
@@ -401,7 +386,7 @@ def _check_one(v: _View, it: dict, card: list[dict]) -> dict:
         if ag >= THRESHOLD - TOL:
             occs = v.occurrences.get(doc["hash"]) or []
             near.append({"hash": doc["hash"], "agreement": round(ag, 6), "apt_type": doc.get("apt_type"),
-                         "approved": _verdict_summary(appr.get(doc["hash"])), "provenance": v.provenance(doc["hash"]),
+                         "provenance": v.provenance(doc["hash"]),
                          "layout": _placed_on_plan(doc, s, prep), "design": None,
                          "_oldest": (occs[0].get("time") or "~") if occs else "~"})
     for c in card:
@@ -409,10 +394,10 @@ def _check_one(v: _View, it: dict, card: list[dict]) -> dict:
             continue
         ag, s = agreement(mine, c["labels"], W, H, syms)
         if ag >= THRESHOLD - TOL:
-            near.append({"hash": c["hash"], "agreement": round(ag, 6), "apt_type": c["apt_type"], "approved": None,
+            near.append({"hash": c["hash"], "agreement": round(ag, 6), "apt_type": c["apt_type"],
                          "provenance": {"design": c["design"], "card": True}, "layout": _placed_on_plan(c["record"], s, prep),
                          "design": c["design"], "_oldest": "~~"})
-    near.sort(key=lambda x: (-x["agreement"], x["approved"] is None, x["_oldest"], x["hash"]))
+    near.sort(key=lambda x: (-x["agreement"], x["_oldest"], x["hash"]))
     for x in near:
         x.pop("_oldest", None)
     if near:
@@ -439,8 +424,8 @@ def _public(r: dict) -> dict:
 
 def precheck(home, items) -> list[dict]:
     """Read only. Per design (in order) `{design, status: new | exact | near | refused, hash, sym, shape_id, shape_new,
-    near: [{hash, agreement, apt_type, approved, provenance, layout, design}], why}`. `near` holds up to three look-alikes,
-    best first (highest agreement; ties: approved first, then the oldest occurrence); an earlier new or near design of the
+    near: [{hash, agreement, apt_type, provenance, layout, design}], why}`. `near` holds up to three look-alikes,
+    best first (highest agreement; ties: the oldest occurrence first); an earlier new or near design of the
     same card counts like an archive drawing (its `design` named). Items: ARCHIVE.md section 5.3 (`design`, `brief`,
     `plan` as dicts or paths, ...)."""
     v = _View(home)
@@ -457,90 +442,6 @@ def _card_entry(it: dict, r: dict) -> dict:
     prep = r["_prep"]
     return {"design": it.get("design"), "hash": r["hash"], "outline_key": prep["record"]["outline_key"], "shape_id": r["shape_id"],
             "labels": r.get("_labels"), "apt_type": prep["record"].get("apt_type"), "record": prep["record"]}
-
-
-# --------------------------------------------------------------------------------------------------- approvals ---
-
-def _verdict_summary(v: dict | None) -> dict | None:
-    if not v:
-        return None
-    src = (v.get("sources") or [{}])[0]
-    return {"verdict_id": v["verdict_id"], "by": v.get("who"), "at": v.get("when"), "where": "archive",
-            "project": (src.get("project") or {}).get("name"), "design": src.get("design")}
-
-
-def approvals(home) -> dict:
-    """{drawn hash: the effective approval verdict}: the latest `approved` verdict on the drawing (by `when`, then id) that
-    no `withdraws` line refers to. Moved versions (AR24) are not mapped here; readers map a moved version to its
-    original (`stc.evals.status`)."""
-    vs = _jsonl(_root(home) / VERDICTS)
-    withdrawn = {v.get("refers_to") for v in vs if v.get("kind") == WITHDRAWS and v.get("refers_to")}
-    out: dict[str, dict] = {}
-    for v in vs:
-        t = v.get("target") or {}
-        if v.get("kind") != APPROVED or t.get("level") != "drawing" or v["verdict_id"] in withdrawn:
-            continue
-        cur = out.get(t.get("hash"))
-        if cur is None or (v.get("when") or "", v["verdict_id"]) > (cur.get("when") or "", cur["verdict_id"]):
-            out[t["hash"]] = v
-    return out
-
-
-def verdict_id(drawing: str, project_sha: str, design: str, at: str) -> str:
-    return "AV-" + hashlib.sha256(f"{drawing}|{project_sha}|{design}|{at}".encode("utf-8")).hexdigest()[:16]
-
-
-def approve(home, drawing_hash: str, approval: dict, sources: list[dict]) -> str:
-    """Append the approval verdict of ARCHIVE.md section 2 for a drawn drawing of the archive and return its id (the same
-    id again writes nothing). `approval`: `{by, at, note?, occ_id?}` (`by` and `at` required); `sources`: `[{root:
-    "studio-next", project: {name, path_sha256}, design, via, context}]`. Written only by the server on the architect's click
-    (AR35)."""
-    root = _root(home)
-    if not (approval or {}).get("by") or not (approval or {}).get("at"):
-        raise StudioError("an approval needs `by` and `at`")
-    if approval.get("approved") is False:
-        raise StudioError("an approval with approved false is a withdrawal: use withdraw()")
-    if not (root / Store.drawing_rel(drawing_hash)).is_file():
-        raise StudioError(f"drawing {drawing_hash} is not in the archive")
-    src = list(sources or [])
-    if not src or not (src[0].get("project") or {}).get("path_sha256") or not src[0].get("design"):
-        raise StudioError("the approval's sources need the project (name, path_sha256) and the design")
-    s0 = src[0]
-    vid = verdict_id(drawing_hash, s0["project"]["path_sha256"], s0["design"], approval["at"])
-    occ = approval.get("occ_id")
-    if occ is None:
-        for o in _occurrences_of(root, drawing_hash):
-            st = (o.get("inputs") or {}).get("studio") or {}
-            if (o.get("project") or {}).get("path_sha256") == s0["project"]["path_sha256"] and st.get("design") == s0["design"]:
-                occ = o["occ_id"]
-                break
-    line = {"verdict_id": vid, "kind": APPROVED, "target": {"level": "drawing", "hash": drawing_hash, "occ_id": occ},
-            "refers_to": None, "who": approval["by"], "when": approval["at"], "rule": None, "text": approval.get("note"),
-            "sources": [dict(x, root=x.get("root") or ROOT) for x in src]}
-    st = Store(root)
-    with st.lock:
-        st.table(VERDICTS, lambda x: x["verdict_id"]).append([line])
-    return vid
-
-
-def withdraw(home, verdict_id: str, at: str, who: str) -> str:
-    """Append the withdrawal (`withdraws`, id `<verdict id>.W1`) of an approval verdict and return its id; a verdict
-    withdrawn already returns the existing withdrawal and writes nothing."""
-    root = _root(home)
-    vs = _jsonl(root / VERDICTS)
-    target = next((v for v in vs if v["verdict_id"] == verdict_id), None)
-    if target is None or target.get("kind") != APPROVED:
-        raise StudioError(f"{verdict_id} is no approval verdict of the archive")
-    have = next((v for v in vs if v.get("kind") == WITHDRAWS and v.get("refers_to") == verdict_id), None)
-    if have is not None:
-        return have["verdict_id"]
-    wid = f"{verdict_id}.W1"
-    line = {"verdict_id": wid, "kind": WITHDRAWS, "target": dict(target["target"]), "refers_to": verdict_id, "who": who,
-            "when": at, "rule": None, "text": None, "sources": [dict(s) for s in target.get("sources") or []]}
-    st = Store(root)
-    with st.lock:
-        st.table(VERDICTS, lambda x: x["verdict_id"]).append([line])
-    return wid
 
 
 def _occurrences_of(root: Path, h: str) -> list[dict]:
@@ -795,7 +696,7 @@ def add_designs(home, items, near_ok, confirmed_at: str, *, stamp: dict | None =
     near duplicates the architect ticked (the others are left out: status `left_out`). `confirmed_at`: the time of their click
     (the lineage line's `when`). `stamp`: the dependency stamp of the measuring (default `stc.deps.stamp_cached()`); an
     item's own `stamp` (the job's) goes into its event. Returns per design `{design, status, hash, occ_id, shape_id,
-    shape_new, pl_id, verdict_id, lineage, measured, problems, written}` (`status`: `new`, `exact`, `near`, `left_out` or
+    shape_new, pl_id, lineage, measured, problems, written}` (`status`: `new`, `exact`, `near`, `left_out` or
     `refused`). A step that fails is named in `problems`; what was written stays (valid facts; the health check offers
     the missing step)."""
     from ..deps import stamp_cached
@@ -807,7 +708,7 @@ def add_designs(home, items, near_ok, confirmed_at: str, *, stamp: dict | None =
     for it in items:
         r = _check_one(v, it, card)
         res = {"design": it.get("design"), "status": r["status"], "hash": r["hash"], "occ_id": None, "shape_id": r["shape_id"],
-               "shape_new": None, "pl_id": None, "verdict_id": None, "lineage": None, "measured": None, "problems": [], "written": {}}
+               "shape_new": None, "pl_id": None, "lineage": None, "measured": None, "problems": [], "written": {}}
         out.append(res)
         if r["status"] == "refused":
             res["problems"].append(r["why"])
@@ -857,26 +758,14 @@ def add_designs(home, items, near_ok, confirmed_at: str, *, stamp: dict | None =
                                   "appended": bool(n)}
             except Exception as e:   # noqa: BLE001
                 res["problems"].append(f"step 4 (near-duplicate link): {e}")
-        ap = it.get("approval")
-        if isinstance(ap, dict) and ap.get("approved", True) is not False and ap.get("at"):     # 5. approval
-            try:
-                proj = dict(it.get("project") or {})
-                src = [{"root": ROOT, "project": {"name": proj.get("name") or proj.get("id"),
-                                                  "path_sha256": proj.get("path_sha256") or P.path_sha256(proj["path"])},
-                        "design": it.get("design"), "via": ap.get("via"), "context": ap.get("context")}]
-                res["verdict_id"] = approve(v.home, prep["hash"], {"by": ap.get("by") or "the architect", "at": ap["at"],
-                                                                     "note": ap.get("note"), "occ_id": got["occ_id"]}, src)
-                v.forget_tables()
-            except Exception as e:   # noqa: BLE001
-                res["problems"].append(f"step 5 (approval): {e}")
-        if measure and prep["record"].get("format") == 2:                       # 6. as the archive import: no placement
+        if measure and prep["record"].get("format") == 2:                       # 5. as the archive import: no placement
             res["measured"] = {"new": False, "why": "format 2: the archive's measure code reads format 1 only (P5); its facts are "
                                "the floorplan tools' (archive/facts.sqlite)"}
-        elif measure:                                                            # 6. the occurred placement, measured
+        elif measure:                                                            # 5. the occurred placement, measured
             try:
                 res["pl_id"], res["measured"] = _measure(v, prep, got["occ_id"], mstamp, confirmed_at)
             except Exception as e:   # noqa: BLE001
-                res["problems"].append(f"step 6 (measures): {e}")
+                res["problems"].append(f"step 5 (measures): {e}")
         if r["status"] in ("new", "near"):
             card.append(_card_entry(it, r))
     return out

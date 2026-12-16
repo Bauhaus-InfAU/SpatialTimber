@@ -31,7 +31,7 @@ or in plain words why it could not run (refused by the guard, its time limit, an
 the tools' check, never changing `valid`, `target` or `check`. The same holds for `plan_flags`, the lines of the
 studio's parts about a plan (EXTEND.md 3.4, E0; for example windows' clashes), `[{part, words, tone}]`.
 
-Reuse and approval (ARCHIVE.md sections 1.6 and 2): per plan its `approved` (the architect's approval in force),
+Reuse (ARCHIVE.md section 1.6): per plan its
 `source` (where it came from), `source_line` (the same in words: "From the archive: drawn by gpt-6-astra for A40-3S C057,
 unchanged, mirrored") and `conditions` (each condition met, not met, or judged by the agent with its reason); the inputs
 show the conditions. An archive check shows the counts of its health report.
@@ -121,14 +121,18 @@ def source_line(src: dict | None) -> str | None:
         bits.append("mirrored")
     if src.get("fit") == "similar":
         bits.append("from a similar outline")
-    if src.get("approved"):
-        bits.append("approved by a designer")
     return f"{head}, {', '.join(bits)}."
+
+
+def _live_conditions(conditions):
+    from . import reuse as RU
+    return RU.live_conditions(conditions)
 
 
 def _conditions(d: Path, apt: str, src: dict | None, design: dict | None) -> list[dict]:
     """The conditions of a plan's candidate (met, not met, judge, not evaluated) with the agent's judgement of the lines
     left to judge (its design report's `conditions`)."""
+    from . import reuse as RU
     from . import runner as R
     cid = (src or {}).get("candidate")
     if not cid:
@@ -139,7 +143,7 @@ def _conditions(d: Path, apt: str, src: dict | None, design: dict | None) -> lis
     judged = {x.get("name"): x for x in (design or {}).get("conditions") or [] if isinstance(x, dict) and x.get("name")}
     out = []
     for c in cand.get("conditions") or []:
-        if not isinstance(c, dict):
+        if not isinstance(c, dict) or c.get("name") in RU.RETIRED_CONDITIONS:
             continue
         row = {"name": c.get("name"), "state": c.get("state"), "value": c.get("value"), "why": c.get("why"), "judged": None}
         j = judged.get(c.get("name"))
@@ -457,7 +461,6 @@ def job_sheet(p, jid: str) -> dict:
         # judged against the subdivision the architect works on when it was edited from the job's (STEP2.md section 3, WP4)
         sid = DS.target_subdivision(p, job.get("subdivision"))
         acc = {a: (e or {}).get("accepted") for a, e in (DS.read_state(p, sid).get("apartments") or {}).items()} if sid else {}
-        forced = DS._forced(p)
         plans = []
         walls_job = job.get("walls") is True        # step 3: a plan of a walls option is judged against its option
         letters = J.plan_letters(p, jid) if state == "done" else {}
@@ -472,7 +475,7 @@ def job_sheet(p, jid: str) -> dict:
                 plans.append(dict(s, picture={"job": jid, "path": s["picture"]} if s.get("picture") else None,
                                   drawing=DS.proposal_drawing(p, pid),
                                   accepted=isinstance(acc.get(apt), dict) and acc[apt].get("proposal") == pid,
-                                  fits=f["fits"], why=f["why"], walls_option=f["walls_option"], approved=DS._approved(forced, pid),
+                                  fits=f["fits"], why=f["why"], walls_option=f["walls_option"],
                                   source_line=source_line(s.get("source")),
                                   conditions=_conditions(d, apt, s.get("source"), Q.load(res / "plans" / apt / f"{k}.design.json")),
                                   project_checks=project_checks(p, pid, ctools, cproblem, bool(s.get("measured"))),
@@ -538,7 +541,7 @@ def job_sheet(p, jid: str) -> dict:
               "comments": [{"id": c.get("id"), "text": c.get("text"), "anchor": c.get("anchor"), "status": c.get("status")} for c in comments],
               "agent": job.get("agent"), "agent_label": v.get("agent_label"), "suggested": job.get("suggested"),
               "review": job.get("review"), "brief": brief_as_used(frozen, now_files) if frozen else None,
-              "conditions": job.get("conditions") if kind == "archive" else None,
+              "conditions": _live_conditions(job.get("conditions")) if kind == "archive" else None,
               "ask_first": job.get("ask_first") if kind == "archive" else None,
               "edit": edit_inputs(d) if kind == "edit" else None}
     try:

@@ -12,8 +12,7 @@ clone's `archive/`, which a module fixture checks is unchanged before and after.
 2. An archive drawing given as the plan, also mirrored, is an exact duplicate: no new drawn drawing, an occurrence.
 3. An archive drawing with one room's type changed (at least 0.85 of the cells agree) is `near`: left out without the
    tick, added with it and linked by a `near_duplicate_of` line.
-4. An approval travels with the design (verdict at add), `approve` and `withdraw`, with `stc archive query --status
-   approved` before and after.
+4. An item that still carries an `approval` (older projects) is added like any other: no verdict is written.
 5. A plan with a loggia: its placement is stored `not_computable`, and `reuse` finds it with fit `shape`.
 6. A plan in the polygon form is refused and writes nothing.
 6b. The architect's own edit (the studio's WP3) is added as drawn by a person (`designer_kind` human, `derivation` edited,
@@ -228,33 +227,13 @@ def test_near_duplicate_left_out_unticked_and_linked_when_ticked(grown):
 
 # ------------------------------------------------------------------------------------------------------------ 4 ---
 
-def test_approval_travels_then_withdraw_and_approve(grown):
+def test_an_old_approval_on_an_item_writes_no_verdict(grown):
+    """The item of the new design carries `approval` as older projects stored it: the field is ignored, the design is
+    added like any other and the archive's verdicts stay as they were."""
     home, r = grown["home"], grown["res"]["new"]
-    assert r["verdict_id"] and r["verdict_id"].startswith("AV-")
-    v = [x for x in _lines(home, "tables/verdicts.jsonl") if x["verdict_id"] == r["verdict_id"]][0]
-    assert v["kind"] == "approved" and v["target"] == {"level": "drawing", "hash": r["hash"], "occ_id": r["occ_id"]}
-    assert v["who"] == "the architect" and v["sources"][0]["root"] == "studio-next" and v["sources"][0]["design"] == "J1/F1-04/A"
-    name = grown["project"].name
-    q = lambda: stc(home, "archive", "query", "--prov", f"project={name}", "--status", "approved", "--count", "--no-index")
-    got = q()
-    assert got.returncode == 0, got.stderr
-    assert int(got.stdout.strip()) == 1, got.stdout          # the new design's placement
-    w = ST.withdraw(home, r["verdict_id"], "2026-10-18T14:00:00", "the architect")
-    assert w == r["verdict_id"] + ".W1" and ST.withdraw(home, r["verdict_id"], "2026-10-18T14:00:00", "the architect") == w
-    assert int(q().stdout.strip()) == 0
-    assert r["hash"] not in ST.approvals(home)
-    # approving the exact duplicate's drawing (an archive drawing; H267: it was a release drawing of a frozen brief) at once: its
-    # placements are approved
-    proj = {"name": name, "path_sha256": ST.P.path_sha256(grown["project"])}
-    vid = ST.approve(home, grown["d158"]["hash"], {"by": "the architect", "at": "2026-10-18T14:05:00", "note": None},
-                     [{"root": "studio-next", "project": proj, "design": "J2/C158/A", "via": "button", "context": {}}])
-    assert ST.approvals(home)[grown["d158"]["hash"]]["verdict_id"] == vid
-    assert vid == ST.approve(home, grown["d158"]["hash"], {"by": "the architect", "at": "2026-10-18T14:05:00"},
-                             [{"root": "studio-next", "project": proj, "design": "J2/C158/A", "via": "button", "context": {}}])
-    got = stc(home, "archive", "query", "--prov", f"project={name}", "--status", "approved", "--count", "--no-index")
-    assert int(got.stdout.strip()) >= 1, got.stdout + got.stderr
-    with pytest.raises(ST.StudioError):
-        ST.approve(home, "0" * 64, {"by": "the architect", "at": "2026-10-18T14:06:00"}, [{"project": proj, "design": "x"}])
+    assert r["status"] == "new" and r["occ_id"] and not r["problems"] and "verdict_id" not in r
+    assert _lines(home, "tables/verdicts.jsonl") == _lines(grown["base"], "tables/verdicts.jsonl")
+    assert not hasattr(ST, "approve") and not hasattr(ST, "withdraw") and not hasattr(ST, "approvals")
 
 
 # ------------------------------------------------------------------------------------------------------- 5 and 6 ---
@@ -334,7 +313,7 @@ def test_commit_in_the_copy(grown):
     assert "notes.txt" not in names
     msg = res["message"]
     assert "lines to occurrences/" in msg and "drawings" in msg and "shapes" in msg and "blobs" in msg
-    assert "lineage.jsonl" in msg and "verdicts.jsonl" in msg and "placements.jsonl" in msg
+    assert "lineage.jsonl" in msg and "verdicts.jsonl" not in msg and "placements.jsonl" in msg
     st = subprocess.run(["git", "-C", str(home), "status", "--porcelain", "--", "archive"], capture_output=True, text=True).stdout
     assert st == "", st
 

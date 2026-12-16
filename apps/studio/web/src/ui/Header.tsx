@@ -29,7 +29,6 @@ const Ico = {
   layers: <path d="M12 3l9 5-9 5-9-5Z M3 13l9 5 9-5" />,
   chevron: <path d="M6 9l6 6 6-6" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
-  seal: <path d="M12 2.8l2.3 1.7 2.8-.2.9 2.7 2.3 1.6-.9 2.7.9 2.7-2.3 1.6-.9 2.7-2.8-.2L12 21.2l-2.3-1.7-2.8.2-.9-2.7-2.3-1.6.9-2.7-.9-2.7 2.3-1.6.9-2.7 2.8.2Z M8.8 12.2l2.2 2.2 4.2-4.4" />,
 };
 export type IconName = keyof typeof Ico;
 export const Icon = ({ name }: { name: IconName }) => (

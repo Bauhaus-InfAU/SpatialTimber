@@ -163,7 +163,7 @@ def test_the_status_judges_each_design_on_its_own(env, monkeypatch):
     "exact, the same drawing as the first of this card", and a design may be the look-alike of an earlier one. Neither
     is in the archive. The status takes the first design's answer for an equal drawing and asks a look-alike again
     alone."""
-    from stc_studio import approvals as AP
+    from stc_studio import design_ref as AP
     p = env["p"]
     monkeypatch.setattr(AP, "design_info", lambda p, d: {})
     asked = []

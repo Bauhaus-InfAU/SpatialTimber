@@ -4,14 +4,13 @@ the archive changed on purpose (never the clone's `archive/`, which a module fix
 1. The committed archive (a copy) has no finding of severity `fix` or `stop`.
 2. On a copy grown on purpose: an added occurrence without its placement (fix by the server), a design added twice
    (info), a near-duplicate pair without a link (info), a ledger addition missing from the archive (replay, by the
-   server), a project approval without its archive verdict (by the server), an approval whose context changed while the
-   design now fails a ticked criterion (info); the health check writes nothing (the copy is byte-equal).
+   server); an `approvals.json` of an older project gives no finding; the health check writes nothing (the copy is byte-equal).
 3. A committed line changed (stop) and lines appended but not committed (fix by the orchestrator: commit).
 4. The command line: `stc archive health --json`, exit 1 with a stop finding.
 
 H267: the known example was a release interior of a frozen brief, which went with the frozen releases (2bfacf0f, IN71);
 it is now an archive interior chosen by a stable rule (`archive_copy.archive_design`: the first format-1 refill
-interior of type 2r with a living room, a bedroom and a bathroom). The design approved in the project that now fails a
+interior of type 2r with a living room, a bedroom and a bathroom). The project design that now fails a
 ticked criterion was that release interior as it was (it failed sleeping-rooms-off-the-hall); every interior of the
 archive complies since the removal, so it is now the chosen interior with its bedroom and bathroom swapped.
 """
@@ -85,7 +84,7 @@ def grown(base, tmp_path_factory):
     b05, p05 = AC.zones_fixture("J1_F1-05")
     b082, p082, d082 = AC.archive_design(home, "2r")         # H267: was a release slot of a frozen brief
     out = {"home": home, "project": proj}
-    # an added occurrence without its placement (step 6 not run)
+    # an added occurrence without its placement (step 5 not run)
     out["unmeasured"] = ST.add_designs(home, [AC.studio_item("J1/F1-04/A", b04, p04, proj)], [], "2026-10-18T13:00:00", measure=False)[0]
     # one design added twice (two cards, two times; it looks like an older 1r design: the architect ticks it the first time)
     out["twice"] = [ST.add_designs(home, [AC.studio_item("J1/F1-05/A", b05, p05, proj, time=t)], ["J1/F1-05/A"], c)[0]
@@ -101,11 +100,11 @@ def grown(base, tmp_path_factory):
     out["y"] = ADD.add(home, dict(y, outline_key=b082["extra"]["source"]["value"]["outline_key"], apt_type=d082["apt_type"]), ev,
                        shape_id=out["x"]["shape_id"], sym=hy["sym"])
     # a design that fails a ticked criterion (H267: the chosen interior with its bedroom and bathroom swapped; it was the
-    # release drawing, which failed one) as a project design without approval at add, approved in the project afterwards
+    # release drawing, which failed one) as a project design, with an `approvals.json` of an older project beside it
     fails = swap_types(p082, "Bedroom", "Bathroom")
     out["e"] = ST.add_designs(home, [AC.studio_item("J5/C082/A", b082, fails, proj, job="J5",
                                                     check={"valid": True, "target": True, "rules": {}})], [], "2026-10-18T13:00:00")[0]
-    # the project: its brief, the apartment's brief, the ledger and the approvals
+    # the project: its brief, the apartment's brief, the ledger and an old approvals file
     for f in ("criteria", "goals", "strategies", "measures"):
         # H292 (C46, L1): the project folder stays empty for the minutes the additions above take, and an empty folder
         # under the temporary folder was seen to vanish meanwhile (FileNotFoundError here); `parents` makes it again
@@ -185,11 +184,10 @@ def test_ledger_addition_missing_is_a_replay(grown):
                            "design": "J9/F1-09/A", "card": "R2"}
 
 
-def test_project_approval_without_verdict_and_changed_context(grown):
-    f = by(grown["res"], "approvals")
-    assert [x["fix"]["kind"] for x in f] == ["approval_verdict"] and f[0]["where"]["design"] == "J5/C082/A"
-    c = by(grown["res"], "approval_context")
-    assert c and c[0]["where"]["design"] == "J5/C082/A" and c[0]["where"]["failed"], grown["res"]["findings"]
+def test_an_old_approvals_file_in_the_project_is_not_read(grown):
+    """The project folder holds `approvals.json` as older projects do: the health check gives no finding from it."""
+    assert (grown["project"] / "approvals.json").is_file()
+    assert not [f for f in grown["res"]["findings"] if "approv" in f["check"] or "approv" in f["what"] or "approv" in json.dumps(f.get("fix"))]
     r = by(grown["res"], "project_rechecks")
     assert any(x["where"]["design"] == "J5/C082/A" for x in r)
 

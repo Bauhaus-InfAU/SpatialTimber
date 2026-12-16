@@ -8,7 +8,7 @@ unchanged.
    check; the candidate files are written; the time per checked plan is reported.
 2. The same brief with a facade stretch turned into a party wall: fit `outline`, and the check reflects the lost windows.
 3. `mirror: false` drops the other symmetries (a rectangle with many placed plans, `archive_copy.rectangle_shape`).
-4. `approved: true` keeps only the drawing given an approval verdict in the copy.
+4. A stored condition `approved` (older projects) is ignored: the answer is the one without it.
 5. A measure threshold acts on the placed value: a design whose stored furniture score passes and whose placed score
    fails is dropped.
 6. `judge` lines come back as `judge`, never evaluated.
@@ -186,16 +186,19 @@ def test_mirror_false_drops_the_other_symmetries(home):
 
 # ------------------------------------------------------------------------------------------------------------ 4 ---
 
-def test_approved_only(home, rb, tmp_path):
-    h = AC.clone_copy(home, tmp_path / "home")
-    rec = rb["rec"]
-    i1 = rec["slots"][FIRST]
-    proj = {"name": "Approval test", "path_sha256": "a" * 64}
-    ST.approve(h, i1, {"by": "the architect", "at": "2026-10-18T12:00:00", "note": "fine"},
-               [{"root": "studio-next", "project": proj, "design": "J1/F1-01/A", "via": "button", "context": {}}])
-    r = search(rb["brief"], home=h, conditions={"sources": ["archive"], "approved": True}, pictures=False)
-    assert [c["source"]["drawing"] in rec["versions"][FIRST] for c in r["candidates"]] == [True], r["text"]
-    assert r["candidates"][0]["source"]["approved"]["where"] == "archive"
+def test_a_stored_condition_that_no_longer_exists_is_ignored(rb):
+    """Stored searches of older projects carry the condition `approved` (true or false), and their designs an `approved`
+    field: both are ignored when read, never refused, and the answer is the one without them."""
+    from stc.floorplan import reuse as RU
+    assert RU.validate_conditions({"sources": ["archive"], "approved": True}, []) == []
+    assert "approved" not in RU.normalise({"approved": False}) and "approved" not in RU.FIELDS
+    assert any("unknown condition" in x for x in RU.validate_conditions({"aproved": True}, []))
+    plain = search(rb["brief"], home=rb["home"], conditions={"sources": ["archive"]}, pictures=False)
+    for old in (True, False):
+        r = search(rb["brief"], home=rb["home"], conditions={"sources": ["archive"], "approved": old}, pictures=False)
+        assert [c["id"] for c in r["candidates"]] == [c["id"] for c in plain["candidates"]] and r["candidates"], r["text"]
+        assert "approved" not in r["conditions"] and all("approved" not in c["source"] for c in r["candidates"])
+        assert all(q["name"] != "approved" for c in r["candidates"] for q in c["conditions"]) and "approved" not in r["text"]
 
 
 # ------------------------------------------------------------------------------------------------------ 5 to 7 ---
@@ -263,7 +266,7 @@ def test_project_designs_and_near_identical_give_one(rb, tmp_path):
     assert "J1/F1-03/A" in ids and ("J1/F1-01/A" in ids) != ("J2/F1-01/A" in ids), ids
     first = [c for c in r["candidates"] if c["source"]["design"] == "J1/F1-01/A"]
     if first:
-        assert first[0]["source"]["approved"]["where"] == "project" and first[0]["source"]["subdivision"] == "S1"
+        assert "approved" not in first[0]["source"] and first[0]["source"]["subdivision"] == "S1"      # the stored field is ignored
     w, h = len(top["grid"][0]), len(top["grid"])          # the reuse shape's grid (a fixed 16 x 10 before R4)
     assert ST.agreement(ST.type_labels(top, w, h), ST.type_labels(twin, w, h), w, h, ["id"])[0] >= 0.85
 

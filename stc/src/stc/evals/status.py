@@ -4,8 +4,7 @@ A status is a function of the rule set named (none by default: without one a pla
 measures, the verdicts, the picks and the lineage. Nothing here writes to the archive; results may be cached in the optional SQLite index (`stc.archive.index`, table `status_cache`,
 keyed by the rule-set hash and the measure versions).
 
-Facets of one placement (`facets`). Verdicts name a placement (`level` `placement`), a shape (`excluded_shape`) or, for
-an approval of a design added from a studio project (ARCHIVE.md section 2), a drawing (`level` `drawing`):
+Facets of one placement (`facets`). Verdicts name a placement (`level` `placement`) or a shape (`excluded_shape`):
 
 | facet | computed as |
 |---|---|
@@ -16,7 +15,6 @@ an approval of a design added from a studio project (ARCHIVE.md section 2), a dr
 | `superseded` | a later pick of the same record replaced the placement's pick, with no false-positive verdict |
 | `edited` | the placement (or its drawing) is the parent of a lineage line `edited_from` |
 | `excluded_shape` | an `excluded_shape` verdict on its shape |
-| `approved` | an effective approval (a verdict `approved` at the level `drawing`, not withdrawn; decision AR35) on its drawn drawing or, for a moved version (AR24), on its original: the verdict ids |
 
 One label (`label`), by precedence: excluded shape, false positive, edited, passed, rejected (under the rule set); "rejected at design time" and "withdrawn" are badges.
 
@@ -349,30 +347,6 @@ class Status:
         return {v["refers_to"] for v in self.a.verdicts if v["kind"] == "withdraws" and v.get("refers_to")}
 
     @cached_property
-    def _approved_by_drawing(self) -> dict[str, list[str]]:
-        """drawn hash -> the ids of the effective approvals of the drawing (kind `approved`, level `drawing`, not withdrawn)."""
-        out = defaultdict(list)
-        for v in self.a.verdicts:
-            t = v.get("target") or {}
-            if v["kind"] == "approved" and t.get("level") == "drawing" and v["verdict_id"] not in self._withdrawn:
-                out[t.get("hash")].append(v["verdict_id"])
-        return out
-
-    @cached_property
-    def _original_of(self) -> dict[str, str]:
-        """moved version (AR24) -> its original drawn hash (lineage `doors_snapped`)."""
-        return {(l.get("child") or {}).get("hash"): (l.get("parent") or {}).get("hash") for l in self.a.lineage
-                if l.get("relation") == "doors_snapped"}
-
-    def approved(self, drawn_hash: str) -> list[str]:
-        """The effective approvals of a drawn drawing, or of the original of a moved version (AR35)."""
-        ids = set(self._approved_by_drawing.get(drawn_hash, []))
-        orig = self._original_of.get(drawn_hash)
-        if orig:
-            ids |= set(self._approved_by_drawing.get(orig, []))
-        return sorted(ids)
-
-    @cached_property
     def _excluded_shapes(self) -> dict[str, list[str]]:
         out = defaultdict(list)
         for v in self.a.verdicts:
@@ -440,7 +414,6 @@ class Status:
         out["excluded_shape"] = sorted(self._excluded_shapes.get(p["shape_id"], []))
         out["edited"] = [{"child": l["child"], "relation": l["relation"]} for l in self._edited_parents.get(pl_id, [])]
         out["rejected_at_design_time"] = sorted(self._design_time_rejections.get(pl_id, []))
-        out["approved"] = self.approved(p["drawn_hash"])
         picks = self._picks_by_pl.get(pl_id, [])
         sup = []
         for pk in picks:

@@ -15,8 +15,6 @@ The orchestrator runs, from its folder `<project>/orchestrator/`, the one comman
     python ../desk-tools/studio.py archive-add <file.json> a card for the architect to add designs to the archive (AR34): {designs:
                                                            "accepted" | [ids], apartments, floors, subdivision, note}, pre-checked,
                                                            written to outbox/archive-<time>.json; nothing is added before their click
-    python ../desk-tools/studio.py approve-ask <file.json> an approval card (AR35): {designs: [ids], note}, written to
-                                                           outbox/approve-<time>.json; only the architect's click on it approves
     python ../desk-tools/studio.py archive-fix <job> <fix id> [...]
                                                            a card with fixes an archive check found that the studio can apply,
                                                            written to outbox/fix-<time>.json; applied only on the architect's click
@@ -44,7 +42,7 @@ The orchestrator runs, from its folder `<project>/orchestrator/`, the one comman
                                                            outbox/windows-<time>.json and done when the turn has ended,
                                                            one step the architect undoes with Ctrl+Z on the canvas
 
-No verb approves a design, adds to the archive, applies a fix or runs a part's action: each only posts a card that waits
+No verb adds to the archive, applies a fix or runs a part's action: each only posts a card that waits
 for the architect's click.
 `windows auto` changes the automatic windows on the architect's words when the turn has ended, as `set` changes the settings;
 they undo it on the canvas.
@@ -74,7 +72,7 @@ from . import project as PJ
 WRAPPER = '''"""The desk tool of this studio project, written by the studio (do not edit; it is rewritten).
 
 From the orchestrator's folder: python ../desk-tools/studio.py propose <file.json> | options <file.json> | similar <apt> [--n 5] | answer <file.json>
- | reuse <apt> ... [--floor <n>] [--conditions <file.json>] [--n 3] | archive-add <file.json> | approve-ask <file.json> | archive-fix <job> <fix id> ...
+ | reuse <apt> ... [--floor <n>] [--conditions <file.json>] [--n 3] | archive-add <file.json> | archive-fix <job> <fix id> ...
  | research-save <file.md> --title "<title>" | settings | set <file.json> | card <part> <file.json>
  | windows auto place|on|off|clear [<floor>]
 It runs stc_studio.desk of the studio's code (src of settings.json) with the interpreter of settings.json,
@@ -353,23 +351,6 @@ def archive_add(p, name: str) -> int:
     return 0
 
 
-def approve_ask(p, name: str) -> int:
-    from . import approvals as AP
-    try:
-        doc = _read_named(p, name)
-    except ValueError as e:
-        print(f"REFUSED: {e}")
-        return 2
-    designs, probs = AP.validate_ask(p, doc)
-    if probs:
-        for x in probs:
-            print(f"REFUSED: {x}")
-        return 2
-    PJ.write_json(_outbox_name(p, "approve"), {"designs": designs, "note": doc.get("note")})
-    print(f"RECORDED: approval card for {len(designs)} design(s): {', '.join(designs)} (only the architect's click on it approves)")
-    return 0
-
-
 def archive_fix(p, job: str, fixes: list[str]) -> int:
     from . import archive_add as AA
     doc = {"job": job, "fixes": list(fixes)}
@@ -549,8 +530,6 @@ def main(argv=None) -> int:
     a5.add_argument("--n", type=int, default=3)
     a6 = sub.add_parser("archive-add", help="a card for the architect to add designs to the archive: a JSON file in notes/")
     a6.add_argument("file")
-    a7 = sub.add_parser("approve-ask", help="an approval card for the architect: a JSON file {designs, note} in notes/")
-    a7.add_argument("file")
     a8 = sub.add_parser("archive-fix", help="a card with the fixes of an archive check the studio can apply")
     a8.add_argument("job")
     a8.add_argument("fixes", nargs="+")
@@ -583,8 +562,6 @@ def main(argv=None) -> int:
         return reuse(p, a.apartments, a.floor, a.conditions, a.n)
     if a.verb == "archive-add":
         return archive_add(p, a.file)
-    if a.verb == "approve-ask":
-        return approve_ask(p, a.file)
     if a.verb == "archive-fix":
         return archive_fix(p, a.job, a.fixes)
     if a.verb == "research-save":

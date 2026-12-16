@@ -5,7 +5,7 @@ import type { BuildingInputs } from "../building/model";
 import type { Apartment, ChosenSubdivision } from "../building/subdivision";
 import type { Drawing, PlanDetails } from "../design/model";
 import type { BriefView, FileId } from "../brief/model";
-import type { Approval, ApprovalCard, ArchiveCard, ConditionRow, SourceView } from "./archive";
+import type { ArchiveCard, ConditionRow, SourceView } from "./archive";
 import type { WallsFloor, WallsOp } from "./wallsProposal";
 import type { SettingsCard } from "./settings";
 
@@ -125,9 +125,8 @@ export type Turn = {
   answers?: string[];
   /** outbox files refused at ingest, with their reasons */
   refused?: { file: string; problems: string[] }[];
-  /** archive cards (adding designs, fixes) and approval cards the turn posted (AR34, AR35), read by normChat */
+  /** archive cards (adding designs, fixes) the turn posted (AR34), read by normChat */
   archive?: ArchiveCard[];
-  approvals?: ApprovalCard[];
   /** research the studio agent saved in this turn (`research-save`, STEP2.md section 6), read by normChat */
   research?: { id: string; title?: string }[];
   /** changes of the studio's settings the turn made, each a line with Undo under the reply (EXTEND.md 1.5), read by
@@ -360,10 +359,8 @@ export type SheetPlan = {
   fits?: boolean | null;
   /** why it cannot be accepted now */
   why?: string | null;
-  /** it has its measures (only such a design can be approved) */
+  /** it has its measures (only such a design can be added to the archive) */
   measured?: boolean;
-  /** The architect's approval in force (AR35) */
-  approved?: Approval | null;
   /** where it came from (archive jobs, AP22) and the same in words */
   source?: SourceView | null;
   source_line?: string | null;
@@ -445,8 +442,7 @@ export type AptDesigns = {
   working?: string[];
   /** every design of the apartment, newest job first (AP20) */
   designs?: DesignRow[];
-  /** the accepted design's approval and source (read by normDesigns from the accepted entry) */
-  accepted_approved?: Approval | null;
+  /** the accepted design's source (read by normDesigns from the accepted entry) */
   accepted_source?: SourceView | null;
   /** H342: locked or not, and by whom (the architect by hand, or IN20's automatic lock); `stc_studio.locks` */
   lock?: { locked: boolean; by: "hand" | "auto" | null } | null;
@@ -495,10 +491,8 @@ export type DesignRow = {
   fits?: boolean | null;
   /** why it cannot be applied now */
   why?: string | null;
-  /** it has its measures (only such a design can be approved) */
+  /** it has its measures (only such a design can be added to the archive) */
   measured?: boolean;
-  /** The architect's approval in force (AR35) */
-  approved?: Approval | null;
   /** where it came from (archive jobs, AP22) */
   source?: SourceView | null;
   /** D3 round 3 (GL-A): the criteria lines it does not meet, heaviest first; [] all met, null never checked
