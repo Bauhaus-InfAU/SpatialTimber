@@ -1,7 +1,8 @@
-// Options (IN83, R49, H316; src/studio/options.ts, src/ui/OptionsPanel.tsx): Options follows the selection (nothing
-// selected: the floor plans; an apartment: its interiors), the rows of each tab with their tags, the arrow keys, the
-// apartment's history where every step is an option, and the layout with the chat (Options keeps the left third, the
-// chat moves to its right; below 900 px of plan the one opened last stays).
+// Options (the project lead, 2026-12-16; src/studio/options.ts, src/ui/OptionsPanel.tsx): Options follows the selection
+// (nothing selected: the floor plans; an apartment: its interiors), the rows of each section with their tags and
+// measures, sorting by a measure, the apartment's history where every step is an option, the panel (the second on the
+// right: sections stacked, plan rows or the table, cards; folded at first; Apply at its foot) and the rule of the
+// panels (opening one right panel folds the other unless the Design Brief is folded).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
@@ -9,7 +10,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { OptionRef } from "../src/building/subdivision";
 import type { OptionScore } from "../src/building/ranking";
 import type { AptDesigns, DesignRow, SelectionItem, SubdivisionRef } from "../src/studio/contract";
-import { GAP, NARROW_PLAN, aptHistory, aptRows, buttonWords, generatedRows, keyStep, lineageOf, optionChips, panelWidth, sideBySide, subjectOf, treeFloorRows } from "../src/studio/options";
+import { aptHistory, aptMeasures, aptRows, floorMeasures, generatedRows, lineageOf, optionChips, optionCount, sortApt, sortFloor, subjectOf, treeFloorRows } from "../src/studio/options";
+import type { FloorRow } from "../src/studio/options";
+import { openOf, panelWidth, panelsAfter, panelsAtStart } from "../src/studio/panelFrame";
 import { buildContext, removeChip } from "../src/studio/context";
 import { readFileSync } from "node:fs";
 import type { Tree, TreeNode } from "../src/studio/tree";
@@ -24,8 +27,11 @@ test("Options follows the selection: nothing selected lists the floor plans, one
   assert.deepEqual(subjectOf([sel("F1-04", "b")], true), { kind: "apartment", apartment: "F1-04" });
   assert.deepEqual(subjectOf([sel("F1-04"), sel("F1-05")], true), { kind: "floor" });
   assert.deepEqual(subjectOf([sel("F1-04")], false), { kind: "floor" }, "the floor plan alone shows no interiors to choose");
-  assert.equal(buttonWords({ kind: "floor" }, 125), "Options · Floor plans · 125");
-  assert.equal(buttonWords({ kind: "apartment", apartment: "F1-04" }, 5), "Options · F1-04 · 5");
+  // the count on the folded strip: the generated floor plans (else those used before), an apartment's interiors once each
+  assert.equal(optionCount({ kind: "floor" }, { generated: new Array(125).fill(0), history: [1, 2] }, null), 125);
+  assert.equal(optionCount({ kind: "floor" }, { generated: [], history: [1, 2] }, null), 2);
+  assert.equal(optionCount({ kind: "apartment", apartment: "F1-04" }, { generated: [], history: [] }, { archive: [{ id: "a" }, { id: "b" }], project: [{ id: "b" }, { id: "c" }] }), 3);
+  assert.equal(optionCount({ kind: "apartment", apartment: "F1-04" }, { generated: [], history: [] }, null), 0);
 });
 
 const opt = (key: string): OptionRef => ({ key, combo: 0, rank: 0, score: 1, selection: { combo: 0, floors: [] } as unknown as OptionRef["selection"] });
@@ -116,72 +122,180 @@ test("an apartment's History: a timeline newest on top over the subdivision in u
   assert.deepEqual(lineageOf([{ id: "S1", from: "S1" }], "S1"), ["S1"], "a loop ends");
 });
 
-test("the arrow keys: down from none to the first, up from none to the last, held at the ends", () => {
-  assert.equal(keyStep(5, null, "ArrowDown"), 0);
-  assert.equal(keyStep(5, null, "ArrowUp"), 4);
-  assert.equal(keyStep(5, 4, "ArrowDown"), 4);
-  assert.equal(keyStep(5, 0, "ArrowUp"), 0);
-  assert.equal(keyStep(5, 2, "ArrowDown"), 3);
-  assert.equal(keyStep(0, null, "ArrowDown"), null);
+const score = (total: number, yes: number, shape: number, structure: number | null): OptionScore =>
+  ({ index: 0, her: { combo: 0, rank: 0, score: 1 }, apartments: 21, furnishable: { available: true, share: yes / 21, yes, maybe: 0, none: 21 - yes, apartments: 21, not_yes: [] }, shape: { value: shape, parts: { compact: 1, corners: 1, facade: 1, depth: 1 }, weakest: null }, structure: structure === null ? { state: "pending", value: null, queue: 1 } : { state: "done", value: structure }, total, rank: 0 }) as unknown as OptionScore;
+const frow = (id: string, index: number, sc?: OptionScore, extra: Partial<FloorRow> = {}): FloorRow => ({ id, label: id, line: "", tags: [], index, score: sc, subdivision: null, inUse: false, at: null, ...extra });
+
+test("a floor plan's measures and the sort: the rank's total and its three parts as the server scored them (a structure score still to come has no value), a plan of the project's as recorded when it was taken; sorting puts the highest first and those without a value last, the ranked order stays under 'all'", () => {
+  const rows = [frow("G1-1", 0, score(0.67, 7, 0.92, 0.67)), frow("G1-2", 1, score(0.66, 5, 0.93, null)), frow("G1-3", 2, score(0.66, 4, 0.9, 0.75)), frow("G1-4", 3)];
+  assert.deepEqual(floorMeasures(rows[0]).map((m) => [m.key, m.label, m.value === null ? null : Math.round(m.value * 100), m.text]), [["rank", "all", 67, "0.67"], ["furnishable", "furn.", 33, "7/21"], ["shape", "shape", 92, "92"], ["structure", "struct.", 67, "67"]]);
+  assert.equal(floorMeasures(rows[1])[3].value, null, "pending: no value");
+  assert.deepEqual(floorMeasures(rows[3]), [], "not scored: no measures");
+  assert.deepEqual(sortFloor(rows, "rank").map((r) => r.id), ["G1-1", "G1-2", "G1-3", "G1-4"]);
+  assert.deepEqual(sortFloor(rows, "structure").map((r) => r.id), ["G1-3", "G1-1", "G1-2", "G1-4"]);
+  assert.deepEqual(sortFloor(rows, "shape").map((r) => r.id), ["G1-2", "G1-1", "G1-3", "G1-4"]);
+  assert.deepEqual(sortFloor(rows, "furnishable").map((r) => r.id), ["G1-1", "G1-2", "G1-3", "G1-4"]);
+  // a plan of the project's: the scores recorded when it was taken, and how many apartments are filled
+  const rec = treeFloorRows({ ...T, nodes: T.nodes.map((n) => (n.id === "S3" ? { ...n, recorded: { scores: { furnishable: 0.5, shape: 0.92, structure: 0.7, total: 0.66, rank: 1, of: 27 } } } : n)) }, "B1", "S4").history;
+  assert.deepEqual(floorMeasures(rec[1]).map((m) => [m.key, m.text]), [["rank", "0.66"], ["furnishable", "50"], ["shape", "92"], ["structure", "70"]]);
+  assert.deepEqual(rec[0].filled, { designed: 20, apartments: 20 });
+  assert.deepEqual(floorMeasures(rec[0]), [], "S4 has no record");
 });
 
-test("Options and the chat: Options keeps the left third, the chat moves to its right (about 820 px of a 1292 px plan at 1920 px); closed Options gives the chat its full width back; below 900 px the one opened last stays, neither covers the other", () => {
-  const plan = 1920 - 292 - 336;
-  const w = panelWidth(plan);
-  assert.equal(w, 431);
-  const both = sideBySide(plan, true, true, "chat");
-  assert.deepEqual(both, { options: true, chat: true, chatLeft: GAP + w + GAP });
-  assert.ok(plan - both.chatLeft! - GAP >= 800 && plan - both.chatLeft! - GAP <= 840, `the chat keeps ${plan - both.chatLeft! - GAP} px`);
-  assert.deepEqual(sideBySide(plan, false, true, "chat"), { options: false, chat: true, chatLeft: null });
-  assert.deepEqual(sideBySide(plan, true, false, "options").chatLeft, GAP + w + GAP, "the closed chat bar also stands right of the list");
-  const narrow = NARROW_PLAN - 1;
-  assert.deepEqual(sideBySide(narrow, true, true, "options"), { options: true, chat: false, chatLeft: GAP + panelWidth(narrow) + GAP });
-  assert.deepEqual(sideBySide(narrow, true, true, "chat"), { options: false, chat: true, chatLeft: null });
-  assert.equal(panelWidth(600), 340, "never narrower than 340 px");
-  assert.equal(panelWidth(2400), 560, "never wider than 560 px");
+test("an interior's measures and the sort: furnishability, daylight (1 less the dark share) and efficiency (1 less the hall's share) as the design was stored, none invented; the design in use stays first, a history keeps its order", () => {
+  const d: AptDesigns = { ...D, designs: [
+    row("J7/F1-04/A", { accepted: true, kind: "archive", furniture_score: 80, dark_share: 0.25, hall_share: 0.1, unmet: [] }),
+    row("J3/F1-04/A", { kind: "archive", furniture_score: 97, dark_share: 0, hall_share: 0.2 }),
+    row("J5/F1-04/A", { kind: "archive", furniture_score: 88, hall_share: 0.05 }),
+  ] };
+  const a = aptRows(d, "archive");
+  assert.deepEqual(a.map((x) => x.id), ["J7/F1-04/A", "J3/F1-04/A", "J5/F1-04/A"]);
+  assert.deepEqual(aptMeasures(a[0]).map((m) => [m.key, m.value, m.text]), [["furnishability", 0.8, "80 / 100"], ["daylight", 0.75, "75 % daylit"], ["efficiency", 0.9, "90 % rooms"]]);
+  assert.equal(a[0].unmet, 0);
+  assert.equal(a[1].unmet, null, "never checked");
+  assert.deepEqual(aptMeasures(a[2]).map((m) => [m.value, m.text])[1], [null, "-"], "not measured: no value, no number");
+  assert.deepEqual(sortApt(a, "efficiency").map((x) => x.id), ["J7/F1-04/A", "J5/F1-04/A", "J3/F1-04/A"], "in use first, then the highest");
+  assert.deepEqual(sortApt(a, "daylight").map((x) => x.id), ["J7/F1-04/A", "J3/F1-04/A", "J5/F1-04/A"]);
+  const h = aptHistory(T, D, "F1-04", ["S4", "S3"]);
+  assert.deepEqual(sortApt(h, "furnishability", true).map((x) => x.id), h.map((x) => x.id));
 });
 
+test("the rule of the panels: opening one right panel folds the other; with the Design Brief folded both may be open; opening the brief with both open folds the Options; folding opens nothing; the Options are folded on a first visit", () => {
+  const all = { brief: true, options: false, performance: true };
+  assert.deepEqual(panelsAfter(all, "options", true), { brief: true, options: true, performance: false }, "Options opened: the Performance folds");
+  assert.deepEqual(panelsAfter({ brief: true, options: true, performance: false }, "performance", true), { brief: true, options: false, performance: true }, "and the other way round");
+  assert.deepEqual(panelsAfter({ brief: false, options: false, performance: true }, "options", true), { brief: false, options: true, performance: true }, "the brief folded: both right panels open");
+  assert.deepEqual(panelsAfter({ brief: false, options: true, performance: true }, "brief", true), { brief: true, options: false, performance: true });
+  assert.deepEqual(panelsAfter({ brief: true, options: true, performance: false }, "options", false), { brief: true, options: false, performance: false }, "folding the Options does not open the Performance");
+  assert.deepEqual(panelsAfter({ brief: true, options: true, performance: false }, "brief", false), { brief: false, options: true, performance: false });
+  assert.deepEqual(panelsAtStart({ brief: true, options: true, performance: true }), { brief: true, options: false, performance: true });
+  assert.deepEqual(panelsAtStart({ brief: false, options: true, performance: true }), { brief: false, options: true, performance: true });
+  assert.deepEqual([openOf(null, false), openOf("{not json", false), openOf(JSON.stringify({ open: true, width: 340 }), false), openOf(JSON.stringify({ open: false, width: 340 }), false)], [false, false, true, false], "folded until the architect opened it");
+  assert.equal(panelWidth("right2", 2560), 340);
+  const app = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
+  assert.match(app, /panelsAtStart\(\{ brief: panelOpenStored\("left"\), options: panelOpenStored\("right2", false\), performance: panelOpenStored\("right"\) \}\)/);
+  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" slot="right2" title="Options" defaultOpen=\{false\} width=\{panelW\.options\} open=\{panels\.options\} onOpen=\{\(open\) => setPanels\(\(x\) => panelsAfter\(x, "options", open\)\)\}/);
+  assert.ok(app.indexOf('slot="right2"') < app.indexOf('title="Performance"'), "the Options stand left of the Performance");
+  assert.ok(!/setPanels\(\(x\) => panelsAfter\(x, "options", true\)\)/.test(app) && !/options: true/.test(app), "the page never opens the Options by itself (not after a Generate either)");
+});
+
+const noop = () => undefined;
+const THUMBS = { catalog: null, options: [], tree: T, shapes: [{ kind: "contour", points: [{ x: 0, y: 0 }, { x: 30, y: 0 }, { x: 30, y: 10 }, { x: 0, y: 10 }] }, { kind: "core", points: [{ x: 5, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 6 }, { x: 5, y: 6 }] }], floor: 0 };
 const props = (extra: Partial<OptionsPanelProps> = {}): OptionsPanelProps => ({
   subject: { kind: "floor" },
-  open: false,
-  onOpen: () => undefined,
-  onClose: () => undefined,
-  width: 430,
-  floor: { generated: [], project: [], history: treeFloorRows(T, "B1", "S4").history, options: [], ranking: "none", solving: false, tree: T },
+  floor: { generated: [], project: [], history: treeFloorRows(T, "B1", "S4").history, ranking: "none", solving: false, tree: T, thumbs: THUMBS },
   apt: null,
-  onPreview: () => undefined,
-  onUse: () => undefined,
+  density: "rows",
+  picked: null,
+  onPick: noop,
+  onHover: noop,
+  onApply: noop,
   ...extra,
 });
+const GEN = [frow("G1-1", 0, score(0.67, 7, 0.92, 0.67), { inUse: true, tags: ["in use"] }), frow("G1-2", 1, score(0.66, 5, 0.93, null)), frow("G1-3", 2, score(0.66, 4, 0.9, 0.75), { tags: ["filled before"], subdivision: "S1" })];
+const heads = (html: string) => [...html.matchAll(/<button type="button" class="st-sec-btn" aria-expanded="(true|false)">.*?<span>([^<]+)<\/span>(?:<span class="(?:tag|st-sec-sum)"[^>]*>([^<]*)<\/span>)?/g)].map((m) => [m[2], m[1] === "true", m[3] ?? null]);
 
-test("the Options button and the list it rolls out into: the button names what it lists and how many; the list has the three tabs with their counts", () => {
-  const btn = renderToStaticMarkup(createElement(OptionsPanel, props()));
-  assert.match(btn, /<button type="button" class="sn-optbtn"[^>]*><b>Options<\/b><span>Floor plans<\/span><span class="c">3<\/span>/);
-  const open = renderToStaticMarkup(createElement(OptionsPanel, props({ open: true })));
-  assert.match(open, /class="sn-optpan" style="width:430px"/);
-  assert.match(open, /<button type="button" role="tab"[^>]*>Generated<i>0<\/i><\/button><button[^>]*>This project<i>0<\/i><\/button><button[^>]*>History<i>3<\/i><\/button>/);
-  const apt = renderToStaticMarkup(createElement(OptionsPanel, props({ subject: { kind: "apartment", apartment: "F1-04" }, apt: { archive: aptRows(D, "archive"), project: aptRows(D, "project"), history: aptHistory(T, D, "F1-04", ["S4", "S3"]), line: "1r · 38.9 m²", fillNote: null } })));
-  assert.match(apt, /<b>Options<\/b><span>F1-04<\/span><span class="c">4<\/span>/);
-  const aptOpen = renderToStaticMarkup(createElement(OptionsPanel, props({ open: true, subject: { kind: "apartment", apartment: "F1-04" }, apt: { archive: aptRows(D, "archive"), project: aptRows(D, "project"), history: aptHistory(T, D, "F1-04", ["S4", "S3"]), line: "1r · 38.9 m²", fillNote: "the last fill found 4 complying interiors" } })));
-  assert.match(aptOpen, /<b>Apartment F1-04<\/b><span class="m">1r · 38.9 m²<\/span>/);
-  assert.match(aptOpen, />Archive<i>2<\/i><\/button><button[^>]*>This project<i>2<\/i><\/button><button[^>]*>History<i>3<\/i><\/button>/);
-  assert.match(aptOpen, /the last fill found 4 complying interiors/);
+test("the floor plans in the panel: Generated, This project and History stacked in one scroll (no tabs), an empty section folded and saying none; plan rows with the rank, the small plan, the name and the measure bars, the row in use tagged and the picked row the one selected; no Use in a row", () => {
+  const html = renderToStaticMarkup(createElement(OptionsPanel, props({ floor: { ...props().floor, generated: GEN, ranking: "ranked" }, picked: { kind: "option", index: 1, id: "G1-2", label: "floor plan G1-2", subdivision: null, row: "generated:G1-2" } })));
+  assert.deepEqual(heads(html), [["Generated", true, "3"], ["This project", false, "none"], ["History", true, "3"]]);
+  assert.ok(!/role="tab"/.test(html), "no tabs");
+  assert.match(html, /<b>Floor plans<\/b>/);
+  assert.match(html, /3 floor plans, best first/);
+  assert.match(html, /<div class="st-rank-sortrow sn-optsort"><span>Sort by<\/span><div class="st-seg"><button type="button" class="active"[^>]*>all<\/button><button[^>]*>furn\.<\/button><button[^>]*>shape<\/button><button[^>]*>struct\.<\/button>/);
+  const rows = [...html.matchAll(/<button type="button" class="st-row st-prow"([^>]*)>(.*?)<\/button>/g)];
+  assert.equal(rows.length, 6, "three generated and three used before, each a plan row of ui");
+  assert.match(rows[0][1], /data-in-use=""/);
+  assert.match(rows[0][2], /<span class="st-prow-n">1<\/span>.*<svg class="sn-optthumb" width="128"[^>]*aria-label="Floor plan G1-1, floor 1">.*<span class="sn-optkey">G1-1<\/span><span class="st-prow-use">in use<\/span>/);
+  assert.match(rows[1][1], /data-selected="" aria-pressed="true"/, "the picked row carries the one selected mark");
+  assert.equal([...html.matchAll(/data-selected=""/g)].length, 1);
+  assert.match(rows[2][2], /<span class="sn-optkey">G1-3<\/span><span title="[^"]*">filled<\/span>/);
+  assert.equal([...rows[0][2].matchAll(/class="st-blocks"/g)].length, 4, "four measure bars: all, furn., shape, struct");
+  assert.match(rows[0][2], /0\.67.*7\/21.*92.*67/);
+  // a plan used before: its small plan from the tree, the bar of its filled apartments
+  assert.match(rows[3][2], /<span class="sn-optkey">S4<\/span><span class="st-prow-use">in use<\/span>/);
+  assert.match(rows[4][2], /filled.*20\/20/);
+  assert.ok(!/>Use<|Use this/.test(html), "nothing in the list applies");
+  const src = readFileSync(new URL("../src/ui/OptionsPanel.tsx", import.meta.url), "utf8");
+  assert.ok(!/sn-optbtn|sn-optpan|PreviewBanner|role="tab"/.test(src), "the panel over the canvas, its button, its tabs and its banner are gone");
+});
+
+test("the table density: the Apartment Mix's table in Generated (the focus look, the ramp by the value, Sort by, a small plan as the lead), the other sections stay plan rows", () => {
+  const html = renderToStaticMarkup(createElement(OptionsPanel, props({ density: "table", floor: { ...props().floor, generated: GEN, ranking: "ranked" }, picked: { kind: "option", index: 2, id: "G1-3", label: "floor plan G1-3", subdivision: "S1", row: "generated:G1-3" } })));
+  assert.match(html, /<div class="st-rank" data-look="focus"><div class="st-rank-sortrow">/);
+  assert.equal([...html.matchAll(/class="st-rank-sortrow/g)].length, 1, "one Sort by: the table's");
+  assert.deepEqual([...html.matchAll(/<th[^>]*><button[^>]*>([^<]+)<\/button><\/th>/g)].map((m) => m[1]), ["all ↓", "furn.", "shape", "struct."]);
+  assert.match(html, /<th class="lead">plan<\/th>/);
+  const trs = [...html.matchAll(/<tr([^>]*)>(.*?)<\/tr>/g)].slice(1);
+  assert.equal(trs.length, 3);
+  assert.match(trs[0][2], /<svg class="sn-optthumb" width="62".*<span class="st-tag"[^>]*>in use<\/span>/, "the row in use is tagged beside its plan");
+  assert.match(trs[2][1], /data-on=""/, "the picked row");
+  assert.match(html, /Deep orange is the highest of this list, pale the lowest\./);
+  assert.equal([...html.matchAll(/class="st-row st-prow"/g)].length, 3, "History stays plan rows");
+});
+
+test("one apartment selected: Archive, This project and History stacked as cards (the Archive's card of ui with the plan, the name, its tags and the furnishability), under each its three measures and where it is from; the one in use tagged, one that cannot be drawn faded with its reason, the picked one selected", () => {
+  const d: AptDesigns = { ...D, designs: D.designs!.map((r) => (r.id === "J3/F1-04/A" ? { ...r, dark_share: 0.2, hall_share: 0.1, unmet: [] } : r)) };
+  const apt = { archive: aptRows(d, "archive"), project: aptRows(d, "project"), history: aptHistory(T, d, "F1-04", ["S4", "S3"]), line: "1r · 38.9 m²", fillNote: "The fill found 4 complying for this shape." };
+  const html = renderToStaticMarkup(createElement(OptionsPanel, props({ subject: { kind: "apartment", apartment: "F1-04" }, apt, picked: { kind: "design", apartment: "F1-04", id: "J3/F1-04/A", label: "F1-04, J3-A", row: "archive:J3/F1-04/A#1" } })));
+  assert.match(html, /<b>Apartment F1-04<\/b><span>1r · 38\.9 m² · its interiors\./);
+  assert.match(html, /The fill found 4 complying for this shape\./);
+  assert.deepEqual(heads(html), [["Archive", true, "2"], ["This project", true, "2"], ["History", true, "3"]]);
+  assert.ok(!/role="tab"/.test(html), "no tabs: all three at once");
+  const cards = [...html.matchAll(/<div class="sn-optcard"([^>]*)>(.*?)<\/small><\/div>/g)];
+  assert.equal(cards.length, 7);
+  assert.match(cards[0][1], /data-in-use=""/);
+  assert.match(cards[0][2], /<button type="button" class="st-ar-card" aria-pressed="false">.*<b>J7-A<\/b><span class="st-tag"[^>]*>in use<\/span>.*<b>100<\/b>/);
+  assert.match(cards[1][2], /<button type="button" class="st-ar-card" aria-pressed="true">.*<b>J3-A<\/b>.*used before.*mirrored.*picked/, "the picked card");
+  assert.equal([...html.matchAll(/aria-pressed="true"/g)].length, 1, "one selected mark, though the same design is a step of the history too");
+  assert.equal([...cards[1][2].matchAll(/class="st-blocks"/g)].length, 3);
+  assert.match(cards[1][2], /Furnishability.*97 \/ 100.*Daylight.*80 % daylit.*Efficiency.*90 % rooms/);
+  assert.match(cards[1][2], /own shape · archive · .* · all criteria met/);
+  assert.match(cards[3][1], /data-off="" title="drawn for another outline"/, "cannot be drawn here: faded, with the reason");
+  assert.match(cards[4][2], /<b>Now<\/b>/, "the history's newest step");
+  assert.match(html, /<div class="st-rank-sortrow sn-optsort"><span>Sort by<\/span><div class="st-seg"><button type="button" class="active"[^>]*>furn\.<\/button><button[^>]*>daylight<\/button><button[^>]*>effic\.<\/button>/);
+  // none at all: the three sections folded, each saying none
+  const none = renderToStaticMarkup(createElement(OptionsPanel, props({ subject: { kind: "apartment", apartment: "F3-01" }, apt: { archive: [], project: [], history: [], line: "", fillNote: null } })));
+  assert.deepEqual(heads(none), [["Archive", false, "none"], ["This project", false, "none"], ["History", false, "none"]]);
+  assert.match(none, /Nothing to choose from yet\./);
+});
+
+test("only Apply makes a pick the design: the foot is ui's PanelFoot with Apply and the quiet Let go, there while something is picked; Apply runs the calls taking an option always made; a change of the selection, a click on the plan, folding the panel and Esc let the pick go; hover previews without picking", () => {
+  const app = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
+  assert.match(app, /const optPick = optHover \?\? optPicked;/, "the canvas previews the one pointed at, else the pick");
+  assert.match(app, /const optFoot = optPicked \? \(\s*<PanelFoot/);
+  assert.match(app, /primary=\{\{ label: "Apply", onClick: \(\) => void useOption\(optPicked\), disabled: optBusy \|\| choosing,/);
+  assert.match(app, /quiet=\{\{ label: "Let go", onClick: letGoOption,/);
+  assert.match(app, /foot=\{optFoot\}/);
+  assert.match(app, /const id = await chooseOption\(opt, "Options: Apply"\);/, "a generated floor plan is chosen as a new subdivision, as before");
+  assert.match(app, /if \(x\.id !== opened\?\.current && \(await openSubdivision\(x\.id\)\)\)/, "one made before is opened again");
+  assert.match(app, /await accept\(\[x\.id\]\);/, "an interior is accepted for its apartment");
+  assert.match(app, /const selKey = ws\.selection\.map\(\(x\) => x\.apartment\)\.join\("\|"\);\s*useEffect\(\(\) => \{\s*const was = optLive\.current\.picked;\s*setOptNote\(was && !optLive\.current\.applying \? `The pick of \$\{was\.label\} was let go\.` : null\);\s*letGoOption\(\);\s*\}, \[selKey\]\);/, "another selection drops the pick without asking and says so once");
+  assert.match(app, /if \(!panels\.options \|\| !optVisible\) letGoOption\(\);/);
+  assert.match(app, /optBase\.current = b\.optionIndex;[\s\S]{0,200}b\.setOptionIndex\(optBase\.current\);/, "a preview that ends gives the canvas back the option it showed");
+  const panel = readFileSync(new URL("../src/ui/OptionsPanel.tsx", import.meta.url), "utf8");
+  assert.match(panel, /onPick=\{\(\) => onPick\(r\.inUse \? null : pick\)\}/);
+  assert.match(panel, /onHover=\{\(on\) => onHover\(on && !r\.inUse \? pick : null\)\}/);
+  assert.match(panel, /k\.onApply\(\);/, "Enter applies while the focus is in the panel");
+  assert.ok(!/onUse/.test(panel), "no row takes an option by itself");
+  for (const f of ["options.css", "round2.css", "studio.css"]) assert.ok(!/sn-optbtn|sn-optpan|sn-optban|sn-chatbtn|sn-optlist/.test(readFileSync(new URL(`../src/styles/${f}`, import.meta.url), "utf8")), `${f}: the rules of the panel over the canvas are gone`);
 });
 
 test("the chat's context chips show what Options has selected: the list it is open on and the pick previewed; the agent reads their words; a cross leaves one out; closed Options gives none", () => {
-  assert.deepEqual(optionChips(false, { kind: "floor" }, "Generated", null), []);
-  const floor = optionChips(true, { kind: "floor" }, "Generated", { label: "floor plan G3-3" });
+  assert.deepEqual(optionChips(false, { kind: "floor" }, null), []);
+  const floor = optionChips(true, { kind: "floor" }, { label: "floor plan G3-3" });
   assert.deepEqual(floor.map((c) => [c.key, c.label]), [["part:options:list", "Floor plans"], ["part:options:pick", "plan G3-3"]]);
-  const apt = optionChips(true, { kind: "apartment", apartment: "F1-04" }, "Archive", null);
+  assert.match(floor[1].words, /^They preview floor plan G3-3 in Options; .* not the design in use\.$/);
+  assert.match(optionChips(true, { kind: "floor" }, { label: "floor plan G3-3" }, true)[1].words, /^They picked floor plan G3-3 in Options/);
+  const apt = optionChips(true, { kind: "apartment", apartment: "F1-04" }, null);
   assert.deepEqual(apt.map((c) => c.label), ["Options F1-04"]);
-  assert.match(apt[0].words, /interior options of apartment F1-04 \(Archive\)/);
+  assert.match(apt[0].words, /interior options of apartment F1-04\./);
   const ctx = buildContext("S4", floor, new Set());
   assert.deepEqual(ctx.parts?.map((x) => x.key), ["list", "pick"], "the agent reads both with the next message");
   const after = removeChip(floor[1], { selection: [], excluded: new Set(), attached: new Set() });
   assert.ok(after.excluded.has("part:options:pick"), "the cross leaves the pick out of the next message");
 });
 
-test("Esc in the chat (H316): while the focus or the last click is in the chat bar or its history, Esc is the chat's own and comes before the plan's keys and Options' keys; an Options preview ends first, then the history closes", () => {
+test("Esc in the chat (H316): while the focus or the last click is in the chat bar or its history, Esc is the chat's own and comes before the plan's keys and Options' keys; an Options preview or pick ends first, then the history closes", () => {
   const chat = readFileSync(new URL("../src/ui/Chat.tsx", import.meta.url), "utf8");
   assert.match(chat, /addEventListener\("pointerdown", onDown, true\)/, "a click in the chat (a chip, a task, a button) counts as being in it");
   assert.match(chat, /addEventListener\("keydown", onOwnKey, true\)/, "the chat's Esc on the window's capture phase");
@@ -189,5 +303,5 @@ test("Esc in the chat (H316): while the focus or the last click is in the chat b
   const opts = readFileSync(new URL("../src/ui/OptionsPanel.tsx", import.meta.url), "utf8");
   assert.match(opts, /document\.addEventListener\("keydown", onKey, true\)/, "Options' keys on the document, after the chat's");
   const app = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
-  assert.match(app, /escFirst=\{\(\) => \{\s*if \(!optPick\) return false;\s*setOptPick\(null\);/, "the page ends the Options preview");
+  assert.match(app, /escFirst=\{\(\) => \{\s*if \(!optPick\) return false;\s*letGoOption\(\);/, "the page ends the Options preview and lets the pick go");
 });

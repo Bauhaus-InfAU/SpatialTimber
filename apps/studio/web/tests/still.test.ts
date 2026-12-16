@@ -150,13 +150,16 @@ test("H294 finding D: in 3D the plan's drawing tools and meta line are not drawn
   assert.match(bc, /\{!planOff && <div className="sd-meta">/);
 });
 
-// 2026-12-04: a click on the plan rolls Options in, unless it selected an apartment (then Options shows its
-// interiors, IN83); a drag that pans is not a click.
-test("a click on the plan rolls Options in, an apartment's click keeps them", async () => {
+// 2026-12-16: Options is a panel on the right and no click on the plan folds it. A click on the plan lets a picked
+// floor plan go (the plan shows the design in use again, the next click selects in it); a drag that pans is not a
+// click, and the controls over the plan (the floor selector, the zoom) keep the pick.
+test("a click on the plan lets a picked floor plan go; a drag and the plan's controls keep it; no click folds the Options", async () => {
   const { readFileSync } = await import("node:fs");
   const app = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
   assert.ok(app.includes('<div ref={stackRef} className="sn-stack" onDoubleClick={outline.onDoubleClick} onPointerDownCapture={(e) => (downAt.current = { x: e.clientX, y: e.clientY })} onClick={planClick}>'), "the plan's box takes the click");
   const fn = app.slice(app.indexOf("const planClick"), app.indexOf("const planClick") + 600);
-  assert.match(fn, /Math\.hypot\(e\.clientX - d\.x, e\.clientY - d\.y\) > 4\) return/, "a drag is not a click");
-  assert.match(fn, /subjectRef\.current\.kind !== "apartment"\) setOptionsOpen\(false\)/, "an apartment selected keeps Options");
+  assert.match(fn, /if \(!optPicked \|\| optPicked\.kind === "design" \|\| !d \|\| Math\.hypot\(e\.clientX - d\.x, e\.clientY - d\.y\) > 4\) return;/, "only a picked floor plan, and a drag is not a click");
+  assert.match(fn, /closest\?\.\("button, input, \[data-ui\]"\)\) return;/, "the controls over the plan keep the pick");
+  assert.match(fn, /setOptNote\(`The pick of \$\{optPicked\.label\} was let go\.`\);\s*letGoOption\(\);/);
+  assert.ok(!/panelsAfter\(x, "options", false\)/.test(app), "the page never folds the Options by a click on the plan");
 });

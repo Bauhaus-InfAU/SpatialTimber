@@ -348,7 +348,8 @@ test("the frame: ui's SidePanel in ui's st-frame row and ui's RunButton inline i
   assert.match(app, /import \{ SidePanel \} from "@spatialtimber\/ui";/);
   assert.match(app, /className=\{`sd-body sn-work st-frame\$\{drawerOpen \? " brief-open" : ""\}`\}/);
   assert.match(app, /<SidePanel app=\{PANEL_APP\} side="left" title="Design Brief" width=\{panelW\.left\} open=\{briefOpen\} onOpen=\{setBriefOpen\} badge=\{briefCount\} mark=\{briefMark\} pulse=\{briefPulse\}>/, "the Brief button opens it, the strip carries the mark and the count, the agent's change pulses it");
-  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" title="Performance" width=\{panelW\.right\}>/);
+  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" title="Performance" width=\{panelW\.right\} open=\{panels\.performance\} onOpen=\{\(open\) => setPanels\(\(x\) => panelsAfter\(x, "performance", open\)\)\}>/, "its open state is the page's: opening the Options folds it");
+  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" slot="right2" title="Options" defaultOpen=\{false\}/, "the Options: ui's second panel on the right");
   assert.match(app, /const expandBrief = \(\) => setBriefOpen\(true\);/);
   const bar = src("ui/PipelineBar.tsx");
   assert.match(bar, /<RunButton \{\.\.\.run\} \/>/, "every prop in one object");
@@ -360,23 +361,27 @@ test("the frame: ui's SidePanel in ui's st-frame row and ui's RunButton inline i
   assert.ok(!/\.(sn-runw|sn-runb|sn-runarr|sn-runmenu|sb-run|sb-run-main|sb-run-ic|sb-run-t|sb-run-more|sn-panel|sn-panel-left|sn-panel-right)(?![\w-])/.test(css), "their rules are gone");
 });
 
-test("the Options list: ui's ranked table and tags, the previewed row with the one selected mark, no colour of its own", () => {
+test("the Options list: ui's plan rows, ranked table, cards, bars and tags, the picked row with the one selected mark, no colour of its own", () => {
   const op = src("ui/OptionsPanel.tsx");
-  assert.match(op, /<RankTable\b/);
-  assert.ok(!/<table className="rk"/.test(op), "the copied table is gone");
-  assert.match(op, /data-selected=\{i === at \? "" : undefined\}/);
+  assert.match(op, /import \{ MeasureBlocks, PlanPreviewMark, PlanRow, PlanTile, RankTable, Section, Tag \} from "@spatialtimber\/ui";/);
+  assert.match(op, /<RankTable look="focus" ramp="high"/, "the Apartment Mix's table");
+  assert.match(op, /<PlanRow\b/);
+  assert.match(op, /<PlanTile\b/);
+  assert.ok(!/<table className="rk"|<ul className="sn-optlist"/.test(op), "the copied table and the local list are gone");
   const css = src("styles/options.css").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), "no hex in the Options sheet");
-  assert.match(css, /\.sn-optlist li\[data-selected\] \{ box-shadow: inset 3px 0 0 var\(--st-clay\); \}/);
-  assert.ok(!/li\.prev|tr\.prev|--sn-tint/.test(css), "no clay border, no wash on the previewed row");
+  assert.ok(!/font-family|--st-clay/.test(css), "no font and no clay of its own: the selected mark is ui's");
   assert.equal(orderWords("ranked"), "best first");
   assert.equal(orderWords("failed"), "in the generator's order (the ranking failed)");
   const row = { id: "G1-1", label: "G1-1", line: "option 1 of 2", tags: [] as string[], index: 0, score: undefined, subdivision: null, inUse: false, at: null };
-  const html = renderToStaticMarkup(createElement(OptionsPanel, { subject: { kind: "floor" }, open: true, onOpen: () => undefined, onClose: () => undefined, width: 400, floor: { generated: [row, { ...row, id: "G1-2", label: "G1-2", index: 1, inUse: true, tags: ["in use"] }], project: [], history: [], options: [], ranking: "ranked", solving: false, tree: null }, apt: null, onPreview: () => undefined, onUse: () => undefined } as never));
-  assert.match(html, /<div class="bd st-scroll">/, "the thin scrollbar");
+  const base = { subject: { kind: "floor" }, floor: { generated: [row, { ...row, id: "G1-2", label: "G1-2", index: 1, inUse: true, tags: ["in use"] }], project: [], history: [], ranking: "ranked", solving: false, tree: null, thumbs: { catalog: null, options: [], tree: null, shapes: [], floor: 0 } }, apt: null, picked: null, onPick: () => undefined, onHover: () => undefined, onApply: () => undefined };
+  const html = renderToStaticMarkup(createElement(OptionsPanel, { ...base, density: "table" } as never));
   assert.match(html, /<table class="st-rank-table">/);
-  assert.deepEqual([...html.matchAll(/<th[^>]*><button[^>]*>([^<]+)<\/button><\/th>/g)].map((m) => m[1]), ["all", "furn.", "shape", "struct."]);
-  assert.match(html, /<tr data-use="" data-pick=""[^>]*>.*?<span class="st-rank-use">in use<\/span>/);
+  assert.deepEqual([...html.matchAll(/<th[^>]*><button[^>]*>([^<]+)<\/button><\/th>/g)].map((m) => m[1]), ["all ↓", "furn.", "shape", "struct."]);
+  assert.match(html, /<tr data-use="" data-pick=""[^>]*>.*?<span class="st-tag"[^>]*>in use<\/span>/);
+  const rows = renderToStaticMarkup(createElement(OptionsPanel, { ...base, density: "rows" } as never));
+  assert.match(rows, /<div class="st-rows sn-optrows"><button type="button" class="st-row st-prow" aria-pressed="false"/);
+  assert.match(rows, /<button type="button" class="st-row st-prow" data-in-use="" aria-pressed="false"[^>]*>.*?<span class="st-prow-use">in use<\/span>/);
 });
 
 test("what the new panels replace is gone: the files, the tabs, the local rows and their rules", () => {

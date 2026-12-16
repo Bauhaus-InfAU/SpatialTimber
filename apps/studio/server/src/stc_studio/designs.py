@@ -392,6 +392,7 @@ def _entry(p, pid: str, sid: str, apt: str, key_now, jobs: dict, acc: dict | Non
             "finished": st.get("finished"), "concept": s.get("concept"), "adapted_from": s.get("adapted_from"),
             "verdict": s.get("verdict"), "reviewed": bool(s.get("reviewed")), "valid": s.get("valid"), "target": s.get("target"),
             "check": s.get("check"), "outcome": s.get("outcome"), "furniture_score": s.get("furniture_score"),
+            "dark_share": s.get("dark_share"), "hall_share": s.get("hall_share"),
             "picture": {"job": jid, "path": s["picture"]} if s.get("picture") else None,
             "accepted": isinstance(acc, dict) and acc.get("proposal") == pid,
             "accepted_before": [{"at": h.get("at"), "until": h.get("until")} for h in hist if h.get("proposal") == pid],

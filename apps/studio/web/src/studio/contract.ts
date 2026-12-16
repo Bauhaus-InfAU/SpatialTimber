@@ -485,6 +485,10 @@ export type DesignRow = {
   verdict?: string | null;
   valid?: boolean | null;
   furniture_score?: number | null;
+  /** the share of its floor beyond the reach of daylight and the hall's share of its floor, as measured when the
+   *  design was stored (the server's `jobs.proposal_row`); absent or null where they were not measured */
+  dark_share?: number | null;
+  hall_share?: number | null;
   accepted: boolean;
   accepted_before?: { at?: string | null; until?: string | null }[];
   /** drawn for the current outline; false: listed and viewable in its sheet, never applied */

@@ -2,7 +2,7 @@
 // selects and comments; agents act): the top line (the project), the step bar (the six steps, the navigation and the one
 // place that makes a step: ui/StepBar.tsx, a run to the end in ui/useRun.ts), the Design Brief on the left (what goes in:
 // ui/DesignBrief.tsx), the plan (her canvas in steps 0 to 2, the design canvas in 3 to 5), the Performance panel on the
-// right (what comes out: ui/PerfPanel.tsx), the Options over the plan (ui/OptionsPanel.tsx) and one chat line
+// right (what comes out: ui/PerfPanel.tsx), the Options in a second panel left of it (ui/OptionsPanel.tsx) and one chat line
 // under the plan (ui/Chat.tsx), which opens upward while a conversation goes on and says in words what runs; a job's
 // sheet, a document and the studio's versions open from their message in it, over the plan.
 // The walls a job proposes (step 3, STEP3.md section 4): App reads the walls cards (ui/WallsCard.tsx), shows an option
@@ -72,7 +72,8 @@ import { canvasStep } from "../studio/ribbon";
 import { applyTheme, keepTheme, readTheme } from "../studio/theme";
 import type { Theme } from "../studio/theme";
 import { SidePanel } from "@spatialtimber/ui";
-import { PANEL_APP, panelOpenStored, panelWidth as sidePanelWidth } from "../studio/panelFrame";
+import { PanelFoot } from "@spatialtimber/ui";
+import { PANEL_APP, panelOpenStored, panelWidth as sidePanelWidth, panelsAfter, panelsAtStart } from "../studio/panelFrame";
 import { DesignBrief } from "./DesignBrief";
 import { SiteLayer, usePrefetch3d, useSiteView } from "../site/SiteLayer";
 import { focusSearch } from "../site/searchBus";
@@ -126,14 +127,16 @@ const NO_STRIP = (() => {
 })();
 import type { RunNow } from "./useRun";
 import type { ChosenSubdivision, OptionRef } from "../building/subdivision";
-// Options over the plan (IN83, H316)
-import { OptionsPanel, PlanPreviewLayer, PreviewBanner, useWidth } from "./OptionsPanel";
-import type { OptPick } from "./OptionsPanel";
-import { GAP, aptHistory, aptRows, generatedRows, lineageOf, optionChips, panelWidth, sideBySide, subjectOf, treeFloorRows } from "../studio/options";
+// Options, the second panel on the right (the project lead, 2026-12-16; before: over the plan, IN83, H316)
+import { DensitySwitch, OptionsPanel, PlanPreviewLayer, PreviewMarkLayer } from "./OptionsPanel";
+import type { Density, OptPick } from "./OptionsPanel";
+import { aptHistory, aptRows, generatedRows, lineageOf, optionChips, optionCount, subjectOf, treeFloorRows } from "../studio/options";
+import { isPlaced } from "../design/model";
+import { planOf as interiorPlanOf } from "../studio/measureLook";
 import { floorStackOffset } from "../building/her";
 import { useFloorView } from "./useFloorView";
 import { FloorCut, FloorPicker } from "./FloorPicker";
-import { floorForSelection, floorKey } from "../studio/floorView";
+import { floorForSelection, floorKey, shiftView } from "../studio/floorView";
 import type { FloorShown } from "../studio/floorView";
 import { typeColour } from "../studio/settings";
 import { leaveReleases } from "../studio/buildingLayers";
@@ -213,22 +216,14 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const openComment = useRef<StoreOpen | null>(null);
   const storeOpenComment = useMemo(() => storeThrough(openComment), []);
   // the chat line open upward, and the design performance open in the list
-  const [talkOpen, setTalkOpenState] = useState(false);
-  // Options (IN83, H316): open or rolled in, the one of the two (Options, the chat) opened last, the pick previewed
-  const [optionsOpen, setOptionsOpenState] = useState(false);
-  const [lastOpened, setLastOpened] = useState<"options" | "chat">("chat");
-  const [optPick, setOptPick] = useState<OptPick | null>(null);
-  const [optReset, setOptReset] = useState(0);
-  const [optTab, setOptTab] = useState<string | null>(null);
-  const setTalkOpen = (x: boolean | ((o: boolean) => boolean)) => {
-    const n = typeof x === "function" ? x(talkOpen) : x;
-    if (n) setLastOpened("chat");
-    setTalkOpenState(n);
-  };
-  const setOptionsOpen = (n: boolean) => {
-    setOptionsOpenState(n);
-    if (n) setLastOpened("options");
-  };
+  const [talkOpen, setTalkOpen] = useState(false);
+  // Options (the project lead, 2026-12-16): the option picked in the panel (a click; only Apply makes it the design) and
+  // the one pointed at. The canvas previews `optPick`: the one pointed at, else the pick
+  const [optPicked, setOptPicked] = useState<OptPick | null>(null);
+  const [optHover, setOptHover] = useState<OptPick | null>(null);
+  const optPick = optHover ?? optPicked;
+  const [optNote, setOptNote] = useState<string | null>(null);
+  const [optDensity, setOptDensity] = useState<Density>("rows");
   const [perfOpen, setPerfOpen] = useState(true);
   // the measures' answer as it arrives (the indicators read the Check's counts from it)
   const [perfAnswer, setPerfAnswer] = useState<PerfAnswer | null>(null);
@@ -359,11 +354,14 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // H370: the 3D view's code, the site model and the streamed city's index fetched while the page is idle after a project
   // opened, so "Pick another building" finds them at once (site/SiteLayer.tsx prefetch3d)
   usePrefetch3d(!!opened, b.building.site?.id ?? null);
-  // the two panels that stay (IN79): the Design Brief on the left, the Performance on the right
-  // (ui's SidePanel in a row of ui's st-frame, ui 920fff2: it keeps its width and, for the Performance, its open state;
-  // the brief's open state is held here, because the Brief button opens a folded brief)
-  const [briefOpen, setBriefOpen] = useState(() => panelOpenStored("left"));
-  const [panelW] = useState(() => { const vw = typeof window === "undefined" ? 1440 : window.innerWidth; return { left: sidePanelWidth("left", vw), right: sidePanelWidth("right", vw) }; });
+  // the panels that stay (IN79): the Design Brief on the left, on the right the Options (folded at first, never opened
+  // by the page) and the Performance (ui's SidePanel in a row of ui's st-frame, ui 920fff2: it keeps each panel's width).
+  // Their open states are held here: the Brief button opens a folded brief, and opening one right panel folds the other
+  // unless the brief is folded (studio/panelFrame.ts `panelsAfter`)
+  const [panels, setPanels] = useState(() => panelsAtStart({ brief: panelOpenStored("left"), options: panelOpenStored("right2", false), performance: panelOpenStored("right") }));
+  const briefOpen = panels.brief;
+  const setBriefOpen = (open: boolean) => setPanels((x) => panelsAfter(x, "brief", open));
+  const [panelW] = useState(() => { const vw = typeof window === "undefined" ? 1440 : window.innerWidth; return { left: sidePanelWidth("left", vw), right: sidePanelWidth("right", vw), options: sidePanelWidth("right2", vw) }; });
   // IN93 (H328): opening the Building tab changes nothing on the canvas (no building mode, IN88's goes); the building
   // is edited in its layers (ui/LayerOverlay.tsx) over whatever step the canvas shows
   const expandBrief = () => setBriefOpen(true);
@@ -1125,7 +1123,6 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     setCardOpen(null);
     if (view === "variants") setView("plan");
     leaveBuilding();
-    genOpens.current = false;
     const st = plan.map((x) => STEP_OF[x]);
     // Floor out of date only by its shares, with the floor plans of the building in use kept: no new Generate
     const floorKept = plan[0] === "floor" && floorFromKept(pf);
@@ -1176,7 +1173,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // before the first result of a run the plan lies under a moving clay hatch: in design, not finished (R18)
   const inDesign = !!running && ((running.step === "apartments" && !b.options.length) || (running.step === "interiors" && !Object.keys(live?.designs ?? {}).length && inUse.size === 0));
   const inPlans = planLayers(design, !!opened?.subdivision, outline.on, runShown);
-  // a generated floor plan previewed from Options (IN83, H316) shows on her canvas; the design canvas stays in its box,
+  // a generated floor plan previewed or picked in Options shows on her canvas; the design canvas stays in its box,
   // hidden by its class (H294: never swapped)
   const plans = optPick?.kind === "option" ? { ...inPlans, her: { on: true }, design: inPlans.design ? { on: false } : null } : inPlans;
   const briefCount = knowledge.view?.files?.criteria?.counts.ticked ?? null;
@@ -1202,47 +1199,58 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // "n of m interiors meet it" per criterion (H294; ui/useMetBy.ts)
   const metBy = useMetBy(folder, cur, `${designsStamp}|${knowledge.view?.stamp ?? ""}`);
 
-  // ── Options (IN83, H316; studio/options.ts, ui/OptionsPanel.tsx): the alternatives of what is selected, from a button at
-  // the top left of the plan; not over the building being set up (its tool list stands there) nor over the tree ──
-  const planW = useWidth(midRef, projectKey);
+  // ── Options (the project lead, 2026-12-16; studio/options.ts, ui/OptionsPanel.tsx): the alternatives of what is
+  // selected, in the second panel on the right. Nothing can be chosen while the building is set up, the variants are
+  // shown or the view is 3D: the panel then says so ──
   const optVisible = !!opened && !treeOpen && shownView === "plan" && step !== "building";
+  const optOff = !opened || optVisible ? null : treeOpen ? "The variants are shown. Go back to the plan to choose among the options of what is selected." : step === "building" ? "The options come with the Floor step: the floor plans of this building, then the interiors of an apartment." : "The options are chosen on the plan: switch from 3D to the plan.";
   const subject = subjectOf(ws.selection, !!inPlans.design?.on);
-  // a click on the plan rolls Options in (2026-12-04), unless the click selected an apartment: then Options shows
-  // its interiors (IN83). A drag (pan) is not a click.
-  const subjectRef = useRef(subject);
-  subjectRef.current = subject;
+  const genRows = useMemo(() => generatedRows(b.options, b.scores, opened?.subdivisions ?? [], shown?.version ?? null, opened?.current ?? null), [b.options, b.scores, opened?.subdivisions, shown?.version, opened?.current]);
+  const treeRows = useMemo(() => treeFloorRows(tr.tree, opened?.buildingInUse ?? null, opened?.current ?? null), [tr.tree, opened?.buildingInUse, opened?.current]);
+  // the option previewed: a generated one on her canvas (by its index), a project's floor plan drawn over the plan. The
+  // canvas goes back to the option it showed before when the preview ends without an Apply
+  const optBase = useRef<number | null>(null);
+  useEffect(() => {
+    if (optPick?.kind === "option") {
+      if (optBase.current === null) optBase.current = b.optionIndex;
+      b.setOptionIndex(optPick.index);
+    } else if (optBase.current !== null) {
+      b.setOptionIndex(optBase.current);
+      optBase.current = null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [optPick]);
+  const letGoOption = () => {
+    setOptPicked(null);
+    setOptHover(null);
+  };
+  useEffect(() => {
+    if (!panels.options || !optVisible) letGoOption();
+  }, [panels.options, optVisible]);
+  // a change of the selection on the canvas drops an unapplied pick without asking; the panel says once what it let go
+  const optLive = useRef({ picked: optPicked, applying: false });
+  optLive.current.picked = optPicked;
+  const selKey = ws.selection.map((x) => x.apartment).join("|");
+  useEffect(() => {
+    const was = optLive.current.picked;
+    setOptNote(was && !optLive.current.applying ? `The pick of ${was.label} was let go.` : null);
+    letGoOption();
+  }, [selKey]);
+  const pickOption = (x: OptPick | null) => {
+    setOptNote(null);
+    setOptPicked(x);
+  };
+  // a picked floor plan stays on the canvas while the pointer is elsewhere (zoom, pan and the floor selector work on
+  // it); a click on the plan lets it go, so the next click selects in the design in use. A drag (pan) is not a click
   const downAt = useRef<{ x: number; y: number } | null>(null);
   const planClick = (e: React.MouseEvent) => {
     const d = downAt.current;
     downAt.current = null;
-    if (!optionsOpen || !d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) return;
-    requestAnimationFrame(() => {
-      if (subjectRef.current.kind !== "apartment") setOptionsOpen(false);
-    });
+    if (!optPicked || optPicked.kind === "design" || !d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) return;
+    if ((e.target as HTMLElement).closest?.("button, input, [data-ui]")) return;
+    setOptNote(`The pick of ${optPicked.label} was let go.`);
+    letGoOption();
   };
-  // the chat bar is always there (its history open or not): below about 900 px of plan the one opened last stays out
-  const side = sideBySide(planW || 1600, optVisible && optionsOpen, true, lastOpened);
-  const genRows = useMemo(() => generatedRows(b.options, b.scores, opened?.subdivisions ?? [], shown?.version ?? null, opened?.current ?? null), [b.options, b.scores, opened?.subdivisions, shown?.version, opened?.current]);
-  const treeRows = useMemo(() => treeFloorRows(tr.tree, opened?.buildingInUse ?? null, opened?.current ?? null), [tr.tree, opened?.buildingInUse, opened?.current]);
-  // the pick previewed: a generated option on her canvas (by its index), a project's floor plan drawn over the plan
-  useEffect(() => {
-    if (optPick?.kind === "option") b.setOptionIndex(optPick.index);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [optPick]);
-  useEffect(() => {
-    if (!optionsOpen || !optVisible) setOptPick(null);
-  }, [optionsOpen, optVisible]);
-  // a Generate on its own lists its options in Options (nothing chosen yet: the canvas keeps the design in use)
-  const genOpens = useRef(false);
-  useEffect(() => {
-    if (!genOpens.current) return;
-    genOpens.current = false;
-    if (b.genEnd.ok) {
-      dispatch({ type: "select", selection: [] });
-      setOptionsOpen(true);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [b.genEnd.seq]);
   // an apartment selected: its interiors (Archive, This project, History); the canvas previews one as its own list would
   const aptSel = subject.kind === "apartment" ? subject.apartment : null;
   const aptOpts = useMemo(() => {
@@ -1256,17 +1264,25 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       project: aptRows(d, "project"),
       history: aptHistory(tr.tree, d, a, lineageOf(opened.subdivisions, opened.current)),
       line: info ? `${info.typeName} · ${info.area.toFixed(1)} m²` : "",
-      fillNote: typeof complying === "number" ? `the fill found ${complying} complying for this shape` : null,
+      fillNote: typeof complying === "number" ? `The fill found ${complying} complying for this shape.` : null,
+      // a design's drawing as ui's interior (the card's plan): the one in use, or a proposal's
+      plan: (id: string) => {
+        const dr = d?.accepted === id ? d.drawing : d?.proposals?.find((x) => x.id === id)?.drawing;
+        return isPlaced(dr) ? interiorPlanOf(dr.rooms) : undefined;
+      },
     };
   }, [aptSel, opened?.subdivision, opened?.subdivisions, opened?.current, designs.map, tr.tree, steps.ctl.data.fill]);
-  const outerPreview = !optVisible || !side.options || subject.kind !== "apartment" ? undefined : optPick?.kind === "design" ? { apartment: optPick.apartment, proposal: optPick.id } : null;
-  // the chat's context chips show what Options has selected (IN83): the list it is open on and the pick previewed
-  const optChips = optionChips(optVisible && side.options, subject, optTab, optPick);
+  const outerPreview = !optVisible || !panels.options || subject.kind !== "apartment" ? undefined : optPick?.kind === "design" ? { apartment: optPick.apartment, proposal: optPick.id } : null;
+  // the chat's context chips show what Options has selected (IN83): the list it is open on and the option previewed or picked
+  const optChips = optionChips(optVisible && panels.options, subject, optPick, !!optPicked && !optHover);
   const talkChips: Chip[] = optChips.length ? [...chipList, ...optChips.filter((c) => !excluded.has(c.key))] : chipList;
   const herPreview = optPick?.kind === "option";
   const [optBusy, setOptBusy] = useState(false);
+  /** Apply: the picked option becomes the design, by the calls taking one always made (a generated floor plan is
+   *  chosen as a new subdivision, one made before is opened again, an interior is accepted for its apartment). */
   const useOption = async (x: OptPick) => {
     setOptBusy(true);
+    optLive.current.applying = true;
     try {
       if (x.kind === "option") {
         if (x.subdivision) {
@@ -1275,7 +1291,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
           const opt = b.options[x.index];
           if (opt) {
             b.setOptionIndex(x.index);
-            const id = await chooseOption(opt, "Options: Use this");
+            const id = await chooseOption(opt, "Options: Apply");
             if (id) p.say(`${id} (${opt.key}) is in use: Apartments and Walls are empty until they run for it`);
           }
         }
@@ -1287,8 +1303,11 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       }
     } finally {
       setOptBusy(false);
-      setOptPick(null);
-      setOptReset((k) => k + 1);
+      // applied: her canvas keeps the option taken, not the one it showed before the preview
+      optBase.current = null;
+      letGoOption();
+      setOptNote(null);
+      optLive.current.applying = false;
     }
   };
   const hasOutline = b.building.shapes.some((x) => x.kind === "contour");
@@ -1300,6 +1319,39 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const pickerOn = !!opened && step !== "building" && shownView === "plan" && nFloors > 1 && (plans.design?.on ? true : herMany);
   const fv = useFloorView(nFloors, !!b.building.site);
   const floorShown: FloorShown | null = pickerOn ? { pick: fv.pick, pose: fv.pose, rolling: fv.rolling } : null;
+  // Options: the small plans show the floor the canvas shows; the preview mark stands round the floors shown (a floor
+  // plan) or round the apartment (an interior), in the view the canvas has
+  const optThumbs = useMemo(() => ({ catalog: b.catalog, options: b.options, tree: tr.tree, shapes: b.building.shapes, floor: typeof fv.pick === "number" ? fv.pick : 0 }), [b.catalog, b.options, tr.tree, b.building.shapes, fv.pick]);
+  const optMark = useMemo((): { points: [number, number][]; tag: string } | null => {
+    if (!optPick || !optVisible) return null;
+    if (optPick.kind === "design") {
+      for (const fl of opened?.subdivision?.floors ?? []) {
+        const i = fl.units.findIndex((_, k) => `F${fl.floor + 1}-${String(k + 1).padStart(2, "0")}` === optPick.apartment);
+        if (i >= 0) return { points: fl.units[i].rings.flat().map((q): [number, number] => [q.x, q.y + stackOffset * fl.floor]), tag: `Preview · ${optPick.label.split(", ").pop() ?? optPick.id}` };
+      }
+      return null;
+    }
+    const contour = b.building.shapes.filter((x) => x.kind === "contour").flatMap((x) => x.points);
+    const a = floorShown ? Math.round(floorShown.pose.a) : 0;
+    const z = floorShown ? Math.round(floorShown.pose.b) : 0;
+    const points: [number, number][] = [];
+    for (let f = Math.min(a, z); f <= Math.max(a, z); f++) for (const q of contour) points.push([q.x, q.y + stackOffset * f]);
+    return { points, tag: `Preview · ${optPick.id} · not applied` };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [optPick, optVisible, opened?.subdivision, b.building.shapes, stackOffset, floorShown?.pose.a, floorShown?.pose.b]);
+  const optCount = optOff ? null : optionCount(subject, { generated: genRows, history: treeRows.history }, aptOpts);
+  const optFoot = optPicked ? (
+    <PanelFoot
+      note={
+        <>
+          <b>{optPicked.label.charAt(0).toUpperCase() + optPicked.label.slice(1)}</b> is picked, not applied.{" "}
+          {optPicked.kind === "design" ? "Apply puts it in the apartment: only Walls is out of date." : optPicked.kind === "subdivision" || optPicked.subdivision ? "Apply brings it back with what was made for it." : "Apply makes it the floor plan in use: Apartments and Walls run again for it."} The design in use stays in History.
+        </>
+      }
+      primary={{ label: "Apply", onClick: () => void useOption(optPicked), disabled: optBusy || choosing, title: "Make it the design (Enter)" }}
+      quiet={{ label: "Let go", onClick: letGoOption, title: "Drop the pick: the plan shows the design in use again (Esc)" }}
+    />
+  ) : undefined;
   b.fitFloors.current = pickerOn ? (fv.pick === "all" ? nFloors : 1) : null;
   // D3 round 3 (APP_RULES.md 15; ui/useCanvasNav.ts): the wheel zooms at the pointer, a drag on the empty canvas pans,
   // and the view fits by itself (a new project, building version or floor shown, the canvas's size or foot) until the
@@ -1494,6 +1546,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
                 {(view) => <PlanPreviewLayer tree={tr.tree} id={optPick.id} transform={view} offset={stackOffset} colour={(t) => typeColour(settings, { typeName: t })} />}
               </FloorCut>
             )}
+            {optMark && <PreviewMarkLayer view={floorShown ? shiftView(b.transform, stackOffset * floorShown.pose.f) : b.transform} points={optMark.points} tag={optMark.tag} />}
             {pickerOn && <FloorPicker n={nFloors} pick={fv.pick} onPick={fv.setPick} />}
             {plans.missing && (
               <section className="sd-col sd-centre sn-planlayer">
@@ -1503,49 +1556,15 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
               </section>
             )}
             </div>
-            {optVisible && (
-              <OptionsPanel
-                subject={subject}
-                open={side.options}
-                onOpen={() => setOptionsOpen(true)}
-                onClose={() => setOptionsOpen(false)}
-                width={panelWidth(planW || 1600)}
-                floor={{ generated: genRows, project: treeRows.project, history: treeRows.history, options: b.options, ranking: b.ranking, solving: b.solving, tree: tr.tree }}
-                apt={aptOpts}
-                onPreview={setOptPick}
-                onUse={(x) => void useOption(x)}
-                busy={optBusy || choosing}
-                resetKey={optReset}
-                onTab={setOptTab}
-                genSeq={b.genEnd.seq}
-              />
-            )}
-            {optVisible && side.options && optPick && (
-              <PreviewBanner
-                pick={optPick}
-                busy={optBusy || choosing}
-                onUse={() => void useOption(optPick)}
-                onBack={() => {
-                  setOptPick(null);
-                  setOptReset((k) => k + 1);
-                }}
-              />
-            )}
             {/* D3 round 1 (Q5): while a run goes its status is in the step bar only; the plan keeps the hatch of a
                 design being made, without words over it */}
             {inDesign && !stageNow && <div className="sn-indesign" aria-hidden="true" />}
             {/* H352: while Floor's options are scored the strip of them */}
             {flipCardNow && view === "plan" && <FloorFlip card={flipCardNow} mode={restHere ? "best" : "scoring"} count={scoredCount} why={restHere ? restHere.why : null} taking={!!restHere?.over} />}
             {floorNow?.id === "floor-rank" && view === "plan" && !NO_STRIP && <FloorStrip catalog={b.catalog} options={b.options} items={stripOf(ranked.order, b.scores)} words={floorNow.words} />}
-            {!side.chat && (
-              <button type="button" className={`sn-chatbtn${running || chat.running ? " running" : ""}`} onClick={() => setTalkOpen(true)} title="Open the chat: Options rolls in, the plan is too narrow for both">
-                Chat
-              </button>
-            )}
             <div
               ref={talkRoom}
-              className={`sn-talk${talkOpen ? " open" : ""}${running ? " running" : ""}${side.chat ? "" : " rolled"}${side.chatLeft !== null ? " beside" : ""}`}
-              style={side.chatLeft !== null ? ({ left: side.chatLeft, transform: "none", width: `min(900px, calc(100% - ${side.chatLeft + GAP}px))` } as CSSProperties) : undefined}
+              className={`sn-talk${talkOpen ? " open" : ""}${running ? " running" : ""}`}
             >
               <Chat
                 above={
@@ -1582,8 +1601,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
                 buildContext={() => buildContext(ws.current, talkChips, excluded)}
                 escFirst={() => {
                   if (!optPick) return false;
-                  setOptPick(null);
-                  setOptReset((k) => k + 1);
+                  letGoOption();
                   return true;
                 }}
                 storeOpenComment={storeOpenComment}
@@ -1597,7 +1615,23 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
               />
             </div>
           </div>
-          <SidePanel app={PANEL_APP} side="right" title="Performance" width={panelW.right}>
+          {/* Options (the project lead, 2026-12-16): the second panel on the right, left of the Performance; folded at
+              first, opened only by the architect. Its foot (Apply, Let go) is there while an option is picked */}
+          <SidePanel app={PANEL_APP} side="right" slot="right2" title="Options" defaultOpen={false} width={panelW.options} open={panels.options} onOpen={(open) => setPanels((x) => panelsAfter(x, "options", open))} badge={optCount} head={subject.kind === "floor" && !optOff ? <DensitySwitch value={optDensity} onChange={setOptDensity} /> : undefined} foot={optFoot}>
+            <OptionsPanel
+              subject={subject}
+              floor={{ generated: genRows, project: treeRows.project, history: treeRows.history, ranking: b.ranking, solving: b.solving, tree: tr.tree, thumbs: optThumbs }}
+              apt={aptOpts}
+              density={optDensity}
+              picked={optPicked}
+              onPick={pickOption}
+              onHover={setOptHover}
+              onApply={() => { if (optPicked && !optBusy && !choosing) void useOption(optPicked); }}
+              note={optNote}
+              off={optOff}
+            />
+          </SidePanel>
+          <SidePanel app={PANEL_APP} side="right" title="Performance" width={panelW.right} open={panels.performance} onOpen={(open) => setPanels((x) => panelsAfter(x, "performance", open))}>
             <PerfPanel
               step={step}
               facts={indicatorFacts}

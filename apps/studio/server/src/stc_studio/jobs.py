@@ -431,6 +431,16 @@ def check_words(valid, target) -> str | None:
     return "valid, target met" if target else "valid, target not met"
 
 
+def _measure_share(m, measure: str, key: str):
+    """A share (0 to 1) of a plan's stored measures, e.g. the dark share of its floor (`daylight-depth`) or the hall's
+    share (`hall-share`); None where the plan has no measures or the tool gave no number."""
+    try:
+        v = ((m or {}).get("measures") or {}).get(measure, {}).get(key)
+    except AttributeError:
+        return None
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 1 else None
+
+
 def plan_summary(p, pid: str) -> dict:
     """What the sheet, the canvas and the view say about one plan: besides the review's `verdict` (null without a
     review, DP25) the tools' check (`valid`, `target`, `check` in words) and the designing agent's `outcome`."""
@@ -449,6 +459,7 @@ def plan_summary(p, pid: str) -> dict:
         pass
     return {"proposal": pid, "job": jid, "apartment": apt, "letter": k, "concept": lay.get("concept"),
             "adapted_from": lay.get("adapted_from"), "valid": c.get("valid"), "target": c.get("target"), "furniture_score": fs,
+            "dark_share": _measure_share(m, "daylight-depth", "dark_share"), "hall_share": _measure_share(m, "hall-share", "share"),
             "verdict": r.get("verdict"), "reviewed": bool(r), "check": check_words(c.get("valid"), c.get("target")),
             "outcome": des.get("outcome") if isinstance(des, dict) else None,
             "lines_differ": cmp_.get("n_differ"), "measured": m is not None,
