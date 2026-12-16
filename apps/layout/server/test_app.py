@@ -86,6 +86,9 @@ def live():
         cells = [c for sp in (p["detail"] or {}).get("daylight") or [] for c in sp["cells"]]
         inside = [OX._inside(CORNER["points"], (c[0] + 0.5) * OX.G, (c[1] + 0.5) * OX.G) for c in cells]
         check(bool(cells) and all(inside), f"the daylight cells lie on the drawn outline (mirrored frame, {sum(inside)} of {len(cells)})")
+        wins = [q for sp in (p["detail"] or {}).get("daylight") or [] for w in sp["windows"] for q in w]
+        check(bool(wins) and all(min(xs) - .5 <= q[0] <= max(xs) + .5 and min(ys) - .5 <= q[1] <= max(ys) + .5 for q in wins),
+              f"the daylight windows lie on the drawn outline too ({wins[:2]})")
     v = call("/api/app/run", {"outline": CORNER, "rooms": 3, "designs": 1})
     while v["runs"][-1]["state"] in ("starting", "running"):
         v = call(f"/api/app/state?after=0&gen={gen}&wait=5")

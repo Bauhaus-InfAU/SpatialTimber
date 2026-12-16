@@ -122,9 +122,11 @@ def to_world(obj, fr: dict, rings=("polygon", "points")):
         return [i, j, *c[2:]]
 
     def walk(o, key=None):
-        if key == "cells" and isinstance(o, list):
+        # tuples as lists: the shared light spaces give their windows as tuples (facade runs), they move with the rest
+        if key == "cells" and isinstance(o, (list, tuple)):
             return [cell(c) for c in o]
-        if isinstance(o, list):
+        if isinstance(o, (list, tuple)):
+            o = list(o)
             if len(o) == 2 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in o):
                 return pt(o)
             out = [walk(v, key) for v in o]
