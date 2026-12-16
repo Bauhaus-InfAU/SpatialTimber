@@ -248,7 +248,7 @@ class Session:
                     if not self._live(gen):
                         return
                     self.briefs[ty] = b
-            if ty not in self.archive:
+            if ty not in self.archive or self.archive[ty].get("state") == "stale":
                 try:
                     self.archive[ty] = self.worker.call("archive", type=ty)
                 except Exception:  # noqa: BLE001  (no comparison then)
@@ -342,9 +342,9 @@ class Session:
             self._bump(d, run)
 
     def archive_rows(self, ty: str) -> dict:
-        if ty not in self.archive:
+        if ty not in self.archive or self.archive[ty].get("state") == "stale":
             got = self.worker.call("archive", type=ty)
-            if not got.get("from"):     # no shared rows file yet: ask again next time
+            if not got.get("from") or got.get("state") == "stale":     # no rows file yet, or an old one: ask again next time
                 return got
             self.archive[ty] = got
         return self.archive[ty]
