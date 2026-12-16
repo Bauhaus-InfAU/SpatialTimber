@@ -13,6 +13,7 @@ import {
   PixelSketch, PlanSketch, RoundsSketch, ScaleSketch, SoftplusSketch, StackSketch, SumSketch, SummarySketch, UNetSketch, UtilSketch,
 } from "./howDraw";
 import { HOW_SOURCES } from "./links";
+import { pc } from "./model";
 
 const [ox, oy, ow, oh] = FIG_OUTLINE;
 const E = HOW_DATA.empty.measures, F = HOW_DATA.final.measures;
@@ -157,7 +158,7 @@ export const HOW: HowPage = {
           <StepSequence columns={3} title="Ask the model, one round" steps={[
             { title: "A smooth overload measure", lines: ["J = Σ softplus(10 (u − 0.8)) / 10 over every loaded pixel.", "About zero up to 0.8, then rising like u − 0.8."], drawing: <SoftplusSketch /> },
             { title: "One pass backwards", lines: ["dJ/dx for every wall pixel of every layer, at once.", `Here ${ms(HOW_DATA.seconds.gradient)} for the whole building.`], drawing: <FieldSketch />, key: true },
-            { title: "Walls from wall to wall", lines: ["Every free grid line inside the slab, cut where walls cross.", `On one floor, or on all where free on all: ${HOW_DATA.rated} here.`], drawing: <CandidatesSketch /> },
+            { title: "Walls from wall to wall", lines: ["Every free grid line inside the slab, cut where walls cross; at least 2.5 m long and 2.5 m from any wall alongside, a room's width.", `On one floor, or on all where free on all: ${HOW_DATA.rated} here.`], drawing: <CandidatesSketch /> },
             { title: "An estimate for each", lines: ["The gradient summed over the candidate's pixels and floors.", "Taking out: the drawn walls, with the sign turned round."], drawing: <SumSketch /> },
             { title: "Check the best 24", lines: ["Each predicted in full with the wall in place, in one batch.", "Ranked by the true change of J, not by the estimate."], drawing: <EstimateSketch /> },
             { title: "The pick", lines: ["The best, with its effect on the typical high load.", "Keep adding repeats the round until the threshold."], drawing: <PickSketch /> },
@@ -166,7 +167,7 @@ export const HOW: HowPage = {
           <HowText>The gradient is a slope at the building as it stands, and a wall is not a small change. On a test block the gradient's best wall was also the exactly best one and 6 of its top 10 were in the exact top 30, but over all candidates the two rankings agreed only weakly (Spearman 0.12, measured by Structure Check). So the gradient chooses what to check, and a full prediction decides.</HowText>
           <HowSub>Four rounds on the example</HowSub>
           <RoundsSketch />
-          <HowText>From no inner walls: a 40 m wall along the middle, then three cross walls of 6.88 m, each on all three floors. The typical high load falls from 277 % to 98 %.</HowText>
+          <HowText>{`From no inner walls: a wall between the cores, a cross wall, a wall along the rooms and one from the facade to a core, each on all three floors. The typical high load falls from ${pc(HOW_DATA.rounds[0].before)} to ${pc(HOW_DATA.rounds.at(-1)!.after)}.`}</HowText>
         </>
       ),
     },

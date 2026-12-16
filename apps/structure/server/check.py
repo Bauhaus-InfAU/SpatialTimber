@@ -6,8 +6,9 @@ Format structure-check@1 (request body of POST /api/structure/check):
     {"building": {"outline": [[x, y], ...], "floors": 1..5, "supports": [[x, y], ...], "cores": [[[x, y], ...], ...],
                   "facade": true},                                     optional: false leaves the facade walls out
      "walls": [{"storey": 0.., "a": [x, y], "b": [x, y]}, ...],        interior walls the visitor drew, orthogonal
-     "suggest": {"add": 5, "remove": 5, "length": 2.5}}                optional
-Metres, on the 0.625 m grid. The facade (the outline, unless "facade": false) and the cores' walls stand on every
+     "suggest": {"add": 5, "remove": 5, "length": 2.5, "gap": 2.5}}    optional
+Metres, on the 0.625 m grid. A wall suggested for adding is at least "length" long and keeps "gap" from every parallel
+wall alongside it and from the slab's edge (a room's width), so the suggestions read as rooms, not as stacked fins. The facade (the outline, unless "facade": false) and the cores' walls stand on every
 storey and are never suggested for removal. A support off the outline is moved to the nearest node of the outline.
 
 The engine is used as is: stbridge's encode (frame, steps, cell masks), evaluate (loaded pixels, metrics) and the
@@ -150,13 +151,26 @@ class Check:
         ks = list(k) if isinstance(k, tuple) else [k]
         return {"storeys": ks, "a": [min(xs), min(ys)], "b": [max(xs), max(ys)], "m": round(len(steps) * len(ks) * self.E.GRID, 3)}
 
-    def _spans(self, x, n, mask, g, enc):
+    def _spans(self, x, n, mask, g, enc, length=4, gap=4):
         """Add candidates: on every grid line, the empty sides inside the slab split where a wall of the other direction
         meets the line (a wall from wall to wall, as one would draw it); each on one storey and, where the line is free
-        on all storeys, stacked over all of them. (est, storeys, steps), est the gradient summed over the sides."""
+        on all storeys, stacked over all of them. (est, storeys, steps), est the gradient summed over the sides.
+        Two rules keep the walls something one could live between: a wall is at least `length` sides long, and it keeps
+        `gap` sides (a room's width) from every parallel wall alongside it and from the slab's edge."""
         E, np = self.E, self.np
         H, W = mask.shape
         runs = {}
+
+        def roomy(kind, xw, yw, line, p0, p1):
+            for d in range(1, gap):
+                for l in (line - d, line + d):
+                    for pos in range(p0, p1 + 1):
+                        if kind == "x":
+                            if not (0 < l < H and mask[l - 1, pos] and mask[l, pos]) or xw[l, pos]:
+                                return False
+                        elif not (0 < l < W and mask[pos, l - 1] and mask[pos, l]) or yw[pos, l]:
+                            return False
+            return True
         for k in range(n):
             xw, yw = x[E.xwall_ch(k)] > 0, x[E.ywall_ch(k)] > 0
 
@@ -170,6 +184,9 @@ class Check:
                 for line in lines:
                     cur = []
                     span = range(W) if kind == "x" else range(H)
+                    def keep(cur):
+                        if len(cur) >= max(2, length) and roomy(kind, xw, yw, line, cur[0], cur[-1]):
+                            runs.setdefault((kind, line, cur[0], cur[-1]), set()).add(k)
                     for pos in span:
                         if kind == "x":
                             ok = mask[line - 1, pos] and mask[line, pos] and not xw[line, pos]
@@ -178,13 +195,11 @@ class Check:
                             ok = mask[pos, line - 1] and mask[pos, line] and not yw[pos, line]
                             cut = has_x(pos, line)
                         if cur and (cut or not ok):
-                            if len(cur) >= 2:
-                                runs.setdefault((kind, line, cur[0], cur[-1]), set()).add(k)
+                            keep(cur)
                             cur = []
                         if ok:
                             cur.append(pos)
-                    if len(cur) >= 2:
-                        runs.setdefault((kind, line, cur[0], cur[-1]), set()).add(k)
+                    keep(cur)
         out = []
         for (kind, line, p0, p1), ks in runs.items():
             steps = [(kind, line, p) if kind == "x" else (kind, p, line) for p in range(p0, p1 + 1)]
@@ -220,7 +235,8 @@ class Check:
         def inside_y(r, c):
             return 0 < c < W and mask[r, c - 1] and mask[r, c]
 
-        adds = self._spans(x, n, mask, g, enc)
+        gap = max(1, round(float(opts.get("gap", 2.5)) / E.GRID))
+        adds = self._spans(x, n, mask, g, enc, L, gap)
         adds.sort(key=lambda t: t[0])
         best_add = adds[:ADD_LIMIT]
         rems = []

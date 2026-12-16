@@ -388,7 +388,7 @@ export function RoundsSketch() {
   const v = [D.rounds[0].before, ...D.rounds.map((r) => r.after)], top = 3, bw = 70, base = 150, x0 = 60;
   const Y = (u: number) => base - (u / top) * 120;
   return (
-    <HowSketch label="Four rounds of adding the model's best wall: the typical high load falls from 277 % to 98 %" width={480} height={180} grid={false}>
+    <HowSketch label={`Four rounds of adding the model's best wall: the typical high load falls from ${Math.round(D.rounds[0].before * 100)} % to ${Math.round(D.rounds.at(-1)!.after * 100)} %`} width={480} height={180} grid={false}>
       <path className="st-sk" d={`M${x0 - 10} ${base}H${x0 + v.length * bw}`} />
       <path className="st-sk st-sk--dash" d={`M${x0 - 10} ${Y(1)}H${x0 + v.length * bw}`} /><text className={t()} x={x0 - 14} y={Y(1) + 4} textAnchor="end">100 %</text>
       {v.map((u, i) => (

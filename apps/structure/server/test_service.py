@@ -145,6 +145,20 @@ def test_check():
     assert len(sg["add"]) == 3 and len(sg["remove"]) == 3 and sg["field"]
     assert sg["add"][0]["exact"] < 0 and sg["add"][0]["measures"]["p99_util"] <= v3["measures"]["p99_util"] + 1e-6
     assert v3["seconds"]["all"] < 5
+    # the room rules: every wall suggested for adding is at least 2.5 m long and keeps 2.5 m from the parallel walls
+    # alongside it (the drawn ones and the facade) on its storeys
+    st, v4 = call("POST", "/api/structure/check", {"building": b, "walls": one, "client": "test", "suggest": {"add": 24, "remove": 0}})
+    assert st == 200 and v4["suggest"]["add"], v4
+    for p in v4["suggest"]["add"]:
+        (ax, ay), (bx, by) = p["a"], p["b"]
+        assert max(bx - ax, by - ay) >= 2.5 - 1e-6, p
+        for k in p["storeys"]:
+            for w in v4["storeys"][k]["walls"]:
+                (wx0, wy0), (wx1, wy1) = w["a"], w["b"]
+                if ay == by and wy0 == wy1 and min(wx0, wx1) < bx and max(wx0, wx1) > ax:
+                    assert abs(wy0 - ay) >= 2.5 - 1e-6, (p, w)
+                if ax == bx and wx0 == wx1 and min(wy0, wy1) < by and max(wy0, wy1) > ay:
+                    assert abs(wx0 - ax) >= 2.5 - 1e-6, (p, w)
     st, bad = call("POST", "/api/structure/check", {"building": {**b, "floors": 6}, "walls": []})
     assert st >= 400, bad
 
