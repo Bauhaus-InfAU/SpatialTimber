@@ -532,24 +532,32 @@ export function Section({ title, tag, note, children, look = "mono", fold = fals
   const isOpen = !fold || (open ?? own);
   // look "label" (archive round 2): the head in the sans, 12 px bold capitals, for panels of figures
   const cls = "st-sec" + (look === "label" ? " st-sec--label" : "");
+  // in a side or bottom panel the section is a card (the project lead's pick B, 2026-12-16): the head a band, the
+  // content in .st-sec-body; elsewhere both read as before
   if (!fold) return (
-    <section>
+    <section className="st-secbox">
       <h3 className={cls}><span>{title}</span>{tag ? <span className="tag" title={tag}>{tag}</span> : null}</h3>
-      {note ? <p className="st-sec-note">{note}</p> : null}
-      {children}
+      <div className="st-sec-body">
+        {note ? <p className="st-sec-note">{note}</p> : null}
+        {children}
+      </div>
     </section>
   );
   const toggle = () => { if (open === undefined) setOwn(!isOpen); onOpen?.(!isOpen); };
   return (
-    <section className="st-sec-fold" data-open={isOpen ? "" : undefined}>
+    <section className="st-secbox st-sec-fold" data-open={isOpen ? "" : undefined}>
       <h3 className={cls}>
         <button type="button" className="st-sec-btn" aria-expanded={isOpen} onClick={toggle}>
           <Chevron /><span>{title}</span>
           {isOpen ? (tag ? <span className="tag" title={tag}>{tag}</span> : null) : summary ? <span className="st-sec-sum">{summary}</span> : null}
         </button>
       </h3>
-      {isOpen && note ? <p className="st-sec-note">{note}</p> : null}
-      {isOpen ? children : null}
+      {isOpen ? (
+        <div className="st-sec-body">
+          {note ? <p className="st-sec-note">{note}</p> : null}
+          {children}
+        </div>
+      ) : null}
     </section>
   );
 }

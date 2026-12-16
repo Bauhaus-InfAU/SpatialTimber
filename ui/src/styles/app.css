@@ -1323,3 +1323,35 @@ button.st-row.st-prow { display: grid; grid-template-columns: 18px 128px minmax(
 .st-perf-wrap + .st-perf-wrap > .st-perf[data-look="row"], .st-perf-wrap + .st-perf[data-look="row"], .st-perf[data-look="row"] + .st-perf-wrap > .st-perf[data-look="row"] { border-top-color: var(--st-hair); }
 .st-perf-wrap:has(> .st-perf[data-selected]) + .st-perf-wrap > .st-perf[data-look="row"]:not([hidden]), .st-perf-wrap > .st-perf[data-look="row"][data-selected] { border-top-color: var(--st-line); }
 .st-perf-wrap:has(> .st-perf[data-selected]) + .st-perf-wrap > .st-perf[data-look="row"]:not([data-selected]) { border-top-color: transparent; }
+
+/* ---- sections as cards (the project lead's pick B on the side panel board, 2026-12-16): in a side or bottom panel
+   each Section is one card, its name a band at the top in the sans (louder than the rows' titles); the rows sit plain
+   inside it, split by hairlines, edge to edge. Every row that opens shows its content in the same recessed strip; clay
+   (the stripe down the row and its strip, the title in clay) says only "on the canvas now". No raised card any more. ---- */
+.st-side-body { gap: 10px; }
+:where(.st-side-body, .st-bottom-body) .st-secbox { min-width: 0; background: var(--st-card); border: 1px solid var(--st-line); border-radius: 12px; }
+:where(.st-side-body, .st-bottom-body) .st-secbox > .st-sec { margin: 0; padding: 9px 12px; font: 650 14px/1.25 var(--st-sans); letter-spacing: 0; text-transform: none; color: var(--st-ink); background: color-mix(in srgb, var(--st-ink) 4%, transparent); border-radius: 11px; }
+:where(.st-side-body, .st-bottom-body) .st-secbox > .st-sec:has(> .st-sec-btn) { padding: 0; }
+:where(.st-side-body, .st-bottom-body) .st-secbox .st-sec-btn { padding: 9px 12px; border-radius: 11px; }
+:where(.st-side-body, .st-bottom-body) .st-secbox .st-sec-btn:hover { color: var(--st-ink); background: color-mix(in srgb, var(--st-ink) 3%, transparent); }
+:where(.st-side-body, .st-bottom-body) .st-secbox .st-sec-btn .st-row-chev { color: var(--st-ink-2); }
+:where(.st-side-body, .st-bottom-body) .st-secbox:is(:not(.st-sec-fold), [data-open]) > .st-sec { border-bottom: 1px solid var(--st-line); border-radius: 11px 11px 0 0; }
+:where(.st-side-body, .st-bottom-body) .st-secbox > .st-sec :is(.tag, .st-sec-sum) { font-family: var(--st-mono); font-weight: 500; text-transform: uppercase; }
+:where(.st-side-body, .st-bottom-body) .st-sec-body { min-width: 0; padding: 4px 12px 8px; }
+:where(.st-side-body, .st-bottom-body) .st-sec-body > .st-sec-note { margin: 6px 0 8px; }
+.st-sec-body:has(.st-side-fill) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* the rows reach the card's edges (their heads keep their own 12 px) */
+:where(.st-side-body, .st-bottom-body) .st-sec-body :is(.st-row, .st-perf[data-look="row"], .st-ly-sec, .st-perf-wrap):not(:is(.st-row, .st-ly-sec, .st-perf-wrap, .st-perf) *) { margin-inline: -12px; }
+/* picked (on the canvas): no card, the clay stripe down the whole row, the hairlines stay */
+:where(.st-side-body, .st-bottom-body) .st-sec-body :is(.st-row, .st-perf[data-look="row"], .st-ly-sec)[data-selected]:not([hidden]) { border-width: 1px 0 0; border-style: solid; border-color: transparent; border-radius: 0; background: transparent; box-shadow: inset 3px 0 0 var(--st-clay); margin-block: 0; }
+:where(.st-side-body, .st-bottom-body) .st-sec-body :is(.st-row, .st-perf[data-look="row"], .st-ly-sec, .st-perf-wrap) + :is(.st-row, .st-perf[data-look="row"], .st-ly-sec, .st-perf-wrap):is([data-selected], :has(> [data-selected])),
+:where(.st-side-body, .st-bottom-body) .st-sec-body :is(.st-row, .st-perf[data-look="row"], .st-ly-sec)[data-selected] + :is(.st-row, .st-perf[data-look="row"], .st-ly-sec):not([hidden]),
+:where(.st-side-body, .st-bottom-body) .st-sec-body .st-ar-perf-item:has(> .st-perf[data-selected]) + .st-ar-perf-item > .st-perf[data-look="row"]:not([hidden]),
+:where(.st-side-body, .st-bottom-body) .st-sec-body .st-perf-wrap:has(> .st-perf[data-selected]) + .st-perf-wrap > .st-perf[data-look="row"]:not([hidden]) { border-top-color: var(--st-hair); }
+:where(.st-side-body, .st-bottom-body) .st-sec-body .st-perf[data-look="row"][data-selected]::before { display: none; }
+:where(.st-side-body, .st-bottom-body) .st-sec-body .st-perf[data-look="row"][data-selected] { background: var(--st-paper); }
+/* opened: the content in a recessed strip, for every row alike; on the canvas the stripe runs down the strip too */
+:where(.st-side-body, .st-bottom-body) .st-sec-body :is(.st-row[data-open] > .st-row-body, .st-ly-sec[data-selected] > .st-ly-body:has(> *)) { background: var(--st-paper); border-top: 1px solid var(--st-hair); box-shadow: inset 0 1px 3px rgb(0 0 0 / .14); padding-top: 10px; padding-bottom: 12px; }
+:where(.st-side-body, .st-bottom-body) .st-sec-body :is(.st-row[data-selected][data-open] > .st-row-body, .st-ly-sec[data-selected] > .st-ly-body:has(> *)) { box-shadow: inset 3px 0 0 var(--st-clay), inset 0 1px 3px rgb(0 0 0 / .14); }
+/* the rows' titles a step below the section names: medium weight; the picked one keeps its clay */
+:where(.st-side-body, .st-bottom-body) .st-sec-body :is(.st-row-title, .st-ly-title b, .st-perf[data-look="row"] .st-perf-name) { font-weight: 550; }
