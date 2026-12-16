@@ -130,7 +130,7 @@ const STEPS_MORE = (
     <HowText>All by the project's own code, the same code the Design Studio uses, read from the plan's grid squares. On the example:</HowText>
     <HowFigureRow items={[
       { figure: ex1("eff", "Efficiency on the example"), caption: "Efficiency: 1 minus the hall's share of the floor. The hall (hatched) takes 15 % here: 85 %." },
-      { figure: ex1("day", "Daylight on the example"), caption: "Daylight: the share of the day rooms' floor within 3.75 m of a window, in straight lines inside the room; an open kitchen counts as part of the living room it opens onto. 7.0 m² of the living room and its kitchen lie farther: 89 %." },
+      { figure: ex1("day", "Daylight on the example"), caption: "Daylight: the share of the day rooms' floor (living, sleeping and kitchen, measured inside the walls) within 3.75 m of a window, in straight lines inside the room; an open kitchen counts as part of the living room it opens onto. 6.7 m² of the living room and its kitchen lie farther: 89 %." },
       { figure: ex1("win", "Windows on the example"), caption: "Windows per 10 m²: a window is every straight piece of a room's outside wall of at least 1.25 m. 4 windows on 82 m²: 0.49." },
     ]} />
     <HowFigureRow items={[
@@ -193,7 +193,7 @@ const READ_MORE = (
       { label: "Furniture", value: "score", note: "the Furnisher's score; the plot shows 90 to 100" },
       { label: "Efficiency", value: "%", note: "the floor that is rooms, not hall" },
       { label: "Windows", value: "per 10 m²" },
-      { label: "Daylight", value: "% daylit", note: "the day rooms' floor within 3.75 m of a window" },
+      { label: "Daylight", value: "% daylit", note: "the day rooms' floor, kitchens included, within 3.75 m of a window" },
       { label: "Walk-through", value: "rooms", note: "fewer is better" },
       { label: "Kitchen", value: "open or separate", note: "a choice, not a performance" },
       { label: "Wet on facade", value: "share", note: "bathrooms and WCs with outside wall" },
