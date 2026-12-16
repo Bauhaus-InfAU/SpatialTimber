@@ -191,8 +191,11 @@ export const fromArchive = (r: DesignRow): boolean => r.kind === "archive" || r.
 function aptRow(d: AptDesigns | undefined, r: DesignRow): AptRow {
   const src = r.source;
   const mirrored = !!src?.mirrored;
-  const fit = src?.fit === "shape" ? "own shape" : src?.fit === "stretched" ? "stretched" : src?.fit ? "similar shape" : null;
-  const where = src?.kind === "archive" || src?.kind === "stretched" ? "archive" : src?.kind === "project" ? `this project${src.subdivision ? `, ${src.subdivision}` : ""}` : null;
+  // where it comes from, in the words of its source: an archive interior as drawn (own shape, similar shape), one
+  // stretched to this outline, a layout of the Layout Generator, a design of this project
+  const generated = src?.kind === "generated";
+  const fit = generated ? "generated" : src?.fit === "shape" ? "own shape" : src?.fit === "stretched" ? "stretched" : src?.fit ? "similar shape" : null;
+  const where = generated ? "Layout Generator" : src?.kind === "archive" || src?.kind === "stretched" ? "archive" : src?.kind === "project" ? `this project${src.subdivision ? `, ${src.subdivision}` : ""}` : null;
   const who = r.kind === "edit" ? "your edit" : r.kind === "archive" ? (r.title ?? "the fill") : r.agent?.name ? `agent ${r.agent.name}` : r.title ?? r.job;
   const inUse = !!r.accepted || d?.accepted === r.id;
   const tags = [...(inUse ? ["in use"] : []), ...((r.accepted_before?.length ?? 0) > 0 && !inUse ? ["used before"] : []), ...(mirrored ? ["mirrored"] : [])];

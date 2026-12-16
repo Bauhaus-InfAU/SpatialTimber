@@ -21,9 +21,15 @@ A fill run gives every apartment in scope an interior chosen by the structure en
    listed per apartment in `left_out`, and the rest is filled; on a building too large for the structure model
    (2026-12-15, `precheck.skip_of`) no request is sent: each apartment gets the first of its complying interiors in the
    search's order, the log's `structure_skipped` is "outline too large" and its warnings say so (`SKIP_WORDS`);
-3. placing: the chosen plans laid out as one job of kind `archive` (agent `placer`, the optional key `fill: {run, by}` in
-   `job.json`, as `edits.py` lays out an edit), measured (at most 4 processes), ended done and put in use with
-   `designs.accept`;
+3. placing: the chosen plans laid out as one job of kind `archive` (agent `placer`, the optional key `fill: {run, by,
+   picks, options}` in `job.json`, as `edits.py` lays out an edit), measured (at most 4 processes), ended done and put
+   in use with `designs.accept`; up to three options per apartment (2026-12-16, `place`, `more_of`): the chosen
+   candidate is plan A of the job and the only one put in use; up to two more of the apartment's complying candidates
+   (the next in the candidates' order that truly comply, with other walls than the chosen one, than each other and
+   than every design the apartment already lists) are plans B and C of the same job, measured in full like A, ended
+   done and not accepted, so the designs list offers them; a later run does not offer again what an apartment lists
+   (`listed_walls`); the progress counts plans while they are measured ("5 of 12 interiors measured") and apartments
+   when the run is done ("4 of 6 apartments filled");
 4. the run log `subdivisions/S<n>/fill/F<k>.json`. No structure run follows (review R21, H284): the walls that do not
    carry are step 4's, which starts its own run (`structure.start`) on the designs the fill put in use; the log's
    `structure` stays null (a log of an earlier fill may name the run that followed it then).
@@ -38,10 +44,13 @@ locked, any other is). H342: a lock by hand (`locks`) counts the same: a locked 
                                             failing, own_shape, facts, outline (H255: {ran: False} or {ran,
                                             searched, judged, complying, not_checked, beyond, failing, facts, seconds}),
                                             candidates [{id, fit: shape or outline}], chosen_fit,
+                                            options [{letter, candidate, fit}] (the plans of the run's job for it, A
+                                            the one in use, then B and C; [] when it was not filled),
                                             left_out [{candidate, reason}] (H276), and G3 when the generator ran for
                                             it: generated (`generator.block_of`), chosen_complies, chosen_broken}],
                                             generator (G3, when on: asked, received, seconds {gpu, cpu, wait, wall}),
-                                            filled, empty, failing [{id, title, count}] (also per apartment),
+                                            filled, empty, options (the plans of the run's job, A, B and C),
+                                            failing [{id, title, count}] (also per apartment),
                                             warnings (sentences a project lead can act on), details (the engine's
                                             warnings as they are), structure}
     subdivisions/S<n>/fill/F<k>/state.json  this module: the run's state (also after a restart of the server)
@@ -80,7 +89,9 @@ SKIP_WORDS = ("The structure was skipped: outline too large (the structure model
               "apartment got the first of its complying interiors")
 RUN_RE = re.compile(r"^F(\d+)$")
 TOOL = "studio-next fill"
-LETTER = "A"
+LETTER = "A"                # the plan a fill puts in use
+MORE_LETTERS = ("B", "C")   # the further options of an apartment, offered and not put in use
+OFFERED = 3                 # the interiors an apartment has to choose from after a fill, the one in use included
 POLL_S = 1.0
 OPTIONS = {"objective": "max", "tol": 0.05, "facade_walls": True, "support_exclude": True, "device": "auto", "threads": 4,
            "budget_s": {"fill": 600, "reloop": 300, "thin": 600}}
@@ -581,10 +592,12 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
         t2 = time.time()
         _set(p, sid, r, state="placing", done=0, total=len(chosen), message=f"placing {len(chosen)} interiors")
         job, accepted, problems = None, [], {}
+        offered: dict = {}              # {apartment: [{letter, candidate, fit}]}: the plans of the run's job, A first
         if chosen:
+            # the count is of plans: each apartment's chosen interior and its further options are measured alike
             job, accepted, problems = place(p, sid, run, cands, chosen, files, zones, pool,
-                                            on_done=lambda n: _set(p, sid, r, done=n, message=f"{n} of {len(chosen)} interiors measured"),
-                                            rooms=rooms, skipped=skip["skipped"] if skip else None)
+                                            on_done=lambda n, m: _set(p, sid, r, done=n, total=m, message=f"{n} of {m} interiors measured"),
+                                            rooms=rooms, skipped=skip["skipped"] if skip else None, offered=offered)
             _relock_rooms(p, sid, rooms, chosen, accepted)
         secs["place"] = round(time.time() - t2, 1)
     # the run's node right after its designs went in use (H352: before the log is written, so the designs in use and
@@ -623,7 +636,8 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
                "own_shape": c.get("own_shape"), "facts": c.get("facts"),
                "outline": c.get("outline"), "stretched": c.get("stretched"),
                "candidates": [{"id": k, "fit": v} for k, v in fits.items()],
-               "chosen_fit": fits.get(ch) if apt in accepted else None, "left_out": list(left.get(apt, []))}
+               "chosen_fit": fits.get(ch) if apt in accepted else None, "left_out": list(left.get(apt, [])),
+               "options": list(offered.get(apt) or []) if apt in accepted else []}
         if c.get("generated") is not None:          # G3: only when the generator ran for this apartment
             row["generated"] = c["generated"]
             pick = next((x for x in c["complying"] if x["id"] == ch), None) if apt in accepted else None
@@ -651,6 +665,7 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
     doc = {"format": FORMAT, "run": run, "at": J.now(), "scope": scope, "fit": C.FIT, "own_shape": own_log, "facts": run_facts,
            "job": job, "engine": engine, "seconds": secs,
            "apartments": apts, "filled": len(accepted), "empty": len(ins) - len(accepted),
+           "options": sum(len(x["options"]) for x in apts),
            "failing": C.failing_list(run_failing, titles), "warnings": warnings + rooms["kept"] + gen_warn, "details": details, "structure": None,
            "structure_skipped": skip["skipped"] if skip else None,
            "pipeline": r.get("pipeline"), "by_run": bool(r.get("by_run")),
@@ -801,17 +816,112 @@ def _wmeasure(job):
         return None, f"{type(e).__name__}: {e}"[:300]
 
 
+def _layout_of(cand: dict, brief: dict, jid: str, letter: str, run: str) -> dict:
+    """The plan of candidate `cand` as plan `letter` of job `jid`: the candidate's plan under the apartment's brief, with
+    its source and one sentence of where it came from. Plan A is the interior the run put in use ("placed by the fill");
+    B and C are the further options it offers ("offered as an option by the fill")."""
+    src = cand["source"]
+    chosen = letter == LETTER
+    if src.get("kind") == "stretched":   # H346: an archive interior stretched to this outline, judged in full (IN117)
+        return dict(cand["plan"], shape_id=brief.get("id"), variant=f"{jid}-{letter}", source=src,
+                    concept=f"Stretched from archive interior {str(src.get('drawing') or '')[:12]}"
+                            f"{'' if src.get('mirror') in (None, 'id') else ', mirrored'} and "
+                            f"{'placed' if chosen else 'offered as an option'} by the fill {run}.")
+    if src.get("kind") == GE.SOURCE:     # G3: a layout of the layout generator, converted and judged here
+        rep = {"none": "", "strict": ", repaired", "bold": ", repaired (bold)"}.get(src.get("repair_mode"), "")
+        breaks = "" if src.get("complies") else (
+            f" It breaks {', '.join(src.get('broken') or []) or 'the criteria'}: the best of the layouts generated.")
+        return dict(cand["plan"], shape_id=brief.get("id"), variant=f"{jid}-{letter}", source=src,
+                    concept=f"Generated by the layout generator (seed {src.get('seed')}{rep}) and "
+                            f"{'placed' if chosen else 'offered as an option'} by the fill {run}.{breaks}")
+    how = "from the archive" if src.get("kind") == "archive" else f"from {src.get('design')}"
+    mirror = "" if src.get("sym") == "id" else ", mirrored"
+    return dict(cand["plan"], shape_id=brief.get("id"), variant=f"{jid}-{letter}",
+                concept=f"Placed unchanged {how}{mirror} by the fill {run}." if chosen else
+                        f"Unchanged {how}{mirror}, offered as an option by the fill {run}.")
+
+
+def _walls_key(plan) -> str | None:
+    try:
+        return C.walls_key(plan)
+    except Exception:   # noqa: BLE001  (a plan whose walls cannot be read is no duplicate of anything)
+        return None
+
+
+def listed_walls(p, sid: str, apts) -> dict:
+    """{apartment: the walls (`candidates.walls_key`) of the designs it already lists and can use}: every measured plan
+    of the done design, archive and edit jobs of `sid` and of the subdivisions it was edited from that fits the
+    apartment's outline now (what the designs list offers, `designs.design_list`). A fill reads it before it lays out
+    its own job, so an interior an apartment already offers is not offered a second time."""
+    from . import designs as DS
+    want = set(apts)
+    out: dict = {a: set() for a in want}
+    if not want:
+        return out
+    lin = set(J._lineage(p, sid))
+    keys: dict = {}
+    for jid in J.job_ids(p):
+        job = Q.load(J.job_dir(p, jid) / "job.json") or {}
+        if job.get("subdivision") not in lin or job.get("kind") not in DS.PLAN_KINDS or J.job_state(p, jid, job) != "done":
+            continue
+        for apt, ks in J.plan_letters(p, jid).items():
+            if apt not in want:
+                continue
+            if apt not in keys:
+                keys[apt] = DS.current_outline_key(p, sid, apt)
+            base = J.job_dir(p, jid) / "result" / "plans" / apt
+            for k in ks:
+                if not (base / f"{k}.measures.json").is_file():
+                    continue
+                if DS.job_outline_key(p, jid, job, apt, k) != keys[apt]:
+                    continue
+                wk = _walls_key(Q.load(base / f"{k}.layout.json"))
+                if wk:
+                    out[apt].add(wk)
+    return out
+
+
+def more_of(cands_apt: dict, cid: str, listed: set, n: int = OFFERED) -> list:
+    """The further options of one apartment beside its chosen candidate `cid`: the next of its complying candidates in
+    their order that truly comply (`complies` is not False: a generated layout that breaks rules is never offered beside
+    another) and whose walls differ from the chosen one's, from each other's and from every design the apartment
+    already lists (`listed`). As many as bring the apartment to `n` interiors to choose from: the chosen one, the
+    listed designs that are among this run's complying candidates (they comply under the files of today), and these."""
+    comp = cands_apt.get("complying") or []
+    keys = {x["id"]: _walls_key(x.get("plan")) for x in comp}
+    taken = {keys.get(cid)}
+    ok = {keys[x["id"]] for x in comp if x.get("complies") is not False}
+    have = 1 + len((listed & ok) - taken)
+    out = []
+    for x in comp:
+        if have + len(out) >= n:
+            break
+        wk = keys[x["id"]]
+        if x["id"] == cid or x.get("complies") is False or wk is None or wk in taken or wk in listed:
+            continue
+        taken.add(wk)
+        out.append(x)
+    return out
+
+
 def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, zones: dict, pool, on_done=None,
-          rooms: dict | None = None, skipped: str | None = None) -> tuple[str, list, dict]:
+          rooms: dict | None = None, skipped: str | None = None, offered: dict | None = None) -> tuple[str, list, dict]:
     """The chosen plans as one job of kind `archive` (agent placer, `fill` in job.json), laid out as `edits._lay_out`
-    lays out an edit, measured, ended done and accepted in `sid` one by one. Returns (job id, the apartments accepted,
-    {apartment: why it was not placed})."""
+    lays out an edit, measured, ended done and accepted in `sid` together. Returns (job id, the apartments accepted,
+    {apartment: why it was not placed}).
+
+    Up to three options per apartment (2026-12-16): the chosen candidate is plan A, as before, and the only plan put in
+    use; up to two more of the apartment's complying candidates (`more_of`) are plans B and C of the same job, laid
+    out, measured in full and ended done like A, and not accepted: the designs list offers them and the architect can
+    put one in use. `on_done(n, total)` counts the plans measured (A, B and C alike). `offered` (a dict, filled here):
+    {apartment: [{letter, candidate, fit}]} of the plans that were measured, A first."""
     from . import designs as DS
     from . import edits as ED
     from . import archive_add as AA
     PJ = _pj()
     t = J.now()
     problems: dict = {}
+    listed = listed_walls(p, sid, list(chosen))       # before this job exists: what each apartment offers already
     with ED._LOCK:
         jid = PJ.next_id(p, "job")
         d = J.job_dir(p, jid)
@@ -824,7 +934,8 @@ def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, z
         zsrc = Z.master_path()          # the zone list the candidates were judged under (`candidates.zones_of`)
         if Path(zsrc).is_file():
             ED._write_text(a / "zones.md", Path(zsrc).read_bytes().decode("utf-8", errors="replace"))
-        apts, todo = [], []
+        apts, todo = [], []             # todo: (apartment, letter, brief, layout, candidate), the A plans first
+        extra: list = []
         for apt, cid in chosen.items():
             cand = next((x for x in cands[apt]["complying"] if x["id"] == cid), None)
             if cand is None:
@@ -832,61 +943,74 @@ def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, z
                 continue
             brief = PJ.apartment_brief(p, sid, apt)
             Q.dump(a / "apts" / apt / "brief.json", brief)
-            src = cand["source"]
-            if src.get("kind") == "stretched":   # H346: an archive interior stretched to this outline, judged in full (IN117)
-                layout = dict(cand["plan"], shape_id=brief.get("id"), variant=f"{jid}-{LETTER}", source=src,
-                              concept=f"Stretched from archive interior {str(src.get('drawing') or '')[:12]}"
-                                      f"{'' if src.get('mirror') in (None, 'id') else ', mirrored'} and placed by the fill {run}.")
-            elif src.get("kind") == GE.SOURCE:     # G3: a layout of the layout generator, converted and judged here
-                rep = {"none": "", "strict": ", repaired", "bold": ", repaired (bold)"}.get(src.get("repair_mode"), "")
-                breaks = "" if src.get("complies") else (
-                    f" It breaks {', '.join(src.get('broken') or []) or 'the criteria'}: the best of the layouts generated.")
-                layout = dict(cand["plan"], shape_id=brief.get("id"), variant=f"{jid}-{LETTER}", source=src,
-                              concept=f"Generated by the layout generator (seed {src.get('seed')}{rep}) and placed by the fill {run}.{breaks}")
-            else:
-                how = "from the archive" if src.get("kind") == "archive" else f"from {src.get('design')}"
-                layout = dict(cand["plan"], shape_id=brief.get("id"), variant=f"{jid}-{LETTER}",
-                              concept=f"Placed unchanged {how}{'' if src.get('sym') == 'id' else ', mirrored'} by the fill {run}.")
-            layout = _locked_room_furniture(p, rooms, apt, cid, layout)     # H350
+            layout = _locked_room_furniture(p, rooms, apt, cid, _layout_of(cand, brief, jid, LETTER, run))     # H350
             Q.dump(d / "result" / "plans" / apt / f"{LETTER}.layout.json", layout)
             apts.append({"id": apt, "start": "new", "base": None, "outline_key": PJ.outline_key(brief), "candidate": cid})
-            todo.append((apt, brief, layout))
-        summary = (f"The fill {run} placed {len(todo)} interiors, each the first of its complying ones; the structure "
-                   f"was skipped: {skipped}." if skipped else
-                   f"The fill {run} placed {len(todo)} interiors chosen by the structure engine among the complying ones.")
+            todo.append((apt, LETTER, brief, layout, cand))
+            for k, x in zip(MORE_LETTERS, more_of(cands[apt], cid, listed.get(apt) or set())):
+                lay = _locked_room_furniture(p, rooms, apt, x["id"], _layout_of(x, brief, jid, k, run))
+                Q.dump(d / "result" / "plans" / apt / f"{k}.layout.json", lay)
+                extra.append((apt, k, brief, lay, x))
+        n_a = len(todo)
+        todo += extra
+        more = f" Beside each, up to {OFFERED - 1} more of its complying interiors are offered as options." if extra else ""
+        summary = (f"The fill {run} placed {n_a} interiors, each the first of its complying ones; the structure "
+                   f"was skipped: {skipped}.{more}" if skipped else
+                   f"The fill {run} placed {n_a} interiors chosen by the structure engine among the complying ones.{more}")
+        options: dict = {}
+        for apt, k, _b, _lay, x in extra:
+            options.setdefault(apt, {})[k] = x["id"]
         Q.dump(d / "job.json", {"format": J.JOB_FORMAT, "id": jid, "kind": "archive", "title": f"Fill the apartments ({run})",
                                 "subdivision": sid, "apartments": [{k: v for k, v in x.items() if k != "candidate"} for x in apts],
                                 "summary": summary, "instructions": "", "comments": [], "review": False, "suggested": None,
                                 "agent": {"name": "placer", "kind": "placer", "model": None, "effort": None},
                                 "proposed": {"turn": None, "at": t}, "confirmed": {"at": t}, "dismissed": None, "can_ask": False,
                                 "conditions": {}, "archive_home": str(AA.archive_home()),
-                                "fill": {"run": run, "by": "fill", "picks": {x["id"]: x["candidate"] for x in apts}}})
+                                "fill": {"run": run, "by": "fill", "picks": {x["id"]: x["candidate"] for x in apts},
+                                         "options": options}})
         Q.dump(d / "run.json", {"format": "stc-studio-run@1", "job": jid, "kind": "archive", "tool": TOOL, "steps": {}, "problems": [],
                                 "cost_usd": 0, "stamp": ED._stamp(), "summary": {"plans": len(todo), "cost_usd": 0, "steps": 0}})
         Q.dump(d / "result" / "report.json", {"format": "studio-job-report@1", "job": jid, "asked": "Fill the apartments.",
-                                              "done": [{"apartment": apt, "what": lay["concept"], "plans": [LETTER]} for apt, _b, lay in todo],
+                                              "done": [{"apartment": apt, "what": lay["concept"], "plans": [k]} for apt, k, _b, lay, _x in todo],
                                               "worked": [], "did_not_work": [{"what": f"{k}: no plan", "why": v} for k, v in problems.items()],
                                               "summary": summary, "written_by": TOOL})
-    # measured on the pool (the plans as placed, under the project's files)
-    jobs_ = [(b, lay, files, zones, str(d / "result" / "plans" / apt / f"{LETTER}.png"), f"{jid} {apt} {LETTER}") for apt, b, lay in todo]
+    # measured on the pool (the plans as placed, under the project's files): A, B and C alike, in full
+    jobs_ = [(b, lay, files, zones, str(d / "result" / "plans" / apt / f"{k}.png"), f"{jid} {apt} {k}") for apt, k, b, lay, _x in todo]
     measured = []
-    for k, ((apt, _b, lay), (m, err)) in enumerate(zip(todo, pool.imap(_wmeasure, jobs_))):
+    plans = 0
+    got: dict = {}                      # {apartment: [{letter, candidate, fit}]} of the plans measured
+    for n, ((apt, k, _b, lay, x), (m, err)) in enumerate(zip(todo, pool.imap(_wmeasure, jobs_))):
         base = d / "result" / "plans" / apt
         if m is None:
-            problems[apt] = f"the chosen interior could not be measured: {err}"
-            for f in base.glob(f"{LETTER}.*"):
+            if k == LETTER:
+                problems[apt] = f"the chosen interior could not be measured: {err}"
+            for f in base.glob(f"{k}.*"):       # an option that cannot be measured is not offered
                 f.unlink(missing_ok=True)
         else:
-            Q.dump(base / f"{LETTER}.values.json", m["values"])
-            Q.dump(base / f"{LETTER}.measures.json", m["measures"])
-            Q.dump(base / f"{LETTER}.check.json", m["check"])
+            Q.dump(base / f"{k}.values.json", m["values"])
+            Q.dump(base / f"{k}.measures.json", m["measures"])
+            Q.dump(base / f"{k}.check.json", m["check"])
             rep = ED.design_report({"summary": summary}, apt, lay, m["check"], m["measures"], t, J.now())
             rep["agent"] = {"kind": "placer", "model": None, "name": "placer", "tool": TOOL, "started": t, "finished": J.now()}
-            Q.dump(base / f"{LETTER}.design.json", rep)
-            measured.append(apt)
+            Q.dump(base / f"{k}.design.json", rep)
+            plans += 1
+            got.setdefault(apt, []).append({"letter": k, "candidate": x["id"], "fit": x.get("fit") or C.FIT})
+            if k == LETTER:
+                measured.append(apt)
         if on_done:
-            on_done(k + 1)
-    Q.set_status(d, "done", runner=None, summary={"plans": len(measured), "cost_usd": 0, "kind": "archive"})
+            on_done(n + 1, len(todo))
+    for apt in [x for x in got if x not in measured]:       # no option without the chosen interior: A is the pick
+        for f in (d / "result" / "plans" / apt).glob("[BC].*"):
+            f.unlink(missing_ok=True)
+        plans -= len(got.pop(apt))
+    kept = {apt: {x["letter"]: x["candidate"] for x in rows if x["letter"] != LETTER} for apt, rows in got.items()}
+    kept = {apt: v for apt, v in kept.items() if v}
+    if kept != options:                 # the job's record names the options that are there
+        rec = Q.load(d / "job.json") or {}
+        if isinstance(rec.get("fill"), dict):
+            rec["fill"]["options"] = kept
+            Q.dump(d / "job.json", rec)
+    Q.set_status(d, "done", runner=None, summary={"plans": plans, "cost_usd": 0, "kind": "archive"})
     accepted = []
     # H352: the run's designs go in use together (one accept, one write; the run is one variant, H278, recorded right
     # after by `_run`); one by one only when the whole call is refused, so one bad plan does not keep the rest out
@@ -901,12 +1025,14 @@ def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, z
                 accepted.append(apt)
             except Exception as e:   # noqa: BLE001  (the design stays done and listed; the architect can use it by hand)
                 problems[apt] = f"the placed interior could not be put in use: {e}"
-    for apt, b, lay in todo:            # H351: the furniture the search computed, where the canvas looks for it
-        if apt in accepted:
+    for apt, k, b, lay, _x in todo:     # H351: the furniture the search computed, where the canvas looks for it
+        if apt in accepted and any(r["letter"] == k for r in got.get(apt, [])):
             try:
-                FS.prewrite_furniture(p, jid, apt, LETTER, b, lay, zones)
+                FS.prewrite_furniture(p, jid, apt, k, b, lay, zones)
             except Exception:   # noqa: BLE001  (the canvas computes it then)
                 pass
+    if offered is not None:
+        offered.update(got)
     return jid, accepted, problems
 
 
