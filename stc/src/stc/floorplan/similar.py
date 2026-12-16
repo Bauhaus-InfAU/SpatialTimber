@@ -41,7 +41,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-INDEX_FORMAT = 2         # 2: rows carry `approved` (an effective approval of the design, AR35; ARCHIVE.md section 2)
+INDEX_FORMAT = 2         # kept at 2: an index built earlier carries one more field per row, which nothing reads
 BASE = "base-2026-10-13"
 G = 0.625
 CELL_M2 = G * G
@@ -214,7 +214,7 @@ def build_index(home=None, log=None, partial: Path | None = None) -> dict:
         ap = m.get("apartment") or {}
         rows.append({"pl": k, "hash": p["hash"], "drawn": p["drawn_hash"], "design": original.get(p["drawn_hash"], p["drawn_hash"]),
                      "moved": p["drawn_hash"] in original, "shape": p["shape_id"], "sym": p["sym"], "type": sh["type"],
-                     "parse_ok": parse_ok, "fp": k in fps, "approved": st.approved(p["drawn_hash"]),
+                     "parse_ok": parse_ok, "fp": k in fps,
                      "base": res[BASE]["passed"], "base_failed": list(res[BASE]["failed"]),
                      "release": {rid: res[rid]["passed"] for rid in rels},
                      "release_failed": {rid: list(res[rid]["failed"]) for rid in rels if not res[rid]["passed"]},

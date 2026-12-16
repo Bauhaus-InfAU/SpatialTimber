@@ -243,7 +243,7 @@ def configure(name: str, cp) -> None:
         cp.add_argument("--fresh", action="store_true", help="also drop the status cache")
         cp.set_defaults(func=_run_index)
     elif name == "health":
-        cp.add_argument("--project", help="a studio project folder: its ledger, approvals and current brief are checked too")
+        cp.add_argument("--project", help="a studio project folder: its ledger and current brief are checked too")
         cp.add_argument("--json", action="store_true", help="the findings as JSON")
         cp.add_argument("--no-recheck", action="store_true", help="do not run the plan checker again on the designs added from studio projects")
         cp.set_defaults(func=_run_health)

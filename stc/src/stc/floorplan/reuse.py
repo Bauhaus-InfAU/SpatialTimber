@@ -17,9 +17,9 @@ the check says so. Byte-equal placements count once.
 
 Judging (sections 1.2 and 1.4). Each placed plan is checked and measured with the floorplan tools under the project's
 four files and zone list (`tools.check_plan`, `tools.measure_plan`), at most `limit_eval` plans per apartment (chosen by
-fit, approval and the stored furniture score; when not given, `default_limit_eval(n)`: 8, or twice the `n` asked for when
+fit and the stored furniture score; when not given, `default_limit_eval(n)`: 8, or twice the `n` asked for when
 that is more, since near copies of a kept candidate are skipped); the conditions filter, the order is lexicographic (fit; valid and target
-met first, then fewer failed tool-checked criteria; `rank_by`; approved; accepted in the project; newer; hash), and the
+met first, then fewer failed tool-checked criteria; `rank_by`; accepted in the project; newer; hash), and the
 `n` kept differ (cell agreement below 0.85, the library's distinctness). What the tools cannot evaluate is reported as
 `judge` with the reason, never guessed.
 
@@ -37,13 +37,14 @@ from pathlib import Path
 
 FORMAT = "stc-floorplan-reuse@1"
 CANDIDATE_FORMAT = "stc-floorplan-reuse-candidate@1"
-FIELDS = ("sources", "fit", "same_type", "mirror", "approved", "brief", "measures", "rank_by", "provenance", "exclude", "judge", "n")
+FIELDS = ("sources", "fit", "same_type", "mirror", "brief", "measures", "rank_by", "provenance", "exclude", "judge", "n")
 SOURCES = ("project", "archive")
+RETIRED_FIELDS = ("approved",)   # a condition of stored searches that no longer exists: ignored when read, never refused
 FITS = ("shape", "outline", "similar")
 BRIEF_MODES = ("meets", "rank", "ignore")
 PROV_FIELDS = ("model", "project", "brief", "designer", "tool")
 FURNITURE = "apartment-furniture-score"
-DEFAULTS = {"sources": ["project", "archive"], "fit": "outline", "same_type": True, "mirror": True, "approved": False,
+DEFAULTS = {"sources": ["project", "archive"], "fit": "outline", "same_type": True, "mirror": True,
             "brief": "rank", "measures": [], "rank_by": [{"id": FURNITURE, "better": "higher"}], "provenance": {}, "exclude": [],
             "judge": [], "n": 3}
 # the single value of a measure (the measure command gives an object per id); `<id>.<part>` names any other part
@@ -83,13 +84,13 @@ def validate_conditions(conditions, measure_ids) -> list[str]:
     if not isinstance(conditions, dict):
         return ["the conditions must be a JSON object"]
     ids = set(measure_ids or ())
-    out = [f"unknown condition {k!r} (known: {', '.join(FIELDS)})" for k in conditions if k not in FIELDS]
+    out = [f"unknown condition {k!r} (known: {', '.join(FIELDS)})" for k in conditions if k not in FIELDS and k not in RETIRED_FIELDS]
     c = conditions
     if "sources" in c and (not isinstance(c["sources"], list) or not c["sources"] or any(s not in SOURCES for s in c["sources"])):
         out.append(f"sources must be a non-empty list of {', '.join(SOURCES)}")
     if "fit" in c and c["fit"] not in FITS:
         out.append(f"fit must be one of {', '.join(FITS)}")
-    for k in ("same_type", "mirror", "approved"):
+    for k in ("same_type", "mirror"):
         if k in c and not isinstance(c[k], bool):
             out.append(f"{k} must be true or false")
     if "brief" in c and c["brief"] not in BRIEF_MODES:
@@ -230,9 +231,9 @@ def _frame_sign(brief: dict) -> int | None:
 
 def _archive_designs(home, t: dict, cond: dict, log=None, memo: dict | None = None) -> tuple[list[dict], dict]:
     """The archive's designs with the target's outline key (section 1.1), each with its source layout (as placed on its
-    own shape), the room its entrance opened into, its own placements (for fit `shape`), provenance, approval and stored
+    own shape), the room its entrance opened into, its own placements (for fit `shape`), provenance and stored
     furniture score. Returns (designs, counts of what was left out). `memo` (H231): a dict kept by the caller across
-    calls on one unchanged archive; the archive's tables, indexes and approvals are read into it once (`_archive_read`)
+    calls on one unchanged archive; the archive's tables and indexes are read into it once (`_archive_read`)
     instead of on every call. None: read anew (the answer is the same either way)."""
     from ..archive import doors as D
     from ..archive import doors_designed as DD
@@ -245,8 +246,6 @@ def _archive_designs(home, t: dict, cond: dict, log=None, memo: dict | None = No
     out, left = [], defaultdict(int)
     hashes = ST.drawings_with_key(root, t["key"], m["keys"])
     moved, fps, by_drawn, occ_by, protocol, links = m["moved"], m["fps"], m["by_drawn"], m["occ_by"], m["protocol"], m["links"]
-    if "appr" not in t and "appr" in m:
-        t["appr"] = m["appr"]
     for h in sorted(hashes):
         doc = a.drawing(h) if a.has_drawing(h) else None
         if doc is None or doc.get("completed_from") or doc.get("doors_snapped_from"):
@@ -296,15 +295,10 @@ def _archive_designs(home, t: dict, cond: dict, log=None, memo: dict | None = No
             left[f"cannot be placed ({type(e).__name__})"] += 1
             continue
         owns = {(q["shape_id"], q["drawn_sym"]) for q in pls} | {(o["shape_id"], o["sym"]) for o in occs if o.get("shape_id")}
-        appr = ST.approvals(home) if "appr" not in t else t["appr"]
-        t["appr"] = m["appr"] = appr
-        ap = appr.get(version) or appr.get(h)
         prov = _arch_prov(occs, links)
         out.append({"kind": "archive", "id": version, "drawing": version, "original": h, "pl_id": pl_id, "how": how,
                     "src": src, "src_sym": own_sym, "own_shape": own_shape, "owns": sorted(owns), "entrance_room": ent_room,
                     "apt_type": doc.get("apt_type"), "score": score,
-                    "approved": None if ap is None else {"by": ap.get("who"), "at": ap.get("when"), "where": "archive",
-                                                          "verdict_id": ap["verdict_id"]},
                     "accepted": False, "time": prov.get("time"), "provenance": prov, "occurrences": occs, "design": None,
                     "subdivision": None, "frame": None})
     return out, dict(left)
@@ -415,7 +409,6 @@ def _project_designs(entries, t: dict, cond: dict, home) -> tuple[list[dict], di
     from ..archive import studio as ST
     from . import brief as B
     out, left = [], defaultdict(int)
-    appr = None
     for e in entries or []:
         if e.get("outline_key") != t["key"]:
             continue
@@ -437,18 +430,11 @@ def _project_designs(entries, t: dict, cond: dict, home) -> tuple[list[dict], di
             left["brief not on this outline"] += 1
             continue
         dh = ST.drawing_hash(eb, plan)
-        if appr is None:
-            appr = ST.approvals(home) if home is not None else {}
-        ap = e.get("approved")
-        arch_ap = appr.get(dh["hash"]) if dh.get("hash") else None
-        approved = ({"by": ap.get("by"), "at": ap.get("at"), "where": "project"} if isinstance(ap, dict) else
-                    ({"by": arch_ap.get("who"), "at": arch_ap.get("when"), "where": "archive", "verdict_id": arch_ap["verdict_id"]}
-                     if arch_ap else None))
         ents = [d for d in plan.get("doors") or [] if d.get("from") == "entrance"]
         out.append({"kind": "project", "id": e["id"], "drawing": dh.get("hash"), "original": dh.get("hash"), "pl_id": None,
                     "how": "the plan as drawn", "src": dict(ST.plain_plan(plan), **placed_lists(plan, "id", 0, 0)), "src_sym": "id", "own_shape": None,
                     "own_shape_doc": own, "owns": [], "entrance_room": ents[0]["room"] if ents else None, "apt_type": e.get("type"),
-                    "score": e.get("furniture_score"), "approved": approved, "accepted": bool(e.get("accepted")),
+                    "score": e.get("furniture_score"), "accepted": bool(e.get("accepted")),
                     "time": e.get("finished"), "design": e["id"], "subdivision": e.get("subdivision"),
                     "provenance": {"model": e.get("model"), "project": e.get("project_name") or "this project",
                                    "brief": e.get("brief_id"), "record": None, "time": e.get("finished"),
@@ -736,7 +722,7 @@ def _by_design(d: dict, only, skip) -> str | None:
 def _placed(t: dict, cond: dict, project_designs, home, say, t0: float, memo: dict | None = None, only=None,
             skip=None) -> tuple[list[dict], list[dict], list[dict], dict, float]:
     """The designs with the target's outline key (archive and project, as `cond["sources"]` says), filtered by the
-    conditions `exclude`, `approved` and `provenance` and by the filter by design `only`, `skip` (`_by_design`, H246),
+    conditions `exclude` and `provenance` and by the filter by design `only`, `skip` (`_by_design`, H246),
     each placed under every allowed symmetry (byte-equal plans once per design, the fit tier per placement; only fit
     `shape` when the conditions ask for it). Returns (designs, the designs after the filters, placed, left out counts,
     seconds of the collection since `t0`). Shared by `search` and `placements`. `memo`: see `_archive_designs` (H231)."""
@@ -761,9 +747,6 @@ def _placed(t: dict, cond: dict, project_designs, home, say, t0: float, memo: di
     for d in designs:
         if d["id"] in excl or (d.get("drawing") and d["drawing"] in excl) or (d.get("original") in excl):
             left["excluded by name"] = left.get("excluded by name", 0) + 1
-            continue
-        if cond["approved"] and not d["approved"]:
-            left["not approved"] = left.get("not approved", 0) + 1
             continue
         if not _prov_match(d, cond["provenance"]):
             left["provenance differs"] = left.get("provenance differs", 0) + 1
@@ -801,9 +784,9 @@ def _placed(t: dict, cond: dict, project_designs, home, say, t0: float, memo: di
 
 
 def _pre_key(x: dict) -> tuple:
-    """The order in which placed plans are judged: fit shape first, approved, the stored furniture score, the design's
+    """The order in which placed plans are judged: fit shape first, the stored furniture score, the design's
     own entrance, the symmetry, the design's id."""
-    return (x["fit"] != "shape", not x["design"]["approved"], -(x["design"]["score"] or -1.0),
+    return (x["fit"] != "shape", -(x["design"]["score"] or -1.0),
             not x["entrance"]["how"].startswith("the design"), SYM_ORDER.index(x["sym"]), x["design"]["id"])
 
 
@@ -839,7 +822,7 @@ def search(brief: dict, *, conditions=None, project_designs=(), files=None, zone
         return res
     res["target"] = {"outline_key": t["key"], "type": t["type"], "shape_id": t["shape"]["shape_id"]}
     designs, pool, placed, left, t_coll = _placed(t, cond, project_designs, home, say, t0, only=only, skip=skip)
-    # which placed plans are judged with the tools (limit_eval), chosen by fit, approval and the stored score
+    # which placed plans are judged with the tools (limit_eval), chosen by fit and the stored score
     # brief: ignore skips the check: no plan is judged unless a measure condition or a ranking measure other than the
     # stored furniture score needs the placed values (then same_type also reads the type as placed)
     needs_eval = cond["brief"] != "ignore" or bool(cond["measures"]) or any(r["id"] != FURNITURE for r in cond["rank_by"])
@@ -874,8 +857,6 @@ def search(brief: dict, *, conditions=None, project_designs=(), files=None, zone
         cs.append({"name": "fit", "state": "met" if (cond["fit"] != "shape" or x["fit"] == "shape") else "not met", "value": x["fit"],
                    "why": {"shape": "the same outline, side kinds and entrance wall", "outline": "the same outline; other side kinds or entrance wall"}[x["fit"]]})
         cs.append({"name": "mirror", "state": "met", "value": x["sym"], "why": "as drawn" if x["sym"] == "id" else f"mirrored ({x['sym']})"})
-        if cond["approved"]:
-            cs.append({"name": "approved", "state": "met", "value": x["design"]["approved"], "why": "approved by a designer"})
         if cond["provenance"]:
             cs.append({"name": "provenance", "state": "met", "value": cond["provenance"], "why": "its provenance matches"})
         b = _brief_state(ev, cond["brief"])
@@ -902,7 +883,6 @@ def search(brief: dict, *, conditions=None, project_designs=(), files=None, zone
     kept.sort(key=lambda x: x["design"].get("drawing") or x["design"]["id"])
     kept.sort(key=lambda x: x["design"].get("time") or "", reverse=True)
     kept.sort(key=lambda x: not x["design"]["accepted"])
-    kept.sort(key=lambda x: not x["design"]["approved"])
     for r in reversed(cond["rank_by"]):
         def rv(x, r=r):
             ev = x["ev"]
@@ -958,7 +938,7 @@ def _source_block(x: dict) -> dict:
     d = x["design"]
     return {"kind": d["kind"], "fit": x["fit"], "drawing": d.get("drawing"), "pl_id": d.get("pl_id"),
             "design": d["design"], "subdivision": d.get("subdivision"), "sym": x["sym"], "changed": False,
-            "approved": d["approved"], "provenance": d["provenance"], "entrance": x["entrance"]["how"]}
+            "provenance": d["provenance"], "entrance": x["entrance"]["how"]}
 
 
 def placements(brief: dict, *, conditions=None, project_designs=(), files=None, zones=None, home=None, log=None,
@@ -968,7 +948,7 @@ def placements(brief: dict, *, conditions=None, project_designs=(), files=None, 
     (T022, H225: the candidates of the fill). The order is the one in which `search` judges placed plans (`_pre_key`).
     Each entry: {id: "<design hash or project design id>:<symmetry>", plan: the placed plan as the placer writes it (its
     `source` block and `adapted_from`, variant null), source, fit, design: {kind, id, drawing, design, subdivision,
-    apt_type, approved, accepted, score, time}, plan_format: 2 when the design as drawn has room lines `open` or
+    apt_type, accepted, score, time}, plan_format: 2 when the design as drawn has room lines `open` or
     free-standing walls `walls` (drawing format 2), else 1}. `files` serve only the validation of `conditions`; `zones` is not read
     (the plans are not judged here). [] when the tools cannot read the brief. `memo` (H231): a dict the caller keeps across
     calls on one unchanged archive (one fill run), so the archive's tables are read once (`_archive_designs`); None: read
@@ -1005,7 +985,7 @@ def placements(brief: dict, *, conditions=None, project_designs=(), files=None, 
         if d["id"] not in formats:
             formats[d["id"]] = _plan_format(t, d, entries)
         out.append({"id": cid, "plan": plan, "source": source, "fit": x["fit"], "plan_format": formats[d["id"]],
-                    "design": {k: d.get(k) for k in ("kind", "id", "drawing", "design", "subdivision", "apt_type", "approved",
+                    "design": {k: d.get(k) for k in ("kind", "id", "drawing", "design", "subdivision", "apt_type",
                                                      "accepted", "score", "time")}})
     return out
 
@@ -1064,8 +1044,8 @@ def text(res: dict) -> str:
         return res["text"]
     c = res["conditions"]
     L = [f"REUSE for {res['apartment']}: outline {res['target']['outline_key']} type {res['target']['type']}; "
-         f"sources {', '.join(c['sources'])}, fit {c['fit']}, same type {c['same_type']}, mirror {c['mirror']}, approved only "
-         f"{c['approved']}, brief {c['brief']}"]
+         f"sources {', '.join(c['sources'])}, fit {c['fit']}, same type {c['same_type']}, mirror {c['mirror']}, "
+         f"brief {c['brief']}"]
     k = res["counts"]
     L.append(f"{k.get('designs', 0)} designs with this outline; {k.get('placed_plans', 0)} placed plans; {k.get('evaluated', 0)} "
              f"checked and measured, {res['not_evaluated']} not (limit_eval {k.get('limit_eval', LIMIT_EVAL)})")
@@ -1081,7 +1061,7 @@ def text(res: dict) -> str:
         fur = (x["measures"].get(FURNITURE) or {}).get("score") if isinstance(x["measures"].get(FURNITURE), dict) else None
         open_ = [f"{q['name']} ({q['state']})" for q in x["conditions"] if q["state"] != "met"]
         L.append(f"R{x['rank']} {x['id']} fit {s['fit']}, {'as drawn' if s['sym'] == 'id' else 'mirrored ' + s['sym']}, {who}"
-                 f"{', approved' if s['approved'] else ''}; furniture score {fur}; {chk}; "
+                 f"; furniture score {fur}; {chk}; "
                  + ("MEETS EVERY CONDITION" if x["meets_all"] else "open: " + "; ".join(open_)))
     if res.get("similar"):
         L.append(f"{len(res['similar'])} similar outlines (fit similar; to adapt, never placed unchanged)")
