@@ -1663,7 +1663,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
           </div>
           {/* Options (the project lead, 2026-12-16): the second panel on the right, left of the Performance; folded at
               first, opened only by the architect. Its foot (Apply, Let go) is there while an option is picked */}
-          <SidePanel app={PANEL_APP} side="right" slot="right2" title="Options" defaultOpen={false} width={panelW.options} open={panels.options} onOpen={(open) => setPanels((x) => panelsAfter(x, "options", open))} badge={optCount} head={subject.kind === "floor" && !optOff ? <DensitySwitch value={optDensity} onChange={setOptDensity} /> : undefined} foot={optFeet}>
+          <SidePanel app={PANEL_APP} side="right" slot="right2" title="Options" defaultOpen={false} width={panelW.options} open={panels.options} onOpen={(open) => setPanels((x) => panelsAfter(x, "options", open))} badge={optCount} head={!optOff ? <DensitySwitch value={optDensity} onChange={setOptDensity} of={subject.kind === "apartment" ? "apartment" : "floor"} /> : undefined} foot={optFeet}>
             <OptionsPanel
               subject={subject}
               floor={{ generated: genRows, project: treeRows.project, history: treeRows.history, ranking: b.ranking, solving: b.solving, tree: tr.tree, thumbs: optThumbs }}

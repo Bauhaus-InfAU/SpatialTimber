@@ -16,7 +16,7 @@ import { keepPanelOpen, openOf, panelOpenStored, panelWidth, panelsAfter, panels
 import { buildContext, removeChip } from "../src/studio/context";
 import { readFileSync } from "node:fs";
 import type { Tree, TreeNode } from "../src/studio/tree";
-import { OptionsPanel } from "../src/ui/OptionsPanel";
+import { DensitySwitch, OptionsPanel } from "../src/ui/OptionsPanel";
 import type { OptionsPanelProps } from "../src/ui/OptionsPanel";
 
 const sel = (apartment: string, room: string | null = null): SelectionItem => ({ apartment, room: room ? ({ key: room } as unknown as SelectionItem["room"]) : null, design: null });
@@ -349,4 +349,40 @@ test("the tiles say whether their interior is in the archive: new or in archive 
   assert.match(read, /<span class="st-tag"[^>]*>in use<\/span><span class="st-tag"[^>]*>new<\/span>/, "the read-out of the tile in use says new");
   const bare = renderToStaticMarkup(createElement(OptionsPanel, base));
   assert.ok(!/>(new|in archive)</.test(bare), "no status, no tag");
+});
+
+test("one apartment selected, the table (the default density): Archive and This project as the floor plans' table (ui's RankTable): a small plan, the name and the tags as the lead, furnishability, daylight and efficiency as the read-out's numbers, the heads sort; History stays compact rows; the tiles are one click away by the one switch", () => {
+  const d: AptDesigns = { ...D, designs: D.designs!.map((r) => (r.id === "J3/F1-04/A" ? { ...r, dark_share: 0.2, hall_share: 0.1, unmet: [] } : r)) };
+  const apt = { archive: aptRows(d, "archive"), project: aptRows(d, "project"), history: aptHistory(T, d, "F1-04", ["S4", "S3"]), line: "1r · 38.9 m²", fillNote: null };
+  const ids = apt.archive.map((r) => r.id);
+  const st = (design: string, in_archive: boolean) => ({ design, status: in_archive ? "exact" : "new", in_archive });
+  const base = props({ density: "table", subject: { kind: "apartment", apartment: "F1-04" }, apt, archive: { [ids[0]]: st(ids[0], false), [ids[1]]: st(ids[1], true) }, picked: { kind: "design", apartment: "F1-04", id: "J3/F1-04/A", label: "F1-04, J3-A", row: "archive:J3/F1-04/A#1" } });
+  const html = renderToStaticMarkup(createElement(OptionsPanel, base));
+  assert.deepEqual(heads(html), [["Archive", true, "2"], ["This project", true, "2"], ["History", true, "3"]]);
+  assert.equal([...html.matchAll(/<div class="sn-opttable sn-optatable" data-section="(archive|project)"><div class="st-rank" data-look="focus">/g)].length, 2, "ui's table in its focus look, for Archive and for This project");
+  assert.ok(!/st-ar-cards|sn-optread/.test(html), "no tiles and no read-out in the table");
+  const table = html.match(/data-section="archive">(.*?)<\/table>/)![1];
+  assert.deepEqual([...table.matchAll(/<th[^>]*>(?:<button[^>]*>)?([^<]+)/g)].map((m) => m[1]), ["#", "interior", "furn. ↓", "daylight", "effic."]);
+  const rows = [...table.matchAll(/<tr([^>]*)>(.*?)<\/tr>/g)].slice(1);
+  assert.equal(rows.length, 2);
+  // the line in use: its small plan's place, its name, in use and new; the picked line: selected, in archive, picked
+  assert.match(rows[0][1], /data-use=""/);
+  assert.match(rows[0][2], /<td class="lead"><span class="sn-optalead"><span class="sn-optstep-plan">.*?<\/span><span class="sn-optcap"><b>[^<]+<\/b><span class="st-tag"[^>]*>in use<\/span><span class="st-tag"[^>]*>new<\/span>/);
+  assert.match(rows[1][1], /data-on=""/);
+  assert.match(rows[1][2], /<b>J3-A<\/b>.*>picked<\/span><span class="st-tag"[^>]*>in archive<\/span>/);
+  // the numbers of the read-out: furnishability 0 to 100, the shares in per cent
+  assert.deepEqual([...rows[1][2].matchAll(/<span class="st-rank-cell"[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]), ["97", "80 %", "90 %"]);
+  assert.equal([...html.matchAll(/data-on=""/g)].length, 1, "one selected mark");
+  assert.equal([...html.matchAll(/class="st-ar-card sn-optstep"/g)].length, 3, "History stays compact rows");
+  assert.ok(!/class="st-rank-sortrow/.test(html), "the heads sort: no Sort by row over the tables");
+  // the tiles by the same switch
+  const tiles = renderToStaticMarkup(createElement(OptionsPanel, { ...base, density: "rows" }));
+  assert.equal([...tiles.matchAll(/<div class="st-ar-cards sn-opttiles">/g)].length, 2);
+  assert.ok(!/sn-optatable/.test(tiles));
+  const sw = (of: "floor" | "apartment") => renderToStaticMarkup(createElement(DensitySwitch, { value: "table", onChange: noop, of }));
+  assert.deepEqual([...sw("apartment").matchAll(/aria-pressed="(true|false)"[^>]*>([^<]+)</g)].map((m) => [m[2], m[1]]), [["Tiles", "false"], ["Table", "true"]]);
+  assert.deepEqual([...sw("floor").matchAll(/aria-pressed="(true|false)"[^>]*>([^<]+)</g)].map((m) => [m[2], m[1]]), [["Plans", "false"], ["Table", "true"]]);
+  const app = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
+  assert.match(app, /useState<Density>\("table"\)/, "the table is the default");
+  assert.match(app, /head=\{!optOff \? <DensitySwitch value=\{optDensity\} onChange=\{setOptDensity\} of=\{subject\.kind === "apartment" \? "apartment" : "floor"\} \/> : undefined\}/, "one switch, one setting, for both lists");
 });

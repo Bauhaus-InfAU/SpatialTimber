@@ -26,6 +26,10 @@
 .sn-opttile[data-off] .st-ar-card, .sn-opttile[data-in-use] .st-ar-card { cursor: default; }
 .sn-opttilecap { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .sn-opttilecap .st-ar-tag { max-width: none; padding: 0 5px; font-size: 10px; }
+.sn-optalead { display: inline-flex; align-items: center; gap: 8px; min-width: 0; vertical-align: middle; }
+.sn-optalead[data-off] { opacity: .55; }
+.sn-optalead .sn-optstep-plan { flex: none; width: 44px; }
+.sn-optalead .sn-optcap b { font: 600 12px var(--st-mono); color: var(--st-ink); }
 .sn-optcap { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0; }
 .sn-optread { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 2px 2px 0; }
 .sn-optread .sn-optcap b, .sn-optstep .sn-optcap b { font: 600 12px var(--st-mono); color: var(--st-ink); }
