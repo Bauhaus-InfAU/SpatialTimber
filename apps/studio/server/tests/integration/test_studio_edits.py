@@ -2,7 +2,7 @@
 a check on the measure worker (inline) gives the check and the numbers, a draft resumes, save makes a job of kind `edit`
 with every file of section 2, the designs list shows it on top and fitting, accept works and outdates a comment on the
 design it replaced, reuse lists it, the jobs answer has it (the page leaves it out of the jobs panel), its sheet, the
-Numbers count a draft, approval works, the archive item names a person, a malformed plan is refused, an apartment
+Numbers count a draft, the archive item names a person, a malformed plan is refused, an apartment
 without a design starts as one room, a save the worker has not measured yet ends done on the worker, a design that
 no longer fits cannot be edited, and the golden files of the page's tests (`apps/studio/web/tests/fixtures/edit/`, the
 server's drawing of three plans that `studio/editDraw.ts` must equal) are current. The plan editor's server part
@@ -245,7 +245,7 @@ def test_the_designs_list_shows_it_on_top_fitting_and_accept_outdates_a_comment(
     assert designs(p)["accepted"]["proposal"] == env["src"]
 
 
-def test_reuse_lists_it_the_jobs_answer_has_it_and_approval_works(env):
+def test_reuse_lists_it_and_the_jobs_answer_has_it(env):
     p = env["p"]
     jid = save(env)["job"]
     pid = f"{jid}/{APT}/A"
@@ -254,9 +254,7 @@ def test_reuse_lists_it_the_jobs_answer_has_it_and_approval_works(env):
     jobs = ok("jobs", {"folder": str(p)})["jobs"]
     row = next(x for x in jobs if x["id"] == jid)
     assert row["kind"] == "edit" and row["state"] == "done" and row["proposals"] == [pid] and row["cost_usd"] is None
-    a = ok("design_approve", {"folder": str(p), "design": pid, "approved": True})
-    assert a, a
-    assert designs(p)["designs"][0]["approved"], "the approval shows on the edit's row"
+    assert designs(p)["designs"][0]["id"] == pid, "the edit is a row of the designs list"
 
 
 def test_its_sheet(env):

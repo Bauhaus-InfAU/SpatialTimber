@@ -63,10 +63,10 @@ def test_page_routes_are_read():
     routes = page_routes()
     for r in ("GET /api/studio/info", "POST /api/studio/chat_send", "POST /api/studio/job_confirm",
               "POST /api/studio/accept_brief", "GET /api/studio/job_picture", "GET /api/studio/card_picture",
-              "POST /api/studio/job_answer", "POST /api/studio/design_approve", "POST /api/studio/approval_dismiss",
+              "POST /api/studio/job_answer",
               "POST /api/studio/archive_confirm", "POST /api/studio/archive_dismiss", "POST /api/studio/card_act"):
         assert r in routes, r
-    assert len(routes) == 49, sorted(routes)   # archive_ask, archive_status and archive_card since the Options panel adds to the archive without the chat; 36, card_act since E0 (H107: the architect's click on a card of a part), windows and windows_edit since W1 (H153), job_windows since W3 (H157), windows_auto since H164 (AP66), brief_take_over since H269 (IN75), building_edit since H328 (IN94), pipeline_read, pipeline_write and archive_ready since H341 (IN104 to IN108)
+    assert len(routes) == 47, sorted(routes)   # archive_ask, archive_status and archive_card since the Options panel adds to the archive without the chat; 36, card_act since E0 (H107: the architect's click on a card of a part), windows and windows_edit since W1 (H153), job_windows since W3 (H157), windows_auto since H164 (AP66), brief_take_over since H269 (IN75), building_edit since H328 (IN94), pipeline_read, pipeline_write and archive_ready since H341 (IN104 to IN108)
     assert "POST /api/studio/building_edit" in routes
     assert {"POST /api/studio/pipeline_read", "POST /api/studio/pipeline_write", "GET /api/studio/archive_ready"} <= routes
     assert {"POST /api/studio/windows", "POST /api/studio/windows_edit", "POST /api/studio/job_windows",

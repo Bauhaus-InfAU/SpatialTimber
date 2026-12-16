@@ -1,4 +1,4 @@
-"""Shared set-up of the studio's reuse, approval and archive tests (H054): the archive stand-in put in place of the
+"""Shared set-up of the studio's reuse and archive tests (H054): the archive stand-in put in place of the
 archive side (`reuse.engine`, `archive_add.studio_api`, `archive_add.health_api`) with its store in a temporary home,
 the fake agents (with the direct placement through the stand-in), a project with two subdivisions from options 0 and 1
 of the T2-core test building's export (read only), and the check that the clone's `archive/` is untouched.

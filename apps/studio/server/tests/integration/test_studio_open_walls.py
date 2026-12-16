@@ -250,7 +250,7 @@ def test_an_added_design_records_the_rule_set_its_check_was_judged_by(project):
     p = project["p"]
     pid = next(x["id"] for x in ok("designs", {"folder": str(p), "subdivision": "S1"})["apartments"][APT]["designs"]
                if P2.is_format2(Q.load(J.plan_path(p, x["id"]))))
-    from stc_studio import approvals as AP
+    from stc_studio import design_ref as AP
     chk = Q.load(J.plan_path(p, pid, "check"))
     it = {"reports": {"check": chk}, "files": AP.files_used(J.job_dir(p, pid.split("/")[0]))}
     ref = AST.design_ruleset(it)

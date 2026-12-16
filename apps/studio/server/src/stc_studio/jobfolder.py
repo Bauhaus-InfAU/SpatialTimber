@@ -11,11 +11,11 @@ has the review option (`review: true`, off by default, decision DP25).
                         apts/<apt>/{brief.json, design/, tools/settings.json, existing/, work/}, plans/
     jobs/J8/reviewer/   only with the review option: the same form for the reviewer: plans copied, the agent's zones.md as it left it, apts/<apt>/review/, no report
     jobs/J8/brief.start/  brief kind: the four files as at confirm, outside the agent's reach (for the diff)
-    jobs/J8/frozen/     archive kind (ARCHIVE.md section 1.5): conditions.json, project_designs.json and approvals.json as
+    jobs/J8/frozen/     archive kind (ARCHIVE.md section 1.5): conditions.json and project_designs.json as
                         at confirm, outside the agent's reach (the runner recomputes each plan's `source` from them)
 
-What the studio later trusts never comes from the agent's folder alone (decision AR35: no agent can claim an approval
-or an unchanged copy): the wrappers in `tools/` are written read-only, and `frozen/tools.json` keeps the sha256 of every
+What the studio later trusts never comes from the agent's folder alone (decision AR35: no agent can claim
+an unchanged copy): the wrappers in `tools/` are written read-only, and `frozen/tools.json` keeps the sha256 of every
 tool file and setting at confirm, which the runner compares after the agent's turn; the `reuse` wrapper copies the
 candidate files the tool wrote into `frozen/candidates/<apt>/<n>/` (outside the agent's reach), and the runner takes a
 plan's source only from those copies.
@@ -686,7 +686,7 @@ def write_agent(job_dir, job: dict, *, brief_files: dict, apartments: list[dict]
                 master_dir=None, reuse: dict | None = None, context: dict | None = None, walls: dict | None = None) -> Path:
     """Write `agent/` (and `brief.start/` for a brief job) with every input frozen. `brief_files`: {"criteria.md": text, ...}
     (the project's brief as it is now); `apartments`: [{id, brief (with existing_designs), line}] where `line` is the
-    apartment's line of the prompt. `reuse` (archive jobs): {conditions, project_designs, approvals}, frozen into
+    apartment's line of the prompt. `reuse` (archive jobs): {conditions, project_designs}, frozen into
     `agent/` for the tool and into `frozen/` for the runner. `context` (`jobs._context_of`): the comments' sketches, the
     uploads and the research, frozen by `freeze_context`. `walls` (a design job that may move walls, STEP3.md section 1):
     `{from, project, apartments: {<apartment>: {floor, unit}}}`, the `walls` block of `tools/settings.json`, with the
@@ -740,7 +740,6 @@ def write_agent(job_dir, job: dict, *, brief_files: dict, apartments: list[dict]
         frozen = job_dir / "frozen"
         _dump(frozen / "conditions.json", r.get("conditions") or {})
         _dump(frozen / "project_designs.json", r.get("project_designs") or [])
-        _dump(frozen / "approvals.json", r.get("approvals") or {"project": {}, "archive": {}})
         extra = {"reuse_conditions": str((root / "conditions.json").resolve()), "reuse_designs": str((root / "project_designs.json").resolve())}
         if job.get("archive_home"):
             extra["archive_home"] = job["archive_home"]

@@ -96,7 +96,7 @@ def placements(p, brief, **kw):
     out = []
     for k, plan in ((1, one), (0, two_rooms(one))):     # the two-room plan's id sorts first: the stand-in takes it where it complies
         src = {"kind": "archive", "fit": "shape", "drawing": f"d{apt}{k}", "pl_id": None, "design": None, "subdivision": None, "sym": "id",
-               "changed": False, "approved": None, "provenance": {}, "entrance": "test"}
+               "changed": False, "provenance": {}, "entrance": "test"}
         pid = f"d{apt}{k}:id"
         out.append({"id": pid, "plan": dict(plan, source=src, adapted_from=f"archive:{pid}"), "source": src, "fit": "shape",
                     "design": {"kind": "archive", "id": f"d{apt}{k}"}})

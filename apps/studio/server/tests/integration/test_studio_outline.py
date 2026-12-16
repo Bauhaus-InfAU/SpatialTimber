@@ -69,7 +69,7 @@ def _column_plans(brief: dict) -> list[dict]:
 
 def _entry(name: str, plan: dict, fit: str) -> dict:
     src = {"kind": "archive", "fit": fit, "drawing": name, "pl_id": None, "design": None, "subdivision": None, "sym": "id",
-           "changed": False, "approved": None, "provenance": {}, "entrance": "test"}
+           "changed": False, "provenance": {}, "entrance": "test"}
     return {"id": f"{name}:id", "plan": dict(plan, source=src, adapted_from=f"archive:{name}:id"), "source": src, "fit": fit,
             "design": {"kind": "archive", "id": name}}
 

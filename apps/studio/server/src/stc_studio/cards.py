@@ -16,7 +16,7 @@ any other action the card offers is checked again by the part's `validate_card` 
 the card was posted) and then run once by the part's `card_action(p, doc, action, card)`; the card is then done, with
 the part's words. An action the card does not offer, a card that is not open, a card the part refuses now and a part
 that fails are refused in words (400) and the card stays as it was. No agent can call the route: no agent can send a
-POST to the server (as for approvals, AR35), and the desk verb only posts the card.
+POST to the server, and the desk verb only posts the card.
 
 Events (`events_since`, joined by `jobs.events_since` through the seam): "The architect clicked Apply on card O7 (windows):
 <the part's words>." and "The architect dismissed card O7 (windows); nothing was applied."

@@ -27,8 +27,7 @@ brief after the turn, for "Since your last turn"), `chat/logs/turn-<n>.log`, `.l
 
 The reuse and archive cards (ARCHIVE.md sections 2 to 4): `outbox/archive-*.json` (the desk verb
 `archive-add`) becomes an archive card `R<n>` (`archive_add.add_card`, the pre-check again), `outbox/fix-*.json`
-(`archive-fix`) a fix card `R<n>`, `outbox/approve-*.json` (`approve-ask`) an approval card `V<n>`
-(`approvals.add_card`); each waits for the architect's click. `outbox/research-*.json` (the desk verb `research-save`)
+(`archive-fix`) a fix card `R<n>`; each waits for the architect's click. `outbox/research-*.json` (the desk verb `research-save`)
 becomes research of the project `N<k>` (`research.save_note`), available at once to every agent. `chat_state` shows them under their turn with their state, and
 takes up a card left `adding` by a server restart (`archive_add.resume`, once per project and server).
 `card_picture` serves the pictures of option cards and of archive cards.
@@ -723,7 +722,7 @@ def _ingest(p, st: dict, final: bool = False) -> bool:
                 probs = _take_settings(p, doc, t)
             elif f.name.startswith("windows-"):
                 probs = _take_windows(p, doc, t)
-            elif f.name.startswith(("archive-", "approve-", "fix-")):
+            elif f.name.startswith(("archive-", "fix-")):
                 probs = _take_card(p, f.name, doc, t)
             elif f.name.startswith("research-"):
                 probs = _take_research(p, doc, t)
@@ -853,18 +852,15 @@ def _take_part_card(p, doc, t: dict) -> list[str]:
 
 
 def _take_card(p, name: str, doc, t: dict) -> list[str]:
-    """An archive card (R<n>, add or fix) or an approval card (V<n>) from the outbox, attached to turn `t`; its problems
+    """An archive card (R<n>, add or fix) from the outbox, attached to turn `t`; its problems
     when refused. The card only waits for the architect's click."""
-    from . import approvals as AP
     from . import archive_add as AA
     try:
         if name.startswith("archive-"):
             t["cards"].append({"type": "archive", "id": AA.add_card(Path(p), doc, t["n"])})
-        elif name.startswith("fix-"):
-            t["cards"].append({"type": "archive", "id": AA.add_fix_card(Path(p), doc, t["n"])})
         else:
-            t["cards"].append({"type": "approval", "id": AP.add_card(Path(p), doc, t["n"])})
-    except (AA.ArchiveAddError, AP.ApprovalError) as e:
+            t["cards"].append({"type": "archive", "id": AA.add_fix_card(Path(p), doc, t["n"])})
+    except AA.ArchiveAddError as e:
         return [str(e)]
     except Exception as e:   # noqa: BLE001
         return [f"the card could not be recorded: {e}"]
@@ -986,11 +982,6 @@ def state(p, limit: int = 40) -> dict:
     except Exception:   # noqa: BLE001  (the chat must not fail on the archive part)
         arch = {}
     try:
-        from . import approvals as AP
-        appr = AP.cards(p)
-    except Exception:   # noqa: BLE001
-        appr = {}
-    try:
         from . import cards as PC
         parts_cards = PC.cards(p)          # the cards of the studio's parts (EXTEND.md 3.4, E0)
     except Exception:   # noqa: BLE001  (the chat must not fail on the parts' cards)
@@ -1024,8 +1015,8 @@ def state(p, limit: int = 40) -> dict:
                 v["cards"].append(dict(c, job=_job_card(p, c["id"])))
             elif c.get("type") == "archive":            # adding to the archive, or fixes (AR34)
                 v["cards"].append(dict(c, archive=arch.get(c["id"])))
-            elif c.get("type") == "approval":           # an approval card (AR35)
-                v["cards"].append(dict(c, approval=appr.get(c["id"])))
+            elif c.get("type") == "approval":           # a kind of card older projects hold: no longer shown
+                continue
             elif c.get("type") in ("research", "windows"):   # research saved (research-save), a run of the
                 v["cards"].append(dict(c))                    # automatic windows (desk verb windows auto, H164)
             elif c.get("type") == "part":               # a card of a part of the studio (desk verb card, E0)

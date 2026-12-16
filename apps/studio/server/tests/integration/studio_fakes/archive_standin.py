@@ -3,10 +3,10 @@ with the signatures WP-A provides, for the studio side's tests while (and beside
 
 - as `stc.floorplan.reuse`: `search`, `validate_conditions`, `place` (also as a script: `python archive_standin.py place
   <agent folder>`, the direct placement through the adapter path, a plain text log with a JSON last line);
-- as `stc.archive.studio`: `precheck`, `add_designs`, `approve`, `withdraw`, `approvals`, `drawing_hash`;
+- as `stc.archive.studio`: `precheck`, `add_designs`, `drawing_hash`;
 - as `stc.archive.health`: `check`.
 
-It keeps its own small store under `<home>/standin/` (JSON lines, append only: drawings, occurrences, verdicts,
+It keeps its own small store under `<home>/standin/` (JSON lines, append only: drawings, occurrences,
 lineage), never the clone's `archive/`: every write refuses a home inside the repository. Simplifications against the
 real side: a drawing's hash is the sha256 of its cells, legend and doors on the archive outline key (no mirror
 canonicalisation); every candidate is placed unchanged with symmetry `id` (studio briefs are in the canonical frame of
@@ -28,7 +28,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = config.library_root().parent  # rebuild R1: the library's root, not the data root
-FIELDS = ("sources", "fit", "same_type", "mirror", "approved", "brief", "measures", "rank_by", "provenance", "exclude", "judge", "n")
+FIELDS = ("sources", "fit", "same_type", "mirror", "brief", "measures", "rank_by", "provenance", "exclude", "judge", "n")
 FITS = ("shape", "outline", "similar")
 THRESHOLD = 0.85
 
@@ -109,38 +109,6 @@ def agreement(a: dict, b: dict) -> float:
     return sum(1 for c in cells if la.get(c) == lb.get(c)) / len(cells) if cells else 0.0
 
 
-# ----------------------------------------------------------------------------------------- approvals (verdicts) --
-
-def approvals(home) -> dict:
-    """{drawing hash: verdict} of the approvals in force."""
-    vs = _lines(home, "verdicts")
-    gone = {v["refers_to"] for v in vs if v.get("kind") == "withdraws"}
-    out = {}
-    for v in vs:
-        if v.get("kind") == "approved" and v["verdict_id"] not in gone:
-            out[v["target"]["hash"]] = v
-    return out
-
-
-def approve(home, drawing_hash_: str, approval: dict, sources: list) -> str:
-    design = (sources or [{}])[0].get("design")
-    vid = "AV-" + _sha([drawing_hash_, ((sources or [{}])[0].get("project") or {}).get("path_sha256"), design, approval.get("at")])[:16]
-    if not any(v.get("verdict_id") == vid for v in _lines(home, "verdicts")):
-        _append(home, "verdicts", {"verdict_id": vid, "kind": "approved", "target": {"level": "drawing", "hash": drawing_hash_,
-                                                                                    "occ_id": approval.get("occ_id")},
-                                   "refers_to": None, "who": approval.get("by") or "the architect", "when": approval.get("at"), "rule": None,
-                                   "text": approval.get("note"), "sources": sources})
-    return vid
-
-
-def withdraw(home, verdict_id: str, at: str, who: str) -> str:
-    vid = "AW-" + _sha([verdict_id, at])[:16]
-    if not any(v.get("verdict_id") == vid for v in _lines(home, "verdicts")):
-        _append(home, "verdicts", {"verdict_id": vid, "kind": "withdraws", "target": None, "refers_to": verdict_id, "who": who,
-                                   "when": at, "rule": None, "text": None, "sources": []})
-    return vid
-
-
 # ------------------------------------------------------------------------------------------------- the adding --
 
 def _pre(home, it: dict, earlier: list[dict]) -> dict:
@@ -158,14 +126,13 @@ def _pre(home, it: dict, earlier: list[dict]) -> dict:
     draws = _lines(home, "drawings")
     if any(x["hash"] == r["hash"] for x in draws):
         return dict(base, status="exact")
-    ok = approvals(home)
     near = []
     for x in draws + earlier:
         if x.get("outline_key") != key or x.get("hash") == r["hash"]:
             continue
         a = agreement(it["plan"], x["layout"])
         if a >= THRESHOLD - 1e-12:
-            near.append({"hash": x["hash"], "agreement": round(a, 4), "apt_type": x.get("apt_type"), "approved": x["hash"] in ok,
+            near.append({"hash": x["hash"], "agreement": round(a, 4), "apt_type": x.get("apt_type"),
                          "provenance": x.get("provenance"), "layout": dict(x["layout"], shape_id=it["brief"].get("id"))})
     if near:
         near.sort(key=lambda n: -n["agreement"])
@@ -193,11 +160,11 @@ def add_designs(home, items: list[dict], near_ok, confirmed_at: str) -> list[dic
         d = it["design"]
         if r["status"] == "refused":
             out.append({"design": d, "status": "refused", "hash": None, "occ_id": None, "shape_id": None, "shape_new": None, "pl_id": None,
-                        "verdict_id": None, "lineage": None, "measured": False, "problems": [r["why"]]})
+                        "lineage": None, "measured": False, "problems": [r["why"]]})
             continue
         if r["status"] == "near" and d not in near_ok:
             out.append({"design": d, "status": "left_out", "hash": r["hash"], "occ_id": None, "shape_id": r["shape_id"], "shape_new": r["shape_new"],
-                        "pl_id": None, "verdict_id": None, "lineage": None, "measured": False, "problems": [],
+                        "pl_id": None, "lineage": None, "measured": False, "problems": [],
                         "near": {k: r["near"][0].get(k) for k in ("hash", "agreement")}})
             continue
         key = archive_key(it["brief"])
@@ -218,23 +185,16 @@ def add_designs(home, items: list[dict], near_ok, confirmed_at: str) -> list[dic
                    "agreement": nr["agreement"], "threshold": THRESHOLD, "who": "the architect", "when": confirmed_at, "claims": [occ]}
             if not any(x == lin for x in _lines(home, "lineage")):
                 _append(home, "lineage", lin)
-        vid = None
-        if isinstance(it.get("approval"), dict) and it["approval"].get("approved"):
-            a = it["approval"]
-            vid = approve(home, r["hash"], {"by": a.get("by"), "at": a.get("at"), "note": a.get("note"), "occ_id": occ},
-                          [{"root": "studio-next", "project": {"name": (it.get("project") or {}).get("name")}, "design": d, "via": a.get("via"),
-                            "context": a.get("context")}])
         out.append({"design": d, "status": r["status"], "hash": r["hash"], "occ_id": occ,
                     "shape_id": r["shape_id"], "shape_new": r["shape_new"], "pl_id": "pl-" + _sha([r["hash"], r["shape_id"]])[:12],
-                    "verdict_id": vid, "lineage": lin, "measured": True, "problems": []})
+                    "lineage": lin, "measured": True, "problems": []})
     return out
 
 
 # ------------------------------------------------------------------------------------------------ the health --
 
 def check(home, project=None) -> dict:
-    """Read only: additions of the project's ledger missing from the store (fix by server: replay), project approvals of
-    designs in the store without a verdict (fix by server), studio occurrences not committed (by orchestrator)."""
+    """Read only: additions of the project's ledger missing from the store (fix by server: replay), studio occurrences not committed (by orchestrator)."""
     findings = []
     occs = _lines(home, "occurrences")
     have = {(o.get("design"), o.get("hash")) for o in occs}
@@ -247,18 +207,6 @@ def check(home, project=None) -> dict:
                 findings.append({"id": f"F{n}", "check": "broken links: ledger addition missing", "severity": "fix",
                                  "what": f"the addition of {a['design']} is not in the archive", "where": {"design": a["design"]},
                                  "fix": {"what": "replay the addition from the ledger", "by": "server", "kind": "replay_addition", "design": a["design"]}})
-        apr = json.loads((Path(project) / "approvals.json").read_text(encoding="utf-8")) if (Path(project) / "approvals.json").is_file() else {}
-        last = {}
-        for e in apr.get("entries") or []:
-            last[e["design"]] = e
-        ok = approvals(home)
-        added = {a.get("design"): a.get("hash") for a in led.get("additions") or [] if a.get("hash")}
-        for dsg, e in last.items():
-            if e.get("approved") and dsg in added and added[dsg] not in ok:
-                n += 1
-                findings.append({"id": f"F{n}", "check": "broken links: approval verdict missing", "severity": "fix",
-                                 "what": f"the approval of {dsg} has no verdict in the archive", "where": {"design": dsg},
-                                 "fix": {"what": "write the approval verdict", "by": "server", "kind": "approval_verdict", "design": dsg}})
     for o in occs:
         n += 1
         findings.append({"id": f"F{n}", "check": "broken links: uncommitted additions", "severity": "info",
@@ -322,30 +270,23 @@ def search(brief, *, conditions=None, project_designs=(), files=None, zones=None
             mirrored = _hand(sb) != _hand(brief)
             if c.get("mirror") is False and mirrored:
                 continue
-            if c.get("approved") and not e.get("approved"):
-                continue
             plan = json.loads(Path(e["plan"]).read_text(encoding="utf-8"))
             ms = json.loads(Path(e["measures"]).read_text(encoding="utf-8")) if e.get("measures") and Path(e["measures"]).is_file() else None
             src = {"kind": "project", "fit": "outline", "drawing": drawing_hash(sb, plan)["hash"], "pl_id": None, "design": e["id"],
                    "subdivision": e.get("subdivision"), "sym": "id", "mirrored_in_building": mirrored, "changed": False,
-                   "approved": dict(e["approved"], where="project") if e.get("approved") else None,
                    "provenance": {"model": None, "project": "this project", "brief": None, "record": e["id"], "time": e.get("finished")}}
-            cands.append({"src": src, "plan": plan, "fs": _fs(ms), "picture": e.get("picture"), "approved": bool(e.get("approved"))})
+            cands.append({"src": src, "plan": plan, "fs": _fs(ms), "picture": e.get("picture")})
     if "archive" in srcs and home is not None:
-        ok = approvals(home)
         for x in _lines(home, "drawings"):
             if x.get("outline_key") != key or x["hash"] in excl:
                 continue
             if c.get("same_type", True) and x.get("apt_type") not in (None, brief.get("apartment_type")):
                 continue
-            if c.get("approved") and x["hash"] not in ok:
-                continue
-            v = ok.get(x["hash"])
             src = {"kind": "archive", "fit": "outline", "drawing": x["hash"], "pl_id": "pl-" + x["hash"][4:16], "design": None, "sym": "id",
-                   "changed": False, "approved": {"by": v.get("who"), "at": v.get("when"), "where": "archive"} if v else None,
+                   "changed": False,
                    "provenance": x.get("provenance") or {}}
-            cands.append({"src": src, "plan": dict(x["layout"]), "fs": None, "picture": None, "approved": bool(v)})
-    cands.sort(key=lambda z: (not z["approved"], -(z["fs"] or 0), z["src"].get("design") or z["src"].get("drawing")))
+            cands.append({"src": src, "plan": dict(x["layout"]), "fs": None, "picture": None})
+    cands.sort(key=lambda z: (-(z["fs"] or 0), z["src"].get("design") or z["src"].get("drawing")))
     out = []
     for rank, z in enumerate(cands[: max(1, int(n))], 1):
         plan = dict(z["plan"], shape_id=brief.get("id"), variant=f"cand-{rank}")
@@ -357,8 +298,6 @@ def search(brief, *, conditions=None, project_designs=(), files=None, zones=None
                           "value": val, "why": None})
         for j in c.get("judge") or []:
             conds.append({"name": "judge", "state": "judge", "value": j, "why": "the tools cannot evaluate this; the agent judges it"})
-        if c.get("approved"):
-            conds.append({"name": "approved", "state": "met", "value": True, "why": None})
         cid = f"project:{z['src']['design']}:id" if z["src"]["kind"] == "project" else f"archive:{z['src']['drawing']}:id"
         cand = {"rank": rank, "id": cid, "source": z["src"], "plan": plan, "picture": f"{rank}.png",
                 "check": {"valid": True, "target_met": True, "failed": [], "judge": list(c.get("judge") or [])},

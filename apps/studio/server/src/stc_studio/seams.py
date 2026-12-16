@@ -33,8 +33,8 @@ Hooks of a part (every one optional; `p` is the project folder):
   named, a PNG of its folder) say what the card shows. "Not now" (`not_now`) is the server's, never the part's.
 
 Preview mode (EXTEND.md 2.5 step 2, AP33): `preview()` names the studio change a server previews
-(`STC_STUDIO_PREVIEW`), `preview_refusal(what)` the words with which the sealed `archive_add.py` and `approvals.py`
-refuse an archive write there; the agent list (`jobs.agent_list`, `jobs.confirm`) offers no Codex in a preview.
+(`STC_STUDIO_PREVIEW`), `preview_refusal(what)` the words with which the sealed `archive_add.py`
+refuses an archive write there; the agent list (`jobs.agent_list`, `jobs.confirm`) offers no Codex in a preview.
 """
 from __future__ import annotations
 
