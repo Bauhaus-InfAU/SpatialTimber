@@ -131,13 +131,13 @@ def test_the_studios_daylight_is_the_archives(name):
     rec = {"brief": brief, "plan": plan}
     arch = I.summary_of(name, rec)
     spaces = LS.light_spaces(r)
-    in_archive = {L.get(s["room"], s["room"]) for s in spaces if LS.counted(s, types, LS.ARCHIVE_ROOMS)}
+    in_archive = {L.get(s["room"], s["room"]) for s in spaces if LS.counted(s, types, I.DAY)}
     in_studio = {L.get(s["room"], s["room"]) for s in spaces if LS.counted(s, types, LS.DESIGN_ROOMS)}
     # the same spaces: the studio's places and units, the Archive's rooms
     assert set(places["cells"]) == in_studio == {L.get(c, c) for c in dd["max_distance_m"]}
-    assert set(arch["dark_rooms"]) == in_archive <= in_studio
-    assert in_studio - in_archive == {L.get(s["room"], s["room"]) for s in spaces
-                                      if s["part"] == "dark" and types[s["room"]] in ("Kitchen", "Open kitchen")}
+    # the Archive counts the studio's rooms, a kitchen included (the project lead, 2026-12-16)
+    assert tuple(I.DAY) == tuple(LS.DESIGN_ROOMS)
+    assert set(arch["dark_rooms"]) == in_archive == in_studio
     # the same dark cells in each (the Archive's test is `distance > 3.75`, the studio's the stored centimetre test)
     assert places["depth_m"] == I.DARK_M == dd["depth_m"] == 3.75
     for s in spaces:
@@ -147,7 +147,7 @@ def test_the_studios_daylight_is_the_archives(name):
         plain = sorted([int(c[0]), int(c[1])] for c, v in s["dist"].items() if v > I.DARK_M)
         assert places["cells"][room] == plain == sorted([int(c[0]), int(c[1])] for c in LS.dark_cells(s, I.DARK_M))
         if room in in_archive:
-            assert arch["dark_rooms"][room] == round(len(plain) * CELL, 3)
+            assert arch["dark_rooms"][room] == round(places["m2"][room], 3)      # inside the walls in both
     # the Archive's detail draws the same cells
     det = [{"room": L.get(s["room"], s["room"]), "dark": sorted([int(c[0]), int(c[1])] for c, v in s["dist"].items() if v > I.DARK_M)}
            for s in I._day_spaces(T, r) if s["part"] == "dark" and types.get(s["room"]) in I.DAY]
@@ -159,11 +159,11 @@ def test_the_studios_daylight_is_the_archives(name):
     assert dd["rooms_with_dark_area"] == len(studio_dark)
     assert places["merged"] == {L.get(c, c): L.get(h, h) for c, h in spaces[0]["merged"].items()} == \
         {L.get(c, c): L.get(h, h) for c, h in dd["open_kitchen_counted_with"].items()}
-    # with every cell at its whole square: the same dark floor and the same share, where both count the same rooms
+    # the same dark floor and the same share, both inside the walls (AP49)
     whole = T.clear_daylight(r, None)
-    if in_studio == in_archive:
-        assert round(whole["dark_area_m2"][6], 3) == arch["dark_m2"]
-        assert round(1 - whole["dark_share"][6], 4) == arch["day"]
+    clear = T.clear_daylight(r, T.clear_cell_m2(r))
+    assert arch["dark_m2"] == pytest.approx(clear["dark_area_m2"][6], abs=1e-3) and dd["dark_area_m2"] == pytest.approx(clear["dark_area_m2"][6], abs=1e-6)
+    assert arch["day"] == pytest.approx(1 - clear["dark_share"][6], abs=1e-4)
     # inside the walls (AP49) the studio's dark floor is the same cells, each weighing its clear floor: never more
     assert dd["dark_area_m2"] <= whole["dark_area_m2"][6] + 1e-9
     assert dd["dark_area_m2"] == pytest.approx(sum(places["m2"].values()), abs=1e-6)
