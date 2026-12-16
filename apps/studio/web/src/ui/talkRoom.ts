@@ -1,5 +1,5 @@
 // The room the chat line takes at the foot of the plan (R42, H302): its height, kept as `--sn-talk-h` on the plan area
-// (`.sn-mid`), so what else stands at the lower centre of the plan (the edit card with the variants and the approvals,
+// (`.sn-mid`), so what else stands at the lower centre of the plan (the edit card with the variants,
 // styles/editor.css `.ex-card`) stands above it and never under it, whether the chat is closed, open or carries a run.
 import { useCallback, useRef } from "react";
 

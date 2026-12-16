@@ -1,44 +1,14 @@
-// The parts of reuse, approval and the archive on the page (AP22, AR34, AR35; studio/archive.ts holds their logic): the
-// seal of an approved design, the Approve button (the same button takes it back), the source chip of a design taken
-// from the archive or the project, the conditions table of a plan, the archive card (Add, with each near duplicate's tick
-// unticked by default; Dismiss) and the approval card (Approve per design; Not now).
+// The parts of reuse and the archive on the page (AP22, AR34; studio/archive.ts holds their logic): the source chip of
+// a design taken from the archive or the project, the conditions table of a plan and the archive card (Add, with each
+// near duplicate's tick unticked by default; Dismiss).
 import { useState } from "react";
-import { addBody, addSummary, approveAction, cardStateText, conditionRows, rowWords, sealText, sourceChip } from "../studio/archive";
-import type { Approval, ApprovalCard, ArchiveCard, ConditionRow, SourceView } from "../studio/archive";
-import { Icon } from "./Header";
-
-export function Seal({ a, short = false }: { a: Approval | null | undefined; short?: boolean }) {
-  const t = sealText(a);
-  if (!t) return null;
-  return (
-    <span className="sn-seal" title={t}>
-      <Icon name="seal" />
-      {!short && "approved"}
-    </span>
-  );
-}
+import { addBody, addSummary, cardStateText, conditionRows, rowWords, sourceChip } from "../studio/archive";
+import type { ArchiveCard, ConditionRow, SourceView } from "../studio/archive";
 
 export function SourceChip({ src }: { src: SourceView | null | undefined }) {
   const c = sourceChip(src);
   if (!c) return null;
   return <span className={`sn-source k-${src?.kind}`} title={c.title}>{c.text}</span>;
-}
-
-/** Approve, or Withdraw approval, on a design with measures (only the architect's click sets it). */
-export function ApproveButton({ d, onApprove, small = true }: { d: { measured?: boolean | null; approved?: Approval | null }; onApprove: (approved: boolean) => void; small?: boolean }) {
-  const a = approveAction(d);
-  if (!a) return null;
-  return (
-    <button
-      type="button"
-      className={a.approved ? `st-btn ${small ? "st-btn--sm " : ""}st-btn--secondary sn-approve` : "sn-linkbtn sn-unapprove"}
-      onClick={() => onApprove(a.approved)}
-      title={a.approved ? "Mark this design as approved by a designer; it travels with the design into the archive" : "Take your approval back"}
-    >
-      {a.approved && <Icon name="seal" />}
-      {a.label}
-    </button>
-  );
 }
 
 export function ConditionsTable({ rows }: { rows: ConditionRow[] | undefined }) {
@@ -89,7 +59,7 @@ export function ArchiveCardView({ card, busy, onAdd, onDismiss }: { card: Archiv
               {r.picture_url ? <img className="sn-arow-pic" src={r.picture_url} alt={r.design} /> : <span className="sn-arow-pic none" />}
               <span className="sn-arow-body">
                 <span className="sn-arow-head">
-                  <b>{r.apartment}</b> <span className="num">{r.variant}</span> <Seal a={r.approved} short />
+                  <b>{r.apartment}</b> <span className="num">{r.variant}</span>
                 </span>
                 <span className="sn-arow-what">{rowWords(r)}</span>
                 {r.status === "near" && r.near && (
@@ -97,7 +67,6 @@ export function ArchiveCardView({ card, busy, onAdd, onDismiss }: { card: Archiv
                     {r.near.picture_url && <img className="sn-arow-pic near" src={r.near.picture_url} alt="the look-alike in the archive" />}
                     <span className="sn-arow-near-t">
                       the look-alike{r.near.provenance?.model ? ` by ${r.near.provenance.model}` : ""}{r.near.provenance?.brief ? ` for ${r.near.provenance.brief}` : ""}
-                      {r.near.approved ? " · approved" : ""}
                     </span>
                     {open && (
                       <label className="sn-arow-tick st-toggle">
@@ -123,47 +92,6 @@ export function ArchiveCardView({ card, busy, onAdd, onDismiss }: { card: Archiv
         </div>
       ) : (
         state && <p className={`sn-archive-state s-${card.state}`}>{state}</p>
-      )}
-    </div>
-  );
-}
-
-/** An approval card V<n>: the designs the architect asked to approve, an Approve per design (their click), Not now. */
-export function ApprovalCardView({ card, busy, onApprove, onNotNow }: { card: ApprovalCard; busy: boolean; onApprove: (design: string) => void; onNotNow: () => void }) {
-  const open = card.state === "open";
-  return (
-    <div className={`sn-archive sn-approval s-${card.state}`}>
-      <span className="sn-options-from">{card.id} · approve</span>
-      <p className="sn-options-q">Approve {card.rows.length === 1 ? "this design" : "these designs"}?</p>
-      {card.note && <p className="sn-archive-note">{card.note}</p>}
-      <ul className="sn-archive-rows">
-        {card.rows.map((r) => (
-          <li key={r.design} className="sn-arow">
-            {r.picture_url ? <img className="sn-arow-pic" src={r.picture_url} alt={r.design} /> : <span className="sn-arow-pic none" />}
-            <span className="sn-arow-body">
-              <span className="sn-arow-head">
-                <b>{r.apartment}</b> <span className="num">{r.variant}</span>
-              </span>
-              {r.approved ? (
-                <Seal a={r.approved} />
-              ) : (
-                open && (
-                  <button type="button" className="st-btn st-btn--sm st-btn--secondary sn-approve" disabled={busy} onClick={() => onApprove(r.design)}>
-                    <Icon name="seal" />
-                    Approve
-                  </button>
-                )
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {open ? (
-        <div className="sn-archive-act">
-          <button type="button" className="st-btn st-btn--sm st-btn--ghost" disabled={busy} onClick={onNotNow}>Not now</button>
-        </div>
-      ) : (
-        <p className={`sn-archive-state s-${card.state}`}>{card.state === "dismissed" ? "Not now." : "Approved."}</p>
       )}
     </div>
   );

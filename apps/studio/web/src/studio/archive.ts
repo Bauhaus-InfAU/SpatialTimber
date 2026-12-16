@@ -1,12 +1,10 @@
-// Reuse, approval and the archive on the page (decisions AP22, AR34, AR35; ARCHIVE.md sections 1.6 to 4).
-// The architect's view stays simple: a seal on approved designs and one Approve button (the same button takes it back; only
-// their click sets it), a small source chip on designs taken from the archive or the project, an archive card listing
-// what an addition would do (a near duplicate is left out unless they tick it), an approval card the studio agent posts
-// when they say "approve this" in the chat. The functions here hold that logic; the components draw it.
+// Reuse and the archive on the page (decisions AP22, AR34; ARCHIVE.md sections 1.6 to 4).
+// The architect's view stays simple: a small source chip on designs taken from the archive or the project and an
+// archive card listing what an addition would do (a near duplicate is left out unless they tick it). The functions
+// here hold that logic; the components draw it.
 // Adding without the chat (the end of this file; ui/ArchiveAdd.tsx): the Options panel and the design sheet ask for the
-// same card themselves, show its check in place (Add, Not now, no tick) and tag each interior new or in archive. The
-// design sheet offers Add to archive where it offered Approve; a design approved before keeps its seal and its button
-// to take the approval back.
+// same card themselves, show its check in place (Add, Not now, no tick) and tag each interior new or in archive. "In
+// the archive" is the one status of an interior: the design sheet shows it, or the one button Add to archive.
 
 /** Where a plan came from (a plan of an archive job; the studio recomputes it, never the agent's claim). */
 export type SourceView = {
@@ -20,13 +18,9 @@ export type SourceView = {
   sym?: string | null;
   mirrored?: boolean;
   changed?: boolean | null;
-  approved?: Approval | null;
   provenance?: { model?: string | null; project?: string | null; brief?: string | null; record?: string | null; time?: string | null } | null;
   adapted_from?: string | null;
 };
-
-/** The architect's approval in force: who, when, by which way (a button, or card V<n>). */
-export type Approval = { by?: string | null; at?: string | null; via?: string | null; where?: string | null };
 
 /** One condition of a plan's candidate: met, not met, left to the agent (with its judgement), not evaluated. */
 export type ConditionRow = { name: string; state: string; value?: unknown; why?: string | null; judged?: { state?: string | null; how?: string | null } | null };
@@ -42,8 +36,7 @@ export type ArchiveRow = {
   status: "new" | "exact" | "near" | "refused" | string;
   why?: string | null;
   picture_url?: string | null;
-  approved?: Approval | null;
-  near?: { hash?: string | null; agreement?: number | null; apt_type?: string | null; approved?: unknown; provenance?: SourceView["provenance"]; picture_url?: string | null } | null;
+  near?: { hash?: string | null; agreement?: number | null; apt_type?: string | null; provenance?: SourceView["provenance"]; picture_url?: string | null } | null;
   /** the plan's source, and what made the design (the job's kind; a person or an agent) */
   source?: SourceView | null;
   made?: { kind?: string | null; by?: string | null; agent?: string | null } | null;
@@ -67,33 +60,11 @@ export type ArchiveCard = {
   problems?: string[];
 };
 
-/** An approval card V<n>: the designs with their pictures, an Approve per design, Not now. */
-export type ApprovalCard = {
-  id: string;
-  turn?: number | null;
-  note?: string | null;
-  state: "open" | "done" | "dismissed" | string;
-  rows: { design: string; apartment: string; job: string; variant: string; picture_url?: string | null; approved?: Approval | null }[];
-};
-
 const DATE = (iso?: string | null) => {
   if (!iso) return "";
   const d = new Date(iso);
   return Number.isFinite(d.getTime()) ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
 };
-
-/** The seal's words: "Approved, 18 Oct" (or null when not approved); whoever approved is the person at the studio. */
-export function sealText(a: Approval | null | undefined): string | null {
-  if (!a) return null;
-  const when = DATE(a.at);
-  return `Approved${when ? `, ${when}` : ""}${a.where === "archive" ? " (in the archive)" : ""}`;
-}
-
-/** The Approve button shows only on a design with measures; on an approved one it takes the approval back. */
-export function approveAction(d: { measured?: boolean | null; approved?: Approval | null }): { label: string; approved: boolean } | null {
-  if (!d.measured) return null;
-  return d.approved ? { label: "Withdraw approval", approved: false } : { label: "Approve", approved: true };
-}
 
 /** The source chip of a design: "from the archive", "from J7-A (S1)", with "mirrored" and "adapted"; null for a design
  *  of its own. */
@@ -145,7 +116,6 @@ export function conditionsText(c: Record<string, unknown> | null | undefined): s
   if (typeof c.fit === "string") out.push(fit[c.fit] ?? c.fit);
   if (c.same_type === false) out.push("any apartment type");
   if (c.mirror === false) out.push("not mirrored");
-  if (c.approved === true) out.push("approved only");
   if (c.brief === "meets") out.push("meeting the brief");
   for (const m of (Array.isArray(c.measures) ? c.measures : []) as { id?: string; min?: number; max?: number; equals?: unknown }[])
     out.push(`${m.id}${m.min !== undefined ? ` at least ${m.min}` : ""}${m.max !== undefined ? ` at most ${m.max}` : ""}${m.equals !== undefined ? ` equal to ${m.equals}` : ""}`);

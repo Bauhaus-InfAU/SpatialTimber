@@ -143,11 +143,6 @@ export const api = {
   acceptAll: (folder: string, job: string) => post<unknown>("accept", { folder, job, all: true }),
   acceptBrief: (folder: string, job: string, lines: string[] | "all") => post<{ applied: unknown[]; conflicts: unknown[] }>("accept_brief", { folder, job, lines }),
 
-  /** The architect approves a design, or takes the approval back (AR35); `card`: the approval card they clicked on */
-  designApprove: (folder: string, design: string, approved: boolean, card?: string | null) =>
-    post<{ design: string; approval: unknown; changed: boolean; problems?: string[] }>("design_approve", { folder, design, approved, ...(card ? { card } : {}) }),
-  /** "Not now" on an approval card */
-  approvalDismiss: (folder: string, card: string) => post<unknown>("approval_dismiss", { folder, card }),
   /** Add on an archive card (AR34): the near duplicates the architect ticked go in, linked; the others stay out */
   archiveConfirm: (folder: string, card: string, near: string[]) => post<{ card: string; state: string }>("archive_confirm", { folder, card, near }),
   archiveDismiss: (folder: string, card: string) => post<unknown>("archive_dismiss", { folder, card }),

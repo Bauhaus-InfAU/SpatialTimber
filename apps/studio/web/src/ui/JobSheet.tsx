@@ -33,7 +33,7 @@ import { attemptGroups, briefAsUsed, planArea, canAcceptAll, checkChip, checkedN
 import type { CheckFields } from "../studio/sheet";
 import { SheetArchive, useArchiveStatus } from "./ArchiveAdd";
 import type { ArchiveStatus } from "../studio/archive";
-import { ApproveButton, ConditionsTable, Seal, SourceChip } from "./ArchiveCards";
+import { ConditionsTable, SourceChip } from "./ArchiveCards";
 import { Icon } from "./Header";
 import { PlanTabs } from "./PlanTabs";
 import { ScriptRun } from "./ToolCard";
@@ -68,20 +68,19 @@ type EditInputs = { from: string | null; variant: string | null; note: string; s
 /** A design or archive job without the review option (DP25): the sheet's head says "no review". */
 const noReview = (kind: string | undefined, review: boolean | undefined) => (kind === "design" || kind === "archive") && !review;
 
-/** The archive part of a plan on the sheet: a design approved before keeps its button to take the approval back; any
- *  other reads "In the archive" or offers the one button Add to archive, which shows the check in place. */
+/** The archive part of a plan on the sheet: it reads "In the archive" or offers the one button Add to archive, which
+ *  shows the check in place. */
 type ArchivePart = { folder: string | null; status: ArchiveStatus | undefined; onChanged: () => void };
 
-function PlanCard({ p, shown, canAccept, onShow, onAccept, onDetails, onApprove, archive }: { p: SheetPlan & CheckFields; shown: boolean; canAccept: boolean; onShow: () => void; onAccept: () => void; onDetails: () => void; onApprove: (approved: boolean) => void; archive: ArchivePart }) {
+function PlanCard({ p, shown, canAccept, onShow, onAccept, onDetails, archive }: { p: SheetPlan & CheckFields; shown: boolean; canAccept: boolean; onShow: () => void; onAccept: () => void; onDetails: () => void; archive: ArchivePart }) {
   const chk = checkChip(p);
   return (
     <div className={`sn-plan${shown ? " shown" : ""}${p.accepted ? " accepted" : ""}${p.fits === false ? " faded" : ""}`}>
       <ResultThumb p={p} onShow={onShow} />
       <div className="sn-plan-body">
         {p.concept && <Fold text={p.concept} max={150} className="sn-plan-concept" />}
-        {(p.source || p.approved) && (
+        {p.source && (
           <p className="sn-plan-src">
-            <Seal a={p.approved} />
             <SourceChip src={p.source} />
           </p>
         )}
@@ -102,7 +101,7 @@ function PlanCard({ p, shown, canAccept, onShow, onAccept, onDetails, onApprove,
           ) : (
             <button type="button" className="st-btn st-btn--sm st-btn--primary" disabled={!canAccept || !!p.why} title={p.why ?? undefined} onClick={onAccept}>Accept</button>
           )}
-          {canAccept && (p.approved ? <ApproveButton d={p} onApprove={onApprove} /> : <SheetArchive folder={archive.folder} design={p.proposal} measured={!!p.measured} status={archive.status} onChanged={archive.onChanged} />)}
+          {canAccept && <SheetArchive folder={archive.folder} design={p.proposal} measured={!!p.measured} status={archive.status} onChanged={archive.onChanged} />}
           <button type="button" className="sn-linkbtn" onClick={onDetails}>details</button>
         </div>
       </div>
@@ -196,7 +195,6 @@ export function JobSheet({
   onShowPlan,
   onAccept,
   onAcceptAll,
-  onApprove,
   walls = null,
   designs = null,
   typeOf = null,
@@ -211,8 +209,6 @@ export function JobSheet({
   onShowPlan: (apartment: string, proposal: string) => void;
   onAccept: (ids: string[]) => void;
   onAcceptAll: (job: string) => void;
-  /** The architect approves a plan or takes the approval back (AR35) */
-  onApprove: (proposal: string, approved: boolean) => void;
   /** the options of a job that may move walls (step 3), when it left some; `onCanvas`: the canvas shows the job's
    *  subdivision, where an option's plans are shown only with their option, over the plan */
   walls?: (ComponentProps<typeof WallsOptionsBlock> & { onCanvas?: boolean }) | null;
@@ -271,9 +267,8 @@ export function JobSheet({
           )}
         </div>
         {cur.why && <p className="sn-invalid sn-why">{cur.why}: you can look at it here, not apply it.</p>}
-        <div className="sn-detail-approve">
-          <Seal a={cur.approved} />
-          {done && (cur.approved ? <ApproveButton d={cur} onApprove={(a) => onApprove(cur.proposal, a)} /> : <SheetArchive key={cur.proposal} folder={sh.folder} design={cur.proposal} measured={!!cur.measured} status={arch.by[cur.proposal]} onChanged={arch.reload} />)}
+        <div className="sn-detail-arch">
+          {done && <SheetArchive key={cur.proposal} folder={sh.folder} design={cur.proposal} measured={!!cur.measured} status={arch.by[cur.proposal]} onChanged={arch.reload} />}
         </div>
         {cur.source_line && <p className="sn-source-line">{cur.source_line}</p>}
         <ProjectChecks checks={normProjectChecks((cur as { project_checks?: unknown }).project_checks)} where="sheet" />
@@ -345,7 +340,6 @@ export function JobSheet({
                     canAccept={done}
                     onShow={() => onShowPlan(g.apartment, p.proposal)}
                     onAccept={() => onAccept([p.proposal])}
-                    onApprove={(a) => onApprove(p.proposal, a)}
                     archive={{ folder: sh.folder, status: arch.by[p.proposal], onChanged: arch.reload }}
                     onDetails={() => {
                       setDetail(p);

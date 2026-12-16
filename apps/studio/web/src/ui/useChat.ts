@@ -84,8 +84,6 @@ export function useChat(folder: string | null, say: (m: string, err?: boolean) =
     /** Add on an archive card (the near duplicates the architect ticked), or Dismiss (AR34) */
     archiveConfirm: (card: string, near: string[]) => folder && act(() => api.archiveConfirm(folder, card, near)),
     archiveDismiss: (card: string) => folder && act(() => api.archiveDismiss(folder, card)),
-    /** "Not now" on an approval card (AR35) */
-    approvalDismiss: (card: string) => folder && act(() => api.approvalDismiss(folder, card)),
     /** The architect's click on a card of a part of the studio (EXTEND.md 3.4, E0): an action it offers, or "not_now" */
     cardAct: (card: string, action: string) =>
       folder &&
