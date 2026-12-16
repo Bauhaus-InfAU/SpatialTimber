@@ -56,6 +56,26 @@ All under `/api/`, JSON, from 127.0.0.1 only; the full description with examples
 
 One job runs on the model at a time, in the order they came; health and the other routes answer at once while it runs.
 
+## How "Ask the model" picks a wall
+
+On the page a wall is an object: a floor, a start and an end (a wall drawn on every floor is one object per floor). The server turns the walls into 0.625 m grid steps, which is what the model reads. Facade and core walls are never suggested for adding or taking out.
+
+Both directions work the same way: list the candidates, rate all of them with one backward pass of the model (the gradient of a smooth overload measure), predict the best 24 again in full, and rank those by the real change. The page shows the best one; "Keep adding" and "Keep taking out" repeat this round by round.
+
+Adding (`server/check.py`, `_spans`):
+
+- A candidate is a straight wall on a free grid line inside the slab, from wall to wall: it runs until a crossing wall or the slab's edge stops it.
+- It is offered on each floor where the line is free, and also on all floors at once where it is free on all.
+- Room rules: it is at least 2.5 m long and keeps 2.5 m from every parallel wall alongside it (drawn, core or facade) and from the slab's edge, so the walls leave rooms between them. The request can change both (`suggest.length`, `suggest.gap`).
+- "Add it" adds the candidate as a new wall on each of its floors.
+
+Taking out (`server/check.py`, `suggest`, with the engine's `stbridge.thin.pieces`):
+
+- A candidate is a stretch of a drawn wall on one floor, between two junctions: the drawn walls are cut wherever another wall meets them or the line has a gap. A 40 m wall met by three cross walls is four candidates.
+- A stretch goes whole or not at all, and on one floor only; whole drawn walls and all floors at once are not offered.
+- The rank is how little the overload rises without the stretch, not how little the stretch carries: a busy stretch can come first when the walls around it take over its load.
+- "Take it out" cuts the stretch out of the wall object, which is then gone, shorter or split in two. A short stub can be left over; no rule removes it.
+
 ## Tests
 
 ```
