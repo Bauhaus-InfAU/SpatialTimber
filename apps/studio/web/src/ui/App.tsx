@@ -223,7 +223,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const [optHover, setOptHover] = useState<OptPick | null>(null);
   const optPick = optHover ?? optPicked;
   const [optNote, setOptNote] = useState<string | null>(null);
-  const [optDensity, setOptDensity] = useState<Density>("rows");
+  const [optDensity, setOptDensity] = useState<Density>("table");
   const [perfOpen, setPerfOpen] = useState(true);
   // the measures' answer as it arrives (the indicators read the Check's counts from it)
   const [perfAnswer, setPerfAnswer] = useState<PerfAnswer | null>(null);
