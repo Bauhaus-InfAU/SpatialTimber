@@ -432,11 +432,15 @@ export function PerformancePanel({ row, rows, measure, onMeasure, onPreview, pla
 }
 
 /** An interior as a tile: the plan, under it what it is (`cap`, or a `tag`) and its `value`. */
-export function PlanTile({ plan, size = 92, fill, cap, tag, value, selected, onClick }: {
+export function PlanTile({ plan, size = 92, fill, cap, tag, value, selected, onClick, onHover }: {
   plan: InteriorPlan | undefined; size?: number; fill?: (roomId: string) => string | undefined; cap?: ReactNode; tag?: string; value: string; selected: boolean; onClick: () => void;
+  /** pointer or focus on the tile and off it (the studio's options, 2026-12-16: a preview on the canvas) */
+  onHover?: (on: boolean) => void;
 }) {
   return (
-    <button type="button" className="st-ar-card" aria-pressed={selected} onClick={onClick}>
+    <button type="button" className="st-ar-card" aria-pressed={selected} onClick={onClick}
+      onMouseEnter={onHover ? () => onHover(true) : undefined} onMouseLeave={onHover ? () => onHover(false) : undefined}
+      onFocus={onHover ? () => onHover(true) : undefined} onBlur={onHover ? () => onHover(false) : undefined}>
       <span className="st-ar-card-plan">{plan ? <PlanPreview look="rooms" plan={plan} yUp size={size} fill={fill} /> : null}</span>
       <span className="st-ar-card-cap">{tag ? <span className="st-ar-tag">{tag}</span> : <span>{cap}</span>}<b>{value}</b></span>
     </button>
