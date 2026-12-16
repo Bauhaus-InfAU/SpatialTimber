@@ -11,20 +11,6 @@
 .sn-rs-pill { position: absolute; z-index: 5; left: 50%; top: 62px; transform: translateX(-50%); max-width: calc(100% - 48px); overflow: hidden; text-overflow: ellipsis; padding: 4px 12px; border-radius: 999px; background: var(--st-clay); color: #fff; font: 600 12px var(--st-sans); white-space: nowrap; pointer-events: none; }
 .sn-rs-pill .k { font-weight: 400; opacity: .85; margin-right: 6px; }
 
-/* Floor, while the options are scored: the strip of small plans over the left of the plan */
-.sn-rs-strip { position: absolute; z-index: 5; left: 14px; top: 104px; width: 168px; padding: 8px 8px 6px; pointer-events: none; background: rgba(var(--sn-glass-rgb), .92); border: 1px solid var(--st-hair); border-radius: 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, .12); }
-.sn-rs-strip .lst { position: relative; }
-.sn-rs-strip .it { position: absolute; left: 0; top: 0; width: 100%; height: 64px; display: flex; align-items: center; gap: 4px; transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
-.sn-rs-strip .it svg { flex: none; border-radius: 4px; background: rgba(var(--sn-ink-rgb), .035); border: 1px solid transparent; }
-.sn-rs-strip .it .u { stroke: rgba(var(--sn-ink-rgb), .55); stroke-width: .8px; }
-.sn-rs-strip .it.first svg { border-color: var(--st-clay); box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-clay) 25%, transparent); animation: sn-rs-in .5s ease-out; }
-.sn-rs-strip .it .rk { width: 12px; flex: none; font: 600 10px var(--st-sans); color: var(--st-ink-2); text-align: right; }
-.sn-rs-strip .it .ky { position: absolute; right: 4px; bottom: 2px; font: 500 9.5px var(--st-mono, var(--st-sans)); color: var(--st-ink-2); background: rgba(var(--sn-glass-rgb), .85); padding: 0 3px; border-radius: 3px; }
-.sn-rs-strip .it:not(.scored) .ky::after { content: " ·"; color: var(--st-clay); }
-.sn-rs-strip .it .no { width: 132px; height: 64px; }
-.sn-rs-strip .ct { margin: 6px 0 0; font: 500 11px var(--st-sans); color: var(--st-ink-2); }
-@keyframes sn-rs-in { from { transform: translateX(-10px); opacity: .4; } }
-
 /* Apartments, while the archive is checked: waiting (hatched), judged now (glowing), the count of complying interiors */
 .sd-overlay .dz-nodesign.dz-waiting { stroke: var(--st-clay); stroke-dasharray: none; opacity: .9; }
 .sd-overlay .sn-judging { fill: color-mix(in srgb, var(--st-clay) 16%, transparent); stroke: var(--st-clay); animation: sn-rs-glow 1.1s ease-in-out infinite; }
@@ -38,7 +24,7 @@
 @keyframes sn-rs-cells { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .sn-rs-cand, .sd-overlay .sn-judging, .sn-rs-strip .it, .sn-rs-strip .it.first svg { animation: none; transition: none; }
+  .sn-rs-cand, .sd-overlay .sn-judging { animation: none; transition: none; }
   .sd-overlay .sn-rs-grid .cells { animation: none; }
   .sd-overlay .sn-rs-grid .sweep { display: none; }
 }

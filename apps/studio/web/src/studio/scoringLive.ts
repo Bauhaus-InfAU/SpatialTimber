@@ -5,7 +5,7 @@
 // answer the structure scores come 16 at a time. The page folds those events per option (`foldLive`), keeps the order
 // they came in (`feed`), and the canvas goes through the scored options, one every `FLIP_MS` (`nextFlip`), as the
 // Apartment Mix goes through its candidates. Nothing is drawn over the plan: the tag in the plan names the option and
-// the count (`flipTag`, `scoredWords`). When every score is in it rests `REST_MS` on the best (the tag names why,
+// the count of the part scored now (`flipTag`, `scoredWords`). When every score is in it rests `REST_MS` on the best (the tag names why,
 // `bestWhy`) before Floor takes it.
 //
 // No React here (tests/scoringLive.test.ts). Every number shown is one the server sent for that option.
@@ -155,15 +155,17 @@ export function leaderNext(order: readonly string[], current: string | null, n =
 
 const pct = (v: number) => `${Math.round(v * 100)}`;
 
-/** The one count worth reading while the options are scored: the options scored so far, and once the quick scores of
- *  all are in, the structure scores in. */
+/** The one count worth reading while the options are scored, named by what the server counts at that moment (it goes
+ *  through all options once per part, so a count of one part never runs backwards): the options worked out into
+ *  apartments, then their furnishable counts, then their shape, and once the quick scores of all are in, the structure
+ *  scores in. */
 export function scoredWords(l: LiveFold | null, options: number, scored: { structure: number; pending: number }): string {
   if (!l) return "";
-  if (!l.answered) return `scored ${l.counts.shape || l.counts.furnishable || l.counts.briefs} of ${l.total}`;
-  return scored.pending ? `structure scored ${scored.structure} of ${options}` : `scored ${options} of ${options}`;
+  if (!l.answered) return l.counts.shape ? `shape ${l.counts.shape} of ${l.total}` : l.counts.furnishable ? `furnishable ${l.counts.furnishable} of ${l.total}` : `worked out ${l.counts.briefs} of ${l.total}`;
+  return scored.pending ? `structure ${scored.structure} of ${options}` : `scored ${options} of ${options}`;
 }
 
-/** The tag in the plan while Floor scores, one line: "G1-2 · scored 34 of 125" for the option shown now; on the rest
+/** The tag in the plan while Floor scores, one line: "G1-2 · furnishable 34 of 125" for the option shown now; on the rest
  *  "G1-2 · the best of 125 · 71.3 points, decided by ..." (`best`: the count of options and `bestWhy`'s words in
  *  their short form, the key they begin with not said twice; the step bar says them in full). */
 export function flipTag(key: string, count: string, best: { of: number; why: string } | null): string {

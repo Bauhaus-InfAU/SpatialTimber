@@ -7,8 +7,8 @@
 //
 // No React here: which stage a running step is in and its words (`floorStage`, `apartmentsStage`, `wallsStage`), the
 // drawing classes of each stage (`STAGE_CLASSES`, pinned by tests/runStage.test.ts), what her canvas may draw in Floor
-// (`herDuringFloor`: while she places neither the plan in use nor an option), the strip of floor
-// plans while they are scored (`stripOf`, `scoreCount`), the words of the weighted search (H351's seam, `searchWords`),
+// (`herDuringFloor`: while she places neither the plan in use nor an option), the count of the scores in
+// (`scoreCount`), the words of the weighted search (H351's seam, `searchWords`),
 // the elapsed seconds (`withElapsed`) and the Run button while a design job works (IN138, `withDesigning`).
 import type { ArchiveReady } from "../api";
 import type { OptionScore } from "../building/ranking";
@@ -46,14 +46,14 @@ export const STAGE_KIND: Readonly<Record<StageId, "real" | "stand-in">> = {
 
 /** The classes each stage draws with (the canvas's components use these names; the tests pin them):
  *  Floor placing: each floor's candidate, fading in (`sn-rs-cand`), named by the tag in the plan (`sn-rs-tag`); Floor
- *  ranking: the option of the flip on the plan, named by the same tag, and the strip of small plans (`sn-rs-strip`); Apartments: the apartments in scope hatched and waiting
+ *  ranking: the option of the flip on the plan, named by the same tag; Apartments: the apartments in scope hatched and waiting
  *  (`dz-waiting`), the one judged glowing (`sn-judging`), each one's count of complying interiors (`sn-aptcount`, a gap
  *  `gap`); the model loading: the slab's grid fading in cell by cell (`sn-rs-grid`); the build and the improve: the
  *  apartment fitted now (`sn-fitting`, R10); Walls: the load of every spot
  *  (`st-live`), then the walls turning into the grey band of a non-load-bearing wall (`st-live-batch`, then `dz-walls-light`). */
 export const STAGE_CLASSES: Readonly<Record<StageId, readonly string[]>> = {
   "floor-place": ["sn-rs-cand", "sn-rs-tag"],
-  "floor-rank": ["sn-rs-tag", "sn-rs-strip"],
+  "floor-rank": ["sn-rs-tag"],
   "apt-ready": ["dz-waiting"],
   "apt-check": ["dz-waiting", "sn-judging", "sn-aptcount"],
   "apt-model": ["sn-rs-grid"],
@@ -124,7 +124,7 @@ export function floorStage(f: FloorFacts): Stage | null {
     const of = all || f.options;
     return { id: "floor-rank", words: `structure scores: ${n0(f.scored.structure)} of ${n0(of)}${f.ranking === "best" ? ", the first is certain" : ""}`, fraction: of ? f.scored.structure / of : null };
   }
-  // every score in and the run still in Floor: it takes the first (a few seconds); the first stays drawn, the strip stays
+  // every score in and the run still in Floor: it takes the first (a few seconds); the first stays drawn
   if (f.ranking === "ranked") return { id: "floor-rank", words: `all ${n0(f.options)} scored: taking the first`, fraction: 1 };
   return null;
 }
@@ -136,13 +136,6 @@ export function herDuringFloor(stage: Stage | null): { inUse: boolean; option: b
   if (stage?.id === "floor-place") return { inUse: false, option: false };
   if (stage?.id === "floor-rank") return { inUse: false, option: true };
   return { inUse: true, option: false };
-}
-
-/** The strip of small plans while the options are scored: the first `n` keys in the order now (the order re-sorts as
- *  the scores arrive), each with whether its structure score is in. */
-export const STRIP_N = 6;
-export function stripOf(order: readonly string[], scores: ReadonlyMap<string, OptionScore>, n = STRIP_N): { key: string; structure: boolean }[] {
-  return order.slice(0, n).map((key) => ({ key, structure: !!scores.get(key) && scores.get(key)!.structure?.state !== "pending" }));
 }
 
 // ── Apartments ───────────────────────────────────────────────────────────────────────────────────────────────────────

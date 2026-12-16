@@ -1,13 +1,13 @@
 // H352 (T028; proposal H337 v3, section 05): what the canvas shows while each step of a Run works. The stage words, the
-// drawing classes of each stage, that no invented plan is drawn while Floor places, the words that move, the strip of
-// floor plans while they are scored, the waiting, judged and counted apartments, Walls' stages, the search's seam and
+// drawing classes of each stage, that no invented plan is drawn while Floor places, the words that move, the count of
+// the scores (no strip of small plans over the plan), the waiting, judged and counted apartments, Walls' stages, the search's seam and
 // the Run button while a design job works (IN138: nothing armed, nothing starts by itself; supersedes scenario 7's armed run).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   STAGE_CLASSES, STAGE_KIND, TICK_MS, aptWait, apartmentsStage, floorStage, herDuringFloor, readyWords, scoreCount,
-  searchWords, stripOf, wallsStage, withDesigning, withElapsed,
+  searchWords, wallsStage, withDesigning, withElapsed,
 } from "../src/studio/runStage";
 import type { FloorFacts, StageId } from "../src/studio/runStage";
 import type { OptionScore } from "../src/building/ranking";
@@ -50,12 +50,14 @@ test("while Floor places: her canvas draws neither the plan in use nor an option
   assert.equal(STAGE_KIND["floor-place"], "real");
 });
 
-test("the strip: the first six in the order now, each with whether its structure score is in; the counts", () => {
+test("the counts of the scores in; no strip of small plans over the plan", () => {
   const sc = (state: "done" | "pending") => ({ structure: state === "done" ? { state, value: 0.5, outline: null, engine: "x" } : { state, value: null, queue: 1 } }) as unknown as OptionScore;
   const scores = new Map<string, OptionScore>([["a", sc("done")], ["b", sc("pending")], ["c", sc("done")]]);
   const keys = ["c", "a", "b", "d", "e", "f", "g", "h", "i", "j"];
-  assert.deepEqual(stripOf(keys, scores).map((x) => `${x.key}${x.structure ? "+" : ""}`), ["c+", "a+", "b", "d", "e", "f"]);
   assert.deepEqual(scoreCount(keys, scores), { quick: 3, structure: 2, pending: 1 });
+  const app = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(app, /FloorStrip|sn-rs-nostrip/);
+  assert.doesNotMatch(readFileSync(new URL("../src/styles/runstage.css", import.meta.url), "utf8"), /sn-rs-strip/);
 });
 
 test("Apartments: the readiness first, then the check of each apartment's interiors, the model, the build, the improve, measured n of m", () => {
@@ -116,11 +118,11 @@ test("the drawing classes of every stage, as the components draw them", () => {
   const all: StageId[] = ["floor-place", "floor-rank", "apt-ready", "apt-check", "apt-model", "apt-build", "apt-improve", "apt-place", "walls-model", "walls-load", "walls-out"];
   assert.deepEqual(Object.keys(STAGE_CLASSES).sort(), [...all].sort());
   assert.deepEqual(STAGE_CLASSES["floor-place"], ["sn-rs-cand", "sn-rs-tag"]);
-  assert.deepEqual(STAGE_CLASSES["floor-rank"], ["sn-rs-tag", "sn-rs-strip"]);
+  assert.deepEqual(STAGE_CLASSES["floor-rank"], ["sn-rs-tag"]);
   assert.deepEqual(STAGE_CLASSES["apt-check"], ["dz-waiting", "sn-judging", "sn-aptcount"]);
   assert.deepEqual(STAGE_CLASSES["walls-out"], ["st-live-batch", "dz-walls-light"]);
   // each class is drawn by a component and styled
-  const src = ["ui/BuildingCanvas.tsx", "ui/DesignCanvas.tsx", "ui/FloorStrip.tsx", "parts/structureLayer.ts", "ui/editor/PlanSvg.tsx"].map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8")).join("\n");
+  const src = ["ui/BuildingCanvas.tsx", "ui/DesignCanvas.tsx", "parts/structureLayer.ts", "ui/editor/PlanSvg.tsx"].map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8")).join("\n");
   const css = ["styles/runstage.css", "styles/round2.css", "styles/studio.css", "styles/structure.css"].map((f) => { try { return readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"); } catch { return ""; } }).join("\n");
   for (const c of new Set(Object.values(STAGE_CLASSES).flat())) {
     assert.ok(src.includes(c), `${c} is drawn`);

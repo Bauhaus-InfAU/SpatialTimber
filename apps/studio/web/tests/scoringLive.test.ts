@@ -94,12 +94,14 @@ test("after the answer: the structure scores as they come go to the feed in the 
 test("the tag in the plan, one line: the option and the one count while scoring, the best and why on the rest; no card over the plan", () => {
   let l = foldLive(liveStart(keys), pr([{ stage: "briefs", index: 0, done: 2, total: 3, apartments: 12 }]));
   assert.equal(scoredWords(null, 3, { structure: 0, pending: 0 }), "");
-  assert.equal(scoredWords(l, 3, { structure: 0, pending: 0 }), "scored 2 of 3");
+  assert.equal(scoredWords(l, 3, { structure: 0, pending: 0 }), "worked out 2 of 3");
+  l = foldLive(l, pr([{ stage: "furnishable", index: 0, done: 1, total: 3, yes: 9, apartments: 12, maybe: 0, none: 3, share: 0.75 }]));
+  assert.equal(scoredWords(l, 3, { structure: 0, pending: 0 }), "furnishable 1 of 3", "each part named: its count never runs backwards");
   l = foldLive(l, pr([{ stage: "shape", index: 0, done: 1, total: 3, value: 0.9 }]));
-  assert.equal(scoredWords(l, 3, { structure: 0, pending: 0 }), "scored 1 of 3", "the last score of an option counts it");
-  assert.equal(flipTag("G1-2", scoredWords(l, 3, { structure: 0, pending: 0 }), null), "G1-2 · scored 1 of 3");
+  assert.equal(scoredWords(l, 3, { structure: 0, pending: 0 }), "shape 1 of 3");
+  assert.equal(flipTag("G1-2", scoredWords(l, 3, { structure: 0, pending: 0 }), null), "G1-2 · shape 1 of 3");
   const a = foldAnswer(l, new Map(), new Map([["G1-1", score({ st: "pending" })]]), ["G1-1"]);
-  assert.equal(scoredWords(a, 125, { structure: 32, pending: 93 }), "structure scored 32 of 125");
+  assert.equal(scoredWords(a, 125, { structure: 32, pending: 93 }), "structure 32 of 125");
   assert.equal(scoredWords(a, 125, { structure: 125, pending: 0 }), "scored 125 of 125");
   assert.equal(flipTag("G1-2", "", null), "G1-2");
   // the rest: the best of all and why, the key not said twice

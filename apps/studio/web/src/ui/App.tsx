@@ -111,19 +111,10 @@ import { useTree } from "./useTree";
 import { columnOf } from "../studio/tree";
 import { nowWords, useRun } from "./useRun";
 // what the canvas shows while a step of a Run works (T028, H352)
-import { TICK_MS, aptWait, apartmentsStage, floorStage, herDuringFloor, scoreCount, stripOf, wallsStage, withDesigning, withElapsed } from "../studio/runStage";
+import { TICK_MS, aptWait, apartmentsStage, floorStage, herDuringFloor, scoreCount, wallsStage, withDesigning, withElapsed } from "../studio/runStage";
 import type { FillProgress } from "../studio/runStage";
-import { FloorStrip } from "./FloorStrip";
 // H371 (the architect's pick C): the canvas flips through the options as they are scored, then rests on the best
 import { FLIP_MS, IDLE_FLIPS, REST_MS, bestWhy, flipTag, leaderNext, nextFlip, scoredWords } from "../studio/scoringLive";
-/** H352's measurement switch: `localStorage["sn-rs-nostrip"] = "1"` leaves the strip out (to time the ranking without it). */
-const NO_STRIP = (() => {
-  try {
-    return globalThis.localStorage?.getItem("sn-rs-nostrip") === "1";
-  } catch {
-    return false;
-  }
-})();
 import type { RunNow } from "./useRun";
 import type { ChosenSubdivision, OptionRef } from "../building/subdivision";
 import type { AptDesigns } from "../studio/contract";
@@ -1575,8 +1566,6 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
             {/* D3 round 1 (Q5): while a run goes its status is in the step bar only; the plan keeps the hatch of a
                 design being made, without words over it */}
             {inDesign && !stageNow && <div className="sn-indesign" aria-hidden="true" />}
-            {/* H352: while Floor's options are scored the strip of them */}
-            {floorNow?.id === "floor-rank" && view === "plan" && !NO_STRIP && <FloorStrip catalog={b.catalog} options={b.options} items={stripOf(ranked.order, b.scores)} words={floorNow.words} />}
             <div
               ref={talkRoom}
               className={`sn-talk${talkOpen ? " open" : ""}${running ? " running" : ""}`}
