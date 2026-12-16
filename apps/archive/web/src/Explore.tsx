@@ -145,6 +145,16 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
   const bounds = useMemo(() => (plan ? boundsOf(plan.rooms.flatMap((r) => r.polygon.map(D))) : null), [plan]);
   const fill = plan ? measureFill(plan, x.measure, p) : undefined;
   const stage = useRef<HTMLDivElement>(null);
+  const [plotH, setPlotH] = usePlotHeight();
+  const grip = useRef<{ y: number; h: number } | null>(null);
+  const gripDown = (e: React.PointerEvent) => { grip.current = { y: e.clientY, h: plotH }; (e.target as Element).setPointerCapture(e.pointerId); };
+  const gripMove = (e: React.PointerEvent) => {
+    if (!grip.current) return;
+    // the plan keeps at least 200 px under the plot
+    const max = Math.max(PLOT_MIN, (stage.current?.clientHeight ?? 900) - 300);
+    setPlotH(Math.round(Math.min(max, Math.max(PLOT_MIN, grip.current.h + e.clientY - grip.current.y))));
+  };
+  const gripUp = () => { grip.current = null; };
   const ctx = useContextMenu<"plot">();
   const n = Object.keys(x.ranges).length;
   const start = STARTS.find((q) => JSON.stringify(q.ranges) === JSON.stringify(x.ranges));
@@ -163,17 +173,19 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
           </button>
           <span className="st-ar-hint">drag on a rail for a range · point at a name to move or remove it · right-click for more</span>
         </div>
-        <ParallelPlot rows={x.pooled} ranges={x.ranges} onRanges={x.setRanges} picked={p} onPick={(r) => x.setPicked(r.id)} measure={x.measure} axes={x.axes} onAxes={x.setAxes} />
+        <ParallelPlot rows={x.pooled} ranges={x.ranges} onRanges={x.setRanges} picked={p} onPick={(r) => x.setPicked(r.id)} measure={x.measure} axes={x.axes} onAxes={x.setAxes} height={plotH} />
       </div>
       {ctx.menu ? <ContextMenu look="list" x={ctx.menu.x} y={ctx.menu.y} title="The plot" sub={`${n} ${n === 1 ? "range" : "ranges"} · ${x.inr.length.toLocaleString("en")} of ${x.pooled.length.toLocaleString("en")} in range`} onPick={pick} onClose={ctx.close}
         entries={[{ title: "Start from" }, ...STARTS.map((q, i) => ({ id: `start:${i}`, label: q.label, checked: q === start })), "-",
           { title: "Show" }, { id: "pool:archive", label: "Archive interiors", checked: x.pool.archive, disabled: x.pool.archive && !x.pool.studio },
           { id: "pool:studio", label: "Studio buildings", checked: x.pool.studio, disabled: x.pool.studio && !x.pool.archive }, "-",
           { id: "clear", label: "Clear all ranges", danger: true, disabled: !n }]} /> : null}
-      <div className="st-ar-below">
+      <div className="st-ar-below" style={{ position: "relative" }}>
+        <div className="st-bottom-grip" style={{ top: -11 }} onPointerDown={gripDown} onPointerMove={gripMove} onPointerUp={gripUp} onPointerCancel={gripUp}
+          onDoubleClick={() => setPlotH(PLOT_H)} title="Drag to give the plot or the plan more room, double-click to reset" />
         <div className="st-ar-view">
           {plan ? (
-            <ZoomCanvas zoomAt="bottom-right" legend={<PlanLegend plan={shown} measure={x.measure} detail={p ? x.details[p.id] : null} highlight={x.hl} onHighlight={x.setHl} />} bounds={bounds} fitKey={p?.id} level={(_z, s) => (detailLevel(1 / s) === 3 ? "detail" : "furniture")} pad={95}>
+            <ZoomCanvas zoomAt="bottom-right" legend={<PlanLegend plan={shown} measure={x.measure} detail={p ? x.details[p.id] : null} highlight={x.hl} onHighlight={x.setHl} />} bounds={bounds} fitKey={`${p?.id}:${plotH}`} level={(_z, s) => (detailLevel(1 / s) === 3 ? "detail" : "furniture")} pad={95}>
               {(_v, k) => <PlanDetail plan={shown!} k={k} fill={fill} highlight={x.hl} under={x.measure === "day" ? <DaylightUnder plan={shown!} detail={x.details[p!.id]} k={k} /> : x.measure === "eff" ? <EfficiencyUnder plan={shown!} detail={x.details[p!.id]} k={k} /> : x.measure === "win" ? <WindowsUnder plan={shown!} k={k} /> : undefined} score={(id) => { const r = plan.rooms.find((q) => q.id === id); return x.measure === "furn" && r?.score != null ? r.score.toFixed(0) : undefined; }}><FurnitureLayer furniture={fu} look={x.measure ? "analysis" : undefined} /><MeasureOverlay plan={shown!} detail={x.details[p!.id]} measure={x.measure} k={k} /></PlanDetail>}
             </ZoomCanvas>
           ) : <div className="st-stage-fill st-canvas" />}
@@ -182,6 +194,13 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
       </div>
     </div>
   );
+}
+
+/** The plot's height, dragged on the grip between the plot and the plan, kept in this browser. */
+const PLOT_H = 300, PLOT_MIN = 200, PLOT_KEY = "spatialtimber.archive.plot.height";
+function usePlotHeight(): [number, (h: number) => void] {
+  const [h, setH] = useState(() => { const v = Number(localStorage.getItem(PLOT_KEY)); return v >= PLOT_MIN ? v : PLOT_H; });
+  return [h, (v) => { setH(v); localStorage.setItem(PLOT_KEY, String(v)); }];
 }
 
 export function LoadError({ error, retry }: { error: string; retry: () => void }) {

@@ -49,13 +49,13 @@ const CLAY = () => 1;
 
 /** The plot with its axes chosen on the plot itself (ui ParallelPlot `onAxes`, design system f812e3c): × on a head
  *  removes the axis (and lets its range go), its grip drags it elsewhere, the + slot adds one of the others. */
-export function ParallelPlot({ rows, ranges, onRanges, picked, onPick, measure, axes, onAxes }: {
+export function ParallelPlot({ rows, ranges, onRanges, picked, onPick, measure, axes, onAxes, height = 300 }: {
   rows: Row[]; ranges: Ranges; onRanges: (r: Ranges) => void; picked: Row | null; onPick: (r: Row) => void; measure: Measure | null;
-  axes: string[]; onAxes: (ids: string[]) => void;
+  axes: string[]; onAxes: (ids: string[]) => void; height?: number;
 }) {
   const shown = axes.map((id) => BY.get(id)!).filter(Boolean);
   return <Plot rows={rows} axes={shown} spare={AXES.filter((a) => !axes.includes(a.id))} onAxes={onAxes} value={value} ranges={ranges} onRanges={onRanges}
-    colour={measure ? LINE[measure] : CLAY} picked={picked} onPick={onPick} height={300} accent={measure ?? undefined}
+    colour={measure ? LINE[measure] : CLAY} picked={picked} onPick={onPick} height={height} accent={measure ?? undefined}
     label={`Parallel coordinates of ${rows.length.toLocaleString("en")} interiors`} />;
 }
 
