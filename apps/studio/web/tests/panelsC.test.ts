@@ -13,10 +13,10 @@ import { BRIEF_OPEN, BRIEF_SECTIONS, DesignBrief } from "../src/ui/DesignBrief";
 import { BriefFile, fileSummary, fileTouched } from "../src/ui/BriefPanel";
 import { layerSummary } from "../src/ui/BuildingTab";
 import { programmeSummary } from "../src/ui/MixTab";
-import { PerfPanel, UTIL_SCALE, fitRows, generalSummary } from "../src/ui/PerfPanel";
-import { QUALITY_MEASURES, QUALITY_NAMES } from "../src/studio/perfPanel";
+import { PerfPanel, UTIL_SCALE, fitRows, generalSummary, materialLine, materialRows } from "../src/ui/PerfPanel";
+import { CLT_T, MATERIAL_HOW, MATERIAL_LEGEND, QUALITY_MEASURES, QUALITY_NAMES, STOREY_H, materialOf, wallsByStorey } from "../src/studio/perfPanel";
 import { apartmentValue, figureShare, keysIn, qualitySummary, rangeScale } from "../src/studio/perfRange";
-import { setStructure, utilDrawing } from "../src/parts/structureLayer";
+import { materialDrawing, materialLegend, setStructure, structureLayer, utilDrawing } from "../src/parts/structureLayer";
 import { colours } from "../src/site/extension3d/colours";
 import type { PerfUnits, PerfUnitValue } from "../src/studio/contract";
 import type { PerfPanelProps } from "../src/ui/PerfPanel";
@@ -175,21 +175,21 @@ test("the Performance panel: General, Program fit, Structure, the quality sectio
   assert.match(html, /^<div class="sn-perf"><section class="st-sec-fold"><h3 class="st-sec"><button type="button" class="st-sec-btn" aria-expanded="false">.*?<span>General<\/span><span class="st-sec-sum">1,650 m² gross · ≈ \d+ apts<\/span>/);
   assert.deepEqual([...html.matchAll(/<h3 class="st-sec"><button[^>]*>.*?<span>([^<]+)<\/span>/g)].map((m) => m[1]), ["General", "The run"], "the sections of the panel itself (the quality section comes with the measures)");
   assert.ok(!/<span>(Building|Apartments)<\/span>/.test(html));
-  assert.deepEqual([...html.matchAll(/data-result="(\w+)"/g)].map((m) => m[1]), ["fit", "structure"]);
+  assert.deepEqual([...html.matchAll(/data-result="(\w+)"/g)].map((m) => m[1]), ["fit", "structure", "material"]);
   const at = (w: string) => html.indexOf(w);
-  assert.ok(at("General") < at('data-result="fit"') && at('data-result="fit"') < at('data-result="structure"') && at('data-result="structure"') < at("MEASURES") && at("MEASURES") < at("The run"), "the order");
+  assert.ok(at("General") < at('data-result="fit"') && at('data-result="fit"') < at('data-result="structure"') && at('data-result="structure"') < at('data-result="material"') && at('data-result="material"') < at("MEASURES") && at("MEASURES") < at("The run"), "the order");
   assert.match(html, /<button type="button" class="st-sec-btn" aria-expanded="false">.*?<span>The run<\/span><span class="st-sec-sum">load below 64 % in 99 of 100<\/span>/);
   assert.ok(!html.includes("RUN<"), "folded: the run's numbers wait");
   assert.ok(perf({ opened: ["run"] }).includes("<i>RUN</i>"));
   assert.ok(!html.includes("to come") && !html.includes("Furnishable"), "no measure that only waits for a decision, Furnishability once (with the analyses)");
 });
 
-test("General: plain value rows without a visual, the material among them", () => {
+test("General: plain value rows without a visual; the material is a measure of its own now, not shown twice", () => {
   assert.ok(!perf().includes("Roof (footprint)"), "folded");
   const html = perf({ opened: ["general"] });
   const g = html.slice(0, html.indexOf('data-result="fit"'));
-  assert.deepEqual([...g.matchAll(/<div class="st-ly-row"[^>]*><span class="st-ly-label">([^<]+)<\/span>/g)].map((m) => m[1]).map((x) => x.replace(/,.*$/, "")), ["Roof (footprint)", "Gross floor area", "For apartments (less cores", "Apartments the mix gives", "Supports over 6.25 m apart", "Material: cross-laminated timber", "Material: wall"]);
-  assert.ok(g.includes("327 m³") && g.includes("779 m"), "the timber and the metres of wall of the structure run");
+  assert.deepEqual([...g.matchAll(/<div class="st-ly-row"[^>]*><span class="st-ly-label">([^<]+)<\/span>/g)].map((m) => m[1]).map((x) => x.replace(/,.*$/, "")), ["Roof (footprint)", "Gross floor area", "For apartments (less cores", "Apartments the mix gives", "Supports over 6.25 m apart"]);
+  assert.ok(!g.includes("m³") && !g.includes("Material"), "the timber stands in the Material measure only");
   assert.ok(!g.includes("st-perf") && !g.includes("st-bar") && !/class="st-row[ "]/.test(g), "no card, no bar, no boxed row");
   assert.equal(generalSummary(() => "-", false), "no outline yet");
 });
@@ -202,10 +202,10 @@ test("Program fit: folded the fit and one bar, open the shares per type; a type'
   // opened it is the same raised card as any other opened measure (ui's selected card), and the detail takes the
   // place of the folded share bar; the long line stands behind the info button, closed at first
   const d = fit.slice(fit.indexOf('data-result="fit"'), fit.indexOf('data-result="structure"'));
-  assert.match(d, /^data-result="fit" data-open=""><button type="button" class="st-perf" data-look="row" data-selected="" aria-pressed="true">/);
+  assert.match(d, /^data-result="fit" data-open=""><div class="st-perf-wrap"><button type="button" class="st-perf" data-look="row" data-selected="" aria-pressed="true">/);
   assert.ok(!d.includes("st-splitbar") && !closed.includes("st-sharebar") && closed.includes("st-splitbar"), "one or the other, never both");
   assert.ok(!d.includes("20 apartments drawn") && !d.includes("ms-info\""), "no long line under it");
-  assert.match(d, /<div class="ms-info-row"><button type="button" class="st-icon-btn" data-size="sm" aria-label="How it is measured" title="How it is measured" aria-pressed="false">/);
+  assert.match(d, /<span class="st-perf-action"[^>]*><button type="button" class="st-icon-btn" data-size="sm" aria-label="How it is measured" title="How it is measured" aria-pressed="false">/);
   assert.deepEqual([...d.matchAll(/class="st-sharebar" data-id="(\w+)"/g)].map((m) => m[1]), ["1r", "2r", "3r", "4r", "5r"]);
   const rows = fitRows({ "1r": 1, "2r": 3 }, [{ name: "1r", share: 50 }, { name: "2r", share: 30 }, { name: "3r", share: 20 }], (n) => `c-${n}`);
   assert.deepEqual(rows.map((r) => [r.id, Math.round(r.share), Math.round(r.target ?? -1), r.count, r.colour]), [["1r", 25, 50, 1, "c-1r"], ["2r", 75, 30, 3, "c-2r"], ["3r", 0, 20, 0, "c-3r"]]);
@@ -234,7 +234,7 @@ test("Structure: one object; kept, the walls' utilisation is on the plan and in 
     assert.match(off, /data-result="structure"><button type="button" class="st-perf" data-look="row" aria-pressed="false">/, "a click keeps it");
     setStructure({ util: true });
     const on = perf();
-    assert.match(on, /data-result="structure" data-open=""><div class="st-perf" data-look="row" data-selected="">/, "kept: the one selected mark");
+    assert.match(on, /data-result="structure" data-open=""><div class="st-perf-wrap"><div class="st-perf" data-look="row" data-selected="">/, "kept: the one selected mark");
     assert.match(on, /<button type="button" class="st-perf-hit" aria-pressed="true" title="Click again to let go">/, "a second click on its head lets go");
     assert.match(on, /<div class="st-range">/, "ui's histogram and range");
     assert.ok(on.includes("slab area") && on.includes("wall length"), "the two series, as the Structure Check shows them");
@@ -250,8 +250,8 @@ test("Structure: one object; kept, the walls' utilisation is on the plan and in 
   }
   const pp = src("ui/PerfPanel.tsx");
   assert.match(pp, /onClick=\{storeys \? keepStructure : undefined\}/);
-  assert.match(pp, /if \(!kept\) closeOverlay\(\);\s+setStructure\(\{ util: !kept, range: null \}\);/, "one analysis kept at a time: a kept quality analysis is let go");
-  assert.match(src("ui/NumbersPanel.tsx"), /if \(structureNow\(\)\.util\) setStructure\(\{ util: false, range: null \}\);\s+ol\.pickMeasure\(r\.id, add\);/, "and the other way round");
+  assert.match(pp, /if \(!kept\) closeOverlay\(\);\s+setStructure\(\{ util: !kept, range: null, material: false \}\);/, "one analysis kept at a time: a kept quality analysis is let go");
+  assert.match(src("ui/NumbersPanel.tsx"), /if \(structureNow\(\)\.util \|\| structureNow\(\)\.material\) setStructure\(\{ util: false, range: null, material: false \}\);\s+ol\.pickMeasure\(r\.id, add\);/, "and the other way round");
   assert.match(src("site/extension3d/Extension3D.tsx"), /structure\.range && !\(u >= structure\.range\[0\] && u <= structure\.range\[1\]\) \? T\.ghost\.edge/, "in 3D the walls outside the range are ghosts");
   // an outline too large: said in caution, nothing to keep
   const big = renderToStaticMarkup(createElement(PerfPanel, { ...basePerf, s: { ...s, prepared: { ...s.prepared } } } as PerfPanelProps));
@@ -309,7 +309,7 @@ test("the quality section in the source: ui's card in its range mode, the brush 
   assert.match(np, /ol\.pickMeasure\(r\.id, add\);/, "a click keeps, a second lets go, Shift adds a second measure");
   // opened, a measure shows its chart only: no summary sentence, no issues, no long text; how it is measured behind ui's info button
   assert.ok(!/pf-issues|pf-words|ms-pick|ms-own|Select all|<Expanded|apartment-furniture-score" && fur/.test(np), "nothing listed under the chart");
-  assert.match(np, /note=\{kept && spec \? <InfoButton open=\{info\} onToggle=\{toggleInfo\} \/> : undefined\}/);
+  assert.match(np, /action=\{kept \? <InfoButton open=\{info\} onToggle=\{toggleInfo\} \/> : undefined\}/);
   assert.match(np, /\{kept && info && \(\s*<InfoSection text=\{how\.text\} target=\{how\.target\}>/);
 });
 
@@ -442,4 +442,93 @@ test("a headline that is a figure plus words goes to ui's card as value and unit
   assert.deepEqual(figureAndWords("no rooms measured yet"), { value: "no rooms measured yet" });
   assert.deepEqual(figureAndWords("0.56"), { value: "0.56" });
   assert.match(src("ui/NumbersPanel.tsx"), /\{\.\.\.figureAndWords\(shortValue\(r\.headline\)\)\}/);
+});
+
+// ── Material (the project lead, 2026-12-16) ──
+
+test("Material's figures are the structure run's own: the share of the interior wall taken out by length, the timber of the walls that stay and of what was saved", () => {
+  // the run of the walk's project: 264.375 m of 367.5 m interior wall out, 799.375 m of wall carry afterwards
+  const m = materialOf({ stage: "after walls left out", p99: 0.5611, wallM: 799.375, removedM: 264.375, interiorM: 367.5, current: true })!;
+  assert.ok(Math.abs(m.share! - 264.375 / 367.5) < 1e-12);
+  assert.equal(Math.round(m.share! * 100), 72);
+  assert.equal(m.outM, 264.375);
+  assert.equal(m.keptM, 103.125);
+  assert.ok(Math.abs(m.timberM3 - 799.375 * STOREY_H * CLT_T) < 1e-9 && Math.round(m.timberM3) === 336, "the figure General showed before");
+  assert.ok(Math.abs(m.savedM3! - 264.375 * STOREY_H * CLT_T) < 1e-9 && Math.round(m.savedM3!) === 111, "the same constants on the length taken out");
+  assert.equal(materialLine(m, { out: 120, all: 156 }), "264.4 m of 367.5 m interior wall taken out, 120 of 156 pieces; 336 m³ of timber in the 799.4 m of wall that stay.");
+  // no run, or a run without its wall length: nothing; a run that left no wall out to count: the timber alone, no share
+  assert.equal(materialOf(null), null);
+  assert.equal(materialOf({ stage: "outlines only", p99: 0.9, wallM: null, removedM: null, interiorM: null, current: true }), null);
+  const bare = materialOf({ stage: "outlines only", p99: 0.9, wallM: 100, removedM: null, interiorM: null, current: true })!;
+  assert.deepEqual([bare.share, bare.outM, bare.keptM, bare.savedM3, bare.timberM3], [null, null, null, null, 42]);
+  assert.equal(materialOf({ stage: "after walls left out", p99: 0.9, wallM: 100, removedM: 0, interiorM: 0, current: true })!.share, null, "no interior wall: no share, never a division by nothing");
+  assert.equal(materialLine(bare, null), "42 m³ of timber in the 100.0 m of wall that stay.");
+  // per storey from the run's wall sides: interior only, by length, lowest storey first
+  const storeys = [
+    { storey: 1, walls: [{ a: [0, 0], b: [0, 2.5], kind: "interior", load_bearing: false }, { a: [0, 0], b: [10, 0], kind: "outline", load_bearing: true }] },
+    { storey: 0, walls: [{ a: [0, 0], b: [3, 0], kind: "interior", load_bearing: true }, { a: [0, 1], b: [1, 1], kind: "interior", load_bearing: false }, { a: [0, 0], b: [0, 9], kind: "outline", load_bearing: true }] },
+    { storey: 2, walls: [{ a: [0, 0], b: [0, 9], kind: "outline", load_bearing: true }] },
+  ];
+  assert.deepEqual(wallsByStorey(storeys), [{ storey: 0, outM: 1, keptM: 3 }, { storey: 1, outM: 2.5, keptM: 0 }], "a storey without interior walls is left out");
+  assert.deepEqual(wallsByStorey(null), []);
+  assert.deepEqual(materialRows(wallsByStorey(storeys)).map((r) => [r.id, r.label, r.share, r.count, r.colour]), [["s0", "F1", 25, 1, "var(--st-clay)"], ["s1", "F2", 100, 3, "var(--st-clay)"]]);
+});
+
+test("Material: after Structure, a card like its neighbours; kept, it opens into its chart with the info button under it, and the walls are drawn on the plan", () => {
+  const before = perf({ upToDate: upToDateOf(3, { structure: true }) });
+  assert.match(before, /data-result="material"><div class="st-perf" data-look="row" data-waiting=""[^>]*>.*?<span class="st-perf-name">Material<\/span>.*?after Walls/, "before Walls: it waits, as its neighbours");
+  // without a run that may be drawn: the figure and the bar, no button
+  const html = perf();
+  const share = Math.round((182.5 / 404) * 100);
+  assert.match(html, new RegExp(`data-result="material"><div class="st-perf" data-look="row">.*?<span class="st-perf-name">Material</span><span class="st-perf-num">${share} % <span class="st-perf-unit">walls out</span></span>`));
+  assert.ok(html.slice(html.indexOf('data-result="material"')).includes("its run is not of the designs in use now"));
+  const read = { current: true, result: { thinning: { pieces: 3, pieces_all: 5, removed_m: 182.5, interior_m: 404 }, storeys: [
+    { storey: 0, slab: [], walls: [{ a: [0, 0], b: [3, 0], kind: "interior", load_bearing: true, util: 0.5 }, { a: [0, 1], b: [1, 1], kind: "interior", load_bearing: false, util: null }, { a: [0, 0], b: [0, 9], kind: "outline", load_bearing: true, util: 0.2 }] },
+    { storey: 1, slab: [], walls: [{ a: [0, 0], b: [0, 2.5], kind: "interior", load_bearing: false, util: null }, { a: [0, 5], b: [0, 7.5], kind: "interior", load_bearing: true, util: 0.3 }] },
+  ] } };
+  setStructure({ subdivision: "S3", read: read as never, util: false, range: null, material: false });
+  try {
+    const off = perf();
+    assert.match(off, /data-result="material"><button type="button" class="st-perf" data-look="row" aria-pressed="false">/, "a click keeps it");
+    assert.ok(!off.slice(off.indexOf('data-result="material"')).includes("st-splitbar"), "folded: the name, the figure and one bar");
+    setStructure({ material: true });
+    const on = perf();
+    const d = on.slice(on.indexOf('data-result="material"'), on.indexOf("MEASURES"));
+    assert.match(d, /^data-result="material" data-open=""><div class="st-perf-wrap"><button type="button" class="st-perf" data-look="row" data-selected="" aria-pressed="true">/, "kept: the one selected mark, a second click lets go");
+    assert.equal((d.match(/class="st-splitbar"/g) ?? []).length, 2, "the wall out against the wall kept, the timber saved against the timber that stays");
+    assert.ok(d.includes("183 m interior wall out") && d.includes("222 m kept"), "the run's lengths (182.5 m of 404 m)");
+    assert.ok(d.includes(`${Math.round(182.5 * STOREY_H * CLT_T)} m³ timber saved`) && d.includes("327 m³ in the walls that stay"));
+    assert.deepEqual([...d.matchAll(/class="st-sharebar" data-id="(\w+)"/g)].map((m) => m[1]), ["s0", "s1"], "the share out per floor");
+    assert.match(d, /<span class="st-perf-action"[^>]*><button type="button" class="st-icon-btn" data-size="sm" aria-label="How it is measured" title="How it is measured" aria-pressed="false">/);
+    assert.ok(!d.includes('class="ms-info"'), "how it is measured stays behind the button");
+    assert.ok(on.indexOf('data-result="structure"><button') > 0, "Structure above it is as it was: nothing above moves");
+    // the utilisation kept instead: Material lets go
+    setStructure({ util: true });
+    assert.ok(!perf().includes('data-result="material" data-open'));
+    setStructure({ util: false });
+    // on the plan: the walls taken out in ui's clay, the walls kept in ink, interior walls only, each floor in its place
+    const svg = renderToStaticMarkup(createElement("svg", null, materialDrawing(read as never, [0, 1], 30, (px) => px / 50)));
+    assert.match(svg, /<path d="M 0 0 L 3 0 M 0 35 L 0 37.5" style="stroke:var\(--st-ink\)"[^>]*class="st-material-kept"/);
+    assert.match(svg, /<path d="M 0 1 L 1 1 M 0 30 L 0 32.5" style="stroke:var\(--st-clay\)"[^>]*class="st-material-out"/);
+    const legend = renderToStaticMarkup(createElement("div", null, materialLegend()));
+    assert.match(legend, /class="sn-fr-legend" aria-label="Material legend"><b>Material<\/b><span class="st-kind-legend st-mlegend"><span><i data-mark="through"><\/i>taken out: less timber \(good\)<\/span><span><i data-mark="window"><\/i>kept: carries<\/span>/);
+    assert.equal(MATERIAL_LEGEND.out, "taken out: less timber (good)", "the legend says in words which way is good");
+    // the layer draws it only while Material is kept
+    const view = { subdivision: "S3", detail: 1, model: { layouts: [{ floor: 1, units: [] }, { floor: 2, units: [] }], offset: 30, apartments: [], shown: {} }, u: (px: number) => px / 50, size: { w: 800, h: 600 }, toScreen: (q: { x: number; y: number }) => q };
+    const drawn = () => renderToStaticMarkup(createElement("svg", null, (structureLayer.render!(view as never) as { svg?: unknown } | null)?.svg as never));
+    assert.ok(drawn().includes("st-material-out") && drawn().includes('class="st-material st-on-neutral"'), "from the rooms' level on: on the neutral ground, in the ink that reads there");
+    assert.ok(renderToStaticMarkup(createElement("svg", null, (structureLayer.render!({ ...view, detail: 0 } as never) as { svg?: unknown } | null)?.svg as never)).includes('<g class="st-material"'), "at the outline level there is no ground: the theme's own ink");
+    setStructure({ material: false });
+    assert.ok(!drawn().includes("st-material"));
+  } finally {
+    setStructure({ subdivision: null, read: null, util: false, range: null, material: false });
+  }
+  assert.match(MATERIAL_HOW, /^Walls checks which interior walls have to carry/);
+  assert.ok(MATERIAL_HOW.includes("2.8 m high and 0.15 m thick") && !MATERIAL_HOW.includes("\u2014"));
+  const pp = src("ui/PerfPanel.tsx");
+  assert.match(pp, /onClick=\{storeys \? keepMaterial : undefined\}/);
+  assert.match(pp, /if \(!matKept\) closeOverlay\(\);\s+setStructure\(\{ material: !matKept, util: false, range: null \}\);/, "one analysis kept at a time");
+  assert.match(src("ui/MeasurePaint.tsx"), /\(st\.util \|\| st\.material\) && drawable\(st, view\.subdivision\) \? STRUCTURE_GROUND/, "on the neutral ground, as every analysis");
+  assert.match(src("ui/DesignCanvas.tsx"), /legend=\{perfLegend\.length > 0 \? perfLegendEl : materialShown\(structure, sid\) \? materialLegend\(\) : frame \? frameLegendEl : null\}/, "its legend in the foot's one centred pill");
+  assert.match(src("site/extension3d/Extension3D.tsx"), /const material = !!structure\.material && !structure\.util;/, "and in 3D");
 });

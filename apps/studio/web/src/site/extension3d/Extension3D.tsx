@@ -152,7 +152,10 @@ export function Extension3D({ built, frame, spread, sel, data, busy }: {
   const lit = useMemo(() => litNow(overlay.preview, overlay.brushUnits, overlay.lit), [overlay]);
   // the Walls utilisation the panel's switch shows: the carrying walls as slabs, the rooms ghosts under them
   const structure = useSyncExternalStore(onStructure, structureNow, structureNow);
-  const walls = structure.util && built.loads.some((l) => l.length > 0);
+  // Material kept on the Performance panel (not with the utilisation): the same slabs, the walls taken out in clay and
+  // the walls kept in the theme's ink; the slab's `util` then only tells the two apart (1 taken out, 0 kept)
+  const material = !!structure.material && !structure.util;
+  const walls = (structure.util || material) && built.loads.some((l) => l.length > 0);
   const typeOf = useMemo(() => {
     const m = new Map<string, string>();
     data.model.layouts.forEach((l) => l.units.forEach((u) => {
@@ -367,9 +370,10 @@ export function Extension3D({ built, frame, spread, sel, data, busy }: {
   const slabs = useMemo(() => {
     if (!walls) return null;
     const contours = data.floors[0]?.input.contours ?? [];
-    return built.loads.map((ls, i) => {
+    return built.loads.map((carrying, i) => {
+      const ls = material ? [...carrying.map((w) => ({ ...w, util: 0 })), ...(built.light[i] ?? []).map((w) => ({ ...w, util: 1, kind: "interior" as const }))] : carrying;
       if (!ls.length) return null;
-      const r = wallSlabs(ls, contours, ext3d.storeys[i]?.top ?? built.h, side, (u) => (structure.range && !(u >= structure.range[0] && u <= structure.range[1]) ? T.ghost.edge : u > 1 ? UTIL_OVER : utilColour3D(u)), WALL_M, T.hover, hover?.i === i && hover.wall !== undefined ? hover.wall : -1);
+      const r = wallSlabs(ls, contours, ext3d.storeys[i]?.top ?? built.h, side, (u) => (material ? (u === 1 ? utilColour3D(0.95) : T.context.apartment.outline.colour) : structure.range && !(u >= structure.range[0] && u <= structure.range[1]) ? T.ghost.edge : u > 1 ? UTIL_OVER : utilColour3D(u)), WALL_M, T.hover, hover?.i === i && hover.wall !== undefined ? hover.wall : -1);
       const mk = (l: { positions: Float32Array; colors: Float32Array }) => {
         if (!l.positions.length) return null;
         const g = new THREE.BufferGeometry();
@@ -381,7 +385,7 @@ export function Extension3D({ built, frame, spread, sel, data, busy }: {
       // the inner and boundary walls solid, the facade's see-through (analysis.facadeOpacity)
       return { geo: mk(r.faces), facade: mk(r.facade), walls: r.walls, solidIdx: r.solidIdx, facadeIdx: r.facadeIdx };
     });
-  }, [walls, built, data.floors, ext3d, side, T, hover?.i, hover?.wall, structure.range]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [walls, material, built, data.floors, ext3d, side, T, hover?.i, hover?.wall, structure.range]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => slabs?.forEach((x) => { x?.geo?.dispose(); x?.facade?.dispose(); }), [slabs]);
   // the wall the ray means (hover.ts pickSlab): the first solid slab along it, seen through the see-through facade
   // slabs; a facade slab only with no solid wall behind it. Hover and click take the same.
@@ -419,6 +423,7 @@ export function Extension3D({ built, frame, spread, sel, data, busy }: {
       const w = slabs?.[hover.i]?.walls[hover.wall];
       if (!w) return null;
       const kind = { facade: "Facade wall", boundary: "Boundary wall", inner: "Inner wall" }[w.kind];
+      if (material) return { eyebrow: "Material", label: `${kind} · ${Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]).toFixed(1)} m`, value: w.util === 1 ? "taken out" : "kept", swatch: w.util === 1 ? utilColour3D(0.95) : T.context.apartment.outline.colour };
       return { eyebrow: "Utilisation", label: `${kind} · ${Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]).toFixed(1)} m`, value: `${Math.round(w.util * 100)} %`, swatch: w.util > 1 ? UTIL_OVER : utilColour3D(w.util) };
     }
     const a = data.model.apartments.find((x) => x.id === hover.apt);
@@ -426,7 +431,7 @@ export function Extension3D({ built, frame, spread, sel, data, busy }: {
     const r = hover.room ? data.model.shown[a.id]?.drawing?.rooms.find((x) => x.key === hover.room) : null;
     const v = C.mode === "measure" && paint ? unitAt(paint, a.id, hover.room) : null;
     return tipOf(a, r ? { name: r.name, area: r.area_m2 } : null, v ? { title: paint!.title, value: v.words, colour: v.colour } : null);
-  }, [hover?.apt, hover?.room, hover?.wall, hover?.i, data.model, slabs, C.mode, paint]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [hover?.apt, hover?.room, hover?.wall, hover?.i, data.model, slabs, C.mode, paint, material, T]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => invalidate(), [hover, invalidate]);
 
   // a click selects what lights up under the pointer (an apartment on any storey shown; in a selected one, a room);

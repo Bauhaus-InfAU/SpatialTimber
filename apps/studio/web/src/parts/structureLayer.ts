@@ -18,7 +18,8 @@ import type { StructureRead } from "../studio/steps";
 import type { LiveFrame } from "../studio/live";
 import { inRings } from "../studio/anchor";
 import type { XY } from "../design/model";
-import { MEASURE_RAMP, UTIL_OVER, UTIL_OVER_HATCH, UTIL_OVER_SWATCH } from "@spatialtimber/ui";
+import { MEASURE_RAMP, MeasureLegend, UTIL_OVER, UTIL_OVER_HATCH, UTIL_OVER_SWATCH } from "@spatialtimber/ui";
+import { MATERIAL_LEGEND } from "../studio/perfPanel";
 
 export const CELL_M = 0.625;
 
@@ -66,6 +67,8 @@ export type StructureView = {
   util: boolean;
   /** the range of utilisation set on the Structure card (ui's range bar): what lies outside it is greyed; null: all */
   range?: [number, number] | null;
+  /** Material kept on the Performance panel: the interior walls taken out in clay, the ones kept in ink (not with `util`) */
+  material?: boolean;
   /** the Structure step is open (a click on an interior wall then shows its note) */
   active?: boolean;
   /** the note at the wall clicked last: where (the stack's frame) and its words */
@@ -251,6 +254,43 @@ export function utilLegend(): ReactNode {
   );
 }
 
+/** Material on the plan (the Performance panel's Material kept): the interior walls of the run, the ones taken out (not
+ *  load-bearing) in ui's highlight clay, the ones kept in ink, at every level. From the rooms' level on they lie on the
+ *  neutral ground (`onNeutral`: ui's .st-on-neutral, the ink that reads on that one dark neutral in both themes). */
+export function materialDrawing(read: StructureRead, floors: readonly number[], offset: number, u: (px: number) => number, onNeutral = false): ReactNode {
+  const idx = storeyIndex(floors);
+  const out: string[] = [];
+  const kept: string[] = [];
+  for (const st of read.result?.storeys ?? []) {
+    const f = idx.get(st.storey);
+    if (f === undefined || f < 0) continue;
+    const dy = offset * f;
+    for (const w of st.walls) {
+      if (w.kind !== "interior") continue;
+      (w.load_bearing ? kept : out).push(`M ${w.a[0]} ${w.a[1] + dy} L ${w.b[0]} ${w.b[1] + dy}`);
+    }
+  }
+  return h(
+    "g",
+    { className: onNeutral ? "st-material st-on-neutral" : "st-material", pointerEvents: "none", key: "material" },
+    kept.length ? h("path", { d: kept.join(" "), style: { stroke: "var(--st-ink)" }, strokeWidth: u(3), fill: "none", strokeLinecap: "square", className: "st-material-kept" }) : null,
+    out.length ? h("path", { d: out.join(" "), style: { stroke: "var(--st-clay)" }, strokeWidth: u(3), fill: "none", strokeLinecap: "square", className: "st-material-out" }) : null,
+  );
+}
+
+/** Whether Material is drawn on the subdivision open now: kept on the panel, not with the utilisation or a run shown
+ *  while it runs, and of a run that may be drawn. */
+export function materialShown(s: StructureView, subdivision: string | null): boolean {
+  return !!s.material && !s.util && !s.live && !!drawable(s, subdivision);
+}
+
+/** The legend of Material: ui's marks, a clay line for a wall taken out and an ink line for a wall kept, in words
+ *  which way is good. The canvas puts it in its foot's one centred pill (ui/DesignCanvas.tsx), where every plan legend
+ *  stands. */
+export function materialLegend(): ReactNode {
+  return h("div", { className: "sn-fr-legend", key: "material-legend", "aria-label": "Material legend" }, h("b", null, "Material"), h(MeasureLegend, { items: [{ mark: "through", label: MATERIAL_LEGEND.out }, { mark: "window", label: MATERIAL_LEGEND.kept }] }));
+}
+
 /** At the outline level (no interior walls are drawn there): the interior walls of the run as thin lines, the carrying
  *  ones solid in ink, the others dashed in a mid grey. */
 export function outlineLevelWalls(read: StructureRead, floors: readonly number[], offset: number, u: (px: number) => number): ReactNode {
@@ -327,7 +367,9 @@ export const structureLayer: CanvasLayer = {
     const floors = view.model.layouts.map((l) => l.floor);
     const svg: ReactNode[] = [];
     const html: ReactNode[] = [];
-    if (s.light && view.detail === 0) svg.push(outlineLevelWalls(r, floors, view.model.offset, view.u));
+    const material = materialShown(s, view.subdivision);
+    if (s.light && view.detail === 0 && !material) svg.push(outlineLevelWalls(r, floors, view.model.offset, view.u));
+    if (material) svg.push(materialDrawing(r, floors, view.model.offset, view.u, (view.detail ?? 0) >= 1));
     if (s.util || s.live) {
       svg.push(h("g", { key: "util" }, utilDrawing(r, floors, view.model.offset, view.u, undefined, s.range ?? null)));
       if (s.util) html.push(utilLegend());

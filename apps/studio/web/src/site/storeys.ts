@@ -73,6 +73,8 @@ export type BuiltStoreys = {
   /** Walls: per storey (index in the stack) the carrying walls of the structure run with their utilisation, in the
    *  floor's plan metres; empty without a run (the extension in Cardboard draws them, extension3d/build.ts) */
   loads: { a: XY; b: XY; util: number; kind: "outline" | "interior" }[][];
+  /** per floor the interior walls the run took out (not load-bearing), for the Material analysis */
+  light: { a: XY; b: XY }[][];
 };
 
 // ── the mesh writer ──
@@ -409,12 +411,14 @@ export function buildStoreys({ data, step, run, storeyH }: BuildInput): BuiltSto
   triangles += rm.triangles;
   const ms = (typeof performance !== "undefined" ? performance.now() : 0) - t0;
   const loads = data.floors.map(() => [] as { a: XY; b: XY; util: number; kind: "outline" | "interior" }[]);
+  const light = data.floors.map(() => [] as { a: XY; b: XY }[]);
   for (const st of aligned?.result?.storeys ?? []) {
     const f = sIdx!.get(st.storey);
     if (f === undefined || f < 0 || !loads[f]) continue;
     for (const w of st.walls) if (w.load_bearing && typeof w.util === "number") loads[f].push({ a: [w.a[0], w.a[1]], b: [w.b[0], w.b[1]], util: w.util, kind: w.kind });
+    for (const w of st.walls) if (w.kind === "interior" && w.load_bearing === false) light[f].push({ a: [w.a[0], w.a[1]], b: [w.b[0], w.b[1]] });
   }
-  return { storeys, roof: storeys.length ? rm.out() : null, h, box: all, ms, triangles, loads };
+  return { storeys, roof: storeys.length ? rm.out() : null, h, box: all, ms, triangles, loads, light };
 }
 
 /** The rotation about y and the place that put the storeys' frame (x the plan's x, z the plan's y) onto the site: the

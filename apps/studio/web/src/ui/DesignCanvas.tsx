@@ -146,7 +146,7 @@ import type { WallsViewProps } from "./WallsProposalLayer";
 import { viewBoxOf } from "./fit";
 import { PlanFlags } from "./PlanFlags";
 import { useWindowsForWalls } from "./WindowsLayer";
-import { lightSegments, onRunDesigns, onStructure, structureNow } from "../parts/structureLayer";
+import { lightSegments, materialLegend, materialShown, onRunDesigns, onStructure, structureNow } from "../parts/structureLayer";
 import { revealOnce } from "../studio/still";
 import { studioUndo } from "../studio/undo";
 import type { CommentsCtl } from "./useCanvasData";
@@ -2006,7 +2006,7 @@ function DesignCanvasDrawn({
             pill above the chat bar, the zoom row bottom right (the scale, the level named); nothing over the drawing */}
         {!hidden && (
           <CanvasFoot
-            legend={perfLegend.length > 0 ? perfLegendEl : frame ? frameLegendEl : null}
+            legend={perfLegend.length > 0 ? perfLegendEl : materialShown(structure, sid) ? materialLegend() : frame ? frameLegendEl : null}
             pxPerM={pxPerM(transform, size.w)}
             level={LEVEL_NAME[detail]}
             onOut={() => { onTouch?.(); setTransform(zoomAt(transform, size, { x: size.w / 2, y: size.h / 2 }, 1 / ZOOM_STEP)); }}

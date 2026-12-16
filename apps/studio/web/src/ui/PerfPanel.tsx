@@ -3,14 +3,18 @@
 // 2026-12-15; before: R17, R19, R23, IN79, studio/perfPanel.ts). One object per analysis; no separate sections for the
 // building and for the apartments. In this order:
 // General, a folding section of plain value rows without a visual: the roof, the gross floor area, the area for
-// apartments, the apartments the mix gives, the supports over 6.25 m apart (live from the drawing), and the material
-// (the timber and the metres of wall of the structure run).
+// apartments, the apartments the mix gives, the supports over 6.25 m apart (live from the drawing).
 // Program fit: folded the fit and one bar of the types drawn; open the share drawn per type against the goal (ui's
 // ShareBars). Pointing at a type's row lights that type's apartments on the plan and in 3D (the canvas's own fading,
 // ui/usePerfOverlay.ts `previewUnits`); leaving lets go.
 // Structure: folded the slab's utilisation and one bar with a tick at its limit. A click keeps it: the walls'
 // utilisation is drawn on the plan and in 3D (the switch of parts/structureLayer.ts that Walls and the 3D view read)
 // and the card opens into ui's histogram of the slab and the walls; a range dragged on it greys what lies outside.
+// Material (the project lead, 2026-12-16), after Structure: folded the share of the interior wall Walls took out, by
+// length, on one bar (more out is less timber, the good direction). A click keeps it: the card opens into the wall
+// taken out against the wall kept, the share out per floor and the timber saved against the timber that stays, and
+// the plan and the 3D view draw the walls taken out in clay and the walls kept in ink on the neutral ground
+// (parts/structureLayer.ts `material`). The timber was two rows of General before.
 // Then the section Architectural quality with its analyses, "More measures" and the goals and measures of the brief
 // (ui/NumbersPanel.tsx), and the run of the step, folded (ui/StepPanel.tsx).
 // IN82 part 3 (H306, R40): never a number from an out-of-date step. Every result and measure only while its step is done
@@ -21,12 +25,12 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { LayerRow, PerformanceCard, Section, ShareBars, SplitBar, utilRangeSpec } from "@spatialtimber/ui";
 import type { ShareRow } from "@spatialtimber/ui";
-import { indicatorsOf, QUALITY_MEASURES, QUALITY_NAMES, mixFit } from "../studio/perfPanel";
+import { indicatorsOf, materialOf, MATERIAL_HOW, QUALITY_MEASURES, QUALITY_NAMES, mixFit, wallsByStorey } from "../studio/perfPanel";
 import { drawable, onStructure, setStructure, structureNow } from "../parts/structureLayer";
 import { closeOverlay, previewUnits } from "./usePerfOverlay";
 import { buildingRows, knownFacts } from "../studio/perfKnown";
 import type { UpToDate } from "../studio/perfKnown";
-import type { Indicator, IndicatorFacts } from "../studio/perfPanel";
+import type { Indicator, IndicatorFacts, Material, StoreyWalls } from "../studio/perfPanel";
 import type { SubdivisionRef } from "../studio/contract";
 import type { Shown } from "../studio/stages";
 import type { Step } from "../studio/steps";
@@ -35,7 +39,7 @@ import { tooLarge } from "../building/outlineCheck";
 import { precheck } from "../site/precheck";
 import type { Building } from "./useBuilding";
 import { useSettings } from "./useSettings";
-import { InfoButton, InfoRow, InfoSection } from "./MeasureInfo";
+import { InfoButton, InfoSection } from "./MeasureInfo";
 import { setFitPaint } from "./MeasurePaint";
 
 export type PerfPanelProps = {
@@ -84,11 +88,40 @@ export function generalSummary(row: (k: string) => string, outline: boolean): st
 export const FIT_HOW = "The share of each apartment type among the apartments drawn, against the share the programme asks for; the figure is how much of the goal the drawn mix covers.";
 export const STRUCTURE_HOW = "How much of its capacity each slab cell and each carrying wall uses under the building's load, worked out by the structure model; the figure is the value 99 % of the slab stays below.";
 
+/** Material in ui's two colours: the wall taken out in the highlight (less timber, the good direction), the wall kept in ink. */
+const OUT_COLOUR = "var(--st-clay)";
+const KEPT_COLOUR = "var(--st-ink)";
+
+/** The share of the interior wall taken out per floor, for ui's ShareBars (storey 0 is floor 1, as the canvas counts). */
+export function materialRows(rows: readonly StoreyWalls[]): ShareRow[] {
+  return rows.map((r) => ({ id: `s${r.storey}`, label: `F${r.storey + 1}`, share: (r.outM / (r.outM + r.keptM)) * 100, count: Math.round(r.outM), colour: OUT_COLOUR }));
+}
+
+/** The line behind Material's info button: the lengths as the structure run gives them, its pieces, the timber. */
+export function materialLine(m: Material, pieces: { out: number; all: number } | null): string {
+  const walls = m.outM !== null && m.interiorM !== null ? `${m.outM.toFixed(1)} m of ${m.interiorM.toFixed(1)} m interior wall taken out${pieces ? `, ${pieces.out} of ${pieces.all} pieces` : ""}; ` : "";
+  return `${walls}${Math.round(m.timberM3)} m³ of timber in the ${m.wallM.toFixed(1)} m of wall that stay.`;
+}
+
+/** Material opened: the interior wall taken out against the wall kept, the share out per floor, the timber. */
+function MaterialChart({ m, rows }: { m: Material; rows: readonly StoreyWalls[] }) {
+  return (
+    <span className="pk-fit-rows pk-material">
+      {m.outM !== null && m.keptM !== null && (
+        <SplitBar label="Interior wall taken out and kept" parts={[{ id: "out", label: "m interior wall out", value: Math.round(m.outM), colour: OUT_COLOUR }, { id: "kept", label: "m kept", value: Math.round(m.keptM), colour: KEPT_COLOUR }]} />
+      )}
+      {rows.length > 1 && <ShareBars unit="m out" rows={materialRows(rows)} />}
+      <SplitBar label="Timber saved and timber of the walls that stay" parts={[...(m.savedM3 !== null ? [{ id: "saved", label: "m³ timber saved", value: Math.round(m.savedM3), colour: OUT_COLOUR }] : []), { id: "stays", label: "m³ in the walls that stay", value: Math.round(m.timberM3), colour: KEPT_COLOUR }]} />
+    </span>
+  );
+}
+
 export function PerfPanel(p: PerfPanelProps) {
   const S = useSettings();
   const [fitOpen, setFitOpen] = useState(() => !!p.opened?.includes("fit"));
   const [fitInfo, setFitInfo] = useState(false);
   const [stInfo, setStInfo] = useState(false);
+  const [matInfo, setMatInfo] = useState(false);
   // Program fit opened: the plan shows each apartment in its type's colour on the neutral ground, no room colours
   const types = p.instead === undefined && fitOpen ? p.typeApartments ?? null : null;
   const fitKey = types ? Object.entries(types).map(([n, ids]) => `${n}:${typeColour(S, { name: n })}:${ids.join(",")}`).join("|") : "";
@@ -127,8 +160,17 @@ export function PerfPanel(p: PerfPanelProps) {
   // one analysis is kept at a time (the one selected mark): keeping Structure lets a kept quality analysis go
   const keepStructure = () => {
     if (!kept) closeOverlay();
-    setStructure({ util: !kept, range: null });
+    setStructure({ util: !kept, range: null, material: false });
   };
+  // Material kept: the walls taken out and the walls kept are drawn on the plan and in 3D, the card shows its chart
+  const mat = materialOf(facts.structure);
+  const matKept = !!st.material && !st.util && !!storeys && !!mat;
+  const keepMaterial = () => {
+    if (!matKept) closeOverlay();
+    setStructure({ material: !matKept, util: false, range: null });
+  };
+  const thin = read?.result?.thinning ?? null;
+  const pieces = thin && typeof thin.pieces === "number" && typeof thin.pieces_all === "number" ? { out: thin.pieces, all: thin.pieces_all } : null;
   const hot = (name: string | null) => previewUnits(name && p.typeApartments?.[name]?.length ? p.typeApartments[name].map((apartment) => ({ apartment, room: null })) : null);
   return (
     <div className="sn-perf">
@@ -137,8 +179,6 @@ export function PerfPanel(p: PerfPanelProps) {
           {known.map((r) => (
             <LayerRow key={r.key} label={r.name} title={r.title}>{r.value}</LayerRow>
           ))}
-          <LayerRow label="Material: cross-laminated timber" title={material.line}>{material.value}</LayerRow>
-          <LayerRow label="Material: wall" title={material.line}>{facts.structure?.wallM != null ? `${Math.round(facts.structure.wallM)} m` : material.value}</LayerRow>
         </div>
       </Section>
       <div className="pk-objects st-ar-perf-list" aria-label="Program fit and structure">
@@ -152,6 +192,7 @@ export function PerfPanel(p: PerfPanelProps) {
               value={fit.value}
               share={fitShare}
               selected={fitOpen}
+              action={fitOpen ? <InfoButton open={fitInfo} onToggle={() => setFitInfo((x) => !x)} /> : undefined}
               meter={
                 // opened, the detail takes the place of the folded share bar (the project lead, 2026-12-16): one row per
                 // type, in the same raised card as any other opened measure (ui's selected card)
@@ -166,7 +207,6 @@ export function PerfPanel(p: PerfPanelProps) {
               onClick={() => setFitOpen((x) => !x)}
             />
           )}
-          {fitOpen && !fit.empty && <InfoRow open={fitInfo} onToggle={() => setFitInfo((x) => !x)} />}
           {fitOpen && !fit.empty && fitInfo && <InfoSection text={FIT_HOW} target={fit.line} />}
         </div>
         <div className={`pk-card st-ar-perf-item${structure.caution ? " caution" : ""}`} data-result="structure" data-open={kept ? "" : undefined}>
@@ -185,11 +225,30 @@ export function PerfPanel(p: PerfPanelProps) {
               selected={kept}
               range={storeys ? utilRangeSpec(storeys as never, st.range ?? null, (r) => setStructure({ range: r }), util) : undefined}
               compare={kept ? undefined : storeys ? undefined : "its run is not of the designs in use now"}
-              note={kept ? <InfoButton open={stInfo} onToggle={() => setStInfo((x) => !x)} /> : undefined}
+              action={kept ? <InfoButton open={stInfo} onToggle={() => setStInfo((x) => !x)} /> : undefined}
               onClick={storeys ? keepStructure : undefined}
             />
           )}
           {kept && stInfo && <InfoSection text={STRUCTURE_HOW} target={`${structure.line}.`} />}
+        </div>
+        <div className="pk-card st-ar-perf-item" data-result="material" data-open={matKept ? "" : undefined}>
+          {!mat ? (
+            <PerformanceCard look="row" label={material.name} value="" share={null} waiting compare={material.value} />
+          ) : (
+            <PerformanceCard
+              look="row"
+              label={material.name}
+              value={mat.share !== null ? `${Math.round(mat.share * 100)} %` : material.value}
+              unit={mat.share !== null ? "walls out" : "timber"}
+              share={mat.share}
+              selected={matKept}
+              action={matKept ? <InfoButton open={matInfo} onToggle={() => setMatInfo((x) => !x)} /> : undefined}
+              meter={matKept ? <MaterialChart m={mat} rows={wallsByStorey(storeys)} /> : undefined}
+              compare={matKept ? undefined : storeys ? undefined : "its run is not of the designs in use now"}
+              onClick={storeys ? keepMaterial : undefined}
+            />
+          )}
+          {matKept && mat && matInfo && <InfoSection text={MATERIAL_HOW} target={materialLine(mat, pieces)} />}
         </div>
       </div>
       {(p.upToDate.apartments && p.measures) || <WaitingMeasures />}

@@ -127,9 +127,9 @@ export const measurePaintLayer: CanvasLayer = {
   inSelect: true,
   render: (view) => {
     // Structure kept: its slab cells and walls lie on the same neutral ground (a cell outside the range set on the card
-    // shows the ground, never a room colour)
+    // shows the ground, never a room colour); Material kept: its walls too
     const st = structureNow();
-    const p = groundNow() ?? (st.util && drawable(st, view.subdivision) ? STRUCTURE_GROUND : null);
+    const p = groundNow() ?? ((st.util || st.material) && drawable(st, view.subdivision) ? STRUCTURE_GROUND : null);
     if ((view.detail ?? 0) < 1) return null;
     if (!p) return fitPaint ? { rooms: fitRooms(fitPaint, view) } : null;
     return { rooms: paintRooms(p, view) };

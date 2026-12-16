@@ -65,7 +65,7 @@ export function OverMarks({ look, view, access, items }: { look: ArchiveLook | n
         const d = view.model.shown[apt]?.drawing;
         const dy = dyOf(view, apt);
         if (!d || dy === null || !Object.keys(acc.routes).length) return null;
-        return placed(dy, `mm${apt}`, "mm-over mm-walk", <MeasureOverlay plan={planOf(d.rooms)} detail={detailOf(apt, acc)} measure={UI_MEASURE.walk} k={k} />);
+        return placed(dy, `mm${apt}`, "mm-over mm-walk st-on-neutral", <MeasureOverlay plan={planOf(d.rooms)} detail={detailOf(apt, acc)} measure={UI_MEASURE.walk} k={k} />);
       })
       .filter(Boolean);
     return trees.length ? <g className="mm-marks">{trees}</g> : null;
@@ -78,7 +78,7 @@ export function OverMarks({ look, view, access, items }: { look: ArchiveLook | n
       <g className="mm-marks mm-shafts" pointerEvents="none">
         {/* a whole storey on the canvas is drawn far smaller than one interior in the Archive: the squares and their
             numbers a half larger than ui's default, so they read at that zoom */}
-        <PlanShafts k={k * SHAFT_SCALE} size={0.3 * SHAFT_SCALE} shafts={shafts} pipes={pipes} />
+        <PlanShafts look="clay" k={k * SHAFT_SCALE} size={0.3 * SHAFT_SCALE} shafts={shafts} pipes={pipes} />
       </g>
     );
   }
