@@ -232,7 +232,6 @@ export function ResultPanel({ plan, verdict, score, complete, sel, onSel, onType
   if (pc && pRoom && pv) return (
     <>
       <PieceDetail room={pRoom} v={pv} i={pc.i} moved={moved(pRoom.id, pc.i)} broken={pv.broken?.find((b) => b.name === pc.name)?.rules} />
-      <div className="fu-grow" />
       {list}
     </>
   );
