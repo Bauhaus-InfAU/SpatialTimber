@@ -46,16 +46,20 @@
 .ex-sel-room { fill: color-mix(in srgb, var(--st-clay) 12%, transparent); stroke: var(--st-clay); stroke-linejoin: miter; }
 .ex-sel-wall, .ex-hover { stroke: var(--st-clay); stroke-linecap: butt; }
 .ex-hover { opacity: .85; }
-.ex-grip-bg { fill: var(--st-white); stroke: var(--st-clay); }
-.ex-grip-arrow { fill: none; stroke: var(--st-clay-dark); stroke-linecap: round; stroke-linejoin: round; }
+/* the handle of a wall or an outline side (ui/SideHandle.tsx): ui's running dash and white capsule, drawn by ui's
+   PlanCentreLines on one segment; its end points are not shown, it never takes the pointer (the press is the wall's or
+   the edge's own), and where a line of its own is not wanted the capsule stands alone */
+.sd-handle { pointer-events: none; }
+.sd-handle .st-cl-pt { display: none; }
+.sd-handle[data-line="off"] .st-outline-active { display: none; }
 .ex-sel-door { stroke: var(--st-clay); stroke-linecap: butt; opacity: .9; }
 .ex-sel-piece { fill: color-mix(in srgb, var(--st-clay) 14%, transparent); stroke: var(--st-clay); }
 .ex-hover-piece { fill: none; stroke: var(--st-clay); stroke-dasharray: none; opacity: .8; }
-/* Q7: the handle of a wall between apartments in Apartments and Walls, the plan's corner handle (.ly-corner, layers.css);
+/* Q7: the handle of a wall between apartments in Apartments and Walls, the shared side handle (.sd-handle above);
    it lets the pointer through to the canvas (a press on it is the press on its wall); beside a locked apartment muted,
    with the lock beside it, and it takes the pointer for its title only */
 .ex-wallhandles .ex-wallhandle { pointer-events: none; }
-.ex-wallhandles .ex-wallhandle.locked { fill: var(--st-paper); stroke: var(--st-gray); pointer-events: all; cursor: not-allowed; }
+.ex-wallhandles .ex-wallhandle.locked .st-outline-side { fill: var(--st-paper); stroke: var(--st-gray); pointer-events: all; cursor: not-allowed; }
 .ex-wallhandles .ex-wallhandle-lock { color: var(--st-gray); pointer-events: none; }
 .ex-wallhandles .ex-wallhandle-lockbg { fill: var(--st-card); stroke: var(--st-gray); pointer-events: all; cursor: not-allowed; }
 

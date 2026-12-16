@@ -54,9 +54,10 @@
 .ly-sup.red { fill: #D9534F; }
 .ly-sup.sel { stroke: var(--st-ink); }
 .ly-floor.up { opacity: .8; }
+/* the hit areas of the handles, unpainted: the handles themselves are the shared ones (ui PlanHandles on the corners,
+   ui/SideHandle.tsx on the edge under the pointer); an edge carries the cursor of the way it moves (.ly-size-x, -y below) */
 .ly-grab-edge { stroke: transparent; pointer-events: stroke; cursor: move; }
-.ly-grab-edge:hover { stroke: color-mix(in srgb, var(--st-clay) 30%, transparent); }
-.ly-corner { fill: var(--sn-canvas, #fff); stroke: var(--ly-orange); pointer-events: all; cursor: move; }
+.ly-corner { fill: transparent; stroke: none; pointer-events: all; cursor: move; }
 .ly-grab-area { fill: transparent; pointer-events: all; cursor: move; }
 .ly-grab-facade { fill: none; stroke: transparent; pointer-events: stroke; cursor: copy; }
 .ly-grab-facade:hover { stroke: color-mix(in srgb, var(--st-clay) 18%, transparent); }
