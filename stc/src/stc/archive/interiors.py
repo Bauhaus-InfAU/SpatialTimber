@@ -21,9 +21,11 @@ import json
 G = 0.625
 PANEL_M = 0.15
 CELL = G * G
-DAY = ("Living room", "Studio", "Bedroom", "Children")
+# the day rooms whose dark floor counts: the design rules' set (a kitchen too; the project lead, 2026-12-16)
+DAY = ("Living room", "Studio", "Bedroom", "Children", "Kitchen", "Open kitchen")
 DARK_M = 3.75
-DETAIL_VERSION = 4   # one interior's detail (2: the open kitchen's side; 3: open kitchens merged by their opening; 4: their windows joined)
+DETAIL_VERSION = 5   # one interior's detail (2: the open kitchen's side; 3: open kitchens merged by their opening; 4: their windows joined;
+                     # 5: the shared light spaces, kitchens counted)
 
 # public room names (English, short) and the ui room group of each archive room type
 ROOM_NAME = {"Living room": "Living", "Bedroom": "Bedroom", "Children": "Child", "Kitchen": "Kitchen",
@@ -42,15 +44,9 @@ def outline_key(rec: dict) -> str | None:
 
 
 def _kitchen_hosts(rooms: dict, open_to: dict) -> dict:
-    """{open kitchen: the living room or studio it opens onto} by the checker's openings (`_day_spaces` says why)."""
-    out = {}
-    for c, k in rooms.items():
-        if k.get("type") != "Open kitchen":
-            continue
-        host = next((o for o in open_to.get(c, []) if rooms.get(o, {}).get("type") in ("Living room", "Studio")), None)
-        if host is not None:
-            out[c] = host
-    return out
+    """{open kitchen: the living room or studio it opens onto}: `stc.evals.lightspace.kitchen_hosts`."""
+    from ..evals.lightspace import kitchen_hosts
+    return kitchen_hosts(rooms, open_to)
 
 
 def _window_count(rooms: list) -> int:
@@ -285,31 +281,11 @@ def shafts_of(iid: str, rec: dict, planj: dict, furniture: dict) -> dict:
 
 
 def _day_spaces(T, r) -> list:
-    """The engine's daylight spaces, with every open kitchen that opens onto a living room or studio counted as part of
-    it. The engine merges an open kitchen only through `entered_from`; where the living room is itself open to the
-    hall neither room has one, and the kitchen stayed a space of its own, so the living room's light stopped at the
-    kitchen (1,315 of the archive's 1,672 open kitchens). Here the opening the checker found (`p2` rooms' `open_to`) decides:
-    the kitchen's cells and windows join the room it opens onto and the distances are taken again over the joined floor."""
-    from ..archive import doors as D
-    from ..evals.measures import qual as QM
-    S = T.daylight_spaces(r)
-    rooms = {x["char"]: x for x in r["meas"]["g"]["rooms"]}
-    open_to = {x.get("char"): x.get("open_to") or [] for x in ((r["meas"].get("p2") or {}).get("rooms") or [])}
-    own = {s["room"]: s for s in S if s["part"] == "dark"}
-    hosts = {c: h for c, h in _kitchen_hosts(rooms, open_to).items() if c in own and h in own}
-    if not hosts:
-        return S
-    M, K = QM.metrics(), D.Toolkit.get()
-    flags, _ = K.C.side_maps(D.shape_ctx(r["shape"]))
-    for c, host in hosts.items():
-        h, s = own[host], own.pop(c)
-        h["cells"] = list(h["cells"]) + list(s["cells"])
-        # the windows of the joined floor: a facade run that goes on across the kitchen line is one window
-        fac = M.facade_segments(h["cells"], lambda i, j, side: flags.get((i, j, side)), 1)
-        h["windows"] = [f["seg"] for f in fac if f["grids"] >= K.rules.FACADE_MIN_GRIDS]
-        h["dist"] = M.visible_distance(h["cells"], h["windows"])
-        S.remove(s)
-    return S
+    """The daylight spaces with every open kitchen joined to the living room or studio it opens onto and every
+    joined space's windows taken on its whole floor: `stc.evals.lightspace.light_spaces` (shared with the Design
+    Studio since 2026-12-16; it began here)."""
+    from ..evals import lightspace as LS
+    return LS.light_spaces(r, T.daylight_spaces(r))
 
 
 def summary_of(iid: str, rec: dict, furniture=None, planj=None) -> dict:
@@ -317,16 +293,17 @@ def summary_of(iid: str, rec: dict, furniture=None, planj=None) -> dict:
     T, r, cm = _measured(rec["brief"], rec["plan"])
     V, L = cm["values"], cm.get("letters") or {}
     types = {x["char"]: x["type"] for x in r["meas"]["g"]["rooms"]}
+    from ..evals import lightspace as LS
+    m2 = T.clear_cell_m2(r)   # each square's floor inside the walls (the project lead, 2026-12-16)
     day_floor = dark = 0.0
     dark_rooms = {}
     for s in _day_spaces(T, r):
-        if s["part"] != "dark" or types.get(s["room"]) not in DAY:
+        if not LS.counted(s, types, DAY):
             continue
-        n = len(s["cells"])
-        k = sum(1 for v in s["dist"].values() if v > DARK_M)
-        day_floor += n * CELL
-        dark += k * CELL
-        dark_rooms[L.get(s["room"], s["room"])] = round(k * CELL, 3)
+        a = sum(m2.get(c, CELL) for c in LS.dark_cells(s, DARK_M))
+        day_floor += sum(m2.get(c, CELL) for c in s["cells"])
+        dark += a
+        dark_rooms[L.get(s["room"], s["room"])] = round(a, 3)
     hall = (V.get("hall-share") or {}).get("share")
     walk = V.get("walk-through-rooms") or {}
     kit = (V.get("kitchen-kind") or {}).get("kitchens") or []
@@ -544,7 +521,8 @@ def detail_of(iid: str, rec: dict, planj: dict, furniture: dict | None) -> dict:
 # (`STC_ARCHIVE_ROWS` overrides), named by the archive store's and the tools' stamp; rebuilt when missing or stale, an
 # interior whose stored content (ckey) is unchanged keeps its row from the last file of the same tools. Two processes
 # building at once are safe: each writes a temp name and renames it in place (the last one wins, both are equal).
-ROWS_VERSION = 3   # 2: daylight with every open kitchen merged into the living room it opens onto; 3: windows joined across it
+ROWS_VERSION = 4   # 2: daylight with every open kitchen merged into the living room it opens onto; 3: windows joined across it;
+                   # 4: the shared light spaces, kitchens counted, dark floor inside the walls
 ROW_KEYS_EXTRA = ("eff", "day", "walk", "kitchen", "wet", "shafts")
 
 
