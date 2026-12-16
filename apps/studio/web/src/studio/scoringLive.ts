@@ -3,15 +3,18 @@
 // lets the user know what is happening"). The server reports each option as it is scored (`scoring_live`, ranking's
 // `progress` seam: its briefs made, its furnishable counts on the archive, its shape, then the stretched wait); after the
 // answer the structure scores come 16 at a time. The page folds those events per option (`foldLive`), keeps the order
-// they came in (`feed`), and the canvas shows the newest scored option every `FLIP_MS` (`nextFlip`), with its own numbers
-// (`flipCard`). When every score is in it rests `REST_MS` on the best (`bestWhy` names why) before Floor takes it.
+// they came in (`feed`), and the canvas goes through the scored options, one every `FLIP_MS` (`nextFlip`), as the
+// Apartment Mix goes through its candidates. Nothing is drawn over the plan: the tag in the plan names the option and
+// the count (`flipTag`, `scoredWords`). When every score is in it rests `REST_MS` on the best (the tag names why,
+// `bestWhy`) before Floor takes it.
 //
 // No React here (tests/scoringLive.test.ts). Every number shown is one the server sent for that option.
 import type { OptionScore } from "../building/ranking";
 import { decidedBy } from "./pipeline";
 import type { FloorPoints } from "./pipeline";
 
-export const FLIP_MS = 650;        // a flip at most this often: about one and a half options a second, each readable
+export const FLIP_MS = 200;        // a flip at most this often: five options a second, the pace of the Apartment Mix's candidates
+export const FLIP_LAG = 5;         // the canvas is at most this many scored options behind the newest (one second of flips)
 export const REST_MS = 2500;       // the rest on the best before Floor takes it ("a couple of seconds")
 export const POLL_MS = 400;        // the page asks the server for new events this often while it scores
 export const FEED_MAX = 400;       // the newest events kept (125 options give about 380 before the structure)
@@ -128,11 +131,14 @@ export function foldAnswer(l: LiveFold, prev: ReadonlyMap<string, OptionScore>, 
   return { ...l, answered: true, feed: feed.slice(-FEED_MAX), seq, counts: { briefs: l.total, furnishable: l.total, shape: l.total, structure } };
 }
 
-/** The next option to show: the newest of the feed after `lastSeq` (the canvas skips what came meanwhile, so it never
- *  lags behind the scoring), or null when nothing new came. */
-export function nextFlip(feed: readonly FeedItem[], lastSeq: number): FeedItem | null {
+/** The next option to show: the one scored after `lastSeq`, so the canvas goes through the options one by one; when
+ *  more than `lag` came meanwhile it skips to `lag` before the newest (it never falls further behind the scoring), or
+ *  null when nothing new came. */
+export function nextFlip(feed: readonly FeedItem[], lastSeq: number, lag = FLIP_LAG): FeedItem | null {
   const last = feed[feed.length - 1];
-  return last && last.seq > lastSeq ? last : null;
+  if (!last || last.seq <= lastSeq) return null;
+  const from = Math.max(lastSeq + 1, last.seq - Math.max(0, lag));
+  return feed.find((x) => x.seq >= from) ?? last;
 }
 
 export const IDLE_FLIPS = 3;       // after the answer, this many flips with nothing new: the canvas goes through the leaders
@@ -147,36 +153,29 @@ export function leaderNext(order: readonly string[], current: string | null, n =
   return top[(i + 1) % top.length];
 }
 
-export type CardPart = { key: "furnishable" | "shape" | "structure"; label: string; value: string; frac: number | null; waiting: boolean };
-export type FlipCard = { key: string; head: string; parts: CardPart[]; rank: string | null };
-
 const pct = (v: number) => `${Math.round(v * 100)}`;
 
-/** The numbers of option `key` as the server sent them so far: the answer's when it is in (`score`), else the live
- *  fold's (furnishable on the archive, shape); a score still to come is "..." and waits. */
-export function flipCard(key: string, live: LiveFold | null, score: OptionScore | undefined, total: number, rank: number | null): FlipCard {
-  const lo = live?.per[key];
-  const f = score?.furnishable.available ? score.furnishable : lo?.furnishable ?? null;
-  const apartments = score?.apartments ?? lo?.apartments ?? f?.apartments ?? null;
-  const shape = score ? score.shape.value : lo?.shape;
-  const st = score?.structure;
-  const parts: CardPart[] = [
-    f ? { key: "furnishable", label: "furnishable", value: `${f.yes} of ${f.apartments}`, frac: f.apartments ? (f.share ?? f.yes / f.apartments) : null, waiting: false }
-      : { key: "furnishable", label: "furnishable", value: "...", frac: null, waiting: true },
-    shape != null ? { key: "shape", label: "shape", value: pct(shape), frac: shape, waiting: false } : { key: "shape", label: "shape", value: "...", frac: null, waiting: true },
-    st && st.state === "done" && st.value != null
-      ? { key: "structure", label: "structure", value: pct(st.value), frac: st.value, waiting: false }
-      : st && st.state !== "pending"
-        ? { key: "structure", label: "structure", value: "n/a", frac: null, waiting: false }
-        : { key: "structure", label: "structure", value: "...", frac: null, waiting: true },
-  ];
-  return { key, head: apartments != null ? `${apartments} apartments` : `of ${total}`, parts, rank: rank != null ? `rank ${rank} of ${total}` : null };
+/** The one count worth reading while the options are scored: the options scored so far, and once the quick scores of
+ *  all are in, the structure scores in. */
+export function scoredWords(l: LiveFold | null, options: number, scored: { structure: number; pending: number }): string {
+  if (!l) return "";
+  if (!l.answered) return `scored ${l.counts.shape || l.counts.furnishable || l.counts.briefs} of ${l.total}`;
+  return scored.pending ? `structure scored ${scored.structure} of ${options}` : `scored ${options} of ${options}`;
+}
+
+/** The tag in the plan while Floor scores, one line: "G1-2 · scored 34 of 125" for the option shown now; on the rest
+ *  "G1-2 · the best of 125 · 71.3 points, decided by ..." (`best`: the count of options and `bestWhy`'s words in
+ *  their short form, the key they begin with not said twice; the step bar says them in full). */
+export function flipTag(key: string, count: string, best: { of: number; why: string } | null): string {
+  if (!best) return count ? `${key} · ${count}` : key;
+  const why = best.why.startsWith(`${key}: `) ? best.why.slice(key.length + 2) : best.why;
+  return `${key} · the best of ${best.of}${why ? ` · ${why}` : ""}`;
 }
 
 /** Why the best is first, in words, by the pipeline's own points (`rankFloor`: the mix of Floor's card): its points,
  *  what decided it over the second (`decidedBy`), or that the two are equal and her own score breaks the tie, and its
- *  three scores. */
-export function bestWhy(best: string, scores: ReadonlyMap<string, OptionScore>, order: readonly string[], points: ReadonlyMap<string, FloorPoints>): string {
+ *  three scores (`withScores` false leaves them out: the short form of the tag in the plan). */
+export function bestWhy(best: string, scores: ReadonlyMap<string, OptionScore>, order: readonly string[], points: ReadonlyMap<string, FloorPoints>, withScores = true): string {
   const s = scores.get(best);
   const pa = points.get(best)?.total ?? null;
   const second = order.find((k) => k !== best) ?? null;
@@ -190,7 +189,7 @@ export function bestWhy(best: string, scores: ReadonlyMap<string, OptionScore>, 
       lead = d ? `, ${d.words}` : `, next ${second} ${pb.toFixed(1)}`;
     }
   }
-  const bits = s
+  const bits = s && withScores
     ? [
         s.furnishable.available ? `furnishable ${s.furnishable.yes} of ${s.furnishable.apartments}${s.furnishable.maybe ? ` and ${s.furnishable.maybe} maybe` : ""}` : null,
         s.shape.value != null ? `shape ${pct(s.shape.value)}` : null,

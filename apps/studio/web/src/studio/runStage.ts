@@ -1,12 +1,13 @@
 // What the canvas shows while a step of a Run works (T028, H352; IN104; the approved proposal H337 v3, section 05 "What
 // the canvas shows while it runs"). From the press on the plan always shows something moving and the words in the step
 // bar and the chat line change at least every two seconds. Where an algorithm reports real progress the canvas shows it;
-// where it does not (the generator while it places, the structural model while it loads), the stand-in is driven by what
-// the code does report (her stage and percent, the model's loading) and never draws plans that do not exist.
+// where it does not (the structural model while it loads), the stand-in is driven by what the code does report (the
+// model's loading) and never draws plans that do not exist. While the generator places, the plan shows her real
+// candidates (studio/floorTrial.ts).
 //
 // No React here: which stage a running step is in and its words (`floorStage`, `apartmentsStage`, `wallsStage`), the
 // drawing classes of each stage (`STAGE_CLASSES`, pinned by tests/runStage.test.ts), what her canvas may draw in Floor
-// (`herDuringFloor`: nothing of a floor plan while she places), the hatch of the slab (`hatchSpan`), the strip of floor
+// (`herDuringFloor`: while she places neither the plan in use nor an option), the strip of floor
 // plans while they are scored (`stripOf`, `scoreCount`), the words of the weighted search (H351's seam, `searchWords`),
 // the elapsed seconds (`withElapsed`) and the Run button while a design job works (IN138, `withDesigning`).
 import type { ArchiveReady } from "../api";
@@ -30,7 +31,7 @@ export type StageId =
 
 /** Whether a stage draws real progress (what the run reports) or a stand-in (driven by the reported stage and percent). */
 export const STAGE_KIND: Readonly<Record<StageId, "real" | "stand-in">> = {
-  "floor-place": "stand-in",
+  "floor-place": "real",
   "floor-rank": "real",
   "apt-ready": "real",
   "apt-check": "real",
@@ -44,15 +45,15 @@ export const STAGE_KIND: Readonly<Record<StageId, "real" | "stand-in">> = {
 };
 
 /** The classes each stage draws with (the canvas's components use these names; the tests pin them):
- *  Floor placing: the slab hatched in clay up to her percent (`sn-rs-hatch`), no floor plan; Floor ranking: the strip of
- *  small plans (`sn-rs-strip`), the first on the plan; Apartments: the apartments in scope hatched and waiting
+ *  Floor placing: each floor's candidate, fading in (`sn-rs-cand`), named by the tag in the plan (`sn-rs-tag`); Floor
+ *  ranking: the option of the flip on the plan, named by the same tag, and the strip of small plans (`sn-rs-strip`); Apartments: the apartments in scope hatched and waiting
  *  (`dz-waiting`), the one judged glowing (`sn-judging`), each one's count of complying interiors (`sn-aptcount`, a gap
  *  `gap`); the model loading: the slab's grid fading in cell by cell (`sn-rs-grid`); the build and the improve: the
  *  apartment fitted now (`sn-fitting`, R10); Walls: the load of every spot
  *  (`st-live`), then the walls turning into the grey band of a non-load-bearing wall (`st-live-batch`, then `dz-walls-light`). */
 export const STAGE_CLASSES: Readonly<Record<StageId, readonly string[]>> = {
-  "floor-place": ["sn-rs-hatch"],
-  "floor-rank": ["sn-rs-strip"],
+  "floor-place": ["sn-rs-cand", "sn-rs-tag"],
+  "floor-rank": ["sn-rs-tag", "sn-rs-strip"],
   "apt-ready": ["dz-waiting"],
   "apt-check": ["dz-waiting", "sn-judging", "sn-aptcount"],
   "apt-model": ["sn-rs-grid"],
@@ -104,7 +105,7 @@ export function scoreCount(keys: readonly string[], scores: ReadonlyMap<string, 
   return { quick, structure, pending };
 }
 
-/** Floor's stage: generating with her words and percent (the generator sends no plans while it places), then the
+/** Floor's stage: generating with her words and percent, then the
  *  scores of the options as they come (H371: each option as the server scores it, then structure 16 at a time, with
  *  the count), then the rest on the best (H371) with why it is first. */
 export function floorStage(f: FloorFacts): Stage | null {
@@ -128,20 +129,13 @@ export function floorStage(f: FloorFacts): Stage | null {
   return null;
 }
 
-/** What her canvas may draw while Floor runs: while she places nothing of a floor plan (neither the one in use, which
- *  is about to be replaced, nor an option: none exists yet), only the building's slab and cores under the stand-in;
- *  once the options are scored, the first of them (a real plan). */
+/** What her canvas may draw while Floor runs: while she places neither the floor plan in use (it is about to be
+ *  replaced) nor an option (none exists yet), only the building's slab and cores with her candidates on them
+ *  (studio/floorTrial.ts); once the options are scored, the option of the flip (a real plan). */
 export function herDuringFloor(stage: Stage | null): { inUse: boolean; option: boolean } {
   if (stage?.id === "floor-place") return { inUse: false, option: false };
   if (stage?.id === "floor-rank") return { inUse: false, option: true };
   return { inUse: true, option: false };
-}
-
-/** The hatch of the slab: the part of the building's box from its left edge that is hatched at fraction `f` (her
- *  percent): [x0, x1] in metres. */
-export function hatchSpan(box: { minX: number; maxX: number }, f: number): [number, number] {
-  const t = Math.max(0, Math.min(1, Number.isFinite(f) ? f : 0));
-  return [box.minX, box.minX + (box.maxX - box.minX) * t];
 }
 
 /** The strip of small plans while the options are scored: the first `n` keys in the order now (the order re-sorts as

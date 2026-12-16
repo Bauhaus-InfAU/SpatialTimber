@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  STAGE_CLASSES, STAGE_KIND, TICK_MS, aptWait, apartmentsStage, floorStage, hatchSpan, herDuringFloor, readyWords, scoreCount,
+  STAGE_CLASSES, STAGE_KIND, TICK_MS, aptWait, apartmentsStage, floorStage, herDuringFloor, readyWords, scoreCount,
   searchWords, stripOf, wallsStage, withDesigning, withElapsed,
 } from "../src/studio/runStage";
 import type { FloorFacts, StageId } from "../src/studio/runStage";
@@ -16,11 +16,11 @@ const none = { quick: 0, structure: 0, pending: 0 };
 const fl = (x: Partial<FloorFacts>): FloorFacts => ({ solving: false, progress: null, ranking: "none", options: 0, scored: none, ...x });
 const ready = { key: "k", ready: true, comply: 1249, total: 1711, unchecked: [], computed: false, seconds: 0.21 };
 
-test("Floor: her stage and percent while she places (a stand-in), then the scores as they come (real), with the count", () => {
+test("Floor: her stage and percent while she places, then the scores as they come, with the count (both real)", () => {
   const a = floorStage(fl({ solving: true, progress: { stage: "Placing with Fragments", fraction: 0.234 } }))!;
   assert.deepEqual(a, { id: "floor-place", words: "generating the floor plans: Placing with Fragments 23 %", fraction: 0.234 });
   assert.equal(floorStage(fl({ solving: true }))!.words, "generating the floor plans: Starting 0 %", "H371: the line says what happens");
-  assert.equal(STAGE_KIND["floor-place"], "stand-in");
+  assert.equal(STAGE_KIND["floor-place"], "real");
   const q = floorStage(fl({ ranking: "scoring", options: 125 }))!;
   assert.equal(q.id, "floor-rank");
   assert.equal(q.words, "scoring the 125 floor plans: furnishable and shape");
@@ -33,25 +33,21 @@ test("Floor: her stage and percent while she places (a stand-in), then the score
   assert.equal(STAGE_KIND["floor-rank"], "real");
 });
 
-test("no invented plan while Floor places: her canvas draws neither the plan in use nor an option; once scored, the real first", () => {
+test("while Floor places: her canvas draws neither the plan in use nor an option, only her real candidates; once scored, the real first", () => {
   const placing = floorStage(fl({ solving: true, progress: { stage: "Snapping buildings to the columns", fraction: 0.7 } }));
   assert.deepEqual(herDuringFloor(placing), { inUse: false, option: false });
   assert.deepEqual(herDuringFloor(floorStage(fl({ ranking: "structure", options: 9, scored: { quick: 9, structure: 2, pending: 7 } }))), { inUse: false, option: true });
   assert.deepEqual(herDuringFloor(null), { inUse: true, option: false });
-  // the page passes it to her canvas and draws the stand-in only from her own fraction
+  // the page passes it to her canvas; the canvas draws the candidates of the second worker, no stand-in
   const app = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
   assert.match(app, /herDuringFloor\(floorNow\)/);
   assert.match(app, /floorShow\.inUse \?/, "the plan in use only when Floor is not placing");
   const her = readFileSync(new URL("../src/ui/BuildingCanvas.tsx", import.meta.url), "utf8");
-  assert.match(her, /hatchSpan\(box, standIn\.fraction\)/, "the hatch grows with her percent, nothing else");
-  assert.doesNotMatch(her.slice(her.indexOf("function FloorStandIn")), /floorLayouts|units/, "the stand-in draws no unit, no layout");
-});
-
-test("the hatch of the slab grows from the building's left edge with her percent", () => {
-  assert.deepEqual(hatchSpan({ minX: 10, maxX: 50 }, 0), [10, 10]);
-  assert.deepEqual(hatchSpan({ minX: 10, maxX: 50 }, 0.25), [10, 20]);
-  assert.deepEqual(hatchSpan({ minX: 10, maxX: 50 }, 1.4), [10, 50]);
-  assert.deepEqual(hatchSpan({ minX: 10, maxX: 50 }, Number.NaN), [10, 10]);
+  assert.doesNotMatch(app, /standIn/);
+  assert.match(app, /const plans = optPick\?\.kind === "option" \|\| floorNow \? \{ \.\.\.inPlans, her: \{ on: true \}/, "a running Floor is shown by her canvas, over a design in use too");
+  assert.doesNotMatch(her, /FloorStandIn|hatchSpan|sn-rs-hatch/, "the hatch stand-in is gone");
+  assert.match(her, /useFloorTrial\(!hidden && s\.solving, \{ inputs: s\.prepared\.inputs, combos: s\.prepared\.combos, coreCount: s\.prepared\.activeCores\.length \}, s\.progress, b\.program\.floors\)/, "the second worker gets the run's own request");
+  assert.equal(STAGE_KIND["floor-place"], "real");
 });
 
 test("the strip: the first six in the order now, each with whether its structure score is in; the counts", () => {
@@ -119,8 +115,8 @@ test("Walls: the model (stand-in), the load with every wall in place, then the p
 test("the drawing classes of every stage, as the components draw them", () => {
   const all: StageId[] = ["floor-place", "floor-rank", "apt-ready", "apt-check", "apt-model", "apt-build", "apt-improve", "apt-place", "walls-model", "walls-load", "walls-out"];
   assert.deepEqual(Object.keys(STAGE_CLASSES).sort(), [...all].sort());
-  assert.deepEqual(STAGE_CLASSES["floor-place"], ["sn-rs-hatch"]);
-  assert.deepEqual(STAGE_CLASSES["floor-rank"], ["sn-rs-strip"]);
+  assert.deepEqual(STAGE_CLASSES["floor-place"], ["sn-rs-cand", "sn-rs-tag"]);
+  assert.deepEqual(STAGE_CLASSES["floor-rank"], ["sn-rs-tag", "sn-rs-strip"]);
   assert.deepEqual(STAGE_CLASSES["apt-check"], ["dz-waiting", "sn-judging", "sn-aptcount"]);
   assert.deepEqual(STAGE_CLASSES["walls-out"], ["st-live-batch", "dz-walls-light"]);
   // each class is drawn by a component and styled
