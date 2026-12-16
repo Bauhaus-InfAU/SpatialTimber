@@ -168,10 +168,10 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
     <div className="st-ar-explore" ref={stage}>
       <div className="st-ar-plot" onContextMenu={(e) => ctx.openAt(e, "plot", stage.current)}>
         <div className="st-ar-plotbar">
-          <button type="button" className="st-ar-rangepill" style={{ flex: "none", whiteSpace: "nowrap", borderColor: "var(--st-line)" }} aria-haspopup="menu" onClick={(e) => ctx.openAt(e, "plot", stage.current)}>
+          <button type="button" className="st-ar-rangepill" aria-haspopup="menu" onClick={(e) => ctx.openAt(e, "plot", stage.current)}>
             <Icon name="more" /><b>{start ? start.label : n ? "Your ranges" : "No ranges"}</b><span>{n} {n === 1 ? "range" : "ranges"}</span>
           </button>
-          <span className="st-ar-hint" style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>drag on a rail for a range · point at a name to move or remove it · right-click for more</span>
+          <span className="st-ar-hint">drag on a rail for a range · point at a name to move or remove it · right-click for more</span>
         </div>
         <ParallelPlot rows={x.pooled} ranges={x.ranges} onRanges={x.setRanges} picked={p} onPick={(r) => x.setPicked(r.id)} measure={x.measure} axes={x.axes} onAxes={x.setAxes} height={plotH} />
       </div>
