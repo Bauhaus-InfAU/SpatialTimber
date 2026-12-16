@@ -5,7 +5,7 @@
 // and placement order (the engine's code is unchanged), weights are applied to the engine's per-piece points in the app.
 import { useEffect, useState } from "react";
 import { SCORE_SECTION } from "./how";
-import { FoldRow, Icon, IconButton, Tag, roomGroup, openHowItWorks } from "@spatialtimber/ui";
+import { FoldRow, Icon, IconButton, Section, Tag, roomGroup, openHowItWorks } from "@spatialtimber/ui";
 import type { LibEntry, Pt, Rules, Variant } from "./engine/types";
 import { VariantSvg } from "./score";
 import { pieceName } from "./model";
@@ -145,7 +145,8 @@ export function RulesPanel({ base, rules, weights, apt, pdf, onRules, onWeights,
         <span>Fallback</span><span>a smaller piece when one fits nowhere, {r.fallbacks.penaltyPoints} points off</span>
         <button className="st-btn st-btn--ghost st-btn--sm fu-how-more" onClick={() => openHowItWorks(SCORE_SECTION)}><Icon name="info" /><span>How scoring works</span></button>
       </div>
-      {/* the rooms as ui fold rows (one panel behaviour, 2026-12-15): the chevron says open; opening a room shows nothing on the canvas, so no selected mark */}
+      {/* the rooms as ui fold rows in a Section card (one panel behaviour 2026-12-15; sections as cards, ui 09f4790): the chevron says open, an opened room sits in ui's recessed strip; opening a room shows nothing on the canvas, so no selected mark */}
+      <Section title="Rooms" tag={`${ROOMS.filter((rm) => r.pipeline[rm.key]).length} rooms`}>
       <div className="fu-rrooms st-rows">
         {ROOMS.filter((rm) => r.pipeline[rm.key]).map((rm) => {
           const steps = r.pipeline[rm.key], on = room === rm.key, n = steps.length;
@@ -227,6 +228,7 @@ export function RulesPanel({ base, rules, weights, apt, pdf, onRules, onWeights,
           );
         })}
       </div>
+      </Section>
       <div className="fu-rules-foot">
         <div className="fu-rules-changed"><Icon name="info" /><span>{changes.length ? `Changed from the guideline: ${changes.join(", ")}` : "Changed from the guideline: none"}</span>
           {changes.length ? <button className="st-btn st-btn--ghost st-btn--sm" onClick={() => { onRules(null); onWeights({}); }}><Icon name="reset" /><span>Reset</span></button> : null}</div>

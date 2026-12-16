@@ -216,7 +216,6 @@ button:disabled { opacity: .4; cursor: default; }
 /* the rooms as ui fold rows; the swatch before the title, the pieces with the full width of the row */
 .fu-rrooms .st-row-title .fu-swatch { display: inline-block; vertical-align: -1px; margin-right: 8px; }
 .fu-rrooms .st-row-sum { display: inline-flex; }
-.fu-rrooms .st-row-body { padding-left: 12px; }
 .fu-rroom-thumbs { display: flex; gap: 3px; }
 .fu-rroom-thumbs .fu-var { width: 26px; background: var(--st-hair); }
 .fu-rroom-body { display: flex; flex-direction: column; gap: 6px; }
@@ -323,7 +322,7 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-aptcard-all { appearance: none; border: 0; background: none; display: inline-flex; align-items: center; gap: 4px; font: 500 10px var(--st-mono); letter-spacing: .08em; color: var(--st-gray); cursor: pointer; padding: 4px; border-radius: 4px; }
 .fu-aptcard-all:hover { color: var(--st-ink); background: var(--st-hair); }
 .fu-aptcard-all svg { width: 12px; height: 12px; }
-.fu-piececard { border: 1px solid var(--st-line); background: var(--st-card); box-shadow: inset 3px 0 0 var(--st-clay), var(--st-shadow-sm); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.fu-piececard { border-top: 1px solid var(--st-hair); background: var(--st-paper); box-shadow: inset 3px 0 0 var(--st-clay), inset 0 1px 3px rgb(0 0 0 / .14); border-radius: 0; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .fu-piececard-head b { color: var(--st-sel-ink); }
 .fu-piececard.bad .fu-piececard-head b { color: var(--st-warn); }
 .fu-piececard-head { display: flex; justify-content: space-between; align-items: baseline; }
