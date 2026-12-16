@@ -3,15 +3,16 @@
 // the second panel on the right (ui's SidePanel, slot "right2", left of the Performance; folded at first, never opened
 // by the page). Nothing selected: the floor plans as plan rows (ui's PlanRow: the rank, a small plan of the floor shown
 // on the canvas, the measure bars) or, as the compact density, the Apartment Mix's table (ui's RankTable), in three
-// sections of one scroll: Generated, This project, History. One apartment selected: its interiors as cards (ui's
-// PlanTile, the Archive's card, with its measures under it), again three sections stacked: Archive, This project,
-// History. Pointing at a row or card previews it on the canvas, a click picks it (the one selected mark), and only
+// sections of one scroll: Generated, This project, History. One apartment selected: its interiors as the Archive's
+// tiles (ui's PlanTile in its grid, the plan drawn with its walls; the measures of the tile pointed at as numbers
+// under the grid), in sections stacked: Archive, This project, and History as compact rows once there is an earlier
+// step. Pointing at a row or card previews it on the canvas, a click picks it (the one selected mark), and only
 // Apply at the panel's foot (ui's PanelFoot, placed by the page) makes it the design; Let go drops the pick. Enter
 // applies and Esc lets go while the focus is in the panel. Both lists sort by a measure.
 // The page (ui/App.tsx) holds the pick and the preview and draws them on the canvas (`PreviewMarkLayer`,
 // `PlanPreviewLayer`); taking an option is the page's `useOption`, the same calls as before.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MeasureBlocks, PlanPreviewMark, PlanRow, PlanTile, RankTable, Section, Tag } from "@spatialtimber/ui";
+import { PlanPreview, PlanPreviewMark, PlanRow, PlanTile, RankTable, Section, Tag } from "@spatialtimber/ui";
 import type { InteriorPlan, RankColumn, RankRow } from "@spatialtimber/ui";
 import { assembleLayout } from "../building/her";
 import type { Catalog } from "../building/her";
@@ -158,8 +159,10 @@ export function OptionsPanel(p: OptionsPanelProps) {
   }
 
   const a = p.apt;
-  const lists: Record<AptSection, AptRow[]> = { archive: sortApt(a?.archive ?? [], aSort), project: sortApt(a?.project ?? [], aSort), history: sortApt(a?.history ?? [], aSort, true) };
-  const options = new Set([...lists.archive, ...lists.project].map((r) => r.id)).size;
+  // History lists the steps before the one in use: with none there is nothing to go back to, and the design in use is
+  // already the Archive's or This project's tile
+  const steps = sortApt(a?.history ?? [], aSort, true);
+  const lists: Record<AptSection, AptRow[]> = { archive: sortApt(a?.archive ?? [], aSort), project: sortApt(a?.project ?? [], aSort), history: steps.some((r) => !r.inUse) ? steps : [] };
   const total = lists.archive.length + lists.project.length + lists.history.length;
   const emptyA: Record<AptSection, string> = {
     archive: "No interior from the archive was placed in this apartment yet: Fill places one.",
@@ -178,12 +181,15 @@ export function OptionsPanel(p: OptionsPanelProps) {
       {APT_SECTIONS.map((s) => {
         const list = lists[s.id];
         const n = list.length;
+        if (s.id === "history" && !n) return null;
         return (
           <Section key={s.id} fold title={s.name} tag={n ? String(n) : undefined} summary={n ? String(n) : "none"} open={openOf(`a:${s.id}`, n)} onOpen={setOpen(`a:${s.id}`)}>
             {!n ? (
               <p className="sn-quiet">{emptyA[s.id]}</p>
+            ) : s.id === "history" ? (
+              <AptSteps rows={list} apartment={subject.apartment} plan={a?.plan} picked={pickedRow} onPick={p.onPick} onHover={p.onHover} />
             ) : (
-              <AptCards rows={list} section={s.id} apartment={subject.apartment} size={s.id === "history" ? 96 : options > 1 ? 132 : 220} plan={a?.plan} picked={pickedRow} onPick={p.onPick} onHover={p.onHover} />
+              <AptCards rows={list} section={s.id} apartment={subject.apartment} plan={a?.plan} picked={pickedRow} onPick={p.onPick} onHover={p.onHover} />
             )}
           </Section>
         );
@@ -288,29 +294,68 @@ function FloorTable({ rows, thumbs, sort, onSort, picked, onPick, onHover }: { r
   );
 }
 
-/** An apartment's interiors of one section as cards (the Archive's card with its measures under it). One that cannot
- *  be drawn on the apartment now is faded and says why; the one in use can be neither previewed nor picked. */
-function AptCards({ rows, section, apartment, size, plan, picked, onPick, onHover }: { rows: AptRow[]; section: AptSection; apartment: string; size: number; plan?: (design: string) => InteriorPlan | undefined } & Picking) {
+const aptPick = (r: AptRow, section: AptSection, apartment: string, i: number): OptPick => ({ kind: "design", apartment, id: r.id, label: `${apartment}, ${r.label === "Now" ? r.id : r.label}`, row: rowKey(section, `${r.id}#${i}`) });
+/** A row's words under its name: where it came from, when, its criteria, why it cannot be used. */
+const aptWords = (r: AptRow): string =>
+  [r.line, r.at ? when(r.at) : null, r.unmet !== null ? (r.unmet ? `${r.unmet} criteria not met` : "all criteria met") : null, r.why && !r.inUse ? r.why : null].filter(Boolean).join(" · ");
+
+/** An apartment's interiors of one section as the Archive's tiles (ui's PlanTile in its grid: the plan with its walls,
+ *  the name, the furniture score), and under the grid the measures of one of them as numbers: the tile pointed at,
+ *  else the picked one, else the one in use, else the first. One that cannot be drawn on the apartment now is faded
+ *  and says why; the one in use can be neither previewed nor picked. */
+function AptCards({ rows, section, apartment, plan, picked, onPick, onHover }: { rows: AptRow[]; section: AptSection; apartment: string; plan?: (design: string) => InteriorPlan | undefined } & Picking) {
+  const [at, setAt] = useState<string | null>(null);
+  const keyed = rows.map((r, i) => ({ r, pick: aptPick(r, section, apartment, i) }));
+  const shown = keyed.find((x) => x.pick.row === at) ?? keyed.find((x) => x.pick.row === picked) ?? keyed.find((x) => x.r.inUse) ?? keyed[0];
   return (
     <div className="sn-optcards" data-section={section}>
+      <div className="st-ar-cards sn-opttiles" onMouseLeave={() => setAt(null)}>
+        {keyed.map(({ r, pick }) => {
+          const usable = r.drawable && !r.inUse;
+          return (
+            <span key={pick.row} className="sn-opttile" data-off={usable || r.inUse ? undefined : ""} data-in-use={r.inUse ? "" : undefined} title={r.why && !r.inUse ? r.why : undefined}>
+              <PlanTile plan={plan?.(r.id)} tag={r.inUse ? "in use" : undefined} cap={<b>{r.label}</b>} value={r.score !== null ? String(Math.round(r.score)) : "–"} selected={picked === pick.row} onClick={() => onPick(usable ? pick : null)} onHover={(on) => { setAt(on ? pick.row : null); onHover(on && usable ? pick : null); }} />
+            </span>
+          );
+        })}
+      </div>
+      {shown && (
+        <div className="sn-optread">
+          <span className="sn-optcap"><b>{shown.r.label}</b><Tags tags={[...shown.r.tags, ...(picked === shown.pick.row ? ["picked"] : [])]} /></span>
+          <dl className="sn-optnums">
+            {aptMeasures(shown.r).map((m) => (
+              <div key={m.key} title={m.title}>
+                <dt>{m.label}</dt>
+                <dd>{m.value === null ? "–" : m.key === "furnishability" ? String(Math.round(m.value * 100)) : `${Math.round(m.value * 100)} %`}</dd>
+              </div>
+            ))}
+          </dl>
+          <small className="sn-optline">{aptWords(shown.r)}</small>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** An apartment's history as compact rows, newest on top: a small plan, the step's name and words, its furniture
+ *  score. The step in use is marked and can be neither previewed nor picked. */
+function AptSteps({ rows, apartment, plan, picked, onPick, onHover }: { rows: AptRow[]; apartment: string; plan?: (design: string) => InteriorPlan | undefined } & Picking) {
+  return (
+    <div className="sn-optsteps">
       {rows.map((r, i) => {
         const usable = r.drawable && !r.inUse;
-        const pick: OptPick = { kind: "design", apartment, id: r.id, label: `${apartment}, ${r.label === "Now" ? r.id : r.label}`, row: rowKey(section, `${r.id}#${i}`) };
+        const pick = aptPick(r, "history", apartment, i);
+        const pl = plan?.(r.id);
         return (
-          <div key={`${r.id}-${i}`} className="sn-optcard" data-off={usable || r.inUse ? undefined : ""} data-in-use={r.inUse ? "" : undefined} title={r.why && !r.inUse ? r.why : undefined} onMouseEnter={() => onHover(usable ? pick : null)} onMouseLeave={() => onHover(null)}>
-            <PlanTile plan={plan?.(r.id)} size={size} cap={<span className="sn-optcap"><b>{r.label}</b><Tags tags={[...r.tags, ...(picked === pick.row ? ["picked"] : [])]} /></span>} value={r.score !== null ? String(Math.round(r.score)) : "–"} selected={picked === pick.row} onClick={() => onPick(usable ? pick : null)} />
-            <div className="st-prow-bars sn-optbars">
-              {aptMeasures(r).map((m) => (
-                <MeasureBlocks key={m.key} label={<span title={m.title}>{m.label}</span>} value={m.value} text={m.text} />
-              ))}
-            </div>
-            <small className="sn-optline">
-              {r.line}
-              {r.at ? ` · ${when(r.at)}` : ""}
-              {r.unmet !== null ? (r.unmet ? ` · ${r.unmet} criteria not met` : " · all criteria met") : ""}
-              {r.why && !r.inUse ? ` · ${r.why}` : ""}
-            </small>
-          </div>
+          <button key={pick.row} type="button" className="st-ar-card sn-optstep" aria-pressed={picked === pick.row} data-off={usable || r.inUse ? undefined : ""} data-in-use={r.inUse ? "" : undefined} title={r.why && !r.inUse ? r.why : undefined}
+            onClick={() => onPick(usable ? pick : null)} onMouseEnter={() => onHover(usable ? pick : null)} onMouseLeave={() => onHover(null)} onFocus={() => onHover(usable ? pick : null)} onBlur={() => onHover(null)}>
+            <span className="sn-optstep-plan">{pl ? <PlanPreview look="rooms" plan={pl} yUp size={38} /> : null}</span>
+            <span className="sn-optstep-words">
+              <span className="sn-optcap"><b>{r.label}</b><Tags tags={[...r.tags, ...(picked === pick.row ? ["picked"] : [])]} /></span>
+              <small className="sn-optline">{aptWords(r)}</small>
+            </span>
+            <b className="sn-optstep-n">{r.score !== null ? Math.round(r.score) : "–"}</b>
+          </button>
         );
       })}
     </div>

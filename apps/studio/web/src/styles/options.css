@@ -1,6 +1,6 @@
 /* Options (the project lead, 2026-12-16; ui/OptionsPanel.tsx): the content of the second panel on the right. Layout
-   only: the rows, the table, the cards, the bars and the tags are ui's (PlanRow, RankTable, PlanTile, MeasureBlocks,
-   Tag), and every colour is a token of ui. */
+   only: the rows, the table, the tiles and the tags are ui's (PlanRow, RankTable, PlanTile, PlanPreview, Tag), and
+   every colour is a token of ui. */
 .sn-opts { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .sn-optctx { display: flex; flex-direction: column; gap: 3px; padding-top: 2px; font-size: 11.5px; line-height: 1.4; color: var(--st-gray); }
 .sn-optctx b { font: 650 14px var(--st-sans); color: var(--st-ink); }
@@ -17,18 +17,31 @@
 .sn-optkey { font-weight: 600; color: var(--st-ink-2); }
 .sn-optlead { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; vertical-align: middle; }
 
-/* an apartment's interiors: the Archive's card at the panel's width, its measures and its words under it */
-.sn-optcards { display: flex; flex-direction: column; gap: 10px; }
-.sn-optcard { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding-bottom: 10px; border-bottom: 1px solid var(--st-hair); }
-.sn-optcard:last-child { border-bottom: 0; padding-bottom: 0; }
-.sn-optcard[data-off] { opacity: .55; }
-.sn-optcard .st-ar-card { width: 100%; }
-.sn-optcard .st-ar-card-plan { height: auto; min-height: 96px; padding: 4px 0; }
-.sn-optcard[data-off] .st-ar-card, .sn-optcard[data-in-use] .st-ar-card { cursor: default; }
+/* an apartment's interiors: the Archive's tiles in its grid, under it the measures of one tile as numbers; the
+   history as compact rows */
+.sn-optcards { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sn-opttiles.st-ar-cards { flex: none; overflow: visible; }
+.sn-opttile { display: contents; }
+.sn-opttile[data-off] .st-ar-card { opacity: .55; }
+.sn-opttile[data-off] .st-ar-card, .sn-opttile[data-in-use] .st-ar-card { cursor: default; }
 .sn-optcap { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0; }
-.sn-optbars.st-prow-bars .st-blocks { grid-template-columns: 92px minmax(0, 1fr) 84px; }
-.sn-optbars.st-prow-bars .st-blocks-label { font-size: 11px; }
+.sn-optread { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 2px 2px 0; }
+.sn-optread .sn-optcap b, .sn-optstep .sn-optcap b { font: 600 12px var(--st-mono); color: var(--st-ink); }
+.sn-optnums { display: flex; gap: 14px; margin: 0; }
+.sn-optnums > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.sn-optnums dt { font-size: 10.5px; color: var(--st-gray); }
+.sn-optnums dd { margin: 0; font: 600 14px var(--st-mono); color: var(--st-ink); }
 .sn-optline { font-size: 11px; line-height: 1.4; color: var(--st-gray); }
+.sn-optsteps { display: flex; flex-direction: column; gap: 2px; }
+.sn-optstep.st-ar-card { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; padding: 3px 6px; background: none; }
+.sn-optstep.st-ar-card:hover, .sn-optstep.st-ar-card[aria-pressed="true"] { background: var(--st-card); }
+.sn-optstep[data-off] { opacity: .55; }
+.sn-optstep[data-off], .sn-optstep[data-in-use] { cursor: default; }
+.sn-optstep-plan { display: grid; place-items: center; height: 40px; }
+.sn-optstep-plan .st-preview { padding: 0; border: 0; background: none; box-shadow: none; }
+.sn-optstep-words { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.sn-optstep-words .sn-optline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sn-optstep-n { font: 600 12px var(--st-mono); color: var(--st-ink); }
 
 /* on the canvas: the preview mark over the plan, and a floor plan of the project drawn over the plan in use while it
    is previewed */

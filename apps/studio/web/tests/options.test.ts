@@ -248,7 +248,7 @@ test("the table density: the Apartment Mix's table in Generated (the focus look,
   assert.equal([...html.matchAll(/class="st-row st-prow"/g)].length, 3, "History stays plan rows");
 });
 
-test("one apartment selected: Archive, This project and History stacked as cards (the Archive's card of ui with the plan, the name, its tags and the furnishability), under each its three measures and where it is from; the one in use tagged, one that cannot be drawn faded with its reason, the picked one selected", () => {
+test("one apartment selected: Archive and This project as the Archive's tiles in its grid (ui's PlanTile: the plan, the name, the furnishability), under each grid the measures of one tile as numbers and where it is from; History as compact rows; the one in use tagged, one that cannot be drawn faded with its reason, the picked one selected", () => {
   const d: AptDesigns = { ...D, designs: D.designs!.map((r) => (r.id === "J3/F1-04/A" ? { ...r, dark_share: 0.2, hall_share: 0.1, unmet: [] } : r)) };
   const apt = { archive: aptRows(d, "archive"), project: aptRows(d, "project"), history: aptHistory(T, d, "F1-04", ["S4", "S3"]), line: "1r · 38.9 m²", fillNote: "The fill found 4 complying for this shape." };
   const html = renderToStaticMarkup(createElement(OptionsPanel, props({ subject: { kind: "apartment", apartment: "F1-04" }, apt, picked: { kind: "design", apartment: "F1-04", id: "J3/F1-04/A", label: "F1-04, J3-A", row: "archive:J3/F1-04/A#1" } })));
@@ -256,21 +256,34 @@ test("one apartment selected: Archive, This project and History stacked as cards
   assert.match(html, /The fill found 4 complying for this shape\./);
   assert.deepEqual(heads(html), [["Archive", true, "2"], ["This project", true, "2"], ["History", true, "3"]]);
   assert.ok(!/role="tab"/.test(html), "no tabs: all three at once");
-  const cards = [...html.matchAll(/<div class="sn-optcard"([^>]*)>(.*?)<\/small><\/div>/g)];
-  assert.equal(cards.length, 7);
-  assert.match(cards[0][1], /data-in-use=""/);
-  assert.match(cards[0][2], /<button type="button" class="st-ar-card" aria-pressed="false">.*<b>J7-A<\/b><span class="st-tag"[^>]*>in use<\/span>.*<b>100<\/b>/);
-  assert.match(cards[1][2], /<button type="button" class="st-ar-card" aria-pressed="true">.*<b>J3-A<\/b>.*used before.*mirrored.*picked/, "the picked card");
+  assert.equal([...html.matchAll(/<div class="st-ar-cards sn-opttiles">/g)].length, 2, "the Archive's grid, for Archive and for This project");
+  const tiles = [...html.matchAll(/<span class="sn-opttile"([^>]*)>(<button type="button" class="st-ar-card".*?<\/button>)<\/span>/g)];
+  assert.equal(tiles.length, 4);
+  assert.match(tiles[0][1], /data-in-use=""/);
+  assert.match(tiles[0][2], /aria-pressed="false">.*<span class="st-ar-tag">in use<\/span><b>100<\/b>/, "the tile in use: its tag and its furnishability");
+  assert.match(tiles[1][2], /aria-pressed="true">.*<b>J3-A<\/b><\/span><b>97<\/b>/, "the picked tile");
   assert.equal([...html.matchAll(/aria-pressed="true"/g)].length, 1, "one selected mark, though the same design is a step of the history too");
-  assert.equal([...cards[1][2].matchAll(/class="st-blocks"/g)].length, 3);
-  assert.match(cards[1][2], /Furnishability.*97 \/ 100.*Daylight.*80 % daylit.*Efficiency.*90 % rooms/);
-  assert.match(cards[1][2], /own shape · archive · .* · all criteria met/);
-  assert.match(cards[3][1], /data-off="" title="drawn for another outline"/, "cannot be drawn here: faded, with the reason");
-  assert.match(cards[4][2], /<b>Now<\/b>/, "the history's newest step");
+  assert.match(tiles[3][1], /data-off="" title="drawn for another outline"/, "cannot be drawn here: faded, with the reason");
+  assert.ok(!/class="st-blocks"/.test(html), "no bars on the tiles");
+  // under each grid the measures of one tile as numbers: the picked one in Archive
+  const reads = [...html.matchAll(/<div class="sn-optread">(.*?)<\/small><\/div>/g)];
+  assert.equal(reads.length, 2);
+  assert.match(reads[0][1], /<b>J3-A<\/b>.*used before.*mirrored.*picked/);
+  assert.match(reads[0][1], /<dt>Furnishability<\/dt><dd>97<\/dd>.*<dt>Daylight<\/dt><dd>80 %<\/dd>.*<dt>Efficiency<\/dt><dd>90 %<\/dd>/);
+  assert.match(reads[0][1], /own shape · archive · .* · all criteria met/);
+  // History: compact rows, the newest step first
+  const steps = [...html.matchAll(/<button type="button" class="st-ar-card sn-optstep"([^>]*)>(.*?)<\/button>/g)];
+  assert.equal(steps.length, 3);
+  assert.match(steps[0][1], /data-in-use=""/);
+  assert.match(steps[0][2], /<b>Now<\/b><span class="st-tag"[^>]*>in use<\/span>/, "the history's newest step");
   assert.match(html, /<div class="st-rank-sortrow sn-optsort"><span>Sort by<\/span><div class="st-seg"><button type="button" class="active"[^>]*>furn\.<\/button><button[^>]*>daylight<\/button><button[^>]*>effic\.<\/button>/);
-  // none at all: the three sections folded, each saying none
+  // a history of the step in use alone is not listed: the design is the Archive's or This project's tile already
+  const lone = renderToStaticMarkup(createElement(OptionsPanel, props({ subject: { kind: "apartment", apartment: "F1-04" }, apt: { ...apt, history: apt.history.slice(0, 1) } })));
+  assert.deepEqual(heads(lone), [["Archive", true, "2"], ["This project", true, "2"]]);
+  assert.ok(!/sn-optstep/.test(lone));
+  // none at all: the sections folded, each saying none
   const none = renderToStaticMarkup(createElement(OptionsPanel, props({ subject: { kind: "apartment", apartment: "F3-01" }, apt: { archive: [], project: [], history: [], line: "", fillNote: null } })));
-  assert.deepEqual(heads(none), [["Archive", false, "none"], ["This project", false, "none"], ["History", false, "none"]]);
+  assert.deepEqual(heads(none), [["Archive", false, "none"], ["This project", false, "none"]]);
   assert.match(none, /Nothing to choose from yet\./);
 });
 

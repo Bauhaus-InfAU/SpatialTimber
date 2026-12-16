@@ -127,12 +127,13 @@ const NO_STRIP = (() => {
 })();
 import type { RunNow } from "./useRun";
 import type { ChosenSubdivision, OptionRef } from "../building/subdivision";
+import type { AptDesigns } from "../studio/contract";
 // Options, the second panel on the right (the project lead, 2026-12-16; before: over the plan, IN83, H316)
 import { DensitySwitch, OptionsPanel, PlanPreviewLayer, PreviewMarkLayer } from "./OptionsPanel";
 import type { Density, OptPick } from "./OptionsPanel";
 import { aptHistory, aptRows, generatedRows, lineageOf, optionChips, optionCount, subjectOf, treeFloorRows } from "../studio/options";
 import { isPlaced } from "../design/model";
-import { planOf as interiorPlanOf } from "../studio/measureLook";
+import { cardPlanOf } from "../studio/cardPlan";
 import { floorStackOffset } from "../building/her";
 import { useFloorView } from "./useFloorView";
 import { FloorCut, FloorPicker } from "./FloorPicker";
@@ -1208,8 +1209,10 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // ── Options (the project lead, 2026-12-16; studio/options.ts, ui/OptionsPanel.tsx): the alternatives of what is
   // selected, in the second panel on the right. Nothing can be chosen while the building is set up, the variants are
   // shown or the view is 3D: the panel then says so ──
-  const optVisible = !!opened && !treeOpen && shownView === "plan" && step !== "building";
-  const optOff = !opened || optVisible ? null : treeOpen ? "The variants are shown. Go back to the plan to choose among the options of what is selected." : step === "building" ? "The options come with the Floor step: the floor plans of this building, then the interiors of an apartment." : "The options are chosen on the plan: switch from 3D to the plan.";
+  // Options lists, picks and applies on the plan and in 3D; the marks over the plan are the plan's alone
+  const optVisible = !!opened && !treeOpen && (shownView === "plan" || shownView === "3d") && step !== "building";
+  const optOnPlan = optVisible && shownView === "plan";
+  const optOff = !opened || optVisible ? null : treeOpen ? "The variants are shown. Go back to the plan to choose among the options of what is selected." : step === "building" ? "The options come with the Floor step: the floor plans of this building, then the interiors of an apartment." : "The options come with the plan or the 3D view.";
   const subject = subjectOf(ws.selection, !!inPlans.design?.on);
   const genRows = useMemo(() => generatedRows(b.options, b.scores, opened?.subdivisions ?? [], shown?.version ?? null, opened?.current ?? null), [b.options, b.scores, opened?.subdivisions, shown?.version, opened?.current]);
   const treeRows = useMemo(() => treeFloorRows(tr.tree, opened?.buildingInUse ?? null, opened?.current ?? null), [tr.tree, opened?.buildingInUse, opened?.current]);
@@ -1271,18 +1274,26 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       history: aptHistory(tr.tree, d, a, lineageOf(opened.subdivisions, opened.current)),
       line: info ? `${info.typeName} · ${info.area.toFixed(1)} m²` : "",
       fillNote: typeof complying === "number" ? `The fill found ${complying} complying for this shape.` : null,
-      // a design's drawing as ui's interior (the card's plan): the one in use, or a proposal's
+      // a design's drawing as the Archive's card draws it (studio/cardPlan.ts): the one in use, or a proposal's
       plan: (id: string) => {
         const dr = d?.accepted === id ? d.drawing : d?.proposals?.find((x) => x.id === id)?.drawing;
-        return isPlaced(dr) ? interiorPlanOf(dr.rooms) : undefined;
+        return isPlaced(dr) ? cardPlanOf(dr, b.building.shapes) : undefined;
       },
     };
-  }, [aptSel, opened?.subdivision, opened?.subdivisions, opened?.current, designs.map, tr.tree, steps.ctl.data.fill]);
+  }, [aptSel, opened?.subdivision, opened?.subdivisions, opened?.current, designs.map, tr.tree, steps.ctl.data.fill, b.building.shapes]);
   const outerPreview = !optVisible || !panels.options || subject.kind !== "apartment" ? undefined : optPick?.kind === "design" ? { apartment: optPick.apartment, proposal: optPick.id } : null;
   // the chat's context chips show what Options has selected (IN83): the list it is open on and the option previewed or picked
   const optChips = optionChips(optVisible && panels.options, subject, optPick, !!optPicked && !optHover);
   const talkChips: Chip[] = optChips.length ? [...chipList, ...optChips.filter((c) => !excluded.has(c.key))] : chipList;
   const herPreview = optPick?.kind === "option";
+  // a generated floor plan previewed or picked in 3D: the 3D view draws what the design canvas publishes, so while the
+  // preview lasts the canvas is handed the option as a subdivision, without interiors (they are the design in use's)
+  const optIndex3d = shownView === "3d" && optPick?.kind === "option" ? optPick.index : null;
+  const optSub3d = useMemo(() => {
+    const o = optIndex3d !== null ? b.options[optIndex3d] : null;
+    const ch = o && b.catalog ? choose(b.catalog, o, null) : null;
+    return ch ? { ...ch, apartments: apartmentsOf(ch) } : null;
+  }, [optIndex3d, b.options, b.catalog]);
   const [optBusy, setOptBusy] = useState(false);
   /** Apply: the picked option becomes the design, by the calls taking one always made (a generated floor plan is
    *  chosen as a new subdivision, one made before is opened again, an interior is accepted for its apartment). */
@@ -1329,7 +1340,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // plan) or round the apartment (an interior), in the view the canvas has
   const optThumbs = useMemo(() => ({ catalog: b.catalog, options: b.options, tree: tr.tree, shapes: b.building.shapes, floor: typeof fv.pick === "number" ? fv.pick : 0 }), [b.catalog, b.options, tr.tree, b.building.shapes, fv.pick]);
   const optMark = useMemo((): { points: [number, number][]; tag: string } | null => {
-    if (!optPick || !optVisible) return null;
+    if (!optPick || !optOnPlan) return null;
     if (optPick.kind === "design") {
       for (const fl of opened?.subdivision?.floors ?? []) {
         const i = fl.units.findIndex((_, k) => `F${fl.floor + 1}-${String(k + 1).padStart(2, "0")}` === optPick.apartment);
@@ -1344,7 +1355,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     for (let f = Math.min(a, z); f <= Math.max(a, z); f++) for (const q of contour) points.push([q.x, q.y + stackOffset * f]);
     return { points, tag: `Preview · ${optPick.id} · not applied` };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [optPick, optVisible, opened?.subdivision, b.building.shapes, stackOffset, floorShown?.pose.a, floorShown?.pose.b]);
+  }, [optPick, optOnPlan, opened?.subdivision, b.building.shapes, stackOffset, floorShown?.pose.a, floorShown?.pose.b]);
   const optCount = optOff ? null : optionCount(subject, { generated: genRows, history: treeRows.history }, aptOpts);
   const optFoot = optPicked ? (
     <PanelFoot
@@ -1486,8 +1497,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
                 setTransform={b.setTransform}
                 floor={floorShown}
                 fitView={b.fitView}
-                sub={wallsSub ?? opened.subdivision}
-                designs={designs.map}
+                sub={optSub3d ?? wallsSub ?? opened.subdivision}
+                designs={optSub3d ? NO_DESIGNS : designs.map}
                 liveRun={live}
                 runWait={aptRunWait}
                 modelLoading={aptNow?.id === "apt-model" || wallsNow?.id === "walls-model"}
@@ -1547,7 +1558,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
                 Edit apartment outlines
               </button>
             )}
-            {optPick?.kind === "subdivision" && (
+            {optPick?.kind === "subdivision" && optOnPlan && (
               <FloorCut floor={floorShown} n={nFloors} shapes={b.building.shapes} offset={stackOffset} camera={b.transform}>
                 {(view) => <PlanPreviewLayer tree={tr.tree} id={optPick.id} transform={view} offset={stackOffset} colour={(t) => typeColour(settings, { typeName: t })} />}
               </FloorCut>
@@ -1709,5 +1720,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
 /** The column of the tree of variants a step opens it at (the tree's steps keep their numbers: 1 a building version,
  *  2 a subdivision, 3 interiors, 4 structure; studio/tree.ts). */
 const TREE_STEP_OF: Record<Step, number> = { building: 1, apartments: 2, interiors: 3, structure: 4 };
+
+/** No interiors: a floor plan previewed in 3D (Options) has none yet. */
+const NO_DESIGNS: Record<string, AptDesigns> = {};
 
 /** The tree of variants open in place of the plan (as `treeOpen` in App, for the Esc of building mode). */
