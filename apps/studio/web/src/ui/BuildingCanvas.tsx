@@ -30,8 +30,9 @@ import { floorStackOffset } from "../building/her";
 import { frameOf } from "../studio/frame";
 import { cellPx, detailOf } from "../studio/canvasDraw";
 import { PANEL_M } from "../studio/walls";
-import { hatchSpan } from "../studio/runStage";
-import type { ViewerTransform } from "../building/herCanvas";
+import { trialFloors, trialTag } from "../studio/floorTrial";
+import { useFloorTrial } from "./useFloorTrial";
+import type { FloorLayout } from "../building/her";
 import type { XY } from "../design/model";
 import type { CSSProperties } from "react";
 import { CanvasFoot } from "@spatialtimber/ui";
@@ -39,7 +40,7 @@ import { FOOT_PX, footDrawn, setCanvasHost } from "./canvasHost";
 import { LEVEL_NAME, ZOOM_STEP, pxPerM, zoomAt } from "../studio/canvasNav";
 import { FullScreenButton } from "./FullScreen";
 
-function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, shown, chosen = null, inUseFirst = false, chosenId = null, siteKey = "", start3d = false, say, v3: outer, readOnly = false, floor = null, standIn = null, meta = null }: { readOnly?: boolean; s: Building; shown: Shown | null; chosen?: ChosenSubdivision | null; inUseFirst?: boolean; chosenId?: string | null; siteKey?: string; start3d?: boolean; say?: (msg: string) => void; v3?: SiteView; hidden?: boolean; plain?: boolean; browse?: boolean; floor?: FloorShown | null; standIn?: { fraction: number } | null; meta?: string | null }) {
+function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, shown, chosen = null, inUseFirst = false, chosenId = null, siteKey = "", start3d = false, say, v3: outer, readOnly = false, floor = null, meta = null }: { readOnly?: boolean; s: Building; shown: Shown | null; chosen?: ChosenSubdivision | null; inUseFirst?: boolean; chosenId?: string | null; siteKey?: string; start3d?: boolean; say?: (msg: string) => void; v3?: SiteView; hidden?: boolean; plain?: boolean; browse?: boolean; floor?: FloorShown | null; meta?: string | null }) {
   // the plan fades in once per page, not at every step (R25, H284)
   const [reveal] = useState(() => revealOnce("plan", "st-reveal d3"));
   const b = s.building;
@@ -57,9 +58,18 @@ function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, 
   const opt = inUseFirst || plain || !browse ? null : s.browsing;
   // her layouts with every unit in its type's colour of the settings (H087): the option browsed, else the one in use
   const S = useSettings();
-  const floors = inUseFirst || plain || !browse ? undefined : s.browseLayout?.floors;
-  const inUse = useMemo(() => (!floors && chosen ? floorLayoutsOf(chosen, b.types) : null), [floors, chosen, b.types]);
-  const coloured = useMemo(() => (floors ? layoutsColoured(floors, S) : inUse ? layoutsColoured(inUse, S) : null), [floors, inUse, S]);
+  // While the generator places (`s.solving`), the real candidates as the Apartment Mix shows them (studio/floorTrial.ts):
+  // every floor carries the candidate placed last for it, drawn by her canvas as an option's floor is; a floor without
+  // one yet, or a second worker that gives nothing, is the bare slab
+  const trial = useFloorTrial(!hidden && s.solving, { inputs: s.prepared.inputs, combos: s.prepared.combos, coreCount: s.prepared.activeCores.length }, s.progress, b.program.floors);
+  const trialLayouts = useMemo(() => (trial ? trialFloors(trial, b.program.floors) : null), [trial, b.program.floors]);
+  const floors = trialLayouts || inUseFirst || plain || !browse ? undefined : s.browseLayout?.floors;
+  const inUse = useMemo(() => (!trialLayouts && !floors && chosen ? floorLayoutsOf(chosen, b.types) : null), [trialLayouts, floors, chosen, b.types]);
+  const coloured = useMemo(
+    // her canvas reads a floor without a layout as a bare floor (`floorLayouts?.[floor]`): the holes of a trial stay holes
+    () => (trialLayouts ? (trialLayouts.map((l) => (l ? layoutsColoured([l], S)[0] : undefined)) as FloorLayout[]) : floors ? layoutsColoured(floors, S) : inUse ? layoutsColoured(inUse, S) : null),
+    [trialLayouts, floors, inUse, S],
+  );
   const ver = shown ? `Building ${shown.version}` : "Building";
   // the building's overall length and depth as Apartments and Walls draw them (R45, H302; ui/PlanMarks.tsx): her own are
   // switched off (styles/studio.css `.sn-plan-dims`)
@@ -107,6 +117,25 @@ function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, 
     hide: () => false,
     move: (i) => `translate(0px, ${(offset * (i - sel.pose.f)).toFixed(3)}px)`,
   } : null);
+  // a floor's new candidate fades in briefly (styles/runstage.css `.sn-rs-cand`; no fade with reduced motion): her
+  // canvas keeps the floor's group, so the class is set again on the floors whose candidate changed
+  const candSeen = useRef<number[]>([]);
+  useLayoutEffect(() => {
+    if (!trial) {
+      candSeen.current = [];
+      return;
+    }
+    host.current?.querySelectorAll<SVGGElement>("svg.viewer-grid > g.floor").forEach((g, i) => {
+      const f = one !== null ? one : i;
+      const n = trial.cands[f]?.n ?? 0;
+      const el = g.querySelector<SVGGElement>(".units-layer");
+      if (!el || !n || candSeen.current[f] === n) return;
+      el.classList.remove("sn-rs-cand");
+      void el.getBoundingClientRect();
+      el.classList.add("sn-rs-cand");
+    });
+    candSeen.current = trial.cands.map((c) => c?.n ?? 0);
+  }, [trial, one]);
   // H326 round 2: the map keeps its labels off the roof and the outlines, and leaves the floors stacked below the first
   const keepOut = useMemo((): KeepOut => {
     const ys = b.shapes.flatMap((x) => x.points.map((q) => q.y));
@@ -176,17 +205,18 @@ function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, 
         <PlanOverlay transform={s.transform}>
           {(u, width) => <DimsSvg dims={placedOverall(overallDimLines(contours, drawnFloors, offset, planDimOff(outerOff, hasFrame, detailOf(cellPx(s.transform.metresAcross, width), null, S.zoom), u), u), u, roofLabelBoxes(b.site, u))} u={u} className="dz-overall-dims" />}
         </PlanOverlay>
-        {/* H352: while she places, the slab with its cores under a clay hatch that grows with her own percent (a stand-in:
-            she sends no plans while placing, so nothing of a floor plan is drawn) */}
-        {standIn && <FloorStandIn transform={s.transform} contours={contours} cores={ofKind("core")} standIn={standIn} />}
         {b.site && <RoofGuide site={b.site} transform={s.transform} />}
         {!planOff && plain && !readOnly && <SelectionBar s={s} transform={s.transform} onFind={v3.search} onGrid={v3.grid} />}
         {!outer && <SiteLayer v={v3} s={s} onPicked={say} />}
 
         {!planOff && <div className="sd-meta">
           <span className="e">{opt ? `Options of ${ver.toLowerCase()}` : s.locked && !shown?.edit ? `${ver}, fixed` : shown?.edit === "new" && !readOnly ? `${ver}: a change starts a new version` : ver}</span>
-          <span className="t">
-            {opt && meta
+          <span className={`t${s.solving || (opt && meta) ? " sn-rs-tag" : ""}`}>
+            {trial
+              ? trialTag(trial, one)
+              : s.solving
+              ? "generating the floor plans"
+              : opt && meta
               ? meta
               : opt
               ? `${opt.key} · ${s.ranking === "none" || s.ranking === "failed" ? "option" : "rank"} ${s.optionIndex + 1} of ${s.options.length}${s.ranking === "scoring" ? " (ranking ...)" : ""}`
@@ -258,36 +288,3 @@ function inside(ring: readonly (readonly [number, number])[], x: number, y: numb
 // kept mounted under the design canvas in Apartments and Walls (R25, H294; studio/still.ts `planLayers`), and not drawn
 // again while it stays hidden; shown again, it draws once with the props of the moment
 export const BuildingCanvas = memo(BuildingCanvasDrawn, (a, b) => !!a.hidden && !!b.hidden);
-
-/** The stand-in of Floor while she places (H352, studio/runStage.ts `floorStage`, `hatchSpan`): the building's slab (its
- *  contours less its cores) hatched in clay from its left edge up to her percent, with the moving edge marked. */
-function FloorStandIn({ transform, contours, cores, standIn }: { transform: ViewerTransform; contours: XY[][]; cores: XY[][]; standIn: { fraction: number } }) {
-  const xs = contours.flatMap((r) => r.map((q) => q[0]));
-  const ys = contours.flatMap((r) => r.map((q) => q[1]));
-  if (!xs.length) return null;
-  const box = { minX: Math.min(...xs), maxX: Math.max(...xs) };
-  const [x0, x1] = hatchSpan(box, standIn.fraction);
-  const y0 = Math.min(...ys);
-  const y1 = Math.max(...ys);
-  const ring = (r: XY[]) => `M${r.map((q) => `${q[0]} ${q[1]}`).join("L")}Z`;
-  const d = [...contours, ...cores].map(ring).join("");
-  return (
-    <PlanOverlay transform={transform} className="sn-rs-hatch-layer">
-      {(u) => (
-        <>
-          <defs>
-            <pattern id="sn-rs-hatch-p" patternUnits="userSpaceOnUse" width={u(9)} height={u(9)} patternTransform="rotate(45)">
-              <line x1={0} y1={0} x2={0} y2={u(9)} className="ln" strokeWidth={u(2.6)} />
-            </pattern>
-            <clipPath id="sn-rs-hatch-c">
-              <rect x={x0} y={y0 - 1} width={Math.max(0, x1 - x0)} height={y1 - y0 + 2} />
-            </clipPath>
-          </defs>
-          <path d={d} className="sn-rs-slab" fillRule="evenodd" strokeWidth={u(1.2)} />
-          <path d={d} className="sn-rs-hatch" fill="url(#sn-rs-hatch-p)" fillRule="evenodd" clipPath="url(#sn-rs-hatch-c)" />
-          {x1 > x0 && <line x1={x1} y1={y0} x2={x1} y2={y1} className="sn-rs-edge" strokeWidth={u(2)} />}
-        </>
-      )}
-    </PlanOverlay>
-  );
-}

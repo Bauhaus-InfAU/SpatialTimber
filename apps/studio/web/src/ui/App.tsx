@@ -111,20 +111,10 @@ import { useTree } from "./useTree";
 import { columnOf } from "../studio/tree";
 import { nowWords, useRun } from "./useRun";
 // what the canvas shows while a step of a Run works (T028, H352)
-import { TICK_MS, aptWait, apartmentsStage, floorStage, herDuringFloor, scoreCount, stripOf, wallsStage, withDesigning, withElapsed } from "../studio/runStage";
+import { TICK_MS, aptWait, apartmentsStage, floorStage, herDuringFloor, scoreCount, wallsStage, withDesigning, withElapsed } from "../studio/runStage";
 import type { FillProgress } from "../studio/runStage";
-import { FloorStrip } from "./FloorStrip";
 // H371 (the architect's pick C): the canvas flips through the options as they are scored, then rests on the best
-import { FLIP_MS, IDLE_FLIPS, REST_MS, bestWhy, flipCard, leaderNext, nextFlip } from "../studio/scoringLive";
-import { FloorFlip } from "./FloorFlip";
-/** H352's measurement switch: `localStorage["sn-rs-nostrip"] = "1"` leaves the strip out (to time the ranking without it). */
-const NO_STRIP = (() => {
-  try {
-    return globalThis.localStorage?.getItem("sn-rs-nostrip") === "1";
-  } catch {
-    return false;
-  }
-})();
+import { FLIP_MS, IDLE_FLIPS, REST_MS, bestWhy, flipTag, leaderNext, nextFlip, scoredWords } from "../studio/scoringLive";
 import type { RunNow } from "./useRun";
 import type { ChosenSubdivision, OptionRef } from "../building/subdivision";
 import type { AptDesigns } from "../studio/contract";
@@ -982,9 +972,10 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const keptRows = useMemo(() => floorRows(b.options, b.scores), [b.options, b.scores]);
   const ranked = useMemo(() => rankFloor(keptRows, pipe.settings.floor.mix), [keptRows, pipe.settings.floor.mix]);
   // H371 (the architect's pick C, replaces H352's "the first by the shares now"): while a Run's Floor scores the options her
-  // canvas flips to the newest option scored every FLIP_MS (studio/scoringLive.ts `nextFlip`), each with its numbers on
-  // the card; when every score is in (all, or the first certain under the server's weights) it rests REST_MS on the best
-  // with why, and the run waits for the rest (RunNow.ranking) before it takes it
+  // canvas flips through the options scored, one every FLIP_MS (studio/scoringLive.ts `nextFlip`), named by the tag in
+  // the plan (`flipTag`; nothing is drawn over the plan); when every score is in (all, or the first certain under the
+  // server's weights) it rests REST_MS on the best with why, and the run waits for the rest (RunNow.ranking) before it
+  // takes it
   const finalNow = b.ranking === "ranked" || (b.ranking === "best" && sameMix(pipe.settings.floor.mix, DEFAULT_PIPELINE.floor.mix));
   const flipping = floorNow?.id === "floor-rank" && !resting && !finalNow && !!b.live;
   const liveRef = useRef(b.live);
@@ -1036,9 +1027,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firstRanked, b.options]);
   const flipShown = floorNow?.id === "floor-rank" && firstRanked && (flipKey || restHere) ? firstRanked : null;
-  const rankOf = (k: string) => (b.scores.size && b.scores.has(k) ? ranked.order.indexOf(k) + 1 || null : null);
-  const scoredCount = b.live ? (b.live.answered ? `scored ${b.options.length} of ${b.options.length}${fScored.pending ? `, structure ${fScored.structure} of ${b.options.length}` : ""}` : `scored ${b.live.counts.shape || b.live.counts.furnishable || b.live.counts.briefs} of ${b.live.total}`) : "";
-  const flipCardNow = flipShown ? flipCard(flipShown, b.live, b.scores.get(flipShown), b.options.length, rankOf(flipShown)) : null;
+  const scoredCount = scoredWords(b.live, b.options.length, fScored);
   const inUseKey = curRef?.key ?? null;
   const keptHere = !!inUseKey && ranked.order.includes(inUseKey) ? ranked.order.length : 0;
   const floorStale = !!opened && floorOutOfDate(opened.buildings, opened.subdivisions, opened.current, opened.buildingInUse);
@@ -1181,8 +1170,9 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const inDesign = !!running && ((running.step === "apartments" && !b.options.length) || (running.step === "interiors" && !Object.keys(live?.designs ?? {}).length && inUse.size === 0));
   const inPlans = planLayers(design, !!opened?.subdivision, outline.on, runShown);
   // a generated floor plan previewed or picked in Options shows on her canvas; the design canvas stays in its box,
-  // hidden by its class (H294: never swapped)
-  const plans = optPick?.kind === "option" ? { ...inPlans, her: { on: true }, design: inPlans.design ? { on: false } : null } : inPlans;
+  // hidden by its class (H294: never swapped). So does a running Floor, over a design in use too: the candidates she
+  // places, then the options as they are scored, are drawn by her canvas (ui/useFloorTrial.ts, studio/scoringLive.ts)
+  const plans = optPick?.kind === "option" || floorNow ? { ...inPlans, her: { on: true }, design: inPlans.design ? { on: false } : null } : inPlans;
   const briefCount = knowledge.view?.files?.criteria?.counts.ticked ?? null;
   // the numbers of the interiors in use recorded once for their variant, when the building's measures are complete
   // (H294; studio/variantRecord.ts; the server keeps the first record and checks the designs are the variant's)
@@ -1486,9 +1476,9 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
             {siteView.mounted && <div className={`sn-scene${sceneHidden(shownView) ? " sn-off" : ""}`}><SiteLayer v={siteView} s={b} onFind={findBuilding} onPicked={p.say} step={step} editing={!!layer} citySite={step === "building" ? null : citySiteOf(opened.buildings)} design={opened.current ? `${opened.current}: ${aptIds.length} apartments${inUse.size ? `, ${inUse.size} with an interior` : ""}` : null} /></div>}
             {/* one plan across the four steps (R25, H294; studio/still.ts): both canvases stay mounted in one box, a step shows one */}
             <div ref={stackRef} className="sn-stack" onDoubleClick={outline.onDoubleClick} onPointerDownCapture={(e) => (downAt.current = { x: e.clientX, y: e.clientY })} onClickCapture={planClick}>
-              {/* H352: while she places her canvas draws no floor plan (none exists yet), only the slab under the stand-in;
-                  while the options are scored, the first of them (studio/runStage.ts herDuringFloor) */}
-              <BuildingCanvas hidden={!plans.her.on} meta={flipShown ? (restHere ? `${flipShown} · the best of ${b.options.length}` : `${flipShown} · ${scoredCount}`) : null} plain={step === "building" && !floorShow.option} readOnly={hasOutline} browse={herPreview || floorShow.option} s={b} shown={shown} chosen={floorShow.inUse ? ((herPreview && !outline.showInUse) || step === "building" ? null : opened.subdivision) : null} inUseFirst={floorShow.inUse && outline.showInUse} chosenId={opened.current} v3={siteView} say={p.say} floor={floorShown} standIn={floorNow?.id === "floor-place" ? { fraction: floorNow.fraction ?? 0 } : null} />
+              {/* while she places her canvas draws her candidates (ui/useFloorTrial.ts), neither the plan in use nor an option;
+                  while the options are scored, the option of the flip (studio/runStage.ts herDuringFloor) */}
+              <BuildingCanvas hidden={!plans.her.on} meta={flipShown ? flipTag(flipShown, scoredCount, restHere ? { of: b.options.length, why: bestWhy(restHere.key, b.scores, ranked.order, ranked.points, false) } : null) : null} plain={step === "building" && !floorShow.option} readOnly={hasOutline} browse={herPreview || floorShow.option} s={b} shown={shown} chosen={floorShow.inUse ? ((herPreview && !outline.showInUse) || step === "building" ? null : opened.subdivision) : null} inUseFirst={floorShow.inUse && outline.showInUse} chosenId={opened.current} v3={siteView} say={p.say} floor={floorShown} />
             {plans.design && opened.subdivision && (
               <DesignCanvas
                 hidden={!plans.design.on}
@@ -1576,9 +1566,6 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
             {/* D3 round 1 (Q5): while a run goes its status is in the step bar only; the plan keeps the hatch of a
                 design being made, without words over it */}
             {inDesign && !stageNow && <div className="sn-indesign" aria-hidden="true" />}
-            {/* H352: while Floor's options are scored the strip of them */}
-            {flipCardNow && view === "plan" && <FloorFlip card={flipCardNow} mode={restHere ? "best" : "scoring"} count={scoredCount} why={restHere ? restHere.why : null} taking={!!restHere?.over} />}
-            {floorNow?.id === "floor-rank" && view === "plan" && !NO_STRIP && <FloorStrip catalog={b.catalog} options={b.options} items={stripOf(ranked.order, b.scores)} words={floorNow.words} />}
             <div
               ref={talkRoom}
               className={`sn-talk${talkOpen ? " open" : ""}${running ? " running" : ""}`}

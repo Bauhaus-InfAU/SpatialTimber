@@ -22,3 +22,12 @@ export { DEFAULT_PROGRAM, DEFAULT_TYPES, GRID_STEP, TYPE_PALETTE } from "../../.
 export { effectiveWallFactor } from "../../../../../engines/apartment-mix/apartment-mix-app/src/walls";
 export { corridorAllowancePerFloor } from "../../../../../engines/apartment-mix/apartment-mix-app/src/middleCorridor";
 export type { FloorLayout, PlacedUnit } from "../../../../../engines/apartment-mix/apartment-mix-app/src/layout";
+// what the plan needs to show her candidates while she places (building/floorPreview.ts): the parts her
+// buildRankedCatalog deals its candidates with
+export { createCatalog } from "../../../../../engines/apartment-mix/apartment-mix-app/src/catalog";
+export type { ComboUnit } from "../../../../../engines/apartment-mix/apartment-mix-app/src/combinations";
+export { MIN_UNIT_SPAN } from "../../../../../engines/apartment-mix/apartment-mix-app/src/layout";
+export { wingDepth } from "../../../../../engines/apartment-mix/apartment-mix-app/src/lshape";
+export { CANDIDATES, ENGINES, buildVariantSpace, floorSpec } from "../../../../../engines/apartment-mix/apartment-mix-app/src/variants";
+export type { Engine, Grouping } from "../../../../../engines/apartment-mix/apartment-mix-app/src/variants";
+export { wallFactorFor } from "../../../../../engines/apartment-mix/apartment-mix-app/src/walls";
