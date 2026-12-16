@@ -54,7 +54,9 @@ export interface OutlineInfo {
   stretched: number | null; stretched_by_type: Record<AptType, number | null>; stretched_error: string | null;
   stretched_items: StretchItem[];
 }
-export interface StretchItem { id: string; drawing: string; type: AptType; furn: number | null; area: number; dx: number; dy: number; placed: { rid: string; plan: Plan } }
+export interface StretchItem { id: string; drawing: string; type: AptType; furn: number | null; area: number; dx: number; dy: number; t?: number; placed: { rid: string; plan: Plan } }
+/** One chosen interior fitted to the outline (POST /api/fit): as drawn (same), stretched by whole bands, or not (reason). */
+export interface FitResult { ok: boolean; drawing: string; type: AptType; reason?: string; fit?: "same" | "stretched"; rid?: string; job?: string; plan?: Plan; dx?: number; dy?: number; t?: number | null }
 export interface Found { id: string; drawing: string; sym: string; furn: number | null; meets: boolean; valid: boolean | null; failed: string[]; stored: number | null; plan: Plan; fit?: "same" | "stretched"; dx?: number; dy?: number }
 export interface SearchView { id: string; state: "queued" | "running" | "done" | "failed"; designs: number; seconds: number; progress: number; error: string | null; results: Found[]; stretched_results?: Found[] }
 
@@ -70,6 +72,7 @@ export const api = {
   furniture: (id: string) => fetch(`/api/furniture/${id}`).then((r) => j<Furniture>(r)),
   measures: (id: string) => fetch(`/api/measures/${id}`).then((r) => j<MeasureDetail>(r)),
   outline: (o: OutlineReq, signal?: AbortSignal) => fetch("/api/outline", { method: "POST", body: JSON.stringify(o), signal }).then((r) => j<OutlineInfo>(r)),
+  fit: (o: OutlineReq & { drawing: string; t?: number | null }, signal?: AbortSignal) => fetch("/api/fit", { method: "POST", body: JSON.stringify(o), signal }).then((r) => j<FitResult>(r)),
   search: (o: OutlineReq) => fetch("/api/search", { method: "POST", body: JSON.stringify(o) }).then((r) => j<SearchView>(r)),
   searchFurniture: (job: string, id: string) => fetch(`/api/search/${job}/furniture/${id}`).then((r) => j<Furniture>(r)),
   searchState: (id: string) => fetch(`/api/search/${id}`).then((r) => j<SearchView>(r)),

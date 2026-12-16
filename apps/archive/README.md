@@ -53,6 +53,7 @@ All JSON, on 127.0.0.1:8771. Plans are in metres with y up.
 | `GET /api/furniture/<id>` | its furniture: the Furnisher run on the stored plan |
 | `GET /api/measures/<id>` | what the plan draws for each measure: daylight per cell, access routes, shafts, wet rooms, kitchens |
 | `POST /api/outline` | `{points, kinds, entrance, type}`: the outline's check and the interiors with the same outline, at once |
+| `POST /api/fit` | the same body plus `drawing` and `t`: that interior fitted to the outline (as drawn, stretched by whole bands, or not with a reason) |
 | `POST /api/search` | the same body: starts the engine's search, gives `{id, state}` |
 | `GET /api/search/<id>` | its state, progress and, when done, the placed and judged plans, best first |
 | `GET /api/search/<id>/furniture/<result>` | the furniture of one placed result |

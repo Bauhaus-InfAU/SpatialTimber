@@ -14,6 +14,8 @@ import uuid
 from data import G, TYPES, plan_of
 
 KINDS = ("facade", "party", "corridor", "core")
+# the engine's mirror of a placement as the stretch index's variant (`stretch.sym`: bit 1 mirror x, bit 2 mirror y)
+SYM_T = {"id": 0, "mx": 1, "my": 2, "mxy": 3}
 
 
 class OutlineError(ValueError):
@@ -266,7 +268,7 @@ class Stretched:
             placed[pl["rid"]] = (brief, pl["plan"])
             items.append({"id": pl["rid"], "drawing": m["iid"], "type": brief["apartment_type"],
                           "furn": row["furn"] if row else m.get("src_furn"), "area": round(cells * G * G, 2),
-                          "dx": pl["dx"], "dy": pl["dy"],
+                          "dx": pl["dx"], "dy": pl["dy"], "t": m["t"],
                           "placed": {"rid": pl["rid"], "plan": drawing_of(t, brief, pl["plan"], None)}})
         return items, placed
 
@@ -349,6 +351,54 @@ class Searches:
                 "stretched_error": None if self.stretched is None else self.stretched.error,
                 "items": [{"id": r["id"], "type": r["type"], "furn": r["furn"], "area": r["area"], "placed": placed.get(r["id"])}
                           for r in mine]}
+
+    def fit(self, o: dict) -> dict:
+        """One chosen interior (`o["drawing"]`) fitted to the outline `o` at once, so the page can follow it while the
+        visitor changes the outline: as drawn when the outline is its own (placed by the engine, its entrance in the
+        zone), else stretched by whole bands when the stretch index finds that certain on every plan rule (the variant
+        `o["t"]` kept when it still fits, so the plan does not flip). {ok, fit, rid, job, plan, dx, dy, t} or {ok: false,
+        reason}. The placement is kept as a job of its own so the furniture route serves it."""
+        import hashlib
+        import json
+        from stc.floorplan import reuse as RU
+        iid = str(o.get("drawing") or "")
+        row = next((r for r in self.archive.rows if r["id"] == iid), None)
+        if row is None:
+            raise OutlineError(f"no interior {iid!r} in the archive")
+        brief = brief_of(dict(o, type=row["type"]))
+        t = target(brief)
+        jid = "f" + hashlib.sha1(json.dumps([brief, iid], sort_keys=True).encode()).hexdigest()[:12]
+        got = None
+        if row["outline"] == t["key"]:
+            with self.memo_lock:
+                pl = RU.placements(brief, conditions={"sources": ["archive"], "fit": "outline"}, memo=self.memo, only={iid})
+            pl = [e for e in pl if (e.get("design") or {}).get("drawing") == iid]
+            has_door = lambda e: any(x.get("from") == "entrance" for x in e["plan"].get("doors") or [])
+            pl.sort(key=lambda e: not has_door(e))
+            if pl:
+                rec = self.archive.records.get(iid) or {}
+                furn = {"rooms": {r.get("char"): ((r.get("furn2") or {}).get("score") if isinstance(r.get("furn2"), dict) else None)
+                                  for r in ((rec.get("meas") or {}).get("rooms") or [])}}
+                got = {"fit": "same", "rid": pl[0]["id"], "raw": pl[0]["plan"], "plan": drawing_of(t, brief, pl[0]["plan"], furn),
+                       "dx": 0.0, "dy": 0.0, "t": SYM_T.get(pl[0].get("sym"))}
+        elif self.stretched is not None:
+            ms = [m for m in (self.stretched.matches(brief, row["type"]) or []) if m["iid"] == iid]
+            if ms:
+                m = next((m for m in ms if o.get("t") is not None and m["t"] == o.get("t")), ms[0])
+                pl = self.stretched.placed(brief, m)
+                got = {"fit": "stretched", "rid": pl["rid"], "raw": pl["plan"], "plan": drawing_of(t, brief, pl["plan"], None),
+                       "dx": pl["dx"], "dy": pl["dy"], "t": m["t"]}
+        if got is None:
+            why = ("the stretch index is still loading" if self.stretched is not None and self.stretched.ix is None
+                   else "it cannot be stretched to this outline by whole bands without breaking a plan rule")
+            return {"ok": False, "drawing": iid, "type": row["type"], "reason": why}
+        job = {"id": jid, "state": "done", "started": time.time(), "ended": time.time(), "designs": 1, "results": [],
+               "error": None, "estimate_s": 0, "counts": None, "placed": {got["rid"]: (brief, got.pop("raw"))}}
+        with self.lock:
+            for k in [k for k, j in self.jobs.items() if k.startswith("f") and time.time() - j["started"] > 600]:
+                del self.jobs[k]
+            self.jobs[jid] = job
+        return {"ok": True, "drawing": iid, "type": row["type"], "job": jid, **got}
 
     def start(self, o: dict) -> dict:
         brief = brief_of(o)

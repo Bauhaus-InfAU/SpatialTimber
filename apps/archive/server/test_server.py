@@ -105,6 +105,39 @@ class ServerTest(unittest.TestCase):
         self.assertGreaterEqual(o["same_type"], 1)
         self.assertGreaterEqual(o["same"], o["same_type"])
 
+    def test_fit_follows_the_outline(self):
+        """A picked interior fitted to a changed outline: as drawn on its own outline, stretched by whole bands on a
+        wider one (the same rooms, each wider), refused with a reason when no stretch fits."""
+        for _ in range(60):   # the stretch index loads on a thread at start
+            code, o = self.call("/api/outline", RECT)
+            if o.get("stretched") is not None or o.get("stretched_error"):
+                break
+            time.sleep(1)
+        self.assertEqual(code, 200)
+        if o.get("stretched_error"):
+            self.skipTest(f"no stretch index: {o['stretched_error']}")
+        same = o["items"][0]["id"]
+        code, f = self.call("/api/fit", dict(RECT, drawing=same))
+        self.assertEqual(code, 200)
+        self.assertTrue(f["ok"], f)
+        self.assertEqual(f["fit"], "same")
+        wide = dict(RECT, points=[[0, 0], [11.875, 0], [11.875, 7.5], [0, 7.5]], entrance={"seg": 2, "t0": 5.0, "t1": 8.75})
+        st = o["stretched_items"][0]
+        code, a = self.call("/api/fit", dict(RECT, drawing=st["drawing"], t=st.get("t")))
+        code2, b = self.call("/api/fit", dict(wide, drawing=st["drawing"], t=a.get("t")))
+        self.assertEqual((code, code2), (200, 200))
+        if b["ok"]:   # one band wider: the same rooms, the plan 0.625 m wider
+            self.assertEqual(b["fit"], "stretched")
+            self.assertEqual([r["id"] for r in a["plan"]["rooms"]], [r["id"] for r in b["plan"]["rooms"]])
+            self.assertAlmostEqual(b["plan"]["w"] - a["plan"]["w"], 0.625, places=3)
+            self.assertEqual(self.call(f"/api/search/{b['job']}/furniture/nope")[0], 404)
+        far = dict(RECT, points=[[0, 0], [20, 0], [20, 7.5], [0, 7.5]], entrance={"seg": 2, "t0": 5.0, "t1": 8.75})
+        code, c = self.call("/api/fit", dict(far, drawing=st["drawing"]))
+        self.assertEqual(code, 200)
+        self.assertFalse(c["ok"])
+        self.assertTrue(c["reason"])
+        self.assertEqual(self.call("/api/fit", dict(RECT, drawing="nope"))[0], 400)
+
     def test_bad_requests(self):
         self.assertEqual(self.call("/api/outline", {"points": [[0, 0], [1, 0], [1, 1]]})[0], 400)
         self.assertEqual(self.call("/api/interior/nope")[0], 404)
