@@ -180,7 +180,7 @@ export function App() {
       startOverAsk={dirty ? `Back to the first outline: ${designs.length ? `the ${designs.length} designs drawn and the outline you drew are` : "the outline you drew is"} cleared.` : undefined}
       left2Title="Designs" left2Badge={String(valid)} left2Width={400}
       left2={<DesignsPanel designs={designs} runs={runs} order={order} mode={mode} sort={sort} setSort={setSort} sel={follow ? null : sel} pick={pick} measure={measure} brush={brush} drawing={view?.drawing ?? null} />}
-      rightTitle="Performance" rightBadge={picked && !follow ? `#${picked.n}` : undefined}
+      rightTitle="Selected design" rightBadge={picked && !follow ? `#${picked.n}` : undefined}
       right={<PerfPanel d={follow ? null : picked} mode={mode} rows={rows} stale={stale} pinned={pinned} setPinned={setPinned} setPreview={setPreview} following={follow && !!running} hl={hl} setHl={setHl}
         range={range} setRange={setRange} extra={pinned && mode === "processed" ? sessionSeries(order, pinned) : undefined} />}>
       <Stage outline={outline} setOutline={setOutline} gen={gen} setGen={setGen} view={view} running={running}
@@ -241,9 +241,9 @@ function PerfPanel({ d, mode, rows, stale, pinned, setPinned, setPreview, follow
     <div className="st-ar-right">
       <div className="st-ar-head"><span className="st-ar-headnote st-ar-headnote--ink">{d.type} · {(p?.area ?? 0).toFixed(0)} m² · #{d.n} · run {d.run}</span></div>
       <p className="st-ar-note lg-times">Drawn by the model in {d.sample_s.toFixed(1)} s{d.processed?.seconds != null ? `, processed in ${d.processed.seconds.toFixed(1)} s` : ""}{d.processed?.furnish_s != null ? `, furnished in ${d.processed.furnish_s.toFixed(1)} s` : ""}.</p>
-      {p ? <><Section look="label" fold title="Where the area goes" tag="one square = 1 m²" summary={`${p.rooms.length} rooms · ${(p.area ?? 0).toFixed(0)} m²`}><RoomWaffle plan={p} highlight={hl} onHighlight={setHl} /></Section><div className="st-ar-rule" /></> : null}
+      {p ? <><Section look="label" fold title="Where the area goes" note="One square is 1 m²." summary={`${p.rooms.length} rooms · ${(p.area ?? 0).toFixed(0)} m²`}><RoomWaffle plan={p} highlight={hl} onHighlight={setHl} /></Section><div className="st-ar-rule" /></> : null}
       {mode === "processed" && v?.valid && v.row ? <>
-        <Section look="label" fold title="Performance" tag={rows === null ? "the archive's interiors are loading" : rows.length ? `vs. all ${rows.length} ${d.type} of the archive · pick one to colour the plans` : "pick one to colour the plans"}
+        <Section look="label" fold title="Performance" note={rows === null ? "The archive's interiors are loading. Pick one to colour the plans." : rows.length ? `Against all ${rows.length} ${d.type} of the archive. Pick one to colour the plans.` : "Pick one to colour the plans."}
           summary={pinned ? `plans coloured by ${(MEASURES.find((m) => m.id === pinned)?.label ?? pinned).toLowerCase()}` : `${MEASURES.filter((m) => m.perf).length} measures`}>
         {rows !== null && !rows.length ? <p className="st-ar-note lg-noarchive">Comparison with the archive not available: its measured interiors have not been prepared on this machine. The bars show the design on its own scale.</p>
           : stale ? <p className="st-ar-note">Compared with the archive as last measured; it has changed since.</p> : null}
