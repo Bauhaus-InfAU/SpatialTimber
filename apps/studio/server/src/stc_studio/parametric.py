@@ -14,7 +14,8 @@ What it gives (`stc.floorplan.stretch_index` does the checking, `stc.floorplan.s
   archive steps, only when the source is "stretched" (IN115: the default; "archive" is the switch), only for an
   apartment with fewer than `ENOUGH` complying layouts, only from a list that is ready (never computed in the run:
   a missing list makes the apartment archive-only, with a note), certain matches first, each built and judged in full
-  on the fill's pool, until `ENOUGH` or the run's budget (`BUDGET`: 10 % of the run so far).
+  on the fill's pool, until the apartment has `TOP_UP` (three) or its list, at most
+  `MAX_BUILT`, is through. `BUDGET` (10 % of the run so far) is only reported (`budget_s`), it holds nothing.
 - Work on the fill's kept pool (`candidates._executor`), never waited for by the fill: the index is built after an
   archive change or at the server's start when missing (`ensure_index`); a run's lists are computed at the start of
   Apartments in parallel with the archive judging (`prefetch`, ready before the choosing stage); Floor's options are
@@ -47,6 +48,7 @@ BATCH_COST_S = 2.0                       # the estimated wall time of measuring 
 FIT = "stretched"
 LISTS_KEPT = 20_000
 AUTO_ENV = "STC_STRETCH_AUTO"            # "0": no background work starts by itself (tests)
+LIST_WAIT_S = 30.0                       # a run's last apartment waits this long at most for lists not ready yet
 RUN_IDLE_S = 300.0                       # a run's clock restarts after this long without a stretched step
 
 _LOCK = threading.RLock()
@@ -673,7 +675,8 @@ def step(p, sid: str, apt: str, res: dict, *, files, zones, home=None, pool=None
     `res["stretched"]` says what it did: {ran, why | (listed, judged, complying, failed, failing, seconds, budget)}.
     An apartment whose list is not ready yet is deferred: a later apartment's step of the same run takes it up when its
     list has arrived (and copies what it adds to the apartments sharing its judging, `note_share`); the run's last
-    apartment takes up every deferred one; one still without a list stays archive-only with a note. Nothing waits."""
+    apartment takes up every deferred one, after waiting at most `LIST_WAIT_S` for their lists (`_wait_lists`); one
+    still without a list stays archive-only with a note. Nothing else waits."""
     if source_of(p, source) != "stretched":
         res["stretched"] = {"ran": False, "why": "the source is archive only"}
         return res
@@ -691,6 +694,8 @@ def step(p, sid: str, apt: str, res: dict, *, files, zones, home=None, pool=None
         defer.append((apt, res, brief))
     else:
         _step(p, sid, apt, res, brief, lst, clock, **kw)
+    if last and defer:                      # a fast run ends before its lists: the last apartment waits for them, bounded
+        _wait_lists(p, sid, files=files, zones=zones, home=home, own=own)
     for item in list(defer):                # the deferred apartments whose list has arrived meanwhile
         a, r, b = item
         lst_ = ready_list(p, b, files=files, zones=zones, home=home, own=own)
@@ -705,6 +710,23 @@ def step(p, sid: str, apt: str, res: dict, *, files, zones, home=None, pool=None
         r["stretched"]["deferred"] = True
         _to_shared(p, sid, r, n0)
     return res
+
+
+def _wait_lists(p, sid, *, files, zones, home=None, own=None, timeout: float | None = None) -> bool:
+    """Wait at most `LIST_WAIT_S` for the stretched lists of the run (the index loading from disk, then the lists on
+    the pool); true when they are ready. Called once per run, by its last apartment, when a list was not ready: without
+    it a run of a few seconds ends before its lists and its apartments stay archive-only."""
+    t_end = time.time() + (LIST_WAIT_S if timeout is None else timeout)
+    try:
+        rec = prefetch(p, sid, files=files, zones=zones, home=home, own=own)
+        if rec is None:
+            th = _IX.get("loader")
+            if th is not None and th.is_alive():
+                th.join(max(0.0, t_end - time.time()))
+            rec = prefetch(p, sid, files=files, zones=zones, home=home, own=own)
+        return prefetch_wait(rec, max(0.0, t_end - time.time()))
+    except Exception:   # noqa: BLE001  (no list: the apartment stays archive-only, as before)
+        return False
 
 
 _LINKS: dict = {}           # id(answer of a group's first apartment) -> [(the answer shared with another apartment, its id)]
@@ -781,12 +803,11 @@ def _step(p, sid, apt, res, brief, lst, clock, *, files, zones, home=None, pool=
         C._judge(p, apt, brief, known, files, zones, home, pool, part, seen, target, progress or (lambda a, b: None), say,
                  f"{len(known)} stretched archive interiors, measured before")
         tried += len(known)
-    # 2. the others measured here, in batches, while the run's budget allows
+    # 2. the others measured here, in batches, until the apartment has `TOP_UP` complying layouts (every apartment is
+    #    to offer up to three). No budget holds this: the step runs only for an apartment with fewer, and the share of
+    #    the run it was once given (10 % of the run so far) was less than one batch on a fast run, so lists stayed untried.
     k = 0
     while k < len(rest) and len(part["complying"]) < target:
-        if time.time() - t0 + BATCH_COST_S > allowed:
-            stopped = "budget"
-            break
         pls = rest[k:k + chunk]
         k += chunk
         C._judge(p, apt, brief, pls, files, zones, home, pool, part, seen, target, progress or (lambda a, b: None), say,

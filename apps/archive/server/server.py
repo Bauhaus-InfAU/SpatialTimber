@@ -11,6 +11,7 @@ Routes:
   GET  /api/furniture/<id>          its furniture: the Furnisher run again on the stored plan (cached under .state)
   GET  /api/measures/<id>           what the plan draws for each measure: daylight, walking routes, shafts, wet rooms, kitchen
   POST /api/outline                 the visitor's outline: its check and the interiors with the same outline (at once)
+  POST /api/fit                     one chosen interior fitted to the outline: as drawn, stretched by whole bands, or not
   POST /api/search                  start the engine's search on the outline: {id, state, ...}
   GET  /api/search/<id>             the search's state, progress and, when done, the placed and judged plans
   GET  /api/search/<id>/furniture/<result>   the furniture of one placed result (the Furnisher on the placed plan)
@@ -140,6 +141,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if p == "/api/outline":
                 return self._json(200, self.app.searches.outline(self._body()))
+            if p == "/api/fit":
+                return self._json(200, self.app.searches.fit(self._body()))
             if p == "/api/search":
                 return self._json(200, self.app.searches.start(self._body()))
             if p == "/api/shutdown":
