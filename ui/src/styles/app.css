@@ -1369,3 +1369,6 @@ button.st-row.st-prow { display: grid; grid-template-columns: 18px 128px minmax(
 :where(.st-side-body, .st-bottom-body) .st-sec-body > :is(.st-row, .st-ly-sec, .st-rows):last-child { margin-bottom: -8px; }
 :where(.st-side-body, .st-bottom-body) .st-sec-body > :is(.st-row, .st-ly-sec):last-child, :where(.st-side-body, .st-bottom-body) .st-sec-body > .st-rows:last-child > :last-child { border-radius: 0 0 11px 11px; }
 :where(.st-side-body, .st-bottom-body) .st-sec-body > :is(.st-row, .st-ly-sec):last-child > :is(.st-row-body, .st-ly-body), :where(.st-side-body, .st-bottom-body) .st-sec-body > .st-rows:last-child > :last-child > :is(.st-row-body, .st-ly-body) { border-radius: 0 0 11px 11px; }
+/* the Mix editor as the last thing in a card, ending in its mix row: the row closes the card too (the Mix) */
+:where(.st-side-body, .st-bottom-body) .st-sec-body > .st-mx:last-child:has(> .st-mx-body > .st-row:last-child) { padding-bottom: 0; margin-bottom: -8px; }
+:where(.st-side-body, .st-bottom-body) .st-sec-body > .st-mx:last-child > .st-mx-body > .st-row:last-child, :where(.st-side-body, .st-bottom-body) .st-sec-body > .st-mx:last-child > .st-mx-body > .st-row:last-child > .st-row-body { border-radius: 0 0 11px 11px; }
