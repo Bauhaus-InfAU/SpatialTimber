@@ -1,8 +1,9 @@
 """The golden file of the daylight gradient (H152, D1 of WINDOWS.md; apps/studio/web/tests/daylight.test.ts):
 floors 1 and 2 of the test project (subdivision S2 of the try-out project, the floor of the H151 prototype: open kitchens,
 a separate kitchen, halls, studios, loggias), each designed apartment with the brief its plan was measured on, the plan,
-the drawing the page gets (`stc_studio.designs.drawing_m2`) and the daylight spaces exactly as the tools form them
-(`stc.floorplan.tools.daylight_spaces`: zones out, an open kitchen merged into the room it opens onto, the window model of
+the drawing the page gets (`stc_studio.designs.drawing_m2`) and the light spaces exactly as the tools form them
+(`stc.evals.lightspace.light_spaces` on `stc.floorplan.tools.daylight_spaces`, the spaces of the measure daylight-depth and
+of the Apartment Archive: zones out, an open kitchen merged into the room it opens onto, the window model of
 facade runs of at least 1.25 m, every facade run for a hall, `metrics.visible_distance`), in the world metres of the
 canvas: per space its room (the plan's key), part, cells (world cell indices), windows and the distance of each cell centre
 to the nearest window point it sees (null: none). The building's contour comes along, so the page's own facade rule (a
@@ -41,6 +42,7 @@ def spaces_of(brief: dict, plan: dict) -> list:
     room (the plan's key), part, merged (plan keys of the open kitchens merged into it), cells [[i, j]] (world cell
     indices, sorted), windows [[a, b]] (world metres), dist (per cell, metres to the nearest window point seen; null for
     none)."""
+    from stc.evals import lightspace as LS
     from stc.floorplan import tools as TL, zones as Z
     from stc.floorplan import drawing as SD
     r = TL.run_measure(brief, plan, Z.load())
@@ -54,7 +56,7 @@ def spaces_of(brief: dict, plan: dict) -> list:
         x, y = W(c[0] + 0.5, c[1] + 0.5)
         return [int(math.floor(x / G)), int(math.floor(y / G))]
     out = []
-    for sp in TL.daylight_spaces(r):
+    for sp in LS.light_spaces(r):
         cells = [(cell(c), sp["dist"][c]) for c in sp["cells"]]
         cells.sort(key=lambda x: (x[0][0], x[0][1]))
         out.append({"room": lt.get(sp["room"], sp["room"]), "part": sp["part"],
@@ -88,8 +90,8 @@ def build(project) -> dict:
         plan = json.loads(Path(J.plan_path(P, acc)).read_text(encoding="utf-8"))
         apts.append({"id": aid, "proposal": acc, "brief": brief, "plan": plan, "drawing": drawing_of(brief, plan), "spaces": spaces_of(brief, plan)})
     return {"what": "Floors 1 and 2 of the test project (try-out copy, subdivision S2) for the daylight gradient (H152, WINDOWS.md D1): "
-                    "per designed apartment the brief and plan, the page's drawing (stc_studio.designs.drawing_m2) and the daylight "
-                    "spaces of stc.floorplan.tools.daylight_spaces in world metres (cells as world cell indices, dist per cell, null: "
+                    "per designed apartment the brief and plan, the page's drawing (stc_studio.designs.drawing_m2) and the light "
+                    "spaces of stc.evals.lightspace.light_spaces in world metres (cells as world cell indices, dist per cell, null: "
                     "no window seen); written by tests/integration/studio_fakes/daylight_fixture.py",
             "grid_m": G,
             "contours": [[[q["x"], q["y"]] for q in s["points"]] for s in shapes if s.get("kind") == "contour"],
