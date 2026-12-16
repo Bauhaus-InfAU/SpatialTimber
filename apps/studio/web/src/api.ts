@@ -22,6 +22,7 @@ import type {
   Turn,
   WindowsOption,
 } from "./studio/contract";
+import type { ArchiveCard, ArchiveStatus } from "./studio/archive";
 
 import { BASE, cardPictureUrl, jobPictureUrl } from "./studio/urls";
 import type { Win, WinOp } from "./studio/windows";
@@ -150,6 +151,12 @@ export const api = {
   /** Add on an archive card (AR34): the near duplicates the architect ticked go in, linked; the others stay out */
   archiveConfirm: (folder: string, card: string, near: string[]) => post<{ card: string; state: string }>("archive_confirm", { folder, card, near }),
   archiveDismiss: (folder: string, card: string) => post<unknown>("archive_dismiss", { folder, card }),
+  /** The page's own question (the Options panel, the design sheet): an add card for these designs, with no chat turn */
+  archiveAsk: (folder: string, designs: string[]) => post<{ card: ArchiveCard }>("archive_ask", { folder, designs }),
+  /** Per design what the archive's check says now and whether it is in the archive (read only) */
+  archiveStatus: (folder: string, designs: string[]) => post<{ designs: ArchiveStatus[] }>("archive_status", { folder, designs }),
+  /** One archive card, read while it is adding */
+  archiveCard: (folder: string, card: string) => get<{ card: ArchiveCard }>("archive_card", { folder, card }),
   /** The architect's click on a card of a part of the studio (EXTEND.md 3.4, E0): an action the card offers, or "not_now" */
   cardAct: (folder: string, card: string, action: string) => post<{ card: unknown }>("card_act", { folder, card, action }),
 };

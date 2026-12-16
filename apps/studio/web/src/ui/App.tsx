@@ -131,6 +131,8 @@ import type { AptDesigns } from "../studio/contract";
 // Options, the second panel on the right (the project lead, 2026-12-16; before: over the plan, IN83, H316)
 import { DensitySwitch, OptionsPanel, PlanPreviewLayer, PreviewMarkLayer } from "./OptionsPanel";
 import type { Density, OptPick } from "./OptionsPanel";
+import { useArchiveFoot, useArchiveStatus } from "./ArchiveAdd";
+import type { ArchiveFootOf } from "./ArchiveAdd";
 import { aptHistory, aptRows, generatedRows, lineageOf, optionChips, optionCount, subjectOf, treeFloorRows } from "../studio/options";
 import { isPlaced } from "../design/model";
 import { cardPlanOf } from "../studio/cardPlan";
@@ -1281,6 +1283,26 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       },
     };
   }, [aptSel, opened?.subdivision, opened?.subdivisions, opened?.current, designs.map, tr.tree, steps.ctl.data.fill, b.building.shapes]);
+  // which of the interiors listed are in the archive (the tags "new" and "in archive"), and the archive part of the
+  // panel's foot (ui/ArchiveAdd.tsx): the tile picked, else the interior in use; nothing selected: the interiors in use
+  // of the floor plan. Asked only while the panel is open
+  const optOpen = optVisible && panels.options && !optOff;
+  const archIds = useMemo(
+    () => (!optOpen ? [] : aptOpts ? [...aptOpts.archive, ...aptOpts.project, ...aptOpts.history].map((r) => r.id) : subject.kind === "floor" ? (Object.values(inUseMap) as string[]) : []),
+    [optOpen, aptOpts, subject.kind, inUseMap],
+  );
+  const arch = useArchiveStatus(opened?.folder, archIds);
+  const archDesign = aptSel ? (optPicked?.kind === "design" && optPicked.apartment === aptSel ? optPicked.id : designs.map[aptSel]?.accepted ?? null) : null;
+  const archOf: ArchiveFootOf = !optOpen
+    ? null
+    : aptSel
+      ? archDesign
+        ? { kind: "interior", design: archDesign, generated: designs.map[aptSel]?.designs?.find((r) => r.id === archDesign)?.source?.kind === "generated" }
+        : null
+      : subject.kind === "floor" && opened?.current
+        ? { kind: "plan", id: opened.current, designs: Object.values(inUseMap) as string[] }
+        : null;
+  const archFoot = useArchiveFoot(opened?.folder, archOf, arch.by, arch.reload);
   const outerPreview = !optVisible || !panels.options || subject.kind !== "apartment" ? undefined : optPick?.kind === "design" ? { apartment: optPick.apartment, proposal: optPick.id } : null;
   // the chat's context chips show what Options has selected (IN83): the list it is open on and the option previewed or picked
   const optChips = optionChips(optVisible && panels.options, subject, optPick, !!optPicked && !optHover);
@@ -1368,6 +1390,13 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       primary={{ label: "Apply", onClick: () => void useOption(optPicked), disabled: optBusy || choosing, title: "Make it the design (Enter)" }}
       quiet={{ label: "Let go", onClick: letGoOption, title: "Drop the pick: the plan shows the design in use again (Esc)" }}
     />
+  ) : undefined;
+  // the foot: the archive part (a line and Add to archive, or its check), then Apply and Let go while an option is picked
+  const optFeet = archFoot || optFoot ? (
+    <>
+      {archFoot}
+      {optFoot}
+    </>
   ) : undefined;
   b.fitFloors.current = pickerOn ? (fv.pick === "all" ? nFloors : 1) : null;
   // D3 round 3 (APP_RULES.md 15; ui/useCanvasNav.ts): the wheel zooms at the pointer, a drag on the empty canvas pans,
@@ -1634,11 +1663,12 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
           </div>
           {/* Options (the project lead, 2026-12-16): the second panel on the right, left of the Performance; folded at
               first, opened only by the architect. Its foot (Apply, Let go) is there while an option is picked */}
-          <SidePanel app={PANEL_APP} side="right" slot="right2" title="Options" defaultOpen={false} width={panelW.options} open={panels.options} onOpen={(open) => setPanels((x) => panelsAfter(x, "options", open))} badge={optCount} head={subject.kind === "floor" && !optOff ? <DensitySwitch value={optDensity} onChange={setOptDensity} /> : undefined} foot={optFoot}>
+          <SidePanel app={PANEL_APP} side="right" slot="right2" title="Options" defaultOpen={false} width={panelW.options} open={panels.options} onOpen={(open) => setPanels((x) => panelsAfter(x, "options", open))} badge={optCount} head={subject.kind === "floor" && !optOff ? <DensitySwitch value={optDensity} onChange={setOptDensity} /> : undefined} foot={optFeet}>
             <OptionsPanel
               subject={subject}
               floor={{ generated: genRows, project: treeRows.project, history: treeRows.history, ranking: b.ranking, solving: b.solving, tree: tr.tree, thumbs: optThumbs }}
               apt={aptOpts}
+              archive={arch.by}
               density={optDensity}
               picked={optPicked}
               onPick={pickOption}

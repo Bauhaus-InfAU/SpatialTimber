@@ -293,7 +293,8 @@ test("only Apply makes a pick the design: the foot is ui's PanelFoot with Apply 
   assert.match(app, /const optFoot = optPicked \? \(\s*<PanelFoot/);
   assert.match(app, /primary=\{\{ label: "Apply", onClick: \(\) => void useOption\(optPicked\), disabled: optBusy \|\| choosing,/);
   assert.match(app, /quiet=\{\{ label: "Let go", onClick: letGoOption,/);
-  assert.match(app, /foot=\{optFoot\}/);
+  assert.match(app, /const optFeet = archFoot \|\| optFoot \? \(/, "the foot: the archive part, then Apply and Let go");
+  assert.match(app, /foot=\{optFeet\}/);
   assert.match(app, /const id = await chooseOption\(opt, "Options: Apply"\);/, "a generated floor plan is chosen as a new subdivision, as before");
   assert.match(app, /if \(x\.id !== opened\?\.current && \(await openSubdivision\(x\.id\)\)\)/, "one made before is opened again");
   assert.match(app, /await accept\(\[x\.id\]\);/, "an interior is accepted for its apartment");
@@ -332,4 +333,20 @@ test("Esc in the chat (H316): while the focus or the last click is in the chat b
   assert.match(opts, /document\.addEventListener\("keydown", onKey, true\)/, "Options' keys on the document, after the chat's");
   const app = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
   assert.match(app, /escFirst=\{\(\) => \{\s*if \(!optPick\) return false;\s*letGoOption\(\);/, "the page ends the Options preview and lets the pick go");
+});
+
+test("the tiles say whether their interior is in the archive: new or in archive beside the name, the tile in use keeps in use and says it in the read-out; no tag while not known", () => {
+  const apt = { archive: aptRows(D, "archive"), project: aptRows(D, "project"), history: [], line: "", fillNote: null };
+  const ids = apt.archive.map((r) => r.id);
+  const st = (design: string, in_archive: boolean) => ({ design, status: in_archive ? "exact" : "new", in_archive });
+  const base = props({ subject: { kind: "apartment", apartment: "F1-04" }, apt });
+  const html = renderToStaticMarkup(createElement(OptionsPanel, { ...base, archive: { [ids[0]]: st(ids[0], false), [ids[1]]: st(ids[1], true) } }));
+  const tiles = [...html.matchAll(/<span class="sn-opttile"([^>]*)>(<button type="button" class="st-ar-card".*?<\/button>)<\/span>/g)];
+  assert.match(tiles[0][2], /<span class="st-ar-tag">in use<\/span>/, "the tile in use keeps its one tag");
+  assert.match(tiles[1][2], /<span class="sn-opttilecap"><b>[^<]+<\/b><span class="st-ar-tag">in archive<\/span><\/span>/);
+  assert.ok(!/st-ar-tag">(new|in archive)</.test(tiles[2][2]), "not known: no tag");
+  const read = html.match(/<div class="sn-optread">(.*?)<\/small><\/div>/)![1];
+  assert.match(read, /<span class="st-tag"[^>]*>in use<\/span><span class="st-tag"[^>]*>new<\/span>/, "the read-out of the tile in use says new");
+  const bare = renderToStaticMarkup(createElement(OptionsPanel, base));
+  assert.ok(!/>(new|in archive)</.test(bare), "no status, no tag");
 });

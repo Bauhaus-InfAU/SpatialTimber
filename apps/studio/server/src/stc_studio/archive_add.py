@@ -9,6 +9,11 @@ The architect ticks the near duplicates they want and clicks Add (`archive_confi
 on a thread (`stc.archive.studio.add_designs`, the archive side) and records the result in the project's ledger. The
 repository's orchestrator commits `archive/` (`stc archive commit`); the server never runs git.
 
+The page asks without the chat too (the Options panel and the design sheet): `archive_ask {folder, designs: [ids]}` makes
+the same card with no turn (`turn` None: the chat lists a card under the turn that posted it, so this one shows only where
+it was asked) and answers it; `archive_card {folder, card}` reads one card while it is `adding`; `archive_status {folder,
+designs: [ids]}` says per design what the pre-check says and whether it is in the archive (read only, nothing written).
+
     <project>/archive.json   this module only: {format: stc-studio-archive@1,
         cards: {R1: {turn, kind: "add" | "fix", rows, state: open | adding | done | failed | dismissed,
                      confirmed: {at, near} | null, created, finished, request, results, problems, job}},
@@ -380,7 +385,8 @@ def _walls_of(p, design: str) -> dict | None:
 
 def precheck(p, designs: list[str]) -> list[dict]:
     """The archive side's pre-check (read only) of the designs, as rows for a card: {design, apartment, job, letter,
-    variant, subdivision, status, why, hash, sym, shape_id, shape_new, near (the best look-alike), approved}."""
+    variant, subdivision, status, why, hash, sym, shape_id, shape_new, near (the best look-alike), approved, source (the
+    plan's source as the page shows it, `jobs.source_view`), made ({kind: the job's kind, by: human | agent, agent})}."""
     from . import approvals as AP
     items = [item(p, d) for d in designs]
     res = studio_api().precheck(archive_home(), items) if items else []
@@ -401,7 +407,9 @@ def precheck(p, designs: list[str]) -> list[dict]:
         rows.append({"design": it["design"], "apartment": apt, "job": jid, "letter": k, "variant": f"{jid}-{k}",
                      "subdivision": it["subdivision"], "status": status, "why": r.get("why"), "hash": r.get("hash"), "sym": r.get("sym"),
                      "shape_id": r.get("shape_id"), "shape_new": r.get("shape_new"), "near": near,
-                     "approved": AP.short(forced.get(it["design"]))})
+                     "approved": AP.short(forced.get(it["design"])), "source": J.source_view(it.get("source")),
+                     "made": {"kind": (it.get("job") or {}).get("kind"), "by": (it.get("who") or {}).get("designer_kind"),
+                              "agent": (it.get("who") or {}).get("agent") if (it.get("who") or {}).get("designer_kind") == "agent" else None}})
     return rows
 
 
@@ -448,7 +456,8 @@ def _picture(p, cid: str, row: dict, brief: dict | None) -> None:
 
 
 def add_card(p, doc: dict, turn) -> str:
-    """Card R<n> of kind add under turn `turn`, from an `archive-*.json` of the outbox (the pre-check runs again)."""
+    """Card R<n> of kind add under turn `turn`, from an `archive-*.json` of the outbox (the pre-check runs again); `turn`
+    None for a card the page asked for itself (`ask`)."""
     card, probs = request(p, doc)
     if probs:
         raise ArchiveAddError("; ".join(probs))
@@ -463,6 +472,56 @@ def add_card(p, doc: dict, turn) -> str:
                              "results": [], "problems": []}
         _save(p, led)
     return cid
+
+
+def ask(p, designs) -> dict:
+    """The page's own question (the Options panel, the design sheet): an add card for the named designs with no chat
+    turn. Answers the card as the page shows it; nothing reaches the archive before `confirm`."""
+    if not isinstance(designs, list) or not designs or any(not isinstance(d, str) for d in designs):
+        raise ArchiveAddError("designs must be a list of design ids such as J7/F2-03/A")
+    cid = add_card(Path(p), {"designs": list(designs)}, None)
+    return card_view(p, cid, ledger(p)["cards"][cid])
+
+
+def added(p) -> dict:
+    """The designs this project's ledger records as added to the archive: {design: the latest such addition}."""
+    out = {}
+    for a in ledger(p)["additions"]:
+        if a.get("design") and a.get("status") in ("new", "exact", "near") and not a.get("problems"):
+            out[a["design"]] = a
+    return out
+
+
+def status(p, designs) -> list[dict]:
+    """Per design what the pre-check says now and whether it is in the archive (read only: no card, no picture, nothing
+    written): {design, status: new | exact | near | refused, why, in_archive, added_at, card}. `in_archive` is true for
+    an exact row and for a design the project's ledger records as added (`added_at` and `card` then name that
+    addition). A design that cannot be read is a refused row with the reason."""
+    from . import approvals as AP
+    if not isinstance(designs, list) or any(not isinstance(d, str) for d in designs):
+        raise ArchiveAddError("designs must be a list of design ids such as J7/F2-03/A")
+    names, bad = [], {}
+    for d in designs:
+        if d in names or d in bad:
+            continue
+        try:
+            AP.design_info(p, d)
+            names.append(d)
+        except AP.ApprovalError as e:
+            bad[d] = str(e)
+    rows = {}
+    for i in range(0, len(names), MAX_DESIGNS):
+        rows.update({r["design"]: r for r in precheck(p, names[i:i + MAX_DESIGNS])})
+    led = added(p)
+    out = []
+    for d in dict.fromkeys(designs):
+        if d in bad:
+            out.append({"design": d, "status": "refused", "why": bad[d], "in_archive": False, "added_at": None, "card": None})
+            continue
+        r, a = rows[d], led.get(d)
+        out.append({"design": d, "status": r["status"], "why": r.get("why"), "in_archive": r["status"] == "exact" or a is not None,
+                    "added_at": a.get("at") if a else None, "card": a.get("card") if a else None})
+    return out
 
 
 def _key(p) -> str:
@@ -791,7 +850,8 @@ def view_text(p) -> str:
     L.append("")
     for cid, c in led["cards"].items():
         n = len(c.get("rows") or [])
-        L.append(f"- {cid} ({c.get('kind')}, {c.get('state')}, turn {c.get('turn')}): {n} row(s)"
+        where = f"turn {c.get('turn')}" if c.get("turn") is not None else "asked on the page, no turn"
+        L.append(f"- {cid} ({c.get('kind')}, {c.get('state')}, {where}): {n} row(s)"
                  + (f"; " + describe(c["rows"]) if c.get("kind") == "add" and c.get("rows") else ""))
     if not led["cards"]:
         L.append("None yet.")
@@ -833,5 +893,27 @@ def _archive_dismiss(query, body):
     return 200, dismiss(J._project(body), body.get("card"))
 
 
+def _archive_ask(query, body):
+    body = body or {}
+    return 200, {"card": ask(J._project(body), body.get("designs"))}
+
+
+def _archive_status(query, body):
+    body = body or {}
+    return 200, {"designs": status(J._project(body), body.get("designs"))}
+
+
+def _archive_card(query, body):
+    p = J._project(query)
+    cid = query.get("card")
+    c = ledger(p)["cards"].get(cid) if isinstance(cid, str) and CARD_RE.match(cid) else None
+    if c is None:
+        raise ArchiveAddError(f"the project has no archive card {cid!r}")
+    return 200, {"card": card_view(p, cid, c)}
+
+
 ROUTES = {("POST", PREFIX + "archive_confirm"): _archive_confirm,
-          ("POST", PREFIX + "archive_dismiss"): _archive_dismiss}
+          ("POST", PREFIX + "archive_dismiss"): _archive_dismiss,
+          ("POST", PREFIX + "archive_ask"): _archive_ask,
+          ("POST", PREFIX + "archive_status"): _archive_status,
+          ("GET", PREFIX + "archive_card"): _archive_card}

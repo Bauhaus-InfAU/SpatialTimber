@@ -22,7 +22,7 @@
 // its block (ui/PictureZoom.tsx).
 // A research task (AP69, H167): its report formatted (studio/markdown.ts), and once done a link that opens it as research
 // of the project in the research sheet over the canvas (ui/ResearchSheet.tsx).
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ComponentProps } from "react";
 import { fmtCost, fmtSecs, usageNote } from "../design/model";
 import type { AptDesigns, JobView, SheetPlan } from "../studio/contract";
@@ -31,6 +31,8 @@ import { agentLine, canStop, isActive, isAsking, KIND_LABEL, STATE_LABEL, wallsP
 import { QuestionCard } from "./Chat";
 import { attemptGroups, briefAsUsed, planArea, canAcceptAll, checkChip, checkedNote, detailKey, inputsModel, lineRows, plansByApartment, reportRows } from "../studio/sheet";
 import type { CheckFields } from "../studio/sheet";
+import { SheetArchive, useArchiveStatus } from "./ArchiveAdd";
+import type { ArchiveStatus } from "../studio/archive";
 import { ApproveButton, ConditionsTable, Seal, SourceChip } from "./ArchiveCards";
 import { Icon } from "./Header";
 import { PlanTabs } from "./PlanTabs";
@@ -66,7 +68,11 @@ type EditInputs = { from: string | null; variant: string | null; note: string; s
 /** A design or archive job without the review option (DP25): the sheet's head says "no review". */
 const noReview = (kind: string | undefined, review: boolean | undefined) => (kind === "design" || kind === "archive") && !review;
 
-function PlanCard({ p, shown, canAccept, onShow, onAccept, onDetails, onApprove }: { p: SheetPlan & CheckFields; shown: boolean; canAccept: boolean; onShow: () => void; onAccept: () => void; onDetails: () => void; onApprove: (approved: boolean) => void }) {
+/** The archive part of a plan on the sheet: a design approved before keeps its button to take the approval back; any
+ *  other reads "In the archive" or offers the one button Add to archive, which shows the check in place. */
+type ArchivePart = { folder: string | null; status: ArchiveStatus | undefined; onChanged: () => void };
+
+function PlanCard({ p, shown, canAccept, onShow, onAccept, onDetails, onApprove, archive }: { p: SheetPlan & CheckFields; shown: boolean; canAccept: boolean; onShow: () => void; onAccept: () => void; onDetails: () => void; onApprove: (approved: boolean) => void; archive: ArchivePart }) {
   const chk = checkChip(p);
   return (
     <div className={`sn-plan${shown ? " shown" : ""}${p.accepted ? " accepted" : ""}${p.fits === false ? " faded" : ""}`}>
@@ -96,7 +102,7 @@ function PlanCard({ p, shown, canAccept, onShow, onAccept, onDetails, onApprove 
           ) : (
             <button type="button" className="st-btn st-btn--sm st-btn--primary" disabled={!canAccept || !!p.why} title={p.why ?? undefined} onClick={onAccept}>Accept</button>
           )}
-          {canAccept && <ApproveButton d={p} onApprove={onApprove} />}
+          {canAccept && (p.approved ? <ApproveButton d={p} onApprove={onApprove} /> : <SheetArchive folder={archive.folder} design={p.proposal} measured={!!p.measured} status={archive.status} onChanged={archive.onChanged} />)}
           <button type="button" className="sn-linkbtn" onClick={onDetails}>details</button>
         </div>
       </div>
@@ -236,6 +242,9 @@ export function JobSheet({
   }, [pending, s, reload]);
   const state = job?.state ?? s?.head.state ?? null;
   const done = state === "done";
+  // which of the sheet's plans are in the archive (asked once the job has ended, and again after an addition)
+  const planIds = useMemo(() => (done ? (s?.result.plans ?? []).map((p) => p.proposal) : []), [done, s?.result.plans]);
+  const arch = useArchiveStatus(sh.folder, planIds);
   /** the walls option a plan belongs to (its letter), when the job's options move walls */
   const wallsOption = (proposal: string): string | null => {
     const k = proposal.split("/").pop() ?? "";
@@ -264,7 +273,7 @@ export function JobSheet({
         {cur.why && <p className="sn-invalid sn-why">{cur.why}: you can look at it here, not apply it.</p>}
         <div className="sn-detail-approve">
           <Seal a={cur.approved} />
-          {done && <ApproveButton d={cur} onApprove={(a) => onApprove(cur.proposal, a)} />}
+          {done && (cur.approved ? <ApproveButton d={cur} onApprove={(a) => onApprove(cur.proposal, a)} /> : <SheetArchive key={cur.proposal} folder={sh.folder} design={cur.proposal} measured={!!cur.measured} status={arch.by[cur.proposal]} onChanged={arch.reload} />)}
         </div>
         {cur.source_line && <p className="sn-source-line">{cur.source_line}</p>}
         <ProjectChecks checks={normProjectChecks((cur as { project_checks?: unknown }).project_checks)} where="sheet" />
@@ -337,6 +346,7 @@ export function JobSheet({
                     onShow={() => onShowPlan(g.apartment, p.proposal)}
                     onAccept={() => onAccept([p.proposal])}
                     onApprove={(a) => onApprove(p.proposal, a)}
+                    archive={{ folder: sh.folder, status: arch.by[p.proposal], onChanged: arch.reload }}
                     onDetails={() => {
                       setDetail(p);
                       onShowPlan(g.apartment, p.proposal);
