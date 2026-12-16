@@ -422,8 +422,8 @@ def test_no_rule_set_in_force_is_said_in_words(home, tmp_path):
         Q.query(home, status=["passed"], use_index=False)
     assert all(w in str(e.value) for w in words) and "--status-ruleset" in str(e.value)
     assert isinstance(Q.query(home, status=["passed"], status_ruleset="base-2026-10-13", use_index=False), list)
-    # H267: a status word that needs no rule set (an approval, a false positive) is answered as before
-    assert Q.query(home, status=["approved"], use_index=False) == [] and isinstance(Q.query(home, status=["!false_positive"], use_index=False), list)
+    # H267: a status word that needs no rule set (a false positive, an accepted exception) is answered as before
+    assert Q.query(home, status=["accepted_exception"], use_index=False) == [] and isinstance(Q.query(home, status=["!false_positive"], use_index=False), list)
     with pytest.raises(Q.QueryError):
         Q.query(home, status=["!rejected"], use_index=False)
     r = _cli(home, "archive", "query", "--status", "passed", "--count", "--no-index")

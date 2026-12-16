@@ -14,7 +14,7 @@ Filters (all combined with AND; the cheap ones run first and the expensive ones 
   STATE is `pass`, `fail` (a rule failed) or `nc` (not passed, no rule failed: something is not computable); with a rule,
   `pass`, `fail`, `nc` or `na` (not applicable).
 - status: a label or facet of `stc.evals.status` (`passed`, `rejected`, `false_positive`, `edited`, `excluded_shape`,
-  `rejected_at_design_time`, `withdrawn`, `accepted_exception`, `superseded`, `approved`, `not_computable`), `!` in
+  `rejected_at_design_time`, `withdrawn`, `accepted_exception`, `superseded`, `not_computable`), `!` in
   front negates; `passed`, `rejected`, `not_computable` and `failed` are judged under `status_ruleset`, which they need
   (there is no default rule set).
 
@@ -35,7 +35,7 @@ from ..evals.status import LABELS, Archive, Evaluator, Status
 from . import provenance as P
 
 NEEDS_RULESET = ("passed", "rejected", "not_computable", "failed")    # status words judged under a rule set (H267: the others,
-                                                                      # approved, false_positive, ..., need none)
+                                                                      # false_positive, edited, ..., need none)
 PROV_FIELDS = ("model", "prompt", "ruleset", "derivation", "project", "brief", "designer", "tool", "archive", "source")
 OPS = (">=", "<=", "==", "!=", ">", "<", " not_in ", " in ")
 RULE_STATES = {"pass": "pass", "fail": "fail", "nc": "not_computable", "na": "not_applicable"}

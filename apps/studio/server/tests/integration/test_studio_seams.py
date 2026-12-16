@@ -22,7 +22,7 @@ def test_the_parts_list_names_every_part_of_step_2():
     # every part is either loaded (its routes counted) or skipped with a reason; step 1's parts all load
     for name, state in SN.PARTS.items():
         assert state.endswith("routes") or state.startswith("skipped"), (name, state)
-    for name in ("project", "brief", "canvas", "chat", "jobs", "designs", "approvals", "archive_add"):
+    for name in ("project", "brief", "canvas", "chat", "jobs", "designs", "archive_add"):
         assert SN.PARTS[name].split()[0].isdigit(), (name, SN.PARTS[name])
 
 

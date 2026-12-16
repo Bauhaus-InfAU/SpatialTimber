@@ -6,7 +6,7 @@ whose source has not changed is not copied again, and `board.txt` is written onc
 so a turn starts within a second also for a large project. `view/similar/` and `view/reuse/` (the desk tool's archive
 searches and quick looks) are kept across turns; `view/jobs.md` and `view/jobs/` are written by the jobs part
 (`jobs.write_view`); `view/archive.md` holds the project's additions to the archive and what the archive checks left to
-the development agent (`archive_add.view_text`); `apartments.md` marks the designs the architect approved (AR35).
+the development agent (`archive_add.view_text`).
 
 Step 2 (STEP2.md sections 1, 6, 7 and 9): `comments/C<n>.png` and `.json` hold the picture and the resolved
 places of every comment with a sketch that is open or goes with this turn (AP24); `uploads.md` and `uploads/U<n>/` the
@@ -176,8 +176,6 @@ def _accepted_words(st) -> str:
         bits.append("no review")
     if st.get("fits") is False:
         bits.append("no longer fits its outline")
-    if acc.get("approved"):
-        bits.append("approved")
     src = acc.get("source") if isinstance(acc.get("source"), dict) else None
     if src and src.get("kind") in ("archive", "project"):
         bits.append(f"from {'the archive' if src['kind'] == 'archive' else src.get('design')}" + (", adapted" if src.get("changed") else ""))
@@ -198,14 +196,12 @@ def apartments_md(p, sid: str | None, apts: list, states: dict) -> str:
     if not sid:
         return "# Apartments\n\nNo subdivision is chosen yet.\n"
     L = [f"# Apartments of subdivision {sid}", "",
-         "Designs marked (approved) carry the architect's approval (only their click sets it).", "",
          "| Apartment | Floor | Type | Area (m²) | Accepted design | Proposals not accepted | Jobs working |", "|---|---|---|---|---|---|---|"]
     for a in apts:
         st = states.get(a["id"]) or {}
         acc = _accepted_id(st)
-        appr = {x.get("id") for x in st.get("proposals") or [] if isinstance(x, dict) and x.get("approved")}
         props = [x.get("id") if isinstance(x, dict) else str(x) for x in st.get("proposals") or []]
-        props = [x + (" (approved)" if x in appr else "") for x in props if x and x != acc]
+        props = [x for x in props if x and x != acc]
         L.append(f"| {a['id']} | {a['floor'] + 1} | {type_word(a.get('typeName'))} | {a.get('area')} | {_accepted_words(st)} | "
                  f"{', '.join(props) or '-'} | {', '.join(map(str, st.get('working') or [])) or '-'} |")
     return "\n".join(L) + "\n"

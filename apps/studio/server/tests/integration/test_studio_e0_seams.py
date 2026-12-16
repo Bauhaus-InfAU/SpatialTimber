@@ -26,7 +26,6 @@ import pytest
 from stc import config
 import stc_studio as SN
 from stc_studio import app as A
-from stc_studio import approvals as AP
 from stc_studio import archive_add as AA
 from stc_studio import chat as CH
 from stc_studio import desk as DK

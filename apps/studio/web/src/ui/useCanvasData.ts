@@ -64,9 +64,6 @@ export function useDesigns(folder: string | null, sid: string | null, say: (m: s
     settled,
     accept: (ids: string[]) => folder && run(() => api.accept(folder, ids), ids.length === 1 ? `${ids[0]} accepted` : `${ids.length} plans accepted`),
     acceptAll: (job: string) => folder && run(() => api.acceptAll(folder, job), `Every plan of ${job} accepted`),
-    /** The architect's click: approve a design, or take the approval back (AR35); `card` when they clicked on an approval card */
-    approve: (design: string, approved: boolean, card?: string | null) =>
-      folder && run(() => api.designApprove(folder, design, approved, card), approved ? `${design} approved` : `The approval of ${design} is taken back`),
   };
 }
 

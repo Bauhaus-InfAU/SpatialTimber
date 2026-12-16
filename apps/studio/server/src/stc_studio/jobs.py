@@ -29,7 +29,7 @@ the job is queued again; its runner resumes the same agent conversation.
 
 Reuse (decision AP22, ARCHIVE.md section 1.5): an `archive` job may carry `conditions` (validated by the
 archive side's engine with the project's measure ids) and `ask_first` (default true); at confirm the server freezes
-`conditions.json`, `project_designs.json` and the approvals in force into the job folder and names the archive home. The
+`conditions.json` and `project_designs.json` into the job folder and names the archive home. The
 direct placement (`placer`, no AI) takes archive jobs only and is refused when `judge` lines or brief lines left to judge
 make an agent necessary. An `archive_check` job (ARCHIVE.md section 4) has no apartments and only reports.
 
@@ -517,7 +517,7 @@ def unmet_lines(job_d: Path, check: dict | None, src) -> list[dict] | None:
 
 def source_view(src) -> dict | None:
     """What the page shows of a plan's `source` block (ARCHIVE.md section 1.6): kind (archive, project, new), fit, the
-    design or drawing it came from, mirrored, changed, the source's approval, its provenance. None for a plan without one."""
+    design or drawing it came from, mirrored, changed, its provenance. None for a plan without one."""
     if not isinstance(src, dict) or not src.get("kind"):
         return None
     design = src.get("design")
@@ -527,7 +527,7 @@ def source_view(src) -> dict | None:
         variant = f"{j}-{k}"
     return {"kind": src.get("kind"), "fit": src.get("fit"), "design": design, "variant": variant, "subdivision": src.get("subdivision"),
             "drawing": src.get("drawing"), "sym": src.get("sym"), "mirrored": src.get("sym") not in (None, "id"),
-            "changed": src.get("changed"), "approved": src.get("approved") if isinstance(src.get("approved"), dict) else None,
+            "changed": src.get("changed"),
             "provenance": src.get("provenance") if isinstance(src.get("provenance"), dict) else None,
             "adapted_from": src.get("adapted_from"), "candidate": src.get("candidate"),
             # H346: a stretched archive interior keeps its mirror under `mirror` (its `sym` is the placement's, "id")
@@ -710,7 +710,7 @@ def validate_proposal(p, doc) -> tuple[dict | None, list[str]]:
                "suggested": {"agent": agent, "model": model, "effort": effort, "why": str(doc.get("why_agent") or "").strip()},
                "supersedes": sup}
     if kind == "archive":
-        job_doc["conditions"] = conditions if isinstance(conditions, dict) else {}
+        job_doc["conditions"] = RU.live_conditions(conditions) if isinstance(conditions, dict) else {}
         job_doc["ask_first"] = bool(ask_first)
     if walls and kind == "design":
         job_doc["walls"] = True
@@ -1168,21 +1168,10 @@ def _archive_home() -> Path:
 
 
 def _freeze_reuse(p, job: dict) -> dict:
-    """What an archive job reads at confirm (ARCHIVE.md section 1.5): its conditions, the project's designs of the moment
-    (`project_designs.json`), and the approvals in force (the project's, and the archive's drawing approvals) from which
-    the runner takes each plan's `source.approved`."""
-    from . import approvals as AP
-    from . import archive_add as AA
+    """What an archive job reads at confirm (ARCHIVE.md section 1.5): its conditions and the project's designs of the moment
+    (`project_designs.json`)."""
     from . import reuse as RU
-    arch: dict = {}
-    try:
-        got = AA.studio_api().approvals(AA.archive_home())
-        arch = {h: v for h, v in (got or {}).items()} if isinstance(got, dict) else {}
-    except Exception:   # noqa: BLE001  (no archive approvals known: the archive side is not in, or the archive is unreadable)
-        arch = {}
-    proj = {d: AP.short(e) for d, e in AP.in_force(p).items()}
-    return {"conditions": dict(job.get("conditions") or {}), "project_designs": RU.project_designs(p),
-            "approvals": {"project": proj, "archive": arch, "at": now()}}
+    return {"conditions": RU.live_conditions(dict(job.get("conditions") or {})), "project_designs": RU.project_designs(p)}
 
 
 def stop(p, jid: str) -> dict:
@@ -1607,12 +1596,8 @@ def events_since(p, since: str | None) -> list[str]:
             for h in ([e.get("accepted")] if e.get("accepted") else []) + list(e.get("history") or []):
                 if isinstance(h, dict) and (h.get("at") or "") > since:
                     ev.append((h["at"], f"The architect accepted {h.get('proposal')}."))
-    try:                                         # approvals and additions to the archive (AR34, AR35), the architect's clicks
-        from . import approvals as AP
+    try:                                         # additions to the archive (AR34), the architect's clicks
         from . import archive_add as AA
-        for e in AP.load(p)["entries"]:
-            if (e.get("at") or "") > since:
-                ev.append((e["at"], f"The architect {'approved' if e.get('approved') else 'took back their approval of'} {e.get('design')}."))
         for cid, c in AA.ledger(p)["cards"].items():
             conf = c.get("confirmed") or {}
             if (conf.get("at") or "") > since:

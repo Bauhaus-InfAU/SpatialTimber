@@ -12,7 +12,7 @@
 // (`listOpenNext`), and it is closed again when nothing (or more than one apartment) is selected or they enter one.
 import { isPlaced } from "../design/model";
 import type { Placed } from "../design/model";
-import { approveAction, sealText, sourceChip } from "./archive";
+import { sourceChip } from "./archive";
 import type { AptDesigns, DesignRow, SelectionItem } from "./contract";
 import { agentLabel } from "./jobs";
 import { checkChip } from "./sheet";
@@ -63,10 +63,6 @@ export type ListRow = {
   previewed: boolean;
   /** the button of the previewed row: Accept, Replace (another one is accepted), or none */
   action: "accept" | "replace" | null;
-  /** the seal of an approved design (its words), else null */
-  seal: string | null;
-  /** Approve, or Withdraw approval (only for a design with measures), else null */
-  approve: { label: string; approved: boolean } | null;
   /** "from the archive", "from J7-A (S1), mirrored" for a design taken over, else null */
   source: { text: string; title: string } | null;
   /** the lines of the studio's parts about it (EXTEND.md 3.4, E0), beside its check */
@@ -115,8 +111,6 @@ export function designRows(d: AptDesigns | undefined, preview: Preview, apartmen
       drawable: canDraw(d, r),
       previewed,
       action: previewed && !r.accepted && !why ? (another ? "replace" : "accept") : null,
-      seal: sealText(r.approved),
-      approve: approveAction(r),
       source: sourceChip(r.source),
       flags: normPlanFlags(r.plan_flags),
     };

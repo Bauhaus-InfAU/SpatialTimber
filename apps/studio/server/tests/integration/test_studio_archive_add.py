@@ -2,7 +2,7 @@
 desk verb `archive-add` posts a card with the four row kinds (new, exact duplicate, near duplicate with the look-alike's
 picture, refused), nothing is added before the architect's click; Add without the near duplicate leaves it out (ledger
 `left_out`), with it ticked it is linked; a second confirm is refused; a card left `adding` finishes at the next open
-with nothing doubled; the project's approval travels; a dismissed card adds nothing; the archive grows only by appended
+with nothing doubled; a dismissed card adds nothing; the archive grows only by appended
 lines and new files.
 
 Only fake agents and the archive stand-in (its store in a temporary home) are used; no real agent is called and the
@@ -19,7 +19,6 @@ import pytest
 
 from stc import config
 from stc_studio import app as A
-from stc_studio import approvals as AP
 from stc_studio import archive_add as AA
 from stc_studio import chat as CH
 from stc_studio import desk as DK
@@ -188,9 +187,8 @@ def test_card_with_four_rows_and_add_without_the_near_duplicate(env, four, capsy
     assert four["new"] in md and "left out" in md
 
 
-def test_near_duplicate_ticked_is_linked_and_the_approval_travels(env, four, capsys):
+def test_near_duplicate_ticked_is_linked(env, four, capsys):
     p, home = env["p"], env["home"]
-    ok("design_approve", {"folder": str(p), "design": four["new"], "approved": True})
     post_card(p, capsys)
     ok("archive_confirm", {"folder": str(p), "card": "R1", "near": [four["near"]]})
     AA.wait(p, "R1")
@@ -201,10 +199,7 @@ def test_near_duplicate_ticked_is_linked_and_the_approval_travels(env, four, cap
     lin = [json.loads(x) for x in AE.store_bytes(home)["lineage.jsonl"].decode("utf-8").splitlines()]
     assert len(lin) == 1 and lin[0]["child"]["hash"] == adds[four["near"]]["hash"] and lin[0]["who"] == "the architect"
     assert lin[0]["when"] == led["cards"]["R1"]["confirmed"]["at"]
-    # the project's approval went with the design into the archive
-    assert adds[four["new"]]["verdict_id"]
-    assert AS.approvals(home)[adds[four["new"]]["hash"]]["verdict_id"] == adds[four["new"]]["verdict_id"]
-    assert AP.verdict_of(p, four["new"]) == adds[four["new"]]["verdict_id"]
+    assert adds[four["new"]]["status"] == "new" and "verdict_id" not in adds[four["new"]]       # nothing but the design is added
 
 
 def test_resume_dismiss_and_refusals(env, four, capsys):

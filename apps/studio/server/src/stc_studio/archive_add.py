@@ -17,7 +17,7 @@ designs: [ids]}` says per design what the pre-check says and whether it is in th
     <project>/archive.json   this module only: {format: stc-studio-archive@1,
         cards: {R1: {turn, kind: "add" | "fix", rows, state: open | adding | done | failed | dismissed,
                      confirmed: {at, near} | null, created, finished, request, results, problems, job}},
-        additions: [{design, card, at, hash, occ_id, shape_id, shape_new, pl_id, status, verdict_id, lineage, measured,
+        additions: [{design, card, at, hash, occ_id, shape_id, shape_new, pl_id, status, lineage, measured,
                      problems} | {design, card, at, status: "left_out", near: {hash, agreement}}]}
     <project>/chat/cards/R<n>/<job>-<apt>-<k>.png and .near.png   the pictures of a card's rows
 
@@ -67,7 +67,7 @@ class ArchiveAddError(ValueError):
 # ---------------------------------------------------------------------------------------------- the archive side --
 
 def studio_api():
-    """`stc.archive.studio` (WP-A): precheck, add_designs, approve, withdraw, approvals, drawing_hash."""
+    """`stc.archive.studio` (WP-A): precheck, add_designs, drawing_hash."""
     try:
         from stc.archive import studio as ST
     except ImportError as e:
@@ -183,7 +183,7 @@ def resolve_request(p, doc) -> tuple[list[str], list[str]]:
     named apartment, or of every apartment of the named floors, in the subdivision (default the current one); a list of
     ids takes those (a named apartment without an accepted design is refused; of a floor, the apartments that have one).
     Each must exist with measures; a design named twice counts once; at most 48. (designs, problems)."""
-    from . import approvals as AP
+    from . import design_ref as DR
     if not isinstance(doc, dict):
         return [], ["the request must be a JSON object {designs, apartments, floors, subdivision, note}"]
     PJ = J._pj()
@@ -227,8 +227,8 @@ def resolve_request(p, doc) -> tuple[list[str], list[str]]:
         if d in out:
             continue
         try:
-            AP.design_info(p, d)
-        except AP.ApprovalError as e:
+            DR.design_info(p, d)
+        except DR.DesignError as e:
             probs.append(str(e))
             continue
         out.append(d)
@@ -334,11 +334,12 @@ def item(p, design: str, current: bool = False) -> dict:
     `reports.measures` is the job's own record; with `current` (the add itself, on its thread) it holds the values of
     the tools in use now when the job's tools differ (`measures_now`, T018 H106; computed here when the worker has not
     yet), so the archive never takes values the tools have since corrected."""
-    from . import approvals as AP
+    from . import design_ref as DR
     from . import designs as DS
     from . import measures_now as MN
+    from . import reuse as RU
     p = Path(p).resolve()
-    info = AP.design_info(p, design)
+    info = DR.design_info(p, design)
     d, apt, k, jid = info["dir"], info["apartment"], info["letter"], info["job"]
     run_dir = J.plan_run_dir(p, design)         # the agent's folder of this plan (apts/<apt>@<k>/ for a walls option)
     job = info["record"]
@@ -350,7 +351,7 @@ def item(p, design: str, current: bool = False) -> dict:
     walls = _walls_of(p, design)        # step 3: its outline came from walls an agent proposed (STEP3.md section 4.7)
     if walls and walls.get("subdivision") and not (isinstance(acc, dict) and acc.get("proposal") == design):
         acc = ((DS.read_state(p, walls["subdivision"]).get("apartments") or {}).get(apt) or {}).get("accepted")
-    ref = AP.project_ref(p)
+    ref = DR.project_ref(p)
     blds = {s["id"]: J._pj().version_of(s) for s in J._pj().load(p).get("subdivisions") or []}
     prompt = {n: (d / "agent" / n).read_bytes().decode("utf-8", errors="replace") for n in ("prompt.md", "MESSAGE.md")
               if (d / "agent" / n).is_file()}
@@ -358,7 +359,7 @@ def item(p, design: str, current: bool = False) -> dict:
     if current:
         from stc.floorplan import designfiles as DF
         measures, _note = MN.measures_now(p, design, DF.load(d / "agent" / "design"), measures, wait=True)
-    return {"design": design, "brief": info["brief"], "plan": info["plan"], "files": AP.files_used(d),
+    return {"design": design, "brief": info["brief"], "plan": info["plan"], "files": DR.files_used(d),
             "reports": {"design": Q.load(base / f"{k}.design.json"), "review": Q.load(base / f"{k}.review.json"),
                         "check": Q.load(base / f"{k}.check.json"), "measures": measures},
             "prompt": prompt, "who": _who(d, job, run), "run": _run_facts(p, d, job, run, st, apt, run_dir),
@@ -366,8 +367,7 @@ def item(p, design: str, current: bool = False) -> dict:
             "project": {"id": ref["id"], "name": ref["name"], "path": ref["path"], "path_sha256": ref["path_sha256"]},
             "building": blds.get(sid), "subdivision": sid,
             "apartment": apt, "accepted": isinstance(acc, dict) and acc.get("proposal") == design,
-            "approval": AP.in_force(p).get(design),
-            "source": info["plan"].get("source") if isinstance(info["plan"].get("source"), dict) else None,
+            "source": RU.live_source(info["plan"].get("source")),
             "existing_shown": _shown(d, apt, run_dir), "stamp": run.get("stamp"), "time": st.get("finished"),
             **({"edited_from": edited_from(p, d, job)} if job.get("kind") == "edit" else {}),
             **({"walls": walls} if walls else {})}
@@ -385,29 +385,27 @@ def _walls_of(p, design: str) -> dict | None:
 
 def precheck(p, designs: list[str]) -> list[dict]:
     """The archive side's pre-check (read only) of the designs, as rows for a card: {design, apartment, job, letter,
-    variant, subdivision, status, why, hash, sym, shape_id, shape_new, near (the best look-alike), approved, source (the
+    variant, subdivision, status, why, hash, sym, shape_id, shape_new, near (the best look-alike), source (the
     plan's source as the page shows it, `jobs.source_view`), made ({kind: the job's kind, by: human | agent, agent})}."""
-    from . import approvals as AP
     items = [item(p, d) for d in designs]
     res = studio_api().precheck(archive_home(), items) if items else []
     by = {r.get("design"): r for r in res or [] if isinstance(r, dict)}
-    forced = AP.in_force(p)
     rows = []
     for it in items:
         r = by.get(it["design"]) or {"status": "refused", "why": "the archive's pre-check gave no answer for this design"}
         status = r.get("status") if r.get("status") in ROW_KINDS else "refused"
         near = None
         if status == "near":
-            ns = sorted((x for x in r.get("near") or [] if isinstance(x, dict)), key=lambda x: (-(x.get("agreement") or 0), not x.get("approved")))
+            ns = sorted((x for x in r.get("near") or [] if isinstance(x, dict)), key=lambda x: -(x.get("agreement") or 0))
             if ns:
-                near = {k2: ns[0].get(k2) for k2 in ("hash", "agreement", "apt_type", "approved", "provenance", "layout")}
+                near = {k2: ns[0].get(k2) for k2 in ("hash", "agreement", "apt_type", "provenance", "layout")}
             else:
                 status = "new"
         jid, apt, k = J.parse_proposal(it["design"])
         rows.append({"design": it["design"], "apartment": apt, "job": jid, "letter": k, "variant": f"{jid}-{k}",
                      "subdivision": it["subdivision"], "status": status, "why": r.get("why"), "hash": r.get("hash"), "sym": r.get("sym"),
                      "shape_id": r.get("shape_id"), "shape_new": r.get("shape_new"), "near": near,
-                     "approved": AP.short(forced.get(it["design"])), "source": J.source_view(it.get("source")),
+                     "source": J.source_view(it.get("source")),
                      "made": {"kind": (it.get("job") or {}).get("kind"), "by": (it.get("who") or {}).get("designer_kind"),
                               "agent": (it.get("who") or {}).get("agent") if (it.get("who") or {}).get("designer_kind") == "agent" else None}})
     return rows
@@ -511,7 +509,7 @@ def status(p, designs) -> list[dict]:
     them with each other (the second of two equal drawings is "exact, the same drawing as the first of this card"),
     which would call an interior stored that is not. So the designs are pre-checked together once (fast), a design
     with the drawing of an earlier one takes that one's answer, and a look-alike is asked again alone."""
-    from . import approvals as AP
+    from . import design_ref as DR
     if not isinstance(designs, list) or any(not isinstance(d, str) for d in designs):
         raise ArchiveAddError("designs must be a list of design ids such as J7/F2-03/A")
     names, bad = [], {}
@@ -519,9 +517,9 @@ def status(p, designs) -> list[dict]:
         if d in names or d in bad:
             continue
         try:
-            AP.design_info(p, d)
+            DR.design_info(p, d)
             names.append(d)
-        except AP.ApprovalError as e:
+        except DR.DesignError as e:
             bad[d] = str(e)
     rows = {}
     for i in range(0, len(names), MAX_DESIGNS):
@@ -669,7 +667,7 @@ def _add(p: Path, card: str, c: dict) -> tuple[list, list, list]:
             r = dict(r) if isinstance(r, dict) else {"status": "failed", "problems": [f"unexpected answer {r!r}"]}
             results.append(r)
             additions.append({"design": r.get("design"), "card": card, "at": at,
-                              **{k: r.get(k) for k in ("hash", "occ_id", "shape_id", "shape_new", "pl_id", "status", "verdict_id",
+                              **{k: r.get(k) for k in ("hash", "occ_id", "shape_id", "shape_new", "pl_id", "status",
                                                        "lineage", "measured", "problems")}})
     return results, additions, []
 
@@ -765,7 +763,6 @@ def _replay(p: Path, api, home, led: dict, adds: list[dict]) -> list:
 
 
 def _apply_one(p: Path, api, home, led: dict, r: dict) -> dict:
-    from . import approvals as AP
     fix = r.get("fix") or {}
     kind = fix.get("kind")
     where = r.get("where") if isinstance(r.get("where"), dict) else {}
@@ -773,21 +770,6 @@ def _apply_one(p: Path, api, home, led: dict, r: dict) -> dict:
     if kind == "similar_index":
         after_add(home)
         return {"id": r["id"], "status": "done", "what": ["the similarity index is being built"]}
-    if kind == "withdraw_verdict":
-        at = J.now()
-        vids = [api.withdraw(home, v, at, "the architect") for v in fix.get("verdicts") or where.get("verdicts") or []]
-        return {"id": r["id"], "status": "done", "what": vids}
-    if kind == "approval_verdict" or (kind is None and "approv" in f"{r.get('check')} {fix.get('what')}".lower()):
-        out = []
-        for d in _designs_of(where) or ([fix["design"]] if fix.get("design") else []):
-            e = AP.in_force(p).get(d)
-            if not e:
-                out.append(f"{d} is not approved in the project")
-                continue
-            h = fix.get("hash") or where.get("hash") or AP.drawing_of(AP.design_info(p, d))[0]
-            out.append(api.approve(home, h, {"by": e.get("by") or "the architect", "at": e.get("at"), "note": e.get("note"), "occ_id": None},
-                                   AP.verdict_sources(p, d, e.get("via") or "button", e.get("context") or {})))
-        return {"id": r["id"], "status": "done", "what": out}
     if kind == "link_near":
         child, parent = fix.get("child") or where.get("hash"), fix.get("parent") or where.get("other")
         got = api.link_near(home, child, parent, J.now(), "the architect")
@@ -808,7 +790,7 @@ def _apply_one(p: Path, api, home, led: dict, r: dict) -> dict:
 def _apply_fixes(p: Path, c: dict) -> tuple[list, list]:
     """Apply the server's fixes of a fix card (ARCHIVE.md section 4; all append only), by the fix's `kind`: an addition
     written again from the ledger (`replay_addition`, `measure_placement`, `shape_measures`: the archive side writes
-    only the missing step), an approval verdict (`approval_verdict`) or its withdrawal (`withdraw_verdict`), two
+    only the missing step), two
     drawings linked as near duplicates (`link_near`), the similarity index built (`similar_index`)."""
     results = []
     api, home = studio_api(), archive_home()

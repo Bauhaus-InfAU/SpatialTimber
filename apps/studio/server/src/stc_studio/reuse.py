@@ -20,8 +20,9 @@ from . import jobs as J
 from . import queue as Q
 
 MAX_QUICK = 4                    # apartments per quick look ("more: use a job")
-CONDITION_FIELDS = ("sources", "fit", "same_type", "mirror", "approved", "brief", "measures", "rank_by", "provenance", "exclude",
+CONDITION_FIELDS = ("sources", "fit", "same_type", "mirror", "brief", "measures", "rank_by", "provenance", "exclude",
                     "judge", "n")
+RETIRED_CONDITIONS = ("approved",)   # in the stored conditions and source blocks of older jobs: dropped when read, never refused
 
 
 class ReuseError(ValueError):
@@ -35,6 +36,21 @@ def engine():
     except ImportError as e:
         raise ReuseError(f"the reuse search is not installed yet (stc.floorplan.reuse: {e})")
     return RU
+
+
+def live_conditions(conditions):
+    """The conditions without the fields that no longer exist (`RETIRED_CONDITIONS`); anything but an object as given."""
+    if not isinstance(conditions, dict):
+        return conditions
+    return {k: v for k, v in conditions.items() if k not in RETIRED_CONDITIONS}
+
+
+def live_source(src) -> dict | None:
+    """A plan's `source` block as it is read now: without the field older plans carry in it (`RETIRED_CONDITIONS`);
+    None for anything but an object."""
+    if not isinstance(src, dict):
+        return None
+    return {k: v for k, v in src.items() if k not in RETIRED_CONDITIONS}
 
 
 def archive_key(brief: dict) -> str | None:
@@ -67,14 +83,12 @@ def _sub_building(p) -> dict:
 def project_designs(p) -> list[dict]:
     """Every plan with measures of every done design, archive and edit job (`designs.PLAN_KINDS`), in every subdivision and building version of the
     project (ARCHIVE.md section 1.1), in the form of section 5.3: {id, subdivision, building, apartment, job, letter,
-    brief, plan, measures, check, picture, outline_key (the archive's), studio_outline_key, type, accepted, approved,
+    brief, plan, measures, check, picture, outline_key (the archive's), studio_outline_key, type, accepted,
     verdict, valid, furniture_score, finished, source}. Paths are absolute; the engine only reads them."""
-    from . import approvals as AP
     from . import designs as DS
     p = Path(p).resolve()
     PJ = J._pj()
     blds = _sub_building(p)
-    forced = AP.in_force(p)
     accepted: dict = {}
     out = []
     for jid in J.job_ids(p):
@@ -105,9 +119,9 @@ def project_designs(p) -> list[dict]:
                             "outline_key": archive_key(brief), "studio_outline_key": PJ.outline_key(brief),
                             "type": brief.get("apartment_type"),
                             "accepted": isinstance(acc, dict) and acc.get("proposal") == pid,
-                            "approved": AP.short(forced.get(pid)), "verdict": s.get("verdict"), "valid": s.get("valid"),
+                            "verdict": s.get("verdict"), "valid": s.get("valid"),
                             "furniture_score": s.get("furniture_score"), "finished": st.get("finished"),
-                            "source": lay.get("source") if isinstance(lay.get("source"), dict) else None})
+                            "source": live_source(lay.get("source"))})
     return out
 
 
@@ -142,7 +156,7 @@ def validate_conditions(p, conditions) -> list[str]:
         fn = engine().validate_conditions
     except ReuseError as e:
         return [str(e)]
-    return list(fn(conditions, measure_ids(p)) or [])
+    return list(fn(live_conditions(conditions), measure_ids(p)) or [])
 
 
 def placer_problems(p, conditions: dict | None) -> list[str]:
@@ -178,8 +192,6 @@ def _cand_line(c: dict) -> str:
         where = "from the archive" + (f" ({', '.join(bits)})" if bits else "")
     if src.get("sym") not in (None, "id"):
         where += ", mirrored"
-    if src.get("approved"):
-        where += ", approved"
     ch = c.get("check") or {}
     check = ("valid" if ch.get("valid") else "not valid") + (", meets the target line" if ch.get("target_met") else "")
     fs = (c.get("measures") or {}).get("apartment-furniture-score")

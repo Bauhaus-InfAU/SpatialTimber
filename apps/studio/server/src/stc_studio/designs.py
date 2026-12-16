@@ -35,7 +35,7 @@ from . import queue as Q
 
 PREFIX = J.PREFIX
 # the kinds of job whose plans are designs of an apartment: an agent's design and archive jobs, and the architect's own interior
-# edits (STEP2.md section 2, WP3); read by the designs list, accept, the sheet, reuse and approvals. The kinds the
+# edits (STEP2.md section 2, WP3); read by the designs list, accept, the sheet and reuse. The kinds the
 # orchestrator may propose stay `jobs.APT_KINDS` (it cannot propose an edit).
 PLAN_KINDS = ("design", "archive", "edit")
 STATE_FORMAT = "stc-studio-state@1"
@@ -360,20 +360,7 @@ def fit_of(p, pid: str, sid: str, apt: str, key_now: str | None = None, job: dic
     return {"fits": fits, "why": why, "outline_key": key}
 
 
-def _forced(p) -> dict:
-    from . import approvals as AP
-    try:
-        return AP.in_force(p)
-    except Exception:   # noqa: BLE001
-        return {}
-
-
-def _approved(forced: dict, pid: str) -> dict | None:
-    from . import approvals as AP
-    return AP.short(forced.get(pid))
-
-
-def _entry(p, pid: str, sid: str, apt: str, key_now, jobs: dict, acc: dict | None, hist: list, forced: dict | None = None) -> dict:
+def _entry(p, pid: str, sid: str, apt: str, key_now, jobs: dict, acc: dict | None, hist: list) -> dict:
     """One row of an apartment's design list (AP20)."""
     jid, _, k = J.parse_proposal(pid)
     job = jobs.get(jid)
@@ -398,7 +385,7 @@ def _entry(p, pid: str, sid: str, apt: str, key_now, jobs: dict, acc: dict | Non
             "accepted_before": [{"at": h.get("at"), "until": h.get("until")} for h in hist if h.get("proposal") == pid],
             "fits": f["fits"], "why": f["why"], "source": s.get("source"), "unmet": s.get("unmet"), "measured": s.get("measured"),
             "edited_from": (s.get("adapted_from") or "new") if job.get("kind") == "edit" else None,
-            "approved": _approved(forced if forced is not None else _forced(p), pid), "plan_flags": flags_of(p, pid)}
+            "plan_flags": flags_of(p, pid)}
 
 
 def flags_of(p, pid: str) -> list[dict]:
@@ -412,8 +399,7 @@ def flags_of(p, pid: str) -> list[dict]:
         return []
 
 
-def design_list(p, sid: str, apt: str, proposals: list[str], st_apt: dict, key_now, jobs: dict | None = None,
-                forced: dict | None = None) -> list[dict]:
+def design_list(p, sid: str, apt: str, proposals: list[str], st_apt: dict, key_now, jobs: dict | None = None) -> list[dict]:
     """Every design of apartment `apt` (AP20): every plan of its done design, archive and edit jobs (`PLAN_KINDS`; an
     edit's row names the design it started from in `edited_from`, "new" when it started from one room) and every design accepted
     before (and the accepted one), newest job first and a job's plans in letter order, each with its job's title, the
@@ -422,7 +408,6 @@ def design_list(p, sid: str, apt: str, proposals: list[str], st_apt: dict, key_n
     the current outline (with the reason when it cannot be applied) and the lines of the studio's parts about it
     (`plan_flags`, E0)."""
     jobs = {} if jobs is None else jobs
-    forced = _forced(p) if forced is None else forced
     acc = st_apt.get("accepted")
     hist = [h for h in st_apt.get("history") or [] if isinstance(h, dict) and h.get("proposal")]
     ids = list(proposals)
@@ -432,7 +417,7 @@ def design_list(p, sid: str, apt: str, proposals: list[str], st_apt: dict, key_n
     rows = []
     for pid in ids:
         try:
-            rows.append(_entry(p, pid, sid, apt, key_now, jobs, acc, hist, forced))
+            rows.append(_entry(p, pid, sid, apt, key_now, jobs, acc, hist))
         except J.JobError:
             continue
     rows.sort(key=lambda r: r["letter"])
@@ -462,7 +447,6 @@ def _apartment_states(p, sid: str) -> dict:
     p = Path(p)
     PJ = J._pj()
     st = read_state(p, sid)
-    forced = _forced(p)
     working: dict = {}
     proposals: dict = {}
     jobs: dict = {}
@@ -493,20 +477,19 @@ def _apartment_states(p, sid: str) -> dict:
             try:
                 acc_view = dict(acc, **{k: v for k, v in J.plan_summary(p, acc["proposal"]).items()
                                         if k in ("concept", "furniture_score", "verdict", "reviewed", "valid", "target", "check", "outcome",
-                                                 "adapted_from", "picture", "job", "source")},
-                                approved=_approved(forced, acc["proposal"]))
+                                                 "adapted_from", "picture", "job", "source")})
                 drawing = proposal_drawing(p, acc["proposal"])
             except (J.JobError, OSError) as ex:
                 acc_view = dict(acc, missing=str(ex))
             fits = None if key_now is None else acc.get("outline_key") == key_now
         props = [{"id": x, "job": x.split("/")[0], "drawing": proposal_drawing(p, x),
-                  "accepted": bool(acc_view) and x == acc.get("proposal"), "approved": _approved(forced, x)} for x in proposals.get(apt, [])]
+                  "accepted": bool(acc_view) and x == acc.get("proposal")} for x in proposals.get(apt, [])]
         # H342: the lock (IN20's automatic one or the architect's by hand) and whether the interior was taken out
         lock = LK.lock_of(p, sid, apt, e, fits=fits)
         out[apt] = {"accepted": acc_view, "drawing": drawing, "fits": fits, "outline_key": key_now, "history": list(e.get("history") or []),
                     "lock": lock, "taken_out": LK.taken_out_of(e), "room_locks": LK.room_locks_of(e),
                     "proposals": props, "working": working.get(apt, []),
-                    "designs": design_list(p, sid, apt, proposals.get(apt, []), e, key_now, jobs, forced)}
+                    "designs": design_list(p, sid, apt, proposals.get(apt, []), e, key_now, jobs)}
     return {"subdivision": sid, "lineage": J._lineage(p, sid), "apartments": out}
 
 
