@@ -206,7 +206,7 @@ function DesignsPanel({ designs, runs, order, mode, sort, setSort, sel, pick, me
       <div className="st-ar-head"><span className="st-ar-sub">{raw ? <><b className="st-ar-count">{order.filter(inside).length}</b> in range of {order.length} valid · {runs.length} {runs.length === 1 ? "run" : "runs"}</> : <><b className="st-ar-count">{order.length}</b> valid of {designs.length} drawn{designs.length ? ` (${Math.round((order.length / designs.length) * 100)} %)` : ""} · {runs.length} {runs.length === 1 ? "run" : "runs"}</>}</span><span className="st-ar-headnote">{mode === "processed" ? "processed" : "raw, as the model drew"}</span></div>
       <div className="lg-sort">
         <span className="st-ar-lbl">Sort</span>
-        <div className="st-seg" role="tablist" aria-label="Sort">{SORTS.map(([id, label]) => <button key={id} className={sort === id ? "active" : ""} disabled={mode === "raw" && id !== "new" && id !== "rank"} onClick={() => setSort(id)}>{label}</button>)}</div>
+        <select className="st-select" aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>{SORTS.map(([id, label]) => <option key={id} value={id} disabled={mode === "raw" && id !== "new" && id !== "rank"}>{label}</option>)}</select>
       </div>
       <div className="st-ar-cards">
         {order.map((d, i) => {

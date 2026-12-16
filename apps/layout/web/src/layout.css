@@ -10,8 +10,9 @@
 .lg-gen-set:disabled { cursor:default; opacity:.5; }
 .lg-stage .st-outline-hint { display:none; }
 .lg-stage[data-placing] .st-outline-hint { display:inline; }
-.lg-sort { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.lg-sort .st-seg button { font-size:11px; padding:0 8px; }
+/* the sort: its label and one select (five buttons did not fit the panel's width) */
+.lg-sort { display:flex; align-items:center; gap:8px; }
+.lg-sort .st-select { flex:1 1 auto; min-width:0; }
 .lg-wait { position:relative; overflow:hidden; height:120px; display:grid; place-items:center; border-radius:8px; border:1px dashed var(--st-clay); font:500 11px var(--st-mono); color:var(--st-ink-2); animation:lg-breathe 1.6s ease-in-out infinite; }
 .lg-wait::before { content:""; position:absolute; inset:0; background:linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--st-clay) 22%, transparent) 50%, transparent 70%); background-size:250% 100%; animation:lg-shimmer 1.4s linear infinite; }
 @keyframes lg-breathe { 50% { border-color:var(--st-line); } }
