@@ -129,8 +129,8 @@ def _at(st: dict, t: str) -> tuple[dict, dict]:
 
 
 def by_words(by: dict | None) -> str | None:
-    """Who made an interior node, in words (H294): the fill, an agent (its job), the architect (their own edit), or what it
-    came from; None when nothing is known. A node the one Run button made (H341, `by.run`) says so: "the fill (F3) by
+    """Who made an interior node, in words (H294): the fill, an agent (its job), the architect (their own edit, or an
+    interior of a fill they picked), or what it came from; None when nothing is known. A node the one Run button made (H341, `by.run`) says so: "the fill (F3) by
     Run"."""
     by = by if isinstance(by, dict) else {}
     k = by.get("kind")
@@ -147,6 +147,8 @@ def by_words(by: dict | None) -> str | None:
         jobs = ", ".join(str(j) for j in by.get("jobs") or [])
         if by.get("job_kind") == "edit":
             return f"by hand ({jobs})" if jobs else "by hand"
+        if by.get("fill"):          # one of the interiors a fill placed or offered (its plans A, B, C), taken in Options
+            return f"picked from the fill ({by['fill']})"
         return f"an agent ({jobs})" if jobs else "an agent"
     return None
 

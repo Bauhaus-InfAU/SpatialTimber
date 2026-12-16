@@ -586,8 +586,11 @@ def accept(p, proposals=None, job: str | None = None, all_: bool = False, subdiv
                 jd = J.load_job(p, jobs[0]) if len(jobs) == 1 else {}
             except J.JobError:
                 jd = {}
-            VA.record_safe(p, sid, {"kind": "accept", "jobs": jobs, "apartments": [x[2] for x in mine],
-                                    "proposals": [x[0] for x in mine], "title": jd.get("title"), "job_kind": jd.get("kind")})
+            by = {"kind": "accept", "jobs": jobs, "apartments": [x[2] for x in mine],
+                  "proposals": [x[0] for x in mine], "title": jd.get("title"), "job_kind": jd.get("kind")}
+            if isinstance(jd.get("fill"), dict) and jd["fill"].get("run"):
+                by["fill"] = jd["fill"]["run"]      # an interior a fill placed or offered, put in use by hand
+            VA.record_safe(p, sid, by)
     return {"subdivisions": out, "apartments": {apt: e for d in out.values() for apt, e in d.items()}}
 
 

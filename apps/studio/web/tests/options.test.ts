@@ -112,6 +112,29 @@ test("an apartment's Archive and This project: the fills' interiors (archive or 
   assert.deepEqual(aptRows(undefined, "archive"), []);
 });
 
+test("the three options of one fill: plan A in use and plans B and C of the same job beside it, each named by its variant and with true words for where it comes from (the archive as drawn, stretched, the Layout Generator, this project); each can be picked but the one in use", () => {
+  const title = "Fill the apartments (F3)";
+  const opt = (k: string, extra: Partial<DesignRow>): DesignRow => ({ ...row(`J9/F1-04/${k}`, { kind: "archive", title, ...extra }), letter: k, variant: `J9-${k}` });
+  const d: AptDesigns = {
+    accepted: "J9/F1-04/A",
+    drawing: { placed: true } as unknown as AptDesigns["drawing"],
+    proposals: ["A", "B", "C"].map((k) => ({ id: `J9/F1-04/${k}`, job: "J9", drawing: { placed: true } as never })),
+    designs: [
+      opt("A", { accepted: true, furniture_score: 96, source: { kind: "archive", fit: "outline" } }),
+      opt("B", { furniture_score: 99, source: { kind: "stretched", fit: "stretched" } }),
+      opt("C", { furniture_score: 98, source: { kind: "project", fit: "shape", subdivision: "S1" } }),
+    ],
+  };
+  const a = aptRows(d, "archive");
+  assert.deepEqual(a.map((x) => [x.label, x.tags, x.inUse, x.drawable]), [["J9-A", ["in use"], true, true], ["J9-B", [], false, true], ["J9-C", [], false, true]], "the one in use first, then by furnishability");
+  assert.deepEqual(a.map((x) => x.line), [`similar shape · archive · ${title}`, `stretched · archive · ${title}`, `own shape · this project, S1 · ${title}`]);
+  assert.deepEqual(aptRows(d, "project"), []);
+  assert.equal(optionCount({ kind: "apartment", apartment: "F1-04" }, { generated: [], history: [] }, { archive: a, project: [] }), 3);
+  // a layout of the Layout Generator is never called an archive interior of a similar shape
+  const g = aptRows({ ...d, designs: [opt("A", { accepted: true, source: { kind: "generated", fit: "generated" } as DesignRow["source"] })] }, "archive");
+  assert.equal(g[0].line, `generated · Layout Generator · ${title}`);
+});
+
 test("an apartment's History: a timeline newest on top over the subdivision in use and those it came from, one step per change of its design, the top one Now; every older step an option", () => {
   const h = aptHistory(T, D, "F1-04", ["S4", "S3"]);
   assert.deepEqual(h.map((x) => [x.label, x.id, x.now ?? false]), [["Now", "J7/F1-04/A", true], ["J5/F1-04/A", "J5/F1-04/A", false], ["J3/F1-04/A", "J3/F1-04/A", false]], "the fill F2 and the carry left the design as it was: no step; S1 is not on the way");
