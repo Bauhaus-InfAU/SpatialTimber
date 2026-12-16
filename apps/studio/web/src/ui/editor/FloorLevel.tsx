@@ -28,7 +28,7 @@ import { G_DEFAULT, regionAt } from "../../studio/editor/grid";
 import { canRedoFloor, canUndoFloor, dropFloorRefused, floorHistory, floorSteps, pushFloor, rebase, redoFloor, releaseSteps, undoFloor, wallsUnsaved } from "../../studio/editor/outside";
 import type { FloorHistory } from "../../studio/editor/outside";
 import { studioUndo } from "../../studio/undo";
-import { clampSteps, metres, piecesOf, refOf } from "../../studio/editor/segments";
+import { clampSteps, endsOf, metres, piecesOf, refOf } from "../../studio/editor/segments";
 import { dimText } from "../../studio/dims";
 import type { Limit, Segment, Stop, WallPiece } from "../../studio/editor/segments";
 import { PICK_PX, REST_MS, closedWallCursor, closedWallPress, closedWallRefusal, floorCursorOf, floorDragOf, floorRestWords, floorTakes, floorTargetAt, gripOf, handleTitle, handlesShown, isDragMove, keyAction, pointerKind, wallHandles, wallKeySteps } from "../../studio/editor/gestures";
@@ -40,6 +40,7 @@ import { REQUEST_ON } from "../../studio/requests";
 import { boxAbove, screenBox } from "../../studio/boxPlace";
 import type { EditorView, WallsSaveAnswer } from "./EditorLayer";
 import { Grip, PlanBody, PlanDoors, PlanLabels } from "./PlanSvg";
+import { SideHandle } from "../SideHandle";
 import { DesignsButton, SheetIcon, designsButtonWidth } from "../NameTag";
 import { OriginPill, UnmetBadge, originWidth } from "./OriginChip";
 import { Icon } from "../Header";
@@ -672,17 +673,22 @@ const pieceLine = (p: WallPiece, dy: number) =>
 const segLine = (s: Pick<Segment, "axis" | "line" | "from" | "to">, dy: number) =>
   s.axis === "v" ? `M ${s.line * GF} ${s.from * GF + dy} L ${s.line * GF} ${s.to * GF + dy}` : `M ${s.from * GF} ${s.line * GF + dy} L ${s.to * GF} ${s.line * GF + dy}`;
 
-/** Q7: the handle of a wall between apartments, ui's square plan handle (`st-plan-handle`, 8 px) at the wall's middle, with the wall's resize cursor. It lets the pointer through (a press on it is
+/** Q7: the handle of a wall between apartments, the shared side handle (ui/SideHandle.tsx: ui's white capsule across the
+ *  wall's middle, without the line along the wall). It lets the pointer through (a press on it is
  *  the press on its wall, Q1's drag). Beside a locked apartment it is muted with the studio's lock beside it, and takes
  *  the pointer only for its title: Q1's refusal (a press still reaches the canvas: the wall stays, the card says why). */
 export function WallHandleSvg({ h, dy, u }: { h: WallHandle; dy: number; u: (px: number) => number }) {
   const x = h.at[0] * GF;
   const y = h.at[1] * GF + dy;
-  const r = u(4);   // ui's square handle: 8 px (PlanHandles)
-  const dir = h.seg.axis === "v" ? "x" : "y";
-  const square = <rect x={x - r} y={y - r} width={2 * r} height={2 * r} className={`st-plan-handle ly-size-${dir} ex-wallhandle${h.refusal ? " locked" : ""}`} data-wall={h.seg.id} />;
+  const r = u(5);   // ui's capsule: 10 px across the wall
+  const [a, b] = endsOf(h.seg);
+  const square = (
+    <g className={`ex-wallhandle${h.refusal ? " locked" : ""}`} data-wall={h.seg.id}>
+      <SideHandle a={[a[0] * GF, a[1] * GF + dy]} b={[b[0] * GF, b[1] * GF + dy]} k={u(1)} line={false} />
+    </g>
+  );
   if (!h.refusal) return square;
-  // the lock beside the square on a small round ground, across the wall (right of an upright wall, below a level one)
+  // the lock beside the handle on a small round ground, across the wall (right of an upright wall, below a level one)
   const s = u(12);
   const R = u(8.5);
   const [cx, cy] = h.seg.axis === "v" ? [x + r + u(3) + R, y] : [x, y + r + u(3) + R];

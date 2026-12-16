@@ -28,8 +28,8 @@ import type { Detail, DoorMark, DrawnLists } from "../../studio/canvasDraw";
 import { WAVE, linesPath, loopsPath, ownShapesOf, planWeights, rectsPath, solidPath, structureOf, wavePath, windowParts } from "../../studio/walls";
 import type { FloorInput, FloorShapes, Opening, Rect, WallsLook } from "../../studio/walls";
 import type { DoorWidths } from "../../studio/settings";
-import { gripOf } from "../../studio/editor/gestures";
 import { endsOf } from "../../studio/editor/segments";
+import { SideHandle } from "../SideHandle";
 import type { Segment } from "../../studio/editor/segments";
 import { entranceArrow } from "./entranceArrow";
 import { useSettings } from "../useSettings";
@@ -292,26 +292,13 @@ export function PlanLabels({ d, dy, u, skip = null, className = "" }: { d: Place
   );
 }
 
-/** The grip of a selected wall: a short double arrow across it at its middle. */
+/** The grip of a selected wall: the shared side handle (ui/SideHandle.tsx), the running clay dash along the wall and
+ *  the white capsule across its middle. The press on it is the layer's own (studio/editor/gestures.ts `grip`). */
 export function Grip({ seg, W, u }: { seg: Pick<Segment, "axis" | "line" | "from" | "to">; W: (p: XY) => XY; u: (px: number) => number }) {
   const [a, b] = endsOf(seg);
-  const m = gripOf(seg);
-  const A = W(a);
-  const B = W(b);
-  const M = W(m);
-  const len = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
-  const n: XY = [-(B[1] - A[1]) / len, (B[0] - A[0]) / len];
-  const t: XY = [(B[0] - A[0]) / len, (B[1] - A[1]) / len];
-  const r = u(13);
-  const h = u(4.5);
-  const p1: XY = [M[0] + n[0] * r, M[1] + n[1] * r];
-  const p2: XY = [M[0] - n[0] * r, M[1] - n[1] * r];
-  const head = (p: XY, s: number) => `M ${p[0] - n[0] * h * s + t[0] * h} ${p[1] - n[1] * h * s + t[1] * h} L ${p[0]} ${p[1]} L ${p[0] - n[0] * h * s - t[0] * h} ${p[1] - n[1] * h * s - t[1] * h}`;
   return (
     <g className="ex-grip">
-      <path d={`M ${A[0]} ${A[1]} L ${B[0]} ${B[1]}`} className="ex-sel-wall" strokeWidth={u(4)} />
-      <circle cx={M[0]} cy={M[1]} r={u(9)} className="ex-grip-bg" strokeWidth={u(1.2)} />
-      <path d={`M ${p1[0]} ${p1[1]} L ${p2[0]} ${p2[1]} ${head(p1, 1)} ${head(p2, -1)}`} className="ex-grip-arrow" strokeWidth={u(1.8)} />
+      <SideHandle a={W(a)} b={W(b)} k={u(1)} />
     </g>
   );
 }

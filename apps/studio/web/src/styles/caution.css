@@ -2,9 +2,6 @@
    a warning to act on, never a block. The plan's drawing of an outline too large is ui's (PlanTooLarge, PlanHandles tone
    caution); these rules colour only the studio's own text around it. */
 
-/* the Outline layer's corner while ui's caution handle is drawn over it: still the hit area, no paint of its own */
-.ly-corner.ly-corner-hit { fill: transparent; stroke: transparent; }
-
 /* the Building tab's Size row and its sentence under an outline too large */
 .ly-val.caution { color: var(--st-caution-ink); }
 .ly-note.ly-caution { color: var(--st-caution-ink); }

@@ -170,17 +170,26 @@ test("the plan: the Outline layer open, an outline too large is drawn by ui in c
   assert.match(html, /class="st-plan-toolarge-over"/, "the part beyond the frame hatched");
   assert.match(html, /class="st-plan-toolarge-frame"[^>]*width="59\.375"[^>]*height="19\.375"/, "the frame at the outline's corner, long side along the outline's");
   assert.match(html, /class="st-plan-toolarge-text"[^>]*>64\.38 m long: the structure model takes at most 59\.38 m</, "the line by how much");
-  assert.match(html, /class="st-plan-handles" data-tone="caution"/, "ui's handles in caution");
-  assert.match(html, /class="ly-corner ly-corner-hit"/, "the studio's handles stay the hit areas");
+  assert.match(html, /class="st-plan-handles" data-tone="caution"><circle class="st-plan-handle"/, "ui's handles in caution, round as the Apartment Mix's");
+  assert.match(html, /<rect[^>]*class="ly-corner"/, "the studio's squares stay the hit areas");
   // the order: over the dashed outline (ly-floor), under the handles
   assert.ok(html.indexOf("ly-floor") < html.indexOf("st-plan-toolarge") && html.indexOf("st-plan-toolarge") < html.indexOf("ly-grab-edge"));
 });
 
 test("the plan: an outline that fits, or another layer open, or the switch off: nothing in caution, the handles as ever", () => {
   for (const html of [overlay(sized(52.5, 12.5), "outline"), overlay(sized(64.375, 12.5), "cores"), overlay(sized(64.375, 12.5), null)]) {
-    assert.ok(!html.includes("st-plan-toolarge") && !html.includes("data-tone=\"caution\"") && !html.includes("ly-corner-hit"));
+    assert.ok(!html.includes("st-plan-toolarge") && !html.includes("data-tone=\"caution\""));
   }
-  assert.match(overlay(sized(52.5, 12.5), "outline"), /class="ly-corner"/);
+  // the handles are ui's whatever the size: a round handle on every corner of the outline and of a core, the studio's
+  // squares their unpainted hit areas (2026-12-16)
+  const fits = overlay(sized(52.5, 12.5), "outline");
+  assert.match(fits, /<rect[^>]*class="ly-corner"/);
+  assert.equal((fits.match(/<circle class="st-plan-handle"/g) ?? []).length, (fits.match(/class="ly-corner"/g) ?? []).length, "one ui handle per corner");
+  const cores = overlay(sized(52.5, 12.5), "cores");
+  assert.ok((cores.match(/<circle class="st-plan-handle"/g) ?? []).length >= 4 && !cores.includes("ly-corner-hit"));
+  const css = readFileSync(new URL("../src/styles/layers.css", import.meta.url), "utf8");
+  assert.match(css, /\.ly-corner \{ fill: transparent; stroke: none; pointer-events: all; cursor: move; \}/, "no paint of the studio's own on a handle");
+  assert.doesNotMatch(css, /\.ly-grab-edge:hover/, "an edge's hover is ui's side handle, not a tint of the studio's");
   precheck.on = false;
   try {
     assert.ok(!overlay(sized(64.375, 12.5), "outline").includes("st-plan-toolarge"));

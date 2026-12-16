@@ -13,7 +13,12 @@
 // drag's too) is measured live against the structure model's frame (building/outlineCheck.ts `sizeCheck`, as the
 // structure code counts it); too large, ui's PlanTooLarge draws it in caution (the part beyond the frame hatched, the
 // frame dotted at its corner, the line by how much) over the dashed outline and under the handles, and the handles are
-// ui's PlanHandles in caution over the studio's own (kept as the hit areas). Nothing is refused for it.
+// ui's PlanHandles in caution. Nothing is refused for it.
+// 2026-12-16: the handles are the shared ones of the demo apps (@spatialtimber/ui), as the Apartment Mix's building
+// outline has them: every corner of the outline and of a core a round white handle (ui's PlanHandles), the edge under
+// the pointer or being dragged the running clay dash with the white capsule across its middle (ui/SideHandle.tsx). The
+// studio draws no handle of its own: its squares and edge lines stay as the unpainted hit areas, what a drag does is
+// unchanged.
 import { uiSheetOpen } from "../studio/uiSheet";
 import { PlanHandles, PlanTooLarge } from "@spatialtimber/ui";
 import { MAX_LONG, MAX_SHORT, outlinePoints, sizeCheck, sizeLines } from "../building/outlineCheck";
@@ -31,6 +36,7 @@ import { LAYER_NAME } from "../site/chain";
 import { CoreMenu } from "./CoreMenu";
 import { viewBoxOf } from "./fit";
 import { useSize } from "./PlanMarks";
+import { SideHandle } from "./SideHandle";
 import type { Building } from "./useBuilding";
 
 type Drag =
@@ -60,6 +66,8 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
   const [menu, setMenu] = useState<string | null>(null);
   const menuNext = useRef<string | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
+  // the edge under the pointer (of the outline, of a core): it shows the shared side handle
+  const [hot, setHot] = useState<{ id: string; i: number } | null>(null);
   const dragRef = useRef<Drag | null>(null);
   dragRef.current = drag;
   // the drag kept in the ref at once: a fast drag (press, one move, release before a render) still ends as a drag
@@ -72,6 +80,7 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
     setMenu(layer === "cores" ? menuNext.current : null);
     menuNext.current = null;
     setDrag(null);
+    setHot(null);
   }, [layer]);
   const locked = s.locked;
 
@@ -152,6 +161,7 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
     const d = dragRef.current;
     put(null);
     if (!d) return;
+    setHot(null);   // the edges may be others now: the next move over one shows its handle again
     e.stopPropagation();
     (e.currentTarget as Element).releasePointerCapture?.(e.pointerId);
     if (!d.moved) {
@@ -187,6 +197,21 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
     } else if (d.kind === "support" && d.at) s.onMoveSupport(d.id, d.at);
   };
   const handlers = { onPointerMove: move, onPointerUp: end, onPointerCancel: end };
+  // an edge's own: the pointer over it (no drag going on) shows its handle
+  const hover = (id: string, i: number) => {
+    if (!dragRef.current && (hot?.id !== id || hot.i !== i)) setHot({ id, i });
+  };
+  const edgeHandlers = (id: string, i: number) => ({
+    onPointerEnter: () => hover(id, i),
+    onPointerLeave: () => { if (!dragRef.current) setHot((h) => (h && h.id === id && h.i === i ? null : h)); },
+    onPointerMove: (e: ReactPointerEvent<SVGElement>) => { hover(id, i); move(e); },
+    onPointerUp: end,
+    onPointerCancel: end,
+  });
+  /** The edge of `id` that shows the handle: the one being dragged, else the one under the pointer. */
+  const activeEdge = (id: string, dragged: number | null): number | null => (dragged !== null ? dragged : !drag && hot?.id === id ? hot.i : null);
+  // a core's edges in the order of its hit lines: left, right, top, bottom
+  const coreEdge = (h: { x?: 0 | 1; y?: 0 | 1 }): number | null => (h.x !== undefined && h.y !== undefined ? null : h.x !== undefined ? h.x : h.y !== undefined ? 2 + h.y : null);
   // H365: a double-click on an edge adds a corner there, on a corner removes it; one change of the building (one undo
   // step), or the refusal in words with nothing changed. Kept from the plan below (the apartment outlines' double-click).
   const edit = (id: string, e: React.MouseEvent<SVGElement>, r: () => OutlineEdit, done: string) => {
@@ -264,7 +289,14 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
       <g transform={shift}>
       {/* the floor shown (IN101: once, never at the stacked places of the other floors): the layer in orange */}
       <g className="ly-floor">
-        {layer === "outline" && contours.map((c) => <polygon key={c.id} points={ring(shownContour(c))} className="ly-line" strokeWidth={u(2.5)} />)}
+        {/* the outline's line leaves out the edge that shows the handle, so its running dash has real gaps (as ui's outline editor) */}
+        {layer === "outline" && contours.map((c) => {
+          const pts = shownContour(c);
+          const on = activeEdge(c.id, drag?.kind === "edge" && drag.id === c.id ? drag.i : null);
+          const open = on !== null && !!pts[on];
+          const run = open ? pts.map((_p, j) => pts[(on + 1 + j) % pts.length]) : pts;
+          return <path key={c.id} d={`M ${run.map((q) => `${q.x} ${q.y}`).join(" L ")}${open ? "" : " Z"}`} className="ly-line" strokeWidth={u(2.5)} />;
+        })}
         {layer === "cores" && cores.map((k) => <polygon key={k.id} points={ring(shownCore(k))} className={`ly-core${sel === k.id ? " sel" : ""}`} strokeWidth={u(2)} />)}
         {/* D3 round 3 (ui 7cc97fd, PlanColumns `editable`; the architect: editable elements bigger and always visible): a 15 px
             clay square behind every support while the layer is open, the selected one stronger */}
@@ -284,15 +316,18 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
       {/* the first floor: the handles */}
       {layer === "outline" && contours.map((c) => {
         const pts = shownContour(c);
+        const on = activeEdge(c.id, drag?.kind === "edge" && drag.id === c.id ? drag.i : null);
         return (
           <g key={c.id}>
             {pts.map((a, i) => {
               const z = pts[(i + 1) % pts.length];
-              return <line key={`e${i}`} x1={a.x} y1={a.y} x2={z.x} y2={z.y} className="ly-grab-edge" strokeWidth={u(10)} onPointerDown={(e) => start(e, { kind: "edge", id: c.id, i, pts: null, moved: false, x: e.clientX, y: e.clientY })} onDoubleClick={(e) => { const w = world(e); if (w) edit(c.id, e, () => addCorner(c.points, i, w), "A corner added: drag one of its edges to make a step there, double-click it to remove it"); }} {...handlers} />;
+              return <line key={`e${i}`} x1={a.x} y1={a.y} x2={z.x} y2={z.y} className={`ly-grab-edge ly-size-${Math.abs(a.y - z.y) < 1e-6 ? "y" : "x"}`} strokeWidth={u(10)} onPointerDown={(e) => start(e, { kind: "edge", id: c.id, i, pts: null, moved: false, x: e.clientX, y: e.clientY })} onDoubleClick={(e) => { const w = world(e); if (w) edit(c.id, e, () => addCorner(c.points, i, w), "A corner added: drag one of its edges to make a step there, double-click it to remove it"); }} {...edgeHandlers(c.id, i)} />;
             })}
-            {pts.map((a, i) => <rect key={`c${i}`} x={a.x - u(5)} y={a.y - u(5)} width={u(10)} height={u(10)} className={`ly-corner${over ? " ly-corner-hit" : ""}`} strokeWidth={u(1.5)} onPointerDown={(e) => start(e, { kind: "corner", id: c.id, i, pts: null, moved: false, x: e.clientX, y: e.clientY })} onDoubleClick={(e) => edit(c.id, e, () => removeCorner(c.points, i), "A corner removed")} {...handlers} />)}
-            {/* too large: ui's handles in caution, drawn over the studio's own (which stay the hit areas, unpainted) */}
-            {over && <g pointerEvents="none"><PlanHandles points={pts.map((q) => [q.x, q.y] as [number, number])} k={u(1)} shape="square" tone="caution" /></g>}
+            {pts.map((a, i) => <rect key={`c${i}`} x={a.x - u(5)} y={a.y - u(5)} width={u(10)} height={u(10)} className="ly-corner" onPointerDown={(e) => start(e, { kind: "corner", id: c.id, i, pts: null, moved: false, x: e.clientX, y: e.clientY })} onDoubleClick={(e) => edit(c.id, e, () => removeCorner(c.points, i), "A corner removed")} {...handlers} />)}
+            {/* the handles, ui's (the squares above are their hit areas): the capsule on the edge under the pointer or
+                being dragged, a round handle on every corner, in caution while the outline is too large */}
+            {on !== null && pts[on] && <SideHandle a={[pts[on].x, pts[on].y]} b={[pts[(on + 1) % pts.length].x, pts[(on + 1) % pts.length].y]} k={u(1)} />}
+            <g pointerEvents="none"><PlanHandles points={pts.map((q) => [q.x, q.y] as [number, number])} k={u(1)} tone={over ? "caution" : undefined} /></g>
             {dims.edgeLabels && pts.map((a, i) => {
               const z = pts[(i + 1) % pts.length];
               const len = Math.hypot(z.x - a.x, z.y - a.y);
@@ -318,6 +353,9 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
         const pts = shownCore(k);
         const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
         const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+        const sides = [[x0, y0, x0, y1], [x1, y0, x1, y1], [x0, y0, x1, y0], [x0, y1, x1, y1]] as const;
+        const on = activeEdge(k.id, drag?.kind === "core-size" && drag.id === k.id ? coreEdge(drag.handle) : null);
+        const side = on !== null ? sides[on] : null;
         return (
           <g key={k.id}>
             <polygon points={ring(pts)} className="ly-grab-area" onPointerDown={(e) => { const w = world(e); if (w) start(e, { kind: "core", id: k.id, from: w, pts: null, moved: false, x: e.clientX, y: e.clientY }); }} {...handlers}>
@@ -325,11 +363,14 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
             </polygon>
             {/* IN102: its edges and corners resize it */}
             {([[{ x: 0 }, x0, y0, x0, y1], [{ x: 1 }, x1, y0, x1, y1], [{ y: 0 }, x0, y0, x1, y0], [{ y: 1 }, x0, y1, x1, y1]] as const).map(([h, ax, ay, bx, by], i) => (
-              <line key={`e${i}`} x1={ax} y1={ay} x2={bx} y2={by} className={`ly-grab-edge ly-size-${"x" in h ? "x" : "y"}`} strokeWidth={u(8)} onPointerDown={(e) => start(e, { kind: "core-size", id: k.id, handle: h, pts: null, moved: false, x: e.clientX, y: e.clientY })} {...handlers} />
+              <line key={`e${i}`} x1={ax} y1={ay} x2={bx} y2={by} className={`ly-grab-edge ly-size-${"x" in h ? "x" : "y"}`} strokeWidth={u(8)} onPointerDown={(e) => start(e, { kind: "core-size", id: k.id, handle: h, pts: null, moved: false, x: e.clientX, y: e.clientY })} {...edgeHandlers(k.id, i)} />
             ))}
             {([[{ x: 0, y: 0 }, x0, y0], [{ x: 1, y: 0 }, x1, y0], [{ x: 1, y: 1 }, x1, y1], [{ x: 0, y: 1 }, x0, y1]] as const).map(([h, cx, cy], i) => (
-              <rect key={`c${i}`} x={cx - u(4)} y={cy - u(4)} width={u(8)} height={u(8)} className={`ly-corner ly-size-${h.x === h.y ? "a" : "b"}`} strokeWidth={u(1.5)} onPointerDown={(e) => start(e, { kind: "core-size", id: k.id, handle: h, pts: null, moved: false, x: e.clientX, y: e.clientY })} {...handlers} />
+              <rect key={`c${i}`} x={cx - u(4)} y={cy - u(4)} width={u(8)} height={u(8)} className={`ly-corner ly-size-${h.x === h.y ? "a" : "b"}`} onPointerDown={(e) => start(e, { kind: "core-size", id: k.id, handle: h, pts: null, moved: false, x: e.clientX, y: e.clientY })} {...handlers} />
             ))}
+            {/* the handles, ui's: the capsule on the edge under the pointer or being dragged, a round handle on every corner */}
+            {side && <SideHandle a={[side[0], side[1]]} b={[side[2], side[3]]} k={u(1)} />}
+            <g pointerEvents="none"><PlanHandles points={[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]} k={u(1)} /></g>
             {dims.coreSizes && (
               <>
                 <text x={(x0 + x1) / 2} y={y1 + u(14)} fontSize={u(11)} strokeWidth={u(3)} className="ly-label" textAnchor="middle">{dimText(x1 - x0)}</text>

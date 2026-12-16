@@ -88,26 +88,33 @@ test("a press on the handle is a press on its wall: the same held-back press as 
   const all = segs();
   const [h] = wallHandles(all, () => false, open);
   const inp: FloorHitInput = { segs: all, entrances: [], grip: null, aptAt: () => "F3-01", G };
-  // the mouse's pick tolerance is 6 px; the handle is 10 px wide: every point of it lies at most 5 px across the wall
+  // the mouse's pick tolerance is 6 px; the handle (ui's capsule) is 30 px along the wall and 10 px across it: every
+  // point of it lies at most 5 px across the wall
   const px = 0.02;   // metres per screen pixel
   const tol = 6 * px;
-  for (const [dx, dy] of [[0, 0], [5, 5], [-5, -5], [5, -5], [-5, 5]]) {
+  for (const [along, across] of [[0, 0], [15, 5], [-15, -5], [15, -5], [-15, 5], [5, 5], [-5, -5]]) {
+    const [dx, dy] = h.seg.axis === "v" ? [across, along] : [along, across];
     const p: [number, number] = [h.at[0] + (dx * px) / G, h.at[1] + (dy * px) / G];
     const t = floorTargetAt(inp, p, tol);
-    assert.equal(t.kind, "wall", `the handle's point (${dx}, ${dy}) px hits the wall`);
+    assert.equal(t.kind, "wall", `the handle's point (${along} along, ${across} across) px hits the wall`);
     if (t.kind === "wall") assert.equal(t.seg.id, h.seg.id);
     assert.equal(closedWallPress(t, open), true, "held back for Q1's drag");
   }
-  // the handle draws no drag of its own: its square lets the pointer through to the canvas, whose press is floorDown's
+  // the handle draws no drag of its own: it lets the pointer through to the canvas, whose press is floorDown's
   const floor = src("ui/editor/FloorLevel.tsx");
   const comp = floor.slice(floor.indexOf("export function WallHandleSvg"), floor.indexOf("export function FloorSvg"));
   assert.ok(comp.length > 0);
   assert.doesNotMatch(comp, /onPointer|onMouse|onClick/, "no handler of its own: Q1's code path only");
-  assert.match(comp, /className=\{`st-plan-handle ly-size-\$\{dir\} ex-wallhandle/, "ui's plan handle, with the resize cursor's class");
+  assert.match(comp, /<g className=\{`ex-wallhandle\$\{h\.refusal \? " locked" : ""\}`\} data-wall=\{h\.seg\.id\}>\s*<SideHandle [^>]*line=\{false\} \/>/, "the shared side handle (ui's capsule), without a line of its own");
+  assert.doesNotMatch(comp, /<rect|<path|st-plan-handle/, "no handle drawn by the studio");
+  const side = src("ui/SideHandle.tsx");
+  assert.match(side, /import \{ PlanCentreLines \} from "@spatialtimber\/ui";/, "drawn by ui");
+  assert.doesNotMatch(side, /onPointer|onMouse|onClick/);
   assert.match(comp, /<Icon name="lock" \/>/, "the studio's lock");
   assert.match(comp, /<title>\{title\}<\/title>/);
   const css = src("styles/editor.css");
   assert.match(css, /\.ex-wallhandles \.ex-wallhandle \{ pointer-events: none; \}/);
+  assert.match(css, /\.sd-handle \{ pointer-events: none; \}/, "the shared handle never takes the pointer");
   const q7 = css.split("\n").filter((l) => l.includes("ex-wallhandle"));
   assert.ok(q7.length >= 4);
   for (const l of q7) assert.doesNotMatch(l, /#[0-9a-fA-F]{3,8}\b|rgba?\(/, "colours from tokens only");
