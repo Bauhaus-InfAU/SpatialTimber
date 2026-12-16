@@ -67,7 +67,7 @@ export const RANK_COLS: RankColumn[] = [
   { key: "struct", label: "struct.", title: "Structure surrogate on the bare subdivision" },
 ];
 export type Scores = { state: "asking" | "done" | "off"; why?: string; byIndex: Map<number, StudioScore> };
-export function rowsOf(options: MixOption[], types: ApartmentType[], scores: Scores | null, shown: number, inUse: number): RankRow[] {
+export function rowsOf(options: MixOption[], types: ApartmentType[], scores: Scores | null, shown: number, inUse: number, structHint?: string): RankRow[] {
   const pc = (v: number | null) => (v === null ? "[n]" : (v * 100).toFixed(0));
   return options.slice(0, shown).map((o, i) => {
     const sc = scores?.byIndex.get(i);
@@ -77,7 +77,7 @@ export function rowsOf(options: MixOption[], types: ApartmentType[], scores: Sco
       id: String(i), lead: stack(countOf(o.floors)),
       values: { all: sc?.total ?? (scores?.state === "off" ? mix / 100 : null), mix, furn, shape, struct },
       text: { all: sc?.total != null ? sc.total.toFixed(2) : scores?.state === "off" ? (mix / 100).toFixed(2) : "[n]", mix: mix.toFixed(0), furn: furn === null ? "[n]" : `${(sc!.furnishable as any).yes}/${(sc!.furnishable as any).apartments}`, shape: pc(shape), struct: pc(struct) },
-      titles: off ? { all: "The scores are not available: all is the mix match here", furn: `Not available: ${off}`, shape: `Not available: ${off}`, struct: `Not available: ${off}` } : sc?.structure?.state === "pending" ? { struct: "The structure run is still working" } : undefined,
+      titles: off ? { all: "The scores are not available: all is the mix match here", furn: `Not available: ${off}`, shape: `Not available: ${off}`, struct: `Not available: ${off}` } : sc?.structure?.state === "pending" ? { struct: "The structure run is still working" } : struct === null && structHint ? { struct: structHint } : undefined,
     };
   });
 }
@@ -95,7 +95,7 @@ function measureOf(id: Measure, o: MixOption, sc: StudioScore | undefined, types
   return sc?.structure?.state === "done" ? sc.structure.value : null;
 }
 
-function Measures({ options, pick, types, scores, on, setOn, onHot, range, setRange }: { options: MixOption[]; pick: number; types: ApartmentType[]; scores: Scores | null; on: Measure | null; setOn: (m: Measure | null) => void; onHot?: (t: string | null) => void; range: MeasureRange | null; setRange: (r: MeasureRange | null) => void }) {
+function Measures({ options, pick, types, scores, on, setOn, onHot, range, setRange, structHint }: { structHint?: string; options: MixOption[]; pick: number; types: ApartmentType[]; scores: Scores | null; on: Measure | null; setOn: (m: Measure | null) => void; onHot?: (t: string | null) => void; range: MeasureRange | null; setRange: (r: MeasureRange | null) => void }) {
   const o = options[pick] ?? options[0], sc = scores?.byIndex.get(pick);
   const studio = scores?.state === "off" ? `not available: ${scores.why}` : scores?.state === "asking" || !scores ? "scoring" : "not available";
   const card = (m: { id: Measure; label: string }) => {
@@ -105,7 +105,7 @@ function Measures({ options, pick, types, scores, on, setOn, onHot, range, setRa
     const pending = m.id === "struct" && sc?.structure?.state === "pending";
     const value = v === null ? (pending ? "running" : "n/a") : m.id === "furn" && sc?.furnishable.available ? `${sc.furnishable.yes} of ${sc.furnishable.apartments}` : (v * 100).toFixed(0);
     const unit = v === null || m.id === "furn" ? undefined : "/ 100";
-    const compare = v === null ? (m.id === "mix" ? "" : pending ? "the structure run is working" : m.id === "struct" && sc?.structure?.why ? sc.structure.why : studio)
+    const compare = v === null ? (m.id === "mix" ? "" : pending ? "the structure run is working" : m.id === "struct" && structHint ? structHint : m.id === "struct" && sc?.structure?.why ? sc.structure.why : studio)
       : pool.length > 1 ? `better than ${Math.round((rank ?? 0) * 100)} % of the ${pool.length} options` : "the only option";
     const sel = on === m.id;
     return (
@@ -142,7 +142,9 @@ function detailOf(id: Measure, o: MixOption, sc: StudioScore | undefined, types:
   </>;
 }
 
-export function RightPanel({ options, shown, types, pick, view, onPeek, onPick, sortBy, onSort, scores, changed, running, go, measure, onMeasure, onHot, range, setRange }: {
+export function RightPanel({ structHint, options, shown, types, pick, view, onPeek, onPick, sortBy, onSort, scores, changed, running, go, measure, onMeasure, onHot, range, setRange }: {
+  /** Why no option has a structure value (the building is larger than the structure model takes), for the card and the grey cells. */
+  structHint?: string;
   options: MixOption[] | null; shown: number; types: ApartmentType[]; pick: number;
   /** The option on the canvas: the row under the pointer while there is one, else the picked one. */
   view: number; onPeek: (i: number | null) => void; onPick: (i: number) => void; sortBy: string; onSort: (k: string) => void;
@@ -162,14 +164,14 @@ export function RightPanel({ options, shown, types, pick, view, onPeek, onPick, 
   const units = o.floors.flatMap((f: any) => f.units);
   const avg = units.reduce((a: number, u: any) => a + u.area, 0) / Math.max(1, units.length);
   const total = scores?.byIndex.get(view)?.total;
-  const all = rowsOf(options, types, scores, shown, pick);
+  const all = rowsOf(options, types, scores, shown, pick, structHint);
   // the range picked on the measure's card brushes the list: only the options with a value in it stay
   const rows = range && measure ? all.filter((r) => inRange(measureOf(measure, options[Number(r.id)], scores?.byIndex.get(Number(r.id)), types), range)) : all;
   return (
     <>
       {go}
       <Section fold title="The option on the canvas" summary={`${units.length} apts${total != null ? ` · all ${total.toFixed(2)}` : ""}`} note={`${units.length} apartments · ${avg.toFixed(1)} m² on average${total != null ? ` · all measures ${total.toFixed(2)}` : ""}`}>
-        <Measures options={options} pick={view} types={types} scores={scores} on={measure} setOn={onMeasure} onHot={onHot} range={range} setRange={setRange} />
+        <Measures options={options} pick={view} types={types} scores={scores} on={measure} setOn={onMeasure} onHot={onHot} range={range} setRange={setRange} structHint={structHint} />
       </Section>
       <Section fold summary={`no. ${view + 1} on the canvas`} title={rows.length < all.length ? `${rows.length} of ${options.length} options in the range` : `${options.length} options, ranked`} note={scores?.state === "asking" ? "The scores are still coming in." : undefined}>
           {/* every option; only this list scrolls (ui's st-side-fill), the option on the canvas stays above it */}
