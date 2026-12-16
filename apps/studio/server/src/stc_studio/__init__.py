@@ -17,7 +17,7 @@ The page (`apps/studio/web/`, built into `apps/studio/web/dist/`, served at `/` 
   that asks the architect, AP19) (WP2);
 - `designs`: designs (per apartment the accepted design and the list of all its designs, AP20), accept, accept_brief (WP2).
 - `approvals`: design_approve, approval_dismiss (approval of a design, only by the architect's click, AR35; ARCHIVE.md section 2);
-- `archive_add`: archive_confirm, archive_dismiss (adding designs to the archive on the architect's click, AR34; ARCHIVE.md
+- `archive_add`: archive_confirm, archive_dismiss, archive_ask, archive_status, archive_card (adding designs to the archive on the architect's click, AR34; ARCHIVE.md
   sections 3 and 4).
 
 Parts of step 2 (`STEP2.md` sections 0 and 9, WP0; each is built by its own work package and skipped until

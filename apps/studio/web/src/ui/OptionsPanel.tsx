@@ -4,9 +4,10 @@
 // by the page). Nothing selected: the floor plans as plan rows (ui's PlanRow: the rank, a small plan of the floor shown
 // on the canvas, the measure bars) or, as the compact density, the Apartment Mix's table (ui's RankTable), in three
 // sections of one scroll: Generated, This project, History. One apartment selected: its interiors as the Archive's
-// tiles (ui's PlanTile in its grid, the plan drawn with its walls; the measures of the tile pointed at as numbers
-// under the grid), in sections stacked: Archive, This project, and History as compact rows once there is an earlier
-// step. Pointing at a row or card previews it on the canvas, a click picks it (the one selected mark), and only
+// table (ui's RankTable, as the floor plans': a small plan, the name and the tags, then furnishability, daylight and
+// efficiency as numbers on the ramp) or, by the same switch, as the Archive's tiles (ui's PlanTile in its grid, the
+// plan drawn with its walls; the measures of the tile pointed at as numbers under the grid), in sections stacked:
+// Archive, This project, and History as compact rows once there is an earlier step. Pointing at a row or card previews it on the canvas, a click picks it (the one selected mark), and only
 // Apply at the panel's foot (ui's PanelFoot, placed by the page) makes it the design; Let go drops the pick. Enter
 // applies and Esc lets go while the focus is in the panel. Both lists sort by a measure.
 // The page (ui/App.tsx) holds the pick and the preview and draws them on the canvas (`PreviewMarkLayer`,
@@ -20,6 +21,8 @@ import type { ViewerTransform } from "../building/herCanvas";
 import type { OptionRef } from "../building/subdivision";
 import { APT_MEASURES, APT_SECTIONS, FLOOR_MEASURES, FLOOR_SECTIONS, aptMeasures, floorMeasures, sortApt, sortFloor } from "../studio/options";
 import type { AptRow, AptSection, AptSort, FloorRow, FloorSection, FloorSort, Subject } from "../studio/options";
+import { archiveTag } from "../studio/archive";
+import type { ArchiveStatus } from "../studio/archive";
 import { typeColour } from "../studio/settings";
 import type { Tree } from "../studio/tree";
 import { uiSheetOpen } from "../studio/uiSheet";
@@ -46,7 +49,8 @@ export type OptPick =
   | { kind: "subdivision"; id: string; label: string; row: string }
   | { kind: "design"; apartment: string; id: string; label: string; row: string };
 
-/** How the floor plans are listed: plan rows, or the table (compact). */
+/** How the list is shown: the table (compact, the default), or the pictures: plan rows for the floor plans, tiles for
+ *  an apartment's interiors ("rows"). One switch for both lists. */
 export type Density = "rows" | "table";
 
 /** What a small plan is drawn from: the generator's catalogue for a generated option, the tree for a plan of the
@@ -64,6 +68,9 @@ export type OptionsPanelProps = {
   /** the row or card pointed at (null: none): the canvas previews it */
   onHover: (p: OptPick | null) => void;
   onApply: () => void;
+  /** which of the listed interiors are in the archive (ui/ArchiveAdd.tsx `useArchiveStatus`): the tags "new" and
+   *  "in archive"; a design missing here carries no tag yet */
+  archive?: Record<string, ArchiveStatus>;
   /** said once at the head: the pick that was let go because the selection changed */
   note?: string | null;
   /** why nothing can be chosen here now (the building being set up, the variants shown), or null */
@@ -177,7 +184,7 @@ export function OptionsPanel(p: OptionsPanelProps) {
         {a?.fillNote && <span>{a.fillNote}</span>}
         {p.note && <span className="sn-optnote" role="status">{p.note}</span>}
       </div>
-      {Math.max(lists.archive.length, lists.project.length) > 1 && <SortRow value={aSort} of={APT_MEASURES.map((m) => ({ key: m.key, label: m.short, title: m.title }))} onSort={(k) => setASort(k as AptSort)} />}
+      {p.density === "rows" && Math.max(lists.archive.length, lists.project.length) > 1 && <SortRow value={aSort} of={APT_MEASURES.map((m) => ({ key: m.key, label: m.short, title: m.title }))} onSort={(k) => setASort(k as AptSort)} />}
       {APT_SECTIONS.map((s) => {
         const list = lists[s.id];
         const n = list.length;
@@ -187,9 +194,11 @@ export function OptionsPanel(p: OptionsPanelProps) {
             {!n ? (
               <p className="sn-quiet">{emptyA[s.id]}</p>
             ) : s.id === "history" ? (
-              <AptSteps rows={list} apartment={subject.apartment} plan={a?.plan} picked={pickedRow} onPick={p.onPick} onHover={p.onHover} />
+              <AptSteps rows={list} apartment={subject.apartment} plan={a?.plan} archive={p.archive} picked={pickedRow} onPick={p.onPick} onHover={p.onHover} />
+            ) : p.density === "table" ? (
+              <AptTable rows={list} section={s.id} apartment={subject.apartment} plan={a?.plan} archive={p.archive} sort={aSort} onSort={setASort} picked={pickedRow} onPick={p.onPick} onHover={p.onHover} />
             ) : (
-              <AptCards rows={list} section={s.id} apartment={subject.apartment} plan={a?.plan} picked={pickedRow} onPick={p.onPick} onHover={p.onHover} />
+              <AptCards rows={list} section={s.id} apartment={subject.apartment} plan={a?.plan} archive={p.archive} picked={pickedRow} onPick={p.onPick} onHover={p.onHover} />
             )}
           </Section>
         );
@@ -199,12 +208,14 @@ export function OptionsPanel(p: OptionsPanelProps) {
   );
 }
 
-/** The switch in the panel's head between the plan rows and the table (the floor plans' two densities). */
-export function DensitySwitch({ value, onChange }: { value: Density; onChange: (d: Density) => void }) {
+/** The switch in the panel's head between the pictures and the table: the floor plans as plan rows or as the table,
+ *  an apartment's interiors (`of` "apartment") as tiles or as the table. One switch, one setting for both lists. */
+export function DensitySwitch({ value, onChange, of = "floor" }: { value: Density; onChange: (d: Density) => void; of?: "floor" | "apartment" }) {
+  const apt = of === "apartment";
   return (
-    <span className="st-seg sn-optdens" role="group" aria-label="How the floor plans are listed">
-      <button type="button" className={value === "rows" ? "active" : ""} aria-pressed={value === "rows"} onClick={() => onChange("rows")} title="Plan rows: a small plan and the measure bars of each floor plan">Plans</button>
-      <button type="button" className={value === "table" ? "active" : ""} aria-pressed={value === "table"} onClick={() => onChange("table")} title="The table: one line per floor plan, all on one screen">Table</button>
+    <span className="st-seg sn-optdens" role="group" aria-label={apt ? "How the interiors are listed" : "How the floor plans are listed"}>
+      <button type="button" className={value === "rows" ? "active" : ""} aria-pressed={value === "rows"} onClick={() => onChange("rows")} title={apt ? "Tiles: each interior as a plan with its walls, the measures of one under the grid" : "Plan rows: a small plan and the measure bars of each floor plan"}>{apt ? "Tiles" : "Plans"}</button>
+      <button type="button" className={value === "table" ? "active" : ""} aria-pressed={value === "table"} onClick={() => onChange("table")} title={apt ? "The table: one line per interior with its measures as numbers" : "The table: one line per floor plan, all on one screen"}>Table</button>
     </span>
   );
 }
@@ -231,6 +242,12 @@ const Tags = ({ tags }: { tags: string[] }) => (
     ))}
   </>
 );
+
+/** A row's tags with the archive's word for its design ("new", "in archive"; none while not known). */
+const withArchive = (tags: string[], s: ArchiveStatus | undefined): string[] => {
+  const t = archiveTag(s);
+  return t ? [...tags, t] : tags;
+};
 
 type Picking = { picked: string | null; onPick: (p: OptPick | null) => void; onHover: (p: OptPick | null) => void };
 
@@ -302,8 +319,10 @@ const aptWords = (r: AptRow): string =>
 /** An apartment's interiors of one section as the Archive's tiles (ui's PlanTile in its grid: the plan with its walls,
  *  the name, the furniture score), and under the grid the measures of one of them as numbers: the tile pointed at,
  *  else the picked one, else the one in use, else the first. One that cannot be drawn on the apartment now is faded
- *  and says why; the one in use can be neither previewed nor picked. */
-function AptCards({ rows, section, apartment, plan, picked, onPick, onHover }: { rows: AptRow[]; section: AptSection; apartment: string; plan?: (design: string) => InteriorPlan | undefined } & Picking) {
+ *  and says why; the one in use can be neither previewed nor picked. A tile says whether its interior is in the
+ *  archive ("new", "in archive") beside its name; the tile in use says "in use" (ui's tile has one tag in place of the
+ *  name), and its archive word stands in the read-out under the grid, as every tile's does. */
+function AptCards({ rows, section, apartment, plan, archive, picked, onPick, onHover }: { rows: AptRow[]; section: AptSection; apartment: string; plan?: (design: string) => InteriorPlan | undefined; archive?: Record<string, ArchiveStatus> } & Picking) {
   const [at, setAt] = useState<string | null>(null);
   const keyed = rows.map((r, i) => ({ r, pick: aptPick(r, section, apartment, i) }));
   const shown = keyed.find((x) => x.pick.row === at) ?? keyed.find((x) => x.pick.row === picked) ?? keyed.find((x) => x.r.inUse) ?? keyed[0];
@@ -312,16 +331,17 @@ function AptCards({ rows, section, apartment, plan, picked, onPick, onHover }: {
       <div className="st-ar-cards sn-opttiles" onMouseLeave={() => setAt(null)}>
         {keyed.map(({ r, pick }) => {
           const usable = r.drawable && !r.inUse;
+          const inArch = archiveTag(archive?.[r.id]);
           return (
             <span key={pick.row} className="sn-opttile" data-off={usable || r.inUse ? undefined : ""} data-in-use={r.inUse ? "" : undefined} title={r.why && !r.inUse ? r.why : undefined}>
-              <PlanTile plan={plan?.(r.id)} tag={r.inUse ? "in use" : undefined} cap={<b>{r.label}</b>} value={r.score !== null ? String(Math.round(r.score)) : "–"} selected={picked === pick.row} onClick={() => onPick(usable ? pick : null)} onHover={(on) => { setAt(on ? pick.row : null); onHover(on && usable ? pick : null); }} />
+              <PlanTile plan={plan?.(r.id)} tag={r.inUse ? "in use" : undefined} cap={inArch ? <span className="sn-opttilecap"><b>{r.label}</b><span className="st-ar-tag">{inArch}</span></span> : <b>{r.label}</b>} value={r.score !== null ? String(Math.round(r.score)) : "–"} selected={picked === pick.row} onClick={() => onPick(usable ? pick : null)} onHover={(on) => { setAt(on ? pick.row : null); onHover(on && usable ? pick : null); }} />
             </span>
           );
         })}
       </div>
       {shown && (
         <div className="sn-optread">
-          <span className="sn-optcap"><b>{shown.r.label}</b><Tags tags={[...shown.r.tags, ...(picked === shown.pick.row ? ["picked"] : [])]} /></span>
+          <span className="sn-optcap"><b>{shown.r.label}</b><Tags tags={withArchive([...shown.r.tags, ...(picked === shown.pick.row ? ["picked"] : [])], archive?.[shown.r.id])} /></span>
           <dl className="sn-optnums">
             {aptMeasures(shown.r).map((m) => (
               <div key={m.key} title={m.title}>
@@ -337,9 +357,51 @@ function AptCards({ rows, section, apartment, plan, picked, onPick, onHover }: {
   );
 }
 
+const APT_COLUMNS: RankColumn[] = APT_MEASURES.map((m) => ({ key: m.key, label: m.short, title: m.title }));
+/** A measure of an interior as the number the read-out under the tiles shows: furnishability 0 to 100, the shares in
+ *  per cent. */
+const aptNumber = (key: string, value: number): string => (key === "furnishability" ? String(Math.round(value * 100)) : `${Math.round(value * 100)} %`);
+
+/** An apartment's interiors of one section as the table (the default density; the floor plans' table, ui's RankTable):
+ *  one line each, a small plan, the name and the tags (in use, new or in archive, picked) as the lead, then
+ *  furnishability, daylight and efficiency as numbers on the ramp; a column's head sorts by it. Pointing at a line
+ *  previews it and a click picks it, as on the tiles; the one in use and one that cannot be drawn here can be neither
+ *  (the line's title says why). */
+function AptTable({ rows, section, apartment, plan, archive, sort, onSort, picked, onPick, onHover }: { rows: AptRow[]; section: AptSection; apartment: string; plan?: (design: string) => InteriorPlan | undefined; archive?: Record<string, ArchiveStatus>; sort: AptSort; onSort: (s: AptSort) => void } & Picking) {
+  const keyed = rows.map((r, i) => ({ r, pick: aptPick(r, section, apartment, i) }));
+  const by = new Map(keyed.map((x) => [x.pick.row, x]));
+  const list: RankRow[] = keyed.map(({ r, pick }) => {
+    const ms = aptMeasures(r);
+    const pl = plan?.(r.id);
+    return {
+      id: pick.row,
+      values: Object.fromEntries(ms.map((m) => [m.key, m.value])),
+      text: Object.fromEntries(ms.filter((m) => m.value !== null).map((m) => [m.key, aptNumber(m.key, m.value as number)])),
+      titles: Object.fromEntries(ms.map((m) => [m.key, m.title])),
+      lead: (
+        <span className="sn-optalead" data-off={r.drawable || r.inUse ? undefined : ""}>
+          <span className="sn-optstep-plan">{pl ? <PlanPreview look="rooms" plan={pl} yUp size={38} /> : null}</span>
+          <span className="sn-optcap"><b>{r.label}</b><Tags tags={withArchive([...r.tags, ...(picked === pick.row ? ["picked"] : [])], archive?.[r.id])} /></span>
+        </span>
+      ),
+      inUse: r.inUse,
+      title: aptWords(r) || undefined,
+    };
+  });
+  const pickOf = (id: string | null): OptPick | null => {
+    const x = id === null ? undefined : by.get(id);
+    return x && x.r.drawable && !x.r.inUse ? x.pick : null;
+  };
+  return (
+    <div className="sn-opttable sn-optatable" data-section={section}>
+      <RankTable look="focus" ramp="high" columns={APT_COLUMNS} rows={list} sort={sort} onSort={(k) => onSort(k as AptSort)} selected={picked} onPick={(id) => onPick(pickOf(id))} onHover={(id) => onHover(pickOf(id))} lead="interior" unknown="–" />
+    </div>
+  );
+}
+
 /** An apartment's history as compact rows, newest on top: a small plan, the step's name and words, its furniture
  *  score. The step in use is marked and can be neither previewed nor picked. */
-function AptSteps({ rows, apartment, plan, picked, onPick, onHover }: { rows: AptRow[]; apartment: string; plan?: (design: string) => InteriorPlan | undefined } & Picking) {
+function AptSteps({ rows, apartment, plan, archive, picked, onPick, onHover }: { rows: AptRow[]; apartment: string; plan?: (design: string) => InteriorPlan | undefined; archive?: Record<string, ArchiveStatus> } & Picking) {
   return (
     <div className="sn-optsteps">
       {rows.map((r, i) => {
@@ -351,7 +413,7 @@ function AptSteps({ rows, apartment, plan, picked, onPick, onHover }: { rows: Ap
             onClick={() => onPick(usable ? pick : null)} onMouseEnter={() => onHover(usable ? pick : null)} onMouseLeave={() => onHover(null)} onFocus={() => onHover(usable ? pick : null)} onBlur={() => onHover(null)}>
             <span className="sn-optstep-plan">{pl ? <PlanPreview look="rooms" plan={pl} yUp size={38} /> : null}</span>
             <span className="sn-optstep-words">
-              <span className="sn-optcap"><b>{r.label}</b><Tags tags={[...r.tags, ...(picked === pick.row ? ["picked"] : [])]} /></span>
+              <span className="sn-optcap"><b>{r.label}</b><Tags tags={withArchive([...r.tags, ...(picked === pick.row ? ["picked"] : [])], archive?.[r.id])} /></span>
               <small className="sn-optline">{aptWords(r)}</small>
             </span>
             <b className="sn-optstep-n">{r.score !== null ? Math.round(r.score) : "–"}</b>
