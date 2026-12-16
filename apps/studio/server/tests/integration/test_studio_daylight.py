@@ -12,6 +12,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).with_name("studio_fakes")))
 import daylight_fixture as DF   # noqa: E402
 
@@ -32,9 +34,8 @@ def test_daylight_golden_file_is_current():
 def test_the_studios_daylight_figures_are_the_archives_on_the_golden_apartments():
     """The same interior in the two tools (the light spaces, `stc.evals.lightspace`): per apartment of the golden file the
     studio's values (`tools.measure_values`: the measure daylight-depth, its places) against the Archive's
-    (`stc.archive.interiors.summary_of`): the same dark cells in every room the Archive counts, the same rooms with dark
-    floor among them, and the Archive's dark floor is those cells at their whole squares. The studio alone also counts a
-    separate kitchen (F2-01's) and weighs each dark cell by its floor inside the walls (AP49)."""
+    (`stc.archive.interiors.summary_of`): the same rooms counted, a separate kitchen included (F2-01's), the same rooms
+    with dark floor and the same dark floor, in both measured inside the walls (AP49; the project lead, 2026-12-16)."""
     from stc.archive import interiors as I
     from stc.evals import lightspace as LS
     from stc.floorplan import tools as TL, zones as Z
@@ -49,15 +50,15 @@ def test_the_studios_daylight_figures_are_the_archives_on_the_golden_apartments(
         arch = I.summary_of(a["id"], {"brief": brief, "plan": plan})
         types = {x["char"]: x["type"] for x in r["meas"]["g"]["rooms"]}
         spaces = [s for s in LS.light_spaces(r) if s["part"] == "dark"]
-        both = {lt.get(s["room"], s["room"]) for s in spaces if LS.counted(s, types, LS.ARCHIVE_ROOMS)}
-        assert set(arch["dark_rooms"]) == both and set(places["cells"]) == {lt.get(s["room"], s["room"]) for s in spaces}, a["id"]
-        assert {k: round(len(places["cells"][k]) * cell, 3) for k in both} == arch["dark_rooms"], a["id"]
-        assert arch["dark_m2"] == round(sum(len(places["cells"][k]) for k in both) * cell, 3), a["id"]
-        only = sorted(set(places["cells"]) - both)
-        assert all(plan["legend"][k] in ("Kitchen", "Open kitchen") for k in only), a["id"]
-        if only:
-            kitchens[a["id"]] = only
+        both = {lt.get(s["room"], s["room"]) for s in spaces if LS.counted(s, types, I.DAY)}
+        assert tuple(I.DAY) == tuple(LS.DESIGN_ROOMS)
+        assert set(arch["dark_rooms"]) == both == set(places["cells"]), a["id"]
+        assert arch["dark_rooms"] == {k: pytest.approx(places["m2"][k], abs=1e-3) for k in both}, a["id"]
+        assert arch["dark_m2"] == pytest.approx(dd["dark_area_m2"], abs=1e-3), a["id"]
+        kit = sorted(k for k in both if plan["legend"][k] in ("Kitchen", "Open kitchen"))
+        if kit:
+            kitchens[a["id"]] = kit
         assert dd["rooms_with_dark_area"] == sum(1 for c in places["cells"].values() if c) == \
-            sum(1 for m2 in arch["dark_rooms"].values() if m2 > 0) + sum(1 for k in only if places["cells"][k]), a["id"]
+            sum(1 for m2 in arch["dark_rooms"].values() if m2 > 0), a["id"]
         assert dd["dark_area_m2"] <= sum(len(c) for c in places["cells"].values()) * cell + 1e-9, a["id"]
     assert list(kitchens) == ["F2-01"]
