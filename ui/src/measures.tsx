@@ -2,6 +2,7 @@
 // good (APP_RULES 12).
 import { RangeBar } from "./range";
 import type { RangeSpec } from "./range";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { MEASURE_RAMP } from "./plan";
 import type { RoomGroup } from "./plan";
@@ -52,7 +53,7 @@ export function MeasureShare({ share }: { share: number | null }) {
 
 /** One measure of one item: its `label`, the `value` large with its `unit`, ten blocks for `share` 0..1 (how good, the
  *  app computes it), and `compare` under it ("better than 64 % of 3r"). */
-export function PerformanceCard({ label, value, unit, share, compare, look = "stack", bar = "solid", steps, step, selected, onClick, note, range, meter: own, limit, waiting = false }: { label: ReactNode; value: ReactNode; unit?: ReactNode; share: number | null; compare?: ReactNode; look?: "stack" | "row"; bar?: "solid" | "blocks" | "steps" | "share" | "range"; steps?: number; step?: number | null; selected?: boolean; onClick?: () => void; note?: ReactNode;
+export function PerformanceCard({ label, value, unit, share, compare, look = "stack", bar = "solid", steps, step, selected, onClick, note, range, meter: own, limit, waiting = false, action }: { label: ReactNode; value: ReactNode; unit?: ReactNode; share: number | null; compare?: ReactNode; look?: "stack" | "row"; bar?: "solid" | "blocks" | "steps" | "share" | "range"; steps?: number; step?: number | null; selected?: boolean; onClick?: () => void; note?: ReactNode;
   /** with bar "range": what the picked card's bar opens into (RangeBar: the ramp, histogram, marker, range handles);
    *  not picked, the card keeps its plain bar */
   range?: RangeSpec;
@@ -61,7 +62,19 @@ export function PerformanceCard({ label, value, unit, share, compare, look = "st
   /** 0..1: an ink tick on the bar at a limit (a lower-is-better measure gives its share and the limit's share). */
   limit?: number | null;
   /** The value is being worked out: the value reads "…" and the bar is pale. */
-  waiting?: boolean }) {
+  waiting?: boolean;
+  /** One small action right after the name (the studio, 2026-12-16: an info button), outside the card's own button so
+   *  the two never nest: a gap is kept after the name and the action is laid over it. */
+  action?: ReactNode }) {
+  const wrap = useRef<HTMLDivElement | null>(null), gap = useRef<HTMLElement | null>(null);
+  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!action || !wrap.current || !gap.current) return;
+    const w = wrap.current.getBoundingClientRect(), g = gap.current.getBoundingClientRect();
+    const next = { left: Math.round(g.left - w.left), top: Math.round(g.top - w.top + g.height / 2) };
+    if (!at || at.left !== next.left || at.top !== next.top) setAt(next);
+  });
+  const named = action ? <>{label}<i className="st-perf-action-gap" ref={gap} aria-hidden="true" /></> : label;
   const open = bar === "range" && selected && range;
   // bar "steps" (a count: MeasureSteps with `steps` and `step`), "share" (a choice: MeasureShare of `share`), the
   // performance measures board 2026-12-13.
@@ -81,17 +94,19 @@ export function PerformanceCard({ label, value, unit, share, compare, look = "st
     ? <button type="button" className="st-perf-hit" aria-pressed={!!selected} title="Click again to let go" onClick={onClick}>{head}</button>
     : head;
   const body = look === "row"
-    ? <>{hit(<span className="st-perf-head"><span className="st-perf-name">{label}</span><span className="st-perf-num" data-words={words ? "" : undefined}>{value}{unit ? <> <span className="st-perf-unit">{unit}</span></> : null}</span></span>)}
+    ? <>{hit(<span className="st-perf-head"><span className="st-perf-name">{named}</span><span className="st-perf-num" data-words={words ? "" : undefined}>{value}{unit ? <> <span className="st-perf-unit">{unit}</span></> : null}</span></span>)}
         {meter}
         {compare || note ? <span className="st-perf-foot"><span className="st-perf-compare">{compare}</span>{note ? <span className="st-perf-note">{note}</span> : null}</span> : null}</>
-    : <>{hit(<><span className="st-perf-label">{label}</span>
+    : <>{hit(<><span className="st-perf-label">{named}</span>
         <span className="st-perf-value">{value}{unit ? <small>{unit}</small> : null}</span></>)}
         {meter}
         {compare ? <span className="st-perf-compare">{compare}</span> : null}{note ? <span className="st-perf-note">{note}</span> : null}</>;
   // an opened range card is not a button as a whole (its bar takes the pointer); its head is (`hit`)
-  return onClick && !open
+  const card = onClick && !open
     ? <button type="button" className="st-perf" data-look={look} data-selected={selected ? "" : undefined} data-waiting={waiting ? "" : undefined} aria-pressed={!!selected} onClick={onClick}>{body}</button>
     : <div className="st-perf" data-look={look} data-selected={selected ? "" : undefined} data-waiting={waiting ? "" : undefined} aria-busy={waiting || undefined}>{body}</div>;
+  if (!action) return card;
+  return <div className="st-perf-wrap" ref={wrap}>{card}<span className="st-perf-action" style={at ? { left: at.left, top: at.top } : { visibility: "hidden" }}>{action}</span></div>;
 }
 
 /** An apartment's area as squares, one per m² (rounded), in its rooms' colours (the plan's, by group), room after room;

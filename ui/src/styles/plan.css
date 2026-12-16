@@ -414,3 +414,10 @@ button.st-preview:hover { border-color: var(--st-gray-2); }
 .st-previewmark-frame { fill: none; stroke: var(--st-ink); stroke-width: 1.5px; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
 .st-previewmark-tag { fill: var(--st-ink); }
 .st-previewmark-text { fill: var(--st-canvas); font-family: var(--st-mono); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+/* PlanShafts look "clay" (the studio, 2026-12-16): shafts in the highlight, visible on a dark neutral ground */
+.st-shafts[data-look="clay"] .st-shaft { fill: var(--st-clay); stroke: var(--st-clay-dark); }
+.st-shafts[data-look="clay"] .st-shaft-tag { fill: var(--st-clay); }
+.st-shafts[data-look="clay"] .st-shaft-n { fill: var(--st-on-clay); }
+/* .st-on-neutral (the studio, 2026-12-16): marks drawn on MEASURE_NONE, the one dark neutral of both themes, take the
+   dark theme's ink and canvas there, so the access tree, pills and labels keep their contrast in the light theme too */
+.st-on-neutral { --st-ink: #ECE9E1; --st-ink-2: #D9D5CB; --st-gray: #A39F95; --st-canvas: #1C1B19; }

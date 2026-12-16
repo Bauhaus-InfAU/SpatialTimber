@@ -13,15 +13,6 @@ export function InfoButton({ open, onToggle }: { open: boolean; onToggle: () => 
   return <IconButton icon="info" label={INFO_LABEL} pressed={open} onClick={onToggle} />;
 }
 
-/** The button on a row of its own under a card whose head cannot hold a button (ui's card is one button as a whole). */
-export function InfoRow({ open, onToggle }: { open: boolean; onToggle: () => void }): ReactNode {
-  return (
-    <div className="ms-info-row">
-      <InfoButton open={open} onToggle={onToggle} />
-    </div>
-  );
-}
-
 /** The section the button opens: how the measure is worked out, then its target in one quiet line. */
 export function InfoSection({ text, target, children }: { text: string | null; target?: string | null; children?: ReactNode }): ReactNode {
   return (

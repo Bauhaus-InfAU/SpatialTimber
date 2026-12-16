@@ -50,7 +50,7 @@ import "../styles/numbers.css";
 import { overlayLineNow, usePerfOverlay } from "./usePerfOverlay";
 import type { BarKey, LitUnit } from "./usePerfOverlay";
 import { useSettings } from "./useSettings";
-import { InfoButton, InfoRow, InfoSection } from "./MeasureInfo";
+import { InfoButton, InfoSection } from "./MeasureInfo";
 
 /** The panel's scope: the whole building. */
 const BUILDING: ScopeChoice = { kind: "building" };
@@ -184,11 +184,10 @@ function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null 
         {...figureAndWords(shortValue(r.headline))}
         range={spec}
         compare={kept ? undefined : r.quiet ? r.why || undefined : undefined}
-        note={kept && spec ? <InfoButton open={info} onToggle={toggleInfo} /> : undefined}
+        action={kept ? <InfoButton open={info} onToggle={toggleInfo} /> : undefined}
         onClick={() => onSelect(shift.current)}
       />
       {/* opened, the card shows its chart only (the project lead, 2026-12-16): how it is measured behind the info button */}
-      {kept && !spec && <InfoRow open={info} onToggle={toggleInfo} />}
       {kept && info && (
         <InfoSection text={how.text} target={how.target}>
           {how.noTool && r.row && (
@@ -458,8 +457,8 @@ export function PerformanceTab(props: PerformanceTabProps) {
             second={ol.second === r.id}
             onPoint={(on) => (on ? ol.pointMeasure(r.id) : overlayLineNow().pointed === r.id && ol.pointMeasure(null))}
             onSelect={(add) => {
-              // one analysis is kept at a time: keeping this one lets a kept Structure go
-              if (structureNow().util) setStructure({ util: false, range: null });
+              // one analysis is kept at a time: keeping this one lets a kept Structure or Material go
+              if (structureNow().util || structureNow().material) setStructure({ util: false, range: null, material: false });
               ol.pickMeasure(r.id, add);
             }}
             goal={goals[r.id] ?? null}

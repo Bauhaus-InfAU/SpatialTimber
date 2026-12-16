@@ -63,7 +63,7 @@ test("the frame's legend stands above the chat bar at the foot of the plan", () 
   // D3 round 3 (APP_RULES.md 17): the frame's legend (or a measure's) is the one centred pill of ui's CanvasFoot, in
   // the canvas host (not in the layer clipped to the floor band), lifted over the chat bar by --st-foot
   const dc = readFileSync(new URL("../src/ui/DesignCanvas.tsx", import.meta.url), "utf8");
-  assert.match(dc, /legend=\{perfLegend\.length > 0 \? perfLegendEl : frame \? frameLegendEl : null\}/);
+  assert.match(dc, /legend=\{perfLegend\.length > 0 \? perfLegendEl : materialShown\(structure, sid\) \? materialLegend\(\) : frame \? frameLegendEl : null\}/);
   assert.match(dc, /const frameLegendEl = \(\s*<div className="sn-fr-legend"/);
   const css = readFileSync(new URL("../src/styles/canvas3.css", import.meta.url), "utf8");
   assert.match(css, /\.st-zc > \.st-zc-legend > \.sn-fr-legend/);

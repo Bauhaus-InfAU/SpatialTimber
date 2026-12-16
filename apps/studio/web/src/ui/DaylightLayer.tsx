@@ -31,7 +31,7 @@
 // idle chunks once the change has settled; every other space comes from the cache.
 import { useContext, useEffect, useId, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { MeasureLegend } from "@spatialtimber/ui";
+import { DAY_SHADE, MeasureLegend } from "@spatialtimber/ui";
 import { ringsPath } from "../design/model";
 import type { Placed, XY } from "../design/model";
 import { inRings } from "../studio/canvasDraw";
@@ -50,10 +50,8 @@ import type { OverlayLine } from "./usePerfOverlay";
 import { useWindowsForWalls, windowOpen, windowsNow } from "./WindowsLayer";
 
 /** The hatch of the dim floor, as ui's DaylightUnder draws it in the Archive: 7 px apart at 45 degrees, lines of 1.8 px
- *  and the outline 1.5 px in a dark that is the same in both themes, so it holds on the ramp's oat end.
- *  TODO(ui): ui keeps its own dark for this (DaylightUnder's, #2B2925) to itself; until it gives it out, ui's fixed ink
- *  token stands in for it. */
-export const HATCH = { gap: 7, line: 1.8, outline: 1.5, ink: "var(--st-ink-fixed)" } as const;
+ *  and the outline 1.5 px in a dark that is the same in both themes, so it holds on the ramp's oat end; the dark is ui's own (DAY_SHADE). */
+export const HATCH = { gap: 7, line: 1.8, outline: 1.5, ink: DAY_SHADE } as const;
 
 // ── what is drawn of a space, kept per geometry, light and threshold ──
 

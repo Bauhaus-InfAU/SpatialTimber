@@ -116,10 +116,12 @@ export function PlanAccessTree({ entrance, routes, rooms, k, tag }: { entrance: 
 /** Shafts: the fewest vertical shafts the interior needs on its own, each a square at its wall with its number, and the
  *  drain pipes dashed in clay from every WC, basin, bath and kitchen sink along the walls to its shaft; `fixtures` marks
  *  where each pipe starts when the furniture is not drawn. */
-export function PlanShafts({ shafts, pipes, fixtures, k, size = 0.3 }: { shafts: { at: Pt; n?: number }[]; pipes: Pt[][]; fixtures?: Pt[]; k: number; size?: number }) {
+export function PlanShafts({ shafts, pipes, fixtures, k, size = 0.3, look = "ink" }: { shafts: { at: Pt; n?: number }[]; pipes: Pt[][]; fixtures?: Pt[]; k: number; size?: number;
+  /** "clay": the shaft and its tag in the highlight clay, for a dark or neutral ground (the studio, 2026-12-16) */
+  look?: "ink" | "clay" }) {
   const t = 13 * k;
   return (
-    <g className="st-shafts">
+    <g className="st-shafts" data-look={look}>
       {pipes.map((p, i) => <path key={i} className="st-shaft-pipe" d={"M" + p.map((q) => `${f(q[0])} ${f(q[1])}`).join("L")} />)}
       {fixtures?.map((p, i) => <circle key={"f" + i} className="st-shaft-fixture" cx={f(p[0])} cy={f(p[1])} r={f(3.5 * k)} />)}
       {shafts.map((s, i) => (

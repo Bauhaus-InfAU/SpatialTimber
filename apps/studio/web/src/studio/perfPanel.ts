@@ -116,6 +116,54 @@ export function indicatorsOf(x: IndicatorFacts): Indicator[] {
   return out;
 }
 
+// ── the material ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The Material measure (the project lead, 2026-12-16): how much of the interior wall Walls took out of the timber
+ *  structure, by length, and the timber of the walls that stay. Every figure is the structure run's own: `outM` and
+ *  `interiorM` its `thinning.removed_m` and `interior_m`, `wallM` the carrying wall length after the walls were left out
+ *  (`measures.thinned.wall_m`: outer and boundary walls plus the interior walls kept). The timber is a length times
+ *  STOREY_H times CLT_T, as the estimate always was; `savedM3` the same of the length taken out. */
+export type Material = { share: number | null; outM: number | null; keptM: number | null; interiorM: number | null; wallM: number; timberM3: number; savedM3: number | null };
+export function materialOf(s: IndicatorFacts["structure"]): Material | null {
+  if (!s || s.wallM === null) return null;
+  const known = s.removedM !== null && s.interiorM !== null && s.interiorM > 0;
+  const outM = known ? s.removedM : null;
+  const interiorM = known ? s.interiorM : null;
+  return {
+    share: outM !== null && interiorM !== null ? outM / interiorM : null,
+    outM,
+    keptM: outM !== null && interiorM !== null ? interiorM - outM : null,
+    interiorM,
+    wallM: s.wallM,
+    timberM3: s.wallM * STOREY_H * CLT_T,
+    savedM3: outM !== null ? outM * STOREY_H * CLT_T : null,
+  };
+}
+
+/** The interior walls of a structure run per storey, by length: taken out (not load-bearing) and kept (load-bearing).
+ *  The storeys in their order, lowest first; a storey without interior walls is left out. */
+export type StoreyWalls = { storey: number; outM: number; keptM: number };
+export function wallsByStorey(storeys: readonly { storey: number; walls: readonly { a: readonly number[]; b: readonly number[]; kind: string; load_bearing: boolean }[] }[] | null | undefined): StoreyWalls[] {
+  const out: StoreyWalls[] = [];
+  for (const st of [...(storeys ?? [])].sort((a, b) => a.storey - b.storey)) {
+    let outM = 0;
+    let keptM = 0;
+    for (const w of st.walls) {
+      if (w.kind !== "interior") continue;
+      const l = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
+      if (w.load_bearing) keptM += l;
+      else outM += l;
+    }
+    if (outM + keptM > 0) out.push({ storey: st.storey, outM, keptM });
+  }
+  return out;
+}
+
+/** How Material is worked out, for its info section. */
+export const MATERIAL_HOW = `Walls checks which interior walls have to carry and takes the others out of the timber structure. The figure is the length taken out as a share of all interior wall: the more is out, the less timber the building needs. The timber is the length of the walls that stay, ${STOREY_H} m high and ${CLT_T} m thick, as cross-laminated timber; the decks are not counted.`;
+/** What the plan's two lines mean while Material is kept (clay is the good direction: less timber). */
+export const MATERIAL_LEGEND = { out: "taken out: less timber (good)", kept: "kept: carries" } as const;
+
 // ── the short value ─────────────────────────────────────────────────────────────────────────────────────────────────
 // (the strip of every measure is studio/perfBrush.ts since IN95, H329: one tick per unit; `gradientOf`, one tick per bar
 // of the 10-bar histogram, is gone)

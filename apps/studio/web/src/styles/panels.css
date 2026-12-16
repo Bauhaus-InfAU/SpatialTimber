@@ -82,8 +82,9 @@
 .bp-entry.off .st-row-title { color: var(--st-gray); }
 /* an opened measure's info (ui/MeasureInfo.tsx): the button's row under a card that is one button as a whole, and the
    section it opens: how the measure is worked out, its target as one quiet last line */
-.ms-info-row { display: flex; justify-content: flex-end; padding: 2px 8px 0; }
 .ms-info { display: flex; flex-direction: column; gap: 6px; padding: 6px 12px 10px; font-size: var(--st-fs-panel-text); line-height: 1.45; color: var(--st-ink-2); }
 .ms-info p { margin: 0; }
 .ms-info-target { font: 10.5px/1.45 var(--st-mono); color: var(--st-gray); }
 .pk-fit-rows { display: block; }
+/* Material opened: its three charts (ui's SplitBar and ShareBars) one under the other */
+.pk-material { display: flex; flex-direction: column; gap: 12px; }

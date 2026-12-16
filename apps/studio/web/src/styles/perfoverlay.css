@@ -56,7 +56,6 @@ button.pf-label { margin: 0; appearance: none; }
    themes (MEASURE_NONE), so the tree's ink and its nodes' ground take ui's fixed pair instead of the theme's (in the
    light theme ink on the neutral would not read); a whole storey is drawn far smaller than one interior in the
    Archive, so the ways are heavier than ui's default (sizes only, the colours stay ui's) */
-.mm-walk { --st-ink: var(--st-white-fixed); --st-canvas: var(--st-ink-fixed); }
 .mm-walk .st-access-route { stroke-width: 2.2px; stroke-opacity: .95; }
 .mm-walk .st-access-route[data-through] { stroke-width: 4px; }
 .mm-walk .st-access-ring { stroke-width: 3px; }
