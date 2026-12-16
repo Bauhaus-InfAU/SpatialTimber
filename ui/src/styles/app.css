@@ -1362,3 +1362,10 @@ button.st-row.st-prow { display: grid; grid-template-columns: 18px 128px minmax(
 /* the Archive's range pill: one line, a plain edge (clay read as a selection); the hint beside it gives way */
 .st-ar-rangepill { flex: none; white-space: nowrap; border-color: var(--st-line); }
 .st-ar-hint { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a row that is a button (button.st-perf, button.st-row) has width 100 %: edge to edge it needs the 24 px back (the
+   Structure Check, 2026-12-16) */
+:where(.st-side-body, .st-bottom-body) .st-sec-body :is(button.st-perf, button.st-row):not(:is(.st-row, .st-ly-sec, .st-perf-wrap, .st-perf) *) { width: calc(100% + 24px); }
+/* the last row of a card closes it: no empty band of card under an opened strip (the Mix) */
+:where(.st-side-body, .st-bottom-body) .st-sec-body > :is(.st-row, .st-ly-sec, .st-rows):last-child { margin-bottom: -8px; }
+:where(.st-side-body, .st-bottom-body) .st-sec-body > :is(.st-row, .st-ly-sec):last-child, :where(.st-side-body, .st-bottom-body) .st-sec-body > .st-rows:last-child > :last-child { border-radius: 0 0 11px 11px; }
+:where(.st-side-body, .st-bottom-body) .st-sec-body > :is(.st-row, .st-ly-sec):last-child > :is(.st-row-body, .st-ly-body), :where(.st-side-body, .st-bottom-body) .st-sec-body > .st-rows:last-child > :last-child > :is(.st-row-body, .st-ly-body) { border-radius: 0 0 11px 11px; }
