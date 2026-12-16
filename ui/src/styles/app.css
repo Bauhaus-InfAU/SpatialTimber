@@ -1349,9 +1349,16 @@ button.st-row.st-prow { display: grid; grid-template-columns: 18px 128px minmax(
 :where(.st-side-body, .st-bottom-body) .st-sec-body .st-ar-perf-item:has(> .st-perf[data-selected]) + .st-ar-perf-item > .st-perf[data-look="row"]:not([hidden]),
 :where(.st-side-body, .st-bottom-body) .st-sec-body .st-perf-wrap:has(> .st-perf[data-selected]) + .st-perf-wrap > .st-perf[data-look="row"]:not([hidden]) { border-top-color: var(--st-hair); }
 :where(.st-side-body, .st-bottom-body) .st-sec-body .st-perf[data-look="row"][data-selected]::before { display: none; }
-:where(.st-side-body, .st-bottom-body) .st-sec-body .st-perf[data-look="row"][data-selected] { background: var(--st-paper); }
+:where(.st-side-body, .st-bottom-body) .st-sec-body .st-perf[data-look="row"][data-selected]:not([hidden]) { background: var(--st-paper); box-shadow: inset 3px 0 0 var(--st-clay), inset 0 1px 3px rgb(0 0 0 / .14); }
 /* opened: the content in a recessed strip, for every row alike; on the canvas the stripe runs down the strip too */
 :where(.st-side-body, .st-bottom-body) .st-sec-body :is(.st-row[data-open] > .st-row-body, .st-ly-sec[data-selected] > .st-ly-body:has(> *)) { background: var(--st-paper); border-top: 1px solid var(--st-hair); box-shadow: inset 0 1px 3px rgb(0 0 0 / .14); padding-top: 10px; padding-bottom: 12px; }
 :where(.st-side-body, .st-bottom-body) .st-sec-body :is(.st-row[data-selected][data-open] > .st-row-body, .st-ly-sec[data-selected] > .st-ly-body:has(> *)) { box-shadow: inset 3px 0 0 var(--st-clay), inset 0 1px 3px rgb(0 0 0 / .14); }
 /* the rows' titles a step below the section names: medium weight; the picked one keeps its clay */
 :where(.st-side-body, .st-bottom-body) .st-sec-body :is(.st-row-title, .st-ly-title b, .st-perf[data-look="row"] .st-perf-name) { font-weight: 550; }
+/* in a section card the section's summary and tag read in the soft ink (the grey was too faint on the band), and a
+   tile (PlanTile) stands on the paper, so its clay stripe marks the tile and not the card (the Archive, 2026-12-16) */
+:where(.st-side-body, .st-bottom-body) .st-secbox > .st-sec :is(.tag, .st-sec-sum) { color: var(--st-ink-2); }
+:where(.st-side-body, .st-bottom-body) .st-sec-body .st-ar-card { background: var(--st-paper); }
+/* the Archive's range pill: one line, a plain edge (clay read as a selection); the hint beside it gives way */
+.st-ar-rangepill { flex: none; white-space: nowrap; border-color: var(--st-line); }
+.st-ar-hint { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
