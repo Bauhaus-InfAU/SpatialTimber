@@ -120,6 +120,15 @@ def test_status_reads_only_and_ask_makes_a_card_without_a_turn(env, four, monkey
     s, r = call("archive_ask", {"folder": str(p), "designs": ids[:2]})
     assert s == 400 and "one card adds at most 1 designs, this one 2" in r["error"]
     assert list(AA.ledger(p)["cards"]) == ["R1"]               # a refused question leaves no card
+    # the page shows one check at a time: a question left open (the page was closed on it) is dismissed by the next one;
+    # a card of the chat stays open
+    monkeypatch.setattr(AA, "MAX_DESIGNS", 48)
+    chat_card = AA.add_card(p, {"designs": ids[:1]}, 1)
+    c2 = ok("archive_ask", {"folder": str(p), "designs": ids[:1]})["card"]
+    led = AA.ledger(p)["cards"]
+    assert c2["id"] == "R3" and c2["state"] == "open"
+    assert led["R1"]["state"] == "dismissed" and led["R1"]["finished"] and led[chat_card]["state"] == "open"
+    assert AE.store_bytes(home) == store0
 
 
 def test_add_from_the_page_and_the_status_after(env, four):
@@ -147,6 +156,34 @@ def test_add_from_the_page_and_the_status_after(env, four):
     ok("archive_dismiss", {"folder": str(p), "card": "R2"})
     s, r = get("archive_card", {"folder": str(p), "card": "R2"})
     assert r["card"]["state"] == "dismissed" and AE.store_bytes(home) == store1
+
+
+def test_the_status_judges_each_design_on_its_own(env, monkeypatch):
+    """The pre-check of several designs compares them with each other too: the second of two equal drawings comes back
+    "exact, the same drawing as the first of this card", and a design may be the look-alike of an earlier one. Neither
+    is in the archive. The status takes the first design's answer for an equal drawing and asks a look-alike again
+    alone."""
+    from stc_studio import approvals as AP
+    p = env["p"]
+    monkeypatch.setattr(AP, "design_info", lambda p, d: {})
+    asked = []
+
+    def row(d, status, h, why=None):
+        return {"design": d, "status": status, "hash": h, "why": why or status}
+
+    def fake(p_, designs):
+        asked.append(list(designs))
+        if designs == ["C"]:
+            return [row("C", "new", "h2")]
+        return [row("A", "new", "h1"), row("B", "exact", "h1", "the same drawing as A of this card: recorded as one more use"),
+                row("C", "near", "h2"), row("D", "exact", "h3", "already in the archive: recorded as one more use"),
+                row("E", "exact", "h3", "the same drawing as D of this card: recorded as one more use"), row("F", "refused", None, "no cells")]
+    monkeypatch.setattr(AA, "precheck", fake)
+    st = {r["design"]: r for r in AA.status(p, ["A", "B", "C", "D", "E", "F"])}
+    assert {d: (r["status"], r["in_archive"]) for d, r in st.items()} == {
+        "A": ("new", False), "B": ("new", False), "C": ("new", False), "D": ("exact", True), "E": ("exact", True), "F": ("refused", False)}
+    assert st["B"]["why"] == "new" and st["E"]["why"].startswith("already in the archive")
+    assert asked == [["A", "B", "C", "D", "E", "F"], ["C"]]
 
 
 @pytest.fixture

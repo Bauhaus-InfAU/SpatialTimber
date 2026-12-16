@@ -238,9 +238,14 @@ export function checkHeading(c: ArchiveCard): string {
   return c.rows.length === 1 ? `Add ${c.rows[0].variant || variantOf(c.rows[0].design)} to the archive?` : `Add ${c.rows.length} interiors to the archive?`;
 }
 
+/** An exact row that repeats another design of the same check (the server's words name it: "the same drawing as
+ *  J9/F1-02/A of this card"), not a drawing the archive already holds. */
+export const repeatsInCheck = (r: ArchiveRow): boolean => r.status === "exact" && /of this card/.test(r.why ?? "");
+
 /** What Add does with one design of the check, in plain words. A look-alike is added as a near duplicate: the check
  *  has no tick, Add takes every row that can be added. */
 export function checkWords(r: ArchiveRow): string {
+  if (repeatsInCheck(r)) return (r.why ?? "").replace(/ of this card/, "");
   if (r.status === "near") {
     const pct = typeof r.near?.agreement === "number" ? ` (${Math.round(r.near.agreement * 100)} % the same)` : "";
     return `looks like a stored one${pct}: it is added as a near duplicate`;
@@ -251,6 +256,7 @@ export function checkWords(r: ArchiveRow): string {
 /** The same for a check of one design, as a sentence under the question. */
 export function checkSentence(r: ArchiveRow): string {
   if (r.status === "new") return "It is a new design.";
+  if (repeatsInCheck(r)) return `It is ${checkWords(r)}.`;
   if (r.status === "exact") return "It is already in the archive: Add records one more use.";
   if (r.status === "near") return `It ${checkWords(r)}.`;
   return `It cannot be added${r.why ? `: ${r.why}` : ""}.`;
@@ -258,9 +264,10 @@ export function checkSentence(r: ArchiveRow): string {
 
 /** The count per kind of row, for a check of several designs: "3 new, 1 already in the archive". */
 export function checkCounts(c: ArchiveCard): string {
-  const n = (s: string) => c.rows.filter((r) => r.status === s).length;
+  const n = (s: string) => c.rows.filter((r) => r.status === s && !repeatsInCheck(r)).length;
   const refused = c.rows.filter((r) => !["new", "exact", "near"].includes(r.status)).length;
-  return [n("new") ? `${n("new")} new` : null, n("exact") ? `${n("exact")} already in the archive` : null, n("near") ? `${n("near")} looking like a stored one` : null, refused ? `${refused} that cannot be added` : null].filter(Boolean).join(", ");
+  const same = c.rows.filter(repeatsInCheck).length;
+  return [n("new") ? `${n("new")} new` : null, same ? `${same} with the drawing of another of these` : null, n("exact") ? `${n("exact")} already in the archive` : null, n("near") ? `${n("near")} looking like a stored one` : null, refused ? `${refused} that cannot be added` : null].filter(Boolean).join(", ");
 }
 
 /** Whether Add is offered: at least one row can be added (a check of only refused rows offers none). */

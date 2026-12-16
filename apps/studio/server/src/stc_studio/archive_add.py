@@ -476,11 +476,20 @@ def add_card(p, doc: dict, turn) -> str:
 
 def ask(p, designs) -> dict:
     """The page's own question (the Options panel, the design sheet): an add card for the named designs with no chat
-    turn. Answers the card as the page shows it; nothing reaches the archive before `confirm`."""
+    turn. Answers the card as the page shows it; nothing reaches the archive before `confirm`. The page shows one
+    check at a time, so an earlier question of the page that was neither added nor answered Not now (the page was
+    closed on it) is dismissed by the new one; the chat's cards are never touched."""
     if not isinstance(designs, list) or not designs or any(not isinstance(d, str) for d in designs):
         raise ArchiveAddError("designs must be a list of design ids such as J7/F2-03/A")
-    cid = add_card(Path(p), {"designs": list(designs)}, None)
-    return card_view(p, cid, ledger(p)["cards"][cid])
+    with _LOCK:
+        cid = add_card(Path(p), {"designs": list(designs)}, None)
+        led = ledger(p)
+        left = [c for k, c in led["cards"].items() if k != cid and c.get("turn") is None and c.get("kind") == "add" and c.get("state") == "open"]
+        for c in left:
+            c["state"], c["finished"] = "dismissed", J.now()
+        if left:
+            _save(p, led)
+    return card_view(p, cid, led["cards"][cid])
 
 
 def added(p) -> dict:
@@ -496,7 +505,12 @@ def status(p, designs) -> list[dict]:
     """Per design what the pre-check says now and whether it is in the archive (read only: no card, no picture, nothing
     written): {design, status: new | exact | near | refused, why, in_archive, added_at, card}. `in_archive` is true for
     an exact row and for a design the project's ledger records as added (`added_at` and `card` then name that
-    addition). A design that cannot be read is a refused row with the reason."""
+    addition). A design that cannot be read is a refused row with the reason.
+
+    Each design is judged on its own, against the archive alone: the pre-check of several designs at once also compares
+    them with each other (the second of two equal drawings is "exact, the same drawing as the first of this card"),
+    which would call an interior stored that is not. So the designs are pre-checked together once (fast), a design
+    with the drawing of an earlier one takes that one's answer, and a look-alike is asked again alone."""
     from . import approvals as AP
     if not isinstance(designs, list) or any(not isinstance(d, str) for d in designs):
         raise ArchiveAddError("designs must be a list of design ids such as J7/F2-03/A")
@@ -511,7 +525,17 @@ def status(p, designs) -> list[dict]:
             bad[d] = str(e)
     rows = {}
     for i in range(0, len(names), MAX_DESIGNS):
-        rows.update({r["design"]: r for r in precheck(p, names[i:i + MAX_DESIGNS])})
+        first: dict = {}                      # drawing hash -> the first design of this batch with it
+        for r in precheck(p, names[i:i + MAX_DESIGNS]):
+            h = r.get("hash")
+            if h and h in first:              # the drawing of an earlier design: that one's answer about the archive
+                e = rows[first[h]]
+                r = dict(r, status=e["status"], why=e.get("why"))
+            elif r["status"] == "near":       # perhaps the look-alike of an earlier design of the batch: asked alone
+                r = (precheck(p, [r["design"]]) or [r])[0]
+            if h:
+                first.setdefault(h, r["design"])
+            rows[r["design"]] = r
     led = added(p)
     out = []
     for d in dict.fromkeys(designs):

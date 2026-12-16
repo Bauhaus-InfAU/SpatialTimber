@@ -24,7 +24,7 @@
 .sn-opttile { display: contents; }
 .sn-opttile[data-off] .st-ar-card { opacity: .55; }
 .sn-opttile[data-off] .st-ar-card, .sn-opttile[data-in-use] .st-ar-card { cursor: default; }
-.sn-opttilecap { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.sn-opttilecap { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; min-width: 0; }
 .sn-opttilecap .st-ar-tag { max-width: none; padding: 0 5px; font-size: 10px; }
 .sn-optalead { display: inline-flex; align-items: center; gap: 8px; min-width: 0; vertical-align: middle; }
 .sn-optalead[data-off] { opacity: .55; }
@@ -64,7 +64,7 @@
 .sn-archadd .st-panel-foot-acts { display: flex; gap: 8px; margin-top: 2px; }
 .sn-plan-act:has(.sn-archadd), .sn-detail-approve:has(.sn-archadd) { flex-wrap: wrap; }
 .sn-plan-act .sn-archadd, .sn-detail-approve .sn-archadd { flex: 1 0 100%; order: 9; }
-.sn-inarchive { font-size: 11.5px; color: var(--st-gray); white-space: nowrap; }
+.sn-inarchive { font-size: 12px; color: var(--st-ink-2); white-space: nowrap; }
 
 /* on the canvas: the preview mark over the plan, and a floor plan of the project drawn over the plan in use while it
    is previewed */

@@ -233,6 +233,11 @@ test("the check in plain words: the question, each row, the counts of several; A
     "It cannot be added: the plan is in polygon form (no cells).",
   ]);
   assert.deepEqual(checkBody(c), { card: "R1", near: ["J1/F1-05/A"] });
+  // a design with the drawing of another of the same check (the same interior on the floor above) is not "in the archive"
+  const twin = { ...c.rows[0], design: "J1/F2-02/A", apartment: "F2-02", status: "exact", why: "the same drawing as J1/F1-02/A of this card: recorded as one more use" };
+  assert.equal(checkWords(twin), "the same drawing as J1/F1-02/A: recorded as one more use");
+  assert.equal(checkSentence(twin), "It is the same drawing as J1/F1-02/A: recorded as one more use.");
+  assert.equal(checkCounts({ ...c, rows: [c.rows[0], twin, c.rows[1]] }), "1 new, 1 with the drawing of another of these, 1 already in the archive");
   assert.equal(canAdd(c), true);
   assert.equal(canAdd({ ...c, rows: [c.rows[3]] }), false);
 });
