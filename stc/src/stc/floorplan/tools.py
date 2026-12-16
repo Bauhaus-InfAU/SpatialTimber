@@ -1495,7 +1495,10 @@ def compute_measures(brief: dict, plan: dict, r: dict) -> dict:
     except where the P1a parity lists a difference (a room the door tree D01 leaves unreached, an Open kitchen touching
     its living room by single sides, an Open kitchen failing R10 now a closed kitchen). Daylight and the hall measures stay
     `qual` on the cells (daylight through openings and free walls casting shadows are package P1b; a plan with room lines
-    or free walls carries `model_note`).
+    or free walls carries `model_note`), with one difference: daylight-depth and its places are taken on the plan's light
+    spaces (`stc.evals.lightspace`, shared with the Apartment Archive), where every Open kitchen that opens onto a living
+    room or studio by the checker's openings is one space with it, also where the engine's own merge (through
+    `entered_from`) leaves it alone; `max_distance_m` and `open_kitchen_counted_with` follow those spaces.
 
     Inside the walls (AP49, studio-next/WALLS_FURNITURE.md 4.2): for such a plan every area (room-area, net-floor-area,
     room-roles, kitchen-kind, hall-share) is the clear floor of the plan2 family (`clear_area_m2`), room-width gives the
@@ -1698,19 +1701,29 @@ def compute_measures(brief: dict, plan: dict, r: dict) -> dict:
             NC["apartment-furniture-score"] = str((m.get("not_computable") or {}).get(nck, "the furniture program did not run"))
 
     dl_box: list = []
+    ls_box: list = []
+
+    def spaces() -> list:
+        """The plan's light spaces (`stc.evals.lightspace`), formed once for the lists and the places."""
+        if not ls_box:
+            from ..evals import lightspace as LS
+            ls_box.append(LS.light_spaces(r))
+        return ls_box[0]
 
     def daylight_lists() -> dict:
-        """qual's daylight lists, or for a plan measured inside the walls the same squares counted with their clear floor."""
+        """qual's daylight lists taken on the light spaces (an open kitchen joined to the room it opens onto), for a plan
+        measured inside the walls the squares counted with their clear floor."""
         if not dl_box:
-            if clear:
-                dl_box.append(clear_daylight(r, clear_cell_m2(r)))
-            else:
-                dl_box.append({"dark_area_m2": qa["dark_area_m2"], "dark_share": qa["dark_share"], "rooms_with_dark_area": qa["rooms_with_dark_area"],
-                               "daylight_habitable_area_m2": qa["daylight_habitable_area_m2"], "hall_area_beyond_m2": qa["hall_area_beyond_m2"]})
+            dl_box.append(clear_daylight(r, clear_cell_m2(r) if clear else None, spaces()))
         return dl_box[0]
 
     def dark():
         dl = daylight_lists()
+        far = {}
+        for sp in spaces():
+            if sp["part"] == "dark":
+                cms = [cm for v in sp["dist"].values() if (cm := QM._cm(v)) is not None]
+                far[sp["room"]] = _r(max(cms) / 100) if cms else None
 
         def at(d):
             k = _k(d)
@@ -1718,9 +1731,8 @@ def compute_measures(brief: dict, plan: dict, r: dict) -> dict:
         v = {"depth_m": DEPTHS_M[0], **at(DEPTHS_M[0]), "also_at": {f"{d:g}": at(d) for d in DEPTHS_M[1:]},
              "floor_area_m2": dl["daylight_habitable_area_m2"],
              "every_depth_m": {f"{k * B.G:g}": {"dark_area_m2": a, "rooms_with_dark_area": n} for k, (a, n) in enumerate(zip(dl["dark_area_m2"], dl["rooms_with_dark_area"]))},
-             "max_distance_m": {c: _r(x["daylight_max_dist_cm"] / 100) if x.get("daylight_max_dist_cm") is not None else None
-                                for c, x in qr.items() if x.get("daylight_kind") == "habitable"},
-             "open_kitchen_counted_with": dict(qa.get("open_kitchen_merged_into") or {})}
+             "max_distance_m": far,
+             "open_kitchen_counted_with": dict(sorted((spaces()[0]["merged"] if spaces() else {}).items()))}
         return v
     need_q("daylight-depth", dark)
     if clear:
@@ -1955,7 +1967,7 @@ def compute_measures(brief: dict, plan: dict, r: dict) -> dict:
     out["letters"] = run_letters(r)
     if not q_err and ("daylight-depth" in V or "hall-daylight" in V):
         try:
-            out["places"] = daylight_places(r, out["letters"], clear_cell_m2(r) if clear else None)
+            out["places"] = daylight_places(r, out["letters"], clear_cell_m2(r) if clear else None, spaces())
         except Exception as e:   # noqa: BLE001  (the measures stand without the places of the overlays)
             out["places"] = {"error": f"the dark cells could not be computed: {e!r}"}
     return out
@@ -2071,6 +2083,13 @@ def _beyond(dist: dict, k: int) -> list:
     return [c for c, v in dist.items() if (cm := QM._cm(v)) is None or cm > lim + 1e-6]
 
 
+class _WholeCells:
+    """Every cell at the whole square of the grid (a plan not measured inside the walls)."""
+
+    def __getitem__(self, cell) -> float:
+        return B.G * B.G
+
+
 def clear_cell_m2(r: dict) -> dict:
     """{cell: its floor inside the walls in m²} of every room of a plan measured in the model M2 (`run_measure` result
     `r`), in the frame and letters the checker saw (the panel of `measure_model`)."""
@@ -2085,15 +2104,21 @@ def clear_cell_m2(r: dict) -> dict:
     return out
 
 
-def clear_daylight(r: dict, cell_m2: dict) -> dict:
+def clear_daylight(r: dict, cell_m2: dict | None, spaces: list | None = None) -> dict:
     """`qual`'s daylight lists (per k = 0 to its K_MAX grid steps: dark_area_m2, dark_share, rooms_with_dark_area;
-    daylight_habitable_area_m2; hall_area_beyond_m2) with every square counted by its floor inside the walls (`cell_m2`):
-    the same squares are dark, they weigh less. With the cells' own areas the lists equal `qual`'s."""
+    daylight_habitable_area_m2; hall_area_beyond_m2) taken on the plan's light spaces (`stc.evals.lightspace`: every
+    open kitchen that opens onto a living room or studio joined to it, as the Apartment Archive counts daylight), with
+    every square counted by its floor inside the walls (`cell_m2`; None: the whole square): the same squares are dark,
+    they weigh less. On a plan where the engine had merged every such kitchen already, with the cells' own areas, the
+    lists equal `qual`'s. `spaces`: the light spaces where the caller has them."""
+    from ..evals import lightspace as LS
     from ..evals.measures import qual as QM
     ks = range(QM.K_MAX + 1)
     dark, rooms_dark, hall = [0.0 for _ in ks], [0 for _ in ks], [0.0 for _ in ks]
     hab = 0.0
-    for sp in daylight_spaces(r):
+    if cell_m2 is None:
+        cell_m2 = _WholeCells()
+    for sp in (spaces if spaces is not None else LS.light_spaces(r)):
         if sp["part"] == "dark":
             hab += sum(cell_m2[c] for c in sp["cells"])
         for k in ks:
@@ -2109,14 +2134,16 @@ def clear_daylight(r: dict, cell_m2: dict) -> dict:
             "hall_area_beyond_m2": [round(v, 6) for v in hall]}
 
 
-def daylight_places(r: dict, letters: dict, cell_m2: dict | None = None) -> dict:
-    """Where the dark floor lies (studio-next/PERFORMANCE.md 7.1 S3): per daylight space of a habitable room (keyed by the
-    host room's plan letter, an Open kitchen zone merged into the living room or studio it opens onto counted with it)
-    the cells whose centre lies farther than the depth of daylight-depth (3.75 m) from the nearest visible window point,
-    and per hall the cells beyond the depth of hall-daylight; with each space's window segments and `m2`, per space the
-    floor of those cells (inside the walls with `cell_m2`, AP49; else whole squares). Computed as the archive's `qual`
-    family computes `dark_cells[k]` (`daylight_spaces`, the stored centimetre test), so per space the count equals
-    `qual`'s `dark_cells[k]`."""
+def daylight_places(r: dict, letters: dict, cell_m2: dict | None = None, spaces: list | None = None) -> dict:
+    """Where the dark floor lies (studio-next/PERFORMANCE.md 7.1 S3): per light space of a habitable room (keyed by the
+    host room's plan letter, an Open kitchen zone that opens onto a living room or studio counted with it:
+    `stc.evals.lightspace.light_spaces`, the spaces the Apartment Archive counts daylight on; `spaces` where the caller
+    has them) the cells whose centre lies farther than the depth of daylight-depth (3.75 m) from the nearest visible
+    window point, and per hall the cells beyond the depth of hall-daylight; with each space's window segments and `m2`,
+    per space the floor of those cells (inside the walls with `cell_m2`, AP49; else whole squares). The cells are told as
+    the archive's `qual` family tells `dark_cells[k]` (the stored centimetre test), so for a space no kitchen was joined
+    to here the count equals `qual`'s `dark_cells[k]`. `merged`: every kitchen counted with a room, the engine's
+    merges and the joined ones."""
     L = (lambda ch: letters.get(ch, ch)) if letters else (lambda ch: ch)
     G = B.G
 
@@ -2124,7 +2151,9 @@ def daylight_places(r: dict, letters: dict, cell_m2: dict | None = None) -> dict
         (x0, y0), (x1, y1) = seg
         return [[_r(x0 / G, 6), _r(y0 / G, 6)], [_r(x1 / G, 6), _r(y1 / G, 6)]]
 
-    spaces = daylight_spaces(r)
+    if spaces is None:
+        from ..evals import lightspace as LS
+        spaces = LS.light_spaces(r)
     merged = spaces[0]["merged"] if spaces else {}
     dark = {"depth_m": DEPTHS_M[0], "cells": {}, "windows": {}, "m2": {}, "merged": {L(c): L(h) for c, h in sorted(merged.items())}}
     hall = {"depth_m": HALL_DEPTH_M, "cells": {}, "windows": {}, "m2": {}}
@@ -2262,14 +2291,16 @@ def _sha256_of(path: Path) -> str | None:
 
 # the code of this process: the files as they were when the module was loaded (a file changed on disk later is not
 # the code that computes here)
-_CODE_SHA = {"tools": _sha256_of(Path(__file__)), "zones": _sha256_of(Path(__file__).with_name("zones.py"))}
+_CODE_SHA = {"tools": _sha256_of(Path(__file__)), "zones": _sha256_of(Path(__file__).with_name("zones.py")),
+             "lightspace": _sha256_of(Path(__file__).parents[1] / "evals" / "lightspace.py")}
 
 
 def tools_stamp(furniture_set: str | None = None) -> dict:
     """What the values of a plan were computed with: the versions of the archive's measure code (`geom`, `qual`, `plan2`,
-    `furn2`), the panel of the clear room (`panel_m`, AP49), the rule set and the sha256 of `floorplan/tools.py` and
-    `zones.py` as loaded in this process; `id` is the first 16 hex digits of the sha256 over the rest. Computed once per
-    process (the measure code's versions take some 0.3 s). Without the Furnisher `furn2` says why. Per furniture set
+    `furn2`), the panel of the clear room (`panel_m`, AP49), the rule set and the sha256 of `floorplan/tools.py`,
+    `zones.py` and `evals/lightspace.py` as loaded in this process; `id` is the first 16 hex digits of the sha256 over
+    the rest. Computed once per process (the measure code's versions take some 0.3 s). Without the Furnisher `furn2`
+    says why. Per furniture set
     (H204; default the set in use): a set other than `pinned` adds `furniture_set` and its own furn2 version, so values
     of one set are never read for another."""
     from ..evals.measures import furnsets as FS
@@ -2285,7 +2316,7 @@ def tools_stamp(furniture_set: str | None = None) -> dict:
         except Exception as e:   # noqa: BLE001  (no Furnisher on this machine: the stamp says so)
             f2 = f"unavailable: {type(e).__name__}"
         s = {"geom": GM.version(), "qual": QM.version(), "plan2": P2M.version(), "furn2": f2, "panel_m": PANEL_M, "ruleset": RULESET,
-             "tools_sha256": _CODE_SHA["tools"], "zones_sha256": _CODE_SHA["zones"]}
+             "tools_sha256": _CODE_SHA["tools"], "zones_sha256": _CODE_SHA["zones"], "lightspace_sha256": _CODE_SHA["lightspace"]}
         if fset != FS.PINNED:
             s["furniture_set"] = fset
         s["id"] = hashlib.sha256(json.dumps(s, sort_keys=True).encode("utf-8")).hexdigest()[:16]

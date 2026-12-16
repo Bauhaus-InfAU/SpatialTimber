@@ -60,6 +60,22 @@ const segKey = ([a, b]: [XY, XY]) => {
   return [p, q].map((x) => x.map((v) => v.toFixed(4)).join(",")).join(" ");
 };
 const cellKey = (c: [number, number]) => `${c[0]},${c[1]}`;
+/** The windows of a space as keys, straight runs that meet end to end on one line joined into one. The tools take the
+ *  windows of a space that holds an open kitchen on its whole floor (stc.evals.lightspace: a facade run across the
+ *  kitchen's line is one window); the page still adds each room's own runs of at least 1.25 m, so two runs that meet at
+ *  that line are two windows here with the same window points (F2-03). A run the page drops because its part in either
+ *  room is shorter than 1.25 m is not joined by this and would show as a difference. */
+const winKeys = (wins: [XY, XY][]) => {
+  const runs = wins.map(([a, b]) => (a[0] + a[1] <= b[0] + b[1] ? [a, b] : [b, a]) as [XY, XY]).sort((p, q) => p[0][0] - q[0][0] || p[0][1] - q[0][1]);
+  const out: [XY, XY][] = [];
+  for (const r of runs) {
+    const last = out.find((o) => Math.abs(o[1][0] - r[0][0]) < 1e-6 && Math.abs(o[1][1] - r[0][1]) < 1e-6
+      && Math.abs((o[1][0] - o[0][0]) * (r[1][1] - r[0][1]) - (o[1][1] - o[0][1]) * (r[1][0] - r[0][0])) < 1e-9);
+    if (last) last[1] = r[1];
+    else out.push([r[0], r[1]]);
+  }
+  return out.map(segKey).sort();
+};
 
 // --------------------------------------------------------------------------------------------- parity: rule A --
 
@@ -72,7 +88,7 @@ test("the page forms the tools' daylight spaces from its drawing and the contour
       const s = mine[k];
       assert.deepEqual(s.rooms.slice(1).sort(), [...g.merged].sort(), `${apt.id} ${g.room}: the Open kitchens merged`);
       assert.deepEqual(s.cells.map(cellKey).sort(), g.cells.map(cellKey).sort(), `${apt.id} ${g.room}: the cells`);
-      assert.deepEqual(s.windows.map(segKey).sort(), g.windows.map(segKey).sort(), `${apt.id} ${g.room}: the windows (wm1; a hall's every run)`);
+      assert.deepEqual(winKeys(s.windows), winKeys(g.windows), `${apt.id} ${g.room}: the windows (wm1; a hall's every run)`);
       spaces++;
     }
   }
@@ -747,7 +763,7 @@ test("H160 open kitchens, rule A (golden): every open kitchen of floors 1 and 2 
       const s = mine.get(g.room)!;
       assert.deepEqual(s.rooms.slice(1).sort(), [...g.merged].sort(), `${a.id} ${g.room}: the kitchen counted with its room`);
       assert.deepEqual(s.cells.map(cellKey).sort(), g.cells.map(cellKey).sort());
-      assert.deepEqual(s.windows.map(segKey).sort(), g.windows.map(segKey).sort());
+      assert.deepEqual(winKeys(s.windows), winKeys(g.windows));
       const at = new Map(s.cells.map((x, i) => [cellKey(x), i]));
       const dist = cellDistances(s);
       g.cells.forEach((x, i) => {
