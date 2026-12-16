@@ -117,13 +117,12 @@ export function BuildingTab({ s, onFind, onSearch, layer = null, onLayer = () =>
             </div>
           </>
         ) : (
-          <LayerNote>
-            Search the address, or{" "}
-            <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={onFind} disabled={s.locked} title="The city in 3D, where a click on a building picks it"><Icon name="swap" /> 
-              pick the building in the city in 3D
-            </button>
-            : the outline, the cores and the supports are then placed from the settings below.
-          </LayerNote>
+          <>
+            <LayerNote>Search the address, or pick the building in the city in 3D: the outline, the cores and the supports are then placed from the settings below.</LayerNote>
+            <div className="bf-acts">
+              <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={onFind} disabled={s.locked} title="The city in 3D, where a click on a building picks it"><Icon name="swap" /> Pick in 3D</button>
+            </div>
+          </>
         )}
       </FoldRow>
       {LAYERS.map((l) => (

@@ -172,7 +172,7 @@ const perf = (over: Partial<PerfPanelProps> = {}) => renderToStaticMarkup(create
 
 test("the Performance panel: General, Program fit, Structure, the quality section, The run; no Building and no Apartments section", () => {
   const html = perf();
-  assert.match(html, /^<div class="sn-perf"><section class="st-sec-fold"><h3 class="st-sec"><button type="button" class="st-sec-btn" aria-expanded="false">.*?<span>General<\/span><span class="st-sec-sum">1,650 m² gross · ≈ \d+ apts<\/span>/);
+  assert.match(html, /^<div class="sn-perf"><section class="st-secbox st-sec-fold"><h3 class="st-sec"><button type="button" class="st-sec-btn" aria-expanded="false">.*?<span>General<\/span><span class="st-sec-sum">1,650 m² gross · ≈ \d+ apts<\/span>/);
   assert.deepEqual([...html.matchAll(/<h3 class="st-sec"><button[^>]*>.*?<span>([^<]+)<\/span>/g)].map((m) => m[1]), ["General", "The run"], "the sections of the panel itself (the quality section comes with the measures)");
   assert.ok(!/<span>(Building|Apartments)<\/span>/.test(html));
   assert.deepEqual([...html.matchAll(/data-result="(\w+)"/g)].map((m) => m[1]), ["fit", "structure", "material"]);

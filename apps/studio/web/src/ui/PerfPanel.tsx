@@ -181,6 +181,7 @@ export function PerfPanel(p: PerfPanelProps) {
           ))}
         </div>
       </Section>
+      <Section title="Program and structure">
       <div className="pk-objects st-ar-perf-list" aria-label="Program fit and structure">
         <div className="pk-card st-ar-perf-item" data-result="fit" data-open={fitOpen ? "" : undefined}>
           {fit.empty ? (
@@ -251,6 +252,7 @@ export function PerfPanel(p: PerfPanelProps) {
           {matKept && mat && matInfo && <InfoSection text={MATERIAL_HOW} target={materialLine(mat, pieces)} />}
         </div>
       </div>
+      </Section>
       {(p.upToDate.apartments && p.measures) || <WaitingMeasures />}
       {p.run && (
         <Section title="The run" fold defaultOpen={!!p.opened?.includes("run")} tag={p.step === "structure" ? "structure" : "fill"} summary={p.upToDate.floor ? p.runSummary ?? undefined : "after Floor"}>
