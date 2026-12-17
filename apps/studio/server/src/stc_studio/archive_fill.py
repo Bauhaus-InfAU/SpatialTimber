@@ -457,7 +457,8 @@ class Run:
         self.sleep, self.clock = sleep, clock
         self.did = 0                    # tasks started or settled by this start
         self.state: dict | None = read_json(self.folder / STATE)
-        if self.state is not None and self.state.get("format") != FORMAT:
+        from . import formats as FM
+        if self.state is not None and not FM.same(self.state.get("format"), FORMAT):
             raise FillError(f"{self.folder / STATE} is not a state of this command")
 
     # the state
