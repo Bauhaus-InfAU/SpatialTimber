@@ -10,7 +10,7 @@ export const APPS = {
   mix: { title: "Apartment Mix", port: 8772, line: "Floors subdivided into apartments for a target mix.", lineDe: "Geschosse, in Wohnungen aufgeteilt nach einem Ziel-Wohnungsmix." },
   layout: { title: "Layout Generator", port: 8773, line: "A trained model draws room layouts for an apartment.", lineDe: "Ein trainiertes Modell entwirft Grundrisse für eine Wohnung." },
   furnisher: { title: "Furnisher", port: 8774, line: "Automatic furnishing as a test of a floor plan.", lineDe: "Automatische Möblierung als Prüfung eines Grundrisses." },
-  structure: { title: "Structure Check", port: 8775, line: "A learned estimate of the structural utilisation in an instant.", lineDe: "Die Auslastung des Tragwerks, von einem gelernten Modell im Augenblick geschätzt." },
+  structure: { title: "Structure Check", port: 8775, line: "A learned estimate of the structural utilisation in an instant.", lineDe: "Die Ausnutzung des Tragwerks, von einem trainierten Modell in Sekundenbruchteilen geschätzt." },
 } as const;
 /** A tool's one line (or the project's, for "home") in language `l`. The tools' names stay English in both languages. */
 export function appLine(app: AppName | "home", l: Lang = getLang()): string {
@@ -30,8 +30,8 @@ export const PROJECT = {
   name: "SpatialTimber",
   /** the project's full title, as on the project page */
   title: "Optimized Floorplan Solutions for Sustainable Timber Structures in Urban Densification",
-  /** ours, until the project's own German title is given */
-  titleDe: "Optimierte Grundrisslösungen für nachhaltige Holztragwerke in der urbanen Nachverdichtung",
+  /** the project's German title, as TU Dresden's project page gives it (tu-dresden.de/bu/architektur/twp/forschung/forschungsprojekte, read by the orchestrator, 2026-12-17) */
+  titleDe: "Optimierte Grundrisslösungen für nachhaltige Raumtragwerke zur Nachverdichtung im Wohnungsbau",
   line: "AI-based floor plan generation for timber spatial structures in vertical building extensions.",
   lineDe: "KI-gestützte Grundrissgenerierung für räumliche Holztragwerke in Aufstockungen.",
   /** the project page */
@@ -65,7 +65,7 @@ export const PROJECT = {
     },
   ] as Partner[],
   /** partners from practice */
-  practice: [{ name: "GWG München", role: "Housing association", roleDe: "Wohnungsbaugesellschaft" }],
+  practice: [{ name: "GWG München", role: "Housing association", roleDe: "Wohnungsunternehmen" }],
   funding: "Funded by Zukunft Bau, a research programme of the Federal Ministry for Housing, Urban Development and Building (BMWSB), through the Federal Institute for Research on Building, Urban Affairs and Spatial Development (BBSR).",
   /** the acknowledgement the grant notice prescribes, in German only and verbatim (Bescheid Nr. 2.3 i, read by the org
    *  session, 2026-12-11). No official English wording exists: `funding` above is ours and is always shown with this. */

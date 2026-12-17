@@ -4,7 +4,16 @@
 // areas, labels, selection, dimensions.
 import { useId, useMemo } from "react";
 import type { ReactNode, PointerEvent as ReactPointerEvent } from "react";
-import { DOOR_DRAWN_M, inkOn, roomGroup } from "./plan";
+import { DOOR_DRAWN_M, inkOn, roomGroup, aptType } from "./plan";
+import { getLang, num, texts, useTexts } from "./lang";
+
+const T = texts({
+  served: ["carries a wall", "trägt eine Wand"], unserved: ["no wall on it", "keine Wand darauf"], awkward: ["wall off its line", "Wand neben der Achse"],
+  model: ["the structure model", "das Tragwerksmodell"],
+  long: [(m: string) => `${m} m too long`, (m: string) => `${m} m zu lang`], deep: [(m: string) => `${m} m too deep`, (m: string) => `${m} m zu tief`],
+  tooLarge: [(model: string, over: string, a: string, b: string) => `Too large for ${model}: ${over} (at most ${a} × ${b} m)`, (model: string, over: string, a: string, b: string) => `Zu groß für ${model}: ${over} (höchstens ${a} × ${b} m)`],
+  support: ["support point", "Auflagerpunkt"], apartments: ["Apartments", "Wohnungen"], columns: ["Columns", "Stützen"],
+});
 import { PlanRooms } from "./rooms0";
 import type { RoomGroup } from "./plan";
 import { WALL_M, corePlan, pointInPolygon, doorShape, gridTicks, insetPolygon, isExteriorAt, kindFromRuns, labelPoint, outwardNormal, wallThickness, windowWidth, openSides, planWalls, planWeights, ringsPath, wallBand, wallLayers, wallOutline, windowDetail, windowShape } from "./planGeom";
@@ -228,8 +237,8 @@ export function PlanLabel({ x, y, name, group, area, score, scoreFill, floor, k:
 /** A length in metres as the studio writes it: to the centimetre, a half centimetre as a raised 5 (16.87⁵). Returns the
  *  figure and whether the raised 5 follows. */
 export function planDimParts(v: number): [string, boolean] {
-  const s = v.toFixed(3);
-  return s.endsWith("5") ? [s.slice(0, -1), true] : [v.toFixed(2), false];
+  const s = v.toFixed(3), c = (x: string) => (getLang() === "de" ? x.replace(".", ",") : x);
+  return s.endsWith("5") ? [c(s.slice(0, -1)), true] : [c(v.toFixed(2)), false];
 }
 
 /** An overall dimension outside the plan (rule 10): a line from a to b with its length, `offset` px away on the left of
@@ -268,12 +277,12 @@ const rectD = (x: number, y: number, w: number, h: number) => `M${x} ${y}h${w}v$
 export function PlanApartment({ x = 0, y = 0, w = 0, h = 0, points, rings, at, type, area, k, label = true, outline = true, empty = false }: { x?: number; y?: number; w?: number; h?: number; points?: Pt[]; rings?: Pt[][]; at?: Pt; type: string; area?: string; k: number; label?: boolean; outline?: boolean; empty?: boolean }) {
   const shapes = rings ?? (points ? [points] : null);
   const [cx, cy] = at ?? (shapes ? labelPoint(shapes[0]) : [x + w / 2, y + h / 2]);
-  const a = area ?? (shapes ? "" : (w * h).toFixed(1));
+  const a = area ?? (shapes ? "" : num(w * h, 1));
   return (
     <g className="st-plan-apt-g" data-filled={outline ? undefined : ""} data-empty={empty ? "" : undefined}>
       {shapes ? <path className="st-plan-apt" data-type={type} d={shapes.map(pts).join("")} /> : <rect className="st-plan-apt" data-type={type} x={x} y={y} width={w} height={h} />}
       {label ? <>
-        <text className="st-plan-apt-type" x={cx} y={cy - 7 * k} fontSize={13 * k}>{type}</text>
+        <text className="st-plan-apt-type" x={cx} y={cy - 7 * k} fontSize={13 * k}>{aptType(type)}</text>
         {a ? <text className="st-plan-apt-area" x={cx} y={cy + 9 * k} fontSize={11 * k}>{a} m²</text> : null}
       </> : null}
     </g>
@@ -343,7 +352,7 @@ export function PlanEmpty({ x, y, w, h, id, type, area, k }: { x: number; y: num
       <rect className="st-plan-pill" x={x0} y={cy - 6 * k - ph / 2} width={pw} height={ph} rx={ph / 2} />
       <text className="st-plan-pill-id" x={x0 + pw / 2} y={cy - 6 * k} fontSize={12 * k}>{id}</text>
       {type ? <text className="st-plan-apt-type" x={x0 + pw + tw / 2} y={cy - 6 * k} fontSize={12 * k}>{type}</text> : null}
-      <text className="st-plan-size" x={cx} y={cy + 13 * k} fontSize={10 * k} style={{ stroke: "none" }}>{area ?? (w * h).toFixed(1)} m²</text>
+      <text className="st-plan-size" x={cx} y={cy + 13 * k} fontSize={10 * k} style={{ stroke: "none" }}>{area ?? num(w * h, 1)} m²</text>
     </g>
   );
 }
@@ -415,7 +424,7 @@ export type ColumnState = "served" | "unserved" | "awkward";
 
 /** The columns' states named, in the KindLegend look: a small square of each state shown. */
 export function ColumnLegend({ states = ["served", "unserved", "awkward"], labels }: { states?: ColumnState[]; labels?: Partial<Record<ColumnState, string>> }) {
-  const L: Record<ColumnState, string> = { served: "carries a wall", unserved: "no wall on it", awkward: "wall off its line" };
+  const L: Record<ColumnState, string> = useTexts(T);
   return <span className="st-kind-legend st-col-legend">{states.map((t) => <span key={t}><i data-col={t} />{labels?.[t] ?? L[t]}</span>)}</span>;
 }
 
@@ -424,8 +433,9 @@ export function ColumnLegend({ states = ["served", "unserved", "awkward"], label
  *  along the outline's longer side), and one line under the outline saying by how much. `outline` the corners as
  *  drawn (y down), `frame` [short, long] in metres, `k` metres per px; `words` replaces the line. Draws nothing while the
  *  outline fits. Pair it with PlanHandles tone "caution" for the handles. */
-export function PlanTooLarge({ outline, frame, k, words, model = "the structure model" }: { outline: Pt[]; frame: [number, number]; k: number; words?: ReactNode; model?: string }) {
+export function PlanTooLarge({ outline, frame, k, words, model: model0 }: { outline: Pt[]; frame: [number, number]; k: number; words?: ReactNode; model?: string }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const t = useTexts(T), model = model0 ?? t.model;
   if (outline.length < 3) return null;
   const xs = outline.map((p) => p[0]), ys = outline.map((p) => p[1]);
   const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
@@ -433,10 +443,10 @@ export function PlanTooLarge({ outline, frame, k, words, model = "the structure 
   const [fw, fh] = w >= h ? [fl, fs] : [fs, fl];
   const overW = Math.max(0, w - fw), overH = Math.max(0, h - fh);
   if (overW < 1e-6 && overH < 1e-6) return null;
-  const f2 = (v: number) => v.toFixed(2), r = (v: number) => +v.toFixed(4);
+  const f2 = (v: number) => num(v, 2), r = (v: number) => +v.toFixed(4);
   const d = "M" + outline.map((p) => `${r(p[0])} ${r(p[1])}`).join("L") + "Z";
-  const over = [overW > 1e-6 ? `${f2(overW)} m too long` : "", overH > 1e-6 ? `${f2(overH)} m too deep` : ""].filter(Boolean).join(", ");
-  const line = words ?? `Too large for ${model}: ${over} (at most ${f2(fl)} × ${f2(fs)} m)`;
+  const over = [overW > 1e-6 ? t.long(f2(overW)) : "", overH > 1e-6 ? t.deep(f2(overH)) : ""].filter(Boolean).join(", ");
+  const line = words ?? t.tooLarge(model, over, f2(fl), f2(fs));
   const sp = 7 * k, m = 40 * k;
   return (
     <g className="st-plan-toolarge">
@@ -493,17 +503,19 @@ export function PlanSupports({ points, k, outline, selected = null, ghost = null
 }
 
 /** The support points named, in the KindLegend look: a small clay ring, "support point", with the count when given. */
-export function SupportLegend({ count, label = "support point" }: { count?: number; label?: string }) {
+export function SupportLegend({ count, label: label0 }: { count?: number; label?: string }) {
+  const label = label0 ?? useTexts(T).support;
   return <span className="st-kind-legend st-sup-legend"><span><i />{label}{count ? ` · ${count}` : ""}</span></span>;
 }
 
 /** The foot legend of a plan of apartments (the Mix): the types in their colours, then, with `columns`, the column
  *  states. Goes in ZoomCanvas's `legend`. */
-export function TypeLegend({ types = ["1r", "2r", "3r", "4r", "5r"], label = "Apartments", columns, columnLabel = "Columns" }: { types?: string[]; label?: string; columns?: ColumnState[] | boolean; columnLabel?: string }) {
+export function TypeLegend({ types = ["1r", "2r", "3r", "4r", "5r"], label: label0, columns, columnLabel: columnLabel0 }: { types?: string[]; label?: string; columns?: ColumnState[] | boolean; columnLabel?: string }) {
+  const t = useTexts(T), label = label0 ?? t.apartments, columnLabel = columnLabel0 ?? t.columns;
   return (
     <span className="st-ramp-legend st-type-legend">
       <b>{label}</b>
-      {types.map((t) => <span key={t}><svg width={10} height={10} aria-hidden="true"><rect className="st-plan-apt" data-type={t} width={10} height={10} rx={2} style={{ stroke: "none", fillOpacity: 1 }} /></svg>{t}</span>)}
+      {types.map((t) => <span key={t}><svg width={10} height={10} aria-hidden="true"><rect className="st-plan-apt" data-type={t} width={10} height={10} rx={2} style={{ stroke: "none", fillOpacity: 1 }} /></svg>{aptType(t)}</span>)}
       {columns ? <><b>{columnLabel}</b><ColumnLegend states={Array.isArray(columns) ? columns : undefined} /></> : null}
     </span>
   );

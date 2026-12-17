@@ -37,6 +37,7 @@ os.environ.setdefault("E10_FURNISHER_REPO", str(HUB / "repos" / "SpatialTImber_F
 G = 0.625
 
 import outline_export as OX  # noqa: E402
+from say import msg  # noqa: E402
 
 NAMES = {"Living room": "Living", "Studio": "Living", "Kitchen": "Kitchen", "Open kitchen": "Kitchen", "Bathroom": "Bath",
          "Corridor": "Hall", "Bedroom": "Bedroom", "Children": "Child", "Storage room": "Store", "Loggia": "Loggia"}
@@ -182,13 +183,14 @@ def raw_of(brief: dict, r: dict) -> dict:
     v = r["verdict"]
     ok = v["bedrooms"] == v["requested_bedrooms"] and not any(
         f.startswith("Functional:") and f != "Functional:bedroom_count_mismatch" for f in v["failure_codes"])
-    why = None if ok else (f"{v['bedrooms']} of {v['requested_bedrooms']} bedrooms" if v["bedrooms"] != v["requested_bedrooms"]
-                           else "a living room, kitchen or bath missing")
+    why_say = None if ok else (msg("raw.bedrooms", n=v["bedrooms"], of=v["requested_bedrooms"]) if v["bedrooms"] != v["requested_bedrooms"]
+                               else msg("raw.missing"))
+    why = why_say and why_say["text"]
     walls = t.AI.wall_runs(brief.get("edges"))
     ent = t.AI.wall_runs([dict(e, kind="entrance") for e in brief.get("entrance_wall") or []])
     plan = {"w": len(rows[0]) * G, "h": H * G, "rooms": rooms, "doors": [], "walls": walls, "entrance_wall": ent,
             "type": brief.get("apartment_type"), "area": round(sum(x["area"] for x in rooms), 2), "furn": None}
-    return {"valid": ok, "why": why, "plan": to_world(plan, fr)}
+    return {"valid": ok, "why": why, "why_say": why_say, "plan": to_world(plan, fr)}
 
 
 def stored_meas(brief: dict, plan: dict) -> dict:
@@ -301,7 +303,7 @@ def main() -> int:
             res = OPS[req["op"]](req)
             ans = {"id": req.get("id"), "ok": True, "result": res}
         except OX.OutlineError as e:
-            ans = {"id": req.get("id"), "ok": False, "error": str(e), "user": True}
+            ans = {"id": req.get("id"), "ok": False, "error": str(e), "say": e.say, "user": True}
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
             ans = {"id": req.get("id"), "ok": False, "error": f"{type(e).__name__}: {e}"[:400]}

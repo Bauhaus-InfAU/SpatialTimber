@@ -120,7 +120,7 @@ export const PLAN_TEXT_M = { label: 0.42, area: 0.3, value: 0.4, idTag: 0.62, di
 /** The room types' names in German (glossary, GLOSSARY.md): one name for each room in every tool. English shows the
  *  type as the engines name it. */
 export const ROOM_NAME_DE: Record<string, string> = {
-  "Living room": "Wohnzimmer", Living: "Wohnzimmer", Studio: "Wohnraum", Bedroom: "Schlafzimmer", Children: "Kinderzimmer",
+  "Living room": "Wohnzimmer", Living: "Wohnzimmer", Studio: "Wohn- und Schlafraum", Bedroom: "Schlafzimmer", Children: "Kinderzimmer",
   "Children's room": "Kinderzimmer", Kitchen: "Küche", "Open kitchen": "Offene Küche", Bathroom: "Bad", Bath: "Bad", WC: "WC",
   Corridor: "Flur", Hall: "Flur", Core: "Kern",
 };
@@ -133,4 +133,13 @@ export function aptType(id: string, l: Lang = getLang(), long = false): string {
   if (!n) return id;
   if (l === "de") return long ? `${n}-Zimmer-Wohnung` : `${n} Zi.`;
   return long ? `${n}-room apartment` : id;
+}
+/** A room's label as an engine names it ("Bedroom 2", or its type) in language `l`: in German the type part from
+ *  ROOM_NAME_DE, a number after it kept ("Schlafzimmer 2"); a name of the visitor's own stays as it is. */
+export function roomLabel(name: string | undefined, type: string, l: Lang = getLang()): string {
+  const n = name ?? type;
+  if (l !== "de") return n;
+  const m = /^(.*?)(\s+\d+)?$/.exec(n);
+  const base = m?.[1] ?? n, tail = m?.[2] ?? "";
+  return ROOM_NAME_DE[base] ? ROOM_NAME_DE[base] + tail : base === n && ROOM_NAME_DE[type] && n === type ? ROOM_NAME_DE[type] : n;
 }

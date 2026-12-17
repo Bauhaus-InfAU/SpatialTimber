@@ -174,6 +174,17 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.call("/api/search/nope")[0], 404)
         self.assertEqual(self.call("/api/nothing")[0], 404)
 
+    def test_sentences_in_two_languages(self):
+        # an outline error keeps its English and carries its code; every code has English and German (ui rule 32)
+        st, e = self.call("/api/outline", {"points": [[0, 0], [1, 0], [1, 1]]})
+        self.assertEqual(st, 400)
+        self.assertEqual(e["error"], "an outline needs at least four corners")
+        self.assertEqual(e["code"], "outline.corners")
+        st, t = self.call("/api/texts")
+        self.assertEqual(st, 200)
+        self.assertEqual(set(t["en"]), set(t["de"]))
+        self.assertIn("fit.none", t["de"])
+
     @unittest.skipUnless(os.environ.get("ARCHIVE_SLOW") == "1", "the engine search takes about 45 s: set ARCHIVE_SLOW=1")
     def test_search_places_and_judges(self):
         code, j = self.call("/api/search", RECT)

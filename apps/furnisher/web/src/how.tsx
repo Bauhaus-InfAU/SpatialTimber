@@ -38,7 +38,7 @@ const DOOR: R = [0.1, BED_D - 0.9, 1.0, BED_D];
 const BED_V1: R = [2.75, 0.4875, 4.85, 2.4875], BED_V1_FREE: R = [1.85, -0.3625, 4.85, 3.3375];
 const BED_V2: R = [2.75, 0.875, 4.85, 2.875], BED_V2_FREE: R = [1.85, 0.075, 4.85, 2.975];
 const WARD_V2: R = [0, 0.05, 0.6, 1.85], WARD_V2_FREE: R = [0, 0, 1.2, 1.9];
-function Bedroom({ f, kinds = false, label }: { f: Frame; kinds?: boolean; label?: boolean }) {
+function Bedroom({ f, kinds = false, label }: { f: Frame; kinds?: boolean; label?: string }) {
   const { X, Y, line, s } = f;
   const facade = kinds ? 5 : 3, inner = kinds ? 1.5 : 3;
   return (
@@ -49,7 +49,7 @@ function Bedroom({ f, kinds = false, label }: { f: Frame; kinds?: boolean; label
       {line(0, BED_D, 0.1, BED_D, { stroke: INK, strokeWidth: inner })}{line(1.0, BED_D, BED_W, BED_D, { stroke: INK, strokeWidth: inner })}
       {line(1.825, 0, 3.025, 0, { stroke: "var(--st-canvas)", strokeWidth: 2 })}{line(BED_W, 0.8875, BED_W, 2.0875, { stroke: "var(--st-canvas)", strokeWidth: 2 })}
       <path d={`M${X(1.0)} ${Y(BED_D)}L${X(1.0)} ${Y(BED_D - 0.9)}A${0.9 * s} ${0.9 * s} 0 0 0 ${X(0.1)} ${Y(BED_D)}`} fill="none" stroke={INK2} strokeWidth={0.8} />
-      {label ? <T x={X(BED_W / 2)} y={Y(BED_D / 2) + 4} anchor="middle" w={600} c={INK} size={12}>Bedroom</T> : null}
+      {label ? <T x={X(BED_W / 2)} y={Y(BED_D / 2) + 4} anchor="middle" w={600} c={INK} size={12}>{label}</T> : null}
     </g>
   );
 }
@@ -67,29 +67,31 @@ function Stage({ label, notes = [], children }: { label: string; notes?: [string
 }
 
 // ---- inputs and outputs, drawn ----------------------------------------------------------------------------------------
+// The drawings take the language: `de` picks the German words drawn in them; the English reads as before.
+const L = (de: boolean, en: string, deText: string) => (de ? deText : en);
 const ioFrame = () => frame(30, 22, 34);
-const IN_ROOM = (
-  <HowSketch label="The bedroom's outline with its room type">
-    {(() => { const f = ioFrame(); return <><Bedroom f={f} kinds label /><T x={22} y={22} c={GRAY} size={10}>4.85 × 2.975 m · thick: facade</T></>; })()}
+const inRoom = (de: boolean) => (
+  <HowSketch label={L(de, "The bedroom's outline with its room type", "Der Umriss des Schlafzimmers mit seinem Raumtyp")}>
+    {(() => { const f = ioFrame(); return <><Bedroom f={f} kinds label={L(de, "Bedroom", "Schlafzimmer")} /><T x={22} y={22} c={GRAY} size={10}>{L(de, "4.85 × 2.975 m · thick: facade", "4,85 × 2,975 m · dick: Außenwand")}</T></>; })()}
   </HowSketch>
 );
-const IN_OPENINGS = (
-  <HowSketch label="The bedroom's door with the square kept clear, and its two windows">
-    {(() => { const f = ioFrame(); return <><Bedroom f={f} />{f.door(DOOR)}{f.line(1.825, 0.12, 3.025, 0.12, { stroke: CLAY, strokeWidth: 2.5 })}{f.line(BED_W - 0.12, 0.8875, BED_W - 0.12, 2.0875, { stroke: CLAY, strokeWidth: 2.5 })}<T x={22} y={148} c={GRAY} size={10}>door square · window walls</T></>; })()}
+const inOpenings = (de: boolean) => (
+  <HowSketch label={L(de, "The bedroom's door with the square kept clear, and its two windows", "Die Tür des Schlafzimmers mit der freizuhaltenden Türfläche und seine zwei Fenster")}>
+    {(() => { const f = ioFrame(); return <><Bedroom f={f} />{f.door(DOOR)}{f.line(1.825, 0.12, 3.025, 0.12, { stroke: CLAY, strokeWidth: 2.5 })}{f.line(BED_W - 0.12, 0.8875, BED_W - 0.12, 2.0875, { stroke: CLAY, strokeWidth: 2.5 })}<T x={22} y={148} c={GRAY} size={10}>{L(de, "door square · window walls", "Türfläche · Fensterwände")}</T></>; })()}
   </HowSketch>
 );
-const IN_SIZE = (
-  <HowSketch label="The living room's sofa in a 1-room and in a 3-room apartment, with free areas">
+const inSize = (de: boolean) => (
+  <HowSketch label={L(de, "The living room's sofa in a 1-room and in a 3-room apartment, with free areas", "Das Sofa des Wohnzimmers in einer 1-Zimmer- und einer 3-Zimmer-Wohnung, mit Bewegungsflächen")}>
     {(() => { const a = frame(30, 14, 40), b = frame(30, 96, 40); return <>
       {a.free([0, 0, 2.0, 1.3])}{a.foot([0.3, 0, 1.7, 0.8])}{a.line(0, 0, 2.0, 0, { stroke: CLAY, strokeWidth: 3 })}
       {b.free([0, 0, 4.1, 2.8])}{b.foot([0, 0, 3.1, 1.8])}{b.line(0, 0, 4.1, 0, { stroke: CLAY, strokeWidth: 3 })}
-      <T x={14} y={96} c={INK2}>1 room</T><T x={96} y={142} c={INK2}>3 rooms</T><T x={14} y={28} c={GRAY} size={10}>sofa</T>
+      <T x={14} y={96} c={INK2}>{L(de, "1 room", "1 Zimmer")}</T><T x={96} y={142} c={INK2}>{L(de, "3 rooms", "3 Zimmer")}</T><T x={14} y={28} c={GRAY} size={10}>{L(de, "sofa", "Sofa")}</T>
     </>; })()}
   </HowSketch>
 );
-const OUT_FURNITURE = (
-  <HowSketch label="The bedroom furnished: bed in a corner and wardrobe, with their free areas">
-    {(() => { const f = ioFrame(); return <><Bedroom f={f} />{f.door(DOOR)}{f.free(BED_V2_FREE)}{f.foot(BED_V2)}{f.free(WARD_V2_FREE)}{f.foot(WARD_V2)}<T x={22} y={148} c={GRAY} size={10}>bed: 2 positions · wardrobe: 5</T></>; })()}
+const outFurniture = (de: boolean) => (
+  <HowSketch label={L(de, "The bedroom furnished: bed in a corner and wardrobe, with their free areas", "Das möblierte Schlafzimmer: Bett in einer Ecke und Kleiderschrank, mit ihren Bewegungsflächen")}>
+    {(() => { const f = ioFrame(); return <><Bedroom f={f} />{f.door(DOOR)}{f.free(BED_V2_FREE)}{f.foot(BED_V2)}{f.free(WARD_V2_FREE)}{f.foot(WARD_V2)}<T x={22} y={148} c={GRAY} size={10}>{L(de, "bed: 2 positions · wardrobe: 5", "Bett: 2 Positionen · Kleiderschrank: 5")}</T></>; })()}
   </HowSketch>
 );
 // the start apartment, turned a quarter (across = plan y, down = plan x)
@@ -117,10 +119,10 @@ function Apartment({ x, y, s, labels }: { x: number; y: number; s: number; label
     <rect x={x} y={y} width={14.925 * s} height={6.175 * s} fill="none" stroke={INK} strokeWidth={2.5} />
   </>;
 }
-const OUT_SCORES = (
-  <HowSketch label="The start apartment with the score of every room; the corridor is not scored">
+const outScores = (de: boolean) => (
+  <HowSketch label={L(de, "The start apartment with the score of every room; the corridor is not scored", "Die Startwohnung mit der Bewertung jedes Raums; der Flur wird nicht bewertet")}>
     <Apartment x={8} y={36} s={15} labels />
-    <T x={8} y={24} c={GRAY} size={10}>rooms 0 to 100 · apartment 93.6</T>
+    <T x={8} y={24} c={GRAY} size={10}>{L(de, "rooms 0 to 100 · apartment 93.6", "Räume 0 bis 100 · Wohnung 93,6")}</T>
   </HowSketch>
 );
 
@@ -138,19 +140,27 @@ function Piece({ x, y, free, foot, wall, title, sub }: { x: number; y: number; f
     </g>
   );
 }
-const SetFigure = (
-  <HowSketch label="The bedroom set of a 3-room apartment: the double bed in two variants and the wardrobe in three, each with its free area" width={400} height={300}>
-    <Piece x={14} y={18} free={[3.7, 3.0]} foot={[0.85, 0, 2.85, 2.1]} wall={[[0, 0, 3.7, 0]]} title="Bed, variant 1" sub="free 3.70 × 3.00" />
-    <Piece x={146} y={18} free={[2.9, 3.0]} foot={[0.8, 0, 2.8, 2.1]} wall={[[0, 0, 2.9, 0], [2.9, 0, 2.9, 3.0]]} title="Variant 2, corner" sub="free 2.90 × 3.00" />
-    <Piece x={256} y={18} free={[2.8, 1.2]} foot={[0.05, 0, 2.75, 0.6]} wall={[[0, 0, 2.8, 0]]} title="Wardrobe, variant 1" sub="2.70 m, free 1.20 deep" />
-    <Piece x={256} y={110} free={[1.9, 1.2]} foot={[0.05, 0, 1.85, 0.6]} wall={[[0, 0, 1.9, 0]]} title="Variant 2" sub="1.80 m" />
-    <Piece x={256} y={202} free={[1.0, 1.2]} foot={[0.05, 0, 0.95, 0.6]} wall={[[0, 0, 1.0, 0]]} title="Variant 3" sub="0.90 m" />
+const setFigure = (de: boolean) => (
+  <HowSketch label={L(de, "The bedroom set of a 3-room apartment: the double bed in two variants and the wardrobe in three, each with its free area", "Der Möbelsatz des Schlafzimmers einer 3-Zimmer-Wohnung: das Doppelbett in zwei Varianten und der Kleiderschrank in drei, jeweils mit Bewegungsfläche")} width={400} height={300}>
+    <Piece x={14} y={18} free={[3.7, 3.0]} foot={[0.85, 0, 2.85, 2.1]} wall={[[0, 0, 3.7, 0]]} title={L(de, "Bed, variant 1", "Bett, Variante 1")} sub={L(de, "free 3.70 × 3.00", "frei 3,70 × 3,00")} />
+    <Piece x={146} y={18} free={[2.9, 3.0]} foot={[0.8, 0, 2.8, 2.1]} wall={[[0, 0, 2.9, 0], [2.9, 0, 2.9, 3.0]]} title={L(de, "Variant 2, corner", "Variante 2, Ecke")} sub={L(de, "free 2.90 × 3.00", "frei 2,90 × 3,00")} />
+    <Piece x={256} y={18} free={[2.8, 1.2]} foot={[0.05, 0, 2.75, 0.6]} wall={[[0, 0, 2.8, 0]]} title={L(de, "Wardrobe, variant 1", "Schrank, Variante 1")} sub={L(de, "2.70 m, free 1.20 deep", "2,70 m, frei 1,20 tief")} />
+    <Piece x={256} y={110} free={[1.9, 1.2]} foot={[0.05, 0, 1.85, 0.6]} wall={[[0, 0, 1.9, 0]]} title={L(de, "Variant 2", "Variante 2")} sub={L(de, "1.80 m", "1,80 m")} />
+    <Piece x={256} y={202} free={[1.0, 1.2]} foot={[0.05, 0, 0.95, 0.6]} wall={[[0, 0, 1.0, 0]]} title={L(de, "Variant 3", "Variante 3")} sub={L(de, "0.90 m", "0,90 m")} />
     {scaleBar(14, 289, 64, "2 m")}
-    <rect x={146} y={256} width={14} height={8} fill="var(--st-gray-2)" fillOpacity={0.35} stroke={INK} /><T x={164} y={264} c={GRAY} size={10}>footprint</T>
-    <rect x={146} y={270} width={14} height={8} fill="none" stroke={INK} strokeDasharray="3 2" /><T x={164} y={278} c={GRAY} size={10}>free area</T>
-    <path d="M146 288H160" stroke={CLAY} strokeWidth={3} /><T x={164} y={292} c={GRAY} size={10}>against the wall</T>
+    <rect x={146} y={256} width={14} height={8} fill="var(--st-gray-2)" fillOpacity={0.35} stroke={INK} /><T x={164} y={264} c={GRAY} size={10}>{L(de, "footprint", "Stellfläche")}</T>
+    <rect x={146} y={270} width={14} height={8} fill="none" stroke={INK} strokeDasharray="3 2" /><T x={164} y={278} c={GRAY} size={10}>{L(de, "free area", "Bewegungsfläche")}</T>
+    <path d="M146 288H160" stroke={CLAY} strokeWidth={3} /><T x={164} y={292} c={GRAY} size={10}>{L(de, "against the wall", "an der Wand")}</T>
   </HowSketch>
 );
+const SET_ROWS_DE: [string, string, string][] = [
+  ["Schlafzimmer", "Bett, Kleiderschrank", "Doppelbett 2,00 × 2,10, frei 3,70 × 3,00 (in einer Ecke 2,90 × 3,00); Kleiderschrank 2,70, 1,80 oder 0,90 m, frei 1,20 tief"],
+  ["Kinderzimmer", "Bett, Kleiderschrank", "Bett 1,00 × 2,10 in einer Ecke oder an einer Wand, frei 1,90 × 3,00; Kleiderschrank 1,80 oder 0,90 m"],
+  ["Wohnzimmer", "Sofa, Esstisch", "1 Zimmer: Sofa 1,40 × 0,80, Tisch 1,40 × 0,80; 3 Zimmer: Sofa 3,10 × 1,80, Tisch 1,40 × 1,60"],
+  ["Küche", "Küchenzeile", "1 Zimmer: 2,40 m in einer Ecke; 2 und 3 Zimmer: ein L aus 2,40 + 1,80 m oder eine Zeile von 3,60 m; 4 Zimmer: 3,00 + 2,40 m oder 4,80 m"],
+  ["Bad", "Dusche oder Badewanne, WC-Becken, Waschtisch", "1 und 2 Zimmer: Dusche 0,90 × 0,90; 3 und 4 Zimmer: Badewanne 1,70 × 0,75; WC-Becken frei 0,90 × 1,20, Waschtisch 0,90 × 1,15"],
+  ["WC", "WC-Becken, Waschtisch", "nur 4 Zimmer"],
+];
 const SET_ROWS: [string, string, string][] = [
   ["Bedroom", "bed, wardrobe", "double bed 2.00 × 2.10, free 3.70 × 3.00 (in a corner 2.90 × 3.00); wardrobe 2.70, 1.80 or 0.90 m, free 1.20 deep"],
   ["Children's room", "bed, wardrobe", "bed 1.00 × 2.10 in a corner or along a wall, free 1.90 × 3.00; wardrobe 1.80 or 0.90 m"],
@@ -172,10 +182,15 @@ const SCORE_ROWS: { room: string; rows: string[][]; total: ReactNode }[] = [
   { room: "Bathroom", rows: [["Bathtub 1.60 m", "5", "1.0", "1/3", "0.33"], ["Toilet", "4", "1.0", "1/3", "0.33"], ["Washbasin", "3", "1.0", "1/3", "0.33"]], total: <>the 1.70 m bathtub fits nowhere; with the 1.60 m one: 100, minus 2 = <b>98</b></> },
   { room: "Kitchen", rows: [["Counter, L", "1", "0.75", "1", "0.75"]], total: <>100 × 0.75 = <b>75</b></> },
 ];
-const ScoreTable = (
+const SCORE_ROWS_DE: { room: string; rows: string[][]; total: ReactNode }[] = [
+  { room: "Schlafzimmer", rows: [["Bett", "2, nur Variante 2", "1,0 × 0,85 = 0,85", "0,6", "0,51"], ["Kleiderschrank", "5, Varianten 2 und 3", "1,0 × 0,85 = 0,85", "0,4", "0,34"]], total: <>100 × (0,51 + 0,34) = <b>85</b></> },
+  { room: "Bad", rows: [["Badewanne 1,60 m", "5", "1,0", "1/3", "0,33"], ["WC-Becken", "4", "1,0", "1/3", "0,33"], ["Waschtisch", "3", "1,0", "1/3", "0,33"]], total: <>die Badewanne mit 1,70 m passt nirgends; mit der von 1,60 m: 100, minus 2 = <b>98</b></> },
+  { room: "Küche", rows: [["Küchenzeile, L", "1", "0,75", "1", "0,75"]], total: <>100 × 0,75 = <b>75</b></> },
+];
+const scoreTable = (de: boolean) => (
   <table className="fu-how-table fu-how-score">
-    <thead><tr><th>Piece</th><th>Positions</th><th>Value</th><th>Weight</th><th>Share</th></tr></thead>
-    {SCORE_ROWS.map((g) => (
+    <thead><tr>{(de ? ["Möbelstück", "Positionen", "Wert", "Gewichtung", "Anteil"] : ["Piece", "Positions", "Value", "Weight", "Share"]).map((h) => <th key={h}>{h}</th>)}</tr></thead>
+    {(de ? SCORE_ROWS_DE : SCORE_ROWS).map((g) => (
       <tbody key={g.room}>
         <tr className="fu-how-group"><td colSpan={5}>{g.room}</td></tr>
         {g.rows.map((r) => <tr key={r[0]}>{r.map((c, i) => <td key={i}>{c}</td>)}</tr>)}
@@ -184,12 +199,12 @@ const ScoreTable = (
     ))}
   </table>
 );
-const AptFigure = (
-  <HowFigure label="The start apartment with each room coloured by its score; the corridor is not scored" legend={{ lo: "0", hi: "100" }}>
+const aptFigure = (de: boolean) => (
+  <HowFigure label={L(de, "The start apartment with each room coloured by its score; the corridor is not scored", "Die Startwohnung, jeder Raum nach seiner Bewertung eingefärbt; der Flur wird nicht bewertet")} legend={{ lo: "0", hi: "100" }}>
     <Apartment x={30} y={40} s={16} labels />
-    <T x={30} y={30} c={GRAY}>Start apartment, 3 rooms, 70.0 m² scored</T>
-    <T x={30} y={161} c={INK2} size={10.5}>(85 × 14.4 + 100 × 10.7 + 100 × 32.0 + 98 × 4.1 + 75 × 8.9) ÷ 70.0</T>
-    <T x={30} y={182} w={600} c={INK} size={13}>= 93.6</T>
+    <T x={30} y={30} c={GRAY}>{L(de, "Start apartment, 3 rooms, 70.0 m² scored", "Startwohnung, 3 Zimmer, 70,0 m² bewertet")}</T>
+    <T x={30} y={161} c={INK2} size={10.5}>{L(de, "(85 × 14.4 + 100 × 10.7 + 100 × 32.0 + 98 × 4.1 + 75 × 8.9) ÷ 70.0", "(85 × 14,4 + 100 × 10,7 + 100 × 32,0 + 98 × 4,1 + 75 × 8,9) ÷ 70,0")}</T>
+    <T x={30} y={182} w={600} c={INK} size={13}>{L(de, "= 93.6", "= 93,6")}</T>
   </HowFigure>
 );
 
@@ -206,8 +221,32 @@ const GUIDE_ROWS: string[][] = [
   ["Area ranges per apartment type (hard factors)", "Not checked", "Not in the engine"],
 ];
 
+const GUIDE_ROWS_DE: string[][] = [
+  ["Ein Modul ist ein Möbelstück mit seiner Bewegungsfläche (S. 26)", "Eine Stellfläche mit ihrer Bewegungsfläche", "Gleiche Idee (unsere Lesart)"],
+  ["Doppelbett 200 × 210 cm, Modul 370 × 300 cm (S. 30 bis 41)", "2,00 × 2,10 m, frei 3,70 × 3,00 m", "Gleich"],
+  ["Zweisitzer 140 × 80 cm, Modul 200 × 130 cm", "Sofa der 1-Zimmer-Wohnung 1,40 × 0,80 m, frei 2,00 × 1,30 m", "Gleich"],
+  ["Kleiderschrank aus drei Modulen zu 90 cm, Modul 280 × 150 cm", "2,70 m, frei 2,80 × 1,20 m", "Gleiche Breite, 30 cm weniger tief"],
+  ["Dusche 90 × 90 cm, Modul 120 × 165 cm", "0,90 × 0,90 m, frei 0,90 × 1,28 m", "Kleinere Bewegungsfläche"],
+  ["WC, Modul 185 × 135 cm", "frei 0,90 × 1,20 m", "Kleinere Bewegungsfläche"],
+  ["1 bis 3 Punkte je Raum; 3 für mehr Module oder mehrere Stellvarianten (S. 28, S. 42 und 43)", "0, 0,75 oder 1,0 je Möbelstück nach der Zahl seiner Positionen", "Verwandt, auf anderer Skala (unsere Lesart)"],
+  ["Räume nach Raumtyp mit 3, 2 oder 1 gewichtet (S. 28)", "Räume nach Wohnfläche gewichtet", "Anders"],
+  ["Flächenspannen je Wohnungstyp (harte Faktoren)", "Nicht geprüft", "Nicht in der Engine"],
+];
+
 /** The scoring section's title: the app's "How scoring works" links open the page there. */
 export const SCORE_SECTION = "The score, worked through";
+/** The same section's title in the German page. */
+export const SCORE_SECTION_DE = "Die Bewertung, durchgerechnet";
+
+// The opening figure: the start apartment, the bedroom marked. In German the room's name sits under its badge, where
+// the longer word has room inside the 400 px figure.
+const whatYouSee = (de: boolean) => (
+  <HowFigure label={L(de, "The start apartment with each room coloured by its score, the bedroom marked 85", "Die Startwohnung, jeder Raum nach seiner Bewertung eingefärbt, das Schlafzimmer mit 85 markiert")} legend={{ lo: "0", hi: "100" }}>
+    <Apartment x={30} y={40} s={16} labels={false} />
+    <path d={`M${30 + 12.5 * 16} ${40 + 1.5 * 16}V24H300`} stroke={INK2} fill="none" /><rect x={300} y={13} width={36} height={22} fill="var(--st-paper)" stroke={CLAY} />
+    <T x={318} y={28.5} anchor="middle" w={600} c={INK} size={12}>85</T>{de ? <T x={318} y={50} anchor="middle">Schlafzimmer</T> : <T x={342} y={28.5}>bedroom</T>}
+  </HowFigure>
+);
 
 // ---- the page ---------------------------------------------------------------------------------------------------------
 export const FURNISHER_HOW: HowPage = {
@@ -218,13 +257,7 @@ export const FURNISHER_HOW: HowPage = {
     {
       title: "What you see",
       body: (
-        <HowSplit figure={
-          <HowFigure label="The start apartment with each room coloured by its score, the bedroom marked 85" legend={{ lo: "0", hi: "100" }}>
-            <Apartment x={30} y={40} s={16} labels={false} />
-            <path d={`M${30 + 12.5 * 16} ${40 + 1.5 * 16}V24H300`} stroke={INK2} fill="none" /><rect x={300} y={13} width={36} height={22} fill="var(--st-paper)" stroke={CLAY} />
-            <T x={318} y={28.5} anchor="middle" w={600} c={INK} size={12}>85</T><T x={342} y={28.5}>bedroom</T>
-          </HowFigure>
-        }>
+        <HowSplit figure={whatYouSee(false)}>
           <HowList items={[
             "Every room gets the pieces its type needs, each with its free area drawn dashed.",
             "Deep clay: every piece fits in two or more ways. Pale: the room only just holds its furniture.",
@@ -238,14 +271,14 @@ export const FURNISHER_HOW: HowPage = {
       body: (
         <IoFigure
           inputs={[
-            { title: "Room outline and type", caption: "The inside of each room, a polygon in metres. Wall kinds are drawn by this app; the engine reads only the outline.", drawing: IN_ROOM, facts: [{ label: "Shapes", value: "rectangles and L-shapes" }, { label: "Types", value: "bedroom, children's room, living room, kitchen, bathroom, WC" }] },
-            { title: "Doors and windows", caption: "A door keeps a square clear in front of it; a window closes its wall to the wardrobe.", drawing: IN_OPENINGS, facts: [{ label: "Door square", value: "0.90 m", note: "0.80 m in a bathroom or WC" }, { label: "Window", value: "no wardrobe within 0.75 m" }] },
-            { title: "Apartment size", caption: "1 to 4 rooms, counted from the living room, bedroom and children's rooms. It sets the furniture sizes.", drawing: IN_SIZE, facts: [{ label: "Libraries", value: "one per size, 1 to 4 rooms" }] },
+            { title: "Room outline and type", caption: "The inside of each room, a polygon in metres. Wall kinds are drawn by this app; the engine reads only the outline.", drawing: inRoom(false), facts: [{ label: "Shapes", value: "rectangles and L-shapes" }, { label: "Types", value: "bedroom, children's room, living room, kitchen, bathroom, WC" }] },
+            { title: "Doors and windows", caption: "A door keeps a square clear in front of it; a window closes its wall to the wardrobe.", drawing: inOpenings(false), facts: [{ label: "Door square", value: "0.90 m", note: "0.80 m in a bathroom or WC" }, { label: "Window", value: "no wardrobe within 0.75 m" }] },
+            { title: "Apartment size", caption: "1 to 4 rooms, counted from the living room, bedroom and children's rooms. It sets the furniture sizes.", drawing: inSize(false), facts: [{ label: "Libraries", value: "one per size, 1 to 4 rooms" }] },
           ]}
           engine={{ kind: "Rule engine", title: "Furnisher", detail: "rules and a furniture library", facts: [{ label: "Library", value: "50 pieces, 80 variants" }, { label: "Order", value: "fixed per room type" }, { label: "Time", value: "a few tenths of a second", note: "per apartment, in this app" }] }}
           outputs={[
-            { title: "Furniture", caption: "One valid arrangement per room, and for every piece the number of positions it could take.", drawing: OUT_FURNITURE },
-            { title: "Scores", caption: "A score of 0 to 100 per room, and for the apartment the rooms' scores weighted by floor area.", drawing: OUT_SCORES, facts: [{ label: "Start apartment", value: "93.6" }] },
+            { title: "Furniture", caption: "One valid arrangement per room, and for every piece the number of positions it could take.", drawing: outFurniture(false) },
+            { title: "Scores", caption: "A score of 0 to 100 per room, and for the apartment the rooms' scores weighted by floor area.", drawing: outScores(false), facts: [{ label: "Start apartment", value: "93.6" }] },
           ]}
         />
       ),
@@ -254,7 +287,7 @@ export const FURNISHER_HOW: HowPage = {
       title: "The furniture sets",
       body: <>
         <HowText>Each room type has a set of pieces in a fixed order, and each piece one or more variants in order of preference. A variant carries three shapes: its footprint, its free area (the footprint with the space needed in front of and beside it), and the edge that goes against the wall. Four libraries, one per apartment size, hold 50 pieces in 80 variants.</HowText>
-        <div className="fu-how-row"><figure style={{ width: 400 }}>{SetFigure}</figure>{table(["Room", "In this order", "Sizes in metres"], SET_ROWS)}</div>
+        <div className="fu-how-row"><figure style={{ width: 400 }}>{setFigure(false)}</figure>{table(["Room", "In this order", "Sizes in metres"], SET_ROWS)}</div>
       </>,
     },
     {
@@ -333,7 +366,7 @@ export const FURNISHER_HOW: HowPage = {
           <span><b>Fallback pieces</b>: when a regular piece fits nowhere, smaller pieces are tried, one rule after another: a bathtub of 1.60 m instead of 1.70, a double bed of 1.60 m, a children's bed with 0.80 m at its end, shorter kitchen counters. The first rule that furnishes the whole room is used, and the room loses <b>2 points</b>. If none does, the regular result stands and the missing piece counts 0.</span>,
           <span>The <b>apartment score</b> is the mean of the room scores, weighted by floor area. Corridors are not scored.</span>,
         ]} />
-        <div className="fu-how-row">{ScoreTable}<figure>{AptFigure}</figure></div>
+        <div className="fu-how-row">{scoreTable(false)}<figure>{aptFigure(false)}</figure></div>
       </>,
     },
     {
@@ -356,6 +389,155 @@ export const FURNISHER_HOW: HowPage = {
           { title: "Judge daylight, sound or cost", text: "It tests only whether furniture fits with its free areas." },
           { title: "Follow every catalogue size", text: "The shower's and the toilet's free areas are smaller than the catalogue's modules; the wardrobe's is 30 cm less deep." },
           { title: "Explain its weights", text: "How 0.6, 0.85 and the 2 points were chosen is not documented in the engine." },
+        ]} />
+      ),
+    },
+  ],
+  sources: [RULE_SOURCE, ...FURNISHER_LINKS, BENCHMARK_DATA],
+};
+
+// ---- the page in German (APP_RULES 31): the same page, written for an architect in Germany, its drawings in German.
+// The kinds ("Rule engine") stay codes: ui says them in German.
+export const FURNISHER_HOW_DE: HowPage = {
+  headline: "Regeln, die prüfen, ob ein Raum seine Möbel aufnehmen kann",
+  kind: "Rule engine",
+  lead: "Sie zeichnen eine Wohnung oder laden eine. Der Furnisher stellt die Möbel, die jeder Raum braucht, jedes Möbelstück mit der freien Fläche davor, und zählt, auf wie viele Arten jedes Möbelstück passt. Das Ergebnis ist eine Bewertung von 0 bis 100 für jeden Raum und für die Wohnung. Kein Training dahinter: nur Regeln und eine Möbelbibliothek.",
+  sections: [
+    {
+      title: "Was Sie sehen",
+      body: (
+        <HowSplit figure={whatYouSee(true)}>
+          <HowList items={[
+            "Jeder Raum erhält die Möbelstücke, die sein Typ braucht, jedes mit seiner gestrichelt gezeichneten Bewegungsfläche.",
+            "Kräftiger Farbton: jedes Möbelstück passt auf zwei oder mehr Arten. Heller Farbton: der Raum fasst seine Möbel gerade noch.",
+            "Einen Raum wählen: seine Möbelstücke, ihre Positionen und was ein Möbelstück ausgeschlossen hat.",
+          ]} />
+        </HowSplit>
+      ),
+    },
+    {
+      title: "Eingaben und Ergebnisse",
+      body: (
+        <IoFigure
+          inputs={[
+            { title: "Raumumriss und Raumtyp", caption: "Die Innenkontur jedes Raums, ein Polygon in Metern. Die Wandarten zeichnet diese Anwendung; die Engine liest nur den Umriss.", drawing: inRoom(true), facts: [{ label: "Formen", value: "Rechtecke und L-Formen" }, { label: "Typen", value: "Schlafzimmer, Kinderzimmer, Wohnzimmer, Küche, Bad, WC" }] },
+            { title: "Türen und Fenster", caption: "Eine Tür hält eine quadratische Fläche vor sich frei; ein Fenster sperrt seine Wand für den Kleiderschrank.", drawing: inOpenings(true), facts: [{ label: "Türfläche", value: "0,90 m", note: "0,80 m in Bad und WC" }, { label: "Fenster", value: "kein Kleiderschrank näher als 0,75 m" }] },
+            { title: "Wohnungsgröße", caption: "1 bis 4 Zimmer, gezählt aus Wohnzimmer, Schlafzimmer und Kinderzimmern. Sie bestimmt die Größen der Möbel.", drawing: inSize(true), facts: [{ label: "Bibliotheken", value: "eine je Größe, 1 bis 4 Zimmer" }] },
+          ]}
+          engine={{ kind: "Rule engine", title: "Furnisher", detail: "Regeln und eine Möbelbibliothek", facts: [{ label: "Bibliothek", value: "50 Möbelstücke, 80 Varianten" }, { label: "Reihenfolge", value: "fest je Raumtyp" }, { label: "Zeit", value: "wenige Zehntelsekunden", note: "je Wohnung, in dieser Anwendung" }] }}
+          outputs={[
+            { title: "Möbel", caption: "Eine gültige Anordnung je Raum und für jedes Möbelstück die Zahl der Positionen, die es einnehmen könnte.", drawing: outFurniture(true) },
+            { title: "Bewertungen", caption: "Eine Punktzahl von 0 bis 100 je Raum und für die Wohnung die Punktzahlen der Räume, nach Wohnfläche gewichtet.", drawing: outScores(true), facts: [{ label: "Startwohnung", value: "93,6" }] },
+          ]}
+        />
+      ),
+    },
+    {
+      title: "Die Möbelsätze",
+      body: <>
+        <HowText>Jeder Raumtyp hat einen Satz von Möbelstücken in fester Reihenfolge, jedes Möbelstück eine oder mehrere Varianten in der Reihenfolge des Vorzugs. Eine Variante trägt drei Formen: ihre Stellfläche, ihre Bewegungsfläche (die Stellfläche mit dem Platz, der davor und daneben gebraucht wird) und die Kante, die an der Wand steht. Vier Bibliotheken, eine je Wohnungsgröße, enthalten 50 Möbelstücke in 80 Varianten.</HowText>
+        <div className="fu-how-row"><figure style={{ width: 400 }}>{setFigure(true)}</figure>{table(["Raum", "In dieser Reihenfolge", "Maße in Metern"], SET_ROWS_DE)}</div>
+      </>,
+    },
+    {
+      title: "Platzieren, Schritt für Schritt",
+      short: "Platzieren",
+      note: "das Schlafzimmer der Startwohnung",
+      body: <>
+        <HowText>Das Schlafzimmer der Startwohnung, 4,85 × 2,975 m, mit einer Tür und zwei Fenstern, so wie die Engine es möbliert. Ein Schlafzimmer verlangt ein Bett, dann einen Kleiderschrank.</HowText>
+        <Walkthrough stages={[
+          {
+            title: "Freizuhaltendes markieren", by: "Rule engine",
+            text: "Die Tür hält vor sich eine Fläche von 0,90 × 0,90 m frei, und kein Möbelstück steht in der Türöffnung. Die beiden Wände mit Fenstern sind für den Kleiderschrank gesperrt.",
+            figure: <Stage label="Das Schlafzimmer mit Türfläche und markierten Fensterwänden" notes={[["Türfläche 0,90 m", 150], ["Fensterwände:", 64], ["kein Kleiderschrank", 80]]}>{(f) => <><Bedroom f={f} />{f.door(DOOR)}{f.line(1.825, 0.1, 3.025, 0.1, { stroke: CLAY, strokeWidth: 2.5 })}{f.line(BED_W - 0.1, 0.8875, BED_W - 0.1, 2.0875, { stroke: CLAY, strokeWidth: 2.5 })}</>}</Stage>,
+          },
+          {
+            title: "Bett, Variante 1: keine Position", by: "Rule engine",
+            text: "Variante 1 stellt das Kopfende des Betts an eine Wand und braucht 3,70 m an der Wand entlang und 3,00 m in den Raum. Der Raum ist 2,975 m breit: an welche Wand das Bett auch kommt, es fehlen 2,5 cm.",
+            steps: [
+              "Eine Wand nehmen und in ihrer Flucht bis zur nächsten Wand verlängern.",
+              "Sie überspringen, wenn sie kürzer ist als die Wandkante des Möbelstücks.",
+              "In 40 Schritten an ihr entlanggehen; bei jedem einen Strahl in den Raum senden.",
+              "Der Strahl der Stellfläche darf keine Wand, keine Türfläche und keine Bewegungsfläche eines anderen Möbelstücks erreichen; der Strahl der Bewegungsfläche keine Wand und keine Stellfläche.",
+              "Die längste Folge guter Schritte ist der nutzbare Abschnitt. Das Möbelstück kommt in seine Mitte, und an beide Enden, wenn der Abschnitt mindestens das 1,4-Fache der Breite des Möbelstücks misst.",
+            ],
+            measured: [{ label: "Braucht", value: "3,70 × 3,00 m" }, { label: "Raum", value: "4,85 × 2,975 m" }, { label: "Positionen", value: "0" }],
+            figure: <Stage label="Die erste Variante des Doppelbetts passt nicht: ihre Bewegungsfläche schneidet die Wände" notes={[["Bewegungsfläche 3,70 m", 64, true], ["Raum 2,975 m", 80]]}>{(f) => <><Bedroom f={f} />{f.door(DOOR)}{f.free(BED_V1_FREE, true)}{f.foot(BED_V1)}</>}</Stage>,
+          },
+          {
+            title: "Bett, Variante 2, in einer Ecke", by: "Rule engine",
+            text: "Die zweite Variante schiebt das Bett in eine Ecke, mit 0,80 m frei an seiner offenen Seite: seine Bewegungsfläche misst 2,90 × 3,00 m. Es passt in 2 Ecken. Erst jetzt wählt die Engine zwischen ihnen.",
+            steps: [
+              "Das Bett in die erste Ecke stellen, den übrigen Raum danach möblieren und den Raum bewerten.",
+              "Dasselbe mit der zweiten Ecke.",
+              "Die Ecke mit der besseren Raumbewertung behalten; bei Gleichstand die zuerst gefundene.",
+            ],
+            measured: [{ label: "Positionen", value: "2" }, { label: "Variante", value: "2 von 2" }],
+            figure: <Stage label="Das Bett in einer Ecke, seine Bewegungsfläche im Raum" notes={[["Bett in einer Ecke", 64, true], ["frei 2,90 × 3,00", 80]]}>{(f) => <><Bedroom f={f} />{f.door(DOOR)}{f.free(BED_V2_FREE)}{f.foot(BED_V2, true)}</>}</Stage>,
+          },
+          {
+            title: "Aus dem Raum nehmen", by: "Rule engine",
+            text: "Stellfläche und Bewegungsfläche des Betts werden für das nächste Möbelstück aus dem Raum genommen. Bewegungsflächen dürfen sich überlagern; eine Stellfläche steht nie in einer Bewegungsfläche oder einer Türfläche. Jedes Möbelstück sieht nur, was die Möbelstücke davor übrig gelassen haben.",
+            figure: <Stage label="Was nach dem Bett für den Kleiderschrank bleibt" notes={[["übrig für den", 64], ["Kleiderschrank", 80]]}>{(f) => <><Bedroom f={f} />{f.door(DOOR)}{f.box(BED_V2_FREE, { fill: INK, fillOpacity: 0.18 })}{f.foot(BED_V2)}</>}</Stage>,
+          },
+          {
+            title: "Der Kleiderschrank", by: "Rule engine",
+            text: "Variante 1 mit 2,70 m findet keine Wand: zwei Wände haben Fenster, und die Türwand ist durch die Türfläche und die Bewegungsfläche des Betts unterbrochen. Variante 2 mit 1,80 m passt an 2 Positionen, Variante 3 mit 0,90 m an 3. Die Engine stellt die erste Variante, die passt: 1,80 m, mit insgesamt 5 Positionen.",
+            measured: [{ label: "2,70 m", value: "0 Positionen" }, { label: "1,80 m", value: "2 Positionen" }, { label: "0,90 m", value: "3 Positionen" }],
+            figure: <Stage label="Der Kleiderschrank von 1,80 m an der Innenwand neben der Tür" notes={[["Kleiderschrank 1,80 m", 64, true], ["frei 1,20 m tief", 80]]}>{(f) => <><Bedroom f={f} />{f.door(DOOR)}{f.free(BED_V2_FREE)}{f.foot(BED_V2)}{f.free(WARD_V2_FREE)}{f.foot(WARD_V2, true)}</>}</Stage>,
+          },
+          {
+            title: "Die Bewertung des Raums", by: "Rule engine",
+            text: "Beide Möbelstücke haben zwei oder mehr Positionen, also ist jedes 1,0 wert; beide passen nur als spätere Variante, also zählt jedes 0,85. Im Schlafzimmer wiegt das Bett 0,6 und der Kleiderschrank 0,4.",
+            measured: [{ label: "Bett", value: "0,85 × 0,6 = 0,51" }, { label: "Kleiderschrank", value: "0,85 × 0,4 = 0,34" }, { label: "Raum", value: "100 × 0,85 = 85" }],
+            figure: <Stage label="Das möblierte Schlafzimmer, eingefärbt nach seiner Punktzahl von 85" notes={[["85", 64, true], ["von 100", 80]]}>{(f) => <><rect x={f.X(0)} y={f.Y(0)} width={BED_W * f.s} height={BED_D * f.s} fill={rampColour(85, 0, 100)} /><Bedroom f={f} />{f.free(BED_V2_FREE)}{f.foot(BED_V2)}{f.free(WARD_V2_FREE)}{f.foot(WARD_V2)}</>}</Stage>,
+          },
+        ]} />
+        <HowSub>Weitere Regeln des Platzierens</HowSub>
+        <HowList items={[
+          "Jede Variante wird auch gespiegelt probiert, sodass ein Möbelstück mit offener Seite in beide Richtungen zeigen kann.",
+          "Eckvarianten (das Eckbett, das L der Küche) kommen in die Ecken des Raums; die Küchenzeile folgt ihren zwei Wänden auch dort, wo diese sich nicht im rechten Winkel treffen.",
+          "Der Esstisch ist nicht an die Wände des Raums gebunden: er darf sich auch an der Kante dessen ausrichten, was die Möbelstücke davor frei gelassen haben.",
+          "Würde jede Position eines Möbelstücks seine Bewegungsfläche auf ein schon gestelltes Möbelstück legen, behält die Engine sie trotzdem und vermerkt eine Warnung.",
+          "Jeder Raum wird für sich möbliert; Türen und Fenster zählen für die Räume, zu denen sie gehören.",
+        ]} />
+      </>,
+    },
+    {
+      title: SCORE_SECTION_DE,
+      short: "Die Bewertung",
+      note: "die Startwohnung",
+      body: <>
+        <HowList items={[
+          <span><b>Wert eines Möbelstücks</b> aus der Zahl der gefundenen Positionen: keine 0, eine 0,75, zwei oder mehr 1,0.</span>,
+          <span>Passt nur eine spätere Variante, wird der Wert mit <b>0,85</b> multipliziert.</span>,
+          <span><b>Gewichtungen</b>: im Schlafzimmer Bett 0,6 und Kleiderschrank 0,4; im Kinderzimmer Bett 0,7 und Kleiderschrank 0,3; in den übrigen Räumen jedes Möbelstück gleich. Raumbewertung = 100 × Summe aus Wert × Gewicht.</span>,
+          <span><b>Ersatzmöbel</b>: Passt ein reguläres Möbelstück nirgends, werden kleinere probiert, eine Regel nach der anderen: eine Badewanne von 1,60 m statt 1,70 m, ein Doppelbett von 1,60 m, ein Kinderbett mit 0,80 m am Fußende, kürzere Küchenzeilen. Die erste Regel, die den ganzen Raum möbliert, gilt, und der Raum verliert <b>2 Punkte</b>. Gelingt das keiner, bleibt das reguläre Ergebnis, und das fehlende Möbelstück zählt 0.</span>,
+          <span>Die <b>Bewertung der Wohnung</b> ist der Mittelwert der Raumbewertungen, nach Wohnfläche gewichtet. Flure werden nicht bewertet.</span>,
+        ]} />
+        <div className="fu-how-row">{scoreTable(true)}<figure>{aptFigure(true)}</figure></div>
+      </>,
+    },
+    {
+      title: "Der Planungskatalog",
+      short: "Der Katalog",
+      note: "zitiert, nicht wiedergegeben",
+      body: <>
+        <HowText>Welche Möbel jeder Raum nach Raumtyp und Wohnungsgröße aufnehmen muss, folgt dem Planungskatalog der HOWOGE, einer Berliner Wohnungsbaugesellschaft: „Das Wohnungsbewertungssystem für Neubauprojekte“, Planungskatalog V 2.0, Stand September 2016 (vom Projektteam bestätigt). Dort wird die Möblierbarkeit von Hand geprüft, mit Modulen, die auf den Grundriss gelegt werden, und mit 1 bis 3 Punkten je Raum bewertet. Die Engine macht aus dieser Prüfung Regeln; der Vergleich unten ist unserer, Seite für Seite.</HowText>
+        <HowText>Ein Unterschied: Wo ein Modul nicht passt, probiert die Engine zuerst kleinere Ersatzmöbel und zieht 2 Punkte ab, statt den Raum nur als nicht erfüllt zu kennzeichnen.</HowText>
+        <HowText>Das Repository der Engine wendet sie außerdem auf den öffentlichen Datensatz Neufert 4.0 mit 20.419 Schweizer Wohnungen an.</HowText>
+        {table(["HOWOGE-Planungskatalog, 2016", "Furnisher-Engine", "Verhältnis"], GUIDE_ROWS_DE)}
+      </>,
+    },
+    {
+      title: "Grenzen",
+      body: (
+        <CannotDo items={[
+          { title: "Die Wohnung begehen", text: "Die Räume werden einzeln geprüft; ob jeder Raum mit seinen Möbeln erreichbar ist, wird nicht geprüft." },
+          { title: "Flure, Abstellräume und Balkone möblieren", text: "Für sie gibt es keine Regeln: sie bleiben leer und werden nicht bewertet." },
+          { title: "Tageslicht, Schallschutz oder Kosten beurteilen", text: "Die Engine prüft nur, ob Möbel mit ihren Bewegungsflächen passen." },
+          { title: "Jedes Maß des Katalogs einhalten", text: "Die Bewegungsflächen von Dusche und WC-Becken sind kleiner als die Module des Katalogs; die des Kleiderschranks ist 30 cm weniger tief." },
+          { title: "Ihre Gewichtungen begründen", text: "Wie 0,6, 0,85 und die 2 Punkte gewählt wurden, ist in der Engine nicht dokumentiert." },
         ]} />
       ),
     },

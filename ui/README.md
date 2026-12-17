@@ -336,7 +336,8 @@ No PNG or ICO fallback: current Chrome and Edge take the SVG.
 
 The project lead asked for a DE/EN switch in every page and a German version of all of them. ui gives the mechanism, the switch, its own German and the glossary (`GLOSSARY.md`); the rules are APP_RULES 26 to 31.
 
-- The state: `useLang()` in a component, `getLang()` elsewhere, `onLang(f)` to follow switches outside React. It is a cookie `st-lang` on the host, so it carries across the ports of 127.0.0.1 with no code of the tool's; `?lang=de` in an address wins and is stored, then removed from the address. First visit: the browser's first language if German, else English. `<html lang>` follows.
+- The state: `useLang()` in a component, `getLang()` elsewhere, `onLang(f)` to follow switches outside React. It is a cookie `st-lang` on the host, so it carries across the ports of 127.0.0.1 with no code of the tool's; `?lang=de` in an address wins and is stored, then removed from the address. First visit: English (the project lead's decision). `<html lang>` follows.
+- Call `useLang()` once in the app's root component: the whole page then draws again on a switch, also the parts that read words from ui's exported lists (measures, menu actions).
 - The switch: `LangSwitch` (EN DE) sits in `AppHeader` beside light or dark. Every page that uses `AppShell` or `AppHeader` has it.
 - Links to another page of the ensemble: `withLang(url)` (the launcher's tiles; the header's Home already does).
 - Texts: one table per tool, English and German side by side:
@@ -365,6 +366,7 @@ assert.deepEqual(missingGerman(T), []);
 ```
 
 - Numbers: `num(v, digits)` ("72,5"; thousands grouped from 10 000 on, "12.500"), `pct(share, digits)` ("42 %"), `when(date, "time" | "date" | "datetime")`; `useNumbers()` gives them bound to the language.
+- ui's exported lists that carry words (the measures, PLAN_ACTIONS and the other menu actions, OUTLINE_KINDS, UTIL_TICKS) read German while German is on (`withGerman`); a copy made with `{...x}` keeps the language of its moment.
 - Names: `roomName(type)` for a room type, `aptType("2r")` for an apartment type ("2r", in German "2 Zi."), `appLine(app)` for a tool's one line, `linkTitle(link)` with a `Link`'s optional `titleDe`.
 - How it works: write a second document in German and pass it while German is on: `how={useLang() === "de" ? HOW_DE : HOW}`.
 - ui's own words (header, About, How it works frame, panel strips, run button defaults, legends and states) are German already when the switch says so; a word of ui still in English in German is a ui bug: tell the design system session.

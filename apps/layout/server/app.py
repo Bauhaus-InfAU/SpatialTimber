@@ -22,6 +22,8 @@ import threading
 import time
 import traceback
 
+from say import TABLES, msg
+
 HERE = pathlib.Path(__file__).resolve().parent
 APP = HERE.parent
 HUB = APP.parent.parent
@@ -30,7 +32,22 @@ DESIGNS = (1, 50)
 
 
 class AppError(ValueError):
-    """A request the app cannot take; the message is shown on the page."""
+    """A request the app cannot take; the message is shown on the page. Made from a code of say.py's tables (`of`) or
+    with the worker's sentence (`say`), so the page says it in German from the code."""
+
+    def __init__(self, text: str, say: dict | None = None):
+        super().__init__(text)
+        self.say = say or {"text": text}
+
+    @classmethod
+    def of(cls, code: str, **params) -> "AppError":
+        m = msg(code, **params)
+        return cls(m["text"], m)
+
+
+def model_error(state: str) -> AppError:
+    """The model is not ready: a sentence by its state (loading, failed, stopped, off), else its words as before."""
+    return AppError.of(f"app.model_{state}") if f"app.model_{state}" in TABLES["en"] else AppError(f"the model is {state}")
 
 
 class Worker:
@@ -76,7 +93,7 @@ class Worker:
             ans = json.loads(line)
         if not ans.get("ok"):
             if ans.get("user"):
-                raise AppError(ans["error"])
+                raise AppError(ans["error"], ans.get("say"))
             raise RuntimeError(ans.get("error"))
         return ans["result"]
 
@@ -208,24 +225,24 @@ class Session:
     def run(self, body: dict) -> dict:
         outline = body.get("outline")
         if not isinstance(outline, dict):
-            raise AppError("an outline is needed")
+            raise AppError.of("app.outline_needed")
         rooms = body.get("rooms")
         if rooms not in (1, 2, 3, 4, 5):
-            raise AppError("rooms: 1 to 5")
+            raise AppError.of("app.rooms")
         n = body.get("designs")
         if type(n) is not int or not DESIGNS[0] <= n <= DESIGNS[1]:
-            raise AppError(f"designs: {DESIGNS[0]} to {DESIGNS[1]}")
+            raise AppError.of("app.designs", lo=DESIGNS[0], hi=DESIGNS[1])
         stop = body.get("stop_after_valid")
         if stop is not None and (type(stop) is not int or stop < 1):
-            raise AppError("stop_after_valid: a whole number from 1, or null")
+            raise AppError.of("app.stop_after")
         if self.svc.engine.model not in ("ready", "loading"):
-            raise AppError(f"the model is {self.svc.engine.model}")
+            raise model_error(self.svc.engine.model)
         with self.cond:
             if outline_key(outline) != self.key:
                 self._stop_runs()
                 self._clear(outline)
             if any(r["state"] in ("starting", "running") for r in self.runs):
-                raise AppError("a run is going: stop it first")
+                raise AppError.of("app.running")
             run = {"id": len(self.runs) + 1, "rooms": rooms, "type": f"{rooms}r", "designs": n, "stop_after_valid": stop,
                    "state": "starting", "drawn": 0, "valid": 0, "valid_raw": 0, "started": time.time(), "ended": None,
                    "seconds": 0.0, "job": None, "error": None}
@@ -302,7 +319,7 @@ class Session:
                 self._bump(run)
         except AppError as e:
             with self.cond:
-                run.update(state="failed", error=str(e), ended=time.time())
+                run.update(state="failed", error=str(e), error_say=e.say, ended=time.time())
                 self.drawing = None
                 self._bump(run)
         except Exception as e:  # noqa: BLE001
@@ -325,7 +342,8 @@ class Session:
             out["processed"] = self.worker.call("processed", brief=b["brief"], n=d["n"], result=r)
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
-            out["processed"] = {"valid": False, "why": f"not processed: {e}"[:200], "plan": None, "row": None, "rank": None}
+            m = msg("processed.failed", error=str(e))
+            out["processed"] = {"valid": False, "why": m["text"][:200], "why_say": m, "plan": None, "row": None, "rank": None}
         with self.cond:
             if not self._live(gen):
                 return

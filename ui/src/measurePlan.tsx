@@ -3,6 +3,9 @@
 // app computes the geometry (daylight cells, door tree, shafts and pipes); these draw it in one look.
 import type { ReactNode } from "react";
 import { MEASURE_RAMP } from "./plan";
+import { texts, useTexts } from "./lang";
+
+const T = texts({ aria: ["Access from the entrance, room by room", "Erschließung vom Eingang, Raum für Raum"], walk: ["walk-through", "Durchgangszimmer"], crossed: ["crossed", "durchquert"] });
 import type { RoomGroup } from "./plan";
 import type { Pt } from "./planGeom";
 
@@ -144,6 +147,7 @@ export type AccessNode = { label: string; group?: RoomGroup | "entrance"; walk?:
  *  in clay, marked "walk-through", the room crossed marked "crossed". Sized to its tree. */
 export function AccessGraph({ root, col = 88, row = 26 }: { root: AccessNode; col?: number; row?: number }) {
   type L = { n: AccessNode; x: number; y: number; parent?: L };
+  const t = useTexts(T);
   const all: L[] = [];
   let leaf = 0;
   const place = (n: AccessNode, depth: number, parent?: L): L => {
@@ -159,14 +163,14 @@ export function AccessGraph({ root, col = 88, row = 26 }: { root: AccessNode; co
   const s = 5;
   const edge = (a: L, b: L) => { const x0 = a.x + s, x1 = b.x - s, m = (x1 - x0) * 0.55; return `M${x0} ${a.y}C${x0 + m} ${a.y} ${x1 - m} ${b.y} ${x1} ${b.y}`; };
   return (
-    <svg className="st-agraph" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Access from the entrance, room by room">
+    <svg className="st-agraph" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t.aria}>
       {all.filter((l) => l.parent).map((l, i) => <path key={i} className="st-agraph-edge" data-walk={l.n.walk ? "" : undefined} d={edge(l.parent as L, l)} />)}
       {all.map((l, i) => (
         <g key={i}>
           <rect className="st-agraph-node" data-group={l.n.group ?? "other"} data-walk={l.n.walk ? "" : undefined} x={l.x - s} y={l.y - s} width={2 * s} height={2 * s} rx={2} />
           {/* a room with rooms behind it is named above its node, so the branches stay clear; a last room beside it */}
           <text className="st-agraph-label" data-walk={l.n.walk ? "" : undefined} x={l.n.children?.length ? l.x : l.x + 10} y={l.n.children?.length ? l.y - 12 : l.y} textAnchor={l.n.children?.length ? "middle" : "start"} dominantBaseline="central">
-            {l.n.label}{l.n.walk ? <tspan className="st-agraph-note" data-walk="" dx={5}>walk-through</tspan> : l.n.crossed ? <tspan className="st-agraph-note" dx={5}>crossed</tspan> : null}
+            {l.n.label}{l.n.walk ? <tspan className="st-agraph-note" data-walk="" dx={5}>{t.walk}</tspan> : l.n.crossed ? <tspan className="st-agraph-note" dx={5}>{t.crossed}</tspan> : null}
           </text>
         </g>
       ))}

@@ -1,10 +1,12 @@
 // Structure Check's own logic, no React: the building as the service's question, the plans' frame (floor 1 on top, as
 // the Apartment Mix), the walls a visitor draws and takes out, what is under the pointer, the numbers of an element,
 // and the two measures with a range on their ramp. World metres are y up (the engine's); the canvas is y down.
+import { pct, textsIn, unit } from "@spatialtimber/ui";
 import type { LoadStorey, LoadWall, Pt } from "@spatialtimber/ui";
 import type { Building } from "@spatialtimber/ui/building";
 import { boxOf, floorDy } from "@spatialtimber/ui/building";
 import type { CheckBuilding, CheckResult, Piece, Storey, Wall } from "./api";
+import { T } from "./texts";
 
 export const G = 0.625;
 /** what the structure model takes: 1 to 5 floors, an envelope within 19.375 x 59.375 m */
@@ -16,7 +18,9 @@ export type Pick = { kind: "wall"; storey: number; a: Pt; b: Pt; role: "facade" 
 const EPS = 1e-6;
 export const snapG = (v: number) => Math.round(v / G) * G;
 const near = (a: number, b: number) => Math.abs(a - b) < EPS;
-export const pc = (u: number) => `${Math.round(u * 100)} %`;
+/** a share as percent in the language shown ("277 %"); a length in metres ("40,00 m" in German) */
+export const pc = (u: number) => pct(u);
+export const metres = (v: number, digits = 2) => unit(v, digits, "m");
 
 // ---------------------------------------------------------------- the question
 export function requestOf(b: Building, floors: number, facade = false): CheckBuilding {
@@ -136,10 +140,11 @@ export const addPiece = (walls: Wall[], piece: { storeys: number[]; a: Pt; b: Pt
 /** walls that leave the outline (after the building changed) are dropped */
 export const wallsInside = (walls: Wall[], outline: Pt[], floors: number) => walls.filter((w) => w.storey < floors && pointInPolygon([(w.a[0] + w.b[0]) / 2 + 1e-3, (w.a[1] + w.b[1]) / 2 + 1e-3], outline));
 
-/** a piece in words: "7.50 m across, floor 2" */
+/** a piece in words: "7.50 m across, floor 2" ("7,50 m quer, Geschoss 2") */
 export function words(p: { storeys: number[]; a: Pt; b: Pt }, floors: number) {
-  const where = p.storeys.length === floors && floors > 1 ? "every floor" : `floor ${p.storeys.map((k) => k + 1).join(", ")}`;
-  return `${wallLength(p).toFixed(2)} m ${horizontal(p) ? "along" : "across"}, ${where}`;
+  const t = textsIn(T);
+  const where = p.storeys.length === floors && floors > 1 ? t.everyFloorW : t.floorNs(p.storeys.map((k) => k + 1).join(", "));
+  return (horizontal(p) ? t.along : t.across)(metres(wallLength(p)), where);
 }
 
 // ---------------------------------------------------------------- what is under the pointer
@@ -201,7 +206,9 @@ export function loadStoreys(res: CheckResult, measure: Measure, d0: number, core
 }
 
 /** a piece's effect on the typical high load, for its label */
-export const pieceLabel = (p: Piece, kind: "add" | "remove") => `${kind === "add" ? "Add" : "Out"} · ${pc(p.measures.p99_util)}`;
+export const pieceLabel = (p: Piece, kind: "add" | "remove") => (kind === "add" ? textsIn(T).recAdd : textsIn(T).recOut)(pc(p.measures.p99_util));
+/** an element's name: a wall by its role, a slab spot (the roof above the top floor) */
+export const wallName = (role: "facade" | "core" | "interior") => { const t = textsIn(T); return role === "facade" ? t.facadeWall : role === "core" ? t.coreWall : t.innerWall; };
 
 /** which elements carry the colours on the plans and in 3D (the project lead, 2026-12-15: slabs and walls each on or
  *  off, at least one on; an element turned off is plain and see-through, in 2D and 3D alike); Deflection is a slab
@@ -222,8 +229,8 @@ export function tipOf(res: CheckResult, pick: Pick, measure: Measure, d0: number
   if (!st) return null;
   if (pick.kind === "wall") {
     const w = wallStats(st, pick, d0);
-    return { label: pick.role === "facade" ? "Facade wall" : pick.role === "core" ? "Core wall" : "Inner wall", value: measure === "util" ? w.max : w.defl };
+    return { label: wallName(pick.role), value: measure === "util" ? w.max : w.defl };
   }
   const c = st.slab.find((q) => near(q.x, pick.x) && near(q.y, pick.y));
-  return c ? { label: pick.storey < res.floors ? "Slab" : "Roof", value: measure === "util" ? c.u : Math.abs(c.d) / d0 } : null;
+  return c ? { label: pick.storey < res.floors ? textsIn(T).slab : textsIn(T).roof, value: measure === "util" ? c.u : Math.abs(c.d) / d0 } : null;
 }

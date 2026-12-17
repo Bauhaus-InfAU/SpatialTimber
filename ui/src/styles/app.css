@@ -605,7 +605,10 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
 .st-ar-card[aria-pressed="true"] { border-color: var(--st-ink); }
 .st-ar-card-plan { height: 96px; display: grid; place-items: center; }
 .st-ar-card-plan .st-preview { padding: 0; border: 0; background: none; box-shadow: none; }
-.st-ar-card-cap { display: flex; justify-content: space-between; font: 500 11px var(--st-mono); color: var(--st-gray); }
+.st-ar-card-cap { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 6px; font: 500 11px var(--st-mono); color: var(--st-gray); }
+/* a caption too long for one line (German "5 Zi. · 128 m²") takes the line, the value moves under it to the right */
+.st-ar-card-cap > * { white-space: nowrap; }
+.st-ar-card-cap > b { margin-left: auto; }
 .st-ar-card-cap b { color: var(--st-ink); font-weight: 600; }
 .st-ar-more { grid-column: 1 / -1; justify-self: center; }
 .st-ar-view { position: relative; flex: 1; min-width: 0; border-radius: 14px; border: 1px solid var(--st-line); overflow: hidden; }
@@ -942,7 +945,7 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
 .st-how-table tr:last-child th, .st-how-table tr:last-child td { border-bottom: 1px solid var(--st-line-soft); }
 .st-how-table th { width: 30%; font-weight: 500; color: var(--st-gray); }
 .st-how-table td:nth-child(2) { width: 24%; }
-.st-how-table td:nth-child(2) { font-weight: 600; color: var(--st-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.st-how-table td:nth-child(2) { font-weight: 600; color: var(--st-ink); font-variant-numeric: tabular-nums; overflow-wrap: break-word; hyphens: auto; }
 .st-how-table td:last-child { color: var(--st-ink-2); font-size: 13px; padding-right: 0; }
 .st-how-cannot { border: 1px solid var(--st-line); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
 .st-how-cannot h3 { margin: 0; font-size: 16px; font-weight: 600; }
@@ -1107,7 +1110,9 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: no
 /* share bars (per type: reached share, target tick, share and count) */
 .st-sharebars { display: flex; flex-direction: column; gap: 10px; }
 .st-sharebar { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; cursor: default; }
-.st-sharebar-label { font: 700 var(--st-fs-panel-title) var(--st-sans); color: var(--st-ink); }
+.st-sharebar-label { font: 700 var(--st-fs-panel-title) var(--st-sans); color: var(--st-ink); white-space: nowrap; }
+/* German types read "4 Zi.": a wider label column, the same in every row so the bars stay aligned */
+:lang(de) .st-sharebar { grid-template-columns: 40px 1fr auto; }
 .st-sharebar-track { position: relative; height: 10px; border-radius: 3px; background: color-mix(in srgb, var(--st-ink) 8%, transparent); }
 .st-sharebar-track i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
 .st-sharebar-track b { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--st-ink); }

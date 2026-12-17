@@ -7,6 +7,15 @@
 import type { EditOutline } from "../outlineEdit";
 import { APARTMENT_CLEAR, GRID, snap, coreRotated, placeCores as placeCoresRule } from "./cores";
 import type { CorePlaceOptions, CoresPlacement } from "./cores";
+import { num, texts, textsIn, withGerman } from "../lang";
+
+const T = texts({
+  close: ["Close the outline to generate", "Umriss schließen, um zu generieren"], tooLarge: ["Too large for the structure model", "Zu groß für das Tragwerksmodell"],
+  atMost: [(w: string, s: number, l: number) => `${w}: at most ${s} × ${l} m`, (w: string, s: number, l: number) => `${w}: höchstens ${num(s, s % 1 ? 2 : 0)} × ${num(l, l % 1 ? 2 : 0)} m`],
+  placeCore: ["Place a core to generate", "Einen Kern setzen, um zu generieren"],
+  deep: [(m: string) => `No room for a core: make the building at least ${m} m deep`, (m: string) => `Kein Platz für einen Kern: das Gebäude mindestens ${m} m tief machen`],
+  long: [(m: string) => `No room for a core with an apartment at each end: make the building at least ${m} m long`, (m: string) => `Kein Platz für einen Kern mit einer Wohnung an jedem Ende: das Gebäude mindestens ${m} m lang machen`],
+});
 import type { Pt, WallKind } from "../planGeom";
 import { CORE_TYPES, coreFrame, resizeCoreToType } from "../../../engines/apartment-mix/apartment-mix-app/src/corePlan";
 import type { CoreTypeId } from "../../../engines/apartment-mix/apartment-mix-app/src/corePlan";
@@ -42,6 +51,8 @@ export type Building = {
 
 export const CORE_NAME: Record<CoreTypeId, string> = { "stair-wrap": "stair round lift", "twin-lift": "straight stair" };
 export const CORE_TITLE: Record<CoreTypeId, string> = { "stair-wrap": "Stair wrapped round the lift, 5.00 × 6.25 m", "twin-lift": "Lift, hall and a straight stair, 5.63 × 3.13 m" };
+withGerman(CORE_NAME, { "stair-wrap": "Treppe um den Aufzug", "twin-lift": "gerade Treppe" });
+withGerman(CORE_TITLE, { "stair-wrap": "Treppe um den Aufzug, 5,00 × 6,25 m", "twin-lift": "Aufzug, Vorraum und gerade Treppe, 5,63 × 3,13 m" });
 export const coreSize = (t: CoreTypeId) => { const c = CORE_TYPES.find((x) => x.id === t)!; return { width: c.width, depth: c.depth }; };
 
 type P2 = { x: number; y: number };
@@ -56,6 +67,9 @@ export const PRESETS: Preset[] = [
   { key: "slab", name: "Slab on columns", size: "40 × 13.75", floors: 3, doc: slabDoc as unknown as BuildingDoc },
   { key: "long", name: "Long bar", size: "50 × 12.5", floors: 4, doc: longDoc },
 ];
+withGerman(PRESETS[0], { name: "Kleiner Riegel", size: "25 × 12,5" });
+withGerman(PRESETS[1], { name: "Platte auf Stützen", size: "40 × 13,75" });
+withGerman(PRESETS[2], { name: "Langer Riegel", size: "50 × 12,5" });
 
 const facadeOutline = (pts: P2[]): EditOutline => ({ points: pts.map((p) => [p.x, p.y] as Pt), kinds: pts.map(() => "facade" as WallKind), entrance: null });
 const pts = (p: P2[]) => p.map((q) => ({ x: Number(q.x), y: Number(q.y) }));
@@ -86,6 +100,7 @@ const lDoc = (): BuildingDoc => {
 };
 let lCache: BuildingDoc | null = null;
 export const L_PRESET: Preset = { key: "l", name: "L block", size: "50 × 19.38", floors: 3, get doc() { return (lCache ??= lDoc()); } };
+withGerman(L_PRESET, { name: "Winkel", size: "50 × 19,38" });
 
 /** A preset as the building to start from: its outline, its own cores and columns. */
 export function buildingOf(p: Preset): Building {
@@ -141,7 +156,7 @@ export const contourOf = (outline: Pt[]): Shape => ({ id: "contour-1", kind: "co
  *  they are), else the one with the larger y; on an L the knee core first. The cores that do not fit are left out (last
  *  first, `dropped`); the reason when none fits. Ids and names of the standing cores are kept. */
 export function placeEditorCores(outline: Pt[], c: CoreSettings, standing: readonly Shape[] = []): { cores: Shape[]; dropped: number } | { why: string } {
-  if (outline.length < 3) return { why: "Close the outline to generate" };
+  if (outline.length < 3) return { why: textsIn(T).close };
   // a new core takes the first id and name not in use (a preset's cores need not be core-1 .. n)
   const ids = new Set(standing.slice(0, c.count).map((s) => s.id)), names = new Set(standing.slice(0, c.count).map((s) => s.name));
   let nextN = 1;
@@ -156,8 +171,8 @@ export function placeEditorCores(outline: Pt[], c: CoreSettings, standing: reado
   if ("why" in r) return r;
   if (r.cores.length && !r.unchanged) return { cores: r.cores, dropped: r.dropped };
   const { w, h } = outlineSize(outline);
-  if (c.depth > Math.min(w, h) - 2 * GRID) return { why: `No room for a core: make the building at least ${(c.depth + 2 * GRID).toFixed(2)} m deep` };
-  return { why: `No room for a core with an apartment at each end: make the building at least ${(c.width + 2 * APARTMENT_CLEAR).toFixed(2)} m long` };
+  if (c.depth > Math.min(w, h) - 2 * GRID) return { why: textsIn(T).deep(num(c.depth + 2 * GRID, 2)) };
+  return { why: textsIn(T).long(num(c.width + 2 * APARTMENT_CLEAR, 2)) };
 }
 
 export function replace(b: Building, patch: Partial<Pick<Building, "outline" | "core" | "facing" | "withColumns">>): Building {
@@ -216,13 +231,14 @@ export type BuildingLimits = {
 
 /** The reason the building cannot be used yet, or null. */
 export function blockedWhy(b: Building, drawing: boolean, limits?: BuildingLimits): string | null {
-  if (drawing || b.outline.points.length < 4) return "Close the outline to generate";
+  const t = textsIn(T);
+  if (drawing || b.outline.points.length < 4) return t.close;
   if (limits?.maxSize) {
     const { w, h } = outlineSize(b.outline.points), [s, l] = [...limits.maxSize].sort((x, y) => x - y);
-    if (Math.min(w, h) > s + 1e-6 || Math.max(w, h) > l + 1e-6) return `${limits.tooLarge ?? "Too large for the structure model"}: at most ${s} × ${l} m`;
+    if (Math.min(w, h) > s + 1e-6 || Math.max(w, h) > l + 1e-6) return t.atMost(limits.tooLarge ?? t.tooLarge, s, l);
   }
   if (b.why) return b.why;
-  if (!b.cores.length) return "Place a core to generate";
+  if (!b.cores.length) return t.placeCore;
   return null;
 }
 

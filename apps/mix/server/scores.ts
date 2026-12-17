@@ -49,11 +49,12 @@ export type StudioScore = {
   index: number; apartments: number;
   furnishable: { available: true; apartments: number; yes: number; maybe: number; none: number; share: number; not_yes?: { storey: number; unit: string; type: string; verdict: string }[] } | { available: false; why: string };
   shape: { value: number | null; weakest?: { storey: number; unit: string; type: string; value: number } | null; by_unit?: { storey: number; unit: string; type: string; value: number }[] };
-  structure: { state: "done" | "pending" | "not available" | "not asked" | "failed"; value: number | null; why?: string };
+  structure: { state: "done" | "pending" | "not available" | "not asked" | "failed"; value: number | null; why?: string; why_code?: string | null; why_params?: Record<string, string> };
   total: number | null; rank: number;
 };
 export type StudioScores = { format: string; key: string; options: StudioScore[]; order: number[]; weights: Record<string, number>; structure_pending: number };
-export type ScoresResult = { ok: true; scores: StudioScores } | { ok: false; why: string };
+/** `why` is the English sentence; `code` and `params` say it in the page's language (server/text/de.json). */
+export type ScoresResult = { ok: true; scores: StudioScores } | { ok: false; why: string; code?: string; params?: Record<string, string> };
 
 async function post(url: string, body: unknown, timeoutMs: number): Promise<Response> {
   return fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
@@ -67,11 +68,12 @@ async function post(url: string, body: unknown, timeoutMs: number): Promise<Resp
 export async function mixScores(base: string, doc: ExportDoc, onUpdate?: (s: StudioScores) => void): Promise<ScoresResult> {
   try {
     const r = await post(`${base}/api/scores`, { doc }, 120000);
-    if (!r.ok) return { ok: false, why: ((await r.json().catch(() => null)) as { why?: string } | null)?.why ?? `the scores answered ${r.status}` };
+    if (!r.ok) { const m = (await r.json().catch(() => null)) as { why?: string; code?: string; params?: Record<string, string> } | null; return m?.why ? { ok: false, why: m.why, code: m.code, params: m.params } : { ok: false, why: `the scores answered ${r.status}`, code: "scores_status", params: { status: String(r.status) } }; }
     const s = (await r.json()) as StudioScores;
     onUpdate?.(s);
     return { ok: true, scores: s };
   } catch (e) {
-    return { ok: false, why: `the Mix's server did not answer (${(e as Error).name === "TimeoutError" ? "timeout" : (e as Error).message})` };
+    const detail = (e as Error).name === "TimeoutError" ? "timeout" : (e as Error).message;
+    return { ok: false, why: `the Mix's server did not answer (${detail})`, code: "no_server", params: { detail } };
   }
 }

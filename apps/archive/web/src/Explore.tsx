@@ -4,7 +4,9 @@
 // where its area goes and how it performs against every interior of its type, and picks the measure the plans show
 // (click the chosen one again: no measure, the rooms in their own colours).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ContextMenu, ErrorNote, Icon, PlanPager, rampColour, useContextMenu } from "@spatialtimber/ui";
+import { ContextMenu, ErrorNote, Icon, PlanPager, aptType, num, rampColour, textsIn, useContextMenu, useLang, useNumbers, useTexts } from "@spatialtimber/ui";
+import type { Lang } from "@spatialtimber/ui";
+import { T, caption, count } from "./texts";
 import { api } from "./api";
 import type { Furniture, MeasureDetail, Plan, Row } from "./api";
 import { DEFAULT_AXES, ParallelPlot, inRange, measureRange } from "./ParallelPlot";
@@ -22,10 +24,10 @@ export const Tile = PlanTile;
 export { measureFill, PlanLegend, RoomWaffle };
 
 export type { Measure };
-export const STARTS: { label: string; text: string; ranges: Ranges }[] = [
-  { label: "Well furnished, efficient", text: "furniture 98 or more, efficiency 90 % or more", ranges: { furn: [98, 100], eff: [0.9, 1] } },
-  { label: "Family apartments", text: "4 and 5 rooms, furniture 95 or more", ranges: { type: ["4r", "5r"], furn: [95, 100] } },
-  { label: "Compact and bright", text: "up to 55 m², many windows", ranges: { area: [25, 55], win: [0.5, 1.2] } },
+export const STARTS: { label: "start0" | "start1" | "start2"; ranges: Ranges }[] = [
+  { label: "start0", ranges: { furn: [98, 100], eff: [0.9, 1] } },   // furniture 98 or more, efficiency 90 % or more
+  { label: "start1", ranges: { type: ["4r", "5r"], furn: [95, 100] } },   // 4 and 5 rooms, furniture 95 or more
+  { label: "start2", ranges: { area: [25, 55], win: [0.5, 1.2] } },   // up to 55 m², many windows
 ];
 
 const usePlans = () => {
@@ -76,44 +78,46 @@ export type ExploreState = ReturnType<typeof useExplore>;
 export function ExploreLeft({ x }: { x: ExploreState }) {
   // the interiors in range as tiles (the left panel holds the archive, the plan gets the room)
   const m = MEASURES.find((q) => q.id === x.measure), p = x.picked;
+  const t = useTexts(T), lang = useLang();
   return (
     <div className="st-ar-left">
-      <div className="st-ar-head"><span className="st-ar-sub"><b className="st-ar-count">{x.inr.length.toLocaleString("en")}</b> in range of {x.pooled.length.toLocaleString("en")}</span><span className="st-ar-headnote">{m ? `rooms coloured by ${m.label.toLowerCase()}` : "rooms in their own colours"}</span></div>
+      <div className="st-ar-head"><span className="st-ar-sub"><b className="st-ar-count">{count(x.inr.length, lang)}</b> {t.inRangeOf(count(x.pooled.length, lang))}</span><span className="st-ar-headnote">{m ? t.colouredBy(m.label) : t.ownColours}</span></div>
       <div className="st-ar-cards">
         {x.inr.slice(0, x.shown).map((r) => {
           const pl = x.plans[r.id];
-          return <Tile key={r.id} plan={pl} fill={pl ? measureFill(pl, x.measure, r) : undefined} cap={`${r.type} · ${Math.round(r.area)} m²`} value={r.furn === null ? "–" : r.furn.toFixed(0)} selected={p?.id === r.id} onClick={() => x.setPicked(r.id)} />;
+          return <Tile key={r.id} plan={pl} fill={pl ? measureFill(pl, x.measure, r) : undefined} cap={caption(r.type, r.area, lang)} value={r.furn === null ? "–" : num(r.furn, 0, lang)} selected={p?.id === r.id} onClick={() => x.setPicked(r.id)} />;
         })}
-        {x.inr.length > x.shown ? <button className="st-btn st-btn--secondary st-btn--sm st-ar-more" onClick={() => x.setShown(x.shown + 48)}>Show {Math.min(48, x.inr.length - x.shown)} more</button> : null}
+        {x.inr.length > x.shown ? <button className="st-btn st-btn--secondary st-btn--sm st-ar-more" onClick={() => x.setShown(x.shown + 48)}>{t.showMore(Math.min(48, x.inr.length - x.shown))}</button> : null}
       </div>
-      {!x.inr.length ? <p className="st-ar-note">No interior is in all ranges. Widen a range on the plot, or clear the ranges from its menu.</p> : null}
+      {!x.inr.length ? <p className="st-ar-note">{t.noneInRanges}</p> : null}
       <div className="st-ar-fill" />
-      <p className="st-ar-note">Every interior inside all ranges of the plot, best furnished first. Click one to open it on the canvas.</p>
+      <p className="st-ar-note">{t.exploreNote}</p>
     </div>
   );
 }
 
 /** The folded Performance section's summary: the kept measure, else the furniture score. */
-export function perfSummary(kept: string | null | undefined, row: Row): string {
-  const m = kept ? INTERIOR_MEASURES.find((q) => q.id === kept) : undefined;
-  return m ? `${m.label.toLowerCase()} kept` : row.furn === null ? "furniture fails" : `furniture ${row.furn.toFixed(0)}`;
+export function perfSummary(kept: string | null | undefined, row: Row, l: Lang): string {
+  const m = kept ? INTERIOR_MEASURES.find((q) => q.id === kept) : undefined, t = textsIn(T, l);
+  return m ? t.kept(m.label) : row.furn === null ? t.furnFails : t.furnScore(num(row.furn, 0, l));
 }
 
 export function ExploreRight({ rows, x }: { rows: Row[]; x: ExploreState }) {
   const p = x.picked, plan = p ? x.plans[p.id] : undefined;
-  if (!p) return <p className="st-ar-note">No interior in range. Widen a range in the plot.</p>;
+  const t = useTexts(T), lang = useLang(), { num } = useNumbers();
+  if (!p) return <p className="st-ar-note">{t.noneInRange}</p>;
   return (
     <div className="st-ar-right">
-      <Section fold look="label" title="Where the area goes" note="One square is 1 m²." summary={`${p.area.toFixed(0)} m²`}>
-        {plan ? <RoomWaffle plan={plan} highlight={x.hl} onHighlight={x.setHl} /> : <p className="st-ar-note">Loading the plan…</p>}
+      <Section fold look="label" title={t.areaGoes} note={t.oneSquare} summary={`${num(p.area)} m²`}>
+        {plan ? <RoomWaffle plan={plan} highlight={x.hl} onHighlight={x.setHl} /> : <p className="st-ar-note">{t.loadingPlan}</p>}
       </Section>
       <div className="st-ar-rule" />
-      <Section fold look="label" title="Performance" note={`Against all ${rows.filter((r) => r.type === p.type).length} ${p.type}. Pick one to colour the plans.`} summary={perfSummary(x.pinned, p)}>
+      <Section fold look="label" title={t.performance} note={t.against(rows.filter((r) => r.type === p.type).length, aptType(p.type, lang))} summary={perfSummary(x.pinned, p, lang)}>
         <Performance row={p} rows={rows} measure={x.pinned} onMeasure={x.setMeasure} onPreview={x.setPreview} plan={plan} detail={x.details[p.id]}
-          rangeOf={(m) => measureRange(m, p, rows, x.ranges, (r) => { x.setPicked(p.id); x.setRanges(r); }, x.axes, x.setAxes)} />
+          rangeOf={(m) => measureRange(m, p, rows, x.ranges, (r) => { x.setPicked(p.id); x.setRanges(r); }, x.axes, x.setAxes, lang)} />
       </Section>
       <div className="st-ar-fill" />
-      <p className="st-ar-note">Longer bars are better on every line. Point at a measure to see it on the plans; click to keep it and drag on its ramp for a range: the plot and the plans keep only what lies in it.</p>
+      <p className="st-ar-note">{t.barsNote}</p>
     </div>
   );
 }
@@ -141,7 +145,8 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
   }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // the selected plan in the rooms the Furnisher was given, so walls, open sides and pieces share one outline
   const fu = p ? furn[p.id] : null;
-  const shown = useMemo(() => withClearRooms(plan, fu), [plan, fu]);
+  const lang = useLang();
+  const shown = useMemo(() => withClearRooms(plan, fu), [plan, fu, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const bounds = useMemo(() => (plan ? boundsOf(plan.rooms.flatMap((r) => r.polygon.map(D))) : null), [plan]);
   const fill = plan ? measureFill(plan, x.measure, p) : undefined;
   const stage = useRef<HTMLDivElement>(null);
@@ -156,6 +161,7 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
   };
   const gripUp = () => { grip.current = null; };
   const ctx = useContextMenu<"plot">();
+  const t = useTexts(T);
   const n = Object.keys(x.ranges).length;
   const start = STARTS.find((q) => JSON.stringify(q.ranges) === JSON.stringify(x.ranges));
   const pick = (id: string) => {
@@ -169,27 +175,27 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
       <div className="st-ar-plot" onContextMenu={(e) => ctx.openAt(e, "plot", stage.current)}>
         <div className="st-ar-plotbar">
           <button type="button" className="st-ar-rangepill" aria-haspopup="menu" onClick={(e) => ctx.openAt(e, "plot", stage.current)}>
-            <Icon name="more" /><b>{start ? start.label : n ? "Your ranges" : "No ranges"}</b><span>{n} {n === 1 ? "range" : "ranges"}</span>
+            <Icon name="more" /><b>{start ? t[start.label] : n ? t.yourRanges : t.noRanges}</b><span>{t.ranges(n)}</span>
           </button>
-          <span className="st-ar-hint">drag on a rail for a range · point at a name to move or remove it · right-click for more</span>
+          <span className="st-ar-hint">{t.plotHint}</span>
         </div>
         <ParallelPlot rows={x.pooled} ranges={x.ranges} onRanges={x.setRanges} picked={p} onPick={(r) => x.setPicked(r.id)} measure={x.measure} axes={x.axes} onAxes={x.setAxes} height={plotH} />
       </div>
-      {ctx.menu ? <ContextMenu look="list" x={ctx.menu.x} y={ctx.menu.y} title="The plot" sub={`${n} ${n === 1 ? "range" : "ranges"} · ${x.inr.length.toLocaleString("en")} of ${x.pooled.length.toLocaleString("en")} in range`} onPick={pick} onClose={ctx.close}
-        entries={[{ title: "Start from" }, ...STARTS.map((q, i) => ({ id: `start:${i}`, label: q.label, checked: q === start })), "-",
-          { title: "Show" }, { id: "pool:archive", label: "Archive interiors", checked: x.pool.archive, disabled: x.pool.archive && !x.pool.studio },
-          { id: "pool:studio", label: "Studio buildings", checked: x.pool.studio, disabled: x.pool.studio && !x.pool.archive }, "-",
-          { id: "clear", label: "Clear all ranges", danger: true, disabled: !n }]} /> : null}
+      {ctx.menu ? <ContextMenu look="list" x={ctx.menu.x} y={ctx.menu.y} title={t.thePlot} sub={t.plotSub(t.ranges(n), count(x.inr.length, lang), count(x.pooled.length, lang))} onPick={pick} onClose={ctx.close}
+        entries={[{ title: t.startFrom }, ...STARTS.map((q, i) => ({ id: `start:${i}`, label: t[q.label], checked: q === start })), "-",
+          { title: t.show }, { id: "pool:archive", label: t.archiveInteriors, checked: x.pool.archive, disabled: x.pool.archive && !x.pool.studio },
+          { id: "pool:studio", label: t.studioBuildings, checked: x.pool.studio, disabled: x.pool.studio && !x.pool.archive }, "-",
+          { id: "clear", label: t.clearRanges, danger: true, disabled: !n }]} /> : null}
       <div className="st-ar-below" style={{ position: "relative" }}>
         <div className="st-bottom-grip" style={{ top: -11 }} onPointerDown={gripDown} onPointerMove={gripMove} onPointerUp={gripUp} onPointerCancel={gripUp}
-          onDoubleClick={() => setPlotH(PLOT_H)} title="Drag to give the plot or the plan more room, double-click to reset" />
+          onDoubleClick={() => setPlotH(PLOT_H)} title={t.grip} />
         <div className="st-ar-view">
           {plan ? (
-            <ZoomCanvas zoomAt="bottom-right" legend={<PlanLegend plan={shown} measure={x.measure} detail={p ? x.details[p.id] : null} highlight={x.hl} onHighlight={x.setHl} />} bounds={bounds} fitKey={`${p?.id}:${plotH}`} level={(_z, s) => (detailLevel(1 / s) === 3 ? "detail" : "furniture")} pad={95}>
-              {(_v, k) => <PlanDetail plan={shown!} k={k} fill={fill} highlight={x.hl} under={x.measure === "day" ? <DaylightUnder plan={shown!} detail={x.details[p!.id]} k={k} /> : x.measure === "eff" ? <EfficiencyUnder plan={shown!} detail={x.details[p!.id]} k={k} /> : x.measure === "win" ? <WindowsUnder plan={shown!} k={k} /> : undefined} score={(id) => { const r = plan.rooms.find((q) => q.id === id); return x.measure === "furn" && r?.score != null ? r.score.toFixed(0) : undefined; }}><FurnitureLayer furniture={fu} look={x.measure ? "analysis" : undefined} /><MeasureOverlay plan={shown!} detail={x.details[p!.id]} measure={x.measure} k={k} /></PlanDetail>}
+            <ZoomCanvas zoomAt="bottom-right" legend={<PlanLegend plan={shown} measure={x.measure} detail={p ? x.details[p.id] : null} highlight={x.hl} onHighlight={x.setHl} />} bounds={bounds} fitKey={`${p?.id}:${plotH}`} level={(_z, s) => (detailLevel(1 / s) === 3 ? t.levelDetail : t.levelFurniture)} pad={95}>
+              {(_v, k) => <PlanDetail plan={shown!} k={k} fill={fill} highlight={x.hl} under={x.measure === "day" ? <DaylightUnder plan={shown!} detail={x.details[p!.id]} k={k} /> : x.measure === "eff" ? <EfficiencyUnder plan={shown!} detail={x.details[p!.id]} k={k} /> : x.measure === "win" ? <WindowsUnder plan={shown!} k={k} /> : undefined} score={(id) => { const r = plan.rooms.find((q) => q.id === id); return x.measure === "furn" && r?.score != null ? num(r.score, 0, lang) : undefined; }}><FurnitureLayer furniture={fu} look={x.measure ? "analysis" : undefined} /><MeasureOverlay plan={shown!} detail={x.details[p!.id]} measure={x.measure} k={k} /></PlanDetail>}
             </ZoomCanvas>
           ) : <div className="st-stage-fill st-canvas" />}
-          {p ? <div data-ui className="st-ar-float" data-at="top-left"><PlanPager title={`${p.type} · ${Math.round(p.area)} m²`} index={Math.max(0, idx)} count={x.inr.length} onPrev={() => step(-1)} onNext={() => step(1)} /></div> : null}
+          {p ? <div data-ui className="st-ar-float" data-at="top-left"><PlanPager title={caption(p.type, p.area, lang)} index={Math.max(0, idx)} count={x.inr.length} onPrev={() => step(-1)} onNext={() => step(1)} /></div> : null}
         </div>
       </div>
     </div>
@@ -204,5 +210,6 @@ function usePlotHeight(): [number, (h: number) => void] {
 }
 
 export function LoadError({ error, retry }: { error: string; retry: () => void }) {
-  return <div className="st-stage-fill st-ar-center"><ErrorNote title="The archive could not be read" text={error} onRetry={retry} /></div>;
+  const t = useTexts(T);
+  return <div className="st-stage-fill st-ar-center"><ErrorNote title={t.loadError} text={error} onRetry={retry} /></div>;
 }

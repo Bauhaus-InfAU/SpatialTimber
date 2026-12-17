@@ -52,6 +52,13 @@ The orchestrator runs, from its folder `<project>/orchestrator/`, the one comman
                                                            project, written to outbox/change-<time>.json; each becomes a
                                                            card under the reply when the turn has ended. Nothing changes
                                                            before the architect presses Apply on a card
+    python ../desk-tools/studio.py comply <file.json>      the design in use judged against rules read in a document
+                                                           (`comply.py`): {document, rules: [{rule, source, criterion,
+                                                           value} | {rule, source, criterion: null, why}]}, each rule a
+                                                           line of criteria.md judged by the studio's own checks on the
+                                                           stored facts of the interiors in use, with the rule's number;
+                                                           printed, and written to outbox/comply-<time>.json: a table
+                                                           under the reply when the turn has ended. Changes nothing
 
 No verb adds to the archive, applies a fix or runs a part's action: each only posts a card that waits
 for the architect's click.
@@ -88,7 +95,7 @@ WRAPPER = '''"""The desk tool of this studio project, written by the studio (do 
 From the orchestrator's folder: python ../desk-tools/studio.py propose <file.json> | options <file.json> | similar <apt> [--n 5] | answer <file.json>
  | reuse <apt> ... [--floor <n>] [--conditions <file.json>] [--n 3] | archive-add <file.json> | archive-fix <job> <fix id> ...
  | research-save <file.md> --title "<title>" | settings | set <file.json> | card <part> <file.json>
- | windows auto place|on|off|clear [<floor>] | ui <file.json> | change <file.json>
+ | windows auto place|on|off|clear [<floor>] | ui <file.json> | change <file.json> | comply <file.json>
 It runs stc_studio.desk of the studio's code (src of settings.json) with the interpreter of settings.json,
 isolated. Standard library only."""
 import json
@@ -553,16 +560,44 @@ def change(p, name: str) -> int:
     except ValueError as e:
         print(f"REFUSED: {e}")
         return 2
-    cards, probs = CC.check(p, doc, UC.screen_of(p))
+    cards, groups, probs = CC.offer(p, doc, UC.screen_of(p))
     if probs:
         for x in probs:
             print(f"REFUSED: {x}")
         return 2
-    PJ.write_json(_outbox_name(p, "change"), {"changes": doc["changes"]})
+    PJ.write_json(_outbox_name(p, "change"), {"changes": doc["changes"], **({"document": doc["document"]} if doc.get("document") else {})})
     for c in cards:
-        print(f"RECORDED: a card \"{c['title']}\": {c['words']} {c['effect']}")
+        cnt = ((c.get("card") or {}).get("count") or {}).get("words")
+        print(f"RECORDED: a card \"{c['title']}\": {c['words']} {c['effect']}" + (f" {cnt}" if cnt else ""))
+    for g in groups:
+        print(f"GROUP \"{g['title']}\": {len(g['members'])} criteria card(s) under one heading with Apply all. {g['count']['words']}")
     print(f"{len(cards)} card(s) under your reply when your turn has ended. NOTHING is changed until the architect presses Apply on a "
           "card: say that you have put the card(s) there, never that the change was made")
+    return 0
+
+
+def comply(p, name: str) -> int:
+    """The design in use judged against the rules of a document as the agent mapped them to criteria lines
+    (`comply.py`): printed for the agent, and written to the outbox so the table stands under the reply when the turn has
+    ended. Reads the project, changes nothing."""
+    from . import comply as CP
+    try:
+        doc = _read_named(p, name)
+    except ValueError as e:
+        print(f"REFUSED: {e}")
+        return 2
+    try:
+        rep, probs = CP.report(p, doc)
+    except Exception as e:   # noqa: BLE001  (said to the agent in words, never a traceback it might read as a result)
+        rep, probs = None, [f"the design could not be judged: {type(e).__name__}: {e}"]
+    if probs:
+        for x in probs:
+            print(f"REFUSED: {x}")
+        return 2
+    PJ.write_json(_outbox_name(p, "comply"), {"document": doc.get("document"), "rules": doc["rules"], "file": str(name).replace("\\", "/")[:200]})
+    print(CP.text_of(rep))
+    print("RECORDED: this table stands under your reply when your turn has ended. These are the studio's own checks on the "
+          "interiors in use; nothing was changed")
     return 0
 
 
@@ -611,6 +646,9 @@ def main(argv=None) -> int:
     a14 = sub.add_parser("change", help="offer changes of the project as cards the architect presses (run, building, floor plan, option, "
                                         "step setting, criterion, lock): a JSON file {changes: [...]} in notes/; changes nothing by itself")
     a14.add_argument("file")
+    a15 = sub.add_parser("comply", help="judge the design in use against rules read in a document, each mapped to a line of criteria.md: "
+                                        "a JSON file {document, rules: [...]} in notes/; changes nothing")
+    a15.add_argument("file")
     a = ap.parse_args(argv)
     try:
         p = PJ.check_folder(a.project)
@@ -643,6 +681,8 @@ def main(argv=None) -> int:
         return ui(p, a.file)
     if a.verb == "change":
         return change(p, a.file)
+    if a.verb == "comply":
+        return comply(p, a.file)
     return similar(p, a.apartment, a.n)
 
 

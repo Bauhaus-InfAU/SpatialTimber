@@ -3,6 +3,7 @@
 // The app keeps its own model and its dragging; this is the look and the arithmetic. Inside <svg class="st-plan">.
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { Pt } from "./planGeom";
+import { withGerman } from "./lang";
 
 /** A centre line network: nodes (control points) and segments between two nodes by index. `kind` is free (a wall
  *  kind, say) and lands on the line as data-kind for the app's own styling. */
@@ -84,6 +85,8 @@ export const CENTRE_LINE_ACTIONS = {
   addPoint: { id: "addPoint", label: "Add a point here", icon: "pointAdd" },
   removePoint: { id: "removePoint", label: "Remove this point", icon: "pointRemove", keys: "Del" },
 } as const;
+withGerman<{ label: string }>(CENTRE_LINE_ACTIONS.addPoint, { label: "Hier einen Punkt hinzufügen" });
+withGerman<{ label: string; keys: string }>(CENTRE_LINE_ACTIONS.removePoint, { label: "Diesen Punkt entfernen", keys: "Entf" });
 
 /** Where a menu goes beside a single line from `a` to `b` (metres, the drawing frame): on the side where it fits in
  *  `view` ([x0, y0, x1, y1] metres), preferring the side with more room, `gap` px clear of the line plus `reach` metres

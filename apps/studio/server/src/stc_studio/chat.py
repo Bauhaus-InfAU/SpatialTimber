@@ -57,7 +57,10 @@ What the agent offers to change in the project (`changecmd.py`): `outbox/change-
 a `ui` file and is taken when the turn has ended as `done` (checked again): each change one card `{type: "change", id,
 command: {do, ...}, title, words, effect, state}` under the reply, `id` counted per project (`change_seq` in chat.json). Nothing changes
 until the architect presses Apply: the page then runs the card with the function of its own control and tells the server what
-happened (route `change_card {folder, id, act: start | applied | failed | dismiss, words}`; `change_act`). The card's
+happened (route `change_card {folder, id, act: start | applied | failed | dismiss, words}`; `change_act`). The criteria
+cards of one document stand under a record `{type: "change_group", id, title, cards, count}` (`changecmd.offer`), and
+`outbox/comply-*.json` (the desk verb `comply`) becomes a table `{type: "compliance", id, document, rules, apartments,
+all}` of the design in use judged against a document's rules by the studio's own checks (`comply.py`). The card's
 state is stored with the turn, so a reload shows it and a card that was applied cannot be applied again. The clicks
 are named to the agent in "Since your last turn".
 
@@ -542,6 +545,15 @@ def since_text(p, st: dict) -> str:
         events += _change_events(st)
     except Exception as e:   # noqa: BLE001  (the turn must not fail on the cards)
         events.append(f"(the clicks on the change cards could not be read: {e})")
+    try:      # a compliance table of an earlier state of the criteria or the interiors: the agent can judge again
+        from . import comply as CP
+        last = next((c for t in reversed(st["turns"]) for c in reversed(t.get("cards") or [])
+                     if isinstance(c, dict) and c.get("type") == "compliance"), None)
+        stale = CP.stale_line(p, last)
+        if stale:
+            events.append(stale)
+    except Exception:   # noqa: BLE001  (the turn must not fail on the hint)
+        pass
     if not events:
         return "Since your last turn: nothing new."
     return "Since your last turn: " + " ".join(e.strip().rstrip(".") + "." for e in events)
@@ -776,7 +788,7 @@ def _ingest(p, st: dict, final: bool = False) -> bool:
     files = sorted(f for f in ob.iterdir() if f.is_file() and ".tmp" not in f.name)
     if not final:
         files = [f for f in files if time.time() - f.stat().st_mtime >= FRESH_S
-                 and not f.name.startswith(("settings-", "windows-", "ui-", "change-"))]   # taken when the turn has ended
+                 and not f.name.startswith(("settings-", "windows-", "ui-", "change-", "comply-"))]   # taken when the turn has ended
     taken = False
     for f in files:
         probs = []
@@ -794,6 +806,8 @@ def _ingest(p, st: dict, final: bool = False) -> bool:
                 probs = _take_ui(p, doc, t, st)
             elif f.name.startswith("change-"):
                 probs = _take_change(p, doc, t, st)
+            elif f.name.startswith("comply-"):
+                probs = _take_comply(p, doc, t, st)
             elif f.name.startswith(("archive-", "fix-")):
                 probs = _take_card(p, f.name, doc, t)
             elif f.name.startswith("research-"):
@@ -925,14 +939,42 @@ def _take_change(p, doc, t: dict, st: dict) -> list[str]:
         how = {"stopped": "was stopped", "failed": "failed"}.get(t.get("state"), "did not end")
         return [f"the turn {how} before the change cards were posted; nothing was offered and nothing was changed"]
     try:
-        cards, probs = CC.check(Path(p), doc, (t.get("context") or {}).get("ui"))
+        cards, groups, probs = CC.offer(Path(p), doc, (t.get("context") or {}).get("ui"))
     except Exception as e:   # noqa: BLE001  (must not stop the ingest)
         return [f"the changes could not be read: {e}"]
     if probs:
         return probs
-    for c in cards:
-        st["change_seq"] = int(st.get("change_seq") or 0) + 1
-        t["cards"].append(CC.card_of(c, st["change_seq"]))
+    first = int(st.get("change_seq") or 0) + 1
+    st["change_seq"] = first + len(cards) - 1
+    member = {i: g for g in groups for i in g["members"]}
+    for i, c in enumerate(cards):
+        g = member.get(i)
+        ids = [first + k for k in g["members"]] if g else []
+        if g and i == g["members"][0]:       # the group's record stands before its first card
+            t["cards"].append(CC.group_of(g, ids))
+        t["cards"].append(dict(CC.card_of(c, first + i), **({"group": ids[0]} if g else {})))
+    return []
+
+
+def _take_comply(p, doc, t: dict, st: dict) -> list[str]:
+    """The design in use judged against the rules of a document (the desk verb `comply`, `comply.py`), taken when turn
+    `t` has ended as `done` (judged again, on the project of this moment): a card `{type: "compliance", id, at, document,
+    rules, apartments, all, ...}` under the reply, `id` the next of the project (`st["comply_seq"]`). The record is the
+    data of the table the page draws; nothing of the project changes. Its problems when refused."""
+    if t.get("state") != "done":
+        how = {"stopped": "was stopped", "failed": "failed"}.get(t.get("state"), "did not end")
+        return [f"the turn {how} before the compliance table was posted"]
+    try:
+        from . import comply as CP
+        rep, probs = CP.report(Path(p), doc)
+    except Exception as e:   # noqa: BLE001  (must not stop the ingest)
+        return [f"the design could not be judged: {e}"]
+    if probs:
+        return probs
+    st["comply_seq"] = int(st.get("comply_seq") or 0) + 1
+    f = doc.get("file") if isinstance(doc, dict) else None
+    t["cards"].append(dict(rep, type="compliance", id=st["comply_seq"], at=PJ.now(),
+                           file=f if isinstance(f, str) and re.fullmatch(r"[A-Za-z0-9_./ -]{1,200}", f) and ".." not in f else None))
     return []
 
 
@@ -1171,8 +1213,8 @@ def state(p, limit: int = 40) -> dict:
                 v["cards"].append(dict(c, archive=arch.get(c["id"])))
             elif c.get("type") == "approval":           # a kind of card older projects hold: no longer shown
                 continue
-            elif c.get("type") in ("research", "windows", "ui"):   # research saved (research-save), a run of the
-                v["cards"].append(dict(c))                    # automatic windows (windows auto, H164), view commands (ui)
+            elif c.get("type") in ("research", "windows", "ui", "change_group", "compliance"):   # research saved, a run of the
+                v["cards"].append(dict(c))     # automatic windows (H164), view commands (ui), a group of criteria cards, a compliance table
             elif c.get("type") == "change":             # a change of the project offered as a card (desk verb change)
                 v["cards"].append(CC.view(c))
             elif c.get("type") == "part":               # a card of a part of the studio (desk verb card, E0)

@@ -8,6 +8,8 @@ behaviours:
            FAKE_UI_BAD (expected to be refused)
   change   writes the JSON of FAKE_CHANGE to notes/change.json and posts it with the desk verb `change`; then, when set,
            the JSON of FAKE_CHANGE_BAD (expected to be refused)
+  comply   writes the JSON of FAKE_COMPLY to notes/rules.json and judges it with the desk verb `comply`; then, when set,
+           the JSON of FAKE_COMPLY_BAD (expected to be refused)
   server   stands in for the server's own writes during a turn: a new stamp in ../brief/criteria_state.json and a new
            record in ../brief/checks.json; with FAKE_DELETE it deletes ../brief/checks.json instead
   reply    only answers
@@ -68,6 +70,14 @@ def main():
             (here / "notes" / "bad.json").write_text(os.environ["FAKE_CHANGE_BAD"], encoding="utf-8")
             desk("change", "notes/bad.json")
         text = "I have put the cards under this reply."
+    elif behaviour == "comply":
+        (here / "notes").mkdir(exist_ok=True)
+        (here / "notes" / "rules.json").write_text(os.environ["FAKE_COMPLY"], encoding="utf-8")
+        desk("comply", "notes/rules.json")
+        if os.environ.get("FAKE_COMPLY_BAD"):
+            (here / "notes" / "bad.json").write_text(os.environ["FAKE_COMPLY_BAD"], encoding="utf-8")
+            desk("comply", "notes/bad.json")
+        text = "The table stands under this reply."
     elif behaviour == "server":
         if os.environ.get("FAKE_DELETE"):
             (brief / "checks.json").unlink()

@@ -14,6 +14,17 @@
 // shorter inner facade with its end at the inner corner; the others on the inner facades, alternating legs (a core whose leg in turn has no room goes to the other
 // leg), the other leg first. The knee core needs no clearance at the corner; the others keep the caller's clearance.
 import type { Pt } from "../planGeom";
+import { num, texts, textsIn } from "../lang";
+
+const T = texts({
+  leave: ["it would leave the outline", "er würde den Umriss verlassen"],
+  overlap: [(n: string) => `it would overlap ${n}`, (n: string) => `er würde ${n} überlagern`], core: [(n: number) => `Core ${n}`, (n: number) => `Kern ${n}`],
+  noRoom: ["no room", "kein Platz"], close: ["Close the outline to generate", "Umriss schließen, um zu generieren"],
+  deep: [(m: string) => `No room for a core: make the building at least ${m} m deep`, (m: string) => `Kein Platz für einen Kern: das Gebäude mindestens ${m} m tief machen`],
+  facade: [(n: number, w: string, l: string) => `No room for ${n} cores of ${w} m on a ${l} m facade`, (n: number, w: string, l: string) => `Kein Platz für ${n} Kerne von ${w} m an einer ${l} m langen Außenwand`],
+  noLong: ["No long facade for the cores", "Keine lange Außenwand für die Kerne"],
+  onFacade: [(n: number, clear: boolean) => `No room for ${n} ${n === 1 ? "core" : "cores"} on this facade${clear ? " with the clearance" : ""}`, (n: number, clear: boolean) => `Kein Platz für ${n} ${n === 1 ? "Kern" : "Kerne"} an dieser Außenwand${clear ? " mit dem Abstand" : ""}`],
+});
 
 export const GRID = 0.625;
 export const snap = (v: number) => Math.round(v / GRID) * GRID;
@@ -61,9 +72,10 @@ const boxesOverlap = (a: Box, b: Box) => a.x0 < b.x1 - EPS && b.x0 < a.x1 - EPS 
 /** Why core `j` cannot take the rectangle `pts` (it leaves the outline, it overlaps another core), or null. */
 export function coreWhy(outline: readonly Pt[], cores: readonly CoreLike[], j: number, pts: readonly P2[]): string | null {
   const r = boxOf(pts);
-  if (!boxInside(outline, r)) return "it would leave the outline";
+  const t = textsIn(T);
+  if (!boxInside(outline, r)) return t.leave;
   const k = cores.findIndex((c, i) => i !== j && boxesOverlap(r, boxOf(c.points)));
-  return k >= 0 ? `it would overlap ${cores[k].name || `Core ${k + 1}`}` : null;
+  return k >= 0 ? t.overlap(cores[k].name && !/^Core \d+$/.test(cores[k].name) ? cores[k].name : t.core(k + 1)) : null;
 }
 
 /** Core `j` (its rectangle as in `cores`) moved from offset `from` toward offset `to` (metres, on the grid): one grid
@@ -122,7 +134,7 @@ export function coreRotated(outline: readonly Pt[], cores: readonly CoreLike[], 
     if (!no) return { points: pts };
     why ??= no;
   }
-  return { why: why ?? "no room" };
+  return { why: why ?? textsIn(T).noRoom };
 }
 
 // ---- the facades (the Design Studio's names: the plan's y pointing down, "up" is -y) ----
@@ -343,7 +355,7 @@ const newCores = (c: CoreCount): CoreLike[] => Array.from({ length: c.count }, (
  *  Design Studio's. The reason when they do not fit (with `leaveOut`, those that fit). */
 export function placeCores<C extends CoreLike = CoreLike>(outline: readonly Pt[], c: CoreCount, opts?: CorePlaceOptions<C>): CoresPlacement<C> {
   const n0 = outline.length;
-  if (n0 < 3) return { why: "Close the outline to generate" };
+  if (n0 < 3) return { why: textsIn(T).close };
   const cores = (opts?.keep ?? newCores(c)) as C[];
   const ring = outline.map((p) => ({ x: p[0], y: p[1] }));
   const sizeEdges = opts?.sizesOn?.length ? opts.sizesOn.flatMap((r) => sideEdges(r)) : sideEdges(ring);
@@ -371,8 +383,8 @@ function editorPlacement(outline: readonly Pt[], c: CoreCount): { cores: CoreLik
   const ccw = signedArea(outline) > 0, v = ccw ? [-u[1], u[0]] : [u[1], -u[0]];   // inward
   const xs = outline.map((q) => q[0]), ys = outline.map((q) => q[1]);
   const depthRoom = Math.min(Math.max(...ys) - Math.min(...ys), Math.max(...xs) - Math.min(...xs));
-  if (c.depth > depthRoom - 2 * GRID) return { why: `No room for a core: make the building at least ${(c.depth + 2 * GRID).toFixed(2)} m deep` };
-  if (c.count * c.width > L - 2 * GRID) return { why: `No room for ${c.count} cores of ${c.width.toFixed(2)} m on a ${L.toFixed(2)} m facade` };
+  if (c.depth > depthRoom - 2 * GRID) return { why: textsIn(T).deep(num(c.depth + 2 * GRID, 2)) };
+  if (c.count * c.width > L - 2 * GRID) return { why: textsIn(T).facade(c.count, num(c.width, 2), num(L, 2)) };
   const cores: CoreLike[] = [];
   for (let k = 0; k < c.count; k++) {
     const s0 = Math.max(0, Math.min(L - c.width, snap((L * (k + 0.5)) / c.count - c.width / 2)));
@@ -386,7 +398,7 @@ function editorPlacement(outline: readonly Pt[], c: CoreCount): { cores: CoreLik
 function studioPlacement<C extends CoreLike>(ring: readonly P2[], cores: C[], sizes: readonly CoreSize[], clear: number, opts: CorePlaceOptions<C>): CoresPlacement<C> {
   const facade = coreFacade(ring, cores, opts.north ?? null);
   if (!cores.length) return { cores: [], facade: null, dropped: 0, unchanged: true };
-  if (!facade) return opts.leaveOut ? { cores: [...cores], facade: null, dropped: 0, unchanged: true } : { why: "No long facade for the cores" };
+  if (!facade) return opts.leaveOut ? { cores: [...cores], facade: null, dropped: 0, unchanged: true } : { why: textsIn(T).noLong };
   const edges = sideEdges(ring);
   const horiz = facade.side === "up" || facade.side === "down";
   // the facade: the longest edge of that side
@@ -401,7 +413,7 @@ function studioPlacement<C extends CoreLike>(ring: readonly P2[], cores: C[], si
     at = stations(t0, t1, sizes.slice(0, n).map((s) => s.width), clear);
     if (at || !opts.leaveOut) break;
   }
-  if (!at) return opts.leaveOut ? { cores: [], facade, dropped: cores.length, unchanged: true } : { why: `No room for ${cores.length} ${cores.length === 1 ? "core" : "cores"} on this facade${clear ? " with the clearance" : ""}` };
+  if (!at) return opts.leaveOut ? { cores: [], facade, dropped: cores.length, unchanged: true } : { why: textsIn(T).onFacade(cores.length, !!clear) };
   const outline = ring.map((p) => [p.x, p.y] as Pt);
   const placed: C[] = [];
   for (let i = 0; i < n; i++) {
@@ -417,6 +429,6 @@ function studioPlacement<C extends CoreLike>(ring: readonly P2[], cores: C[], si
     if (boxInside(outline, boxOf(core.points))) placed.push(core);
   }
   const dropped = cores.length - placed.length;
-  if (dropped && !opts.leaveOut) return { why: `No room for ${cores.length} ${cores.length === 1 ? "core" : "cores"} on this facade${clear ? " with the clearance" : ""}` };
+  if (dropped && !opts.leaveOut) return { why: textsIn(T).onFacade(cores.length, !!clear) };
   return { cores: placed, facade, dropped };
 }

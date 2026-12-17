@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Icon } from "./brand";
 import { APPS } from "./project";
-import { texts, useLang, useTexts } from "./lang";
+import { num, texts, useLang, useTexts } from "./lang";
 import { LINK_KIND_DE, LINK_STATE_DE, linkTitle } from "./links";
 import type { AppName } from "./project";
 import { MEASURE_RAMP } from "./plan";
@@ -25,16 +25,18 @@ export type HowFact = { value: string; label: string };
 const T = texts({
   in: ["In", "Eingabe"], out: ["Out", "Ausgabe"], measured: ["Measured", "Gemessen"], cannot: ["What it cannot do", "Was es nicht kann"],
   sources: ["Sources and links", "Quellen und Links"], back: ["Back to the app", "Zurück zum Werkzeug"], sections: ["Sections", "Abschnitte"], contents: ["Contents", "Inhalt"],
-  how: ["How it works", "So funktioniert es"], people: ["The people behind this tool are named on About.", "Die Menschen hinter diesem Werkzeug sind unter Über genannt."],
+  how: ["How it works", "Funktionsweise"], people: ["The people behind this tool are named on About.", "Die Menschen hinter diesem Werkzeug sind unter „Über das Projekt“ genannt."],
   notOnline: ["not online", "nicht online"],
   ioLabel: [(i: string, e: string, o: string) => `${i} go into the ${e}; it gives ${o}.`, (i: string, e: string, o: string) => `${i} gehen in: ${e}; heraus kommen: ${o}.`],
   and: [" and ", " und "], then: [", then ", ", dann "], steps: ["Steps", "Schritte"],
-  s1: ["What it does", "Was es tut"], s2: ["Inputs and outputs", "Eingaben und Ergebnisse"], s3: ["How it works", "Wie es arbeitet"], s4: ["Where it comes from", "Woher es kommt"],
+  s1: ["What it does", "Was es tut"], s2: ["Inputs and outputs", "Eingaben und Ergebnisse"], s3: ["How it works", "Funktionsweise"], s4: ["Where it comes from", "Woher es kommt"],
   s5: ["How to read the result", "Wie man das Ergebnis liest"], s6: ["Limits", "Grenzen"],
 });
 /** The kinds of engine in German (a tool writes the English kind; ui shows it in the language in force). */
-const KIND_DE: Record<string, string> = { "Learned model": "Gelerntes Modell", "Rule engine": "Regelwerk", Procedure: "Verfahren", Collection: "Sammlung", You: "Sie" };
+const KIND_DE: Record<string, string> = { "Learned model": "Trainiertes Modell", "Rule engine": "Regelbasiertes Verfahren", Procedure: "Verfahren", Collection: "Sammlung", You: "Sie", "Learned model + rule engine": "Trainiertes Modell + regelbasiertes Verfahren" };
 const kindIn = (k: string, de: boolean) => (de ? KIND_DE[k] ?? k : k);
+/** a length with up to 2 decimals and no trailing zeros, the decimal comma in German: 2,5 */
+const short = (v: number) => { const r = +v.toFixed(2); return num(r, (String(r).split(".")[1] ?? "").length); };
 
 /** What an app's "How it works" page says, in a fixed order of seven sections. Lengths are the most that fits. */
 export type HowItWorks = {
@@ -179,14 +181,15 @@ export function HowFigure({ children, label, legend, metresPerPx = 0.0625 }: { c
   const ramp = legend?.colours ?? MEASURE_RAMP;
   const bar = 80, m = bar * metresPerPx;
   const id = "st-how-ramp";
+  useLang(); // the scale's numbers follow the language
   return (
     <svg className="st-how-fig" role="img" aria-label={label} viewBox="0 0 400 232" width="400" height="232">
       <defs><linearGradient id={id}>{ramp.map((c, i) => <stop key={i} offset={`${(i / (ramp.length - 1)) * 100}%`} stopColor={c} />)}</linearGradient></defs>
       {children}
       <path className="st-how-fig-scale" d={`M20 206V212H${20 + bar}V206M${20 + bar / 2} 209V212`} />
       <text className="st-how-fig-t" x={20} y={225}>0</text>
-      <text className="st-how-fig-t" x={20 + bar / 2} y={225} textAnchor="middle">{+(m / 2).toFixed(2)}</text>
-      <text className="st-how-fig-t" x={20 + bar} y={225} textAnchor="middle">{+m.toFixed(2)} m</text>
+      <text className="st-how-fig-t" x={20 + bar / 2} y={225} textAnchor="middle">{short(m / 2)}</text>
+      <text className="st-how-fig-t" x={20 + bar} y={225} textAnchor="middle">{short(m)} m</text>
       {legend ? <><rect x={260} y={205} width={120} height={6} fill={`url(#${id})`} /><text className="st-how-fig-t" x={260} y={225}>{legend.lo}</text><text className="st-how-fig-t" x={380} y={225} textAnchor="end">{legend.hi}</text></> : null}
     </svg>
   );
@@ -240,11 +243,11 @@ export function SketchRaster({ x, y, cols, rows, cell = 10, values, colours = ME
 /** A stack of `n` layers (a model's input channels), offset up and right behind the front one at (x, y). `names` label
  *  up to four of them beside the stack; `keyed` outlines the front one in clay; `count={false}` leaves out "n layers". */
 export function SketchStack({ x, y, w, h, n, step = 6, names, keyed, count = true }: { x: number; y: number; w: number; h: number; n: number; step?: number; names?: string[]; keyed?: boolean; count?: boolean }) {
-  const shown = Math.min(n, 6), tx = x + (shown - 1) * step + w + 8, ty = y - (shown - 1) * step;
+  const shown = Math.min(n, 6), tx = x + (shown - 1) * step + w + 8, ty = y - (shown - 1) * step, de = useLang() === "de";
   return (
     <g>
       {Array.from({ length: shown }, (_, k) => shown - 1 - k).map((i) => <rect key={i} className={"st-sk st-sk-layer" + (i === 0 && keyed ? " st-sk--key" : "")} x={x + i * step} y={y - i * step} width={w} height={h} />)}
-      {count ? <text className="st-sk-t st-sk-t--ink" x={tx} y={ty + 10}>{n} {n === 1 ? "layer" : "layers"}</text> : null}
+      {count ? <text className="st-sk-t st-sk-t--ink" x={tx} y={ty + 10}>{n} {de ? (n === 1 ? "Ebene" : "Ebenen") : n === 1 ? "layer" : "layers"}</text> : null}
       {(names ?? []).slice(0, 4).map((t, i) => <text key={t} className="st-sk-t" x={tx} y={ty + 25 + i * 13}>{t}</text>)}
     </g>
   );

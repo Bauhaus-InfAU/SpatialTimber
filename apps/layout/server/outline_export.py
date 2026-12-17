@@ -20,20 +20,22 @@ from __future__ import annotations
 from shapely.geometry import box
 from shapely.ops import unary_union
 
+from say import Said
+
 G = 0.625
 UNIT = "a1"
 DEPTH = 2
 SIDE = {"S": (0, -1), "N": (0, 1), "W": (-1, 0), "E": (1, 0)}
 
 
-class OutlineError(ValueError):
-    """An outline that cannot be an apartment; the message is shown on the page."""
+class OutlineError(Said):
+    """An outline that cannot be an apartment; the sentence is shown on the page (say.py: English and German)."""
 
 
 def _g(v: float) -> int:
     k = round(v / G)
     if abs(k * G - v) > 1e-6:
-        raise OutlineError(f"the point {v} m is off the {G} m grid")
+        raise OutlineError("outline.off_grid", v=v, g=G)
     return k
 
 
@@ -51,18 +53,18 @@ def cells_of(outline: dict) -> tuple[set, dict]:
     pts = [(_g(p[0]), _g(p[1])) for p in outline["points"]]
     n = len(pts)
     if n < 4:
-        raise OutlineError("an outline needs at least four corners")
+        raise OutlineError("outline.corners")
     kinds = list(outline.get("kinds") or [])
     if len(kinds) != n:
-        raise OutlineError("one kind per side is needed")
+        raise OutlineError("outline.kinds")
     for i in range(n):
         a, b = pts[i], pts[(i + 1) % n]
         if a[0] != b[0] and a[1] != b[1]:
-            raise OutlineError("sides must run along the grid")
+            raise OutlineError("outline.along_grid")
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
     cells = {(i, j) for i in range(min(xs), max(xs)) for j in range(min(ys), max(ys)) if _inside(pts, i + 0.5, j + 0.5)}
     if not cells:
-        raise OutlineError("the outline holds no cell")
+        raise OutlineError("outline.empty")
     # each side of the outline, cell by cell, with its kind; the entrance zone as cell sides of its side
     ent = outline.get("entrance")
     sides = {}
@@ -80,13 +82,13 @@ def cells_of(outline: dict) -> tuple[set, dict]:
                 c = (x0, min(y0, y0 + dy)) if (x0, min(y0, y0 + dy)) in cells else (x0 - 1, min(y0, y0 + dy))
                 sd = "W" if c[0] == x0 else "E"
             if c not in cells:
-                raise OutlineError("the outline crosses itself")
+                raise OutlineError("outline.crosses")
             k = kinds[s] if kinds[s] in ("facade", "party") else "party"
             if ent and ent.get("seg") == s and ent["t0"] - 1e-6 <= (t + 0.5) * G <= ent["t1"] + 1e-6:
                 k = "entrance"
             sides[(c[0], c[1], sd)] = k
     if ent and "entrance" not in sides.values():
-        raise OutlineError("the entrance zone lies on no side")
+        raise OutlineError("outline.entrance")
     return cells, sides
 
 
@@ -100,15 +102,15 @@ def supports_of(outline: dict) -> list:
     n, out, seen = len(pts), [], set()
     for k, q in enumerate(outline.get("supports") or []):
         if not isinstance(q, (list, tuple)) or len(q) != 2:
-            raise OutlineError("a support point is [x, y] in metres")
+            raise OutlineError("outline.support_form")
         x, y = _g(q[0]), _g(q[1])
         on = [s for s in range(n) if _inside_side(pts[s], pts[(s + 1) % n], x, y)]
         if not on:
-            raise OutlineError("a support point must lie inside a side, not at a corner")
+            raise OutlineError("outline.support_corner")
         if any(kinds[s] != "facade" for s in on):
-            raise OutlineError("a support point must lie on an outer wall")
+            raise OutlineError("outline.support_outer")
         if (x, y) in seen:
-            raise OutlineError("two support points at one place")
+            raise OutlineError("outline.support_twice")
         seen.add((x, y))
         out.append({"id": f"s{k + 1}", "x": round(x * G, 6), "y": round(y * G, 6)})
     return out
@@ -138,7 +140,7 @@ def _rings(cells: set) -> list:
 def export_of(outline: dict, apt_type: str) -> dict:
     """The one-floor export of the drawn apartment (`UNIT`) of type `apt_type` (1r to 5r) with its surroundings."""
     if apt_type not in ("1r", "2r", "3r", "4r", "5r"):
-        raise OutlineError("the type must be 1r to 5r")
+        raise OutlineError("outline.type")
     cells, sides = cells_of(outline)
     facing = {}                                 # cell across a side -> the kinds it faces
     for (i, j, sd), k in sides.items():
@@ -157,7 +159,7 @@ def export_of(outline: dict, apt_type: str) -> dict:
     near -= corr
     ring = _rings(cells)
     if len(ring) != 1:
-        raise OutlineError("the outline must be one piece")
+        raise OutlineError("outline.one_piece")
     area = round(len(cells) * G * G, 3)
     unit = {"id": UNIT, "typeId": "t" + apt_type[0], "typeName": apt_type, "area": area, "geometricArea": area, "rings": ring,
             "violations": [], "plannedAs": None}
@@ -184,7 +186,7 @@ def export_of(outline: dict, apt_type: str) -> dict:
                       "violations": [], "plannedAs": None})
     contour = _rings(cells | near | corr)
     if len(contour) != 1:
-        raise OutlineError("the building around the outline falls apart")
+        raise OutlineError("outline.building")
     return {"format": "apartment-mix-layouts", "version": 1, "units": "m", "gridStep": G,
             "building": {"floors": 1, "contours": [{"id": "contour-1", "name": "Contour 1", "points": contour[0][:-1]}],
                          "cores": [], "supportPoints": supports_of(outline)},

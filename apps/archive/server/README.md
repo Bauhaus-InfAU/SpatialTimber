@@ -17,7 +17,8 @@ It starts no child processes and uses no GPU.
 
 ## Routes
 
-- `GET /api/health` gives `{ok, app: "archive", engine: {name, archive, furniture_set, tools_stamp, interiors}, gpu: false}`.
+- `GET /api/health` gives `{ok, app: "archive", engine: {name, archive, furniture_set, tools_stamp, interiors}, gpu: false}`. While it measures or searches it adds `activity` with `text` and `text_de`.
+- `GET /api/texts` gives the server's sentences by code, `{en, de}` from `server/text/en.json` and `de.json`. An outline the server refuses answers 400 with `{error, code, params}`; a refused fit has `reason`, `reason_code` and `reason_params`. The English words stay as they were; the page says them in German from the code (ui rule 32). The reasons that come from stc (`outline.engine`) stay English until stc has its own codes.
 - `GET /api/interiors` gives `{meta, rows}`, one row per interior: id, type, area, rooms, furn, hall, win, fac, outline, and the new measures eff, day, walk, kitchen, wet, shafts with the rooms each concerns (null while `meta.measures` is not `ready`).
 - `GET /api/measures/<id>` gives what the selected plan draws: daylight cell by cell for the day rooms, the access tree with walking routes from door to door, the shafts with each fixture's shaft, the wet rooms, the kitchens (metres, y up; kept in `.state/measures/detail/`).
 - `GET /api/interior/<id>` gives one interior's plan: rooms (clear-room polygons in metres, y up, with windows and scores), doors, walls, entrance wall.

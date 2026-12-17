@@ -9,7 +9,8 @@ import { useMemo } from "react";
 import { WALL_M, insetPolygon, kindFromRuns, labelPoint, pointInPolygon, signedArea } from "./planGeom";
 import type { Pt, WallKind } from "./planGeom";
 import type { PlacedPlan } from "./outline";
-import { GRID_M, inkOn, roomGroup } from "./plan";
+import { GRID_M, inkOn, roomGroup, roomLabel } from "./plan";
+import { num } from "./lang";
 
 const add = (a: Pt, b: Pt): Pt => [a[0] + b[0], a[1] + b[1]];
 const mul = (a: Pt, s: number): Pt => [a[0] * s, a[1] * s];
@@ -183,7 +184,7 @@ export function PlanRooms({ plan, k, at = [0, 0], yUp = false, half = WALL_M.hal
       <path className="st-rooms0-facade" d={facadeD} strokeWidth={w.facade} />
       {g.ent.map((x, i) => <path key={"e" + i} className="st-rooms0-entrance" d={`M${f(x.p[0] - x.n[0] * eh)} ${f(x.p[1] - x.n[1] * eh)}L${f(x.p[0] + x.n[0] * eh)} ${f(x.p[1] + x.n[1] * eh)}`} strokeWidth={ew} />)}
       {showLabels ? plan.rooms.map((r, i) => {
-        const { c, wM, hM } = g.lab[i], fs = 12 * k, fa = 10.5 * k, name = r.name ?? r.type;
+        const { c, wM, hM } = g.lab[i], fs = 12 * k, fa = 10.5 * k, name = roomLabel(r.name, r.type);
         if (wM < name.length * 0.55 * fs || hM < (score?.(r.id) !== undefined ? 3.8 : 2.6) * fs) return null;
         const fc = fill?.(r.id);
         return (
@@ -192,7 +193,7 @@ export function PlanRooms({ plan, k, at = [0, 0], yUp = false, half = WALL_M.hal
               const sc = score?.(r.id);
               if (sc === undefined) return <>
                 <text x={f(c[0])} y={f(c[1] - (r.area !== undefined ? 0.15 * fs : -0.35 * fs))} fontSize={f(fs)} textAnchor="middle">{name}</text>
-                {r.area !== undefined ? <text className="st-rooms0-area" x={f(c[0])} y={f(c[1] + 1.05 * fs)} fontSize={f(fa)} textAnchor="middle">{r.area.toFixed(1)}</text> : null}
+                {r.area !== undefined ? <text className="st-rooms0-area" x={f(c[0])} y={f(c[1] + 1.05 * fs)} fontSize={f(fa)} textAnchor="middle">{num(r.area, 1)}</text> : null}
               </>;
               // with a score (archive round 2): the name, the score in a dark chip, the area in m²
               const cw = (sc.length * 0.62 + 0.9) * fa, ch = 1.3 * fa;
@@ -200,7 +201,7 @@ export function PlanRooms({ plan, k, at = [0, 0], yUp = false, half = WALL_M.hal
                 <text x={f(c[0])} y={f(c[1] - 0.95 * fs)} fontSize={f(fs)} textAnchor="middle">{name}</text>
                 <rect className="st-rooms0-chip" x={f(c[0] - cw / 2)} y={f(c[1] - 0.55 * fs)} width={f(cw)} height={f(ch)} rx={f(0.2 * fa)} />
                 <text className="st-rooms0-score" x={f(c[0])} y={f(c[1] - 0.55 * fs + 0.95 * fa)} fontSize={f(fa)} textAnchor="middle">{sc}</text>
-                {r.area !== undefined ? <text className="st-rooms0-area" x={f(c[0])} y={f(c[1] + 0.95 * fs + 0.6 * fa)} fontSize={f(fa)} textAnchor="middle">{r.area.toFixed(1)} m²</text> : null}
+                {r.area !== undefined ? <text className="st-rooms0-area" x={f(c[0])} y={f(c[1] + 0.95 * fs + 0.6 * fa)} fontSize={f(fa)} textAnchor="middle">{num(r.area, 1)} m²</text> : null}
               </>;
             })()}
           </g>

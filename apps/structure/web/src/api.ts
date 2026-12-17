@@ -17,7 +17,8 @@ export type CheckResult = {
   suggest?: Suggest; seconds: { encode: number; predict: number; all: number };
 };
 
-export class ApiError extends Error {}
+/** an answer that is not a result: the service's error code ("network" when it did not answer at all) and its English message */
+export class ApiError extends Error { constructor(public code: string, message: string) { super(message); } }
 
 /** POST /api/structure/check. `signal` stops a question a newer one replaced. */
 export async function check(building: CheckBuilding, walls: Wall[], suggest?: { add: number; remove: number }, signal?: AbortSignal): Promise<CheckResult> {
@@ -26,6 +27,6 @@ export async function check(building: CheckBuilding, walls: Wall[], suggest?: { 
     body: JSON.stringify({ client: "structure-page", building, walls, ...(suggest ? { suggest } : {}) }),
   });
   const body = await r.json().catch(() => null);
-  if (!r.ok) throw new ApiError(body?.error?.message ?? body?.message ?? `the service answered ${r.status}`);
+  if (!r.ok) throw new ApiError(body?.error?.code ?? "network", body?.error?.message ?? body?.message ?? `the service answered ${r.status}`);
   return body as CheckResult;
 }

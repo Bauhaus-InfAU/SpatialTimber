@@ -4,7 +4,8 @@
 // it), the colours of a measure on the plan and what they mean, and what the plan draws for each measure.
 import { useId, useMemo } from "react";
 import type { ReactNode } from "react";
-import { MEASURE_NONE, rampColour, roomGroup } from "./plan";
+import { MEASURE_NONE, rampColour, roomGroup, roomName, aptType } from "./plan";
+import { getLang, num, pct, say, texts, useLang, useTexts, withGerman } from "./lang";
 import type { RoomGroup } from "./plan";
 import { PlanPreview } from "./planDraw";
 import type { Pt } from "./planGeom";
@@ -32,7 +33,7 @@ export type InteriorMeasureDef = {
   format?: (v: number) => string;
 };
 
-const pc = (v: number) => `${Math.round(v * 100)} %`;
+const pc = (v: number) => pct(v);
 const n_ = (v: number | null, f: (x: number) => string) => (v === null ? "–" : f(v));
 /** Windows per 10 m² at which the Windows bar is full: one window for every 10 m² of floor. */
 const WIN_FULL = 1;
@@ -40,15 +41,29 @@ const WIN_FULL = 1;
  *  (`perf`), full is as good as it gets, longer is better on every line; the line under it ranks it in its type. The
  *  open kitchen is a choice, not a performance: on the plot only, not in the panel. */
 export const INTERIOR_MEASURES: InteriorMeasureDef[] = [
-  { id: "furn", domain: [0, 100], format: (v) => v.toFixed(0), perf: (r) => (r.furn === null ? null : r.furn / 100), label: "Furniture fits", better: "high", raw: (r) => r.furn, value: (r) => n_(r.furn, (v) => v.toFixed(1)), legend: ["Furniture score per room", "70", "100"] },
+  { id: "furn", domain: [0, 100], format: (v) => num(v), perf: (r) => (r.furn === null ? null : r.furn / 100), label: "Furniture fits", better: "high", raw: (r) => r.furn, value: (r) => n_(r.furn, (v) => num(v, 1)), legend: ["Furniture score per room", "70", "100"] },
   { id: "eff", domain: [0, 1], format: pc, perf: (r) => r.eff, label: "Efficiency", better: "high", raw: (r) => r.eff, value: (r) => n_(r.eff, pc), unit: () => "rooms, not hall" },
   { id: "day", domain: [0, 1], format: pc, perf: (r) => r.day, label: "Daylight", better: "high", raw: (r) => r.day, value: (r) => n_(r.day, pc), unit: () => "daylit", legend: ["Distance to a window", "0 m", "3.75 m"] },
-  { id: "win", domain: [0, 2], format: (v) => v.toFixed(2), perf: (r) => Math.min(1, r.win / WIN_FULL), label: "Windows", better: "high", raw: (r) => r.win, value: (r) => r.win.toFixed(2), unit: () => "per 10 m²", legend: ["Windows per room", "0", "3 or more"] },
-  { id: "walk", domain: [6, 0], format: (v) => String(Math.round(v)), perf: (r) => (r.walk === null ? null : Math.max(0, 1 - r.walk / 4)), label: "Walk-through rooms", better: "low", raw: (r) => r.walk, value: (r) => n_(r.walk, String), unit: (r) => (r.walk === 1 ? "room" : "rooms") },
+  { id: "win", domain: [0, 2], format: (v) => num(v, 2), perf: (r) => Math.min(1, r.win / WIN_FULL), label: "Windows", better: "high", raw: (r) => r.win, value: (r) => num(r.win, 2), unit: () => "per 10 m²", legend: ["Windows per room", "0", "3 or more"] },
+  { id: "walk", domain: [6, 0], format: (v) => num(v), perf: (r) => (r.walk === null ? null : Math.max(0, 1 - r.walk / 4)), label: "Walk-through rooms", better: "low", raw: (r) => r.walk, value: (r) => n_(r.walk, String), unit: (r) => (r.walk === 1 ? "room" : "rooms") },
   { id: "kitchen", label: "Open kitchen", better: null, raw: () => null, value: (r) => r.kitchen ?? "–" },
   { id: "wet", domain: [0, 1], format: pc, perf: (r) => r.wet, label: "Wet rooms on the facade", better: "high", raw: (r) => r.wet, value: (r) => (r.wet_n ? `${r.wet_fac} of ${r.wet_n}` : "–") },
-  { id: "shafts", domain: [6, 0], format: (v) => String(Math.round(v)), perf: (r) => (r.shafts === null ? null : Math.max(0, Math.min(1, (4 - r.shafts) / 3))), label: "Shafts", better: "low", raw: (r) => r.shafts, value: (r) => n_(r.shafts, String), unit: (r) => (r.shafts === 1 ? "shaft" : "shafts") },
+  { id: "shafts", domain: [6, 0], format: (v) => num(v), perf: (r) => (r.shafts === null ? null : Math.max(0, Math.min(1, (4 - r.shafts) / 3))), label: "Shafts", better: "low", raw: (r) => r.shafts, value: (r) => n_(r.shafts, String), unit: (r) => (r.shafts === 1 ? "shaft" : "shafts") },
 ];
+// their German (glossary): each field below reads German while German is on
+{
+  const de: Record<string, Partial<InteriorMeasureDef>> = {
+    furn: { label: "Möblierbarkeit", legend: ["Möblierbarkeit je Raum", "70", "100"] },
+    eff: { label: "Flächeneffizienz", unit: () => "Räume, nicht Flur" },
+    day: { label: "Belichtung", unit: () => "belichtet", legend: ["Abstand zum Fenster", "0 m", "3,75 m"] },
+    win: { label: "Fenster", unit: () => "je 10 m²", legend: ["Fenster je Raum", "0", "3 oder mehr"] },
+    walk: { label: "Durchgangszimmer", unit: () => "Zimmer" },
+    kitchen: { label: "Offene Küche", value: (r) => (r.kitchen === "open" ? "offen" : r.kitchen === "separate" ? "eigener Raum" : r.kitchen ?? "–") },
+    wet: { label: "Nassräume an der Außenwand", value: (r) => (r.wet_n ? `${r.wet_fac} von ${r.wet_n}` : "–") },
+    shafts: { label: "Schächte", unit: (r) => (r.shafts === 1 ? "Schacht" : "Schächte") },
+  };
+  for (const m of INTERIOR_MEASURES) if (de[m.id]) withGerman(m, de[m.id]);
+}
 
 /** How good `v` is among `pool` (0..1): the share of the pool it is better than. */
 export function betterShare(pool: number[], v: number | null, better: "high" | "low"): number | null {
@@ -97,12 +112,21 @@ export function measureFill(plan: InteriorPlan, m: InteriorMeasure | null, row?:
 
 /** The legend under the plan for a measure drawn with marks; null for the measures read by the ramp alone. */
 export function measureLegend(m: InteriorMeasure | null, around?: { m2: number; share: number } | null) {
-  const L: Partial<Record<InteriorMeasure, [MeasureMark, string][]>> = {
+  const de = getLang() === "de";
+  const L: Partial<Record<InteriorMeasure, [MeasureMark, string][]>> = de ? {
+    day: [["ramp", "Licht von den Fenstern: dunkel bis hell"], ["shade", "mehr als 3,75 m vom nächsten sichtbaren Fenster"], ["window", "Fenster"], ["faint", "kein Aufenthaltsraum"]],
+    walk: [["route", "der Weg vom Eingang"], ["through", "der Weg durch einen anderen Raum"], ["ring", "der durchquerte Raum"], ["entrance", "Eingang"]],
+    shafts: [["shaft", "Schacht"], ["pipe", "Leitung zum Schacht"]],
+    wet: [["good", "mit Außenwand"], ["hatch", "ohne Außenwand"]],
+    eff: [["route", around ? `Erschließung ${num(around.m2, 1)} m² · ${pct(around.share)} der Fläche` : "die Wege vom Eingang, 0,9 m breit"], ["hatch", "Flur"]],
+    kitchen: [["edge", "wo sich die Küche zum Wohnzimmer öffnet"]],
+    win: [["ramp", "Licht von jedem Fenster: dunkel 3 m im Raum bis hell am Fenster"], ["window", "Fenster"]],
+  } : {
     day: [["ramp", "light from the windows: dim to bright"], ["shade", "more than 3.75 m from a window it sees"], ["window", "window"], ["faint", "not a day room"]],
     walk: [["route", "the way from the entrance"], ["through", "the way through another room"], ["ring", "the room it crosses"], ["entrance", "entrance"]],
     shafts: [["shaft", "shaft"], ["pipe", "drain to its shaft"]],
     wet: [["good", "with an outside wall"], ["hatch", "without one"]],
-    eff: [["route", around ? `getting around ${around.m2.toFixed(1)} m² · ${Math.round(around.share * 100)} % of the floor` : "the ways from the entrance, 0.9 m wide"], ["hatch", "hall"]],
+    eff: [["route", around ? `getting around ${num(around.m2, 1)} m² · ${pct(around.share)} of the floor` : "the ways from the entrance, 0.9 m wide"], ["hatch", "hall"]],
     kitchen: [["edge", "where the kitchen opens to the living room"]],
     win: [["ramp", "light from each window: dim 3 m in to bright at the window"], ["window", "window"]],
   };
@@ -115,16 +139,17 @@ export function PlanLegend({ plan, measure, detail, highlight, onHighlight }: { 
   /** the room group pointed at (RoomWaffle, PlanDrawing): the other rooms' marks fade; pointing an entry reports its group */
   highlight?: RoomGroup | null; onHighlight?: (g: RoomGroup | null) => void }) {
   const m = INTERIOR_MEASURES.find((q) => q.id === measure);
+  const lang = useLang();
   const marks = measureLegend(measure, measure === "eff" && plan && detail ? gettingAround(plan, detail) : null);
   if (marks) return marks;
   if (m?.legend) return <RampLegend wide label={m.legend[0]} lo={m.legend[1]} hi={m.legend[2]} />;
   if (!plan) return null;
   const seen = new Map<RoomGroup, string>();
-  for (const r of plan.rooms) { const g = roomGroup(r.type); if (!seen.has(g)) seen.set(g, r.name); }
+  for (const r of plan.rooms) { const g = roomGroup(r.type); if (!seen.has(g)) seen.set(g, lang === "de" ? roomName(r.type, lang) : r.name); }
   return (
     <span className="st-ramp-legend st-ar-roomlegend" onMouseLeave={onHighlight ? () => onHighlight(null) : undefined}
       onMouseOver={onHighlight ? (e) => { const el = (e.target as Element).closest("span[data-group]"); onHighlight((el?.getAttribute("data-group") as RoomGroup | null) ?? null); } : undefined}>
-      <b>Rooms</b>
+      <b>{say("Rooms", "Räume", lang)}</b>
       {[...seen.entries()].map(([g, name]) => <span key={g} data-group={g}><svg width={10} height={10} aria-hidden="true"><rect className="st-plan-room" data-room={g} data-dim={highlight && highlight !== g ? "" : undefined} width={10} height={10} rx={2} /></svg>{name}</span>)}
     </span>
   );
@@ -152,7 +177,7 @@ export function MeasureOverlay({ plan, detail, measure, k }: { plan: InteriorPla
     return <g pointerEvents="none">{plan.rooms.filter((r) => !r.windows.length && !NO_WINDOW_OK.has(r.type)).map((r) => {
       const xs = r.polygon.map((p) => p[0]), ys = r.polygon.map((p) => p[1]);
       const c: Pt = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
-      return <PlanMeasurePill key={r.id} at={flipY([c[0], c[1] - 0.55])} text="no window" k={k} tone="good" />;
+      return <PlanMeasurePill key={r.id} at={flipY([c[0], c[1] - 0.55])} text={say("no window", "kein Fenster")} k={k} tone="good" />;
     })}</g>;
   }
   if (measure === "walk") {
@@ -352,12 +377,22 @@ export function WindowsUnder({ plan, k: _k }: { plan: InteriorPlan; k: number })
 export const WINDOWS_GROUND = rampMix(0);
 
 const NAME: Record<string, string> = { "Living room": "Living", Children: "Child", "Open kitchen": "Kitchen", Bathroom: "Bath", Corridor: "Hall" };
+/** the short names of the access tree in German */
+const NAME_DE: Record<string, string> = { "Living room": "Wohnen", Studio: "Wohnen", Bedroom: "Schlafen", Children: "Kind", "Open kitchen": "Küche", Kitchen: "Küche", Bathroom: "Bad", WC: "WC", Corridor: "Flur" };
 const ORDER = ["Corridor", "Living room", "Studio", "Open kitchen", "Kitchen", "Bedroom", "Children", "Bathroom", "WC"];
+
+const T = texts({
+  notMeasured: ["not measured", "nicht gemessen"],
+  better: [(p: string, type: string) => `better than ${p} of ${type}`, (p: string, type: string) => `besser als ${p} der ${/^\d+r$/.test(type) ? aptType(type, "de", true) + "en" : type}`],
+  thisDesign: ["this design", "dieser Entwurf"],
+  designs: [(type: string) => `${type} designs`, (type: string) => `Entwürfe ${aptType(type, "de")}`],
+});
 
 /** The access tree for the walk-through card: the entrance, then each room under the room it is entered from. */
 export function InteriorAccessTree({ plan, detail }: { plan: InteriorPlan; detail: InteriorMeasures }) {
   const ef = detail.walk.entered_from, hot = new Set(detail.walk.rooms), crossed = new Set(detail.walk.rooms.map((c) => ef[c]));
   const type = new Map(plan.rooms.map((r) => [r.id, r.type]));
+  const de = useLang() === "de";
   const kids = new Map<string, string[]>();
   for (const [c, p] of Object.entries(ef)) kids.set(p, [...(kids.get(p) ?? []), c]);
   const node = (id: string, seen = new Set<string>()): AccessNode => {
@@ -365,9 +400,9 @@ export function InteriorAccessTree({ plan, detail }: { plan: InteriorPlan; detai
     const t = type.get(id) ?? "";
     const ch = (kids.get(id) ?? []).filter((c) => !seen.has(c))
       .sort((a, b) => (ORDER.indexOf(type.get(a) ?? "") - ORDER.indexOf(type.get(b) ?? "")) || a.localeCompare(b));
-    return { label: NAME[t] ?? t, group: roomGroup(t), walk: hot.has(id), crossed: crossed.has(id), children: ch.map((c) => node(c, seen)) };
+    return { label: de ? NAME_DE[t] ?? roomName(t, "de") : NAME[t] ?? t, group: roomGroup(t), walk: hot.has(id), crossed: crossed.has(id), children: ch.map((c) => node(c, seen)) };
   };
-  const root: AccessNode = { label: "Entrance", group: "entrance", children: (kids.get("entrance") ?? []).map((c) => node(c)) };
+  const root: AccessNode = { label: de ? "Eingang" : "Entrance", group: "entrance", children: (kids.get("entrance") ?? []).map((c) => node(c)) };
   return <AccessGraph root={root} />;
 }
 
@@ -406,6 +441,7 @@ export function PerformancePanel({ row, rows, measure, onMeasure, onPreview, pla
   rangeOf?: (m: InteriorMeasure) => RangeSpec | undefined;
 }) {
   const same = rows.filter((r) => r.type === row.type);
+  const t = useTexts(T);
   return (
     <div className="st-ar-perf-list" data-pick={onMeasure ? "" : undefined}
       onMouseOver={(e) => { const c = (e.target as HTMLElement).closest("[data-measure]"); const id = c?.getAttribute("data-measure") as InteriorMeasure | null; onPreview?.(id ?? null); }}
@@ -414,14 +450,14 @@ export function PerformancePanel({ row, rows, measure, onMeasure, onPreview, pla
         const on = measure === m.id;
         const pool = same.map(m.raw).filter((x): x is number => x !== null);
         const rank = betterShare(pool, m.raw(row), m.better ?? "high"), s = m.perf?.(row) ?? null;
-        const compare = rank === null ? "not measured" : `better than ${Math.round(rank * 100)} % of ${row.type}`;
+        const compare = rank === null ? t.notMeasured : t.better(pct(rank), row.type);
         return (
           <div key={m.id} data-measure={m.id} className="st-ar-perf-item">
             <PerformanceCard look="row" label={m.label} value={m.value(row)} unit={m.unit?.(row)} share={s} compare={compare} selected={on}
               bar={rangeOf?.(m.id) || (onRange && m.domain) ? "range" : undefined}
               range={on ? rangeOf?.(m.id) ?? (onRange && m.domain ? { domain: m.domain, ramp: "measure", format: m.format, ticks: [m.domain[0], (m.domain[0] + m.domain[1]) / 2, m.domain[1]].map((v) => ({ v, label: m.format ? m.format(v) : undefined })),
-                marker: m.raw(row), markerLabel: "this design", value: range ?? null, onChange: onRange,
-                series: [{ label: `${row.type} designs`, values: pool, look: "area" }, ...(extra ? [{ look: "line" as const, ...extra }] : [])] } : undefined) : undefined}
+                marker: m.raw(row), markerLabel: t.thisDesign, value: range ?? null, onChange: onRange,
+                series: [{ label: t.designs(row.type), values: pool, look: "area" }, ...(extra ? [{ look: "line" as const, ...extra }] : [])] } : undefined) : undefined}
               onClick={onMeasure ? () => { onRange?.(null); onMeasure(on ? null : m.id); } : undefined} />
             {on && m.id === "walk" && plan && detail ? <div className="st-ar-graph"><InteriorAccessTree plan={plan} detail={detail} /></div> : null}
           </div>
