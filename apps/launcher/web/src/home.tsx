@@ -1,9 +1,12 @@
-// The home page's parts, without data fetching: the live page (App.tsx) and the proposal boards (mock/boards.tsx)
-// render the same components. Names and one-liners come from APPS in @spatialtimber/ui, never written here.
+// The home page's parts, without data fetching (the live page, App.tsx, fetches). Names and one-liners come from APPS
+// in @spatialtimber/ui, never written here; every other word is in texts.ts, in English and German.
 import { useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import { APPS, Glyph, Icon, PROJECT, Section } from "@spatialtimber/ui";
-import type { AppName } from "@spatialtimber/ui";
+import { APPS, Glyph, Icon, PROJECT, Section, appLine, useLang, useNumbers, useTexts, withLang } from "@spatialtimber/ui";
+import type { AppName, Texts } from "@spatialtimber/ui";
+import { T } from "./texts";
+
+type Words = Texts<typeof T>;
 
 /** What a visitor sees of a tool: ready to open, starting, loading its model (a model service), not running, or a problem. */
 export type ToolState = "ready" | "starting" | "loading" | "stopped" | "problem";
@@ -11,32 +14,34 @@ export type ToolState = "ready" | "starting" | "loading" | "stopped" | "problem"
 export type ToolView = { name: AppName; state: ToolState; url: string; progress?: number; note?: ReactNode; uses?: { name: AppName; state: ToolState }[] };
 
 /** The five tools in the order of the design, each with the step of the studio it stands for (proposal wording). */
-export const TOOL_ORDER: { name: AppName; step: string }[] = [
-  { name: "mix", step: "Floor" },
-  { name: "archive", step: "Apartments, from the pool" },
-  { name: "layout", step: "Apartments, generated" },
-  { name: "furnisher", step: "Furniture" },
-  { name: "structure", step: "Structure" },
+export const TOOL_ORDER: { name: AppName; step: "stepMix" | "stepArchive" | "stepLayout" | "stepFurnisher" | "stepStructure" }[] = [
+  { name: "mix", step: "stepMix" },
+  { name: "archive", step: "stepArchive" },
+  { name: "layout", step: "stepLayout" },
+  { name: "furnisher", step: "stepFurnisher" },
+  { name: "structure", step: "stepStructure" },
 ];
 
-const STATE_TEXT: Record<ToolState, string> = { ready: "Open", starting: "Starting", loading: "Loading the model", stopped: "Not running", problem: "Not available" };
-const USE_TEXT: Record<ToolState, string> = { ready: "ready", starting: "starting", loading: "loading", stopped: "not running", problem: "not available" };
+const stateText = (t: Words): Record<ToolState, string> => ({ ready: t.tileOpen, starting: t.tileStarting, loading: t.tileLoading, stopped: t.tileStopped, problem: t.tileProblem });
+const useText = (t: Words): Record<ToolState, string> => ({ ready: "", starting: t.useStarting, loading: t.useLoading, stopped: t.useStopped, problem: t.useProblem });
 
 /** The model services a tool calls, in one quiet line: a visitor sees why a tool waits for another. */
 function Uses({ uses }: { uses: { name: AppName; state: ToolState }[] }) {
+  const t = useTexts(T), words = useText(t);
   return (
     <span className="lh-uses">
-      <span>Uses</span>
-      {uses.map((u) => <span key={u.name} className="lh-use" data-state={u.state}><i />{APPS[u.name].title}{u.state === "ready" ? null : <em> · {USE_TEXT[u.state]}</em>}</span>)}
+      <span>{t.uses}</span>
+      {uses.map((u) => <span key={u.name} className="lh-use" data-state={u.state}><i />{APPS[u.name].title}{u.state === "ready" ? null : <em> · {words[u.state]}</em>}</span>)}
     </span>
   );
 }
 
 function StateLine({ tool }: { tool: ToolView }) {
-  if (tool.state === "ready") return <span className="lh-state" data-state="ready">{STATE_TEXT.ready}<Icon name="next" /></span>;
+  const words = stateText(useTexts(T));
+  if (tool.state === "ready") return <span className="lh-state" data-state="ready">{words.ready}<Icon name="next" /></span>;
   return (
     <span className="lh-state" data-state={tool.state}>
-      <span>{STATE_TEXT[tool.state]}{tool.note ? <em> · {tool.note}</em> : null}</span>
+      <span>{words[tool.state]}{tool.note ? <em> · {tool.note}</em> : null}</span>
       {tool.state === "starting" || tool.state === "loading" ? <span className="lh-bar" data-unknown={tool.progress === undefined ? "" : undefined}><i style={tool.progress === undefined ? undefined : { width: `${Math.round(tool.progress * 100)}%` }} /></span> : null}
     </span>
   );
@@ -45,7 +50,7 @@ function StateLine({ tool }: { tool: ToolView }) {
 /** One tool: the whole tile opens it when it is ready; a tool that is not running starts on a click (`onStart`: the
  *  apps start one by one, each on its own click); otherwise it shows what is happening. */
 export function ToolTile({ tool, step, size = "tool", hover = false, onStart }: { tool: ToolView; step?: string; size?: "tool" | "hero"; hover?: boolean; onStart?: (n: AppName) => void }) {
-  const a = APPS[tool.name];
+  const a = APPS[tool.name], t = useTexts(T), lang = useLang();
   const startable = !!onStart && (tool.state === "stopped" || tool.state === "problem");
   // The glyph plays its loop only while the pointer is on the tile or it has the focus: both
   // versions are in the page and CSS shows one (home.css, .lh-glyph); `hover` shows the moving one on the boards.
@@ -55,15 +60,15 @@ export function ToolTile({ tool, step, size = "tool", hover = false, onStart }: 
       <span className="lh-tile-text">
         {step ? <span className="lh-step">{step}</span> : null}
         <span className="lh-name">{a.title}</span>
-        <span className="lh-line">{a.line}</span>
+        <span className="lh-line">{appLine(tool.name, lang)}</span>
         {tool.uses && tool.uses.length ? <Uses uses={tool.uses} /> : null}
       </span>
-      {startable ? <span className="lh-state" data-state="startable">{tool.state === "problem" ? "Not available · start again" : "Start"}<Icon name="play" /></span> : <StateLine tool={tool} />}
+      {startable ? <span className="lh-state" data-state="startable">{tool.state === "problem" ? t.tileStartAgain : t.tileStart}<Icon name="play" /></span> : <StateLine tool={tool} />}
     </>
   );
   const cls = "lh-tile" + (size === "hero" ? " lh-tile--hero" : "");
-  // A ready tool opens in a new tab, so the home page stays open behind it.
-  if (tool.state === "ready") return <a className={cls} data-state="ready" data-hover={hover ? "" : undefined} href={tool.url} target="_blank" rel="noopener">{body}</a>;
+  // A ready tool opens in a new tab, so the home page stays open behind it; the link carries the language (?lang=).
+  if (tool.state === "ready") return <a className={cls} data-state="ready" data-hover={hover ? "" : undefined} href={withLang(tool.url, lang)} target="_blank" rel="noopener">{body}</a>;
   if (startable) return <button type="button" className={cls} data-state={tool.state} data-startable="" onClick={() => onStart!(tool.name)}>{body}</button>;
   return <div className={cls} data-state={tool.state}>{body}</div>;
 }
@@ -92,27 +97,29 @@ function Page({ children }: { children: ReactNode }) {
 
 /** The project in a few lines: the facts of PROJECT, nothing else. */
 export function Intro() {
+  const t = useTexts(T), de = useLang() === "de";
   return (
     <header className="lh-intro">
       <div>
-        <span className="st-label st-label--dot">Zukunft Bau research project · {PROJECT.duration}</span>
-        <h1>{PROJECT.title}</h1>
+        <span className="st-label st-label--dot">{t.research(de ? PROJECT.durationDe : PROJECT.duration)}</span>
+        <h1>{de ? PROJECT.titleDe : PROJECT.title}</h1>
       </div>
-      <p>{PROJECT.line}</p>
+      <p>{appLine("home", de ? "de" : "en")}</p>
     </header>
   );
 }
 
 /** Layout A (proposed): the studio first and large, the five tools below it in the order of the design. */
 export function HomePath({ tools, hover, onStart }: { tools: ToolView[]; hover?: AppName; onStart?: (n: AppName) => void }) {
-  const by = (n: AppName) => tools.find((t) => t.name === n)!;
+  const by = (n: AppName) => tools.find((x) => x.name === n)!;
+  const t = useTexts(T);
   return (
     <Page>
       <Intro />
       <ToolTile tool={by("studio")} size="hero" hover={hover === "studio"} onStart={onStart} />
-      <div className="lh-row-head"><span className="st-label">The tools inside the studio, each on its own</span><span className="lh-rule" /></div>
+      <div className="lh-row-head"><span className="st-label">{t.toolsHead}</span><span className="lh-rule" /></div>
       <div className="lh-tools">
-        {TOOL_ORDER.map((t) => <ToolTile key={t.name} tool={by(t.name)} step={t.step} hover={hover === t.name} onStart={onStart} />)}
+        {TOOL_ORDER.map((o) => <ToolTile key={o.name} tool={by(o.name)} step={t[o.step]} hover={hover === o.name} onStart={onStart} />)}
       </div>
     </Page>
   );
@@ -148,33 +155,35 @@ export type PanelApp = {
 export type Computer = {
   cards: Card[] | null; cpu_pct: number | null; ram_used_gb: number; ram_total_gb: number;
   disk: { free_gb: number; total_gb: number; drive: string } | null;
-  network: "offline" | "online"; network_note?: string; public_access: boolean;
+  network: "offline" | "online"; network_note?: string; network_note_code?: string | null; public_access: boolean;
 };
-/** A stop or restart that waits for the operator's word, shown under that server, not in a browser dialog. */
-export type Warn = { name: AppName; action: "stop" | "restart"; text: ReactNode };
+/** A stop or restart that waits for the operator's word, shown under that server, not in a browser dialog: who uses it,
+ *  and whether its own script stops it. The words are made when it is shown, in the language then. */
+export type Warn = { name: AppName; action: "stop" | "restart"; usedBy: AppName[]; byScript: boolean };
 /** What the panel's buttons do; left out on a board. */
 export type PanelActions = {
   toggle: (n: AppName) => void; act: (n: AppName, what: "start" | "stop" | "restart") => void; log: (n: AppName) => void;
   startAll: () => void; confirm: () => void; cancel: () => void; setupCheck: () => void;
 };
 
-export const SERVICE_NAME: Partial<Record<AppName, string>> = { layout: "Layout model", structure: "Structure model" };
-const panelTitle = (n: AppName) => SERVICE_NAME[n] ?? APPS[n].title;
-const ROW_TEXT: Record<PanelApp["state"], string> = { ready: "Running", starting: "Starting", loading: "Loading the model", stopped: "Not running", problem: "Not available", ended: "Stopped unexpectedly" };
+/** The two model services by the name the panel gives them (their pages keep the tools' names). */
+export const SERVICES: Partial<Record<AppName, "serviceLayout" | "serviceStructure">> = { layout: "serviceLayout", structure: "serviceStructure" };
+export const panelTitle = (n: AppName, t: Words) => { const k = SERVICES[n]; return k ? t[k] : APPS[n].title; };
+const rowText = (t: Words): Record<PanelApp["state"], string> => ({ ready: t.rowReady, starting: t.tileStarting, loading: t.tileLoading, stopped: t.tileStopped, problem: t.tileProblem, ended: t.rowEnded });
 
 /** The confirmation text for a stop or restart (who uses it; a stop by the app's own script). */
-export function warnText(n: AppName, usedBy: AppName[], byScript: boolean, action: "stop" | "restart"): ReactNode {
+function warnText(w: Warn, t: Words, list: (x: string[]) => string): string {
   const parts: string[] = [];
-  if (usedBy.length) parts.push(`${usedBy.map((u) => APPS[u].title).join(" and ")} ${usedBy.length > 1 ? "use" : "uses"} it and will show "not available" until it runs again${n === "layout" ? " (loading the model again takes about a minute)" : ""}.`);
-  if (byScript) parts.push(`It was started by its own script; this runs its stop script${action === "restart" ? " and then its start script" : ""}.`);
+  if (w.usedBy.length) parts.push(t.warnUsers(list(w.usedBy.map((u) => APPS[u].title)), w.usedBy.length > 1, w.name === "layout"));
+  if (w.byScript) parts.push(t.warnScript(w.action === "restart"));
   return parts.join(" ");
 }
 
-function rowLine(a: PanelApp): ReactNode {
+function rowLine(a: PanelApp, t: Words): ReactNode {
   if (a.activity) return a.activity.text;
   if (a.note) return a.note;
-  if (a.state === "ready" && a.owner === "elsewhere") return "Running, started elsewhere";
-  return ROW_TEXT[a.state];
+  if (a.state === "ready" && a.owner === "elsewhere") return t.rowElsewhere;
+  return rowText(t)[a.state];
 }
 
 function can(a: PanelApp) {
@@ -187,12 +196,13 @@ function can(a: PanelApp) {
 }
 
 function Row({ a, open, warn, on }: { a: PanelApp; open: boolean; warn?: Warn; on?: PanelActions }) {
+  const t = useTexts(T), { pct } = useNumbers();
   return (
     <li data-state={a.state} data-open={open ? "" : undefined}>
       <button className="lh-row" aria-expanded={open} onClick={on ? () => on.toggle(a.name) : undefined}>
         <span className="lh-dot" />
-        <span className="lh-m-name">{panelTitle(a.name)}<em>{rowLine(a)}</em></span>
-        {a.activity?.progress !== undefined ? <span className="lh-row-pct">{Math.round(a.activity.progress * 100)} %</span> : null}
+        <span className="lh-m-name">{panelTitle(a.name, t)}<em>{rowLine(a, t)}</em></span>
+        {a.activity?.progress !== undefined ? <span className="lh-row-pct">{pct(a.activity.progress)}</span> : null}
         <Icon name="chevron" />
       </button>
       {open ? <Detail a={a} warn={warn?.name === a.name ? warn : undefined} on={on} /> : null}
@@ -202,42 +212,45 @@ function Row({ a, open, warn, on }: { a: PanelApp; open: boolean; warn?: Warn; o
 
 /** The selected server: what it is doing, what it uses or serves, its workers, and what the operator can do with it. */
 function Detail({ a, warn, on }: { a: PanelApp; warn?: Warn; on?: PanelActions }) {
+  const t = useTexts(T), { list } = useNumbers();
+  const model = { loading: t.modelLoading, ready: t.modelReady, failed: t.modelFailed };
   const facts: [string, ReactNode][] = [];
-  if (SERVICE_NAME[a.name]) facts.push(["Page", APPS[a.name].title]);
-  if (a.model) facts.push(["Model", <>{a.model}{a.modelNote ? <> · {a.modelNote}</> : null}</>]);
-  if (a.usedBy?.length) facts.push(["Used by", a.usedBy.map((n) => APPS[n].title).join(", ")]);
-  if (a.uses?.length) facts.push(["Uses", a.uses.map(panelTitle).join(", ")]);
-  if (a.activity?.queue !== undefined) facts.push(["Queue", a.activity.queue]);
-  if (a.workers?.length) facts.push(["Workers", a.workers.map((w) => `${w.name} ${w.state}`).join(" · ")]);
-  if (a.since) facts.push(["Running since", a.since]);
-  if (a.owner) facts.push(["Started", a.owner === "here" ? "from this page" : a.owner === "script" ? "by its start script" : "elsewhere (a session or a script)"]);
+  if (SERVICES[a.name]) facts.push([t.factPage, APPS[a.name].title]);
+  if (a.model) facts.push([t.factModel, <>{model[a.model]}{a.modelNote ? <> · {a.modelNote}</> : null}</>]);
+  if (a.usedBy?.length) facts.push([t.factUsedBy, a.usedBy.map((n) => APPS[n].title).join(", ")]);
+  if (a.uses?.length) facts.push([t.factUses, a.uses.map((n) => panelTitle(n, t)).join(", ")]);
+  if (a.activity?.queue !== undefined) facts.push([t.factQueue, a.activity.queue]);
+  // a worker's name and state come from the tool's health as they are
+  if (a.workers?.length) facts.push([t.factWorkers, a.workers.map((w) => `${w.name} ${w.state}`).join(" · ")]);
+  if (a.since) facts.push([t.factSince, a.since]);
+  if (a.owner) facts.push([t.factStarted, a.owner === "here" ? t.ownerHere : a.owner === "script" ? t.ownerScript : t.ownerElsewhere]);
   const c = can(a), busy = !!a.busy || !!warn;
   const act = (what: "start" | "stop" | "restart") => (on ? () => on.act(a.name, what) : undefined);
   return (
     <div className="lh-detail">
       {a.activity ? (
         <div className="lh-activity">
-          <span>{a.activity.text}{a.activity.since ? <em> · since {a.activity.since}</em> : null}</span>
+          <span>{a.activity.text}{a.activity.since ? <em> · {t.since(a.activity.since)}</em> : null}</span>
           <span className="lh-bar" data-unknown={a.activity.progress === undefined ? "" : undefined}><i style={a.activity.progress === undefined ? undefined : { width: `${Math.round(a.activity.progress * 100)}%` }} /></span>
         </div>
       ) : null}
       {facts.length ? <dl className="lh-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl> : null}
       <div className="lh-actions">
-        {c.start ? <button className="st-btn st-btn--primary st-btn--sm" disabled={busy} onClick={act("start")}><Icon name="play" />Start</button> : null}
-        {c.restart ? <button className={"st-btn st-btn--sm " + (a.state === "ended" ? "st-btn--primary" : "st-btn--secondary")} disabled={busy} onClick={act("restart")}><Icon name="refresh" />Restart</button> : null}
-        {c.stop ? <button className="st-btn st-btn--ghost st-btn--sm" disabled={busy} onClick={act("stop")}>Stop</button> : null}
-        {!c.start && !c.restart && !c.stop && a.owner === "elsewhere" ? <span className="lh-m-quiet">Started elsewhere: stop it where it was started.</span> : null}
+        {c.start ? <button className="st-btn st-btn--primary st-btn--sm" disabled={busy} onClick={act("start")}><Icon name="play" />{t.start}</button> : null}
+        {c.restart ? <button className={"st-btn st-btn--sm " + (a.state === "ended" ? "st-btn--primary" : "st-btn--secondary")} disabled={busy} onClick={act("restart")}><Icon name="refresh" />{t.restart}</button> : null}
+        {c.stop ? <button className="st-btn st-btn--ghost st-btn--sm" disabled={busy} onClick={act("stop")}>{t.stop}</button> : null}
+        {!c.start && !c.restart && !c.stop && a.owner === "elsewhere" ? <span className="lh-m-quiet">{t.elsewhereQuiet}</span> : null}
         {!c.start && !c.restart && !c.stop && a.note ? <span className="lh-m-quiet">{a.note}</span> : null}
         <span style={{ flex: 1 }} />
-        <button className="st-btn st-btn--ghost st-btn--sm" onClick={on ? () => on.log(a.name) : undefined}>Show log</button>
+        <button className="st-btn st-btn--ghost st-btn--sm" onClick={on ? () => on.log(a.name) : undefined}>{t.showLog}</button>
       </div>
       {warn ? (
         <div className="lh-warn" role="alert">
-          <b>{warn.action === "stop" ? "Stop" : "Restart"} the {panelTitle(warn.name)}?</b>
-          <span>{warn.text}</span>
+          <b>{warn.action === "stop" ? t.confirmStop(panelTitle(warn.name, t)) : t.confirmRestart(panelTitle(warn.name, t))}</b>
+          <span>{warnText(warn, t, list)}</span>
           <span className="lh-actions">
-            <button className="st-btn st-btn--primary st-btn--sm" onClick={on?.confirm}>{warn.action === "stop" ? "Stop anyway" : "Restart anyway"}</button>
-            <button className="st-btn st-btn--ghost st-btn--sm" onClick={on?.cancel}>Keep it running</button>
+            <button className="st-btn st-btn--primary st-btn--sm" onClick={on?.confirm}>{warn.action === "stop" ? t.stopAnyway : t.restartAnyway}</button>
+            <button className="st-btn st-btn--ghost st-btn--sm" onClick={on?.cancel}>{t.keepRunning}</button>
           </span>
         </div>
       ) : null}
@@ -260,37 +273,38 @@ export function ControlPanel({ apps, computer, open, starting, warn, check, on }
   apps: PanelApp[]; computer: Computer | null; open?: AppName | null; starting?: boolean; warn?: Warn | null;
   check?: { running: boolean; ok?: boolean; summary?: string } | null; on?: PanelActions;
 }) {
-  const services = apps.filter((a) => SERVICE_NAME[a.name]);
-  const others = apps.filter((a) => !SERVICE_NAME[a.name]);
+  const t = useTexts(T), { num, pct, list } = useNumbers();
+  const services = apps.filter((a) => SERVICES[a.name]);
+  const others = apps.filter((a) => !SERVICES[a.name]);
   const ready = apps.filter((a) => a.state === "ready").length;
   const c = computer, card = c?.cards?.[0];
-  const holding = services.filter((s) => s.model === "ready" || s.model === "loading").map((s) => SERVICE_NAME[s.name]).join(" and ");
+  const holding = list(services.filter((s) => s.model === "ready" || s.model === "loading").map((s) => panelTitle(s.name, t)));
   const row = (a: PanelApp) => <Row key={a.name} a={a} open={open === a.name} warn={warn ?? undefined} on={on} />;
   return (
     <>
-      <Section title="Start" tag={`${ready} of ${apps.length} running`}>
+      <Section title={t.secStart} tag={t.running(ready, apps.length)}>
         <div className="lh-actions lh-actions--top">
-          <button className="st-btn st-btn--primary" disabled={starting} onClick={on?.startAll}><Icon name="play" />{starting ? "Starting all" : "Start all"}</button>
+          <button className="st-btn st-btn--primary" disabled={starting} onClick={on?.startAll}><Icon name="play" />{starting ? t.startingAll : t.startAll}</button>
         </div>
-        <span className="lh-m-quiet">The model services start with this page. Start all starts every app that is not running; a tile that is not running starts on a click. Nothing restarts by itself.</span>
+        <span className="lh-m-quiet">{t.startNote}</span>
       </Section>
-      <Section title="Model services"><ul className="lh-machine">{services.map(row)}</ul></Section>
-      <Section title="Apps"><ul className="lh-machine">{others.map(row)}</ul></Section>
-      <Section title="Computer">
+      <Section title={t.secServices}><ul className="lh-machine">{services.map(row)}</ul></Section>
+      <Section title={t.secApps}><ul className="lh-machine">{others.map(row)}</ul></Section>
+      <Section title={t.secComputer}>
         {c ? (
           <div className="lh-meters">
-            {card ? <Meter label="Graphics card" value={`${(card.used_mib / 1024).toFixed(1)} of ${(card.total_mib / 1024).toFixed(1)} GB · ${card.util_pct} % busy`} share={card.used_mib / card.total_mib} /> : <Meter label="Graphics card" value="not found" />}
-            {holding ? <span className="lh-m-quiet">Holding a model: {holding}</span> : null}
-            {c.cpu_pct !== null ? <Meter label="Processor" value={`${c.cpu_pct} %`} share={c.cpu_pct / 100} /> : null}
-            <Meter label="Memory" value={`${c.ram_used_gb.toFixed(1)} of ${c.ram_total_gb.toFixed(1)} GB`} share={c.ram_used_gb / c.ram_total_gb} />
-            {c.disk ? <Meter label={`Disk ${c.disk.drive}`} value={`${Math.round(c.disk.free_gb)} GB free${c.disk.free_gb < 20 ? ": below 20 GB" : ""}`} share={1 - c.disk.free_gb / c.disk.total_gb} warn={c.disk.free_gb < 20} /> : null}
-            <Meter label="Network" value={c.network === "offline" ? "Offline" : `Online${c.network_note ? ` · ${c.network_note}` : ""}`} />
-            <Meter label="Public access" value={c.public_access ? "On: the machine answers from outside" : "Off"} warn={c.public_access} />
+            {card ? <Meter label={t.gpu} value={t.gpuValue(num(card.used_mib / 1024, 1), num(card.total_mib / 1024, 1), pct(card.util_pct / 100))} share={card.used_mib / card.total_mib} /> : <Meter label={t.gpu} value={t.notFound} />}
+            {holding ? <span className="lh-m-quiet">{t.holding(holding)}</span> : null}
+            {c.cpu_pct !== null ? <Meter label={t.cpu} value={pct(c.cpu_pct / 100)} share={c.cpu_pct / 100} /> : null}
+            <Meter label={t.memory} value={t.gbOf(num(c.ram_used_gb, 1), num(c.ram_total_gb, 1))} share={c.ram_used_gb / c.ram_total_gb} />
+            {c.disk ? <Meter label={t.disk(c.disk.drive)} value={t.diskFree(num(c.disk.free_gb), c.disk.free_gb < 20)} share={1 - c.disk.free_gb / c.disk.total_gb} warn={c.disk.free_gb < 20} /> : null}
+            <Meter label={t.network} value={c.network === "offline" ? t.offline : `${t.online}${c.network_note ? ` · ${c.network_note}` : ""}`} />
+            <Meter label={t.publicAccess} value={c.public_access ? t.publicOn : t.publicOff} warn={c.public_access} />
           </div>
-        ) : <span className="lh-m-quiet">Measuring ...</span>}
+        ) : <span className="lh-m-quiet">{t.measuring}</span>}
         <div className="lh-actions">
-          <button className="st-btn st-btn--ghost st-btn--sm" disabled={check?.running} onClick={on?.setupCheck}>{check?.running ? "Checking ..." : "Run the setup check"}</button>
-          {check && !check.running && check.summary ? <span className="lh-m-quiet" data-warn={check.ok === false ? "" : undefined}>{check.summary}</span> : null}
+          <button className="st-btn st-btn--ghost st-btn--sm" disabled={check?.running} onClick={on?.setupCheck}>{check?.running ? t.checking : t.runCheck}</button>
+          {check && !check.running && check.summary ? <span className="lh-m-quiet" data-warn={check.ok === false ? "" : undefined}>{t.checkSummary(check.summary)}</span> : null}
         </div>
       </Section>
     </>
@@ -299,5 +313,6 @@ export function ControlPanel({ apps, computer, open, starting, warn, check, on }
 
 /** The log of the selected server, last lines only, in the bottom panel; opened by the operator's click, never by itself. */
 export function LogView({ lines, file }: { lines: string[]; file?: string | null }) {
-  return <pre className="lh-log">{lines.length ? lines.join("\n") : file === null ? "No log for this server yet." : ""}</pre>;
+  const t = useTexts(T);
+  return <pre className="lh-log">{lines.length ? lines.join("\n") : file === null ? t.noLog : ""}</pre>;
 }

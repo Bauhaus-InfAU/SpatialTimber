@@ -6,7 +6,7 @@ import { join, dirname } from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import http from "node:http";
-import { createServer, readApps, probe, portBusy, serviceNames, Launcher } from "./server.mjs";
+import { createServer, readApps, probe, portBusy, serviceNames, Launcher, TEXT, say } from "./server.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PORT = 18760;
@@ -122,7 +122,8 @@ test("starting, stopping and restarting on a throwaway hub", async (t) => {
   await t.test("an app with no start command is not started", async () => {
     const r = await L.start(readApps(hub).find((a) => a.name === "nostart"));
     assert.equal(r.ok, false);
-    assert.equal(r.code, 409);
+    assert.equal(r.status, 409);
+    assert.equal(r.code, "no_start_command");
   });
 
   await t.test("a port that something else holds is not started on", async () => {
@@ -211,4 +212,20 @@ test("a second launcher on a taken port leaves without starting anything", async
     assert.equal(code, 0);
     assert.match(out, /already runs/);
   } finally { blocker.close(); }
+});
+
+test("the server's sentences: every code has German, the English stays as it was, the page can read both", async () => {
+  assert.deepEqual(Object.keys(TEXT.en).filter((k) => !(k in TEXT.de)), []);
+  assert.deepEqual(Object.keys(TEXT.de).filter((k) => !(k in TEXT.en)), []);
+  for (const [k, de] of Object.entries(TEXT.de)) assert.deepEqual(de.match(/\{\w+\}/g)?.sort() ?? [], TEXT.en[k].match(/\{\w+\}/g)?.sort() ?? [], k);
+  assert.equal(say("port_busy", { port: 8765, app: "Design Studio" }), "Something already answers on port 8765, so Design Studio is not started a second time.");
+  assert.equal(say("please_confirm"), "Please confirm.");
+  const server = createServer(18762);
+  await new Promise((ok) => server.listen(18762, "127.0.0.1", ok));
+  try {
+    assert.deepEqual(await (await fetch("http://127.0.0.1:18762/api/text")).json(), TEXT);
+    const r = await fetch("http://127.0.0.1:18762/api/nothing");
+    assert.equal(r.status, 404);
+    assert.deepEqual(await r.json(), { ok: false, status: 404, error: "Not found", code: "not_found", params: {} });
+  } finally { server.close(); }
 });

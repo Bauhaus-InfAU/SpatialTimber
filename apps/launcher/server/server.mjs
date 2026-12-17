@@ -33,6 +33,12 @@ const HOST = "127.0.0.1";
 const MODEL_SERVICES = ["layout", "structure"];
 const ORDER = ["studio", "archive", "mix", "layout", "furnisher", "structure"];
 const WIN = process.platform === "win32";
+// The sentences this server sends: the English as ever (`error`, `note`, `network_note`) and beside it a `code` with raw
+// `params`. The page says them in German from text/de.json, which it reads from GET /api/text (ui's serverText,
+// APP_RULES 32). `status` in a result is the HTTP status.
+export const TEXT = { en: JSON.parse(readFileSync(join(HERE, "text", "en.json"), "utf8")), de: JSON.parse(readFileSync(join(HERE, "text", "de.json"), "utf8")) };
+export function say(code, params = {}) { return TEXT.en[code].replace(/\{(\w+)\}/g, (all, k) => (k in params ? String(params[k]) : all)); }
+const fail = (status, code, params = {}, extra = {}) => ({ ok: false, status, ...extra, error: say(code, params), code, params });
 
 /** Every app of the ensemble, from apps/<name>/app.json, in the order of docs/APP_CONTRACT.md. */
 export function readApps(hub = HUB) {
@@ -52,7 +58,7 @@ export function readApps(hub = HUB) {
         start: cmd(a.start), stop: cmd(a.stop), log: log && log.startsWith(hub + sep) ? log : null,
       });
     } catch (e) {
-      apps.push({ name, title: name, description: "", port: 0, health: "", needs_gpu: false, note: "", uses: [], start: null, stop: null, log: null, error: `app.json unreadable: ${e.message}` });
+      apps.push({ name, title: name, description: "", port: 0, health: "", needs_gpu: false, note: "", uses: [], start: null, stop: null, log: null, error: say("app_json_unreadable", { message: e.message }), error_code: "app_json_unreadable", error_params: { message: e.message } });
     }
   }
   const rank = (n) => { const i = ORDER.indexOf(n); return i < 0 ? ORDER.length : i; };
@@ -174,8 +180,8 @@ export class Launcher {
     const own = this.started.get(a.name);
     if (own && alive(own.pid)) return { ok: true, already: true };
     if ((await probe(a.health)).up) return { ok: true, already: true };
-    if (await portBusy(a.port)) return { ok: false, code: 409, error: `Something already answers on port ${a.port}, so ${a.title} is not started a second time.` };
-    if (!a.start) return { ok: false, code: 409, error: `${a.title} has no start command yet.` };
+    if (await portBusy(a.port)) return fail(409, "port_busy", { port: a.port, app: a.title });
+    if (!a.start) return fail(409, "no_start_command", { app: a.title });
     mkdirSync(this.logs, { recursive: true });
     const log = join(this.logs, `${a.name}.log`);
     const out = openSync(log, "a");
@@ -236,7 +242,7 @@ export class Launcher {
   async #stopPlan(a, apps, states) {
     const own = this.started.get(a.name);
     const up = states.get(a.name)?.up;
-    if (!own && !(a.stop && up)) return { ok: false, code: 409, error: `${a.title} was not started from here, so it is not stopped from here.` };
+    if (!own && !(a.stop && up)) return fail(409, "not_started_here", { app: a.title });
     const users = apps.filter((x) => x.uses.includes(a.name) && states.get(x.name)?.up).map((x) => x.name);
     return { ok: true, own, users, script: !own };
   }
@@ -251,10 +257,10 @@ export class Launcher {
   async stop(name, { confirm = false } = {}) {
     const apps = this.apps();
     const a = apps.find((x) => x.name === name);
-    if (!a) return { ok: false, code: 404, error: "No such app." };
+    if (!a) return fail(404, "no_such_app");
     const plan = await this.#stopPlan(a, apps, await this.#states(apps));
     if (!plan.ok) return plan;
-    if (!confirm && (plan.users.length || plan.script)) return { ok: false, code: 409, needs_confirm: true, used_by: plan.users, by_script: plan.script, error: "Please confirm." };
+    if (!confirm && (plan.users.length || plan.script)) return fail(409, "please_confirm", {}, { needs_confirm: true, used_by: plan.users, by_script: plan.script });
     this.stopping.add(name);
     try {
       if (plan.own) {
@@ -268,7 +274,7 @@ export class Launcher {
         this.persist();
       } else {
         const r = await run(a.stop.command, [], { cwd: a.stop.cwd, shell: true, timeout: 120000 });
-        if (r.err && !(await this.#gone(a, 1000))) return { ok: false, code: 500, error: `The stop command of ${a.title} failed: ${(r.stderr || r.stdout || String(r.err.message)).trim().split(/\r?\n/).slice(-3).join(" ")}` };
+        if (r.err && !(await this.#gone(a, 1000))) return fail(500, "stop_failed", { app: a.title, output: (r.stderr || r.stdout || String(r.err.message)).trim().split(/\r?\n/).slice(-3).join(" ") });
       }
       this.ended.delete(name);
       await this.#gone(a, 15000);
@@ -286,8 +292,8 @@ export class Launcher {
   async restart(name, { confirm = false } = {}) {
     const apps = this.apps();
     const a = apps.find((x) => x.name === name);
-    if (!a) return { ok: false, code: 404, error: "No such app." };
-    if (!a.start) return { ok: false, code: 409, error: `${a.title} has no start command yet.` };
+    if (!a) return fail(404, "no_such_app");
+    if (!a.start) return fail(409, "no_start_command", { app: a.title });
     const states = await this.#states(apps);
     if (states.get(name)?.up || this.started.has(name)) {
       const s = await this.stop(name, { confirm });
@@ -323,7 +329,8 @@ export class Launcher {
         uses: a.uses, used_by: apps.filter((x) => x.uses.includes(a.name)).map((x) => x.name),
         model, activity: health?.activity ?? null, workers: Array.isArray(health?.workers) ? health.workers : null,
         since: own ? own.startedAt : null, ended_at: this.ended.get(a.name)?.at ?? null,
-        engine: health?.engine ?? null, note: a.start ? "" : "No start command yet", error: a.error ?? null,
+        engine: health?.engine ?? null, note: a.start ? "" : say("note_no_start_command"), note_code: a.start ? null : "note_no_start_command", error: a.error ?? null,
+        error_code: a.error_code ?? null, error_params: a.error_params ?? null,
         has_log: !!this.logOf(a),
       };
     });
@@ -347,7 +354,7 @@ export class Launcher {
     const tailscale = ifs.some(([n]) => /tailscale/i.test(n));
     return {
       cards, cpu_pct: cpu, ram_used_gb: (os.totalmem() - os.freemem()) / 2 ** 30, ram_total_gb: os.totalmem() / 2 ** 30, disk,
-      network: ifs.length ? "online" : "offline", network_note: tailscale ? "Tailscale running" : "", public_access: /caddy\.exe/i.test(caddy.stdout),
+      network: ifs.length ? "online" : "offline", network_note: tailscale ? say("network_tailscale") : "", network_note_code: tailscale ? "network_tailscale" : null, public_access: /caddy\.exe/i.test(caddy.stdout),
     };
   }
 
@@ -412,7 +419,7 @@ function readBody(req, max = 4096) {
   });
 }
 
-const answer = (res, r) => sendJson(res, r.ok ? 200 : r.code ?? 500, r);
+const answer = (res, r) => sendJson(res, r.ok ? 200 : r.status ?? 500, r);
 
 export function createServer(port, launcher = new Launcher()) {
   const server = http.createServer(async (req, res) => {
@@ -420,30 +427,31 @@ export function createServer(port, launcher = new Launcher()) {
       const path = new URL(req.url, "http://x").pathname;
       if (req.method === "GET" && path === "/api/health") return sendJson(res, 200, { ok: true, app: "launcher", engine: { apps: launcher.apps().length }, gpu: false });
       if (req.method === "GET" && path === "/api/apps") return sendJson(res, 200, { apps: await launcher.list() });
+      if (req.method === "GET" && path === "/api/text") return sendJson(res, 200, TEXT);
       if (req.method === "GET" && path === "/api/computer") return sendJson(res, 200, await launcher.computer());
       const lg = /^\/api\/apps\/([a-z0-9_-]+)\/log$/.exec(path);
       if (lg && req.method === "GET") {
         const a = launcher.apps().find((x) => x.name === lg[1]);
-        if (!a) return sendJson(res, 404, { ok: false, error: "No such app." });
+        if (!a) return answer(res, fail(404, "no_such_app"));
         const f = launcher.logOf(a);
         if (!f) return sendJson(res, 200, { ok: true, file: null, lines: [] });
         return sendJson(res, 200, { ok: true, file: relative(launcher.hub, f), lines: tail(f, 80) });
       }
       if (req.method === "POST" && (path.startsWith("/api/apps/") || path === "/api/start-all" || path === "/api/stop-all" || path === "/api/setup-check")) {
-        if (!ownOrigin(req, port)) return sendJson(res, 403, { ok: false, error: "This request did not come from the launcher's page." });
+        if (!ownOrigin(req, port)) return answer(res, fail(403, "foreign_origin"));
         if (path === "/api/start-all") return sendJson(res, 200, { ok: true, results: await launcher.startAll() });
         if (path === "/api/stop-all") return sendJson(res, 200, { ok: true, results: await launcher.stopAll() });
         if (path === "/api/setup-check") return sendJson(res, 200, await launcher.setupCheck());
         const m = /^\/api\/apps\/([a-z0-9_-]+)\/(start|stop|restart)$/.exec(path);
-        if (!m) return sendJson(res, 404, { ok: false, error: "Not found" });
+        if (!m) return answer(res, fail(404, "not_found"));
         const body = await readBody(req);
         const a = launcher.apps().find((x) => x.name === m[1]);
-        if (!a) return sendJson(res, 404, { ok: false, error: "No such app." });
+        if (!a) return answer(res, fail(404, "no_such_app"));
         if (m[2] === "start") return answer(res, await launcher.start(a));
         if (m[2] === "stop") return answer(res, await launcher.stop(a.name, { confirm: body.confirm === true }));
         return answer(res, await launcher.restart(a.name, { confirm: body.confirm === true }));
       }
-      if (path.startsWith("/api/")) return sendJson(res, 404, { ok: false, error: "Not found" });
+      if (path.startsWith("/api/")) return answer(res, fail(404, "not_found"));
       if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405).end(); return; }
       serveFile(req, res);
     } catch (e) {

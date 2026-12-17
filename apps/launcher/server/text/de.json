@@ -1,0 +1,13 @@
+{
+  "port_busy": "Auf Port {port} antwortet schon etwas, daher wird {app} nicht ein zweites Mal gestartet.",
+  "no_start_command": "{app} hat noch keinen Startbefehl.",
+  "not_started_here": "{app} wurde nicht von hier gestartet und wird daher nicht von hier beendet.",
+  "stop_failed": "Der Stoppbefehl von {app} ist fehlgeschlagen: {output}",
+  "no_such_app": "Diese Anwendung gibt es nicht.",
+  "please_confirm": "Bitte bestätigen.",
+  "foreign_origin": "Diese Anfrage kam nicht von der Startseite.",
+  "not_found": "Nicht gefunden",
+  "app_json_unreadable": "app.json nicht lesbar: {message}",
+  "note_no_start_command": "Noch kein Startbefehl",
+  "network_tailscale": "Tailscale aktiv"
+}

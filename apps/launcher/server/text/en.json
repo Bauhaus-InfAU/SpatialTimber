@@ -1,0 +1,13 @@
+{
+  "port_busy": "Something already answers on port {port}, so {app} is not started a second time.",
+  "no_start_command": "{app} has no start command yet.",
+  "not_started_here": "{app} was not started from here, so it is not stopped from here.",
+  "stop_failed": "The stop command of {app} failed: {output}",
+  "no_such_app": "No such app.",
+  "please_confirm": "Please confirm.",
+  "foreign_origin": "This request did not come from the launcher's page.",
+  "not_found": "Not found",
+  "app_json_unreadable": "app.json unreadable: {message}",
+  "note_no_start_command": "No start command yet",
+  "network_tailscale": "Tailscale running"
+}
