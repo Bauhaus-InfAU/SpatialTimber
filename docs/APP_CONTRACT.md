@@ -24,7 +24,7 @@ Optional fields the home page reads:
 
 | Field | Meaning |
 |---|---|
-| `activity` | what the tool is doing now, left out when idle: `{ "busy": true, "text": "Generating 8 layouts", "progress": 0.4, "queue": 2, "since": "<iso time>" }`. `text` is public English, `progress` is 0 to 1 or left out |
+| `activity` | what the tool is doing now, left out when idle: `{ "busy": true, "text": "Generating 8 layouts", "progress": 0.4, "queue": 2, "since": "<iso time>" }`. `text` is public English, `progress` is 0 to 1 or left out. A tool may add `"text_de"`, the same sentence in German; the home page shows it when the visitor's language is German and falls back to `text` when it is missing |
 | `workers` | background processes the server started: `[{ "name": "worker 1", "pid": 1234, "state": "ready" }]` |
 | `model` | for a model service: `loading`, `ready` or `failed` |
 
