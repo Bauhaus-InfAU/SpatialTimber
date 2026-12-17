@@ -288,6 +288,34 @@ def test_the_fast_design_folder_survives_workers_that_start_at_once(tmp_path):
     assert all((tmp_path / FD.FAST_FILE / "design" / f"{f}.md").is_file() for f in FD.DESIGN_FILES)
 
 
+def test_the_limits_and_the_retry_are_settings(env, monkeypatch, tmp_path):
+    """`design.first_min`, `design.retry_min` and `design.retries` of the agent settings (a batch run sets them for its
+    own jobs, `archive_fill`); with nothing set a job is as before."""
+    p = env
+    monkeypatch.setenv("STC_STUDIO_AGENT_SETTINGS", str(tmp_path / "agent_settings.json"))
+    f = FD.settings_of(2)
+    assert (f["soft_min"], f["retry_min"], f["retries"]) == (4.0, 15.0, 1)
+    (tmp_path / "agent_settings.json").write_text(json.dumps({"design.first_min": 8, "design.retry_min": 12.5, "design.retries": 0}),
+                                                  encoding="utf-8")
+    jid, job = fast_job(p, [APT])
+    assert (job["fast"]["soft_min"], job["fast"]["retry_min"], job["fast"]["retries"]) == (8.0, 12.5, 0)
+    calls = []
+
+    def fake_attempt(d_, job_, apt, n, effort, limit, existing, procs, cancel=None):
+        calls.append((apt, n, effort, limit))
+        return {"n": n, "effort": effort, "wall_s": 60.0, "valid": True, "target": False, "stop": False, "stopped": False, "plan": None}
+    monkeypatch.setattr(FD, "attempt", fake_attempt)
+    job["fast"]["parallel"] = 1
+    r = FD.apartment(J.job_dir(p, jid), job, APT, {})
+    assert calls == [(APT, 1, "low", 8.0)] and len(r["attempts"]) == 1          # below TARGET, and no retry
+    job["fast"]["retries"] = 1
+    FD.apartment(J.job_dir(p, jid), job, APT, {})
+    assert calls[1:] == [(APT, 1, "low", 8.0), (APT, 2, "medium", 12.5)]
+    del job["fast"]["retries"]                                                 # a job record of before the setting: one retry
+    FD.apartment(J.job_dir(p, jid), job, APT, {})
+    assert len(calls) == 5
+
+
 # ------------------------------------------------------------------------------- fast designers side by side --
 
 def parallel_job(p, apts, at_once=3, parallel=2):

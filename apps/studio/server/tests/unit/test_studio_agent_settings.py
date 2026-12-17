@@ -21,13 +21,15 @@ def settings(tmp_path, monkeypatch):
 
 def test_the_defaults(settings):
     assert AGS.all_values() == {"adapt.fast": True, "adapt.limit_min": 4.0, "adapt.repair_rounds": 1, "adapt.max_checks": 9,
-                                "design.parallel": 2, "chat.view_skip": True, "chat.warm": True, "bash.policy": True}
+                                "design.parallel": 2, "design.first_min": 4.0, "design.retry_min": 15.0, "design.retries": 1,
+                                "chat.view_skip": True, "chat.warm": True, "bash.policy": True}
     # with nothing set, model and effort are the studio's rule, as before
     assert EF.level("design") == "low" and EF.level("design", retry=True) == "medium" and EF.level("design", walls=True) == "xhigh"
     assert EF.level("chat", text="Hello.") == "low" and EF.level("chat", text="x" * 400) == "medium" and EF.level("research") == "medium"
     assert EF.design_model() == "opus" and EF.model_of("archive", CLAUDE, "opus") == "opus" and EF.model_of("chat", CLAUDE, "opus") == "opus"
     f = FD.settings_of(3)
     assert (f["model"], f["effort"], f["retry_effort"], f["parallel"]) == ("opus", "low", "medium", 2)
+    assert (f["soft_min"], f["retry_min"], f["retries"]) == (FD.SOFT_MIN, FD.RETRY_MIN, 1)      # the limits as before the settings
 
 
 def test_model_and_effort_per_kind_of_job(settings):
