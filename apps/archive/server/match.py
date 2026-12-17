@@ -267,6 +267,30 @@ class Stretched:
                 self.kept[k] = got
         return got
 
+    def any_fit(self, brief: dict, ty: str) -> int | None:
+        """Whether an interior of type `ty` reaches `brief`'s outline, as the studio's floor count asks it (stc's one
+        call with `stop=1`: the whole-band part stops at its first rows, the step and notch part runs only when that
+        found none and stops at its first row): 0 none, else the rows found (a step or notch row is a "maybe"); None
+        while not ready."""
+        from stc.floorplan import stretch_index as SI
+        from stc.floorplan import stretch_match as SM
+        with self.lock:
+            ix, lim = self.ix, self.lim
+        if ix is None:
+            return None
+        tc = SI.target_ctx(brief)
+        if tc is None:
+            return 0
+        k = (tc["sig"], ty, "any")
+        with self.lock:
+            got = self.kept.get(k)
+        if got is None:
+            rows, _why = SM.stretch_matches(ix, lim, dict(brief, apartment_type=ty), ty, lim["pool"], tc=tc, stop=1)
+            got = sum(1 for m in rows if "local" in m or m["certainty"] == "certain")
+            with self.lock:
+                self.kept[k] = got
+        return got
+
     def placed(self, brief: dict, m: dict) -> dict:
         """Match `m` built and placed on `brief`: {rid, plan, dx, dy} (dx, dy: metres added across and along, net)."""
         import hashlib
@@ -366,9 +390,21 @@ class Searches:
         st_by: dict = {ty: None for ty in TYPES}
         st_items, st_placed = [], {}
         if self.stretched is not None:
-            for ty in TYPES:   # the step and notch part for the outline's own type only (it costs up to 0.5 s a type)
-                ms = self.stretched.matches(dict(brief, apartment_type=ty), ty, local=ty == brief["apartment_type"])
-                st_by[ty] = None if ms is None else len(ms)
+            own = brief["apartment_type"]
+            ms = self.stretched.matches(brief, own)
+            st_by[own] = None if ms is None else len(ms)
+            # the other types matter to the page only when the outline's own type has nothing (it then turns to the
+            # type with most): then each is asked as the studio's floor count asks (`any_fit`, a step or notch row
+            # counts as a maybe); else their whole-band counts, the cheap first part (the step and notch part costs
+            # 0.1 to 0.6 s a type on a new outline)
+            empty = st_by[own] is not None and st_by[own] + by_type[own] == 0
+            for ty in TYPES:
+                if ty != own:
+                    if empty:
+                        st_by[ty] = self.stretched.any_fit(brief, ty)
+                    else:
+                        ms = self.stretched.matches(dict(brief, apartment_type=ty), ty, local=False)
+                        st_by[ty] = None if ms is None else len(ms)
             st_items, st_placed = self.stretched.listed(brief, t, self.archive)
         if mine or st_items:
             ids = {r["id"] for r in mine}

@@ -49,7 +49,9 @@ export interface OutlineInfo {
   /** each interior already placed on the outline by the engine (entrance in the zone), null when it could not be */
   items: { id: string; type: AptType; furn: number | null; area: number; placed: { rid: string; plan: Plan } | null }[];
   /** stretched to fit: the archive interiors the engine's fast check finds certain on every plan rule once stretched by
-   *  whole bands, per type (null while the index loads), and those of the outline's type built and placed (at most 24);
+   *  whole bands, or with one room edited at a step or notch (the outline's own type); the other types by whole bands,
+   *  or, when the own type has none at all, as the studio's floor count asks (0 none, else at least one, a step or notch
+   *  row a maybe); null while the index loads. Those of the outline's type built and placed (at most 24);
    *  furn is the source's stored score as drawn, dx and dy the metres added across and along (net) */
   stretched: number | null; stretched_by_type: Record<AptType, number | null>; stretched_error: string | null;
   stretched_items: StretchItem[];

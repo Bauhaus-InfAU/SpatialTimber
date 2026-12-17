@@ -134,7 +134,9 @@ export function useMatch(rows: Row[]) {
   useEffect(() => {
     const all = (t: AptType) => (li?.by_type[t] ?? 0) + (li?.stretched_by_type?.[t] ?? 0);
     if (!li || all(type) > 0 || (followRef.current && !followRef.current.lost)) return;   // a picked interior that fits keeps its type
-    const best = (Object.keys(li.by_type) as AptType[]).map((t) => [t, all(t)] as [AptType, number]).sort((a, b) => b[1] - a[1])[0];
+    // most first; on a tie (a step or notch only says yes or no for the other types) the type nearest to the chosen one
+    const near = (t: AptType) => Math.abs(TYPES.indexOf(t) - TYPES.indexOf(type));
+    const best = (Object.keys(li.by_type) as AptType[]).map((t) => [t, all(t)] as [AptType, number]).sort((a, b) => b[1] - a[1] || near(a[0]) - near(b[0]))[0];
     if (best && best[1] > 0) setType(best[0]);
   }, [li, follow?.lost]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
