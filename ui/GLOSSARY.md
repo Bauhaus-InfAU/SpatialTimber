@@ -186,6 +186,12 @@ The project lead's decisions (2026-12-17): English is the default on a first vis
 | subdivision | Aufteilung | |
 | maybe (furnishable) | bedingt | |
 | ranked list heads total, Mix, furn., shape, struct. | ges., Mix, möbl., Zuschn., Trag. | not "Zus.", which reads as "zusammen" |
+| control panel (the launcher's) | Steuerung | |
+| model services | Modelldienste | |
+| apps (Design Studio and the tools as running servers) | Anwendungen | a single tool stays "Werkzeug" |
+| computer (the machine's measures) | Rechner | |
+| log | Protokoll | |
+| setup check; the button | Einrichtungsprüfung; Einrichtung prüfen | |
 
 ## Rules, checks and measures (stc's sentences)
 

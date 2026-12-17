@@ -37,7 +37,7 @@ from pathlib import Path
 LANGS = ("en", "de")
 DASH = "–"
 # the slot of a template, as ui/src/codes.ts reads it (ASCII names, as JavaScript's \w)
-SLOT = re.compile(r"\{(\w+)(?:\|([^|{}]*)\|([^|{}]*)|:(\w+)(?::(\d+))?)?\}", re.ASCII)
+SLOT = re.compile(r"\{(\w+)(?:\|([^|{}]*)\|([^|{}]*)|:(\w+)(?::(~?\d+|\w+))?)?\}", re.ASCII)
 _DIGITS = {"m": 2, "m2": 1, "pct": 0}
 _UNIT = {"m": "m", "m2": "m²"}
 _APT = re.compile(r"(\d+)r")
@@ -209,7 +209,7 @@ def fill(template: str, params: dict | None = None, lang: str = "en", names: dic
             return m.group(0)
         if sing is not None:
             return sing if _as_number(v) == 1 else (plur or "")
-        d = None if dg is None else int(dg)
+        d = _digits(dg, v)
         if not kind:
             if _is_num(v):
                 return num(v, _sent(v), lang)
@@ -224,13 +224,35 @@ def fill(template: str, params: dict | None = None, lang: str = "en", names: dic
         if kind == "duration":
             return duration(v, lang)
         if kind == "list":
-            return listed(v if isinstance(v, (list, tuple)) else [_text(v)], lang)
-        if kind == "room":
-            return room_name(_text(v), lang)
-        if kind == "apt":
-            return apt_type(_text(v), lang)
-        return ((names or {}).get(kind) or {}).get(_text(v), _text(v))
+            items = [_text(x) for x in v] if isinstance(v, (list, tuple)) else [_text(v)]
+            if dg and not re.fullmatch(r"~?\d+", dg):   # {name:list:kind}: each id named through kind, then joined
+                items = [_named(dg, x, lang, names) for x in items]
+            return listed(items, lang)
+        return _named(kind, _text(v), lang, names)
     return SLOT.sub(one, template)
+
+
+def _digits(dg, v):
+    """The digits of a slot: "2" is 2; "~1" is 1 unless the value rounded to 1 digit is whole, then 0; a word (the
+    item kind of a list) or nothing gives None (the kind's own digits)."""
+    if dg is None or not re.fullmatch(r"~?\d+", dg):
+        return None
+    if dg[0] != "~":
+        return int(dg)
+    n, x = int(dg[1:]), _as_number(v)
+    if not math.isfinite(x):
+        return n
+    q = Decimal(str(x) if isinstance(x, int) else repr(float(x))).quantize(Decimal(1).scaleb(-n), rounding=ROUND_HALF_UP)
+    return 0 if q == q.to_integral_value() else n
+
+
+def _named(kind: str, v: str, lang: str, names: dict | None) -> str:
+    """An id named through `kind`: room and apt by their own rules, any other kind from the name tables."""
+    if kind == "room":
+        return room_name(v, lang)
+    if kind == "apt":
+        return apt_type(v, lang)
+    return ((names or {}).get(kind) or {}).get(v, v)
 
 
 def _text(v) -> str:

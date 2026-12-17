@@ -8,6 +8,7 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./lang": "./src/langEntry.ts",
     "./building": "./src/building/index.ts",
     "./building/model": "./src/building/model.ts",
     "./building/cores": "./src/building/cores.ts",
