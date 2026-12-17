@@ -405,7 +405,7 @@
    "ranking.exception-v3": "Rangfolge der Ausnahmen",
    "eval.passed": "Regeln erfüllt",
    "eval.n_failed": "Nicht erfüllte Regeln",
-   "eval.deficit": "Abstand zu den Regeln"
+   "eval.deficit": "Regelabweichung"
   }
  }
 }
