@@ -9,7 +9,8 @@ import type { SupportSquare } from "../studio/supportSquares";
 
 const n4 = (v: number) => String(Math.round(v * 1e4) / 1e4);
 
-export function SupportSquaresSvg({ squares, dy = 0, u, detail }: { squares: readonly SupportSquare[]; dy?: number; u: (px: number) => number; detail: Detail }) {
+/** `unused` (2026-12-17): the supports no wall lands on, drawn in the warning colour without an outline. */
+export function SupportSquaresSvg({ squares, dy = 0, u, detail, unused }: { squares: readonly SupportSquare[]; dy?: number; u: (px: number) => number; detail: Detail; unused?: ReadonlySet<string> }) {
   if (!squares.length) return null;
   const edge = detail === 1 ? u(SUPPORT_SQ_PX.edge) : 0;
   return (
@@ -21,7 +22,7 @@ export function SupportSquaresSvg({ squares, dy = 0, u, detail }: { squares: rea
         return (
           <rect
             key={s.id}
-            className="st-support-sq"
+            className={`st-support-sq${unused?.has(s.id) ? " unused" : ""}`}
             x={n4(s.at[0] - k / 2)}
             y={n4(s.at[1] + dy - k / 2)}
             width={n4(k)}
