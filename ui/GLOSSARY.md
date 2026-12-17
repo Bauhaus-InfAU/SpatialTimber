@@ -11,7 +11,7 @@ How German is written:
 - No em dashes.
 - The tools' public names stay English in German: Design Studio, Apartment Archive, Apartment Mix, Layout Generator, Furnisher, Structure Check. So does SpatialTimber.
 
-The project lead's decisions (2026-12-17): English is the default on a first visit, German once picked; the apartment types read "1 Zi." to "5 Zi."; the glossary is reviewed by the orchestrator (version 2, 2026-12-17).
+The project lead's decisions (2026-12-17): English is the default on a first visit, German once picked; the apartment types read "1 Zi." to "5 Zi."; the glossary is reviewed by the orchestrator (version 2, 2026-12-17; version 3 adds the tools' terms of the same day).
 
 ## Apartments and rooms
 
@@ -136,6 +136,42 @@ The project lead's decisions (2026-12-17): English is the default on a first vis
 | step brief, floor, apartments, walls | Vorgaben, Geschoss, Wohnungen, Wände | display names by id; the ids stay English |
 | zoom level apartments, rooms, furniture | Wohnungen, Räume, Möbel | by id |
 | no result yet | noch kein Ergebnis | |
+| zoom level outline, furniture, detail | Umriss, Möbel, Detail | the Layout Generator's zoom label; by id |
+| presets Small bar, Slab on columns, Long bar, L | Kleiner Riegel, Platte auf Stützen, Langer Riegel, Winkel | the Design Studio's building presets |
+| core around the lift, straight stair | Treppe um den Aufzug, gerade Treppe | CORE_NAME |
+| Core n | Kern n | |
+| range (on a plot) | Bereich | |
+| parallel plot | Diagramm | |
+| match (a found interior) | Treffer | |
+| where the area goes | Flächenverteilung | |
+| band (0.625 m) | Streifen | |
+| stretch index | Streckungsindex | |
+| preset | Vorlage | a named start; the presets' own names above |
+| Start from (menu) | Ausgehend von | a menu heading, not "Ausgangslage" (a situation) |
+| entrance zone | Eingangsbereich | |
+| outer wall, inner wall | Außenwand, Innenwand | |
+| party wall (between apartments) | Wohnungstrennwand; Trennwand where short | |
+| the ramp's ends oat, clay | Hell, Tonrot | |
+| support point | Auflagerpunkt | |
+| Raw, Processed | Roh, Verarbeitet | |
+| run | Durchlauf | |
+| noise | Rauschen | |
+| seed | Startwert | |
+| room label (the model's label per cell) | Raumzuordnung | not "Raumbeschriftung", which reads as a written label in the plan |
+| unread (a cell the code could not read) | nicht erkannt | |
+| outline image | Umrissbild | |
+| Corner L | Eckwohnung L | |
+| Performance (panel section) | Kennwerte | |
+| free area in front of a piece | Bewegungsfläche | DIN 18040 and DIN 18011 use it |
+| footprint of a piece, door swing area | Stellfläche, Türfläche | |
+| furniture set, furniture library, fallback piece | Möbelsatz, Möbelbibliothek, Ersatzmöbel | |
+| position(s), weighting, starting apartment, place (verb) | Position(en), Gewichtung, Startwohnung, Platzieren | |
+| planning catalogue, module, carcass (piece body) | Planungskatalog, Modul, Korpus | |
+| wall edge, wall axis, corner piece, fitted kitchen, placing order | Wandkante, Wandachse, Eckmöbel, Einbauküche, Stellreihenfolge | |
+| bed, double bed 1.60 m, wardrobe, sofa, dining table | Bett, Doppelbett 1,60 m, Kleiderschrank, Sofa, Esstisch | |
+| kitchen unit, L kitchen 2.30 m, bath, shower, WC, washbasin, desk | Küchenzeile, L-Küche 2,30 m, Badewanne, Dusche, WC-Becken, Waschtisch, Schreibtisch | |
+| layer(s) (a model's input channels) | Ebene(n) | |
+| Learned model + rule engine | Trainiertes Modell + regelbasiertes Verfahren | KIND_DE |
 
 ## About and the project
 
