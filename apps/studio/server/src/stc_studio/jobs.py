@@ -532,6 +532,8 @@ def source_view(src) -> dict | None:
             "adapted_from": src.get("adapted_from"), "candidate": src.get("candidate"),
             # H346: a stretched archive interior keeps its mirror under `mirror` (its `sym` is the placement's, "id")
             **({"mirrored": src.get("mirror") not in (None, "id"), "changed": True} if src.get("kind") == "stretched" else {}),
+            # a local edit of a stretched interior: what was done to which room (`parametric.plan_of`)
+            **({"local": src["local"]} if src.get("kind") == "stretched" and isinstance(src.get("local"), dict) else {}),
             # G3: a layout of the layout generator: what made it and the lines it breaks (the plan's marker reads them)
             **({k: src.get(k) for k in ("seed", "checkpoint_sha256", "input_sha256", "repair_mode", "repair", "broken", "complies")}
                if src.get("kind") == "generated" else {})}
