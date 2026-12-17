@@ -54,6 +54,7 @@ import "../styles/context.css";
 import { useSettings } from "./useSettings";
 import { SettingsLine } from "./SettingsLine";
 import { UiLines } from "./UiLines";
+import { ChangeCards } from "./ChangeCards";
 import "../styles/talkbar.css";
 
 function Clip() {
@@ -353,6 +354,7 @@ function TurnView({
           {(t.parts ?? []).map((c) => (
             <PartCardView key={c.id} card={c} busy={false} onAct={(a) => void chat.cardAct(c.id, a)} />
           ))}
+          <ChangeCards cards={t.changeCards ?? []} folder={folder} deps={chat.changeDeps} say={chat.say} />
           {(t.windows ?? []).map((w, i) => (
             <p key={`wa${i}`} className="bc-passed bc-windows" title="Ctrl+Z on the canvas undoes it">
               {w.words}

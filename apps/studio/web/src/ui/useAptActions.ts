@@ -79,12 +79,12 @@ export function useAptActions(d: AptActionsDeps) {
     }
   };
 
-  /** L: lock the selection, or unlock it when every one is locked. */
-  const toggleLock = async (apts: string[]): Promise<void> => {
+  /** L: lock the selection, or unlock it when every one is locked. True when the locks were changed. */
+  const toggleLock = async (apts: string[]): Promise<boolean> => {
     const { folder, sid, marks, say, reload } = ref.current;
-    if (!folder || !sid) return;
+    if (!folder || !sid) return false;
     const change = lockChange(apts, marks);
-    if (!change) return;
+    if (!change) return false;
     try {
       const r = await call<LockAnswer>("apartments_lock", { folder, subdivision: sid, apartments: change });
       const locking = Object.values(change).some((v) => v);
@@ -92,8 +92,10 @@ export function useAptActions(d: AptActionsDeps) {
       studioUndo.record(DOMAIN, sid, `${locking ? "locking" : "unlocking"} ${aptList(names)}`, { kind: "lock", folder, sid, before: r.before, after: change } satisfies Data);
       reload();
       say(locking ? `Locked: ${aptList(names)}. Every step keeps ${names.length === 1 ? "it" : "them"} as ${names.length === 1 ? "it is" : "they are"}` : `Unlocked: ${aptList(names)}`);
+      return true;
     } catch (e) {
       say(e instanceof Error ? e.message : String(e), true);
+      return false;
     }
   };
 

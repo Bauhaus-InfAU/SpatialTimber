@@ -1420,10 +1420,10 @@ function DesignCanvasDrawn({
     </div>
   );
   const frameLegendEl = (
-    <div className="sn-fr-legend" aria-label="The frame">
+    <div className={`sn-fr-legend d${detail}`} aria-label="The frame">
       <b>frame</b>
-      <span><i className="used" /> a wall lands on it</span>
-      <span><i className="free" /> no wall</span>
+      <span><i className="used" /> support, carries a wall</span>
+      <span><i className="free" /> support, no wall on it</span>
       <span><i className="bay" /> braced bay</span>
     </div>
   );

@@ -316,9 +316,11 @@ body { margin: 0; background: var(--st-ground); font-family: var(--st-sans); col
 .sn-fr-legend b { font-weight: 500; color: var(--st-ink-2); }
 .sn-fr-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .sn-fr-legend i { display: inline-block; box-sizing: border-box; position: relative; }
-.sn-fr-legend i.used { width: 7px; height: 7px; border-radius: 50%; background: var(--st-ink-2); }
-.sn-fr-legend i.used::after { content: ""; position: absolute; left: 3px; top: -5px; width: 1.2px; height: 5px; background: var(--st-ink-2); }
-.sn-fr-legend i.free { width: 7px; height: 7px; border-radius: 50%; border: 1.2px solid color-mix(in srgb, var(--st-gray) 50%, var(--st-gray-2)); background: var(--st-paper); }
+/* 2026-12-17: the supports as the plan draws them: a square in the walls' ink; where no wall lands on it an empty
+   square with the warning edge (apartments and rooms levels), filled in the warning colour at the furniture level */
+.sn-fr-legend i.used { width: 7px; height: 7px; background: var(--st-ink); }
+.sn-fr-legend i.free { width: 7px; height: 7px; background: transparent; box-shadow: inset 0 0 0 1.6px var(--st-warn); }
+.sn-fr-legend.d2 i.free { background: var(--st-warn); box-shadow: none; }
 .sn-fr-legend i.bay { width: 16px; height: 8px; background: linear-gradient(var(--st-gray), var(--st-gray)) center / 100% 1.1px no-repeat; }
 .sn-fr-legend i.bay::before, .sn-fr-legend i.bay::after { content: ""; position: absolute; left: 7.5px; top: 1px; width: 1.1px; height: 6px; background: var(--st-gray); transform: rotate(45deg); }
 .sn-fr-legend i.bay::after { transform: rotate(-45deg); }

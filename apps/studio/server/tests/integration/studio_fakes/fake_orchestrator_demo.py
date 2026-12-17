@@ -6,6 +6,8 @@ behaviours:
   which    records what `python` on its PATH resolves to (`shutil.which`), the way the agent's shell finds its one command
   ui       writes the JSON of FAKE_UI to notes/ui.json and posts it with the desk verb `ui`; then, when set, the JSON of
            FAKE_UI_BAD (expected to be refused)
+  change   writes the JSON of FAKE_CHANGE to notes/change.json and posts it with the desk verb `change`; then, when set,
+           the JSON of FAKE_CHANGE_BAD (expected to be refused)
   server   stands in for the server's own writes during a turn: a new stamp in ../brief/criteria_state.json and a new
            record in ../brief/checks.json; with FAKE_DELETE it deletes ../brief/checks.json instead
   reply    only answers
@@ -58,6 +60,14 @@ def main():
             (here / "notes" / "bad.json").write_text(os.environ["FAKE_UI_BAD"], encoding="utf-8")
             desk("ui", "notes/bad.json")
         text = "I set up the screen."
+    elif behaviour == "change":
+        (here / "notes").mkdir(exist_ok=True)
+        (here / "notes" / "change.json").write_text(os.environ["FAKE_CHANGE"], encoding="utf-8")
+        desk("change", "notes/change.json")
+        if os.environ.get("FAKE_CHANGE_BAD"):
+            (here / "notes" / "bad.json").write_text(os.environ["FAKE_CHANGE_BAD"], encoding="utf-8")
+            desk("change", "notes/bad.json")
+        text = "I have put the cards under this reply."
     elif behaviour == "server":
         if os.environ.get("FAKE_DELETE"):
             (brief / "checks.json").unlink()

@@ -467,7 +467,7 @@ def test_shipped_adapter_and_rules():
     assert argv[argv.index("--tools") + 1].split(",") == ["Read", "Write", "Edit", "Glob", "Grep", "Bash", "WebSearch", "WebFetch"]
     assert argv[argv.index("--permission-mode") + 1] == "acceptEdits" and argv[argv.index("--permission-prompts") + 1] == "none"
     assert argv[argv.index("--disallowedTools") + 1] == "PowerShell"
-    assert argv[argv.index("--add-dir") + 1] == "{brief_dir}" and argv[argv.index("--append-system-prompt") + 1] == "{rules}"
+    assert argv[argv.index("--add-dir") + 1] == "{brief_dir}" and argv[argv.index("--append-system-prompt-file") + 1] == "{prompt_file}"
     allowed = ad["allowed_tools"]
     assert [x for x in allowed if x.startswith("Bash")] == ["Bash(python ../desk-tools/studio.py:*)"]
     assert {"WebSearch", "WebFetch", "Read", "Write", "Edit", "Glob", "Grep"} <= set(allowed)
@@ -475,7 +475,9 @@ def test_shipped_adapter_and_rules():
     assert ad["session_argv"] == {"new": ["--session-id", "{session}"], "resume": ["--resume", "{session}"]}
     cmd = AG.argv(dict(ad, name="claude-code", executable=""), model="opus", prompt="hi", prompt_file="r.md", run_dir=".",
                   last_message="l.md", role="orchestrator")
-    assert "{brief_dir}" in cmd and "{rules}" in cmd and "Bash(python ../desk-tools/studio.py:*)" in cmd
+    assert "{brief_dir}" in cmd and "r.md" in cmd and "{rules}" not in cmd and "Bash(python ../desk-tools/studio.py:*)" in cmd
+    # the rules go as a file, never as an argument: with the turn's prompt they are longer than a Windows command line
+    assert "--append-system-prompt" not in argv
     rules = (Path(__import__("stc_studio").__file__).resolve().parent / "orchestrator_rules.md").read_text(encoding="utf-8")
     for words in ("python ../desk-tools/studio.py propose", "python ../desk-tools/studio.py options",
                   "python ../desk-tools/studio.py similar", "log.md", "never say a job runs", "Codex Astra only for drawing",

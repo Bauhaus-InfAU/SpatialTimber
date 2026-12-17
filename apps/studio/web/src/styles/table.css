@@ -327,4 +327,7 @@ p.sn-why { margin: 0; font: 10.5px/1.4 var(--st-mono); }
 .sn-archive-state { margin: 0; font: 11px var(--st-mono); color: var(--st-gray); }
 .sn-archive-state.s-done { color: var(--st-ok); }
 .sn-archive-state.s-failed { color: var(--st-warn); }
+/* a change card (desk verb change; ui/ChangeCards.tsx): the applied line carries a check */
+.sn-change-done { display: flex; align-items: baseline; gap: 5px; }
+.sn-change-done svg { flex: none; width: 11px; height: 11px; align-self: center; }
 .sn-arow-id { font: 600 11px var(--st-mono); color: var(--st-ink-2); }

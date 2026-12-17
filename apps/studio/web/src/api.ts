@@ -115,6 +115,8 @@ export const api = {
   chatStop: (folder: string) => post<unknown>("chat_stop", { folder }),
   chatNew: (folder: string) => post<unknown>("chat_new", { folder }),
   optionChoose: (folder: string, card: string, key: string) => post<{ turn: Turn }>("option_choose", { folder, card, key }),
+  /** a step of a change card's life (desk verb `change`; server `chat.change_act`): start, applied, failed or dismiss */
+  changeCard: (folder: string, id: number, act: string, words?: string) => post<{ card: unknown; started?: boolean }>("change_card", { folder, id, act, ...(words === undefined ? {} : { words }) }),
   cardPictureUrl,
 
   comments: (folder: string, subdivision: string | null, archived: boolean) =>
