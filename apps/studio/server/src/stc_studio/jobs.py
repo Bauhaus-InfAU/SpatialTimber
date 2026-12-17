@@ -1116,6 +1116,10 @@ def confirm(p, jid: str, agent: str | None = None, model: str | None = None, con
             from . import fastdesign as FD           # R9, H270: one fast designer per apartment, as the archive batch
             job["fast"] = FD.settings_of(QUEUE.limit)
             job["can_ask"] = False
+        from . import adaptfast as AF
+        if AF.applies(job, ad, apts, walls):         # one accepted design adapted: the fast adapt task (adaptfast.py)
+            job["adapt_fast"] = AF.settings_of()
+            job["limits"]["max_checks"] = job["adapt_fast"]["max_checks"]
         if job["kind"] in ("archive", "archive_check", "check"):
             job["archive_home"] = str(_archive_home())
         d = job_dir(p, jid)

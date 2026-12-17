@@ -80,6 +80,7 @@ from pathlib import Path
 from stc.floorplan import agents as AG
 from stc.floorplan import designfiles as DF
 from stc.floorplan import run as RN
+from . import adaptfast as AF
 from . import jobfolder as JF
 from . import queue as Q
 
@@ -792,6 +793,8 @@ def collect_report(d: Path, job: dict, run: dict, step: dict, plans: dict, faile
                 des = _read_json(agent / "plans" / apt / f"{k}.design.json", run, f"the design report of {apt}/{k}")
             if isinstance(des, dict):
                 Q.dump(res / "plans" / apt / f"{k}.design.json", des)
+            elif AF.is_on(job):
+                pass                              # written after the measuring, from the tools (`adaptfast.design_report`)
             else:
                 run["problems"].append(f"the report has no design report of {apt}/{k}")
     Q.dump(res / "report.json", rep)
@@ -1203,6 +1206,9 @@ def run_job(job_dir) -> dict:
             if isinstance(job.get("fast"), dict) and job["kind"] == "design":   # R9, H270: one fast designer per apartment
                 from . import fastdesign as FD
                 step = FD.run(d, job, run, on_state=lambda k, m: _set(d, "working", activity=f"{k} of {m} apartments designed"))
+            elif AF.is_on(job):                   # one accepted design adapted: the whole task in the first message
+                step = run_agent(d, job, run, "agent", n=n, prompt=AF.first_message(d, job),
+                                 session=str(uuid.uuid4()) if job.get("can_ask") else None)
             else:
                 step = run_agent(d, job, run, "agent", n=n, session=str(uuid.uuid4()) if job.get("can_ask") else None)
         if step["stopped"]:
@@ -1210,6 +1216,8 @@ def run_job(job_dir) -> dict:
         why = failure(step, job)
         if why:
             drop_code_files(d, job, run)          # an online agent's code files go also when it failed (DP23)
+            if AF.is_on(job):
+                AF.write_report(d, job, run, step, failed=why)
             collect_report(d, job, run, step, {}, failed=why)
             return _finish(d, run, "failed", why)
         q = take_question(d, job, run, step, qs)
@@ -1217,6 +1225,9 @@ def run_job(job_dir) -> dict:
             _save(d, run)
             return _set(d, Q.ASKING, child=None, question=q["n"], asked=q["asked"])
         drop_code_files(d, job, run)
+        if AF.is_on(job):                         # the studio hands in the best checked drawing and writes the report
+            AF.take_best(d, job, run)
+            AF.write_report(d, job, run, step)
         walls = walls_step(d, job, run)           # step 3: a job's walls options applied again (STEP3.md section 3)
         plans = collect(d, job, run, walls)
         collect_report(d, job, run, step, plans)
@@ -1227,6 +1238,8 @@ def run_job(job_dir) -> dict:
             review(d, job, run, plans)
         if plans:
             measure(d, job, run, plans)
+            if AF.is_on(job):                     # the design report filled from the check and the measures
+                AF.design_report(d, job, run, step, plans)
         tool_proposal(d, job, run)
         if job["kind"] == "check":                # H343 (IN108): the check's automatic checks and its trial on the archive
             from . import criteria_checks as CC
