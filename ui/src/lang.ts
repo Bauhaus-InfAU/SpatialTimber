@@ -1,0 +1,174 @@
+// The ensemble's language, English or German, one state for every page (the project lead, 2026-12-17: "a De/EN
+// switch in each app and German version of all apps and launcher").
+//
+// Where it lives: a cookie `st-lang` on the host. Cookies are kept per host, not per port, so every page on
+// 127.0.0.1 (the launcher on 8760, the tools on 8765 to 8775) reads the same one; localStorage could not, it is per
+// port. A `?lang=de` or `?lang=en` in a page's address wins over the cookie and is stored (the launcher hands it on
+// with `withLang`, which also carries the language across hosts, 127.0.0.1 to localhost). On a first visit with
+// neither, the browser's language: German when the browser's first language is German, else English.
+//
+// Texts: English is the source and the fallback. A tool keeps its texts in one table, `texts({...})`, each entry
+// `[English, German]`; a German not written yet is `null`, which shows in development as the English in angle quotes
+// ⟨...⟩ (and is listed by `missingGerman`, for a test), and in a build as English.
+import { useSyncExternalStore } from "react";
+
+export type Lang = "en" | "de";
+export const LANGS: readonly Lang[] = ["en", "de"];
+const COOKIE = "st-lang";
+const YEAR_S = 365 * 24 * 3600;
+
+const isLang = (v: unknown): v is Lang => v === "en" || v === "de";
+const hasDom = () => typeof document !== "undefined";
+
+function readCookie(): Lang | null {
+  if (!hasDom()) return null;
+  const m = document.cookie.match(/(?:^|;\s*)st-lang=(en|de)\b/);
+  return m ? (m[1] as Lang) : null;
+}
+function writeCookie(l: Lang): void {
+  if (!hasDom()) return;
+  try { document.cookie = `${COOKIE}=${l}; path=/; max-age=${YEAR_S}; SameSite=Lax`; } catch { /* cookies off */ }
+}
+function fromAddress(): Lang | null {
+  if (typeof location === "undefined") return null;
+  try { const v = new URLSearchParams(location.search).get("lang"); return isLang(v) ? v : null; } catch { return null; }
+}
+/** The browser's language: German when its first language is German, else English. */
+export function browserLang(): Lang {
+  if (typeof navigator === "undefined") return "en";
+  const first = (navigator.languages?.[0] ?? navigator.language ?? "en").toLowerCase();
+  return first.startsWith("de") ? "de" : "en";
+}
+
+let current: Lang = "en";
+const listeners = new Set<() => void>();
+function show(l: Lang): void { if (hasDom()) document.documentElement.lang = l; }
+
+/** Reads the language once, when ui is first imported: the address, else the cookie, else the browser's. */
+function init(): void {
+  if (!hasDom()) return;
+  const addr = fromAddress();
+  current = addr ?? readCookie() ?? browserLang();
+  if (addr) {
+    writeCookie(addr);
+    // the address keeps no ?lang= once it is stored, so a reload follows the switch, not the old link
+    try { const u = new URL(location.href); u.searchParams.delete("lang"); history.replaceState(history.state, "", u.toString()); } catch { /* no history */ }
+  }
+  show(current);
+  // another page (another port, another tab) may have switched: read the cookie again when this page comes back
+  const again = () => { const c = readCookie(); if (c && c !== current) { current = c; show(c); listeners.forEach((f) => f()); } };
+  window.addEventListener("focus", again);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) again(); });
+}
+init();
+
+/** The language now, for code outside React (a canvas label, a file name). */
+export function getLang(): Lang { return current; }
+/** Switches the language of this page and of every page opened after it; `<html lang>` follows. */
+export function setLang(l: Lang): void {
+  if (!isLang(l)) return;
+  writeCookie(l);
+  if (l === current) return;
+  current = l; show(l);
+  listeners.forEach((f) => f());
+}
+/** Calls `f` on every switch; returns the call that stops it. */
+export function onLang(f: () => void): () => void { listeners.add(f); return () => { listeners.delete(f); }; }
+/** The language now; the component draws again on a switch. */
+export function useLang(): Lang { return useSyncExternalStore(onLang, getLang, () => "en" as Lang); }
+
+/** `url` with the language in its address (`?lang=de`), for a link to another page of the ensemble: the cookie
+ *  already carries it on the same host, this carries it to any host. Leaves a url with a #fragment intact. */
+export function withLang(url: string, l: Lang = current): string {
+  try {
+    const u = new URL(url, typeof location === "undefined" ? "http://127.0.0.1/" : location.href);
+    u.searchParams.set("lang", l);
+    return u.toString();
+  } catch { return url; }
+}
+
+// ---- texts ----------------------------------------------------------------------------------------------------------
+type Fn = (...a: never[]) => string;
+/** One text in both languages: `[English, German]`; German `null` while not written yet. A text with values is a
+ *  function in both: `[(n: number) => \`${n} rooms\`, (n: number) => \`${n} Räume\`]`. */
+export type TextEntry = readonly [string, string | null] | readonly [Fn, Fn | null];
+export type TextTable = Record<string, TextEntry>;
+/** A table's texts in one language: strings stay strings, functions stay functions. */
+export type Texts<T extends TextTable> = { [K in keyof T]: T[K][0] };
+
+/** A tool's (or ui's) text table, typed: `const T = texts({ run: ["Run", "Berechnen"] })`. Returns it unchanged. */
+export function texts<T extends TextTable>(table: T): T { return table; }
+
+const dev = (() => { try { return !!(import.meta as { env?: { DEV?: boolean } }).env?.DEV; } catch { return false; } })();
+const warned = new Set<string>();
+const mark = (s: string) => (dev ? `⟨${s}⟩` : s);
+function missing(key: string, en: string | Fn): string | Fn {
+  if (dev && !warned.has(key)) { warned.add(key); console.warn(`[lang] no German yet for "${key}"`); }
+  return typeof en === "function" ? (((...a: never[]) => mark((en as Fn)(...a))) as Fn) : mark(en);
+}
+
+const cache = new WeakMap<TextTable, Partial<Record<Lang, unknown>>>();
+/** A table's texts in language `l`, for code outside React. */
+export function textsIn<T extends TextTable>(table: T, l: Lang = current): Texts<T> {
+  let byLang = cache.get(table);
+  if (!byLang) { byLang = {}; cache.set(table, byLang); }
+  const hit = byLang[l];
+  if (hit) return hit as Texts<T>;
+  const out: Record<string, unknown> = {};
+  for (const [k, [en, de]] of Object.entries(table)) out[k] = l === "en" ? en : de === null ? missing(k, en) : de;
+  byLang[l] = out;
+  return out as Texts<T>;
+}
+/** A table's texts in the language now; the component draws again on a switch. */
+export function useTexts<T extends TextTable>(table: T): Texts<T> { return textsIn(table, useLang()); }
+/** The keys of a table without German yet. A tool's test: `assert.deepEqual(missingGerman(T), [])`. */
+export function missingGerman(table: TextTable): string[] { return Object.entries(table).filter(([, e]) => e[1] === null).map(([k]) => k); }
+/** Either word by the language now, for a one-off in ui itself (`say("Close", "Schließen")`); a tool uses a table. */
+export function say(en: string, de: string, l: Lang = current): string { return l === "de" ? de : en; }
+
+// ---- numbers --------------------------------------------------------------------------------------------------------
+const nf = new Map<string, Intl.NumberFormat>();
+function format(l: Lang, digits: number, group: boolean): Intl.NumberFormat {
+  const key = `${l}${digits}${group ? "g" : ""}`;
+  let f = nf.get(key);
+  if (!f) { f = new Intl.NumberFormat(l === "de" ? "de-DE" : "en-GB", { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: group }); nf.set(key, f); }
+  return f;
+}
+/** A number in language `l`: `digits` after the point (decimal comma in German), thousands grouped from 10 000 on
+ *  (1,250 and 1250 both read easily; 12.500 needs the mark). Units are written after it by the caller, as before:
+ *  `${num(a, 1)} m²`. NaN and Infinity give "–". */
+export function num(v: number, digits = 0, l: Lang = current): string {
+  if (!Number.isFinite(v)) return "–";
+  return format(l, digits, Math.abs(v) >= 10000).format(v);
+}
+/** A share 0..1 as a percentage, `digits` after the point, a space before the sign as ui writes it in both languages:
+ *  "42 %", "37,5 %". */
+export function pct(share: number, digits = 0, l: Lang = current): string {
+  if (!Number.isFinite(share)) return "–";
+  return num(share * 100, digits, l) + " %";
+}
+/** One of two words by count: `plural(n, "room", "rooms")`. German has the same two forms for counts ("1 Raum",
+ *  "2 Räume"): a table entry with a count is `[(n: number) => en, (n: number) => de]`, each using plural. */
+export function plural(n: number, one: string, other: string): string { return n === 1 ? one : other; }
+/** `num` and `pct` bound to the language now; the component draws again on a switch. */
+export function useNumbers(): { lang: Lang; num: (v: number, digits?: number) => string; pct: (share: number, digits?: number) => string; when: (d: Date | number, kind?: "time" | "date" | "datetime") => string } {
+  const l = useLang();
+  return { lang: l, num: (v, d = 0) => num(v, d, l), pct: (s, d = 0) => pct(s, d, l), when: (d, k) => when(d, k, l) };
+}
+
+// ---- dates and times ------------------------------------------------------------------------------------------------
+const df = new Map<string, Intl.DateTimeFormat>();
+function dateFormat(l: Lang, kind: "time" | "date" | "datetime"): Intl.DateTimeFormat {
+  const key = l + kind;
+  let f = df.get(key);
+  if (!f) {
+    const o: Intl.DateTimeFormatOptions = kind === "time" ? { hour: "2-digit", minute: "2-digit" } : kind === "date" ? { day: "numeric", month: "long", year: "numeric" } : { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" };
+    f = new Intl.DateTimeFormat(l === "de" ? "de-DE" : "en-GB", o); df.set(key, f);
+  }
+  return f;
+}
+/** A moment in language `l`: "time" 14:05 in both; "date" 17 December 2026 / 17. Dezember 2026; "datetime" 17 Dec, 14:05 / 17. Dez., 14:05. */
+export function when(d: Date | number, kind: "time" | "date" | "datetime" = "time", l: Lang = current): string {
+  const t = typeof d === "number" ? new Date(d) : d;
+  return Number.isFinite(t.getTime()) ? dateFormat(l, kind).format(t) : "–";
+}

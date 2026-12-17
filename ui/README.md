@@ -331,3 +331,40 @@ The source is `favicons.mjs` (`@spatialtimber/ui/favicons`: `FAVICON_PATHS`, `FA
 An app built with `appConfig(port)` gets its icon without a change: the config finds the app by its port and puts the icon into the page's head, in place of any icon link there. An app with its own Vite config adds `faviconPlugin("<app>")` from `@spatialtimber/ui/vite` to its plugins.
 The tab title is the app's public name, then " · SpatialTimber" (the launcher: "SpatialTimber"), as each index.html has it.
 No PNG or ICO fallback: current Chrome and Edge take the SVG.
+
+## Language: English and German (2026-12-17)
+
+The project lead asked for a DE/EN switch in every page and a German version of all of them. ui gives the mechanism, the switch, its own German and the glossary (`GLOSSARY.md`); the rules are APP_RULES 26 to 31.
+
+- The state: `useLang()` in a component, `getLang()` elsewhere, `onLang(f)` to follow switches outside React. It is a cookie `st-lang` on the host, so it carries across the ports of 127.0.0.1 with no code of the tool's; `?lang=de` in an address wins and is stored, then removed from the address. First visit: the browser's first language if German, else English. `<html lang>` follows.
+- The switch: `LangSwitch` (EN DE) sits in `AppHeader` beside light or dark. Every page that uses `AppShell` or `AppHeader` has it.
+- Links to another page of the ensemble: `withLang(url)` (the launcher's tiles; the header's Home already does).
+- Texts: one table per tool, English and German side by side:
+
+```tsx
+import { texts, useTexts, textsIn, missingGerman, plural, useNumbers } from "@spatialtimber/ui";
+
+// apps/<name>/web/src/texts.ts
+export const T = texts({
+  run: ["Furnish", "Möblieren"],
+  empty: ["No plan yet", "Noch kein Grundriss"],
+  rooms: [(n: number) => `${n} ${plural(n, "room", "rooms")}`, (n: number) => `${n} ${plural(n, "Raum", "Räume")}`],
+  none: [(room: string) => `Nothing fits in the ${room}`, (room: string) => `Kein Möbelstück passt in den Raum „${room}“`],
+  later: ["Not written yet in German", null],   // shows ⟨...⟩ in dev, English in a build, and fails the test below
+});
+
+// in a component
+const t = useTexts(T), { num, pct } = useNumbers();
+<RunButton label={t.run} estimate={`${num(area, 1)} m²`} />
+
+// outside React (a module-level table, a canvas label, a file name): the language now
+const label = textsIn(T).empty;
+
+// apps/<name>/web/tests/texts.test.ts
+assert.deepEqual(missingGerman(T), []);
+```
+
+- Numbers: `num(v, digits)` ("72,5"; thousands grouped from 10 000 on, "12.500"), `pct(share, digits)` ("42 %"), `when(date, "time" | "date" | "datetime")`; `useNumbers()` gives them bound to the language.
+- Names: `roomName(type)` for a room type, `aptType("2r")` for an apartment type ("2r", in German "2 Zi."), `appLine(app)` for a tool's one line, `linkTitle(link)` with a `Link`'s optional `titleDe`.
+- How it works: write a second document in German and pass it while German is on: `how={useLang() === "de" ? HOW_DE : HOW}`.
+- ui's own words (header, About, How it works frame, panel strips, run button defaults, legends and states) are German already when the switch says so; a word of ui still in English in German is a ui bug: tell the design system session.

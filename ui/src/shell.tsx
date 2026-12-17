@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Icon, Mark, Wordmark } from "./brand";
-import { APPS, LAUNCHER_URL, PROJECT, VERSION, toolCredits } from "./project";
+import { APPS, LAUNCHER_URL, PROJECT, VERSION, toolCredits, appLine } from "./project";
+import { setLang, texts, useLang, useTexts, withLang, LANGS } from "./lang";
+import type { Lang } from "./lang";
+import { LINK_KIND_DE, LINK_STATE_DE, linkTitle } from "./links";
 import type { AppName } from "./project";
 import { PROJECT_LINKS, linkAddress } from "./links";
 import type { Link } from "./links";
@@ -13,6 +16,48 @@ import { HowItWorksPage } from "./how";
 import type { HowItWorks, HowPage } from "./how";
 import zukunftbau from "./assets/zukunftbau_logo.svg";
 import bmwsb from "./assets/bmwsb_logo.svg";
+
+// ---- ui's own words in both languages (lang.ts) ---------------------------------------------------------------------
+const T = texts({
+  ready: ["Engine ready", "Engine bereit"], busy: ["Working", "In Arbeit"], down: ["Engine not reachable", "Engine nicht erreichbar"], unknown: ["Connecting", "Verbindung wird aufgebaut"],
+  showQr: ["Show as QR code", "Als QR-Code zeigen"], notPublic: ["Not public yet", "Noch nicht öffentlich"],
+  qrOf: [(t: string) => `Show ${t} as a QR code`, (t: string) => `${t} als QR-Code zeigen`],
+  qrCode: [(v: string) => `QR code: ${v}`, (v: string) => `QR-Code: ${v}`],
+  qrFor: [(v: string) => `QR code for ${v}`, (v: string) => `QR-Code für ${v}`],
+  about: ["About", "Über"], thisTool: ["This tool", "Dieses Werkzeug"], lead: ["lead", "Leitung"],
+  projectLinks: ["Project links", "Links zum Projekt"], team: ["Research team", "Forschungsteam"], project: ["Project", "Projekt"], funding: ["Funding", "Förderung"],
+  practice: ["Practice", "Praxis"], duration: ["Duration", "Laufzeit"], coordination: ["Coordination", "Koordination"], supervision: ["Supervision", "Betreuung"],
+  fundingCode: ["Funding code", "Förderkennzeichen"], close: ["Close", "Schließen"], version: ["Version", "Version"], code: ["Demonstrator code", "Code des Demonstrators"],
+  backAbout: ["Back to About", "Zurück zu Über"], qrHint: ["Point your phone's camera at the code", "Richten Sie die Kamera Ihres Telefons auf den Code"],
+  qrClose: ["Click or tap anywhere to go back", "Zum Zurückgehen irgendwo klicken oder tippen"],
+  logoLater: [(n: string) => `${n}: the logo comes with the funder's official set`, (n: string) => `${n}: das Logo folgt mit dem offiziellen Satz des Fördergebers`],
+  logo: ["logo", "Logo"], fundedBy: ["Funded by", "Gefördert von"],
+  home: ["Home", "Start"], startOver: ["Start over", "Neu beginnen"], startOverQ: ["Start over?", "Neu beginnen?"], keepWorking: ["Keep working", "Weiterarbeiten"],
+  startedOver: ["Started over", "Neu begonnen"], how: ["How it works", "So funktioniert es"], theme: ["Light or dark", "Hell oder dunkel"],
+  lang: ["Language", "Sprache"],
+  openPanel: [(t: string) => `Open the ${t} panel`, (t: string) => `Bereich ${t} öffnen`],
+  closePanel: [(t: string) => `Collapse the ${t} panel`, (t: string) => `Bereich ${t} einklappen`],
+  resize: ["Drag to resize, double-click to reset", "Ziehen ändert die Breite, Doppelklick stellt sie zurück"],
+  stop: ["Stop", "Stopp"], input: ["Input", "Eingabe"], result: ["Result", "Ergebnis"], more: ["More", "Mehr"], results: ["Results", "Ergebnisse"],
+  tryAgain: ["Try again", "Erneut versuchen"], generate: ["Generate", "Erzeugen"], generating: ["Generating", "Wird erzeugt"],
+});
+/** The credits' and the team's role words in German (project.ts writes them in English). */
+const ROLE_DE: Record<string, string> = {
+  concept: "Konzept", development: "Entwicklung", prototype: "Prototyp", interface: "Benutzeroberfläche",
+  Chair: "Leitung der Professur", "Research associate": "Wissenschaftliche Mitarbeit",
+};
+const role = (r: string, l: Lang) => (l === "de" ? ROLE_DE[r] ?? r : r);
+
+/** The language switch of the header: EN and DE side by side, the one in force in ink. One switch for every page of the
+ *  ensemble (lang.ts carries it across the ports). */
+export function LangSwitch() {
+  const l = useLang(), t = useTexts(T);
+  return (
+    <span className="st-langswitch" role="group" aria-label={t.lang}>
+      {LANGS.map((x) => <button key={x} type="button" lang={x} aria-pressed={l === x} onClick={() => setLang(x)} title={x === "de" ? "Deutsch" : "English"}>{x.toUpperCase()}</button>)}
+    </span>
+  );
+}
 
 // ---- theme (dark by default, as the studio) -------------------------------------------------------------------------
 export type Theme = "dark" | "light";
@@ -50,9 +95,9 @@ export function useEngine(busy = false, everyMs = 4000): { state: EngineState; h
   return { state, health };
 }
 
-const ENGINE_WORD: Record<EngineState, string> = { ready: "Engine ready", busy: "Working", down: "Engine not reachable", unknown: "Connecting" };
 export function EngineChip({ state, label }: { state: EngineState; label?: string }) {
-  return <span className="st-engine" data-state={state}><i />{label ?? ENGINE_WORD[state]}</span>;
+  const t = useTexts(T);
+  return <span className="st-engine" data-state={state}><i />{label ?? t[state]}</span>;
 }
 
 // ---- About --------------------------------------------------------------------------------------------------------
@@ -60,12 +105,13 @@ export function EngineChip({ state, label }: { state: EngineState; label?: strin
  *  (only a live link has a code to show). */
 function LinkLine({ l, onQr }: { l: Link; onQr: (l: Link) => void }) {
   const live = l.state === "live" && !!l.url;
+  const lang = useLang(), t = useTexts(T), title = linkTitle(l, lang);
   return (
     <div className="st-link-line">
-      <span className="st-link-kind">{l.kind}</span>
-      {live ? <a className="st-link-text st-about-link" href={l.url} target="_blank" rel="noopener noreferrer">{l.title}</a> : <span className="st-link-text" data-later="">{l.title}</span>}
-      {live ? null : <span className="st-link-state">{l.state}</span>}
-      <button className="st-link-qr" disabled={!live} title={live ? "Show as QR code" : "Not public yet"} aria-label={`Show ${l.title} as a QR code`} onClick={() => onQr(l)}><Icon name="qr" /></button>
+      <span className="st-link-kind">{lang === "de" ? LINK_KIND_DE[l.kind] : l.kind}</span>
+      {live ? <a className="st-link-text st-about-link" href={l.url} target="_blank" rel="noopener noreferrer">{title}</a> : <span className="st-link-text" data-later="">{title}</span>}
+      {live ? null : <span className="st-link-state">{lang === "de" ? LINK_STATE_DE[l.state] : l.state}</span>}
+      <button className="st-link-qr" disabled={!live} title={live ? t.showQr : t.notPublic} aria-label={t.qrOf(title)} onClick={() => onQr(l)}><Icon name="qr" /></button>
     </div>
   );
 }
@@ -73,7 +119,8 @@ function LinkLine({ l, onQr }: { l: Link; onQr: (l: Link) => void }) {
 /** A QR code as SVG, dark on white, with its quiet zone. */
 export function QrCode({ value, size = 260, label }: { value: string; size?: number; label?: string }) {
   const { size: n, d } = qrPath(value);
-  return <svg className="st-qr" role="img" aria-label={label ?? `QR code: ${value}`} viewBox={`0 0 ${n} ${n}`} width={size} height={size} shapeRendering="crispEdges"><rect width={n} height={n} fill="#fff" /><path d={d} fill="#141413" /></svg>;
+  const t = useTexts(T);
+  return <svg className="st-qr" role="img" aria-label={label ?? t.qrCode(value)} viewBox={`0 0 ${n} ${n}`} width={size} height={size} shapeRendering="crispEdges"><rect width={n} height={n} fill="#fff" /><path d={d} fill="#141413" /></svg>;
 }
 
 /** The About sheet: one compact page that fits a 1440 x 900 screen.
@@ -82,6 +129,7 @@ export function QrCode({ value, size = 260, label }: { value: string; size?: num
  *  or Escape, goes back. */
 export function About({ app, credits, links, onClose }: { app: AppName | "home"; credits?: ReactNode; links?: Link[]; onClose: () => void }) {
   const tool = toolCredits(app);
+  const lang = useLang(), t = useTexts(T), de = lang === "de";
   const [open, setOpen] = useState<string | null>("links");
   const [qr, setQr] = useState<Link | null>(null);
   // subscribed once, the latest onClose and QR state read from refs (see HowItWorksPage)
@@ -102,69 +150,70 @@ export function About({ app, credits, links, onClose }: { app: AppName | "home";
   );
   return (
     <div className="st-about-back" onClick={onClose}>
-      <div className="st-about" role="dialog" aria-label="About" onClick={(e) => e.stopPropagation()}>
+      <div className="st-about" role="dialog" aria-label={t.about} onClick={(e) => e.stopPropagation()}>
         <header className="st-about-head">
-          <span className="st-label st-label--dot">{app === "home" ? "About" : APPS[app].title}</span>
+          <span className="st-label st-label--dot">{app === "home" ? t.about : APPS[app].title}</span>
           <h2>{PROJECT.name}</h2>
-          <p className="st-about-title">{PROJECT.title}</p>
+          <p className="st-about-title">{de ? PROJECT.titleDe : PROJECT.title}</p>
         </header>
         {/* who made this tool and its own links, first and highlighted */}
         {tool || credits ? (
             <section className="st-about-tool">
-              <h3>This tool</h3>
+              <h3>{t.thisTool}</h3>
               {tool ? <ul className="st-about-credits">{tool.people.map((p) => (
-                <li key={p.name} data-lead={p.lead ? "" : undefined}><b>{p.name}</b><span>{p.lead ? "lead · " : ""}{p.roles.join(", ")}</span></li>
+                <li key={p.name} data-lead={p.lead ? "" : undefined}><b>{p.name}</b><span>{p.lead ? t.lead + " · " : ""}{p.roles.map((r) => role(r, lang)).join(", ")}</span></li>
               ))}</ul> : null}
               {credits ? <div className="st-about-tool-note">{credits}</div> : null}
               {links?.length ? <div className="st-about-tool-links">{links.map((l) => <LinkLine key={l.title} l={l} onQr={setQr} />)}</div> : null}
             </section>
           ) : null}
         <div className="st-about-folds">
-          {fold("links", "Project links", PROJECT_LINKS.map((l) => <LinkLine key={l.title} l={l} onQr={setQr} />), PROJECT_LINKS.length)}
-          {fold("team", "Research team", (
+          {fold("links", t.projectLinks, PROJECT_LINKS.map((l) => <LinkLine key={l.title} l={l} onQr={setQr} />), PROJECT_LINKS.length)}
+          {fold("team", t.team, (
             <div className="st-about-orgs">
               {PROJECT.research.map((p) => (
                 <section key={p.institution} className="st-about-org">
                   <span className="st-about-inst">{p.institution}</span>
-                  <a className="st-about-chair" href={p.url} target="_blank" rel="noopener noreferrer">{p.chair}</a>
-                  <ul>{p.authors.map((a) => <li key={a.name}><span>{a.name}</span><span className="st-about-role">{a.role}</span></li>)}</ul>
+                  <a className="st-about-chair" href={p.url} target="_blank" rel="noopener noreferrer">{de ? p.chairDe ?? p.chair : p.chair}</a>
+                  <ul>{p.authors.map((a) => <li key={a.name}><span>{a.name}</span><span className="st-about-role">{de ? a.roleDe ?? role(a.role, lang) : a.role}</span></li>)}</ul>
                 </section>
               ))}
             </div>
           ), authors)}
-          {fold("project", "Project", (
+          {fold("project", t.project, (
             <dl>
-              <dt>Practice</dt><dd>{PROJECT.practice.map((p) => <div key={p.name}>{p.name}, {p.role.toLowerCase()}</div>)}</dd>
-              <dt>Duration</dt><dd>{PROJECT.duration}</dd>
-              <dt>Coordination</dt><dd>{PROJECT.coordination.join(", ")}</dd>
-              <dt>Supervision</dt><dd>{PROJECT.supervision.join(", ")}</dd>
+              <dt>{t.practice}</dt><dd>{PROJECT.practice.map((p) => <div key={p.name}>{p.name}, {de ? p.roleDe ?? p.role : p.role.toLowerCase()}</div>)}</dd>
+              <dt>{t.duration}</dt><dd>{de ? PROJECT.durationDe : PROJECT.duration}</dd>
+              <dt>{t.coordination}</dt><dd>{PROJECT.coordination.join(", ")}</dd>
+              <dt>{t.supervision}</dt><dd>{PROJECT.supervision.join(", ")}</dd>
             </dl>
           ))}
-          {fold("funding", "Funding", (
+          {fold("funding", t.funding, (
             <div className="st-about-funding">
-              <p className="st-about-fund">{PROJECT.funding}</p>
+              {/* in German the prescribed acknowledgement alone; in English ours, then the prescribed one */}
+              {de ? null : <p className="st-about-fund">{PROJECT.funding}</p>}
               <p className="st-about-fund" lang="de">{PROJECT.fundingDe}</p>
-              <p className="st-about-code">Funding code {PROJECT.fundingCode}</p>
+              <p className="st-about-code">{t.fundingCode} {PROJECT.fundingCode}</p>
             </div>
           ))}
         </div>
         {/* Zukunft Bau first on the About sheet */}
         <div className="st-about-logos"><FunderLogos order={["zukunftbau", "bmwsb", "bbsr"]} cls={(k) => (k === "zukunftbau" ? "st-about-zb" : undefined)} /></div>
         <div className="st-about-foot">
-          <button className="st-btn st-btn--secondary st-btn--sm" onClick={onClose}>Close</button>
-          <span className="st-about-version">Version {VERSION} · Demonstrator code {PROJECT.license}</span>
+          <button className="st-btn st-btn--secondary st-btn--sm" onClick={onClose}>{t.close}</button>
+          <span className="st-about-version">{t.version} {VERSION} · {t.code} {PROJECT.license}</span>
         </div>
         {qr?.url ? (
-          <div className="st-about-qr" role="dialog" aria-label={`QR code: ${qr.title}`} onClick={() => setQr(null)}>
-            <button className="st-about-qr-back"><Icon name="prev" />Back to About</button>
+          <div className="st-about-qr" role="dialog" aria-label={t.qrCode(linkTitle(qr, lang))} onClick={() => setQr(null)}>
+            <button className="st-about-qr-back"><Icon name="prev" />{t.backAbout}</button>
             <div className="st-about-qr-mid">
-              <span className="st-label st-label--dot">{qr.kind}</span>
-              <b className="st-about-qr-title">{qr.title}</b>
-              <div className="st-about-qr-card"><QrCode value={qr.url} size={260} label={`QR code for ${qr.title}`} /></div>
-              <span className="st-about-qr-hint">Point your phone's camera at the code</span>
+              <span className="st-label st-label--dot">{de ? LINK_KIND_DE[qr.kind] : qr.kind}</span>
+              <b className="st-about-qr-title">{linkTitle(qr, lang)}</b>
+              <div className="st-about-qr-card"><QrCode value={qr.url} size={260} label={t.qrFor(linkTitle(qr, lang))} /></div>
+              <span className="st-about-qr-hint">{t.qrHint}</span>
               <span className="st-about-qr-addr">{linkAddress(qr)}</span>
             </div>
-            <span className="st-about-qr-close">Click or tap anywhere to go back</span>
+            <span className="st-about-qr-close">{t.qrClose}</span>
           </div>
         ) : null}
       </div>
@@ -176,9 +225,10 @@ export function About({ app, credits, links, onClose }: { app: AppName | "home";
 const LOGO_SRC: Record<string, string> = { bmwsb, zukunftbau };
 function FunderLogos({ cls, order }: { cls?: (key: string) => string | undefined; order?: string[] }) {
   const list = order ? [...PROJECT.funders].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)) : PROJECT.funders;
+  const lang = useLang(), t = useTexts(T), name = (f: (typeof list)[number]) => (lang === "de" ? f.nameDe ?? f.name : f.name);
   return <>{list.map((f) => f.have && LOGO_SRC[f.key]
-    ? <img key={f.key} className={cls?.(f.key)} src={LOGO_SRC[f.key]} alt={f.name} />
-    : <span key={f.key} className="st-logo-missing" title={f.name + ": the logo comes with the funder's official set"}>{f.key.toUpperCase()} logo</span>)}</>;
+    ? <img key={f.key} className={cls?.(f.key)} src={LOGO_SRC[f.key]} alt={name(f)} />
+    : <span key={f.key} className="st-logo-missing" title={t.logoLater(name(f))}>{f.key.toUpperCase()} {t.logo}</span>)}</>;
 }
 
 // ---- partner logos -------------------------------------------------------------------------------------------------
@@ -187,9 +237,10 @@ function FunderLogos({ cls, order }: { cls?: (key: string) => string | undefined
  *  ground: the header is light in both themes. `height` is the ministry logo's height in px; the Zukunft Bau wordmark
  *  is drawn at 0.8 of it. `heading={false}` leaves out "Funded by". */
 export function PartnerLogos({ height = 26, heading = true }: { height?: number; heading?: boolean }) {
+  const t = useTexts(T);
   return (
     <span className="st-partners" style={{ ["--st-logo-h" as string]: height + "px" }}>
-      {heading ? <span className="st-partners-head">Funded by</span> : null}
+      {heading ? <span className="st-partners-head">{t.fundedBy}</span> : null}
       <span className="st-partners-logos">
         <FunderLogos cls={(k) => (k === "zukunftbau" ? "st-partners-zb" : undefined)} />
       </span>
@@ -202,7 +253,7 @@ export function PartnerLogos({ height = 26, heading = true }: { height?: number;
  *  dark frame starts under it). Left: the lockup (links Home) with the two universities named under the wordmark, a
  *  hairline, the tool's name in text and its one line in mono (the launcher shows the project's line). Right, in this
  *  order: `children` (the app's own actions), the engine's state, Start over, a hairline, Home, How it works, About,
- *  light or dark, a hairline, and at the very right the funder's logos under "Funded by" (`PartnerLogos`).
+ *  light or dark, the language (EN DE, LangSwitch), a hairline, and at the very right the funder's logos under "Funded by" (`PartnerLogos`).
  *
  *  The template parts:
  *  - `onStartOver`: shows Start over. It takes the app back to its opening state, which the app defines and resets
@@ -218,6 +269,7 @@ export function AppHeader({ app, engine, credits, links, how, onStartOver, start
   onStartOver?: () => void; startOverAsk?: string; children?: ReactNode;
 }) {
   const [theme, setTheme] = useState<Theme>(readTheme());
+  const lang = useLang(), t = useTexts(T);
   const [about, setAbout] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
   const [howAt, setHowAt] = useState<string | number | undefined>(undefined);
@@ -241,38 +293,39 @@ export function AppHeader({ app, engine, credits, links, how, onStartOver, start
   return (
     <>
     <header className="st-header st-topline">
-      <a className="st-lockup" href={LAUNCHER_URL} title="Home">
+      <a className="st-lockup" href={withLang(LAUNCHER_URL, lang)} title={t.home}>
         <span className="st-logo"><span className="st-mark"><Mark /></span><Wordmark /></span>
         <span className="st-topline-unis">Bauhaus-Universität Weimar &amp; TU Dresden</span>
       </a>
       <span className="st-lockup-div" />
       {app !== "home" ? <span className="st-topline-name">{APPS[app].title}</span> : null}
-      <span className="st-topline-line">{app !== "home" ? APPS[app].line : PROJECT.line}</span>
+      <span className="st-topline-line">{appLine(app, lang)}</span>
       <nav className="st-topline-right">
         {children}
         {engine ? <EngineChip state={engine} /> : null}
         {onStartOver ? (
           <span className="st-startover">
-            <button className="st-topbtn" aria-expanded={ask} onClick={() => (startOverAsk ? setAsk(!ask) : startOver())}><Icon name="reset" /><span>Start over</span></button>
+            <button className="st-topbtn" aria-expanded={ask} onClick={() => (startOverAsk ? setAsk(!ask) : startOver())}><Icon name="reset" /><span>{t.startOver}</span></button>
             {ask ? (
-              <div className="st-startover-ask" role="dialog" aria-label="Start over?">
-                <b>Start over?</b>
+              <div className="st-startover-ask" role="dialog" aria-label={t.startOverQ}>
+                <b>{t.startOverQ}</b>
                 <p>{startOverAsk}</p>
-                <div><button className="st-btn st-btn--secondary st-btn--sm" onClick={() => setAsk(false)}>Keep working</button><button className="st-btn st-btn--primary st-btn--sm" onClick={startOver}>Start over</button></div>
+                <div><button className="st-btn st-btn--secondary st-btn--sm" onClick={() => setAsk(false)}>{t.keepWorking}</button><button className="st-btn st-btn--primary st-btn--sm" onClick={startOver}>{t.startOver}</button></div>
               </div>
             ) : null}
           </span>
         ) : null}
         {onStartOver ? <span className="st-topline-div" /> : null}
-        {app !== "home" ? <a className="st-topbtn" href={LAUNCHER_URL}><Icon name="back" /><span>Home</span></a> : null}
-        {how && app !== "home" ? <button className="st-topbtn" aria-pressed={howOpen} onClick={() => { setHowAt(undefined); setHowOpen(true); }}><Icon name="book" /><span>How it works</span></button> : null}
-        <button className="st-topbtn" onClick={() => setAbout(true)}><Icon name="info" /><span>About</span></button>
-        <button className="st-topbtn st-topbtn--icon" onClick={flip} title="Light or dark" aria-label="Light or dark"><Icon name={theme === "dark" ? "sun" : "moon"} /></button>
+        {app !== "home" ? <a className="st-topbtn" href={withLang(LAUNCHER_URL, lang)}><Icon name="back" /><span>{t.home}</span></a> : null}
+        {how && app !== "home" ? <button className="st-topbtn" aria-pressed={howOpen} onClick={() => { setHowAt(undefined); setHowOpen(true); }}><Icon name="book" /><span>{t.how}</span></button> : null}
+        <button className="st-topbtn" onClick={() => setAbout(true)}><Icon name="info" /><span>{t.about}</span></button>
+        <button className="st-topbtn st-topbtn--icon" onClick={flip} title={t.theme} aria-label={t.theme}><Icon name={theme === "dark" ? "sun" : "moon"} /></button>
+        <LangSwitch />
         <span className="st-topline-div" />
         <PartnerLogos />
       </nav>
     </header>
-    {done ? <div className="st-startover-done" role="status"><Icon name="check" />Started over</div> : null}
+    {done ? <div className="st-startover-done" role="status"><Icon name="check" />{t.startedOver}</div> : null}
     {about ? <About app={app} credits={credits} links={links} onClose={() => setAbout(false)} /> : null}
     {howOpen && how && app !== "home" ? <HowItWorksPage app={app} how={how} at={howAt} onClose={() => setHowOpen(false)} /> : null}
     </>
@@ -319,6 +372,7 @@ function Panel({ app, side, slot = side, title, badge, mark, head, pulse, open, 
   /** folded on a first visit (the studio's Variants, 2026-12-15); the visitor's own fold or open is kept after that */
   defaultOpen?: boolean; badge?: ReactNode; mark?: ReactNode; head?: ReactNode; pulse?: number; open?: boolean; onOpen?: (open: boolean) => void; width: number; children: ReactNode }) {
   const [own, setOwn] = usePanelState(`spatialtimber.${app}.panel.${slot}`, width, defaultOpen);
+  const t = useTexts(T);
   // `open`/`onOpen` make the open state controlled (an app opens a folded panel from outside); the width stays the panel's
   const st = open === undefined ? own : { ...own, open };
   const setSt = (next: { open: boolean; width: number }) => { setOwn(next); if (next.open !== st.open) onOpen?.(next.open); };
@@ -339,7 +393,7 @@ function Panel({ app, side, slot = side, title, badge, mark, head, pulse, open, 
   if (!st.open) {
     return (
       <aside className="st-side st-side--closed" data-side={side} data-pulse={lit ? "" : undefined}>
-        <button className="st-side-strip" onClick={() => setSt({ ...st, open: true })} aria-label={`Open the ${title} panel`} aria-expanded={false}>
+        <button className="st-side-strip" onClick={() => setSt({ ...st, open: true })} aria-label={t.openPanel(title)} aria-expanded={false}>
           <Icon name={side === "left" ? "next" : "prev"} />
           {mark ? <span className="st-side-strip-mark">{mark}</span> : null}
           <span className="st-side-strip-title">{title}</span>
@@ -356,12 +410,12 @@ function Panel({ app, side, slot = side, title, badge, mark, head, pulse, open, 
       <div className="st-side-head">
         <span className="st-side-title">{title}</span>
         {head ? <span className="st-side-extra">{head}</span> : null}
-        <button className="st-side-fold" onClick={() => setSt({ ...st, open: false })} aria-label={`Collapse the ${title} panel`} aria-expanded={true}><Icon name={side === "left" ? "prev" : "next"} /></button>
+        <button className="st-side-fold" onClick={() => setSt({ ...st, open: false })} aria-label={t.closePanel(title)} aria-expanded={true}><Icon name={side === "left" ? "prev" : "next"} /></button>
       </div>
       <div className="st-side-body">{children}</div>
       {foot ? <div className="st-side-foot">{foot}</div> : null}
       <div className="st-side-grip" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-        onDoubleClick={() => setSt({ open: true, width })} title="Drag to resize, double-click to reset" />
+        onDoubleClick={() => setSt({ open: true, width })} title={t.resize} />
     </aside>
   );
 }
@@ -392,6 +446,7 @@ export function PanelFoot({ primary, quiet, note }: {
  *  the title and the count. Height and state are kept per app. Used by `AppShell` (`bottom`). */
 function BottomPanel({ app, title, count, height, children }: { app: string; title: string; count?: ReactNode; height: number; children: ReactNode }) {
   const [st, setSt] = usePanelState(`spatialtimber.${app}.panel.bottom`, height);
+  const t = useTexts(T);
   const drag = useRef<{ y: number; h: number } | null>(null);
   const down = (e: React.PointerEvent) => { drag.current = { y: e.clientY, h: st.width }; (e.target as Element).setPointerCapture(e.pointerId); };
   const move = (e: React.PointerEvent) => { if (!drag.current) return; setSt({ open: true, width: Math.round(Math.min(BOTTOM_MAX, Math.max(BOTTOM_MIN, drag.current.h - (e.clientY - drag.current.y)))) }); };
@@ -399,7 +454,7 @@ function BottomPanel({ app, title, count, height, children }: { app: string; tit
   if (!st.open) {
     return (
       <section className="st-bottom st-bottom--closed">
-        <button className="st-bottom-strip" onClick={() => setSt({ ...st, open: true })} aria-label={`Open the ${title} panel`}>
+        <button className="st-bottom-strip" onClick={() => setSt({ ...st, open: true })} aria-label={t.openPanel(title)}>
           <Icon name="chevron" /><span className="st-side-title">{title}</span>{count ? <span className="st-bottom-count st-bottom-count--small">{count}</span> : null}
         </button>
       </section>
@@ -408,11 +463,11 @@ function BottomPanel({ app, title, count, height, children }: { app: string; tit
   return (
     <section className="st-bottom" style={{ height: st.width }}>
       <div className="st-bottom-grip" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-        onDoubleClick={() => setSt({ open: true, width: height })} title="Drag to resize, double-click to reset" />
+        onDoubleClick={() => setSt({ open: true, width: height })} title={t.resize} />
       <div className="st-bottom-head">
         <span className="st-side-title">{title}</span>
         {count ? <span className="st-bottom-count">{count}</span> : null}
-        <button className="st-side-fold" onClick={() => setSt({ ...st, open: false })} aria-label={`Collapse the ${title} panel`}><Icon name="chevron" /></button>
+        <button className="st-side-fold" onClick={() => setSt({ ...st, open: false })} aria-label={t.closePanel(title)}><Icon name="chevron" /></button>
       </div>
       <div className="st-bottom-body">{children}</div>
     </section>
@@ -438,12 +493,13 @@ export function CanvasPill({ at, round, children }: { at: "top-left" | "top-righ
  *  (the run button). Running: `message`, `detail`, `progress` 0..1 (leave it out while unknown), Stop if `onStop`.
  *  `prominent`: the run as the main thing of the app (a clay edge, larger, a full-size primary button), for `runAt="top"`. */
 export function RunLine({ running, message, detail, progress, onStop, action, prominent, children }: { prominent?: boolean; running?: boolean; message?: ReactNode; detail?: ReactNode; progress?: number; onStop?: () => void; action?: ReactNode; children?: ReactNode }) {
+  const t = useTexts(T);
   if (running) {
     return (
       <div className="st-run st-run--running" role="status" data-prominent={prominent ? "" : undefined}>
         <div className="st-run-row">
           <span className="st-run-msg">{message}{detail ? <em> · {detail}</em> : null}</span>
-          {onStop ? <button className="st-run-stop" onClick={onStop}>Stop</button> : null}
+          {onStop ? <button className="st-run-stop" onClick={onStop}>{t.stop}</button> : null}
         </div>
         <div className="st-run-bar" data-unknown={progress === undefined ? "" : undefined}><i style={progress === undefined ? undefined : { width: `${Math.round(Math.max(0, Math.min(1, progress)) * 100)}%` }} /></div>
       </div>
@@ -459,7 +515,7 @@ export function RunLine({ running, message, detail, progress, onStop, action, pr
  *  `left2Width`) is an optional second left panel right of the first, folding and resizing on its own. `bottom` (with
  *  `bottomTitle`, `bottomCount`, `bottomHeight`) is an optional region under the canvas for results (BottomPanel). The canvas carries the 0.625 m grid unless
  *  `grid={false}` (the launcher has none); put pills (`CanvasPill`) and the run line (`run`, a `RunLine`) over it: at the canvas foot, with `runAt="top"` at its top centre (above the pills; keep the top free of them), or with `runAt="top-right"` at its top right, clear of a top-left pill. */
-export function AppShell({ app, engine, credits, links, how, onStartOver, startOverAsk, headerRight, left, right, leftTitle = "Input", rightTitle = "Result", leftBadge, rightBadge, leftMark, rightMark, left2Mark, leftHead, rightHead, left2Head, leftPulse, rightPulse, left2Pulse, leftOpen, onLeftOpen, rightOpen, onRightOpen, left2Open, onLeft2Open, leftWidth = 320, rightWidth = 340, left2, left2Title = "More", left2Badge, left2Width = 330, bottom, bottomTitle = "Results", bottomCount, bottomHeight = 260, grid, run, runAt = "bottom", children }: {
+export function AppShell({ app, engine, credits, links, how, onStartOver, startOverAsk, headerRight, left, right, leftTitle: leftTitle0, rightTitle: rightTitle0, leftBadge, rightBadge, leftMark, rightMark, left2Mark, leftHead, rightHead, left2Head, leftPulse, rightPulse, left2Pulse, leftOpen, onLeftOpen, rightOpen, onRightOpen, left2Open, onLeft2Open, leftWidth = 320, rightWidth = 340, left2, left2Title: left2Title0, left2Badge, left2Width = 330, bottom, bottomTitle: bottomTitle0, bottomCount, bottomHeight = 260, grid, run, runAt = "bottom", children }: {
   app: AppName | "home"; engine?: EngineState; credits?: ReactNode; headerRight?: ReactNode;
   /** passed on to `AppHeader`: this tool's links, its How it works page, Start over and its question */
   links?: Link[]; how?: HowItWorks | HowPage; onStartOver?: () => void; startOverAsk?: string;
@@ -473,6 +529,8 @@ export function AppShell({ app, engine, credits, links, how, onStartOver, startO
   leftWidth?: number; rightWidth?: number; left2?: ReactNode; left2Title?: string; left2Badge?: ReactNode; left2Width?: number; bottom?: ReactNode; bottomTitle?: string; bottomCount?: ReactNode; bottomHeight?: number; grid?: boolean; run?: ReactNode; runAt?: "bottom" | "top" | "top-right"; children: ReactNode;
 }) {
   const withGrid = grid ?? app !== "home";
+  const t = useTexts(T);
+  const leftTitle = leftTitle0 ?? t.input, rightTitle = rightTitle0 ?? t.result, left2Title = left2Title0 ?? t.more, bottomTitle = bottomTitle0 ?? t.results;
   return (
     <div className="st-app">
       <AppHeader app={app} engine={engine} credits={credits} links={links} how={how} onStartOver={onStartOver} startOverAsk={startOverAsk}>{headerRight}</AppHeader>
@@ -508,11 +566,12 @@ export function Busy({ title, sub }: { title: string; sub?: string }) {
 }
 
 export function ErrorNote({ title, text, onRetry }: { title: string; text?: string; onRetry?: () => void }) {
+  const t = useTexts(T);
   return (
     <div className="st-error" role="alert">
       <span className="st-error-title">{title}</span>
       {text ? <span className="st-error-text">{text}</span> : null}
-      {onRetry ? <div><button className="st-btn st-btn--secondary st-btn--sm" onClick={onRetry}>Try again</button></div> : null}
+      {onRetry ? <div><button className="st-btn st-btn--secondary st-btn--sm" onClick={onRetry}>{t.tryAgain}</button></div> : null}
     </div>
   );
 }
@@ -580,11 +639,12 @@ export function Section({ title, tag, note, children, look = "mono", fold = fals
  *  saying why, e.g. below 2 storeys); while "waiting" it is disabled too. Arrow keys move between segments. */
 export type RunChoice = { label: string; items: { id: string; label: ReactNode; title?: string }[]; value: string; onChange: (id: string) => void; disabled?: boolean; title?: string };
 export type RunMenu = { label: string; items: { id: string; label: ReactNode }[]; value: string; onChange: (id: string) => void; hint?: ReactNode };
-export function RunButton({ state = "idle", label = "Generate", estimate, message = "Generating", detail, progress, reason, onRun, onStop, onBlocked, onPreview, menu, choice, look = "tab" }: {
+export function RunButton({ state = "idle", label: label0, estimate, message: message0, detail, progress, reason, onRun, onStop, onBlocked, onPreview, menu, choice, look = "tab" }: {
   state?: "idle" | "running" | "blocked" | "failed" | "done" | "waiting"; label?: ReactNode; estimate?: ReactNode; message?: ReactNode; detail?: ReactNode; progress?: number; reason?: ReactNode;
   onRun?: () => void; onStop?: () => void; onBlocked?: () => void; onPreview?: (on: boolean) => void; menu?: RunMenu; choice?: RunChoice; look?: "tab" | "inline";
 }) {
   const [open, setOpen] = useState(false);
+  const t = useTexts(T), label = label0 ?? t.generate, message = message0 ?? t.generating;
   const wrap = useRef<HTMLDivElement | null>(null), more = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     if (!open) return;
@@ -607,7 +667,7 @@ export function RunButton({ state = "idle", label = "Generate", estimate, messag
       <div className="st-runbtn" data-state="running" data-look={look} role="status" style={p === undefined ? undefined : { ["--st-run-p" as string]: `${p}%` }} data-unknown={p === undefined ? "" : undefined}>
         <span className="st-runbtn-msg">{message}</span>
         {detail ? <span className="st-runbtn-detail">{detail}</span> : null}
-        {onStop ? <button type="button" className="st-runbtn-stop" onClick={onStop} aria-label="Stop" title="Stop"><Icon name="x" /></button> : null}
+        {onStop ? <button type="button" className="st-runbtn-stop" onClick={onStop} aria-label={t.stop} title={t.stop}><Icon name="x" /></button> : null}
       </div>
     );
   }

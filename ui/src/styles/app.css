@@ -1372,3 +1372,10 @@ button.st-row.st-prow { display: grid; grid-template-columns: 18px 128px minmax(
 /* the Mix editor as the last thing in a card, ending in its mix row: the row closes the card too (the Mix) */
 :where(.st-side-body, .st-bottom-body) .st-sec-body > .st-mx:last-child:has(> .st-mx-body > .st-row:last-child) { padding-bottom: 0; margin-bottom: -8px; }
 :where(.st-side-body, .st-bottom-body) .st-sec-body > .st-mx:last-child > .st-mx-body > .st-row:last-child, :where(.st-side-body, .st-bottom-body) .st-sec-body > .st-mx:last-child > .st-mx-body > .st-row:last-child > .st-row-body { border-radius: 0 0 11px 11px; }
+
+/* the language switch in the header (LangSwitch, 2026-12-17): EN and DE as one small segmented pair beside the theme
+   button, the language in force in ink on a hairline ground, the other quiet */
+.st-langswitch { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 8px; border: 1px solid var(--st-line); }
+.st-langswitch button { appearance: none; border: 0; background: transparent; color: var(--st-gray); height: 24px; min-width: 30px; padding: 0 6px; border-radius: 6px; font: 600 11px/1 var(--st-mono); letter-spacing: .04em; cursor: pointer; transition: color .15s var(--st-ease), background .15s var(--st-ease); }
+.st-langswitch button:hover { color: var(--st-ink); }
+.st-langswitch button[aria-pressed="true"] { color: var(--st-ink); background: var(--st-hair); cursor: default; }

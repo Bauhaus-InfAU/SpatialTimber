@@ -1,3 +1,5 @@
+import { getLang } from "./lang";
+import type { Lang } from "./lang";
 // How a plan is drawn: the numbers behind styles/plan.css. The colours: the old demonstrator's apartment-type pastels
 // for apartments, measures on its ramp from oat to clay; rooms keep the muted function groups (room colours A), which
 // carry furniture and detail when zoomed in.
@@ -114,3 +116,21 @@ export const DOOR_DRAWN_M = { door: 0.9, entrance: 1.0 } as const;
 
 /** Text sizes in metres: room name, area, a measure's value, an apartment's id tag, a dimension. */
 export const PLAN_TEXT_M = { label: 0.42, area: 0.3, value: 0.4, idTag: 0.62, dim: 0.36 } as const;
+
+/** The room types' names in German (glossary, GLOSSARY.md): one name for each room in every tool. English shows the
+ *  type as the engines name it. */
+export const ROOM_NAME_DE: Record<string, string> = {
+  "Living room": "Wohnzimmer", Living: "Wohnzimmer", Studio: "Wohnraum", Bedroom: "Schlafzimmer", Children: "Kinderzimmer",
+  "Children's room": "Kinderzimmer", Kitchen: "Küche", "Open kitchen": "Offene Küche", Bathroom: "Bad", Bath: "Bad", WC: "WC",
+  Corridor: "Flur", Hall: "Flur", Core: "Kern",
+};
+/** A room type's name in language `l`: German from ROOM_NAME_DE (an unknown type keeps its own name), English as given. */
+export function roomName(type: string, l: Lang = getLang()): string { return l === "de" ? ROOM_NAME_DE[type] ?? type : type; }
+/** An apartment type's short name: "2r" in English, "2 Zi." in German (Zimmer: the rooms to live and sleep in, as German
+ *  listings count them). One form for every tool (glossary); `long` gives "2-room apartment" / "2-Zimmer-Wohnung". */
+export function aptType(id: string, l: Lang = getLang(), long = false): string {
+  const n = /^(\d+)r$/.exec(id)?.[1];
+  if (!n) return id;
+  if (l === "de") return long ? `${n}-Zimmer-Wohnung` : `${n} Zi.`;
+  return long ? `${n}-room apartment` : id;
+}

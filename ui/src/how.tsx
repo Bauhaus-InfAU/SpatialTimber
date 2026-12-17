@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Icon } from "./brand";
 import { APPS } from "./project";
+import { texts, useLang, useTexts } from "./lang";
+import { LINK_KIND_DE, LINK_STATE_DE, linkTitle } from "./links";
 import type { AppName } from "./project";
 import { MEASURE_RAMP } from "./plan";
 import { linkAddress } from "./links";
@@ -18,6 +20,22 @@ export type IoItem = { title: string; detail: string };
 export type HowStep = { title: string; text: string };
 /** One figure of where the tool comes from: value up to 9 characters, label up to 60. */
 export type HowFact = { value: string; label: string };
+// the frame's words; the page's own text is the tool's, one document per language (the tool passes the German one
+// to `how` while the language is German)
+const T = texts({
+  in: ["In", "Eingabe"], out: ["Out", "Ausgabe"], measured: ["Measured", "Gemessen"], cannot: ["What it cannot do", "Was es nicht kann"],
+  sources: ["Sources and links", "Quellen und Links"], back: ["Back to the app", "Zurück zum Werkzeug"], sections: ["Sections", "Abschnitte"], contents: ["Contents", "Inhalt"],
+  how: ["How it works", "So funktioniert es"], people: ["The people behind this tool are named on About.", "Die Menschen hinter diesem Werkzeug sind unter Über genannt."],
+  notOnline: ["not online", "nicht online"],
+  ioLabel: [(i: string, e: string, o: string) => `${i} go into the ${e}; it gives ${o}.`, (i: string, e: string, o: string) => `${i} gehen in: ${e}; heraus kommen: ${o}.`],
+  and: [" and ", " und "], then: [", then ", ", dann "], steps: ["Steps", "Schritte"],
+  s1: ["What it does", "Was es tut"], s2: ["Inputs and outputs", "Eingaben und Ergebnisse"], s3: ["How it works", "Wie es arbeitet"], s4: ["Where it comes from", "Woher es kommt"],
+  s5: ["How to read the result", "Wie man das Ergebnis liest"], s6: ["Limits", "Grenzen"],
+});
+/** The kinds of engine in German (a tool writes the English kind; ui shows it in the language in force). */
+const KIND_DE: Record<string, string> = { "Learned model": "Gelerntes Modell", "Rule engine": "Regelwerk", Procedure: "Verfahren", Collection: "Sammlung", You: "Sie" };
+const kindIn = (k: string, de: boolean) => (de ? KIND_DE[k] ?? k : k);
+
 /** What an app's "How it works" page says, in a fixed order of seven sections. Lengths are the most that fits. */
 export type HowItWorks = {
   /** one line, up to 60 characters */
@@ -130,10 +148,11 @@ export function IoDiagram({ io, width = 856 }: { io: HowItWorks["io"]; width?: n
     ...io.inputs.map((_, i) => ({ points: [[BW, iy(i) + RH / 2], [ex, mid]] as [number, number][] })),
     ...io.outputs.map((_, i) => ({ points: [[ex + EW, mid], [ox, oy(i) + RH / 2]] as [number, number][] })),
   ];
-  const label = `${io.inputs.map((p) => p.title).join(", ")} go into the ${io.engine.title}; it gives ${io.outputs.map((p) => p.title).join(" and ")}.`;
+  const t = useTexts(T), de = useLang() === "de";
+  const label = t.ioLabel(io.inputs.map((p) => p.title).join(", "), io.engine.title, io.outputs.map((p) => p.title).join(t.and));
   return (
     <div className="st-how-io">
-      <div className="st-how-io-labels"><span>In</span><span>{io.engine.kind}</span><span>Out</span></div>
+      <div className="st-how-io-labels"><span>{t.in}</span><span>{kindIn(io.engine.kind, de)}</span><span>{t.out}</span></div>
       <Diagram nodes={nodes} edges={edges} width={width} height={H} label={label} />
     </div>
   );
@@ -144,9 +163,10 @@ export function StepDiagram({ steps, width = 856 }: { steps: HowStep[]; width?: 
   const n = steps.length, gap = 44, w = (width - gap * (n - 1)) / n;
   const nodes: DiagramNode[] = steps.map((s, i) => ({ id: "s" + i, x: i * (w + gap), y: 0, w, h: 48, title: `${i + 1}  ${s.title}`, key: i === n - 1 }));
   const edges: DiagramEdge[] = steps.slice(1).map((_, i) => ({ points: [[i * (w + gap) + w, 24], [(i + 1) * (w + gap), 24]] }));
+  const t = useTexts(T);
   return (
     <div className="st-how-steps" style={{ ["--st-steps" as string]: n }}>
-      <Diagram nodes={nodes} edges={edges} width={width} height={48} label={`Steps: ${steps.map((s) => s.title).join(", then ")}.`} />
+      <Diagram nodes={nodes} edges={edges} width={width} height={48} label={`${t.steps}: ${steps.map((s) => s.title).join(t.then)}.`} />
       <div className="st-how-steps-text">{steps.map((s) => <p key={s.title}>{s.text}</p>)}</div>
     </div>
   );
@@ -249,17 +269,18 @@ export function IoFigure({ inputs, engine, outputs }: { inputs: IoPanel[]; engin
       {p.facts?.length ? <FactList rows={p.facts} /> : null}
     </figure>
   );
+  const t = useTexts(T), de = useLang() === "de";
   const arrow = <div className="st-how-iof-arrow" aria-hidden><svg viewBox="0 0 40 12"><path className="st-dg-link" d="M2 6H37M31 2L37 6L31 10" /></svg></div>;
   return (
     <div className="st-how-iof">
-      <div className="st-how-iof-col"><span className="st-how-iof-head">In</span>{inputs.map(panel)}</div>
+      <div className="st-how-iof-col"><span className="st-how-iof-head">{t.in}</span>{inputs.map(panel)}</div>
       {arrow}
       <div className="st-how-iof-engine">
-        <span className="st-how-iof-head">{engine.kind}</span>
+        <span className="st-how-iof-head">{kindIn(engine.kind, de)}</span>
         <div className="st-how-iof-box"><b>{engine.title}</b>{engine.detail ? <span>{engine.detail}</span> : null}{engine.facts?.length ? <FactList rows={engine.facts} /> : null}</div>
       </div>
       {arrow}
-      <div className="st-how-iof-col"><span className="st-how-iof-head">Out</span>{outputs.map(panel)}</div>
+      <div className="st-how-iof-col"><span className="st-how-iof-head">{t.out}</span>{outputs.map(panel)}</div>
     </div>
   );
 }
@@ -295,19 +316,20 @@ export type HowStage = { title: string; by?: string; text: string; figure?: Reac
 /** A walkthrough: 4 to 8 numbered stages down the page, each its figure on the left and its text on the right, a line
  *  joining the numbers so the stages read as one run (the studio, 2026-12-14: site to measures on one example). */
 export function Walkthrough({ stages }: { stages: HowStage[] }) {
+  const t = useTexts(T), de = useLang() === "de";
   return (
     <ol className="st-how-walk">
       {stages.map((s, i) => (
         <li key={i}>
           <span className="st-how-walk-n">{i + 1}</span>
           <div className="st-how-walk-body">
-            <div className="st-how-walk-head"><h3>{s.title}</h3>{s.by ? <span className="st-how-tag">{s.by}</span> : null}</div>
+            <div className="st-how-walk-head"><h3>{s.title}</h3>{s.by ? <span className="st-how-tag">{kindIn(s.by, de)}</span> : null}</div>
             <div className={"st-how-walk-row" + (s.wide ? " st-how-walk-row--wide" : "")}>
               {s.figure ? <figure>{s.figure}</figure> : null}
               <div className="st-how-walk-text">
                 <p>{s.text}</p>
                 {s.steps?.length ? <ol className="st-how-algo">{s.steps.map((t) => <li key={t}>{t}</li>)}</ol> : null}
-                {s.measured?.length ? <div className="st-how-measured"><span>Measured</span><FactList rows={s.measured} /></div> : null}
+                {s.measured?.length ? <div className="st-how-measured"><span>{t.measured}</span><FactList rows={s.measured} /></div> : null}
               </div>
             </div>
           </div>
@@ -328,7 +350,9 @@ export function FactsTable({ rows, caption }: { rows: HowFactRow[]; caption?: st
   );
 }
 /** "What it cannot do": 2 to 6 items, each a short title (up to 40 characters) and a sentence (up to 160). */
-export function CannotDo({ items, title = "What it cannot do" }: { items: { title: string; text: string }[]; title?: string }) {
+export function CannotDo({ items, title }: { items: { title: string; text: string }[]; title?: string }) {
+  const t = useTexts(T);
+  title ??= t.cannot;
   return (
     <div className="st-how-cannot">
       <h3>{title}</h3>
@@ -367,18 +391,19 @@ export function openHowItWorks(section?: string | number): void {
 }
 
 // ---- the page --------------------------------------------------------------------------------------------------------
-const SECTIONS = ["What it does", "Inputs and outputs", "How it works", "Where it comes from", "How to read the result", "Limits", "Sources and links"];
+
 
 function SourceRow({ l }: { l: Link }) {
   const live = l.state === "live" && l.url;
+  const t = useTexts(T), lang = useLang(), de = lang === "de", title = linkTitle(l, lang);
   return (
     <div className="st-how-src">
-      <span className="st-how-src-kind">{l.kind}</span>
+      <span className="st-how-src-kind">{de ? LINK_KIND_DE[l.kind] : l.kind}</span>
       <span className="st-how-src-main">
-        {live ? <a href={l.url} target="_blank" rel="noopener noreferrer">{l.title}</a> : <span>{l.title}</span>}
-        <span className="st-how-src-addr">{linkAddress(l) || (l.state === "reference" ? "not online" : "")}</span>
+        {live ? <a href={l.url} target="_blank" rel="noopener noreferrer">{title}</a> : <span>{title}</span>}
+        <span className="st-how-src-addr">{linkAddress(l) || (l.state === "reference" ? t.notOnline : "")}</span>
       </span>
-      {live ? <Icon name="next" /> : <span className="st-link-state">{l.state}</span>}
+      {live ? <Icon name="next" /> : <span className="st-link-state">{de ? LINK_STATE_DE[l.state] : l.state}</span>}
     </div>
   );
 }
@@ -395,7 +420,9 @@ export function HowItWorksPage({ app, how, onClose, at }: { app: AppName; how: H
     return () => window.removeEventListener("keydown", key);
   }, []);
   const detailed = "sections" in how;
-  const titles = detailed ? [...how.sections.map((x) => x.short ?? x.title), "Sources and links"] : SECTIONS;
+  const t = useTexts(T), de = useLang() === "de";
+  const SECTIONS = [t.s1, t.s2, t.s3, t.s4, t.s5, t.s6, t.sources];
+  const titles = detailed ? [...how.sections.map((x) => x.short ?? x.title), t.sources] : SECTIONS;
   const [active, setActive] = useState(0);
   const back = useRef<HTMLDivElement>(null);
   // the contents rail follows the reading: the active section is the last whose head has passed the top third
@@ -415,7 +442,7 @@ export function HowItWorksPage({ app, how, onClose, at }: { app: AppName; how: H
   useEffect(() => {
     if (at == null) return;
     const want = typeof at === "string" ? at.trim().toLowerCase() : "";
-    const full = detailed ? [...how.sections.map((x) => x.title), "Sources and links"] : SECTIONS;
+    const full = detailed ? [...how.sections.map((x) => x.title), t.sources] : SECTIONS;
     const i = typeof at === "number" ? at - 1 : Math.max(full.findIndex((t) => t.toLowerCase() === want), titles.findIndex((t) => t.toLowerCase() === want));
     if (i < 0 || i >= titles.length) return;
     const f = requestAnimationFrame(() => document.getElementById(`st-how-s${i + 1}`)?.scrollIntoView({ block: "start" }));
@@ -426,23 +453,23 @@ export function HowItWorksPage({ app, how, onClose, at }: { app: AppName; how: H
   const list = (items: string[]) => <ul className="st-how-list">{items.map((t) => <li key={t}><span>{t}</span></li>)}</ul>;
   return (
     <div className="st-how-back" ref={back} onClick={onClose}>
-      <article className="st-how" role="dialog" aria-label={`How it works: ${APPS[app].title}`} onClick={(e) => e.stopPropagation()}>
+      <article className="st-how" role="dialog" aria-label={`${t.how}: ${APPS[app].title}`} onClick={(e) => e.stopPropagation()}>
         <header className="st-how-top">
           <div>
-            <span className="st-how-eyebrow">How it works · {APPS[app].title}</span>
+            <span className="st-how-eyebrow">{t.how} · {APPS[app].title}</span>
             <h1>{how.headline}</h1>
-            <span className="st-how-kind">{how.kind}</span>
+            <span className="st-how-kind">{kindIn(how.kind, de)}</span>
             {detailed && how.lead ? <p className="st-how-lead">{how.lead}</p> : null}
           </div>
-          <button className="st-btn st-btn--secondary st-btn--sm" onClick={onClose}><Icon name="x" />Back to the app</button>
+          <button className="st-btn st-btn--secondary st-btn--sm" onClick={onClose}><Icon name="x" />{t.back}</button>
         </header>
         <div className="st-how-body">
-          <nav className="st-how-nav" aria-label="Sections">{titles.map((t, i) => <button key={t} aria-current={active === i ? "true" : undefined} onClick={() => go(i)}><span>{i + 1}</span>{t}</button>)}</nav>
+          <nav className="st-how-nav" aria-label={t.sections}>{titles.map((x, i) => <button key={x} aria-current={active === i ? "true" : undefined} onClick={() => go(i)}><span>{i + 1}</span>{x}</button>)}</nav>
           <div className="st-how-main">
-            <nav className="st-how-toc" aria-label="Contents">{titles.map((t, i) => <button key={t} onClick={() => go(i)}><span>{i + 1}</span>{t}</button>)}</nav>
+            <nav className="st-how-toc" aria-label={t.contents}>{titles.map((x, i) => <button key={x} onClick={() => go(i)}><span>{i + 1}</span>{x}</button>)}</nav>
             {detailed ? <>
               {how.sections.map((x, i) => <section key={x.title} id={`st-how-s${i + 1}`}>{head(i, x.note ? <span className="st-how-head-note">{x.note}</span> : undefined)}{x.body}</section>)}
-              <section id={`st-how-s${titles.length}`}>{head(titles.length - 1)}{how.sources.map((l) => <SourceRow key={l.title} l={l} />)}<p className="st-how-people">The people behind this tool are named on About.</p></section>
+              <section id={`st-how-s${titles.length}`}>{head(titles.length - 1)}{how.sources.map((l) => <SourceRow key={l.title} l={l} />)}<p className="st-how-people">{t.people}</p></section>
             </> : <>
             <section id="st-how-s1">{head(0)}<p className="st-how-does">{how.does}</p>{how.more?.[1]}</section>
             <section id="st-how-s2">{head(1)}<IoDiagram io={how.io} />{how.more?.[2]}</section>
@@ -454,7 +481,7 @@ export function HowItWorksPage({ app, how, onClose, at }: { app: AppName; how: H
             </section>
             <section id="st-how-s5">{head(4)}<div className="st-how-read"><figure>{how.reading.figure}</figure>{list(how.reading.points)}</div>{how.more?.[5]}</section>
             <section id="st-how-s6">{head(5)}{list(how.limits)}{how.more?.[6]}</section>
-            <section id="st-how-s7">{head(6)}{how.sources.map((l) => <SourceRow key={l.title} l={l} />)}<p className="st-how-people">The people behind this tool are named on About.</p>{how.more?.[7]}</section>
+            <section id="st-how-s7">{head(6)}{how.sources.map((l) => <SourceRow key={l.title} l={l} />)}<p className="st-how-people">{t.people}</p>{how.more?.[7]}</section>
             </>}
           </div>
         </div>
