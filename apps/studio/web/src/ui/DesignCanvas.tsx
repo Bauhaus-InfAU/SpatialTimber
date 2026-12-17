@@ -102,7 +102,7 @@ import { aptLabelBox, coreLabelBox, furnitureBoxes, roomLabelBox } from "../stud
 import { frameOf, frameUse } from "../studio/frame";
 import type { ColumnUse } from "../studio/frame";
 import { DimsSvg } from "./CanvasMarks";
-import { CanvasFoot, PlanDefs } from "@spatialtimber/ui";
+import { CanvasFoot, PlanColumns, PlanDefs } from "@spatialtimber/ui";
 import { FOOT_PX, footDrawn, setCanvasHost } from "./canvasHost";
 import { LEVEL_NAME, ZOOM_STEP, pxPerM, zoomAt } from "../studio/canvasNav";
 import { navPress } from "./useCanvasNav";
@@ -1277,9 +1277,15 @@ function DesignCanvasDrawn({
                 {frameUses.map(({ dy, use }) => (
                   <FrameSvg key={`fr${dy}`} f={frame} use={use} dy={dy} u={u} detail={detail} look={look} columns={false} />
                 ))}
-                {frameUses.map(({ dy }) => (
-                  <SupportSquaresSvg key={`sq${dy}`} squares={squares} dy={dy} u={u} detail={detail} />
-                ))}
+                {/* 2026-12-17: at the apartments and rooms levels the supports are ui's columns, as in the Apartment Mix: a
+                    square in the walls' ink where a wall lands on it, a square with the warning outline where none does */}
+                {frameUses.map(({ dy, use }) =>
+                  detail < 2 ? (
+                    <PlanColumns key={`sq${dy}`} points={squares.map((q) => ({ id: q.id, at: [q.at[0], q.at[1] + dy], state: use[q.id]?.used === false ? "unserved" : "served" }))} k={u(1)} panel={look.panel} level={detail === 0 ? 0 : 1} />
+                  ) : (
+                    <SupportSquaresSvg key={`sq${dy}`} squares={squares} dy={dy} u={u} detail={detail} unused={new Set(squares.filter((q) => use[q.id]?.used === false).map((q) => q.id))} />
+                  ),
+                )}
               </g>
             )}
             {wallsView && <WallsProposalSvg view={wallsView} offset={offset} u={u} colourOf={(t) => {

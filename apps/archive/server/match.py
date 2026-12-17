@@ -169,7 +169,11 @@ class Stretched:
     today's tools stamp, furniture set and zone key; the plan rules' numbers from the master files' rule set, as the
     studio reads them. Listed are the matches the fast check finds certain on every plan rule a band can change (the
     furniture is judged by Search); each is built and placed on the outline at once (`stretch.stretch_model`,
-    `reuse.place_on`). Loaded on a thread at start (about 1.5 s); not ready until then."""
+    `reuse.place_on`). After them, for the outline's own type, the engine's second pass (`stretch_local.second_pass`):
+    whole bands plus one block of cells added to or cut from one room, which reaches a step or a notch of the outline.
+    Those are never certain (pending on the furniture and the edited room): they are judged in full (`judge`: plan rules
+    and furniture, `compliance.facts_of` and the master files' judge) before they are shown as valid, by Search for the
+    list and by `Searches.fit` for the followed one. Loaded on a thread at start (about 1.5 s); not ready until then."""
 
     MAX = 24                            # stretched interiors built and listed per outline at most (as the studio's MAX_BUILT)
 
@@ -179,7 +183,10 @@ class Stretched:
         self.lim = None
         self.error = None
         self.lock = threading.Lock()
-        self.kept: dict = {}            # (outline signature, type) -> matches
+        self.kept: dict = {}            # (outline signature, type, local) -> matches
+        self.files = None               # the master files (the judge of the edited plans)
+        self.J = None
+        self.judged: dict = {}          # sha of (brief, plan) -> the full judgment
         threading.Thread(target=self._load, daemon=True, name="stretch-index").start()
 
     def _load(self) -> None:
@@ -216,15 +223,17 @@ class Stretched:
                    "hall_facade_max": (by.get("HALLF") or {}).get("args", {}).get("max_grids", 0) if "HALLF" in inforce else None,
                    "bedl": "BEDL" in inforce, "furniture_min": None, "f60": False, "max_areas": None}
             with self.lock:
-                self.ix, self.lim = ix, lim
+                self.ix, self.lim, self.J, self.files = ix, lim, J, J.files
             print(f"stretch index: {fs[-1].name}, {ix['meta'].get('interiors')} interiors", flush=True)
         except Exception as e:  # noqa: BLE001  (no index: stretched to fit says so)
             self.error = f"{type(e).__name__}: {e}"[:300]
             traceback.print_exc()
 
-    def matches(self, brief: dict, ty: str) -> list | None:
-        """The certain matches of type `ty` on `brief`'s outline, best source score first; None while not ready."""
+    def matches(self, brief: dict, ty: str, local: bool = True) -> list | None:
+        """The certain matches of type `ty` on `brief`'s outline, best source score first, then (`local`) the second
+        pass's rows of the interiors not among them (each with `local`, never certain); None while not ready."""
         from stc.floorplan import stretch_index as SI
+        from stc.floorplan import stretch_local as SL
         with self.lock:
             ix, lim = self.ix, self.lim
         if ix is None:
@@ -232,12 +241,24 @@ class Stretched:
         tc = SI.target_ctx(brief)
         if tc is None:
             return []
-        k = (tc["sig"], ty)
+        k = (tc["sig"], ty, local)
         with self.lock:
             got = self.kept.get(k)
         if got is None:
             ms, _why = SI.match(ix, lim, tc, ty, lim["pool"])
-            got = sorted((m for m in ms if m["certainty"] == "certain"), key=lambda m: (-(m.get("src_furn") or 0), m["iid"], m["t"]))
+            key = lambda m: (-(m.get("src_furn") or 0), m["iid"], m["t"])
+            got = sorted((m for m in ms if m["certainty"] == "certain"), key=key)
+            if local:
+                seen = {m["iid"] for m in got}
+                rows, _why = SL.second_pass(ix, lim, dict(brief, apartment_type=ty), ty, lim["pool"], tc=tc)
+                # one per interior: the edit that needs the fewest bands (pushing out the living room's part of a side
+                # reads as the living room grown, not as the whole side out and the bedroom cut back)
+                cells = lambda m: sum(k for _op, _p, k in m["xops"] + m["yops"])
+                best: dict = {}
+                for m in rows:
+                    if m["iid"] not in seen and (m["iid"] not in best or cells(m) < cells(best[m["iid"]])):
+                        best[m["iid"]] = m
+                got += sorted(best.values(), key=key)
             with self.lock:
                 if len(self.kept) > 256:
                     self.kept.clear()
@@ -250,12 +271,39 @@ class Stretched:
         import json
         from stc.floorplan import reuse as RU
         from stc.floorplan import stretch as S
+        from stc.floorplan import stretch_local as SL
         v = self.ix["vars"][(m["iid"], m["t"])]
-        mod = S.stretch_model(S.parse(v["plan"], v["W"], v["H"]), m["xops"], m["yops"])
-        plan = RU.place_on(RU.target_of(brief), S.unparse(mod), "id", v["ent_room"])["plan"]
+        lo = m.get("local")
+        raw = SL.local_plan(v, m) if lo else S.unparse(S.stretch_model(S.parse(v["plan"], v["W"], v["H"]), m["xops"], m["yops"]))
+        plan = RU.place_on(RU.target_of(brief), raw, "id", v["ent_room"])["plan"]
         net = lambda ops: round(sum(k if op == "ins" else -k for op, _p, k in ops) * G, 3)
-        bands = json.dumps([brief, m["iid"], m["t"], m["xops"], m["yops"]], sort_keys=True, separators=(",", ":"))
-        return {"rid": "s" + hashlib.sha1(bands.encode()).hexdigest()[:12], "plan": plan, "dx": net(m["xops"]), "dy": net(m["yops"])}
+        # the block is part of the id: two edits of one interior on one outline never share a placement
+        block = [lo["kind"], lo["room"], sorted(map(list, lo["cells"]))] if lo else None
+        bands = json.dumps([brief, m["iid"], m["t"], m["xops"], m["yops"]] + ([block] if block else []), sort_keys=True, separators=(",", ":"))
+        out = {"rid": "s" + hashlib.sha1(bands.encode()).hexdigest()[:12], "plan": plan, "dx": net(m["xops"]), "dy": net(m["yops"])}
+        if lo:
+            out["local"] = {"kind": lo["kind"], "room": lo["room_type"], "m2": round(len(lo["cells"]) * G * G, 2)}
+        return out
+
+    def judge(self, brief: dict, plan: dict) -> dict:
+        """The full judgment of one placed plan (plan rules and furniture, under the master files): {valid, complies,
+        failed [rule ids], furn}. About half a second; kept in memory."""
+        import hashlib
+        import json
+        from stc.floorplan import compliance as CO
+        k = hashlib.sha1(json.dumps([brief, plan], sort_keys=True).encode()).hexdigest()
+        with self.lock:
+            got = self.judged.get(k)
+        if got is None:
+            j = self.J.judge(CO.facts_of(brief, plan, self.files))
+            got = {"valid": j.get("valid"), "complies": j.get("outcome") == "complies",
+                   "failed": [x.get("id") for x in (j.get("failed") or [])] or list(j.get("rules_failed") or []),
+                   "furn": (j.get("furniture") or {}).get("score")}
+            with self.lock:
+                if len(self.judged) > 2048:
+                    self.judged.clear()
+                self.judged[k] = got
+        return got
 
     def listed(self, brief: dict, t: dict, archive) -> tuple[list, dict]:
         """(the items the page lists, {rid: (brief, plan)}) for `brief`'s own type, at most MAX."""
@@ -268,7 +316,7 @@ class Stretched:
             placed[pl["rid"]] = (brief, pl["plan"])
             items.append({"id": pl["rid"], "drawing": m["iid"], "type": brief["apartment_type"],
                           "furn": row["furn"] if row else m.get("src_furn"), "area": round(cells * G * G, 2),
-                          "dx": pl["dx"], "dy": pl["dy"], "t": m["t"],
+                          "dx": pl["dx"], "dy": pl["dy"], "t": m["t"], **({"local": pl["local"]} if "local" in pl else {}),
                           "placed": {"rid": pl["rid"], "plan": drawing_of(t, brief, pl["plan"], None)}})
         return items, placed
 
@@ -316,8 +364,8 @@ class Searches:
         st_by: dict = {ty: None for ty in TYPES}
         st_items, st_placed = [], {}
         if self.stretched is not None:
-            for ty in TYPES:
-                ms = self.stretched.matches(dict(brief, apartment_type=ty), ty)
+            for ty in TYPES:   # the second pass (local edits) for the outline's own type only: it costs a few 100 ms on a step
+                ms = self.stretched.matches(dict(brief, apartment_type=ty), ty, local=ty == brief["apartment_type"])
                 st_by[ty] = None if ms is None else len(ms)
             st_items, st_placed = self.stretched.listed(brief, t, self.archive)
         if mine or st_items:
@@ -381,16 +429,26 @@ class Searches:
                                   for r in ((rec.get("meas") or {}).get("rooms") or [])}}
                 got = {"fit": "same", "rid": pl[0]["id"], "raw": pl[0]["plan"], "plan": drawing_of(t, brief, pl[0]["plan"], furn),
                        "dx": 0.0, "dy": 0.0, "t": SYM_T.get(pl[0].get("sym"))}
-        elif self.stretched is not None:
+        failed = None
+        if got is None and self.stretched is not None:
             ms = [m for m in (self.stretched.matches(brief, row["type"]) or []) if m["iid"] == iid]
-            if ms:
-                m = next((m for m in ms if o.get("t") is not None and m["t"] == o.get("t")), ms[0])
+            # whole bands first (certain), the variant kept when it still fits; then the local edits, each judged in
+            # full before it is taken (the first that is valid)
+            ms.sort(key=lambda m: ("local" in m, not (o.get("t") is not None and m["t"] == o.get("t"))))
+            for m in ms:
                 pl = self.stretched.placed(brief, m)
+                if "local" in pl:
+                    j = self.stretched.judge(brief, pl["plan"])
+                    if not j["valid"]:
+                        failed = failed or j["failed"]
+                        continue
                 got = {"fit": "stretched", "rid": pl["rid"], "raw": pl["plan"], "plan": drawing_of(t, brief, pl["plan"], None),
-                       "dx": pl["dx"], "dy": pl["dy"], "t": m["t"]}
+                       "dx": pl["dx"], "dy": pl["dy"], "t": m["t"], **({"local": pl["local"]} if "local" in pl else {})}
+                break
         if got is None:
             why = ("the stretch index is still loading" if self.stretched is not None and self.stretched.ix is None
-                   else "it cannot be stretched to this outline by whole bands without breaking a plan rule")
+                   else f"its edited plan breaks a plan rule ({', '.join(failed[:3])})" if failed
+                   else "it cannot be stretched to this outline, nor one room edited to it, without breaking a plan rule")
             return {"ok": False, "drawing": iid, "type": row["type"], "reason": why}
         job = {"id": jid, "state": "done", "started": time.time(), "ended": time.time(), "designs": 1, "results": [],
                "error": None, "estimate_s": 0, "counts": None, "placed": {got["rid"]: (brief, got.pop("raw"))}}
@@ -448,10 +506,17 @@ class Searches:
                     job["placed"].update(placed)
                     out = []
                     for it in items:
-                        fu = self._furniture_cached(brief, placed[it["id"]][1], it["id"])
-                        out.append({"id": it["id"], "drawing": it["drawing"], "sym": "stretched", "furn": fu.get("score"),
-                                    "meets": True, "valid": True, "failed": [], "stored": it["furn"], "fit": "stretched",
-                                    "dx": it["dx"], "dy": it["dy"], "plan": it["placed"]["plan"]})
+                        if "local" in it:   # a local edit is pending: judged in full (plan rules and furniture)
+                            j = self.stretched.judge(brief, placed[it["id"]][1])
+                            meets, valid, failed = j["complies"], j["valid"], j["failed"]
+                            furn = j["furn"] if valid else None   # shown as "fails", listed last
+                        else:
+                            furn = self._furniture_cached(brief, placed[it["id"]][1], it["id"]).get("score")
+                            meets, valid, failed = True, True, []
+                        out.append({"id": it["id"], "drawing": it["drawing"], "sym": "stretched", "furn": furn,
+                                    "meets": meets, "valid": valid, "failed": failed, "stored": it["furn"], "fit": "stretched",
+                                    "dx": it["dx"], "dy": it["dy"], "plan": it["placed"]["plan"],
+                                    **({"local": it["local"]} if "local" in it else {})})
                         job["stretched_results"] = sorted(out, key=lambda r: -(r["furn"] or -1))
                 job["state"] = "done"
             except Exception as e:  # noqa: BLE001  (shown on screen with a way back)

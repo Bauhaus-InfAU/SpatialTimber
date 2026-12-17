@@ -138,6 +138,36 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(c["reason"])
         self.assertEqual(self.call("/api/fit", dict(RECT, drawing="nope"))[0], 400)
 
+    def test_fit_edits_one_room(self):
+        """A step or a notch of the outline: the interior stretched by whole bands and one room edited (the engine's
+        second pass), judged in full before it is taken; the block named in the answer."""
+        for _ in range(60):
+            code, o = self.call("/api/outline", RECT)
+            if o.get("stretched") is not None or o.get("stretched_error"):
+                break
+            time.sleep(1)
+        if o.get("stretched_error"):
+            self.skipTest(f"no stretch index: {o['stretched_error']}")
+        iid = next((r for r in self.call("/api/interiors")[1]["rows"] if r["id"].startswith("9b66466d4fed")), None)
+        if iid is None:
+            self.skipTest("the test interior is not in this archive")
+        H = 8.125
+        kinds = ["facade"] * 4 + ["party", "party"]
+        step = {"points": [[0, -0.625], [7.5, -0.625], [7.5, 0], [12.5, 0], [12.5, H], [0, H]], "kinds": kinds,
+                "entrance": {"seg": 4, "t0": 0, "t1": 12.5}, "type": "3r"}
+        notch = dict(step, points=[[0, 0.625], [5.0, 0.625], [5.0, 0], [12.5, 0], [12.5, H], [0, H]])
+        for name, oo in (("step", step), ("notch", notch)):
+            code, f = self.call("/api/fit", dict(oo, drawing=iid["id"]))
+            self.assertEqual(code, 200)
+            self.assertTrue(f["ok"], (name, f))
+            self.assertEqual(f["fit"], "stretched")
+            self.assertIn(f["local"]["kind"], ("add", "cut"))
+            self.assertTrue(f["local"]["room"])
+            self.assertGreater(f["local"]["m2"], 0)
+        code, info = self.call("/api/outline", step)
+        self.assertEqual(code, 200)
+        self.assertTrue(any("local" in x for x in info["stretched_items"]), "the step lists edited interiors")
+
     def test_bad_requests(self):
         self.assertEqual(self.call("/api/outline", {"points": [[0, 0], [1, 0], [1, 1]]})[0], 400)
         self.assertEqual(self.call("/api/interior/nope")[0], 404)

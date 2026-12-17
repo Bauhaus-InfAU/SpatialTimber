@@ -306,6 +306,7 @@ body { margin: 0; background: var(--st-ground); font-family: var(--st-sans); col
    panel's width in the walls' ink; at the rooms' level a paper hairline inside its edge, so it reads in the black wall */
 .st-support-sq { fill: var(--st-ink); stroke: none; }
 .st-support.d1 .st-support-sq { stroke: var(--st-paper); }
+.st-support .st-support-sq.unused { fill: var(--st-warn); stroke: none; }
 .fr-gusset { fill: none; stroke: color-mix(in srgb, var(--st-ink-2) 50%, var(--st-gray)); stroke-linecap: butt; }
 .fr-dowel { fill: none; stroke: var(--st-ink-2); stroke-linecap: butt; }
 .sn-fr-legend { position: absolute; right: 14px; bottom: 14px; display: flex; align-items: center; gap: 12px; padding: 5px 11px; border-radius: var(--st-r-pill); background: rgba(var(--sn-glass2-rgb), .88); border: 1px solid var(--st-hair); font: 10.5px var(--st-mono); color: var(--st-gray); white-space: nowrap; pointer-events: none; }
