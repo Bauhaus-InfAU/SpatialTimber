@@ -99,7 +99,7 @@ export const T = texts({
   sameTag: ["same", "gleich"],
   madeTag: ["Added", "Ergänzt"],
   madeNote: [(d: string, human: boolean) => `Added from the Design Studio${d ? ` on ${d}` : ""}: ${human ? "drawn by a person" : "designed by a design agent"}, not one of the archive's original interiors.`,
-    (d: string, human: boolean) => `${d ? `Am ${d} aus` : "Aus"} dem Design Studio hinzugefügt: ${human ? "von einer Person gezeichnet" : "von einem Entwurfsagenten entworfen"}, nicht einer der ursprünglichen Grundrisse des Archivs.`],
+    (d: string, human: boolean) => `${d ? `Am ${d} aus` : "Aus"} dem Design Studio hinzugefügt: ${human ? "von einer Person gezeichnet" : "von einem Entwurfsagenten entworfen"}, keiner der ursprünglichen Grundrisse des Archivs.`],
   fails: ["fails", "scheitert"],
   noSame: ["No interior of this type has exactly this outline. Change the outline, or start from a preset (right-click the canvas).", "Kein Grundriss dieses Typs hat genau diesen Umriss. Ändern Sie den Umriss oder beginnen Sie mit einer Vorlage (Rechtsklick auf die Zeichenfläche)."],
   stretchedTitle: ["Stretched to fit", "Angepasst (gestreckt)"],
