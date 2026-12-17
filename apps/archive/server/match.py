@@ -169,8 +169,8 @@ class Stretched:
     today's tools stamp, furniture set and zone key; the plan rules' numbers from the master files' rule set, as the
     studio reads them. Listed are the matches the fast check finds certain on every plan rule a band can change (the
     furniture is judged by Search); each is built and placed on the outline at once (`stretch.stretch_model`,
-    `reuse.place_on`). After them, for the outline's own type, the engine's second pass (`stretch_local.second_pass`):
-    whole bands plus one block of cells added to or cut from one room, which reaches a step or a notch of the outline.
+    `reuse.place_on`). Both parts come from stc's one stretch call (`stretch_match.stretch_matches`, the studio's too):
+    after the whole-band rows the step and notch rows, whole bands plus one block of cells added to or cut from one room, which reaches a step or a notch of the outline.
     Those are never certain (pending on the furniture and the edited room): they are judged in full (`judge`: plan rules
     and furniture, `compliance.facts_of` and the master files' judge) before they are shown as valid, by Search for the
     list and by `Searches.fit` for the followed one. Loaded on a thread at start (about 1.5 s); not ready until then."""
@@ -230,10 +230,12 @@ class Stretched:
             traceback.print_exc()
 
     def matches(self, brief: dict, ty: str, local: bool = True) -> list | None:
-        """The certain matches of type `ty` on `brief`'s outline, best source score first, then (`local`) the second
-        pass's rows of the interiors not among them (each with `local`, never certain); None while not ready."""
+        """The certain matches of type `ty` on `brief`'s outline, best source score first, then (`local`) the step and
+        notch rows of the interiors not among them (each with `local`, never certain); None while not ready. With
+        `local` both parts come from stc's one call; without it only its first part (`stretch_index.match`), for the
+        other types' counts: the step and notch part costs 0.1 to 0.5 s per type on a new outline."""
         from stc.floorplan import stretch_index as SI
-        from stc.floorplan import stretch_local as SL
+        from stc.floorplan import stretch_match as SM
         with self.lock:
             ix, lim = self.ix, self.lim
         if ix is None:
@@ -245,20 +247,20 @@ class Stretched:
         with self.lock:
             got = self.kept.get(k)
         if got is None:
-            ms, _why = SI.match(ix, lim, tc, ty, lim["pool"])
+            # stc's one stretch call, the same as the studio's: whole-band rows, then the step and notch rows (`local`)
+            rows, _why = (SM.stretch_matches(ix, lim, dict(brief, apartment_type=ty), ty, lim["pool"], tc=tc) if local
+                          else SI.match(ix, lim, tc, ty, lim["pool"]))
             key = lambda m: (-(m.get("src_furn") or 0), m["iid"], m["t"])
-            got = sorted((m for m in ms if m["certainty"] == "certain"), key=key)
-            if local:
-                seen = {m["iid"] for m in got}
-                rows, _why = SL.second_pass(ix, lim, dict(brief, apartment_type=ty), ty, lim["pool"], tc=tc)
-                # one per interior: the edit that needs the fewest bands (pushing out the living room's part of a side
-                # reads as the living room grown, not as the whole side out and the bedroom cut back)
-                cells = lambda m: sum(k for _op, _p, k in m["xops"] + m["yops"])
-                best: dict = {}
-                for m in rows:
-                    if m["iid"] not in seen and (m["iid"] not in best or cells(m) < cells(best[m["iid"]])):
-                        best[m["iid"]] = m
-                got += sorted(best.values(), key=key)
+            got = sorted((m for m in rows if "local" not in m and m["certainty"] == "certain"), key=key)
+            seen = {m["iid"] for m in got}
+            # one per interior: the edit that needs the fewest bands (pushing out the living room's part of a side
+            # reads as the living room grown, not as the whole side out and the bedroom cut back)
+            cells = lambda m: sum(k for _op, _p, k in m["xops"] + m["yops"])
+            best: dict = {}
+            for m in rows:
+                if "local" in m and m["iid"] not in seen and (m["iid"] not in best or cells(m) < cells(best[m["iid"]])):
+                    best[m["iid"]] = m
+            got += sorted(best.values(), key=key)
             with self.lock:
                 if len(self.kept) > 256:
                     self.kept.clear()
@@ -364,7 +366,7 @@ class Searches:
         st_by: dict = {ty: None for ty in TYPES}
         st_items, st_placed = [], {}
         if self.stretched is not None:
-            for ty in TYPES:   # the second pass (local edits) for the outline's own type only: it costs a few 100 ms on a step
+            for ty in TYPES:   # the step and notch part for the outline's own type only (it costs up to 0.5 s a type)
                 ms = self.stretched.matches(dict(brief, apartment_type=ty), ty, local=ty == brief["apartment_type"])
                 st_by[ty] = None if ms is None else len(ms)
             st_items, st_placed = self.stretched.listed(brief, t, self.archive)
