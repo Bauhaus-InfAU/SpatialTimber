@@ -46,6 +46,12 @@ The orchestrator runs, from its folder `<project>/orchestrator/`, the one comman
                                                            options), checked against the project and the page's own list
                                                            of measures, written to outbox/ui-<time>.json; the page runs
                                                            them once when the turn has ended. Never changes the project
+    python ../desk-tools/studio.py change <file.json>      a change of the project offered to the architect (`changecmd.py`):
+                                                           {changes: [...]} of a closed list (run, building, floor_plan,
+                                                           option, step_setting, criterion, lock), checked against the
+                                                           project, written to outbox/change-<time>.json; each becomes a
+                                                           card under the reply when the turn has ended. Nothing changes
+                                                           before the architect presses Apply on a card
 
 No verb adds to the archive, applies a fix or runs a part's action: each only posts a card that waits
 for the architect's click.
@@ -53,6 +59,7 @@ for the architect's click.
 they undo it on the canvas.
 `ui` changes only what the architect's screen shows (the view, the floor, the zoom, the selection, the panels, the measure
 drawn): nothing of the project, and nothing a command of another list could do.
+`change` changes nothing by itself: each change is a card, and the architect's click on it runs the page's own control.
 A setting changes only how the page draws and names things, never what is checked or measured, and the architect can undo it.
 
 `desk-tools/studio.py` (standard library only) runs this module with the server's interpreter named in
@@ -81,7 +88,7 @@ WRAPPER = '''"""The desk tool of this studio project, written by the studio (do 
 From the orchestrator's folder: python ../desk-tools/studio.py propose <file.json> | options <file.json> | similar <apt> [--n 5] | answer <file.json>
  | reuse <apt> ... [--floor <n>] [--conditions <file.json>] [--n 3] | archive-add <file.json> | archive-fix <job> <fix id> ...
  | research-save <file.md> --title "<title>" | settings | set <file.json> | card <part> <file.json>
- | windows auto place|on|off|clear [<floor>] | ui <file.json>
+ | windows auto place|on|off|clear [<floor>] | ui <file.json> | change <file.json>
 It runs stc_studio.desk of the studio's code (src of settings.json) with the interpreter of settings.json,
 isolated. Standard library only."""
 import json
@@ -535,6 +542,30 @@ def ui(p, name: str) -> int:
     return 0
 
 
+def change(p, name: str) -> int:
+    """Changes of the project offered to the architect (`changecmd.py`): the file's changes checked against the closed list and
+    the project, written to the outbox; each becomes a card under the reply when the turn has ended. Nothing changes
+    before the architect presses a card."""
+    from . import changecmd as CC
+    from . import uicmd as UC
+    try:
+        doc = _read_named(p, name)
+    except ValueError as e:
+        print(f"REFUSED: {e}")
+        return 2
+    cards, probs = CC.check(p, doc, UC.screen_of(p))
+    if probs:
+        for x in probs:
+            print(f"REFUSED: {x}")
+        return 2
+    PJ.write_json(_outbox_name(p, "change"), {"changes": doc["changes"]})
+    for c in cards:
+        print(f"RECORDED: a card \"{c['title']}\": {c['words']} {c['effect']}")
+    print(f"{len(cards)} card(s) under your reply when your turn has ended. NOTHING is changed until the architect presses Apply on a "
+          "card: say that you have put the card(s) there, never that the change was made")
+    return 0
+
+
 def main(argv=None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -577,6 +608,9 @@ def main(argv=None) -> int:
     a13 = sub.add_parser("ui", help="set up what the architect sees (view, floor, zoom, selection, panels, the measure drawn): a JSON "
                                     "file {commands: [...]} in notes/; never changes the project")
     a13.add_argument("file")
+    a14 = sub.add_parser("change", help="offer changes of the project as cards the architect presses (run, building, floor plan, option, "
+                                        "step setting, criterion, lock): a JSON file {changes: [...]} in notes/; changes nothing by itself")
+    a14.add_argument("file")
     a = ap.parse_args(argv)
     try:
         p = PJ.check_folder(a.project)
@@ -607,6 +641,8 @@ def main(argv=None) -> int:
         return windows_auto(p, a.action, a.floor)
     if a.verb == "ui":
         return ui(p, a.file)
+    if a.verb == "change":
+        return change(p, a.file)
     return similar(p, a.apartment, a.n)
 
 

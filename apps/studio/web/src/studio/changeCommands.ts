@@ -1,0 +1,302 @@
+// What the studio agent offers to change in the project (the desk verb `change`; server `stc_studio/changecmd.py`): the
+// page's side. Looking is free, changing is a click: a turn that has ended carries cards `{type: "change", id, do, ...,
+// title, words, effect, state, outcome}`; nothing happens until Apply is pressed on one (ui/ChangeCards.tsx). The click
+// runs here, on the page, with the functions the page's own controls call (ui/App.tsx wires them as `ChangeActions`:
+// the Run button, the Programme's steppers, the Options panel's Apply, the step cards' settings, the Criteria's switches,
+// L on the plan); the server only keeps the card and its state.
+//
+// Never twice: before a card runs the server is asked to start it (`change_card` act `start`), which it grants only for
+// an open or failed card and only while the project still takes the change; after the run the page tells it what
+// happened (`applied` or `failed`, one line). The state lives with the turn on the server, so a reload or a second tab
+// shows it and cannot apply the card again.
+//
+// The closed list is the server's (`changecmd.COMMANDS`); the page reads a card again here and drops what it does not
+// know. To add a change: its type in `ChangeCommand`, its reading in `changeCommandOf`, its function in `ChangeActions`
+// and its line in `RUN`.
+//
+// No React here: the reading, the order of an Apply (`applyCards`), what a step setting becomes (`settingsAfter`), and
+// the two small stores the cards read (why they wait, which ones are being applied).
+import { COLLECT_MAX, SOURCES, TOLERANCE_MAX, TRIES_MAX } from "./pipeline";
+import type { PipelineSettings, Source, StepId } from "./pipeline";
+
+export const CHANGE_COMMANDS = ["run", "building", "floor_plan", "option", "step_setting", "criterion", "lock"] as const;
+export const CHANGE_STEPS = ["floor", "apartments", "walls"] as const;
+export const CHANGE_STOPS = ["floor", "apartments"] as const;
+export const CHANGE_SETTING_STEPS = ["apartments", "walls"] as const;
+export const CHANGE_STATES = ["open", "applying", "applied", "dismissed", "failed"] as const;
+export const CHANGE_ACTS = ["start", "applied", "failed", "dismiss"] as const;
+
+export type ChangeState = (typeof CHANGE_STATES)[number];
+export type ChangeAct = (typeof CHANGE_ACTS)[number];
+export type ChangeStop = (typeof CHANGE_STOPS)[number];
+
+export type ChangeCommand =
+  | { do: "run"; from: StepId }
+  | { do: "run"; steps: "due"; stop_after?: ChangeStop }
+  | { do: "building"; storeys?: number; per_core?: number; corridor?: number; mix?: { name: string; share: number }[] }
+  | { do: "floor_plan"; rank: number }
+  | { do: "floor_plan"; id: string; kind: "subdivision" | "option" }
+  | { do: "option"; apartment: string; design: string }
+  | { do: "step_setting"; step: "apartments"; sources?: Partial<Record<Source, boolean>>; tries?: number; collect?: number; redo_unlocked?: boolean }
+  | { do: "step_setting"; step: "walls"; tolerance: number }
+  | { do: "criterion"; id: string; on: boolean }
+  | { do: "criterion"; id: string; value: string; index: number }
+  | { do: "lock"; apartments: string[]; locked: boolean };
+
+/** A card as the chat shows it: its three lines, its state and, once it was pressed, what happened. */
+export type ChangeCard = { id: number; title: string; words: string; effect: string; state: ChangeState; outcome: string | null; command: ChangeCommand };
+
+/** What a pressed card did: applied with one line of what happened, or not, with the reason. */
+export type ChangeResult = { ok: true; words: string } | { ok: false; why: string };
+export const applied = (words: string): ChangeResult => ({ ok: true, words });
+export const notApplied = (why: string): ChangeResult => ({ ok: false, why });
+
+type Raw = Record<string, unknown>;
+const obj = (x: unknown): Raw | null => (x && typeof x === "object" && !Array.isArray(x) ? (x as Raw) : null);
+const str = (x: unknown): x is string => typeof x === "string" && x.length > 0;
+const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+const whole = (x: unknown, lo: number, hi: number): x is number => num(x) && Number.isInteger(x) && x >= lo && x <= hi;
+const among = <T extends string>(list: readonly T[], x: unknown): x is T => typeof x === "string" && (list as readonly string[]).includes(x);
+
+/** One change as the server sends it, read again against the closed list; null for anything else. */
+export function changeCommandOf(raw: unknown): ChangeCommand | null {
+  const c = obj(raw);
+  if (!c) return null;
+  if (c.do === "run") {
+    if (among(CHANGE_STEPS, c.from)) return c.steps === undefined && c.stop_after === undefined ? { do: "run", from: c.from } : null;
+    if (c.steps !== "due" || c.from !== undefined) return null;
+    if (c.stop_after === undefined || c.stop_after === null) return { do: "run", steps: "due" };
+    return among(CHANGE_STOPS, c.stop_after) ? { do: "run", steps: "due", stop_after: c.stop_after } : null;
+  }
+  if (c.do === "building") {
+    const out: Extract<ChangeCommand, { do: "building" }> = { do: "building" };
+    if (c.storeys !== undefined) {
+      if (!whole(c.storeys, 1, 200)) return null;
+      out.storeys = c.storeys;
+    }
+    if (c.per_core !== undefined) {
+      if (!whole(c.per_core, 1, 100)) return null;
+      out.per_core = c.per_core;
+    }
+    if (c.corridor !== undefined) {
+      if (!num(c.corridor) || c.corridor <= 0) return null;
+      out.corridor = c.corridor;
+    }
+    if (c.mix !== undefined) {
+      if (!Array.isArray(c.mix) || !c.mix.length) return null;
+      const mix: { name: string; share: number }[] = [];
+      for (const m of c.mix.map(obj)) {
+        if (!m || !str(m.name) || !num(m.share) || m.share < 0 || m.share > 100) return null;
+        mix.push({ name: m.name, share: m.share });
+      }
+      out.mix = mix;
+    }
+    return Object.keys(out).length > 1 ? out : null;
+  }
+  if (c.do === "floor_plan") {
+    if (c.rank !== undefined) return whole(c.rank, 1, 100000) && c.id === undefined ? { do: "floor_plan", rank: c.rank } : null;
+    return str(c.id) && (c.kind === "subdivision" || c.kind === "option") ? { do: "floor_plan", id: c.id, kind: c.kind } : null;
+  }
+  if (c.do === "option") return str(c.apartment) && str(c.design) ? { do: "option", apartment: c.apartment, design: c.design } : null;
+  if (c.do === "step_setting") {
+    if (c.step === "walls") return whole(c.tolerance, 0, TOLERANCE_MAX) ? { do: "step_setting", step: "walls", tolerance: c.tolerance } : null;
+    if (c.step !== "apartments") return null;
+    const out: Extract<ChangeCommand, { do: "step_setting"; step: "apartments" }> = { do: "step_setting", step: "apartments" };
+    if (c.sources !== undefined) {
+      const s = obj(c.sources);
+      if (!s || !Object.keys(s).length || !Object.entries(s).every(([k, v]) => among(SOURCES, k) && typeof v === "boolean")) return null;
+      out.sources = s as Partial<Record<Source, boolean>>;
+    }
+    if (c.tries !== undefined) {
+      if (!whole(c.tries, 1, TRIES_MAX)) return null;
+      out.tries = c.tries;
+    }
+    if (c.collect !== undefined) {
+      if (!whole(c.collect, 1, COLLECT_MAX)) return null;
+      out.collect = c.collect;
+    }
+    if (c.redo_unlocked !== undefined) {
+      if (typeof c.redo_unlocked !== "boolean") return null;
+      out.redo_unlocked = c.redo_unlocked;
+    }
+    return Object.keys(out).length > 2 ? out : null;
+  }
+  if (c.do === "criterion") {
+    if (!str(c.id)) return null;
+    if (typeof c.on === "boolean") return c.value === undefined ? { do: "criterion", id: c.id, on: c.on } : null;
+    return str(c.value) && whole(c.index, 0, 100) ? { do: "criterion", id: c.id, value: c.value, index: c.index } : null;
+  }
+  if (c.do === "lock") {
+    if (typeof c.locked !== "boolean" || !Array.isArray(c.apartments) || !c.apartments.length || !c.apartments.every(str)) return null;
+    return { do: "lock", apartments: c.apartments as string[], locked: c.locked };
+  }
+  return null;
+}
+
+/** A turn card of type `change` as the page reads it; null for anything else, and for a change the page does not know
+ *  (an older page on a newer server: the card is left out, never run half). */
+export function changeCardOf(raw: unknown): ChangeCard | null {
+  const c = obj(raw);
+  if (!c || c.type !== "change" || !whole(c.id, 1, Number.MAX_SAFE_INTEGER) || !str(c.title) || !str(c.words) || !str(c.effect)) return null;
+  const command = changeCommandOf(c.command);
+  if (!command) return null;
+  return { id: c.id, title: c.title, words: c.words, effect: c.effect, state: among(CHANGE_STATES, c.state) ? c.state : "open", outcome: str(c.outcome) ? c.outcome : null, command };
+}
+
+/** A card that can still be pressed: open, or failed (Try again). */
+export const canApply = (c: Pick<ChangeCard, "state">): boolean => c.state === "open" || c.state === "failed";
+
+// ── running ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+type Cmd<K extends ChangeCommand["do"]> = Extract<ChangeCommand, { do: K }>;
+type R = ChangeResult | Promise<ChangeResult>;
+/** What the page gives: one function per change, each calling what the page's own control calls. */
+export type ChangeActions = {
+  run(c: Cmd<"run">): R;
+  building(c: Cmd<"building">): R;
+  floor_plan(c: Cmd<"floor_plan">): R;
+  option(c: Cmd<"option">): R;
+  step_setting(c: Cmd<"step_setting">): R;
+  criterion(c: Cmd<"criterion">): R;
+  lock(c: Cmd<"lock">): R;
+};
+
+const RUN: { [K in ChangeCommand["do"]]: (a: ChangeActions, c: Cmd<K>) => R } = {
+  run: (a, c) => a.run(c),
+  building: (a, c) => a.building(c),
+  floor_plan: (a, c) => a.floor_plan(c),
+  option: (a, c) => a.option(c),
+  step_setting: (a, c) => a.step_setting(c),
+  criterion: (a, c) => a.criterion(c),
+  lock: (a, c) => a.lock(c),
+};
+
+/** One change run with the page's actions of this moment; a function that throws did not apply, with the error's words. */
+export async function runChange(c: ChangeCommand, actions: ChangeActions | null): Promise<ChangeResult> {
+  if (!actions) return notApplied("the project is no longer open");
+  try {
+    return await (RUN[c.do] as (a: ChangeActions, c: ChangeCommand) => R)(actions, c);
+  } catch (e) {
+    return notApplied(e instanceof Error ? e.message : String(e));
+  }
+}
+
+/** What the page's side of a project gives the cards: why they wait now (a run is going, the agent is answering), or
+ *  null; and the way to run one change. Set by ui/App.tsx for the project it shows. */
+export type ChangeHost = { folder: string; wait: string | null; run: (c: ChangeCommand) => Promise<ChangeResult> };
+
+let host: ChangeHost | null = null;
+let hostRev = 0;
+const hostListeners = new Set<() => void>();
+const busy = new Set<string>();
+const tell = (): void => {
+  hostRev++;
+  for (const f of [...hostListeners]) f();
+};
+/** The page says what it gives now (every render; listeners are told only when the folder or the reason changes). */
+export function setChangeHost(h: ChangeHost | null): void {
+  const same = host?.folder === h?.folder && host?.wait === h?.wait;
+  host = h;
+  if (!same) tell();
+}
+export function onChangeHost(f: () => void): () => void {
+  hostListeners.add(f);
+  return () => {
+    hostListeners.delete(f);
+  };
+}
+export const changeHostRev = (): number => hostRev;
+/** Why the cards of `folder` cannot be pressed now, or null. */
+export function changeWait(folder: string | null): string | null {
+  if (!host || !folder || host.folder !== folder) return "The project is not open in this page.";
+  return host.wait;
+}
+/** Whether card `id` of `folder` is being applied by this page now. */
+export const changeBusy = (folder: string | null, id: number): boolean => busy.has(`${folder}|${id}`);
+export const anyChangeBusy = (folder: string | null): boolean => [...busy].some((k) => k.startsWith(`${folder}|`));
+
+/** What an Apply needs from outside: the server's word (`change_card`), the page's side (`host`), a pause between two
+ *  cards (the page draws and stores what the first changed), and the chat read again. */
+export type ApplyDeps = {
+  act: (folder: string, id: number, act: ChangeAct, words?: string) => Promise<{ started?: boolean }>;
+  host?: () => ChangeHost | null;
+  settle?: () => Promise<void>;
+  changed?: () => void | Promise<void>;
+};
+
+/** Apply the cards in their order, stopping at the first that does not apply (Apply on one card: a list of one; Apply
+ *  all: the open ones). Each card: the server is asked to start it (refused for a card applied already, and when the
+ *  project no longer takes the change: the server then marks it failed), the page runs it, the server is told what
+ *  happened. Returns how many were applied and why it stopped (null: every card was applied). */
+export async function applyCards(folder: string, cards: readonly ChangeCard[], deps: ApplyDeps): Promise<{ applied: number; stopped: string | null }> {
+  const hostNow = deps.host ?? (() => host);
+  let n = 0;
+  for (const card of cards) {
+    if (!canApply(card)) continue;
+    const h = hostNow();
+    if (!h || h.folder !== folder) return { applied: n, stopped: "The project is not open in this page." };
+    if (h.wait) return { applied: n, stopped: h.wait };
+    const key = `${folder}|${card.id}`;
+    if (busy.has(key)) continue;
+    busy.add(key);
+    tell();
+    let stopped: string | null = null;
+    try {
+      const start = await deps.act(folder, card.id, "start");
+      if (start.started === false) stopped = "the project no longer takes this change";
+      else {
+        const hh = hostNow();
+        const r = hh && hh.folder === folder ? await hh.run(card.command).catch((e) => notApplied(e instanceof Error ? e.message : String(e))) : notApplied("the project is no longer open");
+        try {
+          await deps.act(folder, card.id, r.ok ? "applied" : "failed", r.ok ? r.words : r.why);
+        } catch {
+          /* the server keeps it as applying; it reads as failed after a while and can be looked at again */
+        }
+        if (!r.ok) stopped = r.why;
+      }
+    } catch (e) {
+      stopped = e instanceof Error ? e.message : String(e);
+    } finally {
+      busy.delete(key);
+      tell();
+    }
+    await deps.changed?.();
+    if (stopped) return { applied: n, stopped };
+    n++;
+    await deps.settle?.();
+  }
+  return { applied: n, stopped: null };
+}
+
+/** For the tests: the stores emptied. */
+export function forgetChanges(): void {
+  host = null;
+  busy.clear();
+  tell();
+}
+
+// ── what a change becomes ───────────────────────────────────────────────────────────────────────────────────────────
+
+/** The steps' settings after a `step_setting` card (what the step card's own control would set), or the reason it
+ *  cannot be set. */
+export function settingsAfter(now: PipelineSettings, c: Cmd<"step_setting">): PipelineSettings | string {
+  if (c.step === "walls") return { ...now, walls: { ...now.walls, tolerance: c.tolerance } };
+  const ap = { ...now.apartments, generator: { ...now.apartments.generator } };
+  if (c.sources) {
+    const on = SOURCES.filter((s) => c.sources![s] ?? ap.sources.includes(s));
+    if (!on.length) return "at least one source must stay on";
+    ap.sources = on;
+  }
+  if (c.tries !== undefined) ap.generator.tries = c.tries;
+  if (c.collect !== undefined) ap.generator.collect = c.collect;
+  if (c.redo_unlocked !== undefined) ap.place = c.redo_unlocked ? "unlocked" : "missing";
+  return { ...now, apartments: ap };
+}
+
+/** The apartments a `lock` card still has to change (those not in the wanted state already), by the plan's marks. */
+export function lockTargets(apts: readonly string[], locked: boolean, marks: Readonly<Record<string, { locked?: boolean } | undefined>>): string[] {
+  return apts.filter((a) => !!marks[a]?.locked !== locked);
+}
+
+/** "F1-02", "F1-02 and F1-03", "F1-02, F1-03 and F1-04". */
+export const listWords = (xs: readonly string[]): string => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
