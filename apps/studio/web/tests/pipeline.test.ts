@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   APT_MIX_STEP, DEFAULT_PIPELINE, SCOPE_OF_PLACE, mixBorders, mixKey, mixMove, mixNearest, changeKind, changedSince, decidedBy, pipelineOf,
-  placeLine, placeWords, planRun, doneWords, elapsedWords, previewWords, programFit, rankFloor, reasonsOf, reorderOptions, runButton, sameApt, seamOf, floorFromKept, floorKindChanged, stepStates, timeOf, tookWords, willLine,
+  againChoices, placeLine, placeWords, planRun, doneWords, elapsedWords, previewWords, programFit, rankFloor, reasonsOf, reorderOptions, runButton, sameApt, seamOf, floorFromKept, floorKindChanged, stepStates, timeOf, tookWords, willLine,
 } from "../src/studio/pipeline";
 import type { FloorRow, Mix, PipeFacts, Source } from "../src/studio/pipeline";
 
@@ -263,6 +263,26 @@ test("the run order: from the first step not made or out of date to the end; sto
   assert.deepEqual(planRun(stepStates(base(), {}, null, { step: "walls", kind: "failed", words: "x" })), ["walls"]);
 });
 
+test("Run again from: a current step runs again with the steps after it, only when it and the steps before it are made", () => {
+  const up = stepStates(base(), {}, null, null);
+  assert.deepEqual(againChoices(up), ["floor", "apartments", "walls"]);
+  assert.deepEqual(planRun(up, "end", "floor"), ["floor", "apartments", "walls"]);
+  assert.deepEqual(planRun(up, "end", "apartments"), ["apartments", "walls"]);
+  assert.deepEqual(planRun(up, "floor", "walls"), ["walls"], "where to stop does not apply");
+  const b = runButton(up, "end", null, null, null, null, false, "apartments");
+  assert.deepEqual([b.kind, b.label], ["lit", "Run again from Apartments"]);
+  assert.match(b.sub, /^Apartments, Walls · about /);
+  assert.equal(runButton(up, "end", null, null).kind, "idle", "not armed: up to date as before");
+  // Walls out of date: Floor and Apartments can run again, Walls is due anyway; from Walls is no choice
+  const f5 = base({ structureCurrent: false, interiorsChanged: ["F1-05"] });
+  const s5 = stepStates(f5, {}, null, null);
+  assert.deepEqual(planRun(s5), ["walls"]);
+  assert.deepEqual(againChoices(s5), ["floor", "apartments"]);
+  assert.deepEqual(planRun(s5, "end", "floor"), ["floor", "apartments", "walls"]);
+  assert.deepEqual(planRun(s5, "end", "walls"), ["walls"], "a step that is due is no run again");
+  assert.equal(runButton(s5, "end", null, null, null, null, false, "walls").label, "Run 1 step");
+});
+
 test("the button and the preview: Up to date, Run n steps with the time, blocked with the reason, Stop while running, Retry; the preview names the apartments", () => {
   const up = runButton(stepStates(base(), {}, null, null), "end", null, null);
   assert.equal(up.kind, "idle");
@@ -359,14 +379,14 @@ test("the bar (D3 round 1: in clay, the Run block at the end of the steps): thre
   // the Run is ui's RunButton, inline at the end of the bar (ui 920fff2), with the studio's words
   assert.match(html, /<div class="sb-runslot" data-run="lit"[^>]*><div class="st-runbtn-wrap" data-look="inline"><button type="button" class="st-runbtn" data-state="idle" data-look="inline" data-split="">[\s\S]*?<span class="st-runbtn-msg">Run 2 steps<\/span><span class="st-runbtn-detail"[^>]*>Apartments, Walls · about 25 to 70 s<\/span>/);
   assert.deepEqual(RUN_STATE, { lit: "idle", failed: "failed", blocked: "blocked", running: "running", idle: "done", done: "done", reading: "waiting" });
-  assert.match(html, /aria-label="Where to stop"/);
+  assert.match(html, /aria-label="What the next press runs"/);
   assert.doesNotMatch(html, /sn-lk|Run all three|Run both|>Generate<|>Fill<|>Optimise</);
   const running = renderToStaticMarkup(createElement(PipelineBar, { ...props, steps: stepStates(f, {}, { plan: ["apartments", "walls"], at: 0, words: "choosing interiors: 6 of 13", fraction: 0.4 }, null), button: runButton(steps, "end", { plan: ["apartments", "walls"], at: 0, words: "choosing interiors: 6 of 13", fraction: 0.4 }, null) }));
   assert.match(running, /<div class="st-runbtn" data-state="running" data-look="inline" role="status" style="--st-run-p:20%">/, "the whole run's fraction, a fill behind the words");
   assert.match(running, /<span class="st-runbtn-msg">Running<\/span><span class="st-runbtn-detail"[^>]*>Apartments, step 1 of 2<\/span><button type="button" class="st-runbtn-stop"[^>]*aria-label="Stop"/);
   assert.match(running, /class="sn-pst sb-step k-run"[\s\S]*?<span class="st">choosing interiors: 6 of 13<\/span>[\s\S]*?<span class="sb-prog" style="--p:40%"/, "the running step: its words and its progress");
   assert.match(running, /k-wait[\s\S]*waits for Apartments/);
-  assert.doesNotMatch(running, /aria-label="Where to stop"/, "no menu while running");
+  assert.doesNotMatch(running, /aria-label="What the next press runs"/, "no menu while running");
   // the views on the right: Plan, 3D, Variants with their number
   const v = renderToStaticMarkup(createElement(PipelineBar, { ...props, view: "plan", onView: () => {}, variants: 4 }));
   assert.match(v, /<div class="st-seg sb-views" role="tablist" aria-label="What the canvas shows"><button type="button" role="tab" aria-selected="true" class="active">Plan<\/button><button type="button" role="tab" aria-selected="false" class="">3D<\/button><button type="button" role="tab" aria-selected="false" class="">Variants<i>4<\/i><\/button><\/div>/);

@@ -492,12 +492,27 @@ function stepStatesBare(f: PipeFacts, lines: DoneLines, run: RunView, after: Run
 }
 
 export type StopAfter = "end" | "floor" | "apartments";
+/** "Run again from" (2026-12-17): the step a press makes again though it is current, with the steps after it; null: none. */
+export type Again = StepId | null;
+
+/** The steps "Run again from" offers: made and current (done, or done with gaps), not skipped, and every step before
+ *  it made too (a step runs on what the earlier ones made). */
+export function againChoices(states: readonly PipeStep[]): StepId[] {
+  const made = (s: PipeStep) => (s.state === "done" || s.state === "gaps") && !s.skipped;
+  return states.filter((s, i) => made(s) && states.slice(0, i).every((x) => x.state === "done" || x.state === "gaps")).map((s) => s.id);
+}
+const canAgain = (states: readonly PipeStep[], again: Again): again is StepId => !!again && againChoices(states).includes(again);
 
 /** What a press runs: from the first step not made or out of date (or failed, or stopped) to the end, every step after
  *  it too (a later step works on what the earlier one makes), cut after `stop`. Empty: up to date. A Floor that needs
  *  the building runs nothing (the button says why). */
-export function planRun(states: readonly PipeStep[], stop: StopAfter = "end"): StepId[] {
-  const first = states.findIndex((s) => s.state === "none" || s.state === "stale" || s.state === "failed" || s.state === "stopped" || s.state === "needs");
+export function planRun(states: readonly PipeStep[], stop: StopAfter = "end", again: Again = null): StepId[] {
+  const due = states.findIndex((s) => s.state === "none" || s.state === "stale" || s.state === "failed" || s.state === "stopped" || s.state === "needs");
+  // 2026-12-17, "Run again from": a step that is current runs again, with every step after it (a step that is due
+  // before it still starts the run); the choice of where to stop does not apply to it
+  const from = canAgain(states, again) ? states.findIndex((s) => s.id === again) : -1;
+  if (from >= 0) return states.slice(due >= 0 ? Math.min(due, from) : from).map((s) => s.id);
+  const first = due;
   if (first < 0) return [];
   const plan = states.slice(first).map((s) => s.id);
   const cut = stop === "floor" ? plan.indexOf("floor") : stop === "apartments" ? plan.indexOf("apartments") : -1;
@@ -572,7 +587,7 @@ export function doneWords(ms: number, words: string): { label: string; sub: stri
   return { label: `Done in ${tookWords(ms)}`, sub: words || "every step is current" };
 }
 
-export function runButton(states: readonly PipeStep[], stop: StopAfter, run: RunView, after: RunAfter, lastDone: string | null = null, justDone: { ms: number; words: string } | null = null, floorKept = false): ButtonState {
+export function runButton(states: readonly PipeStep[], stop: StopAfter, run: RunView, after: RunAfter, lastDone: string | null = null, justDone: { ms: number; words: string } | null = null, floorKept = false, again: Again = null): ButtonState {
   if (run) {
     // D3 round 1: the step's own words stand on the running step in the bar; the run block says which step of how many
     // and how long the run has gone, its progress line the whole run's
@@ -584,7 +599,12 @@ export function runButton(states: readonly PipeStep[], stop: StopAfter, run: Run
   }
   // while the answers are read nothing is offered: a press could fill apartments that have interiors
   if (states.some((s) => s.state === "busy" && s.line === READING)) return { kind: "reading", label: "Reading", sub: "the project's state", title: "The studio reads the designs, the fill and the walls of the floor plan in use" };
-  const plan = planRun(states, stop);
+  const plan = planRun(states, stop, again);
+  // "Run again from" is armed: the button is lit and says from where
+  if (canAgain(states, again) && plan.length) {
+    const names = plan.map((s) => PIPE_NAME[s]).join(", ");
+    return { kind: "lit", label: `Run again from ${PIPE_NAME[plan[0]]}`, sub: `${names} · ${timeOf(plan, false)}`, title: `Runs ${names} again in order, though ${plan.length === 1 ? "it is" : "they are"} current; locked apartments stay`, plan };
+  }
   if (!plan.length && justDone) return { kind: "done", ...doneWords(justDone.ms, justDone.words), title: justDone.words ? `The run is done; every step is current: ${justDone.words}` : "The run is done; every step is current" };
   if (!plan.length) return { kind: "idle", label: "Up to date", sub: "every step is current", title: lastDone ? `Up to date since ${lastDone}` : "Every step is current: a press does nothing" };
   const names = plan.map((s) => PIPE_NAME[s]).join(", ");
