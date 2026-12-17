@@ -86,6 +86,12 @@ def brief_as_used(frozen: dict, now: dict) -> list[dict]:
     return out
 
 
+def _local_words(lo) -> str:
+    """A stretched interior's local edit in words (`parametric.local_words`); "" without one."""
+    from . import parametric as PM
+    return PM.local_words(lo)
+
+
 def source_line(src: dict | None) -> str | None:
     """A plan's source in words, for the sheet."""
     if not isinstance(src, dict) or not src.get("kind"):
@@ -97,6 +103,7 @@ def source_line(src: dict | None) -> str | None:
         n = sum(len(v or []) for v in b.values()) if isinstance(b, dict) else 0
         bits = [f"{n} band{'s' if n != 1 else ''} of 0.625 m" if n else None,
                 "mirrored" if src.get("mirror") not in (None, "id") or src.get("mirrored") else None,
+                _local_words(src.get("local")) or None,
                 "checked in full before placing"]
         return (f"Stretched from the archive: interior {str(src.get('drawing') or '')[:12]}, "
                 + ", ".join(x for x in bits if x) + ".")
