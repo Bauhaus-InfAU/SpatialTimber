@@ -153,7 +153,7 @@ The project lead's decisions (2026-12-17): English is the default on a first vis
 | party wall (between apartments) | Wohnungstrennwand; Trennwand where short | |
 | the ramp's ends oat, clay | Hell, Tonrot | |
 | support point | Auflagerpunkt | |
-| Raw, Processed | Roh, Verarbeitet | |
+| Raw, Processed (the model's output after the clean-up step) | Roh, Nachbearbeitet | orchestrator review of version 3 |
 | run | Durchlauf | |
 | noise | Rauschen | |
 | seed | Startwert | |
