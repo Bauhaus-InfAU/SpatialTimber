@@ -303,6 +303,11 @@ def test_a_fill_puts_its_run_in_use_at_once_with_its_node(env, monkeypatch):
         return out
     monkeypatch.setattr(DS.Q, "dump", dump)
     before = F.designs_in_use(p, "S1")
+    # the second run has to give other designs: under changed project files a fill writes its own plans A again (since
+    # 2026-12-17 it otherwise takes the designs the apartments list, `fill.reuse_of`, and nothing would go in use)
+    from stc_studio import brief as BR
+    changed = BR.brief_dir(p) / sorted(BR.snapshot(p))[0]
+    changed.write_bytes(changed.read_bytes() + b"\n")
     ok("fill_start", {"folder": str(p), "subdivision": "S1", "scope": "unlocked"})
     assert wait_fill(p)["state"] == "done"
     after = F.designs_in_use(p, "S1")

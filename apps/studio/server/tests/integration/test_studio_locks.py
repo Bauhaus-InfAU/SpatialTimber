@@ -161,7 +161,12 @@ def test_both_scopes_keep_the_locked(env):
     assert units["F1-04"]["candidates"] == [] and units["F1-04"]["fixed"] is None
     assert units["F1-02"]["fixed"] is None and units["F1-02"]["candidates"]
     now = F.designs_in_use(p, "S1")
-    assert now["F1-01"] == use["F1-01"] and now["F1-02"] != use["F1-02"] and now["F2-01"] != use["F2-01"]
+    # placed again with the interiors chosen before: since 2026-12-17 the fill takes the designs the apartments already
+    # list (`fill.reuse_of`), F1-02's is in use again after it was taken out and F2-01's stays, no second row of either
+    assert now["F1-01"] == use["F1-01"] and now["F1-02"] == use["F1-02"] and now["F2-01"] == use["F2-01"]
+    log = ok("fill_read", _body(p))
+    assert {a["apartment"]: a["reused"] for a in log["apartments"] if a["chosen"]} == {"F1-02": use["F1-02"], "F2-01": use["F2-01"]}
+    assert log["job"] is None
     assert "F1-04" not in now
     s = LK.design_state(p, "S1")
     assert s["taken_out"] == [] and s["locked"] == ["F1-01", "F1-04"]

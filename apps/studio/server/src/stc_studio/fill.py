@@ -28,7 +28,11 @@ A fill run gives every apartment in scope an interior chosen by the structure en
    (the next in the candidates' order that truly comply, with other walls than the chosen one, than each other and
    than every design the apartment already lists) are plans B and C of the same job, measured in full like A, ended
    done and not accepted, so the designs list offers them; a later run does not offer again what an apartment lists
-   (`listed_walls`); the progress counts plans while they are measured ("5 of 12 interiors measured") and apartments
+   (`listed_walls`); no second row for the same interior (2026-12-17, `reuse_of`): when the chosen candidate has the
+   walls of a design the apartment already lists, that design is the run's pick: it stays in use, or it is put in
+   use, and no plan A is written for the apartment (the log's row names it in `reused`; a run that writes no plan
+   makes no job, the log's `job` is null); the progress says what is placed ("placing 41 apartment layouts into 18
+   apartment outlines"), counts plans while they are measured ("5 of 41 apartment layouts measured") and apartments
    when the run is done ("4 of 6 apartments filled");
 4. the run log `subdivisions/S<n>/fill/F<k>.json`. No structure run follows (review R21, H284): the walls that do not
    carry are step 4's, which starts its own run (`structure.start`) on the designs the fill put in use; the log's
@@ -44,12 +48,16 @@ locked, any other is). H342: a lock by hand (`locks`) counts the same: a locked 
                                             failing, own_shape, facts, outline (H255: {ran: False} or {ran,
                                             searched, judged, complying, not_checked, beyond, failing, facts, seconds}),
                                             candidates [{id, fit: shape or outline}], chosen_fit,
+                                            reused (the design the apartment already listed with the chosen
+                                            candidate's walls, kept or put in use in place of a new plan A; else null),
                                             options [{letter, candidate, fit}] (the plans of the run's job for it, A
-                                            the one in use, then B and C; [] when it was not filled),
+                                            the one in use, then B and C; without A when a design was reused; []
+                                            when it was not filled or nothing new was written for it),
                                             left_out [{candidate, reason}] (H276), and G3 when the generator ran for
                                             it: generated (`generator.block_of`), chosen_complies, chosen_broken}],
                                             generator (G3, when on: asked, received, seconds {gpu, cpu, wait, wall}),
                                             filled, empty, options (the plans of the run's job, A, B and C),
+                                            reused (the apartments filled with a design they already listed),
                                             failing [{id, title, count}] (also per apartment),
                                             warnings (sentences a project lead can act on), details (the engine's
                                             warnings as they are), structure}
@@ -590,14 +598,17 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
                     left.setdefault(u["apartment"], []).extend(u["left_out"])
         # placing
         t2 = time.time()
-        _set(p, sid, r, state="placing", done=0, total=len(chosen), message=f"placing {len(chosen)} interiors")
+        # how many plans are placed is known once `place` has looked at what each apartment lists (`on_start`)
+        _set(p, sid, r, state="placing", done=0, total=0, message="placing the apartment layouts")
         job, accepted, problems = None, [], {}
         offered: dict = {}              # {apartment: [{letter, candidate, fit}]}: the plans of the run's job, A first
+        reused: dict = {}               # {apartment: the design it already listed, kept or put in use}
         if chosen:
             # the count is of plans: each apartment's chosen interior and its further options are measured alike
             job, accepted, problems = place(p, sid, run, cands, chosen, files, zones, pool,
-                                            on_done=lambda n, m: _set(p, sid, r, done=n, total=m, message=f"{n} of {m} interiors measured"),
-                                            rooms=rooms, skipped=skip["skipped"] if skip else None, offered=offered)
+                                            on_start=lambda n, a, k: _set(p, sid, r, done=0, total=n, message=placing_words(n, a, k)),
+                                            on_done=lambda n, m: _set(p, sid, r, done=n, total=m, message=measured_words(n, m)),
+                                            rooms=rooms, skipped=skip["skipped"] if skip else None, offered=offered, reused=reused)
             _relock_rooms(p, sid, rooms, chosen, accepted)
         secs["place"] = round(time.time() - t2, 1)
     # the run's node right after its designs went in use (H352: before the log is written, so the designs in use and
@@ -637,6 +648,7 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
                "outline": c.get("outline"), "stretched": c.get("stretched"),
                "candidates": [{"id": k, "fit": v} for k, v in fits.items()],
                "chosen_fit": fits.get(ch) if apt in accepted else None, "left_out": list(left.get(apt, [])),
+               "reused": reused.get(apt) if apt in accepted else None,
                "options": list(offered.get(apt) or []) if apt in accepted else []}
         if c.get("generated") is not None:          # G3: only when the generator ran for this apartment
             row["generated"] = c["generated"]
@@ -665,7 +677,7 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
     doc = {"format": FORMAT, "run": run, "at": J.now(), "scope": scope, "fit": C.FIT, "own_shape": own_log, "facts": run_facts,
            "job": job, "engine": engine, "seconds": secs,
            "apartments": apts, "filled": len(accepted), "empty": len(ins) - len(accepted),
-           "options": sum(len(x["options"]) for x in apts),
+           "options": sum(len(x["options"]) for x in apts), "reused": sum(1 for x in apts if x["reused"]),
            "failing": C.failing_list(run_failing, titles), "warnings": warnings + rooms["kept"] + gen_warn, "details": details, "structure": None,
            "structure_skipped": skip["skipped"] if skip else None,
            "pipeline": r.get("pipeline"), "by_run": bool(r.get("by_run")),
@@ -853,9 +865,16 @@ def listed_walls(p, sid: str, apts) -> dict:
     of the done design, archive and edit jobs of `sid` and of the subdivisions it was edited from that fits the
     apartment's outline now (what the designs list offers, `designs.design_list`). A fill reads it before it lays out
     its own job, so an interior an apartment already offers is not offered a second time."""
+    return {a: set(v) for a, v in listed_designs(p, sid, apts).items()}
+
+
+def listed_designs(p, sid: str, apts) -> dict:
+    """{apartment: {walls: [the designs it lists with these walls, oldest job first]}}: `listed_walls` with the designs
+    themselves, so a fill can take the design an apartment already lists in place of a second row of the same interior
+    (`reuse_of`)."""
     from . import designs as DS
     want = set(apts)
-    out: dict = {a: set() for a in want}
+    out: dict = {a: {} for a in want}
     if not want:
         return out
     lin = set(J._lineage(p, sid))
@@ -877,8 +896,95 @@ def listed_walls(p, sid: str, apts) -> dict:
                     continue
                 wk = _walls_key(Q.load(base / f"{k}.layout.json"))
                 if wk:
-                    out[apt].add(wk)
+                    out[apt].setdefault(wk, []).append(f"{jid}/{apt}/{k}")
     return out
+
+
+def files_today(p) -> dict:
+    """What the plans of a job are measured under, as the job's folder keeps it: the project's brief files and the
+    zone list in force ({"design": {file name: text}, "zones": text or None}); `measured_as_today` compares with it."""
+    from stc.floorplan import zones as Z
+    snap = J._brief().snapshot(p)
+    zsrc = Path(Z.master_path())
+    return {"design": {(n if n.endswith(".md") else f"{n}.md"): t for n, t in snap.items()},
+            "zones": zsrc.read_bytes().decode("utf-8", errors="replace") if zsrc.is_file() else None}
+
+
+def measured_as_today(p, jid: str, today: dict) -> bool:
+    """Whether the plans of job `jid` were measured under the project's brief files and the zone list of today
+    (`files_today`): the copies the job keeps in `agent/design/` and `agent/zones.md` equal them. The designs list
+    shows a design's stored measures and does not measure again, so a design measured under other files may say what
+    is no longer true; a job that keeps no copies counts as measured under other files."""
+    a = J.job_dir(p, jid) / "agent"
+
+    def text(f: Path):
+        try:
+            return f.read_bytes().decode("utf-8", errors="replace")
+        except OSError:
+            return None
+    d = a / "design"
+    have = {f.name for f in d.glob("*.md")} if d.is_dir() else set()
+    if not have or have != set(today["design"]):
+        return False
+    return all(text(d / n) == t for n, t in today["design"].items()) and text(a / "zones.md") == today["zones"]
+
+
+def reuse_of(p, sid: str, apt: str, cand: dict, same: dict, in_use: str | None, rooms: dict | None, today: dict) -> str | None:
+    """The design apartment `apt` already lists that a fill takes in place of a new plan A for its chosen candidate
+    `cand` (2026-12-17: no second row for the same interior), or None: a new plan A is written, as before. `same`:
+    the apartment's listed designs by their walls (`listed_designs`); `in_use`: its design in use.
+
+    A listed design with the candidate's walls (`candidates.walls_key`) is taken, the one in use first (the apartment
+    is then left as it is), else the newest. None, the way of before, where taking it could leave a wrong state:
+    - the apartment has locked rooms (`rooms.match`): its plan A carries the furniture of the locked rooms
+      (`_locked_room_furniture`) and the locks follow into it (`_relock_rooms`), a listed design has neither;
+    - the design was measured under other project files or another zone list than today's (`measured_as_today`):
+      its row would show measures of then, a new row is measured now;
+    - a design not in use that did not come from a fill (an agent's proposal, an edit by hand): in use it would lock
+      its apartment (IN20, `locks.lock_of`), which a fill never does;
+    - a design `designs.accept` would refuse (`designs.fit_of`: its job not done or outside the lineage, no measures,
+      drawn for another outline);
+    - a candidate whose walls cannot be read."""
+    from . import designs as DS
+    if apt in ((rooms or {}).get("match") or {}):
+        return None
+    wk = _walls_key(cand.get("plan"))
+    pids = list(same.get(wk) or []) if wk else []
+    pids.sort(key=lambda x: (x != in_use, -int(J.parse_proposal(x)[0][1:]), x))
+    for pid in pids:
+        jid = J.parse_proposal(pid)[0]
+        if pid != in_use and not from_fill(p, pid):
+            continue
+        if not measured_as_today(p, jid, today):
+            continue
+        try:
+            if DS.fit_of(p, pid, sid, apt).get("why"):
+                continue
+        except Exception:   # noqa: BLE001  (a design that cannot be read is not taken)
+            continue
+        return pid
+    return None
+
+
+def _s(n: int) -> str:
+    return "" if n == 1 else "s"
+
+
+def placing_words(plans: int, apartments: int, reused: int = 0) -> str:
+    """The first words of the placing: "placing 41 apartment layouts into 18 apartment outlines" (the plans that are
+    measured, A, B and C alike, and the apartments they are for); with the apartments that take a design they already
+    list ("; 3 take a layout already listed"), which alone is "no new apartment layout to place: 3 apartment outlines
+    take a layout already listed". Kept short: the step bar shows the line as it is."""
+    took = f"take{'s' if reused == 1 else ''} a layout already listed"
+    if not plans:
+        return f"no new apartment layout to place: {reused} apartment outline{_s(reused)} {took}" if reused else "no apartment layout to place"
+    words = f"placing {plans} apartment layout{_s(plans)} into {apartments} apartment outline{_s(apartments)}"
+    return f"{words}; {reused} {took}" if reused else words
+
+
+def measured_words(n: int, total: int) -> str:
+    """The progress while the plans are measured: "5 of 41 apartment layouts measured"."""
+    return f"{n} of {total} apartment layout{_s(total)} measured"
 
 
 def more_of(cands_apt: dict, cid: str, listed: set, n: int = OFFERED) -> list:
@@ -905,7 +1011,8 @@ def more_of(cands_apt: dict, cid: str, listed: set, n: int = OFFERED) -> list:
 
 
 def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, zones: dict, pool, on_done=None,
-          rooms: dict | None = None, skipped: str | None = None, offered: dict | None = None) -> tuple[str, list, dict]:
+          rooms: dict | None = None, skipped: str | None = None, offered: dict | None = None,
+          reused: dict | None = None, on_start=None) -> tuple[str | None, list, dict]:
     """The chosen plans as one job of kind `archive` (agent placer, `fill` in job.json), laid out as `edits._lay_out`
     lays out an edit, measured, ended done and accepted in `sid` together. Returns (job id, the apartments accepted,
     {apartment: why it was not placed}).
@@ -914,14 +1021,44 @@ def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, z
     use; up to two more of the apartment's complying candidates (`more_of`) are plans B and C of the same job, laid
     out, measured in full and ended done like A, and not accepted: the designs list offers them and the architect can
     put one in use. `on_done(n, total)` counts the plans measured (A, B and C alike). `offered` (a dict, filled here):
-    {apartment: [{letter, candidate, fit}]} of the plans that were measured, A first."""
-    from . import designs as DS
+    {apartment: [{letter, candidate, fit}]} of the plans that were measured, A first.
+
+    No second row for the same interior (2026-12-17), only when the caller gives `reused` (a dict, filled here; a fill
+    run does, the offer of stored interiors does not: its designs are the architect's choice and locked): an
+    apartment whose chosen candidate has the walls of a design it already lists gets no plan A; that design is its
+    pick (`reuse_of`), left in use or put in use with the run's plans A, and named in `reused` {apartment: design} and
+    in the job's `fill.reused`. Such an apartment still gets its further options (B and C of the job, without an A)
+    while it lists fewer than three interiors. When no plan at all is to be written no job is made: the job id
+    returned is None. `on_start(plans, apartments, reused)`: once, before the measuring, the plans to be measured,
+    the apartments they are for and the apartments that take a design they already list."""
     from . import edits as ED
     from . import archive_add as AA
     PJ = _pj()
     t = J.now()
     problems: dict = {}
-    listed = listed_walls(p, sid, list(chosen))       # before this job exists: what each apartment offers already
+    same = listed_designs(p, sid, list(chosen))       # before this job exists: what each apartment offers already
+    listed = {apt: set(v) for apt, v in same.items()}
+    picks: list = []                # (apartment, candidate id, candidate, its further options), in the order chosen
+    reuse: dict = {}                # {apartment: the design it already lists, taken in place of a new plan A}
+    use = designs_in_use(p, sid) if reused is not None else {}
+    today = files_today(p) if reused is not None else {}
+    for apt, cid in chosen.items():
+        cand = next((x for x in cands[apt]["complying"] if x["id"] == cid), None)
+        if cand is None:
+            problems[apt] = f"the engine chose {cid}, which is not among the apartment's candidates"
+            continue
+        if reused is not None:
+            pid = reuse_of(p, sid, apt, cand, same.get(apt) or {}, use.get(apt), rooms, today)
+            if pid:
+                reuse[apt] = pid
+        picks.append((apt, cid, cand, more_of(cands[apt], cid, listed.get(apt) or set())))
+    if reused is not None and not any(apt not in reuse or more for apt, _cid, _cand, more in picks):
+        # every pick is a design its apartment already lists and none gets a further option: no plan, so no job
+        if on_start:
+            on_start(0, 0, len(reuse))
+        accepted = _put_in_use(p, sid, [(apt, reuse[apt]) for apt, _cid, _cand, _more in picks], use, problems)
+        reused.update({apt: pid for apt, pid in reuse.items() if apt in accepted})
+        return None, accepted, problems
     with ED._LOCK:
         jid = PJ.next_id(p, "job")
         d = J.job_dir(p, jid)
@@ -936,18 +1073,18 @@ def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, z
             ED._write_text(a / "zones.md", Path(zsrc).read_bytes().decode("utf-8", errors="replace"))
         apts, todo = [], []             # todo: (apartment, letter, brief, layout, candidate), the A plans first
         extra: list = []
-        for apt, cid in chosen.items():
-            cand = next((x for x in cands[apt]["complying"] if x["id"] == cid), None)
-            if cand is None:
-                problems[apt] = f"the engine chose {cid}, which is not among the apartment's candidates"
-                continue
+        for apt, cid, cand, more_ in picks:
+            if apt in reuse and not more_:
+                continue                # its pick is a design it lists, and it has enough to choose from: nothing new
             brief = PJ.apartment_brief(p, sid, apt)
             Q.dump(a / "apts" / apt / "brief.json", brief)
-            layout = _locked_room_furniture(p, rooms, apt, cid, _layout_of(cand, brief, jid, LETTER, run))     # H350
-            Q.dump(d / "result" / "plans" / apt / f"{LETTER}.layout.json", layout)
-            apts.append({"id": apt, "start": "new", "base": None, "outline_key": PJ.outline_key(brief), "candidate": cid})
-            todo.append((apt, LETTER, brief, layout, cand))
-            for k, x in zip(MORE_LETTERS, more_of(cands[apt], cid, listed.get(apt) or set())):
+            apts.append({"id": apt, "start": "new", "base": None, "outline_key": PJ.outline_key(brief),
+                         "candidate": None if apt in reuse else cid})
+            if apt not in reuse:
+                layout = _locked_room_furniture(p, rooms, apt, cid, _layout_of(cand, brief, jid, LETTER, run))     # H350
+                Q.dump(d / "result" / "plans" / apt / f"{LETTER}.layout.json", layout)
+                todo.append((apt, LETTER, brief, layout, cand))
+            for k, x in zip(MORE_LETTERS, more_):
                 lay = _locked_room_furniture(p, rooms, apt, x["id"], _layout_of(x, brief, jid, k, run))
                 Q.dump(d / "result" / "plans" / apt / f"{k}.layout.json", lay)
                 extra.append((apt, k, brief, lay, x))
@@ -957,6 +1094,15 @@ def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, z
         summary = (f"The fill {run} placed {n_a} interiors, each the first of its complying ones; the structure "
                    f"was skipped: {skipped}.{more}" if skipped else
                    f"The fill {run} placed {n_a} interiors chosen by the structure engine among the complying ones.{more}")
+        if reuse:                       # said as it is: these apartments have no plan A here
+            took = (f"{len(reuse)} apartment{_s(len(reuse))} took a design already listed for "
+                    f"{'it' if len(reuse) == 1 else 'them'}, the same interior as the one chosen, and got no new plan")
+            if n_a:
+                summary += f" {took[0].upper()}{took[1:]}."
+            else:                       # a job of further options alone
+                summary = (f"The fill {run} wrote no new plan for an interior it chose: {took}"
+                           + (f" (the structure was skipped: {skipped})" if skipped else "")
+                           + f". Up to {OFFERED - 1} more of their complying interiors are offered as options.")
         options: dict = {}
         for apt, k, _b, _lay, x in extra:
             options.setdefault(apt, {})[k] = x["id"]
@@ -966,8 +1112,9 @@ def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, z
                                 "agent": {"name": "placer", "kind": "placer", "model": None, "effort": None},
                                 "proposed": {"turn": None, "at": t}, "confirmed": {"at": t}, "dismissed": None, "can_ask": False,
                                 "conditions": {}, "archive_home": str(AA.archive_home()),
-                                "fill": {"run": run, "by": "fill", "picks": {x["id"]: x["candidate"] for x in apts},
-                                         "options": options}})
+                                "fill": dict({"run": run, "by": "fill",
+                                              "picks": {x["id"]: x["candidate"] for x in apts if x["candidate"]},
+                                              "options": options}, **({"reused": dict(reuse)} if reused is not None else {}))})
         Q.dump(d / "run.json", {"format": "stc-studio-run@1", "job": jid, "kind": "archive", "tool": TOOL, "steps": {}, "problems": [],
                                 "cost_usd": 0, "stamp": ED._stamp(), "summary": {"plans": len(todo), "cost_usd": 0, "steps": 0}})
         Q.dump(d / "result" / "report.json", {"format": "studio-job-report@1", "job": jid, "asked": "Fill the apartments.",
@@ -979,6 +1126,8 @@ def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, z
     measured = []
     plans = 0
     got: dict = {}                      # {apartment: [{letter, candidate, fit}]} of the plans measured
+    if on_start:
+        on_start(len(todo), len({x[0] for x in todo}), len(reuse))
     for n, ((apt, k, _b, lay, x), (m, err)) in enumerate(zip(todo, pool.imap(_wmeasure, jobs_))):
         base = d / "result" / "plans" / apt
         if m is None:
@@ -999,7 +1148,8 @@ def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, z
                 measured.append(apt)
         if on_done:
             on_done(n + 1, len(todo))
-    for apt in [x for x in got if x not in measured]:       # no option without the chosen interior: A is the pick
+    # no option without the chosen interior: A is the pick, or the design the apartment already listed (`reuse`)
+    for apt in [x for x in got if x not in measured and x not in reuse]:
         for f in (d / "result" / "plans" / apt).glob("[BC].*"):
             f.unlink(missing_ok=True)
         plans -= len(got.pop(apt))
@@ -1011,20 +1161,16 @@ def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, z
             rec["fill"]["options"] = kept
             Q.dump(d / "job.json", rec)
     Q.set_status(d, "done", runner=None, summary={"plans": plans, "cost_usd": 0, "kind": "archive"})
-    accepted = []
-    # H352: the run's designs go in use together (one accept, one write; the run is one variant, H278, recorded right
-    # after by `_run`); one by one only when the whole call is refused, so one bad plan does not keep the rest out
-    try:
-        if measured:
-            DS.accept(p, [f"{jid}/{apt}/{LETTER}" for apt in measured], subdivision=sid, record=False)
-        accepted = list(measured)
-    except Exception:   # noqa: BLE001
-        for apt in measured:
-            try:
-                DS.accept(p, [f"{jid}/{apt}/{LETTER}"], subdivision=sid, record=False)
-                accepted.append(apt)
-            except Exception as e:   # noqa: BLE001  (the design stays done and listed; the architect can use it by hand)
-                problems[apt] = f"the placed interior could not be put in use: {e}"
+    # the picks in the order chosen: the run's plans A that were measured, and the designs taken as they are listed
+    accepted = _put_in_use(p, sid, [(apt, reuse.get(apt) or f"{jid}/{apt}/{LETTER}") for apt, _cid, _cand, _more in picks
+                                    if apt in reuse or apt in measured], use, problems)
+    gone = [apt for apt in reuse if apt not in accepted]
+    if gone:                            # the job's record names the designs that were taken
+        rec = Q.load(d / "job.json") or {}
+        if isinstance((rec.get("fill") or {}).get("reused"), dict):
+            for apt in gone:
+                rec["fill"]["reused"].pop(apt, None)
+            Q.dump(d / "job.json", rec)
     for apt, k, b, lay, _x in todo:     # H351: the furniture the search computed, where the canvas looks for it
         if apt in accepted and any(r["letter"] == k for r in got.get(apt, [])):
             try:
@@ -1033,7 +1179,30 @@ def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, z
                 pass
     if offered is not None:
         offered.update(got)
+    if reused is not None:
+        reused.update({apt: pid for apt, pid in reuse.items() if apt in accepted})
     return jid, accepted, problems
+
+
+def _put_in_use(p, sid: str, pairs: list, use: dict, problems: dict) -> list:
+    """The designs of `pairs` [(apartment, design)] put in use; the apartments that have theirs in use after it.
+    H352: the run's designs go in use together (one accept, one write; the run is one variant, H278, recorded right
+    after by `_run`); one by one only when the whole call is refused, so one bad plan does not keep the rest out. A
+    design that is the apartment's design in use already (`use`, a fill's reuse) is left as it is."""
+    from . import designs as DS
+    new = [(apt, pid) for apt, pid in pairs if use.get(apt) != pid]
+    bad = set()
+    try:
+        if new:
+            DS.accept(p, [pid for _apt, pid in new], subdivision=sid, record=False)
+    except Exception:   # noqa: BLE001
+        for apt, pid in new:
+            try:
+                DS.accept(p, [pid], subdivision=sid, record=False)
+            except Exception as e:   # noqa: BLE001  (the design stays done and listed; the architect can use it by hand)
+                problems[apt] = f"the placed interior could not be put in use: {e}"
+                bad.add(apt)
+    return [apt for apt, _pid in pairs if apt not in bad]
 
 
 # ------------------------------------------------------------------------------------------------ routes --
