@@ -286,3 +286,113 @@ def test_the_fast_design_folder_survives_workers_that_start_at_once(tmp_path):
         t.join()
     assert errors == []
     assert all((tmp_path / FD.FAST_FILE / "design" / f"{f}.md").is_file() for f in FD.DESIGN_FILES)
+
+
+# ------------------------------------------------------------------------------- fast designers side by side --
+
+def parallel_job(p, apts, at_once=3, parallel=2):
+    jid, job = fast_job(p, apts, at_once=at_once)
+    job["fast"]["parallel"] = parallel
+    J.save_job(p, job)
+    return jid, job
+
+
+def test_how_many_designers_an_apartment_gets(env, monkeypatch, tmp_path):
+    assert FD.settings_of(3)["parallel"] == 2                         # the setting's default
+    monkeypatch.setenv("STC_STUDIO_AGENT_SETTINGS", str(tmp_path / "agent_settings.json"))
+    (tmp_path / "agent_settings.json").write_text(json.dumps({"design.parallel": 1}), encoding="utf-8")
+    assert FD.settings_of(3)["parallel"] == 1
+    one = {"apartments": [{"id": APT}]}
+    two = {"apartments": [{"id": APT}, {"id": APT2}]}
+    assert FD.side_by_side(dict(one, fast={"at_once": 3, "parallel": 2})) == 2
+    assert FD.side_by_side(dict(one, fast={"at_once": 1, "parallel": 2})) == 1      # one place: one designer
+    assert FD.side_by_side(dict(two, fast={"at_once": 3, "parallel": 2})) == 1      # no free place for a second each
+    assert FD.side_by_side(dict(two, fast={"at_once": 4, "parallel": 2})) == 2
+    assert FD.side_by_side(dict(one, fast={"at_once": 3, "parallel": 1})) == 1
+    assert FD.side_by_side(dict(one, fast={"at_once": 3})) == 1                     # a job confirmed before the setting
+
+
+def test_the_first_complying_designer_is_taken_and_the_other_stopped(env, monkeypatch):
+    import time as _time
+    p = env
+    jid, job = parallel_job(p, [APT])
+    d = J.job_dir(p, jid)
+    b1 = PJ.apartment_brief(p, "S1", APT)
+    calls = []
+
+    def fake_attempt(d_, job_, apt, n, effort, limit, existing, procs, cancel=None):
+        calls.append((n, effort))
+        if n == 2:                                       # the slower one: it runs until the other's plan is taken
+            assert cancel is not None and cancel.wait(10), "the first plan did not stop the second designer"
+            return {"n": n, "effort": effort, "wall_s": 1.0, "tokens": 50000, "cost_usd": 0.1, "valid": None, "target": None,
+                    "stop": False, "stopped": False, "cancelled": True, "plan": None, "design": None}
+        _time.sleep(0.2)
+        out = d_ / "fast" / apt / str(n) / "result"
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "V1.layout.json").write_text(json.dumps(JP.plan_of(b1, "A")), encoding="utf-8")
+        return {"n": n, "effort": effort, "wall_s": 0.2, "tokens": 100000, "cost_usd": 0.3, "valid": True, "target": True,
+                "stop": False, "stopped": False, "plan": f"fast/{apt}/{n}/result/V1.layout.json", "design": None}
+    monkeypatch.setattr(FD, "attempt", fake_attempt)
+    run_doc = {"steps": {}, "problems": []}
+    step = FD.run(d, job, run_doc)
+    assert sorted(calls) == [(1, "low"), (2, "low")], "no retry at medium: a plan reached TARGET"
+    r = run_doc["fast"]["apartments"][APT]
+    assert r["kept"] == 1 and r["staged"] and r["side_by_side"] == 2 and [t["n"] for t in r["attempts"]] == [1, 2]
+    assert step["plans"] == 1 and step["tokens"] == 150000 and step["cost_usd"] == 0.4
+    rep = json.loads((d / "agent" / "report.json").read_text(encoding="utf-8"))
+    assert "stopped when another designer's plan was taken" in json.dumps(rep)
+
+
+def test_the_retry_at_medium_waits_for_every_designer_of_the_first_round(env, monkeypatch):
+    import time as _time
+    p = env
+    jid, job = parallel_job(p, [APT])
+    d = J.job_dir(p, jid)
+    b1 = PJ.apartment_brief(p, "S1", APT)
+    times = {}
+
+    def fake_attempt(d_, job_, apt, n, effort, limit, existing, procs, cancel=None):
+        times[n] = [_time.time(), None, effort, cancel is not None]
+        _time.sleep({1: 0.1, 2: 0.6}.get(n, 0.0))        # the second designer of the first round is still running
+        out = d_ / "fast" / apt / str(n) / "result"
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "V1.layout.json").write_text(json.dumps(JP.plan_of(b1, "A")), encoding="utf-8")
+        times[n][1] = _time.time()
+        return {"n": n, "effort": effort, "wall_s": 1.0, "valid": True, "target": n == 3, "stop": False, "stopped": False,
+                "plan": f"fast/{apt}/{n}/result/V1.layout.json", "design": None}
+    monkeypatch.setattr(FD, "attempt", fake_attempt)
+    run_doc = {"steps": {}, "problems": []}
+    FD.run(d, job, run_doc)
+    assert sorted(times) == [1, 2, 3] and times[3][2] == "medium" and times[1][2] == times[2][2] == "low"
+    assert times[3][0] >= times[2][1] >= times[1][1], "the retry started only when both had ended"
+    assert times[1][3] and times[2][3] and not times[3][3]
+    assert run_doc["fast"]["apartments"][APT]["kept"] == 3
+
+
+def test_a_usage_stop_of_one_designer_ends_the_retry(env, monkeypatch):
+    p = env
+    jid, job = parallel_job(p, [APT])
+    d = J.job_dir(p, jid)
+    calls = []
+
+    def fake_attempt(d_, job_, apt, n, effort, limit, existing, procs, cancel=None):
+        calls.append(n)
+        return {"n": n, "effort": effort, "wall_s": 1.0, "valid": None, "target": None, "stop": n == 1, "stopped": False,
+                "error": "the designer stopped on a usage or credit limit" if n == 1 else None, "plan": None}
+    monkeypatch.setattr(FD, "attempt", fake_attempt)
+    step = FD.run(d, job, {"steps": {}, "problems": []})
+    assert sorted(calls) == [1, 2] and step.get("stop") is True
+
+
+def test_a_designer_that_is_told_to_stop_ends_its_process(tmp_path, monkeypatch):
+    import sys as _sys
+    import threading as _threading
+    import time as _time
+    monkeypatch.setattr(FD, "command", lambda *a: [_sys.executable, "-c", "import time; time.sleep(60)"])
+    cancel = _threading.Event()
+    procs: dict = {}
+    _threading.Timer(1.0, cancel.set).start()
+    t0 = _time.time()
+    rec = FD.attempt(tmp_path, {"fast": {}}, "F1-01", 2, "low", 4.0, [], procs, cancel=cancel)
+    assert rec["cancelled"] is True and rec["stopped"] is False and rec["plan"] is None and _time.time() - t0 < 20
+    assert procs == {} and rec["folder"] == "fast/F1-01/2"

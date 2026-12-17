@@ -5,6 +5,10 @@ A design job without walls on the shipped Claude Code entry (`fast_design: true`
 its record at confirm; its runner then calls `run` in place of the one studio agent:
 
 - one designer per apartment, up to `fast.at_once` side by side (the studio's "agents at once" when it was confirmed);
+- where the job has fewer apartments than that, the free places go to further designers of the same apartment, up to
+  `fast.parallel` each (the studio setting `design.parallel`, two by default): they start together with the same task,
+  the first whose plan reaches TARGET is taken and the others are stopped (`cancelled` in their records); the retry at
+  medium starts only when every one of them has ended without reaching TARGET;
 - each is the batch's command, `stc floorplan design <brief> --prompt fast --no-review --no-archive-lookup --agent
   claude-code --model opus --effort low --max-checks 5 --tool-timeout-s 90` (`floorplan.run.prepare` and `start`: the
   fast task text of `runfolder.fast_prompt` with the sizes table and the facade sum up front, hand in at the first
@@ -49,8 +53,18 @@ DESIGN_FILES = ("criteria", "goals", "strategies", "measures")
 
 def settings_of(at_once: int) -> dict:
     """The `fast` block of a design job's record, frozen at confirm."""
-    return {"at_once": max(1, int(at_once or 1)), "model": EF.DESIGN_MODEL, "effort": EF.DESIGN_EFFORT,
+    from . import agentset as AGS
+    return {"at_once": max(1, int(at_once or 1)), "parallel": max(1, int(AGS.get("design.parallel") or 1)),
+            "model": EF.DESIGN_MODEL, "effort": EF.DESIGN_EFFORT,
             "retry_effort": EF.RETRY_EFFORT, "soft_min": SOFT_MIN, "retry_min": RETRY_MIN, "prompt": "fast"}
+
+
+def side_by_side(job: dict) -> int:
+    """How many designers one apartment of the job gets at the start: the setting, within the places the job's
+    apartments leave free of "agents at once" (a job with as many apartments as places keeps one each)."""
+    fast = job.get("fast") or {}
+    n_apts = max(1, len(job.get("apartments") or []))
+    return max(1, min(int(fast.get("parallel") or 1), int(fast.get("at_once") or 1) // n_apts))
 
 
 def _stop_requested(d: Path) -> bool:
@@ -105,8 +119,10 @@ def differ_files(d: Path, job: dict, apt: str) -> list[Path]:
     return [d / "result" / r for r in rels if (d / "result" / r).is_file()]
 
 
-def attempt(d: Path, job: dict, apt: str, n: int, effort: str, limit_min: float, existing: list[Path], procs: dict) -> dict:
-    """One designer run of `apt` in `fast/<apt>/<n>/`, to its end; its record (`run.json` `fast`)."""
+def attempt(d: Path, job: dict, apt: str, n: int, effort: str, limit_min: float, existing: list[Path], procs: dict,
+            cancel: threading.Event | None = None) -> dict:
+    """One designer run of `apt` in `fast/<apt>/<n>/`, to its end; its record (`run.json` `fast`). `cancel`: set by a
+    designer of the same apartment that reached TARGET first; this one is then stopped (`cancelled`)."""
     from . import owncode as OC
     from stc.floorplan import run as RN
     out = d / FAST_FILE / apt / str(n)
@@ -124,8 +140,8 @@ def attempt(d: Path, job: dict, apt: str, n: int, effort: str, limit_min: float,
     with open(log, "ab") as fh:
         p = subprocess.Popen(command(d, job, apt, out, effort, limit_min, existing), cwd=str(d), stdin=subprocess.DEVNULL,
                              stdout=fh, stderr=subprocess.STDOUT, creationflags=flags, env=env, **kw)
-        procs[apt] = p
-        stopped = False
+        procs[f"{apt}/{n}"] = p
+        stopped = cancelled = False
         hard = limit_min * 60 + 300          # the run's own limit plus its measuring; never reached in practice
         while True:
             try:
@@ -136,9 +152,14 @@ def attempt(d: Path, job: dict, apt: str, n: int, effort: str, limit_min: float,
             if _stop_requested(d) or time.time() - t0 > hard:
                 stopped = _stop_requested(d)
                 RN.kill_tree(p.pid)
-        procs.pop(apt, None)
+            elif cancel is not None and cancel.is_set():
+                cancelled = True
+                RN.kill_tree(p.pid)
+        procs.pop(f"{apt}/{n}", None)
     rec["wall_s"] = round(time.time() - t0, 1)
     rec["stopped"] = stopped
+    if cancelled:
+        rec["cancelled"] = True
     st = Q.load(out / "status.json") or {}
     run = Q.load(out / "run.json") or {}
     step = (run.get("steps") or {}).get("designer") or {}
@@ -155,7 +176,7 @@ def attempt(d: Path, job: dict, apt: str, n: int, effort: str, limit_min: float,
     plan = out / "result" / f"{var}.layout.json"
     if not plan.is_file() and (out / "designer" / "plans" / f"{var}.layout.json").is_file():
         plan = out / "designer" / "plans" / f"{var}.layout.json"     # handed in, then stopped: kept (R9)
-    if not plan.is_file() and not stopped:
+    if not plan.is_file() and not stopped and not cancelled:
         got = best_checked(out / "designer")                         # at a limit: the best checked drawing, not nothing
         if got:
             plan = got["file"]
@@ -220,21 +241,51 @@ def staged(rec: dict) -> bool:
     return bool(rec.get("plan")) and rec.get("valid") is True and rec.get("target") is True
 
 
+def first_round(d: Path, job: dict, apt: str, k: int, existing: list[Path], procs: dict) -> list[dict]:
+    """`k` designers of one apartment started together at the first effort; when one reaches TARGET the others are
+    stopped. Their records, in the order they ended (the one taken first among those that reached TARGET)."""
+    fast = job.get("fast") or {}
+    effort, limit = fast.get("effort") or EF.DESIGN_EFFORT, float(fast.get("soft_min") or SOFT_MIN)
+    if k <= 1:
+        return [attempt(d, job, apt, 1, effort, limit, existing, procs)]
+    cancel = threading.Event()
+    done: list[dict] = []
+    lock = threading.Lock()
+
+    def one(n: int):
+        try:
+            rec = attempt(d, job, apt, n, effort, limit, existing, procs, cancel=cancel)
+        except Exception as e:   # noqa: BLE001  (one designer's failure ends no other)
+            rec = {"n": n, "effort": effort, "error": f"{type(e).__name__}: {e}", "plan": None}
+        with lock:
+            done.append(rec)
+            if staged(rec) and not rec.get("cancelled"):
+                cancel.set()                      # the first complying plan: the others stop
+    ths = [threading.Thread(target=one, args=(n,), daemon=True, name=f"fast-design-{apt}-{n}") for n in range(1, k + 1)]
+    for th in ths:
+        th.start()
+    for th in ths:
+        th.join()
+    return done
+
+
 def apartment(d: Path, job: dict, apt: str, procs: dict) -> dict:
-    """The attempts of one apartment: the first at low within the soft limit, one retry at medium when it reached no
-    TARGET (not after a usage stop or a stop); the plan kept."""
+    """The attempts of one apartment: the first at low within the soft limit (`side_by_side` designers together, the
+    first reaching TARGET taken, the others stopped), one retry at medium when none reached TARGET and all have ended
+    (not after a usage stop or a stop); the plan kept."""
     fast = job.get("fast") or {}
     existing = differ_files(d, job, apt)
-    tries = [attempt(d, job, apt, 1, fast.get("effort") or EF.DESIGN_EFFORT, float(fast.get("soft_min") or SOFT_MIN), existing, procs)]
-    first = tries[0]
-    if not staged(first) and not first.get("stop") and not first.get("stopped") and not _stop_requested(d):
-        tries.append(attempt(d, job, apt, 2, fast.get("retry_effort") or EF.RETRY_EFFORT, float(fast.get("retry_min") or RETRY_MIN),
+    t0 = time.time()
+    k = side_by_side(job)
+    tries = first_round(d, job, apt, k, existing, procs)
+    if not any(staged(t) for t in tries) and not any(t.get("stop") or t.get("stopped") for t in tries) and not _stop_requested(d):
+        tries.append(attempt(d, job, apt, k + 1, fast.get("retry_effort") or EF.RETRY_EFFORT, float(fast.get("retry_min") or RETRY_MIN),
                              existing, procs))
     with_plan = [t for t in tries if t.get("plan")]
     keep = next((t for t in tries if staged(t)), None) or next((t for t in with_plan if t.get("valid")), None) \
         or (with_plan[-1] if with_plan else None)
     return {"apartment": apt, "attempts": tries, "kept": keep["n"] if keep else None, "staged": bool(keep and staged(keep)),
-            "wall_s": round(sum(t.get("wall_s") or 0 for t in tries), 1)}
+            "side_by_side": k, "wall_s": round(time.time() - t0, 1) if k > 1 else round(sum(t.get("wall_s") or 0 for t in tries), 1)}
 
 
 def run(d: Path, job: dict, run_doc: dict, on_state=None) -> dict:
@@ -325,7 +376,8 @@ def write_report(d: Path, job: dict, results: dict, plans: dict) -> None:
         r = results.get(apt) or {}
         tries = r.get("attempts") or []
         how = "; ".join(f"attempt {t['n']} at {t['effort']}: {round((t.get('wall_s') or 0) / 60, 1)} min, "
-                        + ("reached TARGET" if staged(t) else "valid, below TARGET" if t.get("valid") else
+                        + ("reached TARGET" if staged(t) else "stopped when another designer's plan was taken" if t.get("cancelled")
+                           else "valid, below TARGET" if t.get("valid") else
                            "usage stop" if t.get("stop") else "no plan" if not t.get("plan") else "not valid")
                         + (", " + t["taken"] if t.get("taken") else "")
                         for t in tries)
