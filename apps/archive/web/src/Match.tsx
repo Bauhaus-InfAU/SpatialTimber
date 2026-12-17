@@ -68,7 +68,11 @@ export function useMatch(rows: Row[]) {
   const [o, setRaw] = useState<Outline>(RECT);
   const setO = (x: Outline) => setRaw(withEntrance(x, ENTRANCE));
   const [type, setType] = useState<AptType>("3r");
-  const [info, setInfo] = useState<OutlineInfo | null>(null);
+  // `live` is the archive's answer for the outline as it is now (counts, type); `info` the one the tiles show: taken at
+  // the first answer and then only when the visitor presses Search, so the list does not change while they draw
+  const [live, setLive] = useState<{ key: string; info: OutlineInfo } | null>(null);
+  const [shown, setShown] = useState<{ key: string; info: OutlineInfo; at: Pt } | null>(null);
+  const info = shown?.info ?? null;
   const [err, setErr] = useState<string | null>(null);
   const [job, setJob] = useState<SearchView | null>(null);
   // the interior the visitor picked: it stays while the outline changes, fitted to each new outline (as drawn or
@@ -88,28 +92,51 @@ export function useMatch(rows: Row[]) {
   const problem = validOutline(o);
   const req: OutlineReq = { points: o.points, kinds: engineKinds(o), entrance: o.entrance, type };
   const reqKey = JSON.stringify(req);
+  const sorted = (i: OutlineInfo): OutlineInfo => ({ ...i, items: [...i.items].sort((x, y) => (y.furn ?? -1) - (x.furn ?? -1)) });
+  // fit one interior to the outline of `r` (POST /api/fit): its new plan, or kept as it was and marked lost
+  const refit = (f0: Follow, r0: OutlineReq, signal?: AbortSignal) =>
+    api.fit({ ...r0, drawing: f0.drawing, t: f0.t }, signal).then((r) => { if (r.ok && r.type !== r0.type) setType(r.type); return r; }).then((r) => setFollow((f) => (!f || f.drawing !== r.drawing ? f
+      : r.ok ? { ...f, plan: r.plan!, fit: r.fit!, dx: r.dx ?? 0, dy: r.dy ?? 0, t: r.t ?? f.t, rid: r.rid!, job: r.job!, judged: null, lost: null, at: lowLeft(r0.points) }
+      : { ...f, lost: r.reason ?? "it cannot be fitted to this outline" }))).catch(() => undefined);
+  // the interior on the canvas while nothing is picked: the first tile (as in chosenOf)
+  const shownFirst = (): Follow | null => {
+    const at = shown?.at;
+    const done = job?.state === "done" ? [...job.results, ...(job.stretched_results ?? [])] : [];
+    if (done[0]) { const f = done[0]; return { drawing: f.drawing, type, plan: f.plan, fit: f.fit === "stretched" ? "stretched" : "same", dx: f.dx ?? 0, dy: f.dy ?? 0, t: SYM_T[f.sym] ?? null, rid: f.id, job: job!.id, judged: f.furn, failed: f.failed, lost: null, at }; }
+    const it = info?.items[0], pl = it ? it.placed?.plan ?? plans[it.id] : undefined;
+    if (it && pl) return { drawing: it.id, type: it.type, plan: pl, fit: "same", dx: 0, dy: 0, t: null, rid: it.placed?.rid ?? null, job: it.placed ? info?.placed_job ?? null : null, judged: null, lost: null, at };
+    const x = info?.stretched_items[0];
+    if (x) return { drawing: x.drawing, type: x.type, plan: x.placed.plan, fit: "stretched", dx: x.dx, dy: x.dy, t: x.t ?? null, rid: x.id, job: info?.placed_job ?? null, judged: null, lost: null, at };
+    return null;
+  };
   useEffect(() => {
-    setJob(null);
-    if (problem) { setInfo(null); setErr(problem); return; }
+    if (problem) { setLive(null); setErr(problem); return; }
     const ac = new AbortController();
     const t = setTimeout(() => {
-      api.outline(req, ac.signal).then((i) => { setInfo({ ...i, items: [...i.items].sort((x, y) => (y.furn ?? -1) - (x.furn ?? -1)) }); setErr(null); }).catch((e) => { if (!ac.signal.aborted) { setInfo(null); setErr(String(e.message ?? e)); } });
-      // the picked interior follows the outline
-      const f0 = followRef.current;
-      if (f0) api.fit({ ...req, drawing: f0.drawing, t: f0.t }, ac.signal).then((r) => { if (r.ok && r.type !== type) setType(r.type); return r; }).then((r) => setFollow((f) => (!f || f.drawing !== r.drawing ? f
-        : r.ok ? { ...f, plan: r.plan!, fit: r.fit!, dx: r.dx ?? 0, dy: r.dy ?? 0, t: r.t ?? f.t, rid: r.rid!, job: r.job!, judged: null, lost: null, at: lowLeft(req.points) }
-        : { ...f, lost: r.reason ?? "it cannot be fitted to this outline" }))).catch(() => undefined);
+      api.outline(req, ac.signal).then((i) => {
+        const s = sorted(i);
+        setLive({ key: reqKey, info: s }); setErr(null);
+        // the first answer fills the tiles; a later one for the same outline too (the stretch index may have loaded since)
+        setShown((x) => (!x || x.key === reqKey ? { key: reqKey, info: s, at: lowLeft(req.points) } : x));
+      }).catch((e) => { if (!ac.signal.aborted) { setLive(null); setErr(String(e.message ?? e)); } });
+      // the interior on the canvas follows the outline: the picked one, else the first tile from now on
+      if (shown && shown.key === reqKey && !followRef.current) return;
+      const f0 = followRef.current ?? shownFirst();
+      if (!f0) return;
+      if (!followRef.current) setFollow(f0);
+      refit(f0, req, ac.signal);
     }, 150);
     return () => { clearTimeout(t); ac.abort(); };
   }, [reqKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // the type follows the outline (shown as text): when no interior of this type has the outline, the type
   // the archive has most of for it
+  const li = live?.info ?? null;
   useEffect(() => {
-    const all = (t: AptType) => (info?.by_type[t] ?? 0) + (info?.stretched_by_type?.[t] ?? 0);
-    if (!info || all(type) > 0 || (followRef.current && !followRef.current.lost)) return;   // a picked interior that fits keeps its type
-    const best = (Object.keys(info.by_type) as AptType[]).map((t) => [t, all(t)] as [AptType, number]).sort((a, b) => b[1] - a[1])[0];
+    const all = (t: AptType) => (li?.by_type[t] ?? 0) + (li?.stretched_by_type?.[t] ?? 0);
+    if (!li || all(type) > 0 || (followRef.current && !followRef.current.lost)) return;   // a picked interior that fits keeps its type
+    const best = (Object.keys(li.by_type) as AptType[]).map((t) => [t, all(t)] as [AptType, number]).sort((a, b) => b[1] - a[1])[0];
     if (best && best[1] > 0) setType(best[0]);
-  }, [info, follow?.lost]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [li, follow?.lost]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     for (const it of info?.items ?? []) if (!plans[it.id]) api.interior(it.id).then((p) => setPlans((m) => ({ ...m, [it.id]: p }))).catch(() => undefined);
   }, [info]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -118,12 +145,27 @@ export function useMatch(rows: Row[]) {
     const t = setTimeout(() => api.searchState(job.id).then(setJob).catch((e) => setJob({ ...job, state: "failed", error: String(e.message ?? e) })), 900);
     return () => clearTimeout(t);
   }, [job]);
-  const search = () => { api.search(req).then(setJob).catch((e) => setErr(String(e.message ?? e))); };
+  // Search: the tiles take the archive's answer for the outline as it is now, then the engine judges each one on it
+  const search = () => {
+    const k = reqKey, at = lowLeft(req.points);
+    if (live?.key === k) setShown({ key: k, info: live.info, at });
+    else api.outline(req).then((i) => setShown({ key: k, info: sorted(i), at })).catch((e) => setErr(String(e.message ?? e)));
+    setJob(null);
+    api.search(req).then(setJob).catch((e) => setErr(String(e.message ?? e)));
+  };
+  // the tiles were found for an earlier outline: Search updates them
+  const stale = !!shown && shown.key !== reqKey;
   const found: Found[] = job?.state === "done" ? job.results : [];
   const foundSt: Found[] = job?.state === "done" ? job.stretched_results ?? [] : [];
   // picking a tile: that interior is followed from now on (its type with it)
-  const pick = (f: Follow) => { setFollow({ ...f, at: lowLeft(o.points) }); if (f.type !== type) setType(f.type); };
-  return { o, setO, type, setType, info, err, job, search, found, foundSt, chosen, follow, pick, plans, fitKey, setFitKey, problem, rows, measure, pinned, setMeasure, setPreview, furn, setFurn, hl, setHl, dirty: o !== RECT || type !== "3r" || job !== null || follow !== null || pinned !== null };
+  // (a tile found for an earlier outline is placed on that one first, then fitted to this one)
+  const pick = (f: Follow) => {
+    const nf = { ...f, at: stale ? shown!.at : lowLeft(o.points) };
+    setFollow(nf);
+    if (f.type !== type) setType(f.type);   // a new type is a new request: the effect above fits it
+    else if (stale) refit(nf, req);
+  };
+  return { o, setO, type, setType, info, live: li, stale, shownAt: shown?.at ?? null, err, job, search, found, foundSt, chosen, follow, pick, plans, fitKey, setFitKey, problem, rows, measure, pinned, setMeasure, setPreview, furn, setFurn, hl, setHl, dirty: o !== RECT || type !== "3r" || job !== null || follow !== null || pinned !== null };
 }
 
 /** The picked interior as placed on the current outline (see `useMatch`): `judged` is the furniture score Search gave
@@ -228,7 +270,7 @@ export function MatchLeft({ m }: { m: MatchState }) {
       {sts.length ? <p className="st-ar-note">Other interiors widened or narrowed by whole 0.625 m bands, never through a bath, kitchen or door.{st! > sts.length ? ` The best ${sts.length} of ${st} shown.` : ""}</p> : null}
       </Section>
       <div className="st-ar-fill" />
-      <p className="st-ar-note">{m.found.length ? "Every match placed and judged on your outline. Click one to place it." : "Found while you draw and placed on your outline at once. Search judges each one there. Click one to see it."}</p>
+      <p className="st-ar-note">{m.stale ? "Found for an earlier outline. Press Search to update the list for this one. Click one to fit it to your outline." : m.found.length ? "Every match placed and judged on your outline. Click one to place it." : "Found for your outline and placed on it. Search judges each one there. Click one to see it."}</p>
     </div>
   );
 }
@@ -253,13 +295,13 @@ export function MatchRight({ m }: { m: MatchState }) {
 
 /** The search pill at the top of the canvas: the counts, Search; while the engine runs, its progress. */
 function SearchPill({ m }: { m: MatchState }) {
-  const j = m.job, n = m.info?.same_type ?? 0, st = m.info?.stretched ?? null;
+  const j = m.job, n = m.live?.same_type ?? 0, st = m.live?.stretched ?? null;
   if (j && (j.state === "queued" || j.state === "running")) {
     return <span className="st-ar-search" role="status"><span className="st-ar-search-n">Placing and judging {j.designs} on your outline · {j.seconds.toFixed(0)} s</span>
       <span className="st-ar-search-bar"><i style={{ width: `${Math.round((j.progress ?? 0) * 100)}%` }} /></span></span>;
   }
   return (
-    <span className="st-ar-search" title="Found at once in the archive. Search places and judges each one on your outline, a few seconds a plan.">
+    <span className="st-ar-search" title="Found at once in the archive for the outline as it is now. Search lists them and places and judges each one on your outline, a few seconds a plan.">
       <span className="st-ar-search-n">{n} same</span><span className="st-ar-search-sep" /><span className="st-ar-search-n">{st ?? "–"} stretched</span>
       {j?.state === "failed" ? <span className="st-ar-search-err">stopped: {j.error}</span> : null}
       <button type="button" className="st-ar-search-go" disabled={!(n || st) || !!m.problem} onClick={m.search}>{j?.state === "failed" ? "Try again" : "Search"}</button>
@@ -290,7 +332,7 @@ export function MatchStage({ m, presets = [] }: { m: MatchState; presets?: Prese
   }, [c?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const fu = c ? m.furn[c.key] : null;
   // the plan moves to each new fit (useTween): the picked interior is seen adapting, not replaced
-  const at: Pt = (m.follow && m.follow.at) ?? [minx, miny];
+  const at: Pt = (m.follow && m.follow.at) ?? m.shownAt ?? [minx, miny];
   const tw = useTween(c ? { plan: c.plan, ox: at[0], oy: at[1] } : null);
   const moving = !!tw && !!c && tw.plan !== c.plan;
   const shown = useMemo(() => (tw ? withClearRooms(tw.plan, moving ? null : fu) : undefined), [tw, fu, moving]);
@@ -303,8 +345,8 @@ export function MatchStage({ m, presets = [] }: { m: MatchState; presets?: Prese
   const xs = o.points.map((p) => p[0]), ys = o.points.map((p) => p[1]);
   const ow = Math.max(...xs) - Math.min(...xs), oh = Math.max(...ys) - Math.min(...ys);
   const own = ed.outlineEntries(shapes);   // presets, "-", Clear it and draw a new one: Look for goes before the last
-  const entries: MenuEntry[] = [...own.slice(0, -1), { title: "Look for" }, { id: "same", label: `Same outline · ${m.info?.same_type ?? 0}`, checked: true, disabled: true },
-    { id: "stretch", label: `Stretched to fit · ${m.info?.stretched ?? "–"}`, checked: true, disabled: true }, "-", own[own.length - 1]];
+  const entries: MenuEntry[] = [...own.slice(0, -1), { title: "Look for" }, { id: "same", label: `Same outline · ${m.live?.same_type ?? 0}`, checked: true, disabled: true },
+    { id: "stretch", label: `Stretched to fit · ${m.live?.stretched ?? "–"}`, checked: true, disabled: true }, "-", own[own.length - 1]];
   const placed = !!c && !ed.drawing;
 
   return (
@@ -332,7 +374,7 @@ export function MatchStage({ m, presets = [] }: { m: MatchState; presets?: Prese
       <div data-ui><OutlineTools editor={ed} shapes={shapes} note="the archive's most frequent outlines" /></div>
       <div data-ui className="st-ar-float" data-at="top-right"><SearchPill m={m} /></div>
       {placed ? <div data-ui className="st-ar-float st-ar-placed" data-at="top-right-2"><span>{lost ? "kept from the last outline" : "placed on your outline"}</span><b>{c!.rank > 0 ? `#${c!.rank} · ` : ""}{lost ? "does not fit" : c!.fit} · <span className="st-ar-mono-v">{c!.label}</span></b></div> : null}
-      {ctx.menu ? <div data-ui><ContextMenu look="list" x={ctx.menu.x} y={ctx.menu.y} title="Your outline" facts={[["Size", `${ow.toFixed(2)} × ${oh.toFixed(2)} m`], ["Area", m.info ? `${m.info.area.toFixed(1)} m²` : "–"], ["Type", m.type]]}
+      {ctx.menu ? <div data-ui><ContextMenu look="list" x={ctx.menu.x} y={ctx.menu.y} title="Your outline" facts={[["Size", `${ow.toFixed(2)} × ${oh.toFixed(2)} m`], ["Area", m.live ? `${m.live.area.toFixed(1)} m²` : "–"], ["Type", m.type]]}
         onPick={(id) => { ed.pickOutline(id, shapes); }} onClose={ctx.close} entries={entries} /></div> : null}
     </div>
   );
