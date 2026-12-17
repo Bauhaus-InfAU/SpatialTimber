@@ -1,5 +1,6 @@
 // The server's JSON (server/server.py). Plans are in metres with y up (the engine's frame); the drawing flips them.
-import type { Pt } from "@spatialtimber/ui";
+import { getLang, roomName } from "@spatialtimber/ui";
+import type { CodeParam, CodeTable, Pt, ServerText } from "@spatialtimber/ui";
 
 export type AptType = "1r" | "2r" | "3r" | "4r" | "5r";
 export const TYPES: AptType[] = ["1r", "2r", "3r", "4r", "5r"];
@@ -49,7 +50,9 @@ export interface OutlineInfo {
   /** each interior already placed on the outline by the engine (entrance in the zone), null when it could not be */
   items: { id: string; type: AptType; furn: number | null; area: number; placed: { rid: string; plan: Plan } | null }[];
   /** stretched to fit: the archive interiors the engine's fast check finds certain on every plan rule once stretched by
-   *  whole bands, per type (null while the index loads), and those of the outline's type built and placed (at most 24);
+   *  whole bands, or with one room edited at a step or notch (the outline's own type); the other types by whole bands,
+   *  or, when the own type has none at all, as the studio's floor count asks (0 none, else at least one, a step or notch
+   *  row a maybe); null while the index loads. Those of the outline's type built and placed (at most 24);
    *  furn is the source's stored score as drawn, dx and dy the metres added across and along (net) */
   stretched: number | null; stretched_by_type: Record<AptType, number | null>; stretched_error: string | null;
   stretched_items: StretchItem[];
@@ -58,13 +61,37 @@ export interface OutlineInfo {
 export interface LocalEdit { kind: "add" | "cut"; room: string; m2: number }
 export interface StretchItem { id: string; drawing: string; type: AptType; furn: number | null; area: number; dx: number; dy: number; t?: number; local?: LocalEdit; placed: { rid: string; plan: Plan } }
 /** One chosen interior fitted to the outline (POST /api/fit): as drawn (same), stretched by whole bands, or not (reason). */
-export interface FitResult { ok: boolean; drawing: string; type: AptType; reason?: string; fit?: "same" | "stretched"; rid?: string; job?: string; plan?: Plan; dx?: number; dy?: number; t?: number | null; local?: LocalEdit }
+export interface FitResult { ok: boolean; drawing: string; type: AptType; reason?: string; reason_code?: string; reason_params?: Record<string, CodeParam>; fit?: "same" | "stretched"; rid?: string; job?: string; plan?: Plan; dx?: number; dy?: number; t?: number | null; local?: LocalEdit }
 export interface Found { id: string; drawing: string; sym: string; furn: number | null; meets: boolean; valid: boolean | null; failed: string[]; stored: number | null; plan: Plan; fit?: "same" | "stretched"; dx?: number; dy?: number; local?: LocalEdit }
 export interface SearchView { id: string; state: "queued" | "running" | "done" | "failed"; designs: number; seconds: number; progress: number; error: string | null; results: Found[]; stretched_results?: Found[] }
 
+/** A failed request: its English words as ever, and the server's code and params beside them when it sent them. */
+export class ApiError extends Error {
+  code?: string; params?: Record<string, CodeParam>;
+  constructor(text: string, code?: string, params?: Record<string, CodeParam>) { super(text); this.code = code; this.params = params; }
+}
+/** Any error as a server's sentence (ui `serverText` says it in the language shown). */
+export const asServerText = (e: unknown): ServerText => (e instanceof ApiError ? { text: e.message, code: e.code, params: e.params } : { text: String((e as Error)?.message ?? e) });
+
+/** The room names of every plan in an answer said in the language shown: the server sends the archive's short English
+ *  names ("Living", "Bath"); in German a room reads its type's name (ui `roomName`, the glossary). The English stays. */
+function named(v: unknown): void {
+  if (Array.isArray(v)) { for (const x of v) named(x); return; }
+  if (!v || typeof v !== "object") return;
+  const o = v as Record<string, unknown>;
+  if (Array.isArray(o.rooms)) for (const r of o.rooms as Record<string, unknown>[]) {
+    if (r && typeof r.type === "string" && typeof r.name === "string" && Array.isArray(r.polygon)) {
+      const en = r.name, type = r.type;
+      Object.defineProperty(r, "name", { get: () => (getLang() === "de" ? roomName(type, "de") : en), enumerable: true, configurable: true });
+    }
+  }
+  for (const x of Object.values(o)) if (x && typeof x === "object") named(x);
+}
+
 async function j<T>(r: Response): Promise<T> {
   const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error((body as { error?: string }).error ?? `${r.status} ${r.statusText}`);
+  if (!r.ok) { const b = body as { error?: string; code?: string; params?: Record<string, CodeParam> }; throw new ApiError(b.error ?? `${r.status} ${r.statusText}`, b.code, b.params); }
+  named(body);
   return body as T;
 }
 
@@ -78,6 +105,8 @@ export const api = {
   search: (o: OutlineReq) => fetch("/api/search", { method: "POST", body: JSON.stringify(o) }).then((r) => j<SearchView>(r)),
   searchFurniture: (job: string, id: string) => fetch(`/api/search/${job}/furniture/${id}`).then((r) => j<Furniture>(r)),
   searchState: (id: string) => fetch(`/api/search/${id}`).then((r) => j<SearchView>(r)),
+  /** the server's sentences by code, English and German (server/text/*.json) */
+  texts: () => fetch("/api/texts").then((r) => j<{ en: CodeTable; de: CodeTable }>(r)),
 };
 
 /** One interior's furniture: the Furnisher's pieces per room, their linework in the plan's metres (y up). */

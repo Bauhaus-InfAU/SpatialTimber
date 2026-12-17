@@ -9,12 +9,39 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as RKeyboardEvent, PointerEvent as RPointerEvent, ReactNode } from "react";
 import { Icon } from "./brand";
 import { FoldRow } from "./rows";
-import { TYPE_COLOUR } from "./plan";
+import { TYPE_COLOUR, aptType } from "./plan";
+import { getLang, num, texts, textsIn, useLang } from "./lang";
+
+const T = texts({
+  less: [(n: string) => `less: ${n}`, (n: string) => `weniger: ${n}`], more: [(n: string) => `more: ${n}`, (n: string) => `mehr: ${n}`],
+  capEmpty: ["Draw the outline: the capacity follows from its roof.", "Umriss zeichnen: die Kapazität folgt aus seiner Dachfläche."],
+  drawn: ["the apartments drawn", "die gezeichneten Wohnungen"], mix: ["Mix", "Mix"],
+  storeys: ["Storeys", "Geschosse"], perCore: ["Apartments per core", "Wohnungen je Kern"], corridor: ["Corridor", "Flur"],
+  roof: ["Roof", "Dach"], storey: [(n: number) => (n === 1 ? "storey" : "storeys"), (n: number) => (n === 1 ? "Geschoss" : "Geschosse")],
+  gross: ["gross", "brutto"], about: ["about", "etwa"], forApts: ["for apartments", "für Wohnungen"],
+  apts: [(n: number) => (n === 1 ? "apartment" : "apartments"), (n: number) => (n === 1 ? "Wohnung" : "Wohnungen")],
+  bar: ["The shares of the types: drag a border", "Die Anteile der Typen: eine Grenze ziehen"], locked: ["locked", "fixiert"], lock: ["lock", "fixieren"],
+  notGiven: [(p: string) => `${p} % not given to a type`, (p: string) => `${p} % keinem Typ zugeteilt`],
+  border: [(a: string, b: string) => `border between ${a} and ${b}`, (a: string, b: string) => `Grenze zwischen ${a} und ${b}`],
+  perFloor: ["Different mix per floor", "Anderer Mix je Geschoss"],
+  sum: [(p: string) => `the shares add up to ${p} %: drag a border to settle them at 100 %`, (p: string) => `die Anteile ergeben ${p} %: eine Grenze ziehen, um sie auf 100 % zu bringen`],
+  rowTip: [(n: string, a: string, b: string, t: string) => `${n}: ${a} to ${b} m², target ${t} m²; click for its numbers`, (n: string, a: string, b: string, t: string) => `${n}: ${a} bis ${b} m², Ziel ${t} m²; klicken für die Zahlen`],
+  drawnAt: [(a: string) => `drawn: ${a} m²`, (a: string) => `gezeichnet: ${a} m²`],
+  smallest: ["the smallest area", "die kleinste Fläche"], largest: ["the largest area", "die größte Fläche"], target: ["the target area", "die Zielfläche"],
+  of: [(w: string, n: string) => `${w} of ${n}`, (w: string, n: string) => `${w} von ${n}`],
+  dragTip: [(w: string, a: string) => `${w}: ${a} m² (drag, or the arrow keys)`, (w: string, a: string) => `${w}: ${a} m² (ziehen, oder die Pfeiltasten)`],
+  share: ["share", "Anteil"], shareOf: [(n: string) => `share of ${n}`, (n: string) => `Anteil von ${n}`],
+  lockedTip: ["Locked: a dragged border does not change it", "Fixiert: eine gezogene Grenze ändert ihn nicht"], lockTip: ["Lock this share", "Diesen Anteil fixieren"],
+  targetW: ["target", "Ziel"], targetOf: [(n: string) => `target area of ${n}`, (n: string) => `Zielfläche von ${n}`],
+  to: ["to", "bis"], smallestOf: [(n: string) => `smallest area of ${n}`, (n: string) => `kleinste Fläche von ${n}`], largestOf: [(n: string) => `largest area of ${n}`, (n: string) => `größte Fläche von ${n}`],
+  removeType: ["Remove this type", "Diesen Typ entfernen"], remove: ["remove", "entfernen"], addType: ["Add type", "Typ hinzufügen"], reset: ["Reset", "Zurücksetzen"],
+});
 import { axisOf, borderPlaces, dragBorder, frameQueue, grouped, pickBorder, rangeTo } from "./mixLogic";
 import type { AreaEnd, Axis, Capacity, MixType } from "./mixLogic";
 
-const fmt = (v: number, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : "–");
-const metres = (v: number) => (Math.abs(v * 100 - Math.round(v * 100)) < 1e-6 ? v.toFixed(2) : v.toFixed(3));
+const fmt = (v: number, d = 1) => (Number.isFinite(v) ? num(v, d) : "–");
+const metres = (v: number) => (Math.abs(v * 100 - Math.round(v * 100)) < 1e-6 ? num(v, 2) : num(v, 3));
+const big = (v: number) => (getLang() === "de" ? num(Math.round(v)) : grouped(v));
 
 /** The building's programme the steppers set. */
 export type MixProgram = { floors: number; apartmentsPerCore: number; corridorWidth: number };
@@ -31,14 +58,15 @@ function Num({ value, onChange, step = 1, min, max, label, width = 52 }: { value
 
 /** A value with − and +, its name on the left (one per line, the studio's Mix tab). */
 export function MixStepper({ name, value, shown, set, step = 1, min, max }: { name: string; value: number; shown?: string; set: (v: number) => void; step?: number; min: number; max: number }) {
+  const t = textsIn(T, useLang());
   const to = (v: number) => set(Math.max(min, Math.min(max, Math.round(v * 1000) / 1000)));
   return (
     <div className="st-mx-stp" role="group" aria-label={name}>
       <small>{name}</small>
       <div className="st-mx-stp-row">
-        <button type="button" aria-label={`less: ${name}`} onClick={() => to(value - step)} disabled={value - step < min - 1e-9}>−</button>
+        <button type="button" aria-label={t.less(name)} onClick={() => to(value - step)} disabled={value - step < min - 1e-9}>−</button>
         <b>{shown ?? value}</b>
-        <button type="button" aria-label={`more: ${name}`} onClick={() => to(value + step)} disabled={value + step > max + 1e-9}>+</button>
+        <button type="button" aria-label={t.more(name)} onClick={() => to(value + step)} disabled={value + step > max + 1e-9}>+</button>
       </div>
     </div>
   );
@@ -51,7 +79,7 @@ type Drag<T> =
 /** The type's colour: the apartment type colours by name (1r to 5r), else the type's own. */
 export const mixColour = (t: Pick<MixType, "name" | "color">): string => (TYPE_COLOUR as Record<string, string>)[t.name] ?? t.color ?? "var(--st-gray-2)";
 
-export function MixEditor<T extends MixType>({ types, onTypes, onType, onShare, balance = (ts) => ts, rebalance, program, onProgram, limits, capacity, capacityEmpty = "Draw the outline: the capacity follows from its roof.", counts, drawn, drawnWords = "the apartments drawn", diversify, onDiversify, warnings, colour = mixColour, disabled = false, note, onAddType, onRemoveType, onReset, mixRow = false, mixOpen, onMixOpen, mixTitle = "Mix" }: {
+export function MixEditor<T extends MixType>({ types, onTypes, onType, onShare, balance = (ts) => ts, rebalance, program, onProgram, limits, capacity, capacityEmpty: capacityEmpty0, counts, drawn, drawnWords: drawnWords0, diversify, onDiversify, warnings, colour = mixColour, disabled = false, note, onAddType, onRemoveType, onReset, mixRow = false, mixOpen, onMixOpen, mixTitle: mixTitle0 }: {
   /** One panel behaviour (2026-12-15): the mix (the share bar, the type rows and their foot) as a fold row titled
    *  `mixTitle`, its summary the shares ("30 · 30 · 10 · 20 · 10 %"); `mixOpen`/`onMixOpen` keep it controlled, else it
    *  starts open. Opening it puts nothing on the canvas, so it never carries the clay mark. */
@@ -84,6 +112,8 @@ export function MixEditor<T extends MixType>({ types, onTypes, onType, onShare, 
   onAddType?: () => void; onRemoveType?: (id: string) => void; onReset?: () => void;
 }) {
   const [sel, setSel] = useState<string | null>(null);
+  const lang = useLang(), tx = textsIn(T, lang), nm = (t: { name: string }) => aptType(t.name, lang);
+  const capacityEmpty = capacityEmpty0 ?? tx.capEmpty, drawnWords = drawnWords0 ?? tx.drawn, mixTitle = mixTitle0 ?? tx.mix;
   const [frozen, setFrozen] = useState<Axis | null>(null);
   const axis = useMemo(() => frozen ?? axisOf(types), [frozen, types]);
   const drag = useRef<Drag<T> | null>(null);
@@ -160,7 +190,7 @@ export function MixEditor<T extends MixType>({ types, onTypes, onType, onShare, 
   };
   const handle = (t: T, end: AreaEnd, words: string) => (
     <span className={`st-mx-h st-mx-h-${end === "targetArea" ? "t" : end === "minArea" ? "lo" : "hi"}`} style={{ left: `${axis.at(t[end]) * 100}%` }} role="slider" tabIndex={disabled ? -1 : 0}
-      aria-label={`${words} of ${t.name}`} aria-valuenow={t[end]} aria-valuetext={`${t[end]} m²`} title={`${words}: ${t[end]} m² (drag, or the arrow keys)`}
+      aria-label={tx.of(words, nm(t))} aria-valuenow={t[end]} aria-valuetext={`${fmt(t[end], t[end] % 1 ? 1 : 0)} m²`} title={tx.dragTip(words, fmt(t[end], t[end] % 1 ? 1 : 0))}
       onPointerDown={onAreaDown(t, end)} onPointerMove={onAreaMove} onPointerUp={endDrag} onPointerCancel={endDrag} onKeyDown={areaKey(t, end)} onClick={(e) => e.stopPropagation()} />
   );
 
@@ -171,12 +201,12 @@ export function MixEditor<T extends MixType>({ types, onTypes, onType, onShare, 
       {note ? <div className="st-mx-note" role="note">{note}</div> : null}
       <fieldset className="st-mx-body" disabled={disabled}>
         {program && onProgram ? <div className="st-mx-prog">
-          <MixStepper name="Storeys" value={program.floors} set={(v) => onProgram({ floors: v })} min={L.floors[0]} max={L.floors[1]} />
-          <MixStepper name="Apartments per core" value={program.apartmentsPerCore} set={(v) => onProgram({ apartmentsPerCore: v })} min={L.perCore[0]} max={L.perCore[1]} />
-          <MixStepper name="Corridor" value={program.corridorWidth} shown={`${metres(program.corridorWidth)} m`} set={(v) => onProgram({ corridorWidth: v })} step={L.corridor[2]} min={L.corridor[0]} max={L.corridor[1]} />
+          <MixStepper name={tx.storeys} value={program.floors} set={(v) => onProgram({ floors: v })} min={L.floors[0]} max={L.floors[1]} />
+          <MixStepper name={tx.perCore} value={program.apartmentsPerCore} set={(v) => onProgram({ apartmentsPerCore: v })} min={L.perCore[0]} max={L.perCore[1]} />
+          <MixStepper name={tx.corridor} value={program.corridorWidth} shown={`${metres(program.corridorWidth)} m`} set={(v) => onProgram({ corridorWidth: v })} step={L.corridor[2]} min={L.corridor[0]} max={L.corridor[1]} />
         </div> : null}
         {capacity !== undefined ? <p className="st-mx-cap">{capacity ? <>
-          Roof <b>{grouped(capacity.roof)} m²</b> × {capacity.floors} {capacity.floors === 1 ? "storey" : "storeys"} = <b>{grouped(capacity.gross)} m²</b> gross · about <b>{grouped(capacity.net)} m²</b> for apartments · <b>{capacity.units}</b> {capacity.units === 1 ? "apartment" : "apartments"}
+          {tx.roof} <b>{big(capacity.roof)} m²</b> × {capacity.floors} {tx.storey(capacity.floors)} = <b>{big(capacity.gross)} m²</b> {tx.gross} · {tx.about} <b>{big(capacity.net)} m²</b> {tx.forApts} · <b>{capacity.units}</b> {tx.apts(capacity.units)}
         </> : capacityEmpty}</p> : null}
 
         {mixRow ? <FoldRow title={mixTitle} summary={shareWords} summaryOpen={shareWords} open={mixOpen} defaultOpen onOpen={onMixOpen}>{mixBody()}</FoldRow> : mixBody()}
@@ -187,21 +217,21 @@ export function MixEditor<T extends MixType>({ types, onTypes, onType, onShare, 
 
   function mixBody() {
     return <>
-        <div className="st-mx-bar" role="group" aria-label="The shares of the types: drag a border" onPointerDown={onBarDown} onPointerMove={onBarMove} onPointerUp={endDrag} onPointerCancel={endDrag}>
+        <div className="st-mx-bar" role="group" aria-label={tx.bar} onPointerDown={onBarDown} onPointerMove={onBarMove} onPointerUp={endDrag} onPointerCancel={endDrag}>
           {types.map((t) => (
-            <span key={t.id} className="st-mx-seg" data-locked={t.locked ? "" : undefined} data-on={t.id === sel ? "" : undefined} style={{ flexGrow: Math.max(0, t.share), background: colour(t) }} title={`${t.name} ${fmt(t.share, t.share % 1 ? 1 : 0)} %${t.locked ? ", locked" : ""}`}>
-              {t.share >= 7 ? <i>{t.locked ? <Icon name="lock" /> : null}{t.name} {fmt(t.share, t.share % 1 ? 1 : 0)}</i> : null}
+            <span key={t.id} className="st-mx-seg" data-locked={t.locked ? "" : undefined} data-on={t.id === sel ? "" : undefined} style={{ flexGrow: Math.max(0, t.share), background: colour(t) }} title={`${nm(t)} ${fmt(t.share, t.share % 1 ? 1 : 0)} %${t.locked ? ", " + tx.locked : ""}`}>
+              {t.share >= 7 ? <i>{t.locked ? <Icon name="lock" /> : null}{nm(t)} {fmt(t.share, t.share % 1 ? 1 : 0)}</i> : null}
             </span>
           ))}
-          {shareSum < 99.95 ? <span className="st-mx-seg" data-gap="" style={{ flexGrow: 100 - shareSum }} title={`${fmt(100 - shareSum)} % not given to a type`} /> : null}
+          {shareSum < 99.95 ? <span className="st-mx-seg" data-gap="" style={{ flexGrow: 100 - shareSum }} title={tx.notGiven(fmt(100 - shareSum))} /> : null}
           {places.map((p, k) => (
             <span key={k} className="st-mx-border" style={{ left: `${(p / Math.max(100, shareSum)) * 100}%` }} role="separator" aria-orientation="vertical"
-              aria-label={`border between ${types[k].name} and ${types[k + 1].name}`} aria-valuenow={p} tabIndex={disabled ? -1 : 0} onKeyDown={borderKey(k)} />
+              aria-label={tx.border(nm(types[k]), nm(types[k + 1]))} aria-valuenow={p} tabIndex={disabled ? -1 : 0} onKeyDown={borderKey(k)} />
           ))}
         </div>
         {onDiversify || !sumOk ? <div className="st-mx-under">
-          {onDiversify ? <label className="st-toggle st-mx-div"><span>Different mix per floor</span><input type="checkbox" checked={!!diversify} onChange={(e) => onDiversify(e.target.checked)} /><span className="track" /></label> : <span />}
-          {!sumOk ? <span className="st-mx-sum">the shares add up to {fmt(shareSum)} %: drag a border to settle them at 100 %</span> : null}
+          {onDiversify ? <label className="st-toggle st-mx-div"><span>{tx.perFloor}</span><input type="checkbox" checked={!!diversify} onChange={(e) => onDiversify(e.target.checked)} /><span className="track" /></label> : <span />}
+          {!sumOk ? <span className="st-mx-sum">{tx.sum(fmt(shareSum))}</span> : null}
         </div> : null}
 
         <div className="st-mx-rows">
@@ -209,26 +239,26 @@ export function MixEditor<T extends MixType>({ types, onTypes, onType, onShare, 
             const res = counts?.[t.id], dots = drawn?.[t.name] ?? [], on = t.id === sel;
             return (
               <div key={t.id} className="st-mx-type" data-on={on ? "" : undefined}>
-                <div className="st-mx-row" onClick={() => setSel(on ? null : t.id)} title={`${t.name}: ${t.minArea} to ${t.maxArea} m², target ${t.targetArea} m²; click for its numbers`}>
-                  <span className="st-mx-nm"><i className="st-mx-sw" style={{ background: colour(t) }} />{t.name}{t.locked ? <Icon name="lock" /> : null}</span>
+                <div className="st-mx-row" onClick={() => setSel(on ? null : t.id)} title={tx.rowTip(nm(t), fmt(t.minArea, t.minArea % 1 ? 1 : 0), fmt(t.maxArea, t.maxArea % 1 ? 1 : 0), fmt(t.targetArea, t.targetArea % 1 ? 1 : 0))}>
+                  <span className="st-mx-nm"><i className="st-mx-sw" style={{ background: colour(t) }} />{nm(t)}{t.locked ? <Icon name="lock" /> : null}</span>
                   <span className="st-mx-track" style={{ backgroundImage: `repeating-linear-gradient(90deg, var(--st-line-soft) 0 1px, transparent 1px ${100 / Math.max(1, axis.ticks.length - 1)}%)` }}>
                     <span className="st-mx-rng" style={{ left: `${axis.at(t.minArea) * 100}%`, width: `${Math.max(0, axis.at(t.maxArea) - axis.at(t.minArea)) * 100}%`, background: colour(t) }} />
-                    {dots.map((a, i) => <span key={i} className="st-mx-dot" style={{ left: `${axis.at(a) * 100}%` }} title={`drawn: ${fmt(a)} m²`} />)}
-                    {handle(t, "minArea", "the smallest area")}
-                    {handle(t, "maxArea", "the largest area")}
-                    {handle(t, "targetArea", "the target area")}
+                    {dots.map((a, i) => <span key={i} className="st-mx-dot" style={{ left: `${axis.at(a) * 100}%` }} title={tx.drawnAt(fmt(a))} />)}
+                    {handle(t, "minArea", tx.smallest)}
+                    {handle(t, "maxArea", tx.largest)}
+                    {handle(t, "targetArea", tx.target)}
                   </span>
                   <span className="st-mx-cnt">{res && res.count > 0 ? `${res.count} × ${fmt(res.size)}` : counts ? "0" : ""}</span>
                 </div>
                 {on && selected ? (
                   <div className="st-mx-edit" onClick={(e) => e.stopPropagation()}>
-                    <span>share <Num value={selected.share} step={1} min={0} max={100} width={48} onChange={(v) => setShare(selected.id, v)} label={`share of ${selected.name}`} /> %</span>
-                    <button type="button" className="st-mx-lock" data-on={selected.locked ? "" : undefined} onClick={() => setType(selected.id, { locked: !selected.locked })} title={selected.locked ? "Locked: a dragged border does not change it" : "Lock this share"}>
-                      <Icon name={selected.locked ? "lock" : "unlock"} />{selected.locked ? "locked" : "lock"}
+                    <span>{tx.share} <Num value={selected.share} step={1} min={0} max={100} width={48} onChange={(v) => setShare(selected.id, v)} label={tx.shareOf(nm(selected))} /> %</span>
+                    <button type="button" className="st-mx-lock" data-on={selected.locked ? "" : undefined} onClick={() => setType(selected.id, { locked: !selected.locked })} title={selected.locked ? tx.lockedTip : tx.lockTip}>
+                      <Icon name={selected.locked ? "lock" : "unlock"} />{selected.locked ? tx.locked : tx.lock}
                     </button>
-                    <span>target <Num value={selected.targetArea} width={50} min={selected.minArea} max={selected.maxArea} onChange={(v) => setType(selected.id, rangeTo(selected, "targetArea", v))} label={`target area of ${selected.name}`} /> m²</span>
-                    <span><Num value={selected.minArea} min={1} width={48} onChange={(v) => setType(selected.id, rangeTo(selected, "minArea", v))} label={`smallest area of ${selected.name}`} /> to <Num value={selected.maxArea} min={1} width={48} onChange={(v) => setType(selected.id, rangeTo(selected, "maxArea", v))} label={`largest area of ${selected.name}`} /> m²</span>
-                    {onRemoveType ? <button type="button" className="st-mx-rm" onClick={() => { onRemoveType(selected.id); setSel(null); }} disabled={types.length <= 1} title="Remove this type"><Icon name="x" /> remove</button> : null}
+                    <span>{tx.targetW} <Num value={selected.targetArea} width={50} min={selected.minArea} max={selected.maxArea} onChange={(v) => setType(selected.id, rangeTo(selected, "targetArea", v))} label={tx.targetOf(nm(selected))} /> m²</span>
+                    <span><Num value={selected.minArea} min={1} width={48} onChange={(v) => setType(selected.id, rangeTo(selected, "minArea", v))} label={tx.smallestOf(nm(selected))} /> {tx.to} <Num value={selected.maxArea} min={1} width={48} onChange={(v) => setType(selected.id, rangeTo(selected, "maxArea", v))} label={tx.largestOf(nm(selected))} /> m²</span>
+                    {onRemoveType ? <button type="button" className="st-mx-rm" onClick={() => { onRemoveType(selected.id); setSel(null); }} disabled={types.length <= 1} title={tx.removeType}><Icon name="x" /> {tx.remove}</button> : null}
                   </div>
                 ) : null}
               </div>
@@ -242,8 +272,8 @@ export function MixEditor<T extends MixType>({ types, onTypes, onType, onShare, 
         </div>
         {onAddType || onReset || drawn ? <div className="st-mx-foot">
           <span style={{ display: "inline-flex", gap: 8 }}>
-            {onAddType ? <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={onAddType}>Add type</button> : null}
-            {onReset ? <button type="button" className="st-btn st-btn--sm st-btn--ghost" onClick={onReset}>Reset</button> : null}
+            {onAddType ? <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={onAddType}>{tx.addType}</button> : null}
+            {onReset ? <button type="button" className="st-btn st-btn--sm st-btn--ghost" onClick={onReset}>{tx.reset}</button> : null}
           </span>
           {drawn ? <span className="st-mx-legend"><i className="st-mx-dot" /> {drawnWords}</span> : null}
         </div> : null}

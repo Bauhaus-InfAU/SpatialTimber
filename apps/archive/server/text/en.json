@@ -1,0 +1,18 @@
+{
+  "outline.grid": "the point {v} m is not on the 0.625 m grid",
+  "outline.corners": "an outline needs at least four corners",
+  "outline.slanted": "every side of the outline runs along the grid (no slanted sides)",
+  "outline.same_point": "two corners lie on one point",
+  "outline.too_large": "the outline is larger than 30 m",
+  "outline.no_cell": "the outline encloses no cell",
+  "outline.kinds": "one wall kind per side of the outline",
+  "outline.kind": "wall kind '{kind}': one of {kinds}",
+  "outline.no_entrance": "mark where the entrance may be (the entrance zone)",
+  "outline.entrance_short": "the entrance zone is at least 1.25 m long",
+  "outline.type": "apartment type: one of {types}",
+  "outline.engine": "{why}",
+  "outline.no_interior": "no interior '{id}' in the archive",
+  "fit.loading": "the stretch index is still loading",
+  "fit.rule": "its edited plan breaks a plan rule ({rules})",
+  "fit.none": "it cannot be stretched to this outline, nor one room edited to it, without breaking a plan rule"
+}

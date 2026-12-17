@@ -605,7 +605,10 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
 .st-ar-card[aria-pressed="true"] { border-color: var(--st-ink); }
 .st-ar-card-plan { height: 96px; display: grid; place-items: center; }
 .st-ar-card-plan .st-preview { padding: 0; border: 0; background: none; box-shadow: none; }
-.st-ar-card-cap { display: flex; justify-content: space-between; font: 500 11px var(--st-mono); color: var(--st-gray); }
+.st-ar-card-cap { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 6px; font: 500 11px var(--st-mono); color: var(--st-gray); }
+/* a caption too long for one line (German "5 Zi. · 128 m²") takes the line, the value moves under it to the right */
+.st-ar-card-cap > * { white-space: nowrap; }
+.st-ar-card-cap > b { margin-left: auto; }
 .st-ar-card-cap b { color: var(--st-ink); font-weight: 600; }
 .st-ar-more { grid-column: 1 / -1; justify-self: center; }
 .st-ar-view { position: relative; flex: 1; min-width: 0; border-radius: 14px; border: 1px solid var(--st-line); overflow: hidden; }
@@ -942,7 +945,7 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
 .st-how-table tr:last-child th, .st-how-table tr:last-child td { border-bottom: 1px solid var(--st-line-soft); }
 .st-how-table th { width: 30%; font-weight: 500; color: var(--st-gray); }
 .st-how-table td:nth-child(2) { width: 24%; }
-.st-how-table td:nth-child(2) { font-weight: 600; color: var(--st-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.st-how-table td:nth-child(2) { font-weight: 600; color: var(--st-ink); font-variant-numeric: tabular-nums; overflow-wrap: break-word; hyphens: auto; }
 .st-how-table td:last-child { color: var(--st-ink-2); font-size: 13px; padding-right: 0; }
 .st-how-cannot { border: 1px solid var(--st-line); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
 .st-how-cannot h3 { margin: 0; font-size: 16px; font-weight: 600; }
@@ -1372,3 +1375,10 @@ button.st-row.st-prow { display: grid; grid-template-columns: 18px 128px minmax(
 /* the Mix editor as the last thing in a card, ending in its mix row: the row closes the card too (the Mix) */
 :where(.st-side-body, .st-bottom-body) .st-sec-body > .st-mx:last-child:has(> .st-mx-body > .st-row:last-child) { padding-bottom: 0; margin-bottom: -8px; }
 :where(.st-side-body, .st-bottom-body) .st-sec-body > .st-mx:last-child > .st-mx-body > .st-row:last-child, :where(.st-side-body, .st-bottom-body) .st-sec-body > .st-mx:last-child > .st-mx-body > .st-row:last-child > .st-row-body { border-radius: 0 0 11px 11px; }
+
+/* the language switch in the header (LangSwitch, 2026-12-17): EN and DE as one small segmented pair beside the theme
+   button, the language in force in ink on a hairline ground, the other quiet */
+.st-langswitch { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 8px; border: 1px solid var(--st-line); }
+.st-langswitch button { appearance: none; border: 0; background: transparent; color: var(--st-gray); height: 24px; min-width: 30px; padding: 0 6px; border-radius: 6px; font: 600 11px/1 var(--st-mono); letter-spacing: .04em; cursor: pointer; transition: color .15s var(--st-ease), background .15s var(--st-ease); }
+.st-langswitch button:hover { color: var(--st-ink); }
+.st-langswitch button[aria-pressed="true"] { color: var(--st-ink); background: var(--st-hair); cursor: default; }

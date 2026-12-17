@@ -4,8 +4,8 @@
 import type { Link } from "@spatialtimber/ui";
 
 export const TOOL_LINKS: Link[] = [
-  { kind: "code", title: "Structure Check and the model service", url: "https://github.com/Bauhaus-InfAU/SpatialTimber/tree/main/apps/structure", address: "github.com/Bauhaus-InfAU/SpatialTimber · apps/structure", state: "live" },
-  { kind: "model", title: "Trained weights", url: "https://huggingface.co/Bauhaus-InfAU/SpatialTimber-StructureSurrogate", address: "huggingface.co/Bauhaus-InfAU/SpatialTimber-StructureSurrogate", state: "live" },
+  { kind: "code", title: "Structure Check and the model service", titleDe: "Structure Check und der Modelldienst", url: "https://github.com/Bauhaus-InfAU/SpatialTimber/tree/main/apps/structure", address: "github.com/Bauhaus-InfAU/SpatialTimber · apps/structure", state: "live" },
+  { kind: "model", title: "Trained weights", titleDe: "Trainierte Gewichte", url: "https://huggingface.co/Bauhaus-InfAU/SpatialTimber-StructureSurrogate", address: "huggingface.co/Bauhaus-InfAU/SpatialTimber-StructureSurrogate", state: "live" },
 ];
 
 export const HOW_SOURCES: Link[] = [

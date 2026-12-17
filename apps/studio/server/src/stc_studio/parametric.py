@@ -28,12 +28,15 @@ match and an archive interior are judged under one rule-set key. An approved pro
 "check:<line>" to every match's pending; a ticked line "not checked yet" adds "not checked yet:<line>" (IN108, IN110).
 Derived plans are never written into the archive (AR34): a placed stretched plan says "stretched from <interior>".
 
-Local edits (`stc.floorplan.stretch_local`, switch `LOCAL_ENV`, default on): a full list carries, AFTER its whole-band
-rows, the rows of the second pass: the interior stretched onto the target made simpler by one block of cells, the block
-then added to or cut from one room. They are always "pending" (furniture, the edited room), are built by `plan_of` like
-any stretched plan (source kind "stretched" plus `local`) and judged in full by the step, under the same cap and stop.
-A target without a simplification (a rectangle) has none and its list is what it was. Floor's count never reads them
-(`_verdict`): its numbers are those of the whole bands alone.
+One stretch for every reader (`stc.floorplan.stretch_match.stretch_matches`, no switch): the lists of the fill and
+Floor's count ask the same call, in the server's process and in a pool process alike. A list carries,
+AFTER its whole-band rows, the step and notch rows: the interior stretched onto the target made simpler by one block of
+cells, the block then added to or cut from one room. They are always "pending" (furniture, the edited room), are built
+by `plan_of` like any stretched plan (source kind "stretched" plus `local`) and judged in full by the step, under the
+same cap and stop. A target without a simplification (a rectangle) has none and its list is what it was. Floor's count
+reads them too (`_verdict`): an apartment only a step or notch row can fill is "pending", never "none", so Floor and the
+fill say the same of one apartment. The count asks "is there any" (stop 1): the step and notch part runs only for an
+apartment without a whole-band row and returns at its first row.
 """
 from __future__ import annotations
 
@@ -57,8 +60,7 @@ LISTS_KEPT = 20_000
 AUTO_ENV = "STC_STRETCH_AUTO"            # "0": no background work starts by itself (tests)
 LIST_WAIT_S = 30.0                       # a run's last apartment waits this long at most for lists not ready yet
 RUN_IDLE_S = 300.0                       # a run's clock restarts after this long without a stretched step
-LOCAL_ENV = "STC_STRETCH_LOCAL"          # "0": no local edits (the second pass of the lists, `stretch_local`); default on
-LOCAL_FAILED = "local: the second pass failed"     # the key in a list's `why` when the second pass raised (its words)
+LOCAL_FAILED = "local: the second pass failed"     # the key in a list's `why` when that part raised (`stretch_match.FAILED`)
 
 _LOCK = threading.RLock()
 _IX: dict = {"key": None, "ix": None, "loader": None, "error": None, "seconds": None, "path": None}
@@ -85,10 +87,9 @@ def _sl():
     return SL
 
 
-def local_on() -> bool:
-    """Whether the lists carry the local edits (`stretch_local.second_pass`) after their whole-band rows: LOCAL_ENV is
-    not 0. Read in the server's process when a list is asked for; the pool's processes are told with the job."""
-    return os.environ.get(LOCAL_ENV, "1") != "0"
+def _sm():
+    from stc.floorplan import stretch_match as SM
+    return SM
 
 
 def auto() -> bool:
@@ -279,57 +280,17 @@ def after_criteria(p, own: dict | None = None) -> dict:
 # -------------------------------------------------------------------------------------------- the matches --
 
 def _lkey(lim, ixkey, tc, apt_type, stop):
-    """A list's key. A full list (no `stop`) made with the local edits on is kept under its own key, so a list made
-    with them off is never read for one with them on, or the other way round."""
-    k = (lim["own_key"], ixkey, tc["sig"], apt_type, stop)
-    return k + ("local",) if stop is None and local_on() else k
+    return (lim["own_key"], ixkey, tc["sig"], apt_type, stop)
 
 
-def _ix_of_groups(gd, gks) -> dict:
-    """In a pool process: a partial index of several groups (`stretch_index.load_group`, kept in the process). A
-    pattern without an interior has no group; a group file that cannot be read raises."""
-    SI = _si()
-    by, vs = {}, {}
-    for gk in gks:
-        g = SI.load_group(gd, gk)
-        if g:
-            by[gk] = g["list"]
-            vs.update(g["vars"])
-    return {"by_key": by, "vars": vs}
-
-
-def simpler_keys(tc: dict, apt_type) -> list:
-    """The index groups the second pass of target `tc` reads: one per simpler outline's pattern (`stretch_local.
-    simplifications`), in their order, each once. [] for a rectangle."""
-    import numpy as np
-    from stc.floorplan import stretch as S
-    out = []
-    for simp in _sl().simplifications(tc["occ"]):
-        gk = (apt_type, S.reduced_of(simp["occ"].astype(np.int16))[0])
-        if gk not in out:
-            out.append(gk)
-    return out
-
-
-def _with_local(ix_of, lim, brief, tc, apt_type, ms: list, why: dict, memo=None) -> tuple:
-    """(ms + the local-edit rows, why) for a full list `ms` (sorted) of target `tc`: the rows of `stretch_local.
-    second_pass`, each with its id and source, in `_order` AFTER every whole-band row, so the step tries the whole
-    bands first. `ix_of(group keys)`: the index holding these groups (the whole index in the server's process, the
-    groups loaded by their keys in a pool process). A target without a simplification (a rectangle) is returned as it
-    came, nothing read. The pass's reasons are added to `why` as "local: <reason>"; a pass that raised leaves the
-    whole-band list as it is and says so under LOCAL_FAILED (never an empty answer without a word)."""
-    try:
-        gks = simpler_keys(tc, apt_type)
-        if not gks:
-            return ms, why
-        rows, w = _sl().second_pass(ix_of(gks), lim, brief, apt_type, lim["pool"], tc=tc, memo=memo)
-    except Exception as e:   # noqa: BLE001  (the whole-band list stands; the fill's log names the failure)
-        return ms, dict(why, **{LOCAL_FAILED: f"{type(e).__name__}: {e}"[:300]})
-    for m in rows:
+def _listed(ms: list) -> list:
+    """The rows of `stretch_matches` as a list of the fill: each with its id and source, in `_order` (the whole-band
+    rows first, then the step and notch rows)."""
+    for m in ms:
         m["id"] = match_id(m)
         m["source"] = FIT
-    rows.sort(key=_order)
-    return ms + rows, dict(why, **{f"local: {k}": n for k, n in w.items()})
+    ms.sort(key=_order)
+    return ms
 
 
 def _match_one(ix, ixkey, lim, brief, stop=None, memo=None):
@@ -346,14 +307,8 @@ def _match_one(ix, ixkey, lim, brief, stop=None, memo=None):
                 got = full
     if got is not None:
         return got[0], got[1], tc
-    ms, why = SI.match(ix, lim, tc, brief.get("apartment_type"), lim["pool"], stop=stop, memo=memo)
-    for m in ms:
-        m["id"] = match_id(m)
-        m["source"] = FIT
-    ms.sort(key=_order)
-    why = dict(why)
-    if stop is None and local_on():         # the local edits: only in a full list, never in Floor's "is there any"
-        ms, why = _with_local(lambda gks: ix, lim, brief, tc, brief.get("apartment_type"), ms, why, memo)
+    ms, why = _sm().stretch_matches(ix, lim, brief, brief.get("apartment_type"), lim["pool"], tc=tc, stop=stop, memo=memo)
+    ms = _listed(ms)
     with _LOCK:
         if len(_LISTS) >= LISTS_KEPT:
             _LISTS.clear()
@@ -446,47 +401,31 @@ def _ready(p, brief: dict, *, files, zones, home=None, own=None) -> tuple | None
 
 def _wtargets(job):
     """In a pool process (or inline): the matches of several targets. job = (groups folder, limits, [(id, type, brief,
-    stop)], local edits on or off (off when left out)); returns [(id, matches, why)] with each match's id and source
-    set. With the local edits on, a full list (no stop) gets the rows of the second pass after its whole-band rows; the
-    groups of the simpler outlines' patterns are loaded here by their keys (`_ix_of_groups`)."""
-    gd, lim, items, *more = job
-    local = bool(more and more[0])
-    SI = _si()
+    stop)]); returns [(id, matches, why)] with each match's id and source set. The one call of the server's process
+    (`stretch_matches`), on the index groups it loads here by their keys."""
+    gd, lim, items = job
+    SM = _sm()
     out = []
     for tid, ty, brief, stop in items:
-        tc = SI.target_ctx(brief)
-        if tc is None:
-            out.append((tid, [], {"unreadable": 1}))
-            continue
-        gk = (ty, tc["red"][0])
-        ix = SI.ix_of_group(SI.load_group(gd, gk), gk)
-        ms, why = SI.match(ix, lim, tc, ty, lim["pool"], stop=stop)
-        for m in ms:
-            m["id"] = match_id(m)
-            m["source"] = FIT
-        ms.sort(key=_order)
-        why = dict(why)
-        if local and stop is None:
-            ms, why = _with_local(lambda gks: _ix_of_groups(gd, gks), lim, brief, tc, ty, ms, why)
-        out.append((tid, ms, why))
+        ms, why = SM.stretch_matches(None, lim, brief, ty, lim["pool"], stop=stop, groups=gd)
+        out.append((tid, _listed(ms), why))
     return out
 
 
 def _wcounts(job):
     """In a pool process (or inline): Floor's count of several targets (H369). job as `_wtargets` (each with stop 1);
     returns [(id, the target's sig or None when the brief has no shape, verdict)]: the shape is worked out here, not in
-    the server's process."""
-    gd, lim, items, *_more = job
-    SI = _si()
+    the server's process. The same call as the lists; with stop 1 the step and notch part runs only for a target
+    without a whole-band row and returns at its first row."""
+    gd, lim, items = job
+    SI, SM = _si(), _sm()
     out = []
     for tid, ty, brief, stop in items:
         tc = SI.target_ctx(brief)
         if tc is None:
             out.append((tid, None, "none"))
             continue
-        gk = (ty, tc["red"][0])
-        ix = SI.ix_of_group(SI.load_group(gd, gk), gk)
-        ms, _why = SI.match(ix, lim, tc, ty, lim["pool"], stop=stop)
+        ms, _why = SM.stretch_matches(None, lim, brief, ty, lim["pool"], tc=tc, stop=stop, groups=gd)
         out.append((tid, tc["sig"], _verdict(ms)))
     return out
 
@@ -557,7 +496,7 @@ def prefetch(p, sid: str, *, files=None, zones=None, home=None, own=None, apts=N
         rec["futures"] = on_pool(items, lambda ch: _wtargets((gd, plim, ch)), chunk, got_chunk) if False else \
             _submit_targets(gd, plim, items, chunk, got_chunk)
     else:
-        th = threading.Thread(target=lambda: got_chunk(_wtargets((gd, plim, items, local_on()))), daemon=True, name=f"stretch-lists {sid}")
+        th = threading.Thread(target=lambda: got_chunk(_wtargets((gd, plim, items))), daemon=True, name=f"stretch-lists {sid}")
         th.start()
         rec["thread"] = th
     with _LOCK:
@@ -572,8 +511,7 @@ def _submit_targets(gd, plim, items, chunk, on_result, fn=None):
     fset = _tl().furniture_set_in_use()
     futs = []
     for i in range(0, len(items), chunk):
-        job = (gd, plim, items[i:i + chunk]) if fn is not None else (gd, plim, items[i:i + chunk], local_on())
-        fu = ex.submit(C._wcall, (fset, fn or _wtargets, job))
+        fu = ex.submit(C._wcall, (fset, fn or _wtargets, (gd, plim, items[i:i + chunk])))
         fu.add_done_callback(lambda fu: on_result(fu.result()) if not fu.cancelled() and fu.exception() is None else None)
         futs.append(fu)
     return futs
@@ -988,12 +926,13 @@ def _step(p, sid, apt, res, brief, lst, clock, *, files, zones, home=None, pool=
 # -------------------------------------------------------------------------------------------- Floor's count --
 
 def _verdict(ms) -> str:
-    """Floor's count of one target from its whole-band rows. A local edit is never counted (a full list read here may
-    carry some): Floor's "is there any" asks for one match (stop 1) and never runs the second pass, and an apartment
-    only a local edit could fill stays "none", as it was before the local edits existed."""
-    ms = [m for m in ms if not m.get("local")]
-    if any("width" not in m["pending"] and not any(x.startswith(("check:", "not checked yet:")) for x in m["pending"]) for m in ms):
-        return "certain" if any(m["certainty"] == "certain" for m in ms) else "furniture pending"
+    """Floor's count of one target from its rows: "certain" or "furniture pending" when a whole-band row's plan rules
+    are known, "pending" when there are only rows with more to find out (a width, a check, or a step or notch row: its
+    edited room is always pending), "none" without a row. So an apartment only a step or notch row can fill counts as
+    a "maybe", as one with only a pending whole-band row does."""
+    whole = [m for m in ms if not m.get("local")]
+    if any("width" not in m["pending"] and not any(x.startswith(("check:", "not checked yet:")) for x in m["pending"]) for m in whole):
+        return "certain" if any(m["certainty"] == "certain" for m in whole) else "furniture pending"
     return "pending" if ms else "none"
 
 

@@ -16,6 +16,7 @@ HUB = APP.parent.parent
 sys.path.insert(0, str(HERE))
 from engine import Engine, InputError  # noqa: E402
 from app import AppError, Pool, Session  # noqa: E402
+from say import TABLES, say  # noqa: E402
 
 KEEP_S = 30 * 60
 MAX_SAMPLES = 50
@@ -193,18 +194,19 @@ class Service:
             j = active[0]
             done = sum(p["done"] for p in j.plan)
             c = (j.client or "").lower()   # client names are internal: only known ones are named in public text
-            for_ = " for the Layout Generator" if c == "layout page" else " for the studio" if "studio" in c else ""
-            text = ("Waiting for the model to load" if j.state == "waiting_for_model" else
-                    f"Generating {j.total} {'layout' if j.total == 1 else 'layouts'}{for_}")
-            a = {"busy": True, "text": text, "queue": len(active) - 1, "since": iso(j.started or j.created)}
+            code = ("activity.waiting" if j.state == "waiting_for_model" else "activity.generating_layout" if c == "layout page"
+                    else "activity.generating_studio" if "studio" in c else "activity.generating")
+            a = {"busy": True, "text": say(code, {"n": j.total}), "text_de": say(code, {"n": j.total}, "de"),
+                 "queue": len(active) - 1, "since": iso(j.started or j.created)}
             if j.total and j.state != "waiting_for_model": a["progress"] = round(done / j.total, 2)
             return a
         prep = [r for r in (session.runs if session else []) if r.get("state") == "starting"]
         if prep:
-            return {"busy": True, "text": "Preparing the outline for the model", "queue": 0, "since": iso(prep[0].get("started") or time.time())}
+            return {"busy": True, "text": say("activity.preparing"), "text_de": say("activity.preparing", lang="de"), "queue": 0, "since": iso(prep[0].get("started") or time.time())}
         waiting = [d for d in (session.designs if session else []) if d.get("stage") == "processing"]
         if waiting:
-            return {"busy": True, "text": f"Processing and furnishing {len(waiting)} {'layout' if len(waiting) == 1 else 'layouts'}",
+            n = len(waiting)
+            return {"busy": True, "text": say("activity.processing", {"n": n}), "text_de": say("activity.processing", {"n": n}, "de"),
                     "queue": 0, "since": iso(min(d.get("t", time.time()) for d in waiting))}
         return None
 
@@ -237,6 +239,7 @@ def make_handler(svc: Service, dist: pathlib.Path, stop_server):
                 wait = min(30.0, float((q.get("wait") or ["0"])[0]))
                 ses = svc.session
                 return self.send(200, ses.wait(after, gen, wait) if wait > 0 and gen == ses.gen else ses.view(after if gen == ses.gen else 0))
+            if u.path == "/api/app/texts": return self.send(200, {"de": TABLES["de"]})
             if u.path == "/api/app/archive":
                 try: return self.send(200, svc.session.archive_rows((q.get("type") or ["4r"])[0]))
                 except Exception as e: return self.fail(503, "archive", f"{type(e).__name__}: {e}")
@@ -276,7 +279,7 @@ def make_handler(svc: Service, dist: pathlib.Path, stop_server):
                     svc.stop(job, self.body().get("key")); return self.send(200, job.view(len(job.results), 0))
                 return self.fail(404, "not_found", f"no route {u.path}")
             except AppError as e:
-                return self.fail(400, "bad_request", str(e))
+                return self.fail(400, "bad_request", str(e), say=e.say)
             except InputError as e:
                 code = getattr(e, "code", "bad_request")
                 return self.fail(409 if code == "blocked" else 400, code, str(e), **({"blocked": e.detail} if hasattr(e, "detail") else {}))

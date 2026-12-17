@@ -4,8 +4,8 @@
 import type { Link } from "@spatialtimber/ui";
 
 export const MIX_LINKS: Link[] = [
-  { kind: "code", title: "Apartment mix generator", url: "https://github.com/Bauhaus-InfAU/SpatialTimber/tree/main/engines/apartment-mix", state: "live" },
-  { kind: "code", title: "Apartment Mix tool", url: "https://github.com/Bauhaus-InfAU/SpatialTimber/tree/main/apps/mix", state: "live" },
+  { kind: "code", title: "Apartment mix generator", titleDe: "Generator für den Wohnungsmix", url: "https://github.com/Bauhaus-InfAU/SpatialTimber/tree/main/engines/apartment-mix", state: "live" },
+  { kind: "code", title: "Apartment Mix tool", titleDe: "Das Werkzeug Apartment Mix", url: "https://github.com/Bauhaus-InfAU/SpatialTimber/tree/main/apps/mix", state: "live" },
 ];
 
 // The paper whose pipeline starts with this generator. About shows it through PROJECT_LINKS, so it is listed only

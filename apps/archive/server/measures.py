@@ -53,7 +53,7 @@ class Measures:
         threading.Thread(target=self._build, daemon=True).start()
 
     def _build(self) -> None:
-        self.activity = {"busy": True, "text": "Measuring the archive", "progress": 0.0,
+        self.activity = {"busy": True, "text": "Measuring the archive", "text_de": "Das Archiv wird gemessen", "progress": 0.0,
                          "since": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
 
         def step(done, total):

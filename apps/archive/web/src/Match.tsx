@@ -2,9 +2,10 @@
 // and the stretch where the entrance may be; the archive interiors with the same outline are counted at once and listed
 // in the region below; Search has the engine place and judge them on the outline; the chosen one is drawn inside it.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ContextMenu, KindLegend, OUTLINE_GRID, OutlineTools, useContextMenu, useOutlineEditor, validOutline, withEntrance } from "@spatialtimber/ui";
-import type { EditOutline, MenuEntry, OutlineShape, Pt, WallKind } from "@spatialtimber/ui";
-import { api } from "./api";
+import { ContextMenu, KindLegend, OUTLINE_GRID, OutlineTools, aptType, num, roomName, textsIn, useContextMenu, useLang, useOutlineEditor, useTexts, validOutline, withEntrance } from "@spatialtimber/ui";
+import type { EditOutline, Lang, MenuEntry, OutlineShape, Pt, ServerText, WallKind } from "@spatialtimber/ui";
+import { T, useSay } from "./texts";
+import { api, asServerText } from "./api";
 import type { AptType, Found, Furniture, LocalEdit, OutlineInfo, OutlineReq, Plan, Row, SearchView, StretchItem } from "./api";
 import { TYPES } from "./api";
 import { Performance, PlanLegend, RoomWaffle, Tile, measureFill, perfSummary } from "./Explore";
@@ -73,7 +74,7 @@ export function useMatch(rows: Row[]) {
   const [live, setLive] = useState<{ key: string; info: OutlineInfo } | null>(null);
   const [shown, setShown] = useState<{ key: string; info: OutlineInfo; at: Pt } | null>(null);
   const info = shown?.info ?? null;
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<ServerText | string | null>(null);
   const [job, setJob] = useState<SearchView | null>(null);
   // the interior the visitor picked: it stays while the outline changes, fitted to each new outline (as drawn or
   // stretched by whole bands, POST /api/fit), or kept as it was and marked lost when it cannot be fitted
@@ -97,7 +98,7 @@ export function useMatch(rows: Row[]) {
   const refit = (f0: Follow, r0: OutlineReq, signal?: AbortSignal) =>
     api.fit({ ...r0, drawing: f0.drawing, t: f0.t }, signal).then((r) => { if (r.ok && r.type !== r0.type) setType(r.type); return r; }).then((r) => setFollow((f) => (!f || f.drawing !== r.drawing ? f
       : r.ok ? { ...f, plan: r.plan!, fit: r.fit!, dx: r.dx ?? 0, dy: r.dy ?? 0, t: r.t ?? f.t, local: r.local ?? null, rid: r.rid!, job: r.job!, judged: null, lost: null, at: lowLeft(r0.points) }
-      : { ...f, lost: r.reason ?? "it cannot be fitted to this outline" }))).catch(() => undefined);
+      : { ...f, lost: r.reason ? { text: r.reason, code: r.reason_code, params: r.reason_params } : LOST }))).catch(() => undefined);
   // the interior on the canvas while nothing is picked: the first tile (as in chosenOf)
   const shownFirst = (): Follow | null => {
     const at = shown?.at;
@@ -118,7 +119,7 @@ export function useMatch(rows: Row[]) {
         setLive({ key: reqKey, info: s }); setErr(null);
         // the first answer fills the tiles; a later one for the same outline too (the stretch index may have loaded since)
         setShown((x) => (!x || x.key === reqKey ? { key: reqKey, info: s, at: lowLeft(req.points) } : x));
-      }).catch((e) => { if (!ac.signal.aborted) { setLive(null); setErr(String(e.message ?? e)); } });
+      }).catch((e) => { if (!ac.signal.aborted) { setLive(null); setErr(asServerText(e)); } });
       // the interior on the canvas follows the outline: the picked one, else the first tile from now on
       if (shown && shown.key === reqKey && !followRef.current) return;
       const f0 = followRef.current ?? shownFirst();
@@ -134,7 +135,9 @@ export function useMatch(rows: Row[]) {
   useEffect(() => {
     const all = (t: AptType) => (li?.by_type[t] ?? 0) + (li?.stretched_by_type?.[t] ?? 0);
     if (!li || all(type) > 0 || (followRef.current && !followRef.current.lost)) return;   // a picked interior that fits keeps its type
-    const best = (Object.keys(li.by_type) as AptType[]).map((t) => [t, all(t)] as [AptType, number]).sort((a, b) => b[1] - a[1])[0];
+    // most first; on a tie (a step or notch only says yes or no for the other types) the type nearest to the chosen one
+    const near = (t: AptType) => Math.abs(TYPES.indexOf(t) - TYPES.indexOf(type));
+    const best = (Object.keys(li.by_type) as AptType[]).map((t) => [t, all(t)] as [AptType, number]).sort((a, b) => b[1] - a[1] || near(a[0]) - near(b[0]))[0];
     if (best && best[1] > 0) setType(best[0]);
   }, [li, follow?.lost]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -149,9 +152,9 @@ export function useMatch(rows: Row[]) {
   const search = () => {
     const k = reqKey, at = lowLeft(req.points);
     if (live?.key === k) setShown({ key: k, info: live.info, at });
-    else api.outline(req).then((i) => setShown({ key: k, info: sorted(i), at })).catch((e) => setErr(String(e.message ?? e)));
+    else api.outline(req).then((i) => setShown({ key: k, info: sorted(i), at })).catch((e) => setErr(asServerText(e)));
     setJob(null);
-    api.search(req).then(setJob).catch((e) => setErr(String(e.message ?? e)));
+    api.search(req).then(setJob).catch((e) => setErr(asServerText(e)));
   };
   // the tiles were found for an earlier outline: Search updates them
   const stale = !!shown && shown.key !== reqKey;
@@ -170,29 +173,31 @@ export function useMatch(rows: Row[]) {
 
 /** The picked interior as placed on the current outline (see `useMatch`): `judged` is the furniture score Search gave
  *  it on this outline (null until then), `lost` why it no longer fits (its last plan then stays, greyed). */
-export type Follow = { drawing: string; type: AptType; plan: Plan; fit: "same" | "stretched"; dx: number; dy: number; t: number | null; local?: LocalEdit | null; rid: string | null; job: string | null; judged: number | null; failed?: string[]; lost: string | null; at?: Pt };
+export type Follow = { drawing: string; type: AptType; plan: Plan; fit: "same" | "stretched"; dx: number; dy: number; t: number | null; local?: LocalEdit | null; rid: string | null; job: string | null; judged: number | null; failed?: string[]; lost: ServerText | null; at?: Pt };
+/** Why a picked interior no longer fits when the server gave no reason (the page's own words). */
+const LOST: ServerText = { text: "it cannot be fitted to this outline" };
 const lowLeft = (ps: Pt[]): Pt => [Math.min(...ps.map((p) => p[0])), Math.min(...ps.map((p) => p[1]))];
 export type MatchState = ReturnType<typeof useMatch>;
 
 /** The chosen result: a judged placement (after Search) or an archive interior placed on the outline at once (its
  *  entrance in the zone; as drawn only when the engine could not place it). */
-function chosenOf(m: MatchState): { plan: Plan; row: Row | null; furn: number | null; label: string; how: string; fit: string; rank: number; key: string; load: () => Promise<Furniture>; lost?: string | null } | null {
-  const fo = m.follow;
+function chosenOf(m: MatchState, l: Lang): { plan: Plan; row: Row | null; furn: number | null; label: string; how: string; fit: string; rank: number; key: string; load: () => Promise<Furniture>; lost?: ServerText | null } | null {
+  const fo = m.follow, t = textsIn(T, l), sc = (v: number) => num(v, 1, l);
   if (fo) {
     const row = m.rows.find((r) => r.id === fo.drawing) ?? null;
     const furn = fo.judged ?? row?.furn ?? null, st = fo.fit === "stretched";
     const list = st ? (m.foundSt.length ? m.foundSt : m.info?.stretched_items ?? []).map((x) => x.drawing) : m.found.length ? m.found.map((x) => x.drawing) : (m.info?.items ?? []).map((x) => x.id);
-    return { plan: fo.plan, row, furn, label: furn === null ? "–" : furn.toFixed(1), lost: fo.lost,
-      how: fo.lost ? "kept, does not fit" : st ? `${fitWords(fo.dx, fo.dy, fo.local)}${fo.judged !== null ? ", judged on your outline" : ""}` : fo.judged !== null ? "judged on your outline" : "placed",
-      fit: st ? fitWords(fo.dx, fo.dy, fo.local) : "same outline", rank: list.indexOf(fo.drawing) + 1,
+    return { plan: fo.plan, row, furn, label: furn === null ? "–" : sc(furn), lost: fo.lost,
+      how: fo.lost ? t.keptNoFit : st ? (fo.judged !== null ? t.withJudged(fitWords(fo.dx, fo.dy, fo.local, l)) : fitWords(fo.dx, fo.dy, fo.local, l)) : fo.judged !== null ? t.judgedOn : t.placed,
+      fit: st ? fitWords(fo.dx, fo.dy, fo.local, l) : t.sameOutline, rank: list.indexOf(fo.drawing) + 1,
       key: fo.job && fo.rid ? `follow:${fo.job}:${fo.rid}` : fo.drawing, load: () => (fo.job && fo.rid ? api.searchFurniture(fo.job, fo.rid) : api.furniture(fo.drawing)) };
   }
   const done = [...m.found, ...m.foundSt];
   const f = done.find((x) => x.id === m.chosen) ?? (m.chosen ? undefined : done[0]);
   if (f) {
     const st = f.fit === "stretched", list = st ? m.foundSt : m.found;
-    return { plan: f.plan, row: m.rows.find((r) => r.id === f.drawing) ?? null, furn: f.furn, label: f.furn === null ? "fails a rule" : f.furn.toFixed(1),
-      how: st ? `${fitWords(f.dx ?? 0, f.dy ?? 0, f.local)}, judged on your outline` : "judged on your outline", fit: st ? fitWords(f.dx ?? 0, f.dy ?? 0, f.local) : "same outline",
+    return { plan: f.plan, row: m.rows.find((r) => r.id === f.drawing) ?? null, furn: f.furn, label: f.furn === null ? t.failsRule : sc(f.furn),
+      how: st ? t.withJudged(fitWords(f.dx ?? 0, f.dy ?? 0, f.local, l)) : t.judgedOn, fit: st ? fitWords(f.dx ?? 0, f.dy ?? 0, f.local, l) : t.sameOutline,
       rank: list.indexOf(f) + 1, key: `found:${m.job?.id}:${f.id}`, load: () => api.searchFurniture(m.job!.id, f.id) };
   }
   const sts = m.info?.stretched_items ?? [], s = sts.find((x) => x.id === m.chosen);
@@ -200,7 +205,7 @@ function chosenOf(m: MatchState): { plan: Plan; row: Row | null; furn: number | 
   const sj = m.info?.placed_job;
   const stOf = (x: StretchItem) => {
     const row = m.rows.find((r) => r.id === x.drawing) ?? null;
-    return { plan: x.placed.plan, row, furn: x.furn, label: x.furn == null ? "–" : x.furn.toFixed(1), how: fitWords(x.dx, x.dy, x.local), fit: fitWords(x.dx, x.dy, x.local),
+    return { plan: x.placed.plan, row, furn: x.furn, label: x.furn == null ? "–" : sc(x.furn), how: fitWords(x.dx, x.dy, x.local, l), fit: fitWords(x.dx, x.dy, x.local, l),
       rank: sts.indexOf(x) + 1, key: `placed:${sj}:${x.id}`, load: () => api.searchFurniture(sj!, x.id) };
   };
   if (s && sj) return stOf(s);
@@ -210,7 +215,7 @@ function chosenOf(m: MatchState): { plan: Plan; row: Row | null; furn: number | 
   const p = it?.placed?.plan ?? (id ? m.plans[id] : undefined);
   if (p && id) {
     const row = m.rows.find((r) => r.id === id) ?? null, pl = it?.placed;
-    return { plan: p, row, furn: row?.furn ?? null, label: row?.furn == null ? "–" : row.furn.toFixed(1), how: pl ? "placed" : "as drawn", fit: "same outline", rank: items.findIndex((x) => x.id === id) + 1,
+    return { plan: p, row, furn: row?.furn ?? null, label: row?.furn == null ? "–" : sc(row.furn), how: pl ? t.placed : t.asDrawn, fit: t.sameOutline, rank: items.findIndex((x) => x.id === id) + 1,
       key: pl && job ? `placed:${job}:${pl.rid}` : id, load: () => (pl && job ? api.searchFurniture(job, pl.rid) : api.furniture(id)) };
   }
   return null;
@@ -225,26 +230,32 @@ function foundFollow(m: MatchState, f: Found): Follow {
 
 /** How a stretched interior was fitted, in words: the bands (`stretchWords`) and the one room edited, e.g.
  *  "stretched +0.63 m, living room +4.7 m²". */
-export function fitWords(dx: number, dy: number, local?: LocalEdit | null): string {
-  const bands = Math.abs(dx) > 1e-6 || Math.abs(dy) > 1e-6 ? `stretched ${stretchWords(dx, dy)}` : "";
-  const edit = local ? `${local.room.toLowerCase()} ${local.kind === "add" ? "+" : "−"}${local.m2.toFixed(1)} m²` : "";
-  return [bands, edit].filter(Boolean).join(", ") || "stretched";
+export function fitWords(dx: number, dy: number, local: LocalEdit | null | undefined, l: Lang): string {
+  const t = textsIn(T, l);
+  const bands = Math.abs(dx) > 1e-6 || Math.abs(dy) > 1e-6 ? t.stretchedBy(stretchWords(dx, dy, l)) : "";
+  const edit = local ? t.roomEdit(roomName(local.room, l), editWords(local, l)) : "";
+  return [bands, edit].filter(Boolean).join(", ") || t.stretched;
 }
+/** The area one room gained or lost, e.g. "+4.7 m²". */
+const editWords = (local: LocalEdit, l: Lang) => `${local.kind === "add" ? "+" : "−"}${num(local.m2, 1, l)} m²`;
 /** The tile's tag for a stretched interior: the area one room gained or lost when one was edited (the room is named
  *  above the plan's breakdown, the tag has no room for it), else the bands. */
-const stretchTag = (dx: number, dy: number, local?: LocalEdit | null) =>
-  local ? `${local.kind === "add" ? "+" : "−"}${local.m2.toFixed(1)} m²` : stretchWords(dx, dy);
+const stretchTag = (dx: number, dy: number, local: LocalEdit | null | undefined, l: Lang) =>
+  local ? editWords(local, l) : stretchWords(dx, dy, l);
 
 /** A stretch in words: the metres added (+) or taken (−) across and along, e.g. "+1.25 m", or "+1.25 −0.63" when both change. */
-export function stretchWords(dx: number, dy: number): string {
-  const f = (v: number) => `${v > 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}`;
+export function stretchWords(dx: number, dy: number, l: Lang): string {
+  const f = (v: number) => `${v > 0 ? "+" : "−"}${num(Math.abs(v), 2, l)}`;
   const parts = [dx, dy].filter((v) => Math.abs(v) > 1e-6).map(f);
-  return parts.length === 2 ? parts.join(" ") : parts.length ? `${parts[0]} m` : "stretched";
+  return parts.length === 2 ? parts.join(" ") : parts.length ? `${parts[0]} m` : textsIn(T, l).stretched;
 }
 
 const cornersOf = (key: string): Pt[] => key.split(";").map((q) => q.split(",").map(Number) as Pt);
 
-export type Preset = { key: string; plan: Plan; n: number; name: string; area: number; type: string };
+/** The four starting outlines' kinds (their names in the text table). */
+export type PresetKind = "rect" | "l" | "step" | "studio";
+const PRESET_NAME = { rect: "presetRect", l: "presetL", step: "presetStep", studio: "presetStudio" } as const;
+export type Preset = { key: string; plan: Plan; n: number; name: PresetKind; area: number; type: string };
 
 /** The archive's matches as tiles, the same panel as Explore's: before Search the interiors drawn for
  *  exactly this outline and those stretched to fit it by whole bands, each placed on it at once; after Search each one
@@ -252,55 +263,57 @@ export type Preset = { key: string; plan: Plan; n: number; name: string; area: n
 export function MatchLeft({ m }: { m: MatchState }) {
   const items = m.info?.items ?? [];
   const same = m.info?.same_type ?? 0, st = m.info?.stretched ?? null, sts = m.info?.stretched_items ?? [];
-  const pickedId = chosenOf(m) ? (m.chosen ?? m.found[0]?.id ?? m.foundSt[0]?.id ?? items[0]?.id ?? sts[0]?.id ?? null) : null;
+  const t = useTexts(T), lang = useLang(), say = useSay(), sc = (v: number) => num(v, 1, lang);
+  const pickedId = chosenOf(m, lang) ? (m.chosen ?? m.found[0]?.id ?? m.foundSt[0]?.id ?? items[0]?.id ?? sts[0]?.id ?? null) : null;
   // the picked interior is marked by its drawing in whichever list it now sits (same outline or stretched)
   const sel = (drawing: string, id: string) => (m.follow ? m.follow.drawing === drawing : pickedId === id);
   return (
     <div className="st-ar-left">
-      <div className="st-ar-head"><span className="st-ar-sub"><b className="st-ar-count">{same + (st ?? 0)}</b> {same} same outline · {st ?? "–"} stretched</span><span className="st-ar-headnote">ranked by furniture score</span></div>
-      <Section fold look="label" title="Same outline" tag={String(m.found.length || same)} summary={String(m.found.length || same)}>
+      <div className="st-ar-head"><span className="st-ar-sub"><b className="st-ar-count">{same + (st ?? 0)}</b> {t.listHead(same, st === null ? "–" : String(st))}</span><span className="st-ar-headnote">{t.rankedBy}</span></div>
+      <Section fold look="label" title={t.sameTitle} tag={String(m.found.length || same)} summary={String(m.found.length || same)}>
       {m.found.length ? (
         <div className="st-ar-cards">{m.found.map((f) => (
-          <Tile key={f.id} plan={f.plan} fill={measureFill(f.plan, m.measure, m.rows.find((r) => r.id === f.drawing))} tag={f.failed.length ? ruleName(f.failed[0]) : "same"} value={f.furn === null ? "fails" : f.furn.toFixed(1)} selected={sel(f.drawing, f.id)} onClick={() => m.pick(foundFollow(m, f))} />
+          <Tile key={f.id} plan={f.plan} fill={measureFill(f.plan, m.measure, m.rows.find((r) => r.id === f.drawing))} tag={f.failed.length ? ruleName(f.failed[0], lang) : t.sameTag} value={f.furn === null ? t.fails : sc(f.furn)} selected={sel(f.drawing, f.id)} onClick={() => m.pick(foundFollow(m, f))} />
         ))}</div>
       ) : items.length ? (
         <div className="st-ar-cards">{items.map((it) => (
-          <Tile key={it.id} plan={it.placed?.plan ?? m.plans[it.id]} fill={(it.placed?.plan ?? m.plans[it.id]) ? measureFill((it.placed?.plan ?? m.plans[it.id])!, m.measure, m.rows.find((r) => r.id === it.id)) : undefined} tag="same" value={it.furn === null ? "–" : it.furn.toFixed(1)} selected={sel(it.id, it.id)} onClick={() => { const pl = it.placed?.plan ?? m.plans[it.id]; if (pl) m.pick({ drawing: it.id, type: it.type, plan: pl, fit: "same", dx: 0, dy: 0, t: null, rid: it.placed?.rid ?? null, job: it.placed ? m.info?.placed_job ?? null : null, judged: null, lost: null }); }} />
+          <Tile key={it.id} plan={it.placed?.plan ?? m.plans[it.id]} fill={(it.placed?.plan ?? m.plans[it.id]) ? measureFill((it.placed?.plan ?? m.plans[it.id])!, m.measure, m.rows.find((r) => r.id === it.id)) : undefined} tag={t.sameTag} value={it.furn === null ? "–" : sc(it.furn)} selected={sel(it.id, it.id)} onClick={() => { const pl = it.placed?.plan ?? m.plans[it.id]; if (pl) m.pick({ drawing: it.id, type: it.type, plan: pl, fit: "same", dx: 0, dy: 0, t: null, rid: it.placed?.rid ?? null, job: it.placed ? m.info?.placed_job ?? null : null, judged: null, lost: null }); }} />
         ))}</div>
-      ) : <p className="st-ar-note">{m.err ?? "No interior of this type has exactly this outline. Change the outline, or start from a preset (right-click the canvas)."}</p>}
+      ) : <p className="st-ar-note">{m.err ? say(m.err) : t.noSame}</p>}
       </Section>
-      <Section fold look="label" title="Stretched to fit" tag={String(st ?? "–")} summary={String(st ?? "–")}>
+      <Section fold look="label" title={t.stretchedTitle} tag={String(st ?? "–")} summary={String(st ?? "–")}>
       {m.foundSt.length ? (
         <div className="st-ar-cards">{m.foundSt.map((f) => (
-          <Tile key={f.id} plan={f.plan} fill={measureFill(f.plan, m.measure, m.rows.find((r) => r.id === f.drawing))} tag={f.failed.length ? ruleName(f.failed[0]) : stretchTag(f.dx ?? 0, f.dy ?? 0, f.local)} value={f.furn === null ? (f.local ? "fails" : "–") : f.furn.toFixed(1)} selected={sel(f.drawing, f.id)} onClick={() => m.pick(foundFollow(m, f))} />
+          <Tile key={f.id} plan={f.plan} fill={measureFill(f.plan, m.measure, m.rows.find((r) => r.id === f.drawing))} tag={f.failed.length ? ruleName(f.failed[0], lang) : stretchTag(f.dx ?? 0, f.dy ?? 0, f.local, lang)} value={f.furn === null ? (f.local ? t.fails : "–") : sc(f.furn)} selected={sel(f.drawing, f.id)} onClick={() => m.pick(foundFollow(m, f))} />
         ))}</div>
       ) : sts.length ? (
         <div className="st-ar-cards">{sts.map((x) => (
-          <Tile key={x.id} plan={x.placed.plan} fill={measureFill(x.placed.plan, m.measure, m.rows.find((r) => r.id === x.drawing))} tag={stretchTag(x.dx, x.dy, x.local)} value={x.furn === null ? "–" : x.furn.toFixed(1)} selected={sel(x.drawing, x.id)} onClick={() => m.pick({ drawing: x.drawing, type: x.type, plan: x.placed.plan, fit: "stretched", dx: x.dx, dy: x.dy, t: x.t ?? null, local: x.local ?? null, rid: x.id, job: m.info?.placed_job ?? null, judged: null, lost: null })} />
+          <Tile key={x.id} plan={x.placed.plan} fill={measureFill(x.placed.plan, m.measure, m.rows.find((r) => r.id === x.drawing))} tag={stretchTag(x.dx, x.dy, x.local, lang)} value={x.furn === null ? "–" : sc(x.furn)} selected={sel(x.drawing, x.id)} onClick={() => m.pick({ drawing: x.drawing, type: x.type, plan: x.placed.plan, fit: "stretched", dx: x.dx, dy: x.dy, t: x.t ?? null, local: x.local ?? null, rid: x.id, job: m.info?.placed_job ?? null, judged: null, lost: null })} />
         ))}</div>
-      ) : <p className="st-ar-note">{m.info?.stretched_error ? `Stretching is not available: ${m.info.stretched_error}` : st === null ? "Reading the stretch index…" : "No interior of this type fits by stretching it by whole bands."}</p>}
-      {sts.length ? <p className="st-ar-note">Other interiors widened or narrowed by whole 0.625 m bands, never through a bath, kitchen or door. On a step or a notch one room may also grow or shrink by a block; Search checks those plans on every rule.{st! > sts.length ? ` The best ${sts.length} of ${st} shown.` : ""}</p> : null}
+      ) : <p className="st-ar-note">{m.info?.stretched_error ? t.noStretching(m.info.stretched_error) : st === null ? t.readingIndex : t.noStretched}</p>}
+      {sts.length ? <p className="st-ar-note">{t.stretchNote}{st! > sts.length ? t.bestShown(sts.length, st!) : ""}</p> : null}
       </Section>
       <div className="st-ar-fill" />
-      <p className="st-ar-note">{m.stale ? "Found for an earlier outline. Press Search to update the list for this one. Click one to fit it to your outline." : m.found.length ? "Every match placed and judged on your outline. Click one to place it." : "Found for your outline and placed on it. Search judges each one there. Click one to see it."}</p>
+      <p className="st-ar-note">{m.stale ? t.staleNote : m.found.length ? t.judgedNote : t.foundNote}</p>
     </div>
   );
 }
 
 export function MatchRight({ m }: { m: MatchState }) {
-  const c = chosenOf(m);
-  if (!c) return <p className="st-ar-note">{m.err ?? "No interior of this type has this outline yet. Try another type or outline."}</p>;
+  const t = useTexts(T), lang = useLang(), say = useSay();
+  const c = chosenOf(m, lang);
+  if (!c) return <p className="st-ar-note">{m.err ? say(m.err) : t.noMatch}</p>;
   const row = c.row ? { ...c.row, furn: c.furn } : null;
   return (
     <div className="st-ar-right">
-      <div className="st-ar-head"><span className="st-ar-headnote st-ar-headnote--ink">{c.plan.type ?? ""} · {(c.plan.area ?? c.row?.area ?? 0).toFixed(0)} m² · {c.how}</span></div>
-      <Section fold look="label" title="Where the area goes" note="One square is 1 m²." summary={`${(c.plan.area ?? c.row?.area ?? 0).toFixed(0)} m²`}>
+      <div className="st-ar-head"><span className="st-ar-headnote st-ar-headnote--ink">{c.plan.type ? aptType(c.plan.type, lang) : ""} · {num(c.plan.area ?? c.row?.area ?? 0, 0, lang)} m² · {c.how}</span></div>
+      <Section fold look="label" title={t.areaGoes} note={t.oneSquare} summary={`${num(c.plan.area ?? c.row?.area ?? 0, 0, lang)} m²`}>
         <RoomWaffle plan={c.plan} highlight={m.hl} onHighlight={m.setHl} />
       </Section>
       <div className="st-ar-rule" />
-      {row ? <Section fold look="label" title="Performance" note={`Against all ${m.rows.filter((r) => r.type === row.type).length} ${row.type}. Pick one to colour the plans.`} summary={perfSummary(m.pinned, row)}><Performance row={row} rows={m.rows} measure={m.pinned} onMeasure={m.setMeasure} onPreview={m.setPreview} /></Section> : null}
+      {row ? <Section fold look="label" title={t.performance} note={t.against(m.rows.filter((r) => r.type === row.type).length, aptType(row.type, lang))} summary={perfSummary(m.pinned, row, lang)}><Performance row={row} rows={m.rows} measure={m.pinned} onMeasure={m.setMeasure} onPreview={m.setPreview} /></Section> : null}
       <div className="st-ar-fill" />
-      <p className="st-ar-note">The ramp runs from oat (low) to clay (high) everywhere: in these bars, on the rooms of the plan and on the archive's plans. Point at a measure to see it on the plans; click to keep it, click it again to let go.</p>
+      <p className="st-ar-note">{t.rampNote}</p>
     </div>
   );
 }
@@ -308,15 +321,16 @@ export function MatchRight({ m }: { m: MatchState }) {
 /** The search pill at the top of the canvas: the counts, Search; while the engine runs, its progress. */
 function SearchPill({ m }: { m: MatchState }) {
   const j = m.job, n = m.live?.same_type ?? 0, st = m.live?.stretched ?? null;
+  const t = useTexts(T), lang = useLang();
   if (j && (j.state === "queued" || j.state === "running")) {
-    return <span className="st-ar-search" role="status"><span className="st-ar-search-n">Placing and judging {j.designs} on your outline · {j.seconds.toFixed(0)} s</span>
+    return <span className="st-ar-search" role="status"><span className="st-ar-search-n">{t.placing(j.designs, num(j.seconds, 0, lang))}</span>
       <span className="st-ar-search-bar"><i style={{ width: `${Math.round((j.progress ?? 0) * 100)}%` }} /></span></span>;
   }
   return (
-    <span className="st-ar-search" title="Found at once in the archive for the outline as it is now. Search lists them and places and judges each one on your outline, a few seconds a plan.">
-      <span className="st-ar-search-n">{n} same</span><span className="st-ar-search-sep" /><span className="st-ar-search-n">{st ?? "–"} stretched</span>
-      {j?.state === "failed" ? <span className="st-ar-search-err">stopped: {j.error}</span> : null}
-      <button type="button" className="st-ar-search-go" disabled={!(n || st) || !!m.problem} onClick={m.search}>{j?.state === "failed" ? "Try again" : "Search"}</button>
+    <span className="st-ar-search" title={t.pillTitle}>
+      <span className="st-ar-search-n">{t.nSame(n)}</span><span className="st-ar-search-sep" /><span className="st-ar-search-n">{t.nStretched(st === null ? "–" : String(st))}</span>
+      {j?.state === "failed" ? <span className="st-ar-search-err">{t.stopped(j.error ?? "")}</span> : null}
+      <button type="button" className="st-ar-search-go" disabled={!(n || st) || !!m.problem} onClick={m.search}>{j?.state === "failed" ? t.tryAgain : t.search}</button>
     </span>
   );
 }
@@ -329,13 +343,14 @@ export function MatchStage({ m, presets = [] }: { m: MatchState; presets?: Prese
   const viewRef = useRef({ s: 50, tx: 0, ty: 0 });
   const kRef = useRef(0.02);
   const o = m.o;
+  const t = useTexts(T), lang = useLang();
   // the presets as the editor's shapes: the archive's most frequent outlines, each with its own kinds and entrance
-  const shapes: OutlineShape[] = useMemo(() => presets.slice(0, 4).map((p, i) => ({ id: String(i), title: p.name, sub: presetSub(p), outline: outlineOfPlan(p.key, p.plan) })), [presets]);
+  const shapes: OutlineShape[] = useMemo(() => presets.slice(0, 4).map((p, i) => ({ id: String(i), title: t[PRESET_NAME[p.name]], sub: presetSub(p, lang), outline: outlineOfPlan(p.key, p.plan) })), [presets, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const ed = useOutlineEditor({ value: o, onChange: m.setO, entranceLength: Infinity,
     onDrawn: () => m.setFitKey((f) => f + 1),
     onPlace: (s) => { const p = presets[Number(s.id)]; if (p?.plan.type) m.setType(p.plan.type as AptType); m.setFitKey((f) => f + 1); } });
   const minx = Math.min(...o.points.map((p) => p[0])), miny = Math.min(...o.points.map((p) => p[1]));
-  const c = chosenOf(m);
+  const c = chosenOf(m, lang);
   // the placed plan as in Explore: level 2 or 3 by the zoom, with its furniture, in the Furnisher's clear rooms
   useEffect(() => {
     if (!c || c.key in m.furn) return;
@@ -347,7 +362,7 @@ export function MatchStage({ m, presets = [] }: { m: MatchState; presets?: Prese
   const at: Pt = (m.follow && m.follow.at) ?? m.shownAt ?? [minx, miny];
   const tw = useTween(c ? { plan: c.plan, ox: at[0], oy: at[1] } : null);
   const moving = !!tw && !!c && tw.plan !== c.plan;
-  const shown = useMemo(() => (tw ? withClearRooms(tw.plan, moving ? null : fu) : undefined), [tw, fu, moving]);
+  const shown = useMemo(() => (tw ? withClearRooms(tw.plan, moving ? null : fu) : undefined), [tw, fu, moving, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const lost = c?.lost ?? null;
   const fill = c ? measureFill(c.plan, m.measure, c.row) : undefined;
   const bounds = useMemo(() => boundsOf(o.points.map(Dy)), [m.fitKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -357,8 +372,8 @@ export function MatchStage({ m, presets = [] }: { m: MatchState; presets?: Prese
   const xs = o.points.map((p) => p[0]), ys = o.points.map((p) => p[1]);
   const ow = Math.max(...xs) - Math.min(...xs), oh = Math.max(...ys) - Math.min(...ys);
   const own = ed.outlineEntries(shapes);   // presets, "-", Clear it and draw a new one: Look for goes before the last
-  const entries: MenuEntry[] = [...own.slice(0, -1), { title: "Look for" }, { id: "same", label: `Same outline · ${m.live?.same_type ?? 0}`, checked: true, disabled: true },
-    { id: "stretch", label: `Stretched to fit · ${m.live?.stretched ?? "–"}`, checked: true, disabled: true }, "-", own[own.length - 1]];
+  const entries: MenuEntry[] = [...own.slice(0, -1), { title: t.lookFor }, { id: "same", label: t.sameN(String(m.live?.same_type ?? 0)), checked: true, disabled: true },
+    { id: "stretch", label: t.stretchedN(m.live?.stretched == null ? "–" : String(m.live.stretched)), checked: true, disabled: true }, "-", own[own.length - 1]];
   const placed = !!c && !ed.drawing;
 
   return (
@@ -369,7 +384,7 @@ export function MatchStage({ m, presets = [] }: { m: MatchState; presets?: Prese
         ed.doubleClick([(e.clientX - r.left - v.tx) / v.s, (e.clientY - r.top - v.ty) / v.s], 1 / v.s);
       }}
       onContextMenu={(e) => { if ((e.target as HTMLElement).closest("[data-ui]") || ed.drawing) { e.preventDefault(); return; } ed.select(null); ctx.openAt(e, "canvas", stage.current); }}>
-      <ZoomCanvas zoomAt="bottom-right" legend={placed ? <PlanLegend plan={c!.plan} measure={m.measure} highlight={m.hl} onHighlight={m.setHl} /> : undefined} kinds={<KindLegend kinds={["facade", "party", "entrance"]} labels={{ facade: "outer wall", party: "inner wall" }} />} level={(_z, s) => (detailLevel(1 / s) === 3 ? "detail" : "furniture")} bounds={bounds} fitKey={m.fitKey} pad={110} cursor={ed.drawing ? "crosshair" : undefined}
+      <ZoomCanvas zoomAt="bottom-right" legend={placed ? <PlanLegend plan={c!.plan} measure={m.measure} highlight={m.hl} onHighlight={m.setHl} /> : undefined} kinds={<KindLegend kinds={["facade", "party", "entrance"]} labels={{ facade: t.outerWall, party: t.innerWall }} />} level={(_z, s) => (detailLevel(1 / s) === 3 ? t.levelDetail : t.levelFurniture)} bounds={bounds} fitKey={m.fitKey} pad={110} cursor={ed.drawing ? "crosshair" : undefined}
         onBackground={() => ed.select(null)}
         onPointer={(kind, q, e) => ed.pointer(kind, q, kRef.current, e)}
         overlay={(view) => { viewRef.current = view; return <div data-ui>{ed.menu(view, size())}{placed && lost ? <LostNote o={o} view={view} reason={lost} /> : null}</div>; }}>
@@ -377,29 +392,31 @@ export function MatchStage({ m, presets = [] }: { m: MatchState; presets?: Prese
           kRef.current = k;
           return <>
             {placed && shown && tw ? <g transform={`translate(${tw.ox} ${-tw.oy})`} style={lost ? { opacity: 0.3, filter: "grayscale(1)" } : undefined}>
-              <PlanDetail plan={shown} k={k} fill={fill} highlight={m.hl} dims={false} score={(id) => { const r = c!.plan.rooms.find((q) => q.id === id); return m.measure === "furn" && r?.score != null ? r.score.toFixed(0) : undefined; }}>{moving ? null : <FurnitureLayer furniture={fu} look={m.measure ? "analysis" : undefined} />}</PlanDetail>
+              <PlanDetail plan={shown} k={k} fill={fill} highlight={m.hl} dims={false} score={(id) => { const r = c!.plan.rooms.find((q) => q.id === id); return m.measure === "furn" && r?.score != null ? num(r.score, 0, lang) : undefined; }}>{moving ? null : <FurnitureLayer furniture={fu} look={m.measure ? "analysis" : undefined} />}</PlanDetail>
             </g> : null}
             {ed.layer(k, { placed })}
           </>;
         }}
       </ZoomCanvas>
-      <div data-ui><OutlineTools editor={ed} shapes={shapes} note="the archive's most frequent outlines" /></div>
+      <div data-ui><OutlineTools editor={ed} shapes={shapes} note={t.frequent} /></div>
       <div data-ui className="st-ar-float" data-at="top-right"><SearchPill m={m} /></div>
-      {placed ? <div data-ui className="st-ar-float st-ar-placed" data-at="top-right-2"><span>{lost ? "kept from the last outline" : "placed on your outline"}</span><b>{c!.rank > 0 ? `#${c!.rank} · ` : ""}{lost ? "does not fit" : c!.fit} · <span className="st-ar-mono-v">{c!.label}</span></b></div> : null}
-      {ctx.menu ? <div data-ui><ContextMenu look="list" x={ctx.menu.x} y={ctx.menu.y} title="Your outline" facts={[["Size", `${ow.toFixed(2)} × ${oh.toFixed(2)} m`], ["Area", m.live ? `${m.live.area.toFixed(1)} m²` : "–"], ["Type", m.type]]}
+      {placed ? <div data-ui className="st-ar-float st-ar-placed" data-at="top-right-2"><span>{lost ? t.keptFromLast : t.placedOn}</span><b>{c!.rank > 0 ? `#${c!.rank} · ` : ""}{lost ? t.doesNotFit : c!.fit} · <span className="st-ar-mono-v">{c!.label}</span></b></div> : null}
+      {ctx.menu ? <div data-ui><ContextMenu look="list" x={ctx.menu.x} y={ctx.menu.y} title={t.yourOutline} facts={[[t.size, `${num(ow, 2, lang)} × ${num(oh, 2, lang)} m`], [t.area, m.live ? `${num(m.live.area, 1, lang)} m²` : "–"], [t.type, aptType(m.type, lang)]]}
         onPick={(id) => { ed.pickOutline(id, shapes); }} onClose={ctx.close} entries={entries} /></div> : null}
     </div>
   );
 }
 
 /** The note in the middle of the outline when the picked interior cannot be fitted to it (its last plan greyed under it). */
-function LostNote({ o, view, reason }: { o: Outline; view: { s: number; tx: number; ty: number }; reason: string }) {
+function LostNote({ o, view, reason }: { o: Outline; view: { s: number; tx: number; ty: number }; reason: ServerText }) {
+  const t = useTexts(T), say = useSay(), lang = useLang();
+  const why = reason === LOST ? t.lostDefault : say(reason);
   const xs = o.points.map((p) => p[0]), ys = o.points.map((p) => p[1]);
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
   return (
     <div className="st-pill" role="status" style={{ left: view.tx + cx * view.s, top: view.ty - cy * view.s, transform: "translate(-50%, -50%)", flexDirection: "column", alignItems: "flex-start", gap: 4, maxWidth: 320, padding: "10px 14px", pointerEvents: "none" }}>
-      <b>This interior cannot be adapted to this outline</b>
-      <span>{reason.charAt(0).toUpperCase() + reason.slice(1)}. Pick another interior on the left, or change the outline back.</span>
+      <b>{t.lostTitle}</b>
+      <span lang={lang}>{t.lostText(why.charAt(0).toUpperCase() + why.slice(1))}</span>
     </div>
   );
 }
@@ -439,12 +456,9 @@ function blend(a: unknown, b: unknown, u: number): unknown {
   return b;
 }
 
-const presetSub = (p: Preset) => { const c = cornersOf(p.key), w = Math.max(...c.map((q) => q[0])) - Math.min(...c.map((q) => q[0])), h = Math.max(...c.map((q) => q[1])) - Math.min(...c.map((q) => q[1])); return p.name === "Rectangle" ? `${w.toFixed(2)} × ${h.toFixed(2)}` : p.name === "From the studio" ? "a building's apartment" : `${p.type} · ${Math.round(p.area)} m²`; };
+const presetSub = (p: Preset, l: Lang) => { const c = cornersOf(p.key), w = Math.max(...c.map((q) => q[0])) - Math.min(...c.map((q) => q[0])), h = Math.max(...c.map((q) => q[1])) - Math.min(...c.map((q) => q[1])); return p.name === "rect" ? `${num(w, 2, l)} × ${num(h, 2, l)}` : p.name === "studio" ? textsIn(T, l).presetStudioSub : `${aptType(p.type, l)} · ${num(Math.round(p.area), 0, l)} m²`; };
 
-/** Public names for the engine's rule ids; an unknown id is shown with spaces. */
-const RULE_NAME: Record<string, string> = {
-  "entrance-on-door-wall": "entrance not on its wall",
-  "furniture-quality-threshold": "furniture does not fit",
-  "window-habitable": "a room without a window",
-};
-export function ruleName(id: string) { return RULE_NAME[id] ?? id.replace(/-/g, " "); }
+/** Public names for the engine's rule ids; an unknown id is shown with spaces (its German waits for stc's names of
+ *  the criteria). */
+const RULE_NAME = { "entrance-on-door-wall": "ruleEntrance", "furniture-quality-threshold": "ruleFurniture", "window-habitable": "ruleWindow" } as const;
+export function ruleName(id: string, l: Lang) { const k = RULE_NAME[id as keyof typeof RULE_NAME]; return k ? textsIn(T, l)[k] : id.replace(/-/g, " "); }

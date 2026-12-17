@@ -29,7 +29,7 @@ Always 200, at once:
   "options": false, "pid": 66588 }
 ```
 
-`model`: `loading`, `ready`, `failed` (`error` says why; `ok` is then false). While a job runs or waits, `activity` (for the launcher): `{"busy": true, "text": "Estimating the structure of 12 options", "progress": 0.4, "queue": 2, "since": "<iso>"}`; left out when idle. Health answers within about 0.1 s while a job runs (tested). `options`: whether `POST /api/structure/options` can answer (below). Not running at all: the connection is refused; a client says "not available".
+`model`: `loading`, `ready`, `failed` (`error` says why; `ok` is then false). While a job runs or waits, `activity` (for the launcher): `{"busy": true, "text": "Estimating the structure of 12 options", "text_de": "Das Tragwerk von 12 Varianten wird abgeschätzt", "progress": 0.4, "queue": 2, "since": "<iso>"}`; left out when idle. Health answers within about 0.1 s while a job runs (tested). `options`: whether `POST /api/structure/options` can answer (below). Not running at all: the connection is refused; a client says "not available".
 
 ### `GET /api/routes`
 
@@ -78,9 +78,9 @@ Answers when done (a few ms per request): the `stc-structure-outlines-result@1` 
 { "doc": { "format": "apartment-mix-layouts", "options": [ ... ], ... }, "indices": [0, 3, 7], "client": "mix" }
 ```
 
-Answer: `{ "engine": "stbridge", "options": { "0": { "state": "done", "outline": {...}, "engine": "stbridge", "seconds": 0.01, "value": 0.6834 }, "5": { "state": "not available", "why": "the option has no floors", "value": null } } }`. Per option the bare subdivision is measured (every unit, no interior: the outlines' walls) and `value` is the studio's structure score of it (mean of the highest and the typical load's parts, 1 up to a utilisation of 1, then 1 over the utilisation). `outline.max_util` is the highest load, `outline.p99_util` the typical high load.
+Answer: `{ "engine": "stbridge", "options": { "0": { "state": "done", "outline": {...}, "engine": "stbridge", "seconds": 0.01, "value": 0.6834 }, "5": { "state": "not available", "why": "the option has no floors", "why_code": "no_floors", "value": null } } }`. Per option the bare subdivision is measured (every unit, no interior: the outlines' walls) and `value` is the studio's structure score of it (mean of the highest and the typical load's parts, 1 up to a utilisation of 1, then 1 over the utilisation). `outline.max_util` is the highest load, `outline.p99_util` the typical high load.
 
-The answer is keyed by the doc's option index with `{state, value, why}` like the studio's `mix_scores` structure field (`why` when the state is not `done`). The request and the score come from `stc/structure/options.py` (`structure_request`, `structure_value`; studio 0da0c2b), the one copy the studio's ranking also uses, loaded by file path. Should that file be missing the route answers 501 `not_available` and health says `"options": false`. Engine names stay `stbridge` and `standin`: they are part of the studio's request sha.
+The answer is keyed by the doc's option index with `{state, value, why}` like the studio's `mix_scores` structure field (`why` when the state is not `done`, in English, with `why_code` beside it for a page that says it in its own words: `no_floors` the option has no floors, `failed` the estimate failed, `why` then carries the engine's error). The request and the score come from `stc/structure/options.py` (`structure_request`, `structure_value`; studio 0da0c2b), the one copy the studio's ranking also uses, loaded by file path. Should that file be missing the route answers 501 `not_available` and health says `"options": false`. Engine names stay `stbridge` and `standin`: they are part of the studio's request sha.
 
 ### `POST /api/structure/predict`: one prediction of the walls as placed (this app's page; any client)
 

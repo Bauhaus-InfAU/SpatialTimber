@@ -3,13 +3,14 @@
 // (ui's PlanLoad, a range brushed on the measure's card), the cores as cores, the supports under floor 1, the walls being
 // drawn, the element under the pointer, and in Ask the model the rated walls and the model's pick.
 import type { ReactNode } from "react";
-import { PlanColumns, PlanCore, PlanDefs, PlanFloorTag, PlanLoad } from "@spatialtimber/ui";
+import { PlanColumns, PlanCore, PlanDefs, PlanFloorTag, PlanLoad, useTexts } from "@spatialtimber/ui";
 import type { LoadSeg, LoadStorey, MeasureRange, Pt } from "@spatialtimber/ui";
 import { BuildingGhosts, floorDy, fl } from "@spatialtimber/ui/building";
 import type { Building, BuildingSetup } from "@spatialtimber/ui/building";
 import type { FieldRow, Piece, Wall } from "./api";
 import { G, canvasBox, coresCanvas } from "./model";
 import type { Pick, CoreWall } from "./model";
+import { T } from "./texts";
 
 export type Rec = { piece: Piece; kind: "add" | "remove"; label: string };
 
@@ -26,7 +27,7 @@ export function PlansLayer({ k, b, setup, setupMode, floors, storeys, off = { sl
   drawing: { wall: Wall; label: string } | null; selected: Wall | null;
   field: { rows: FieldRow[]; mode: "add" | "remove" } | null; rec: Rec | null;
 }) {
-  const o = b.outline.points;
+  const o = b.outline.points, t = useTexts(T);
   if (setupMode || o.length < 3) return <><PlanDefs k={k} /><BuildingGhosts b={b} floors={floors} k={k} />{setup.layer(k)}</>;
   const bb = canvasBox(o), cores = coresCanvas(b);
   const levels = storeys ? storeys.length : floors;
@@ -42,7 +43,7 @@ export function PlansLayer({ k, b, setup, setupMode, floors, storeys, off = { sl
         const sel: LoadSeg[] | undefined = selected && selected.storey === i ? [[selected.a, selected.b]] : undefined;
         return (
           <g key={i}>
-            <PlanFloorTag x={bb.x} y={bb.y + dy} text={i < floors ? `Floor ${i + 1}` : "Roof"} k={k} />
+            <PlanFloorTag x={bb.x} y={bb.y + dy} text={i < floors ? t.floorN(i + 1) : t.roof} k={k} />
             <path d={ring} transform={`translate(0 ${dy})`} fill={off.slabs ? "var(--st-gray)" : "none"} fillOpacity={off.slabs ? 0.18 : undefined} stroke="var(--st-line)" strokeWidth={1 * k} />
             {storeys?.[i] ? <g transform={`translate(0 ${dy})`}>
               <PlanLoad storey={{ slab: storeys[i].slab, walls: [] }} k={k} yUp range={range} />

@@ -10,7 +10,7 @@ This is the SpatialTimber demonstrator: a home page, the Design Studio and five 
 - **The look comes from `ui`.** No own colours, fonts or copied tokens, no own header, no own plan drawing. Read `ui/README.md`, `ui/APP_RULES.md` and `ui/PLAN_SPEC.md` first. What is missing in `ui` is added there, not built locally.
 - **Results are real.** Everything on screen comes from the real engine at its pin. No canned results; bundled example inputs are fine.
 - **Nothing is fetched at run time** from outside 127.0.0.1: no CDN, no web fonts, no live map services.
-- **Public wording.** All text a visitor reads is in English and uses the tools' public names (Design Studio, Archive, Apartment Mix, Layout Generator, Furnisher, Structure Check). People are named on the About panel only. Unpublished results are not shown as published.
+- **Public wording.** All text a visitor reads exists in English and in German, switched by the language switch that comes from `ui`; English is the source, and no text is written into a page outside that mechanism. Both languages use the tools' public names (Design Studio, Apartment Archive, Apartment Mix, Layout Generator, Furnisher, Structure Check). People are named on the About panel only. Unpublished results are not shown as published.
 - **Never commit** model files, data sets, documents under `local/`, passwords, keys or tokens. Never commit a machine's user paths.
 - **Tests are honest.** Run what the folder's `README.md` names before you say something works. A failing test is reported as failing, with its output. Say plainly what you did not check.
 - **Changes to `main` go through a pull request** that the project lead approves. Do not push to `main`, do not force push, do not rewrite history.

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { Icon } from "./brand";
 import type { IconName } from "./brand";
+import { say, useLang, withGerman } from "./lang";
 
 /** One action of a menu or bar. `keys` is its shortcut as shown ("R", "Del", "Ctrl D"); `danger` for a destructive
  *  one (Delete), drawn in clay and kept last; `checked` for a toggle shown with a tick. */
@@ -98,6 +99,7 @@ export function ContextMenu({ x, y, title, sub, facts, entries, onPick, onClose,
  *  menu. A danger action (Delete) comes last, after a divider. */
 export function SelectionBar({ x, y, title, facts, actions, onPick, onMore }: { x: number; y: number; title: string; facts?: string[]; actions: MenuAction[]; onPick: (id: string) => void; onMore?: (e: ReactMouseEvent<HTMLButtonElement>) => void }) {
   const safe = actions.filter((a) => !a.danger), danger = actions.filter((a) => a.danger);
+  const lang = useLang();
   const btn = (a: MenuAction) => (
     <button key={a.id} type="button" className={"st-selbar-btn" + (a.danger ? " danger" : "")} disabled={a.disabled} title={a.keys ? `${a.label} (${a.keys})` : a.label} aria-label={a.label} onClick={() => onPick(a.id)}>
       {a.icon ? <Icon name={a.icon} /> : a.label}
@@ -109,7 +111,7 @@ export function SelectionBar({ x, y, title, facts, actions, onPick, onMore }: { 
       {facts?.map((f) => <span key={f} className="st-selbar-fact">{f}</span>)}
       <span className="st-selbar-div" />
       {safe.map(btn)}
-      {onMore ? <button type="button" className="st-selbar-btn" title="More" aria-label="More" aria-haspopup="menu" onClick={onMore}><Icon name="more" /></button> : null}
+      {onMore ? <button type="button" className="st-selbar-btn" title={say("More", "Mehr", lang)} aria-label={say("More", "Mehr", lang)} aria-haspopup="menu" onClick={onMore}><Icon name="more" /></button> : null}
       {danger.length ? <span className="st-selbar-div" /> : null}
       {danger.map(btn)}
     </div>
@@ -142,3 +144,12 @@ export const PLAN_ACTIONS = {
   info: { id: "info", label: "Show the rules it follows", icon: "info", keys: "I" },
   delete: { id: "delete", label: "Delete", icon: "bin", keys: "Del", danger: true },
 } satisfies Record<string, MenuAction>;
+withGerman(PLAN_ACTIONS.rotate, { label: "Um 90° drehen" });
+withGerman(PLAN_ACTIONS.mirror, { label: "Links und rechts spiegeln" });
+withGerman(PLAN_ACTIONS.mirrorV, { label: "Oben und unten spiegeln" });
+withGerman(PLAN_ACTIONS.duplicate, { label: "Duplizieren", keys: "Strg D" });
+withGerman(PLAN_ACTIONS.replace, { label: "Ersetzen durch…" });
+withGerman(PLAN_ACTIONS.edit, { label: "Größe ändern…" });
+withGerman(PLAN_ACTIONS.lock, { label: "Fixieren" });
+withGerman(PLAN_ACTIONS.info, { label: "Die Regeln zeigen, denen es folgt" });
+withGerman(PLAN_ACTIONS.delete, { label: "Löschen", keys: "Entf" });

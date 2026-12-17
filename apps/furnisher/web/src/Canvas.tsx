@@ -4,7 +4,7 @@
 // through `D` (walls.ts). Lines and text keep their size on screen at any zoom (k = metres per screen px).
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as RPE, ReactNode } from "react";
-import { ContextMenu, KindLegend, ZoomCanvas, detailLevel, PLAN_ACTIONS, PlanCentreLines, CENTRE_LINE_ACTIONS, lineSideMenu, wallThickness, GRID_M, PlanDefs, PlanDimension, PlanDoor, PlanHandles, PlanOpenSides, onOpenSide, PlanLabel, PlanWalls, PlanWindow, planDetail, planWalls, pointInPolygon, rampColour, roomGroup, windowAllowed, windowShape, windowWidth, doorShape, windowDetail } from "@spatialtimber/ui";
+import { ContextMenu, KindLegend, ZoomCanvas, detailLevel, PLAN_ACTIONS, PlanCentreLines, CENTRE_LINE_ACTIONS, lineSideMenu, wallThickness, GRID_M, PlanDefs, PlanDimension, PlanDoor, PlanHandles, PlanOpenSides, onOpenSide, PlanLabel, PlanWalls, PlanWindow, num, planDetail, planWalls, pointInPolygon, rampColour, roomGroup, windowAllowed, windowShape, windowWidth, doorShape, windowDetail } from "@spatialtimber/ui";
 import type { MenuEntry, PlanDetail, WallKind } from "@spatialtimber/ui";
 import { addPoint, moveNode, moveSeg, netOf, removePoint } from "./network";
 import type { Net, Seg } from "./network";
@@ -13,7 +13,8 @@ import type { Move } from "./pieces";
 import type { Pt } from "./engine/types";
 import { addDoor, addWindow, bounds, centroid, deleteWindow, doorGroups, inside, moveWindow, nearestEdge, newId, outward, pieceName, r4, roomLabel, setWindowWidth, snap, toSeg, area as polyArea } from "./model";
 import type { Doc, Plan, RoomVerdict } from "./model";
-import { D, KIND_GROUP, KIND_NAME, bandOf, drawRooms, kindAt, kindOfPlan, setSegKind, wallOpts } from "./walls";
+import { tx } from "./texts";
+import { D, KIND_GROUP, kindName, bandOf, drawRooms, kindAt, kindOfPlan, setSegKind, wallOpts } from "./walls";
 
 export type Tool = "select" | "rect" | "poly" | "door" | "window" | "scale" | "image";
 export type Sel =
@@ -42,6 +43,7 @@ interface Props {
 const HIT_PX = 9;
 const CAP_PX = 14;   // the capsule handle's hit radius around the selected line's middle (outline spec)
 const WIN_MIN = 0.6, WIN_MAX = 4;
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const path = (pts: Pt[], close = true) => "M" + pts.map(([x, y]) => `${+x.toFixed(4)} ${+(-y).toFixed(4)}`).join("L") + (close ? "Z" : "");
 const dpath = (pts: Pt[]) => "M" + pts.map(([x, y]) => `${+x.toFixed(4)} ${+y.toFixed(4)}`).join("L") + "Z";
 
@@ -228,10 +230,10 @@ export function Canvas(p: Props) {
     if (p.tool === "door") { const next = addDoor(plan, q); if (next) p.apply({ ...base, plan: next }); return; }
     if (p.tool === "window") {
       const ed = nearestEdge(plan, q, Math.max(W.facade, W.boundary) + HIT_PX / view.s);
-      if (!ed) { setNote("Click on a facade wall to add a window"); return; }
+      if (!ed) { setNote(tx().noteWindowWall); return; }
       const ri = plan.rooms.findIndex((x) => x.id === ed.room), foot = footOn(ed.room, ed.foot, ed.foot)!;
       const kind = kindAt(R, kindOf, ri, ed.edge, D(foot));
-      if (!windowAllowed(kind)) { setNote(`Windows go in facade walls; this is ${KIND_NAME[kind].toLowerCase()}`); return; }
+      if (!windowAllowed(kind)) { setNote(tx().noteWindowKind(kindName(kind))); return; }
       const r = plan.rooms[ri];
       p.apply({ ...base, plan: addWindow(plan, ed.room, foot) });
       p.onSel({ kind: "window", id: ed.room, i: r.windows.length }); p.onTool("select"); return;
@@ -261,7 +263,7 @@ export function Canvas(p: Props) {
     if (!d.moved && d.kind !== "rect" && d.kind !== "scale" && d.kind !== "image") return;
     if (d.kind === "seg") {
       const n = d.n!, dd = snap((q[0] - d.start[0]) * n[0] + (q[1] - d.start[1]) * n[1]);
-      setChip(`${dd >= 0 ? "+" : ""}${dd.toFixed(2)} m`);
+      setChip(`${dd >= 0 ? "+" : ""}${num(dd, 2)} m`);
       const A = d.net!.nodes[d.seg!.a].at, B = d.net!.nodes[d.seg!.b].at; d.to = [(A[0] + B[0]) / 2 + n[0] * dd, (A[1] + B[1]) / 2 + n[1] * dd];
       // the wall keeps its kind where it goes (kinds are stored by position, so a moved wall would read as a facade)
       const moved = moveSeg(d.base.plan, d.net!, d.seg!, dd), o: Pt = [n[0] * dd, n[1] * dd];
@@ -269,14 +271,14 @@ export function Canvas(p: Props) {
     }
     if (d.kind === "node") {
       const at = d.net!.nodes[d.node!].at, v = snapNode([at[0] + q[0] - d.start[0], at[1] + q[1] - d.start[1]], d.net!, d.node!);
-      setChip(`${v[0] - at[0] >= 0 ? "+" : ""}${(v[0] - at[0]).toFixed(2)}, ${v[1] - at[1] >= 0 ? "+" : ""}${(v[1] - at[1]).toFixed(2)} m`);
+      setChip(tx().chipXY(`${v[0] - at[0] >= 0 ? "+" : ""}${num(v[0] - at[0], 2)}`, `${v[1] - at[1] >= 0 ? "+" : ""}${num(v[1] - at[1], 2)}`));
       d.to = v;
       p.preview({ ...d.base, plan: moveNode(d.base.plan, d.net!, d.node!, [r4(v[0] - at[0]), r4(v[1] - at[1])]) }); return;
     }
     if (d.kind === "piece") {
-      if (isFitted(d.key!.split("|")[2])) { setNote("A fitted kitchen stays where the engine puts it"); drag.current = null; return; }
+      if (isFitted(d.key!.split("|")[2])) { setNote(cap(tx().vFitted)); drag.current = null; return; }
       const mv = d.mv!, nd: Pt = [r4(mv.d[0] + snap(q[0] - d.start[0])), r4(mv.d[1] + snap(q[1] - d.start[1]))];
-      setChip(`${(nd[0]).toFixed(2)}, ${(nd[1]).toFixed(2)} m from the engine's place`);
+      setChip(tx().chipFromEngine(nd[0], nd[1]));
       p.preview({ ...d.base, moves: { ...(d.base.moves ?? {}), [d.key!]: { ...mv, d: nd } } }); return;
     }
     if (d.kind === "window") {
@@ -284,7 +286,7 @@ export function Canvas(p: Props) {
       const foot = footOn(d.id!, w, q); if (!foot) return;
       p.preview({ ...d.base, plan: moveWindow(d.base.plan, d.id!, d.i!, foot) }); return;
     }
-    if (d.kind === "rect") { const b = snapPt(q); setDraft([d.start, b]); setChip(`${Math.abs(b[0] - d.start[0]).toFixed(2)} × ${Math.abs(b[1] - d.start[1]).toFixed(2)} m`); return; }
+    if (d.kind === "rect") { const b = snapPt(q); setDraft([d.start, b]); setChip(tx().dims(Math.abs(b[0] - d.start[0]), Math.abs(b[1] - d.start[1]))); return; }
     if (d.kind === "scale") { setDraft([d.start, q]); return; }
     if (d.kind === "image") { const img = d.base.image!; p.preview({ ...d.base, image: { ...img, x: img.x + q[0] - d.start[0], y: img.y + q[1] - d.start[1] } }); }
   };
@@ -338,7 +340,7 @@ export function Canvas(p: Props) {
   const removeNode = (kk: number) => { const next = removePoint(plan, net, kk); if (next) { p.apply({ ...p.doc, plan: next }); p.onSel(null); } else setNote("A room keeps at least three corners"); };
   const turnPiece = () => {
     if (!selPiece || p.sel?.kind !== "piece") return;
-    if (isFitted(selPiece.step.furnitureName)) { setNote("A fitted kitchen stays where the engine puts it"); return; }
+    if (isFitted(selPiece.step.furnitureName)) { setNote(cap(tx().vFitted)); return; }
     const key = pieceKey(p.sel.room, selPiece.i, selPiece.step.furnitureName), mv = moveOf(p.doc.moves, p.sel.room, selPiece.i, selPiece.engine) ?? startMove(selPiece.engine);
     p.apply({ ...p.doc, moves: { ...(p.doc.moves ?? {}), [key]: { ...mv, rot: (mv.rot + 1) % 4 } } });
   };
@@ -357,46 +359,47 @@ export function Canvas(p: Props) {
       const lm = lineSideMenu([A[0], -A[1]], [B[0], -B[1]], 1 / s0, { w: 250, h: 44 }, [(8 - view.tx) / s0, (8 - view.ty) / s0, (Wc - 8 - view.tx) / s0, (Hc - 8 - view.ty) / s0], 12, wallThickness(kd, W));
       const mx = lm.at[0] * s0 + view.tx, my = lm.at[1] * s0 + view.ty;
       const set = (kind: WallKind) => () => { if (KIND_GROUP(kind) !== KIND_GROUP(kd)) p.apply({ ...p.doc, plan: setSegKind(plan, A, B, kind) }); };
+      const t = tx();
       const ent: MenuEntry[] = [
-        { id: "info", label: KIND_NAME[kd], icon: "info" }, "-",
-        { id: "facade", label: "Facade", icon: "wallFacade", checked: kd === "facade" },
-        { id: "boundary", label: "Boundary wall (to the neighbour, the corridor or the core)", icon: "wallParty", checked: KIND_GROUP(kd) === "boundary" },
-        { id: "inner", label: "Inner wall", checked: kd === "inner" }, "-",
-        { ...CENTRE_LINE_ACTIONS.addPoint, label: "Add a point in the middle (double-click: where you click)" },
+        { id: "info", label: kindName(kd), icon: "info" }, "-",
+        { id: "facade", label: t.kFacade, icon: "wallFacade", checked: kd === "facade" },
+        { id: "boundary", label: t.kBoundaryLong, icon: "wallParty", checked: KIND_GROUP(kd) === "boundary" },
+        { id: "inner", label: t.kInner, checked: kd === "inner" }, "-",
+        { ...CENTRE_LINE_ACTIONS.addPoint, label: t.addPointMid },
       ];
-      return <ContextMenu x={mx} y={my} title={KIND_NAME[kd]} sub="Wall" facts={[["Length", `${L.toFixed(2)} m`], ["Thickness", `${wallThickness(kd, W).toFixed(2)} m`]]} entries={ent} onClose={closeMenu}
+      return <ContextMenu x={mx} y={my} title={kindName(kd)} sub={t.wall} facts={[[t.length, `${num(L, 2)} m`], [t.thickness, `${num(wallThickness(kd, W), 2)} m`]]} entries={ent} onClose={closeMenu}
         onPick={(id) => pick(id, { facade: set("facade"), boundary: set("party"), inner: set("inner"), addPoint: () => addPointAt(selSeg, m) })} />;
     }
     if (sel.kind === "node" && selNode >= 0) {
       const at = net.nodes[selNode].at;
-      return <ContextMenu x={sx(at) + 14} y={sy(at) - 48} title="Point" sub="Centre line" entries={[{ ...CENTRE_LINE_ACTIONS.removePoint, danger: true }]} onClose={closeMenu} onPick={() => removeNode(selNode)} />;
+      return <ContextMenu x={sx(at) + 14} y={sy(at) - 48} title={tx().point} sub={tx().centreLine} entries={[{ ...CENTRE_LINE_ACTIONS.removePoint, danger: true }]} onClose={closeMenu} onPick={() => removeNode(selNode)} />;
     }
     if (sel.kind === "window") {
       const w = windows.find((x) => x.id === sel.id && x.i === sel.i); if (!w) return null;
       const setW = (v: number | null) => p.apply({ ...p.doc, plan: setWindowWidth(plan, w.id, w.i, v) });
-      return <ContextMenu x={w.centre[0] * view.s + view.tx + 16} y={w.centre[1] * view.s + view.ty - 52} title="Window" facts={[["Width", `${w.width.toFixed(2)} m${w.custom ? "" : ", as the engine assumes"}`]]}
-        entries={[{ id: "info", label: "Window", icon: "info" }, "-", { id: "narrower", label: "Narrower by 10 cm", icon: "minus" }, { id: "wider", label: "Wider by 10 cm", icon: "plus" }, { id: "reset", label: "The width the engine assumes", icon: "reset", disabled: !w.custom }, "-", { ...PLAN_ACTIONS.delete }]}
+      return <ContextMenu x={w.centre[0] * view.s + view.tx + 16} y={w.centre[1] * view.s + view.ty - 52} title={tx().window} facts={[[tx().width, `${num(w.width, 2)} m${w.custom ? "" : tx().engineAssumes}`]]}
+        entries={[{ id: "info", label: tx().window, icon: "info" }, "-", { id: "narrower", label: tx().narrower, icon: "minus" }, { id: "wider", label: tx().wider, icon: "plus" }, { id: "reset", label: tx().engineWidth, icon: "reset", disabled: !w.custom }, "-", { ...PLAN_ACTIONS.delete }]}
         onClose={closeMenu} onPick={(id) => pick(id, { narrower: () => setW(Math.max(WIN_MIN, r4(w.width - 0.1))), wider: () => setW(Math.min(WIN_MAX, r4(w.width + 0.1))), reset: () => setW(null), delete: () => { p.apply({ ...p.doc, plan: deleteWindow(plan, w.id, w.i) }); p.onSel(null); } })} />;
     }
     if (sel.kind === "door") {
       const d = doors.find((x) => x.pts.includes(sel.pts[0])); if (!d) return null;
-      return <ContextMenu x={d.at[0] * view.s + view.tx + 16} y={d.at[1] * view.s + view.ty - 52} title={d.entrance ? "Entrance" : "Door"} entries={[{ ...PLAN_ACTIONS.delete }]} onClose={closeMenu} onPick={() => p.onDelete()} />;
+      return <ContextMenu x={d.at[0] * view.s + view.tx + 16} y={d.at[1] * view.s + view.ty - 52} title={d.entrance ? tx().entrance : tx().door} entries={[{ ...PLAN_ACTIONS.delete }]} onClose={closeMenu} onPick={() => p.onDelete()} />;
     }
     if (sel.kind === "room") {
       const r = plan.rooms.find((x) => x.id === sel.id); if (!r) return null;
       const b = bounds(r.polygon), v = p.verdict[r.id];
-      return <ContextMenu x={sx([b.x1, b.y1]) + 10} y={sy([b.x1, b.y1])} title={roomLabel(r.type)} sub={`${polyArea(r.polygon).toFixed(1)} m²`} facts={v ? [["Score", v.ok ? v.score.toFixed(0) : "fails"]] : undefined}
-        entries={[{ id: "info", label: roomLabel(r.type), icon: "info" }, "-", { ...PLAN_ACTIONS.delete, label: "Delete the room" }]} onClose={closeMenu} onPick={(id) => { if (id === "delete") p.onDelete(); }} />;
+      return <ContextMenu x={sx([b.x1, b.y1]) + 10} y={sy([b.x1, b.y1])} title={roomLabel(r.type)} sub={`${num(polyArea(r.polygon), 1)} m²`} facts={v ? [[tx().score, v.ok ? num(v.score, 0) : tx().fails]] : undefined}
+        entries={[{ id: "info", label: roomLabel(r.type), icon: "info" }, "-", { ...PLAN_ACTIONS.delete, label: tx().deleteRoom }]} onClose={closeMenu} onPick={(id) => { if (id === "delete") p.onDelete(); }} />;
     }
     if (sel.kind === "piece" && selPiece) {
       const b = bounds(selPiece.step.smallBbox), fitted = isFitted(selPiece.step.furnitureName), s0 = { room: sel.room, i: sel.i, name: sel.name };
-      return <ContextMenu x={sx([b.x1, b.y1]) + 12} y={sy([b.x1, b.y1]) - 8} title={pieceName(selPiece.step.furnitureName)} sub={selPiece.moved ? "placed by hand" : "placed by the engine"}
+      return <ContextMenu x={sx([b.x1, b.y1]) + 12} y={sy([b.x1, b.y1]) - 8} title={pieceName(selPiece.step.furnitureName)} sub={selPiece.moved ? tx().placedByHand : tx().placedByEngine}
         entries={[
-          { id: "turn", label: fitted ? "A fitted kitchen stays where the engine puts it" : "Turn 90°", icon: "rotate", keys: "R", disabled: fitted },
-          { id: "reset", label: "Back to the engine's place", icon: "reset", disabled: !selPiece.moved }, "-",
-          { id: "edit", label: "Edit this variant…", icon: "edit" },
-          { id: "newVariant", label: "New variant from this…", icon: "duplicate" },
-          { id: "rules", label: "Show it in the Furnishing rules", icon: "info" },
+          { id: "turn", label: fitted ? cap(tx().vFitted) : tx().turn, icon: "rotate", keys: "R", disabled: fitted },
+          { id: "reset", label: tx().backToEngine, icon: "reset", disabled: !selPiece.moved }, "-",
+          { id: "edit", label: tx().editVariant, icon: "edit" },
+          { id: "newVariant", label: tx().newFromThis, icon: "duplicate" },
+          { id: "rules", label: tx().showInRules, icon: "info" },
         ]}
         onClose={closeMenu} onPick={(id) => pick(id, { turn: turnPiece, reset: resetPiece, edit: () => p.onPiece("edit", s0), newVariant: () => p.onPiece("newVariant", s0), rules: () => p.onPiece("rules", s0) })} />;
     }
@@ -462,20 +465,20 @@ export function Canvas(p: Props) {
         addPointAt(s, toSeg(q, net.nodes[s.a].at, net.nodes[s.b].at).foot);
       }}>
       <ZoomCanvas onView={setView} bounds={fitBounds} fitKey={p.fitKey} pad={90} footClear={48} legend={p.legend}
-        kinds={<KindLegend kinds={["facade", "party", "inner"]} labels={{ party: "boundary wall" }} />} cursor={cursorStyle} level={(_z, s) => (detailLevel(1 / s) === 3 ? "detail" : "furniture")}
+        kinds={<KindLegend kinds={["facade", "party", "inner"]} labels={{ party: tx().kBoundaryLegend }} />} cursor={cursorStyle} level={(_z, s) => (detailLevel(1 / s) === 3 ? tx().lvDetail : tx().lvFurniture)}
         onPointer={(kind, _q, e) => { if (kind === "down") return down(e); if (kind === "move") move(e); else up(); return true; }}
         overlay={() => <div data-ui style={{ display: "contents" }}>
       {menuOn && !drag.current && p.tool === "select" ? selMenu() : null}
       {chip && cursor ? <div className="fu-chip" style={{ left: X(cursor[0]) + 16, top: Y(cursor[1]) + 16 }}>{chip}</div> : null}
       {note ? <div className="fu-hint fu-note-hint" data-ui>{note}</div>
-        : p.tool === "poly" && draft.length ? <div className="fu-hint" data-ui>Click to add corners · click the first corner, double-click or Enter to close · Shift for a free angle · Esc to cancel</div>
-        : p.tool === "select" && (p.sel?.kind === "seg" || p.sel?.kind === "node" || p.sel?.kind === "room") && !drag.current ? <div className="fu-hint" data-ui>Click a centre line, drag its handle to move the wall · drag a point · double-click a centre line to add a point · Delete removes the selected point</div>
-        : p.tool === "select" && p.sel?.kind === "piece" && !drag.current ? <div className="fu-hint" data-ui>Drag the piece to place it by hand · R turns it · the engine checks its rules</div>
-        : p.tool === "rect" ? <div className="fu-hint" data-ui>Drag to draw a room · it snaps to the walls of the rooms around it</div>
-        : p.tool === "door" ? <div className="fu-hint" data-ui>Click on a wall to place a door</div>
-        : p.tool === "window" ? <div className="fu-hint" data-ui>Click on a facade wall to add a window</div>
-        : p.tool === "scale" && !p.scaleLine ? <div className="fu-hint" data-ui>Drag along a length you know on the image, a wall or a dimension</div>
-        : p.tool === "image" ? <div className="fu-hint" data-ui>Drag to move the image under the plan</div> : null}
+        : p.tool === "poly" && draft.length ? <div className="fu-hint" data-ui>{tx().hintPoly}</div>
+        : p.tool === "select" && (p.sel?.kind === "seg" || p.sel?.kind === "node" || p.sel?.kind === "room") && !drag.current ? <div className="fu-hint" data-ui>{tx().hintWalls}</div>
+        : p.tool === "select" && p.sel?.kind === "piece" && !drag.current ? <div className="fu-hint" data-ui>{tx().hintPiece}</div>
+        : p.tool === "rect" ? <div className="fu-hint" data-ui>{tx().hintRect}</div>
+        : p.tool === "door" ? <div className="fu-hint" data-ui>{tx().hintDoor}</div>
+        : p.tool === "window" ? <div className="fu-hint" data-ui>{tx().noteWindowWall}</div>
+        : p.tool === "scale" && !p.scaleLine ? <div className="fu-hint" data-ui>{tx().hintScale}</div>
+        : p.tool === "image" ? <div className="fu-hint" data-ui>{tx().hintImage}</div> : null}
         </div>}>
         {() => <>
           {img ? <image href={img.src} x={img.x} y={-img.y} width={img.w * img.m} height={img.h * img.m} opacity={img.opacity} preserveAspectRatio="none" style={{ pointerEvents: "none" }} /> : null}
@@ -503,8 +506,8 @@ export function Canvas(p: Props) {
           {plan.rooms.map((r, i) => {
             const b = bounds(r.polygon); if ((b.x1 - b.x0) * view.s < 52 || (b.y1 - b.y0) * view.s < 30) return null;
             const c = D(centroid(R[i].map(D))), v = p.verdict[r.id], fill = scoreFill(r.id);
-            return <PlanLabel key={"l" + r.id} x={c[0]} y={c[1]} name={roomLabel(r.type)} group={roomGroup(r.type)} k={k} area={polyArea(r.polygon).toFixed(1)}
-              score={v && (lv >= 2 || p.scoreView) ? (v.ok ? v.score.toFixed(0) : "fails") : undefined} scoreFill={p.scoreView ? "transparent" : fill} floor={p.scoreView ? fill : undefined} />;
+            return <PlanLabel key={"l" + r.id} x={c[0]} y={c[1]} name={roomLabel(r.type)} group={roomGroup(r.type)} k={k} area={num(polyArea(r.polygon), 1)}
+              score={v && (lv >= 2 || p.scoreView) ? (v.ok ? num(v.score, 0) : tx().fails) : undefined} scoreFill={p.scoreView ? "transparent" : fill} floor={p.scoreView ? fill : undefined} />;
           })}
           {plan.rooms.map((r, i) => (failed(r.id) ? <path key={"f" + r.id} className="st-plan-over" d={dpath(R[i])} /> : null))}
           {selRoom ? (() => { const i = plan.rooms.findIndex((x) => x.id === selRoom); return i >= 0 ? <path className="st-plan-selected" d={dpath(R[i])} /> : null; })() : null}

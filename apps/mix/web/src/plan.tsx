@@ -4,7 +4,8 @@
 // outline on their centre lines, no wall thickness, corridors washed, cores in clay, columns as squares with their
 // state. While the engine runs
 // every floor shows the real candidate plan the engine placed last for it.
-import { PlanApartment, PlanColumns, PlanCore, PlanEntrance, PlanFloorTag, PlanLoad, WALL_M } from "@spatialtimber/ui";
+import { PlanApartment, PlanColumns, PlanCore, PlanEntrance, PlanFloorTag, PlanLoad, WALL_M, useNumbers, useTexts } from "@spatialtimber/ui";
+import { T as TEXTS } from "./texts";
 import type { LoadStorey } from "@spatialtimber/ui";
 import { boxOf, floorDy, fl } from "@spatialtimber/ui/building";
 import type { Pt } from "@spatialtimber/ui";
@@ -29,6 +30,7 @@ const coreEntry = (r: Pt[], floorBox: { y: number; h: number }) => { const b = b
 /** One floor of an option at plan level 0, at canvas offset `dy`. Floor 1 leaves its cores and columns to ui's building layer. */
 function FloorPlan({ f, i, dy, cores, columns, supports, k, label, editHere, paint, onHot, load }: { f: any; i: number; dy: number; cores: Shape[]; columns: SupportPoint[]; supports?: MixOption["supports"]; k: number; label: boolean; editHere: boolean; paint?: Paint; onHot?: (t: string | null) => void; load?: LoadStorey }) {
   const T = (q: Pt): Pt => [q[0], q[1] + dy];
+  const t = useTexts(TEXTS), { num } = useNumbers();
   const apts: Pt[][] = f.units.map((u: any) => clean(u.rings[0].map(fl).map(T)));
   const coreR: Pt[][] = cores.map((s) => clean(s.points.map(fl).map(T)));
   const corr: Pt[][] = (f.corridors ?? []).map((r: P2[]) => clean(r.map(fl).map(T)));
@@ -38,11 +40,11 @@ function FloorPlan({ f, i, dy, cores, columns, supports, k, label, editHere, pai
     <g className={paint ? "mix-painted" : undefined}>
       {load ? <g transform={`translate(0 ${dy})`}><PlanLoad storey={load} k={k} yUp /></g> : corr.map((r, j) => <path key={"c" + j} className="st-plan-common" d={d(r)} />)}
       {paint ? f.units.map((u: any, j: number) => { const p = paint.unit(f.floor ?? i, u); return <path key={"m" + j} data-t={u.typeName} d={d(apts[j])} fill={p.fill} stroke={p.mark ? "var(--st-ink)" : "none"} strokeWidth={p.mark ? 3 : 0} vectorEffect="non-scaling-stroke" />; }) : null}
-      {f.units.map((u: any, j: number) => <g key={u.id} data-t={u.typeName} onPointerEnter={onHot ? () => onHot(u.typeName) : undefined} onPointerLeave={onHot ? () => onHot(null) : undefined}><PlanApartment points={apts[j]} type={u.typeName} area={u.area.toFixed(0)} k={k} label={label} empty={!!paint} /></g>)}
+      {f.units.map((u: any, j: number) => <g key={u.id} data-t={u.typeName} onPointerEnter={onHot ? () => onHot(u.typeName) : undefined} onPointerLeave={onHot ? () => onHot(null) : undefined}><PlanApartment points={apts[j]} type={u.typeName} area={num(u.area)} k={k} label={label} empty={!!paint} /></g>)}
       {editHere ? null : coreR.map((r, j) => { const b = boxOf(r); return <PlanCore key={j} x={b.x} y={b.y} w={b.w} h={b.h} k={k} type={cores[j].coreType === "twin-lift" ? "twin-lift" : "stair-wrap"} entry={coreEntry(r, coreBox)} />; })}
       {f.units.filter((u: any) => u.entrance).map((u: any, j: number) => { const a = T(fl(u.entrance.a)), b = T(fl(u.entrance.b)); return <PlanEntrance key={"e" + j} room={clean(u.rings[0].map(fl).map(T))} at={[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]} k={k} offset={WALL_M.boundary / 2 - 2.3 * k} />; })}
       {editHere ? null : <PlanColumns points={columns.map((p) => ({ id: p.id, at: T(fl(p)), state: stateOf(supports, p.id) }))} k={k} level={0} />}
-      <PlanFloorTag x={box.x} y={box.y} text={`Floor ${i + 1} · ${f.units.length} units${paint ? paint.tag(f.floor ?? i, f.units) : editHere ? " · edit the building here" : ""}`} k={k} />
+      <PlanFloorTag x={box.x} y={box.y} text={paint ? t.floorTag(i + 1, f.units.length) + paint.tag(f.floor ?? i, f.units) : editHere ? t.floorTagEdit(i + 1, f.units.length) : t.floorTag(i + 1, f.units.length)} k={k} />
     </g>
   );
 }
@@ -71,19 +73,20 @@ export const TRIAL_CSS = `.mix-painted .st-plan-apt-g[data-empty] .st-plan-apt{f
 @keyframes mixIn{from{opacity:.35}to{opacity:1}}
 .mix-cand{animation:mixIn .14s ease-out}
 @media (prefers-reduced-motion: reduce){.mix-cand{animation:none}}`;
-const METHOD: Record<string, string> = { freeform: "Apartments-first", strips: "Fragments" };
+const METHOD: Record<string, "methodFree" | "methodStrips"> = { freeform: "methodFree", strips: "methodStrips" };
 export type Trial = { cands: (Candidate | undefined)[]; after: boolean };
 function TrialFloor({ outline, cores, columns, i, dy, k, cand, after }: { outline: Pt[]; cores: Shape[]; columns: SupportPoint[]; i: number; dy: number; k: number; cand?: Candidate; after: boolean }) {
   const T = (q: Pt): Pt => [q[0], q[1] + dy];
   const o = outline.map(T), bb = boxOf(o), coreR = cores.map((s) => clean(s.points.map(fl).map(T)));
-  const tag = !cand ? `Floor ${i + 1} · waiting for its first candidate`
-    : `Floor ${i + 1} · ${after ? "last " : ""}candidate ${cand.n.toLocaleString("en-US")} · ${METHOD[cand.engine] ?? cand.engine} · ${cand.units.length} of ${cand.wanted} apartments`;
+  const t = useTexts(TEXTS), { num } = useNumbers();
+  const tag = !cand ? t.trialWaiting(i + 1)
+    : t.trial(i + 1, after, num(cand.n), METHOD[cand.engine] ? t[METHOD[cand.engine]] : cand.engine, cand.units.length, cand.wanted);
   return (
     <g>
       <path className="st-plan-common" d={d(o)} />
       {cand ? <g key={cand.n} className="mix-cand">
         {cand.corridors.map((r, j) => <path key={"c" + j} className="st-plan-common" d={d(clean(r.map(fl).map(T)))} />)}
-        {cand.units.map((u, j) => <PlanApartment key={j} points={clean(u.ring.map(fl).map(T))} type={u.typeName} area={u.area.toFixed(0)} k={k} label />)}
+        {cand.units.map((u, j) => <PlanApartment key={j} points={clean(u.ring.map(fl).map(T))} type={u.typeName} area={num(u.area)} k={k} label />)}
       </g> : null}
       {coreR.map((r, j) => { const b = boxOf(r); return <PlanCore key={j} x={b.x} y={b.y} w={b.w} h={b.h} k={k} type={cores[j].coreType === "twin-lift" ? "twin-lift" : "stair-wrap"} entry={b.y + b.h / 2 < bb.y + bb.h / 2 ? "bottom" : "top"} />; })}
       <PlanColumns points={columns.map((p) => ({ id: p.id, at: T(fl(p)) }))} k={k} level={0} editable={after} />

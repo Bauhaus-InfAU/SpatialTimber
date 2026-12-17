@@ -1,21 +1,28 @@
 // The one place for names, ports and credits. Apps never write these themselves.
+import { getLang } from "./lang";
+import type { Lang } from "./lang";
 
 export const LAUNCHER_URL = "http://127.0.0.1:8760/";
 
 export const APPS = {
-  studio: { title: "Design Studio", port: 8765, line: "From a rooftop to a furnished, checked timber extension." },
-  archive: { title: "Apartment Archive", port: 8771, line: "The pool of designed and measured apartment interiors." },
-  mix: { title: "Apartment Mix", port: 8772, line: "Floors subdivided into apartments for a target mix." },
-  layout: { title: "Layout Generator", port: 8773, line: "A trained model draws room layouts for an apartment." },
-  furnisher: { title: "Furnisher", port: 8774, line: "Automatic furnishing as a test of a floor plan." },
-  structure: { title: "Structure Check", port: 8775, line: "A learned estimate of the structural utilisation in an instant." },
+  studio: { title: "Design Studio", port: 8765, line: "From a rooftop to a furnished, checked timber extension.", lineDe: "Vom Dach zur möblierten, geprüften Aufstockung in Holzbauweise." },
+  archive: { title: "Apartment Archive", port: 8771, line: "The pool of designed and measured apartment interiors.", lineDe: "Der Bestand an entworfenen und bewerteten Wohnungsgrundrissen." },
+  mix: { title: "Apartment Mix", port: 8772, line: "Floors subdivided into apartments for a target mix.", lineDe: "Geschosse, in Wohnungen aufgeteilt nach einem Ziel-Wohnungsmix." },
+  layout: { title: "Layout Generator", port: 8773, line: "A trained model draws room layouts for an apartment.", lineDe: "Ein trainiertes Modell entwirft Grundrisse für eine Wohnung." },
+  furnisher: { title: "Furnisher", port: 8774, line: "Automatic furnishing as a test of a floor plan.", lineDe: "Automatische Möblierung als Prüfung eines Grundrisses." },
+  structure: { title: "Structure Check", port: 8775, line: "A learned estimate of the structural utilisation in an instant.", lineDe: "Die Ausnutzung des Tragwerks, von einem trainierten Modell in Sekundenbruchteilen geschätzt." },
 } as const;
+/** A tool's one line (or the project's, for "home") in language `l`. The tools' names stay English in both languages. */
+export function appLine(app: AppName | "home", l: Lang = getLang()): string {
+  if (app === "home") return l === "de" ? PROJECT.lineDe : PROJECT.line;
+  return l === "de" ? APPS[app].lineDe : APPS[app].line;
+}
 export type AppName = keyof typeof APPS;
 
 /** A person credited on the About sheet. */
-export type Author = { name: string; role: string };
+export type Author = { name: string; role: string; roleDe?: string };
 /** A research partner: the institution, its chair (linked to the chair's website) and its people. */
-export type Partner = { institution: string; chair: string; url: string; lead?: boolean; authors: Author[] };
+export type Partner = { institution: string; chair: string; chairDe?: string; url: string; lead?: boolean; authors: Author[] };
 
 /** Shown on the About sheet of every app. Sources: the project page (`url`), the project's team
  *  slide (names, roles, chair names), the chairs' websites. Everyone named has agreed to be named. */
@@ -23,7 +30,10 @@ export const PROJECT = {
   name: "SpatialTimber",
   /** the project's full title, as on the project page */
   title: "Optimized Floorplan Solutions for Sustainable Timber Structures in Urban Densification",
+  /** the project's German title, as TU Dresden's project page gives it (tu-dresden.de/bu/architektur/twp/forschung/forschungsprojekte, read by the orchestrator, 2026-12-17) */
+  titleDe: "Optimierte Grundrisslösungen für nachhaltige Raumtragwerke zur Nachverdichtung im Wohnungsbau",
   line: "AI-based floor plan generation for timber spatial structures in vertical building extensions.",
+  lineDe: "KI-gestützte Grundrissgenerierung für räumliche Holztragwerke in Aufstockungen.",
   /** the project page */
   url: "https://www.uni-weimar.de/en/university/faculties/architecture-and-urbanism/chairs/computer-science-in-architecture-and-urbanism/research/spatial-timber/",
   /** one line per partner, the lead first (kept for apps that show a short list) */
@@ -33,6 +43,7 @@ export const PROJECT = {
     {
       institution: "Technische Universität Dresden",
       chair: "Chair of Structural Design",
+      chairDe: "Professur für Tragwerksplanung",
       url: "https://tu-dresden.de/bu/architektur-landschaft/twp?set_language=en",
       lead: true,
       authors: [
@@ -43,6 +54,7 @@ export const PROJECT = {
     {
       institution: "Bauhaus-Universität Weimar",
       chair: "Chair of Informatics in Architecture and Urbanism (InfAU)",
+      chairDe: "Professur Informatik in der Architektur und Urbanistik (InfAU)",
       url: "https://www.uni-weimar.de/en/university/faculties/architecture-and-urbanism/chairs/computer-science-in-architecture-and-urbanism/",
       authors: [
         { name: "Prof. Dr. Reinhard König", role: "Chair" },
@@ -53,7 +65,7 @@ export const PROJECT = {
     },
   ] as Partner[],
   /** partners from practice */
-  practice: [{ name: "GWG München", role: "Housing association" }],
+  practice: [{ name: "GWG München", role: "Housing association", roleDe: "Wohnungsunternehmen" }],
   funding: "Funded by Zukunft Bau, a research programme of the Federal Ministry for Housing, Urban Development and Building (BMWSB), through the Federal Institute for Research on Building, Urban Affairs and Spatial Development (BBSR).",
   /** the acknowledgement the grant notice prescribes, in German only and verbatim (Bescheid Nr. 2.3 i, read by the org
    *  session, 2026-12-11). No official English wording exists: `funding` above is ours and is always shown with this. */
@@ -66,10 +78,11 @@ export const PROJECT = {
    *  recoloured or cropped, on a light ground. `have: false` marks a logo not yet received: a marked place is shown,
    *  never a drawn stand-in. */
   funders: [
-    { key: "bmwsb", name: "Federal Ministry for Housing, Urban Development and Building (BMWSB)", have: true },
+    { key: "bmwsb", name: "Federal Ministry for Housing, Urban Development and Building (BMWSB)", nameDe: "Bundesministerium für Wohnen, Stadtentwicklung und Bauwesen (BMWSB)", have: true },
     { key: "zukunftbau", name: "Zukunft Bau", have: true },
-  ] as { key: "bmwsb" | "bbsr" | "zukunftbau"; name: string; have: boolean }[],
+  ] as { key: "bmwsb" | "bbsr" | "zukunftbau"; name: string; nameDe?: string; have: boolean }[],
   duration: "October 2024 to January 2027",
+  durationDe: "Oktober 2024 bis Januar 2027",
   /** project coordination */
   coordination: ["Martin Bielik"],
   /** supervision: the two chairs */

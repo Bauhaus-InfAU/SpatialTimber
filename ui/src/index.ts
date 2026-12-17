@@ -1,19 +1,24 @@
 export { Mark, Wordmark, Glyph, glyphs, Icon } from "./brand";
 export type { GlyphName, IconName } from "./brand";
-export { AppShell, AppHeader, About, EngineChip, useEngine, Busy, ErrorNote, Section, applyTheme, readTheme, PartnerLogos, CanvasPill, RunLine } from "./shell";
+export { AppShell, AppHeader, LangSwitch, About, EngineChip, useEngine, Busy, ErrorNote, Section, applyTheme, readTheme, PartnerLogos, CanvasPill, RunLine } from "./shell";
 export type { Theme, EngineState, Health } from "./shell";
 // the template parts: links and QR on About, Start over, How it works
 export { QrCode } from "./shell";
 export { FoldRow, ValueRow, Chevron } from "./rows";
-export { PROJECT_LINKS, linkAddress } from "./links";
+export { PROJECT_LINKS, linkAddress, linkTitle, LINK_KIND_DE, LINK_STATE_DE } from "./links";
+// the language (lang.ts): one state for the whole ensemble, texts in both languages, numbers and dates per language
+export { LANGS, getLang, setLang, onLang, useLang, withLang, browserLang, texts, textsIn, useTexts, missingGerman, say, num, pct, plural, when, useNumbers, list, unit, duration, money, withGerman } from "./lang";
+export { serverText, fillTemplate, missingCodes } from "./codes";
+export type { ServerText, CodeTable, CodeParam, NameTables } from "./codes";
+export type { Lang, TextEntry, TextTable, Texts } from "./lang";
 export type { Link, LinkKind, LinkState } from "./links";
 export { qrMatrix, qrPath } from "./qr";
 export { HowItWorksPage, openHowItWorks, Diagram, IoDiagram, StepDiagram, HowFigure, HowSketch, SketchDim, SketchArrow, SketchRaster, SketchStack, IoFigure, StepSequence, Walkthrough, FactsTable, CannotDo, HowText, HowSub, HowList, HowFacts, HowSplit, HowFigureRow } from "./how";
 export type { HowItWorks, IoItem, HowStep, HowFact, DiagramNode, DiagramEdge, HowFactRow, IoPanel, HowStepDrawn, HowStage, HowSection, HowPage } from "./how";
-export { APPS, PROJECT, LAUNCHER_URL, VERSION, TOOL_AUTHORS, TOOL_TEAM, TOOL_LEAD, TOOL_CREDITS, toolCredits } from "./project";
+export { APPS, appLine, PROJECT, LAUNCHER_URL, VERSION, TOOL_AUTHORS, TOOL_TEAM, TOOL_LEAD, TOOL_CREDITS, toolCredits } from "./project";
 export type { ToolCredit } from "./project";
 export type { AppName, Author, Partner } from "./project";
-export { ROOM_GROUP, roomGroup, ROOM_COLOUR_DARK, ROOM_COLOUR_LIGHT, TYPE_COLOUR, MEASURE_RAMP, MEASURE_NONE, rampColour, inkOn, GRID_M, PLAN_ZOOM_PX, planDetail, PLAN_LINE_M, DOOR_DRAWN_M, PLAN_TEXT_M } from "./plan";
+export { ROOM_GROUP, roomGroup, ROOM_NAME_DE, roomName, roomLabel, aptType, ROOM_COLOUR_DARK, ROOM_COLOUR_LIGHT, TYPE_COLOUR, MEASURE_RAMP, MEASURE_NONE, rampColour, inkOn, GRID_M, PLAN_ZOOM_PX, planDetail, PLAN_LINE_M, DOOR_DRAWN_M, PLAN_TEXT_M } from "./plan";
 export type { RoomGroup, PlanDetail } from "./plan";
 export { WALL_M, WINDOW_M, windowWidth, wallThickness, windowAllowed, ENTRANCE_KINDS, kindFromRuns, runAt, planK, openRing, signedArea, pointInPolygon, outwardNormal, nearestEdge, isExteriorAt, wallRuns, wallBand, planWalls, ringsPath, windowShape, doorShape, openSides, onOpenSide, WALL_BUILDUP_M, wallLayers, wallOutline, corePlan, coreLandings, planWeights, PLAN_WINDOW_M, windowDetail, PLAN_TICK_M, gridTicks, insetPolygon, labelPoint } from "./planGeom";
 export type { Pt, WallSide, WallRun, WallShape, WallKind, KindOf, KindRun, WallOpts, WallLayer, CoreType, CoreElement } from "./planGeom";

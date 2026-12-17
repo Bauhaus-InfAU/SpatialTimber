@@ -1,0 +1,15 @@
+{
+  "starting": "starting",
+  "no_env": "no stc environment at {path}",
+  "worker_ended": "the scores worker ended ({code})",
+  "not_available": "not available",
+  "switched_off": "switched off (MIX_SCORES=off)",
+  "no_module": "stc.floorplan.option_scores is not available ({detail})",
+  "no_lookup": "the archive lookup could not be built ({detail})",
+  "no_answer": "the structure service did not answer ({detail})",
+  "no_value": "no value for this option",
+  "no_floors": "the option has no floors",
+  "failed": "the estimate failed",
+  "scores_status": "the scores answered {status}",
+  "no_server": "the Mix's server did not answer ({detail})"
+}

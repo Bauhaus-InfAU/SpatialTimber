@@ -4,11 +4,12 @@
 // piece stands against a wall. Sizes, pieces and weights can be changed: sizes and pieces go to the engine as a custom library
 // and placement order (the engine's code is unchanged), weights are applied to the engine's per-piece points in the app.
 import { useEffect, useState } from "react";
-import { SCORE_SECTION } from "./how";
-import { FoldRow, Icon, IconButton, Section, Tag, roomGroup, openHowItWorks } from "@spatialtimber/ui";
+import { SCORE_SECTION, SCORE_SECTION_DE } from "./how";
+import { FoldRow, Icon, IconButton, Section, Tag, getLang, num, roomGroup, openHowItWorks } from "@spatialtimber/ui";
 import type { LibEntry, Pt, Rules, Variant } from "./engine/types";
 import { VariantSvg } from "./score";
-import { pieceName } from "./model";
+import { pieceName, roomLabel } from "./model";
+import { fallbackLabel, tx } from "./texts";
 import type { EditTarget } from "./editor";
 
 export type Weights = Record<string, number[]>;
@@ -53,7 +54,7 @@ export function resized(v: Variant, W: number, D: number): Variant {
   const m = (pts: Pt[]) => pts.map((p) => { const [u, t] = loc(f, p); const q = world(f, mu(u), mt(t)); return [Math.round(q[0] * 1e4) / 1e4, Math.round(q[1] * 1e4) / 1e4] as Pt; });
   return { ...v, linePlacement: { ...v.linePlacement, points: m(v.linePlacement.points) }, bboxBig: { ...v.bboxBig, points: m(v.bboxBig.points) }, bboxSmall: { ...v.bboxSmall, points: m(v.bboxSmall.points) }, geometry: v.geometry.map((g) => ({ ...g, points: m(g.points) })) };
 }
-const dims = (v: Variant, big = false) => { const e = extent(frameOf(v), (big ? v.bboxBig : v.bboxSmall).points); return `${(e.u1 - e.u0).toFixed(2)} × ${(e.t1 - e.t0).toFixed(2)}`; };
+const dims = (v: Variant, big = false) => { const e = extent(frameOf(v), (big ? v.bboxBig : v.bboxSmall).points); return `${num(e.u1 - e.u0, 2)} × ${num(e.t1 - e.t0, 2)}`; };
 
 /** The smaller piece the fallback rules put in place of `name` in this room and apartment type, if any. */
 function fallbackOf(r: Rules, key: string, cat: string, name: string, apt: number): { v: Variant; label: string } | null {
@@ -62,7 +63,7 @@ function fallbackOf(r: Rules, key: string, cat: string, name: string, apt: numbe
     if (rule.room !== key || !rule.aptTypes.includes(apt) || !x) continue;
     const e = entryOf(r, cat, typeof x === "string" ? x : x.name, typeof x === "string" ? apt : x.aptType);
     const v = e?.pieces[0]?.variants[0];
-    if (v) return { v, label: rule.label };
+    if (v) return { v, label: fallbackLabel(rule.id, rule.label) };
   }
   return null;
 }
@@ -70,21 +71,21 @@ function fallbackOf(r: Rules, key: string, cat: string, name: string, apt: numbe
 /** A piece that only stands in for another (a fallback rule's smaller piece). */
 const isFallbackPiece = (r: Rules, name: string) => r.fallbacks.rules.some((x) => Object.values(x.replace).some((v) => (typeof v === "string" ? v : v.name) === name));
 
-/** What differs from the pinned rules, in words. */
+/** What differs from the pinned rules, in words (the language now). */
 export function changesOf(base: Rules | null, rules: Rules | null, weights: Weights): string[] {
-  const out: string[] = [];
+  const out: string[] = [], t = tx(), type = (k: string) => ROOMS.find((x) => x.key === k)?.type ?? k;
   if (base && rules) {
-    base.library.furniture.forEach((e, i) => { if (JSON.stringify(e) !== JSON.stringify(rules.library.furniture[i])) out.push(`${pieceName(e.furnitureName)} variants (${e.apartmentType === 4 ? "4+" : e.apartmentType}-room)`); });
-    Object.keys(base.pipeline).forEach((k) => { if (JSON.stringify(base.pipeline[k]) !== JSON.stringify(rules.pipeline[k])) out.push(`${ROOMS.find((x) => x.key === k)?.label ?? k} pieces`); });
+    base.library.furniture.forEach((e, i) => { if (JSON.stringify(e) !== JSON.stringify(rules.library.furniture[i])) out.push(t.chVariants(e.furnitureName, e.apartmentType)); });
+    Object.keys(base.pipeline).forEach((k) => { if (JSON.stringify(base.pipeline[k]) !== JSON.stringify(rules.pipeline[k])) out.push(t.chPieces(type(k))); });
   }
-  Object.keys(weights).forEach((k) => out.push(`${ROOMS.find((x) => x.key === k)?.label ?? k} weights`));
+  Object.keys(weights).forEach((k) => out.push(t.chWeights(type(k))));
   return out;
 }
 
 function NumIn({ value, onCommit, label, min, max, unit }: { value: number; onCommit: (v: number) => void; label: string; min: number; max: number; unit?: string }) {
-  const [s, setS] = useState(value.toFixed(2));
-  useEffect(() => setS(unit === "%" ? String(Math.round(value)) : value.toFixed(2)), [value, unit]);
-  const done = () => { const n = parseFloat(s.replace(",", ".")); if (isFinite(n) && n >= min && n <= max) { if (Math.abs(n - value) > 1e-6) onCommit(n); } else setS(unit === "%" ? String(Math.round(value)) : value.toFixed(2)); };
+  const [s, setS] = useState(num(value, 2));
+  useEffect(() => setS(unit === "%" ? String(Math.round(value)) : num(value, 2)), [value, unit]);
+  const done = () => { const n = parseFloat(s.replace(",", ".")); if (isFinite(n) && n >= min && n <= max) { if (Math.abs(n - value) > 1e-6) onCommit(n); } else setS(unit === "%" ? String(Math.round(value)) : num(value, 2)); };
   return (
     <label className="fu-num" title={label}><span>{label}</span>
       <input value={s} inputMode="decimal" aria-label={label} onChange={(e) => setS(e.target.value)} onBlur={done} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />{unit ? <span>{unit}</span> : null}</label>
@@ -109,8 +110,8 @@ export function RulesPanel({ base, rules, weights, apt, pdf, onRules, onWeights,
     setAt(focus.apt); setRoom(focus.key); if (focus.name) setPiece(focus.name);
     requestAnimationFrame(() => document.querySelector(`[data-rroom="${CSS.escape(focus.key)}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
   }, [focus]);
-  const r = rules ?? base;
-  if (!r || !base) return <p className="fu-muted">Loading the engine's rules…</p>;
+  const r = rules ?? base, t = tx();
+  if (!r || !base) return <p className="fu-muted">{t.rulesLoading}</p>;
   const changes = changesOf(base, rules, weights);
 
   const edit = (f: (x: Rules) => void) => { const x = structuredClone(r); f(x); onRules(JSON.stringify(x) === JSON.stringify(base) ? null : x); };
@@ -133,74 +134,74 @@ export function RulesPanel({ base, rules, weights, apt, pdf, onRules, onWeights,
 
   return (
     <div className="fu-rules">
-      <div className="fu-field"><span className="fu-muted">For a</span>
-        <div className="st-seg">{[1, 2, 3, 4].map((n) => <button key={n} className={at === n ? "active" : ""} onClick={() => setAt(n)} title={`The library for ${n === 4 ? "4 or more" : n}-room apartments`}>{n === 4 ? "4+" : n}-room</button>)}</div>
+      <div className="fu-field"><span className="fu-muted">{t.forA}</span>
+        <div className="st-seg">{[1, 2, 3, 4].map((n) => <button key={n} className={at === n ? "active" : ""} onClick={() => setAt(n)} title={t.libraryFor(n)}>{t.aptSeg(n)}</button>)}</div>
       </div>
       <div className="fu-how">
-        <b>How a room scores</b>
-        <span>Room</span><span>each piece's points × its weight, added up</span>
-        <span>Positions</span><span>2 or more 100 %, only 1 75 %, none 0</span>
-        <span>Variant</span><span>the first that fits; a later one ×0.85</span>
-        <span>Order</span><span>pieces placed one after another, each keeps its free area</span>
-        <span>Fallback</span><span>a smaller piece when one fits nowhere, {r.fallbacks.penaltyPoints} points off</span>
-        <button className="st-btn st-btn--ghost st-btn--sm fu-how-more" onClick={() => openHowItWorks(SCORE_SECTION)}><Icon name="info" /><span>How scoring works</span></button>
+        <b>{t.howTitle}</b>
+        <span>{t.howRoom}</span><span>{t.howRoomText}</span>
+        <span>{t.howPositions}</span><span>{t.howPositionsText}</span>
+        <span>{t.howVariant}</span><span>{t.howVariantText}</span>
+        <span>{t.howOrder}</span><span>{t.howOrderText}</span>
+        <span>{t.howFallback}</span><span>{t.howFallbackText(r.fallbacks.penaltyPoints)}</span>
+        <button className="st-btn st-btn--ghost st-btn--sm fu-how-more" onClick={() => openHowItWorks(getLang() === "de" ? SCORE_SECTION_DE : SCORE_SECTION)}><Icon name="info" /><span>{t.howScoring}</span></button>
       </div>
       {/* the rooms as ui fold rows in a Section card (one panel behaviour 2026-12-15; sections as cards, ui 09f4790): the chevron says open, an opened room sits in ui's recessed strip; opening a room shows nothing on the canvas, so no selected mark */}
-      <Section title="Rooms" tag={`${ROOMS.filter((rm) => r.pipeline[rm.key]).length} rooms`}>
+      <Section title={t.rooms} tag={t.nRoomsTag(ROOMS.filter((rm) => r.pipeline[rm.key]).length)}>
       <div className="fu-rrooms st-rows">
         {ROOMS.filter((rm) => r.pipeline[rm.key]).map((rm) => {
           const steps = r.pipeline[rm.key], on = room === rm.key, n = steps.length;
           const w = weights[rm.key] ?? defaultWeights(rm.key, n), sw = w.reduce((s, v) => s + v, 0) || 1;
           return (
-              <FoldRow key={rm.key} title={<><i className="fu-swatch" data-room={roomGroup(rm.type)} data-rroom={rm.key} />{rm.label}</>} open={on} onOpen={(o) => setRoom(o ? rm.key : null)}
+              <FoldRow key={rm.key} title={<><i className="fu-swatch" data-room={roomGroup(rm.type)} data-rroom={rm.key} />{roomLabel(rm.type)}</>} open={on} onOpen={(o) => setRoom(o ? rm.key : null)}
                 summary={<span className="fu-rroom-thumbs">{steps.map((st) => { const v = entryOf(r, rm.cat, st[0], at)?.pieces[0]?.variants[0]; return v ? <VariantSvg key={st[0]} v={v} w={26} h={22} /> : null; })}</span>}
-                summaryOpen={`${n} piece${n === 1 ? "" : "s"}`}>
+                summaryOpen={t.nPieces(n)}>
               {on ? (
                 <div className="fu-rroom-body">
                   {steps.map((st, si) => st.map((name, ni) => {
                     const e = entryOf(r, rm.cat, name, at), vs = e?.pieces[0]?.variants ?? [], open = piece === name;
                     const fb = fallbackOf(r, rm.key, rm.cat, name, at), place = FREESTANDING.has(name) ? "free standing" : "against a wall";
-                    const wt = ni === 0 ? `${Math.round((w[si] / sw) * 100)} %` : "same step";
-                    if (!vs.length) return <p key={name} className="fu-muted fu-small">{pieceName(name)}: not in the {at === 4 ? "4+" : at}-room library.</p>;
+                    const wt = ni === 0 ? `${Math.round((w[si] / sw) * 100)} %` : t.sameStep;
+                    if (!vs.length) return <p key={name} className="fu-muted fu-small">{t.notInLibrary(name, at)}</p>;
                     if (!open) return (
                       <button key={name} className="fu-pc" onClick={() => setPiece(name)}>
                         <span className="fu-pc-thumb" data-room={roomGroup(rm.type)}><VariantSvg v={vs[0]} w={64} h={50} /></span>
-                        <span className="fu-pc-text"><span><span className="fu-pc-i">{si + 1}</span> <b>{ni ? `or ${pieceName(name)}` : pieceName(name)}</b></span>
-                          <span className="fu-muted fu-small">{vs.length} variant{vs.length > 1 ? "s" : ""} · weight {wt} · {place}</span></span>
+                        <span className="fu-pc-text"><span><span className="fu-pc-i">{si + 1}</span> <b>{ni ? t.orPiece(name) : pieceName(name)}</b></span>
+                          <span className="fu-muted fu-small">{t.pcLine(vs.length, wt, place === "free standing")}</span></span>
                         <Icon name="next" />
                       </button>
                     );
                     return (
                       <div key={name} className="fu-pc open">
-                        <div className="fu-pc-head"><span className="fu-pc-i">{si + 1}</span><b>{ni ? `or ${pieceName(name)}` : pieceName(name)}</b>
-                          {ni === 0 ? <NumIn label="Weight" unit="%" min={0} max={100} value={w[si] * 100} onCommit={(v) => setWeight(rm.key, n, si, v)} /> : <span className="fu-muted fu-small">alternative, same step</span>}
-                          <IconButton icon="x" tone="danger" label={`Take the ${pieceName(name).toLowerCase()} out of the ${rm.label.toLowerCase()}`} onClick={() => remove(rm.key, si, name)} />
-                          <IconButton icon="chevron" label="Close the piece" onClick={() => setPiece(null)} />
+                        <div className="fu-pc-head"><span className="fu-pc-i">{si + 1}</span><b>{ni ? t.orPiece(name) : pieceName(name)}</b>
+                          {ni === 0 ? <NumIn label={t.weight} unit="%" min={0} max={100} value={w[si] * 100} onCommit={(v) => setWeight(rm.key, n, si, v)} /> : <span className="fu-muted fu-small">{t.altSameStep}</span>}
+                          <IconButton icon="x" tone="danger" label={t.takeOut(name, rm.type)} onClick={() => remove(rm.key, si, name)} />
+                          <IconButton icon="chevron" label={t.closePiece} onClick={() => setPiece(null)} />
                         </div>
-                        <span className="fu-muted fu-small">Variants, in order of preference</span>
+                        <span className="fu-muted fu-small">{t.variantsOrder}</span>
                         <div className="fu-vtiles">
                           {vs.map((v, j) => { const [W, D] = sizeOf(v); return (
                             <div key={j} className="fu-vtile">
-                              <button className={"fu-vtile-art fu-vtile-edit" + (editing && editing.name === name && editing.cat === rm.cat && editing.apt === at && editing.index === j ? " editing" : "")} data-room={roomGroup(rm.type)} title={`Edit variant ${j + 1} in the variant editor`}
-                                onClick={() => onEdit({ key: rm.key, cat: rm.cat, name, apt: at, index: j, from: null, roomLabel: rm.label })}><VariantSvg v={v} w={60} h={52} /><Tag tone={j ? "warn" : "plain"}>{j ? "×0.85" : "100 %"}</Tag><em>Edit</em></button>
-                              <span className="fu-vtile-dim">{W.toFixed(2)} × {D.toFixed(2)}</span>
-                              <span className="fu-vtile-free">free {dims(v, true)}</span>
+                              <button className={"fu-vtile-art fu-vtile-edit" + (editing && editing.name === name && editing.cat === rm.cat && editing.apt === at && editing.index === j ? " editing" : "")} data-room={roomGroup(rm.type)} title={t.editInEditor(j + 1)}
+                                onClick={() => onEdit({ key: rm.key, cat: rm.cat, name, apt: at, index: j, from: null, roomType: rm.type })}><VariantSvg v={v} w={60} h={52} /><Tag tone={j ? "warn" : "plain"}>{j ? t.rateLater : "100 %"}</Tag><em>{t.edit}</em></button>
+                              <span className="fu-vtile-dim">{num(W, 2)} × {num(D, 2)}</span>
+                              <span className="fu-vtile-free">{t.tileFree(dims(v, true))}</span>
                             </div>); })}
                           {fb ? (
                             <div className="fu-vtile fb" title={fb.label}>
                               <div className="fu-vtile-art" data-room={roomGroup(rm.type)}><VariantSvg v={fb.v} w={60} h={52} /><Tag tone="warn">−{r.fallbacks.penaltyPoints}</Tag></div>
-                              <span className="fu-vtile-dim">{dims(fb.v)}</span><span className="fu-vtile-free">free {dims(fb.v, true)}</span>
+                              <span className="fu-vtile-dim">{dims(fb.v)}</span><span className="fu-vtile-free">{t.tileFree(dims(fb.v, true))}</span>
                             </div>
                           ) : null}
                         </div>
-                        {fb ? <span className="fu-small fu-warn-l"><b>If none fits:</b> the dashed one, a smaller piece, {r.fallbacks.penaltyPoints} points off the room.</span> : null}
+                        {fb ? <span className="fu-small fu-warn-l">{t.ifNone(r.fallbacks.penaltyPoints)}</span> : null}
                         <div className="fu-newvar">
-                          <Tag title="How the engine places it (its placing rules; not a setting)">{place === "free standing" ? "Free standing" : "Against a wall"}</Tag>
-                          <button className="st-btn st-btn--ghost st-btn--sm" onClick={() => setNewMenu(newMenu === name ? null : name)} aria-expanded={newMenu === name}><Icon name="plus" /><span>Variant</span></button>
+                          <Tag title={t.placeTip}>{place === "free standing" ? t.freeStanding : t.againstWall}</Tag>
+                          <button className="st-btn st-btn--ghost st-btn--sm" onClick={() => setNewMenu(newMenu === name ? null : name)} aria-expanded={newMenu === name}><Icon name="plus" /><span>{t.variantBtn}</span></button>
                           {newMenu === name ? (
                             <div className="fu-newvar-menu" role="menu">
-                              {vs.map((_, j) => <button key={j} role="menuitem" onClick={() => { setNewMenu(null); onEdit({ key: rm.key, cat: rm.cat, name, apt: at, index: null, from: j, roomLabel: rm.label }); }}><b>New variant from variant {j + 1}</b><span>a copy to change</span></button>)}
-                              <button role="menuitem" onClick={() => { setNewMenu(null); onEdit({ key: rm.key, cat: rm.cat, name, apt: at, index: null, from: null, roomLabel: rm.label }); }}><b>Empty variant</b><span>draw it from scratch</span></button>
+                              {vs.map((_, j) => <button key={j} role="menuitem" onClick={() => { setNewMenu(null); onEdit({ key: rm.key, cat: rm.cat, name, apt: at, index: null, from: j, roomType: rm.type }); }}><b>{t.newFromVariant(j + 1)}</b><span>{t.copyToChange}</span></button>)}
+                              <button role="menuitem" onClick={() => { setNewMenu(null); onEdit({ key: rm.key, cat: rm.cat, name, apt: at, index: null, from: null, roomType: rm.type }); }}><b>{t.emptyVariant}</b><span>{t.fromScratch}</span></button>
                             </div>
                           ) : null}
                         </div>
@@ -211,17 +212,17 @@ export function RulesPanel({ base, rules, weights, apt, pdf, onRules, onWeights,
                     const have = new Set(steps.flat()), can = [...new Set(r.library.furniture.filter((e) => e.category === rm.cat && e.apartmentType === at && !have.has(e.furnitureName) && !isFallbackPiece(r, e.furnitureName)).map((e) => e.furnitureName))];
                     return (
                       <div className="fu-newvar">
-                        <button className="st-btn st-btn--ghost st-btn--sm" disabled={!can.length} title={can.length ? "Add a piece of this room's library to its placing order, last" : "Every piece of this room's library is placed already"} onClick={() => setAddMenu(addMenu === rm.key ? null : rm.key)} aria-expanded={addMenu === rm.key}><Icon name="plus" /><span>Add a piece</span></button>
+                        <button className="st-btn st-btn--ghost st-btn--sm" disabled={!can.length} title={can.length ? t.addPieceTip : t.allPlaced} onClick={() => setAddMenu(addMenu === rm.key ? null : rm.key)} aria-expanded={addMenu === rm.key}><Icon name="plus" /><span>{t.addPiece}</span></button>
                         {addMenu === rm.key ? (
                           <div className="fu-newvar-menu" role="menu">
-                            {can.map((nm) => <button key={nm} role="menuitem" onClick={() => { setAddMenu(null); edit((x) => { x.pipeline[rm.key] = [...x.pipeline[rm.key], [nm]]; }); if (weights[rm.key]) { const w = [...weights[rm.key].map((v) => v * n / (n + 1)), 1 / (n + 1)]; onWeights({ ...weights, [rm.key]: w }); } setPiece(nm); }}><b>{pieceName(nm)}</b><span>placed last</span></button>)}
+                            {can.map((nm) => <button key={nm} role="menuitem" onClick={() => { setAddMenu(null); edit((x) => { x.pipeline[rm.key] = [...x.pipeline[rm.key], [nm]]; }); if (weights[rm.key]) { const w = [...weights[rm.key].map((v) => v * n / (n + 1)), 1 / (n + 1)]; onWeights({ ...weights, [rm.key]: w }); } setPiece(nm); }}><b>{pieceName(nm)}</b><span>{t.placedLast}</span></button>)}
                           </div>
                         ) : null}
                       </div>
                     );
                   })()}
-                  {JSON.stringify(r.pipeline[rm.key]) !== JSON.stringify(base.pipeline[rm.key]) ? <button className="st-btn st-btn--ghost st-btn--sm" onClick={() => restore(rm.key)}><Icon name="reset" /><span>Bring back the removed pieces</span></button> : null}
-                  {Math.abs(sw - 1) > 0.005 ? <span className="fu-muted fu-small">The weights add up to {Math.round(sw * 100)} %; each is taken as its share of that.</span> : null}
+                  {JSON.stringify(r.pipeline[rm.key]) !== JSON.stringify(base.pipeline[rm.key]) ? <button className="st-btn st-btn--ghost st-btn--sm" onClick={() => restore(rm.key)}><Icon name="reset" /><span>{t.bringBack}</span></button> : null}
+                  {Math.abs(sw - 1) > 0.005 ? <span className="fu-muted fu-small">{t.weightsSum(Math.round(sw * 100))}</span> : null}
                 </div>
               ) : null}
               </FoldRow>
@@ -230,9 +231,9 @@ export function RulesPanel({ base, rules, weights, apt, pdf, onRules, onWeights,
       </div>
       </Section>
       <div className="fu-rules-foot">
-        <div className="fu-rules-changed"><Icon name="info" /><span>{changes.length ? `Changed from the guideline: ${changes.join(", ")}` : "Changed from the guideline: none"}</span>
-          {changes.length ? <button className="st-btn st-btn--ghost st-btn--sm" onClick={() => { onRules(null); onWeights({}); }}><Icon name="reset" /><span>Reset</span></button> : null}</div>
-        {pdf ? <a className="fu-howoge" href="/api/docs/howoge.pdf" target="_blank" rel="noopener"><Icon name="open" /><span>The rules follow the HOWOGE guideline (2016)</span></a> : null}
+        <div className="fu-rules-changed"><Icon name="info" /><span>{t.changedFrom(changes)}</span>
+          {changes.length ? <button className="st-btn st-btn--ghost st-btn--sm" onClick={() => { onRules(null); onWeights({}); }}><Icon name="reset" /><span>{t.reset}</span></button> : null}</div>
+        {pdf ? <a className="fu-howoge" href="/api/docs/howoge.pdf" target="_blank" rel="noopener"><Icon name="open" /><span>{t.howoge}</span></a> : null}
       </div>
     </div>
   );

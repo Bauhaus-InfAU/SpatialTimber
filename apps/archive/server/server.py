@@ -103,6 +103,9 @@ class Handler(BaseHTTPRequestHandler):
             if act:
                 h["activity"] = act
             return self._json(200, h)
+        if p == "/api/texts":
+            # the server's sentences by code, English and German (ui rule 32; OutlineError, the fit reasons)
+            return self._json(200, {l: json.loads((APP / "server" / "text" / f"{l}.json").read_text(encoding="utf-8")) for l in ("en", "de")})
         if p == "/api/interiors":
             # the stored measures with the new ones (measures.py); while those are still being built they are null
             rows = [{**r, **a.measures.row_extra(r["id"])} for r in a.archive.rows]
@@ -152,7 +155,7 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return None
         except match.OutlineError as e:
-            return self._json(400, {"error": str(e)})
+            return self._json(400, e.body())
         except Exception as e:  # noqa: BLE001
             return self._json(500, {"error": f"{type(e).__name__}: {e}"[:300]})
         return self._json(404, {"error": "no such route"})

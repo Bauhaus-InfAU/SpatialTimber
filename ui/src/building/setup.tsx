@@ -15,6 +15,17 @@ import type { CanvasView } from "../interior";
 import { projectToFacade } from "../../../engines/apartment-mix/apartment-mix-app/src/supports";
 import { CORE_NAME, PRESETS, boxOf, buildingOf, contourOf, coreEntry, coreMoved, coreToward, fl, floorDy, handId, placeColumns, removeCore, replace, rotateCore, setCoreType, snap } from "./model";
 import type { Building, CoreSettings, CoreTypeId, Facing, Preset, Shape, SupportPoint } from "./model";
+import { texts, textsIn, useLang } from "../lang";
+
+const TX = texts({
+  addCol: ["Add a column here", "Hier eine Stütze setzen"], noCore: ["no core", "kein Kern"],
+  rotateWhy: [(w: string) => `Rotate 90° (${w})`, (w: string) => `Um 90° drehen (${w})`], rotate: ["Rotate 90°", "Um 90° drehen"],
+  core: [(n: number) => `Core ${n}`, (n: number) => `Kern ${n}`], stair: ["Stair", "Treppe"], addCore: ["Add another core", "Weiteren Kern hinzufügen"], removeCore: ["Remove the core", "Kern entfernen"],
+  column: [(n: number) => `Column ${n}`, (n: number) => `Stütze ${n}`], colSub: ["drag it along the facade", "entlang der Außenwand ziehen"], removeCol: ["Remove the column", "Stütze entfernen"],
+  yours: ["Your building", "Ihr Gebäude"], add: ["Add", "Hinzufügen"], aCore: ["A core", "Ein Kern"], colsAll: ["Columns along all facades", "Stützen entlang aller Außenwände"], colsOff: ["Remove all columns", "Alle Stützen entfernen"],
+  ghost: [(n: number) => `Floor 1 of ${n} · set up the building here`, (n: number) => `Geschoss 1 von ${n} · hier das Gebäude einrichten`],
+  asFloor1: [(i: number) => `Floor ${i} · as floor 1`, (i: number) => `Geschoss ${i} · wie Geschoss 1`],
+});
 
 /** What is picked on floor 1 (an app's layer section can follow it). */
 export type BuildingPart = "outline" | "cores" | "supports";
@@ -58,7 +69,7 @@ export function useBuildingSetup({ value: b, onChange, disabled = false, presets
   };
   const editor = useOutlineEditor({
     value: b.outline, onChange: (o: EditOutline) => change(replace(latest.current, { outline: o })), entrance: false, kinds: [],
-    sideEntries: () => [{ id: "column", label: "Add a column here", icon: "plus" }],
+    sideEntries: () => [{ id: "column", label: textsIn(TX).addCol, icon: "plus" }],
     onSidePick: (id, side) => { if (id === "column") addColumnOn(side); },
     onDrawn: () => { onDrawn?.(); onFit?.(); pick(null); },
   });
@@ -134,14 +145,15 @@ export function useBuildingSetup({ value: b, onChange, disabled = false, presets
     return cj >= 0 ? { on: "core", i: cj } : null;
   };
   const menuEntries = (m: Menu): { title: string; sub?: string; entries: MenuEntry[] } => {
+    const tx = textsIn(TX);
     if (m.on === "core") {
-      const t = (b.cores[m.i]?.coreType ?? "stair-wrap") as CoreTypeId, turn = b.cores[m.i] ? rotateCore(b, m.i) : { why: "no core" };
-      const rotate: MenuEntry = "why" in turn ? { id: "core-rotate", label: `Rotate 90° (${turn.why})`, icon: "rotate", disabled: true } : { id: "core-rotate", label: "Rotate 90°", icon: "rotate" };
-      return { title: `Core ${m.i + 1}`, sub: CORE_NAME[t], entries: [{ title: "Stair" }, ...(["stair-wrap", "twin-lift"] as CoreTypeId[]).map((x) => ({ id: `type:${x}`, label: CORE_NAME[x], checked: t === x })), "-", rotate, { id: "core-add", label: "Add another core", icon: "duplicate" }, { id: "core-remove", label: "Remove the core", icon: "bin", danger: true, disabled: b.cores.length <= 1 }] };
+      const t = (b.cores[m.i]?.coreType ?? "stair-wrap") as CoreTypeId, turn = b.cores[m.i] ? rotateCore(b, m.i) : { why: tx.noCore };
+      const rotate: MenuEntry = "why" in turn ? { id: "core-rotate", label: tx.rotateWhy(turn.why), icon: "rotate", disabled: true } : { id: "core-rotate", label: tx.rotate, icon: "rotate" };
+      return { title: tx.core(m.i + 1), sub: CORE_NAME[t], entries: [{ title: tx.stair }, ...(["stair-wrap", "twin-lift"] as CoreTypeId[]).map((x) => ({ id: `type:${x}`, label: CORE_NAME[x], checked: t === x })), "-", rotate, { id: "core-add", label: tx.addCore, icon: "duplicate" }, { id: "core-remove", label: tx.removeCore, icon: "bin", danger: true, disabled: b.cores.length <= 1 }] };
     }
-    if (m.on === "column") return { title: `Column ${m.i + 1}`, sub: "drag it along the facade", entries: [{ id: "col-remove", label: "Remove the column", icon: "bin", danger: true }] };
+    if (m.on === "column") return { title: tx.column(m.i + 1), sub: tx.colSub, entries: [{ id: "col-remove", label: tx.removeCol, icon: "bin", danger: true }] };
     const own = editor.outlineEntries(shapes);
-    return { title: "Your building", entries: [...own.slice(0, -1), { title: "Add" }, { id: "core-add", label: "A core", icon: "plus" }, { id: "cols", label: "Columns along all facades", icon: "plus" }, { id: "cols-off", label: "Remove all columns", icon: "bin", disabled: !b.columns.length }, "-", own[own.length - 1]] };
+    return { title: tx.yours, entries: [...own.slice(0, -1), { title: tx.add }, { id: "core-add", label: tx.aCore, icon: "plus" }, { id: "cols", label: tx.colsAll, icon: "plus" }, { id: "cols-off", label: tx.colsOff, icon: "bin", disabled: !b.columns.length }, "-", own[own.length - 1]] };
   };
   const onMenu = (id: string) => {
     const m = menu; setMenu(null);
@@ -221,7 +233,8 @@ function EditLayer({ b, k, selCore, selColumn, onCoreDown, onColumnDown, columnS
 
 /** The floors still to come while the building is set up: floor 1's slab, cores and columns greyed, at their places
  *  below floor 1 (floors 2 .. `floors`), each with its tag; and floor 1's own tag. */
-export function BuildingGhosts({ b, floors, k, tag = (n) => `Floor 1 of ${n} · set up the building here` }: { b: Building; floors: number; k: number; tag?: (floors: number) => string }) {
+export function BuildingGhosts({ b, floors, k, tag: tag0 }: { b: Building; floors: number; k: number; tag?: (floors: number) => string }) {
+  const tx = textsIn(TX, useLang()), tag = tag0 ?? tx.ghost;
   const o = b.outline.points.map((p) => [p[0], -p[1]] as Pt);
   if (o.length < 3) return null;
   const bb = boxOf(o);
@@ -231,6 +244,7 @@ export function BuildingGhosts({ b, floors, k, tag = (n) => `Floor 1 of ${n} · 
   </>;
 }
 function Ghost({ outline, contour, cores, columns, i, dy, k }: { outline: Pt[]; contour: Pt[]; cores: Shape[]; columns: SupportPoint[]; i: number; dy: number; k: number }) {
+  const tx = textsIn(TX, useLang());
   const T = (q: Pt): Pt => [q[0], q[1] + dy];
   const o = outline.map(T), bb = boxOf(o);
   const d = "M" + o.map((q) => `${+q[0].toFixed(3)} ${+q[1].toFixed(3)}`).join("L") + "Z";
@@ -241,7 +255,7 @@ function Ghost({ outline, contour, cores, columns, i, dy, k }: { outline: Pt[]; 
         {cores.map((s, j) => { const b = boxOf(s.points.map(fl).map(T)); return <PlanCore key={j} x={b.x} y={b.y} w={b.w} h={b.h} k={k} type={coreKind(s)} entry={coreEntry(s, contour)} />; })}
         <PlanColumns points={columns.map((p) => ({ id: p.id, at: T(fl(p)) }))} k={k} level={0} />
       </g>
-      <PlanFloorTag x={bb.x} y={bb.y} text={`Floor ${i + 1} · as floor 1`} k={k} />
+      <PlanFloorTag x={bb.x} y={bb.y} text={tx.asFloor1(i + 1)} k={k} />
     </g>
   );
 }

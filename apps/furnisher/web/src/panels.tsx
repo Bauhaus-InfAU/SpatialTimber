@@ -2,9 +2,10 @@
 // Right: what the engine says (the apartment, its rooms, the selected room piece by piece).
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
-import { Icon, PlanWalls, Section, rampColour, roomGroup } from "@spatialtimber/ui";
+import { Icon, PlanWalls, Section, num, pct, rampColour, roomGroup } from "@spatialtimber/ui";
 import { drawRooms, kindOfPlan, wallOpts } from "./walls";
-import { ROOM_TYPES, WALL_SET, area, bounds, furnisherName, pieceName, planOfCase, roomLabel } from "./model";
+import { WALL_SET, bounds, furnisherName, planOfCase, roomLabel } from "./model";
+import { shortRow, tx } from "./texts";
 import type { Backdrop, Case, Plan, RoomVerdict, WallSet } from "./model";
 import type { Tool, Sel } from "./Canvas";
 import type { Rules } from "./engine/types";
@@ -14,17 +15,16 @@ import { ApartmentCard, PieceDetail, RoomDetail, RoomList, ScoreHead } from "./s
 const caseArea = (c: Case) => c.rooms.reduce((s, r) => s + r.area, 0);
 const scored = (c: Case) => c.rooms.filter((r) => r.furnisher && r.score != null);
 const weakest = (c: Case) => scored(c).reduce<Case["rooms"][number] | null>((a, r) => (!a || (r.score ?? 0) < (a.score ?? 0) ? r : a), null);
-const fmt1 = (v: number) => v.toFixed(v % 1 ? 1 : 0);
+const fmt1 = (v: number) => num(v, v % 1 ? 1 : 0);
 const LO = 70;   // as the score panel: the rooms run 73 to 100
-const shortLabel = (t: string) => ({ "Open kitchen": "Kitchen", "Living room": "Living", Children: "Children" } as Record<string, string>)[t] ?? roomLabel(t).split(" ")[0].replace(/.s$/, "");
 
 type Bin = { l: string; has: (c: Case) => boolean };
 const binsOf = (of: (c: Case) => number, d: [number, number, string][]): Bin[] => d.map(([a, b, l]) => ({ l, has: (c) => { const v = of(c); return v >= a && v < b; } }));
-const FILTERS: { key: string; label: string; bins: Bin[] }[] = [
-  { key: "rooms", label: "Rooms", bins: ["1", "2", "3", "4", "5+"].map((l, i) => ({ l, has: (c: Case) => c.type === `${i + 1}r` })) },
-  { key: "size", label: "Size m²", bins: binsOf(caseArea, [[0, 50, "<50"], [50, 70, "50"], [70, 90, "70"], [90, 110, "90"], [110, 1e9, "110+"]]) },
-  { key: "score", label: "Score", bins: binsOf((c) => c.score ?? 0, [[0, 95, "<95"], [95, 97, "95"], [97, 99, "97"], [99, 99.995, "99"], [99.995, 1e9, "100"]]) },
-  { key: "low", label: "Lowest room", bins: binsOf((c) => weakest(c)?.score ?? 100, [[0, 80, "<80"], [80, 85, "80"], [85, 90, "85"], [90, 99.995, "90"], [99.995, 1e9, "100"]]) },
+const FILTERS: { key: string; label: () => string; bins: Bin[] }[] = [
+  { key: "rooms", label: () => tx().fRooms, bins: ["1", "2", "3", "4", "5+"].map((l, i) => ({ l, has: (c: Case) => c.type === `${i + 1}r` })) },
+  { key: "size", label: () => tx().fSize, bins: binsOf(caseArea, [[0, 50, "<50"], [50, 70, "50"], [70, 90, "70"], [90, 110, "90"], [110, 1e9, "110+"]]) },
+  { key: "score", label: () => tx().fScore, bins: binsOf((c) => c.score ?? 0, [[0, 95, "<95"], [95, 97, "95"], [97, 99, "97"], [99, 99.995, "99"], [99.995, 1e9, "100"]]) },
+  { key: "low", label: () => tx().fLow, bins: binsOf((c) => weakest(c)?.score ?? 100, [[0, 80, "<80"], [80, 85, "80"], [85, 90, "85"], [90, 99.995, "90"], [99.995, 1e9, "100"]]) },
 ];
 type Range = [number, number] | null;   // bin indices, both ends in; null: every plan
 const inRange = (r: Range, i: number) => !r || (i >= r[0] && i <= r[1]);
@@ -35,13 +35,13 @@ function Hist({ label, bins, cases, range, onRange }: { label: string; bins: Bin
   const counts = bins.map((b) => cases.filter(b.has).length), mx = Math.max(1, ...counts);
   const down = useRef<number | null>(null);
   useEffect(() => { const up = () => { down.current = null; }; window.addEventListener("pointerup", up); return () => window.removeEventListener("pointerup", up); }, []);
-  const val = !range ? "all" : range[0] === range[1] ? bins[range[0]].l : `${bins[range[0]].l}–${bins[range[1]].l}`;
+  const val = !range ? tx().fAll : range[0] === range[1] ? bins[range[0]].l : `${bins[range[0]].l}–${bins[range[1]].l}`;
   return (
     <div className="fu-hist">
       <span className="fu-hist-label">{label}</span>
       <div className="fu-hist-bars" style={{ gridTemplateColumns: `repeat(${bins.length}, 1fr)` }} onPointerLeave={() => { /* a drag may leave and come back */ }}>
         {bins.map((b, i) => (
-          <button key={b.l} className={"fu-hist-bin" + (inRange(range, i) ? " on" : "")} title={`${label} ${b.l}: ${counts[i]} plan${counts[i] === 1 ? "" : "s"}`}
+          <button key={b.l} className={"fu-hist-bin" + (inRange(range, i) ? " on" : "")} title={tx().binTip(label, b.l, counts[i])}
             onPointerDown={(e) => { e.preventDefault(); down.current = i; onRange(range && range[0] === i && range[1] === i ? null : [i, i]); }}
             onPointerEnter={() => { if (down.current !== null) onRange([Math.min(down.current, i), Math.max(down.current, i)]); }}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onRange(range && range[0] === i && range[1] === i ? null : [i, i]); } }}>
@@ -76,7 +76,7 @@ function Strip({ c, lit, onLit }: { c: Case; lit: string | null; onLit: (id: str
   return (
     <span className="fu-strip" onPointerLeave={() => onLit(null)}>
       {scored(c).map((r) => (
-        <i key={r.id} className={lit === r.id ? "lit" : lit ? "dim" : ""} style={{ flex: r.area }} onPointerEnter={() => onLit(r.id)} title={`${roomLabel(r.type)} · ${r.area.toFixed(1)} m² · ${fmt1(r.score ?? 0)}`}>
+        <i key={r.id} className={lit === r.id ? "lit" : lit ? "dim" : ""} style={{ flex: r.area }} onPointerEnter={() => onLit(r.id)} title={`${roomLabel(r.type)} · ${num(r.area, 1)} m² · ${fmt1(r.score ?? 0)}`}>
           <b data-room={roomGroup(r.type)} /><b style={{ background: rampColour(r.score ?? 0, LO, 100.01) }} />
         </i>
       ))}
@@ -92,30 +92,30 @@ export function ArchivePanel({ cases, current, onPick, onLit }: { cases: Case[] 
   const list = all.filter((c) => pass(c));
   const groups = ["1r", "2r", "3r", "4r", "5r"].map((t) => ({ t, cs: list.filter((c) => c.type === t).sort((a, b) => caseArea(a) - caseArea(b)) })).filter((g) => g.cs.length);
   const light = (c: Case, r: string | null) => { setLit(r ? { c: c.id, r } : null); onLit(c.id === current ? r : null); };
-  const any = Object.values(rg).some(Boolean);
+  const any = Object.values(rg).some(Boolean), t = tx();
   return (
-    <Section title="Archive" tag={cases ? `${cases.length} plans` : undefined} fold summary={cases ? (current && all.some((c) => c.id === current) ? `plan ${current}` : `${cases.length} plans`) : undefined}>
-      {!cases ? <p className="fu-muted">Loading the archive…</p> : (
+    <Section title={t.archive} tag={cases ? t.nPlans(cases.length) : undefined} fold summary={cases ? (current && all.some((c) => c.id === current) ? t.planId(current) : t.nPlans(cases.length)) : undefined}>
+      {!cases ? <p className="fu-muted">{t.archiveLoading}</p> : (
         <>
           <div className="fu-filters">
-            <div className="fu-filters-head"><b>{list.length}</b><span>of {all.length} plans</span><span className="fu-grow" />
-              {any ? <button className="st-btn st-btn--ghost st-btn--sm" onClick={() => setRg({})}><Icon name="x" /><span>Clear</span></button> : null}</div>
-            {FILTERS.map((f) => <Hist key={f.key} label={f.label} bins={f.bins} cases={all} range={rg[f.key] ?? null} onRange={(r) => setRg({ ...rg, [f.key]: r })} />)}
+            <div className="fu-filters-head"><b>{list.length}</b><span>{t.ofPlans(all.length)}</span><span className="fu-grow" />
+              {any ? <button className="st-btn st-btn--ghost st-btn--sm" onClick={() => setRg({})}><Icon name="x" /><span>{t.clear}</span></button> : null}</div>
+            {FILTERS.map((f) => <Hist key={f.key} label={f.label()} bins={f.bins} cases={all} range={rg[f.key] ?? null} onRange={(r) => setRg({ ...rg, [f.key]: r })} />)}
           </div>
-          {!list.length ? <p className="fu-muted">No plan matches. Widen a filter or clear them.</p> : (
+          {!list.length ? <p className="fu-muted">{t.noMatch}</p> : (
             <div className="fu-cases st-scroll">
               {groups.map((g) => (
                 <div key={g.t} className="fu-group">
-                  <div className="fu-group-head"><span>{g.t[0]}-ROOM</span><i /><span>{g.cs.length}</span></div>
+                  <div className="fu-group-head"><span>{t.groupHead(+g.t[0])}</span><i /><span>{g.cs.length}</span></div>
                   {g.cs.map((c) => { const wk = weakest(c), l = lit?.c === c.id ? lit.r : null; return (
-                    <button key={c.id} className="fu-case st-row" data-selected={c.id === current ? "" : undefined} onClick={() => onPick(c)} aria-current={c.id === current ? "true" : undefined} title={`Load plan ${c.id}`}>
+                    <button key={c.id} className="fu-case st-row" data-selected={c.id === current ? "" : undefined} onClick={() => onPick(c)} aria-current={c.id === current ? "true" : undefined} title={t.loadPlan(c.id)}>
                       <Thumb c={c} lit={l} />
-                      <span className="fu-case-text"><span className="st-row-title"><b>{caseArea(c).toFixed(0)} m²</b> <span className="fu-case-id">{c.id}</span></span>
+                      <span className="fu-case-text"><span className="st-row-title"><b>{num(caseArea(c), 0)} m²</b> <span className="fu-case-id">{c.id}</span></span>
                         <Strip c={c} lit={l} onLit={(r) => light(c, r)} />
-                        {l ? (() => { const r = c.rooms.find((x) => x.id === l)!; return <span className="fu-case-lit">{roomLabel(r.type)} · {r.area.toFixed(1)} m² · <b>{fmt1(r.score ?? 0)}</b></span>; })() : null}
+                        {l ? (() => { const r = c.rooms.find((x) => x.id === l)!; return <span className="fu-case-lit">{roomLabel(r.type)} · {num(r.area, 1)} m² · <b>{fmt1(r.score ?? 0)}</b></span>; })() : null}
                       </span>
-                      <span className="fu-case-score"><b>{c.score != null ? c.score.toFixed(1) : "–"}</b>
-                        {wk ? <span>{(wk.score ?? 0) < 100 ? `${shortLabel(wk.type)} ${fmt1(wk.score ?? 0)}` : "all 100"}</span> : null}</span>
+                      <span className="fu-case-score"><b>{c.score != null ? num(c.score, 1) : "–"}</b>
+                        {wk ? <span>{(wk.score ?? 0) < 100 ? `${shortRow(wk.type)} ${fmt1(wk.score ?? 0)}` : t.all100}</span> : null}</span>
                     </button>); })}
                 </div>
               ))}
@@ -129,18 +129,18 @@ export function ArchivePanel({ cases, current, onPick, onLit }: { cases: Case[] 
 
 // ---- walls (drawing only) -------------------------------------------------------------------------------------------
 function Thick({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
-  const [v, setV] = useState(value.toFixed(2));
-  useEffect(() => setV(value.toFixed(2)), [value]);
-  const done = () => { const n = parseFloat(v.replace(",", ".")); if (isFinite(n) && n >= 0.05 && n <= 1) onChange(Math.round(n * 1000) / 1000); else setV(value.toFixed(2)); };
+  const [v, setV] = useState(num(value, 2));
+  useEffect(() => setV(num(value, 2)), [value]);
+  const done = () => { const n = parseFloat(v.replace(",", ".")); if (isFinite(n) && n >= 0.05 && n <= 1) onChange(Math.round(n * 1000) / 1000); else setV(num(value, 2)); };
   return <label className="fu-thick"><span>{label}</span><input className="st-input mono" value={v} inputMode="decimal" onChange={(e) => setV(e.target.value)} onBlur={done} onKeyDown={(e) => { if (e.key === "Enter") done(); }} /><span className="fu-muted">m</span></label>;
 }
 export function WallsPanel({ walls, onChange }: { walls: WallSet; onChange: (w: WallSet) => void }) {
   return (
-    <Section title="Walls" tag="drawing only" fold defaultOpen={false} summary={`${walls.facade.toFixed(2)} · ${walls.boundary.toFixed(2)} · ${walls.inner.toFixed(2)} m`}>
+    <Section title={tx().walls} tag={tx().drawingOnly} fold defaultOpen={false} summary={`${num(walls.facade, 2)} · ${num(walls.boundary, 2)} · ${num(walls.inner, 2)} m`}>
       <div className="fu-thicks">
-        <Thick label="Facade" value={walls.facade} onChange={(facade) => onChange({ ...walls, facade })} />
-        <Thick label="Boundary" value={walls.boundary} onChange={(boundary) => onChange({ ...walls, boundary })} />
-        <Thick label="Inner" value={walls.inner} onChange={(inner) => onChange({ ...walls, inner })} />
+        <Thick label={tx().wFacade} value={walls.facade} onChange={(facade) => onChange({ ...walls, facade })} />
+        <Thick label={tx().wBoundary} value={walls.boundary} onChange={(boundary) => onChange({ ...walls, boundary })} />
+        <Thick label={tx().wInner} value={walls.inner} onChange={(inner) => onChange({ ...walls, inner })} />
       </div>
     </Section>
   );
@@ -156,29 +156,30 @@ export function DrawPanel({ image, tool, onTool, onLoad, onChange, onRemove, onE
     fr.onload = () => { const src = String(fr.result); const im = new Image(); im.onload = () => onLoad(src, im.naturalWidth, im.naturalHeight); im.src = src; };
     fr.readAsDataURL(f);
   };
+  const t = tx();
   return (
-    <Section title="Draw" tag={image ? `image ${(image.w * image.m).toFixed(1)} m wide` : undefined} fold summary={image ? `image ${(image.w * image.m).toFixed(1)} m wide` : "no image"}>
+    <Section title={t.draw} tag={image ? t.imageWide(image.w * image.m) : undefined} fold summary={image ? t.imageWide(image.w * image.m) : t.noImage}>
       <div className="fu-start">
-        <button className="st-btn st-btn--secondary st-btn--sm" onClick={onEmpty}><Icon name="pen" /><span>Start an empty drawing</span></button>
+        <button className="st-btn st-btn--secondary st-btn--sm" onClick={onEmpty}><Icon name="pen" /><span>{t.startEmpty}</span></button>
       </div>
       {!image ? (
         <label className={"fu-drop" + (drop ? " over" : "")} onDragOver={(e) => { e.preventDefault(); setDrop(true); }} onDragLeave={() => setDrop(false)} onDrop={(e) => { e.preventDefault(); setDrop(false); read(e.dataTransfer.files[0]); }}>
           <input ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e: ChangeEvent<HTMLInputElement>) => { read(e.target.files?.[0]); e.target.value = ""; }} />
-          <b>Upload a floor plan image</b>
-          <span>or drop it here; set its scale, then trace the rooms over it with the tools above the canvas</span>
+          <b>{t.upload}</b>
+          <span>{t.uploadHint}</span>
         </label>
       ) : (
         <div className="fu-img">
           <div className="fu-img-row">
-            <button className={"st-btn st-btn--sm " + (tool === "scale" ? "st-btn--primary" : "st-btn--secondary")} onClick={() => onTool(tool === "scale" ? "select" : "scale")}><Icon name="fit" /><span>Set scale</span></button>
-            <button className={"st-btn st-btn--sm " + (tool === "image" ? "st-btn--primary" : "st-btn--secondary")} onClick={() => onTool(tool === "image" ? "select" : "image")}><Icon name="select" /><span>Move</span></button>
-            <button className="st-btn st-btn--ghost st-btn--sm" onClick={onRemove}><Icon name="bin" /><span>Remove</span></button>
+            <button className={"st-btn st-btn--sm " + (tool === "scale" ? "st-btn--primary" : "st-btn--secondary")} onClick={() => onTool(tool === "scale" ? "select" : "scale")}><Icon name="fit" /><span>{t.setScale}</span></button>
+            <button className={"st-btn st-btn--sm " + (tool === "image" ? "st-btn--primary" : "st-btn--secondary")} onClick={() => onTool(tool === "image" ? "select" : "image")}><Icon name="select" /><span>{t.move}</span></button>
+            <button className="st-btn st-btn--ghost st-btn--sm" onClick={onRemove}><Icon name="bin" /><span>{t.remove}</span></button>
           </div>
           <div className="st-slider-row">
-            <span className="fu-muted">Opacity</span>
+            <span className="fu-muted">{t.opacity}</span>
             <input className="st-slider" type="range" min={0.1} max={1} step={0.05} value={image.opacity}
               onChange={(e) => onChange({ ...image, opacity: +e.target.value }, false)} onPointerUp={() => onChange(image, true)} />
-            <span className="st-slider-val">{Math.round(image.opacity * 100)} %</span>
+            <span className="st-slider-val">{pct(image.opacity)}</span>
           </div>
         </div>
       )}
@@ -188,19 +189,19 @@ export function DrawPanel({ image, tool, onTool, onLoad, onChange, onRemove, onE
 
 /** The card over the canvas after a line was drawn along the image: its true length in metres. */
 export function ScaleCard({ measured, onApply, onCancel }: { measured: number; onApply: (m: number) => void; onCancel: () => void }) {
-  const [v, setV] = useState(measured.toFixed(2));
+  const [v, setV] = useState(num(measured, 2)), t = tx();
   const n = parseFloat(v.replace(",", "."));
   const ok = isFinite(n) && n > 0.1 && n < 200;
   return (
     <form className="fu-float fu-scalecard" data-ui onSubmit={(e) => { e.preventDefault(); if (ok) onApply(n); }}>
-      <span className="st-sec"><span>Set scale</span></span>
-      <label className="fu-scale-row">This line is
+      <span className="st-sec"><span>{t.setScale}</span></span>
+      <label className="fu-scale-row">{t.lineIs}
         <input className="st-input mono" autoFocus value={v} onChange={(e) => setV(e.target.value)} inputMode="decimal" />
-        m long</label>
-      <span className="fu-muted">Now {measured.toFixed(2)} m on the image. The image is scaled around the line's first end.</span>
+        {t.mLong}</label>
+      <span className="fu-muted">{t.scaleNow(measured)}</span>
       <div className="fu-img-row">
-        <button type="submit" className="st-btn st-btn--primary st-btn--sm" disabled={!ok}>Apply</button>
-        <button type="button" className="st-btn st-btn--ghost st-btn--sm" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="st-btn st-btn--primary st-btn--sm" disabled={!ok}>{t.apply}</button>
+        <button type="button" className="st-btn st-btn--ghost st-btn--sm" onClick={onCancel}>{t.cancel}</button>
       </div>
     </form>
   );
@@ -219,7 +220,7 @@ export function ResultPanel({ plan, verdict, score, complete, sel, onSel, onType
   const room = sel?.kind === "room" ? plan.rooms.find((r) => r.id === sel.id) : null;
   const pc = sel?.kind === "piece" ? sel : null, pRoom = pc ? plan.rooms.find((r) => r.id === pc.room) : null, pv = pRoom ? verdict[pRoom.id] : undefined;
   const list = furnished.length ? (
-    <Section title="Rooms" fold summary={`${furnished.length} room${furnished.length === 1 ? "" : "s"}`}>
+    <Section title={tx().rooms} fold summary={tx().nRooms(furnished.length)}>
       <RoomList plan={plan} verdict={verdict} selId={room?.id ?? pRoom?.id ?? null} onSel={(id) => onSel({ kind: "room", id })} />
     </Section>
   ) : null;
@@ -238,42 +239,10 @@ export function ResultPanel({ plan, verdict, score, complete, sel, onSel, onType
   return (
     <>
       {furnished.length ? <ScoreHead plan={plan} verdict={verdict} score={score} complete={complete} busy={busy} />
-        : <p className="fu-muted fu-empty">No room to furnish yet. Load an apartment from the archive, or draw a room on the canvas.</p>}
+        : <p className="fu-muted fu-empty">{tx().noRoomYet}</p>}
       {list}
-      {furnished.length ? <p className="fu-muted fu-small">Select a room to see what does not fit and why, a piece to place it by hand. Drag a wall's centre line to change the rooms; the furniture follows.</p> : null}
+      {furnished.length ? <p className="fu-muted fu-small">{tx().resultHint}</p> : null}
     </>
-  );
-}
-
-// ---- why this score (a card on the selected room) ---------------------------------------
-const pct = (w: number) => `${Math.round(w * 100)} %`;
-export function ScoreCard({ room, v, onClose, onExplain }: { room: { type: string }; v: RoomVerdict; onClose: () => void; onExplain: () => void }) {
-  const ss = v.out.stepScores ?? [];
-  const name = roomLabel(room.type);
-  const pen = v.out.fallback?.penaltyPoints ?? 0;
-  return (
-    <div className="fu-float fu-scorecard" data-ui role="dialog" aria-label={`Why the ${name.toLowerCase()} scores ${v.score}`}>
-      <div className="fu-sc-head"><i className="fu-swatch" data-room={roomGroup(room.type)} /><b>{v.ok ? `Why the ${name.toLowerCase()} scores ${v.score.toFixed(0)}` : `Why the ${name.toLowerCase()} is not furnished`}</b>
-        <button className="st-iconbtn fu-x" onClick={onClose} aria-label="Close"><Icon name="x" /></button></div>
-      <span className="fu-muted fu-small">The hatched areas are the free areas the pieces need, in front of them.</span>
-      <div className="fu-sc-grid">
-        <span /><span className="fu-sc-th">Piece</span><span className="fu-sc-th">Positions</span><span className="fu-sc-th">× Weight</span><span className="fu-sc-th num">Points</span>
-        {ss.map((x, i) => {
-          const n = x.usedFallback ? x.fallbackCount : x.preferredCount;
-          const step = v.out.steps[i];
-          return [
-            <span key={i + "n"} className="fu-sc-i">{i + 1}</span>,
-            <span key={i + "p"}><b>{pieceName(x.furnitureName)}</b>{x.usedFallback ? <span className="fu-sc-sub">only the smaller variant fits</span> : step?.replaces ? <span className="fu-sc-sub">smaller piece, instead of {pieceName(step.replaces).toLowerCase()}</span> : null}</span>,
-            <span key={i + "c"} className="fu-mono-s">{n === 0 ? "none" : `${n} found`}</span>,
-            <span key={i + "w"} className="fu-mono-s">{x.nodeScore.toFixed(2)} × {pct(x.levelWeight)}</span>,
-            <span key={i + "s"} className="fu-mono-s num"><b>{(x.nodeScore * x.levelWeight * 100).toFixed(0)}</b></span>,
-          ];
-        })}
-      </div>
-      {pen ? <div className="fu-sc-pen"><span>{v.out.fallback!.label}</span><span className="fu-mono-s">−{pen}</span></div> : null}
-      <div className="fu-sc-total"><b>Room score</b><span className="fu-sc-big">{v.ok ? v.score.toFixed(0) : "–"}</span></div>
-      <button className="st-btn st-btn--secondary st-btn--sm" onClick={onExplain}><Icon name="info" /><span>How scoring works</span></button>
-    </div>
   );
 }
 

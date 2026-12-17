@@ -1,0 +1,18 @@
+{
+  "outline.grid": "Der Punkt {v:m:3} liegt nicht im Raster von 0,625 m",
+  "outline.corners": "Ein Umriss braucht mindestens vier Ecken",
+  "outline.slanted": "Jede Seite des Umrisses folgt dem Raster (keine schrägen Seiten)",
+  "outline.same_point": "Zwei Ecken liegen auf demselben Punkt",
+  "outline.too_large": "Der Umriss ist größer als 30 m",
+  "outline.no_cell": "Der Umriss umschließt kein Rasterfeld",
+  "outline.kinds": "Eine Wandart je Seite des Umrisses",
+  "outline.kind": "Wandart „{kind}“: zulässig sind {kinds}",
+  "outline.no_entrance": "Markieren Sie, wo der Wohnungseingang liegen darf (der Eingangsbereich)",
+  "outline.entrance_short": "Der Eingangsbereich ist mindestens 1,25 m lang",
+  "outline.type": "Wohnungstyp: einer von {types:list}",
+  "outline.engine": "{why}",
+  "outline.no_interior": "Kein Grundriss „{id}“ im Archiv",
+  "fit.loading": "Der Streckungsindex wird noch geladen",
+  "fit.rule": "Sein angepasster Grundriss verletzt eine Grundrissregel ({rules})",
+  "fit.none": "Er lässt sich weder durch Strecken noch durch Ändern eines Raums an diesen Umriss anpassen, ohne eine Grundrissregel zu verletzen"
+}

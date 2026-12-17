@@ -4,27 +4,27 @@
 // the variant into this session's rules (the Furnishing rules panel); nothing is written anywhere, Start over drops it.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent as RME, PointerEvent as RPE, ReactElement } from "react";
-import { Icon, IconButton, PlanDimension, Section, Tag, ZoomCanvas } from "@spatialtimber/ui";
+import { Icon, IconButton, PlanDimension, Section, Tag, ZoomCanvas, num } from "@spatialtimber/ui";
 import type { Pt, Rules, Variant } from "./engine/types";
 import { entryOf, frameOf, loc } from "./rules";
-import { pieceName } from "./model";
+import { tx } from "./texts";
 
-export type EditTarget = { key: string; cat: string; name: string; apt: number; index: number | null; from: number | null; roomLabel: string };
+export type EditTarget = { key: string; cat: string; name: string; apt: number; index: number | null; from: number | null; roomType: string };
 type Shape = { closed: boolean; pts: Pt[] };
 export type Draft = { free: Pt[]; closed: boolean; walls: number[]; body: Pt[]; lines: Shape[] };
 type Tool = "select" | "free" | "wall" | "line" | "rect" | "body";
 /** `edge`: one side of the free area or of the body, moved across by its capsule handle (2026-12-13). */
 type SelRef = { kind: "line"; i: number } | { kind: "body" } | { kind: "corner"; i: number } | { kind: "edge"; of: "free" | "body"; i: number } | null;
 
-const TOOLS: { t: Tool; label: string; key: string }[] = [
-  { t: "select", label: "Select", key: "V" }, { t: "free", label: "Free area", key: "A" }, { t: "wall", label: "Wall edge", key: "W" },
-  { t: "line", label: "Line", key: "L" }, { t: "rect", label: "Rectangle", key: "R" }, { t: "body", label: "Body", key: "B" },
+const TOOLS: { t: Tool; label: () => string; key: string }[] = [
+  { t: "select", label: () => tx().eSelect, key: "V" }, { t: "free", label: () => tx().eFree, key: "A" }, { t: "wall", label: () => tx().eWall, key: "W" },
+  { t: "line", label: () => tx().eLine, key: "L" }, { t: "rect", label: () => tx().eRect, key: "R" }, { t: "body", label: () => tx().eBody, key: "B" },
 ];
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
 const snap1 = (v: number) => Math.round(v * 100) / 100;   // 1 cm
 const rect = (a: Pt, b: Pt): Pt[] => [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]];
 const ext = (pts: Pt[]) => ({ u0: Math.min(...pts.map((p) => p[0])), u1: Math.max(...pts.map((p) => p[0])), t0: Math.min(...pts.map((p) => p[1])), t1: Math.max(...pts.map((p) => p[1])) });
-const fmt = (v: number) => v.toFixed(2);
+const fmt = (v: number) => num(v, 2);
 const segDist = (p: Pt, a: Pt, b: Pt) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy || 1, k = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)); return Math.hypot(p[0] - a[0] - k * dx, p[1] - a[1] - k * dy); };
 const inPoly = (p: Pt, poly: Pt[]) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1] || 1e-12) + a[0]) c = !c; } return c; };
 const convex = (poly: Pt[]) => { let s = 0; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], c = poly[(i + 2) % poly.length]; const z = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); if (Math.abs(z) < 1e-9) continue; if (!s) s = Math.sign(z); else if (Math.sign(z) !== s) return false; } return true; };
@@ -51,14 +51,14 @@ export function variantOf(d: Draft): Variant {
 }
 /** What must hold before the engine can use the draft; `ok` false blocks Save. */
 export function checksOf(d: Draft): { ok: boolean; items: { ok: boolean; warn?: boolean; text: string }[] } {
-  const items: { ok: boolean; warn?: boolean; text: string }[] = [];
-  items.push({ ok: d.closed && d.free.length >= 3, text: d.closed ? `The free area is closed (${d.free.length} corners)` : "Close the free area: click its first corner again" });
+  const items: { ok: boolean; warn?: boolean; text: string }[] = [], t = tx();
+  items.push({ ok: d.closed && d.free.length >= 3, text: d.closed ? t.ckClosed(d.free.length) : t.ckClose });
   const wl = d.closed ? wallLine(d) : null;
-  items.push({ ok: !!wl, text: wl ? (wl.length === 3 ? "Two wall edges meeting: a corner piece" : `One wall edge, ${fmt(Math.hypot(wl[1][0] - wl[0][0], wl[1][1] - wl[0][1]))} m`) : d.walls.length > 2 ? "At most two wall edges, and they must meet" : d.walls.length === 2 ? "The two wall edges must meet at a corner" : "Set a wall edge: Wall edge, then click an edge of the free area" });
+  items.push({ ok: !!wl, text: wl ? (wl.length === 3 ? t.ckCorner : t.ckOneWall(Math.hypot(wl[1][0] - wl[0][0], wl[1][1] - wl[0][1]))) : d.walls.length > 2 ? t.ckMostTwo : d.walls.length === 2 ? t.ckMeet : t.ckSetWall });
   const bodyIn = d.closed && d.body.length >= 3 && d.body.every((p) => inPoly([p[0] + Math.sign(ext(d.body).u0 + ext(d.body).u1 - 2 * p[0]) * 0.005, p[1] + Math.sign(ext(d.body).t0 + ext(d.body).t1 - 2 * p[1]) * 0.005], d.free));
-  items.push({ ok: bodyIn, text: bodyIn ? "The body stands inside the free area" : "Draw the body inside the free area (Body)" });
-  if (wl && bodyIn) { const touch = d.body.some((p) => wl.some((a, i) => i < wl.length - 1 && segDist(p, a, wl[i + 1]) < 0.011)); items.push({ ok: touch, warn: !touch, text: touch ? "The body stands on the wall" : "The body does not touch the wall edge: the piece will stand off the wall" }); }
-  if (d.closed && !convex(d.free)) items.push({ ok: true, warn: true, text: "The free area has an inner corner; the engine's inside test is made for convex outlines, check the result on the plan" });
+  items.push({ ok: bodyIn, text: bodyIn ? t.ckBodyIn : t.ckDrawBody });
+  if (wl && bodyIn) { const touch = d.body.some((p) => wl.some((a, i) => i < wl.length - 1 && segDist(p, a, wl[i + 1]) < 0.011)); items.push({ ok: touch, warn: !touch, text: touch ? t.ckOnWall : t.ckOffWall }); }
+  if (d.closed && !convex(d.free)) items.push({ ok: true, warn: true, text: t.ckConvex });
   return { ok: items.every((x) => x.ok || x.warn), items };
 }
 
@@ -224,12 +224,12 @@ export function VariantBoard({ d, setD, tool, setTool, sel, setSel }: { d: Draft
       </svg>}>
         {() => null}
       </ZoomCanvas>
-      <div className="fu-ed-hint">{tool === "free" ? (draw ? "Click the next corner · click the first corner to close · Esc cancels" : "Click the first corner of the free area")
-        : tool === "wall" ? "Click an edge of the free area to make it the wall, again to clear it · two edges that meet make a corner piece"
-        : tool === "line" ? (draw ? "Click the next point · double-click or Enter to finish · Esc cancels" : "Click to start a line")
-        : tool === "rect" ? "Drag a rectangle" : tool === "body" ? "Drag the body: the piece itself, on the wall"
-        : "Click a shape · drag to move · drag a point to reshape · click a side, drag its handle to move it · double-click an edge of the free area for a corner · arrows move 1 cm · drag the empty canvas to pan · F fits"}
-        {hover ? <span className="fu-ed-xy">{fmt(hover[0])}, {fmt(hover[1])}</span> : null}</div>
+      <div className="fu-ed-hint">{tool === "free" ? (draw ? tx().ehFreeNext : tx().ehFreeFirst)
+        : tool === "wall" ? tx().ehWall
+        : tool === "line" ? (draw ? tx().ehLineNext : tx().ehLineFirst)
+        : tool === "rect" ? tx().ehRect : tool === "body" ? tx().ehBody
+        : tx().ehSelect}
+        {hover ? <span className="fu-ed-xy">{tx().chipXY(fmt(hover[0]), fmt(hover[1])).replace(/ m$/, "")}</span> : null}</div>
     </div>
   );
 }
@@ -253,17 +253,17 @@ export type EditorState = ReturnType<typeof useVariantEditor>;
 
 export function EditorStage({ target, ed, onCancel, onSave }: { target: EditTarget; ed: EditorState; onCancel: () => void; onSave: (asNew: boolean) => void }) {
   if (!ed.d) return null;
-  const ch = checksOf(ed.d);
-  const title = target.index != null ? `Editing ${pieceName(target.name).toLowerCase()}, variant ${target.index + 1}` : `New ${pieceName(target.name).toLowerCase()} variant`;
+  const ch = checksOf(ed.d), t = tx();
+  const title = target.index != null ? t.edTitleEdit(target.name, target.index + 1) : t.edTitleNew(target.name);
   return (
     <div className="fu-ed">
-      <div className="fu-ed-bar"><Icon name="edit" /><span className="fu-ed-title" title={`${title} · ${target.roomLabel.toLowerCase()} · ${target.apt === 4 ? "4+" : target.apt}-room library`}><b>{title}</b> <span className="fu-muted">· {target.roomLabel.toLowerCase()} · {target.apt === 4 ? "4+" : target.apt}-room</span></span>
-        <button className="st-btn st-btn--ghost st-btn--sm" onClick={ed.undo} disabled={!ed.canUndo} title="Undo the last change in the editor" aria-label="Undo"><Icon name="undo" /></button>
-        <button className="st-btn st-btn--ghost st-btn--sm" onClick={onCancel}>Cancel</button>
-        {target.index != null ? <button className="st-btn st-btn--secondary st-btn--sm" disabled={!ch.ok} onClick={() => onSave(true)}>Save as new variant</button> : null}
-        <button className="st-btn st-btn--primary st-btn--sm" disabled={!ch.ok} onClick={() => onSave(target.index == null)}>{target.index != null ? `Save as variant ${target.index + 1}` : "Save as new variant"}</button>
+      <div className="fu-ed-bar"><Icon name="edit" /><span className="fu-ed-title" title={`${title} · ${t.edWhereLib(target.roomType, target.apt)}`}><b>{title}</b> <span className="fu-muted">· {t.edWhere(target.roomType, target.apt)}</span></span>
+        <button className="st-btn st-btn--ghost st-btn--sm" onClick={ed.undo} disabled={!ed.canUndo} title={t.edUndoTip} aria-label={t.undo}><Icon name="undo" /></button>
+        <button className="st-btn st-btn--ghost st-btn--sm" onClick={onCancel}>{t.cancel}</button>
+        {target.index != null ? <button className="st-btn st-btn--secondary st-btn--sm" disabled={!ch.ok} onClick={() => onSave(true)}>{t.saveNew}</button> : null}
+        <button className="st-btn st-btn--primary st-btn--sm" disabled={!ch.ok} onClick={() => onSave(target.index == null)}>{target.index != null ? t.saveAs(target.index + 1) : t.saveNew}</button>
       </div>
-      <div className="st-pill st-pill--round fu-ed-tools">{TOOLS.map((x) => <button key={x.t} aria-pressed={ed.tool === x.t} onClick={() => ed.setTool(x.t)} title={`${x.label} (${x.key})`}>{x.label}</button>)}</div>
+      <div className="st-pill st-pill--round fu-ed-tools">{TOOLS.map((x) => <button key={x.t} aria-pressed={ed.tool === x.t} onClick={() => ed.setTool(x.t)} title={`${x.label()} (${x.key})`}>{x.label()}</button>)}</div>
       <VariantBoard d={ed.d} setD={ed.setD} tool={ed.tool} setTool={ed.setTool} sel={ed.sel} setSel={ed.setSel} />
     </div>
   );
@@ -282,29 +282,30 @@ export function EditorInspector({ ed }: { ed: EditorState }) {
   const d = ed.d; if (!d) return null;
   const ch = checksOf(d), fe = d.free.length ? ext(d.free) : null, be = d.body.length ? ext(d.body) : null, wl = d.closed ? wallLine(d) : null;
   const s = ed.sel, sp = s?.kind === "line" ? d.lines[s.i]?.pts : null, se = sp ? ext(sp) : null;
-  const wd = (e: { u0: number; u1: number; t0: number; t1: number } | null) => (e ? `${(e.u1 - e.u0).toFixed(2)} × ${(e.t1 - e.t0).toFixed(2)} m` : "none");
+  const t = tx();
+  const wd = (e: { u0: number; u1: number; t0: number; t1: number } | null) => (e ? t.dims(e.u1 - e.u0, e.t1 - e.t0) : t.none);
   const open = ch.items.filter((x) => !x.ok || x.warn).length;
   // sections that fold with a summary (one panel behaviour, 2026-12-15)
   return (
     <div className="fu-ins">
-      <Section title="Free area" look="label" fold summary={wd(fe)}>
-        {fe ? <div className="fu-ins-row"><Num label="W" value={fe.u1 - fe.u0} onCommit={(v) => ed.setD({ ...d, free: resize(d.free, v, fe.t1 - fe.t0) }, true)} /><Num label="D" value={fe.t1 - fe.t0} onCommit={(v) => ed.setD({ ...d, free: resize(d.free, fe.u1 - fe.u0, v) }, true)} /><span className="fu-muted fu-small">{d.free.length} corners</span></div> : null}
-        <p className="fu-muted fu-small">The space the piece needs clear around it. Any outline: draw it with Free area, or drag its corners.</p></Section>
-      <Section title="Against a wall" look="label" fold summary={wl?.length === 2 ? "one wall" : wl?.length === 3 ? "corner" : "not set"}>
-        <div className="fu-ins-row"><Tag title="One wall edge makes a piece against one wall, two edges that meet a corner piece">{wl?.length === 2 ? "One wall" : wl?.length === 3 ? "Corner" : "No wall edge yet"}</Tag></div>
-        <p className="fu-muted fu-small">With Wall edge, click the edge of the free area that stands on the wall; two edges that meet make a corner piece. Whether a piece may stand free (the dining table) is set in the engine per piece, not here.</p></Section>
-      <Section title="Body" look="label" fold summary={wd(be)}>
-        {be ? <div className="fu-ins-row"><Num label="W" value={be.u1 - be.u0} onCommit={(v) => ed.setD({ ...d, body: resize(d.body, v, be.t1 - be.t0) }, true)} /><Num label="D" value={be.t1 - be.t0} onCommit={(v) => ed.setD({ ...d, body: resize(d.body, be.u1 - be.u0, v) }, true)} /></div> : null}
-        <p className="fu-muted fu-small">The piece itself: it sets how deep the piece stands from the wall, and no other piece may stand on it.</p></Section>
-      <Section title="Lines" look="label" fold summary={`${d.lines.length} shape${d.lines.length === 1 ? "" : "s"}`}>
-        <div className="fu-ins-row"><span className="fu-small">{d.lines.length} shape{d.lines.length === 1 ? "" : "s"}</span>{se ? <span className="fu-small fu-sel">1 selected</span> : null}</div>
-        {se && s?.kind === "line" ? <div className="fu-ins-row"><Num label="W" value={se.u1 - se.u0} onCommit={(v) => ed.setD({ ...d, lines: d.lines.map((l, i) => (i === s.i ? { ...l, pts: resize(l.pts, v, se.t1 - se.t0) } : l)) }, true)} /><Num label="D" value={se.t1 - se.t0} onCommit={(v) => ed.setD({ ...d, lines: d.lines.map((l, i) => (i === s.i ? { ...l, pts: resize(l.pts, se.u1 - se.u0, v) } : l)) }, true)} />
-          <IconButton icon="duplicate" label="Duplicate" onClick={() => { ed.setD({ ...d, lines: [...d.lines, { ...d.lines[s.i], pts: d.lines[s.i].pts.map((p) => [r4(p[0] + 0.1), r4(p[1] + 0.1)] as Pt) }] }, true); ed.setSel({ kind: "line", i: d.lines.length }); }} />
-          <IconButton icon="bin" label="Delete" tone="danger" onClick={() => { ed.setD({ ...d, lines: d.lines.filter((_, i) => i !== s.i) }, true); ed.setSel(null); }} /></div> : null}
-        <p className="fu-muted fu-small">Drawing only: they show the piece on the plan; the engine does not check them.</p></Section>
-      <Section title="Check" look="label" fold summary={open ? `${open} to look at` : "all fine"}>
+      <Section title={t.eFree} look="label" fold summary={wd(fe)}>
+        {fe ? <div className="fu-ins-row"><Num label={t.W} value={fe.u1 - fe.u0} onCommit={(v) => ed.setD({ ...d, free: resize(d.free, v, fe.t1 - fe.t0) }, true)} /><Num label={t.D} value={fe.t1 - fe.t0} onCommit={(v) => ed.setD({ ...d, free: resize(d.free, fe.u1 - fe.u0, v) }, true)} /><span className="fu-muted fu-small">{t.nCorners(d.free.length)}</span></div> : null}
+        <p className="fu-muted fu-small">{t.iFreeNote}</p></Section>
+      <Section title={t.iAgainst} look="label" fold summary={wl?.length === 2 ? t.iOneWall : wl?.length === 3 ? t.iCorner : t.iNotSet}>
+        <div className="fu-ins-row"><Tag title={t.iWallTip}>{wl?.length === 2 ? t.iOneWallTag : wl?.length === 3 ? t.iCornerTag : t.iNoWall}</Tag></div>
+        <p className="fu-muted fu-small">{t.iWallNote}</p></Section>
+      <Section title={t.iBody} look="label" fold summary={wd(be)}>
+        {be ? <div className="fu-ins-row"><Num label={t.W} value={be.u1 - be.u0} onCommit={(v) => ed.setD({ ...d, body: resize(d.body, v, be.t1 - be.t0) }, true)} /><Num label={t.D} value={be.t1 - be.t0} onCommit={(v) => ed.setD({ ...d, body: resize(d.body, be.u1 - be.u0, v) }, true)} /></div> : null}
+        <p className="fu-muted fu-small">{t.iBodyNote}</p></Section>
+      <Section title={t.iLines} look="label" fold summary={t.nShapes(d.lines.length)}>
+        <div className="fu-ins-row"><span className="fu-small">{t.nShapes(d.lines.length)}</span>{se ? <span className="fu-small fu-sel">{t.oneSelected}</span> : null}</div>
+        {se && s?.kind === "line" ? <div className="fu-ins-row"><Num label={t.W} value={se.u1 - se.u0} onCommit={(v) => ed.setD({ ...d, lines: d.lines.map((l, i) => (i === s.i ? { ...l, pts: resize(l.pts, v, se.t1 - se.t0) } : l)) }, true)} /><Num label={t.D} value={se.t1 - se.t0} onCommit={(v) => ed.setD({ ...d, lines: d.lines.map((l, i) => (i === s.i ? { ...l, pts: resize(l.pts, se.u1 - se.u0, v) } : l)) }, true)} />
+          <IconButton icon="duplicate" label={t.duplicate} onClick={() => { ed.setD({ ...d, lines: [...d.lines, { ...d.lines[s.i], pts: d.lines[s.i].pts.map((p) => [r4(p[0] + 0.1), r4(p[1] + 0.1)] as Pt) }] }, true); ed.setSel({ kind: "line", i: d.lines.length }); }} />
+          <IconButton icon="bin" label={t.del} tone="danger" onClick={() => { ed.setD({ ...d, lines: d.lines.filter((_, i) => i !== s.i) }, true); ed.setSel(null); }} /></div> : null}
+        <p className="fu-muted fu-small">{t.iLinesNote}</p></Section>
+      <Section title={t.iCheck} look="label" fold summary={open ? t.toLook(open) : t.allFine}>
         {ch.items.map((x, i) => <div key={i} className={"fu-chk" + (x.ok && !x.warn ? "" : x.warn ? " warn" : " bad")}><i>{x.ok && !x.warn ? "✓" : "!"}</i><span>{x.text}</span></div>)}
-        <p className="fu-muted fu-small">Save puts the variant into this session's rules and furnishes the plan again; the score panel then shows what changed. Start over drops it.</p></Section>
+        <p className="fu-muted fu-small">{t.iCheckNote}</p></Section>
     </div>
   );
 }

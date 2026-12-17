@@ -12,6 +12,7 @@ import * as THREE from "three";
 import type { LoadSeg, LoadStorey } from "../planLoad";
 import { LOAD_CELL_M, UTIL_OVER_HATCH } from "../planLoad";
 import type { Pt } from "../planGeom";
+import { getLang, say, useLang } from "../lang";
 import { LOOKS_3D, STOREYS_3D, SUPPORT_3D, buildCore, buildLevel, extent, levelY, linear, wallBox } from "./model";
 import type { Core3D, Level3D, Look3D, LookName, Tris } from "./model";
 
@@ -117,7 +118,8 @@ const SPREAD_S = 0.5;
 const TAG_ROOM = 100;
 
 /** The storeys in 3D, filling their box; the background stays the page's (a transparent canvas). */
-export function Storeys3D({ label = "The building's storeys in 3D, coloured by their load", className, style, ...p }: Storeys3DProps): ReactElement {
+export function Storeys3D({ label: label0, className, style, ...p }: Storeys3DProps): ReactElement {
+  const label = label0 ?? say("The building's storeys in 3D, coloured by their load", "Die Geschosse des Gebäudes in 3D, nach ihrer Ausnutzung eingefärbt", useLang());
   return (
     <div className={"st-storeys3d" + (className ? " " + className : "")} style={{ position: "relative", width: "100%", height: "100%", ...style }} role="img" aria-label={label}
       onPointerLeave={() => { p.onLevel?.(null); p.onHover?.(null); }}>
@@ -305,7 +307,7 @@ function segDist(p: Pt, a: Pt, b: Pt): number {
 }
 
 /** "Floor 1" up; the last level is "Roof" when nothing stands on it. */
-export const tagText = (k: number, storeys: LoadStorey[]) => (k === storeys.length - 1 && storeys.length > 1 && !storeys[k].walls.length ? "Roof" : `Floor ${k + 1}`);
+export const tagText = (k: number, storeys: LoadStorey[]) => (k === storeys.length - 1 && storeys.length > 1 && !storeys[k].walls.length ? say("Roof", "Dach") : `${getLang() === "de" ? "Geschoss" : "Floor"} ${k + 1}`);
 
 const onLevel_ = (l: Suggestion3D["level"], k: number, n: number) => (l === "all" ? k < n - 1 || n === 1 : Array.isArray(l) ? l.includes(k) : l === k);
 

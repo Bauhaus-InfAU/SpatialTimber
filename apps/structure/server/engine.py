@@ -307,9 +307,12 @@ class StructureEngine:
     WORDS = {"load": "Loading the structure model", "run": "Checking the walls of a building",
              "outlines": "Estimating the structure of {n} options", "predict": "Estimating the load of a building",
              "check": "Checking the walls drawn"}
+    WORDS_DE = {"load": "Das Tragwerksmodell wird geladen", "run": "Die Wände eines Gebäudes werden geprüft",
+                "outlines": "Das Tragwerk von {n} Varianten wird abgeschätzt", "predict": "Die Ausnutzung eines Gebäudes wird abgeschätzt",
+                "check": "Die gezeichneten Wände werden geprüft"}
 
     def activity(self) -> dict | None:
-        """For the launcher: what the model is doing, in public English; None when idle."""
+        """For the launcher: what the model is doing, in public English (text) and German (text_de); None when idle."""
         with self.cond:
             j = self.current
             waiting = len([q for q in self.queue if q.kind != "load"])
@@ -319,12 +322,14 @@ class StructureEngine:
             if j is not None:
                 n = len(j.payload) if j.kind == "outlines" and isinstance(j.payload, list) else 0
                 out["text"] = self.WORDS.get(j.kind, "Working").format(n=n)
+                out["text_de"] = self.WORDS_DE.get(j.kind, "In Arbeit").format(n=n)
                 p = j.progress
                 if p is not None and p.total:
                     out["progress"] = round(min(1.0, p.done / p.total), 3)
                 out["since"] = time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(j.started or time.time()))
             else:
                 out["text"] = f"{waiting} {'job' if waiting == 1 else 'jobs'} waiting"
+                out["text_de"] = f"{waiting} {'Auftrag wartet' if waiting == 1 else 'Aufträge warten'}"
             return out
 
     # ------------------------------------------------------------------ the three kinds of job

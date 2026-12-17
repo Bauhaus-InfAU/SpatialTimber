@@ -4,6 +4,18 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { MEASURE_RAMP, rampColour } from "./plan";
+import { num as fnum, texts, useTexts } from "./lang";
+
+const T = texts({
+  plot: [(n: number, k: number) => `Parallel coordinates of ${n}, ${k} in range`, (n: number, k: number) => `Parallele Koordinaten von ${n}, davon ${k} im Bereich`],
+  remove: [(a: string) => `Remove ${a}`, (a: string) => `${a} entfernen`],
+  add: ["Add a measure", "Kennwert hinzufügen"], allOn: ["All measures are on the plot", "Alle Kennwerte sind im Diagramm"],
+  of: [(i: number, n: number) => `${i} of ${n}`, (i: number, n: number) => `${i} von ${n}`],
+  prev: ["Previous", "Zurück"], next: ["Next", "Weiter"], zoomOut: ["Zoom out", "Verkleinern"], zoomIn: ["Zoom in", "Vergrößern"], fit: ["Fit", "Einpassen"],
+  scale: [(m: string) => `Scale: the bar is ${m} m`, (m: string) => `Maßstab: der Balken ist ${m} m`],
+  facade: ["facade", "Außenwand"], party: ["party or core wall", "Wohnungstrenn- oder Kernwand"], core: ["core", "Kern"], corridor: ["corridor", "Flur"],
+  entrance: ["entrance zone", "Eingangszone"], inner: ["inner wall", "Innenwand"],
+});
 import { Icon } from "./brand";
 import { ContextMenu } from "./menu";
 import type { IconName } from "./brand";
@@ -43,6 +55,7 @@ export function ParallelPlot<R>({ rows, axes, value, ranges, onRanges, colour, p
   picked?: R | null; onPick?: (row: R) => void; height?: number; width?: number; smooth?: boolean; label?: string; accent?: string; bins?: number;
   spare?: PlotAxis[]; onAxes?: (ids: string[]) => void; active?: string;
 }) {
+  const t = useTexts(T);
   // `onAxes` (the plot's measures chosen on the plot itself, dragged to
   // rearrange): pointing at an axis head shows × (remove) and a grip (drag the axis elsewhere); a dashed + slot at the
   // right end adds one of `spare` (while an axis is dragged a dashed ghost line marks its drop slot), the measures not on the plot. A range on a removed axis is let go. On touch a tap on
@@ -80,7 +93,7 @@ export function ParallelPlot<R>({ rows, axes, value, ranges, onRanges, colour, p
   };
   const ypos = (a: PlotAxis, v: number) => (a.categories ? y0 + ((v + 0.5) / a.categories.length) * (y1 - y0) : y1 - ((v - (a.lo ?? 0)) / ((a.hi ?? 1) - (a.lo ?? 0))) * (y1 - y0));
   const toVal = (a: PlotAxis, y: number) => (a.lo ?? 0) + ((y1 - Math.min(y1, Math.max(y0, y))) / (y1 - y0)) * ((a.hi ?? 1) - (a.lo ?? 0));
-  const fmt = (a: PlotAxis, v: number) => (a.fmt ? a.fmt(v) : String(+v.toFixed(2)));
+  const fmt = (a: PlotAxis, v: number) => (a.fmt ? a.fmt(v) : fnum(+v.toFixed(2), (String(+v.toFixed(2)).split(".")[1] ?? "").length));
   const pts = (r: R): (Pt | null)[] => axes.map((a, i) => { const v = num(a, value(r, a.id)); return v === null ? null : [xs[i], ypos(a, v)] as Pt; });
   const lineOf = (p: (Pt | null)[]) => {
     let d = "", prev: Pt | null = null;
@@ -150,7 +163,7 @@ export function ParallelPlot<R>({ rows, axes, value, ranges, onRanges, colour, p
   const set = (next: PlotRanges) => onRanges?.(next);
   return (
     <div ref={host} className="st-pcp">
-      <svg width={w} height={H} role="img" aria-label={label ?? `Parallel coordinates of ${rows.length}, ${paths.n} in range`}
+      <svg width={w} height={H} role="img" aria-label={label ?? t.plot(rows.length, paths.n)}
         style={{ cursor: axDrag || drag.current?.move ? "grabbing" : head !== null ? "grab" : hover ? CURSOR[hover.kind] : onPick ? "pointer" : "default" }}
         onPointerLeave={() => { if (!drag.current) setHover(null); if (!axDrag) setHead(null); }}
         onPointerDown={(e) => {
@@ -222,7 +235,7 @@ export function ParallelPlot<R>({ rows, axes, value, ranges, onRanges, colour, p
               {onAxes && (head === i || axDrag?.i === i) ? <g className="st-pcp-headctl">
                 <rect className="st-pcp-headbox" x={x - 54} y={2} width={108} height={TOP - 18} rx={8} />
                 {[0, 1, 2].map((q) => [0, 1].map((p) => <circle key={`${q}${p}`} className="st-pcp-grip" cx={x - 46 + p * 4} cy={18 + q * 4} r={1.2} />))}
-                <g className="st-pcp-x" role="button" aria-label={`Remove ${a.label}`}><circle cx={x + 47} cy={9} r={8} /><path d={`M${x + 44} 6L${x + 50} 12M${x + 50} 6L${x + 44} 12`} /></g>
+                <g className="st-pcp-x" role="button" aria-label={t.remove(a.label)}><circle cx={x + 47} cy={9} r={8} /><path d={`M${x + 44} 6L${x + 50} 12M${x + 50} 6L${x + 44} 12`} /></g>
               </g> : null}
               <text x={x} y={22} textAnchor="middle" className="st-pcp-name">{a.label}</text>
               {a.unit ? <text x={x} y={39} textAnchor="middle" className="st-pcp-unit">{a.unit}</text> : null}
@@ -264,13 +277,13 @@ export function ParallelPlot<R>({ rows, axes, value, ranges, onRanges, colour, p
         </> : null}
         {axDrag ? <line className="st-pcp-ghost" x1={xs[slotOf(axDrag.x)]} x2={xs[slotOf(axDrag.x)]} y1={4} y2={y1 + 6} /> : null}
         {onAxes ? <g className="st-pcp-add" data-open={adding ? "" : undefined}>
-          <title>Add a measure</title>
+          <title>{t.add}</title>
           <circle className="st-pcp-plus" cx={ADDX} cy={ADDY} r={8} />
           <path className="st-pcp-plus-x" d={`M${ADDX - 4} ${ADDY}H${ADDX + 4}M${ADDX} ${ADDY - 4}V${ADDY + 4}`} />
         </g> : null}
       </svg>
-      {adding && onAxes ? <ContextMenu x={adding.x} y={adding.y} title="Add a measure" look="list"
-        entries={(spare ?? []).length ? (spare ?? []).map((a) => ({ id: a.id, label: a.unit ? `${a.label} · ${a.unit}` : a.label })) : [{ id: "-none", label: "All measures are on the plot", disabled: true }]}
+      {adding && onAxes ? <ContextMenu x={adding.x} y={adding.y} title={t.add} look="list"
+        entries={(spare ?? []).length ? (spare ?? []).map((a) => ({ id: a.id, label: a.unit ? `${a.label} · ${a.unit}` : a.label })) : [{ id: "-none", label: t.allOn, disabled: true }]}
         onPick={(id) => { setAdding(null); onAxes([...axes.map((a) => a.id), id]); }} onClose={() => setAdding(null)} /> : null}
     </div>
   );
@@ -280,24 +293,26 @@ export function ParallelPlot<R>({ rows, axes, value, ranges, onRanges, colour, p
 
 /** The pager over a result shown on the canvas: its name, "n of N", previous and next. */
 export function PlanPager({ title, index, count, onPrev, onNext }: { title: ReactNode; index: number; count: number; onPrev?: () => void; onNext?: () => void }) {
+  const t = useTexts(T);
   return (
     <span className="st-pager">
       <b>{title}</b>
-      <span className="st-pager-n">{index + 1} of {count}</span>
-      <button type="button" aria-label="Previous" onClick={onPrev} disabled={!onPrev || index <= 0}>‹</button>
-      <button type="button" aria-label="Next" onClick={onNext} disabled={!onNext || index >= count - 1}>›</button>
+      <span className="st-pager-n">{t.of(index + 1, count)}</span>
+      <button type="button" aria-label={t.prev} onClick={onPrev} disabled={!onPrev || index <= 0}>‹</button>
+      <button type="button" aria-label={t.next} onClick={onNext} disabled={!onNext || index >= count - 1}>›</button>
     </span>
   );
 }
 
 /** Zoom on the canvas: out, the level or percentage shown (a plan level's name, "100 %"), in, Fit. */
 export function ZoomPill({ level, onOut, onIn, onFit }: { level: ReactNode; onOut?: () => void; onIn?: () => void; onFit?: () => void }) {
+  const t = useTexts(T);
   return (
     <span className="st-zoom">
-      <button type="button" aria-label="Zoom out" onClick={onOut}>−</button>
+      <button type="button" aria-label={t.zoomOut} onClick={onOut}>−</button>
       <span className="st-zoom-level">{level}</span>
-      <button type="button" aria-label="Zoom in" onClick={onIn}>+</button>
-      <button type="button" className="st-zoom-fit" onClick={onFit}>Fit</button>
+      <button type="button" aria-label={t.zoomIn} onClick={onIn}>+</button>
+      <button type="button" className="st-zoom-fit" onClick={onFit}>{t.fit}</button>
     </span>
   );
 }
@@ -306,16 +321,17 @@ export function ZoomPill({ level, onOut, onIn, onFit }: { level: ReactNode; onOu
  *  that is at least `min` px at `pxPerM`, ticked at its ends and middle, its first half filled, the length in mono beside
  *  it; in a pill like ZoomPill, to sit left of it (wrap both in `st-zoomrow`). */
 export function ScaleBar({ pxPerM, min = 48 }: { pxPerM: number; min?: number }) {
+  const t = useTexts(T);
   const steps = [0.5, 1, 2, 5, 10, 20, 50];
   const L = steps.find((m) => m * pxPerM >= min) ?? steps[steps.length - 1];
   const w = Math.round(L * pxPerM);
   return (
-    <span className="st-scale" role="img" aria-label={`Scale: the bar is ${L} m`}>
+    <span className="st-scale" role="img" aria-label={t.scale(fnum(L, L < 1 ? 1 : 0))}>
       <svg width={w + 2} height={10} aria-hidden="true">
         <path d={`M1 1V9H${w + 1}V1M${w / 2 + 1} 5V9`} />
         <rect x={1} y={6} width={w / 2} height={3} />
       </svg>
-      <span>{L} m</span>
+      <span>{fnum(L, L < 1 ? 1 : 0)} m</span>
     </span>
   );
 }
@@ -337,7 +353,7 @@ export function RampLegend({ label, lo, hi, steps = MEASURE_RAMP.length, wide = 
  *  entrance zone (clay). `kinds` picks and orders them; `labels` renames any (the archive: "outer wall", "inner wall"). */
 export type LegendKind = "facade" | "party" | "corridor" | "core" | "entrance" | "inner";
 export function KindLegend({ kinds = ["facade", "party", "corridor", "entrance"], labels }: { kinds?: LegendKind[]; labels?: Partial<Record<LegendKind, ReactNode>> }) {
-  const L: Record<LegendKind, string> = { facade: "facade", party: "party or core wall", core: "core", corridor: "corridor", entrance: "entrance zone", inner: "inner wall" };
+  const L: Record<LegendKind, string> = useTexts(T);
   return <span className="st-kind-legend">{kinds.map((k) => <span key={k}><i data-kind={k} />{labels?.[k] ?? L[k]}</span>)}</span>;
 }
 

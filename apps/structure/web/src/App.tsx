@@ -2,22 +2,23 @@
 // on the plans (left half), the effect at once in 3D (right half) and on the result panel; Ask the model: the gradient's
 // pick, one wall at a time or until a threshold. Every change is checked at once by the structure service.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AppShell, ContextMenu, Icon, Tip3D, UTIL_OVER_SWATCH, ZoomCanvas, useEngine, utilColour } from "@spatialtimber/ui";
+import { AppShell, ContextMenu, Icon, Tip3D, UTIL_OVER_SWATCH, ZoomCanvas, textsIn, useEngine, useLang, useTexts, utilColour } from "@spatialtimber/ui";
 import type { MeasureRange, Pt } from "@spatialtimber/ui";
 import { PRESETS, placeColumns, blockedWhy, buildingOf, floorDy, stackBounds, useBuildingSetup } from "@spatialtimber/ui/building";
 import type { Building, BuildingPart } from "@spatialtimber/ui/building";
 import { Storeys3D } from "@spatialtimber/ui/storeys3d";
 import type { Hover3D, Look3D, Suggestion3D } from "@spatialtimber/ui/storeys3d";
 import { check } from "./api";
-import type { CheckResult, Piece, Wall } from "./api";
-import { HOW } from "./how";
+import type { ApiError, CheckResult, Piece, Wall } from "./api";
+import { HOW, HOW_DE } from "./how";
 import { TOOL_LINKS } from "./links";
-import { LIMITS, addPiece, defaultWalls, canvasBox, coreBoxes, coresCanvas, cutOut, levelAt, loadStoreys, maxDefl, onlyShown, pc, pickAt, pickOnly, requestOf, sameWall, shownOf, tipOf, wallAt, wallFrom, wallLength, wallsInside } from "./model";
+import { LIMITS, addPiece, defaultWalls, canvasBox, coreBoxes, coresCanvas, cutOut, levelAt, loadStoreys, maxDefl, metres, onlyShown, pc, pickAt, pickOnly, pieceLabel, requestOf, sameWall, shownOf, tipOf, wallAt, wallFrom, wallLength, wallsInside } from "./model";
 import type { Measure, Pick, Shown } from "./model";
 import { AskPanel, LeftPanel, ResultPanel } from "./Panels";
 import type { AskMode, Step } from "./Panels";
 import { PlansLayer } from "./Plans";
 import type { Rec } from "./Plans";
+import { T } from "./texts";
 
 // About, "This tool": the people behind the model. People are named here only.
 
@@ -33,6 +34,7 @@ const withSupports = (n: Building): Building => (n.preset !== "own" && !n.column
 const stopped = (e: unknown) => (e as Error)?.name === "AbortError";
 
 export function App() {
+  const t = useTexts(T), lang = useLang();
   // ---- the building and the walls ----
   const [b, setB] = useState<Building>(() => withSupports(buildingOf(START)));
   const [floors, setFloors] = useState(Math.min(LIMITS.maxFloors, START.floors));
@@ -73,14 +75,16 @@ export function App() {
   const [beforeSame, setBeforeSame] = useState(false);   // was "before" the same building (only its walls changed)?
   const [empty, setEmpty] = useState<CheckResult | null>(null);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // a failed answer: the service's error code ("network" when it did not answer) and its English message
+  const [error, setError] = useState<{ code: string; msg: string } | null>(null);
+  const errOf = (e: unknown) => ({ code: (e as ApiError).code ?? "network", msg: (e as Error).message });
   const req = useMemo(() => requestOf(b, floors, facade), [b, floors, facade]);
   const reqKey = JSON.stringify(req), wallsKey = JSON.stringify(walls);
   const shown = useRef<{ key: string; res: CheckResult } | null>(null);
   useEffect(() => {
     if (blocked) return;
     const ac = new AbortController();
-    const t = window.setTimeout(() => { check(req, [], undefined, ac.signal).then(setEmpty).catch((e) => { if (!stopped(e)) setError((e as Error).message); }); }, 120);
+    const t = window.setTimeout(() => { check(req, [], undefined, ac.signal).then(setEmpty).catch((e) => { if (!stopped(e)) setError(errOf(e)); }); }, 120);
     return () => { window.clearTimeout(t); ac.abort(); };
   }, [reqKey, blocked]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -94,7 +98,7 @@ export function App() {
         if (shown.current && shown.current.key !== key) { setBefore(shown.current.res); setBeforeSame(shown.current.key.startsWith(reqKey + "|")); }
         shown.current = { key, res: r };
         setRes(r); setError(null); setRecN(0); setPending(false);
-      } catch (e) { if (!stopped(e)) { setError(`The structure service did not answer: ${(e as Error).message}`); setPending(false); } }
+      } catch (e) { if (!stopped(e)) { setError(errOf(e)); setPending(false); } }
     }, 60);
     return () => { window.clearTimeout(t); ac.abort(); };
   }, [reqKey, wallsKey, tab, blocked]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -103,6 +107,7 @@ export function App() {
   const d0 = empty ? maxDefl(empty) : res ? maxDefl(res) : 1;
   const dRef = empty?.measures.max_disp_mm || res?.measures.max_disp_mm || 1;
   const live = res && !blocked ? res : null;
+  const errText = error ? t.errService(error.code, error.msg) : null;
   const storeys = useMemo(() => (live ? loadStoreys(live, measure, d0, cores) : null), [live, measure, d0, cores]);
   const onMeasure = (m: Measure) => { setMeasure(m); setRange(null); };
   // the plans and the 3D colour one side, slabs or walls, the other plain; the panel counts both
@@ -117,37 +122,41 @@ export function App() {
   const [threshold, setThreshold] = useState(1);
   const [recN, setRecN] = useState(0);
   const [history, setHistory] = useState<Step[]>([]);
-  const [status, setStatus] = useState<string | null>(null);
+  // the run's status line, kept as words to say (so a switch of the language says it again in the other)
+  const [status, setStatus] = useState<{ say: () => string } | null>(null);
+  const say = (f: () => string) => setStatus({ say: f });
   const [auto, setAuto] = useState(false);
   const autoId = useRef(0);
   const recs: Piece[] = live?.suggest?.[askMode] ?? [];
   const recPiece = tab === "ask" && recs.length ? recs[recN % recs.length] : null;
-  const rec: Rec | null = recPiece ? { piece: recPiece, kind: askMode, label: `${askMode === "add" ? "Add" : "Out"} · ${pc(recPiece.measures.p99_util)}` } : null;
+  const rec: Rec | null = recPiece ? { piece: recPiece, kind: askMode, label: pieceLabel(recPiece, askMode) } : null;
   const apply = (ws: Wall[], p: Piece) => (askMode === "add" ? addPiece(ws, p) : cutOut(ws, p));
   const applyRec = () => {
     if (!recPiece) return;
     setWalls((ws) => apply(ws, recPiece)); setHistory((h) => [...h, { p: recPiece, after: recPiece.measures.p99_util }]); setStatus(null);
   };
   const runAuto = async () => {
-    const id = ++autoId.current, what = askMode === "add" ? "Adding" : "Taking out";
+    const id = ++autoId.current, adding = askMode === "add", th = threshold;
+    const tt = () => textsIn(T);
     let ws = walls, cur = live?.suggest ? live : null, n = 0;
-    setAuto(true); setStatus(`${what}…`);
+    setAuto(true); say(() => (adding ? tt().adding : tt().removing));
     try {
       while (autoId.current === id && n < 40) {
         if (!cur?.suggest) cur = await check(req, ws, SUGGEST);
         if (autoId.current !== id) return;
-        const u = cur.measures.p99_util, p = cur.suggest![askMode][0];
-        if (askMode === "add" && u <= threshold) { setStatus(n ? `Under ${pc(threshold)} after ${n} walls: stopped.` : `Already under ${pc(threshold)}.`); break; }
-        if (!p) { setStatus(askMode === "add" ? "No wall left to add: stopped." : "No drawn wall left to take out: stopped."); break; }
-        if (askMode === "remove" && p.measures.p99_util > threshold) { setStatus(n ? `The next would go over ${pc(threshold)}: stopped after ${n}.` : `Taking out the next would go over ${pc(threshold)}.`); break; }
+        const u = cur.measures.p99_util, p = cur.suggest![askMode][0], k = n;
+        if (adding && u <= th) { say(() => (k ? tt().underAfter(pc(th), k) : tt().alreadyUnder(pc(th)))); break; }
+        if (!p) { say(() => (adding ? tt().noneToAdd : tt().noneToRemove)); break; }
+        if (!adding && p.measures.p99_util > th) { say(() => (k ? tt().nextOverAfter(pc(th), k) : tt().nextOver(pc(th)))); break; }
         ws = apply(ws, p); n++;
-        setWalls(ws); setHistory((h) => [...h, { p, after: p.measures.p99_util }]); setStatus(`${what}… round ${n}`);
+        const r = n;
+        setWalls(ws); setHistory((h) => [...h, { p, after: p.measures.p99_util }]); say(() => (adding ? tt().addingRound(r) : tt().removingRound(r)));
         cur = null;
       }
-    } catch (e) { setStatus(`Stopped: ${(e as Error).message}`); }
+    } catch (e) { const code = (e as ApiError).code ?? "network", msg = (e as Error).message; say(() => tt().stoppedWith(code, msg)); }
     finally { if (autoId.current === id) setAuto(false); }
   };
-  const stopAuto = () => { autoId.current++; setAuto(false); setStatus("Stopped."); };
+  const stopAuto = () => { autoId.current++; setAuto(false); say(() => textsIn(T).stopped); };
   // a new building (outline, cores, supports, floors) starts the Ask story afresh: its history belongs to the old one
   useEffect(() => { autoId.current++; setAuto(false); setHistory([]); setStatus(null); setRecN(0); }, [b, floors]);
 
@@ -171,7 +180,7 @@ export function App() {
       const d = drag.current;
       if (d) {
         const p = onLevelPoint(c, d.level), w = wallFrom(d.level, d.from, p);
-        if (w && Math.hypot(p[0] - d.from[0], p[1] - d.from[1]) > 0.3) { d.moved = true; setDrawing({ wall: w, label: `${wallLength(w).toFixed(2)} m` }); }
+        if (w && Math.hypot(p[0] - d.from[0], p[1] - d.from[1]) > 0.3) { d.moved = true; setDrawing({ wall: w, label: metres(wallLength(w)) }); }
         else if (d.moved) setDrawing(null);
         return;
       }
@@ -239,9 +248,9 @@ export function App() {
   const field = tab === "ask" && live?.suggest ? { rows: live.suggest.field, mode: askMode } : null;
   const switchTab = (t: "check" | "ask") => { stopAuto(); setStatus(null); setTab(t); };
   const tabs = (
-    <div className="st-seg" role="tablist" aria-label="Scenario">
-      <button type="button" role="tab" aria-selected={tab === "check"} className={tab === "check" ? "active" : ""} onClick={() => switchTab("check")}>Draw and check</button>
-      <button type="button" role="tab" aria-selected={tab === "ask"} className={tab === "ask" ? "active" : ""} onClick={() => switchTab("ask")}>Ask the model</button>
+    <div className="st-seg" role="tablist" aria-label={t.scenario}>
+      <button type="button" role="tab" aria-selected={tab === "check"} className={tab === "check" ? "active" : ""} onClick={() => switchTab("check")}>{t.tabCheck}</button>
+      <button type="button" role="tab" aria-selected={tab === "ask"} className={tab === "ask" ? "active" : ""} onClick={() => switchTab("ask")}>{t.tabAsk}</button>
     </div>
   );
   const { state } = useEngine(pending);
@@ -252,52 +261,52 @@ export function App() {
     <div className="sc-3dbox">
       <div className="sc-3dbox-head">
         <b>3D</b>
-        <div className="sc-3dbox-show" role="group" aria-label="Coloured in 2D and 3D: each on or off; off is see-through">
+        <div className="sc-3dbox-show" role="group" aria-label={t.show3d}>
           {(["slabs", "walls"] as const).map((side) => {
-            const why = measure === "defl" ? (side === "walls" ? "Deflection is a slab value: pick Utilisation to see the walls" : "Deflection is a slab value") : colourOn[side] && !colourOn[side === "slabs" ? "walls" : "slabs"] ? "One of the two stays on" : undefined;
+            const why = measure === "defl" ? (side === "walls" ? t.whyDeflWalls : t.whyDeflSlabs) : colourOn[side] && !colourOn[side === "slabs" ? "walls" : "slabs"] ? t.oneStays : undefined;
             return (
               <label key={side} className="st-toggle" title={why}>
-                <span>{side === "slabs" ? "Slabs" : "Walls"}</span>
+                <span>{side === "slabs" ? t.slabs : t.walls}</span>
                 <input type="checkbox" checked={colourOn[side]} disabled={measure === "defl"} onChange={() => toggle(side)} /><span className="track" />
               </label>
             );
           })}
         </div>
         <div className="st-seg sc-3dbox-seg" role="tablist" aria-label="3D">
-          <button type="button" role="tab" aria-selected={mode3d === "compact"} className={mode3d === "compact" ? "active" : ""} onClick={() => setMode3d("compact")}>Compact</button>
-          <button type="button" role="tab" aria-selected={mode3d === "exploded"} className={mode3d === "exploded" ? "active" : ""} onClick={() => setMode3d("exploded")}>Exploded</button>
+          <button type="button" role="tab" aria-selected={mode3d === "compact"} className={mode3d === "compact" ? "active" : ""} onClick={() => setMode3d("compact")}>{t.compact}</button>
+          <button type="button" role="tab" aria-selected={mode3d === "exploded"} className={mode3d === "exploded" ? "active" : ""} onClick={() => setMode3d("exploded")}>{t.exploded}</button>
         </div>
       </div>
       <div className="sc-3dbox-body" ref={box3}>
         {live && storeys && !setupMode ? (
           <Storeys3D key={fit3} storeys={drawn ?? storeys} outline={o} supports={live.supports} storeyH={3} mode={mode3d} focus={shownFocus} look={look} onHover={onHover3}
             suggestions={suggestions} cores={coresCanvas(b)} selected={menu ? [[menu.wall.a, menu.wall.b]] : []} range={range}
-            onLevel={setFocus3} label="The building in 3D, coloured by the measure shown" />
-        ) : <div className="sc-3d-empty">{blocked ?? (setupMode ? "The 3D follows once the building is set: close the building's section." : "Asking the model…")}</div>}
+            onLevel={setFocus3} tags={(k) => (k >= floors ? t.roof : t.floorN(k + 1))} label={t.label3d} />
+        ) : <div className="sc-3d-empty">{blocked ?? (setupMode ? t.setBuilding3d : t.asking)}</div>}
         {tipEl("3d")}
-        <div className="sc-3dbox-foot"><span>drag to turn · wheel to zoom</span><button type="button" className="st-btn st-btn--panel st-btn--sm sc-3dbox-fit" onClick={() => setFit3((k) => k + 1)}><Icon name="fit" />Fit</button></div>
+        <div className="sc-3dbox-foot"><span>{t.turnZoom}</span><button type="button" className="st-btn st-btn--panel st-btn--sm sc-3dbox-fit" onClick={() => setFit3((k) => k + 1)}><Icon name="fit" />{t.fit}</button></div>
       </div>
     </div>
   );
   const panel = tab === "check"
-    ? <ResultPanel res={live} before={before} beforeSame={beforeSame} storeys={storeys ?? []} d0={d0} dRef={dRef} measure={measure} onMeasure={onMeasure} range={range} onRange={setRange} pick={pick} error={blocked ?? error} />
+    ? <ResultPanel res={live} before={before} beforeSame={beforeSame} storeys={storeys ?? []} d0={d0} dRef={dRef} measure={measure} onMeasure={onMeasure} range={range} onRange={setRange} pick={pick} error={blocked ?? errText} />
     : <AskPanel res={live} mode={askMode} onMode={(m) => { setAskMode(m); setRecN(0); setHistory([]); setStatus(null); }}
-      threshold={threshold} onThreshold={setThreshold} onRun={() => void runAuto()} running={auto} onStop={stopAuto} rec={recPiece} recN={recN % Math.max(1, recs.length)} nRecs={recs.length} onApply={applyRec} onNextBest={() => setRecN((n) => n + 1)} history={history} status={status} error={blocked ?? error} dRef={dRef} />;
+      threshold={threshold} onThreshold={setThreshold} onRun={() => void runAuto()} running={auto} onStop={stopAuto} rec={recPiece} recN={recN % Math.max(1, recs.length)} nRecs={recs.length} onApply={applyRec} onNextBest={() => setRecN((n) => n + 1)} history={history} status={status?.say() ?? null} error={blocked ?? errText} dRef={dRef} />;
   const right = <>{view3d}{panel}</>;
 
   return (
-    <AppShell app="structure" engine={pending ? "busy" : state} links={TOOL_LINKS} how={HOW} headerRight={tabs}
-      onStartOver={startOver} startOverAsk={dirty ? "Back to the start building with its first walls. Your building and the walls you drew are cleared." : undefined}
-      leftTitle="Input" rightTitle="Result" leftWidth={340} rightWidth={480} left={left} right={right}>
+    <AppShell app="structure" engine={pending ? "busy" : state} links={TOOL_LINKS} how={lang === "de" ? HOW_DE : HOW} headerRight={tabs}
+      onStartOver={startOver} startOverAsk={dirty ? t.startOverAsk : undefined}
+      leftTitle={t.input} rightTitle={t.result} leftWidth={340} rightWidth={480} left={left} right={right}>
       <div className="sc-stage">
         <div className="sc-plans" {...setup.hostProps} ref={(el) => { setup.hostProps.ref.current = el; stage.current = el; }} onPointerLeave={() => { setFocus(null); setPick(null); setTipAt(null); }}>
-          <div className="sc-head" data-ui><b>Plans</b><span>{setupMode ? "set up the building on floor 1, as in the Apartment Mix" : "floor 1 on top · drag on a floor to draw a wall"}</span></div>
+          <div className="sc-head" data-ui><b>{t.plans}</b><span>{setupMode ? t.plansSetup : t.plansDraw}</span></div>
           <ZoomCanvas bounds={bounds} fitKey={`${fitKey}:${floors}:${tab}`} pad={56} legendReserve={0} minFit={3} cursor={outlining || !setupMode ? "crosshair" : undefined}
             onBackground={() => { setMenu(null); setup.onBackground(); }} onPointer={onPointer} onView={setup.onView}
             overlay={(view) => <>
               {setupMode ? setup.overlay(view, { w: stage.current?.clientWidth ?? 800, h: stage.current?.clientHeight ?? 800 }) : null}
-              {menu ? <div data-ui><ContextMenu look="list" x={menu.x} y={menu.y} title={`Inner wall · ${wallLength(menu.wall).toFixed(2)} m`} sub={`Floor ${menu.wall.storey + 1}${menuU != null ? ` · utilisation up to ${pc(menuU)}` : ""}`}
-                entries={[{ id: "out", label: "Take it out", icon: "bin" }, ...(floors > 1 ? [{ id: "out-all", label: "Take it out on every floor", icon: "bin" as const }, { id: "copy", label: "Copy it to every floor", icon: "duplicate" as const }] : [])]}
+              {menu ? <div data-ui><ContextMenu look="list" x={menu.x} y={menu.y} title={t.menuTitle(metres(wallLength(menu.wall)))} sub={t.menuSub(menu.wall.storey + 1, menuU != null ? pc(menuU) : null)}
+                entries={[{ id: "out", label: t.takeOut, icon: "bin" }, ...(floors > 1 ? [{ id: "out-all", label: t.takeOutAll, icon: "bin" as const }, { id: "copy", label: t.copyAll, icon: "duplicate" as const }] : [])]}
                 onPick={menuPick} onClose={() => setMenu(null)} /></div> : null}
               {tipEl("plans")}
             </>}>

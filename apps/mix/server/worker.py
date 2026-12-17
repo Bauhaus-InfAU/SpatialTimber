@@ -22,6 +22,18 @@ import urllib.request
 # the shared structure service (apps/structure, INTERFACE.md draft 1): the model loaded once on the GPU for every app
 STRUCTURE = os.environ.get("MIX_STRUCTURE_URL", "http://127.0.0.1:8775").rstrip("/")
 
+# the sentences this worker sends: English from text/en.json, unchanged, with the code and its raw values beside it
+# (the German is text/de.json, filled by the page)
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "text", "en.json"), encoding="utf-8") as _f:
+    EN = json.load(_f)
+
+
+def said(code: str, **params) -> dict:
+    text = EN[code]
+    for k, v in params.items():
+        text = text.replace("{" + k + "}", str(v))
+    return {"why": text, "code": code, "params": {k: str(v) for k, v in params.items()}}
+
 
 def with_structure(OS, res: dict, doc: dict) -> dict:
     """The structure service's values merged into `res` (mix_scores' answer), the total recomputed by stc's own total_of
@@ -33,7 +45,7 @@ def with_structure(OS, res: dict, doc: dict) -> dict:
             got = json.loads(r.read().decode("utf-8")).get("options") or {}
         why = None
     except Exception as e:  # noqa: BLE001  not running (refused), 501 not yet able, timeout
-        got, why = {}, f"the structure service did not answer ({getattr(e, 'code', None) or type(e).__name__})"
+        got, why = {}, said("no_answer", detail=getattr(e, "code", None) or type(e).__name__)
     total_of = getattr(OS, "total_of", None)
     for o in res.get("options", []):
         s = got.get(str(o["index"]))
@@ -43,7 +55,10 @@ def with_structure(OS, res: dict, doc: dict) -> dict:
                 f = o["furnishable"].get("share") if o["furnishable"].get("available") else None
                 o["total"] = total_of({"furnishable": f, "shape": (o.get("shape") or {}).get("value"), "structure": s.get("value")})
         else:
-            o["structure"] = {"state": "not available", "value": None, "why": why or (s or {}).get("why") or "no value for this option"}
+            # the words and, beside them, a code for the page's own language: this worker's (no_answer, no_value) or the
+            # structure service's (no_floors, failed; its English why kept as it came)
+            w = why or ({"why": s["why"], "code": s.get("why_code"), "params": {}} if (s or {}).get("why") else said("no_value"))
+            o["structure"] = {"state": "not available", "value": None, "why": w["why"], "why_code": w["code"], "why_params": w["params"]}
     rank = getattr(OS, "rank", None)
     if rank and res.get("options"):   # the order again with structure in it, by stc's own rule
         res["order"] = rank(res["options"])
@@ -63,14 +78,14 @@ def main() -> None:
     try:
         from stc.floorplan import option_scores as OS
     except Exception as e:  # noqa: BLE001  the module is not in stc yet, or stc is missing
-        out({"ready": False, "why": f"stc.floorplan.option_scores is not available ({type(e).__name__}: {e})"})
+        out({"ready": False, **said("no_module", detail=f"{type(e).__name__}: {e}")})
         OS = None
     else:
         try:
             OS.warm()
             out({"ready": True})
         except Exception as e:  # noqa: BLE001
-            out({"ready": False, "why": f"the archive lookup could not be built ({type(e).__name__}: {e})"})
+            out({"ready": False, **said("no_lookup", detail=f"{type(e).__name__}: {e}")})
             OS = None
     for line in sys.stdin:
         line = line.strip()

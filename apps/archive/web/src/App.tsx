@@ -1,12 +1,15 @@
 // Apartment Archive: two screens in the shared frame (AppShell), switched in the header: Explore (the archive as a
 // design explorer) and Match an outline (the archive's interiors on an outline the visitor draws).
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AppShell, Busy, useEngine } from "@spatialtimber/ui";
+import { AppShell, Busy, aptType, useEngine, useLang, useTexts } from "@spatialtimber/ui";
 import { api } from "./api";
 import type { Plan, Row } from "./api";
 import { ExploreLeft, ExploreRight, ExploreStage, LoadError, useExplore } from "./Explore";
 import { MatchLeft, MatchRight, MatchStage, useMatch } from "./Match";
+import type { PresetKind } from "./Match";
 import { ARCHIVE_HOW } from "./how";
+import { ARCHIVE_HOW_DE } from "./howDe";
+import { T } from "./texts";
 import { ARCHIVE_LINKS } from "./links";
 
 type Screen = "explore" | "match";
@@ -44,29 +47,30 @@ function Screens({ rows, error, load, startOver }: { rows: Row[] | null; error: 
   const presets = usePresets(all);
   const searching = m.job?.state === "running" || m.job?.state === "queued";
   const { state } = useEngine(searching);
+  const t = useTexts(T), lang = useLang();
 
   const switcher = (
-    <div className="st-seg st-ar-switch" role="tablist" aria-label="Screen">
-      <button role="tab" aria-selected={screen === "explore"} className={screen === "explore" ? "active" : ""} onClick={() => setScreen("explore")}>Explore</button>
-      <button role="tab" aria-selected={screen === "match"} className={screen === "match" ? "active" : ""} onClick={() => setScreen("match")}>Match an outline</button>
+    <div className="st-seg st-ar-switch" role="tablist" aria-label={t.screen}>
+      <button role="tab" aria-selected={screen === "explore"} className={screen === "explore" ? "active" : ""} onClick={() => setScreen("explore")}>{t.explore}</button>
+      <button role="tab" aria-selected={screen === "match"} className={screen === "match" ? "active" : ""} onClick={() => setScreen("match")}>{t.match}</button>
     </div>
   );
   const dirty = screen !== "explore" || x.dirty || m.dirty;
-  const shell = { app: "archive", engine: state, headerRight: switcher, links: ARCHIVE_LINKS, how: ARCHIVE_HOW, onStartOver: startOver,
-    startOverAsk: dirty ? "Back to the opening view. Your ranges, picks and drawn outline are cleared." : undefined } as const;
+  const shell = { app: "archive", engine: state, headerRight: switcher, links: ARCHIVE_LINKS, how: lang === "de" ? ARCHIVE_HOW_DE : ARCHIVE_HOW, onStartOver: startOver,
+    startOverAsk: dirty ? t.startOverAsk : undefined } as const;
 
   if (!rows) {
     return (
       <AppShell {...shell} grid={false}>
-        {error ? <LoadError error={error} retry={load} /> : <Busy title="Reading the archive" sub="1,762 measured interiors" />}
+        {error ? <LoadError error={error} retry={load} /> : <Busy title={t.reading} sub={t.readingSub} />}
       </AppShell>
     );
   }
   if (screen === "explore") {
     return (
       <AppShell {...shell} grid={false}
-        left2Title="The archive" left2Badge={String(x.inr.length)} left2Width={400} left2={<ExploreLeft x={x} />}
-        rightTitle="Selected interior" rightBadge={x.picked?.type} right={<ExploreRight rows={all} x={x} />}>
+        left2Title={t.archive} left2Badge={String(x.inr.length)} left2Width={400} left2={<ExploreLeft x={x} />}
+        rightTitle={t.selectedInterior} rightBadge={x.picked ? aptType(x.picked.type, lang) : undefined} right={<ExploreRight rows={all} x={x} />}>
         <ExploreStage rows={all} x={x} />
       </AppShell>
     );
@@ -74,8 +78,8 @@ function Screens({ rows, error, load, startOver }: { rows: Row[] | null; error: 
   // both screens keep the archive's plans in the same left panel
   return (
     <AppShell {...shell}
-      left2Title="The archive" left2Badge={String(m.found.length || (m.info?.same_type ?? 0))} left2Width={400} left2={<MatchLeft m={m} />}
-      rightTitle="Selected match" right={<MatchRight m={m} />}>
+      left2Title={t.archive} left2Badge={String(m.found.length || (m.info?.same_type ?? 0))} left2Width={400} left2={<MatchLeft m={m} />}
+      rightTitle={t.selectedMatch} right={<MatchRight m={m} />}>
       <MatchStage m={m} presets={presets} />
     </AppShell>
   );
@@ -94,7 +98,7 @@ function usePresets(rows: Row[]) {
     const box = (k: string) => { const p = pts(k), xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); return [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)]; };
     const notch = (k: string) => { const [w, h] = box(k); return 1 - area(k) / (w * h); };
     const used = new Set<string>();
-    const pick = (name: string, ok: (k: string, l: Row[]) => boolean) => {
+    const pick = (name: PresetKind, ok: (k: string, l: Row[]) => boolean) => {
       const e = all.find(([k, l]) => !used.has(k) && ok(k, l)); if (!e) return null;
       used.add(e[0]);
       const best = [...e[1]].sort((a, b) => (b.furn ?? 0) - (a.furn ?? 0))[0];
@@ -102,10 +106,10 @@ function usePresets(rows: Row[]) {
     };
     const rect = (k: string) => pts(k).length === 4;
     return [
-      pick("Rectangle", (k) => rect(k) && Math.abs(box(k)[0] - 11.25) < 0.01 && Math.abs(box(k)[1] - 7.5) < 0.01) ?? pick("Rectangle", rect),
-      pick("L-shape", (k) => pts(k).length === 6 && notch(k) >= 0.25),
-      pick("Step", (k) => (pts(k).length === 6 && notch(k) < 0.25) || pts(k).length === 8),
-      pick("From the studio", (_k, l) => l.some((r) => r.studio)),
+      pick("rect", (k) => rect(k) && Math.abs(box(k)[0] - 11.25) < 0.01 && Math.abs(box(k)[1] - 7.5) < 0.01) ?? pick("rect", rect),
+      pick("l", (k) => pts(k).length === 6 && notch(k) >= 0.25),
+      pick("step", (k) => (pts(k).length === 6 && notch(k) < 0.25) || pts(k).length === 8),
+      pick("studio", (_k, l) => l.some((r) => r.studio)),
     ].filter((t): t is NonNullable<typeof t> => t !== null);
   }, [rows]);
   const [plans, setPlans] = useState<Record<string, Plan>>({});

@@ -331,3 +331,64 @@ The source is `favicons.mjs` (`@spatialtimber/ui/favicons`: `FAVICON_PATHS`, `FA
 An app built with `appConfig(port)` gets its icon without a change: the config finds the app by its port and puts the icon into the page's head, in place of any icon link there. An app with its own Vite config adds `faviconPlugin("<app>")` from `@spatialtimber/ui/vite` to its plugins.
 The tab title is the app's public name, then " · SpatialTimber" (the launcher: "SpatialTimber"), as each index.html has it.
 No PNG or ICO fallback: current Chrome and Edge take the SVG.
+
+## Language: English and German (2026-12-17)
+
+The project lead asked for a DE/EN switch in every page and a German version of all of them. ui gives the mechanism, the switch, its own German and the glossary (`GLOSSARY.md`); the rules are APP_RULES 26 to 31.
+
+- The state: `useLang()` in a component, `getLang()` elsewhere, `onLang(f)` to follow switches outside React. It is a cookie `st-lang` on the host, so it carries across the ports of 127.0.0.1 with no code of the tool's; `?lang=de` in an address wins and is stored, then removed from the address. First visit: English (the project lead's decision). `<html lang>` follows.
+- Call `useLang()` once in the app's root component: the whole page then draws again on a switch, also the parts that read words from ui's exported lists (measures, menu actions).
+- The switch: `LangSwitch` (EN DE) sits in `AppHeader` beside light or dark. Every page that uses `AppShell` or `AppHeader` has it.
+- Links to another page of the ensemble: `withLang(url)` (the launcher's tiles; the header's Home already does).
+- Texts: one table per tool, English and German side by side:
+
+```tsx
+import { texts, useTexts, textsIn, missingGerman, plural, useNumbers } from "@spatialtimber/ui";
+
+// apps/<name>/web/src/texts.ts
+export const T = texts({
+  run: ["Furnish", "Möblieren"],
+  empty: ["No plan yet", "Noch kein Grundriss"],
+  rooms: [(n: number) => `${n} ${plural(n, "room", "rooms")}`, (n: number) => `${n} ${plural(n, "Raum", "Räume")}`],
+  none: [(room: string) => `Nothing fits in the ${room}`, (room: string) => `Kein Möbelstück passt in den Raum „${room}“`],
+  later: ["Not written yet in German", null],   // shows ⟨...⟩ in dev, English in a build, and fails the test below
+});
+
+// in a component
+const t = useTexts(T), { num, pct } = useNumbers();
+<RunButton label={t.run} estimate={`${num(area, 1)} m²`} />
+
+// outside React (a module-level table, a canvas label, a file name): the language now
+const label = textsIn(T).empty;
+
+// apps/<name>/web/tests/texts.test.ts
+assert.deepEqual(missingGerman(T), []);
+```
+
+- Numbers: `num(v, digits)` ("72,5"; thousands grouped from 10 000 on, "12.500"), `pct(share, digits)` ("42 %"), `when(date, "time" | "date" | "datetime")`; `useNumbers()` gives them bound to the language.
+- ui's exported lists that carry words (the measures, PLAN_ACTIONS and the other menu actions, OUTLINE_KINDS, UTIL_TICKS) read German while German is on (`withGerman`); a copy made with `{...x}` keeps the language of its moment.
+- Names: `roomName(type)` for a room type, `aptType("2r")` for an apartment type ("2r", in German "2 Zi."), `appLine(app)` for a tool's one line, `linkTitle(link)` with a `Link`'s optional `titleDe`.
+- How it works: write a second document in German and pass it while German is on: `how={useLang() === "de" ? HOW_DE : HOW}`.
+- ui's own words (header, About, How it works frame, panel strips, run button defaults, legends and states) are German already when the switch says so; a word of ui still in English in German is a ui bug: tell the design system session.
+
+### Templates of a server's sentences (the contract with stc, 2026-12-17)
+
+A server keeps each English sentence as it is (`text`) and sends beside it a `code` and its `params`, raw values never formatted. The sentences live with their server, one table per language (stc: `stc/text/en.json` and `de.json`), and the server hands them to its page. The page shows `serverText(msg, de, lang, names?)`: in English the `text` as sent, in German the template of `code` filled. A code without German shows the English, marked ⟨...⟩ in development. `missingCodes(en, de)` lists the gaps for a test.
+
+The syntax, and nothing more:
+
+- `{name}`: the value as sent. A string as it is, a number with as many digits as sent ("3,5"), a list joined ("A, B und C").
+- `{name:kind}` and `{name:kind:digits}`, where kind is one of:
+  - `num`: digits as sent unless given;
+  - `m`: 2 digits by default, "6,25 m";
+  - `m2`: 1 digit by default, "72,5 m²";
+  - `pct`: the value is a share 0..1, 0 digits by default, "42 %";
+  - `duration`: seconds, "2 min 30 s";
+  - `list`: "A, B und C";
+  - `room`: a room type by id, through `roomName`;
+  - `apt`: an apartment type, through `aptType`;
+  - any other kind is a name by id from the name tables handed in beside the sentences (`{c:criterion}` with `{ criterion: { daylight: "Belichtung" } }`); an id without a name shows the id.
+- `{name|one|other}`: the word for one or for many, chosen by the number in `name`: "{n} {n|Wand|Wände} überlastet".
+- A slot without a value stays as written.
+
+`tests/lang-golden.json` holds the examples; ui's test and stc's `say(code, params, lang)` must both give each `out`.

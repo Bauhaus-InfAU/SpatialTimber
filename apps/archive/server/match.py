@@ -19,32 +19,40 @@ SYM_T = {"id": 0, "mx": 1, "my": 2, "mxy": 3}
 
 
 class OutlineError(ValueError):
-    pass
+    """An outline the server cannot take: its English words as ever, and beside them a code of server/text/*.json and
+    its raw params, so the page can say it in German (ui rule 32)."""
+
+    def __init__(self, text: str, code: str | None = None, **params):
+        super().__init__(text)
+        self.code, self.params = code, params
+
+    def body(self) -> dict:
+        return {"error": str(self), **({"code": self.code, "params": self.params} if self.code else {})}
 
 
 def _snap(v: float) -> int:
     c = round(v / G)
     if abs(c * G - v) > 0.02:
-        raise OutlineError(f"the point {v:.3f} m is not on the 0.625 m grid")
+        raise OutlineError(f"the point {v:.3f} m is not on the 0.625 m grid", "outline.grid", v=round(v, 3))
     return c
 
 
 def cells_of(points: list) -> tuple[int, int, list[tuple[int, int]], list[tuple[int, int]]]:
     """(W, H, cells, the points in cells moved to the origin) of a closed axis-parallel outline."""
     if not isinstance(points, list) or len(points) < 4:
-        raise OutlineError("an outline needs at least four corners")
+        raise OutlineError("an outline needs at least four corners", "outline.corners")
     P = [(_snap(float(x)), _snap(float(y))) for x, y in points]
     for k in range(len(P)):
         a, b = P[k], P[(k + 1) % len(P)]
         if a[0] != b[0] and a[1] != b[1]:
-            raise OutlineError("every side of the outline runs along the grid (no slanted sides)")
+            raise OutlineError("every side of the outline runs along the grid (no slanted sides)", "outline.slanted")
         if a == b:
-            raise OutlineError("two corners lie on one point")
+            raise OutlineError("two corners lie on one point", "outline.same_point")
     x0, y0 = min(p[0] for p in P), min(p[1] for p in P)
     P = [(x - x0, y - y0) for x, y in P]
     W, H = max(p[0] for p in P), max(p[1] for p in P)
     if W > 48 or H > 48:
-        raise OutlineError("the outline is larger than 30 m")
+        raise OutlineError("the outline is larger than 30 m", "outline.too_large")
     cells = []
     for j in range(H):
         for i in range(W):
@@ -64,10 +72,10 @@ def brief_of(o: dict) -> dict:
     {seg, t0, t1} (metres along that side), type}."""
     W, H, cells, P = cells_of(o.get("points"))
     if not cells:
-        raise OutlineError("the outline encloses no cell")
+        raise OutlineError("the outline encloses no cell", "outline.no_cell")
     kinds = o.get("kinds") or []
     if len(kinds) != len(P):
-        raise OutlineError("one wall kind per side of the outline")
+        raise OutlineError("one wall kind per side of the outline", "outline.kinds")
     S = set(cells)
     rows = ["".join("." if (i, H - 1 - r) in S else "#" for i in range(W)) for r in range(H)]
     edges, ent = [], []
@@ -87,19 +95,19 @@ def brief_of(o: dict) -> dict:
     for k in range(len(P)):
         kind = kinds[k]
         if kind not in KINDS:
-            raise OutlineError(f"wall kind {kind!r}: one of {', '.join(KINDS)}")
+            raise OutlineError(f"wall kind {kind!r}: one of {', '.join(KINDS)}", "outline.kind", kind=str(kind), kinds=list(KINDS))
         s, ln, lo, hi = side_of(P[k], P[(k + 1) % len(P)])
         edges.append({"kind": kind, "side": s, "line": ln, "from": lo, "to": hi})
     e = o.get("entrance")
     if not e:
-        raise OutlineError("mark where the entrance may be (the entrance zone)")
+        raise OutlineError("mark where the entrance may be (the entrance zone)", "outline.no_entrance")
     k = int(e["seg"])
     a, b = P[k % len(P)], P[(k + 1) % len(P)]
     L = (abs(b[0] - a[0]) + abs(b[1] - a[1])) * G
     t0, t1 = sorted((max(0.0, float(e["t0"])), min(L, float(e["t1"]))))
     c0, c1 = round(t0 / G), round(t1 / G)
     if c1 - c0 < 2:
-        raise OutlineError("the entrance zone is at least 1.25 m long")
+        raise OutlineError("the entrance zone is at least 1.25 m long", "outline.entrance_short")
     d = (1 if b[0] > a[0] else -1 if b[0] < a[0] else 0, 1 if b[1] > a[1] else -1 if b[1] < a[1] else 0)
     pa = (a[0] + d[0] * c0, a[1] + d[1] * c0)
     pb = (a[0] + d[0] * c1, a[1] + d[1] * c1)
@@ -107,7 +115,7 @@ def brief_of(o: dict) -> dict:
     ent.append({"side": s, "line": ln, "from": lo, "to": hi})
     typ = o.get("type")
     if typ not in TYPES:
-        raise OutlineError(f"apartment type: one of {', '.join(TYPES)}")
+        raise OutlineError(f"apartment type: one of {', '.join(TYPES)}", "outline.type", types=list(TYPES))
     return {"format": "floorplan-designer-brief@1", "id": "visitor", "project": "Apartment Archive", "message": "",
             "grid_m": G, "outline": {"rows": rows}, "edges": edges, "entrance_wall": ent, "apartment_type": typ}
 
@@ -116,7 +124,8 @@ def target(brief: dict) -> dict:
     from stc.floorplan import reuse as RU
     t = RU.target_of(brief)
     if t.get("shape") is None:
-        raise OutlineError("; ".join(t.get("fit") or ["the engine cannot read this outline"]))
+        why = "; ".join(t.get("fit") or ["the engine cannot read this outline"])
+        raise OutlineError(why, "outline.engine", why=why)   # stc's words: English until stc's own codes come
     return t
 
 
@@ -169,8 +178,8 @@ class Stretched:
     today's tools stamp, furniture set and zone key; the plan rules' numbers from the master files' rule set, as the
     studio reads them. Listed are the matches the fast check finds certain on every plan rule a band can change (the
     furniture is judged by Search); each is built and placed on the outline at once (`stretch.stretch_model`,
-    `reuse.place_on`). After them, for the outline's own type, the engine's second pass (`stretch_local.second_pass`):
-    whole bands plus one block of cells added to or cut from one room, which reaches a step or a notch of the outline.
+    `reuse.place_on`). Both parts come from stc's one stretch call (`stretch_match.stretch_matches`, the studio's too):
+    after the whole-band rows the step and notch rows, whole bands plus one block of cells added to or cut from one room, which reaches a step or a notch of the outline.
     Those are never certain (pending on the furniture and the edited room): they are judged in full (`judge`: plan rules
     and furniture, `compliance.facts_of` and the master files' judge) before they are shown as valid, by Search for the
     list and by `Searches.fit` for the followed one. Loaded on a thread at start (about 1.5 s); not ready until then."""
@@ -230,10 +239,12 @@ class Stretched:
             traceback.print_exc()
 
     def matches(self, brief: dict, ty: str, local: bool = True) -> list | None:
-        """The certain matches of type `ty` on `brief`'s outline, best source score first, then (`local`) the second
-        pass's rows of the interiors not among them (each with `local`, never certain); None while not ready."""
+        """The certain matches of type `ty` on `brief`'s outline, best source score first, then (`local`) the step and
+        notch rows of the interiors not among them (each with `local`, never certain); None while not ready. With
+        `local` both parts come from stc's one call; without it only its first part (`stretch_index.match`), for the
+        other types' counts: the step and notch part costs 0.1 to 0.5 s per type on a new outline."""
         from stc.floorplan import stretch_index as SI
-        from stc.floorplan import stretch_local as SL
+        from stc.floorplan import stretch_match as SM
         with self.lock:
             ix, lim = self.ix, self.lim
         if ix is None:
@@ -245,23 +256,47 @@ class Stretched:
         with self.lock:
             got = self.kept.get(k)
         if got is None:
-            ms, _why = SI.match(ix, lim, tc, ty, lim["pool"])
+            # stc's one stretch call, the same as the studio's: whole-band rows, then the step and notch rows (`local`)
+            rows, _why = (SM.stretch_matches(ix, lim, dict(brief, apartment_type=ty), ty, lim["pool"], tc=tc) if local
+                          else SI.match(ix, lim, tc, ty, lim["pool"]))
             key = lambda m: (-(m.get("src_furn") or 0), m["iid"], m["t"])
-            got = sorted((m for m in ms if m["certainty"] == "certain"), key=key)
-            if local:
-                seen = {m["iid"] for m in got}
-                rows, _why = SL.second_pass(ix, lim, dict(brief, apartment_type=ty), ty, lim["pool"], tc=tc)
-                # one per interior: the edit that needs the fewest bands (pushing out the living room's part of a side
-                # reads as the living room grown, not as the whole side out and the bedroom cut back)
-                cells = lambda m: sum(k for _op, _p, k in m["xops"] + m["yops"])
-                best: dict = {}
-                for m in rows:
-                    if m["iid"] not in seen and (m["iid"] not in best or cells(m) < cells(best[m["iid"]])):
-                        best[m["iid"]] = m
-                got += sorted(best.values(), key=key)
+            got = sorted((m for m in rows if "local" not in m and m["certainty"] == "certain"), key=key)
+            seen = {m["iid"] for m in got}
+            # one per interior: the edit that needs the fewest bands (pushing out the living room's part of a side
+            # reads as the living room grown, not as the whole side out and the bedroom cut back)
+            cells = lambda m: sum(k for _op, _p, k in m["xops"] + m["yops"])
+            best: dict = {}
+            for m in rows:
+                if "local" in m and m["iid"] not in seen and (m["iid"] not in best or cells(m) < cells(best[m["iid"]])):
+                    best[m["iid"]] = m
+            got += sorted(best.values(), key=key)
             with self.lock:
                 if len(self.kept) > 256:
                     self.kept.clear()
+                self.kept[k] = got
+        return got
+
+    def any_fit(self, brief: dict, ty: str) -> int | None:
+        """Whether an interior of type `ty` reaches `brief`'s outline, as the studio's floor count asks it (stc's one
+        call with `stop=1`: the whole-band part stops at its first rows, the step and notch part runs only when that
+        found none and stops at its first row): 0 none, else the rows found (a step or notch row is a "maybe"); None
+        while not ready."""
+        from stc.floorplan import stretch_index as SI
+        from stc.floorplan import stretch_match as SM
+        with self.lock:
+            ix, lim = self.ix, self.lim
+        if ix is None:
+            return None
+        tc = SI.target_ctx(brief)
+        if tc is None:
+            return 0
+        k = (tc["sig"], ty, "any")
+        with self.lock:
+            got = self.kept.get(k)
+        if got is None:
+            rows, _why = SM.stretch_matches(ix, lim, dict(brief, apartment_type=ty), ty, lim["pool"], tc=tc, stop=1)
+            got = sum(1 for m in rows if "local" in m or m["certainty"] == "certain")
+            with self.lock:
                 self.kept[k] = got
         return got
 
@@ -342,7 +377,7 @@ class Searches:
         j = min(live, key=lambda j: j["started"])
         el = time.time() - j["started"]
         est = j.get("estimate_s") or 0
-        return {"busy": True, "text": "Searching the archive for this outline",
+        return {"busy": True, "text": "Searching the archive for this outline", "text_de": "Das Archiv wird für diesen Umriss durchsucht",
                 "progress": round(min(0.95, el / est), 3) if est else None,
                 "since": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(j["started"]))}
 
@@ -364,9 +399,21 @@ class Searches:
         st_by: dict = {ty: None for ty in TYPES}
         st_items, st_placed = [], {}
         if self.stretched is not None:
-            for ty in TYPES:   # the second pass (local edits) for the outline's own type only: it costs a few 100 ms on a step
-                ms = self.stretched.matches(dict(brief, apartment_type=ty), ty, local=ty == brief["apartment_type"])
-                st_by[ty] = None if ms is None else len(ms)
+            own = brief["apartment_type"]
+            ms = self.stretched.matches(brief, own)
+            st_by[own] = None if ms is None else len(ms)
+            # the other types matter to the page only when the outline's own type has nothing (it then turns to the
+            # type with most): then each is asked as the studio's floor count asks (`any_fit`, a step or notch row
+            # counts as a maybe); else their whole-band counts, the cheap first part (the step and notch part costs
+            # 0.1 to 0.6 s a type on a new outline)
+            empty = st_by[own] is not None and st_by[own] + by_type[own] == 0
+            for ty in TYPES:
+                if ty != own:
+                    if empty:
+                        st_by[ty] = self.stretched.any_fit(brief, ty)
+                    else:
+                        ms = self.stretched.matches(dict(brief, apartment_type=ty), ty, local=False)
+                        st_by[ty] = None if ms is None else len(ms)
             st_items, st_placed = self.stretched.listed(brief, t, self.archive)
         if mine or st_items:
             ids = {r["id"] for r in mine}
@@ -412,7 +459,7 @@ class Searches:
         iid = str(o.get("drawing") or "")
         row = next((r for r in self.archive.rows if r["id"] == iid), None)
         if row is None:
-            raise OutlineError(f"no interior {iid!r} in the archive")
+            raise OutlineError(f"no interior {iid!r} in the archive", "outline.no_interior", id=str(iid))
         brief = brief_of(dict(o, type=row["type"]))
         t = target(brief)
         jid = "f" + hashlib.sha1(json.dumps([brief, iid], sort_keys=True).encode()).hexdigest()[:12]
@@ -446,10 +493,13 @@ class Searches:
                        "dx": pl["dx"], "dy": pl["dy"], "t": m["t"], **({"local": pl["local"]} if "local" in pl else {})}
                 break
         if got is None:
-            why = ("the stretch index is still loading" if self.stretched is not None and self.stretched.ix is None
-                   else f"its edited plan breaks a plan rule ({', '.join(failed[:3])})" if failed
-                   else "it cannot be stretched to this outline, nor one room edited to it, without breaking a plan rule")
-            return {"ok": False, "drawing": iid, "type": row["type"], "reason": why}
+            why, code, params = (("the stretch index is still loading", "fit.loading", {})
+                                 if self.stretched is not None and self.stretched.ix is None
+                                 else (f"its edited plan breaks a plan rule ({', '.join(failed[:3])})", "fit.rule", {"rules": failed[:3]})
+                                 if failed
+                                 else ("it cannot be stretched to this outline, nor one room edited to it, without breaking a plan rule",
+                                       "fit.none", {}))
+            return {"ok": False, "drawing": iid, "type": row["type"], "reason": why, "reason_code": code, "reason_params": params}
         job = {"id": jid, "state": "done", "started": time.time(), "ended": time.time(), "designs": 1, "results": [],
                "error": None, "estimate_s": 0, "counts": None, "placed": {got["rid"]: (brief, got.pop("raw"))}}
         with self.lock:
