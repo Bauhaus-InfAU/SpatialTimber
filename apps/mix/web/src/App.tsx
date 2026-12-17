@@ -1,7 +1,7 @@
 // Apartment Mix: a building and a target mix in, floor plans subdivided into apartments out, ranked as the studio ranks
 // them. How the page is built: README.md.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AppShell, PlanDefs, RunButton, TypeLegend, ZoomCanvas, useEngine } from "@spatialtimber/ui";
+import { AppShell, PlanDefs, RunButton, TypeLegend, ZoomCanvas, useEngine, useLang, useNumbers, useTexts } from "@spatialtimber/ui";
 import type { MeasureRange } from "@spatialtimber/ui";
 import { BuildingGhosts, BuildingSections, L_PRESET, stackBounds, useBuildingSetup } from "@spatialtimber/ui/building";
 import { Engine, Preview } from "./engine/client";
@@ -9,7 +9,7 @@ import { planBuilding } from "./engine/run";
 import type { MixOption, Plan, Progress } from "./engine/run";
 import { GRID, PRESETS, START_PROGRAM, blockedWhy, buildingOf, inputsOf, startTypes } from "./model";
 import type { ApartmentType, Building, Program } from "./model";
-import { LeftPanel, RANK_COLS, RightPanel, matchOf, paintOf } from "./panels";
+import { LeftPanel, RightPanel, matchOf, paintOf } from "./panels";
 import { slabLoad } from "./load";
 import type { SlabLoad } from "./load";
 import type { Measure } from "./panels";
@@ -19,6 +19,7 @@ import type { Trial } from "./plan";
 import { mixScores, optionsDoc } from "../../server/scores";
 import { MIX_LINKS } from "./links";
 import { MIX_HOW } from "./how";
+import { T, stageKey } from "./texts";
 
 const START = PRESETS[1];
 // The three buildings offered: the small bar, the slab and the L (the engine plans L-shaped floors as two wings).
@@ -27,6 +28,7 @@ type Result = { options: MixOption[]; ms: number; gross: number };
 
 export function App() {
   const { state } = useEngine();
+  const t = useTexts(T), { num, pct, lang } = useNumbers();
   const engine = useRef<Engine | null>(null);
   if (!engine.current) engine.current = new Engine();
   // the running animation (option A): the candidate the engine is placing, from a second worker, about 7 a second
@@ -108,7 +110,7 @@ export function App() {
       const doc = optionsDoc(run, r.options.slice(0, 200));
       const got = await mixScores("", doc, (s) => { if (runId.current === id) setScores({ state: s.structure_pending ? "asking" : "done", byIndex: new Map(s.options.map((x) => [x.index, x])) }); });
       if (runId.current !== id) return;
-      if (!got.ok) setScores({ state: "off", why: got.why, byIndex: new Map() });
+      if (!got.ok) setScores({ state: "off", off: { why: got.why, code: got.code, params: got.params }, byIndex: new Map() });
       else setScores({ state: "done", byIndex: new Map(got.scores.options.map((x) => [x.index, x])) });
     } catch (e) {
       if (runId.current !== id) return;
@@ -161,54 +163,55 @@ export function App() {
   }, [wantLoad, option]); // eslint-disable-line react-hooks/exhaustive-deps
   const nShown = floors;   // always the storeys set: the canvas does not jump between setting up, running and the result
   const bounds = useMemo(() => { const s = stackBounds(b.outline.points.length >= 3 ? b.outline.points : [[0, 0], [10, 0], [10, 10], [0, 10]], nShown); return { x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1 }; }, [fitKey, nShown]); // eslint-disable-line react-hooks/exhaustive-deps
-  const estimate = lastRun && plan ? `about ${Math.max(1, Math.round((lastRun.ms / 1000) * ((plan.foot * program.floors) / lastRun.gross)))} s` : undefined;
+  const estimate = lastRun && plan ? t.estimate(num(Math.max(1, Math.round((lastRun.ms / 1000) * ((plan.foot * program.floors) / lastRun.gross))))) : undefined;
   // how the run treats the storeys, on the Generate tab: the engine's free run, or its same-floors mode
   const floorsChoice = {
-    label: "Floors", value: sameFloors && program.floors >= 2 ? "same" : "mixed", onChange: (id: string) => { setSameFloors(id === "same"); clear(); },
-    disabled: program.floors < 2, title: "One storey: nothing to mix",
-    items: [{ id: "mixed", label: "mixed floors", title: "A different plan per storey: together they meet the mix" }, { id: "same", label: "same floors", title: "The same plan on every storey: one floor alone has to meet the mix" }],
+    label: t.floors, value: sameFloors && program.floors >= 2 ? "same" : "mixed", onChange: (id: string) => { setSameFloors(id === "same"); clear(); },
+    disabled: program.floors < 2, title: t.floorsOne,
+    items: [{ id: "mixed", label: t.floorsMixed, title: t.floorsMixedTitle }, { id: "same", label: t.floorsSame, title: t.floorsSameTitle }],
   };
   const go = running
-    ? <RunButton state="running" message={running.stage === "Starting" ? "Generating floor plans" : running.stage}
-        detail={doneOf(running, preview.current!.total) ? `${doneOf(running, preview.current!.total).toLocaleString("en-US")} of ${preview.current!.total.toLocaleString("en-US")} plans` : `${Math.round(running.fraction * 100)} %`} progress={running.fraction} onStop={stop} />
+    ? <RunButton state="running" message={running.stage === "Starting" ? t.starting : stageKey[running.stage] ? t[stageKey[running.stage]] : running.stage}
+        detail={doneOf(running, preview.current!.total) ? t.plansOf(num(doneOf(running, preview.current!.total)), num(preview.current!.total)) : pct(running.fraction)} progress={running.fraction} onStop={stop} />
     : blocked ? <RunButton state="blocked" reason={blocked} choice={floorsChoice} />
-    : <RunButton state="idle" label="Generate" estimate={estimate} choice={floorsChoice} onRun={() => void generate()} />;
+    : <RunButton state="idle" label={t.generate} estimate={estimate} choice={floorsChoice} onRun={() => void generate()} />;
   // the structure model's raster (32 x 96 nodes of 0.625 m, counted as the structure service counts): a larger building still runs, Structure stays empty
   const tooLarge = useMemo(() => {
     const p = b.outline.points; if (p.length < 3) return null;
     const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
     const m = Math.round(w / 0.625), n = Math.round(h / 0.625);
-    return Math.min(m, n) + 1 <= 32 && Math.max(m, n) + 1 <= 96 ? null : `${Math.max(w, h).toFixed(2)} × ${Math.min(w, h).toFixed(2)} m`;
-  }, [b.outline.points]);
-  const largeHint = tooLarge ? `The building is ${tooLarge}, the structure model takes at most 59.38 × 19.38 m. You can still generate: Structure stays empty.` : undefined;
-  const run = <>{go}{largeHint && !drawing ? <div data-ui className="mix-toolarge" role="status"><b>Too large for the structure model</b> {largeHint}</div> : null}</>;
+    return Math.min(m, n) + 1 <= 32 && Math.max(m, n) + 1 <= 96 ? null : t.size(num(Math.max(w, h), 2), num(Math.min(w, h), 2));
+  }, [b.outline.points, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  const largest = t.size(num(59.375, 2), num(19.375, 2));   // 95 and 31 cells of 0.625 m
+  const largeHint = tooLarge ? t.largeHint(tooLarge, largest) : undefined;
+  const run = <>{go}{largeHint && !drawing ? <div data-ui className="mix-toolarge" role="status"><b>{t.largeTitle}</b> {largeHint}</div> : null}</>;
   const cols = b.columns.length > 0;
 
   return (
     <AppShell app="mix" engine={running ? "busy" : state} links={MIX_LINKS} how={MIX_HOW}
-      onStartOver={startOver} startOverAsk={dirty ? "Back to the start building and mix. Your building, the mix and the options are cleared." : undefined} leftTitle="Input" rightTitle="Result" leftWidth={340} rightWidth={420} run={run} runAt="top"
-      rightBadge={result?.options.length ? `${result.options.length} options` : undefined}
+      onStartOver={startOver} startOverAsk={dirty ? t.startOverAsk : undefined} leftTitle={t.input} rightTitle={t.result} leftWidth={340} rightWidth={420} run={run} runAt="top"
+      rightBadge={result?.options.length ? t.badge(result.options.length) : undefined}
       left={<LeftPanel b={b} closed={closed} running={!!running}
         building={<BuildingSections value={b} setup={setup} open={layer} onOpen={setLayer} disabled={!!running} why={b.why} />}
         types={types} onTypes={(t) => { setTypes(t); clear(); }} program={program} onProgram={(p) => { setProgram((x) => ({ ...x, ...p })); clear(); if (p.floors) setFitKey((f) => f + 1); }}
         onMixReset={() => { setTypes(startTypes()); setProgram((x) => ({ ...START_PROGRAM, floors: x.floors })); clear(); }}
         plan={plan} />}
-      right={<RightPanel structHint={largeHint ? `Too large for the structure model. ${largeHint}` : undefined} options={result ? result.options : null} shown={shown} types={types} pick={pick} view={view} onPeek={setPeek} onPick={onPick} sortBy={sortBy} onSort={onSort} scores={scores} changed={changed} running={!!running} measure={measure} onMeasure={setMeasure} onHot={setHot} range={range} setRange={setRange} />}>
+      right={<RightPanel structHint={tooLarge ? t.largeStruct(tooLarge, largest) : undefined} options={result ? result.options : null} shown={shown} types={types} pick={pick} view={view} onPeek={setPeek} onPick={onPick} sortBy={sortBy} onSort={onSort} scores={scores} changed={changed} running={!!running} measure={measure} onMeasure={setMeasure} onHot={setHot} range={range} setRange={setRange} />}>
       <div className="mix-stage" {...setup.hostProps} ref={(el) => { setup.hostProps.ref.current = el; stage.current = el; }}>
         <ZoomCanvas bounds={bounds} legend={<TypeLegend columns={cols} />} fitKey={`${fitKey}:${nShown}`} pad={90} cursor={drawing ? "crosshair" : undefined}
           onBackground={setup.onBackground} onPointer={setup.onPointer} onView={setup.onView}
           overlay={(view) => setup.overlay(view, { w: stage.current?.clientWidth ?? 1000, h: stage.current?.clientHeight ?? 800 })}>
           {(_v, k) => <>
               <PlanDefs k={k} /><style>{TRIAL_CSS}</style>{hot && /^[\w-]+$/.test(hot) ? <style>{`[data-t]:not([data-t="${hot}"]){opacity:.22;transition:opacity .12s}`}</style> : null}
-              {drawing ? null : option || running ? <Floors outline={b.outline.points} cores={b.cores} columns={b.columns} option={option} floors={floors} k={k} running={!!running} trial={trial} paint={paintOf(measure, scores?.byIndex.get(view), option)} load={measure === "struct" && load?.option === option ? load.storeys : undefined} onHot={running ? undefined : setHot} /> : <BuildingGhosts b={b} floors={floors} k={k} />}
+              {drawing ? null : option || running ? <Floors outline={b.outline.points} cores={b.cores} columns={b.columns} option={option} floors={floors} k={k} running={!!running} trial={trial} paint={paintOf(measure, scores?.byIndex.get(view), option, { t, num, lang })} load={measure === "struct" && load?.option === option ? load.storeys : undefined} onHot={running ? undefined : setHot} /> : <BuildingGhosts b={b} floors={floors} k={k} />}
               {setup.layer(k, { columnState: (id) => stateOf(option?.supports, id) })}
             </>}
         </ZoomCanvas>
-        {error ? <div data-ui className="mix-error">The engine stopped: {error}</div> : null}
+        {error ? <div data-ui className="mix-error">{t.engineStopped(error)}</div> : null}
         <div data-ui className="mix-hint">{!running && drawing ? setup.editor.hint : ""}</div>
       </div>
     </AppShell>
   );
 }
 
-export { RANK_COLS, GRID };
+export { GRID };

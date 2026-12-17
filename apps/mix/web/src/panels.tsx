@@ -2,8 +2,9 @@
 // closed by default with a summary, open when selected) and 2 · Target mix (the studio's editor from ui, fed by the
 // engine). Right (what comes out): the reached mix against the target, the option on the canvas, the ranked options.
 import type { ReactNode } from "react";
-import { MEASURE_RAMP, MixEditor, PerformanceCard, RankTable, Section, ShareBars, SplitBar, betterShare, capacityOf, inRange } from "@spatialtimber/ui";
-import type { MeasureRange } from "@spatialtimber/ui";
+import { MEASURE_RAMP, MixEditor, PerformanceCard, RankTable, Section, ShareBars, SplitBar, aptType, betterShare, capacityOf, inRange, useLang, useNumbers, useTexts } from "@spatialtimber/ui";
+import type { Lang, MeasureRange, Texts } from "@spatialtimber/ui";
+import { T, saidBy } from "./texts";
 import type { RankColumn, RankRow } from "@spatialtimber/ui";
 import { balanceShares, rebalanceShares } from "../../../../engines/apartment-mix/apartment-mix-app/src/mix";
 import type { ApartmentType, Building, Program } from "./model";
@@ -22,18 +23,18 @@ export function LeftPanel(p: {
   types: ApartmentType[]; onTypes: (t: ApartmentType[]) => void; program: Program; onProgram: (patch: Partial<Program>) => void; onMixReset: () => void;
   plan: Plan | null; go?: ReactNode;
 }) {
-  const { b, closed, running } = p;
+  const { b, closed, running } = p, t = useTexts(T);
   const nCore = b.cores.length, nCol = b.columns.length;
   return (
     <>
-      <Section fold title="1 · Building" summary={closed ? "outline not closed" : `${nCore} core${nCore === 1 ? "" : "s"} · ${nCol || "no"} columns`}>
+      <Section fold title={t.secBuilding} summary={closed ? t.notClosed : t.sumBuilding(nCore, nCol)}>
         {p.building}
       </Section>
-      <Section fold title="2 · Target mix" summary={`${p.program.floors} storeys${p.plan ? ` · ${p.plan.units} apartments` : ""}`} tag={`${p.program.floors} storeys`}>
+      <Section fold title={t.secMix} summary={t.sumMix(p.program.floors, p.plan ? p.plan.units : null)} tag={t.storeys(p.program.floors)}>
         <MixEditor mixRow types={p.types} onTypes={p.onTypes} balance={balanceShares} rebalance={rebalanceShares}
           program={p.program} onProgram={p.onProgram} limits={{ floors: [1, 6], perCore: [1, 12] }}
-          capacity={p.plan && !closed ? capacityOf(p.plan.foot, p.program.floors, p.plan.net, p.plan.units) : null} capacityEmpty="Draw the outline: the capacity follows from its roof."
-          counts={p.plan?.counts} disabled={running} note={running ? "Generating: the mix waits." : undefined} onReset={p.onMixReset} />
+          capacity={p.plan && !closed ? capacityOf(p.plan.foot, p.program.floors, p.plan.net, p.plan.units) : null} capacityEmpty={t.capacityEmpty}
+          counts={p.plan?.counts} disabled={running} note={running ? t.mixWaits : undefined} onReset={p.onMixReset} />
       </Section>
       {p.go}
     </>
@@ -52,32 +53,36 @@ const stack = (n: Record<string, number>, height = 10) => {
 
 // One bar per type (ui's ShareBars): the reached share in the type colour, a tick at the target, the share and the count.
 function MixBars({ types, floors, onHot }: { types: ApartmentType[]; floors: any[]; onHot?: (t: string | null) => void }) {
-  const n = countOf(floors), total = Object.values(n).reduce((a, v) => a + v, 0), sh = sharesOf(types);
-  return <ShareBars onHot={onHot} rows={TYPES.map((t) => ({ id: t, label: t, share: total ? ((n[t] ?? 0) / total) * 100 : 0, target: sh[t] ?? 0, count: n[t] ?? 0, colour: typeVar(t) }))} />;
+  const n = countOf(floors), total = Object.values(n).reduce((a, v) => a + v, 0), sh = sharesOf(types), lang = useLang();
+  return <ShareBars onHot={onHot} rows={TYPES.map((t) => ({ id: t, label: aptType(t, lang), share: total ? ((n[t] ?? 0) / total) * 100 : 0, target: sh[t] ?? 0, count: n[t] ?? 0, colour: typeVar(t) }))} />;
 }
 
 // The options ranked as the studio ranks its floor plans: all, mix, furn., shape, struct., each a ramp from pale (lowest
 // of this list) to deep orange (highest); sort by one tap. Furn., shape and struct. come from this app's scores route when
 // it answers; without it they say not available and "all" falls back to the mix match.
-export const RANK_COLS: RankColumn[] = [
-  { key: "all", label: "all", title: "The total: furnishable 60, shape 25, structure 15" },
-  { key: "mix", label: "mix", title: "How close the mix came to the target, 100 = exact" },
-  { key: "furn", label: "furn.", title: "Apartments with a furnished interior in the archive" },
-  { key: "shape", label: "shape", title: "Compact, few corners, facade per room, depth" },
-  { key: "struct", label: "struct.", title: "Structure surrogate on the bare subdivision" },
+export const rankCols = (t: Texts<typeof T>): RankColumn[] => [
+  { key: "all", label: t.colAll, title: t.colAllTitle },
+  { key: "mix", label: t.colMix, title: t.colMixTitle },
+  { key: "furn", label: t.colFurn, title: t.colFurnTitle },
+  { key: "shape", label: t.colShape, title: t.colShapeTitle },
+  { key: "struct", label: t.colStruct, title: t.colStructTitle },
 ];
-export type Scores = { state: "asking" | "done" | "off"; why?: string; byIndex: Map<number, StudioScore> };
-export function rowsOf(options: MixOption[], types: ApartmentType[], scores: Scores | null, shown: number, inUse: number, structHint?: string): RankRow[] {
-  const pc = (v: number | null) => (v === null ? "[n]" : (v * 100).toFixed(0));
+/** Why the scores did not answer: the server's English sentence with its code and values (server/text). */
+export type Said = { why: string; code?: string; params?: Record<string, string> };
+export type Scores = { state: "asking" | "done" | "off"; off?: Said; byIndex: Map<number, StudioScore> };
+const offWhy = (scores: Scores | null, lang: Lang) => (scores?.state === "off" && scores.off ? saidBy(scores.off.why, scores.off.code, scores.off.params, lang) : undefined);
+type Words = { t: Texts<typeof T>; num: (v: number, digits?: number) => string; lang: Lang };
+export function rowsOf(options: MixOption[], types: ApartmentType[], scores: Scores | null, shown: number, inUse: number, { t, num, lang }: Words, structHint?: string): RankRow[] {
+  const pc = (v: number | null) => (v === null ? "[n]" : num(v * 100));
+  const off = offWhy(scores, lang);
   return options.slice(0, shown).map((o, i) => {
     const sc = scores?.byIndex.get(i);
     const furn = sc && sc.furnishable.available ? sc.furnishable.share : null, shape = sc?.shape?.value ?? null, struct = sc?.structure?.state === "done" ? sc.structure.value : null, mix = matchOf(types, o.floors);
-    const off = scores?.state === "off" ? scores.why : undefined;
     return {
       id: String(i), lead: stack(countOf(o.floors)),
       values: { all: sc?.total ?? (scores?.state === "off" ? mix / 100 : null), mix, furn, shape, struct },
-      text: { all: sc?.total != null ? sc.total.toFixed(2) : scores?.state === "off" ? (mix / 100).toFixed(2) : "[n]", mix: mix.toFixed(0), furn: furn === null ? "[n]" : `${(sc!.furnishable as any).yes}/${(sc!.furnishable as any).apartments}`, shape: pc(shape), struct: pc(struct) },
-      titles: off ? { all: "The scores are not available: all is the mix match here", furn: `Not available: ${off}`, shape: `Not available: ${off}`, struct: `Not available: ${off}` } : sc?.structure?.state === "pending" ? { struct: "The structure run is still working" } : struct === null && structHint ? { struct: structHint } : undefined,
+      text: { all: sc?.total != null ? num(sc.total, 2) : scores?.state === "off" ? num(mix / 100, 2) : "[n]", mix: num(mix), furn: furn === null ? "[n]" : `${(sc!.furnishable as any).yes}/${(sc!.furnishable as any).apartments}`, shape: pc(shape), struct: pc(struct) },
+      titles: off ? { all: t.allIsMix, furn: t.cellOff(off), shape: t.cellOff(off), struct: t.cellOff(off) } : sc?.structure?.state === "pending" ? { struct: t.cellStructWorking } : struct === null && structHint ? { struct: structHint } : undefined,
     };
   });
 }
@@ -86,7 +91,7 @@ export function rowsOf(options: MixOption[], types: ApartmentType[], scores: Sco
 // row card each (mix, furnishable, shape, structure), the value, the bar on the oat to clay ramp and how it compares with
 // the other options; the picked card opens its results under it. These stay on top; only the options list scrolls.
 export type Measure = "mix" | "furn" | "shape" | "struct";
-const MEASURES: { id: Measure; label: string }[] = [{ id: "mix", label: "Mix match" }, { id: "furn", label: "Furnishable" }, { id: "shape", label: "Shape" }, { id: "struct", label: "Structure" }];
+const MEASURES: { id: Measure; label: "mMix" | "mFurn" | "mShape" | "mStruct" }[] = [{ id: "mix", label: "mMix" }, { id: "furn", label: "mFurn" }, { id: "shape", label: "mShape" }, { id: "struct", label: "mStruct" }];
 
 function measureOf(id: Measure, o: MixOption, sc: StudioScore | undefined, types: ApartmentType[]): number | null {
   if (id === "mix") return matchOf(types, o.floors) / 100;
@@ -97,48 +102,53 @@ function measureOf(id: Measure, o: MixOption, sc: StudioScore | undefined, types
 
 function Measures({ options, pick, types, scores, on, setOn, onHot, range, setRange, structHint }: { structHint?: string; options: MixOption[]; pick: number; types: ApartmentType[]; scores: Scores | null; on: Measure | null; setOn: (m: Measure | null) => void; onHot?: (t: string | null) => void; range: MeasureRange | null; setRange: (r: MeasureRange | null) => void }) {
   const o = options[pick] ?? options[0], sc = scores?.byIndex.get(pick);
-  const studio = scores?.state === "off" ? `not available: ${scores.why}` : scores?.state === "asking" || !scores ? "scoring" : "not available";
-  const card = (m: { id: Measure; label: string }) => {
+  const t = useTexts(T), { num, lang } = useNumbers(), off = offWhy(scores, lang);
+  const studio = off ? t.notAvailableWhy(off) : scores?.state === "asking" || !scores ? t.scoring : t.notAvailable;
+  const structWhy = sc?.structure?.why ? saidBy(sc.structure.why, sc.structure.why_code, sc.structure.why_params, lang) : undefined;
+  const card = (m: (typeof MEASURES)[number]) => {
     const v = measureOf(m.id, o, sc, types);
     const pool = options.map((x, i) => measureOf(m.id, x, scores?.byIndex.get(i), types)).filter((x): x is number => x !== null);
     const rank = betterShare(pool, v, "high");
     const pending = m.id === "struct" && sc?.structure?.state === "pending";
-    const value = v === null ? (pending ? "running" : "n/a") : m.id === "furn" && sc?.furnishable.available ? `${sc.furnishable.yes} of ${sc.furnishable.apartments}` : (v * 100).toFixed(0);
-    const unit = v === null || m.id === "furn" ? undefined : "/ 100";
-    const compare = v === null ? (m.id === "mix" ? "" : pending ? "the structure run is working" : m.id === "struct" && structHint ? structHint : m.id === "struct" && sc?.structure?.why ? sc.structure.why : studio)
-      : pool.length > 1 ? `better than ${Math.round((rank ?? 0) * 100)} % of the ${pool.length} options` : "the only option";
+    const value = v === null ? (pending ? t.running : t.na) : m.id === "furn" && sc?.furnishable.available ? t.ofN(sc.furnishable.yes, sc.furnishable.apartments) : num(v * 100);
+    const unit = v === null || m.id === "furn" ? undefined : t.per100;
+    const compare = v === null ? (m.id === "mix" ? "" : pending ? t.structWorking : m.id === "struct" && structHint ? structHint : m.id === "struct" && structWhy ? structWhy : studio)
+      : pool.length > 1 ? t.better(Math.round((rank ?? 0) * 100), pool.length) : t.onlyOption;
     const sel = on === m.id;
     return (
       <div key={m.id} className="mix-perf-item">
         {/* ui's range template (6596e05): the picked card opens into the measure's ramp with the options' histogram, this
             option's marker and two handles; the options list keeps only the options in the range */}
-        <PerformanceCard look="row" bar="range" label={m.label} value={value} unit={unit} share={v} compare={compare} selected={sel} onClick={() => setOn(sel ? null : m.id)}
-          range={{ domain: [0, 1], ramp: "measure", ticks: [{ v: 0 }, { v: 0.5 }, { v: 1 }], marker: v, markerLabel: "this option", series: [{ label: "options", values: pool }], value: range, onChange: setRange }} />
-        {sel ? <div className="mix-perf-detail">{detailOf(m.id, o, sc, types, onHot)}</div> : null}
+        <PerformanceCard look="row" bar="range" label={t[m.label]} value={value} unit={unit} share={v} compare={compare} selected={sel} onClick={() => setOn(sel ? null : m.id)}
+          range={{ domain: [0, 1], ramp: "measure", ticks: [{ v: 0 }, { v: 0.5 }, { v: 1 }], marker: v, markerLabel: t.thisOption, series: [{ label: t.options, values: pool }], value: range, onChange: setRange }} />
+        {sel ? <div className="mix-perf-detail">{detailOf(m.id, o, sc, types, t, lang, onHot)}</div> : null}
       </div>
     );
   };
   return <div className="mix-perf-list">{MEASURES.map(card)}</div>;
 }
 
-function detailOf(id: Measure, o: MixOption, sc: StudioScore | undefined, types: ApartmentType[], onHot?: (t: string | null) => void): ReactNode {
+function detailOf(id: Measure, o: MixOption, sc: StudioScore | undefined, types: ApartmentType[], t: Texts<typeof T>, lang: Lang, onHot?: (t: string | null) => void): ReactNode {
   if (id === "mix") return <MixBars types={types} floors={o.floors} onHot={onHot} />;
   if (id === "furn") {
-    if (!sc || !sc.furnishable.available) return <p className="mix-quiet">Every apartment is checked against the archive of furnished interiors. {sc && !sc.furnishable.available ? sc.furnishable.why : "It has not answered."}</p>;
+    if (!sc || !sc.furnishable.available) {
+      // the reason is stc's sentence (option_scores): English until stc sends its code and tables (rule 32)
+      return <p className="mix-quiet">{sc && !sc.furnishable.available ? t.furnNoWhy(saidBy(sc.furnishable.why, undefined, undefined, lang)) : t.furnNoAnswer}</p>;
+    }
     const f = sc.furnishable;
     return <>
-      <SplitBar label="Furnishable apartments" parts={[{ id: "yes", label: "fits", value: f.yes, colour: MEASURE_RAMP[9] }, { id: "maybe", label: "maybe", value: f.maybe, colour: MEASURE_RAMP[5] }, { id: "none", label: "none", value: f.none, colour: MEASURE_RAMP[0] }]} />
-      <p className="mix-quiet">For each apartment the archive is searched for a furnished interior of its type in the archive that fits its outline: fits, fits with small changes (maybe), or none.</p>
+      <SplitBar label={t.furnBar} parts={[{ id: "yes", label: t.fits, value: f.yes, colour: MEASURE_RAMP[9] }, { id: "maybe", label: t.maybe, value: f.maybe, colour: MEASURE_RAMP[5] }, { id: "none", label: t.none, value: f.none, colour: MEASURE_RAMP[0] }]} />
+      <p className="mix-quiet">{t.furnText}</p>
     </>;
   }
-  if (id === "shape") return <p className="mix-quiet">Every apartment's outline is read: compact, few corners, a facade for each room, a sensible depth. On the plans each apartment has the colour of its own value, deep orange the best; the weakest is ringed. 100 is the best shape it knows.</p>;
+  if (id === "shape") return <p className="mix-quiet">{t.shapeText}</p>;
   const nCol = (o.supports?.served?.length ?? 0) + (o.supports?.unserved?.length ?? 0) + (o.supports?.awkward?.length ?? 0);
   return <>
     {nCol ? <table className="st-table"><tbody>
-      <tr><td>Columns carrying a wall</td><td className="num">{o.supports!.served!.length} of {nCol}</td></tr>
-      {o.supports?.awkward?.length ? <tr><td>Columns in an awkward place</td><td className="num">{o.supports.awkward.length}</td></tr> : null}
+      <tr><td>{t.colsCarry}</td><td className="num">{t.ofN(o.supports!.served!.length, nCol)}</td></tr>
+      {o.supports?.awkward?.length ? <tr><td>{t.colsAwkward}</td><td className="num">{o.supports.awkward.length}</td></tr> : null}
     </tbody></table> : null}
-    <p className="mix-quiet">The structure surrogate reads the bare subdivision of each floor over the columns: how well the walls carry the floor above. 100 is the best. On the plans each slab has the colour of its load, hatched where it is over the limit.</p>
+    <p className="mix-quiet">{t.structText}</p>
   </>;
 }
 
@@ -151,34 +161,35 @@ export function RightPanel({ structHint, options, shown, types, pick, view, onPe
   scores: Scores | null; changed: boolean; running: boolean; go?: ReactNode; measure: Measure | null; onMeasure: (m: Measure | null) => void; onHot?: (t: string | null) => void;
   range: MeasureRange | null; setRange: (r: MeasureRange | null) => void;
 }) {
+  const t = useTexts(T), { num, lang } = useNumbers(), off = offWhy(scores, lang);
   if (!options) return (
     <>
       {go}
-      <Section title="Result">
-        <p className="mix-quiet">{running ? "The engine is working: the options arrive when it is done." : changed ? "The building changed. Generate to see its floor plans." : "Generate to see the floor plans for this building and mix."}</p>
+      <Section title={t.result}>
+        <p className="mix-quiet">{running ? t.resWorking : changed ? t.resChanged : t.resEmpty}</p>
       </Section>
     </>
   );
-  if (!options.length) return <>{go}<Section title="Result"><p className="mix-quiet">The engine found no floor plans for this building and mix. Try fewer apartments per core or another mix.</p></Section></>;
+  if (!options.length) return <>{go}<Section title={t.result}><p className="mix-quiet">{t.resNone}</p></Section></>;
   const o = options[view] ?? options[0];
   const units = o.floors.flatMap((f: any) => f.units);
   const avg = units.reduce((a: number, u: any) => a + u.area, 0) / Math.max(1, units.length);
   const total = scores?.byIndex.get(view)?.total;
-  const all = rowsOf(options, types, scores, shown, pick, structHint);
+  const all = rowsOf(options, types, scores, shown, pick, { t, num, lang }, structHint);
   // the range picked on the measure's card brushes the list: only the options with a value in it stay
   const rows = range && measure ? all.filter((r) => inRange(measureOf(measure, options[Number(r.id)], scores?.byIndex.get(Number(r.id)), types), range)) : all;
   return (
     <>
       {go}
-      <Section fold title="The option on the canvas" summary={`${units.length} apts${total != null ? ` · all ${total.toFixed(2)}` : ""}`} note={`${units.length} apartments · ${avg.toFixed(1)} m² on average${total != null ? ` · all measures ${total.toFixed(2)}` : ""}`}>
+      <Section fold title={t.optOnCanvas} summary={t.optSummary(units.length, total != null ? num(total, 2) : null)} note={t.optNote(units.length, num(avg, 1), total != null ? num(total, 2) : null)}>
         <Measures options={options} pick={view} types={types} scores={scores} on={measure} setOn={onMeasure} onHot={onHot} range={range} setRange={setRange} structHint={structHint} />
       </Section>
-      <Section fold summary={`no. ${view + 1} on the canvas`} title={rows.length < all.length ? `${rows.length} of ${options.length} options in the range` : `${options.length} options, ranked`} note={scores?.state === "asking" ? "The scores are still coming in." : undefined}>
+      <Section fold summary={t.noOnCanvas(view + 1)} title={rows.length < all.length ? t.inRange(rows.length, options.length) : t.ranked(options.length)} note={scores?.state === "asking" ? t.scoresComing : undefined}>
           {/* every option; only this list scrolls (ui's st-side-fill), the option on the canvas stays above it */}
           <div className="st-side-fill">
-          <RankTable look="focus" ramp="high" columns={RANK_COLS} rows={rows} sort={sortBy} onSort={onSort} sortRow selected={String(pick)} onPick={(id) => onPick(Number(id))} onHover={(id) => onPeek(id === null ? null : Number(id))} lead="mix" />
-          <p className="mix-quiet" style={{ marginTop: 6, fontSize: 11.5 }}>Deep orange is the highest of this list, pale the lowest.</p>
-          {scores?.state === "off" ? <p className="mix-quiet" style={{ marginTop: 8 }}>Furnishable, shape and structure are not available ({scores.why}). The options rank by the mix match.</p> : null}
+          <RankTable look="focus" ramp="high" columns={rankCols(t)} rows={rows} sort={sortBy} onSort={onSort} sortRow selected={String(pick)} onPick={(id) => onPick(Number(id))} onHover={(id) => onPeek(id === null ? null : Number(id))} lead={t.colLead} />
+          <p className="mix-quiet" style={{ marginTop: 6, fontSize: 11.5 }}>{t.rampNote}</p>
+          {off ? <p className="mix-quiet" style={{ marginTop: 8 }}>{t.offNote(off)}</p> : null}
           </div>
       </Section>
     </>
@@ -191,7 +202,7 @@ export function RightPanel({ structHint, options, shown, types, pick, view, onPe
 // apartment by its own value, the weakest ringed. Structure: apartments clear, the slab load under them (load.ts) and
 // the columns with their state from the engine (carries a wall or not).
 const NEUTRAL = "color-mix(in srgb, var(--st-ink) 9%, transparent)";
-export function paintOf(m: Measure | null, sc: StudioScore | undefined, o: MixOption | null): Paint | undefined {
+export function paintOf(m: Measure | null, sc: StudioScore | undefined, o: MixOption | null, { t, num, lang }: Words): Paint | undefined {
   if (!o || !m || m === "mix") return undefined;
   if (m === "furn") {
     if (!sc || !sc.furnishable.available) return undefined;
@@ -200,7 +211,7 @@ export function paintOf(m: Measure | null, sc: StudioScore | undefined, o: MixOp
     const fill = (x: string) => (x === "yes" ? MEASURE_RAMP[9] : x === "maybe" ? MEASURE_RAMP[5] : MEASURE_RAMP[0]);
     return {
       unit: (s, u) => ({ fill: fill(verdict(s, u)) }),
-      tag: (s, units) => { const n = { yes: 0, maybe: 0, none: 0 } as Record<string, number>; for (const u of units) { const x = verdict(s, u); n[x === "yes" || x === "maybe" ? x : "none"]++; } return ` · ${n.yes} fit, ${n.maybe} maybe, ${n.none} none`; },
+      tag: (s, units) => { const n = { yes: 0, maybe: 0, none: 0 } as Record<string, number>; for (const u of units) { const x = verdict(s, u); n[x === "yes" || x === "maybe" ? x : "none"]++; } return t.tagFurn(n.yes, n.maybe, n.none); },
     };
   }
   if (m === "shape") {
@@ -209,10 +220,10 @@ export function paintOf(m: Measure | null, sc: StudioScore | undefined, o: MixOp
     const fill = (v: number | undefined) => (typeof v === "number" ? MEASURE_RAMP[Math.max(0, Math.min(9, Math.floor(v * 10)))] : NEUTRAL);
     return {
       unit: (s, u) => ({ fill: fill(by.get(`${s}:${u.id}`)), mark: !!(w && w.storey === s && w.unit === u.id) }),
-      tag: (s) => (w && w.storey === s ? ` · weakest shape: ${w.type}, ${(w.value * 100).toFixed(0)} / 100` : ""),
+      tag: (s) => (w && w.storey === s ? t.tagWeak(aptType(w.type, lang), num(w.value * 100)) : ""),
     };
   }
   // structure: the apartments clear, so the slab load under them (App asks the structure service) and the columns read
   const sp = o.supports, n = sp.served.length + sp.unserved.length + sp.awkward.length;
-  return { unit: () => ({ fill: "none" }), tag: () => (n ? ` · ${sp.served.length} of ${n} columns carry a wall` : " · no columns") };
+  return { unit: () => ({ fill: "none" }), tag: () => (n ? t.tagCols(sp.served.length, n) : t.tagNoCols) };
 }

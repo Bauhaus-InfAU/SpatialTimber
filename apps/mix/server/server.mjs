@@ -55,24 +55,30 @@ function staticFile(res, url) {
 
 // ---- the scores worker: one resident Python child, started with the server, JSON lines both ways -------------------
 const STC_PY = process.env.MIX_STC_PYTHON || resolve(HUB, "local/envs/stc/Scripts/python.exe");
-const scores = { ready: false, why: "starting", proc: null, seq: 0, wait: new Map(), jobs: [] };
+// The sentences this server sends, in English (text/en.json; the German beside it in text/de.json, filled by the page):
+// each goes out as its English text, unchanged, with its code and the code's raw values (ui README, "Templates of a
+// server's sentences").
+const EN = JSON.parse(readFileSync(resolve(HERE, "text/en.json"), "utf8"));
+const said = (code, params = {}) => ({ why: EN[code].replace(/\{(\w+)\}/g, (all, k) => (k in params ? String(params[k]) : all)), code, params });
+const scores = { ready: false, ...said("starting"), proc: null, seq: 0, wait: new Map(), jobs: [] };
+const whyOf = () => (scores.why ? { why: scores.why, code: scores.code, params: scores.params } : { ...said("not_available") });
 // for the launcher's control panel: the worker and what it is scoring now
-const workersOf = () => [{ name: "scores worker", pid: scores.proc?.pid ?? null, state: scores.proc ? (scores.ready ? "ready" : scores.why === "starting" ? "starting" : "not available") : "stopped" }];
-const activityOf = () => { const j = scores.jobs[0]; return j ? { busy: true, text: `Scoring ${j.n} options`, queue: scores.jobs.length - 1, since: j.since } : undefined; };
+const workersOf = () => [{ name: "scores worker", pid: scores.proc?.pid ?? null, state: scores.proc ? (scores.ready ? "ready" : scores.code === "starting" ? "starting" : "not available") : "stopped" }];
+const activityOf = () => { const j = scores.jobs[0]; return j ? { busy: true, text: `Scoring ${j.n} options`, text_de: `${j.n} Varianten werden bewertet`, queue: scores.jobs.length - 1, since: j.since } : undefined; };
 function startWorker() {
-  if (!existsSync(STC_PY)) { scores.why = `no stc environment at ${STC_PY}`; return; }
+  if (!existsSync(STC_PY)) { Object.assign(scores, said("no_env", { path: STC_PY })); return; }
   const env = { ...process.env, MIX_STRUCTURE_URL: STRUCTURE, STC_HOME: process.env.STC_HOME || resolve(HUB, "archive"), STC_SCRATCH: process.env.STC_SCRATCH || resolve(APP, ".state/stc"), PYTHONIOENCODING: "utf-8" };
   const p = spawn(STC_PY, ["-u", resolve(HERE, "worker.py")], { cwd: HERE, env, stdio: ["pipe", "pipe", "inherit"], windowsHide: true });
   scores.proc = p;
   createInterface({ input: p.stdout }).on("line", (line) => {
     let m; try { m = JSON.parse(line); } catch { return; }
-    if ("ready" in m) { scores.ready = !!m.ready; scores.why = m.ready ? "" : m.why; console.log(`mix: scores worker ${m.ready ? "ready" : "not available: " + m.why}`); return; }
+    if ("ready" in m) { scores.ready = !!m.ready; Object.assign(scores, m.ready ? { why: "", code: undefined, params: undefined } : { why: m.why, code: m.code, params: m.params }); console.log(`mix: scores worker ${m.ready ? "ready" : "not available: " + m.why}`); return; }
     const w = scores.wait.get(m.id); if (w) { scores.wait.delete(m.id); w(m); }
   });
-  p.on("exit", (code) => { scores.ready = false; scores.why = `the scores worker ended (${code})`; scores.proc = null; for (const w of scores.wait.values()) w({ ok: false, error: scores.why }); scores.wait.clear(); });
+  p.on("exit", (code) => { scores.ready = false; Object.assign(scores, said("worker_ended", { code: String(code) })); scores.proc = null; for (const w of scores.wait.values()) w({ ok: false, error: scores.why, said: whyOf() }); scores.wait.clear(); });
 }
 const askWorker = (op, req, ms = 120000) => new Promise((ok) => {
-  if (!scores.proc || !scores.ready) return ok({ ok: false, error: scores.why || "not available" });
+  if (!scores.proc || !scores.ready) return ok({ ok: false, error: scores.why || "not available", said: whyOf() });
   const id = ++scores.seq, job = { id, n: req.doc?.options?.length ?? 0, since: new Date().toISOString() };
   scores.jobs.push(job);
   const end = () => { scores.jobs = scores.jobs.filter((j) => j !== job); };
@@ -80,7 +86,7 @@ const askWorker = (op, req, ms = 120000) => new Promise((ok) => {
   scores.wait.set(id, (m) => { clearTimeout(t); end(); ok(m); });
   scores.proc.stdin.write(JSON.stringify({ id, op, ...req }) + "\n");
 });
-if (process.env.MIX_SCORES !== "off") startWorker(); else scores.why = "switched off (MIX_SCORES=off)";
+if (process.env.MIX_SCORES !== "off") startWorker(); else Object.assign(scores, said("switched_off"));
 
 /** The shared structure service answers the options form when its health says options: true (INTERFACE.md draft 1). */
 async function structureUp() {
@@ -95,13 +101,13 @@ setInterval(() => void askPeers(), 5000).unref();
 const server = createServer(async (req, res) => {
   try {
     const url = (req.url || "/").split("?")[0];
-    if (url === "/api/health") return send(res, 200, { ok: true, app: "mix", engine: ENGINE, gpu: false, scores: { ready: scores.ready, why: scores.why || undefined }, structure: { url: STRUCTURE, answering: peers.structure }, workers: workersOf(), activity: activityOf() });
+    if (url === "/api/health") return send(res, 200, { ok: true, app: "mix", engine: ENGINE, gpu: false, scores: { ready: scores.ready, why: scores.why || undefined, code: scores.why ? scores.code : undefined, params: scores.why ? scores.params : undefined }, structure: { url: STRUCTURE, answering: peers.structure }, workers: workersOf(), activity: activityOf() });
     if (url === "/api/scores" && req.method === "POST") {
       let doc;
       try { doc = JSON.parse((await readBody(req)).toString("utf8")).doc; } catch (e) { return send(res, 400, { why: `not a JSON request: ${e.message}` }); }
       if (!doc || !Array.isArray(doc.options)) return send(res, 400, { why: "doc must be the Mix's options document" });
       const m = await askWorker("scores", { doc });
-      return m.ok ? send(res, 200, m.result) : send(res, 503, { why: m.error });
+      return m.ok ? send(res, 200, m.result) : send(res, 503, m.said ?? { why: m.error });
     }
     // the picked option's slab load for the Structure measure: the structure service's own question, passed through
     if (url === "/api/structure/check" && req.method === "POST") {

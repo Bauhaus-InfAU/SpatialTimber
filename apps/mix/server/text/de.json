@@ -1,0 +1,15 @@
+{
+  "starting": "wird gestartet",
+  "no_env": "keine stc-Umgebung unter {path}",
+  "worker_ended": "der Bewertungsprozess wurde beendet ({code})",
+  "not_available": "nicht verfügbar",
+  "switched_off": "abgeschaltet (MIX_SCORES=off)",
+  "no_module": "stc.floorplan.option_scores ist nicht verfügbar ({detail})",
+  "no_lookup": "die Archivsuche konnte nicht aufgebaut werden ({detail})",
+  "no_answer": "der Tragwerksdienst hat nicht geantwortet ({detail})",
+  "no_value": "kein Wert für diese Variante",
+  "no_floors": "die Variante hat keine Geschosse",
+  "failed": "die Tragwerksschätzung ist fehlgeschlagen",
+  "scores_status": "die Bewertung antwortete mit {status}",
+  "no_server": "der Server von Apartment Mix hat nicht geantwortet ({detail})"
+}
