@@ -43,8 +43,35 @@ export type ChangeCommand =
   | { do: "criterion"; id: string; value: string; index: number }
   | { do: "lock"; apartments: string[]; locked: boolean };
 
-/** A card as the chat shows it: its three lines, its state and, once it was pressed, what happened. */
-export type ChangeCard = { id: number; title: string; words: string; effect: string; state: ChangeState; outcome: string | null; command: ChangeCommand };
+/** What a change of the criteria means for the design (server `comply.count`): the line a card shows, and the numbers
+ *  behind it. Counted by the studio's checks on the stored facts; a number that could not be counted is null and the
+ *  line says so. */
+export type ChangeCount = { words: string; interiors: number | null; before: number | null; after: number | null; unknown: number; archive: { complies: number; interiors: number } | null };
+/** The rule of a document a criteria card comes from: the document's name, the rule's number or passage, the rule in a
+ *  few words. */
+export type ChangeSource = { document: string; rule: string | null; words: string };
+
+/** A card as the chat shows it: its three lines, its state and, once it was pressed, what happened. A criteria card
+ *  also carries the criterion's `name`, `before` and `after` (on, off, or the number with its unit), its `source`, the
+ *  `count` and the `group` it stands in (the id of a `ChangeGroup` of its turn). */
+export type ChangeCard = {
+  id: number;
+  title: string;
+  words: string;
+  effect: string;
+  state: ChangeState;
+  outcome: string | null;
+  command: ChangeCommand;
+  name?: string;
+  before?: string;
+  after?: string;
+  source?: ChangeSource;
+  count?: ChangeCount;
+  group?: number;
+};
+/** The criteria cards of one document under one heading: its title (the document), its cards' ids in their order, and
+ *  the count of all of them together. */
+export type ChangeGroup = { id: number; title: string; cards: number[]; count: ChangeCount | null };
 
 /** What a pressed card did: applied with one line of what happened, or not, with the reason. */
 export type ChangeResult = { ok: true; words: string } | { ok: false; why: string };
@@ -140,8 +167,41 @@ export function changeCardOf(raw: unknown): ChangeCard | null {
   if (!c || c.type !== "change" || !whole(c.id, 1, Number.MAX_SAFE_INTEGER) || !str(c.title) || !str(c.words) || !str(c.effect)) return null;
   const command = changeCommandOf(c.command);
   if (!command) return null;
-  return { id: c.id, title: c.title, words: c.words, effect: c.effect, state: among(CHANGE_STATES, c.state) ? c.state : "open", outcome: str(c.outcome) ? c.outcome : null, command };
+  const out: ChangeCard = { id: c.id, title: c.title, words: c.words, effect: c.effect, state: among(CHANGE_STATES, c.state) ? c.state : "open", outcome: str(c.outcome) ? c.outcome : null, command };
+  if (command.do !== "criterion") return out;
+  if (str(c.name)) out.name = c.name;
+  if (str(c.before) && str(c.after)) {
+    out.before = c.before;
+    out.after = c.after;
+  }
+  const s = obj(c.source);
+  if (s && str(s.document) && str(s.words)) out.source = { document: s.document, rule: str(s.rule) ? s.rule : null, words: s.words };
+  const count = changeCountOf(c.count);
+  if (count) out.count = count;
+  if (whole(c.group, 1, Number.MAX_SAFE_INTEGER)) out.group = c.group;
+  return out;
 }
+
+/** The count of a criteria card or of a group as the server sends it; null without its line. */
+export function changeCountOf(raw: unknown): ChangeCount | null {
+  const c = obj(raw);
+  if (!c || !str(c.words)) return null;
+  const n = (x: unknown): number | null => (whole(x, 0, Number.MAX_SAFE_INTEGER) ? x : null);
+  const a = obj(c.archive);
+  const archive = a && n(a.complies) !== null && n(a.interiors) !== null ? { complies: n(a.complies)!, interiors: n(a.interiors)! } : null;
+  return { words: c.words, interiors: n(c.interiors), before: n(c.before), after: n(c.after), unknown: n(c.unknown) ?? 0, archive };
+}
+
+/** A turn card of type `change_group`: the heading over the criteria cards of one document; null for anything else. */
+export function changeGroupOf(raw: unknown): ChangeGroup | null {
+  const c = obj(raw);
+  if (!c || c.type !== "change_group" || !whole(c.id, 1, Number.MAX_SAFE_INTEGER) || !str(c.title) || !Array.isArray(c.cards)) return null;
+  const cards = c.cards.filter((x): x is number => whole(x, 1, Number.MAX_SAFE_INTEGER));
+  return cards.length ? { id: c.id, title: c.title, cards, count: changeCountOf(c.count) } : null;
+}
+
+/** "rule 3.2" for a rule given by its number, the passage as it was written otherwise ("Section 4"). */
+export const ruleWords = (rule: string): string => (/^[0-9]/.test(rule) ? `rule ${rule}` : rule);
 
 /** A card that can still be pressed: open, or failed (Try again). */
 export const canApply = (c: Pick<ChangeCard, "state">): boolean => c.state === "open" || c.state === "failed";
