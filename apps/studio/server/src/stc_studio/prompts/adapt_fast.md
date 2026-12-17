@@ -17,7 +17,7 @@ The architect's words win over a line of the design files they contradict (for e
 
 Write no report and no design report, read no protocol, take no picture, run no other tool: the studio checks, measures, draws and reports the plan itself from the tools' results.
 
-Commands: one tool command per call, started from this folder, exactly in the form `python tools/<tool>.py ...`. No `cd`, no `&&`, no pipes. Write files with the Write tool, never with a shell command.
+Commands: one tool command per call, exactly in the form `python tools/<tool>.py ...`. Every command starts in this folder: no `cd`, and no `&&` or pipes are needed. Write files with the Write tool, not with a shell command. This job has no `tools/report.py`: the runner writes the report.
 
 ## Grid facts
 

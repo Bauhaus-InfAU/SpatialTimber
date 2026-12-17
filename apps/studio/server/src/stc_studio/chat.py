@@ -99,6 +99,7 @@ from . import project as PJ
 from . import view as VW
 from . import idle as IDLE
 from . import owncode as OC
+from . import agentshell as ASH
 from . import changecmd as CC
 from . import uicmd as UC
 
@@ -644,6 +645,9 @@ def send(p, text, context=None, auto: dict | None = None) -> dict:
         PJ.write_bytes(cdir / "logs" / f"turn-{n}.prompt.md", (prompt + "\n").encode("utf-8"))
         PJ.write_json(cdir / "context" / f"turn-{n}.json", ctx)
         DK.install(p)
+        shell = ASH.for_chat(p, ad, root=orchestrator_dir(p), brief=bdir, desk=p / "desk-tools")   # the command policy as its Bash rule
+        if shell is not None:
+            cmd = ASH.apply(cmd, shell)
         VW.write(p, canvas, ctx)
         before = snapshot(p)
         PJ.write_bytes(cdir / f"turn-{n}.before.json", json.dumps(before, ensure_ascii=True).encode("ascii"))

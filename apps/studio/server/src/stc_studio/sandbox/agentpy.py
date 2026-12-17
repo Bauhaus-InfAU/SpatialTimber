@@ -1,0 +1,512 @@
+"""`python` as an agent's command finds it (the studio's command policy, `bashpolicy.py`, puts a small folder first on
+the path whose `python` starts this file):
+
+    <python> -I -X utf8 <this file> <policy file> [Python's own arguments ...]
+
+It takes Python's usual forms, `python <script> [args]`, `python -c <code>`, `python -` with the code on the input (a
+heredoc), `python -m <module>`, and decides by what is asked for:
+
+- a sealed tool of the job or the studio's desk tool (the script's real path is in the policy's `trusted` list and the
+  file has the hash recorded there): run as before, by the same interpreter, unchanged;
+- any other code, the agent's own: run in this process behind a guard (an audit hook, `install`). It may read inside
+  the agent's folder, the policy's `read` folders, Python's own folders and the studio's library (`py_path`, so
+  `import stc` works, read only); it may write only inside the agent's folder and never the sealed tools; it reaches no
+  network, starts no other program, loads no native code from outside Python's own folders and the packages the
+  policy names (`native`). A refused operation ends the script at once with one line that says what was refused, exit
+  code 3: nothing is raised, so no script can catch the refusal and go on.
+
+The guard is written so that the script cannot take it apart from inside: the hook keeps no state that could be
+switched off, takes every function and constant it uses from its own default arguments (rebinding a module's or the
+builtins' names does not reach it), uses only built-in functions to resolve a path (through links and junctions), and
+looks at an argument only when it is exactly a `str` or an `int`, so no object of the script is ever called while the
+hook decides. Packages with native code that raise events while they load (`numpy`, `shapely`, `matplotlib`, `PIL`)
+are loaded before the hook when the script's text imports them; imported only from a helper module they are refused
+with a line that says to import them in the main script.
+
+Said plainly (as `guard.py` says of itself): an audit hook is a guard, not an operating-system sandbox. What it does
+not stop: native code inside an allowed package that writes files by itself; a flaw of the interpreter that lets
+Python code corrupt memory; names of files outside the folders listed through a path object (`os.listdir(Path(..))`
+lists, nothing is read). Python 3.12 is what it was written and tested for.
+
+Standard library only; run by its path, never imported by the server.
+"""
+import os
+import sys
+
+REFUSED = "REFUSED by the studio's Python guard"
+KEEP_ENV = ("SYSTEMROOT", "WINDIR", "SYSTEMDRIVE", "PATHEXT", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "OS", "LANG",
+            "LC_ALL", "TZ", "PYTHONIOENCODING", "PYTHONUTF8", "PYTHONUNBUFFERED", "TERM", "COLUMNS", "LINES")
+PRELOAD = ("numpy", "shapely", "matplotlib", "PIL", "scipy", "stc")
+HARMLESS = frozenset((
+    "time.sleep", "sys._getframe", "sys._getframemodulename", "object.__getattr__", "object.__setattr__", "object.__delattr__",
+    "builtins.id", "sys.excepthook", "sys.unraisablehook", "cpython._PySys_ClearAuditHooks", "os.putenv", "os.unsetenv",
+    "locale.setlocale", "builtins.input", "builtins.input/result", "compile", "exec", "pickle.find_class", "array.__new__",
+    "_thread.start_new_thread", "marshal.dumps", "tempfile.mkstemp", "tempfile.mkdtemp", "shutil.copyfile", "shutil.copymode",
+    "shutil.copystat", "shutil.copytree", "shutil.move", "shutil.rmtree", "shutil.make_archive", "shutil.unpack_archive",
+    "os.times", "sys.set_asyncgen_hooks", "time.sleep_until"))
+LISTING = frozenset(("os.listdir", "os.scandir", "os.walk", "os.fwalk", "glob.glob", "glob.glob/2", "pathlib.Path.glob",
+                     "pathlib.Path.rglob"))
+BLOCKED_MODULES = frozenset(("_testcapi", "_testinternalcapi", "_testbuffer", "_testmultiphase", "_testimportmultiple",
+                             "_testconsole", "_testclinic", "_testsinglephase", "_ctypes_test", "xxlimited", "xxlimited_35",
+                             "_xxsubinterpreters", "_xxinterpchannels", "_xxinterpqueues", "_interpreters", "_wmi"))
+
+
+def install(write_root, read_roots, sealed, native_roots):
+    """Install the audit hook (the module's text). `write_root`: the one folder written in; `read_roots`: the folders
+    read; `sealed`: paths under the write root that are never written; `native_roots`: the folders native modules may
+    be loaded from. All are resolved here once, the way the hook resolves the paths it is asked about."""
+    import importlib._bootstrap_external as _be
+    import nt
+
+    def norm(p, _full=nt._getfullpathname, _final=nt._getfinalpathname, _OSError=OSError, _ValueError=ValueError, _len=len):
+        """The path absolute, through links for the part that exists, lower case; None when it is not a path."""
+        try:
+            s = _full(p)
+        except (_OSError, _ValueError):
+            return None
+        head, tail = s, ""
+        while True:
+            try:
+                r = _final(head)
+                break
+            except (_OSError, _ValueError):
+                i = head.rfind("\\")
+                if i <= 2:
+                    r = head
+                    break
+                tail = head[i:] + tail
+                head = head[:i]
+        if r.startswith("\\\\?\\UNC\\"):
+            r = "\\\\" + r[8:]
+        elif r.startswith("\\\\?\\"):
+            r = r[4:]
+        r = (r + tail).lower()
+        while _len(r) > 3 and r.endswith("\\"):
+            r = r[:-1]
+        return r
+
+    W = norm(write_root)
+    R = tuple(x for x in (norm(p) for p in list(read_roots) + [write_root]) if x)
+    S = tuple(x for x in (norm(p) for p in sealed) if x)
+    N = tuple(x for x in (norm(p) for p in native_roots) if x)
+    flags_w = os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_TRUNC
+
+    def hook(event, args, _type=type, _str=str, _int=int, _tuple=tuple, _len=len, _norm=norm, _write=os.write, _exit=os._exit,
+             _getframe=sys._getframe, _final=nt._getfinalpathname, _OSError=OSError, W=W, R=R, S=S, N=N, FW=flags_w, HARMLESS=HARMLESS, LISTING=LISTING, BLOCKED=BLOCKED_MODULES,
+             CB=_be._compile_bytecode.__code__, REFUSED=REFUSED, NUL="\\\\.\\nul",
+             CHANGES=(("os.mkdir", (0,)), ("os.remove", (0,)), ("os.rmdir", (0,)), ("os.rename", (0, 1)), ("os.chmod", (0,)),
+                      ("os.utime", (0,)), ("os.truncate", (0,))),
+             BAD_END=(".pyd", ".dll", ".exe", ".pyc", ".pyo", ".bat", ".cmd", ".ps1", ".lnk", ".com", ".scr")):
+        if _type(event) is not _str or event in HARMLESS:
+            return
+        why = None
+        n_args = _len(args) if _type(args) is _tuple else 0
+        if event == "open" or event == "_winapi.CopyFile2":
+            if n_args < 1:
+                return
+            copy = event != "open"
+            for k in ((0, 1) if copy else (0,)):
+                p = args[k] if k < n_args else None
+                if _type(p) is _int and not copy:
+                    return
+                if _type(p) is not _str:
+                    why = "open: give the file's path as text (str(path))"
+                    break
+                w = k == 1
+                if not copy:
+                    mode = args[1] if n_args > 1 else None
+                    fl = args[2] if n_args > 2 else 0
+                    if _type(mode) is _str:
+                        w = ("w" in mode) or ("a" in mode) or ("x" in mode) or ("+" in mode)
+                    elif mode is not None:
+                        w = True
+                    if _type(fl) is _int:
+                        w = w or (fl & FW) != 0
+                    else:
+                        w = True
+                n = _norm(p)
+                if n is None:
+                    why = "open: " + p + " is not a path"
+                    break
+                if n == NUL:
+                    continue
+                if w:
+                    ok = n == W or n.startswith(W + "\\")
+                    if not ok:
+                        why = "writing " + p + " (a script writes only inside your folder)"
+                        break
+                    for s in S:
+                        if n == s or n.startswith(s + "\\"):
+                            why = "writing " + p + " (the job's sealed tools and their settings are not written)"
+                            break
+                    if why is None and n.endswith(BAD_END):
+                        why = "writing " + p + " (a program or library file is not written by a script)"
+                    if why is not None:
+                        break
+                else:
+                    ok = False
+                    for r in R:
+                        if n == r or n.startswith(r + "\\"):
+                            ok = True
+                            break
+                    if not ok:
+                        why = "reading " + p + " (outside your folder and the studio's library)"
+                        break
+                    if n.endswith((".pyc", ".pyo")) and (n == W or n.startswith(W + "\\")):
+                        try:
+                            _final(p)                  # the import system asks for a cache file that is not there: let it miss
+                        except _OSError:
+                            continue
+                        why = "reading " + p + " (compiled Python from your folder is not loaded)"
+                        break
+            if why is None:
+                return
+        elif event in LISTING:
+            p = args[0] if n_args else None
+            if _type(p) is not _str:
+                return                         # a path object, a number or nothing: names only, no file is read
+            if event == "glob.glob" or event == "glob.glob/2":
+                cut = _len(p)
+                for ch in ("*", "?", "["):
+                    i = p.find(ch)
+                    if 0 <= i < cut:
+                        cut = i
+                p = p[:cut]
+                i = p.rfind("/")
+                j = p.rfind("\\")
+                if j > i:
+                    i = j
+                p = p[:i] if i > 0 else (p[:1] if i == 0 else ".")
+            n = _norm(p if p != "" else ".")
+            ok = False
+            if n is not None:
+                for r in R:
+                    if n == r or n.startswith(r + "\\"):
+                        ok = True
+                        break
+            if ok:
+                return
+            why = "listing " + p + " (outside your folder and the studio's library)"
+        elif event == "os.chdir":
+            p = args[0] if n_args else None
+            if _type(p) is _str:
+                n = _norm(p)
+                if n is not None:
+                    for r in R:
+                        if n == r or n.startswith(r + "\\"):
+                            return
+            why = "os.chdir outside your folder"
+        elif event == "import":
+            name = args[0] if n_args else None
+            fname = args[1] if n_args > 1 else None
+            if _type(name) is _str and (name in BLOCKED or name[:5] == "_test"):
+                why = "import " + name + " (not available to a script)"
+            elif fname is not None:
+                ok = False
+                if _type(fname) is _str:
+                    n = _norm(fname)
+                    if n is not None:
+                        for r in N:
+                            if n.startswith(r + "\\"):
+                                ok = True
+                                break
+                if ok:
+                    return
+                why = ("import " + (name if _type(name) is _str else "?") + " (native code from outside Python's own folders; if it is "
+                       "numpy, shapely, matplotlib or PIL, import it in the main script, not only in a helper module)")
+            else:
+                return
+        elif event == "marshal.loads":
+            if _getframe(1).f_code is CB:
+                return                         # the import system reading a module's cached code
+            why = "marshal.loads (code is not made from bytes by a script)"
+        else:
+            for name, idx in CHANGES:
+                if event == name:
+                    for k in idx:
+                        p = args[k] if k < n_args else None
+                        if p is None or _type(p) is _int:
+                            continue
+                        if _type(p) is not _str:
+                            why = event + ": give the path as text (str(path))"
+                            break
+                        n = _norm(p)
+                        if n is None or not (n == W or n.startswith(W + "\\")):
+                            why = event + " " + p + " (a script changes files only inside your folder)"
+                            break
+                        for s in S:
+                            if n == s or n.startswith(s + "\\") or s.startswith(n + "\\"):
+                                why = event + " " + p + " (the job's sealed tools and their settings are not changed)"
+                                break
+                        if why is not None:
+                            break
+                    if why is None:
+                        return
+                    break
+            if why is None:
+                why = event + " (not allowed for a script: no network, no other programs, no native calls)"
+        try:
+            _write(2, (REFUSED + ": " + why + "\n").encode("utf-8", "replace"))
+        except:   # noqa: E722  (no name is looked up here: the refusal ends the script whatever happens)
+            pass
+        _exit(3)
+
+    sys.addaudithook(hook)
+
+
+# ------------------------------------------------------------------------------------------- the launcher's part --
+
+def _say(text: str) -> None:
+    try:
+        os.write(2, (text.rstrip("\n") + "\n").encode("utf-8", "replace"))
+    except OSError:
+        pass
+
+
+def _real(p: str) -> str:
+    return os.path.normcase(os.path.realpath(os.path.abspath(p)))
+
+
+def parse(args: list):
+    """Python's own arguments: ("c", code, rest) | ("m", module, rest) | ("stdin", None, rest) | ("file", path, rest) |
+    ("version", None, []) | ("bad", why, [])."""
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "-c":
+            return ("c", args[i + 1], args[i + 2:]) if i + 1 < len(args) else ("bad", "the code after -c is missing", [])
+        if a == "-m":
+            return ("m", args[i + 1], args[i + 2:]) if i + 1 < len(args) else ("bad", "the module after -m is missing", [])
+        if a == "-":
+            return ("stdin", None, args[i + 1:])
+        if a in ("-V", "--version"):
+            return ("version", None, [])
+        if a in ("-X", "-W"):
+            i += 2
+            continue
+        if a.startswith("-") and len(a) > 1:
+            if a in ("-i", "-h", "--help", "-?") or "i" in a[1:] and not a.startswith("--"):
+                return ("bad", f"the option {a} is not available here", [])
+            i += 1
+            continue
+        return ("file", a, args[i + 1:])
+    return ("stdin", None, [])
+
+
+def sha256(path: str) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 16), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def trusted(policy: dict, path: str) -> bool:
+    want = {os.path.normcase(str(k)): v for k, v in (policy.get("trusted") or {}).items()}.get(_real(path))
+    try:
+        return bool(want) and sha256(path) == want
+    except OSError:
+        return False
+
+
+def imports_of(src: str) -> list:
+    import re
+    names = []
+    for m in re.finditer(r"^[ \t]*(?:import|from)[ \t]+([A-Za-z_][\w.]*(?:[ \t]*,[ \t]*[A-Za-z_][\w.]*)*)", src, re.M):
+        for n in m.group(1).split(","):
+            n = n.strip()
+            if n and n.split(".")[0] in PRELOAD and n not in names:
+                names.append(n)
+    return names
+
+
+def preload(names: list, root: str) -> None:
+    """Load the packages with native code the script's text imports, before the hook is in."""
+    import importlib
+    if any(n.split(".")[0] == "matplotlib" for n in names):
+        os.environ.setdefault("MPLBACKEND", "Agg")
+        os.environ["MPLCONFIGDIR"] = os.path.join(root, ".cache", "matplotlib")
+    for n in names:
+        try:
+            importlib.import_module(n)
+        except Exception:   # noqa: BLE001  (not there, or it is a name of the script's own: its import says so later)
+            pass
+
+
+def patch_pathlib() -> None:
+    """`Path.mkdir` and its kin hand the path object itself to the operating system call, and the guard looks only at
+    text: here they hand it over as text. A convenience for the script, not part of the guard."""
+    import pathlib
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        try:
+            os.makedirs(str(self), mode, exist_ok=exist_ok) if parents else os.mkdir(str(self), mode)
+        except FileExistsError:
+            if not exist_ok or not os.path.isdir(str(self)):
+                raise
+
+    def unlink(self, missing_ok=False):
+        try:
+            os.unlink(str(self))
+        except FileNotFoundError:
+            if not missing_ok:
+                raise
+
+    def rename(self, target):
+        os.rename(str(self), str(target))
+        return type(self)(target)
+
+    def replace(self, target):
+        os.replace(str(self), str(target))
+        return type(self)(target)
+
+    def touch(self, mode=0o666, exist_ok=True):
+        if os.path.exists(str(self)):
+            if not exist_ok:
+                raise FileExistsError(str(self))
+            os.utime(str(self), None)
+        else:
+            open(str(self), "a").close()
+    P = pathlib.Path
+    P.mkdir, P.unlink, P.rename, P.replace, P.touch = mkdir, unlink, rename, replace, touch
+    P.rmdir = lambda self: os.rmdir(str(self))
+    P.chmod = lambda self, mode, *, follow_symlinks=True: os.chmod(str(self), mode)
+
+
+def sealed_paths(root: str, patterns) -> list:
+    """`tools`, `apts/*/tools` under the root as the paths that exist now (a `*` stands for one folder name)."""
+    out = []
+    for pat in patterns or []:
+        found = [root]
+        for part in [x for x in str(pat).replace("\\", "/").split("/") if x]:
+            nxt = []
+            for base in found:
+                if part == "*":
+                    try:
+                        nxt += [os.path.join(base, n) for n in os.listdir(base) if os.path.isdir(os.path.join(base, n))]
+                    except OSError:
+                        pass
+                else:
+                    nxt.append(os.path.join(base, part))
+            found = nxt
+        out += found
+    return out
+
+
+def main() -> int:
+    import json
+    if len(sys.argv) < 2:
+        _say("usage: agentpy.py <policy file> [python arguments]")
+        return 2
+    with open(sys.argv[1], encoding="utf-8") as fh:
+        policy = json.load(fh)
+    kind, what, rest = parse(sys.argv[2:])
+    if kind == "bad":
+        _say(f"python: {what}")
+        return 2
+    if kind == "version":
+        print("Python " + sys.version.split()[0])
+        return 0
+    root = policy["root"]
+    if kind == "file" and trusted(policy, what):
+        import subprocess
+        return subprocess.call([sys.executable, what] + rest)
+    read = [str(x) for x in policy.get("read") or []]
+    if kind == "file":
+        full = _real(what)
+        if not any(full == r or full.startswith(r.rstrip(os.sep) + os.sep) for r in [_real(root)] + [_real(x) for x in read]):
+            _say(f"{REFUSED}: the script {what} is outside your folder")
+            return 3
+        try:
+            with open(what, "rb") as fh:
+                src = fh.read().decode("utf-8")
+        except (OSError, UnicodeDecodeError) as e:
+            _say(f"python: can't open file {what!r}: {e}")
+            return 2
+        name, first = what, os.path.dirname(os.path.abspath(what))
+    elif kind == "c":
+        src, name, first = what, "<string>", ""
+    elif kind == "stdin":
+        src, name, first = sys.stdin.buffer.read().decode("utf-8", "replace"), "<stdin>", ""
+    else:
+        src, name, first = None, what, ""
+    # the script's surroundings: no key or token of the user's environment, modules from its own folder and the library
+    keep = {k: v for k, v in os.environ.items() if k.upper() in KEEP_ENV}
+    for k in list(os.environ):
+        del os.environ[k]
+    os.environ.update(keep, TEMP=root, TMP=root, TMPDIR=root)
+    try:
+        import nt
+        nt.environ.clear()
+    except Exception:   # noqa: BLE001
+        pass
+    sys.dont_write_bytecode = True
+    py_path = [str(x) for x in policy.get("py_path") or []]
+    sys.path[:] = [first] + [p for p in sys.path if p not in ("", first)] + [p for p in py_path if p not in sys.path]
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(line_buffering=True)
+        except Exception:   # noqa: BLE001
+            pass
+    spec = None
+    if kind == "m":
+        import importlib.util
+        try:
+            spec = importlib.util.find_spec(what)
+        except Exception:   # noqa: BLE001
+            spec = None
+        if spec is None or not spec.origin or not spec.origin.endswith(".py"):
+            _say(f"python: no module named {what} that can be run here")
+            return 1
+        with open(spec.origin, "rb") as fh:
+            src = fh.read().decode("utf-8", "replace")
+        name = spec.origin
+    preload(imports_of(src), root)
+    patch_pathlib()
+    try:
+        code = compile(src, name, "exec", dont_inherit=True)
+    except SyntaxError:
+        import traceback
+        _say("".join(traceback.format_exc(limit=0)))
+        return 1
+    import builtins
+    import traceback      # noqa: F401  (loaded before the hook so an error can be printed)
+    import types
+    main_mod = types.ModuleType("__main__")
+    main_mod.__dict__.update(__builtins__=builtins, __file__=name if kind in ("file", "m") else None)
+    if kind != "file" and kind != "m":
+        del main_mod.__dict__["__file__"]
+    sys.modules["__main__"] = main_mod
+    sys.argv = [what if kind == "file" else ("-c" if kind == "c" else name if kind == "m" else "-")] + list(rest)
+    base = [sys.prefix, sys.base_prefix, sys.exec_prefix]
+    native = [os.path.join(b, "DLLs") for b in base] + [os.path.join(b, "Lib", "lib-dynload") for b in base]
+    for b in base:
+        sp = os.path.join(b, "Lib", "site-packages")
+        native += [os.path.join(sp, n) for n in policy.get("native") or PRELOAD if n != "stc"]
+    install(root, read + base + py_path, sealed_paths(root, policy.get("deny_write")), native)
+    status = 0
+    try:
+        exec(code, main_mod.__dict__)
+    except SystemExit as e:
+        status = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
+        if not isinstance(e.code, int) and e.code is not None:
+            _say(str(e.code))
+    except BaseException as e:   # noqa: BLE001  (the script's own error, printed as Python would, from the script's own frame on)
+        try:
+            text = "".join(traceback.format_exception(type(e), e, e.__traceback__.tb_next if e.__traceback__ else None))
+        except Exception:   # noqa: BLE001
+            text = "the script failed (its traceback could not be formatted)"
+        _say(text)
+        status = 1
+    return status
+
+
+if __name__ == "__main__":
+    rc = main()
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    except Exception:   # noqa: BLE001
+        pass
+    os._exit(rc if isinstance(rc, int) else 1)

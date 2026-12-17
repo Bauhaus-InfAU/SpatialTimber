@@ -126,7 +126,7 @@ def test_whole_task_in_the_first_message_and_the_studio_writes_the_report(env):
         assert head in msg
     assert f"python tools/try.py {APT} attempts/{APT}/1.layout.json attempts/{APT}/2.layout.json" in msg
     assert "At most 9 different drawings" in msg and "about 4 minutes" in msg and job["limits"]["agent_min"] == 4.0
-    assert "One tool command per call".lower() in msg.lower() and "No `cd`" in msg
+    assert "One tool command per call".lower() in msg.lower() and "no `cd`" in msg and "no `tools/report.py`" in msg
     # the plan handed in is measured by the runner as any plan
     res = d / "result"
     chk = load(res / "plans" / APT / "A.check.json")

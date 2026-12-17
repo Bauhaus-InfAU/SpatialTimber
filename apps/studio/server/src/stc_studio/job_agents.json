@@ -13,6 +13,7 @@
    "needs_confirmation": false,
    "fast_design": true,
    "fast_adapt": true,
+   "bash_policy": true,
    "efforts": ["low", "medium", "high", "xhigh", "max"],
    "default_effort": "medium",
    "effort_argv": ["--effort", "{effort}"],

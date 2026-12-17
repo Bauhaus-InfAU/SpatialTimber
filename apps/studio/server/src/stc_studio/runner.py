@@ -81,6 +81,7 @@ from stc.floorplan import agents as AG
 from stc.floorplan import designfiles as DF
 from stc.floorplan import run as RN
 from . import adaptfast as AF
+from . import agentshell as ASH
 from . import jobfolder as JF
 from . import queue as Q
 
@@ -250,6 +251,9 @@ def run_agent(d: Path, job: dict, run: dict, role: str, *, n: int = 1, prompt: s
     argv_t, effort = argv_template(ad, job, role, session=session, resume=resume, run=run)
     cmd = AG.argv(dict(ad, argv=argv_t), model=model, prompt=prompt or JF.START_PROMPT, prompt_file=cwd / "prompt.md", run_dir=cwd,
                   last_message=last, role=role)
+    shell = ASH.for_job(d, job, role, ad, ASH.tools_of(cmd))     # the studio's command policy as this agent's Bash rule
+    if shell is not None:
+        cmd = ASH.apply(cmd, shell)
     step = {"agent": ad["name"], "model": model, "effort": effort, "output": ad.get("output", "plain"), "command": cmd, "started": now(),
             "finished": None, "exit": None, "stopped": False, "timed_out": False, "session": session, "resumed": bool(resume),
             "log": log.name}

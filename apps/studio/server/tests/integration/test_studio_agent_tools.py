@@ -334,7 +334,9 @@ def test_the_profiles_exact_lists_and_the_allowed_forms_said_first(job):
     proto = (root / "job_protocol.md").read_text(encoding="utf-8")
     for text in (prompt, proto):
         assert "python tools/try.py <apartment> <plan> [<plan2> ...]" in text and "python tools/report_check.py" in text
-        assert "Refused: `python -c`, `python -m` (also `json.tool`)" in text
+        for words in ("One tool command per call is fastest", "no `cd` is needed", "Write files with the Write and Edit tools, not with a heredoc",
+                      "`python tools/py.py -c \"<code>\"`", "A studio job has no `tools/report.py`", "Never runs: `rm`, `mv`"):
+            assert words in text, words
         assert text.index("python tools/try.py") < len(text) // 2, "said near the top"
     assert "do not start other programs" not in prompt
     archive = (Path(JF.PROMPTS) / "archive.md").read_text(encoding="utf-8")
