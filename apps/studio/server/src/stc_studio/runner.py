@@ -80,6 +80,8 @@ from pathlib import Path
 from stc.floorplan import agents as AG
 from stc.floorplan import designfiles as DF
 from stc.floorplan import run as RN
+from . import adaptfast as AF
+from . import agentshell as ASH
 from . import jobfolder as JF
 from . import queue as Q
 
@@ -249,6 +251,9 @@ def run_agent(d: Path, job: dict, run: dict, role: str, *, n: int = 1, prompt: s
     argv_t, effort = argv_template(ad, job, role, session=session, resume=resume, run=run)
     cmd = AG.argv(dict(ad, argv=argv_t), model=model, prompt=prompt or JF.START_PROMPT, prompt_file=cwd / "prompt.md", run_dir=cwd,
                   last_message=last, role=role)
+    shell = ASH.for_job(d, job, role, ad, ASH.tools_of(cmd))     # the studio's command policy as this agent's Bash rule
+    if shell is not None:
+        cmd = ASH.apply(cmd, shell)
     step = {"agent": ad["name"], "model": model, "effort": effort, "output": ad.get("output", "plain"), "command": cmd, "started": now(),
             "finished": None, "exit": None, "stopped": False, "timed_out": False, "session": session, "resumed": bool(resume),
             "log": log.name}
@@ -792,6 +797,8 @@ def collect_report(d: Path, job: dict, run: dict, step: dict, plans: dict, faile
                 des = _read_json(agent / "plans" / apt / f"{k}.design.json", run, f"the design report of {apt}/{k}")
             if isinstance(des, dict):
                 Q.dump(res / "plans" / apt / f"{k}.design.json", des)
+            elif AF.is_on(job):
+                pass                              # written after the measuring, from the tools (`adaptfast.design_report`)
             else:
                 run["problems"].append(f"the report has no design report of {apt}/{k}")
     Q.dump(res / "report.json", rep)
@@ -1128,6 +1135,60 @@ def finish_stopped_while_asking(job_dir, error: str = "stopped while it waited f
     return _finish(d, run, "stopped", error)
 
 
+def adapt_fast_steps(d: Path, job: dict, run: dict, n: int) -> tuple[dict, str | None]:
+    """The agent's runs of a fast adapt task (`adaptfast.py`): (the last run that counts, why the job failed or None).
+
+    The first run gets the whole task. At its time limit, or when it stopped on a usage limit, the best checked drawing
+    is kept instead of nothing (`adaptfast.take_best`); the job fails only when no drawing was checked. When the plan
+    handed in is not valid (judged here as the measuring will judge it) and time is left, the same conversation is
+    resumed with the check's failures, at most `adapt_fast.repair_rounds` times within the one time limit of the task;
+    a repair round that fails changes nothing: the plan before it is kept, with a line in the problems."""
+    af = job.get("adapt_fast") or {}
+    full = float(job["limits"]["agent_min"]) * 60
+    step = run_agent(d, job, run, "agent", n=n, prompt=AF.first_message(d, job),
+                     session=str(uuid.uuid4()) if job.get("can_ask") else None, limit_s=full)
+    rec = run.setdefault("adapt_fast", {})
+    rec["repair_rounds"] = 0
+    if step["stopped"]:
+        return step, None
+    why = failure(step, job)
+    AF.take_best(d, job, run)
+    if why:
+        if AF.plan_file(d, job).is_file() and (step.get("timed_out") or step.get("stop")):
+            run["problems"].append(f"{why}; the best checked drawing was kept")
+            rec["kept_at_limit"] = True
+            return step, None
+        return step, why
+    rounds = 0
+    while rounds < int(af.get("repair_rounds") or 0) and job.get("can_ask") and step.get("session") and AF.plan_file(d, job).is_file():
+        used = sum(float(s.get("wall_s") or 0) for k, s in run["steps"].items() if k.split(".")[0] == "agent")
+        left = full - used
+        if left < AF.MIN_REPAIR_S:
+            break
+        doc = AF.judge(d, job)
+        if doc is None or AF.is_valid(doc) or AF.overruled(step, doc):
+            break
+        rounds += 1
+        rec["repair_rounds"] = rounds
+        top, before = AF.top_attempt(d, job), AF.plan_file(d, job).read_bytes()
+        _set(d, "working", activity="the plan is repaired once")
+        nxt = run_agent(d, job, run, "agent", n=n + rounds, prompt=AF.repair_message(d, job, doc, left), session=step["session"],
+                        resume=True, limit_s=left)
+        if nxt["stopped"]:
+            return nxt, None
+        why = failure(nxt, job)
+        same = AF.plan_file(d, job).is_file() and AF.plan_file(d, job).read_bytes() == before
+        if same:
+            AF.take_repaired(d, job, run, top)
+        elif not AF.plan_file(d, job).is_file():          # the agent removed the plan: the one before the round stays
+            AF.plan_file(d, job).write_bytes(before)
+        if why:
+            run["problems"].append(f"the repair round: {why}; the plan it had reached was kept")
+            return step, None
+        step = nxt
+    return step, None
+
+
 # ----------------------------------------------------------------------------------------------------- the job --
 
 def _finish(d: Path, run: dict, state: str, error: str | None) -> dict:
@@ -1184,6 +1245,7 @@ def run_job(job_dir) -> dict:
     (d / "result").mkdir(exist_ok=True)
     try:
         n = 1 + sum(1 for k in run["steps"] if k.split(".")[0] == "agent")
+        why, why_known = None, False
         if answered:
             _set(d, "working", runner=_proc_info(os.getpid()), child=None, error=None)
             answered["resumed"] = now()
@@ -1203,13 +1265,19 @@ def run_job(job_dir) -> dict:
             if isinstance(job.get("fast"), dict) and job["kind"] == "design":   # R9, H270: one fast designer per apartment
                 from . import fastdesign as FD
                 step = FD.run(d, job, run, on_state=lambda k, m: _set(d, "working", activity=f"{k} of {m} apartments designed"))
+            elif AF.is_on(job):                   # one accepted design adapted: the whole task in the first message
+                step, why = adapt_fast_steps(d, job, run, n)
+                why_known = True
             else:
                 step = run_agent(d, job, run, "agent", n=n, session=str(uuid.uuid4()) if job.get("can_ask") else None)
         if step["stopped"]:
             raise Stopped("stopped while the agent worked")
-        why = failure(step, job)
+        if not why_known:
+            why = failure(step, job)
         if why:
             drop_code_files(d, job, run)          # an online agent's code files go also when it failed (DP23)
+            if AF.is_on(job):
+                AF.write_report(d, job, run, step, failed=why)
             collect_report(d, job, run, step, {}, failed=why)
             return _finish(d, run, "failed", why)
         q = take_question(d, job, run, step, qs)
@@ -1217,6 +1285,9 @@ def run_job(job_dir) -> dict:
             _save(d, run)
             return _set(d, Q.ASKING, child=None, question=q["n"], asked=q["asked"])
         drop_code_files(d, job, run)
+        if AF.is_on(job):                         # the studio hands in the best checked drawing and writes the report
+            AF.take_best(d, job, run)
+            AF.write_report(d, job, run, step)
         walls = walls_step(d, job, run)           # step 3: a job's walls options applied again (STEP3.md section 3)
         plans = collect(d, job, run, walls)
         collect_report(d, job, run, step, plans)
@@ -1227,6 +1298,8 @@ def run_job(job_dir) -> dict:
             review(d, job, run, plans)
         if plans:
             measure(d, job, run, plans)
+            if AF.is_on(job):                     # the design report filled from the check and the measures
+                AF.design_report(d, job, run, step, plans)
         tool_proposal(d, job, run)
         if job["kind"] == "check":                # H343 (IN108): the check's automatic checks and its trial on the archive
             from . import criteria_checks as CC

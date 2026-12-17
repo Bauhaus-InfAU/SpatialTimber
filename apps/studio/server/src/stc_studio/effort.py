@@ -34,7 +34,14 @@ def level(kind, *, apartments: int = 1, walls: bool = False, retry: bool = False
     """The effort of one agent run of a task of `kind` (the module's rule). `apartments`: the apartments the agent
     designs or adapts; `walls`: a design job that may move walls; `retry`: the second attempt of a design; `text`: the
     task's instructions or the message; `docs`: the uploads and research reports the task reads; `auto`: a chat turn
-    made by a choice on a card. None for a kind the rule does not know (the agent's default)."""
+    made by a choice on a card. None for a kind the rule does not know (the agent's default). A level set for the kind in
+    the studio's agent settings (`agentset`: `effort.<kind>`, with `design_walls` and `design_retry` for those two cases
+    of a design job) is used in place of the rule."""
+    from . import agentset as AGS
+    key = ("design_walls" if walls else "design_retry" if retry else "design") if kind == "design" else kind
+    fixed = AGS.effort(key) if isinstance(key, str) else None
+    if fixed:
+        return fixed
     n = len(text or "")
     if kind == "design":
         return WALLS_EFFORT if walls else (RETRY_EFFORT if retry else DESIGN_EFFORT)
@@ -47,6 +54,20 @@ def level(kind, *, apartments: int = 1, walls: bool = False, retry: bool = False
     if kind == "chat":
         return "low" if auto or n < SHORT_CHAT else "medium"
     return BASE.get(kind)
+
+
+def design_model() -> str:
+    """The model of the design step: `DESIGN_MODEL`, or the one set in the studio's agent settings (`model.design`)."""
+    from . import agentset as AGS
+    return AGS.model("design") or DESIGN_MODEL
+
+
+def model_of(kind: str, ad: dict, model: str | None, walls: bool = False) -> str | None:
+    """`model` for a run of `kind` on adapter `ad`, or the one the studio's agent settings name for the kind
+    (`model.<kind>`; `design_walls` for a design job that may move walls) when the adapter has that model."""
+    from . import agentset as AGS
+    want = AGS.model("design_walls" if walls and kind == "design" else kind)
+    return want if want and want in (ad.get("models") or []) else model
 
 
 def of_job(job: dict, *, retry: bool = False) -> str | None:

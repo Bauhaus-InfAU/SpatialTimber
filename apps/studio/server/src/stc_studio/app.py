@@ -319,6 +319,11 @@ def run(port: int = DEFAULT_PORT, home_option=None, quiet: bool = False) -> int:
         return 1
     url = f"http://127.0.0.1:{srv.server_address[1]}/"
     warm_up(h.path)
+    try:                  # the served studio prepares a conversation's first turn (the setting `chat.warm`); a test's server never does
+        from stc_studio import chatwarm
+        chatwarm.enable()
+    except Exception as e:  # noqa: BLE001
+        print(f"warning: the chat's warm-up is off: {type(e).__name__}: {e}", file=sys.stderr)
     for app, info in _state["apps"].items():
         state = "ready" if info["static"] and not info["error"] else (info["error"] or "not built yet")
         print(f"  {'/' if app == PAGE else f'/{app}/'}  {state}  ({len(info['routes'])} routes)")

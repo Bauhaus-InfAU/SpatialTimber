@@ -60,6 +60,9 @@ The orchestrator runs, from its folder `<project>/orchestrator/`, the one comman
                                                            printed, and written to outbox/comply-<time>.json: a table
                                                            under the reply when the turn has ended. Changes nothing
 
+Calling it: one command per call, from the orchestrator's folder (every command starts there, no `cd` is needed), with the
+JSON file written by the Write tool first.
+
 No verb adds to the archive, applies a fix or runs a part's action: each only posts a card that waits
 for the architect's click.
 `windows auto` changes the automatic windows on the architect's words when the turn has ended, as `set` changes the settings;

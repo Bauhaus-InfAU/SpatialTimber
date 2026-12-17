@@ -69,6 +69,7 @@ from pathlib import Path
 
 from stc.floorplan import designfiles as DF
 from stc.floorplan import runfolder as RF
+from . import agentshell as ASH
 from . import owncode as OC
 
 HERE = Path(__file__).resolve().parent
@@ -421,6 +422,21 @@ Refused: `python -c`, `python -m ...` (also `python -m json.tool`: use `python t
 Try your drawings with `python tools/try.py <apartment> <plan> [<plan2> ...]` (several at once, one call instead of check, measure and picture) and check your report with `python tools/report_check.py` before you finish.
 """
 
+POLICY_FORMS = """## How to call them (read this first)
+
+Every refused command costs you a turn; a refusal is one line that names the refused part. Every command starts in this folder, so no `cd` is needed. Fastest is one tool command per call, with files written by the Write tool. What runs:
+
+- The tools below: `python tools/<tool>.py ...` (the word `python`, then the relative path). Several in one command with `&&` or `;`, their output through a pipe (`| grep ...`, `| head -40`) or into a file of this folder (`> apts/<apartment>/work/a.txt`).
+- Reading and looking at files of this folder: `grep`, `head`, `tail`, `cat`, `ls`, `wc`, `sort`, `uniq`, `sed`, `awk`, `diff`, `jq`, `find` (without `-delete` or `-exec`); or, better, the Read, Grep and Glob tools.
+- Writing files of this folder: the Write and Edit tools; also `>`, `>>`, a heredoc, `mkdir`, `cp`, `touch`, `tee` and `sed -i` inside this folder. Nothing writes into a `tools/` folder.
+- Python of your own: `python -c "<code>"`, `python - <<'EOF'` with the code as a heredoc, or `python <file.py>` for a file of this folder. It runs behind the studio's guard: it reads and writes only inside this folder (never `tools/`), may import `json`, `math` and the rest of Python's own library, `numpy`, `shapely` and `stc` (read only), reaches no network and starts no other program; what the guard refuses ends the script with one line. `python tools/py.py` works as before, and `python tools/script.py <name>` is for a script whose numbers you cite (job_protocol.md section 8).
+- Shell loops and variables over files of this folder (`for f in attempts/<apartment>/*.json; do ...; done`) and `$(...)` around an allowed command. A path is written out: it does not come from a command's output.
+
+Refused: anything outside this folder (reading too), `rm`, `mv`, `chmod`, links, `git`, `pip`, `npm`, `curl`, `wget`, other interpreters and shells (`bash -c`, `node`, PowerShell, `cmd`), `xargs`, `env`, `eval`, shell functions, `case`, a command in the background (`&`), a program started by its path, `python.exe` or `python3.12` instead of `python`.
+
+A studio job has no `tools/report.py` (protocol.md names it for another kind of run). Try your drawings with `python tools/try.py <apartment> <plan> [<plan2> ...]` (several at once, one call instead of check, measure and picture) and check your report with `python tools/report_check.py` before you finish.
+"""
+
 NEW_README = [
     "- `python tools/try.py <apartment> <plan.json> [<plan2.json> ...]`: one call for up to 12 plans of one apartment, run side "
     "by side: each plan checked (as `check.py`, with the same check limit; a drawing that is not a plan yet is not counted), "
@@ -440,9 +456,10 @@ NEW_README = [
     "`tools/`, and the studio records it as run `<n>` of `py` (cite a number it printed as `{\"name\": \"py\", \"run\": <n>}`)."]
 
 
-def tools_readme(role: str, max_checks: int, tool_s: float, walls: bool = False) -> str:
+def tools_readme(role: str, max_checks: int, tool_s: float, walls: bool = False, policy: bool = False) -> str:
     """The run folder's tool list (`runfolder.tools_readme`), each command with the apartment first, after the allowed
-    command forms (`ALLOWED_FORMS`, decision AP38); a job that may move walls adds its walls tool."""
+    command forms (`ALLOWED_FORMS`, decision AP38; `POLICY_FORMS` when the studio's command policy decides the
+    agent's commands, `agentshell.py`); a job that may move walls adds its walls tool."""
     wd = "work" if role != "reviewer" else "review"
     base = RF.tools_readme("designer" if role != "reviewer" else "reviewer", max_checks, tool_s)
     items = [ln for ln in base.splitlines() if ln.startswith("- `python tools/")]
@@ -452,7 +469,7 @@ def tools_readme(role: str, max_checks: int, tool_s: float, walls: bool = False)
         ln = re.sub(rf"(?<=[\s`\[]){wd}/", f"apts/<apartment>/{wd}/", ln)
         ln = ln.replace("in this folder", "per apartment")
         out.append(ln)
-    return (f"# Tools of this job\n\n{ALLOWED_FORMS}\n## The tools\n\nRun them from this folder; every tool of an apartment takes its id first (`report_check.py`, `py.py` and `script.py` take none): `python tools/<tool>.py "
+    return (f"# Tools of this job\n\n{POLICY_FORMS if policy else ALLOWED_FORMS}\n## The tools\n\nRun them from this folder; every tool of an apartment takes its id first (`report_check.py`, `py.py` and `script.py` take none): `python tools/<tool>.py "
             f"<apartment> ...` (any Python works; the wrapper calls the composer's own). The apartment's brief is "
             f"`apts/<apartment>/brief.json`; plan paths are relative to this folder. Each call stops after {tool_s:g} s (`TIME LIMIT`, "
             f"exit code 4); an apartment that is not part of the job is refused (exit code 2). None of the tools writes into the "
@@ -679,7 +696,8 @@ def _tools(root: Path, role: str, job: dict, apt_ids: list[str], limits_: dict, 
         _write(root / "tools" / f"{t}.py", module_wrapper(t))
     if walls:
         _write(root / "tools" / "walls.py", WALLS_WRAPPER)          # the walls tool (STEP3.md section 2.1)
-    _write(root / "tools" / "README.md", tools_readme(role, int(limits_["max_checks"]), float(limits_["tool_s"]), walls=bool(walls)))
+    _write(root / "tools" / "README.md", tools_readme(role, int(limits_["max_checks"]), float(limits_["tool_s"]), walls=bool(walls),
+                                                      policy=ASH.job_uses(job)))
 
 
 def write_agent(job_dir, job: dict, *, brief_files: dict, apartments: list[dict], comments: list[dict] | None = None,
