@@ -835,9 +835,12 @@ def _layout_of(cand: dict, brief: dict, jid: str, letter: str, run: str) -> dict
     src = cand["source"]
     chosen = letter == LETTER
     if src.get("kind") == "stretched":   # H346: an archive interior stretched to this outline, judged in full (IN117)
+        from . import parametric as PM
+        edit = PM.local_words(src.get("local"))     # a local edit: "living room extended by 12 cells" ("" without one)
         return dict(cand["plan"], shape_id=brief.get("id"), variant=f"{jid}-{letter}", source=src,
                     concept=f"Stretched from archive interior {str(src.get('drawing') or '')[:12]}"
-                            f"{'' if src.get('mirror') in (None, 'id') else ', mirrored'} and "
+                            f"{'' if src.get('mirror') in (None, 'id') else ', mirrored'}"
+                            f"{f', {edit},' if edit else ''} and "
                             f"{'placed' if chosen else 'offered as an option'} by the fill {run}.")
     if src.get("kind") == GE.SOURCE:     # G3: a layout of the layout generator, converted and judged here
         rep = {"none": "", "strict": ", repaired", "bold": ", repaired (bold)"}.get(src.get("repair_mode"), "")
