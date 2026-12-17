@@ -19,6 +19,6 @@ test("every sentence of the server has its German", () => {
 test("the server's German sentences fill as ui fills them", () => {
   const de = table("de");
   assert.equal(fillTemplate(de["raw.bedrooms"], { n: 2, of: 3 }, "de"), "2 von 3 Schlafzimmern");
-  assert.equal(fillTemplate(de["activity.processing"], { n: 1 }, "de"), "Verarbeitet und möbliert 1 Grundriss");
+  assert.equal(fillTemplate(de["activity.processing"], { n: 1 }, "de"), "Bearbeitet und möbliert 1 Grundriss");
   assert.equal(fillTemplate(de["outline.off_grid"], { v: 0.3, g: 0.625 }, "de"), "Der Punkt 0,3 m liegt nicht auf dem Raster von 0,625 m");
 });

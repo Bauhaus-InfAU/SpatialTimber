@@ -26,7 +26,9 @@ const centre = (f: Frame, ring: XY[]): XY => {
 export type Unit = { name: string; area: number; ring: XY[]; id?: string };
 /** One floor plan: the corridors, the apartments in their type colours (or `fill`), the cores, the outline, the
  *  columns (`col` their state), labels when `labels`. `ring` marks units with a heavy outline. */
-export function FloorSketch({ f, units, corridors = [], labels = true, area = false, fill, ring, cols, col, size = 9 }: {
+export function FloorSketch({ f, units, corridors = [], labels = true, area = false, fill, ring, cols, col, size = 9, name = (n) => n }: {
+  /** the type's label in the page's language (ui's aptType) */
+  name?: (type: string) => string;
   f: Frame; units: Unit[]; corridors?: XY[][]; labels?: boolean; area?: boolean; fill?: (u: Unit, i: number) => string; ring?: (u: Unit, i: number) => boolean;
   cols?: { id: string; x: number; y: number }[]; col?: (id: string) => "served" | "unserved" | "plain"; size?: number;
 }) {
@@ -40,7 +42,7 @@ export function FloorSketch({ f, units, corridors = [], labels = true, area = fa
       {units.map((u, i) => (ring && ring(u, i) ? <path key={"r" + i} d={pathOf(f, u.ring)} fill="none" stroke="var(--st-ink)" strokeWidth={2.4} /> : null))}
       {labels ? units.map((u, i) => { const [x, y] = centre(f, u.ring); return (
         <text key={"t" + i} x={x} y={y + (area ? -1 : 3)} textAnchor="middle" style={{ font: `600 ${size}px var(--st-sans)`, fill: fill ? "var(--st-ink)" : typeInk(u.name) }}>
-          {u.name}{area ? <tspan x={x} dy={size + 1} style={{ font: `${size - 1}px var(--st-mono)` }}>{Math.round(u.area)}</tspan> : null}
+          {name(u.name)}{area ? <tspan x={x} dy={size + 1} style={{ font: `${size - 1}px var(--st-mono)` }}>{Math.round(u.area)}</tspan> : null}
         </text>); }) : null}
       {cols ? cols.map((c) => { const [x, y] = at(f, [c.x, c.y]), st = col ? col(c.id) : "plain"; return <rect key={c.id} x={x - 2.5} y={y - 2.5} width={5} height={5} fill={st === "unserved" ? "var(--st-bg, #fff)" : "var(--st-ink)"} stroke="var(--st-ink)" strokeWidth={1} />; }) : null}
     </g>
@@ -60,12 +62,12 @@ export function LoadSketch({ f, cells, walls }: { f: Frame; cells: [number, numb
 }
 
 /** A row of apartment chips, width by area (`perM2` units a m²), in type colours, from (x, y). */
-export function Chips({ x, y, names, areas, perM2, h = 16, gap = 2, label = true }: { x: number; y: number; names: string[]; areas: number[]; perM2: number; h?: number; gap?: number; label?: boolean }) {
+export function Chips({ x, y, names, areas, perM2, h = 16, gap = 2, label = true, name = (n) => n }: { name?: (type: string) => string; x: number; y: number; names: string[]; areas: number[]; perM2: number; h?: number; gap?: number; label?: boolean }) {
   let cx = x;
   const out: ReactNode[] = [];
   names.forEach((n, i) => {
     const w = Math.max(6, areas[i] * perM2);
-    out.push(<g key={i}><rect x={cx} y={y} width={w} height={h} fill={typeFill(n)} />{label && w > 13 ? <text x={cx + w / 2} y={y + h / 2 + 3.5} textAnchor="middle" style={{ font: "600 9px var(--st-sans)", fill: typeInk(n) }}>{n}</text> : null}</g>);
+    out.push(<g key={i}><rect x={cx} y={y} width={w} height={h} fill={typeFill(n)} />{label && w > 4.6 * name(n).length + 3.8 ? <text x={cx + w / 2} y={y + h / 2 + 3.5} textAnchor="middle" style={{ font: "600 9px var(--st-sans)", fill: typeInk(n) }}>{name(n)}</text> : null}</g>);
     cx += w + gap;
   });
   return <g>{out}</g>;

@@ -153,7 +153,7 @@ The project lead's decisions (2026-12-17): English is the default on a first vis
 | party wall (between apartments) | Wohnungstrennwand; Trennwand where short | |
 | the ramp's ends oat, clay | Hell, Tonrot | |
 | support point | Auflagerpunkt | |
-| Raw, Processed | Roh, Verarbeitet | |
+| Raw, Processed (the model's output after the clean-up step) | Roh, Nachbearbeitet | orchestrator review of version 3 |
 | run | Durchlauf | |
 | noise | Rauschen | |
 | seed | Startwert | |
@@ -172,6 +172,20 @@ The project lead's decisions (2026-12-17): English is the default on a first vis
 | kitchen unit, L kitchen 2.30 m, bath, shower, WC, washbasin, desk | Küchenzeile, L-Küche 2,30 m, Badewanne, Dusche, WC-Becken, Waschtisch, Schreibtisch | |
 | layer(s) (a model's input channels) | Ebene(n) | |
 | Learned model + rule engine | Trainiertes Modell + regelbasiertes Verfahren | KIND_DE |
+| Mix fidelity | Mixtreue | the Mix's measure |
+| Shape (measure) | Zuschnitt | as in "Wohnungszuschnitt" |
+| Structure (measure) | Tragwerk | |
+| total (score) | Gesamtwert | |
+| canvas | Zeichenfläche | |
+| ranked | nach Rang | not "gereiht" (Austrian) |
+| candidate floor | Geschosskandidat | |
+| the Mix's methods: apartments first, fragments | Wohnungen zuerst, Fragmente | |
+| grid cell | Rasterfeld | |
+| bar (building) | Riegel | |
+| program solver | Programmlöser | |
+| subdivision | Aufteilung | |
+| maybe (furnishable) | bedingt | |
+| ranked list heads total, Mix, furn., shape, struct. | ges., Mix, möbl., Zuschn., Trag. | not "Zus.", which reads as "zusammen" |
 
 ## About and the project
 

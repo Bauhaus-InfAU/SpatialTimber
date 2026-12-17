@@ -129,8 +129,9 @@ test("the storey stepper takes 1 to 5; a stored project with more keeps its numb
   assert.deepEqual(LIMITS.floors, [1, 5]);
   const stepper = (value: number) => {
     const set: number[] = [];
-    const el = MixStepper({ name: "Storeys", value, set: (v) => set.push(v), min: LIMITS.floors[0], max: LIMITS.floors[1] });
-    const html = renderToStaticMarkup(createElement(() => el));
+    // called inside a render: the stepper reads the page's language (a hook) since ui speaks two languages
+    let el!: ReturnType<typeof MixStepper>;
+    const html = renderToStaticMarkup(createElement(() => (el = MixStepper({ name: "Storeys", value, set: (v) => set.push(v), min: LIMITS.floors[0], max: LIMITS.floors[1] }))));
     const buttons = (el.props.children[1].props.children as { props: { onClick: () => void } }[]).filter((c) => c?.props?.onClick);
     return { html, less: buttons[0].props.onClick, more: buttons[1].props.onClick, set };
   };
