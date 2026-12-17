@@ -11,6 +11,7 @@
 // `[English, German]`; a German not written yet is `null`, which shows in development as the English in angle quotes
 // ⟨...⟩ (and is listed by `missingGerman`, for a test), and in a build as English.
 import { useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
 
 export type Lang = "en" | "de";
 export const LANGS: readonly Lang[] = ["en", "de"];
@@ -88,9 +89,12 @@ export function withLang(url: string, l: Lang = current): string {
 }
 
 // ---- texts ----------------------------------------------------------------------------------------------------------
-type Fn = (...a: never[]) => string;
+type Fn = (...a: never[]) => ReactNode;
 /** One text in both languages: `[English, German]`; German `null` while not written yet. A text with values is a
- *  function in both: `[(n: number) => \`${n} rooms\`, (n: number) => \`${n} Räume\`]`. */
+ *  function in both: `[(n: number) => \`${n} rooms\`, (n: number) => \`${n} Räume\`]`. A rich text (a bold
+ *  word, a link or a component in the sentence) is a function that returns JSX in both, the slot where each language
+ *  needs it: `[(b: ReactNode) => <>Pick {b} first</>, (b: ReactNode) => <>Zuerst {b} wählen</>]`; a table with JSX lives
+ *  in a .tsx file. */
 export type TextEntry = readonly [string, string | null] | readonly [Fn, Fn | null];
 export type TextTable = Record<string, TextEntry>;
 /** A table's texts in one language: strings stay strings, functions stay functions. */
@@ -102,9 +106,9 @@ export function texts<T extends TextTable>(table: T): T { return table; }
 const dev = (() => { try { return !!(import.meta as { env?: { DEV?: boolean } }).env?.DEV; } catch { return false; } })();
 const warned = new Set<string>();
 const mark = (s: string) => (dev ? `⟨${s}⟩` : s);
-function missing(key: string, en: string | Fn): string | Fn {
+export function missing(key: string, en: string | Fn): string | Fn {
   if (dev && !warned.has(key)) { warned.add(key); console.warn(`[lang] no German yet for "${key}"`); }
-  return typeof en === "function" ? (((...a: never[]) => mark((en as Fn)(...a))) as Fn) : mark(en);
+  return typeof en === "function" ? (((...a: never[]) => { const r = (en as Fn)(...a); return typeof r === "string" ? mark(r) : r; }) as Fn) : mark(en);
 }
 
 const cache = new WeakMap<TextTable, Partial<Record<Lang, unknown>>>();
@@ -150,10 +154,38 @@ export function pct(share: number, digits = 0, l: Lang = current): string {
 /** One of two words by count: `plural(n, "room", "rooms")`. German has the same two forms for counts ("1 Raum",
  *  "2 Räume"): a table entry with a count is `[(n: number) => en, (n: number) => de]`, each using plural. */
 export function plural(n: number, one: string, other: string): string { return n === 1 ? one : other; }
+/** Items as one list: "A, B and C" / "A, B und C" (`or`: "A, B or C" / "A, B oder C"). */
+export function list(items: string[], l: Lang = current, or = false): string {
+  if (items.length < 2) return items[0] ?? "";
+  const last = l === "de" ? (or ? " oder " : " und ") : or ? " or " : " and ";
+  return items.slice(0, -1).join(", ") + last + items[items.length - 1];
+}
+/** A value with its unit, the space kept: `unit(40, 2, "m")` "40,00 m"; `unit(72.45, 1, "m²")` "72,5 m²". */
+export function unit(v: number, digits: number, u: string, l: Lang = current): string { return Number.isFinite(v) ? `${num(v, digits, l)} ${u}` : "–"; }
+/** A duration in seconds, rounded to what reads: "45 s", "3 min", "2 min 30 s" under 10 min, "1 h 20 min". */
+export function duration(seconds: number, l: Lang = current): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return "–";
+  const s = Math.round(seconds);
+  if (s < 60) return `${s} s`;
+  if (s < 600) { const m = Math.floor(s / 60), r = s % 60; return r ? `${m} min ${r} s` : `${m} min`; }
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60), r = m % 60;
+  return r ? `${num(h, 0, l)} h ${r} min` : `${num(h, 0, l)} h`;
+}
+/** Money in euro, whole euros unless `digits`: "1.250 €" in German, "€1,250" in English. */
+export function money(v: number, digits = 0, l: Lang = current): string {
+  if (!Number.isFinite(v)) return "–";
+  return new Intl.NumberFormat(l === "de" ? "de-DE" : "en-GB", { style: "currency", currency: "EUR", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
+}
+
 /** `num` and `pct` bound to the language now; the component draws again on a switch. */
-export function useNumbers(): { lang: Lang; num: (v: number, digits?: number) => string; pct: (share: number, digits?: number) => string; when: (d: Date | number, kind?: "time" | "date" | "datetime") => string } {
+export function useNumbers(): {
+  lang: Lang; num: (v: number, digits?: number) => string; pct: (share: number, digits?: number) => string; when: (d: Date | number, kind?: "time" | "date" | "datetime") => string;
+  list: (items: string[], or?: boolean) => string; unit: (v: number, digits: number, u: string) => string; duration: (seconds: number) => string; money: (v: number, digits?: number) => string;
+} {
   const l = useLang();
-  return { lang: l, num: (v, d = 0) => num(v, d, l), pct: (s, d = 0) => pct(s, d, l), when: (d, k) => when(d, k, l) };
+  return { lang: l, num: (v, d = 0) => num(v, d, l), pct: (s, d = 0) => pct(s, d, l), when: (d, k) => when(d, k, l), list: (x, or) => list(x, l, or), unit: (v, d, u) => unit(v, d, u, l), duration: (s) => duration(s, l), money: (v, d) => money(v, d, l) };
 }
 
 // ---- dates and times ------------------------------------------------------------------------------------------------

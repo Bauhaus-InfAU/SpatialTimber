@@ -1,0 +1,63 @@
+// Sentences a server sends, in either language (agreed with the studio, 2026-12-17). A server keeps its English words
+// as ever (`text`, byte for byte) and sends beside them a `code` and its `params`: raw values, never formatted. The
+// sentences themselves live with their server, one table per language (stc/text/en.json and de.json); ui fills them.
+// The template syntax is a contract shared with stc's Python `say(code, params, lang)`; tests/lang-golden.json holds
+// the examples both must give (README, "Templates of a server's sentences").
+//
+//   {name}              the value as sent: a string as it is, a number with as many digits as sent
+//   {name:kind}         the value through a kind: num, m, m2, pct, duration, list, room, apt, or a name table's kind
+//   {name:kind:2}       the same with 2 digits (num, m, m2, pct)
+//   {name|one|other}    the word for one or for many, by the number in `name`
+import { duration, getLang, list, missing, num, pct, unit } from "./lang";
+import type { Lang } from "./lang";
+import { aptType, roomName } from "./plan";
+
+/** A slot's value as a server sends it: a string, a number, or a list of strings (for `:list`). */
+export type CodeParam = string | number | string[];
+/** A server's sentence: its English as ever, and beside it its code and the code's values. */
+export type ServerText = { text: string; code?: string; params?: Record<string, CodeParam> };
+/** One language's sentences by code: templates in the syntax above. */
+export type CodeTable = Record<string, string>;
+/** Names by id for a slot of that kind (`{c:criterion}`): `{ criterion: { daylight: "Belichtung" } }`, in the language shown. */
+export type NameTables = Record<string, Record<string, string>>;
+
+const DIGITS: Record<string, number> = { m: 2, m2: 1, pct: 0 };
+const UNIT: Record<string, string> = { m: "m", m2: "m²" };
+const SLOT = /\{(\w+)(?:\|([^|{}]*)\|([^|{}]*)|:(\w+)(?::(\d+))?)?\}/g;
+
+function asNumber(v: CodeParam): number { return typeof v === "number" ? v : Number(v); }
+function sent(v: number): number { return Math.min((String(v).split(".")[1] ?? "").length, 6); }
+
+/** A template filled with `params` in language `l` (the syntax above). A slot without a value stays as written. */
+export function fillTemplate(tpl: string, params: Record<string, CodeParam> = {}, l: Lang = getLang(), names?: NameTables): string {
+  return tpl.replace(SLOT, (all, key: string, one?: string, other?: string, kind?: string, dg?: string) => {
+    const v = params[key];
+    if (v === undefined) return all;
+    if (one !== undefined) return asNumber(v) === 1 ? one : other ?? "";
+    const d = dg === undefined ? undefined : Number(dg);
+    if (!kind) return typeof v === "number" ? num(v, sent(v), l) : Array.isArray(v) ? list(v, l) : v;
+    switch (kind) {
+      case "num": return num(asNumber(v), d ?? sent(asNumber(v)), l);
+      case "m": case "m2": return unit(asNumber(v), d ?? DIGITS[kind], UNIT[kind], l);
+      case "pct": return pct(asNumber(v), d ?? DIGITS.pct, l);
+      case "duration": return duration(asNumber(v), l);
+      case "list": return list(Array.isArray(v) ? v : [String(v)], l);
+      case "room": return roomName(String(v), l);
+      case "apt": return aptType(String(v), l);
+      default: return names?.[kind]?.[String(v)] ?? String(v);
+    }
+  });
+}
+
+/** A server's sentence in language `l`. English: its `text` as sent (a record stored before codes existed has only
+ *  that). German: the template of its `code` in `de`, filled. A code without German, or no code, shows the English
+ *  (marked ⟨...⟩ in development). */
+export function serverText(m: ServerText | string, de: CodeTable | undefined, l: Lang = getLang(), names?: NameTables): string {
+  const msg = typeof m === "string" ? { text: m } : m;
+  if (l === "en") return msg.text;
+  const tpl = msg.code ? de?.[msg.code] : undefined;
+  return tpl === undefined ? (missing(msg.code ?? msg.text, msg.text) as string) : fillTemplate(tpl, msg.params, l, names);
+}
+
+/** The codes of `en` without a German in `de`, for a test over a server's tables. */
+export function missingCodes(en: CodeTable, de: CodeTable): string[] { return Object.keys(en).filter((k) => !(k in de)); }

@@ -368,3 +368,25 @@ assert.deepEqual(missingGerman(T), []);
 - Names: `roomName(type)` for a room type, `aptType("2r")` for an apartment type ("2r", in German "2 Zi."), `appLine(app)` for a tool's one line, `linkTitle(link)` with a `Link`'s optional `titleDe`.
 - How it works: write a second document in German and pass it while German is on: `how={useLang() === "de" ? HOW_DE : HOW}`.
 - ui's own words (header, About, How it works frame, panel strips, run button defaults, legends and states) are German already when the switch says so; a word of ui still in English in German is a ui bug: tell the design system session.
+
+### Templates of a server's sentences (the contract with stc, 2026-12-17)
+
+A server keeps each English sentence as it is (`text`) and sends beside it a `code` and its `params`, raw values never formatted. The sentences live with their server, one table per language (stc: `stc/text/en.json` and `de.json`), and the server hands them to its page. The page shows `serverText(msg, de, lang, names?)`: in English the `text` as sent, in German the template of `code` filled. A code without German shows the English, marked ⟨...⟩ in development. `missingCodes(en, de)` lists the gaps for a test.
+
+The syntax, and nothing more:
+
+- `{name}`: the value as sent. A string as it is, a number with as many digits as sent ("3,5"), a list joined ("A, B und C").
+- `{name:kind}` and `{name:kind:digits}`, where kind is one of:
+  - `num`: digits as sent unless given;
+  - `m`: 2 digits by default, "6,25 m";
+  - `m2`: 1 digit by default, "72,5 m²";
+  - `pct`: the value is a share 0..1, 0 digits by default, "42 %";
+  - `duration`: seconds, "2 min 30 s";
+  - `list`: "A, B und C";
+  - `room`: a room type by id, through `roomName`;
+  - `apt`: an apartment type, through `aptType`;
+  - any other kind is a name by id from the name tables handed in beside the sentences (`{c:criterion}` with `{ criterion: { daylight: "Belichtung" } }`); an id without a name shows the id.
+- `{name|one|other}`: the word for one or for many, chosen by the number in `name`: "{n} {n|Wand|Wände} überlastet".
+- A slot without a value stays as written.
+
+`tests/lang-golden.json` holds the examples; ui's test and stc's `say(code, params, lang)` must both give each `out`.

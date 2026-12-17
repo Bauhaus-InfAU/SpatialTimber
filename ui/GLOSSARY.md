@@ -107,6 +107,11 @@ Marked (?) are open for the project lead.
 | in use | in Verwendung | |
 | picked, selected | gewählt | |
 | not measured | nicht gemessen | |
+| Design Brief (the studio's left panel) | Entwurfsvorgaben | |
+| Options (panel) | Varianten | |
+| Performance (panel) | Kennwerte | |
+| step brief, floor, apartments, walls | Vorgaben, Geschoss, Wohnungen, Wände | display names by id; the ids stay English |
+| zoom level apartments, rooms, furniture | Wohnungen, Räume, Möbel | by id |
 | no result yet | noch kein Ergebnis | |
 
 ## About and the project

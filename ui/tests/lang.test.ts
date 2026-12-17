@@ -4,7 +4,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { num, pct, texts, textsIn, missingGerman, withLang, plural, when, getLang } from "../src/lang";
+import { num, pct, texts, textsIn, missingGerman, withLang, plural, when, getLang, list, unit, duration, money } from "../src/lang";
+import { fillTemplate, serverText, missingCodes } from "../src/codes";
+import type { CodeParam, NameTables } from "../src/codes";
 import { aptType, roomName } from "../src/plan";
 
 test("numbers: decimal comma in German, thousands from 10 000 on", () => {
@@ -56,4 +58,30 @@ test("ui writes no text without German", () => {
   walk(join(import.meta.dirname, "..", "src"));
   const open = files.filter((f) => /,\s*null\]/.test(readFileSync(f, "utf8").replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, "")));
   assert.deepEqual(open, []);
+});
+
+test("lists, units, durations, money", () => {
+  assert.equal(list(["A", "B", "C"], "de"), "A, B und C");
+  assert.equal(list(["A", "B"], "en", true), "A or B");
+  assert.equal(list(["A"], "de"), "A");
+  assert.equal(unit(40, 2, "m", "de"), "40,00 m");
+  assert.equal(duration(45), "45 s");
+  assert.equal(duration(150), "2 min 30 s");
+  assert.equal(duration(4800), "1 h 20 min");
+  assert.equal(money(1250, 0, "de").replace(/\s/g, " "), "1.250 €");
+  assert.equal(money(1250, 0, "en"), "€1,250");
+});
+
+test("a server's sentence: English as sent, German by code", () => {
+  const de = { overloaded: "{n} Wände überlastet, höchste Ausnutzung {u} %" };
+  const m = { text: "3 walls overloaded, highest utilisation 127.5 %", code: "overloaded", params: { n: 3, u: 127.5 } };
+  assert.equal(serverText(m, de, "en"), m.text);
+  assert.equal(serverText(m, de, "de"), "3 Wände überlastet, höchste Ausnutzung 127,5 %");
+  assert.equal(serverText({ text: "Unknown" }, de, "de"), "Unknown");
+  assert.deepEqual(missingCodes({ overloaded: "", other: "" }, de), ["other"]);
+});
+
+test("templates: the golden examples shared with stc", () => {
+  const g = JSON.parse(readFileSync(join(import.meta.dirname, "lang-golden.json"), "utf8")) as { names: Record<"en" | "de", NameTables>; cases: { tpl: string; params: Record<string, CodeParam>; lang: "en" | "de"; out: string }[] };
+  for (const c of g.cases) assert.equal(fillTemplate(c.tpl, c.params, c.lang, g.names[c.lang]), c.out, c.tpl);
 });
