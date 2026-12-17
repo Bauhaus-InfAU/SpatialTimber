@@ -54,10 +54,12 @@ export interface OutlineInfo {
   stretched: number | null; stretched_by_type: Record<AptType, number | null>; stretched_error: string | null;
   stretched_items: StretchItem[];
 }
-export interface StretchItem { id: string; drawing: string; type: AptType; furn: number | null; area: number; dx: number; dy: number; t?: number; placed: { rid: string; plan: Plan } }
+/** One room grown (add) or shrunk (cut) by a block of cells at the outline, after the bands: the engine's second pass for a step or a notch. */
+export interface LocalEdit { kind: "add" | "cut"; room: string; m2: number }
+export interface StretchItem { id: string; drawing: string; type: AptType; furn: number | null; area: number; dx: number; dy: number; t?: number; local?: LocalEdit; placed: { rid: string; plan: Plan } }
 /** One chosen interior fitted to the outline (POST /api/fit): as drawn (same), stretched by whole bands, or not (reason). */
-export interface FitResult { ok: boolean; drawing: string; type: AptType; reason?: string; fit?: "same" | "stretched"; rid?: string; job?: string; plan?: Plan; dx?: number; dy?: number; t?: number | null }
-export interface Found { id: string; drawing: string; sym: string; furn: number | null; meets: boolean; valid: boolean | null; failed: string[]; stored: number | null; plan: Plan; fit?: "same" | "stretched"; dx?: number; dy?: number }
+export interface FitResult { ok: boolean; drawing: string; type: AptType; reason?: string; fit?: "same" | "stretched"; rid?: string; job?: string; plan?: Plan; dx?: number; dy?: number; t?: number | null; local?: LocalEdit }
+export interface Found { id: string; drawing: string; sym: string; furn: number | null; meets: boolean; valid: boolean | null; failed: string[]; stored: number | null; plan: Plan; fit?: "same" | "stretched"; dx?: number; dy?: number; local?: LocalEdit }
 export interface SearchView { id: string; state: "queued" | "running" | "done" | "failed"; designs: number; seconds: number; progress: number; error: string | null; results: Found[]; stretched_results?: Found[] }
 
 async function j<T>(r: Response): Promise<T> {
