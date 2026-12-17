@@ -534,7 +534,10 @@ export async function enter(view: EditorView, apt: string): Promise<void> {
     return;
   }
   set(blank(folder, sid, apt, src.design));
-  if (pl && (fillsLessThanHalf(pl.box, view.transform, view.size) || !boxInView(pl.box, view.transform, view.size))) view.zoomTo(pl.box);
+  // 2026-12-17: the view is fitted to the apartment only from the apartments level (no rooms shown); at the rooms and
+  // furniture levels it stays where it is. A canvas that does not say its level keeps the rule of before.
+  const far = fillsLessThanHalf(pl?.box ?? { minX: 0, minY: 0, maxX: 0, maxY: 0 }, view.transform, view.size) || (!!pl && !boxInView(pl.box, view.transform, view.size));
+  if (pl && (view.detail === undefined ? far : view.detail === 0)) view.zoomTo(pl.box);
   try {
     const o = await call<OpenAnswer>("edit_open", { folder, subdivision: sid, apartment: apt, from: src.design });
     if (!S || S.apt !== apt || S.folder !== folder) return;

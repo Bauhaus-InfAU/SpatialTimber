@@ -86,7 +86,7 @@ import { keptTip, keptWords } from "../studio/floorKept";
 import { usePipeline } from "./usePipeline";
 // the one-button pipeline (T028, H341): settings plus status, one Run button
 import { DEFAULT_PIPELINE, DONE_MS, PIPE, PIPE_OF, PLACED_READING, floorFromKept, SCOPE_OF_PLACE, STEP_OF, changeKind, changedSince, decidedBy, planRun, previewWords, placeLine, rankFloor, runButton, sameMix, seamOf, stepStates, willLine } from "../studio/pipeline";
-import type { PipeFacts, RunAfter, RunView, StepId, StopAfter } from "../studio/pipeline";
+import type { Again, PipeFacts, RunAfter, RunView, StepId, StopAfter } from "../studio/pipeline";
 import { floorRows } from "../building/ranking";
 import { TaskPill } from "./TaskPill";
 import { StepNumbers, useStepSwitchesAndData } from "./StepPanel";
@@ -315,6 +315,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // H341: the step whose settings card is open, and where the next press of Run stops
   const [cardOpen, setCardOpen] = useState<StepId | null>(null);
   const [stopAfter, setStopAfter] = useState<StopAfter>("end");
+  // "Run again from" (2026-12-17): a current step the next press makes again, with the steps after it
+  const [again, setAgain] = useState<Again>(null);
   // H341 (IN106 (4)): the links of IN83 and the per-group buttons go; one Run button runs to the end
   // what the canvas shows (IN79 6B): the plan, the 3D scene or the tree of variants, switched at the step bar's end
   // (the plan or the tree here; 3D is the switch of the site scene, H286, held here so the scene stays mounted over the
@@ -1096,28 +1098,32 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     const t = setTimeout(() => setTick((x) => x + 1), Math.max(0, DONE_MS - (Date.now() - oc.at)) + 50);
     return () => clearTimeout(t);
   }, [fresh, oc]);
-  const pButton0 = runButton(pSteps, stopAfter, runPlan, after, doneAt, fresh && oc ? { ms: oc.ms ?? 0, words: oc.words } : null, floorFromKept(pf));
-  const pPlan = planRun(pSteps, stopAfter);
+  const pButton0 = runButton(pSteps, stopAfter, runPlan, after, doneAt, fresh && oc ? { ms: oc.ms ?? 0, words: oc.words } : null, floorFromKept(pf), again);
+  const pPlan = planRun(pSteps, stopAfter, again);
+  // a run again from Floor or Apartments places every unlocked apartment anew (only the missing would place nothing)
+  const againPlaces = !!again && again !== "walls" && pPlan.includes("apartments");
+  const pfWill: PipeFacts = againPlaces ? { ...pf, settings: { ...pf.settings, apartments: { ...pf.settings.apartments, place: "unlocked" } } } : pf;
   // IN138: nothing is armed and nothing starts by itself; while a design job works the button says so and runs, on a
   // press, what can run now with the designs in use
   const pButton: typeof pButton0 = !runPlan && !running ? withDesigning(pButton0, redesigning) : pButton0;
-  const pWill = Object.fromEntries(PIPE.map((x) => [x, willLine(x, pPlan, pf)])) as Record<StepId, string | null>;
+  const pWill = Object.fromEntries(PIPE.map((x) => [x, willLine(x, pPlan, pfWill)])) as Record<StepId, string | null>;
   const pressRun = () => {
     if (run.run || running) return;
-    const plan = planRun(pSteps, stopAfter);
+    const plan = planRun(pSteps, stopAfter, again);
     if (!plan.length) return;
     if (pSteps[0].state === "needs" && plan[0] === "floor") {
       onNeeds(needs?.tab ?? "building");
       return;
     }
     setStopAfter("end");
+    setAgain(null);
     setCardOpen(null);
     if (view === "variants") setView("plan");
     leaveBuilding();
     const st = plan.map((x) => STEP_OF[x]);
     // Floor out of date only by its shares, with the floor plans of the building in use kept: no new Generate
     const floorKept = plan[0] === "floor" && floorFromKept(pf);
-    run.start(st, st[st.length - 1], true, { pipeline: true, scope: SCOPE_OF_PLACE[pipe.settings.apartments.place], floorKept });
+    run.start(st, st[st.length - 1], true, { pipeline: true, scope: againPlaces ? "unlocked" : SCOPE_OF_PLACE[pipe.settings.apartments.place], floorKept });
   };
   const pressRef = useRef(pressRun);
   pressRef.current = pressRun;
@@ -1456,10 +1462,12 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
           brief={{ ready: bState.ready, missing: bState.count, changed, line: bWords.line, title: bWords.title, onClick: onBrief }}
           steps={pSteps}
           will={pWill}
-          preview={previewWords(pPlan, pf, opened.current)}
+          preview={previewWords(pPlan, pfWill, opened.current)}
           button={pButton}
           stopAfter={stopAfter}
           onStopAfter={setStopAfter}
+          again={again}
+          onAgain={setAgain}
           onRun={pressRun}
           onStop={stopRun}
           open={cardOpen}

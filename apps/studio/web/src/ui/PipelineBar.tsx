@@ -16,8 +16,8 @@ import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { RunButton } from "@spatialtimber/ui";
 import { useEffect, useRef, useState } from "react";
 import type { BriefButtonProps } from "./StepBar";
-import { PIPE_NAME } from "../studio/pipeline";
-import type { ButtonState, PipeStep, StepId, StopAfter } from "../studio/pipeline";
+import { PIPE_NAME, againChoices } from "../studio/pipeline";
+import type { Again, ButtonState, PipeStep, StepId, StopAfter } from "../studio/pipeline";
 import { VIEWS } from "../studio/steps";
 import type { View } from "../studio/steps";
 
@@ -44,6 +44,9 @@ export type PipelineBarProps = {
   button: ButtonState;
   stopAfter: StopAfter;
   onStopAfter: (s: StopAfter) => void;
+  /** "Run again from" (2026-12-17): the current step the next press makes again, with the steps after it */
+  again?: Again;
+  onAgain?: (s: Again) => void;
   onRun: () => void;
   onStop: () => void;
   /** the step whose card is open, and a click on a step (opens or closes its card) */
@@ -85,6 +88,8 @@ export function PipelineBar(p: PipelineBarProps) {
   // IN128, D3: the open step is a tab in its card's colour, the card hangs from it as one shape when it starts at the
   // step's left edge (it is as wide as the tab at least)
   const [attached, setAttached] = useState(false);
+  // 2026-12-17: the card is exactly as wide as its tab: the right edges line up too, so no rounded corner there
+  const [flush, setFlush] = useState(false);
   const previewing = pv && (b.kind === "lit" || b.kind === "failed");
   const plan = b.kind === "lit" || b.kind === "failed" || b.kind === "blocked" ? b.plan : [];
   useEffect(() => {
@@ -99,11 +104,23 @@ export function PipelineBar(p: PipelineBarProps) {
       const left = Math.max(8, Math.min(at, w.width - width - 8));
       setCardAt({ left, width });
       setAttached(Math.abs(left - at) < 1);
+      setFlush(Math.abs(left - at) < 1 && Math.abs(width - r.width) < 1.5);
     };
     place();
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
   }, [open, steps.length]);
+  // 2026-12-17: a click anywhere outside the card closes it (a click on a step opens or closes by itself)
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (!t || t.closest(".sn-card-pop") || t.closest(".sb-steps")) return;
+      p.onOpen(null);
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    return () => document.removeEventListener("pointerdown", onDown, true);
+  }, [open, p]);
   // Esc closes the card (the Run's menu closes itself, in ui)
   useEffect(() => {
     if (!open) return;
@@ -131,7 +148,20 @@ export function PipelineBar(p: PipelineBarProps) {
     onStop: p.onStop,
     onBlocked: p.onNeeds,
     onPreview: setPv,
-    menu: b.kind === "running" ? undefined : { label: "Where to stop", items: STOP_CHOICES.map((c) => ({ id: c.id, label: c.words })), value: stopAfter, onChange: (id) => p.onStopAfter(id as StopAfter), hint: "For the next press only." },
+    // one menu, one choice for the next press: where to stop, or a current step to run again from (2026-12-17)
+    menu: b.kind === "running" ? undefined : {
+      label: "What the next press runs",
+      items: [...STOP_CHOICES.map((c) => ({ id: c.id, label: c.words })), ...againChoices(steps).map((s) => ({ id: `again:${s}`, label: `Run again from ${PIPE_NAME[s]}` }))],
+      value: p.again && againChoices(steps).includes(p.again) ? `again:${p.again}` : stopAfter,
+      onChange: (id) => {
+        if (id.startsWith("again:")) p.onAgain?.(id.slice(6) as StepId);
+        else {
+          p.onAgain?.(null);
+          p.onStopAfter(id as StopAfter);
+        }
+      },
+      hint: "For the next press only.",
+    },
   };
   return (
     <div className="sn-pipe-wrap" ref={wrap}>
@@ -213,7 +243,7 @@ export function PipelineBar(p: PipelineBarProps) {
         </div>
       )}
       {open && p.card && (
-        <div className={`sn-card-pop${attached ? " att" : ""}`} id={`sn-card-${open}`} style={{ left: cardAt.left, width: cardAt.width }}>
+        <div className={`sn-card-pop${attached ? " att" : ""}${flush ? " flush" : ""}`} id={`sn-card-${open}`} style={{ left: cardAt.left, width: cardAt.width }}>
           {p.card}
         </div>
       )}

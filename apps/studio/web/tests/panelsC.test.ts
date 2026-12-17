@@ -355,7 +355,9 @@ test("the frame: ui's SidePanel in ui's st-frame row and ui's RunButton inline i
   assert.match(bar, /<RunButton \{\.\.\.run\} \/>/, "every prop in one object");
   assert.match(bar, /look: "inline",/);
   assert.match(bar, /onPreview: setPv,/, "the studio's own preview of the steps");
-  assert.match(bar, /menu: b\.kind === "running" \? undefined : \{ label: "Where to stop", items: STOP_CHOICES\.map\(\(c\) => \(\{ id: c\.id, label: c\.words \}\)\), value: stopAfter, onChange: \(id\) => p\.onStopAfter\(id as StopAfter\), hint: "For the next press only\." \}/);
+  // 2026-12-17: the one menu also offers a current step to run again from
+  assert.match(bar, /menu: b\.kind === "running" \? undefined : \{\s+label: "What the next press runs",\s+items: \[\.\.\.STOP_CHOICES\.map\(\(c\) => \(\{ id: c\.id, label: c\.words \}\)\), \.\.\.againChoices\(steps\)\.map\(\(s\) => \(\{ id: `again:\$\{s\}`, label: `Run again from \$\{PIPE_NAME\[s\]\}` \}\)\)\],/);
+  assert.match(bar, /hint: "For the next press only\."/);
   assert.match(bar, /onBlocked: p\.onNeeds,/);
   const css = ["pipeline.css", "stepbar.css", "panels.css", "round2.css"].map((f) => src(`styles/${f}`)).join("\n");
   assert.ok(!/\.(sn-runw|sn-runb|sn-runarr|sn-runmenu|sb-run|sb-run-main|sb-run-ic|sb-run-t|sb-run-more|sn-panel|sn-panel-left|sn-panel-right)(?![\w-])/.test(css), "their rules are gone");

@@ -110,6 +110,7 @@
 .sn-card-pop.att { top: 100%; }
 .sn-card-pop .sn-card { background: var(--st-paper); }
 .sn-card-pop.att .sn-card { border-top: 0; border-top-left-radius: 0; box-shadow: 0 28px 36px -10px rgba(0, 0, 0, .4); }
+.sn-card-pop.att.flush .sn-card { border-top-right-radius: 0; }
 
 /* the Run block: Run and Stop ink buttons carrying the run's status, its menu */
 
