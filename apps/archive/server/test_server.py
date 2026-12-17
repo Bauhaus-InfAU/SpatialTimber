@@ -200,5 +200,38 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(top["plan"]["rooms"])
 
 
+class MadeTest(unittest.TestCase):
+    """The provenance read (data.studio_made) on a made-up archive home: no real archive row is touched."""
+
+    def test_studio_made_on_a_test_home(self):
+        import tempfile
+        data = sys.modules.get("data") or __import__("data")
+        with tempfile.TemporaryDirectory() as d:
+            t = Path(d) / "archive" / "tables"
+            (t / "occurrences").mkdir(parents=True)
+            occ = [
+                # an interior added by the studio's archive addition, designed by an agent
+                {"hash": "a1", "archive": "stc_add", "time": "2026-12-20T10:00:00", "who": {"designer_kind": "agent", "model": "opus"},
+                 "inputs": {"brief_id": "studio-next:p1", "studio": {"project_id": "p1"}}, "project": {"name": "a working name"}},
+                # one drawn by a person in the studio, door-snapped afterwards (the facts id is the moved version)
+                {"hash": "h1", "archive": "stc_add", "time": "2026-12-21T09:00:00", "who": {"designer_kind": "human"},
+                 "inputs": {"brief_id": "studio-next:p1", "studio": {"project_id": "p1"}}},
+                # the archive's own: a refill addition and an imported one
+                {"hash": "r1", "archive": "stc_add", "time": "2026-11-23T00:00:00", "who": {"designer_kind": "agent", "model": "opus"},
+                 "inputs": {"brief_id": "refill:x"}},
+                {"hash": "i1", "archive": "design_archive", "time": "2026-10-01T00:00:00", "who": {"designer_kind": "agent"}},
+                # a drawing the archive had, later also added from the studio: stays the archive's
+                {"hash": "b1", "archive": "design_archive", "time": "2026-10-01T00:00:00", "who": {"designer_kind": "agent"}},
+                {"hash": "b1", "archive": "stc_add", "time": "2026-12-20T10:00:00", "who": {"designer_kind": "agent"},
+                 "inputs": {"brief_id": "studio-next:p1", "studio": {}}},
+            ]
+            (t / "occurrences" / "2026-12.jsonl").write_text("".join(json.dumps(o) + "\n" for o in occ), encoding="utf-8")
+            (t / "lineage.jsonl").write_text(json.dumps({"relation": "doors_snapped", "parent": {"hash": "h1"}, "child": {"hash": "h1m"}}) + "\n", encoding="utf-8")
+            got = data.studio_made(Path(d), {"a1", "h1m", "r1", "i1", "b1", "zz"})
+        self.assertEqual(set(got), {"a1", "h1m"})
+        self.assertEqual(got["a1"], {"designer": "agent", "model": "opus", "time": "2026-12-20T10:00:00"})
+        self.assertEqual(got["h1m"]["designer"], "human")
+
+
 if __name__ == "__main__":
     unittest.main()

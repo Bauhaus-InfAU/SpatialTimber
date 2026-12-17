@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ContextMenu, KindLegend, OUTLINE_GRID, OutlineTools, aptType, num, roomName, textsIn, useContextMenu, useLang, useOutlineEditor, useTexts, validOutline, withEntrance } from "@spatialtimber/ui";
 import type { EditOutline, Lang, MenuEntry, OutlineShape, Pt, ServerText, WallKind } from "@spatialtimber/ui";
-import { T, stcName, useSay, useServerTexts } from "./texts";
+import { T, madeNote, stcName, useSay, useServerTexts } from "./texts";
 import { api, asServerText } from "./api";
 import type { AptType, Found, Furniture, LocalEdit, OutlineInfo, OutlineReq, Plan, Row, SearchView, StretchItem } from "./api";
 import { TYPES } from "./api";
@@ -274,22 +274,22 @@ export function MatchLeft({ m }: { m: MatchState }) {
       <Section fold look="label" title={t.sameTitle} tag={String(m.found.length || same)} summary={String(m.found.length || same)}>
       {m.found.length ? (
         <div className="st-ar-cards">{m.found.map((f) => (
-          <Tile key={f.id} plan={f.plan} fill={measureFill(f.plan, m.measure, m.rows.find((r) => r.id === f.drawing))} tag={f.failed.length ? ruleName(f.failed[0], lang) : t.sameTag} value={f.furn === null ? t.fails : sc(f.furn)} selected={sel(f.drawing, f.id)} onClick={() => m.pick(foundFollow(m, f))} />
+          <Tile key={f.id} plan={f.plan} fill={measureFill(f.plan, m.measure, m.rows.find((r) => r.id === f.drawing))} tag={f.failed.length ? ruleName(f.failed[0], lang) : madeOf(m, f.drawing) ? t.madeTag : t.sameTag} value={f.furn === null ? t.fails : sc(f.furn)} selected={sel(f.drawing, f.id)} onClick={() => m.pick(foundFollow(m, f))} />
         ))}</div>
       ) : items.length ? (
         <div className="st-ar-cards">{items.map((it) => (
-          <Tile key={it.id} plan={it.placed?.plan ?? m.plans[it.id]} fill={(it.placed?.plan ?? m.plans[it.id]) ? measureFill((it.placed?.plan ?? m.plans[it.id])!, m.measure, m.rows.find((r) => r.id === it.id)) : undefined} tag={t.sameTag} value={it.furn === null ? "–" : sc(it.furn)} selected={sel(it.id, it.id)} onClick={() => { const pl = it.placed?.plan ?? m.plans[it.id]; if (pl) m.pick({ drawing: it.id, type: it.type, plan: pl, fit: "same", dx: 0, dy: 0, t: null, rid: it.placed?.rid ?? null, job: it.placed ? m.info?.placed_job ?? null : null, judged: null, lost: null }); }} />
+          <Tile key={it.id} plan={it.placed?.plan ?? m.plans[it.id]} fill={(it.placed?.plan ?? m.plans[it.id]) ? measureFill((it.placed?.plan ?? m.plans[it.id])!, m.measure, m.rows.find((r) => r.id === it.id)) : undefined} tag={madeOf(m, it.id) ? t.madeTag : t.sameTag} value={it.furn === null ? "–" : sc(it.furn)} selected={sel(it.id, it.id)} onClick={() => { const pl = it.placed?.plan ?? m.plans[it.id]; if (pl) m.pick({ drawing: it.id, type: it.type, plan: pl, fit: "same", dx: 0, dy: 0, t: null, rid: it.placed?.rid ?? null, job: it.placed ? m.info?.placed_job ?? null : null, judged: null, lost: null }); }} />
         ))}</div>
       ) : <p className="st-ar-note">{m.err ? say(m.err) : t.noSame}</p>}
       </Section>
       <Section fold look="label" title={t.stretchedTitle} tag={String(st ?? "–")} summary={String(st ?? "–")}>
       {m.foundSt.length ? (
         <div className="st-ar-cards">{m.foundSt.map((f) => (
-          <Tile key={f.id} plan={f.plan} fill={measureFill(f.plan, m.measure, m.rows.find((r) => r.id === f.drawing))} tag={f.failed.length ? ruleName(f.failed[0], lang) : stretchTag(f.dx ?? 0, f.dy ?? 0, f.local, lang)} value={f.furn === null ? (f.local ? t.fails : "–") : sc(f.furn)} selected={sel(f.drawing, f.id)} onClick={() => m.pick(foundFollow(m, f))} />
+          <Tile key={f.id} plan={f.plan} fill={measureFill(f.plan, m.measure, m.rows.find((r) => r.id === f.drawing))} tag={f.failed.length ? ruleName(f.failed[0], lang) : madeOf(m, f.drawing) ? t.madeTag : stretchTag(f.dx ?? 0, f.dy ?? 0, f.local, lang)} value={f.furn === null ? (f.local ? t.fails : "–") : sc(f.furn)} selected={sel(f.drawing, f.id)} onClick={() => m.pick(foundFollow(m, f))} />
         ))}</div>
       ) : sts.length ? (
         <div className="st-ar-cards">{sts.map((x) => (
-          <Tile key={x.id} plan={x.placed.plan} fill={measureFill(x.placed.plan, m.measure, m.rows.find((r) => r.id === x.drawing))} tag={stretchTag(x.dx, x.dy, x.local, lang)} value={x.furn === null ? "–" : sc(x.furn)} selected={sel(x.drawing, x.id)} onClick={() => m.pick({ drawing: x.drawing, type: x.type, plan: x.placed.plan, fit: "stretched", dx: x.dx, dy: x.dy, t: x.t ?? null, local: x.local ?? null, rid: x.id, job: m.info?.placed_job ?? null, judged: null, lost: null })} />
+          <Tile key={x.id} plan={x.placed.plan} fill={measureFill(x.placed.plan, m.measure, m.rows.find((r) => r.id === x.drawing))} tag={madeOf(m, x.drawing) ? t.madeTag : stretchTag(x.dx, x.dy, x.local, lang)} value={x.furn === null ? "–" : sc(x.furn)} selected={sel(x.drawing, x.id)} onClick={() => m.pick({ drawing: x.drawing, type: x.type, plan: x.placed.plan, fit: "stretched", dx: x.dx, dy: x.dy, t: x.t ?? null, local: x.local ?? null, rid: x.id, job: m.info?.placed_job ?? null, judged: null, lost: null })} />
         ))}</div>
       ) : <p className="st-ar-note">{m.info?.stretched_error ? t.noStretching(m.info.stretched_error) : st === null ? t.readingIndex : t.noStretched}</p>}
       {sts.length ? <p className="st-ar-note">{t.stretchNote}{st! > sts.length ? t.bestShown(sts.length, st!) : ""}</p> : null}
@@ -300,6 +300,9 @@ export function MatchLeft({ m }: { m: MatchState }) {
   );
 }
 
+/** Whether drawing `id` came into the archive from the Design Studio (its row carries `made`). */
+function madeOf(m: MatchState, id: string): boolean { return !!m.rows.find((r) => r.id === id)?.made; }
+
 export function MatchRight({ m }: { m: MatchState }) {
   const t = useTexts(T), lang = useLang(), say = useSay();
   const c = chosenOf(m, lang);
@@ -308,6 +311,7 @@ export function MatchRight({ m }: { m: MatchState }) {
   return (
     <div className="st-ar-right">
       <div className="st-ar-head"><span className="st-ar-headnote st-ar-headnote--ink">{c.plan.type ? aptType(c.plan.type, lang) : ""} · {num(c.plan.area ?? c.row?.area ?? 0, 0, lang)} m² · {c.how}</span></div>
+      {c.row?.made ? <p className="st-ar-note">{madeNote(c.row.made, lang)}</p> : null}
       <Section fold look="label" title={t.areaGoes} note={t.oneSquare} summary={`${num(c.plan.area ?? c.row?.area ?? 0, 0, lang)} m²`}>
         <RoomWaffle plan={c.plan} highlight={m.hl} onHighlight={m.setHl} />
       </Section>

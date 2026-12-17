@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ContextMenu, ErrorNote, Icon, PlanPager, aptType, num, rampColour, textsIn, useContextMenu, useLang, useNumbers, useTexts } from "@spatialtimber/ui";
 import type { Lang } from "@spatialtimber/ui";
-import { T, caption, count } from "./texts";
+import { T, caption, count, madeNote } from "./texts";
 import { api } from "./api";
 import type { Furniture, MeasureDetail, Plan, Row } from "./api";
 import { DEFAULT_AXES, ParallelPlot, inRange, measureRange } from "./ParallelPlot";
@@ -85,7 +85,7 @@ export function ExploreLeft({ x }: { x: ExploreState }) {
       <div className="st-ar-cards">
         {x.inr.slice(0, x.shown).map((r) => {
           const pl = x.plans[r.id];
-          return <Tile key={r.id} plan={pl} fill={pl ? measureFill(pl, x.measure, r) : undefined} cap={caption(r.type, r.area, lang)} value={r.furn === null ? "–" : num(r.furn, 0, lang)} selected={p?.id === r.id} onClick={() => x.setPicked(r.id)} />;
+          return <Tile key={r.id} plan={pl} fill={pl ? measureFill(pl, x.measure, r) : undefined} cap={caption(r.type, r.area, lang)} tag={r.made ? t.madeTag : undefined} value={r.furn === null ? "–" : num(r.furn, 0, lang)} selected={p?.id === r.id} onClick={() => x.setPicked(r.id)} />;
         })}
         {x.inr.length > x.shown ? <button className="st-btn st-btn--secondary st-btn--sm st-ar-more" onClick={() => x.setShown(x.shown + 48)}>{t.showMore(Math.min(48, x.inr.length - x.shown))}</button> : null}
       </div>
@@ -108,6 +108,7 @@ export function ExploreRight({ rows, x }: { rows: Row[]; x: ExploreState }) {
   if (!p) return <p className="st-ar-note">{t.noneInRange}</p>;
   return (
     <div className="st-ar-right">
+      {p.made ? <p className="st-ar-note">{madeNote(p.made, lang)}</p> : null}
       <Section fold look="label" title={t.areaGoes} note={t.oneSquare} summary={`${num(p.area)} m²`}>
         {plan ? <RoomWaffle plan={plan} highlight={x.hl} onHighlight={x.setHl} /> : <p className="st-ar-note">{t.loadingPlan}</p>}
       </Section>

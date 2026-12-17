@@ -32,6 +32,48 @@ def store_path() -> Path:
     return home() / "archive" / "facts.sqlite"
 
 
+def _jsonl(path: Path):
+    if path.is_file():
+        for ln in path.read_text(encoding="utf-8").splitlines():
+            if ln.strip():
+                yield json.loads(ln)
+
+
+def studio_made(h: Path, ids: set) -> dict:
+    """{interior id: how it was made} for the interiors that came into the archive from the Design Studio alone: every
+    occurrence of the drawing is one the studio's archive addition wrote (`stc archive add` with `inputs.studio`, brief
+    id `studio-next:...`; the studio's archive fill uses the same path). The archive's own interiors (the imported design
+    archives and the refill runs) are not listed. A facts id is the drawing's hash or its doors-snapped version
+    (`stc.floorplan.compliance.archive_interiors`), so the lineage maps the version back to the drawing.
+    Each entry: {designer: agent|human, model, time (the event's)} from the provenance event (the project's name stays out:
+    it is the studio's working name, not public)."""
+    root = h / "archive" / "tables"
+    parent = {}
+    for ln in _jsonl(root / "lineage.jsonl"):
+        if ln.get("relation") == "doors_snapped":
+            c, p = (ln.get("child") or {}).get("hash"), (ln.get("parent") or {}).get("hash")
+            if c and p:
+                parent[c] = p
+    occ: dict = {}
+    for f in sorted((root / "occurrences").glob("*.jsonl")) if (root / "occurrences").is_dir() else []:
+        for o in _jsonl(f):
+            occ.setdefault(o.get("hash"), []).append(o)
+
+    def studio(o):
+        return (o.get("archive") == "stc_add" and isinstance((o.get("inputs") or {}).get("studio"), dict)) \
+            or str((o.get("inputs") or {}).get("brief_id") or o.get("brief_id") or "").startswith("studio-next:")
+
+    out = {}
+    for iid in ids:
+        os_ = occ.get(iid) or occ.get(parent.get(iid)) or []
+        if os_ and all(studio(o) for o in os_):
+            o = min(os_, key=lambda o: o.get("time") or "~")
+            who = o.get("who") or {}
+            out[iid] = {"designer": "human" if who.get("designer_kind") == "human" else "agent",
+                        "model": who.get("model"), "time": o.get("time")}
+    return out
+
+
 def _dec(blob):
     try:
         blob = zlib.decompress(blob)
@@ -87,9 +129,13 @@ class Archive:
 
     def _set(self, records: dict, meta: dict) -> None:
         self.records = records
-        self.meta = meta
+        made = studio_made(home(), set(records))
+        self.meta = {**meta, "studio_made": len(made)}
         rows = [summary_row(iid, r) for iid, r in records.items()]
         rows = [r for r in rows if r is not None]
+        for r in rows:
+            if r["id"] in made:
+                r["made"] = made[r["id"]]
         rows.sort(key=lambda r: r["id"])
         self.rows = rows
         self.by_id = {r["id"]: r for r in rows}

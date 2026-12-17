@@ -2,9 +2,10 @@
 // German"). English is the source and reads as before. How it works has its own documents (how.tsx); the server's
 // sentences come with their codes from the server (/api/texts).
 import { useEffect, useState } from "react";
-import { aptType, num, plural, serverText, texts, useLang } from "@spatialtimber/ui";
+import { aptType, num, plural, serverText, texts, textsIn, useLang, when } from "@spatialtimber/ui";
 import type { CodeTable, Lang, NameTables, ServerText } from "@spatialtimber/ui";
 import { api } from "./api";
+import type { Made } from "./api";
 
 /** A count as the page writes it: "1,762" in English as before, "1762" or "12.500" in German (ui `num`). */
 /** A plan's caption, "3r · 84 m²": the type and the area each kept on one line (German "3 Zi." is longer). */
@@ -96,6 +97,9 @@ export const T = texts({
   rankedBy: ["ranked by furniture score", "nach Möblierbarkeit sortiert"],
   sameTitle: ["Same outline", "Gleicher Umriss"],
   sameTag: ["same", "gleich"],
+  madeTag: ["Added", "Ergänzt"],
+  madeNote: [(d: string, human: boolean) => `Added from the Design Studio${d ? ` on ${d}` : ""}: ${human ? "drawn by a person" : "designed by a design agent"}, not one of the archive's original interiors.`,
+    (d: string, human: boolean) => `${d ? `Am ${d} aus` : "Aus"} dem Design Studio hinzugefügt: ${human ? "von einer Person gezeichnet" : "von einem Entwurfsagenten entworfen"}, nicht einer der ursprünglichen Grundrisse des Archivs.`],
   fails: ["fails", "scheitert"],
   noSame: ["No interior of this type has exactly this outline. Change the outline, or start from a preset (right-click the canvas).", "Kein Grundriss dieses Typs hat genau diesen Umriss. Ändern Sie den Umriss oder beginnen Sie mit einer Vorlage (Rechtsklick auf die Zeichenfläche)."],
   stretchedTitle: ["Stretched to fit", "Angepasst (gestreckt)"],
@@ -168,4 +172,10 @@ export function stcName(id: string, l: Lang): string | null {
 export function useServerTexts(): void {
   const [, bump] = useState(0);
   useEffect(() => { const f = () => bump((n) => n + 1); waiting.add(f); askServer(); return () => { waiting.delete(f); }; }, []);
+}
+
+/** The note of an interior added from the Design Studio (unpublished: never shown as one of the archive's own). */
+export function madeNote(m: Made, l: Lang): string {
+  const d = m.time ? new Date(m.time) : null;
+  return textsIn(T, l).madeNote(d && !Number.isNaN(d.getTime()) ? when(d, "date", l) : "", m.designer === "human");
 }

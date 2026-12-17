@@ -21,7 +21,12 @@ export interface Row {
   wet: number | null; wet_n?: number | null; wet_fac?: number | null; wet_rooms?: Record<string, boolean>;
   /** the fewest shafts the interior needs on its own */
   shafts: number | null;
+  /** set when the interior came into the archive from the Design Studio (its provenance event, server/data.py studio_made) */
+  made?: Made;
 }
+
+/** How an interior added from the Design Studio was made: by a design agent or drawn by a person, and when it was added. */
+export interface Made { designer: "agent" | "human"; model: string | null; time: string | null }
 
 /** What the selected plan draws for each measure (GET /api/measures/<id>), metres, y up. */
 export interface MeasureDetail {
