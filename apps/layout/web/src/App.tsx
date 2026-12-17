@@ -5,15 +5,17 @@
 // design. One session in memory on the server; nothing is saved, Start over clears it all.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AppShell, ContextMenu, RunButton, Section, KindLegend, OutlineTools, PlanApartment, PlanSupports, SupportLegend, useEngine, useOutlineEditor } from "@spatialtimber/ui";
-import { inRange } from "@spatialtimber/ui";
-import type { EditOutline, MeasureRange, MenuEntry, OutlineShape, Pt, RangeSeries, RoomGroup } from "@spatialtimber/ui";
+import { aptType, inRange, num as numIn, pct as pctIn, roomName, serverText, textsIn, useLang, useNumbers, useTexts } from "@spatialtimber/ui";
+import type { CodeTable, EditOutline, Lang,MeasureRange, MenuEntry, OutlineShape, Pt, RangeSeries, RoomGroup, ServerText } from "@spatialtimber/ui";
+import { T } from "./texts";
+import { serverDe, useServerDe } from "./serverTexts";
 import { DaylightUnder, EfficiencyUnder, FurnitureLayer, MEASURES, MeasureOverlay, Performance, PlanDetail, PlanLegend, PlanPager, RoomWaffle, Tile, WindowsUnder, ZoomCanvas, boundsOf, detailLevel, measureFill, withClearRooms } from "./archiveParts";
 import type { Measure, Row } from "./archiveParts";
 import { api, merge } from "./api";
 import type { Design, Mode, Run, Version, View } from "./api";
 import { Drawing, useLive } from "./Drawing";
 import { LAYOUT_LINKS } from "./links";
-import { LAYOUT_HOW } from "./how";
+import { LAYOUT_HOW, LAYOUT_HOW_DE } from "./how";
 import { carrySupports, near, snapToFacade, suggestSupports } from "./supports";
 import type { Outline } from "./supports";
 import "./layout.css";
@@ -23,15 +25,21 @@ const none = () => undefined;
 
 // ---- the starting outlines (the editor's Shapes): drawn as the studio's buildings place apartments ----
 const SHAPES: (OutlineShape & { rooms: number })[] = [
-  { id: "deep", title: "Deep apartment", sub: "8.13 × 13.75 · from the studio's building", rooms: 4,
+  { id: "deep", title: "Deep apartment", sub: "", rooms: 4,
     outline: { points: [[0, 0], [8.125, 0], [8.125, 13.75], [0, 13.75]], kinds: ["facade", "party", "facade", "facade"], entrance: { seg: 1, t0: 7.5, t1: 9.375 } } },
-  { id: "wide", title: "Wide apartment", sub: "11.25 × 7.50 · one long facade", rooms: 3,
+  { id: "wide", title: "Wide apartment", sub: "", rooms: 3,
     outline: { points: [[0, 0], [11.25, 0], [11.25, 7.5], [0, 7.5]], kinds: ["facade", "party", "party", "party"], entrance: { seg: 2, t0: 4.375, t1: 6.25 } } },
-  { id: "corner", title: "Corner L", sub: "10.00 × 11.25 · two facades", rooms: 4,
+  { id: "corner", title: "Corner L", sub: "", rooms: 4,
     outline: { points: [[0, 0], [10, 0], [10, 6.25], [5, 6.25], [5, 11.25], [0, 11.25]], kinds: ["facade", "facade", "party", "party", "facade", "facade"], entrance: { seg: 2, t0: 1.25, t1: 3.125 } } },
-  { id: "small", title: "Small apartment", sub: "6.25 × 8.75 · end of a corridor", rooms: 2,
+  { id: "small", title: "Small apartment", sub: "", rooms: 2,
     outline: { points: [[0, 0], [6.25, 0], [6.25, 8.75], [0, 8.75]], kinds: ["facade", "party", "party", "facade"], entrance: { seg: 2, t0: 1.25, t1: 3.125 } } },
 ];
+/** the shapes with their names and sizes in the language shown ("8.13 × 13.75", "8,13 × 13,75") */
+function shapesIn(l: Lang): typeof SHAPES {
+  const t = textsIn(T, l), size = (o: EditOutline) => { const xs = o.points.map((p) => p[0]), ys = o.points.map((p) => p[1]); return `${numIn(Math.max(...xs) - Math.min(...xs), 2, l)} × ${numIn(Math.max(...ys) - Math.min(...ys), 2, l)}`; };
+  const name: Record<string, [string, (d: string) => string]> = { deep: [t.shapeDeep, t.shapeDeepSub], wide: [t.shapeWide, t.shapeWideSub], corner: [t.shapeCorner, t.shapeCornerSub], small: [t.shapeSmall, t.shapeSmallSub] };
+  return SHAPES.map((s) => ({ ...s, title: name[s.id][0], sub: name[s.id][1](size(s.outline)) }));
+}
 
 // ---- ranking and sorting ----
 const ver = (d: Design, m: Mode): Version | null => d[m];
@@ -42,7 +50,7 @@ const cmp = (a: number[] | null | undefined, b: number[] | null | undefined) => 
   return 0;
 };
 type Sort = "rank" | "furn" | "eff" | "day" | "new";
-const SORTS: [Sort, string][] = [["rank", "Rank"], ["furn", "Furniture"], ["eff", "Efficiency"], ["day", "Daylight"], ["new", "Newest"]];
+const SORTS: [Sort, keyof typeof T][] = [["rank", "sortRank"], ["furn", "sortFurn"], ["eff", "sortEff"], ["day", "sortDay"], ["new", "sortNew"]];
 /** valid designs, best first: processed by the studio's rank (generated_rank.rank_key: all plan rules met first, then
  *  the weight of the rules it breaks), raw in the order drawn; or by a measure, or the newest first */
 function ordered(ds: Design[], m: Mode, sort: Sort): Design[] {
@@ -56,6 +64,22 @@ function ordered(ds: Design[], m: Mode, sort: Sort): Design[] {
   return [...ok].sort((a, b) => cmp(a.processed!.rank, b.processed!.rank) || a.n - b.n);
 }
 const short = (why: string | null | undefined) => (why ?? "not valid").split(";")[0].replace(/(\d+) (\w+) where (\d+)/, "$1 of $3 $2").replace("Children", "child rooms").replace("Bathroom", "baths").replace(/_/g, " ");
+/** why a version is not valid, short, in the language shown: in English as before; in German from the server's code
+ *  (the raw reasons are this server's; the processed ones are stc's and stay English until stc's table has them) */
+function whyOf(v: Version | null | undefined, l: Lang): string {
+  if (l === "en" || !v) return short(v?.why);
+  if (v.why_say) return serverText(v.why_say, serverDe(), l);
+  return v.why ? serverText({ text: short(v.why) }, undefined, l) : textsIn(T, l).notValidShort;
+}
+/** a failed request as the server's sentence (api.ts keeps its code and values beside the English) */
+const sayOf = (e: unknown): ServerText => ((e as { say?: ServerText })?.say ?? { text: String((e as Error)?.message ?? e) });
+/** a failed run's reason: the server's sentence when it sent one, else its words as they came (an engine's error) */
+const runError = (r: Run | null, de: CodeTable | undefined, l: Lang) => (r?.error ? serverText(r.error_say ?? { text: r.error }, de, l) : "");
+/** a plan with its room names in the language shown: German by the room's type (ui's roomName, the glossary) */
+function namedIn<P extends { rooms: { type: string; name: string }[] }>(p: P, l: Lang): P {
+  if (l === "en") return p;
+  return { ...p, rooms: p.rooms.map((r) => ({ ...r, name: r.type === "none" ? textsIn(T, l).unread : roomName(r.type, l) })) };
+}
 
 // ---- the session: a long poll on the server's state ----
 
@@ -104,7 +128,9 @@ export function App() {
   const [pinned, setPinned] = useState<Measure | null>(null);
   const [preview, setPreview] = useState<Measure | null>(null);
   const [hl, setHl] = useState<RoomGroup | null>(null);   // a room group pointed at in the waffle or the legend
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<ServerText | null>(null);
+  const t = useTexts(T), lang = useLang();
+  useServerDe();
   const [fitKey, setFitKey] = useState(1);
   const measure = preview ?? pinned;
   // a range on the kept measure (ui range template, 2026-12-13): picked on its card, brushed onto the plans and the list
@@ -114,7 +140,7 @@ export function App() {
   // an opened page takes up the session the service holds (its outline, designs and a run going), so a page opened
   // later, or a second one, shows the same work; only Start over clears it (nothing is saved on disk either way)
   useEffect(() => {
-    const fresh = () => api.reset(SHAPES[0].outline).then(apply).catch((e) => setErr(String(e.message ?? e)));
+    const fresh = () => api.reset(SHAPES[0].outline).then(apply).catch((e) => setErr(sayOf(e)));
     api.state(0, -1, 0).then((x) => {
       if (!x.outline) { fresh(); return; }
       first.current = true; setOutline(x.outline); apply(x);
@@ -153,7 +179,7 @@ export function App() {
 
   const generate = () => {
     setErr(null); setFollow(true); setSel(null);
-    api.run({ outline, rooms: gen.rooms, designs: gen.designs, stop_after_valid: gen.stop }).then(apply).catch((e) => { setFollow(false); setErr(String(e.message ?? e)); });
+    api.run({ outline, rooms: gen.rooms, designs: gen.designs, stop_after_valid: gen.stop }).then(apply).catch((e) => { setFollow(false); setErr(sayOf(e)); });
   };
   const stop = () => { api.stop().then(apply).catch(() => undefined); };
   const restart = () => {
@@ -175,14 +201,14 @@ export function App() {
   // work to lose (ui Start over asks only then): designs drawn, a run on, or an outline other than the first shape
   const dirty = designs.length > 0 || !!running || okey !== JSON.stringify(SHAPES[0].outline);
   return (
-    <AppShell app="layout" engine={running ? "busy" : engine} links={LAYOUT_LINKS} how={LAYOUT_HOW} onStartOver={restart}
+    <AppShell app="layout" engine={running ? "busy" : engine} links={LAYOUT_LINKS} how={lang === "de" ? LAYOUT_HOW_DE : LAYOUT_HOW} onStartOver={restart}
       run={<RunTab gen={gen} running={running} drawing={view?.drawing ?? null} generate={generate} stop={stop} ready={view?.model === "ready"} />} runAt="top"
-      startOverAsk={dirty ? `Back to the first outline: ${designs.length ? `the ${designs.length} designs drawn and the outline you drew are` : "the outline you drew is"} cleared.` : undefined}
-      left2Title="Designs" left2Badge={String(valid)} left2Width={400}
+      startOverAsk={dirty ? (designs.length ? t.startOverBoth(designs.length) : t.startOverOutline) : undefined}
+      left2Title={t.designsTitle} left2Badge={String(valid)} left2Width={400}
       left2={<DesignsPanel designs={designs} runs={runs} order={order} mode={mode} sort={sort} setSort={setSort} sel={follow ? null : sel} pick={pick} measure={measure} brush={brush} drawing={view?.drawing ?? null} />}
-      rightTitle="Selected design" rightBadge={picked && !follow ? `#${picked.n}` : undefined}
+      rightTitle={t.selectedTitle} rightBadge={picked && !follow ? `#${picked.n}` : undefined}
       right={<PerfPanel d={follow ? null : picked} mode={mode} rows={rows} stale={stale} pinned={pinned} setPinned={setPinned} setPreview={setPreview} following={follow && !!running} hl={hl} setHl={setHl}
-        range={range} setRange={setRange} extra={pinned && mode === "processed" ? sessionSeries(order, pinned) : undefined} />}>
+        range={range} setRange={setRange} extra={pinned && mode === "processed" ? sessionSeries(order, pinned, t.sessionSeries) : undefined} />}>
       <Stage outline={outline} setOutline={setOutline} gen={gen} setGen={setGen} view={view} running={running}
         mode={mode} setMode={setMode} d={follow ? null : picked} run={pickedRun} measure={measure} brush={brush} live={follow ? live : null} err={err} setErr={setErr}
         fitKey={fitKey} setFitKey={setFitKey}
@@ -193,103 +219,109 @@ export function App() {
 
 // ---- the left panel: the designs of this outline, ranked, sortable ----
 function DesignsPanel({ designs, runs, order, mode, sort, setSort, sel, pick, measure, brush, drawing }: { designs: Design[]; runs: Run[]; order: Design[]; mode: Mode; sort: Sort; setSort: (s: Sort) => void; sel: number | null; pick: (n: number) => void; measure: Measure | null; brush: MeasureRange | null; drawing: View["drawing"] }) {
+  const t = useTexts(T), lang = useLang(), { num, pct } = useNumbers();
+  const pc = (v: number | null | undefined) => (v == null ? "–" : pct(v));
   const raw = brush && measure && mode === "processed" ? MEASURES.find((m) => m.id === measure)?.raw : undefined;
   const inside = (d: Design) => !raw || inRange(raw(d.processed!.row!), brush);
   const failed = designs.filter((d) => ver(d, mode) && !validIn(d, mode));
   const pending = designs.filter((d) => !ver(d, mode));
   if (!designs.length && !drawing) {
-    return <div className="st-ar-left"><div className="st-ar-head"><span className="st-ar-sub"><b className="st-ar-count">0</b> designs yet</span></div>
-      <p className="st-ar-note lg-empty">Draw an outline or pick a shape, set the rooms, press Generate. The model draws each design in about 3.4 s; each is then processed and furnished, and lands here, best first. Every run adds to them; a new outline starts again.</p></div>;
+    return <div className="st-ar-left"><div className="st-ar-head"><span className="st-ar-sub"><b className="st-ar-count">0</b> {t.noneYet}</span></div>
+      <p className="st-ar-note lg-empty">{t.emptyNote}</p></div>;
   }
   return (
     <div className="st-ar-left">
-      <div className="st-ar-head"><span className="st-ar-sub">{raw ? <><b className="st-ar-count">{order.filter(inside).length}</b> in range of {order.length} valid · {runs.length} {runs.length === 1 ? "run" : "runs"}</> : <><b className="st-ar-count">{order.length}</b> valid of {designs.length} drawn{designs.length ? ` (${Math.round((order.length / designs.length) * 100)} %)` : ""} · {runs.length} {runs.length === 1 ? "run" : "runs"}</>}</span><span className="st-ar-headnote">{mode === "processed" ? "processed" : "raw, as the model drew"}</span></div>
+      <div className="st-ar-head"><span className="st-ar-sub">{raw ? <><b className="st-ar-count">{order.filter(inside).length}</b> {t.inRange(order.filter(inside).length, order.length)} · {t.runs(runs.length)}</> : <><b className="st-ar-count">{order.length}</b> {t.validOf(designs.length)}{designs.length ? ` (${pct(order.length / designs.length)})` : ""} · {t.runs(runs.length)}</>}</span><span className="st-ar-headnote">{mode === "processed" ? t.headProcessed : t.headRaw}</span></div>
       <div className="lg-sort">
-        <span className="st-ar-lbl">Sort</span>
-        <select className="st-select" aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>{SORTS.map(([id, label]) => <option key={id} value={id} disabled={mode === "raw" && id !== "new" && id !== "rank"}>{label}</option>)}</select>
+        <span className="st-ar-lbl">{t.sort}</span>
+        <select className="st-select" aria-label={t.sort} value={sort} onChange={(e) => setSort(e.target.value as Sort)}>{SORTS.map(([id, key]) => <option key={id} value={id} disabled={mode === "raw" && id !== "new" && id !== "rank"}>{t[key] as string}</option>)}</select>
       </div>
       <div className="st-ar-cards">
         {order.map((d, i) => {
-          const v = ver(d, mode)!, p = v.plan!;
-          const value = mode === "processed" ? (sort === "eff" ? pct(v.row?.eff) : sort === "day" ? pct(v.row?.day) : v.row?.furn == null ? "–" : v.row.furn.toFixed(1)) : `${(p.area ?? 0).toFixed(0)} m²`;
-          const tile = <Tile key={d.n} plan={p} fill={measureFill(p, measure, v.row, brush)} tag={`${i + 1} · #${d.n}${runs.length > 1 ? ` · run ${d.run}` : ""}`} value={value} selected={d.n === sel} onClick={() => pick(d.n)} />;
-          return inside(d) ? tile : <div key={d.n} className="lg-out" title="outside the range">{tile}</div>;
+          const v = ver(d, mode)!, p = namedIn(v.plan!, lang);
+          const value = mode === "processed" ? (sort === "eff" ? pc(v.row?.eff) : sort === "day" ? pc(v.row?.day) : v.row?.furn == null ? "–" : num(v.row.furn, 1)) : `${num(p.area ?? 0)} m²`;
+          const tile = <Tile key={d.n} plan={p} fill={measureFill(p, measure, v.row, brush)} tag={`${i + 1} · #${d.n}${runs.length > 1 ? ` · ${t.tileRun(d.run)}` : ""}`} value={value} selected={d.n === sel} onClick={() => pick(d.n)} />;
+          return inside(d) ? tile : <div key={d.n} className="lg-out" title={t.outsideRange}>{tile}</div>;
         })}
-        {pending.map((d) => <div key={"p" + d.n} className="lg-wait">processing #{d.n}</div>)}
-        {drawing ? <div className="lg-wait">drawing #{drawing.n}</div> : null}
+        {pending.map((d) => <div key={"p" + d.n} className="lg-wait">{t.processingN(d.n)}</div>)}
+        {drawing ? <div className="lg-wait">{t.drawingN(drawing.n)}</div> : null}
       </div>
-      {failed.length ? <Section look="label" fold title="Not valid" tag={String(failed.length)} summary={`${failed.length} ${failed.length === 1 ? "design" : "designs"}`}>
-        <div className="st-ar-cards lg-off">{failed.map((d) => <Tile key={d.n} plan={d.raw?.plan ?? undefined} tag={short(ver(d, mode)?.why)} value={`#${d.n}`} selected={d.n === sel} onClick={() => pick(d.n)} />)}</div></Section> : null}
+      {failed.length ? <Section look="label" fold title={t.notValid} tag={String(failed.length)} summary={t.designsN(failed.length)}>
+        <div className="st-ar-cards lg-off">{failed.map((d) => <Tile key={d.n} plan={d.raw?.plan ? namedIn(d.raw.plan, lang) : undefined} tag={whyOf(ver(d, mode), lang)} value={`#${d.n}`} selected={d.n === sel} onClick={() => pick(d.n)} />)}</div></Section> : null}
       <div className="st-ar-fill" />
-      <p className="st-ar-note">Valid: a plan with the right number of rooms{mode === "processed" ? ", as the studio reads it" : ", counted as the model drew them"}. Every other rule only orders them. Nothing is saved; Start over clears it all.</p>
+      <p className="st-ar-note">{mode === "processed" ? t.validNoteProcessed : t.validNoteRaw}</p>
     </div>
   );
 }
 /** this session's valid designs on the range bar, as a line over the archive's histogram */
-function sessionSeries(order: Design[], m: Measure): RangeSeries {
+function sessionSeries(order: Design[], m: Measure, label: string): RangeSeries {
   const raw = MEASURES.find((x) => x.id === m)?.raw;
-  return { label: "designs of this session", look: "line", values: raw ? order.map((d) => raw(d.processed!.row!)).filter((x): x is number => x != null) : [] };
+  return { label, look: "line", values: raw ? order.map((d) => raw(d.processed!.row!)).filter((x): x is number => x != null) : [] };
 }
-const pct = (v: number | null | undefined) => (v == null ? "–" : `${Math.round(v * 100)} %`);
 
 // ---- the right panel: the selected design's performance, against the archive's interiors of its type ----
 function PerfPanel({ d, mode, rows, stale, pinned, setPinned, setPreview, following, hl, setHl, range, setRange, extra }: { d: Design | null; mode: Mode; rows: Row[] | null; stale: boolean; pinned: Measure | null; setPinned: (m: Measure | null) => void; setPreview: (m: Measure | null) => void; following: boolean; hl: RoomGroup | null; setHl: (g: RoomGroup | null) => void; range: MeasureRange | null; setRange: (r: MeasureRange | null) => void; extra?: RangeSeries }) {
-  if (!d) return <div className="st-ar-right"><p className="st-ar-note">{following ? "The canvas follows the design being drawn. Its measures appear here once it is processed and furnished; pick any design on the left to stop following the run." : "Pick a design to see where its area goes and how it performs against the archive's apartments of its size."}</p></div>;
+  const t = useTexts(T), lang = useLang(), { num } = useNumbers();
+  if (!d) return <div className="st-ar-right"><p className="st-ar-note">{following ? t.following : t.pickOne}</p></div>;
   const v = ver(d, mode);
-  const p = v?.plan ?? d.raw?.plan ?? null;
+  const p0 = v?.plan ?? d.raw?.plan ?? null, p = p0 ? namedIn(p0, lang) : null;
+  const type = aptType(d.type, lang);
+  const mlabel = (m: Measure) => (MEASURES.find((x) => x.id === m)?.label ?? m);
   return (
     <div className="st-ar-right">
-      <div className="st-ar-head"><span className="st-ar-headnote st-ar-headnote--ink">{d.type} · {(p?.area ?? 0).toFixed(0)} m² · #{d.n} · run {d.run}</span></div>
-      <p className="st-ar-note lg-times">Drawn by the model in {d.sample_s.toFixed(1)} s{d.processed?.seconds != null ? `, processed in ${d.processed.seconds.toFixed(1)} s` : ""}{d.processed?.furnish_s != null ? `, furnished in ${d.processed.furnish_s.toFixed(1)} s` : ""}.</p>
-      {p ? <><Section look="label" fold title="Where the area goes" note="One square is 1 m²." summary={`${p.rooms.length} rooms · ${(p.area ?? 0).toFixed(0)} m²`}><RoomWaffle plan={p} highlight={hl} onHighlight={setHl} /></Section><div className="st-ar-rule" /></> : null}
+      <div className="st-ar-head"><span className="st-ar-headnote st-ar-headnote--ink">{type} · {num(p?.area ?? 0)} m² · #{d.n} · {t.tileRun(d.run)}</span></div>
+      <p className="st-ar-note lg-times">{t.times(num(d.sample_s, 1), d.processed?.seconds != null ? num(d.processed.seconds, 1) : null, d.processed?.furnish_s != null ? num(d.processed.furnish_s, 1) : null)}</p>
+      {p ? <><Section look="label" fold title={t.areaTitle} note={t.areaNote} summary={t.roomsArea(p.rooms.length, num(p.area ?? 0))}><RoomWaffle plan={p} highlight={hl} onHighlight={setHl} /></Section><div className="st-ar-rule" /></> : null}
       {mode === "processed" && v?.valid && v.row ? <>
-        <Section look="label" fold title="Performance" note={rows === null ? "The archive's interiors are loading. Pick one to colour the plans." : rows.length ? `Against all ${rows.length} ${d.type} of the archive. Pick one to colour the plans.` : "Pick one to colour the plans."}
-          summary={pinned ? `plans coloured by ${(MEASURES.find((m) => m.id === pinned)?.label ?? pinned).toLowerCase()}` : `${MEASURES.filter((m) => m.perf).length} measures`}>
-        {rows !== null && !rows.length ? <p className="st-ar-note lg-noarchive">Comparison with the archive not available: its measured interiors have not been prepared on this machine. The bars show the design on its own scale.</p>
-          : stale ? <p className="st-ar-note">Compared with the archive as last measured; it has changed since.</p> : null}
+        <Section look="label" fold title={t.perfTitle} note={rows === null ? t.perfLoading : rows.length ? t.perfAgainst(rows.length, type) : t.perfPick}
+          summary={pinned ? t.perfColoured(mlabel(pinned)) : t.perfMeasures(MEASURES.filter((m) => m.perf).length)}>
+        {rows !== null && !rows.length ? <p className="st-ar-note lg-noarchive">{t.noArchive}</p>
+          : stale ? <p className="st-ar-note">{t.staleArchive}</p> : null}
         <div className={rows !== null && !rows.length ? "lg-nocompare" : undefined}><Performance row={v.row} rows={rows ?? []} measure={pinned} onMeasure={(m) => setPinned(m === pinned ? null : m)} onPreview={setPreview} plan={v.plan ?? undefined} detail={v.detail} range={range} onRange={setRange} extra={extra} /></div></Section>
-      </> : mode === "processed" ? <p className="st-ar-note">{v ? `Not valid after processing: ${short(v.why)}. The studio's code could not read a plan of ${d.type} from the model's labels, so there is nothing to measure.` : "Processing…"}</p>
-        : <p className="st-ar-note">A raw design is the model's labels as drawn: no doors, no windows, no furniture. The measures need the processed version: switch to Processed on the canvas.</p>}
+      </> : mode === "processed" ? <p className="st-ar-note">{v ? t.notValidProcessed(whyOf(v, lang), type) : t.processing}</p>
+        : <p className="st-ar-note">{t.rawNote}</p>}
       <div className="st-ar-fill" />
-      <p className="st-ar-note">The ramp runs from oat (low) to clay (high) everywhere: in these bars, on the rooms of the plan and on the designs' tiles. Point at a measure to see it on the plans; click to keep it, click it again to let go.</p>
+      <p className="st-ar-note">{t.rampNote}</p>
     </div>
   );
 }
 
 // ---- the canvas ----
-const GEN_MENUS = (g: Gen): Record<MenuId, { title: string; entries: MenuEntry[] }> => ({
-  rooms: { title: "Rooms per design", entries: [1, 2, 3, 4, 5].map((n) => ({ id: String(n), label: `${n} ${n === 1 ? "room" : "rooms"} · ${n === 1 ? "a studio" : `${n - 1} bedroom${n === 2 ? "" : "s"}`}`, checked: n === g.rooms })) },
-  designs: { title: "Designs the model draws in one run", entries: [4, 10, 16, 24].map((n) => ({ id: String(n), label: `${n} designs · about ${aboutS(n)} s`, checked: n === g.designs })) },
-  stop: { title: "When the run ends", entries: [{ id: "all", label: `When all ${g.designs} designs are drawn`, checked: g.stop == null }, "-", { title: "Or earlier, once enough are valid" }, ...[1, 3, 5].map((n) => ({ id: `v${n}`, label: `After ${n} valid design${n === 1 ? "" : "s"}`, checked: g.stop === n }))] },
+const GEN_MENUS = (g: Gen, t: ReturnType<typeof textsIn<typeof T>>): Record<MenuId, { title: string; entries: MenuEntry[] }> => ({
+  rooms: { title: t.menuRooms, entries: [1, 2, 3, 4, 5].map((n) => ({ id: String(n), label: t.menuRoomsEntry(n), checked: n === g.rooms })) },
+  designs: { title: t.menuDesigns, entries: [4, 10, 16, 24].map((n) => ({ id: String(n), label: t.menuDesignsEntry(n, aboutS(n)), checked: n === g.designs })) },
+  stop: { title: t.menuStop, entries: [{ id: "all", label: t.menuStopAll(g.designs), checked: g.stop == null }, "-", { title: t.menuStopEarlier }, ...[1, 3, 5].map((n) => ({ id: `v${n}`, label: t.menuStopAfter(n), checked: g.stop === n }))] },
 });
 const aboutS = (n: number) => Math.round((n * 4.4) / 5) * 5;
 
 /** ui's run tab at the canvas top centre: Generate with the estimate; while running the progress, the count and the stop */
 function RunTab({ gen, running, drawing, generate, stop, ready }: { gen: Gen; running: Run | null; drawing: View["drawing"]; generate: () => void; stop: () => void; ready: boolean }) {
+  const t = useTexts(T);
   const [now, setNow] = useState(Date.now());
-  useEffect(() => { if (!running) return; const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, [running]);
+  useEffect(() => { if (!running) return; const i = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(i); }, [running]);
   if (running) {
     const r = running, s = Math.max(0, Math.round(now / 1000 - r.started)), done = r.drawn;
-    const message = r.stop ? "Stopping" : r.state === "starting" ? "Preparing the outline" : drawing ? `Drawing ${Math.min(r.designs, done + 1)} of ${r.designs}` : `All ${done} drawn, processing`;
-    return <RunButton state="running" message={message} detail={`${r.valid} valid · ${s} s`} progress={r.state === "starting" ? undefined : done / r.designs} onStop={r.stop ? undefined : stop} />;
+    const message = r.stop ? t.runStopping : r.state === "starting" ? t.runPreparing : drawing ? t.runDrawing(Math.min(r.designs, done + 1), r.designs) : t.runAllDrawn(done);
+    return <RunButton state="running" message={message} detail={t.runDetail(r.valid, s)} progress={r.state === "starting" ? undefined : done / r.designs} onStop={r.stop ? undefined : stop} />;
   }
-  if (!ready) return <RunButton state="blocked" label="Generate" reason="Model loading" />;
-  return <RunButton state="idle" label="Generate" estimate={`${gen.designs} designs · about ${aboutS(gen.designs)} s`} onRun={generate} />;
+  if (!ready) return <RunButton state="blocked" label={t.generate} reason={t.modelLoading} />;
+  return <RunButton state="idle" label={t.generate} estimate={t.estimate(gen.designs, aboutS(gen.designs))} onRun={generate} />;
 }
 
 // the run's settings as a pill at the canvas top right, hidden while a run is on
 function GenPill({ g, open, onOpen, running }: { g: Gen; open: MenuId | null; onOpen: (m: MenuId, el: HTMLElement) => void; running: Run | null }) {
+  const t = useTexts(T);
   if (running) return null;
-  const btn = (id: MenuId, small: string, title: string, body: React.ReactNode) => (
+  const btn =(id: MenuId, small: string, title: string, body: React.ReactNode) => (
     <button className="lg-gen-set" aria-expanded={open === id} title={title} onClick={(e) => onOpen(id, e.currentTarget)}><small>{small}</small><span>{body}</span></button>
   );
   return (
     <span className="lg-gen">
-      {btn("rooms", "Rooms per design", "How many rooms each design gets: the living room plus the bedrooms", <><b>{g.rooms}</b> {g.rooms === 1 ? "room" : "rooms"}</>)}
+      {btn("rooms", t.pillRooms, t.pillRoomsTitle, <><b>{g.rooms}</b> {t.pillRoomsWord(g.rooms)}</>)}
       <span className="st-ar-search-sep" />
-      {btn("designs", "Designs per run", "How many designs the model draws for this outline in one run, about 4.5 s each", <><b>{g.designs}</b> · about {aboutS(g.designs)} s</>)}
+      {btn("designs", t.pillDesigns, t.pillDesignsTitle, <><b>{g.designs}</b> · {t.pillAbout(aboutS(g.designs))}</>)}
       <span className="st-ar-search-sep" />
-      {btn("stop", "Stop the run", "The run ends when all designs are drawn, or earlier once this many valid ones are found", g.stop == null ? <>when <b>all</b> are drawn</> : <>after <b>{g.stop} valid</b></>)}
+      {btn("stop", t.pillStop, t.pillStopTitle, g.stop == null ? <>{t.pillWhen} <b>{t.pillAll}</b> {t.pillAreDrawn}</> : <>{t.pillAfter} <b>{t.pillValid(g.stop)}</b></>)}
     </span>
   );
 }
@@ -297,11 +329,13 @@ function GenPill({ g, open, onOpen, running }: { g: Gen; open: MenuId | null; on
 const total = (d: Design) => d.sample_s + (d.processed?.seconds ?? 0) + (d.processed?.furnish_s ?? 0);
 function Stage({ outline, setOutline, gen, setGen, view, running, mode, setMode, d, run, measure, brush, live, err, setErr, fitKey, setFitKey, nav, hl, setHl }: {
   outline: Outline; setOutline: React.Dispatch<React.SetStateAction<Outline>>; gen: Gen; setGen: (g: Gen) => void; view: View | null; running: Run | null;
-  mode: Mode; setMode: (m: Mode) => void; d: Design | null; run: Run | null; measure: Measure | null; brush: MeasureRange | null; live: ReturnType<typeof useLive> | null; err: string | null; setErr: (e: string | null) => void;
+  mode: Mode; setMode: (m: Mode) => void; d: Design | null; run: Run | null; measure: Measure | null; brush: MeasureRange | null; live: ReturnType<typeof useLive> | null; err: ServerText | null; setErr: (e: ServerText | null) => void;
   fitKey: number; setFitKey: (f: (x: number) => number) => void;
   nav: { index: number; count: number; prev: () => void; next: () => void; close: () => void } | null;
   hl: RoomGroup | null; setHl: (g: RoomGroup | null) => void;
 }) {
+  const t = useTexts(T), lang = useLang(), { num } = useNumbers();
+  const de = useServerDe();
   const stage = useRef<HTMLDivElement>(null);
   const viewRef = useRef({ s: 50, tx: 0, ty: 0 });
   const kRef = useRef(0.02);
@@ -351,12 +385,13 @@ function Stage({ outline, setOutline, gen, setGen, view, running, mode, setMode,
     return true;
   };
   const ed = useOutlineEditor({ value: outline, onChange: (o) => setOutline({ ...o, supports: carrySupports(latest.current, o) }), entranceLength: Infinity,
-    sideEntries: (i) => ((latest.current.kinds[i] ?? "facade") === "facade" ? [{ id: "support", label: "Add a support point here", icon: "plus" }] : []),
+    sideEntries: (i) => ((latest.current.kinds[i] ?? "facade") === "facade" ? [{ id: "support", label: textsIn(T).supportHere, icon: "plus" }] : []),
     onSidePick: (id, i) => { if (id === "support") addSupport(i); },
     onDrawn: () => { setOutline((o) => ({ ...o, supports: undefined })); setFitKey((f) => f + 1); },
     onPlace: (s) => { setOutline((o) => ({ ...o, supports: undefined })); const sh = SHAPES.find((q) => q.id === s.id); if (sh) setGen({ ...gen, rooms: sh.rooms }); setFitKey((f) => f + 1); } });
   const v = d ? ver(d, mode) : null;
-  const p = v?.plan ?? null;
+  const p0 = v?.plan ?? null;
+  const p = useMemo(() => (p0 ? namedIn(p0, lang) : null), [p0, lang]);
   const fu = mode === "processed" ? v?.furniture ?? null : null;
   const shown = useMemo(() => (p ? withClearRooms(p, fu) : undefined), [p, fu]);
   const bounds = useMemo(() => boundsOf(outline.points.map(Dy)), [fitKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -379,7 +414,7 @@ function Stage({ outline, setOutline, gen, setGen, view, running, mode, setMode,
     if (menu.id === "stop") setGen({ ...gen, stop: id === "all" ? null : Number(id.slice(1)) });
     setMenu(null);
   };
-  const mm = menu ? GEN_MENUS(gen)[menu.id] : null;
+  const mm = menu ? GEN_MENUS(gen, t)[menu.id] : null;
   const hasDesigns = (view?.designs.length ?? 0) > 0;
   return (
     <div className="st-ar-stage lg-stage" ref={stage} data-l0={l0 ? "" : undefined} data-placing={placing ? "" : undefined} data-running={running ? "" : undefined}
@@ -391,16 +426,16 @@ function Stage({ outline, setOutline, gen, setGen, view, running, mode, setMode,
       <ZoomCanvas zoomAt="bottom-right" level={(_z, s) => (l0 ? "outline" : detailLevel(1 / s) === 3 ? "detail" : "furniture")} bounds={bounds} fitKey={fitKey} pad={130} cursor={ed.drawing || placing ? "crosshair" : undefined}
         onBackground={() => { ed.select(null); setSelSup(null); setSupMenu(null); }}
         legend={placed ? <PlanLegend plan={p!} measure={measure} detail={mode === "processed" ? v?.detail : null} highlight={hl} onHighlight={setHl} /> : undefined}
-        kinds={<span className="lg-kinds"><KindLegend kinds={["facade", "party", "entrance"]} labels={{ facade: "outer wall", party: "inner wall" }} /><SupportLegend count={outline.supports?.length} /></span>}
+        kinds={<span className="lg-kinds"><KindLegend kinds={["facade", "party", "entrance"]} labels={{ facade: t.outerWall, party: t.innerWall }} /><SupportLegend count={outline.supports?.length} /></span>}
         onPointer={(kind, q, e) => (running ? false : supPointer(kind, q) || placePointer(kind, q) || ed.pointer(kind, q, kRef.current, e))}
         overlay={(view_) => { viewRef.current = view_; return <div data-ui>{running ? null : ed.menu(view_, size())}</div>; }}>
         {(_v, k) => {
           kRef.current = k;
           return <>
-            {l0 ? <Level0 outline={outline} type={`${gen.rooms}r`} k={k} /> : null}
+            {l0 ? <Level0 outline={outline} type={aptType(`${gen.rooms}r`, lang)} k={k} /> : null}
             {live ? <Drawing outline={outline} live={live} drawingN={view?.drawing?.n ?? null} k={k} /> : null}
             {placed && shown ? <PlanDetail plan={shown} k={k} fill={fill} dims={false} highlight={hl} under={measure === "win" ? <WindowsUnder plan={shown} k={k} /> : mode !== "processed" ? undefined : measure === "day" ? <DaylightUnder plan={shown} detail={v?.detail} k={k} /> : measure === "eff" ? <EfficiencyUnder plan={shown} detail={v?.detail} k={k} /> : undefined}
-              score={(id) => { const r = p!.rooms.find((q) => q.id === id); return measure === "furn" && r?.score != null ? r.score.toFixed(0) : undefined; }}>
+              score={(id) => { const r = p!.rooms.find((q) => q.id === id); return measure === "furn" && r?.score != null ? num(r.score) : undefined; }}>
               <FurnitureLayer furniture={fu} look={measure ? "analysis" : undefined} />{mode === "processed" ? <MeasureOverlay plan={shown} detail={v?.detail} measure={measure} k={k} /> : null}</PlanDetail> : null}
             {ed.layer(k, { placed: placed || following })}
             {!ed.drawing && (outline.supports?.length || ghost) ? <PlanSupports points={(outline.supports ?? []).map((q) => ({ at: Dy(q) }))} outline={outline.points.map(Dy)} k={k} selected={selSup} ghost={ghost ? Dy(ghost) : null}
@@ -408,25 +443,25 @@ function Stage({ outline, setOutline, gen, setGen, view, running, mode, setMode,
           </>;
         }}
       </ZoomCanvas>
-      <div data-ui><OutlineTools editor={ed} shapes={SHAPES} note={hasDesigns ? "a new outline clears the designs" : "a few starting outlines"}
-        tools={running ? [] : [{ id: "supports", label: `Support points${outline.supports?.length ? ` · ${outline.supports.length}` : ""}`, icon: "support", pressed: placing,
-          title: "Optional: where inner walls may meet the outer walls", onClick: () => { setPlacing(!placing); setSupMenu(null); ed.select(null); } },
-          { id: "suggest", label: "Suggest", title: "Place support points as the training floors had them: about every 5.6 m along each outer wall (replaces the points there are)",
+      <div data-ui><OutlineTools editor={ed} shapes={shapesIn(lang)} note={hasDesigns ? t.shapesNoteClears : t.shapesNote}
+        tools={running ? [] : [{ id: "supports", label: t.supportsTool(outline.supports?.length ?? 0), icon: "support", pressed: placing,
+          title: t.supportsTitle, onClick: () => { setPlacing(!placing); setSupMenu(null); ed.select(null); } },
+          { id: "suggest", label: t.suggest, title: t.suggestTitle,
             onClick: () => { setSupports(suggestSupports(latest.current)); setSelSup(null); setSupMenu(null); } }]}
-        hint={placing ? "click an outer wall to place a point · drag a point to move it, click it to delete · Esc to finish" : undefined} /></div>
+        hint={placing ? t.placingHint : undefined} /></div>
       <div data-ui className="st-ar-float lg-genat" data-at="top-left"><GenPill g={gen} open={menu?.id ?? null} onOpen={openMenu} running={running} /></div>
       {hasDesigns ? <div data-ui className="st-ar-float lg-under" data-at="top-left">
         <div className="lg-toprow">
-          <div className="st-seg" role="tablist" aria-label="Version"><button className={mode === "raw" ? "active" : ""} onClick={() => setMode("raw")}>Raw</button><button className={mode === "processed" ? "active" : ""} onClick={() => setMode("processed")}>Processed</button></div>
+          <div className="st-seg" role="tablist" aria-label={t.version}><button className={mode === "raw" ? "active" : ""} onClick={() => setMode("raw")}>{t.raw}</button><button className={mode === "processed" ? "active" : ""} onClick={() => setMode("processed")}>{t.processed}</button></div>
           {nav && d && !live ? <span className="lg-pick">
-            <PlanPager title={`#${d.n} · ${d.type} · ${(p?.area ?? 0).toFixed(0)} m²`} index={nav.index} count={nav.count} onPrev={nav.prev} onNext={nav.next} />
-            <button type="button" className="lg-pick-x" title="Show only the outline (Esc)" aria-label="Show only the outline" onClick={nav.close}>×</button>
+            <PlanPager title={`#${d.n} · ${aptType(d.type, lang)} · ${num(p?.area ?? 0)} m²`} index={nav.index} count={nav.count} onPrev={nav.prev} onNext={nav.next} />
+            <button type="button" className="lg-pick-x" title={t.showOutlineEsc} aria-label={t.showOutline} onClick={nav.close}>×</button>
           </span> : null}
         </div>
       </div> : null}
-      {err || run?.error || running?.error ? <div data-ui className="st-ar-float st-ar-placed lg-toast" data-at="top-right-2" onClick={() => setErr(null)}><span className="lg-err">could not run</span><b>{err ?? running?.error ?? run?.error}</b></div> : null}
-      {supMenu && outline.supports?.[supMenu.i] ? <div data-ui><ContextMenu look="list" x={supMenu.x} y={supMenu.y} title={`Support point ${supMenu.i + 1}`} sub="drag it along the outer walls"
-        entries={[{ id: "remove", label: "Delete the support point", icon: "bin", danger: true }]}
+      {err || run?.error || running?.error ? <div data-ui className="st-ar-float st-ar-placed lg-toast" data-at="top-right-2" onClick={() => setErr(null)}><span className="lg-err">{t.couldNotRun}</span><b>{err ? serverText(err, de, lang) : runError(running ?? run, de, lang)}</b></div> : null}
+      {supMenu && outline.supports?.[supMenu.i] ? <div data-ui><ContextMenu look="list" x={supMenu.x} y={supMenu.y} title={t.supportN(supMenu.i + 1)} sub={t.supportSub}
+        entries={[{ id: "remove", label: t.supportDelete, icon: "bin", danger: true }]}
         onPick={(id) => { if (id === "remove") { setSupports((outline.supports ?? []).filter((_, j) => j !== supMenu.i)); setSelSup(null); } setSupMenu(null); }} onClose={() => setSupMenu(null)} /></div> : null}
       {mm && menu ? <div data-ui><ContextMenu look="list" x={menu.x} y={menu.y} title={mm.title} entries={mm.entries} onPick={pickMenu} onClose={() => setMenu(null)} /></div> : null}
     </div>
@@ -442,7 +477,7 @@ function Level0({ outline: o, type, k }: { outline: EditOutline; type: string; k
   const e = o.entrance, ea = e ? o.points[e.seg] : null, eb = e ? o.points[(e.seg + 1) % n] : null;
   const along = (t: number): Pt => { const L = Math.hypot(eb![0] - ea![0], eb![1] - ea![1]) || 1; return Dy([ea![0] + ((eb![0] - ea![0]) * t) / L, ea![1] + ((eb![1] - ea![1]) * t) / L]); };
   return <g className="lg-l0">
-    <PlanApartment points={o.points.map(Dy)} type={type} area={Math.abs(a2 / 2).toFixed(0)} k={k} outline={false} />
+    <PlanApartment points={o.points.map(Dy)} type={type} area={numIn(Math.abs(a2 / 2))} k={k} outline={false} />
     {o.points.map((p, i) => {
       // an outer wall's line runs on past a corner by half its width only where the next side is an outer wall too,
       // so the corner closes and nothing sticks out over an inner wall

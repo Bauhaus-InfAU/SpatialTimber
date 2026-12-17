@@ -9,7 +9,9 @@
 // - plan: the processed plan with its furniture fades in (a design that is not valid keeps its labels, marked);
 // - file: the plan shrinks off to the Designs panel; then noise again for the next design, or the run has ended.
 import { useEffect, useMemo, useState } from "react";
-import { roomGroup } from "@spatialtimber/ui";
+import { pct, roomGroup, serverText, useLang, useTexts } from "@spatialtimber/ui";
+import { T } from "./texts";
+import { serverDe } from "./serverTexts";
 import type { EditOutline, Pt } from "@spatialtimber/ui";
 import { FurnitureLayer, PlanDetail, boundsOf, withClearRooms } from "./archiveParts";
 import type { Design, View } from "./api";
@@ -77,6 +79,7 @@ export function useLive(view: View | null, on: boolean): { n: number | null; pha
 
 /** The drawing layer inside ZoomCanvas (metres, y down). */
 export function Drawing({ outline, live, drawingN, k }: { outline: EditOutline; live: { n: number | null; phase: Phase; d: Design | null; stepMs: number }; drawingN: number | null; k: number }) {
+  const t = useTexts(T), lang = useLang();
   const pts = outline.points as Pt[];
   const b = useMemo(() => boundsOf(pts), [pts]);
   const raw = live.d?.raw?.plan ?? null;
@@ -107,9 +110,11 @@ export function Drawing({ outline, live, drawingN, k }: { outline: EditOutline; 
   const showNoise = ph === "noise" || (ph === "steps" && noiseLeft > 0);
   const showRaw = ph === "steps" || ph === "labels" || (ph === "plan" && !proc) || (ph === "file" && !proc);
   const shownPlan = proc?.plan ? withClearRooms(proc.plan, proc.furniture) : undefined;
-  const pctOf = (v: number) => `${Math.round(v * 1000) / 10} %`;
-  const caption = ph === "noise" ? `DRAWING #${drawingN ?? "…"} · 8 STEPS` : ph === "steps" ? (step < 8 ? `#${live.n} · STEP ${step} OF 8 · NOISE ${pctOf(noiseLeft)}` : `#${live.n} DRAWN · 8 STEPS`) : ph === "labels" ? `PROCESSING #${live.n}` :
-    !proc ? `#${live.n} NOT VALID${live.d?.processed?.why ? " · " + live.d.processed.why.split(";")[0].toUpperCase() : ""}` : `#${live.n} PROCESSED AND FURNISHED`;
+  // noise left as the model has it: 87.5 %, 100 % (one decimal only where there is one)
+  const pctOf = (v: number) => pct(v, Number.isInteger(Math.round(v * 1000) / 10) ? 0 : 1, lang);
+  const pr = live.d?.processed, why = !pr?.why ? "" : lang === "en" ? pr.why.split(";")[0] : serverText(pr.why_say ?? { text: pr.why.split(";")[0] }, serverDe(), lang);
+  const caption = ph === "noise" ? t.capDrawing(drawingN == null ? "…" : String(drawingN)) : ph === "steps" ? (step < 8 ? t.capStep(live.n, step, pctOf(noiseLeft)) : t.capDrawn(live.n)) : ph === "labels" ? t.capProcessing(live.n) :
+    !proc ? t.capNotValid(live.n, why.toUpperCase()) : t.capDone(live.n);
   const cx = (b.x0 + b.x1) / 2, tw = 26 * k, tg = 5 * k, tx = cx - (8 * tw + 7 * tg) / 2, ty = -b.y1 - 12 * k;
   return <g key={`${ph === "steps" || ph === "labels" ? "s" : ph}-${live.n}-${ph === "noise" ? drawingN : ""}`}>
     {showNoise ? cells.map((c, i) => <rect key={"n" + i} x={c.x - CELL / 2 + g} y={-c.y - CELL / 2 + g} width={CELL - 2 * g} height={CELL - 2 * g} style={{ fill: c.noise }} />) : null}

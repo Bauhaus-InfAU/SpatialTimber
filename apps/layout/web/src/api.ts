@@ -1,10 +1,10 @@
 // The server's app routes (server/app.py): one session in memory, the outline, its runs and their designs.
-import type { EditOutline } from "@spatialtimber/ui";
+import type { EditOutline, ServerText } from "@spatialtimber/ui";
 import type { Furniture, MeasureDetail, Plan, Row } from "./archiveParts";
 
 export type Mode = "raw" | "processed";
 export interface Version {
-  valid: boolean; why: string | null; plan: Plan | null;
+  valid: boolean; why: string | null; why_say?: ServerText | null; plan: Plan | null;
   furniture?: Furniture | null; row?: Row | null; rank?: number[] | null; score?: number | null; complies?: boolean;
   failing?: string[]; seconds?: number; furnish_s?: number | null; detail?: MeasureDetail | null;
 }
@@ -15,7 +15,7 @@ export interface Design {
 export interface Run {
   id: number; rooms: number; type: string; designs: number; stop_after_valid: number | null;
   state: "starting" | "running" | "done" | "stopped" | "failed"; drawn: number; valid: number; valid_raw: number;
-  started: number; ended: number | null; seconds: number; error: string | null; v: number; stop?: boolean;
+  started: number; ended: number | null; seconds: number; error: string | null; error_say?: ServerText | null; v: number; stop?: boolean;
 }
 export interface View {
   v: number; gen: number; outline: EditOutline | null; runs: Run[]; designs: Design[];
@@ -26,7 +26,12 @@ export interface ArchiveRows { from: string | null; state?: "ready" | "stale" | 
 async function call<T>(path: string, body?: unknown): Promise<T> {
   const r = await fetch(path, body === undefined ? undefined : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j?.error?.message ?? `${r.status} ${r.statusText}`);
+  if (!r.ok) {
+    // the server's sentence: its English as ever, and its code and values beside it when it has one (the page says it in German)
+    const e = new Error(j?.error?.message ?? `${r.status} ${r.statusText}`) as Error & { say?: ServerText };
+    e.say = { text: e.message, ...(j?.error?.say ? { code: j.error.say.code, params: j.error.say.params } : {}) };
+    throw e;
+  }
   return j as T;
 }
 
