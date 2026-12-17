@@ -16,6 +16,21 @@ import { PlanOutline, outlineSideMenu } from "./outline";
 import type { OutlineEntrance } from "./outline";
 import { WALL_M } from "./planGeom";
 import type { Pt, WallKind } from "./planGeom";
+import { num, textsIn, texts, useLang, withGerman } from "./lang";
+
+const T = texts({
+  corners: [(n: number) => `Draw at least ${n === 4 ? "four" : n} corners.`, (n: number) => `Mindestens ${n === 4 ? "vier" : n} Ecken zeichnen.`],
+  grid: ["Every side runs along the grid.", "Jede Seite verläuft entlang des Rasters."],
+  entrance: ["Make one side an inner wall: the entrance goes there.", "Eine Seite zur Innenwand machen: dort liegt der Eingang."],
+  side: [(i: number, m: string) => `Side ${i} · ${m} m`, (i: number, m: string) => `Seite ${i} · ${m} m`],
+  point: [(i: number) => `Point ${i}`, (i: number) => `Punkt ${i}`],
+  entranceHere: ["Entrance zone here", "Eingangszone hier"], split: ["Add a point (or double-click the side)", "Punkt hinzufügen (oder Doppelklick auf die Seite)"],
+  remove: ["Remove the point (or double-click it)", "Punkt entfernen (oder Doppelklick darauf)"],
+  preset: ["Start from a preset", "Mit einer Vorlage beginnen"], redraw: ["Clear it and draw a new one", "Löschen und neu zeichnen"],
+  hintDraw: ["click the corners · click the first to close", "Ecken klicken · die erste klicken schließt"],
+  hintEdit: ["click a side or a point · right-click for presets", "Seite oder Punkt klicken · Rechtsklick für Vorlagen"],
+  place: ["Place a shape", "Form setzen"], draw: ["Draw outline", "Umriss zeichnen"], shapes: ["Shapes", "Formen"], cancel: ["Cancel", "Abbrechen"],
+});
 
 /** An outline being edited: corners in metres (y up), one wall kind per side, the entrance zone or none. */
 export type EditOutline = { points: Pt[]; kinds: WallKind[]; entrance: OutlineEntrance | null };
@@ -28,6 +43,8 @@ export const OUTLINE_KINDS: { kind: WallKind; label: string; icon: IconName }[] 
   { kind: "facade", label: "Outer wall (windows)", icon: "wallFacade" },
   { kind: "party", label: "Inner wall", icon: "wallParty" },
 ];
+withGerman(OUTLINE_KINDS[0], { label: "Außenwand (Fenster)" });
+withGerman(OUTLINE_KINDS[1], { label: "Innenwand" });
 export const OUTLINE_GRID = 0.625;
 
 const inner = (k: WallKind) => k !== "facade";
@@ -152,9 +169,10 @@ export function withEntrance(o: EditOutline, opts: { length?: number; min?: numb
 }
 /** What is wrong with an outline, as the message the app shows, or null. */
 export function validOutline(o: EditOutline, minCorners = 4, entrance = true): string | null {
-  if (o.points.length < minCorners) return `Draw at least ${minCorners === 4 ? "four" : minCorners} corners.`;
-  for (let i = 0; i < o.points.length; i++) { const a = o.points[i], b = o.points[(i + 1) % o.points.length]; if (a[0] !== b[0] && a[1] !== b[1]) return "Every side runs along the grid."; }
-  if (entrance && !o.entrance) return "Make one side an inner wall: the entrance goes there.";
+  const t = textsIn(T);
+  if (o.points.length < minCorners) return t.corners(minCorners);
+  for (let i = 0; i < o.points.length; i++) { const a = o.points[i], b = o.points[(i + 1) % o.points.length]; if (a[0] !== b[0] && a[1] !== b[1]) return t.grid; }
+  if (entrance && !o.entrance) return t.entrance;
   return null;
 }
 /** A drawing closed: in-line corners dropped, every side outer except the longest, which is inner and takes the entrance;
@@ -192,6 +210,7 @@ export function useOutlineEditor({ value: o, onChange, grid = OUTLINE_GRID, minC
   onPlace?: (s: OutlineShape) => void;
 }) {
   const [sel, setSel] = useState<OutlineSel>(null);
+  const t = textsIn(T, useLang());
   const [draw, setDraw] = useState<Pt[] | null>(null);
   const [tip, setTip] = useState<Pt | null>(null);
   const [over, setOver] = useState(false);
@@ -335,17 +354,17 @@ export function useOutlineEditor({ value: o, onChange, grid = OUTLINE_GRID, minC
     let x: number, y: number, title: string, entries: MenuEntry[];
     if ("seg" in sel) {
       const i = sel.seg; if (!o.points[i]) return null;
-      title = `Side ${i + 1} · ${sideLength(o, i).toFixed(2)} m`;
+      title = t.side(i + 1, num(sideLength(o, i), 2));
       const kindItems: MenuEntry[] = kinds.map((kd) => ({ id: kd.kind, label: kd.label, icon: kd.icon, checked: inner(kd.kind) ? inner(o.kinds[i]) && (kinds.filter((z) => inner(z.kind)).length === 1 || o.kinds[i] === kd.kind) : o.kinds[i] === kd.kind }));
-      const groups: MenuEntry[][] = [kindItems, useEnt ? [{ id: "entrance", label: "Entrance zone here", icon: "entrance" as IconName, checked: o.entrance?.seg === i, disabled: !inner(o.kinds[i]) }] : [],
-        [{ id: "split", label: "Add a point (or double-click the side)", icon: "pointAdd" as IconName }], sideEntries?.(i) ?? []];
+      const groups: MenuEntry[][] = [kindItems, useEnt ? [{ id: "entrance", label: t.entranceHere, icon: "entrance" as IconName, checked: o.entrance?.seg === i, disabled: !inner(o.kinds[i]) }] : [],
+        [{ id: "split", label: t.split, icon: "pointAdd" as IconName }], sideEntries?.(i) ?? []];
       entries = groups.filter((g) => g.length).flatMap((g, gi) => (gi ? ["-" as const, ...g] : g));
       const p = outlineSideMenu(o.points.map(Dy), i, 1 / view.s, { w: 220, h: 40 }, [-view.tx / view.s, -view.ty / view.s, (size.w - view.tx) / view.s, (size.h - view.ty) / view.s], 40);
       x = p.at[0] * view.s + view.tx; y = p.at[1] * view.s + view.ty;
     } else {
       const i = sel.point; if (!o.points[i]) return null;
-      title = `Point ${i + 1}`;
-      entries = [{ id: "remove", label: "Remove the point (or double-click it)", icon: "pointRemove" as IconName, danger: true, disabled: !onStraight(o, i) || o.points.length <= minCorners }];
+      title = t.point(i + 1);
+      entries = [{ id: "remove", label: t.remove, icon: "pointRemove" as IconName, danger: true, disabled: !onStraight(o, i) || o.points.length <= minCorners }];
       x = o.points[i][0] * view.s + view.tx + 16; y = -o.points[i][1] * view.s + view.ty - 52;
     }
     return <ContextMenu x={x} y={y} title={title} entries={entries} onPick={pick} onClose={() => setMenuOff(true)} />;
@@ -354,8 +373,8 @@ export function useOutlineEditor({ value: o, onChange, grid = OUTLINE_GRID, minC
   /** The outline menu's own entries (presets, clear and draw); add the app's groups around them. */
   const outlineEntries = (shapes: OutlineShape[] = []): MenuEntry[] => {
     const cur = cornerKey(o.points);
-    return [...(shapes.length ? [{ title: "Start from a preset" }, ...shapes.slice(0, 4).map((s) => ({ id: `shape:${s.id}`, label: s.sub ? `${s.title} · ${s.sub}` : s.title, checked: cornerKey(s.outline.points) === cur })), "-" as const] : []),
-      { id: "draw", label: "Clear it and draw a new one", danger: true }];
+    return [...(shapes.length ? [{ title: t.preset }, ...shapes.slice(0, 4).map((s) => ({ id: `shape:${s.id}`, label: s.sub ? `${s.title} · ${s.sub}` : s.title, checked: cornerKey(s.outline.points) === cur })), "-" as const] : []),
+      { id: "draw", label: t.redraw, danger: true }];
   };
   /** An outline menu pick: true when it was one of the editor's own entries. */
   const pickOutline = (id: string, shapes: OutlineShape[] = []): boolean => {
@@ -365,7 +384,7 @@ export function useOutlineEditor({ value: o, onChange, grid = OUTLINE_GRID, minC
   };
 
   return { value: o, sel, select: setSel, drawing: !!draw, startDraw, cancelDraw, over, dragging, pointer, doubleClick, layer, menu, outlineEntries, pickOutline, place,
-    hint: draw ? "click the corners · click the first to close" : "click a side or a point · right-click for presets" };
+    hint: draw ? t.hintDraw : t.hintEdit };
 }
 export type OutlineEditor = ReturnType<typeof useOutlineEditor>;
 
@@ -381,8 +400,9 @@ export function ShapesMenu({ x, y, shapes, current, note, onPick, onClose }: { x
     return () => { document.removeEventListener("pointerdown", down, true); document.removeEventListener("keydown", key); };
   }, []);
   const cur = current ? cornerKey(current) : null;
-  return <div ref={ref} className="st-ctx st-shapes-menu" role="menu" aria-label="Place a shape" style={{ left: x, top: y }}>
-    <div className="st-ctx-head"><b>Place a shape</b>{note ? <span>{note}</span> : null}</div>
+  const t = textsIn(T, useLang());
+  return <div ref={ref} className="st-ctx st-shapes-menu" role="menu" aria-label={t.place} style={{ left: x, top: y }}>
+    <div className="st-ctx-head"><b>{t.place}</b>{note ? <span>{note}</span> : null}</div>
     <div className="st-shapes-grid">{shapes.slice(0, 4).map((s) => <ShapeTile key={s.id} shape={s.outline.points.map(Dy)} title={s.title} sub={s.sub} selected={cornerKey(s.outline.points) === cur} onClick={() => { onPick(s); onClose(); }} />)}</div>
   </div>;
 }
@@ -396,14 +416,15 @@ export type OutlineTool = { id: string; label: ReactNode; icon?: IconName; press
 export function OutlineTools({ editor, shapes = [], note, at = "top-left", tools = [], hint }: { editor: OutlineEditor; shapes?: OutlineShape[]; note?: ReactNode; at?: "top-left" | "top-right" | "bottom-left"; tools?: OutlineTool[]; hint?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const shut = useRef(0);
+  const tx = textsIn(T, useLang());
   return <CanvasPill at={at}>
-    <button className="st-outline-drawbtn" aria-pressed={editor.drawing} onClick={() => (editor.drawing ? editor.cancelDraw() : editor.startDraw())}><Icon name="pen" />Draw outline</button>
+    <button className="st-outline-drawbtn" aria-pressed={editor.drawing} onClick={() => (editor.drawing ? editor.cancelDraw() : editor.startDraw())}><Icon name="pen" />{tx.draw}</button>
     {!editor.drawing && shapes.length ? <span className="st-shapes-anchor">
-      <button className="st-shapes-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => { if (Date.now() - shut.current < 300) return; setOpen(true); }}>Shapes<Icon name="chevron" /></button>
+      <button className="st-shapes-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => { if (Date.now() - shut.current < 300) return; setOpen(true); }}>{tx.shapes}<Icon name="chevron" /></button>
       {open ? <ShapesMenu x={0} y={0} shapes={shapes} current={editor.value.points} note={note} onPick={editor.place} onClose={() => { setOpen(false); shut.current = Date.now(); }} /> : null}
     </span> : null}
     {!editor.drawing ? tools.map((t) => <button key={t.id} className="st-outline-drawbtn" aria-pressed={!!t.pressed} title={t.title} onClick={t.onClick}>{t.icon ? <Icon name={t.icon} /> : null}{t.label}</button>) : null}
     <span className="st-outline-hint">{hint ?? editor.hint}</span>
-    {editor.drawing ? <button className="st-outline-cancel" onClick={editor.cancelDraw}>Cancel</button> : null}
+    {editor.drawing ? <button className="st-outline-cancel" onClick={editor.cancelDraw}>{tx.cancel}</button> : null}
   </CanvasPill>;
 }

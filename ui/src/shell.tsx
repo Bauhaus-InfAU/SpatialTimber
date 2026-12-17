@@ -24,22 +24,22 @@ const T = texts({
   qrOf: [(t: string) => `Show ${t} as a QR code`, (t: string) => `${t} als QR-Code zeigen`],
   qrCode: [(v: string) => `QR code: ${v}`, (v: string) => `QR-Code: ${v}`],
   qrFor: [(v: string) => `QR code for ${v}`, (v: string) => `QR-Code für ${v}`],
-  about: ["About", "Über"], thisTool: ["This tool", "Dieses Werkzeug"], lead: ["lead", "Leitung"],
+  about: ["About", "Über das Projekt"], thisTool: ["This tool", "Dieses Werkzeug"], lead: ["lead", "Leitung"],
   projectLinks: ["Project links", "Links zum Projekt"], team: ["Research team", "Forschungsteam"], project: ["Project", "Projekt"], funding: ["Funding", "Förderung"],
   practice: ["Practice", "Praxis"], duration: ["Duration", "Laufzeit"], coordination: ["Coordination", "Koordination"], supervision: ["Supervision", "Betreuung"],
   fundingCode: ["Funding code", "Förderkennzeichen"], close: ["Close", "Schließen"], version: ["Version", "Version"], code: ["Demonstrator code", "Code des Demonstrators"],
-  backAbout: ["Back to About", "Zurück zu Über"], qrHint: ["Point your phone's camera at the code", "Richten Sie die Kamera Ihres Telefons auf den Code"],
+  backAbout: ["Back to About", "Zurück zu „Über das Projekt“"], qrHint: ["Point your phone's camera at the code", "Richten Sie die Kamera Ihres Telefons auf den Code"],
   qrClose: ["Click or tap anywhere to go back", "Zum Zurückgehen irgendwo klicken oder tippen"],
   logoLater: [(n: string) => `${n}: the logo comes with the funder's official set`, (n: string) => `${n}: das Logo folgt mit dem offiziellen Satz des Fördergebers`],
   logo: ["logo", "Logo"], fundedBy: ["Funded by", "Gefördert von"],
-  home: ["Home", "Start"], startOver: ["Start over", "Neu beginnen"], startOverQ: ["Start over?", "Neu beginnen?"], keepWorking: ["Keep working", "Weiterarbeiten"],
-  startedOver: ["Started over", "Neu begonnen"], how: ["How it works", "So funktioniert es"], theme: ["Light or dark", "Hell oder dunkel"],
+  home: ["Home", "Start"], homeTitle: ["Home", "Startseite"], startOver: ["Start over", "Neu beginnen"], startOverQ: ["Start over?", "Neu beginnen?"], keepWorking: ["Keep working", "Weiterarbeiten"],
+  startedOver: ["Started over", "Neu begonnen"], how: ["How it works", "Funktionsweise"], theme: ["Light or dark", "Hell oder dunkel"],
   lang: ["Language", "Sprache"],
   openPanel: [(t: string) => `Open the ${t} panel`, (t: string) => `Bereich ${t} öffnen`],
   closePanel: [(t: string) => `Collapse the ${t} panel`, (t: string) => `Bereich ${t} einklappen`],
   resize: ["Drag to resize, double-click to reset", "Ziehen ändert die Breite, Doppelklick stellt sie zurück"],
   stop: ["Stop", "Stopp"], input: ["Input", "Eingabe"], result: ["Result", "Ergebnis"], more: ["More", "Mehr"], results: ["Results", "Ergebnisse"],
-  tryAgain: ["Try again", "Erneut versuchen"], generate: ["Generate", "Erzeugen"], generating: ["Generating", "Wird erzeugt"],
+  tryAgain: ["Try again", "Erneut versuchen"], generate: ["Generate", "Generieren"], generating: ["Generating", "Wird generiert"],
 });
 /** The credits' and the team's role words in German (project.ts writes them in English). */
 const ROLE_DE: Record<string, string> = {
@@ -293,7 +293,7 @@ export function AppHeader({ app, engine, credits, links, how, onStartOver, start
   return (
     <>
     <header className="st-header st-topline">
-      <a className="st-lockup" href={withLang(LAUNCHER_URL, lang)} title={t.home}>
+      <a className="st-lockup" href={withLang(LAUNCHER_URL, lang)} title={t.homeTitle}>
         <span className="st-logo"><span className="st-mark"><Mark /></span><Wordmark /></span>
         <span className="st-topline-unis">Bauhaus-Universität Weimar &amp; TU Dresden</span>
       </a>

@@ -4,6 +4,13 @@
 // head or a "Sort by" row, the selected row marked, the row in use tagged. The values and their order of merit are the
 // app's; the table only places each in its column.
 import type { ReactNode } from "react";
+import { num, texts, useTexts } from "./lang";
+
+const T = texts({
+  empty: ["Nothing generated yet.", "Noch nichts generiert."], inUse: ["in use", "verwendet"], sortBy: ["Sort by", "Sortieren nach"],
+  sortTip: [(c: string) => `Sort by ${c}`, (c: string) => `Nach ${c} sortieren`],
+  more: [(n: number) => `${n} more below`, (n: number) => `${n} weitere darunter`],
+});
 
 /** Each value's place from the best of the list (0) to the worst (1); null where not known. */
 export function rankCells(values: readonly (number | null | undefined)[], higherBetter = true): (number | null)[] {
@@ -40,7 +47,7 @@ export type RankRow = {
   title?: string;
 };
 
-export function RankTable({ columns, rows, sort, onSort, sortRow = false, selected, onPick, onHover, action, lead, limit, more, empty = "Nothing generated yet.", unknown = "[n]", inUseLabel = "in use", look = "studio", ramp = "merit" }: {
+export function RankTable({ columns, rows, sort, onSort, sortRow = false, selected, onPick, onHover, action, lead, limit, more, empty: empty0, unknown = "[n]", inUseLabel: inUseLabel0, look = "studio", ramp = "merit" }: {
   columns: RankColumn[]; rows: RankRow[];
   /** The column sorted by (descending merit); leave out to keep the rows' order. */
   sort?: string; onSort?: (key: string) => void;
@@ -63,6 +70,7 @@ export function RankTable({ columns, rows, sort, onSort, sortRow = false, select
    *  merit either way. */
   ramp?: "merit" | "high";
 }) {
+  const t = useTexts(T), empty = empty0 ?? t.empty, inUseLabel = inUseLabel0 ?? t.inUse;
   if (!rows.length) return <p className="st-rank-empty">{empty}</p>;
   const places: Record<string, (number | null)[]> = {};
   for (const c of columns) places[c.key] = rankCells(rows.map((r) => r.values[c.key]), c.higherBetter ?? true);
@@ -81,7 +89,7 @@ export function RankTable({ columns, rows, sort, onSort, sortRow = false, select
     <div className="st-rank" data-look={focus ? "focus" : undefined}>
       {sortRow && onSort ? (
         <div className="st-rank-sortrow">
-          <span>Sort by</span>
+          <span>{t.sortBy}</span>
           <div className="st-seg">{sortable.map((c) => <button key={c.key} type="button" className={c.key === sort ? "active" : ""} title={c.title} onClick={() => onSort(c.key)}>{c.label}</button>)}</div>
         </div>
       ) : null}
@@ -92,7 +100,7 @@ export function RankTable({ columns, rows, sort, onSort, sortRow = false, select
             {lead !== undefined ? <th className="lead">{lead}</th> : null}
             {columns.map((c) => (
               <th key={c.key} title={c.title} data-sorted={c.key === sort ? "" : undefined} aria-sort={c.key === sort ? "descending" : undefined}>
-                {onSort && c.sortable !== false ? <button type="button" onClick={() => onSort(c.key)} title={c.title ?? `Sort by ${c.label}`}>{c.label}{c.key === sort ? " ↓" : ""}</button> : c.label}
+                {onSort && c.sortable !== false ? <button type="button" onClick={() => onSort(c.key)} title={c.title ?? t.sortTip(typeof c.label === "string" ? c.label : c.key)}>{c.label}{c.key === sort ? " ↓" : ""}</button> : c.label}
               </th>
             ))}
             {hasAct ? <th /> : null}
@@ -108,7 +116,7 @@ export function RankTable({ columns, rows, sort, onSort, sortRow = false, select
                 {lead !== undefined ? <td className="lead">{r.lead}</td> : null}
                 {columns.map((c) => {
                   const k = rampStep(shade[c.key][i]), v = r.values[c.key];
-                  const text = r.text?.[c.key] ?? (typeof v === "number" && Number.isFinite(v) ? v.toFixed(2) : unknown);
+                  const text = r.text?.[c.key] ?? (typeof v === "number" && Number.isFinite(v) ? num(v, 2) : unknown);
                   return <td key={c.key} title={r.titles?.[c.key]}><span className="st-rank-cell" data-step={k ?? undefined} data-na={k === null ? "" : undefined}>{text}</span></td>;
                 })}
                 {hasAct ? <td className="act">{r.inUse && !focus ? <span className="st-rank-use">{inUseLabel}</span> : on && action ? action(r) : null}</td> : null}
@@ -117,7 +125,7 @@ export function RankTable({ columns, rows, sort, onSort, sortRow = false, select
           })}
         </tbody>
       </table>
-      {hidden > 0 ? <p className="st-rank-more">{more ? more(hidden) : `${hidden} more below`}</p> : null}
+      {hidden > 0 ? <p className="st-rank-more">{more ? more(hidden) : t.more(hidden)}</p> : null}
     </div>
   );
 }

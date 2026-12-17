@@ -5,7 +5,7 @@
 // 127.0.0.1 (the launcher on 8760, the tools on 8765 to 8775) reads the same one; localStorage could not, it is per
 // port. A `?lang=de` or `?lang=en` in a page's address wins over the cookie and is stored (the launcher hands it on
 // with `withLang`, which also carries the language across hosts, 127.0.0.1 to localhost). On a first visit with
-// neither, the browser's language: German when the browser's first language is German, else English.
+// neither, English (the project lead, 2026-12-17: English by default, German when picked, on the launcher or anywhere).
 //
 // Texts: English is the source and the fallback. A tool keeps its texts in one table, `texts({...})`, each entry
 // `[English, German]`; a German not written yet is `null`, which shows in development as the English in angle quotes
@@ -34,7 +34,8 @@ function fromAddress(): Lang | null {
   if (typeof location === "undefined") return null;
   try { const v = new URLSearchParams(location.search).get("lang"); return isLang(v) ? v : null; } catch { return null; }
 }
-/** The browser's language: German when its first language is German, else English. */
+/** The browser's language: German when its first language is German, else English. Not used for the default (English,
+ *  the project lead's decision); kept for a page that wants to offer German to a German browser. */
 export function browserLang(): Lang {
   if (typeof navigator === "undefined") return "en";
   const first = (navigator.languages?.[0] ?? navigator.language ?? "en").toLowerCase();
@@ -49,7 +50,7 @@ function show(l: Lang): void { if (hasDom()) document.documentElement.lang = l; 
 function init(): void {
   if (!hasDom()) return;
   const addr = fromAddress();
-  current = addr ?? readCookie() ?? browserLang();
+  current = addr ?? readCookie() ?? "en";
   if (addr) {
     writeCookie(addr);
     // the address keeps no ?lang= once it is stored, so a reload follows the switch, not the old link
@@ -203,4 +204,15 @@ function dateFormat(l: Lang, kind: "time" | "date" | "datetime"): Intl.DateTimeF
 export function when(d: Date | number, kind: "time" | "date" | "datetime" = "time", l: Lang = current): string {
   const t = typeof d === "number" ? new Date(d) : d;
   return Number.isFinite(t.getTime()) ? dateFormat(l, kind).format(t) : "–";
+}
+
+/** Gives an exported object (a measure, a menu action) its German in place: each field named in `de` reads German
+ *  while German is on, else its own value. The object keeps its type and its English, so code that reads `m.label`
+ *  needs no change. Returns the object. (A copy made with {...o} keeps the language of the moment it was made.) */
+export function withGerman<T extends object>(o: T, de: { [K in keyof T]?: T[K] }): T {
+  for (const k of Object.keys(de) as (keyof T)[]) {
+    const en = o[k], d = de[k];
+    Object.defineProperty(o, k, { get: () => (current === "de" ? d : en), enumerable: true, configurable: true });
+  }
+  return o;
 }

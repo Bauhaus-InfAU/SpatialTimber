@@ -120,7 +120,7 @@ export const PLAN_TEXT_M = { label: 0.42, area: 0.3, value: 0.4, idTag: 0.62, di
 /** The room types' names in German (glossary, GLOSSARY.md): one name for each room in every tool. English shows the
  *  type as the engines name it. */
 export const ROOM_NAME_DE: Record<string, string> = {
-  "Living room": "Wohnzimmer", Living: "Wohnzimmer", Studio: "Wohnraum", Bedroom: "Schlafzimmer", Children: "Kinderzimmer",
+  "Living room": "Wohnzimmer", Living: "Wohnzimmer", Studio: "Wohn- und Schlafraum", Bedroom: "Schlafzimmer", Children: "Kinderzimmer",
   "Children's room": "Kinderzimmer", Kitchen: "Küche", "Open kitchen": "Offene Küche", Bathroom: "Bad", Bath: "Bad", WC: "WC",
   Corridor: "Flur", Hall: "Flur", Core: "Kern",
 };

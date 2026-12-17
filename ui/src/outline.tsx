@@ -8,6 +8,7 @@ import type { KindOf, Pt, WallKind, WallSide } from "./planGeom";
 import { PlanDoor, PlanLabel, PlanWalls, PlanWindow } from "./planDraw";
 import type { PreviewPlan } from "./planDraw";
 import { roomGroup } from "./plan";
+import { withGerman } from "./lang";
 
 const add = (a: Pt, b: Pt): Pt => [a[0] + b[0], a[1] + b[1]];
 const mul = (a: Pt, s: number): Pt => [a[0] * s, a[1] * s];
@@ -122,6 +123,8 @@ export const POINT_ACTIONS = {
   leaveOut: { id: "leaveOut", label: "Leave this point out", icon: "pointRemove" },
   useAgain: { id: "useAgain", label: "Use this point again", icon: "pointAdd" },
 } as const;
+withGerman<{ label: string }>(POINT_ACTIONS.leaveOut, { label: "Diesen Punkt auslassen" });
+withGerman<{ label: string }>(POINT_ACTIONS.useAgain, { label: "Diesen Punkt wieder verwenden" });
 
 /** A plan to place: PreviewPlan plus its doors (`at` on the wall's centre line, `into` the room id it opens into). */
 export type PlacedPlan = PreviewPlan & { doors?: { at: Pt; into: string; entrance?: boolean }[] };

@@ -25,15 +25,15 @@ export type HowFact = { value: string; label: string };
 const T = texts({
   in: ["In", "Eingabe"], out: ["Out", "Ausgabe"], measured: ["Measured", "Gemessen"], cannot: ["What it cannot do", "Was es nicht kann"],
   sources: ["Sources and links", "Quellen und Links"], back: ["Back to the app", "Zurück zum Werkzeug"], sections: ["Sections", "Abschnitte"], contents: ["Contents", "Inhalt"],
-  how: ["How it works", "So funktioniert es"], people: ["The people behind this tool are named on About.", "Die Menschen hinter diesem Werkzeug sind unter Über genannt."],
+  how: ["How it works", "Funktionsweise"], people: ["The people behind this tool are named on About.", "Die Menschen hinter diesem Werkzeug sind unter „Über das Projekt“ genannt."],
   notOnline: ["not online", "nicht online"],
   ioLabel: [(i: string, e: string, o: string) => `${i} go into the ${e}; it gives ${o}.`, (i: string, e: string, o: string) => `${i} gehen in: ${e}; heraus kommen: ${o}.`],
   and: [" and ", " und "], then: [", then ", ", dann "], steps: ["Steps", "Schritte"],
-  s1: ["What it does", "Was es tut"], s2: ["Inputs and outputs", "Eingaben und Ergebnisse"], s3: ["How it works", "Wie es arbeitet"], s4: ["Where it comes from", "Woher es kommt"],
+  s1: ["What it does", "Was es tut"], s2: ["Inputs and outputs", "Eingaben und Ergebnisse"], s3: ["How it works", "Funktionsweise"], s4: ["Where it comes from", "Woher es kommt"],
   s5: ["How to read the result", "Wie man das Ergebnis liest"], s6: ["Limits", "Grenzen"],
 });
 /** The kinds of engine in German (a tool writes the English kind; ui shows it in the language in force). */
-const KIND_DE: Record<string, string> = { "Learned model": "Gelerntes Modell", "Rule engine": "Regelwerk", Procedure: "Verfahren", Collection: "Sammlung", You: "Sie" };
+const KIND_DE: Record<string, string> = { "Learned model": "Trainiertes Modell", "Rule engine": "Regelbasiertes Verfahren", Procedure: "Verfahren", Collection: "Sammlung", You: "Sie" };
 const kindIn = (k: string, de: boolean) => (de ? KIND_DE[k] ?? k : k);
 
 /** What an app's "How it works" page says, in a fixed order of seven sections. Lengths are the most that fits. */

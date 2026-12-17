@@ -6,6 +6,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { MEASURE_RAMP } from "./plan";
+import { num, texts, textsIn, useTexts, withGerman } from "./lang";
+
+const T = texts({
+  aria: ["Range of the measure", "Bereich des Kennwerts"], to: [(a: string, b: string) => `${a} to ${b}`, (a: string, b: string) => `${a} bis ${b}`], none: ["no range", "kein Bereich"],
+  thisDesign: ["this design", "dieser Entwurf"], clear: ["Clear range", "Bereich aufheben"], drag: ["drag on the ramp for a range", "auf der Skala ziehen für einen Bereich"],
+  building: ["the building", "das Gebäude"], slab: ["slab area", "Deckenfläche"], wall: ["wall length", "Wandlänge"],
+});
 import { UTIL_OVER_HATCH, utilColour } from "./planLoad";
 import type { LoadStorey } from "./planLoad";
 
@@ -44,7 +51,8 @@ export type RangeSpec = {
 
 /** Utilisation's ticks: 0, 50, "100 limit", "150+". */
 export const UTIL_TICKS: RangeSpec["ticks"] = [{ v: 0 }, { v: 0.5 }, { v: 1, label: "100 limit", strong: true }, { v: 1.5, label: "150+" }];
-const pct = (v: number) => `${Math.round(v * 100)}`;
+withGerman(UTIL_TICKS![2], { label: "100 Grenze" });
+const pct = (v: number) => num(Math.round(v * 100));
 
 /** Bin a series over the domain (values past either end go to the end bins). */
 export function binSeries(s: RangeSeries, domain: [number, number], n: number): number[] {
@@ -58,6 +66,7 @@ export function binSeries(s: RangeSeries, domain: [number, number], n: number): 
  *  end. Fills its width. */
 export function RangeBar({ spec }: { spec: RangeSpec }) {
   const { domain: [d0, d1], ramp = "measure", ticks, marker, value, onChange, format, bins = 30 } = spec;
+  const t = useTexts(T);
   const host = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(300);
   useEffect(() => {
@@ -105,7 +114,7 @@ export function RangeBar({ spec }: { spec: RangeSpec }) {
   const r = value ? [value[0], Math.min(value[1], hi_)] as const : null;
   return (
     <div ref={host} className="st-range" onClick={(e) => e.stopPropagation()}>
-      <svg width={W} height={H} className="st-range-svg" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="slider" aria-label="Range of the measure" aria-valuemin={d0} aria-valuemax={d1} aria-valuetext={r ? `${fmt(r[0])} to ${fmt(value![1])}` : "no range"}>
+      <svg width={W} height={H} className="st-range-svg" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="slider" aria-label={t.aria} aria-valuemin={d0} aria-valuemax={d1} aria-valuetext={r ? t.to(fmt(r[0]), fmt(value![1])) : t.none}>
         <defs>
           <pattern id={uid + "o"} width={5} height={5} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width={5} height={5} fill={UTIL_OVER_HATCH.fill} /><rect width={1.7} height={5} fill={UTIL_OVER_HATCH.line} /></pattern>
           <clipPath id={uid + "c"}><rect x={0} y={rampY} width={W} height={RB} rx={RB / 2} /></clipPath>
@@ -138,8 +147,8 @@ export function RangeBar({ spec }: { spec: RangeSpec }) {
       </svg>
       <span className="st-range-foot">
         {(spec.series ?? []).map((s, j) => <span key={j} className="st-range-key"><i data-look={(s.look ?? (j === 0 ? "area" : "line"))} />{s.label}</span>)}
-        {typeof marker === "number" ? <span className="st-range-key"><svg width={8} height={6} aria-hidden="true"><path d="M0 0h8l-4 6z" /></svg>{spec.markerLabel ?? "this design"}</span> : null}
-        <span className="st-range-act">{value ? <button type="button" className="st-btn st-btn--ghost st-btn--sm" onClick={() => onChange(null)}>Clear range</button> : "drag on the ramp for a range"}</span>
+        {typeof marker === "number" ? <span className="st-range-key"><svg width={8} height={6} aria-hidden="true"><path d="M0 0h8l-4 6z" /></svg>{spec.markerLabel ?? t.thisDesign}</span> : null}
+        <span className="st-range-act">{value ? <button type="button" className="st-btn st-btn--ghost st-btn--sm" onClick={() => onChange(null)}>{t.clear}</button> : t.drag}</span>
       </span>
     </div>
   );
@@ -166,8 +175,9 @@ export function utilRangeSpec(storeys: LoadStorey[], value: MeasureRange | null,
     for (const c of st.slab) if (!c.excluded && typeof c.util === "number") { sv.push(c.util); sw.push(cell * cell); }
     for (const w of st.walls) if (w.load_bearing && typeof w.util === "number") { wv.push(w.util); ww.push(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1])); }
   }
-  return { domain: [0, 1.5], ramp: "util", ticks: UTIL_TICKS, marker, markerLabel: "the building", value, onChange,
-    series: [{ label: "slab area", values: sv, weights: sw, look: "area" }, { label: "wall length", values: wv, weights: ww, look: "line" }] };
+  const t = textsIn(T);
+  return { domain: [0, 1.5], ramp: "util", ticks: UTIL_TICKS, marker, markerLabel: t.building, value, onChange,
+    series: [{ label: t.slab, values: sv, weights: sw, look: "area" }, { label: t.wall, values: wv, weights: ww, look: "line" }] };
 }
 
 

@@ -9,16 +9,16 @@ How German is written:
 - No anglicism where a German term exists. Engine, Code, Website, Link, QR-Code stay as they are.
 - Numbers with a decimal comma and a dot for thousands from 10 000 on (`num`, `pct` in ui). Units keep their space: "40,00 m", "72,5 m²", "277 %".
 - No em dashes.
-- The tools' public names stay English in German: Design Studio, Archive, Apartment Mix, Layout Generator, Furnisher, Structure Check. So does SpatialTimber.
+- The tools' public names stay English in German: Design Studio, Apartment Archive, Apartment Mix, Layout Generator, Furnisher, Structure Check. So does SpatialTimber.
 
-Marked (?) are open for the project lead.
+The project lead's decisions (2026-12-17): English is the default on a first visit, German once picked; the apartment types read "1 Zi." to "5 Zi."; the glossary is reviewed by the orchestrator (version 2, 2026-12-17).
 
 ## Apartments and rooms
 
 | English | German | Note |
 |---|---|---|
 | apartment | Wohnung | |
-| apartment type 1r to 5r | 1 Zi. to 5 Zi. (?) | `aptType(id)`; long form "2-Zimmer-Wohnung" |
+| apartment type 1r to 5r | 1 Zi. to 5 Zi. | `aptType(id)`; long form "2-Zimmer-Wohnung" |
 | apartment mix | Wohnungsmix | |
 | target mix | Zielmix | |
 | floor plan, plan | Grundriss | |
@@ -26,7 +26,7 @@ Marked (?) are open for the project lead.
 | interior | Grundriss (with its rooms); Innenausbau is not meant | |
 | room | Raum; Zimmer for the rooms counted in a type | |
 | Living room | Wohnzimmer | `roomName(type)` in ui |
-| Studio (the one room of a 1r) | Wohnraum | |
+| Studio (the one room of a 1r) | Wohn- und Schlafraum | "Wohnraum" in tight places |
 | Bedroom | Schlafzimmer | |
 | Children | Kinderzimmer | |
 | Kitchen | Küche | |
@@ -39,9 +39,19 @@ Marked (?) are open for the project lead.
 | door | Tür | |
 | furniture, piece | Möbel, Möbelstück | the engine's piece names get their German in the Furnisher's table |
 | furnishability | Möblierbarkeit | |
+| furniture fits | möblierbar | |
+| walk-through room | Durchgangszimmer | |
+| wet room | Nassraum | |
+| shaft | Schacht | |
+| wall taken out | entfallene Wand | |
+| stretched (interior) | angepasst (gestreckt) | |
+| outline step, notch | Versprung, Einschnitt | |
+| same plan on every floor | gleicher Grundriss in allen Geschossen | |
+| dark floor | unbelichtete Fläche | |
 | daylight | Tageslicht; Belichtung for the measure | |
 | efficiency (circulation share) | Flächeneffizienz | |
-| getting around (the ways) | Wege | |
+| getting around (the measure, its share of area) | Erschließung | |
+| the ways (the drawn paths) | Wege | |
 | area | Fläche | "72,5 m²" |
 | floor area | Wohnfläche | |
 
@@ -52,7 +62,7 @@ Marked (?) are open for the project lead.
 | building | Gebäude | |
 | existing building | Bestandsgebäude | |
 | vertical extension | Aufstockung | |
-| rooftop | Dach | |
+| rooftop | Dachfläche where the area to build on is meant, Dach otherwise | |
 | site | Grundstück; Standort where the place in the city is meant | |
 | outline | Umriss | |
 | floor (storey) | Geschoss | "Geschoss 1", numbered as in English, not EG or 1. OG |
@@ -80,7 +90,13 @@ Marked (?) are open for the project lead.
 | timber construction | Holzbau | |
 | CLT | Brettsperrholz (BSP) | |
 | grid | Raster | "Raster 0,625 m" |
-| panel (timber element) | Element | |
+| slab spot (one 0.625 m cell of a slab) | Deckenfeld | |
+| slab area | Deckenfläche | |
+| 3D modes Compact, Exploded | Kompakt, Explodiert | |
+| take a wall out, add a wall | herausnehmen, hinzufügen | |
+| the structure model, the structure service | Tragwerksmodell, Tragwerksdienst | |
+| Structure Check's modes Draw and check, Ask the model | Zeichnen und prüfen, Das Modell fragen | |
+| panel (timber element) | Holzelement on first mention, Element after | |
 
 ## The tools' words
 
@@ -89,22 +105,29 @@ Marked (?) are open for the project lead.
 | option, variant | Variante | |
 | design | Entwurf | |
 | measure (a score) | Kennwert | |
-| score | Bewertung | |
+| score | Bewertung for the judgement; Punktzahl where a number out of 100 is shown | |
 | performance | Leistung; "Performance" panel: Kennwerte | |
 | result | Ergebnis | |
 | input | Eingabe | |
-| Generate | Erzeugen | the run button's default |
+| Generate | Generieren | the run button's default; "erzeugen" stays right in prose |
 | Run, Check | Berechnen, Prüfen | |
 | Start over | Neu beginnen | |
-| How it works | So funktioniert es | |
-| About | Über | |
-| Home | Start | |
-| Learned model | Gelerntes Modell | |
-| Rule engine | Regelwerk | |
+| How it works | Funktionsweise | |
+| About | Über das Projekt | never a bare "Über" |
+| Home | Startseite as a title, Start on a small button | |
+| Learned model | Trainiertes Modell | "gelernt" is not said of a model |
+| Rule engine | Regelbasiertes Verfahren where set against the trained model; Regelwerk for the set of rules itself | |
 | Procedure | Verfahren | |
 | Collection | Sammlung | |
 | engine | Engine | |
-| in use | in Verwendung | |
+| in use | verwendet | |
+| valid, not valid | gültig, nicht gültig | |
+| preview | Vorschau | |
+| Apply | Übernehmen | |
+| Let go | Auswahl aufheben | |
+| Search | Suchen | |
+| Sort | Sortieren | |
+| Newest | Neueste | |
 | picked, selected | gewählt | |
 | not measured | nicht gemessen | |
 | Design Brief (the studio's left panel) | Entwurfsvorgaben | |
@@ -124,13 +147,13 @@ Marked (?) are open for the project lead.
 | Funding | Förderung | the prescribed German acknowledgement alone |
 | Funding code | Förderkennzeichen | |
 | Practice | Praxis | |
-| Housing association | Wohnungsbaugesellschaft | |
+| Housing association | Wohnungsunternehmen | the role label; GWG is a Wohnungsbaugesellschaft by name |
 | Duration | Laufzeit | |
 | Coordination | Koordination | |
 | Supervision | Betreuung | |
 | Chair (the person) | Leitung der Professur | |
 | Research associate | Wissenschaftliche Mitarbeit | |
 | concept, development, prototype, interface | Konzept, Entwicklung, Prototyp, Benutzeroberfläche | |
-| Chair of Structural Design, TU Dresden | Professur für Tragwerksplanung (?) | the chair's own German name to be checked |
-| Chair of Informatics in Architecture and Urbanism (InfAU) | Professur Informatik in der Architektur und Urbanistik (InfAU) (?) | to be checked |
-| the project's title | Optimierte Grundrisslösungen für nachhaltige Holztragwerke in der urbanen Nachverdichtung (?) | ours until the project's own German title is given |
+| Chair of Structural Design, TU Dresden | Professur für Tragwerksplanung | |
+| Chair of Informatics in Architecture and Urbanism (InfAU) | Professur Informatik in der Architektur und Urbanistik (InfAU) | the chair's list writes the name without the abbreviation; ui keeps it, as in English |
+| the project's title | Optimierte Grundrisslösungen für nachhaltige Raumtragwerke zur Nachverdichtung im Wohnungsbau | TU Dresden's project page |

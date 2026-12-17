@@ -5,6 +5,7 @@ import type { RangeSpec } from "./range";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { MEASURE_RAMP } from "./plan";
+import { withGerman } from "./lang";
 import type { RoomGroup } from "./plan";
 
 /** Ten blocks for a value 0..1 (null: not known, all empty): round(value * 10) blocks filled, each in its step of the
@@ -153,3 +154,22 @@ export const PERFORMANCE_MEASURES: readonly PerformanceMeasure[] = [
   { id: "wet", label: "Wet rooms on the facade", unit: "", kind: "bar", text: "bathrooms and WCs with a window", plan: "PlanRoomMark: oat with a window, clay hatched without", axis: { label: "Wet on facade", unit: "share" } },
   { id: "shafts", label: "Shafts", unit: "shafts", kind: "steps", text: "for its WCs, baths and kitchen on their own", plan: "PlanShafts: the shafts and the pipes to them", axis: { label: "Shafts", unit: "fewer up" } },
 ];
+
+// their German (glossary); `plan` is a note for developers and stays English
+{
+  const de: Record<string, [label: string, unit: string, text: string, axis: string, axisUnit: string]> = {
+    furniture: ["Möblierbarkeit", "", "wie gut die Möbel passen", "Möblierung", "Punktzahl"],
+    efficiency: ["Flächeneffizienz", "% Räume", "der Anteil der Fläche in Räumen, nicht im Flur", "Flächeneffizienz", "Räume, nicht Flur"],
+    daylight: ["Belichtung", "% belichtet", "der Wohn- und Schlafflächen", "Belichtung", "belichtete Fläche"],
+    windows: ["Fenster", "je 10 m²", "Fensterlänge je 10 m² Fläche", "Fenster", "je 10 m²"],
+    walkthrough: ["Durchgangszimmer", "Zimmer", "nur durch einen anderen Raum erreichbar", "Durchgangszimmer", "Zimmer, weniger oben"],
+    kitchen: ["Offene Küche", "", "offen oder ein eigener Raum", "Küche", "offen oder eigener Raum"],
+    wet: ["Nassräume an der Außenwand", "", "Bäder und WCs mit Fenster", "Nassräume außen", "Anteil"],
+    shafts: ["Schächte", "Schächte", "für WCs, Bäder und Küche jeweils für sich", "Schächte", "weniger oben"],
+  };
+  for (const m of PERFORMANCE_MEASURES) {
+    const d = de[m.id]; if (!d) continue;
+    withGerman(m as PerformanceMeasure, { label: d[0], unit: d[1], text: d[2] });
+    withGerman(m.axis, { label: d[3], unit: d[4] });
+  }
+}
