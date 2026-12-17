@@ -151,3 +151,10 @@ def judge_try(brief: dict, result: dict, files, zones, lim: dict, *, judge_of=ju
     out.update(ok=True, complies=complies, plan_rules="passed" if passed else "rejected", failing=fk, broken=RK.broken(fk),
                score=RK.score(fk, why_)[0], rank=list(RK.rank_key(complies, fk, why_, 0, plan=plan)[:3]), repair_mode=mode.replace(SEPARATE, ""), plan=plan)
     return _round(out)
+
+
+def why_codes(why) -> list:
+    """The `why` of a try that gave no plan (`judge_try`) as sentences in two languages, [{text, code, params}]:
+    `generated_rank.why_codes`. `judge_try`'s own answer is unchanged."""
+    from . import generated_rank as RK
+    return RK.why_codes(why)

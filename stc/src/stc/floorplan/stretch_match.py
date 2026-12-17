@@ -127,3 +127,63 @@ def stretch_matches(ix: dict | None, lim: dict, brief: dict, apt_type: str | Non
     why.update({STEP + k: n for k, n in w2.items()})
     why.update({SIMPLER + k: n for k, n in inner.items()})
     return ms + rows, why
+
+
+# ------------------------------------------------------------------------- the reasons in two languages (text) --
+
+# a reason's own words -> its code (stc.text); the words are `stretch_index.match`'s, `stretch_local.run_pass`'s and
+# `stretch_local.local_check`'s, unchanged
+_WHOLE = {"same outline (exact or outline tier of today)": "same_outline", "stretch over 3.75 m": "too_far",
+          "no band outside the wet rooms and doors": "no_band", "fails outline mismatch": "fails.outline",
+          "fails a room vanishes": "fails.room_vanishes", "fails entrance": "fails.entrance", "fails None": "fails.none"}
+_STEP = {"no interior on the simpler pattern": "no_interior", "the simpler outline has no entrance wall": "no_entrance_wall",
+         "block: the block touches several rooms": "block.several_rooms",
+         "block: the block lies on a wet room or the hall": "block.wet_or_hall",
+         "block: a door, room line or free wall on the block": "block.occupied", "block: the entrance moves": "block.entrance_moves",
+         "block: outline mismatch": "block.outline", "block: a room vanishes": "block.room_vanishes", "block: entrance": "block.entrance"}
+# the criteria lines a stretched room can fail (`stretch_index.evaluate`, `_size`, `stretch_local.local_check`)
+_LINES = ("window-habitable", "no-hall-on-facade", "min-room-area", "max-room-area", "max-elongation", "max-corners",
+          "min-room-width", "room-one-piece", "bedroom-largest")
+
+
+def _why_code(key: str):
+    """(code, params) of one reason, (None, {}) for words this table does not know."""
+    if key == "unreadable":
+        return "stretch.unreadable", {}
+    if key == FAILED:
+        return "stretch.local.failed", {}
+    if key.startswith(SIMPLER):
+        code, params = _whole(key[len(SIMPLER):])
+        return (code.replace("stretch.", "stretch.local.simpler.", 1), params) if code else (None, {})
+    if key.startswith(STEP):
+        k = key[len(STEP):]
+        if k in _STEP:
+            return "stretch.local." + _STEP[k], {}
+        if k.startswith("block: ") and k[len("block: "):] in _LINES:
+            return "stretch.local.block.line", {"line": k[len("block: "):]}
+        return None, {}
+    return _whole(key)
+
+
+def _whole(k: str):
+    if k in _WHOLE:
+        return "stretch." + _WHOLE[k], {}
+    if k.startswith("fails ") and k[len("fails "):] in _LINES:
+        return "stretch.fails.line", {"line": k[len("fails "):]}
+    return None, {}
+
+
+def why_codes(why: dict) -> list:
+    """The reasons of `stretch_matches` (or of `stretch_index.match`, `stretch_local.second_pass`) as sentences in two
+    languages: [{text, code, params, n}] in the order of `why`, `text` the reason's own English words (the key),
+    `code` and `params` for `stc.text.say`, `n` its count. Every reason is listed: one whose words have no code comes
+    with `code` None (it stays English), never dropped. The reason `FAILED` carries the error's words, not a count:
+    `n` 1 and `detail` the words. `why` itself is not changed."""
+    out = []
+    for key, n in (why or {}).items():
+        code, params = _why_code(str(key))
+        row = {"text": str(key), "code": code, "params": params, "n": n}
+        if key == FAILED:
+            row.update(n=1, detail=str(n))
+        out.append(row)
+    return out

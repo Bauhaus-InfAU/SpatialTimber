@@ -422,6 +422,18 @@ def archive_alone(furn: dict) -> dict:
     return dict(furn, stretched={"ready": False, "why": "the stretched count was not ready: ranked on the archive alone"})
 
 
+# the `why` of `furnishable` and `archive_alone` -> its code (stc.text). The code is not a key of the two answers: the
+# studio's own `furnishable` gives the same dicts and its test compares them whole.
+WHY_CODES = {"no store of facts of the archive's interiors: the lookup cannot be made": "floor.furnishable.no_facts",
+             "the stretched count was not ready: ranked on the archive alone": "floor.furnishable.archive_alone"}
+
+
+def why_code(why) -> dict:
+    """A `why` of `furnishable` or of its `stretched` part as a sentence in two languages, {text, code, params}: `text`
+    the English as given, `code` for `stc.text.say` (None for words without one, which stay English)."""
+    return {"text": str(why), "code": WHY_CODES.get(str(why)), "params": {}}
+
+
 # ----------------------------------------------------------------------------------- impossible shapes (IN111) --
 
 _PROOFS: dict = {}

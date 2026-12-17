@@ -29,7 +29,7 @@ stc = "stc.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-stc = ["data/**/*", "evals/measures/paths.json", "floorplan/*.json", "structure/vendor/**/*", "briefs/app_runner/*"]
+stc = ["data/**/*", "text/*.json", "evals/measures/paths.json", "floorplan/*.json", "structure/vendor/**/*", "briefs/app_runner/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/unit", "tests/integration"]

@@ -24,6 +24,7 @@ valid", "target not met", "does not comply") weigh nothing, they only repeat the
 """
 from __future__ import annotations
 
+import re
 from collections import Counter
 
 LINE_WEIGHTS = {
@@ -194,3 +195,46 @@ def rank_key(complies: bool, failing: list[str], why: dict | None = None, order:
     if LIVING_RANK and plan is not None and living_smaller(plan):
         s = round(s + LIVING_WEIGHT, 3)
     return (0 if complies else 1, s, n, order)
+
+
+# ------------------------------------------------------------------------- the reasons in two languages (text) --
+
+# the converter's rejections (`generated.convert`'s `reason`, a word of its own already): the code is that word
+CONVERT_REASONS = ("no_frame", "bad_matrix", "frame_out_of_grid", "frame_not_one_to_one", "no_rooms", "speck_isolated", "bad_labels",
+                   "zone_enclosed", "doors_parse", "door_no_position", "doors_unreachable", "no_entrance_wall", "entrance_split",
+                   "entrance_not_into_hub", "too_many_rooms", "plan_form")
+_WHY_FIXED = {"no plan": "generated.no_plan", "unreadable": "generated.unreadable", "no kitchen": "generated.rooms.no_kitchen",
+              "no bathroom": "generated.rooms.no_bathroom"}
+# the words of `room_count` and `programme_ok`, most specific first
+_WHY_FORMS = (
+    (re.compile(r"(?P<n>\d+) living rooms"), "generated.rooms.living", ("n",)),
+    (re.compile(r"(?P<n>\d+) bedrooms where (?P<want>-?\d+)"), "generated.rooms.bedrooms", ("n", "want")),
+    (re.compile(r"(?P<n>\d+) kitchens where (?P<want>\d+)"), "generated.programme.kitchens", ("n", "want")),
+    (re.compile(r"apartment type (?P<type>.+)"), "generated.apt_type", ()),
+    (re.compile(r"(?P<n>\d+) (?P<room>.+) where none"), "generated.programme.none", ("n",)),
+    (re.compile(r"(?P<n>\d+) (?P<room>.+) where (?P<lo>\d+) or more"), "generated.programme.min", ("n", "lo")),
+    (re.compile(r"(?P<n>\d+) (?P<room>.+) where (?P<lo>\d+) to (?P<hi>\d+)"), "generated.programme.range", ("n", "lo", "hi")),
+    (re.compile(r"(?P<n>\d+) (?P<room>.+) where (?P<want>\d+)"), "generated.programme.count", ("n", "want")),
+    (re.compile(r"(?P<n>\d+) (?P<room>.+) the programme does not know"), "generated.programme.unknown", ("n",)),
+)
+
+
+def why_codes(why) -> list:
+    """The words of a try that gave no plan (`generated_judge.judge_try`'s `why`, `room_count`'s and `programme_ok`'s
+    why not) as sentences in two languages: [{text, code, params}], one per part of `why` (its parts are joined with
+    "; "), `text` the part's own English words, `code` and `params` for `stc.text.say`. A part whose words have no code
+    (an error's own words) comes with `code` None and stays English. `why` itself is read, never changed: `"; ".join`
+    of the texts is `why` again. [] for None or ""."""
+    out = []
+    for part in str(why).split("; ") if why else []:
+        code, params = _WHY_FIXED.get(part), {}
+        if code is None and part in CONVERT_REASONS:
+            code = "generated.convert." + part
+        if code is None:
+            for form, c, ints in _WHY_FORMS:
+                m = form.fullmatch(part)
+                if m:
+                    code, params = c, {k: (int(v) if k in ints else v) for k, v in m.groupdict().items()}
+                    break
+        out.append({"text": part, "code": code, "params": params})
+    return out

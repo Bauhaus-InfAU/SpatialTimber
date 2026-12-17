@@ -31,6 +31,7 @@ from __future__ import annotations
 import copy
 import json
 import math
+import re
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -931,6 +932,64 @@ def search(brief: dict, *, conditions=None, project_designs=(), files=None, zone
         (od / "reuse.json").write_text(json.dumps(res, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         res["file"] = str(od / "reuse.json")
     return res
+
+
+# ------------------------------------------------------------------------- the reasons in two languages (text) --
+
+# the fixed words of a condition's `why` (`search`) and of what was left out (`_placed`'s counts) -> their code
+_WHY_CODES = {
+    "the same outline, side kinds and entrance wall": "reuse.fit.shape",
+    "the same outline; other side kinds or entrance wall": "reuse.fit.outline",
+    "as drawn": "reuse.mirror.id",
+    "its provenance matches": "reuse.provenance",
+    "the design's own type (not measured as placed)": "reuse.type.own",
+    "brief: ignore (the check was skipped)": "reuse.brief.ignored",
+    "the plan was not checked (limit_eval)": "reuse.brief.not_checked",
+    "valid, the target met, every tool-checked criterion met": "reuse.brief.met",
+    "the plan was not checked and measured (limit_eval)": "reuse.measure.not_checked",
+    "the measure command does not compute this measure": "reuse.measure.not_computed",
+    "The architect's words the tools cannot evaluate: the job's agent judges them": "reuse.judge",
+    "excluded by name": "reuse.left.excluded",
+    "provenance differs": "reuse.left.provenance",
+    "skipped by the filter by design": "reuse.left.skipped",
+    "not among the designs asked for": "reuse.left.not_asked",
+    "other side kinds or entrance wall (fit shape)": "reuse.left.fit_shape",
+    "a condition not met as placed": "reuse.left.condition",
+}
+_LEFT_CODES = {"malformed": "malformed", "other type": "other_type", "false positive": "false_positive",
+               "no placement to take its doors from": "no_doors", "plan or brief not readable": "unreadable",
+               "plan not in the cell form": "not_cells", "brief not on this outline": "other_outline"}
+_MIRRORED = re.compile(r"mirrored \((?P<sym>[^()]+)\)")
+_TYPE_PLACED = re.compile(r"the plan as placed has the type (?P<has>\S+); the brief asks for (?P<asks>\S+)")
+FIT_CODES = {"shape": "reuse.fit.shape", "outline": "reuse.fit.outline"}     # a placement's `fit` -> its sentence
+
+
+def why_code(why) -> dict:
+    """One reason of this module as a sentence in two languages, {text, code, params}: the `why` of a candidate's
+    condition (`search`: fit, mirror, provenance, type, brief, a measure not checked) or the words of a count of what
+    was left out (`archive: other type`, `excluded by name`). `text` is the English as given, `code` and `params` are
+    for `stc.text.say`; words without a code (a measure's value and bounds, the lines a brief fails, an error) come
+    with `code` None and stay English. A placement's `fit` ("shape", "outline") has its sentence under `FIT_CODES`."""
+    text = str(why)
+    code, params = _WHY_CODES.get(text), {}
+    if code is None:
+        src, sep, rest = text.partition(": ")
+        if sep and src in ("archive", "project") and rest in _LEFT_CODES:
+            code = f"reuse.left.{src}.{_LEFT_CODES[rest]}"
+    if code is None:
+        for form, c in ((_MIRRORED, "reuse.mirror.sym"), (_TYPE_PLACED, "reuse.type.placed")):
+            m = form.fullmatch(text)
+            if m:
+                code, params = c, m.groupdict()
+                break
+    return {"text": text, "code": code, "params": params}
+
+
+def why_codes(whys) -> list:
+    """`why_code` of each: of a list of reasons, or of a {reason: count} (each then with its count `n`)."""
+    if isinstance(whys, dict):
+        return [dict(why_code(k), n=n) for k, n in whys.items()]
+    return [why_code(w) for w in whys or []]
 
 
 def _source_block(x: dict) -> dict:
