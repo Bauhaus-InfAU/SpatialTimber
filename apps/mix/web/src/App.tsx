@@ -18,7 +18,7 @@ import { Floors, TRIAL_CSS, stateOf } from "./plan";
 import type { Trial } from "./plan";
 import { mixScores, optionsDoc } from "../../server/scores";
 import { MIX_LINKS } from "./links";
-import { MIX_HOW } from "./how";
+import { MIX_HOW, MIX_HOW_DE } from "./how";
 import { T, stageKey } from "./texts";
 
 const START = PRESETS[1];
@@ -188,7 +188,7 @@ export function App() {
   const cols = b.columns.length > 0;
 
   return (
-    <AppShell app="mix" engine={running ? "busy" : state} links={MIX_LINKS} how={MIX_HOW}
+    <AppShell app="mix" engine={running ? "busy" : state} links={MIX_LINKS} how={lang === "de" ? MIX_HOW_DE : MIX_HOW}
       onStartOver={startOver} startOverAsk={dirty ? t.startOverAsk : undefined} leftTitle={t.input} rightTitle={t.result} leftWidth={340} rightWidth={420} run={run} runAt="top"
       rightBadge={result?.options.length ? t.badge(result.options.length) : undefined}
       left={<LeftPanel b={b} closed={closed} running={!!running}
