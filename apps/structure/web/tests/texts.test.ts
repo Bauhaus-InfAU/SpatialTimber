@@ -24,3 +24,11 @@ test("German sentences with values", () => {
   assert.equal(en.errService("network", "x"), "The structure service did not answer: x");
   assert.equal(de.errService("model_failed", "x"), "Das Tragwerksmodell konnte nicht geladen werden.");
 });
+
+// How it works is one document per language (APP_RULES 31): the same sections, each said in German.
+test("How it works has a German document with the same sections", async () => {
+  const { HOW, HOW_DE } = await import("../src/how");
+  assert.equal(HOW_DE.sections.length, HOW.sections.length);
+  HOW.sections.forEach((s, i) => assert.notEqual(HOW_DE.sections[i].title, s.title, s.title));
+  assert.notEqual(HOW_DE.lead, HOW.lead);
+});

@@ -2,7 +2,7 @@
 // on the plans (left half), the effect at once in 3D (right half) and on the result panel; Ask the model: the gradient's
 // pick, one wall at a time or until a threshold. Every change is checked at once by the structure service.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AppShell, ContextMenu, Icon, Tip3D, UTIL_OVER_SWATCH, ZoomCanvas, textsIn, useEngine, useTexts, utilColour } from "@spatialtimber/ui";
+import { AppShell, ContextMenu, Icon, Tip3D, UTIL_OVER_SWATCH, ZoomCanvas, textsIn, useEngine, useLang, useTexts, utilColour } from "@spatialtimber/ui";
 import type { MeasureRange, Pt } from "@spatialtimber/ui";
 import { PRESETS, placeColumns, blockedWhy, buildingOf, floorDy, stackBounds, useBuildingSetup } from "@spatialtimber/ui/building";
 import type { Building, BuildingPart } from "@spatialtimber/ui/building";
@@ -10,7 +10,7 @@ import { Storeys3D } from "@spatialtimber/ui/storeys3d";
 import type { Hover3D, Look3D, Suggestion3D } from "@spatialtimber/ui/storeys3d";
 import { check } from "./api";
 import type { ApiError, CheckResult, Piece, Wall } from "./api";
-import { HOW } from "./how";
+import { HOW, HOW_DE } from "./how";
 import { TOOL_LINKS } from "./links";
 import { LIMITS, addPiece, defaultWalls, canvasBox, coreBoxes, coresCanvas, cutOut, levelAt, loadStoreys, maxDefl, metres, onlyShown, pc, pickAt, pickOnly, pieceLabel, requestOf, sameWall, shownOf, tipOf, wallAt, wallFrom, wallLength, wallsInside } from "./model";
 import type { Measure, Pick, Shown } from "./model";
@@ -34,7 +34,7 @@ const withSupports = (n: Building): Building => (n.preset !== "own" && !n.column
 const stopped = (e: unknown) => (e as Error)?.name === "AbortError";
 
 export function App() {
-  const t = useTexts(T);
+  const t = useTexts(T), lang = useLang();
   // ---- the building and the walls ----
   const [b, setB] = useState<Building>(() => withSupports(buildingOf(START)));
   const [floors, setFloors] = useState(Math.min(LIMITS.maxFloors, START.floors));
@@ -295,7 +295,7 @@ export function App() {
   const right = <>{view3d}{panel}</>;
 
   return (
-    <AppShell app="structure" engine={pending ? "busy" : state} links={TOOL_LINKS} how={HOW} headerRight={tabs}
+    <AppShell app="structure" engine={pending ? "busy" : state} links={TOOL_LINKS} how={lang === "de" ? HOW_DE : HOW} headerRight={tabs}
       onStartOver={startOver} startOverAsk={dirty ? t.startOverAsk : undefined}
       leftTitle={t.input} rightTitle={t.result} leftWidth={340} rightWidth={480} left={left} right={right}>
       <div className="sc-stage">
