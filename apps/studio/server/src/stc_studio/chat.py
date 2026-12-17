@@ -256,6 +256,10 @@ def busy(p) -> bool:
 BRIEF_FILES = tuple(f"brief/{n}" for n in BR.NAMES)
 # the server's own files in brief/: written by the server (the criteria sync, the standard's record), also while a turn
 # runs; never the agent's, so the turn's undo neither puts an older state back nor lists them
+# Parts of the page that have no part of the server behind them, whose chips go with a message all the same: the Options
+# panel says what it is open on and what is picked in it (web studio/options.ts `optionChips`). Without its name here a
+# message sent while Options is open was refused.
+PAGE_PARTS = ("options",)
 SERVER_FILES = ("brief/checks.json", "brief/criteria_state.json", "brief/.check_error.json", "brief/standard.json")
 
 
@@ -438,7 +442,7 @@ def _part_chips(raw) -> list[dict]:
     if len(raw) > MAX_PART_CHIPS:
         raise ChatError(f"at most {MAX_PART_CHIPS} chips of the studio's parts go with one message")
     from . import seams as SM
-    known = {n for n, _m in SM.parts()}
+    known = {n for n, _m in SM.parts()} | set(PAGE_PARTS)
     out, seen = [], set()
     for x in raw:
         if not isinstance(x, dict) or not all(isinstance(x.get(k), str) and x.get(k).strip() for k in ("part", "key", "words")):

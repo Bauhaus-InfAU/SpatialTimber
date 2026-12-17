@@ -301,17 +301,20 @@ export type Screen = {
 
 const round = (v: number): number => Math.round(v * 1000) / 1000;
 
-/** The measures of an answer of the Performance panel that draw on the plan, as the agent reads them; `names` the
- *  panel's own names by id. Without an answer, `fallback` (the panel's analyses by name, without values). */
+/** The measures of an answer of the Performance panel the agent may show, as it reads them: the panel's named analyses
+ *  (`names`, by id) that have values or draw on the plan, and the measure kept now (`kept`), whatever it is; the rows
+ *  folded under "More measures" are left out, so the line stays short. Without an answer, `fallback` (the panel's
+ *  analyses by name, without values). */
 export function screenMeasures(
   rows: readonly { id: string; title: string; units?: PerfUnits | null; overlay?: boolean }[] | null | undefined,
   names: Readonly<Record<string, string>>,
   fallback: readonly string[] = [],
+  kept: string | null = null,
 ): ScreenMeasure[] {
   if (!rows) return fallback.map((id) => ({ id, name: names[id] ?? id }));
   const out: ScreenMeasure[] = [];
   for (const r of rows) {
-    if (!r.units && !r.overlay) continue;
+    if (!(names[r.id] || r.id === kept) || !((r.units && r.units.values.length) || r.overlay)) continue;
     const m: ScreenMeasure = { id: r.id, name: names[r.id] ?? r.title.replace(/[.\s]+$/, "") };
     const u = r.units;
     const s = u && u.values.length ? rangeScale(u) : null;

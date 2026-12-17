@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DONE, UI_LOOKS, UI_PANELS, UI_SECTIONS, UI_VIEWS, UI_ZOOMS, briefSectionOf, commandOf, failOf, forgetUi, keepResults, levelFactor, notDone, onUiCards, onUiResults, readKept, runCommands, screenMeasures, sentRange, takeNew, uiCardOf, uiCardsSeen, uiStoreKey } from "../src/studio/uiCommands";
 import type { KeyStore, UiActions, UiCard, UiCommand } from "../src/studio/uiCommands";
+import { askStorey, setStoreyTaker, storeyShown, storeysTaken, tellStorey } from "../src/site/storeyAsk";
 
 const store = (): KeyStore & { m: Map<string, string> } => {
   const m = new Map<string, string>();
@@ -195,7 +196,11 @@ test("the measures the page says it can show, and a range as it is sent", () => 
     { id: "other", title: "Something else. ", units: null, overlay: true },
     { id: "text-only", title: "Only words", units: null, overlay: false },
   ];
-  const ms = screenMeasures(rows, { "daylight-depth": "Daylight" });
+  // only the panel's named analyses are told, and the measure kept now
+  assert.deepEqual(screenMeasures(rows, { "daylight-depth": "Daylight" }).map((m) => m.id), ["daylight-depth"]);
+  assert.deepEqual(screenMeasures(rows, { "daylight-depth": "Daylight" }, [], "other").map((m) => m.id), ["daylight-depth", "other"]);
+  assert.deepEqual(screenMeasures(rows, { "daylight-depth": "Daylight", "text-only": "Words" }).map((m) => m.id), ["daylight-depth"]);
+  const ms = screenMeasures(rows, { "daylight-depth": "Daylight", other: "Something else" });
   assert.deepEqual(ms.map((m) => [m.id, m.name]), [["daylight-depth", "Daylight"], ["other", "Something else"]]);
   assert.ok(ms[0].lo !== undefined && ms[0].hi !== undefined && ms[0].lo <= 0.2 && ms[0].hi >= 0.9);
   assert.equal(ms[0].unit, "a share: 0.5 is 50 %");
@@ -206,4 +211,26 @@ test("the measures the page says it can show, and a range as it is sent", () => 
   assert.deepEqual(sentRange([0.5, Infinity], { id: "x", name: "X", lo: 0, hi: 1 }), [0.5, 1]);
   assert.equal(sentRange([0.5, Infinity], { id: "x", name: "X" }), null);
   assert.equal(sentRange(null, ms[0]), null);
+});
+
+test("the 3D view's storey picker is asked only while the scene takes picks", () => {
+  assert.equal(askStorey(2), "the 3D view shows no storeys now");
+  assert.equal(storeyShown(), null);
+  const picked: (number | "all")[] = [];
+  const take = (f: number | "all") => (f !== "all" && f > 3 ? "the 3D view shows 3 storeys" : (picked.push(f), null));
+  setStoreyTaker(take);
+  tellStorey("all");
+  assert.equal(storeysTaken(), true);
+  assert.equal(askStorey(2), null);
+  assert.equal(askStorey("all"), null);
+  assert.equal(askStorey(4), "the 3D view shows 3 storeys");
+  assert.deepEqual(picked, [2, "all"]);
+  tellStorey(2);
+  assert.equal(storeyShown(), 2);
+  // another scene's leaving does not take this one's taker away
+  setStoreyTaker(null, () => null);
+  assert.equal(storeysTaken(), true);
+  setStoreyTaker(null, take);
+  assert.equal(storeysTaken(), false);
+  assert.equal(storeyShown(), null);
 });

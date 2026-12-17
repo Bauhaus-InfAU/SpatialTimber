@@ -40,6 +40,8 @@ import { CityStream, groundBoxesAround, streamIndex } from "./stream";
 import { MENU_ROOM, footRoom, markOf, menuLine, menuPlace, nextSelection, sameSet, screenBox, startSelection } from "./pickRule";
 import type { Rect } from "./pickRule";
 import { extStyle } from "./extension3d/style";
+import { setStoreyTaker, tellStorey } from "./storeyAsk";
+import type { StoreyTaker } from "./storeyAsk";
 /** The least room kept free at the foot of the view (the menu and the pill stood 86 px up before H370). */
 const FOOT_MIN = 86;
 
@@ -243,6 +245,26 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
   const storeysOn = !!(built && built.storeys.length && props.storeys && props.step);
   const [storey, setStorey] = useState<number | null>(null);
   useEffect(() => { if (storey !== null && built && storey >= built.storeys.length) setStorey(null); }, [built, storey]);
+  // the chat's view command `floor` picks a storey here as the picker's buttons do, and the page says which one is shown
+  useEffect(() => {
+    if (!live3d || !storeysOn || !built) return;
+    const take: StoreyTaker = (floor) => {
+      if (floor === "all") {
+        setStorey(null);
+        return null;
+      }
+      const s = built.storeys.find((x) => x.floor === floor - 1);
+      if (!s) return `the 3D view shows ${built.storeys.length} storey${built.storeys.length === 1 ? "" : "s"}`;
+      setStorey(s.index);
+      return null;
+    };
+    setStoreyTaker(take);
+    return () => setStoreyTaker(null, take);
+  }, [live3d, storeysOn, built]);
+  useEffect(() => {
+    const s = storey === null ? null : built?.storeys.find((x) => x.index === storey) ?? null;
+    tellStorey(storeysOn && built ? (s ? s.floor + 1 : "all") : null);
+  }, [storey, storeysOn, built]);
   // H370: the menu stands next to the building picked last (pickRule.ts menuPlace): the World measures its outline on
   // screen whenever a picture is drawn (`onBox`), the menu is placed from it without a render of React
   const cardRef = useRef<HTMLDivElement>(null);

@@ -137,7 +137,7 @@ import { cardPlanOf } from "../studio/cardPlan";
 import { floorStackOffset } from "../building/her";
 import { useFloorView } from "./useFloorView";
 import { FloorCut, FloorPicker } from "./FloorPicker";
-import { floorForSelection, floorKey, shiftView } from "../studio/floorView";
+import { ROLL_MS, floorForSelection, floorKey, shiftView } from "../studio/floorView";
 import type { FloorShown } from "../studio/floorView";
 import { typeColour } from "../studio/settings";
 import { leaveReleases } from "../studio/buildingLayers";
@@ -145,6 +145,7 @@ import { REQUEST_ON } from "../studio/requests";
 import { useAutoFit, useCanvasNav } from "./useCanvasNav";
 import { fitBoxOf } from "./fit";
 import { FOOT_PX, canvasHost } from "./canvasHost";
+import { askStorey, storeyShown, storeysTaken } from "../site/storeyAsk";
 import { START_OVER_ASK } from "../studio/startOver";
 import "../styles/canvas3.css";
 
@@ -1458,11 +1459,11 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const measureNames: Readonly<Record<string, string>> = { ...MAIN_NAMES, ...QUALITY_NAMES };
   const screenNow = (): Screen => {
     const host = shownView === "plan" ? canvasHost() : null;
-    const measures = screenMeasures(perfAnswer?.rows ?? null, measureNames, QUALITY_MEASURES);
     const ol = overlayLineNow();
+    const measures = screenMeasures(perfAnswer?.rows ?? null, measureNames, QUALITY_MEASURES, ol.pinned);
     return {
       view: shownView,
-      floor: pickerOn ? (fv.pick === "all" ? "all" : fv.pick + 1) : null,
+      floor: pickerOn ? (fv.pick === "all" ? "all" : fv.pick + 1) : shownView === "3d" ? storeyShown() : null,
       floors: nFloors,
       zoom: host ? (LEVEL_NAME[detailOf(cellPx(b.transform.metresAcross, host.w), null, settings.zoom)] as Screen["zoom"]) : null,
       panels: { brief: panels.brief, options: panels.options, performance: panels.performance, chat: talkOpen },
@@ -1482,7 +1483,13 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       onView(c.to);
       return DONE;
     },
-    floor: (c) => {
+    floor: async (c) => {
+      if (shownView === "3d") {
+        // the 3D view's own storey picker (it takes picks once the view has arrived)
+        for (let i = 0; i < 24 && !storeysTaken(); i++) await new Promise((r) => setTimeout(r, 250));
+        const why = askStorey(c.to);
+        return why ? notDone(why) : DONE;
+      }
       if (!pickerOn) return notDone(shownView !== "plan" ? "a floor is picked in the plan, and the plan is not shown" : nFloors > 1 ? "the plan shows no floor picker now" : "the building has one floor");
       if (c.to !== "all" && c.to > nFloors) return notDone(`the building has ${nFloors} floors`);
       fv.setPick(c.to === "all" ? "all" : c.to - 1);
@@ -1503,7 +1510,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       }
       return DONE;
     },
-    select: (c) => {
+    select: async (c) => {
       if ("none" in c) {
         dispatch({ type: "select", selection: [] });
         return DONE;
@@ -1513,6 +1520,9 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       if (gone.length) return notDone(`${gone.join(", ")} ${gone.length > 1 ? "are" : "is"} not in the floor plan shown`);
       const items = "apartments" in c ? c.apartments.map((apartment) => ({ apartment, room: null, design: null })) : [{ apartment: c.apartment, room: c.room, design: c.design }];
       dispatch({ type: "select", selection: items });
+      // a selection on a floor not shown switches to its floor (the effect above): the plan is moved to it once that
+      // floor stands in its place, not before
+      if (pickerOn && floorForSelection(items, aptFloor, fv.pick) !== null) await new Promise((r) => setTimeout(r, ROLL_MS + 250));
       requestReveal(items);
       return DONE;
     },

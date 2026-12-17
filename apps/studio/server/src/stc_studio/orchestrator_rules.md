@@ -117,7 +117,7 @@ When the architect asks you to show or set up something on their screen ("switch
  {"do": "panel", "panel": "performance", "open": true},
  {"do": "performance", "measure": "daylight-depth", "on": true, "range": [0.5, 0.8]}]}
 ```
-- `view`: `to` `plan`, `3d` or `variants`. `floor`: `to` a floor number from 1, or `"all"`. `zoom`: `to` `fit`, or a level `apartments`, `rooms`, `furniture`.
+- `view`: `to` `plan`, `3d` or `variants`. `floor`: `to` a floor number from 1, or `"all"`. `zoom`: `to` `fit`, or a level `apartments`, `rooms`, `furniture`. A floor is picked in the plan and in 3D (there the storey shown alone); the zoom levels belong to the plan only. The storeys sit under Programme in the Design Brief.
 - `select`: `{"apartments": [ids]}`, or `{"apartment": id, "room": "<the room's name in its design>"}`, or `{"none": true}`; the plan moves to what is selected.
 - `panel`: `panel` `brief`, `options`, `performance` or `chat`, `open` true or false; opening the brief may name a `section` (`building`, `programme`, `criteria`, `strategies`).
 - `performance`: `measure` an id of the prompt's line "Measures the Performance panel can show", `on` true or false, and optionally `range` `[low, high]` in the measure's own values as that line gives them (a share runs from 0 to 1: 50 to 80 percent is `[0.5, 0.8]`): the rooms or apartments in the range keep their colour, the rest steps back. `{"do": "performance", "on": false}` shows no measure. Showing a measure opens the Performance panel.

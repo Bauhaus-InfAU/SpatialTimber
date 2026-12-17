@@ -74,7 +74,7 @@ def clean_screen(raw) -> dict | None:
         if _num(m.get("lo")) and _num(m.get("hi")):
             x["lo"], x["hi"] = m["lo"], m["hi"]
         if isinstance(m.get("unit"), str) and m["unit"].strip():
-            x["unit"] = " ".join(m["unit"].split())[:40]
+            x["unit"] = " ".join(m["unit"].split())[:80]
         if x["id"] not in {y["id"] for y in ms}:
             ms.append(x)
     if ms:
@@ -121,9 +121,11 @@ def screen_lines(screen: dict | None) -> list[str]:
     out = [line + "."]
     if screen.get("measures"):
         def one(m):
-            span = f"{_n(m['lo'])} to {_n(m['hi'])}" + (f" {m['unit']}" if m.get("unit") else "") if "lo" in m else "no values yet"
+            span = f"{_n(m['lo'])} to {_n(m['hi'])}" + (f" {m['unit']}" if m.get("unit") else "") if "lo" in m else "values not read yet"
             return f"{m['id']} \"{m['name']}\" ({span})"
-        out.append("Measures the Performance panel can show: " + "; ".join(one(m) for m in screen["measures"]) + ".")
+        late = any("lo" not in m for m in screen["measures"])
+        out.append("Measures the Performance panel can show: " + "; ".join(one(m) for m in screen["measures"]) + "."
+                   + (" A measure without values here has them once the Performance panel is open." if late else ""))
     return out
 
 

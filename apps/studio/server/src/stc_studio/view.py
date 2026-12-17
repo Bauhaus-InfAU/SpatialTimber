@@ -210,6 +210,18 @@ def apartments_md(p, sid: str | None, apts: list, states: dict) -> str:
 PROBE_M = (0.15, 0.3, 0.5)      # how far beyond a room's wall the other side is looked for (a wall is up to 0.4 m thick)
 
 
+OPEN_TO = ("Living room", "Living", "Studio")     # the room types an open kitchen stands open to: no wall between them
+
+
+def side_between(room: dict, other: dict) -> str:
+    """Two rooms of one design that touch, in words: "the wall between Bathroom and Hall"; an open kitchen and the room
+    it is open to have no wall between them: "the open side between Living room and Open kitchen"."""
+    a, b = room.get("name") or room.get("key"), other.get("name") or other.get("key")
+    types = (room.get("type"), other.get("type"))
+    is_open = "Open kitchen" in types and any(t in OPEN_TO for t in types)
+    return f"the {'open side' if is_open else 'wall'} between {a} and {b}"
+
+
 def nearest_wall(p, sid: str, apt: str, design: str | None, anchor: dict) -> str | None:
     """The wall of the pinned room nearest to a comment's point, in words: "the wall between Bathroom and Hall", "the
     Bathroom's facade wall", "the Bathroom's wall to F2-04" (to the corridor, to the core). From the rooms of `design`
@@ -256,7 +268,7 @@ def nearest_wall(p, sid: str, apt: str, design: str | None, anchor: dict) -> str
         pt = Point(fx + nx * step, fy + ny * step)
         other = next((r for r, og in rooms if r is not room and og.covers(pt)), None)
         if other is not None:
-            return f"the wall between {name} and {other.get('name') or other.get('key')}"
+            return side_between(room, other)
         nb = next((a for a, ug in units.items() if a != apt and ug.covers(pt)), None)
         if nb is not None:
             return f"the {name}'s wall to {nb}"

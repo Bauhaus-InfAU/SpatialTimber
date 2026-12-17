@@ -251,12 +251,17 @@ def test_a_comments_place_names_its_point_and_the_nearest_wall(env):
     brief = PJ.apartment_brief(p, "S1", "F1-02")
     lx, ly = SK.to_local(brief, [[[inside.x, inside.y]]])[0][0]
     assert line == (f"Comment {cm['id']} at F1-02 {a_room['name']} (design {design}), at ({lx * 0.625:.1f}, {ly * 0.625:.1f}) m in the "
-                    f"apartment's own frame, nearest the wall between {a_room['name']} and {b_room['name']}: \"move this wall\"."), line
+                    f"apartment's own frame, nearest {VW.side_between(a_room, b_room)}: \"move this wall\"."), line
+    assert VW.side_between({"name": "Bathroom", "type": "Bathroom"}, {"name": "Hall", "type": "Corridor"}) == "the wall between Bathroom and Hall"
+    assert (VW.side_between({"name": "Living room", "type": "Living room"}, {"name": "Open kitchen", "type": "Open kitchen"})
+            == "the open side between Living room and Open kitchen")
+    assert (VW.side_between({"name": "Open kitchen", "type": "Open kitchen"}, {"name": "Bathroom", "type": "Bathroom"})
+            == "the wall between Open kitchen and Bathroom")
     assert VW.comment_line(cm) == f"Comment {cm['id']} at F1-02 {a_room['name']} (design {design}): \"move this wall\"."
     # the prompt of a turn carries it
     t = turn(p, "Please act on my comment.", {"comments": [cm["id"]]})
     prompt = (p / "chat" / "logs" / f"turn-{t['n']}.prompt.md").read_text(encoding="utf-8")
-    assert f"nearest the wall between {a_room['name']} and {b_room['name']}" in prompt
+    assert f"nearest {VW.side_between(a_room, b_room)}" in prompt
     # a wall on the apartment's edge: the facade, a neighbour, the corridor or the core, never another room
     unit = SK.units_of(p, "S1", 0)["F1-02"]
     kinds = set()
@@ -343,7 +348,8 @@ def test_the_screen_of_a_message_is_cleaned_and_named_in_the_prompt(env):
     assert lines == ["Screen: the plan, floor 1 of 2, zoom level rooms; open panels: Design Brief, Performance, chat; Options listed as a "
                      "table; Performance shows daylight-depth between 0.5 and 0.8.",
                      "Measures the Performance panel can show: daylight-depth \"Daylight\" (0.2 to 1 share from 0 to 1); shafts \"Shafts\" "
-                     "(no values yet)."], lines
+                     "(values not read yet). A measure without values here has them once the Performance "
+                     "panel is open."], lines
     t = turn(p, "Switch to 3D.", {"ui": SCREEN})
     prompt = (p / "chat" / "logs" / f"turn-{t['n']}.prompt.md").read_text(encoding="utf-8").splitlines()
     assert prompt[2] == "Canvas: nothing selected." and prompt[3:5] == lines and prompt[5] == "The architect writes: Switch to 3D."
@@ -352,6 +358,18 @@ def test_the_screen_of_a_message_is_cleaned_and_named_in_the_prompt(env):
     t = turn(p, "Hello.")
     prompt = (p / "chat" / "logs" / f"turn-{t['n']}.prompt.md").read_text(encoding="utf-8").splitlines()
     assert len(prompt) == 4 and prompt[2] == "Canvas: nothing selected."
+
+
+def test_a_message_sent_while_options_is_open_is_taken(env):
+    """The Options panel's chips (part `options`, a part of the page only) go with a message; an unknown part is refused."""
+    p = env["p"]
+    chip = {"part": "options", "key": "list", "words": "The architect has Options open on the floor plans of this building."}
+    t = turn(p, "Hello.", {"parts": [chip]})
+    assert t["state"] == "done" and t["context"]["parts"] == [chip]
+    prompt = (p / "chat" / "logs" / f"turn-{t['n']}.prompt.md").read_text(encoding="utf-8")
+    assert "The architect has Options open on the floor plans of this building." in prompt
+    with pytest.raises(CH.ChatError, match="the studio has no part 'no_such_part'"):
+        CH.send(p, "Hello.", {"parts": [dict(chip, part="no_such_part")]})
 
 
 def test_a_turn_posts_view_commands_and_the_card_is_taken_when_it_has_ended(env):
