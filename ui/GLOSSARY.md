@@ -1,4 +1,4 @@
-# Glossary: English and German
+﻿# Glossary: English and German
 
 One name for each thing in all seven pages. A tool's German follows this list. A term that is missing here is added here, by message to the design system session, before a tool uses it.
 
@@ -11,7 +11,7 @@ How German is written:
 - No em dashes.
 - The tools' public names stay English in German: Design Studio, Apartment Archive, Apartment Mix, Layout Generator, Furnisher, Structure Check. So does SpatialTimber.
 
-The project lead's decisions (2026-12-17): English is the default on a first visit, German once picked; the apartment types read "1 Zi." to "5 Zi."; the glossary is reviewed by the orchestrator (version 2, 2026-12-17; version 3 adds the tools' terms of the same day).
+The project lead's decisions (2026-12-17): English is the default on a first visit, German once picked; the apartment types read "1 Zi." to "5 Zi."; the glossary is reviewed by the orchestrator (version 2, 2026-12-17; version 3 adds the tools' terms of the same day, version 4 stc's terms).
 
 ## Apartments and rooms
 
@@ -186,6 +186,60 @@ The project lead's decisions (2026-12-17): English is the default on a first vis
 | subdivision | Aufteilung | |
 | maybe (furnishable) | bedingt | |
 | ranked list heads total, Mix, furn., shape, struct. | ges., Mix, möbl., Zuschn., Trag. | not "Zus.", which reads as "zusammen" |
+
+## Rules, checks and measures (stc's sentences)
+
+Taken over from stc's list (stc/src/stc/text/GLOSSARY_ADDITIONS.md, reviewed by the orchestrator 2026-12-17). Band, support point, subdivision and dining table are above.
+
+| English | German | Note |
+|---|---|---|
+| stretch (of an interior, the noun) | Streckung | "Streckung über 3,75 m"; the adjective stays "angepasst (gestreckt)" |
+| block (cells of an outline step or notch) | Teilfläche | |
+| simpler outline | vereinfachter Umriss | |
+| entrance wall | Eingangswand | |
+| free-standing wall | frei stehende Wand | |
+| room line (an open boundary between two rooms) | Raumgrenze | |
+| side kinds (facade, neighbour, corridor) | Wandarten | |
+| placed plan (an archive interior set onto an outline) | eingesetzter Grundriss | |
+| provenance | Herkunft | |
+| store of facts (the checked archive interiors) | Bestand an geprüften Grundrissen | |
+| apartment type (the word) | Wohnungstyp | |
+| programme (the rooms a type must have) | Raumprogramm | |
+| criterion | Kriterium | |
+| target (of a check) | Ziel | |
+| threshold | Schwellenwert | |
+| furniture score | Möblierbarkeit; Punktzahl for the number in a sentence | |
+| minimum furniture score | Mindestpunktzahl der Möblierbarkeit | |
+| cell side (one 0.625 m grid step along a wall) | Rasterschritt | |
+| pinch point | Punktberührung | |
+| hole (a room enclosing another) | Loch | |
+| corner (of a room) | Ecke | |
+| habitable room, habitable area | Aufenthaltsraum, Aufenthaltsfläche | |
+| elongated | lang gestreckt | |
+| room proportion | Raumproportion | |
+| wall jog | Wandversatz | |
+| interior door | Innentür | |
+| opening (between two rooms, no door) | Öffnung | |
+| loggia | Loggia | |
+| storage room | Abstellraum | |
+| zone | Zone | |
+| sleeping room (bedroom or children's room) | Schlafraum | |
+| bedrooms and children's rooms | Schlaf- und Kinderzimmer | |
+| enclosed (closed by walls, doors only) | abgeschlossen | |
+| hall share | Fluranteil | |
+| clean zoning | klare Zonierung | |
+| privacy gradient | Abstufung der Privatheit | |
+| depth from the entrance (doors passed) | Tiefe ab Eingang | |
+| cross ventilation | Querlüftung | |
+| facade directions for ventilation | Fassadenrichtungen zum Lüften | |
+| daylight depth | Belichtungstiefe | |
+| unlit share of area | unbelichteter Flächenanteil | |
+| area range of a type | Flächenspanne | |
+| area deviation | Flächenabweichung | |
+| ranking | Rangfolge | |
+| deficit against the rules | Regelabweichung | orchestrator review |
+| net, gross (area efficiency) | netto, brutto | |
+| model's grid, model's result | Raster des Modells, Ergebnis des Modells | |
 
 ## About and the project
 

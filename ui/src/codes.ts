@@ -7,6 +7,8 @@
 //   {name}              the value as sent: a string as it is, a number with as many digits as sent
 //   {name:kind}         the value through a kind: num, m, m2, pct, duration, list, room, apt, or a name table's kind
 //   {name:kind:2}       the same with 2 digits (num, m, m2, pct)
+//   {name:kind:~1}      at most 1 digit, none when the value is whole at that precision: "9 m²", "9,5 m²"
+//   {name:list:kind}    a list of ids, each named through kind (room, apt or a name table's kind), then joined
 //   {name|one|other}    the word for one or for many, by the number in `name`
 import { duration, getLang, list, missing, num, pct, unit } from "./lang";
 import type { Lang } from "./lang";
@@ -23,10 +25,22 @@ export type NameTables = Record<string, Record<string, string>>;
 
 const DIGITS: Record<string, number> = { m: 2, m2: 1, pct: 0 };
 const UNIT: Record<string, string> = { m: "m", m2: "m²" };
-const SLOT = /\{(\w+)(?:\|([^|{}]*)\|([^|{}]*)|:(\w+)(?::(\d+))?)?\}/g;
+const SLOT = /\{(\w+)(?:\|([^|{}]*)\|([^|{}]*)|:(\w+)(?::(~?\d+|\w+))?)?\}/g;
 
 function asNumber(v: CodeParam): number { return typeof v === "number" ? v : Number(v); }
 function sent(v: number): number { return Math.min((String(v).split(".")[1] ?? "").length, 6); }
+/** digits for `v`: "2" is 2; "~1" is 1 unless `v` rounded to 1 digit is whole, then 0 */
+function digitsOf(dg: string | undefined, v: number): number | undefined {
+  if (dg === undefined || !/^~?\d+$/.test(dg)) return undefined;
+  if (dg[0] !== "~") return Number(dg);
+  const n = Number(dg.slice(1)), r = Number(v.toFixed(n));
+  return Number.isInteger(r) ? 0 : n;
+}
+function named(kind: string, v: string, l: Lang, names?: NameTables): string {
+  if (kind === "room") return roomName(v, l);
+  if (kind === "apt") return aptType(v, l);
+  return names?.[kind]?.[v] ?? v;
+}
 
 /** A template filled with `params` in language `l` (the syntax above). A slot without a value stays as written. */
 export function fillTemplate(tpl: string, params: Record<string, CodeParam> = {}, l: Lang = getLang(), names?: NameTables): string {
@@ -34,17 +48,18 @@ export function fillTemplate(tpl: string, params: Record<string, CodeParam> = {}
     const v = params[key];
     if (v === undefined) return all;
     if (one !== undefined) return asNumber(v) === 1 ? one : other ?? "";
-    const d = dg === undefined ? undefined : Number(dg);
+    const d = digitsOf(dg, asNumber(v));
     if (!kind) return typeof v === "number" ? num(v, sent(v), l) : Array.isArray(v) ? list(v, l) : v;
     switch (kind) {
       case "num": return num(asNumber(v), d ?? sent(asNumber(v)), l);
       case "m": case "m2": return unit(asNumber(v), d ?? DIGITS[kind], UNIT[kind], l);
       case "pct": return pct(asNumber(v), d ?? DIGITS.pct, l);
       case "duration": return duration(asNumber(v), l);
-      case "list": return list(Array.isArray(v) ? v : [String(v)], l);
-      case "room": return roomName(String(v), l);
-      case "apt": return aptType(String(v), l);
-      default: return names?.[kind]?.[String(v)] ?? String(v);
+      case "list": {
+        const items = Array.isArray(v) ? v : [String(v)];
+        return list(dg && !/^~?\d+$/.test(dg) ? items.map((x) => named(dg, x, l, names)) : items, l);
+      }
+      default: return named(kind, String(v), l, names);
     }
   });
 }
