@@ -24,11 +24,11 @@
   "app.running": "Ein Durchlauf läuft: zuerst anhalten",
   "raw.bedrooms": "{n} von {of} Schlafzimmern",
   "raw.missing": "Wohnzimmer, Küche oder Bad fehlt",
-  "processed.failed": "nicht verarbeitet: {error}",
+  "processed.failed": "nicht nachbearbeitet: {error}",
   "activity.waiting": "Wartet, bis das Modell geladen ist",
   "activity.generating": "Erzeugt {n} {n|Grundriss|Grundrisse}",
   "activity.generating_layout": "Erzeugt {n} {n|Grundriss|Grundrisse} für den Layout Generator",
   "activity.generating_studio": "Erzeugt {n} {n|Grundriss|Grundrisse} für das Design Studio",
   "activity.preparing": "Bereitet den Umriss für das Modell vor",
-  "activity.processing": "Verarbeitet und möbliert {n} {n|Grundriss|Grundrisse}"
+  "activity.processing": "Bearbeitet und möbliert {n} {n|Grundriss|Grundrisse}"
 }
