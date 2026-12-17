@@ -54,8 +54,8 @@ its own controls; the server keeps no view state. The page says what it shows wi
 which the prompt names in a line "Screen" after "Canvas".
 
 What the agent offers to change in the project (`changecmd.py`): `outbox/change-*.json` (the desk verb `change`) waits like
-a `ui` file and is taken when the turn has ended as `done` (checked again): each change one card `{type: "change", id, do,
-..., title, words, effect, state}` under the reply, `id` counted per project (`change_seq` in chat.json). Nothing changes
+a `ui` file and is taken when the turn has ended as `done` (checked again): each change one card `{type: "change", id,
+command: {do, ...}, title, words, effect, state}` under the reply, `id` counted per project (`change_seq` in chat.json). Nothing changes
 until the architect presses Apply: the page then runs the card with the function of its own control and tells the server what
 happened (route `change_card {folder, id, act: start | applied | failed | dismiss, words}`; `change_act`). The card's
 state is stored with the turn, so a reload shows it and a card that was applied cannot be applied again. The clicks
@@ -539,7 +539,7 @@ def since_text(p, st: dict) -> str:
     except Exception as e:   # noqa: BLE001  (the turn must not fail on the settings)
         events.append(f"(the changes of the studio's settings could not be read: {e})")
     try:
-        events += _change_events(st, prev.get("finished") or prev.get("at"))
+        events += _change_events(st)
     except Exception as e:   # noqa: BLE001  (the turn must not fail on the cards)
         events.append(f"(the clicks on the change cards could not be read: {e})")
     if not events:
@@ -918,7 +918,7 @@ def _take_ui(p, doc, t: dict, st: dict) -> list[str]:
 
 def _take_change(p, doc, t: dict, st: dict) -> list[str]:
     """The changes of the project the agent offered with the desk verb `change` (`changecmd.py`), taken when turn `t` has
-    ended as `done` (checked again): one card `{type: "change", id, do, ..., title, words, effect, state: "open"}` per
+    ended as `done` (checked again): one card `{type: "change", id, command: {do, ...}, title, words, effect, state: "open"}` per
     change under the reply, `id` the next of the project (`st["change_seq"]`). Nothing of the project changes here: a
     card waits for the architect's click (`change_act`). Its problems when refused."""
     if t.get("state") != "done":
@@ -932,7 +932,7 @@ def _take_change(p, doc, t: dict, st: dict) -> list[str]:
         return probs
     for c in cards:
         st["change_seq"] = int(st.get("change_seq") or 0) + 1
-        t["cards"].append(dict(c, type="change", id=st["change_seq"], state="open", outcome=None, at=None))
+        t["cards"].append(CC.card_of(c, st["change_seq"]))
     return []
 
 
@@ -965,16 +965,19 @@ def change_act(p, cid, act, words=None) -> dict:
     return out if started is None else dict(out, started=started)
 
 
-def _change_events(st: dict, since: str | None) -> list[str]:
-    """The architect's clicks on change cards after `since`, as sentences for "Since your last turn"."""
+def _change_events(st: dict) -> list[str]:
+    """The architect's clicks on change cards the agent was not told yet, as sentences for "Since your last turn", in
+    their order. Each is marked `told` in `st` (saved with the new turn), not found by its time: the times count
+    whole seconds, and a click in the second a turn ended would be missed for good."""
     out = []
     for t in st["turns"]:
         for c in t.get("cards") or []:
-            if isinstance(c, dict) and c.get("type") == "change" and (c.get("at") or "") > (since or ""):
+            if isinstance(c, dict) and c.get("type") == "change" and c.get("at") and not c.get("told"):
                 ev = CC.event_of(c)
                 if ev:
-                    out.append((c["at"], ev))
-    return [e for _at, e in sorted(out)]
+                    out.append((c["at"], c["id"], ev))
+                    c["told"] = True
+    return [e for _at, _id, e in sorted(out)]
 
 
 def _take_research(p, doc, t: dict) -> list[str]:

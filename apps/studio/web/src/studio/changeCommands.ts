@@ -138,7 +138,7 @@ export function changeCommandOf(raw: unknown): ChangeCommand | null {
 export function changeCardOf(raw: unknown): ChangeCard | null {
   const c = obj(raw);
   if (!c || c.type !== "change" || !whole(c.id, 1, Number.MAX_SAFE_INTEGER) || !str(c.title) || !str(c.words) || !str(c.effect)) return null;
-  const command = changeCommandOf(c);
+  const command = changeCommandOf(c.command);
   if (!command) return null;
   return { id: c.id, title: c.title, words: c.words, effect: c.effect, state: among(CHANGE_STATES, c.state) ? c.state : "open", outcome: str(c.outcome) ? c.outcome : null, command };
 }

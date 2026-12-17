@@ -1,6 +1,6 @@
 {
  "format": "floorplan-agents@1",
- "what": "The orchestrator of the studio (T018, decision AP11; DESIGN.md section 2), in the adapter form of src/stc/floorplan/agents.json (started through stc.floorplan.agents: argv, start, read_output). The process runs in the project's orchestrator/ folder; {brief_dir} (the project's brief/ folder) and {rules} (the text of orchestrator_rules.md, also copied to <project>/chat/rules.md, {prompt_file}) are filled in by stc_studio.chat. {prompt} is the turn's prompt (the studio line, Since your last turn, Canvas, the architect's words). session_argv: appended for the first turn of a conversation (new) and for every later turn (resume). Another list can be given with STC_STUDIO_ORCHESTRATOR_AGENTS, the agent's name with STC_STUDIO_ORCHESTRATOR_AGENT (default claude-code).",
+ "what": "The orchestrator of the studio (T018, decision AP11; DESIGN.md section 2), in the adapter form of src/stc/floorplan/agents.json (started through stc.floorplan.agents: argv, start, read_output). The process runs in the project's orchestrator/ folder; {brief_dir} (the project's brief/ folder) is filled in by stc_studio.chat; the rules (orchestrator_rules.md) are copied to <project>/chat/rules.md before every turn and given as that file, {prompt_file}: as an argument ({rules}, still filled in for a list that names it) their text and the turn's prompt no longer fit the 32767 characters a Windows command line takes. {prompt} is the turn's prompt (the studio line, Since your last turn, Canvas, the architect's words). session_argv: appended for the first turn of a conversation (new) and for every later turn (resume). Another list can be given with STC_STUDIO_ORCHESTRATOR_AGENTS, the agent's name with STC_STUDIO_ORCHESTRATOR_AGENT (default claude-code).",
  "agents": {
   "claude-code": {
    "kind": "claude-code",
@@ -16,7 +16,7 @@
             "--allowedTools", "{allowed_tools}",
             "--disallowedTools", "PowerShell",
             "--add-dir", "{brief_dir}",
-            "--append-system-prompt", "{rules}"],
+            "--append-system-prompt-file", "{prompt_file}"],
    "allowed_tools": ["Read", "Write", "Edit", "Glob", "Grep", "WebSearch", "WebFetch", "Bash(python ../desk-tools/studio.py:*)"],
    "session_argv": {"new": ["--session-id", "{session}"], "resume": ["--resume", "{session}"]},
    "stdin": "closed",

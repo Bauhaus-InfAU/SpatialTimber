@@ -77,15 +77,18 @@ test("a change is read again against the closed list", () => {
 });
 
 test("a card is read with its three lines and its state; a card the page does not know is left out", () => {
-  assert.deepEqual(changeCardOf(raw({ do: "run", from: "walls" })), { id: 1, title: "T", words: "W.", effect: "E.", state: "open", outcome: null, command: RUN_WALLS });
-  assert.equal(changeCardOf(raw({ do: "run", from: "walls", state: "applied", outcome: "Started: Walls." }))?.state, "applied");
-  assert.equal(changeCardOf(raw({ do: "run", from: "walls", state: "strange" }))?.state, "open");
-  assert.equal(changeCardOf(raw({ do: "run", from: "walls", type: "ui" })), null);
-  assert.equal(changeCardOf(raw({ do: "run", from: "walls", id: 0 })), null);
-  assert.equal(changeCardOf(raw({ do: "run", from: "walls", effect: "" })), null);
-  assert.equal(changeCardOf(raw({ do: "teleport" })), null);
+  assert.deepEqual(changeCardOf(raw({ command: { do: "run", from: "walls" } })), { id: 1, title: "T", words: "W.", effect: "E.", state: "open", outcome: null, command: RUN_WALLS });
+  assert.equal(changeCardOf(raw({ command: { do: "run", from: "walls" }, state: "applied", outcome: "Started: Walls." }))?.state, "applied");
+  assert.equal(changeCardOf(raw({ command: { do: "run", from: "walls" }, state: "strange" }))?.state, "open");
+  assert.equal(changeCardOf(raw({ command: { do: "run", from: "walls" }, type: "ui" })), null);
+  assert.equal(changeCardOf(raw({ command: { do: "run", from: "walls" }, id: 0 })), null);
+  assert.equal(changeCardOf(raw({ command: { do: "run", from: "walls" }, effect: "" })), null);
+  assert.equal(changeCardOf(raw({ command: { do: "teleport" } })), null);
+  // a command's own id (a criterion's line, a floor plan) stays apart from the card's number
+  assert.deepEqual(changeCardOf(raw({ id: 4, command: { do: "criterion", id: "max-corners", on: false } }))?.command, { do: "criterion", id: "max-corners", on: false });
+  assert.equal(changeCardOf(raw({ id: 4, do: "criterion", on: false })), null);
   // the chat's turn carries them (beside the lines the turn changed in the brief, which keep their name)
-  const chat = normChat({ running: false, turns: [{ n: 1, user: "x", state: "done", changes: [], cards: [raw({ do: "run", from: "walls" }), raw({ id: 2, do: "teleport" }), raw({ id: 3, do: "step_setting", step: "walls", tolerance: 10, state: "dismissed" }), { type: "ui", id: 1, commands: [] }] }] }, "F");
+  const chat = normChat({ running: false, turns: [{ n: 1, user: "x", state: "done", changes: [], cards: [raw({ command: { do: "run", from: "walls" } }), raw({ id: 2, command: { do: "teleport" } }), raw({ id: 3, command: { do: "step_setting", step: "walls", tolerance: 10 }, state: "dismissed" }), { type: "ui", id: 1, commands: [] }] }] }, "F");
   assert.deepEqual(chat.turns[0].changeCards?.map((c) => [c.id, c.command.do, c.state]), [[1, "run", "open"], [3, "step_setting", "dismissed"]]);
   assert.deepEqual(chat.turns[0].changes, []);
   assert.ok(canApply({ state: "open" }) && canApply({ state: "failed" }));

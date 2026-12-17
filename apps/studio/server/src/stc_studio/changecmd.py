@@ -135,7 +135,11 @@ def clean_plans(raw) -> dict | None:
 
 # ----------------------------------------------------------------------------------------------------- the check --
 
-def _run(c, sid) -> tuple[dict | None, str | None]:
+DUE = ("none", "stale", "failed", "stopped", "needs")   # a step the Run button runs anyway (studio/pipeline.ts `planRun`)
+
+
+def _run(c, sid, steps_now=None) -> tuple[dict | None, str | None]:
+    """`steps_now`: the steps' states as the page showed them with the message ({floor, apartments, walls}), when known."""
     frm, steps, stop = c.get("from"), c.get("steps"), c.get("stop_after")
     if (frm is None) == (steps is None):
         return None, ("run: give from (floor, apartments or walls: that step and the ones after it run again) or steps: \"due\" "
@@ -156,6 +160,12 @@ def _run(c, sid) -> tuple[dict | None, str | None]:
         return None, "run: stop_after goes with steps: \"due\" only (a run again from a step always goes to the end)"
     if frm != "floor" and not sid:
         return None, f"run: no floor plan is in use yet, so {STEP_NAMES[frm]} cannot run again; use from: \"floor\" or steps: \"due\""
+    # the Run button starts at a step that is due before `from`: a card must not promise less than its click runs
+    before = [s for s in STEPS[:STEPS.index(frm)] if isinstance(steps_now, dict) and steps_now.get(s) in DUE]
+    if before:
+        return None, (f"run: {_list([STEP_NAMES[s] for s in before])} {'is' if len(before) == 1 else 'are'} not up to date, so a run "
+                      f"again from {STEP_NAMES[frm]} would start at {STEP_NAMES[before[0]]}; offer from: \"{before[0]}\" or steps: "
+                      "\"due\" and say so")
     names = [STEP_NAMES[s] for s in STEPS[STEPS.index(frm):]]
     effect = {"floor": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in "
                        "use stays in History.",
@@ -401,7 +411,7 @@ def _lock(p, c, sid, known) -> tuple[dict | None, str | None]:
                       "A run of Apartments that redoes the unlocked ones may place them anew."}, None
 
 
-def _one(p, c, sid, known, plans) -> tuple[dict | None, str | None]:
+def _one(p, c, sid, known, plans, steps_now=None) -> tuple[dict | None, str | None]:
     """One change checked: (the card's fields: the command as the page runs it, its `title`, `words` and `effect`; or None
     and the problem)."""
     if not isinstance(c, dict) or c.get("do") not in COMMANDS:
@@ -410,7 +420,7 @@ def _one(p, c, sid, known, plans) -> tuple[dict | None, str | None]:
                       "walls and furniture are changed by a job)")
     do = c["do"]
     if do == "run":
-        return _run(c, sid)
+        return _run(c, sid, steps_now)
     if do == "building":
         return _building(p, c)
     if do == "floor_plan":
@@ -440,7 +450,7 @@ def check(p, doc, screen: dict | None = None) -> tuple[list[dict], list[str]]:
     plans = clean_plans((screen or {}).get("plans"))
     out, probs = [], []
     for c in doc["changes"]:
-        card, why = _one(p, c, sid, known, plans)
+        card, why = _one(p, c, sid, known, plans, (screen or {}).get("steps"))
         if why:
             probs.append(why)
         else:
@@ -448,10 +458,20 @@ def check(p, doc, screen: dict | None = None) -> tuple[list[dict], list[str]]:
     return ([] if probs else out), probs
 
 
+def card_of(c: dict, cid: int) -> dict:
+    """The card stored with the turn for one checked change `c` (of `check`): its number `id`, the page's command under
+    `command` (kept apart: a command has an `id` of its own, the criterion's line or the floor plan), the texts and
+    the state `open`."""
+    texts = ("title", "words", "effect")
+    return {"type": "change", "id": cid, "command": {k: v for k, v in c.items() if k not in texts},
+            **{k: c[k] for k in texts}, "state": "open", "outcome": None, "at": None}
+
+
 def again_problem(p, card: dict) -> str | None:
     """Why a card posted earlier cannot be applied now (the project changed since), or None: the card's own command
     checked again against the project of this moment, at the architect's click."""
-    c = {k: card[k] for k in ("do",) + FIELDS if k in card}
+    cmd = card.get("command") if isinstance(card.get("command"), dict) else {}
+    c = {k: cmd[k] for k in ("do",) + FIELDS if k in cmd}
     if c.get("do") == "criterion" and "index" in c:
         c["number"] = c.pop("index") + 1
     if c.get("do") == "building" and isinstance(c.get("mix"), list):
@@ -481,7 +501,7 @@ def outcome_of(card: dict, now: float | None = None) -> str | None:
 
 def view(card: dict) -> dict:
     """The card as `chat_state` gives it to the page: its stored fields, the state as shown and the outcome line."""
-    return dict({k: v for k, v in card.items() if k != "started"}, state=state_of(card), outcome=outcome_of(card))
+    return dict({k: v for k, v in card.items() if k not in ("started", "told")}, state=state_of(card), outcome=outcome_of(card))
 
 
 def act_state(card: dict, act: str, words=None, now: float | None = None) -> str | None:
@@ -500,12 +520,14 @@ def act_state(card: dict, act: str, words=None, now: float | None = None) -> str
             card.update(state="applying", started=now, outcome=None)
         else:
             card.update(state="dismissed", outcome=None, at=PJ.now())
+            card.pop("told", None)
         return None
     if card.get("state") != "applying":
         return f"this change {said.get(s, 'is not being applied')}"
     text = " ".join(str(words or "").split())[:MAX_WORDS]
     card.update(state=act, outcome=text or ("Done." if act == "applied" else "It could not be applied."), at=PJ.now())
     card.pop("started", None)
+    card.pop("told", None)   # the agent reads this click in its next turn (`chat._change_events`)
     return None
 
 

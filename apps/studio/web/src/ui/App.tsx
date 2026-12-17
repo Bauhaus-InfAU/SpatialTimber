@@ -101,7 +101,7 @@ import type { BriefTab } from "../studio/briefButton";
 import { BriefMark } from "./StepBar";
 import { PerfPanel } from "./PerfPanel";
 import { MAIN_NAMES, QUALITY_MEASURES, QUALITY_NAMES } from "../studio/perfPanel";
-import { applied, listWords, lockTargets, notApplied, runChange, setChangeHost, settingsAfter } from "../studio/changeCommands";
+import { CHANGE_STEPS, applied, listWords, lockTargets, notApplied, runChange, setChangeHost, settingsAfter } from "../studio/changeCommands";
 import type { ChangeActions } from "../studio/changeCommands";
 import { LIMITS } from "./MixTab";
 import { DONE, briefSectionOf, keepResults, levelFactor, notDone, onUiCards, runCommands, screenMeasures, sentRange } from "../studio/uiCommands";
@@ -1121,11 +1121,13 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const pWill = Object.fromEntries(PIPE.map((x) => [x, willLine(x, pPlan, pfWill)])) as Record<StepId, string | null>;
   /** A press of the Run button with a choice of where to stop and of "Run again from" (the button's own press takes
    *  the two from its menu; a change card of the chat gives its own, studio/changeCommands.ts). The plan it started, or
-   *  why nothing started. */
-  const startRun = (stop: StopAfter, ag: Again): StepId[] | string => {
+   *  why nothing started. `only`: the steps the caller said would run (a change card names them before the click);
+   *  when the press would run others, nothing starts. */
+  const startRun = (stop: StopAfter, ag: Again, only?: readonly StepId[]): StepId[] | string => {
     if (run.run || running) return "a run is going";
     const plan = planRun(pSteps, stop, ag);
     if (!plan.length) return "every step is up to date, so there is nothing to run";
+    if (only && (plan.length !== only.length || plan.some((x, i) => x !== only[i]))) return `the Run button would run ${listWords(plan.map((x) => PIPE_NAME[x]))} now, not ${listWords(only.map((x) => PIPE_NAME[x]))} alone: the steps have changed since this card was made`;
     if (pSteps[0].state === "needs" && plan[0] === "floor") {
       onNeeds(needs?.tab ?? "building");
       return "Floor needs the building first: the Design Brief says what is missing";
@@ -1619,9 +1621,9 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     // the Run button: "Run again from" a step, or as it stands (with "Stop after")
     run: (c) => {
       const ag: Again = "from" in c ? c.from : null;
-      const r = startRun("from" in c ? "end" : c.stop_after ?? "end", ag);
+      // a run again from a step is that step and the ones after it, as the card says: never more (a step due before it)
+      const r = startRun("from" in c ? "end" : c.stop_after ?? "end", ag, ag ? CHANGE_STEPS.slice(CHANGE_STEPS.indexOf(ag)) : undefined);
       if (typeof r === "string") return notApplied(r);
-      if (ag && !r.includes(ag)) return applied(`Started ${listWords(r.map((x) => PIPE_NAME[x]))} only: ${PIPE_NAME[ag]} is not part of this run.`);
       return applied(`Started: ${listWords(r.map((x) => PIPE_NAME[x]))}. The Run bar shows how far it is.`);
     },
     // the Programme of the Design Brief: its steppers and the mix's shares

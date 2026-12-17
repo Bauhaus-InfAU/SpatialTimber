@@ -148,6 +148,13 @@ def test_run(env):
     assert "steps must be \"due\"" in bad(p, {"do": "run", "steps": "all"})
     assert "stop_after must be one of floor, apartments" in bad(p, {"do": "run", "steps": "due", "stop_after": "walls"})
     assert "stop_after goes with steps" in bad(p, {"do": "run", "from": "floor", "stop_after": "floor"})
+    # found live: the Run button starts at a step that is due before `from`, so such a card would run more than it says
+    due = {"steps": {"floor": "stale", "apartments": "stale", "walls": "stale"}}
+    assert ("Floor and Apartments are not up to date, so a run again from Walls would start at Floor; offer from: \"floor\""
+            in bad(p, {"do": "run", "from": "walls"}, due))
+    assert "Floor is not up to date" in bad(p, {"do": "run", "from": "apartments"}, {"steps": {"floor": "none", "apartments": "done", "walls": "done"}})
+    assert one(p, {"do": "run", "from": "floor"}, due)["title"] == "Run Floor, Apartments and Walls again"
+    assert one(p, {"do": "run", "from": "walls"}, {"steps": {"floor": "done", "apartments": "gaps", "walls": "stale"}})["title"] == "Run Walls again"
 
 
 def test_building_and_what_a_change_of_it_starts(env):
@@ -273,6 +280,14 @@ def test_criterion(env):
     assert (c["value"], c["index"]) == (new, 0) and c["title"] == f"{name}: {old} to {new}" and "on" not in c
     assert one(p, {"do": "criterion", "id": on["id"], "value": 77})["value"] == "77"
     assert "no line 'no-such-line'" in bad(p, {"do": "criterion", "id": "no-such-line", "on": True})
+    # the stored card keeps the command's own id beside its number (found live: the number once took the line's place),
+    # and the command is checked again from the stored card as it was offered
+    for cmd in ({"do": "criterion", "id": on["id"], "on": False}, {"do": "criterion", "id": on["id"], "value": new}):
+        card = CC.card_of(one(p, cmd), 7)
+        assert card["id"] == 7 and card["command"]["id"] == on["id"] and card["type"] == "change" and card["state"] == "open"
+        assert set(card) == {"type", "id", "command", "title", "words", "effect", "state", "outcome", "at"}
+        assert CC.again_problem(p, card) is None
+    assert "no line" in CC.again_problem(p, dict(card, command=dict(card["command"], id="no-such-line")))
     assert "not both" in bad(p, {"do": "criterion", "id": on["id"]}) and "not both" in bad(p, {"do": "criterion", "id": on["id"], "on": True, "value": "1"})
     assert f"\"{name}\" is on already" in bad(p, {"do": "criterion", "id": on["id"], "on": True})
     assert "on must be true or false" in bad(p, {"do": "criterion", "id": on["id"], "on": "off"})
@@ -323,8 +338,9 @@ def test_a_turn_posts_cards_and_nothing_changes(env):
     assert out[2].startswith("2 card(s) under your reply when your turn has ended. NOTHING is changed until the architect presses Apply")
     assert desk[1]["rc"] == 2 and desk[1]["out"].startswith("REFUSED: building: storeys must be a whole number from 1 to 5"), desk[1]
     cards = [c for c in t["cards"] if c["type"] == "change"]
-    assert [(c["id"], c["do"], c["state"], c["outcome"]) for c in cards] == [(1, "step_setting", "open", None), (2, "run", "open", None)]
-    assert cards[0]["title"] == "Set Walls' tolerance to 10 %" and cards[0]["tolerance"] == 10 and cards[1]["from"] == "walls"
+    assert [(c["id"], c["command"]["do"], c["state"], c["outcome"]) for c in cards] == [(1, "step_setting", "open", None), (2, "run", "open", None)]
+    assert cards[0]["title"] == "Set Walls' tolerance to 10 %" and cards[0]["command"] == {"do": "step_setting", "step": "walls", "tolerance": 10}
+    assert cards[1]["command"] == {"do": "run", "from": "walls"} and "do" not in cards[1]
     assert "started" not in cards[0]
     ob = p / "orchestrator" / "outbox"
     assert not list(ob.glob("change-*.json")) and len(list((ob / "done").glob("change-*.json"))) == 1
@@ -480,3 +496,18 @@ def test_the_desk_tool_and_the_rules_name_the_verb():
         assert f"`{w}`" in rules or f'"{w}"' in rules, w
     assert "—" not in rules and "—" not in (CC.__doc__ or "")
     assert f"1 to {CC.STOREYS_MAX}" in rules and f"1 to {CC.PER_CORE_MAX}" in rules and f"0 to {PL.TOLERANCE_MAX}" in rules
+
+
+def test_the_agents_command_line_stays_short_whatever_the_rules_hold():
+    """Found in the live test of round 2: with the rules as an argument the command line passed the 32767 characters
+    Windows takes and no turn started. The rules go as a file."""
+    import subprocess
+    from stc.floorplan import agents as AG
+    doc = json.loads((Path(CH.__file__).resolve().parent / "orchestrator_agents.json").read_text(encoding="utf-8"))
+    ad = dict(doc["agents"]["claude-code"], name="claude-code", executable="")
+    rules = CH.RULES.read_text(encoding="utf-8")
+    cmd = AG.argv(ad, model="opus", prompt="x" * 6000, prompt_file=Path("C:/p/chat/rules.md"), run_dir=".", last_message="l.md",
+                  role="orchestrator")
+    cmd = [a.replace("{rules}", rules).replace("{brief_dir}", "C:/p/brief") for a in cmd]
+    assert len(subprocess.list2cmdline(cmd)) < 12000, len(subprocess.list2cmdline(cmd))
+    assert not any(rules[:200] in a for a in cmd)
