@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { OptionRef } from "../src/building/subdivision";
 import type { OptionScore } from "../src/building/ranking";
 import type { AptDesigns, DesignRow, SelectionItem, SubdivisionRef } from "../src/studio/contract";
-import { aptHistory, aptMeasures, aptRows, floorMeasures, generatedRows, lineageOf, optionChips, optionCount, sortApt, sortFloor, subjectOf, treeFloorRows } from "../src/studio/options";
+import { APT_SECTIONS, aptHistory, aptMeasures, aptRows, floorMeasures, generatedRows, lineageOf, optionChips, optionCount, sortApt, sortFloor, subjectOf, treeFloorRows } from "../src/studio/options";
 import type { FloorRow } from "../src/studio/options";
 import { keepPanelOpen, openOf, panelOpenStored, panelWidth, panelsAfter, panelsAtStart } from "../src/studio/panelFrame";
 import { buildContext, removeChip } from "../src/studio/context";
@@ -131,8 +131,53 @@ test("the three options of one fill: plan A in use and plans B and C of the same
   assert.deepEqual(aptRows(d, "project"), []);
   assert.equal(optionCount({ kind: "apartment", apartment: "F1-04" }, { generated: [], history: [] }, { archive: a, project: [] }), 3);
   // a layout of the Layout Generator is never called an archive interior of a similar shape
-  const g = aptRows({ ...d, designs: [opt("A", { accepted: true, source: { kind: "generated", fit: "generated" } as DesignRow["source"] })] }, "archive");
+  const g = aptRows({ ...d, designs: [opt("A", { accepted: true, source: { kind: "generated", fit: "generated" } as DesignRow["source"] })] }, "generated");
   assert.equal(g[0].line, `generated · Layout Generator · ${title}`);
+});
+
+test("the layouts of the Layout Generator have their own heading, Generated, between Archive and This project: their rows are no longer the Archive's, the heading shows only while there is one, and the count on the folded strip stays each design once", () => {
+  assert.deepEqual(APT_SECTIONS.map((s) => [s.id, s.name]), [["archive", "Archive"], ["generated", "Generated"], ["project", "This project"], ["history", "History"]]);
+  const title = "Fill the apartments (F4)";
+  const gen = { kind: "generated", fit: "generated" } as DesignRow["source"];
+  const d: AptDesigns = {
+    ...D,
+    proposals: [...D.proposals!, { id: "J9/F1-04/A", job: "J9", drawing: { placed: true } as never }, { id: "J9/F1-04/B", job: "J9", drawing: { placed: true } as never }],
+    designs: [
+      ...D.designs!,
+      { ...row("J9/F1-04/A", { kind: "archive", title, furniture_score: 90, source: gen }), variant: "J9-A" },
+      { ...row("J9/F1-04/B", { kind: "archive", title, furniture_score: 95, source: gen }), variant: "J9-B" },
+    ],
+  };
+  const a = aptRows(d, "archive"), g = aptRows(d, "generated"), p = aptRows(d, "project");
+  assert.deepEqual(a.map((x) => x.id), ["J7/F1-04/A", "J3/F1-04/A"], "the Archive without the generated layouts");
+  assert.deepEqual(g.map((x) => [x.id, x.line]), [["J9/F1-04/B", `generated · Layout Generator · ${title}`], ["J9/F1-04/A", `generated · Layout Generator · ${title}`]], "by furnishability");
+  assert.deepEqual(p.map((x) => x.id), ["J5/F1-04/A", "J8/F1-04/A"]);
+  assert.equal(a.length + g.length + p.length, d.designs!.length, "every design in one section, none in two");
+  assert.equal(optionCount({ kind: "apartment", apartment: "F1-04" }, { generated: [], history: [] }, { archive: a, generated: g, project: p }), 6);
+  assert.equal(optionCount({ kind: "apartment", apartment: "F1-04" }, { generated: [], history: [] }, { archive: a, project: p }), 4);
+  // a generated layout in use is the first of its section
+  const used = aptRows({ ...d, accepted: "J9/F1-04/A", designs: d.designs!.map((r) => ({ ...r, accepted: r.id === "J9/F1-04/A" })) }, "generated");
+  assert.deepEqual(used.map((x) => [x.id, x.inUse]), [["J9/F1-04/A", true], ["J9/F1-04/B", false]]);
+  // the panel: the heading with its count between Archive and This project, its tiles in the same grid
+  const apt = { archive: a, generated: g, project: p, history: [], line: "1r · 38.9 m²", fillNote: null };
+  const html = renderToStaticMarkup(createElement(OptionsPanel, props({ subject: { kind: "apartment", apartment: "F1-04" }, apt })));
+  assert.deepEqual(heads(html), [["Archive", true, "2"], ["Generated", true, "2"], ["This project", true, "2"]]);
+  assert.equal([...html.matchAll(/<div class="st-ar-cards sn-opttiles">/g)].length, 3);
+  assert.equal([...html.matchAll(/<span class="sn-opttile"/g)].length, 6);
+  assert.ok(html.indexOf("J3-A") < html.indexOf("J9-B") && html.indexOf("J9-A") < html.indexOf("J5-A"), "the generated tiles between the Archive's and This project's");
+  // no generated layout: no heading (not an empty one), with or without the list given
+  for (const none of [{ ...apt, generated: [] }, { archive: a, project: p, history: [], line: "", fillNote: null }]) {
+    const h = renderToStaticMarkup(createElement(OptionsPanel, props({ subject: { kind: "apartment", apartment: "F1-04" }, apt: none })));
+    assert.deepEqual(heads(h), [["Archive", true, "2"], ["This project", true, "2"]]);
+    assert.ok(!/Generated/.test(h));
+  }
+  // only generated layouts: Archive and This project say none as before, Generated lists them
+  const only = renderToStaticMarkup(createElement(OptionsPanel, props({ subject: { kind: "apartment", apartment: "F1-04" }, apt: { ...apt, archive: [], project: [] } })));
+  assert.deepEqual(heads(only), [["Archive", false, "none"], ["Generated", true, "2"], ["This project", false, "none"]]);
+  // the page gives the panel and the preview the generated rows
+  const app = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
+  assert.match(app, /generated: aptRows\(d, "generated"\),/);
+  assert.match(app, /\.\.\.aptOpts\.archive, \.\.\.aptOpts\.generated, \.\.\.aptOpts\.project, \.\.\.aptOpts\.history/);
 });
 
 test("an apartment's History: a timeline newest on top over the subdivision in use and those it came from, one step per change of its design, the top one Now; every older step an option", () => {

@@ -60,7 +60,7 @@ test("the counts of the scores in; no strip of small plans over the plan", () =>
   assert.doesNotMatch(readFileSync(new URL("../src/styles/runstage.css", import.meta.url), "utf8"), /sn-rs-strip/);
 });
 
-test("Apartments: the readiness first, then the check of each apartment's interiors, the model, the build, the improve, measured n of m", () => {
+test("Apartments: the readiness first, then the check of each apartment's interiors, the model, the build, the improve, the layouts placed and measured in the server's words", () => {
   assert.equal(readyWords(ready), "archive ready for this brief: 1,249 of 1,711 comply (stored, read in 0.2 s)");
   assert.equal(readyWords({ ...ready, computed: true, seconds: 3.42 }), "archive ready for this brief: 1,249 of 1,711 comply (checked now in 3.4 s, kept for the next run)");
   assert.equal(readyWords(null), null);
@@ -73,7 +73,10 @@ test("Apartments: the readiness first, then the check of each apartment's interi
   const b = apartmentsStage({ run: "F2", state: "choosing", message: "choosing interiors: 3 of 13 apartments", done: 3, total: 13 }, ready, "placing 3 of 13 (F1-03)")!;
   assert.deepEqual(b, { id: "apt-build", words: "placing 3 of 13 (F1-03)", fraction: 3 / 13 });
   assert.equal(apartmentsStage({ run: "F2", state: "choosing", message: "x" }, ready, "second pass, apartment 2 of 13: F1-02 gets another interior")!.id, "apt-improve");
-  assert.deepEqual(apartmentsStage({ run: "F2", state: "placing", message: "9 of 13 interiors measured", done: 9, total: 13 }, ready, null), { id: "apt-place", words: "measured 9 of 13", fraction: 9 / 13 });
+  assert.deepEqual(apartmentsStage({ run: "F2", state: "placing", message: "placing 41 apartment layouts into 18 apartment outlines", done: 0, total: 41 }, ready, null), { id: "apt-place", words: "placing 41 apartment layouts into 18 apartment outlines", fraction: 0 });
+  assert.deepEqual(apartmentsStage({ run: "F2", state: "placing", message: "5 of 41 apartment layouts measured", done: 5, total: 41 }, ready, null), { id: "apt-place", words: "5 of 41 apartment layouts measured", fraction: 5 / 41 });
+  assert.deepEqual(apartmentsStage({ run: "F2", state: "placing", message: "", done: 0, total: 0 }, ready, null), { id: "apt-place", words: "placing the apartment layouts", fraction: null });
+  assert.doesNotMatch(readFileSync(new URL("../src/studio/runStage.ts", import.meta.url), "utf8"), /interiors measured|placing the chosen interiors/, "the words of before are gone");
   assert.equal(apartmentsStage({ run: "F2", state: "done" }, ready, null), null);
 });
 
@@ -101,7 +104,7 @@ test("the apartments in scope hatched and waiting, the judged one glowing, each 
   const st = { run: "F2", state: "collecting" as const, message: "checking interiors for F1-02: 7 of 18", apartments: ["F1-01", "F1-02", "F1-03", "F1-04"], judging: ["F1-02", "F1-03"], counts: { "F1-01": 0 } };
   const w = aptWait(st, apartmentsStage(st, ready, null))!;
   assert.deepEqual(w, { waiting: ["F1-04"], judging: ["F1-02", "F1-03"], counts: { "F1-01": 0 } });
-  assert.equal(aptWait({ run: "F2", state: "placing", message: "1 of 3 interiors measured" }, apartmentsStage({ run: "F2", state: "placing", message: "1 of 3 interiors measured" }, ready, null)), null);
+  assert.equal(aptWait({ run: "F2", state: "placing", message: "1 of 3 apartment layouts measured" }, apartmentsStage({ run: "F2", state: "placing", message: "1 of 3 apartment layouts measured" }, ready, null)), null);
   // an older server without the fields: nothing waits, nothing glows
   const old = { run: "F2", state: "collecting" as const, message: "checking interiors for F1-02: 7 of 18" };
   assert.deepEqual(aptWait(old, apartmentsStage(old, ready, null)), { waiting: [], judging: [], counts: {} });
@@ -194,10 +197,10 @@ test("Floor's options kept (H341's leftover b): written once ranked, read back o
 });
 
 test("Apartments takes no walls out (H363, IN129): Walls' words in the fill's live lines stay Apartments' own stage", () => {
-  const st = apartmentsStage({ run: "F3", state: "placing", message: "placing 9 interiors", done: 0, total: 9 }, ready, "pieces out: 20 of 52")!;
+  const st = apartmentsStage({ run: "F3", state: "placing", message: "placing 9 apartment layouts into 9 apartment outlines", done: 0, total: 9 }, ready, "pieces out: 20 of 52")!;
   assert.equal(st.id, "apt-place");
   assert.doesNotMatch(readFileSync(new URL("../src/studio/runStage.ts", import.meta.url), "utf8"), /apt-verify|from the search's check/);
-  assert.equal(apartmentsStage({ run: "F3", state: "placing", message: "3 of 9 interiors measured", done: 3, total: 9 }, ready, "placing 3 of 9 (F1-03)")!.id, "apt-place");
+  assert.equal(apartmentsStage({ run: "F3", state: "placing", message: "3 of 9 apartment layouts measured", done: 3, total: 9 }, ready, "placing 3 of 9 (F1-03)")!.id, "apt-place");
 });
 
 test("Stop ends the run at once in every stage: the server calls of a run do not hold it (H352)", () => {

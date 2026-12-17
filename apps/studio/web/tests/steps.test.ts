@@ -272,7 +272,7 @@ test("progress as the worker writes it (plain words), a count said once and only
   assert.equal(progressWords({ state: "choosing", done: 3, total: 10, message: "choosing interiors: 3 of 10 apartments" }), "choosing interiors: 3 of 10 apartments");
   assert.equal(progressWords({ state: "choosing", done: 4, total: 12, message: "second pass: apartment 4 of 12, round 2 of 3" }), "second pass: apartment 4 of 12, round 2 of 3");
   assert.equal(progressWords({ state: "running", stage: "thin", done: 120, total: 310, message: "checking which walls can be left out" }), "checking which walls can be left out 120 of 310");
-  assert.equal(progressWords({ state: "placing", done: 5, total: 10, message: "5 of 10 interiors measured" }), "5 of 10 interiors measured");
+  assert.equal(progressWords({ state: "placing", done: 5, total: 10, message: "5 of 10 apartment layouts measured" }), "5 of 10 apartment layouts measured");
   assert.equal(progressWords({ state: "collecting", done: 0, total: 0, message: "" }), "collecting");
 });
 

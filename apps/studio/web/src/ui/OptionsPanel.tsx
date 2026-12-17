@@ -60,7 +60,7 @@ export type ThumbSource = { catalog: Catalog | null; options: readonly OptionRef
 export type OptionsPanelProps = {
   subject: Subject;
   floor: { generated: FloorRow[]; project: FloorRow[]; history: FloorRow[]; ranking: Ranking; solving: boolean; tree: Tree | null; thumbs: ThumbSource };
-  apt: { archive: AptRow[]; project: AptRow[]; history: AptRow[]; line: string; fillNote: string | null; plan?: (design: string) => InteriorPlan | undefined } | null;
+  apt: { archive: AptRow[]; generated?: AptRow[]; project: AptRow[]; history: AptRow[]; line: string; fillNote: string | null; plan?: (design: string) => InteriorPlan | undefined } | null;
   density: Density;
   /** the pick (a click), kept until Apply, Let go or another selection on the canvas */
   picked: OptPick | null;
@@ -169,10 +169,11 @@ export function OptionsPanel(p: OptionsPanelProps) {
   // History lists the steps before the one in use: with none there is nothing to go back to, and the design in use is
   // already the Archive's or This project's tile
   const steps = sortApt(a?.history ?? [], aSort, true);
-  const lists: Record<AptSection, AptRow[]> = { archive: sortApt(a?.archive ?? [], aSort), project: sortApt(a?.project ?? [], aSort), history: steps.some((r) => !r.inUse) ? steps : [] };
-  const total = lists.archive.length + lists.project.length + lists.history.length;
+  const lists: Record<AptSection, AptRow[]> = { archive: sortApt(a?.archive ?? [], aSort), generated: sortApt(a?.generated ?? [], aSort), project: sortApt(a?.project ?? [], aSort), history: steps.some((r) => !r.inUse) ? steps : [] };
+  const total = lists.archive.length + lists.generated.length + lists.project.length + lists.history.length;
   const emptyA: Record<AptSection, string> = {
     archive: "No interior from the archive was placed in this apartment yet: Fill places one.",
+    generated: "No layout of the Layout Generator for this apartment yet.",
     project: "No edit of yours and no proposal of an agent for this apartment yet.",
     history: "No history yet.",
   };
@@ -184,11 +185,12 @@ export function OptionsPanel(p: OptionsPanelProps) {
         {a?.fillNote && <span>{a.fillNote}</span>}
         {p.note && <span className="sn-optnote" role="status">{p.note}</span>}
       </div>
-      {p.density === "rows" && Math.max(lists.archive.length, lists.project.length) > 1 && <SortRow value={aSort} of={APT_MEASURES.map((m) => ({ key: m.key, label: m.short, title: m.title }))} onSort={(k) => setASort(k as AptSort)} />}
+      {p.density === "rows" && Math.max(lists.archive.length, lists.generated.length, lists.project.length) > 1 && <SortRow value={aSort} of={APT_MEASURES.map((m) => ({ key: m.key, label: m.short, title: m.title }))} onSort={(k) => setASort(k as AptSort)} />}
       {APT_SECTIONS.map((s) => {
         const list = lists[s.id];
         const n = list.length;
-        if (s.id === "history" && !n) return null;
+        // Generated has its heading only while a layout of the Layout Generator is listed, History only with a step back
+        if ((s.id === "history" || s.id === "generated") && !n) return null;
         return (
           <Section key={s.id} fold title={s.name} tag={n ? String(n) : undefined} summary={n ? String(n) : "none"} open={openOf(`a:${s.id}`, n)} onOpen={setOpen(`a:${s.id}`)}>
             {!n ? (

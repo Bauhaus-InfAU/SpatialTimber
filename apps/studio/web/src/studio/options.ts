@@ -2,8 +2,9 @@
 // second panel on the right (ui/OptionsPanel.tsx), left of the Performance. Nothing selected: the floor plans, in three
 // sections of one scroll (Generated, the ranked list of the last Generate; This project, the plans the architect edited
 // or an agent proposed; History, the plans used before, newest first). An apartment selected: its interiors (Archive,
-// the interiors taken for its shape or a similar one and their mirrors; This project, the architect's edits and the
-// agents' proposals; History, where every fill, edit and change is a step and every step an option). Pointing at one
+// the interiors taken for its shape or a similar one and their mirrors; Generated, the layouts of the Layout Generator,
+// a heading shown only while there is one; This project, the architect's edits and the agents' proposals; History,
+// where every fill, edit and change is a step and every step an option). Pointing at one
 // previews it on the canvas, a click picks it, and only Apply at the panel's foot makes it the design.
 // No React here: what Options is about (`subjectOf`), the rows of each section (`generatedRows`, `treeFloorRows`,
 // `aptRows`, `aptHistory`), their measures and their order (`floorMeasures`, `sortFloor`, `aptMeasures`, `sortApt`),
@@ -18,7 +19,7 @@ import type { Tree, TreeNode } from "./tree";
 
 export type Subject = { kind: "floor" } | { kind: "apartment"; apartment: string };
 export type FloorSection = "generated" | "project" | "history";
-export type AptSection = "archive" | "project" | "history";
+export type AptSection = "archive" | "generated" | "project" | "history";
 /** The sections of each list, in their order in the one scroll. */
 export const FLOOR_SECTIONS: readonly { id: FloorSection; name: string }[] = [
   { id: "generated", name: "Generated" },
@@ -27,6 +28,7 @@ export const FLOOR_SECTIONS: readonly { id: FloorSection; name: string }[] = [
 ];
 export const APT_SECTIONS: readonly { id: AptSection; name: string }[] = [
   { id: "archive", name: "Archive" },
+  { id: "generated", name: "Generated" },
   { id: "project", name: "This project" },
   { id: "history", name: "History" },
 ];
@@ -39,10 +41,10 @@ export function subjectOf(selection: readonly SelectionItem[], interiorsShown: b
 }
 
 /** The count on the panel's folded strip: the floor plans generated (else those used before), or the apartment's
- *  interiors of the archive and of this project (each once). */
-export function optionCount(s: Subject, floor: { generated: readonly unknown[]; history: readonly unknown[] }, apt: { archive: readonly { id: string }[]; project: readonly { id: string }[] } | null): number {
+ *  interiors of the archive, of the Layout Generator and of this project (each once). */
+export function optionCount(s: Subject, floor: { generated: readonly unknown[]; history: readonly unknown[] }, apt: { archive: readonly { id: string }[]; generated?: readonly { id: string }[]; project: readonly { id: string }[] } | null): number {
   if (s.kind === "floor") return floor.generated.length || floor.history.length;
-  return apt ? new Set([...apt.archive, ...apt.project].map((r) => r.id)).size : 0;
+  return apt ? new Set([...apt.archive, ...(apt.generated ?? []), ...apt.project].map((r) => r.id)).size : 0;
 }
 
 // ── floor plans ──
@@ -187,6 +189,8 @@ const drawable = (d: AptDesigns | undefined, r: DesignRow): boolean => r.fits !=
 
 /** Whether a design came from the archive (or was reused from another subdivision by a fill): an archive job's plan. */
 export const fromArchive = (r: DesignRow): boolean => r.kind === "archive" || r.source?.kind === "archive" || r.source?.kind === "stretched";
+/** Whether a design is a layout of the Layout Generator (a fill placed or offered it): it has its own section. */
+export const fromGenerator = (r: DesignRow): boolean => r.source?.kind === "generated";
 
 function aptRow(d: AptDesigns | undefined, r: DesignRow): AptRow {
   const src = r.source;
@@ -245,10 +249,12 @@ export function sortApt(rows: readonly AptRow[], by: AptSort, keep = false): Apt
 }
 
 /** Archive: the interiors the fills took for this apartment's shape or a similar one (from the archive or reused from
- *  another subdivision), mirrors included; This project: the architect's edits and the agents' proposals for it. In use first,
- *  then by furnishability. */
-export function aptRows(d: AptDesigns | undefined, tab: "archive" | "project"): AptRow[] {
-  const rows = (d?.designs ?? []).filter((r) => (tab === "archive" ? fromArchive(r) : !fromArchive(r))).map((r) => aptRow(d, r));
+ *  another subdivision), mirrors included; Generated: the layouts of the Layout Generator the fills placed or offered;
+ *  This project: the architect's edits and the agents' proposals for it. Every design is in one of the three. In use
+ *  first, then by furnishability. */
+export function aptRows(d: AptDesigns | undefined, tab: "archive" | "generated" | "project"): AptRow[] {
+  const of = (r: DesignRow): "archive" | "generated" | "project" => (fromGenerator(r) ? "generated" : fromArchive(r) ? "archive" : "project");
+  const rows = (d?.designs ?? []).filter((r) => of(r) === tab).map((r) => aptRow(d, r));
   return rows.sort((a, b) => Number(b.inUse) - Number(a.inUse) || (b.score ?? -1) - (a.score ?? -1));
 }
 

@@ -1245,7 +1245,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     setOptNote(`The pick of ${optPicked.label} was let go.`);
     letGoOption();
   };
-  // an apartment selected: its interiors (Archive, This project, History); the canvas previews one as its own list would
+  // an apartment selected: its interiors (Archive, Generated, This project, History); the canvas previews one as its own list would
   const aptSel = subject.kind === "apartment" ? subject.apartment : null;
   const aptOpts = useMemo(() => {
     if (!aptSel || !opened?.subdivision) return null;
@@ -1255,6 +1255,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     const complying = steps.ctl.data.fill.apartments?.find((x) => x.apartment === a)?.complying;
     return {
       archive: aptRows(d, "archive"),
+      generated: aptRows(d, "generated"),
       project: aptRows(d, "project"),
       history: aptHistory(tr.tree, d, a, lineageOf(opened.subdivisions, opened.current)),
       line: info ? `${info.typeName} · ${info.area.toFixed(1)} m²` : "",
@@ -1271,7 +1272,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // of the floor plan. Asked only while the panel is open
   const optOpen = optVisible && panels.options && !optOff;
   const archIds = useMemo(
-    () => (!optOpen ? [] : aptOpts ? [...aptOpts.archive, ...aptOpts.project, ...aptOpts.history].map((r) => r.id) : subject.kind === "floor" ? (Object.values(inUseMap) as string[]) : []),
+    () => (!optOpen ? [] : aptOpts ? [...aptOpts.archive, ...aptOpts.generated, ...aptOpts.project, ...aptOpts.history].map((r) => r.id) : subject.kind === "floor" ? (Object.values(inUseMap) as string[]) : []),
     [optOpen, aptOpts, subject.kind, inUseMap],
   );
   const arch = useArchiveStatus(opened?.folder, archIds);

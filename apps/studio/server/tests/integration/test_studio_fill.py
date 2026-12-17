@@ -276,7 +276,10 @@ def test_unlocked_scope_and_locked_designs(env, monkeypatch):
     assert units["F1-02"]["fixed"] == r["design"] and [c["id"] for c in units["F1-02"]["candidates"]] == [r["design"]]
     assert units["F1-01"]["fixed"] is None and units["F1-01"]["candidates"]
     use = F.designs_in_use(p, "S1")
-    assert use["F1-02"] == r["design"] and use["F1-01"] == f"{log['job']}/F1-01/A" and use["F2-01"] == f"{log['job']}/F2-01/A"
+    # 2026-12-17: the run chose the interiors the apartments already list, so their designs stay and no job is made
+    assert use["F1-02"] == r["design"] and use["F1-01"] == "J1/F1-01/A" and use["F2-01"] == "J1/F2-01/A"
+    assert log["job"] is None and log["reused"] == 2
+    assert {a["apartment"]: a["reused"] for a in log["apartments"] if a["reused"]} == {"F1-01": "J1/F1-01/A", "F2-01": "J1/F2-01/A"}
     # facts from the first run were read again from the store, nothing measured twice
     assert FX.store_rows(env["store"]) == 8 and not list((p / "scratch" / "facts").glob("*.json"))
     assert log["facts"]["miss"] == 0 and log["facts"]["store"] > 0 and log["facts"]["measured_full"] == 0
@@ -303,6 +306,11 @@ def test_a_fill_puts_its_run_in_use_at_once_with_its_node(env, monkeypatch):
         return out
     monkeypatch.setattr(DS.Q, "dump", dump)
     before = F.designs_in_use(p, "S1")
+    # the second run has to give other designs: under changed project files a fill writes its own plans A again (since
+    # 2026-12-17 it otherwise takes the designs the apartments list, `fill.reuse_of`, and nothing would go in use)
+    from stc_studio import brief as BR
+    changed = BR.brief_dir(p) / sorted(BR.snapshot(p))[0]
+    changed.write_bytes(changed.read_bytes() + b"\n")
     ok("fill_start", {"folder": str(p), "subdivision": "S1", "scope": "unlocked"})
     assert wait_fill(p)["state"] == "done"
     after = F.designs_in_use(p, "S1")

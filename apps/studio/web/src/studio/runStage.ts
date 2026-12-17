@@ -202,11 +202,10 @@ export function readyWords(r: ArchiveReady | null): string | null {
 const MODEL = /loading the structural model/;
 const WALLS_LIVE = /^(pieces out|walls out|walls taken out)/;
 const READING_OWN = /reading which archive interiors comply/;
-const MEASURED = /^(\d+) of (\d+) interiors measured$/;
 
 /** Apartments' stage from the fill's state: the readiness, the check of each apartment's interiors (the waiting ones
  *  hatched, the judged one glowing, the counts), the model loading (stand-in), the build and the improve (the engine's
- *  live lines; the search's words when it sends them), the chosen interiors measured. `live`: the words of the run
+ *  live lines; the search's words when it sends them), the apartment layouts placed and measured (the server's words). `live`: the words of the run
  *  played on the plan (studio/live.ts), `shafts` the building's shaft count beside the build when the run sends it. */
 export function apartmentsStage(s: FillProgress, ready: ArchiveReady | null, live: string | null): Stage | null {
   if (s.state !== "collecting" && s.state !== "choosing" && s.state !== "placing") return null;
@@ -224,8 +223,8 @@ export function apartmentsStage(s: FillProgress, ready: ArchiveReady | null, liv
     const shafts = typeof s.search?.shafts === "number" ? ` · ${plural(s.search.shafts, "shaft")} in the building` : "";
     return { id: /second pass/.test(live ?? msg) ? "apt-improve" : "apt-build", words: `${live ?? msg ?? "the engine chooses the interiors"}${shafts}`, fraction: frac };
   }
-  const m = MEASURED.exec(msg);
-  return { id: "apt-place", words: m ? `measured ${m[1]} of ${m[2]}` : msg || "placing the chosen interiors", fraction: frac };
+  // the server's own words: "placing 41 apartment layouts into 18 apartment outlines", then "5 of 41 apartment layouts measured"
+  return { id: "apt-place", words: msg || "placing the apartment layouts", fraction: frac };
 }
 
 /** What the plan shows of each apartment while Apartments checks the archive: hatched and waiting (in scope, not judged

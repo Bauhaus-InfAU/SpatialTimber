@@ -10,10 +10,20 @@ measuring of the plans, the accept and the designs route are the real ones.
    C of the run's job, each measured in full and listed by the designs route with its drawing, their walls distinct,
    A alone in use; an apartment with one complying candidate has A alone; the progress counts plans while they are
    measured and apartments when the run is done; the log names each apartment's options.
-2. `test_later_fills_do_not_offer_the_same_interiors_again`: a run with scope `empty` right after leaves the filled
-   apartments out; two more runs with scope `unlocked` (the project's own designs among their candidates) each give
-   the apartment its new plan A and no B or C: it keeps three interiors with distinct walls to choose from.
+2. `test_later_fills_write_no_second_row_for_the_same_interior`: a run with scope `empty` right after leaves the
+   filled apartments out; two more runs with scope `unlocked` (the project's own designs among their candidates)
+   choose interiors the apartments already list: no plan and no job is written, the designs in use stay, the log
+   names each reused design, and every apartment keeps its three rows.
 3. `test_more_of`: which candidates are offered beside the chosen one (the rule, without a project).
+4. `test_a_listed_design_not_in_use_is_put_in_use`: with an option put in use by hand, the next fill that chooses the
+   interior of plan A puts that plan A in use again and writes no row.
+5. `test_a_reused_design_is_topped_up_to_three`: an apartment that lists one interior keeps it and gets plans B and C
+   of the run's job, a job without a plan A for it.
+6. `test_changed_project_files_give_a_new_row`: after a change of the brief files the listed designs were measured
+   under other files: the fill writes its plan A as before.
+7. `test_reuse_of`: the rule and its fall-backs (locked rooms, not from a fill, a job outside the lineage, other
+   walls, other files).
+8. `test_placing_words`: the words of the placing and of its progress.
 """
 from __future__ import annotations
 
@@ -123,7 +133,14 @@ def test_a_fill_offers_three_interiors_and_uses_one(env, monkeypatch):
     # while it measures, the progress counts plans, and says so truly
     placing = [x for x in seen if x["state"] == "placing" and "measured" in (x["message"] or "")]
     assert [x["done"] for x in placing] == list(range(1, 8)) and all(x["total"] == 7 for x in placing)
-    assert placing[-1]["message"] == "7 of 7 interiors measured"
+    assert placing[-1]["message"] == "7 of 7 apartment layouts measured"
+    # before the first plan is measured it says what is placed: the plans (A, B and C) and the apartments they are for
+    first = [x for x in seen if x["state"] == "placing" and (x["message"] or "").startswith("placing ")]
+    assert first[0]["message"] == "placing the apartment layouts" and first[0]["total"] == 0
+    assert first[-1] == {"state": "placing", "done": 0, "total": 7, "message": "placing 7 apartment layouts into 3 apartment outlines"}
+    assert seen.index(first[-1]) < seen.index(placing[0])
+    assert all(a["reused"] is None for a in log["apartments"]) and log["reused"] == 0
+    assert "reused" in J.load_job(p, "J1")["fill"] and J.load_job(p, "J1")["fill"]["reused"] == {}
     # A alone is in use; the job's record names the pick and the options
     assert F.designs_in_use(p, "S1") == {apt: f"J1/{apt}/A" for apt in COMPLY}
     job = J.load_job(p, "J1")
@@ -175,7 +192,12 @@ def test_a_fill_offers_three_interiors_and_uses_one(env, monkeypatch):
 
 # ------------------------------------------------------------------------------------------------------- 2 ---
 
-def test_later_fills_do_not_offer_the_same_interiors_again(env):
+def _nodes(p) -> list:
+    from stc_studio import variants as VA
+    return json.loads((p / VA.FILE).read_text(encoding="utf-8"))["interiors"]["S1"]["nodes"]
+
+
+def test_later_fills_write_no_second_row_for_the_same_interior(env, monkeypatch):
     p = env["p"]
     _fill(p, "empty")
     first = {apt: {_walls(p, r["id"]) for r in _listed(p, apt)} for apt in MANY}
@@ -184,24 +206,46 @@ def test_later_fills_do_not_offer_the_same_interiors_again(env):
     ins, outs = F.scope_of(p, "S1", "empty")
     assert not set(ins) & set(COMPLY) and outs == {apt: f"J1/{apt}/A" for apt in COMPLY}
     s, log = _fill(p, "empty")
-    assert log["run"] == "F2" and log["filled"] == 0 and log["job"] is None and log["options"] == 0
+    assert log["run"] == "F2" and log["filled"] == 0 and log["job"] is None and log["options"] == 0 and log["reused"] == 0
     assert J.job_ids(p) == ["J1"]
     assert {apt: len(_listed(p, apt)) for apt in MANY} == {apt: 3 for apt in MANY}
-    # scope unlocked, twice: each run has the project's designs among its candidates and gives a new plan A only
-    for run, jid in (("F3", "J2"), ("F4", "J3")):
+    # scope unlocked, twice: each run has the project's designs among its candidates, chooses an interior the apartment
+    # lists and takes the listed design: no plan, no job, no new row, the designs in use as they were
+    rows0 = {apt: [r["id"] for r in _listed(p, apt)] for apt in COMPLY}
+    nodes0 = len(_nodes(p))
+    seen = []
+    real = F._set
+
+    def rec(p_, sid, r, **kw):
+        real(p_, sid, r, **kw)
+        seen.append({k: r.get(k) for k in ("state", "done", "total", "message")})
+    monkeypatch.setattr(F, "_set", rec)
+    for run in ("F3", "F4"):
         s, log = _fill(p, "unlocked")
-        assert log["run"] == run and log["job"] == jid and log["filled"] == 3
+        n = len(PJ.apartments(p, "S1"))
+        assert log["run"] == run and log["job"] is None and log["filled"] == 3 and log["options"] == 0 and log["reused"] == 3
+        assert s["done"] == 3 and s["message"].startswith(f"3 of {n} apartments filled")
+        assert J.job_ids(p) == ["J1"], "a run that writes no plan makes no job"
         by = {a["apartment"]: a for a in log["apartments"]}
-        assert J.plan_letters(p, jid) == {apt: ["A"] for apt in COMPLY}, "no option is offered a second time"
-        assert log["options"] == 3 and J.load_job(p, jid)["fill"]["options"] == {}
+        for apt in COMPLY:
+            row = by[apt]
+            assert row["reused"] == f"J1/{apt}/A" and row["options"] == [] and row["reason"] is None
+            # the log stays true: the candidate the engine chose, its fit, and the design that holds its interior
+            cand = next(c for c in row["candidates"] if c["id"] == row["chosen"])
+            assert row["chosen_fit"] == cand["fit"]
+            assert row["chosen"] == f"J1/{apt}/A:id", "the project's own design was the candidate chosen"
+            assert [r["id"] for r in _listed(p, apt)] == rows0[apt], "no row more"
+            assert sum(1 for r in _listed(p, apt) if r["accepted"]) == 1
         for apt in MANY:
-            assert [o["letter"] for o in by[apt]["options"]] == ["A"]
-            assert any(c["id"].startswith("J1/") for c in by[apt]["candidates"]), "the project's designs are candidates"
-            rows = _listed(p, apt)
-            assert sum(1 for r in rows if r["accepted"]) == 1 and rows[0]["id"] == f"{jid}/{apt}/A" and rows[0]["accepted"]
-            assert len(rows) == 3 + int(jid[1:]) - 1, "one more row per run (its plan A), as before"
-            assert {_walls(p, r["id"]) for r in rows} == first[apt], "the same three interiors to choose from"
-        assert F.designs_in_use(p, "S1") == {apt: f"{jid}/{apt}/A" for apt in COMPLY}
+            assert {_walls(p, r["id"]) for r in _listed(p, apt)} == first[apt], "the same three interiors to choose from"
+        assert F.designs_in_use(p, "S1") == {apt: f"J1/{apt}/A" for apt in COMPLY}
+        assert {a: by[a]["reused"] for a in COMPLY} == F.designs_in_use(p, "S1"), "the designs in use are the log's"
+        assert by[FAILS]["reused"] is None and by[FAILS]["chosen"] is None
+        assert all(F.from_fill(p, pid) for pid in F.designs_in_use(p, "S1").values())
+        assert not F.scope_of(p, "S1", "unlocked")[1], "nothing got locked"
+    assert len(_nodes(p)) == nodes0, "the designs in use did not change: no step in the history"
+    assert "no new apartment layout to place: 3 apartment outlines take a layout already listed" in [x["message"] for x in seen]
+    assert ok("fill_read", {"folder": str(p), "subdivision": "S1"})["run"] == "F4", "the newest run is the one shown"
 
 
 # ------------------------------------------------------------------------------------------------------- 3 ---
@@ -229,3 +273,145 @@ def test_more_of(monkeypatch):
     assert ids(F.more_of(five, "a", {8, 9})) == ["b", "c"], "a listed design that is no candidate today does not count"
     assert ids(F.more_of(gen, "a", {2})) == ["c"], "nor does a listed one that breaks rules"
     assert ids(F.more_of(five, "a", set(), n=1)) == []
+
+
+# ------------------------------------------------------------------------------------------------------- 4 ---
+
+def test_a_listed_design_not_in_use_is_put_in_use(env):
+    p = env["p"]
+    _fill(p, "empty")
+    ok("accept", {"folder": str(p), "proposals": ["J1/F1-02/B"], "subdivision": "S1"})
+    assert F.designs_in_use(p, "S1")["F1-02"] == "J1/F1-02/B"
+    rows0 = [r["id"] for r in _listed(p, "F1-02")]
+    s, log = _fill(p, "unlocked")
+    by = {a["apartment"]: a for a in log["apartments"]}
+    # the engine chose the interior of plan A (the project's design as a candidate): that plan is in use again
+    assert by["F1-02"]["chosen"] == "J1/F1-02/A:id" and by["F1-02"]["reused"] == "J1/F1-02/A"
+    assert log["job"] is None and J.job_ids(p) == ["J1"] and log["filled"] == 3 and log["reused"] == 3
+    assert F.designs_in_use(p, "S1") == {apt: f"J1/{apt}/A" for apt in COMPLY}
+    assert [r["id"] for r in _listed(p, "F1-02")] == rows0
+    assert [r["accepted"] for r in _listed(p, "F1-02")] == [True, False, False]
+    # the step in the history is the fill's, with the design it took
+    node = _nodes(p)[-1]
+    assert node["by"]["kind"] == "fill" and node["by"]["ref"] == "F2" and node["words"] == "the fill (F2)"
+    assert node["designs"]["F1-02"] == "J1/F1-02/A"
+    st = ok("designs", {"folder": str(p), "subdivision": "S1"})["apartments"]["F1-02"]
+    assert st["accepted"]["proposal"] == "J1/F1-02/A" and st["lock"]["locked"] is False
+    assert [h["proposal"] for h in st["history"]] == ["J1/F1-02/A", "J1/F1-02/B"]
+
+
+# ------------------------------------------------------------------------------------------------------- 5 ---
+
+def test_a_reused_design_is_topped_up_to_three(env):
+    p = env["p"]
+    _fill(p, "empty")
+    # F1-02 as a project filled before a fill offered options: its plan A alone
+    base = J.job_dir(p, "J1") / "result" / "plans" / "F1-02"
+    for f in list(base.glob("[BC].*")):
+        f.unlink()
+    assert [r["id"] for r in _listed(p, "F1-02")] == ["J1/F1-02/A"]
+    s, log = _fill(p, "unlocked")
+    by = {a["apartment"]: a for a in log["apartments"]}
+    assert log["job"] == "J2" and log["filled"] == 3 and log["reused"] == 3 and log["options"] == 2
+    assert J.plan_letters(p, "J2") == {"F1-02": ["B", "C"]}, "the further options alone, no plan A"
+    job = J.load_job(p, "J2")
+    assert job["fill"]["picks"] == {} and job["fill"]["reused"] == {apt: f"J1/{apt}/A" for apt in COMPLY}
+    assert sorted(job["fill"]["options"]) == ["F1-02"] and [a["id"] for a in job["apartments"]] == ["F1-02"]
+    assert job["summary"] == ("The fill F2 wrote no new plan for an interior it chose: 3 apartments took a design already listed for them, "
+                              "the same interior as the one chosen, and got no new plan. Up to 2 more of their complying interiors are "
+                              "offered as options.")
+    assert J.job_state(p, "J2") == "done"
+    row = by["F1-02"]
+    assert row["reused"] == "J1/F1-02/A" and [o["letter"] for o in row["options"]] == ["B", "C"]
+    rows = _listed(p, "F1-02")
+    assert [r["id"] for r in rows] == ["J2/F1-02/B", "J2/F1-02/C", "J1/F1-02/A"]
+    assert [r["accepted"] for r in rows] == [False, False, True] and all(r["measured"] and not r["why"] for r in rows)
+    assert len({_walls(p, r["id"]) for r in rows}) == 3
+    for k in "BC":
+        lay = json.loads((J.job_dir(p, "J2") / "result" / "plans" / "F1-02" / f"{k}.layout.json").read_text(encoding="utf-8"))
+        assert "offered as an option by the fill F2" in lay["concept"]
+    assert F.designs_in_use(p, "S1") == {apt: f"J1/{apt}/A" for apt in COMPLY}
+    # an option of such a job is put in use like any other
+    ok("accept", {"folder": str(p), "proposals": ["J2/F1-02/B"], "subdivision": "S1"})
+    assert F.designs_in_use(p, "S1")["F1-02"] == "J2/F1-02/B" and F.from_fill(p, "J2/F1-02/B")
+    assert _nodes(p)[-1]["words"] == "picked from the fill (F2)"
+
+
+# ------------------------------------------------------------------------------------------------------- 6 ---
+
+def test_changed_project_files_give_a_new_row(env):
+    from stc_studio import brief as BR
+    p = env["p"]
+    _fill(p, "empty")
+    today = F.files_today(p)
+    assert F.measured_as_today(p, "J1", today)
+    name = sorted(BR.snapshot(p))[0]
+    f = BR.brief_dir(p) / name
+    f.write_bytes(f.read_bytes() + b"\n")
+    assert not F.measured_as_today(p, "J1", F.files_today(p)), "J1 was measured under the files of before"
+    s, log = _fill(p, "unlocked")
+    by = {a["apartment"]: a for a in log["apartments"]}
+    # as before this change: a plan A of the run's own job for every apartment, measured under today's files
+    assert log["job"] == "J2" and log["reused"] == 0 and all(by[a]["reused"] is None for a in COMPLY)
+    assert J.plan_letters(p, "J2") == {apt: ["A"] for apt in COMPLY}
+    assert F.designs_in_use(p, "S1") == {apt: f"J2/{apt}/A" for apt in COMPLY}
+    assert J.load_job(p, "J2")["fill"]["picks"] == {apt: by[apt]["chosen"] for apt in COMPLY}
+    # the next run under the same files takes J2's rows
+    s, log = _fill(p, "unlocked")
+    assert log["job"] is None and log["reused"] == 3
+    assert F.designs_in_use(p, "S1") == {apt: f"J2/{apt}/A" for apt in COMPLY}
+
+
+# ------------------------------------------------------------------------------------------------------- 7 ---
+
+def test_reuse_of(env):
+    p = env["p"]
+    _, log = _fill(p, "empty")
+    apt = "F1-02"
+    by = {a["apartment"]: a for a in log["apartments"]}
+    same = F.listed_designs(p, "S1", [apt])[apt]
+    assert sorted(x for v in same.values() for x in v) == [f"J1/{apt}/{k}" for k in "ABC"]
+    assert F.listed_walls(p, "S1", [apt])[apt] == set(same)
+    today = F.files_today(p)
+    plan = lambda k: json.loads(J.plan_path(p, f"J1/{apt}/{k}").read_text(encoding="utf-8"))   # noqa: E731
+    cand = {"id": by[apt]["chosen"], "plan": plan("A")}
+    a, b = f"J1/{apt}/A", f"J1/{apt}/B"
+    take = lambda **kw: F.reuse_of(p, "S1", apt, kw.get("cand", cand), kw.get("same", same), kw.get("in_use", a),   # noqa: E731
+                                   kw.get("rooms"), kw.get("today", today))
+    assert take() == a, "the design in use has the chosen walls: it stays"
+    assert take(in_use=b) == a and take(in_use=None) == a, "listed and not in use: it is taken"
+    assert take(cand={"id": "x", "plan": plan("B")}) == b
+    # two rows of one interior (written before this change): the one in use, else the newest
+    two = {k: (v + ["J7/F1-02/A"] if a in v else v) for k, v in same.items()}
+    assert take(same=two) == a
+    # fall-backs: a new plan A is written
+    assert take(rooms={"match": {apt: {"x": {}}}, "design": {apt: a}}) is None, "locked rooms"
+    assert take(rooms={"match": {"F2-01": {"x": {}}}}) == a, "another apartment's locked rooms do not count"
+    other = dict(today, design={k: v + "\n" for k, v in today["design"].items()})
+    assert take(today=other) is None, "measured under other project files"
+    assert take(today=dict(today, zones=(today["zones"] or "") + "x")) is None, "measured under another zone list"
+    wall = next(x for x in ({"id": "w", "plan": _wall_after(plan("A"), n)} for n in range(1, WALLS + 1))
+                if C.walls_key(x["plan"]) not in same)
+    assert take(cand=wall) is None, "walls the apartment does not list"
+    assert take(cand={"id": "x", "plan": None}) is None, "walls that cannot be read"
+    rec = J.load_job(p, "J1")
+    fill = rec.pop("fill")
+    J.save_job(p, rec)
+    assert take(in_use=b) is None, "not a fill's design: in use it would lock the apartment"
+    assert take() == a, "but the design in use stays, whoever made it"
+    J.save_job(p, dict(rec, fill=fill, subdivision="S9"))
+    assert take() is None and take(in_use=None) is None, "a job outside the lineage cannot be accepted"
+
+
+# ------------------------------------------------------------------------------------------------------- 8 ---
+
+def test_placing_words():
+    assert F.placing_words(41, 18) == "placing 41 apartment layouts into 18 apartment outlines"
+    assert F.placing_words(1, 1) == "placing 1 apartment layout into 1 apartment outline"
+    assert F.placing_words(5, 3, 15) == "placing 5 apartment layouts into 3 apartment outlines; 15 take a layout already listed"
+    assert F.placing_words(2, 1, 1) == "placing 2 apartment layouts into 1 apartment outline; 1 takes a layout already listed"
+    assert F.placing_words(0, 0, 18) == "no new apartment layout to place: 18 apartment outlines take a layout already listed"
+    assert F.placing_words(0, 0, 1) == "no new apartment layout to place: 1 apartment outline takes a layout already listed"
+    assert F.placing_words(0, 0, 0) == "no apartment layout to place"
+    assert F.measured_words(5, 41) == "5 of 41 apartment layouts measured"
+    assert F.measured_words(1, 1) == "1 of 1 apartment layout measured"
