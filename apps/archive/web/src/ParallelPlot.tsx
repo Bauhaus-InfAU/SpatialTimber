@@ -1,31 +1,38 @@
 // The archive's axes on the shared parallel coordinate plot (ui ParallelPlot), the visitor
 // choosing them on the plot itself, with drag to reorder.
-import { ParallelPlot as Plot, TYPE_COLOUR, inRanges, rampColour } from "@spatialtimber/ui";
-import type { PlotAxis, PlotRanges, RangeSpec } from "@spatialtimber/ui";
+import { ParallelPlot as Plot, TYPE_COLOUR, aptType, inRanges, num, pct, rampColour, textsIn, useLang, useTexts } from "@spatialtimber/ui";
+import type { Lang, PlotAxis, PlotRanges, RangeSpec } from "@spatialtimber/ui";
+import { useMemo } from "react";
+import { T, count } from "./texts";
 import type { Row } from "./api";
 import { TYPES } from "./api";
 
 export type Ranges = PlotRanges;
 export type Measure = "furn" | "eff" | "day" | "win" | "walk" | "kitchen" | "wet" | "shafts";
 
-const pct = (v: number) => `${Math.round(v * 100)} %`;
-/** Every axis the plot can show. Counts where fewer is better run downwards (lo above hi), so up is always better. */
-export const AXES: PlotAxis[] = [
-  { id: "type", label: "Type", unit: "apartment", categories: [...TYPES].reverse().map((t) => ({ id: t, colour: TYPE_COLOUR[t] })) },
-  { id: "area", label: "Area", unit: "m²", lo: 25, hi: 150, fmt: (v) => `${Math.round(v)}` },
-  { id: "rooms", label: "Rooms", unit: "count", lo: 3, hi: 9, fmt: (v) => `${Math.round(v)}` },
-  { id: "furn", label: "Furniture", unit: "score", lo: 90, hi: 100, fmt: (v) => `${+v.toFixed(1)}` },
-  { id: "eff", label: "Efficiency", unit: "rooms, not hall", lo: 0.7, hi: 1, fmt: pct },
-  { id: "win", label: "Windows", unit: "per 10 m²", lo: 0, hi: 1.2, fmt: (v) => `${+v.toFixed(2)}` },
-  { id: "day", label: "Daylight", unit: "daylit floor", lo: 0.3, hi: 1, fmt: pct },
-  { id: "walk", label: "Walk-through", unit: "rooms, fewer up", lo: 7, hi: 0, fmt: (v) => `${Math.round(v)}` },
-  { id: "kitchen", label: "Kitchen", unit: "open or separate", categories: [{ id: "open", colour: rampColour(0.85) }, { id: "separate", colour: rampColour(0.25) }] },
-  { id: "wet", label: "Wet on facade", unit: "share", lo: 0, hi: 1, fmt: pct },
-  { id: "shafts", label: "Shafts", unit: "fewer up", lo: 4, hi: 1, fmt: (v) => `${Math.round(v)}` },
-];
+/** Every axis the plot can show, in language `l`. Counts where fewer is better run downwards (lo above hi), so up is
+ *  always better. */
+export function axesIn(l: Lang): PlotAxis[] {
+  const t = textsIn(T, l), n = (v: number, d = 0) => num(v, d, l), p = (v: number) => pct(v, 0, l);
+  return [
+    { id: "type", label: t.axType, unit: t.axTypeU, categories: [...TYPES].reverse().map((ty) => ({ id: ty, label: aptType(ty, l), colour: TYPE_COLOUR[ty] })) },
+    { id: "area", label: t.axArea, unit: "m²", lo: 25, hi: 150, fmt: (v) => n(Math.round(v)) },
+    { id: "rooms", label: t.axRooms, unit: t.axRoomsU, lo: 3, hi: 9, fmt: (v) => n(Math.round(v)) },
+    { id: "furn", label: t.axFurn, unit: t.axFurnU, lo: 90, hi: 100, fmt: (v) => n(v, Number.isInteger(+v.toFixed(1)) ? 0 : 1) },
+    { id: "eff", label: t.axEff, unit: t.axEffU, lo: 0.7, hi: 1, fmt: p },
+    { id: "win", label: t.axWin, unit: t.axWinU, lo: 0, hi: 1.2, fmt: (v) => n(v, (String(+v.toFixed(2)).split(".")[1] ?? "").length) },
+    { id: "day", label: t.axDay, unit: t.axDayU, lo: 0.3, hi: 1, fmt: p },
+    { id: "walk", label: t.axWalk, unit: t.axWalkU, lo: 7, hi: 0, fmt: (v) => n(Math.round(v)) },
+    { id: "kitchen", label: t.axKitchen, unit: t.axKitchenU, categories: [{ id: "open", label: t.kOpen, colour: rampColour(0.85) }, { id: "separate", label: t.kSeparate, colour: rampColour(0.25) }] },
+    { id: "wet", label: t.axWet, unit: t.axWetU, lo: 0, hi: 1, fmt: p },
+    { id: "shafts", label: t.axShafts, unit: t.axShaftsU, lo: 4, hi: 1, fmt: (v) => n(Math.round(v)) },
+  ];
+}
+export const AXES = axesIn("en");
 /** The axes the plot opens with. */
 export const DEFAULT_AXES = ["type", "area", "rooms", "furn", "eff", "win", "day"];
-const BY = new Map(AXES.map((a) => [a.id, a]));
+const byIn = (l: Lang) => new Map(axesIn(l).map((a) => [a.id, a]));
+const BY = byIn("en");
 
 export const value = (r: Row, id: string): number | string | null => (id === "type" ? r.type : ((r[id as keyof Row] as number | string | null) ?? null));
 /** In every range set; a range on an axis that is not on the plot does not count. */
@@ -53,29 +60,31 @@ export function ParallelPlot({ rows, ranges, onRanges, picked, onPick, measure, 
   rows: Row[]; ranges: Ranges; onRanges: (r: Ranges) => void; picked: Row | null; onPick: (r: Row) => void; measure: Measure | null;
   axes: string[]; onAxes: (ids: string[]) => void; height?: number;
 }) {
-  const shown = axes.map((id) => BY.get(id)!).filter(Boolean);
-  return <Plot rows={rows} axes={shown} spare={AXES.filter((a) => !axes.includes(a.id))} onAxes={onAxes} value={value} ranges={ranges} onRanges={onRanges}
+  const lang = useLang(), t = useTexts(T);
+  const all = useMemo(() => axesIn(lang), [lang]), by = useMemo(() => new Map(all.map((a) => [a.id, a])), [all]);
+  const shown = axes.map((id) => by.get(id)!).filter(Boolean);
+  return <Plot rows={rows} axes={shown} spare={all.filter((a) => !axes.includes(a.id))} onAxes={onAxes} value={value} ranges={ranges} onRanges={onRanges}
     colour={measure ? LINE[measure] : CLAY} picked={picked} onPick={onPick} height={height} accent={measure ?? undefined}
-    label={`Parallel coordinates of ${rows.length.toLocaleString("en")} interiors`} />;
+    label={t.plotLabel(count(rows.length, lang))} />;
 }
 
 /** A measure card's range (ui RangeBar, the template of 6596e05): its ramp spans the plot axis, the histogram is the
  *  interiors of the picked one's type, the triangle the picked one. The range is the plot's own range on that axis, so
  *  the plot and the grid of plans step back together; picking a range on a measure not on the plot adds its axis. */
-export function measureRange(id: string, row: Row, rows: Row[], ranges: Ranges, onRanges: (r: Ranges) => void, axes: string[], onAxes: (ids: string[]) => void): RangeSpec | undefined {
-  const a = BY.get(id);
+export function measureRange(id: string, row: Row, rows: Row[], ranges: Ranges, onRanges: (r: Ranges) => void, axes: string[], onAxes: (ids: string[]) => void, l: Lang = "en"): RangeSpec | undefined {
+  const a = byIn(l).get(id), t = textsIn(T, l);
   if (!a || a.categories || a.lo === undefined || a.hi === undefined) return undefined;
   // the axis's own direction: fewer-is-better runs reversed (ui 328cceb), better at the clay end, as on the plot
   const d0 = a.lo, d1 = a.hi, top = Math.max(d0, d1);
-  const num = (r: Row) => { const v = value(r, id); return typeof v === "number" ? v : null; };
-  const same = rows.filter((r) => r.type === row.type).map(num).filter((v): v is number => v !== null);
+  const val = (r: Row) => { const v = value(r, id); return typeof v === "number" ? v : null; };
+  const same = rows.filter((r) => r.type === row.type).map(val).filter((v): v is number => v !== null);
   const g = ranges[id] as [number, number] | undefined;
   const whole = Number.isInteger(d0) && Number.isInteger(d1) && Math.abs(d1 - d0) <= 12;
   return {
     domain: [d0, d1],
     ticks: [d0, whole ? Math.round((d0 + d1) / 2) : (d0 + d1) / 2, d1].map((v) => ({ v, label: a.fmt!(v) })),
-    marker: num(row), markerLabel: "this interior",
-    series: [{ label: `all ${row.type}`, values: same }],
+    marker: val(row), markerLabel: t.thisInterior,
+    series: [{ label: t.allOfType(aptType(row.type, l)), values: same }],
     bins: whole ? Math.abs(d1 - d0) + 1 : 30,
     value: g ? [g[0], g[1] >= top ? Infinity : g[1]] : null,
     onChange: (r) => {

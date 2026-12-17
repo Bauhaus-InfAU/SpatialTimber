@@ -19,32 +19,40 @@ SYM_T = {"id": 0, "mx": 1, "my": 2, "mxy": 3}
 
 
 class OutlineError(ValueError):
-    pass
+    """An outline the server cannot take: its English words as ever, and beside them a code of server/text/*.json and
+    its raw params, so the page can say it in German (ui rule 32)."""
+
+    def __init__(self, text: str, code: str | None = None, **params):
+        super().__init__(text)
+        self.code, self.params = code, params
+
+    def body(self) -> dict:
+        return {"error": str(self), **({"code": self.code, "params": self.params} if self.code else {})}
 
 
 def _snap(v: float) -> int:
     c = round(v / G)
     if abs(c * G - v) > 0.02:
-        raise OutlineError(f"the point {v:.3f} m is not on the 0.625 m grid")
+        raise OutlineError(f"the point {v:.3f} m is not on the 0.625 m grid", "outline.grid", v=round(v, 3))
     return c
 
 
 def cells_of(points: list) -> tuple[int, int, list[tuple[int, int]], list[tuple[int, int]]]:
     """(W, H, cells, the points in cells moved to the origin) of a closed axis-parallel outline."""
     if not isinstance(points, list) or len(points) < 4:
-        raise OutlineError("an outline needs at least four corners")
+        raise OutlineError("an outline needs at least four corners", "outline.corners")
     P = [(_snap(float(x)), _snap(float(y))) for x, y in points]
     for k in range(len(P)):
         a, b = P[k], P[(k + 1) % len(P)]
         if a[0] != b[0] and a[1] != b[1]:
-            raise OutlineError("every side of the outline runs along the grid (no slanted sides)")
+            raise OutlineError("every side of the outline runs along the grid (no slanted sides)", "outline.slanted")
         if a == b:
-            raise OutlineError("two corners lie on one point")
+            raise OutlineError("two corners lie on one point", "outline.same_point")
     x0, y0 = min(p[0] for p in P), min(p[1] for p in P)
     P = [(x - x0, y - y0) for x, y in P]
     W, H = max(p[0] for p in P), max(p[1] for p in P)
     if W > 48 or H > 48:
-        raise OutlineError("the outline is larger than 30 m")
+        raise OutlineError("the outline is larger than 30 m", "outline.too_large")
     cells = []
     for j in range(H):
         for i in range(W):
@@ -64,10 +72,10 @@ def brief_of(o: dict) -> dict:
     {seg, t0, t1} (metres along that side), type}."""
     W, H, cells, P = cells_of(o.get("points"))
     if not cells:
-        raise OutlineError("the outline encloses no cell")
+        raise OutlineError("the outline encloses no cell", "outline.no_cell")
     kinds = o.get("kinds") or []
     if len(kinds) != len(P):
-        raise OutlineError("one wall kind per side of the outline")
+        raise OutlineError("one wall kind per side of the outline", "outline.kinds")
     S = set(cells)
     rows = ["".join("." if (i, H - 1 - r) in S else "#" for i in range(W)) for r in range(H)]
     edges, ent = [], []
@@ -87,19 +95,19 @@ def brief_of(o: dict) -> dict:
     for k in range(len(P)):
         kind = kinds[k]
         if kind not in KINDS:
-            raise OutlineError(f"wall kind {kind!r}: one of {', '.join(KINDS)}")
+            raise OutlineError(f"wall kind {kind!r}: one of {', '.join(KINDS)}", "outline.kind", kind=str(kind), kinds=list(KINDS))
         s, ln, lo, hi = side_of(P[k], P[(k + 1) % len(P)])
         edges.append({"kind": kind, "side": s, "line": ln, "from": lo, "to": hi})
     e = o.get("entrance")
     if not e:
-        raise OutlineError("mark where the entrance may be (the entrance zone)")
+        raise OutlineError("mark where the entrance may be (the entrance zone)", "outline.no_entrance")
     k = int(e["seg"])
     a, b = P[k % len(P)], P[(k + 1) % len(P)]
     L = (abs(b[0] - a[0]) + abs(b[1] - a[1])) * G
     t0, t1 = sorted((max(0.0, float(e["t0"])), min(L, float(e["t1"]))))
     c0, c1 = round(t0 / G), round(t1 / G)
     if c1 - c0 < 2:
-        raise OutlineError("the entrance zone is at least 1.25 m long")
+        raise OutlineError("the entrance zone is at least 1.25 m long", "outline.entrance_short")
     d = (1 if b[0] > a[0] else -1 if b[0] < a[0] else 0, 1 if b[1] > a[1] else -1 if b[1] < a[1] else 0)
     pa = (a[0] + d[0] * c0, a[1] + d[1] * c0)
     pb = (a[0] + d[0] * c1, a[1] + d[1] * c1)
@@ -107,7 +115,7 @@ def brief_of(o: dict) -> dict:
     ent.append({"side": s, "line": ln, "from": lo, "to": hi})
     typ = o.get("type")
     if typ not in TYPES:
-        raise OutlineError(f"apartment type: one of {', '.join(TYPES)}")
+        raise OutlineError(f"apartment type: one of {', '.join(TYPES)}", "outline.type", types=list(TYPES))
     return {"format": "floorplan-designer-brief@1", "id": "visitor", "project": "Apartment Archive", "message": "",
             "grid_m": G, "outline": {"rows": rows}, "edges": edges, "entrance_wall": ent, "apartment_type": typ}
 
@@ -116,7 +124,8 @@ def target(brief: dict) -> dict:
     from stc.floorplan import reuse as RU
     t = RU.target_of(brief)
     if t.get("shape") is None:
-        raise OutlineError("; ".join(t.get("fit") or ["the engine cannot read this outline"]))
+        why = "; ".join(t.get("fit") or ["the engine cannot read this outline"])
+        raise OutlineError(why, "outline.engine", why=why)   # stc's words: English until stc's own codes come
     return t
 
 
@@ -368,7 +377,7 @@ class Searches:
         j = min(live, key=lambda j: j["started"])
         el = time.time() - j["started"]
         est = j.get("estimate_s") or 0
-        return {"busy": True, "text": "Searching the archive for this outline",
+        return {"busy": True, "text": "Searching the archive for this outline", "text_de": "Das Archiv wird für diesen Umriss durchsucht",
                 "progress": round(min(0.95, el / est), 3) if est else None,
                 "since": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(j["started"]))}
 
@@ -450,7 +459,7 @@ class Searches:
         iid = str(o.get("drawing") or "")
         row = next((r for r in self.archive.rows if r["id"] == iid), None)
         if row is None:
-            raise OutlineError(f"no interior {iid!r} in the archive")
+            raise OutlineError(f"no interior {iid!r} in the archive", "outline.no_interior", id=str(iid))
         brief = brief_of(dict(o, type=row["type"]))
         t = target(brief)
         jid = "f" + hashlib.sha1(json.dumps([brief, iid], sort_keys=True).encode()).hexdigest()[:12]
@@ -484,10 +493,13 @@ class Searches:
                        "dx": pl["dx"], "dy": pl["dy"], "t": m["t"], **({"local": pl["local"]} if "local" in pl else {})}
                 break
         if got is None:
-            why = ("the stretch index is still loading" if self.stretched is not None and self.stretched.ix is None
-                   else f"its edited plan breaks a plan rule ({', '.join(failed[:3])})" if failed
-                   else "it cannot be stretched to this outline, nor one room edited to it, without breaking a plan rule")
-            return {"ok": False, "drawing": iid, "type": row["type"], "reason": why}
+            why, code, params = (("the stretch index is still loading", "fit.loading", {})
+                                 if self.stretched is not None and self.stretched.ix is None
+                                 else (f"its edited plan breaks a plan rule ({', '.join(failed[:3])})", "fit.rule", {"rules": failed[:3]})
+                                 if failed
+                                 else ("it cannot be stretched to this outline, nor one room edited to it, without breaking a plan rule",
+                                       "fit.none", {}))
+            return {"ok": False, "drawing": iid, "type": row["type"], "reason": why, "reason_code": code, "reason_params": params}
         job = {"id": jid, "state": "done", "started": time.time(), "ended": time.time(), "designs": 1, "results": [],
                "error": None, "estimate_s": 0, "counts": None, "placed": {got["rid"]: (brief, got.pop("raw"))}}
         with self.lock:

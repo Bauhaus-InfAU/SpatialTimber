@@ -2,23 +2,26 @@
 // the archive (howExample.json: its row, plan, measures and furniture as this app's server gives them), drawn with the
 // same parts as the app; the detail sits in ui's `more` slots under the seven sections.
 import { CannotDo, DaylightUnder, EfficiencyUnder, FactsTable, FurnitureLayer, HowFigure, HowFigureRow, HowList, HowSub, HowText, IoFigure, MEASURE_RAMP, MeasureOverlay, PlanDrawing, Walkthrough, WindowsUnder, measureFill, withClearRooms } from "@spatialtimber/ui";
-import type { HowItWorks } from "@spatialtimber/ui";
+import { num, roomName } from "@spatialtimber/ui";
+import type { HowItWorks, Lang } from "@spatialtimber/ui";
 import type { ReactNode } from "react";
 import type { Furniture, MeasureDetail, Plan, Row } from "./api";
 import { ARCHIVE_LINKS, ARCHIVE_PAPER } from "./links";
 import EX from "./howExample.json";
 
 const ex = EX as unknown as { row: Row; plan: Plan; detail: MeasureDetail; furniture: Furniture };
-const PLAN = withClearRooms(ex.plan as never, ex.furniture as never) as unknown as Plan;
+const PLAN_EN = withClearRooms(ex.plan as never, ex.furniture as never) as unknown as Plan;
+/** The example's rooms named in German by their type (ui `roomName`, the glossary). */
+const PLAN_DE = { ...PLAN_EN, rooms: PLAN_EN.rooms.map((r) => ({ ...r, name: roomName(r.type, "de") })) } as Plan;
 const R = MEASURE_RAMP;
 
 // ---------------------------------------------------------------- the example, drawn as the app draws it
 type Show = "outline" | "rooms" | "furniture" | "eff" | "day" | "win" | "walk" | "shafts" | "wet";
 const W = 13.125, H = 6.25, PAD = 0.6;
 
-/** The example interior (13.1 x 6.25 m, 3 rooms) in one of its states, `px` wide. */
-function Example({ show, px = 400, label, at }: { show: Show; px?: number; label: string; at?: { x: number; y: number; h: number } }) {
-  const vw = W + 2 * PAD, vh = H + 2 * PAD, k = vw / px;
+/** The example interior (13.1 x 6.25 m, 3 rooms) in one of its states, `px` wide; its labels in language `lang`. */
+export function Example({ show, px = 400, label, at, lang = "en" }: { show: Show; px?: number; label: string; at?: { x: number; y: number; h: number }; lang?: Lang }) {
+  const vw = W + 2 * PAD, vh = H + 2 * PAD, k = vw / px, PLAN = lang === "de" ? PLAN_DE : PLAN_EN;
   const m = show === "eff" || show === "day" || show === "win" || show === "walk" || show === "shafts" || show === "wet" ? show : null;
   const fill = m ? measureFill(PLAN as never, m, ex.row as never) : undefined;
   const under = show === "day" ? <DaylightUnder plan={PLAN as never} detail={ex.detail as never} k={k} />
@@ -26,9 +29,9 @@ function Example({ show, px = 400, label, at }: { show: Show; px?: number; label
     : show === "win" ? <WindowsUnder plan={PLAN as never} k={k} /> : undefined;
   return (
     <svg className={at ? undefined : "st-canvas"} role="img" aria-label={label} viewBox={`${-PAD} ${-H - PAD} ${vw} ${vh}`} x={at?.x} y={at?.y} width={px} height={at ? at.h : Math.round(vh / k)} style={at ? undefined : { display: "block", maxWidth: "100%", height: "auto", borderRadius: 8 }}>
-      {show === "outline" ? <Outline k={k} /> : (
+      {show === "outline" ? <Outline k={k} lang={lang} /> : (
         <PlanDrawing plan={PLAN as never} k={k} dims={false} fill={fill} under={under}
-          score={show === "furniture" ? (id) => { const r = PLAN.rooms.find((q) => q.id === id); return r?.score != null ? r.score.toFixed(0) : undefined; } : undefined}>
+          score={show === "furniture" ? (id) => { const r = PLAN.rooms.find((q) => q.id === id); return r?.score != null ? num(r.score, 0, lang) : undefined; } : undefined}>
           {show === "furniture" || m ? <FurnitureLayer furniture={ex.furniture as never} look={m ? "analysis" : undefined} /> : null}
           {m === "walk" || m === "shafts" || m === "wet" ? <MeasureOverlay plan={PLAN as never} detail={ex.detail as never} measure={m} k={k} /> : null}
         </PlanDrawing>
@@ -38,8 +41,14 @@ function Example({ show, px = 400, label, at }: { show: Show; px?: number; label
 }
 
 const KIND: Record<string, { dash?: string; w: number }> = { facade: { w: 0.3 }, party: { dash: "0.25 0.18", w: 0.18 }, core: { dash: "0.08 0.12", w: 0.18 } };
+/** The outline's labels, in both languages (the drawing of the brief). */
+const OUTLINE_WORDS = {
+  en: { entrance: "entrance, 1.25 m", south: "facade, south · 13.125 m", east: "facade, east", neighbour: "wall to the neighbour", core: "stair core", head: "3 rooms · 82 m² · grid 0.625 m" },
+  de: { entrance: "Wohnungseingang, 1,25 m", south: "Fassade, Süd · 13,125 m", east: "Fassade, Ost", neighbour: "Wand zum Nachbarn", core: "Treppenhauskern", head: "3 Zimmer · 82 m² · Raster 0,625 m" },
+};
 /** The brief as the designer gets it: the outline on the grid, its sides by kind, the entrance. */
-function Outline({ k }: { k: number }) {
+function Outline({ k, lang }: { k: number; lang: Lang }) {
+  const w = OUTLINE_WORDS[lang];
   const t = { font: `600 ${11 * k}px var(--st-sans)`, fill: "var(--st-ink-2)" } as const;
   const e = ex.plan.doors.find((d) => d.entrance)!.at;
   const line = { stroke: "var(--st-ink-2)", strokeWidth: k * 0.6, opacity: 0.3 };
@@ -49,12 +58,12 @@ function Outline({ k }: { k: number }) {
       {Array.from({ length: Math.round(H / 0.625) + 1 }, (_, i) => <line key={"y" + i} x1={0} y1={-i * 0.625} x2={W} y2={-i * 0.625} {...line} />)}
       {ex.plan.walls.map((w, i) => { const s = KIND[w.kind] ?? KIND.party; return <line key={i} x1={w.a[0]} y1={-w.a[1]} x2={w.b[0]} y2={-w.b[1]} stroke="var(--st-ink)" strokeWidth={s.w} strokeDasharray={s.dash} />; })}
       <rect x={e[0] - 0.625} y={-e[1] - 0.2} width={1.25} height={0.4} fill={R[8]} />
-      <text x={e[0] + 0.85} y={-e[1] + 0.55} style={t}>entrance, 1.25 m</text>
-      <text x={W / 2} y={0.5} textAnchor="middle" style={t}>facade, south · 13.125 m</text>
-      <text x={W - 0.3} y={-H / 2} textAnchor="end" style={t}>facade, east</text>
-      <text x={8} y={-H - 0.22} textAnchor="middle" style={t}>wall to the neighbour</text>
-      <text x={1.56} y={-H - 0.22} textAnchor="middle" style={t}>stair core</text>
-      <text x={W / 2} y={-H / 2 + 0.6} textAnchor="middle" style={{ ...t, font: `600 ${13 * k}px var(--st-sans)`, fill: "var(--st-ink)" }}>3 rooms · 82 m² · grid 0.625 m</text>
+      <text x={e[0] + 0.85} y={-e[1] + 0.55} style={t}>{w.entrance}</text>
+      <text x={W / 2} y={0.5} textAnchor="middle" style={t}>{w.south}</text>
+      <text x={W - 0.3} y={-H / 2} textAnchor="end" style={t}>{w.east}</text>
+      <text x={8} y={-H - 0.22} textAnchor="middle" style={t}>{w.neighbour}</text>
+      <text x={1.56} y={-H - 0.22} textAnchor="middle" style={t}>{w.core}</text>
+      <text x={W / 2} y={-H / 2 + 0.6} textAnchor="middle" style={{ ...t, font: `600 ${13 * k}px var(--st-sans)`, fill: "var(--st-ink)" }}>{w.head}</text>
     </g>
   );
 }

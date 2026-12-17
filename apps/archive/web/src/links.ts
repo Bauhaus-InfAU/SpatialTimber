@@ -3,11 +3,11 @@
 import type { Link } from "@spatialtimber/ui";
 
 export const ARCHIVE_LINKS: Link[] = [
-  { kind: "data", title: "The interior archive: plans, measures and provenance", address: "[ARCHIVE REPOSITORY]", state: "coming" },
-  { kind: "rules", title: "The design criteria the interiors were checked against", url: "https://github.com/Bauhaus-InfAU/SpatialTimber/blob/main/stc/floorplan-designer/design/criteria.md", address: "github.com/Bauhaus-InfAU/SpatialTimber · stc/floorplan-designer/design", state: "live" },
-  { kind: "code", title: "The library that designs, checks and measures the interiors", url: "https://github.com/Bauhaus-InfAU/SpatialTimber/tree/main/stc", address: "github.com/Bauhaus-InfAU/SpatialTimber · stc", state: "live" },
-  { kind: "code", title: "The Furnisher engine, which places the furniture", url: "https://github.com/Bauhaus-InfAU/SpatialTimber-Furnisher", address: "github.com/Bauhaus-InfAU/SpatialTimber-Furnisher", state: "live" },
+  { kind: "data", title: "The interior archive: plans, measures and provenance", titleDe: "Das Grundrissarchiv: Grundrisse, Kennwerte und Herkunft", address: "[ARCHIVE REPOSITORY]", state: "coming" },
+  { kind: "rules", title: "The design criteria the interiors were checked against", titleDe: "Die Entwurfskriterien, gegen die die Grundrisse geprüft wurden", url: "https://github.com/Bauhaus-InfAU/SpatialTimber/blob/main/stc/floorplan-designer/design/criteria.md", address: "github.com/Bauhaus-InfAU/SpatialTimber · stc/floorplan-designer/design", state: "live" },
+  { kind: "code", title: "The library that designs, checks and measures the interiors", titleDe: "Die Bibliothek, die die Grundrisse entwirft, prüft und misst", url: "https://github.com/Bauhaus-InfAU/SpatialTimber/tree/main/stc", address: "github.com/Bauhaus-InfAU/SpatialTimber · stc", state: "live" },
+  { kind: "code", title: "The Furnisher engine, which places the furniture", titleDe: "Die Furnisher-Engine, die die Möbel stellt", url: "https://github.com/Bauhaus-InfAU/SpatialTimber-Furnisher", address: "github.com/Bauhaus-InfAU/SpatialTimber-Furnisher", state: "live" },
 ];
 
-/** The project paper this tool belongs to: on How it works only (About shows every project paper through ui's PROJECT_LINKS). */
+/** The project paper this tool belongs to (its published title, the same in German): on How it works only (About shows every project paper through ui's PROJECT_LINKS). */
 export const ARCHIVE_PAPER: Link = { kind: "paper", title: "Rooftop Chess: Automated Design of Mixed Housing Vertical Extensions · CAADRIA 2027", state: "accepted" };
