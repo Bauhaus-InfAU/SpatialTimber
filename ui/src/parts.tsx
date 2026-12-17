@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./brand";
+import { num, texts, useTexts } from "./lang";
+
+const T = texts({ target: [(p: string) => `target ${p} %`, (p: string) => `Ziel ${p} %`], apts: ["apts", "Whg."] });
 
 // Small shared parts asked for by the panel review (2026-12-15): panel tabs, a read-only tag, the "changed" mark, an
 // icon button, the per-type share bars and a split bar. Clay is kept for the one selected mark (rows.tsx), so none of
@@ -52,18 +55,19 @@ export type ShareRow = { id: string; label: ReactNode; share: number; target?: n
 
 /** One bar per type: the reached share (0..100) in the type's colour, an ink tick at the target share, then the share
  *  and the count. `onHot` reports the row under the pointer (null when it leaves), for the plan to show that type. */
-export function ShareBars({ rows, unit = "apts", onHot }: { rows: readonly ShareRow[]; unit?: string; onHot?: (id: string | null) => void }) {
+export function ShareBars({ rows, unit: unit0, onHot }: { rows: readonly ShareRow[]; unit?: string; onHot?: (id: string | null) => void }) {
+  const t = useTexts(T), unit = unit0 ?? t.apts;
   return (
     <div className="st-sharebars">
       {rows.map((r) => (
         <div key={r.id} className="st-sharebar" data-id={r.id}
           onMouseEnter={onHot ? () => onHot(r.id) : undefined} onMouseLeave={onHot ? () => onHot(null) : undefined}>
           <span className="st-sharebar-label">{r.label}</span>
-          <span className="st-sharebar-track" title={r.target != null ? `target ${r.target.toFixed(0)} %` : undefined}>
+          <span className="st-sharebar-track" title={r.target != null ? t.target(num(r.target)) : undefined}>
             <i style={{ width: `${clamp(r.share)}%`, background: r.colour }} />
             {r.target != null ? <b style={{ left: `${clamp(r.target)}%` }} /> : null}
           </span>
-          <span className="st-sharebar-value">{r.share.toFixed(0)} %{r.count != null ? <> · <b>{r.count}</b> {unit}</> : null}</span>
+          <span className="st-sharebar-value">{num(r.share)} %{r.count != null ? <> · <b>{r.count}</b> {unit}</> : null}</span>
         </div>
       ))}
     </div>

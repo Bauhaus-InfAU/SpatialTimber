@@ -6,6 +6,11 @@
 // a selected wall in clay. The numbers are a comparison between designs, not a structural proof.
 import { useId } from "react";
 import { MEASURE_RAMP } from "./plan";
+import { texts, useTexts } from "./lang";
+
+const T = texts({
+  used: ["Load used", "Ausnutzung"], over: ["over capacity", "überlastet"], notCarry: ["does not carry", "trägt nicht"], out: ["taken out", "herausgenommen"], support: ["over a support", "über einem Auflager"],
+});
 import type { Pt } from "./planGeom";
 
 /** The slab's cell, metres (the engine's grid). */
@@ -111,18 +116,18 @@ export function PlanLoad({ storey, k, yUp = false, selected, removed, cellOpacit
 
 /** The legend of the load layer (a canvas's foot legend): the ramp from 0 % to 95 %, over capacity hatched, a wall the
  *  model leaves out, and with `removed` a wall taken out by the visitor, with `excluded` the hatch over a support. */
-export function LoadLegend({ removed = false, excluded = true, label = "Load used" }: { removed?: boolean; excluded?: boolean; label?: string }) {
-  const steps = RAMP.length;
+export function LoadLegend({ removed = false, excluded = true, label: label0 }: { removed?: boolean; excluded?: boolean; label?: string }) {
+  const steps = RAMP.length, t = useTexts(T), label = label0 ?? t.used;
   return (
     <span className="st-ramp-legend st-load-legend" data-wide="">
       <b>{label}</b>
       <span className="st-ramp-end">0 %</span>
       <span className="st-ramp-bar">{Array.from({ length: steps }, (_, i) => <span key={i} style={{ background: utilColour((0.95 * (i + 0.5)) / steps) }} />)}</span>
       <span className="st-ramp-end">95 %</span>
-      <span className="st-load-key"><i style={{ background: UTIL_OVER_SWATCH }} />over capacity</span>
-      <span className="st-load-key"><svg width={18} height={8} aria-hidden="true"><line x1={1} y1={4} x2={17} y2={4} className="st-load-light" strokeWidth={1.2} strokeDasharray="3 2.5" /></svg>does not carry</span>
-      {removed ? <span className="st-load-key"><svg width={18} height={8} aria-hidden="true"><line x1={1} y1={4} x2={17} y2={4} stroke="var(--st-clay)" strokeWidth={2.2} strokeDasharray="4 3" /></svg>taken out</span> : null}
-      {excluded ? <span className="st-load-key"><i style={{ backgroundImage: `repeating-linear-gradient(45deg, ${UTIL_EXCLUDED} 0 1.5px, transparent 1.5px 5px)` }} />over a support</span> : null}
+      <span className="st-load-key"><i style={{ background: UTIL_OVER_SWATCH }} />{t.over}</span>
+      <span className="st-load-key"><svg width={18} height={8} aria-hidden="true"><line x1={1} y1={4} x2={17} y2={4} className="st-load-light" strokeWidth={1.2} strokeDasharray="3 2.5" /></svg>{t.notCarry}</span>
+      {removed ? <span className="st-load-key"><svg width={18} height={8} aria-hidden="true"><line x1={1} y1={4} x2={17} y2={4} stroke="var(--st-clay)" strokeWidth={2.2} strokeDasharray="4 3" /></svg>{t.out}</span> : null}
+      {excluded ? <span className="st-load-key"><i style={{ backgroundImage: `repeating-linear-gradient(45deg, ${UTIL_EXCLUDED} 0 1.5px, transparent 1.5px 5px)` }} />{t.support}</span> : null}
     </span>
   );
 }

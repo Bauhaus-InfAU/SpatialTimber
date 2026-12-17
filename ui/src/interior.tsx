@@ -4,7 +4,8 @@
 // outline editor. The server's plans are in metres, y up (the engine's frame); ui draws y down: `flipY` flips.
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { GRID_M, PLAN_ZOOM_PX, planDetail, roomGroup } from "./plan";
+import { GRID_M, PLAN_ZOOM_PX, planDetail, roomGroup, roomLabel } from "./plan";
+import { num } from "./lang";
 import type { RoomGroup } from "./plan";
 import { PLAN_LABEL_SIZE, PlanDefs, PlanDimension, PlanDoor, PlanLabel, PlanOpenSides, PlanWalls, PlanWindow } from "./planDraw";
 import { WALL_M, doorShape, isExteriorAt, kindFromRuns, nearestEdge, onOpenSide, outwardNormal, wallBand, wallThickness, windowDetail, windowWidth } from "./planGeom";
@@ -194,7 +195,7 @@ export function PlanDrawing({ plan, k, fill, score, dims = true, children, under
         const rb = boundsOf(g.R[i]);
         if ((rb.x1 - rb.x0) / k < 52 || (rb.y1 - rb.y0) / k < 30) return null;
         const c = roomLabelPoint(g.R[i]), f = fill?.(r.id);
-        return <PlanLabel key={"l" + r.id} x={c[0]} y={c[1]} name={r.name} group={roomGroup(r.type)} k={k} area={r.area.toFixed(1)} size={PLAN_LABEL_SIZE[lv]}
+        return <PlanLabel key={"l" + r.id} x={c[0]} y={c[1]} name={roomLabel(r.name, r.type)} group={roomGroup(r.type)} k={k} area={num(r.area, 1)} size={PLAN_LABEL_SIZE[lv]}
           score={score?.(r.id)} scoreFill={f ? "transparent" : undefined} floor={f} />;
       })}
       {dims ? <>
