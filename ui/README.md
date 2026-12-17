@@ -393,4 +393,6 @@ The syntax, and nothing more:
 - `{name|one|other}`: the word for one or for many, chosen by the number in `name`: "{n} {n|Wand|Wände} überlastet".
 - A slot without a value stays as written.
 
+For a tool's node tests (a missing-German test, say) import from `@spatialtimber/ui/lang`: the language mechanism, the templates and the room and type names, with no components, SVGs or CSS, so plain `node --import tsx` runs it without an asset hook (added 2026-12-17 for the launcher).
+
 `tests/lang-golden.json` holds the examples; ui's test and stc's `say(code, params, lang)` must both give each `out`.
