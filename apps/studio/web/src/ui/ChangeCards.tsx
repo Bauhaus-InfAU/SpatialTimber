@@ -28,7 +28,7 @@ const KIND: Record<ChangeCard["command"]["do"], string> = {
 /** Why a run waits for the criteria cards before it. */
 export const RUN_WAITS = "Apply the criteria cards above first, or put them aside.";
 
-export function ChangeCardView({ card, wait, busy, onApply, onNotNow, grouped }: { card: ChangeCard; wait: string | null; busy: boolean; onApply: () => void; onNotNow: () => void; grouped?: boolean }) {
+export function ChangeCardView({ card, wait, busy, onApply, onNotNow, grouped, counted }: { card: ChangeCard; wait: string | null; busy: boolean; onApply: () => void; onNotNow: () => void; grouped?: boolean; counted?: boolean }) {
   const state = busy && canApply(card) ? "applying" : card.state;
   const open = state === "open" || state === "failed";
   // a criteria card with its name and its before and after: these stand for the title and the sentence of what it does
@@ -56,7 +56,8 @@ export function ChangeCardView({ card, wait, busy, onApply, onNotNow, grouped }:
           {!grouped && ` (${src.document})`}
         </p>
       )}
-      {card.count && <p className="sn-chcount">{card.count.words}</p>}
+      {/* the count was made when the card was offered: it stands only until a card of its document is applied or put aside */}
+      {card.count && counted !== false && state !== "applied" && state !== "dismissed" && <p className="sn-chcount">{card.count.words}</p>}
       <p className="sn-archive-note">{card.effect}</p>
       {state === "failed" && <p className="sn-invalid">Not applied: {card.outcome ?? "it could not be applied."}</p>}
       {open && (
@@ -105,11 +106,12 @@ export function ChangeCards({ cards, groups, folder, deps, say }: { cards: reado
       .catch((e) => say?.(e instanceof Error ? e.message : String(e), true))
       .then(() => deps.changed?.());
   };
-  const view = (c: ChangeCard, i: number, grouped: boolean) => (
+  const view = (c: ChangeCard, i: number, grouped: boolean, counted = true) => (
     <ChangeCardView
       key={c.id}
       card={c}
       grouped={grouped}
+      counted={counted}
       wait={wait ?? (working && !changeBusy(folder, c.id) ? "Another change is being applied." : waitsFor(c, i))}
       busy={changeBusy(folder, c.id)}
       onApply={() => apply([c])}
@@ -128,14 +130,16 @@ export function ChangeCards({ cards, groups, folder, deps, say }: { cards: reado
     drawn.add(g.id);
     const members = cards.map((x, k) => [x, k] as const).filter(([x]) => groupOf(x)?.id === g.id);
     const todo = members.map(([x]) => x).filter(canApply);
+    // counted against the criteria as they were at the offer: true only while none of the cards has changed them
+    const fresh = members.every(([x]) => x.state === "open" || x.state === "failed");
     out.push(
       <div key={`g${g.id}`} className="sn-archive sn-chgroup" data-change-group={g.id}>
         <span className="sn-options-from">
           Criteria from a document · {members.length} {members.length === 1 ? "change" : "changes"}
         </span>
         <p className="sn-options-q">{g.title}</p>
-        {g.count && <p className="sn-chcount">{g.count.words}</p>}
-        {members.map(([x, k]) => view(x, k, true))}
+        {g.count && fresh && <p className="sn-chcount">{g.count.words}</p>}
+        {members.map(([x, k]) => view(x, k, true, fresh))}
         {todo.length > 1 && (
           <button type="button" className="st-btn st-btn--sm st-btn--secondary sn-confirm-all" disabled={!!wait || working} onClick={() => apply(todo)} title={wait ?? "Applies the open cards of this document in their order and stops at the first that does not apply"}>
             Apply all {todo.length}

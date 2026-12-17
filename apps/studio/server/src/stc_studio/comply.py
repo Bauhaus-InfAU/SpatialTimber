@@ -540,8 +540,33 @@ def report(p, doc) -> tuple[dict | None, list[str]]:
     measured = sum(1 for a in plans) - (alls["unknown"] if checked else 0)
     return {"format": FORMAT, "document": document, "stamp": stamp(p), "subdivision": use["subdivision"], "building": use["building"],
             "apartments": {"total": len(use["apartments"]), "checked": len(rows), "measured": measured if checked else None,
-                           "ids": [r["apartment"] for r in rows], "left_out": left},
+                           "ids": [r["apartment"] for r in rows], "left_out": left, "kept": kept_of(p, use["subdivision"], rows)},
             "rules": rules, "all": alls, "unmapped": sum(1 for r in rules if r["criterion"] is None)}, []
+
+
+def kept_of(p, sid, rows) -> list[dict]:
+    """The apartments whose interior in use is older than the last run of Apartments, which placed none for them:
+    [{apartment, design, run, why}] with the run's own reason (its log, `fill.read`). [] when no run is logged, when it
+    placed nothing, or when its log cannot be read: then nothing is said."""
+    try:
+        from . import fill as FL
+        from . import jobs as J
+        log = FL.read(p, sid)
+        job = log.get("job")
+        if not log.get("run") or not isinstance(job, str) or not job[1:].isdigit():
+            return []
+        by = {a.get("apartment"): a for a in log.get("apartments") or [] if isinstance(a, dict)}
+        out = []
+        for r in rows:
+            a = by.get(r["apartment"])
+            if not a or a.get("chosen") or not a.get("reason"):
+                continue
+            jid = J.parse_proposal(r["design"])[0]
+            if jid[1:].isdigit() and int(jid[1:]) < int(job[1:]):
+                out.append({"apartment": r["apartment"], "design": r["design"], "run": log["run"], "why": str(a["reason"])})
+        return out
+    except Exception:   # noqa: BLE001  (a note beside the counts, never a reason to give no report)
+        return []
 
 
 def room_words(r: dict) -> str:
@@ -585,6 +610,10 @@ def text_of(c: dict) -> str:
     if a["rules"]:
         out.append(f"All {a['rules']} checked rules together: {a['pass']} of {ap['checked']} interiors pass every one, {a['fail']} fail at least one"
                    + (f", {a['unknown']} not measured" if a["unknown"] else "") + ".")
+    kept = ap.get("kept") or []
+    if kept:
+        out.append(f"Not made anew: the last run of Apartments ({kept[0]['run']}) placed no interior for these, so each keeps its "
+                   "interior from before that run: " + "; ".join(f"{k['apartment']} ({k['why']})" for k in kept) + ". Say so.")
     diff = [r for r in c["rules"] if r["checkable"] and r["differs"]]
     if diff:
         out.append("Differs from the project's criteria now (what a criterion card could set): " + "; ".join(

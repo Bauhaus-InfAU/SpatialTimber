@@ -336,7 +336,7 @@ def test_comply_judges_every_rule_with_the_studios_checks(design, measured):
     rep, probs = CP.report(p, RULES)
     assert probs == [] and rep["format"] == CP.FORMAT and rep["document"] == "Funding rules.pdf" and rep["subdivision"] == "S1"
     assert rep["apartments"] == {"total": 5, "checked": 4, "measured": 4, "ids": ["F1-04", "F1-05", "F1-06", "F1-07"],
-                                 "left_out": [{"apartment": "F1-08", "why": "no interior in use"}]}
+                                 "left_out": [{"apartment": "F1-08", "why": "no interior in use"}], "kept": []}
     r = {x["rule"]: x for x in rep["rules"]}
     assert [x["rule"] for x in rep["rules"]] == ["2.1", "2.3", "3.1", "3.4", "4.2", "5.1"]
     # a line in force already, as it stands
@@ -387,6 +387,36 @@ def test_comply_judges_every_rule_with_the_studios_checks(design, measured):
     assert txt[8] == ("Differs from the project's criteria now (what a criterion card could set): max-room-area off -> on; max-corners 8 -> 4; "
                       "furniture-quality-threshold 90 -> 97.")
     assert CP.criteria_text(p) == text                                     # nothing was changed
+
+
+def test_comply_names_the_interiors_the_last_run_of_apartments_did_not_make_anew(design):
+    """After a run under stricter criteria an apartment the run found no complying interior for keeps its earlier one:
+    the report names it with the run's own reason (found in the live test: four such apartments still failed)."""
+    from stc_studio import fill as FL
+    p = design["p"]
+    d = FL.fill_dir(p, "S1")
+    d.mkdir(parents=True, exist_ok=True)
+    log = {"format": FL.FORMAT, "run": "F2", "job": "J3", "apartments": [
+        {"apartment": "F1-04", "chosen": None, "reason": "5 interiors of this shape, none complies"},
+        {"apartment": "F1-05", "chosen": "abc:id", "reason": None},
+        {"apartment": "F1-08", "chosen": None, "reason": "no interior of this shape in the archive"}]}
+    (d / "F2.json").write_text(json.dumps(log), encoding="utf-8")
+    rep, probs = CP.report(p, RULES)
+    assert probs == []
+    # F1-04 keeps J1/F1-04/A, older than the run's job J3; F1-05 was placed; F1-06 and F1-07 are not in the log; F1-08 has none
+    assert rep["apartments"]["kept"] == [{"apartment": "F1-04", "design": "J1/F1-04/A", "run": "F2", "why": "5 interiors of this shape, none complies"}]
+    line = next(x for x in CP.text_of(rep).splitlines() if x.startswith("Not made anew"))
+    assert line == ("Not made anew: the last run of Apartments (F2) placed no interior for these, so each keeps its interior from before "
+                    "that run: F1-04 (5 interiors of this shape, none complies). Say so.")
+    # an interior of the run's own job, or of a later one, is not from before it; a run that placed nothing has no job to compare
+    for job in ("J1", None):
+        (d / "F2.json").write_text(json.dumps({**log, "job": job}), encoding="utf-8")
+        rep, _ = CP.report(p, RULES)
+        assert rep["apartments"]["kept"] == [] and "Not made anew" not in CP.text_of(rep)
+    # a log that cannot be read says nothing and gives the report all the same
+    (d / "F2.json").write_text("{", encoding="utf-8")
+    rep, probs = CP.report(p, RULES)
+    assert probs == [] and rep["apartments"]["kept"] == [] and rep["all"]["rules"] == 4
 
 
 def test_comply_without_measurements_counts_nothing_as_met(env, measured):
@@ -473,8 +503,8 @@ def test_the_desk_tool_and_the_rules_name_the_verb():
     assert "python ../desk-tools/studio.py comply notes/<file>.json" in rules
     assert "Never invent a check, never add a criteria line for it, never call such a rule met." in rules
     assert "never edit `criteria.md` yourself: offer one `criterion` card" in rules
-    assert "run the same `comply` file again" in rules
-    assert '{"do": "run", "from": "apartments"}' in rules
+    assert "run the same `comply` file again" in rules and 'under "Not made anew" kept their earlier interior' in rules
+    assert '{"do": "run", "from": "floor"}' in rules
     for w in ("document", "rule", "source", "criterion", "value", "why", "number", "words"):
         assert f"`{w}`" in rules or f'"{w}"' in rules, w
     section = rules.split("## A document with rules")[1].split("\n## ")[0]

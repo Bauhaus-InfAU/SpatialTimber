@@ -37,7 +37,8 @@ export type ComplianceCard = {
   id: number;
   document: string;
   subdivision: string | null;
-  apartments: { total: number; checked: number; ids: string[]; leftOut: { apartment: string; why: string }[] };
+  /** `kept`: the apartments the last run of Apartments placed no interior for, which keep the one from before it. */
+  apartments: { total: number; checked: number; ids: string[]; leftOut: { apartment: string; why: string }[]; kept: { apartment: string; why: string }[] };
   rules: ComplianceRule[];
   /** the checkable rules together: the interiors that pass every one, fail at least one, are not measured */
   all: { rules: number; pass: number; fail: number; unknown: number; failing: { apartment: string; rules: string[] }[] };
@@ -118,6 +119,10 @@ export function complianceOf(raw: unknown): ComplianceCard | null {
         .map(obj)
         .filter((x): x is Raw => !!x && !!str(x.apartment))
         .map((x) => ({ apartment: str(x.apartment)!, why: str(x.why) ?? "" })),
+      kept: list(ap.kept)
+        .map(obj)
+        .filter((x): x is Raw => !!x && !!str(x.apartment))
+        .map((x) => ({ apartment: str(x.apartment)!, why: str(x.why) ?? "" })),
     },
     rules,
     all: {
@@ -153,6 +158,7 @@ export function complianceNotes(c: ComplianceCard): string[] {
   if (none) out.push(`${none} ${plural(none, "rule has", "rules have")} no check in the Design Studio and ${plural(none, "is", "are")} not counted.`);
   if (c.all.unknown) out.push(`${c.all.unknown} ${plural(c.all.unknown, "interior is", "interiors are")} not measured.`);
   if (c.apartments.leftOut.length) out.push(`Without an interior in use: ${c.apartments.leftOut.map((x) => x.apartment).join(", ")}.`);
+  if (c.apartments.kept.length) out.push(`Not made anew: the last run of Apartments placed no interior for ${c.apartments.kept.map((x) => x.apartment).join(", ")}, so ${plural(c.apartments.kept.length, "it keeps its", "they keep their")} earlier one.`);
   return out;
 }
 

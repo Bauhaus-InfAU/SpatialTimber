@@ -128,6 +128,10 @@ test("the cards of one document stand in a group with its count and its own Appl
   const half = renderToStaticMarkup(createElement(ChangeCards, { cards: [after[0], cards[1], cards[2]], groups, folder: "F", deps }));
   assert.doesNotMatch(half, /Apply all/);
   assert.ok(half.includes(RUN_WAITS));
+  // the counts were made against the criteria at the offer: once a card of the document has changed them, none is shown
+  assert.equal((html.match(/sn-chcount/g) ?? []).length, 3);
+  assert.doesNotMatch(half, /sn-chcount/);
+  assert.doesNotMatch(done, /sn-chcount/);
   // a card that names a group the turn does not carry is drawn alone, as a card of its own
   const loose = renderToStaticMarkup(createElement(ChangeCards, { cards, groups: [], folder: "F", deps }));
   assert.doesNotMatch(loose, /sn-chgroup/);
@@ -149,7 +153,7 @@ const TABLE = {
   format: "stc-studio-compliance@1",
   document: "Funding rules.pdf",
   subdivision: "S2",
-  apartments: { total: 19, checked: 18, measured: 18, ids: ["F1-01", "F1-02"], left_out: [{ apartment: "F2-01", why: "no interior in use" }] },
+  apartments: { total: 19, checked: 18, measured: 18, ids: ["F1-01", "F1-02"], left_out: [{ apartment: "F2-01", why: "no interior in use" }], kept: [{ apartment: "F1-02", design: "J1/F1-02/A", run: "F5", why: "5 interiors of this shape, none complies" }] },
   rules: [
     { rule: "2.1", source: "Minimum room areas by type", criterion: "min-room-area", name: "Minimum room areas", limit: null, project: { on: true, value: null }, differs: false, checkable: true, why: null, pass: 18, fail: 0, unknown: 0, failing: [] },
     {
@@ -182,7 +186,7 @@ test("the compliance table is read; a rule without a check is never read as met"
   const c = complianceOf(TABLE);
   assert.ok(c);
   assert.deepEqual([c.id, c.document, c.subdivision, c.rules.length], [1, "Funding rules.pdf", "S2", 5]);
-  assert.deepEqual(c.apartments, { total: 19, checked: 18, ids: ["F1-01", "F1-02"], leftOut: [{ apartment: "F2-01", why: "no interior in use" }] });
+  assert.deepEqual(c.apartments, { total: 19, checked: 18, ids: ["F1-01", "F1-02"], leftOut: [{ apartment: "F2-01", why: "no interior in use" }], kept: [{ apartment: "F1-02", why: "5 interiors of this shape, none complies" }] });
   assert.deepEqual(c.all, { rules: 3, pass: 14, fail: 4, unknown: 0, failing: [{ apartment: "F1-02", rules: ["3.2"] }] });
   assert.deepEqual(c.rules.map((r) => [r.rule, r.checkable, r.pass, r.fail]), [["2.1", true, 18, 0], ["3.2", true, 15, 3], ["3.4", true, 17, 1], ["4.2", false, 0, 0], ["5.1", false, 0, 0]]);
   assert.deepEqual(c.rules[1].project, { on: true, value: "2.5" });
@@ -201,7 +205,7 @@ test("the compliance table is read; a rule without a check is never read as met"
 test("the headline and the notes say what was checked and what was not", () => {
   const c = complianceOf(TABLE)!;
   assert.equal(complianceSummary(c), "14 of 18 interiors in use meet all 3 rules checked.");
-  assert.deepEqual(complianceNotes(c), ["2 rules have no check in the Design Studio and are not counted.", "Without an interior in use: F2-01."]);
+  assert.deepEqual(complianceNotes(c), ["2 rules have no check in the Design Studio and are not counted.", "Without an interior in use: F2-01.", "Not made anew: the last run of Apartments placed no interior for F1-02, so it keeps its earlier one."]);
   assert.equal(complianceSummary(complianceOf({ ...TABLE, rules: [TABLE.rules[0]], all: { rules: 1, pass: 1, fail: 0, unknown: 0, failing: [] } })!), "1 of 1 interior in use meets the one rule checked.");
   assert.equal(complianceSummary(complianceOf({ ...TABLE, rules: [TABLE.rules[4]] })!), "None of the document's rules has a check in the Design Studio.");
   assert.equal(complianceSummary(complianceOf({ ...TABLE, apartments: { total: 19, checked: 0 }, all: { rules: 3, pass: 0, fail: 0, unknown: 0 } })!), "No interior is in use yet, so nothing was checked.");
@@ -228,7 +232,7 @@ test("the table: one row a rule, the failing apartments folded, the rules withou
   // not checked: said, with the reason, and no count that could read as a pass
   assert.match(html, /<li class="sn-comply-row t-none" data-rule="4\.2">.*?<small>Not checked: the studio has no check that reads this line<\/small><\/span><span class="sn-comply-n">not checked<\/span><\/li>/);
   assert.match(html, /<li class="sn-comply-row t-none" data-rule="5\.1"><span class="sn-comply-rule">5\.1<\/span><span class="sn-comply-what">Bicycle storage for every apartment<small>No check in the Design Studio: no check for bicycle storage<\/small><\/span><span class="sn-comply-n">not checked<\/span><\/li>/);
-  assert.match(html, /<p class="sn-archive-note">2 rules have no check in the Design Studio and are not counted\.<\/p><p class="sn-archive-note">Without an interior in use: F2-01\.<\/p><p class="sn-archive-note">Checked by the Design Studio&#x27;s own checks on the interiors in use\. Nothing was changed\.<\/p><\/div>$/);
+  assert.match(html, /<p class="sn-archive-note">2 rules have no check in the Design Studio and are not counted\.<\/p><p class="sn-archive-note">Without an interior in use: F2-01\.<\/p><p class="sn-archive-note">Not made anew: the last run of Apartments placed no interior for F1-02, so it keeps its earlier one\.<\/p><p class="sn-archive-note">Checked by the Design Studio&#x27;s own checks on the interiors in use\. Nothing was changed\.<\/p><\/div>$/);
   assert.equal(renderToStaticMarkup(createElement(ComplianceCards, { cards: [] })), "");
   assert.equal((renderToStaticMarkup(createElement(ComplianceCards, { cards: [c, { ...c, id: 2 }] })).match(/data-compliance=/g) ?? []).length, 2);
   // the look is ui's: no colour and no font of its own, in the markup, the component and the rules of the stylesheet
