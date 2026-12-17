@@ -3,8 +3,8 @@
 // furnishes it again at every change. (2026-12-11)
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FURNISHER_LINKS } from "./links";
-import { FURNISHER_HOW, SCORE_SECTION } from "./how";
-import { AppShell, CanvasPill, ErrorNote, Icon, RunLine, RampLegend, Tag, openHowItWorks } from "@spatialtimber/ui";
+import { FURNISHER_HOW, FURNISHER_HOW_DE, SCORE_SECTION, SCORE_SECTION_DE } from "./how";
+import { AppShell, CanvasPill, ErrorNote, Icon, RunLine, RampLegend, Tag, num, openHowItWorks, useLang } from "@spatialtimber/ui";
 import type { EngineState } from "@spatialtimber/ui";
 import { Canvas } from "./Canvas";
 import type { PieceAction, Sel, Tool } from "./Canvas";
@@ -21,16 +21,19 @@ import { ROOMS, RulesPanel, entryOf, roomKey } from "./rules";
 import { EditorInspector, EditorStage, useVariantEditor, variantOf } from "./editor";
 import type { EditTarget } from "./editor";
 import type { Weights } from "./rules";
+import { tx } from "./texts";
 import "./app.css";
 
 const START_CASE = "81a5b061";   // a 3-room apartment whose bathroom already needs the smaller bathtub
 
 
-const TOOLS: { t: Tool; label: string; key: string }[] = [
-  { t: "select", label: "Select", key: "V" }, { t: "rect", label: "Room", key: "R" }, { t: "poly", label: "Free room", key: "P" }, { t: "door", label: "Door", key: "D" }, { t: "window", label: "Window", key: "W" },
+const TOOLS: { t: Tool; label: () => string; key: string }[] = [
+  { t: "select", label: () => tx().toolSelect, key: "V" }, { t: "rect", label: () => tx().toolRoom, key: "R" }, { t: "poly", label: () => tx().toolFreeRoom, key: "P" }, { t: "door", label: () => tx().toolDoor, key: "D" }, { t: "window", label: () => tx().toolWindow, key: "W" },
 ];
 
 export function App() {
+  // the language: every part of the page draws again on a switch (ui's one state, the header's EN DE)
+  const lang = useLang(), t = tx();
   const h = useHistory<Doc>({ plan: emptyPlan(), image: null, walls: WALL_SET });
   const doc = h.now;
   const [cases, setCases] = useState<Case[] | null>(null);
@@ -66,7 +69,7 @@ export function App() {
     const out = v.rooms[s.room]?.out, st = out?.steps[s.i], apt = res?.ans.aptType ?? doc.plan.aptType ?? 3; if (!out || !st) return;
     const key = roomKey(out.name), rm = ROOMS.find((x) => x.key === key); if (!rm) return;
     if (a === "rules") { setFocus({ key, name: st.furnitureName, apt, n: Date.now() }); return; }
-    setEditing({ key, cat: rm.cat, name: st.furnitureName, apt, index: a === "edit" ? st.selectedVariant ?? 0 : null, from: a === "newVariant" ? st.selectedVariant ?? 0 : null, roomLabel: rm.label });
+    setEditing({ key, cat: rm.cat, name: st.furnitureName, apt, index: a === "edit" ? st.selectedVariant ?? 0 : null, from: a === "newVariant" ? st.selectedVariant ?? 0 : null, roomType: rm.type });
   };
   const [quiet, setQuiet] = useState(0);   // undo and redo: the canvas brings their answers in without motion
   const [pdf, setPdf] = useState(false);
@@ -113,7 +116,7 @@ export function App() {
     let live = true;
     Promise.all(jobs).then((rs) => { if (live) setBad(Object.fromEntries(rs.filter(([, t]) => t.length))); });
     return () => { live = false; };
-  }, [v0, doc.plan, doc.moves]);
+  }, [v0, doc.plan, doc.moves, lang]);
   const v = useMemo(() => withChecks(doc.plan, v0, bad), [doc.plan, v0, bad]);
 
   // ---- loading ------------------------------------------------------------------------------------------------------
@@ -133,8 +136,8 @@ export function App() {
   };
   // the header asks first only while there is work to lose (ui AppHeader)
   const atStart = !h.dirty && !doc.image && !custom && !Object.keys(weights).length && (caseId === START_CASE || !cases);
-  const pick = (c: Case) => guard(`Load the ${c.type[0]}-room apartment ${c.id}?`, () => loadCase(c));
-  const empty = () => guard("Start an empty drawing?", () => { h.reset({ plan: emptyPlan(), image: null, walls: doc.walls }); setCaseId(null); setSel(null); setTool("rect"); setFitKey((k) => k + 1); });
+  const pick = (c: Case) => guard(t.askLoad(+c.type[0], c.id), () => loadCase(c));
+  const empty = () => guard(t.askEmpty, () => { h.reset({ plan: emptyPlan(), image: null, walls: doc.walls }); setCaseId(null); setSel(null); setTool("rect"); setFitKey((k) => k + 1); });
 
   // ---- edits --------------------------------------------------------------------------------------------------------
   const del = useCallback(() => {
@@ -186,52 +189,52 @@ export function App() {
   const state: EngineState = engineErr ? "down" : !where ? "unknown" : busy ? "busy" : "ready";
   const nRooms = req.rooms.length;
   return (
-    <AppShell app="furnisher" engine={state} links={FURNISHER_LINKS} how={FURNISHER_HOW}
-      onStartOver={startOver} startOverAsk={atStart ? undefined : "Back to the start apartment and the engine's own rules: your plan, your rule changes and the undo history are cleared."}
+    <AppShell app="furnisher" engine={state} links={FURNISHER_LINKS} how={lang === "de" ? FURNISHER_HOW_DE : FURNISHER_HOW}
+      onStartOver={startOver} startOverAsk={atStart ? undefined : t.startOverAsk}
       headerRight={<>
-        <button className="st-topbtn" onClick={() => { h.undo(); setQuiet((q) => q + 1); setSel(null); }} disabled={!h.canUndo} title="Undo (Ctrl+Z)"><Icon name="undo" /><span>Undo</span></button>
-        <button className="st-topbtn" onClick={() => { h.redo(); setQuiet((q) => q + 1); setSel(null); }} disabled={!h.canRedo} title="Redo (Ctrl+Y)"><Icon name="redo" /><span>Redo</span></button>
+        <button className="st-topbtn" onClick={() => { h.undo(); setQuiet((q) => q + 1); setSel(null); }} disabled={!h.canUndo} title={t.undoKey}><Icon name="undo" /><span>{t.undo}</span></button>
+        <button className="st-topbtn" onClick={() => { h.redo(); setQuiet((q) => q + 1); setSel(null); }} disabled={!h.canRedo} title={t.redoKey}><Icon name="redo" /><span>{t.redo}</span></button>
       </>}
       left={<>
         <DrawPanel image={doc.image} tool={tool} onTool={setTool} onLoad={onImage} onEmpty={empty}
           onChange={(b, commit) => (commit ? h.commit() : h.preview({ ...doc, image: b }))} onRemove={() => { h.apply({ ...doc, image: null }); setTool("select"); }} />
-        {loadErr ? <ErrorNote title="The archive did not load" text={loadErr} onRetry={() => location.reload()} /> : null}
+        {loadErr ? <ErrorNote title={t.archiveFailed} text={loadErr} onRetry={() => location.reload()} /> : null}
         <ArchivePanel key={"a" + epoch} cases={cases} current={caseId} onPick={pick} onLit={setLit} />
         <WallsPanel walls={doc.walls} onChange={(w) => h.apply({ ...doc, walls: w })} />
       </>}
-      run={<RunLine message={engineErr ? `Engine error: ${engineErr}` : busy ? "Furnishing…" : res && nRooms ? `${res.ans.rooms.length} room${res.ans.rooms.length === 1 ? "" : "s"} furnished in ${Math.round(res.ms)} ms` : "Nothing to furnish yet: draw a room or load an apartment"}>
-        {custom || Object.keys(weights).length ? <Tag tone="changed" title="The furnishing rules were changed on the rules panel">custom rules</Tag> : null}
+      run={<RunLine message={engineErr ? t.engineError(engineErr) : busy ? t.furnishing : res && nRooms ? t.furnishedIn(res.ans.rooms.length, Math.round(res.ms)) : t.nothingYet}>
+        {custom || Object.keys(weights).length ? <Tag tone="changed" title={t.customRulesTip}>{t.customRules}</Tag> : null}
       </RunLine>}
       left2={<RulesPanel key={"r" + epoch} base={rules} rules={custom} weights={weights} apt={res?.ans.aptType ?? doc.plan.aptType ?? 3} pdf={pdf} onRules={setCustom} onWeights={setWeights} onEdit={setEditing} editing={editing} focus={focus} />}
-      left2Title="Furnishing rules" left2Badge={custom || Object.keys(weights).length ? "changed" : undefined}
-      leftTitle="Plan" rightTitle={editing ? "Variant" : "Furnishing score"} leftBadge={caseId ?? (doc.plan.rooms.length ? "drawing" : undefined)} rightBadge={v.score === null ? undefined : v.score.toFixed(0)}
+      left2Title={t.rulesTitle} left2Badge={custom || Object.keys(weights).length ? t.changed : undefined}
+      leftTitle={t.leftTitle} rightTitle={editing ? t.variantTitle : t.scoreTitle} leftBadge={caseId ?? (doc.plan.rooms.length ? t.drawing : undefined)} rightBadge={v.score === null ? undefined : num(v.score, 0)}
       right={editing ? <EditorInspector ed={ed} /> : <ResultPanel plan={doc.plan} verdict={v.rooms} score={v.score} complete={v.complete} sel={sel} busy={busy}
-        onSel={setSel} onType={setType} rules={custom ?? rules} apt={res?.ans.aptType ?? doc.plan.aptType ?? 3} onExplain={() => openHowItWorks(SCORE_SECTION)}
+        onSel={setSel} onType={setType} rules={custom ?? rules} apt={res?.ans.aptType ?? doc.plan.aptType ?? 3} onExplain={() => openHowItWorks(lang === "de" ? SCORE_SECTION_DE : SCORE_SECTION)}
         onRules={(id) => { const out = v.rooms[id]?.out; if (out) setFocus({ key: roomKey(out.name), name: "", apt: res?.ans.aptType ?? 3, n: Date.now() }); }}
         moved={(room, i) => { const st = v.rooms[room]?.out.steps[i]; return !!st && !!moveOf(doc.moves, room, i, st); }} />}>
-      <Canvas doc={doc} tool={tool} sel={sel} lit={lit} newType={newType} zones={zones} scoreView={scoreView} fitKey={fitKey} verdict={v.rooms} bad={bad} quiet={quiet} legend={scoreView ? <RampLegend wide label="Room score" lo="0" hi="100" /> : undefined} onPiece={onPiece} onDelete={del}
+      <Canvas doc={doc} tool={tool} sel={sel} lit={lit} newType={newType} zones={zones} scoreView={scoreView} fitKey={fitKey} verdict={v.rooms} bad={bad} quiet={quiet} legend={scoreView ? <RampLegend wide label={t.roomScore} lo="0" hi="100" /> : undefined} onPiece={onPiece} onDelete={del}
         onSel={setSel} onTool={setTool} apply={h.apply} preview={h.preview} commit={h.commit} cancel={h.cancel}
         scaleLine={scaleLine} onScaleLine={(a, b) => setScaleLine([a, b])}>
         <CanvasPill at="top-left" round>
-          {TOOLS.map((x) => <button key={x.t} aria-pressed={tool === x.t} onClick={() => setTool(x.t)} title={`${x.label} (${x.key})`}>{x.label}</button>)}
+          {TOOLS.map((x) => <button key={x.t} aria-pressed={tool === x.t} onClick={() => setTool(x.t)} title={`${x.label()} (${x.key})`}>{x.label()}</button>)}
           {tool === "rect" || tool === "poly" ? (
-            <select className="fu-pill-select" value={newType} onChange={(e) => setNewType(e.target.value)} title="Type of the new room">
+            <select className="fu-pill-select" value={newType} onChange={(e) => setNewType(e.target.value)} title={t.newRoomType}>
               {ROOM_TYPES.map((t) => <option key={t.type} value={t.type}>{roomLabel(t.type)}</option>)}
             </select>
           ) : null}
           <span className="fu-pill-sep" aria-hidden="true" />
-          <button aria-pressed={zones} onClick={() => setZones(!zones)} title="Free zones in front of the pieces (Z)">Zones</button>
-          <button aria-pressed={scoreView} onClick={() => setScoreView(!scoreView)} title="Rooms coloured by their score (S)">Score</button>
+          <button aria-pressed={zones} onClick={() => setZones(!zones)} title={t.zonesTip}>{t.zones}</button>
+          <button aria-pressed={scoreView} onClick={() => setScoreView(!scoreView)} title={t.scoreViewTip}>{t.scoreView}</button>
         </CanvasPill>
         {scaleLine && doc.image ? <ScaleCard measured={Math.hypot(scaleLine[1][0] - scaleLine[0][0], scaleLine[1][1] - scaleLine[0][1])} onApply={applyScale} onCancel={() => setScaleLine(null)} /> : null}
         {ask ? (
           <div className="fu-modal-back" data-ui onPointerDown={(e) => e.stopPropagation()}>
             <div className="fu-float fu-modal" role="dialog">
               <b>{ask.title}</b>
-              <span className="fu-muted">{ask.text ?? `This starts a new plan. The current plan${doc.image ? " and its image" : ""} will be replaced; there is no undo across it.`}</span>
+              <span className="fu-muted">{ask.text ?? t.askText(!!doc.image)}</span>
               <div className="fu-img-row">
-                <button className="st-btn st-btn--primary st-btn--sm" autoFocus onClick={() => { const g = ask.go; setAsk(null); g(); }}>{ask.ok ?? "Start new plan"}</button>
-                <button className="st-btn st-btn--ghost st-btn--sm" onClick={() => setAsk(null)}>Keep working</button>
+                <button className="st-btn st-btn--primary st-btn--sm" autoFocus onClick={() => { const g = ask.go; setAsk(null); g(); }}>{ask.ok ?? t.askOk}</button>
+                <button className="st-btn st-btn--ghost st-btn--sm" onClick={() => setAsk(null)}>{t.askKeep}</button>
               </div>
             </div>
           </div>

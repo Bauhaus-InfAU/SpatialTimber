@@ -4,6 +4,7 @@ import { WALL_M, isExteriorAt, kindFromRuns, outwardNormal, wallBand, wallRuns, 
 import type { KindOf, KindRun, WallKind, WallRun, WallSide } from "@spatialtimber/ui";
 import type { Pt } from "./engine/types";
 import type { Plan, WallSet } from "./model";
+import { tx } from "./texts";
 
 /** Plan (y up) to drawing (y down) and back; the same flip both ways. */
 export const D = (p: Pt): Pt => [p[0], -p[1]];
@@ -97,7 +98,8 @@ export function setRunKind(plan: Plan, run: WallRun, kind: WallKind): Plan {
 
 /** Public names of the kinds. Three for the visitor: party, corridor and core walls draw and behave
  *  alike here (25 cm, no windows, a door in one is the entrance), so they show as one boundary wall; a plan keeps its kinds. */
-export const KIND_NAME: Record<WallKind, string> = { facade: "Facade", party: "Boundary wall", core: "Boundary wall", corridor: "Boundary wall", inner: "Inner wall" };
+/** A wall kind's name in the language now. */
+export const kindName = (k: WallKind) => { const t = tx(); return k === "facade" ? t.kFacade : k === "inner" ? t.kInner : t.kBoundary; };
 export const KIND_GROUP = (k: WallKind): "facade" | "boundary" | "inner" => (k === "facade" ? "facade" : k === "inner" ? "inner" : "boundary");
 
 /** The plan with the stretch of centre line A to B (plan frame) given a kind: it goes into wallEdits, on the centre line,

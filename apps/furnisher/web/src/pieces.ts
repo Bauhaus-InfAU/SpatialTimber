@@ -4,7 +4,8 @@
 // from 0f0601a): inside the room, its free area clear, no overlap with other pieces or their free areas, doors clear,
 // against a wall unless free standing; fitted kitchens do not move.
 import type { Pt, RoomOut, Step } from "./engine/types";
-import { centroid, pieceName } from "./model";
+import { centroid } from "./model";
+import { tx } from "./texts";
 
 /** A move: the engine's footprint centre when it was made (`base`), the shift and the quarter turns about that centre. */
 export interface Move { base: Pt; d: Pt; rot: number }
@@ -37,18 +38,18 @@ export const isFitted = (name: string) => /^Kitchen/.test(name);
 export const startMove = (s: Step): Move => ({ base: centreOf(s), d: [0, 0], rot: 0 });
 
 export type Violation = { code: string; other?: number; door?: number };
-/** A rule a hand placed piece breaks, in words. `others` names the other pieces by their index in the check. */
+/** A rule a hand placed piece breaks, in words, in the language now. `others` names the other pieces by their index in the check. */
 export function violationText(v: Violation, others: string[]): string {
-  const o = v.other != null && others[v.other] ? `the ${pieceName(others[v.other]).toLowerCase()}` : "another piece";
+  const t = tx(), o = v.other != null && others[v.other] ? others[v.other] : null;
   switch (v.code) {
-    case "outside-room": return "it is not inside the room";
-    case "free-area-outside-room": return "its free area leaves the room";
-    case "overlaps-piece": return `it overlaps ${o}`;
-    case "free-area-blocked": return `its free area is blocked by ${o}`;
-    case "blocks-free-area": return `it stands in the free area of ${o}`;
-    case "blocks-door": return "it blocks a door";
-    case "off-wall": return "it is not against a wall";
-    case "fitted": return "a fitted kitchen stays where the engine puts it";
+    case "outside-room": return t.vOutside;
+    case "free-area-outside-room": return t.vFreeOutside;
+    case "overlaps-piece": return t.vOverlaps(o);
+    case "free-area-blocked": return t.vBlocked(o);
+    case "blocks-free-area": return t.vBlocks(o);
+    case "blocks-door": return t.vDoor;
+    case "off-wall": return t.vOffWall;
+    case "fitted": return t.vFitted;
     default: return v.code;
   }
 }

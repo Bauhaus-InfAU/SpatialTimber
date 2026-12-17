@@ -55,7 +55,7 @@ function takeChild() { const c = warm && warm.exitCode === null ? warm : startCh
 const running = [];
 function activity() {
   if (!running.length) return undefined;
-  return { busy: true, text: running.length > 1 ? `Furnishing ${running.length} plans` : "Furnishing a plan", queue: running.length - 1, since: new Date(Math.min(...running)).toISOString() };
+  return { busy: true, text: running.length > 1 ? `Furnishing ${running.length} plans` : "Furnishing a plan", text_de: running.length > 1 ? `${running.length} Grundrisse werden möbliert` : "Ein Grundriss wird möbliert", queue: running.length - 1, since: new Date(Math.min(...running)).toISOString() };
 }
 const workers = () => [...children].map((c, i) => ({ name: `engine CLI ${i + 1}`, pid: c.pid, state: c === warm ? "ready" : "busy" }));
 

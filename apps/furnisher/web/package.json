@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit -p . && vite build",
     "typecheck": "tsc --noEmit -p .",
-    "test": "node --import tsx --test tests/smoke.test.ts && node --test ../server/test/",
+    "test": "node --import ./tests/setup/assets.mjs --import tsx --test tests/smoke.test.ts tests/texts.test.ts && node --test ../server/test/",
     "test:engine": "node ../tools/check_browser_engine.mjs"
   },
   "dependencies": {

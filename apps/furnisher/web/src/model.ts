@@ -32,16 +32,8 @@ export const ROOM_TYPES: { type: string; furnisher: string | null }[] = [
   { type: "WC", furnisher: "WC" }, { type: "Studio", furnisher: "Living room" }, { type: "Corridor", furnisher: null },
 ];
 export const furnisherName = (type: string) => ROOM_TYPES.find((t) => t.type === type)?.furnisher ?? null;
-export const roomLabel = (type: string) => (type === "Children" ? "Children's room" : type);
-
-/** The pieces' public names (the library's names are working names). */
-const PIECE: Record<string, string> = {
-  Bed: "Bed", Bed160: "Double bed 1.60 m", Bed295: "Bed, shorter free strip", Wardrobe: "Wardrobe", Sofa: "Sofa",
-  Dining: "Dining table", Kitchen: "Kitchen", Kitchen220: "Kitchen 2.20 m", Kitchen230: "L kitchen 2.30 m",
-  Bathtube: "Bathtub", Bathtube160: "Bathtub 1.60 m", Shower: "Shower", Toilet: "Toilet", Sinc: "Washbasin",
-  Sinc112: "Washbasin, smaller free area", Desk: "Desk",
-};
-export const pieceName = (n: string) => PIECE[n] ?? n.replace(/([a-z])([A-Z0-9])/g, "$1 $2");
+// the names a visitor reads, in the language now (texts.tsx)
+export { pieceName, roomLabel } from "./texts";
 
 // ---- geometry -----------------------------------------------------------------------------------------------------
 export const signedArea = (p: Pt[]) => { let a = 0; for (let i = 0; i < p.length; i++) { const [x1, y1] = p[i], [x2, y2] = p[(i + 1) % p.length]; a += x1 * y2 - x2 * y1; } return a / 2; };
