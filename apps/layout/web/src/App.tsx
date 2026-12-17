@@ -8,7 +8,7 @@ import { AppShell, ContextMenu, RunButton, Section, KindLegend, OutlineTools, Pl
 import { aptType, inRange, num as numIn, pct as pctIn, roomName, serverText, textsIn, useLang, useNumbers, useTexts } from "@spatialtimber/ui";
 import type { CodeTable, EditOutline, Lang,MeasureRange, MenuEntry, OutlineShape, Pt, RangeSeries, RoomGroup, ServerText } from "@spatialtimber/ui";
 import { T } from "./texts";
-import { serverDe, useServerDe } from "./serverTexts";
+import { serverDe, useServerDe, whyFirst } from "./serverTexts";
 import { DaylightUnder, EfficiencyUnder, FurnitureLayer, MEASURES, MeasureOverlay, Performance, PlanDetail, PlanLegend, PlanPager, RoomWaffle, Tile, WindowsUnder, ZoomCanvas, boundsOf, detailLevel, measureFill, withClearRooms } from "./archiveParts";
 import type { Measure, Row } from "./archiveParts";
 import { api, merge } from "./api";
@@ -65,10 +65,11 @@ function ordered(ds: Design[], m: Mode, sort: Sort): Design[] {
 }
 const short = (why: string | null | undefined) => (why ?? "not valid").split(";")[0].replace(/(\d+) (\w+) where (\d+)/, "$1 of $3 $2").replace("Children", "child rooms").replace("Bathroom", "baths").replace(/_/g, " ");
 /** why a version is not valid, short, in the language shown: in English as before; in German from the server's code
- *  (the raw reasons are this server's; the processed ones are stc's and stay English until stc's table has them) */
+ *  (the raw reasons are this server's; the processed ones are stc's, its why_codes, worded by stc's table) */
 function whyOf(v: Version | null | undefined, l: Lang): string {
   if (l === "en" || !v) return short(v?.why);
   if (v.why_say) return serverText(v.why_say, serverDe(), l);
+  if (v.why_says?.length) return whyFirst(v.why_says, v.why ?? "", l);
   return v.why ? serverText({ text: short(v.why) }, undefined, l) : textsIn(T, l).notValidShort;
 }
 /** a failed request as the server's sentence (api.ts keeps its code and values beside the English) */

@@ -239,6 +239,7 @@ def processed_of(brief: dict, r: dict, n: int) -> dict:
            "failing": jt["failing"], "seconds": round(time.perf_counter() - t0, 2), "furnish_s": None,
            "plan": None, "furniture": None, "row": None, "detail": None}
     if not jt["ok"]:
+        out["why_says"] = t.GJ.why_codes(jt["why"])      # stc's sentences of the why, one per part, for the German
         return out
     plan = jt["plan"]
     t1 = time.perf_counter()
@@ -286,7 +287,13 @@ def op_archive(req: dict) -> dict:
     return {"from": "archive rows file", "state": state, "rows": [{k: x.get(k) for k in KEEP} for x in got["rows"]]}
 
 
-OPS = {"outline": op_outline, "design": op_design, "raw": op_raw, "processed": op_processed, "archive": op_archive, "ping": lambda req: {"pong": True}}
+def op_texts(req: dict) -> dict:
+    """stc's German sentences and its names in both languages, for the page's German (stc.text)."""
+    from stc import text
+    return {"de": text.own("de"), "names": {"en": text.names("en"), "de": text.names("de")}}
+
+
+OPS = {"texts": op_texts, "outline": op_outline, "design": op_design, "raw": op_raw, "processed": op_processed, "archive": op_archive, "ping": lambda req: {"pong": True}}
 
 
 def main() -> int:

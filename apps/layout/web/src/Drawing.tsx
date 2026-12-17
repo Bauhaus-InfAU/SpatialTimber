@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { pct, roomGroup, serverText, useLang, useTexts } from "@spatialtimber/ui";
 import { T } from "./texts";
-import { serverDe } from "./serverTexts";
+import { serverDe, whyFirst } from "./serverTexts";
 import type { EditOutline, Pt } from "@spatialtimber/ui";
 import { FurnitureLayer, PlanDetail, boundsOf, withClearRooms } from "./archiveParts";
 import type { Design, View } from "./api";
@@ -112,7 +112,7 @@ export function Drawing({ outline, live, drawingN, k }: { outline: EditOutline; 
   const shownPlan = proc?.plan ? withClearRooms(proc.plan, proc.furniture) : undefined;
   // noise left as the model has it: 87.5 %, 100 % (one decimal only where there is one)
   const pctOf = (v: number) => pct(v, Number.isInteger(Math.round(v * 1000) / 10) ? 0 : 1, lang);
-  const pr = live.d?.processed, why = !pr?.why ? "" : lang === "en" ? pr.why.split(";")[0] : serverText(pr.why_say ?? { text: pr.why.split(";")[0] }, serverDe(), lang);
+  const pr = live.d?.processed, why = !pr?.why ? "" : lang === "en" ? pr.why.split(";")[0] : (pr.why_say ? serverText(pr.why_say, serverDe(), lang) : whyFirst(pr.why_says, pr.why, lang));
   const caption = ph === "noise" ? t.capDrawing(drawingN == null ? "…" : String(drawingN)) : ph === "steps" ? (step < 8 ? t.capStep(live.n, step, pctOf(noiseLeft)) : t.capDrawn(live.n)) : ph === "labels" ? t.capProcessing(live.n) :
     !proc ? t.capNotValid(live.n, why.toUpperCase()) : t.capDone(live.n);
   const cx = (b.x0 + b.x1) / 2, tw = 26 * k, tg = 5 * k, tx = cx - (8 * tw + 7 * tg) / 2, ty = -b.y1 - 12 * k;

@@ -4,7 +4,7 @@ import type { Furniture, MeasureDetail, Plan, Row } from "./archiveParts";
 
 export type Mode = "raw" | "processed";
 export interface Version {
-  valid: boolean; why: string | null; why_say?: ServerText | null; plan: Plan | null;
+  valid: boolean; why: string | null; why_say?: ServerText | null; why_says?: ServerText[]; plan: Plan | null;
   furniture?: Furniture | null; row?: Row | null; rank?: number[] | null; score?: number | null; complies?: boolean;
   failing?: string[]; seconds?: number; furnish_s?: number | null; detail?: MeasureDetail | null;
 }

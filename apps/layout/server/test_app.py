@@ -45,6 +45,14 @@ def offline():
             check(False, f"refused: {why}")
         except OX.OutlineError as e:
             check(why.split()[0] in str(e), f"refused: {why}")
+    import worker, say
+    from stc import text
+    from stc.floorplan import generated_judge as GJ
+    t = worker.op_texts({})
+    check(not set(t["de"]) & set(say.TABLES["de"]), "stc's codes and this server's do not overlap")
+    says = GJ.why_codes("2 Bathroom where 1; unreadable")
+    check(all(m["code"] in t["de"] for m in says) and text.say(says[0]["code"], says[0]["params"], "de") == "Bad: 2 statt 1",
+          "a processed why has stc's German (Bad: 2 statt 1)")
 
 
 def call(path, body=None):
