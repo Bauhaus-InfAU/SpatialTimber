@@ -495,7 +495,7 @@ class Searches:
         if got is None:
             why, code, params = (("the stretch index is still loading", "fit.loading", {})
                                  if self.stretched is not None and self.stretched.ix is None
-                                 else (f"its edited plan breaks a plan rule ({', '.join(failed[:3])})", "fit.rule", {"rules": failed[:3]})
+                                 else (f"its edited plan breaks a plan rule ({', '.join(failed[:3])})", "fit.rule", {"rule": failed[0], "n": len(failed)})
                                  if failed
                                  else ("it cannot be stretched to this outline, nor one room edited to it, without breaking a plan rule",
                                        "fit.none", {}))

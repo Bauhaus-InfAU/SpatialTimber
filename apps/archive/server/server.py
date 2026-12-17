@@ -105,7 +105,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, h)
         if p == "/api/texts":
             # the server's sentences by code, English and German (ui rule 32; OutlineError, the fit reasons)
-            return self._json(200, {l: json.loads((APP / "server" / "text" / f"{l}.json").read_text(encoding="utf-8")) for l in ("en", "de")})
+            # with stc's names by id (criteria and rules a plan can fail, room types; stc.text), so the page names them
+            from stc import text as stc_text
+            got = {l: json.loads((APP / "server" / "text" / f"{l}.json").read_text(encoding="utf-8")) for l in ("en", "de")}
+            return self._json(200, {**got, "names": {l: stc_text.names(l) for l in ("en", "de")}})
         if p == "/api/interiors":
             # the stored measures with the new ones (measures.py); while those are still being built they are null
             rows = [{**r, **a.measures.row_extra(r["id"])} for r in a.archive.rows]

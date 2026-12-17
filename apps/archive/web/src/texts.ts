@@ -3,7 +3,7 @@
 // sentences come with their codes from the server (/api/texts).
 import { useEffect, useState } from "react";
 import { aptType, num, plural, serverText, texts, useLang } from "@spatialtimber/ui";
-import type { CodeTable, Lang, ServerText } from "@spatialtimber/ui";
+import type { CodeTable, Lang, NameTables, ServerText } from "@spatialtimber/ui";
 import { api } from "./api";
 
 /** A count as the page writes it: "1,762" in English as before, "1762" or "12.500" in German (ui `num`). */
@@ -143,17 +143,29 @@ export const T = texts({
 // The server keeps its English and sends a code with raw params beside it; its German lives with the server
 // (server/text/de.json, served at /api/texts) and ui's `serverText` fills it in the language shown.
 let serverDe: CodeTable | undefined;
+let serverNames: Record<"en" | "de", NameTables> | undefined;
 const waiting = new Set<() => void>();
 let asked = false;
 function askServer(): void {
   if (asked) return;
   asked = true;
-  api.texts().then((x) => { serverDe = x.de; for (const f of waiting) f(); }).catch(() => { asked = false; });
+  api.texts().then((x) => { serverDe = x.de; serverNames = x.names; for (const f of waiting) f(); }).catch(() => { asked = false; });
 }
 /** A server's sentence, or a plain string of ui's or the page's own (said as it is), in the language shown. */
 export function useSay(): (m: ServerText | string | null | undefined) => string {
   const lang = useLang();
   const [, bump] = useState(0);
   useEffect(() => { const f = () => bump((n) => n + 1); waiting.add(f); askServer(); return () => { waiting.delete(f); }; }, []);
-  return (m) => (m == null ? "" : typeof m === "string" ? m : serverText(m, serverDe, lang));
+  return (m) => (m == null ? "" : typeof m === "string" ? m : serverText(m, serverDe, lang, serverNames?.[lang]));
+}
+/** A criterion's or rule's name from stc (stc.text, by its id), in language `l`; null while the names load or for an
+ *  id stc does not name. */
+export function stcName(id: string, l: Lang): string | null {
+  const n = serverNames?.[l];
+  return n?.criterion?.[id] ?? n?.rule?.[id] ?? null;
+}
+/** Load the server's sentences and stc's names (once), and draw again when they arrive. */
+export function useServerTexts(): void {
+  const [, bump] = useState(0);
+  useEffect(() => { const f = () => bump((n) => n + 1); waiting.add(f); askServer(); return () => { waiting.delete(f); }; }, []);
 }

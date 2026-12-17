@@ -13,6 +13,6 @@
   "outline.engine": "{why}",
   "outline.no_interior": "no interior '{id}' in the archive",
   "fit.loading": "the stretch index is still loading",
-  "fit.rule": "its edited plan breaks a plan rule ({rules})",
+  "fit.rule": "its edited plan breaks a plan rule ({rule})",
   "fit.none": "it cannot be stretched to this outline, nor one room edited to it, without breaking a plan rule"
 }
