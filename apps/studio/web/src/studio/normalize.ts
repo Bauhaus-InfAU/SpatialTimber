@@ -14,8 +14,10 @@ import type { AptDesigns, ChatState, JobSheet, OptionCard, PartCard, Turn } from
 import { designsMap } from "./contract";
 import { settingsCardOf } from "./settings";
 import { uiCardOf } from "./uiCommands";
-import { changeCardOf } from "./changeCommands";
-import type { ChangeCard } from "./changeCommands";
+import { changeCardOf, changeGroupOf } from "./changeCommands";
+import type { ChangeCard, ChangeGroup } from "./changeCommands";
+import { complianceOf } from "./compliance";
+import type { ComplianceCard } from "./compliance";
 import type { UiCard } from "./uiCommands";
 import type { SettingsCard } from "./settings";
 import { cardPictureUrl, jobPictureUrl } from "./urls";
@@ -120,7 +122,24 @@ export function normChat(raw: unknown, folder: string): ChatState {
     const windows = refs.map(obj).filter((r) => r?.type === "windows").map((r) => ({ id: str(r!.id), words: str(r!.words) ?? "" }));
     const ui = refs.map(uiCardOf).filter((c): c is UiCard => !!c);
     const changeCards = refs.map(changeCardOf).filter((c): c is ChangeCard => !!c);
-    return { ...(t as unknown as Turn), auto: !!t.auto, jobs, cards, answers, archive, research, settings, parts, ...(windows.length ? { windows } : {}), ...(ui.length ? { ui } : {}), ...(changeCards.length ? { changeCards } : {}) };
+    const changeGroups = refs.map(changeGroupOf).filter((c): c is ChangeGroup => !!c);
+    const compliance = refs.map(complianceOf).filter((c): c is ComplianceCard => !!c);
+    return {
+      ...(t as unknown as Turn),
+      auto: !!t.auto,
+      jobs,
+      cards,
+      answers,
+      archive,
+      research,
+      settings,
+      parts,
+      ...(windows.length ? { windows } : {}),
+      ...(ui.length ? { ui } : {}),
+      ...(changeCards.length ? { changeCards } : {}),
+      ...(changeGroups.length ? { changeGroups } : {}),
+      ...(compliance.length ? { compliance } : {}),
+    };
   });
   const live = obj(c.live) as ChatState["live"];
   const rev = typeof c.settings_rev === "number" && Number.isInteger(c.settings_rev) ? c.settings_rev : null;

@@ -3,7 +3,8 @@
 // every reader below tolerates a missing optional field. Additions to DESIGN.md section 6 are marked "(page needs)".
 import type { BuildingInputs } from "../building/model";
 import type { Screen, UiCard } from "./uiCommands";
-import type { ChangeCard } from "./changeCommands";
+import type { ChangeCard, ChangeGroup } from "./changeCommands";
+import type { ComplianceCard } from "./compliance";
 import type { Apartment, ChosenSubdivision } from "../building/subdivision";
 import type { Drawing, PlanDetails } from "../design/model";
 import type { BriefView, FileId } from "../brief/model";
@@ -144,6 +145,11 @@ export type Turn = {
   /** the changes of the project the studio agent offered in this turn (desk verb `change`): cards the architect presses
    *  (studio/changeCommands.ts), read by normChat */
   changeCards?: ChangeCard[];
+  /** the headings over the criteria cards of one document (the cards name their group), read by normChat */
+  changeGroups?: ChangeGroup[];
+  /** the design in use judged against a document's rules in this turn (desk verb `comply`): the table under the reply
+   *  (studio/compliance.ts), read by normChat */
+  compliance?: ComplianceCard[];
   /** the turn's own cost, and the conversation's running total after it (the agent reports the total) */
   cost_usd?: number | null;
   cost_total_usd?: number | null;
