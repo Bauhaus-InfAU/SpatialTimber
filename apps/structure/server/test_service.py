@@ -261,6 +261,8 @@ def test_activity_in_health():
             seen = h["activity"]
     t.join()
     assert slowest < 1.0, slowest
+    if seen:   # the same sentence in German beside the English one (APP_CONTRACT, activity.text_de)
+        assert seen["text"] and seen["text_de"] and seen["text_de"] != seen["text"], seen
     st, h = call("GET", "/api/health")
     assert "activity" not in h, h
     print("activity seen:", seen, f"slowest health {slowest * 1000:.0f} ms")

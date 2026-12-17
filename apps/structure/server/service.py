@@ -223,7 +223,7 @@ def make_handler(eng: StructureEngine, dist: Path, stop_server):
             for i in idx:
                 o = opts[i]
                 if not o.get("floors"):
-                    out[str(i)] = {"state": "not available", "why": "the option has no floors", "value": None}
+                    out[str(i)] = {"state": "not available", "why": "the option has no floors", "why_code": "no_floors", "value": None}
                     continue
                 runs.append({"key": str(i), "request": opts_mod.structure_request(doc, o)})
             engine = self._engine_of(body)
@@ -235,6 +235,7 @@ def make_handler(eng: StructureEngine, dist: Path, stop_server):
                     a["value"] = opts_mod.structure_value(a.get("outline")) if a.get("state") == "done" else None
                     if a.get("state") != "done":
                         a["why"] = a.get("error") or "the structure estimate failed"
+                        a["why_code"] = "failed"
                     out[k] = a
             self._json(200, {"options": out, "engine": engine})
 
