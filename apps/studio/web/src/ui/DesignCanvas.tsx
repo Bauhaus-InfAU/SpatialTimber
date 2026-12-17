@@ -139,6 +139,8 @@ import { legendWords } from "../studio/daylight";
 import { HatchMark } from "./HatchMark";
 import { litByApartment } from "../studio/perfOverlay";
 import { closeOverlay, usePerfOverlay } from "./usePerfOverlay";
+import { complyLegend } from "../studio/complyMarks";
+import { hideCompliance, useComplyOverlay } from "./useComplyOverlay";
 import "../styles/perfoverlay.css";
 import "../styles/apartments.css";
 import type { WallsViewProps } from "./WallsProposalLayer";
@@ -648,6 +650,10 @@ function DesignCanvasDrawn({
   // the legend names the one or two measures drawn, each with its hatch (IN79 3B, H294)
   const perfLegend = perf ? legendLines(perf) : [];
   const perfPaint = usePerfOverlay().paint;
+  // a compliance table of the chat on the plan (ui/ComplyLayer.tsx draws it; the store's change draws the canvas again):
+  // its legend in the measure's place; a measure shown (or previewed) has the plan and the pill
+  const complyShown = useComplyOverlay().shown;
+  const complyOn = !wallsView && !hidden && !perf ? complyShown : null;
   // what keeps its colour while everything else fades (AP46): a hovered or held bar's units, else the shown row's focus
   const litUnits = usePerfLit(perf);
   const fading = !!litUnits && !wallsView;
@@ -1419,6 +1425,14 @@ function DesignCanvasDrawn({
       </button>
     </div>
   );
+  const complyLegendEl = complyOn && (
+    <div className="pf-legend cy-legend sn-hit-ignore" role="status" aria-label="Compliance on the canvas">
+      <span className="pf-legend-t">{complyLegend(complyOn)}</span>
+      <button type="button" className="pf-legend-x" aria-label="Close the compliance marks" title="Close the compliance marks" onClick={hideCompliance}>
+        <Icon name="x" />
+      </button>
+    </div>
+  );
   const frameLegendEl = (
     <div className={`sn-fr-legend d${detail}`} aria-label="The frame">
       <b>frame</b>
@@ -1986,7 +2000,7 @@ function DesignCanvasDrawn({
             pill above the chat bar, the zoom row bottom right (the scale, the level named); nothing over the drawing */}
         {!hidden && (
           <CanvasFoot
-            legend={perfLegend.length > 0 ? perfLegendEl : materialShown(structure, sid) ? materialLegend() : frame ? frameLegendEl : null}
+            legend={perfLegend.length > 0 ? perfLegendEl : complyLegendEl ? complyLegendEl : materialShown(structure, sid) ? materialLegend() : frame ? frameLegendEl : null}
             pxPerM={pxPerM(transform, size.w)}
             level={LEVEL_NAME[detail]}
             onOut={() => { onTouch?.(); setTransform(zoomAt(transform, size, { x: size.w / 2, y: size.h / 2 }, 1 / ZOOM_STEP)); }}

@@ -43,6 +43,9 @@ export type UiCommand = { words: string } & (
   | { do: "panel"; panel: UiPanel; open: boolean; section?: UiSection }
   | { do: "performance"; measure: string | null; on: boolean; range?: [number, number]; name?: string }
   | { do: "options"; show: UiLook }
+  /** a compliance table of the chat on the plan (ui/useComplyOverlay.ts): `rule` one checked rule, null all rules;
+   *  `card` the table's id when the server knew it (else the newest of the conversation) */
+  | { do: "analysis"; on: boolean; rule: string | null; card: number | null }
 );
 export type UiCard = { id: number; commands: UiCommand[] };
 
@@ -83,6 +86,7 @@ export function commandOf(raw: unknown): UiCommand | null {
     return { do: "performance", measure: str(c.measure) ? c.measure : null, on: c.on, ...(r ? { range: r } : {}), ...(str(c.name) ? { name: c.name } : {}), words };
   }
   if (c.do === "options") return among(UI_LOOKS, c.show) ? { do: "options", show: c.show, words } : null;
+  if (c.do === "analysis") return typeof c.on === "boolean" ? { do: "analysis", on: c.on, rule: c.on && str(c.rule) ? c.rule : null, card: c.on && num(c.card) ? c.card : null, words } : null;
   return null;
 }
 
@@ -231,6 +235,7 @@ export type UiActions = {
   panel(c: Cmd<"panel">): UiResult | Promise<UiResult>;
   performance(c: Cmd<"performance">): UiResult | Promise<UiResult>;
   options(c: Cmd<"options">): UiResult | Promise<UiResult>;
+  analysis(c: Cmd<"analysis">): UiResult | Promise<UiResult>;
 };
 
 const RUN: { [K in UiCommand["do"]]: (a: UiActions, c: Cmd<K>) => UiResult | Promise<UiResult> } = {
@@ -241,6 +246,7 @@ const RUN: { [K in UiCommand["do"]]: (a: UiActions, c: Cmd<K>) => UiResult | Pro
   panel: (a, c) => a.panel(c),
   performance: (a, c) => a.performance(c),
   options: (a, c) => a.options(c),
+  analysis: (a, c) => a.analysis(c),
 };
 
 /** The commands run in their order, each with the page's actions of that moment (`actions()` is asked again for every
@@ -297,6 +303,8 @@ export type Screen = {
   measure: string | null;
   range: [number, number] | null;
   measures: ScreenMeasure[];
+  /** the compliance table shown on the plan (its document, the one rule shown or null for all), or that none is */
+  analysis?: { on: true; document: string; rule: string | null } | { on: false };
   /** for the change cards (studio/changeCommands.ts): the generated floor plans the Options panel lists (their number
    *  and the rank of the one in use, from 1), each step's state on the Run bar, and the interiors the Options panel
    *  lists for the one apartment selected */

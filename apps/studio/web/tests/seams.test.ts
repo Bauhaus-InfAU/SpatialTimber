@@ -13,6 +13,7 @@ import type { CanvasLayer, LayerKey, LayerPointer, LayerView } from "../src/stud
 import { CANVAS_LAYERS } from "../src/ui/canvasLayers";
 import { daylightLayer } from "../src/ui/DaylightLayer";
 import { perfLayer } from "../src/ui/PerfLayer";
+import { complyLayer } from "../src/ui/ComplyLayer";
 import { measurePaintLayer } from "../src/ui/MeasurePaint";
 import { editorLayer } from "../src/ui/editor/EditorLayer";
 import { sketchLayer } from "../src/ui/SketchLayer";
@@ -68,27 +69,28 @@ test("the apartments a layer hides count only while the layer is enabled, a laye
 });
 
 test("the layers that ship: Sketch (off), the windows and the plan editor in Select and Design performance's overlay (render only); the bar has no Edit and no Walls, E and W pick nothing", () => {
-  // the measure's colours on the plan (IN95, H329) between the overlay and the daylight gradient
-  assert.deepEqual(CANVAS_LAYERS.slice(0, 6), [sketchLayer, windowsLayer, editorLayer, perfLayer, measurePaintLayer, daylightLayer]);
+  // the measure's colours on the plan (IN95, H329) between the overlay and the daylight gradient; a compliance table of
+  // the chat (ui/ComplyLayer.tsx) beside the overlay
+  assert.deepEqual(CANVAS_LAYERS.slice(0, 7), [sketchLayer, windowsLayer, editorLayer, perfLayer, complyLayer, measurePaintLayer, daylightLayer]);
   // after them the one part's layer (the structure step, T022 H226: render only, in Select)
-  assert.equal(CANVAS_LAYERS.length, 7);
-  assert.equal(CANVAS_LAYERS[6].tool, "part:structure");
+  assert.equal(CANVAS_LAYERS.length, 8);
+  assert.equal(CANVAS_LAYERS[7].tool, "part:structure");
   assert.deepEqual(barTools(CANVAS_LAYERS), [], "Sketch is off and the editor has no tool");
   for (const label of ["Edit", "Walls"]) assert.ok(!barTools(CANVAS_LAYERS).some((t) => t.label === label), label);
   for (const k of ["e", "E", "w", "W", "v", "c", "n"]) assert.equal(toolForKey(CANVAS_LAYERS, press(k)), null, k);
   // the windows on the facade (H153) before the editor: a press on a facade wall reaches them first, and they take it only
   // once it moves along the wall or lands on a window (ui/WindowsLayer.tsx); the editor then gets Select's events
-  assert.deepEqual(selectLayers(CANVAS_LAYERS), [windowsLayer, editorLayer, perfLayer, measurePaintLayer, daylightLayer, CANVAS_LAYERS[6]], "the windows, then the editor, before any other");
+  assert.deepEqual(selectLayers(CANVAS_LAYERS), [windowsLayer, editorLayer, perfLayer, complyLayer, measurePaintLayer, daylightLayer, CANVAS_LAYERS[7]], "the windows, then the editor, before any other");
   assert.ok(windowsLayer.enabled && windowsLayer.inSelect && windowsLayer.key === "" && typeof windowsLayer.render === "function" && !windowsLayer.hidden);
   for (const h of [windowsLayer.onPointerDown, windowsLayer.onPointerMove, windowsLayer.onPointerUp, windowsLayer.onPointerCancel, windowsLayer.onKey]) assert.equal(typeof h, "function");
   assert.equal(typeof editorLayer.onPointerCancel, "function", "the editor forgets a press the windows took");
   // the overlay and the daylight gradient (H152) live in Select with no tool, no key and no handlers: they only draw
   // the structure part's layer (T022 H226) draws, and looks at a press only to note the wall under it: it never keeps it
-  const st = CANVAS_LAYERS[6];
+  const st = CANVAS_LAYERS[7];
   assert.ok(st.enabled && st.inSelect && st.key === "" && typeof st.render === "function" && !st.hidden);
   assert.equal(typeof st.onPointerDown, "function");
   for (const h of [st.onPointerMove, st.onPointerUp, st.onKey, st.onDoubleClick, st.onSelectClick]) assert.equal(h, undefined);
-  for (const l of [perfLayer, measurePaintLayer, daylightLayer]) {
+  for (const l of [perfLayer, complyLayer, measurePaintLayer, daylightLayer]) {
     assert.ok(l.enabled && l.inSelect && l.key === "" && typeof l.render === "function" && !l.hidden, l.tool);
     for (const h of [l.onPointerDown, l.onPointerMove, l.onPointerUp, l.onKey, l.onDoubleClick, l.onSelectClick]) assert.equal(h, undefined);
   }

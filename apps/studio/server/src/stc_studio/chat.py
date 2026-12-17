@@ -920,7 +920,10 @@ def _take_ui(p, doc, t: dict, st: dict) -> list[str]:
         how = {"stopped": "was stopped", "failed": "failed"}.get(t.get("state"), "did not end")
         return [f"the turn {how} before the view was changed; nothing was changed on the screen"]
     try:
-        cmds, probs = UC.check(Path(p), doc, (t.get("context") or {}).get("ui"))
+        # the compliance tables an `analysis` command may show: the conversation's, this turn's own included (a
+        # `comply-` file is taken before a `ui-` file: the outbox is read in the order of the names)
+        tables = [c for x in st.get("turns") or [] for c in x.get("cards") or []]
+        cmds, probs = UC.check(Path(p), doc, (t.get("context") or {}).get("ui"), tables)
     except Exception as e:   # noqa: BLE001  (must not stop the ingest)
         return [f"the view commands could not be read: {e}"]
     if probs:
@@ -1194,6 +1197,15 @@ def state(p, limit: int = 40) -> dict:
         live = {"n": t["n"], "since": t["at"], "texts": prog["texts"], "tools": prog["tools"],
                 "changes": BR.diff_lines(start, BR.snapshot(p))}
     cards = {c["id"]: c for c in option_cards(p)}
+    # a compliance table says whether it is of an earlier state of the criteria or the interiors in use (`comply.stamp`):
+    # the page shows only a table of the state that stands on the plan
+    stamp_now = None
+    if any(c.get("type") == "compliance" for t in turns for c in t.get("cards") or []):
+        try:
+            from . import comply as CP
+            stamp_now = CP.stamp(p)
+        except Exception:   # noqa: BLE001  (the chat must not fail on the stamp: the tables then count as of an earlier state)
+            stamp_now = None
     sets = None
     if any(c.get("type") == "settings" for t in turns for c in t.get("cards") or []):
         try:
@@ -1213,8 +1225,10 @@ def state(p, limit: int = 40) -> dict:
                 v["cards"].append(dict(c, archive=arch.get(c["id"])))
             elif c.get("type") == "approval":           # a kind of card older projects hold: no longer shown
                 continue
-            elif c.get("type") in ("research", "windows", "ui", "change_group", "compliance"):   # research saved, a run of the
-                v["cards"].append(dict(c))     # automatic windows (H164), view commands (ui), a group of criteria cards, a compliance table
+            elif c.get("type") == "compliance":         # a compliance table, and whether it is of an earlier state
+                v["cards"].append(dict(c, stale=not c.get("stamp") or c["stamp"] != stamp_now))
+            elif c.get("type") in ("research", "windows", "ui", "change_group"):   # research saved, a run of the
+                v["cards"].append(dict(c))     # automatic windows (H164), view commands (ui), a group of criteria cards
             elif c.get("type") == "change":             # a change of the project offered as a card (desk verb change)
                 v["cards"].append(CC.view(c))
             elif c.get("type") == "part":               # a card of a part of the studio (desk verb card, E0)

@@ -18,6 +18,7 @@ own entry in `COMMANDS` and its own check; `check` and `words_of` are the two pl
     {"do": "panel", "panel": "brief" | "options" | "performance" | "chat", "open": true | false, "section": <brief only>}
     {"do": "performance", "measure": id, "on": true | false, "range": [lo, hi]}
     {"do": "options", "show": "tiles" | "table"}
+    {"do": "analysis", "on": true | false, "rule": <a rule of the newest compliance table> | "all"}
 """
 from __future__ import annotations
 
@@ -25,7 +26,7 @@ from pathlib import Path
 
 from . import project as PJ
 
-COMMANDS = ("view", "floor", "zoom", "select", "panel", "performance", "options")
+COMMANDS = ("view", "floor", "zoom", "select", "panel", "performance", "options", "analysis")
 VIEWS = ("plan", "3d", "variants")
 ZOOMS = ("fit", "apartments", "rooms", "furniture")
 PANELS = ("brief", "options", "performance", "chat")
@@ -90,6 +91,12 @@ def clean_screen(raw) -> dict | None:
         r = raw.get("range")
         if isinstance(r, list) and len(r) == 2 and all(_num(v) for v in r):
             out["range"] = [r[0], r[1]]
+    an = raw.get("analysis")      # the compliance table shown on the plan: {on, document, rule (None: all rules)}
+    if isinstance(an, dict) and isinstance(an.get("on"), bool):
+        out["analysis"] = {"on": an["on"]}
+        if an["on"]:
+            out["analysis"]["document"] = " ".join(str(an.get("document") or "").split())[:120]
+            out["analysis"]["rule"] = " ".join(an["rule"].split())[:40] if isinstance(an.get("rule"), str) and an["rule"].strip() else None
     from . import changecmd as CC
     plans = CC.clean_plans(raw.get("plans"))    # the generated floor plans the Options panel lists (for a `change` card)
     if plans:
@@ -136,6 +143,10 @@ def screen_lines(screen: dict | None) -> list[str]:
         line += f"; Performance shows {screen['measure']}" + (f" between {_n(r[0])} and {_n(r[1])}" if r else "")
     else:
         line += "; no measure shown"
+    an = screen.get("analysis")
+    if an:      # the compliance table on the plan (the `analysis` command, or the card's switch)
+        line += (f"; the plan shows the compliance with \"{an.get('document')}\" ({'rule ' + an['rule'] if an.get('rule') else 'all rules'})"
+                 if an["on"] else "; no compliance shown on the plan")
     out = [line + "."]
     if screen.get("measures"):
         def one(m):
@@ -190,6 +201,32 @@ def _rooms(p, sid: str, apt: str) -> tuple[str | None, list[dict]]:
     return design, [{"key": r.get("key"), "name": r.get("name") or r.get("key")} for r in SK.design_rooms(p, design) if r.get("key")]
 
 
+def tables_of(p, cards: list | None = None) -> list[dict]:
+    """The compliance tables an `analysis` command can show, oldest first (the page shows the newest): [{id, document,
+    rules (the rules that were checked), stale}]. `cards`: the conversation's cards as the chat holds them now (a
+    turn being taken); None: read from chat/chat.json, and after them the `comply` files that wait in the outbox for
+    the turn's end (the desk tool: the table of this turn is not a card yet, `id` None)."""
+    from . import comply as CP
+    p = Path(p)
+    pending = []
+    if cards is None:
+        doc = PJ.read_json(p / "chat" / "chat.json") or {}
+        cards = [c for t in doc.get("turns") or [] if isinstance(t, dict) for c in t.get("cards") or []]
+        ob = p / "orchestrator" / "outbox"
+        for f in sorted(ob.glob("comply-*.json")) if ob.is_dir() else []:
+            d = PJ.read_json(f) or {}
+            rules = [CP._clean(r.get("rule"), CP.MAX_RULE) for r in d.get("rules") or [] if isinstance(r, dict) and r.get("criterion")]
+            pending.append({"id": None, "document": CP.document_name(p, d.get("document")), "rules": rules, "stale": False})
+    out, now = [], None
+    for c in cards:
+        if not isinstance(c, dict) or c.get("type") != "compliance":
+            continue
+        now = now or CP.stamp(p)
+        out.append({"id": c.get("id"), "document": c.get("document"), "stale": bool(c.get("stamp")) and c["stamp"] != now,
+                    "rules": [r["rule"] for r in c.get("rules") or [] if isinstance(r, dict) and r.get("checkable")]})
+    return out + pending
+
+
 def _same(a, b) -> bool:
     return "".join(str(a).lower().split()) == "".join(str(b).lower().split())
 
@@ -199,7 +236,7 @@ def _list(xs) -> str:
     return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
 
 
-def _one(p, c, sid, known, screen) -> tuple[dict | None, str | None]:
+def _one(p, c, sid, known, screen, tables=None) -> tuple[dict | None, str | None]:
     """One command checked: (the command as the page gets it, with its `words`; or None and the problem)."""
     if not isinstance(c, dict) or c.get("do") not in COMMANDS:
         got = c.get("do") if isinstance(c, dict) else c
@@ -287,15 +324,38 @@ def _one(p, c, sid, known, screen) -> tuple[dict | None, str | None]:
             return {"do": do, "measure": mid, "on": True, "range": [rng[0], rng[1]], "name": m["name"], "words": words}, None
         return {"do": do, "measure": mid, "on": on, "name": m["name"],
                 "words": f"Showing {m['name']} on the plan" if on else f"{m['name']} no longer shown"}, None
+    if do == "analysis":
+        on, rule = c.get("on", True), c.get("rule")
+        if not isinstance(on, bool):
+            return None, "analysis: on must be true or false"
+        if not on:
+            return {"do": do, "on": False, "words": "Compliance no longer shown on the plan"}, None
+        ts = tables_of(p, tables)
+        if not ts:
+            return None, "analysis: there is no compliance table in this conversation yet; judge the design with `comply` first"
+        t = ts[-1]
+        if t["stale"]:
+            return None, (f"analysis: the compliance table of \"{t['document']}\" was made before the last change of the criteria or "
+                          "the interiors in use; run `comply` again, then show it")
+        if rule in (None, "all"):
+            return {"do": do, "on": True, "rule": None, "card": t["id"], "document": t["document"],
+                    "words": f"Showing the compliance with \"{t['document']}\" on the plan"}, None
+        hit = [r for r in t["rules"] if isinstance(rule, str) and _same(r, rule)]
+        if len(hit) != 1:
+            return None, (f"analysis: rule must be \"all\" or a rule that was checked in the compliance table of \"{t['document']}\" "
+                          f"({', '.join(t['rules']) or 'none was checked'}), got {rule!r}")
+        return {"do": do, "on": True, "rule": hit[0], "card": t["id"], "document": t["document"],
+                "words": f"Showing rule {hit[0]} of \"{t['document']}\" on the plan"}, None
     look = c.get("show")
     if look not in LOOKS:
         return None, f"options: show must be one of {', '.join(LOOKS)}, got {look!r}"
     return {"do": do, "show": look, "words": f"Options listed as {'a table' if look == 'table' else 'tiles'}"}, None
 
 
-def check(p, doc, screen: dict | None = None) -> tuple[list[dict], list[str]]:
+def check(p, doc, screen: dict | None = None, tables: list | None = None) -> tuple[list[dict], list[str]]:
     """A `ui` file checked: (the commands as the page gets them, each with its `words`; the problems). Nothing is taken
-    when one command is refused. `screen`: what the page showed with the turn's message (`screen_of`)."""
+    when one command is refused. `screen`: what the page showed with the turn's message (`screen_of`). `tables`: the
+    conversation's cards when a turn is being taken (`tables_of`)."""
     if not isinstance(doc, dict) or not isinstance(doc.get("commands"), list) or not doc["commands"]:
         return [], ["a ui file must be {\"commands\": [...]} with at least one command"]
     if len(doc["commands"]) > MAX_COMMANDS:
@@ -304,7 +364,7 @@ def check(p, doc, screen: dict | None = None) -> tuple[list[dict], list[str]]:
     known = {a["id"] for a in PJ.apartments(p, sid)} if sid else set()
     out, probs = [], []
     for c in doc["commands"]:
-        cmd, why = _one(p, c, sid, known, screen)
+        cmd, why = _one(p, c, sid, known, screen, tables)
         if why:
             probs.append(why)
         else:

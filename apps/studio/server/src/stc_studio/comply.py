@@ -16,8 +16,8 @@ one line switched on and, when the rule names a number, set to it. The edit is m
 `report` answers the card stored with the turn (`type: "compliance"`, `chat._take_comply`): per rule {rule, source,
 criterion, name, limit, project {on, value}, differs, checkable, why, pass, fail, unknown, failing [{apartment, design,
 floor, words, rooms [{room (the plan's letter), name, measured, limit, unit, words}]}]}, the apartments checked and left
-out, and `all`: the apartments that pass every checkable rule. The measured numbers are the checks' own (their FAIL
-lines); a passing apartment carries no number.
+out, and `all`: the apartments that pass every checkable rule (`not_measured`: the ones without stored facts, by id).
+The measured numbers are the checks' own (their FAIL lines); a passing apartment carries no number.
 
 `count` is what one or several criteria changes mean: how many interiors in use comply now and would comply after (the
 whole verdict of the studio's check, `outcome == "complies"`), and for a group how many archive interiors comply after
@@ -525,7 +525,7 @@ def report(p, doc) -> tuple[dict | None, list[str]]:
                 r["failing"].append({"apartment": a, "design": plans[a]["design"], "floor": plans[a]["floor"], "words": rv["words"],
                                      "rooms": rv["rooms"], **({k: rv[k] for k in ("measured", "limit", "unit") if k in rv})})
     checked = [r for r in rules if r["checkable"]]
-    alls = {"rules": len(checked), "pass": 0, "fail": 0, "unknown": 0, "failing": []}
+    alls = {"rules": len(checked), "pass": 0, "fail": 0, "unknown": 0, "failing": [], "not_measured": []}
     fails = {a: [r["rule"] for r in checked if any(f["apartment"] == a for f in r["failing"])] for a in plans}
     if checked and rows:
         vs = verdicts(p, rows, files_of(p, edited(text, edits)))
@@ -535,6 +535,7 @@ def report(p, doc) -> tuple[dict | None, list[str]]:
                 alls["failing"].append({"apartment": a, "rules": fails[a]})
             elif vs[a] is None or vs[a].get("outcome") == "unreadable":
                 alls["unknown"] += 1
+                alls["not_measured"].append(a)
             else:
                 alls["pass"] += 1
     measured = sum(1 for a in plans) - (alls["unknown"] if checked else 0)

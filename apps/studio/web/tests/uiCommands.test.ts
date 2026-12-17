@@ -24,8 +24,8 @@ test("the page's lists are the server's", () => {
   assert.deepEqual(list("SECTIONS"), [...UI_SECTIONS]);
   assert.deepEqual(list("LOOKS"), [...UI_LOOKS]);
   // every command of the server's list is read here, and nothing else
-  for (const c of list("COMMANDS")) assert.ok(["view", "floor", "zoom", "select", "panel", "performance", "options"].includes(c), c);
-  assert.equal(list("COMMANDS").length, 7);
+  for (const c of list("COMMANDS")) assert.ok(["view", "floor", "zoom", "select", "panel", "performance", "options", "analysis"].includes(c), c);
+  assert.equal(list("COMMANDS").length, 8);
 });
 
 test("a command is read against the closed list; anything else is dropped", () => {
@@ -137,6 +137,7 @@ test("the commands run in their order with the page's actions of that moment; on
       panel: (c) => (log.push(`panel ${c.panel} ${c.open}`), DONE),
       performance: async (c) => (log.push(`performance ${c.measure}`), DONE),
       options: (c) => (log.push(`options ${c.show}`), DONE),
+      analysis: (c) => (log.push(`analysis ${c.on} ${c.rule}`), DONE),
     };
   };
   let settled = 0;

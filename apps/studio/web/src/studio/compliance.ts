@@ -41,7 +41,9 @@ export type ComplianceCard = {
   apartments: { total: number; checked: number; ids: string[]; leftOut: { apartment: string; why: string }[]; kept: { apartment: string; why: string }[] };
   rules: ComplianceRule[];
   /** the checkable rules together: the interiors that pass every one, fail at least one, are not measured */
-  all: { rules: number; pass: number; fail: number; unknown: number; failing: { apartment: string; rules: string[] }[] };
+  all: { rules: number; pass: number; fail: number; unknown: number; failing: { apartment: string; rules: string[] }[]; notMeasured: string[] };
+  /** the table was judged on criteria or interiors that have changed since (the server's stamp against the one now) */
+  stale: boolean;
 };
 
 type Raw = Record<string, unknown>;
@@ -134,7 +136,9 @@ export function complianceOf(raw: unknown): ComplianceCard | null {
         .map(obj)
         .filter((x): x is Raw => !!x && !!str(x.apartment))
         .map((x) => ({ apartment: str(x.apartment)!, rules: list(x.rules).filter((y): y is string => typeof y === "string") })),
+      notMeasured: list(all.not_measured).filter((x): x is string => typeof x === "string"),
     },
+    stale: c.stale === true,
   };
 }
 

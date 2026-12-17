@@ -372,7 +372,7 @@ def test_comply_judges_every_rule_with_the_studios_checks(design, measured):
     # all checked rules together
     assert rep["all"] == {"rules": 4, "pass": 0, "fail": 4, "unknown": 0, "failing": [
         {"apartment": "F1-04", "rules": ["3.1"]}, {"apartment": "F1-05", "rules": ["3.1"]}, {"apartment": "F1-06", "rules": ["3.1"]},
-        {"apartment": "F1-07", "rules": ["2.3", "3.1", "3.4"]}]}
+        {"apartment": "F1-07", "rules": ["2.3", "3.1", "3.4"]}], "not_measured": []}
     # what the agent reads
     txt = CP.text_of(rep).splitlines()
     assert txt[0] == ("Compliance of the design in use (floor plan S1) with \"Funding rules.pdf\": 4 of 5 apartments have an interior in "
@@ -426,7 +426,8 @@ def test_comply_without_measurements_counts_nothing_as_met(env, measured):
         {"apartment": "F1-04", "floor": 0, "design": "J1/F1-04/A", "brief": b, "plan": pl, "why": None}]})
     rep, probs = CP.report(p, {"document": "D.pdf", "rules": [RULES["rules"][0]]})
     assert probs == [] and (rep["rules"][0]["pass"], rep["rules"][0]["fail"], rep["rules"][0]["unknown"]) == (0, 0, 1)
-    assert rep["all"] == {"rules": 1, "pass": 0, "fail": 0, "unknown": 1, "failing": []} and rep["apartments"]["measured"] == 0
+    assert rep["all"] == {"rules": 1, "pass": 0, "fail": 0, "unknown": 1, "failing": [], "not_measured": ["F1-04"]}
+    assert rep["apartments"]["measured"] == 0
     assert "0 pass, 0 fail, 1 not measured" in CP.text_of(rep)
 
 
@@ -494,6 +495,83 @@ def test_a_turn_stores_the_compliance_table_and_says_when_it_is_of_an_earlier_st
     assert CH._ingest(p, st, final=True)
     assert "was stopped before the compliance table was posted" in last["refused"][-1]["problems"][0]
     assert len([c for c in last["cards"] if c["type"] == "compliance"]) == 1
+
+
+def test_the_table_on_the_plan_the_view_command_and_the_stale_flag(env):
+    """Round 4: the view command `analysis` shows the newest compliance table on the plan (checked against the tables of
+    the conversation, a `comply` file of the same turn included), the page's Screen line says whether one is shown,
+    and the chat's state marks a table made before a change of the criteria as stale."""
+    from stc_studio import uicmd as UC
+    p = env["p"]
+    on = {"do": "analysis", "on": True}
+
+    def check(c, tables=None):
+        cmds, probs = UC.check(p, {"commands": [c]}, None, tables)
+        assert (len(cmds), len(probs)) in ((1, 0), (0, 1)), (cmds, probs)
+        return cmds[0] if cmds else probs[0]
+    # no table yet: refused; taking it off needs none
+    assert "analysis: there is no compliance table in this conversation yet; judge the design with `comply` first" in check(on)
+    assert check({"do": "analysis", "on": False}) == {"do": "analysis", "on": False, "words": "Compliance no longer shown on the plan"}
+    assert "analysis: on must be true or false" in check({"do": "analysis", "on": "yes"})
+    # the desk tool in the turn that judges: the `comply` file waits in the outbox, the table is not a card yet
+    PJ.write_json(DK.outbox_dir(p) / "comply-a.json", RULES)
+    assert check(on) == {"do": "analysis", "on": True, "rule": None, "card": None, "document": "Funding rules.pdf",
+                         "words": "Showing the compliance with \"Funding rules.pdf\" on the plan"}
+    assert check(dict(on, rule="all"))["rule"] is None
+    assert check(dict(on, rule="2.1")) == {"do": "analysis", "on": True, "rule": "2.1", "card": None, "document": "Funding rules.pdf",
+                                           "words": "Showing rule 2.1 of \"Funding rules.pdf\" on the plan"}
+    assert "rule must be \"all\" or a rule that was checked" in check(dict(on, rule="9.9"))
+    assert "got '5.1'" in check(dict(on, rule="5.1"))               # a rule without a check has nothing to show
+    (DK.outbox_dir(p) / "comply-a.json").unlink()
+    # a turn posts the table and the command: the table is taken first, so the command names its card
+    env["use"]("reply")
+    turn(p, "Does my design comply? Show me where it fails.")
+    st = CH.load_state(p)
+    last = st["turns"][-1]
+    PJ.write_json(DK.outbox_dir(p) / "comply-b.json", RULES)
+    PJ.write_json(DK.outbox_dir(p) / "ui-b.json", {"commands": [dict(on, rule="2.1")]})
+    assert CH._ingest(p, st, final=True)
+    CH._save_state(p, st)
+    assert last.get("refused") in (None, []), last.get("refused")
+    assert [c["type"] for c in last["cards"]] == ["compliance", "ui"]
+    table, ui = last["cards"]
+    assert ui["commands"] == [{"do": "analysis", "on": True, "rule": "2.1", "card": table["id"], "document": "Funding rules.pdf",
+                               "words": "Showing rule 2.1 of \"Funding rules.pdf\" on the plan"}]
+    checked = [r["rule"] for r in table["rules"] if r["checkable"]]
+    assert "2.1" in checked and "5.1" not in checked
+    assert UC.tables_of(p) == [{"id": table["id"], "document": "Funding rules.pdf", "stale": False, "rules": checked}]
+    # the page reads with the table whether it is of the state that stands
+    seen = [c for t in CH.state(p)["turns"] for c in t["cards"] if c["type"] == "compliance"]
+    assert [c["stale"] for c in seen] == [False] and "stale" not in table
+    # the criteria change: the table is stale for the page, and the command refuses to show it
+    (p / "brief" / "criteria.md").write_bytes(CP.edited(CP.criteria_text(p), [{"id": "max-room-area", "on": True}]).encode("utf-8"))
+    seen = [c for t in CH.state(p)["turns"] for c in t["cards"] if c["type"] == "compliance"]
+    assert [c["stale"] for c in seen] == [True]
+    assert ("analysis: the compliance table of \"Funding rules.pdf\" was made before the last change of the criteria or the interiors "
+            "in use; run `comply` again, then show it") in check(on)
+    assert check({"do": "analysis", "on": False})["on"] is False
+    # judged again in the same turn as the command: the new table is the one shown
+    PJ.write_json(DK.outbox_dir(p) / "comply-c.json", RULES)
+    assert check(on)["document"] == "Funding rules.pdf"
+    (DK.outbox_dir(p) / "comply-c.json").unlink()
+    # a table without a stamp (none was ever stored so) counts as of an earlier state
+    assert UC.tables_of(p, [{"type": "compliance", "id": 7, "document": "D", "rules": [], "stamp": "x"}])[0]["stale"] is True
+    # what the page says it shows, cleaned and worded for the prompt
+    base = {"view": "plan", "floor": 1, "floors": 2}
+    s = UC.clean_screen(dict(base, analysis={"on": True, "document": "Funding  rules.pdf", "rule": "2.1", "junk": 1}))
+    assert s["analysis"] == {"on": True, "document": "Funding rules.pdf", "rule": "2.1"}
+    assert UC.screen_lines(s) == ["Screen: the plan, floor 1 of 2; no measure shown; the plan shows the compliance with \"Funding rules.pdf\" "
+                                  "(rule 2.1)."]
+    s = UC.clean_screen(dict(base, analysis={"on": True, "document": "D.pdf", "rule": None}))
+    assert UC.screen_lines(s)[0].endswith("; the plan shows the compliance with \"D.pdf\" (all rules).")
+    s = UC.clean_screen(dict(base, analysis={"on": False, "document": "D.pdf"}))
+    assert s["analysis"] == {"on": False} and UC.screen_lines(s)[0].endswith("; no measure shown; no compliance shown on the plan.")
+    assert "analysis" not in UC.clean_screen(dict(base, analysis="on")) and "compliance" not in UC.screen_lines(UC.clean_screen(base))[0]
+    # the rules name the command, in few words
+    rules = CH.RULES.read_text(encoding="utf-8")
+    assert '- `analysis`: `{"do": "analysis", "on": true, "rule": "3.2"}`' in rules
+    assert "Post it after `comply` when they ask where the design fails, and say that the plan shows it." in rules
+    assert "analysis" in UC.COMMANDS and "options, analysis)" in DK.__doc__
 
 
 def test_the_desk_tool_and_the_rules_name_the_verb():

@@ -24,6 +24,8 @@ import { palette } from "../look3d";
 import type { Paint } from "../../studio/perfBrush";
 import { overlayLineNow, shownLine, subscribeOverlayLine } from "../../ui/usePerfOverlay";
 import { litNow } from "../../studio/perfBrush";
+import { complyPaint } from "../../studio/complyMarks";
+import { complyNow, shownNow, subscribeComply } from "../../ui/useComplyOverlay";
 import { onStructure, structureNow } from "../../parts/structureLayer";
 import { buildExtension, EXT_M, Writer, storeysShown, wallSlabs } from "./build";
 import { firstSolid, hitAlong, isClick, pickSlab, tipOf } from "./hover";
@@ -42,6 +44,19 @@ function paint3d(): Paint | null {
   const s = overlayLineNow();
   const p = s.paint;
   return p && shownLine(s) === p.line ? p : null;
+}
+
+/** A compliance table of the chat shown on the plan (ui/useComplyOverlay.ts), as a paint: every apartment the checks
+ *  measured one unit, the failing ones at the ramp's poor end, each with its reasons for the hover label. Kept per
+ *  state of the store, so the view builds its colours once. */
+let complyKept: { cards: unknown; on: number | null; rule: string | null; paint: Paint | null } = { cards: null, on: null, rule: null, paint: null };
+function complyPaint3d(): Paint | null {
+  const s = complyNow();
+  if (complyKept.cards !== s.cards || complyKept.on !== s.on || complyKept.rule !== s.rule) {
+    const shown = shownNow(s);
+    complyKept = { cards: s.cards, on: s.on, rule: s.rule, paint: shown ? complyPaint(shown) : null };
+  }
+  return complyKept.paint;
 }
 
 const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -145,7 +160,10 @@ export function Extension3D({ built, frame, spread, sel, data, busy }: {
   const gl = useThree((s) => s.gl);
   const dark = useThemeName() !== "light";
   // the measure shown: the panel's paint (re-read on every change of the overlay line)
-  const paint = useSyncExternalStore(subscribeOverlayLine, paint3d, paint3d);
+  const measurePaint = useSyncExternalStore(subscribeOverlayLine, paint3d, paint3d);
+  // without a measure: the compliance table shown, the apartments tinted as a measure tints them
+  const analysisPaint = useSyncExternalStore(subscribeComply, complyPaint3d, complyPaint3d);
+  const paint = measurePaint ?? analysisPaint;
   // the units the panel lights (a band hovered or held, the brush): the measure's other values dimmed
   const overlay = useSyncExternalStore(subscribeOverlayLine, overlayLineNow, overlayLineNow);
   // (without a measure: the apartments of a type pointed at in Program fit, the other types dimmed)

@@ -59,3 +59,18 @@ button.pf-label { margin: 0; appearance: none; }
 .mm-walk .st-access-route { stroke-width: 2.2px; stroke-opacity: .95; }
 .mm-walk .st-access-route[data-through] { stroke-width: 4px; }
 .mm-walk .st-access-ring { stroke-width: 3px; }
+
+/* a compliance table of the chat on the plan (ui/ComplyLayer.tsx): the failing apartments and rooms in the warning
+   colour, the rooms with ui's hatch of a measure's poor part; the tags in the look of the canvas's other tags */
+.sd-overlay .cy-apt { fill: none; stroke: var(--st-warn); stroke-linejoin: round; }
+.sd-overlay .cy-marks.l0 .cy-apt { fill: color-mix(in srgb, var(--st-warn) 18%, transparent); }
+.sd-overlay .cy-apt-hatch { stroke: none; opacity: .7; }
+.sd-overlay .cy-apt.lit { fill: color-mix(in srgb, var(--st-warn) 38%, transparent); }
+.sd-overlay .cy-room .st-roommark path { fill-opacity: 1; }
+.sd-overlay .cy-room-line { fill: color-mix(in srgb, var(--st-warn) 22%, transparent); stroke: var(--st-warn); stroke-linejoin: round; }
+.sd-overlay .cy-room.lit .cy-room-line { fill: color-mix(in srgb, var(--st-warn) 42%, transparent); }
+.cy-tags { position: absolute; inset: 0; pointer-events: none; }
+.cy-tag { position: absolute; transform: translate(-50%, -50%); box-sizing: border-box; margin: 0; appearance: none; max-width: 300px; height: 18px; padding: 0 8px; border-radius: var(--st-r-pill, 999px); border: 1px solid var(--st-warn); background: rgba(var(--sn-glass-rgb), .95); color: var(--st-ink); font: 500 10.5px/16px var(--st-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: var(--st-shadow-sm); pointer-events: auto; cursor: pointer; }
+.cy-tag.unchecked { border-color: var(--st-hair); color: var(--st-gray); }
+.cy-tag:hover, .cy-tag.lit { background: var(--st-warn); color: var(--st-paper); }
+.cy-tag.unchecked:hover, .cy-tag.unchecked.lit { background: var(--st-ink-2); color: var(--st-paper); border-color: var(--st-ink-2); }
