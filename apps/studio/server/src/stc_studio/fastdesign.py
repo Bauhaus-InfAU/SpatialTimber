@@ -119,7 +119,7 @@ def attempt(d: Path, job: dict, apt: str, n: int, effort: str, limit_min: float,
         flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
     else:
         kw["start_new_session"] = True
-    env = OC.first_on_path(dict(os.environ, PYTHONIOENCODING="utf-8"))
+    env = OC.python_first(OC.first_on_path(dict(os.environ, PYTHONIOENCODING="utf-8")))
     with open(log, "ab") as fh:
         p = subprocess.Popen(command(d, job, apt, out, effort, limit_min, existing), cwd=str(d), stdin=subprocess.DEVNULL,
                              stdout=fh, stderr=subprocess.STDOUT, creationflags=flags, env=env, **kw)

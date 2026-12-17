@@ -207,8 +207,104 @@ def apartments_md(p, sid: str | None, apts: list, states: dict) -> str:
     return "\n".join(L) + "\n"
 
 
-def place_words(c: dict) -> str:
-    """Where a comment is pinned, in words: "F2-03 living room (design J7/F2-03/A)" or "floor 2 at (12.3, 4.5)"."""
+PROBE_M = (0.15, 0.3, 0.5)      # how far beyond a room's wall the other side is looked for (a wall is up to 0.4 m thick)
+
+
+def nearest_wall(p, sid: str, apt: str, design: str | None, anchor: dict) -> str | None:
+    """The wall of the pinned room nearest to a comment's point, in words: "the wall between Bathroom and Hall", "the
+    Bathroom's facade wall", "the Bathroom's wall to F2-04" (to the corridor, to the core). From the rooms of `design`
+    as placed in the building (`sketch.design_rooms`, the floor's frame, as the anchor's point). None when the design
+    cannot be read or the point lies in no room of it."""
+    from shapely.geometry import Point
+    from . import sketch as SK
+    rooms = [(r, SK._poly(r.get("rings"))) for r in SK.design_rooms(p, design)]
+    rooms = [(r, g) for r, g in rooms if g is not None and not g.is_empty]
+    if not rooms:
+        return None
+    q = Point(float(anchor["x"]), float(anchor["y"]))
+    key = (anchor.get("room") or {}).get("key")
+    mine = next(((r, g) for r, g in rooms if g.covers(q)), None) or next(((r, g) for r, g in rooms if key and r.get("key") == key), None)
+    if mine is None:
+        return None
+    room, g = mine
+    name = room.get("name") or room.get("key")
+    ring = list(g.exterior.coords)
+    best = None
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+        dx, dy = x2 - x1, y2 - y1
+        L2 = dx * dx + dy * dy
+        if L2 < 1e-9:
+            continue
+        t = max(0.0, min(1.0, ((q.x - x1) * dx + (q.y - y1) * dy) / L2))
+        fx, fy = x1 + t * dx, y1 + t * dy
+        d = (q.x - fx) ** 2 + (q.y - fy) ** 2
+        if best is None or d < best[0]:
+            L = L2 ** 0.5
+            # looked at from the wall's middle third, so a point near a corner still names the wall it lies along
+            tm = max(1 / 3, min(2 / 3, t))
+            best = (d, x1 + tm * dx, y1 + tm * dy, -dy / L, dx / L)
+    if best is None:
+        return None
+    _d, fx, fy, nx, ny = best
+    if g.covers(Point(fx + nx * 0.05, fy + ny * 0.05)):      # the normal that leaves the room
+        nx, ny = -nx, -ny
+    floor = anchor.get("floor") if isinstance(anchor.get("floor"), int) else None
+    units = SK.units_of(p, sid, floor) if floor is not None else {}
+    corridors = SK.corridors_of(p, sid, floor) if floor is not None else []
+    contours, cores = SK.building_of(p, sid)
+    for step in PROBE_M:
+        pt = Point(fx + nx * step, fy + ny * step)
+        other = next((r for r, og in rooms if r is not room and og.covers(pt)), None)
+        if other is not None:
+            return f"the wall between {name} and {other.get('name') or other.get('key')}"
+        nb = next((a for a, ug in units.items() if a != apt and ug.covers(pt)), None)
+        if nb is not None:
+            return f"the {name}'s wall to {nb}"
+        if any(cg.covers(pt) for cg in corridors):
+            return f"the {name}'s wall to the corridor"
+        if any(cg.covers(pt) for cg in cores):
+            return f"the {name}'s wall to the core"
+    if contours and not any(cg.covers(Point(fx + nx * PROBE_M[-1], fy + ny * PROBE_M[-1])) for cg in contours):
+        return f"the {name}'s facade wall"
+    return f"the {name}'s outer wall"
+
+
+def place_detail(p, c: dict) -> str:
+    """A comment's point for the agent, short: ", at (2.4, 1.1) m in the apartment's own frame, nearest the wall between
+    Bathroom and Hall" ("" for a comment on no apartment, for a pin off its apartment, or when neither can be worked out). The point in the
+    apartment's own metres (its brief's grid, `sketch.to_local`); the wall from the design the comment is pinned on,
+    else the design in use."""
+    a = c.get("anchor") or {}
+    apt, sid = a.get("apartment"), c.get("subdivision")
+    if not apt or not sid or not all(isinstance(a.get(k), (int, float)) and not isinstance(a.get(k), bool) for k in ("x", "y")):
+        return ""
+    bits = []
+    try:
+        from . import sketch as SK
+        from shapely.geometry import Point
+        unit = SK.units_of(p, sid, a["floor"]).get(apt) if isinstance(a.get("floor"), int) else None
+        if unit is None or unit.distance(Point(float(a["x"]), float(a["y"]))) > 0.3:
+            return ""                      # a pin that does not lie on its apartment says no more than its name
+        brief = PJ.apartment_brief(p, sid, apt)
+        loc = SK.to_local(brief, [[[float(a["x"]), float(a["y"])]]])
+        if loc:
+            G = float(brief.get("grid_m") or 0.625)
+            bits.append(f"at ({loc[0][0][0] * G:.1f}, {loc[0][0][1] * G:.1f}) m in the apartment's own frame")
+    except Exception:   # noqa: BLE001  (the place in words stands without the point)
+        pass
+    try:
+        design = a.get("design") or (PJ.accepted_of(p, sid) or {}).get(apt)
+        w = nearest_wall(p, sid, apt, design, a) if design else None
+        if w:
+            bits.append(f"nearest {w}")
+    except Exception:   # noqa: BLE001  (the place in words stands without the wall)
+        pass
+    return "".join(f", {b}" for b in bits)
+
+
+def place_words(c: dict, p=None) -> str:
+    """Where a comment is pinned, in words: "F2-03 living room (design J7/F2-03/A)" or "floor 2 at (12.3, 4.5)". With the
+    project `p`, a comment on an apartment also says its point and the nearest wall (`place_detail`)."""
     a = c.get("anchor") or {}
     if a.get("apartment"):
         s = a["apartment"]
@@ -216,7 +312,7 @@ def place_words(c: dict) -> str:
             s += f" {a['room'].get('name') or a['room'].get('key')}"
         if a.get("design"):
             s += f" (design {a['design']})"
-        return s
+        return s + (place_detail(p, c) if p is not None else "")
     bits = []
     if isinstance(a.get("floor"), int):
         bits.append(f"floor {a['floor'] + 1}")
@@ -235,16 +331,17 @@ def sketch_words(c: dict) -> str:
             f"view/comments/{c['id']}.png")
 
 
-def comment_line(c: dict) -> str:
-    """The prompt's sentence for one comment of the Canvas line (with its sketch's picture named, AP24)."""
+def comment_line(c: dict, p=None) -> str:
+    """The prompt's sentence for one comment of the Canvas line (with its sketch's picture named, AP24); with the project
+    `p`, with the comment's point in the apartment and the nearest wall of its room (`place_detail`)."""
     state = "" if c["status"] == "open" else f" [{c['status']}]"
     text = (c.get("text") or "").strip()
     sk = sketch_words(c)
     if text and sk:
-        return f"Comment {c['id']}{state} at {place_words(c)}: \"{text}\", with {sk}."
+        return f"Comment {c['id']}{state} at {place_words(c, p)}: \"{text}\", with {sk}."
     if sk:
-        return f"Comment {c['id']}{state} at {place_words(c)}: {sk}."
-    return f"Comment {c['id']}{state} at {place_words(c)}: \"{text}\"."
+        return f"Comment {c['id']}{state} at {place_words(c, p)}: {sk}."
+    return f"Comment {c['id']}{state} at {place_words(c, p)}: \"{text}\"."
 
 
 def comments_md(p, sid: str | None) -> str:
@@ -257,7 +354,7 @@ def comments_md(p, sid: str | None) -> str:
         text = (c.get("text") or "").strip()
         sk = sketch_words(c).replace("view/comments/", "comments/")
         what = (f"\"{text}\"" if text else "") + (", with " if text and sk else "") + sk
-        L.append(f"- {c['id']} at {place_words(c)}: {what} ({c['created']}{sent})")
+        L.append(f"- {c['id']} at {place_words(c, p)}: {what} ({c['created']}{sent})")
     return "\n".join(L) + "\n"
 
 

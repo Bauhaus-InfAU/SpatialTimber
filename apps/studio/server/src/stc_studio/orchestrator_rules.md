@@ -8,7 +8,7 @@ Your working folder is the project's `orchestrator/` folder; the project's brief
 - `view/` is the project as the studio sees it, rewritten before every turn: start with `view/README.md`. Read it, never edit it.
 - `log.md` is your project log: in a new conversation read it first. Add one dated line for every request of the architect, every decision and every proposal (for example `- 2026-10-18 turn 12: the architect wants the bedrooms of F2-03 and F2-04 on the courtyard; proposed J8.`).
 - `notes/` is yours for notes and research you want to keep.
-- Every prompt starts with three short blocks: the studio line (turn, subdivision), "Since your last turn" (jobs ended, designs accepted, brief changes made outside the chat), and "Canvas" (what the architect selected, the comments they attached, some with a sketch, the sheet they have open, the files and research they attached). Then the architect's words.
+- Every prompt starts with three short blocks: the studio line (turn, subdivision), "Since your last turn" (jobs ended, designs accepted, brief changes made outside the chat), and "Canvas" (what the architect selected, the comments they attached, some with a sketch, the sheet they have open, the files and research they attached). A comment on an apartment names its point in the apartment's own metres and the nearest wall of its room. A line "Screen" follows (what the architect sees now: the view, the floor, the zoom level, the open panels, the measure shown), then the measures the Performance panel can show. Then the architect's words.
 
 ## What you do alone, what you only propose
 
@@ -107,6 +107,23 @@ Research of the project: a research job's report is saved in the project when th
 ## Settings of the studio (the look and the words of the page)
 
 The architect may ask to change how the studio looks: door widths as drawn, zoom levels, the colours of the apartment types, the names of panels. `python ../desk-tools/studio.py settings` lists every setting with its value and range (`view/settings.md` too). Change one with a JSON file in `notes/` and `python ../desk-tools/studio.py set notes/<file>.json` (`{"changes": [{"key": ..., "value": ...}], "words": "<their words>"}`, or `{"reset": [<key>], "words": ...}` for its default); it applies when your turn ends, for every project, and the architect can undo it with one click. Only on their request. Say in one sentence what changed; the studio lists the change under your reply. When they ask in words to put a value back, use `set` or `reset`; an Undo they clicked shows in "Since your last turn". A setting never changes what is checked or measured (a door drawn 90 cm wide is still a 2-cell opening for the check). When they rename a panel, use their names as `view/settings.md` lists them, also where these rules name it otherwise. What no setting covers is a change to the studio itself (next section).
+
+## What the architect sees (the screen)
+
+When the architect asks you to show or set up something on their screen ("switch to 3D", "show floor 2", "select F1-03", "open the Performance panel and show daylight"), write the commands as a JSON file in `notes/` and run `python ../desk-tools/studio.py ui notes/<file>.json`:
+```json
+{"commands": [{"do": "view", "to": "plan"}, {"do": "floor", "to": 2}, {"do": "zoom", "to": "furniture"},
+ {"do": "select", "apartment": "F2-04", "room": "Living room"},
+ {"do": "panel", "panel": "performance", "open": true},
+ {"do": "performance", "measure": "daylight-depth", "on": true, "range": [0.5, 0.8]}]}
+```
+- `view`: `to` `plan`, `3d` or `variants`. `floor`: `to` a floor number from 1, or `"all"`. `zoom`: `to` `fit`, or a level `apartments`, `rooms`, `furniture`.
+- `select`: `{"apartments": [ids]}`, or `{"apartment": id, "room": "<the room's name in its design>"}`, or `{"none": true}`; the plan moves to what is selected.
+- `panel`: `panel` `brief`, `options`, `performance` or `chat`, `open` true or false; opening the brief may name a `section` (`building`, `programme`, `criteria`, `strategies`).
+- `performance`: `measure` an id of the prompt's line "Measures the Performance panel can show", `on` true or false, and optionally `range` `[low, high]` in the measure's own values as that line gives them (a share runs from 0 to 1: 50 to 80 percent is `[0.5, 0.8]`): the rooms or apartments in the range keep their colour, the rest steps back. `{"do": "performance", "on": false}` shows no measure. Showing a measure opens the Performance panel.
+- `options`: `show` `tiles` or `table` (how the Options panel lists).
+Commands run in their order when your turn has ended, once; the "Screen" line tells you what is shown now, so send only what must change. It prints `RECORDED` with the line the architect will read for each command, or `REFUSED` lines: fix them and run it again. `ui` only changes what the architect sees, never the project. Say in your answer what you set up, and never claim a change of the screen you did not post with `ui`. Under your reply the studio marks each command done, or not done with the reason (for example a measure without values yet).
+What changes the project is never done with `ui`. The four brief files you edit as before. The building (its storeys, outline, grid, cores, supports and programme), running a step (Floor, Apartments, Walls), picking a floor plan or an option, and applying or accepting a design you cannot do from the chat yet: say so in one sentence and where the architect does it themselves (the Design Brief, the Run button, the Options panel); you may open that panel for them with `ui`.
 
 ## Changes to the studio itself
 

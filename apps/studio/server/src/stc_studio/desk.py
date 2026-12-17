@@ -41,11 +41,18 @@ The orchestrator runs, from its folder `<project>/orchestrator/`, the one comman
                                                            ones (clear, the architect's stay); every floor or one; written to
                                                            outbox/windows-<time>.json and done when the turn has ended,
                                                            one step the architect undoes with Ctrl+Z on the canvas
+    python ../desk-tools/studio.py ui <file.json>          what the architect sees, set up for them (`uicmd.py`): {commands: [...]}
+                                                           of a closed list (view, floor, zoom, select, panel, performance,
+                                                           options), checked against the project and the page's own list
+                                                           of measures, written to outbox/ui-<time>.json; the page runs
+                                                           them once when the turn has ended. Never changes the project
 
 No verb adds to the archive, applies a fix or runs a part's action: each only posts a card that waits
 for the architect's click.
 `windows auto` changes the automatic windows on the architect's words when the turn has ended, as `set` changes the settings;
 they undo it on the canvas.
+`ui` changes only what the architect's screen shows (the view, the floor, the zoom, the selection, the panels, the measure
+drawn): nothing of the project, and nothing a command of another list could do.
 A setting changes only how the page draws and names things, never what is checked or measured, and the architect can undo it.
 
 `desk-tools/studio.py` (standard library only) runs this module with the server's interpreter named in
@@ -74,7 +81,7 @@ WRAPPER = '''"""The desk tool of this studio project, written by the studio (do 
 From the orchestrator's folder: python ../desk-tools/studio.py propose <file.json> | options <file.json> | similar <apt> [--n 5] | answer <file.json>
  | reuse <apt> ... [--floor <n>] [--conditions <file.json>] [--n 3] | archive-add <file.json> | archive-fix <job> <fix id> ...
  | research-save <file.md> --title "<title>" | settings | set <file.json> | card <part> <file.json>
- | windows auto place|on|off|clear [<floor>]
+ | windows auto place|on|off|clear [<floor>] | ui <file.json>
 It runs stc_studio.desk of the studio's code (src of settings.json) with the interpreter of settings.json,
 isolated. Standard library only."""
 import json
@@ -507,6 +514,27 @@ def windows_auto(p, action: str, floor: int | None) -> int:
     return 0
 
 
+def ui(p, name: str) -> int:
+    """What the architect sees, set up by the agent (`uicmd.py`): the file's commands checked against the closed list, the
+    project and what the page showed with the turn's message, written to the outbox; the page runs them when the turn has
+    ended. Nothing of the project changes."""
+    from . import uicmd as UC
+    try:
+        doc = _read_named(p, name)
+    except ValueError as e:
+        print(f"REFUSED: {e}")
+        return 2
+    cmds, probs = UC.check(p, doc, UC.screen_of(p))
+    if probs:
+        for x in probs:
+            print(f"REFUSED: {x}")
+        return 2
+    PJ.write_json(_outbox_name(p, "ui"), {"commands": doc["commands"]})
+    print("RECORDED: " + "; ".join(c["words"] for c in cmds) + " (on the architect's screen when your turn has ended; nothing of the "
+          "project changes)")
+    return 0
+
+
 def main(argv=None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -546,6 +574,9 @@ def main(argv=None) -> int:
     a12.add_argument("what", choices=["auto"])
     a12.add_argument("action", choices=list(WINDOWS_ACTIONS))
     a12.add_argument("floor", nargs="?", type=int, default=None)
+    a13 = sub.add_parser("ui", help="set up what the architect sees (view, floor, zoom, selection, panels, the measure drawn): a JSON "
+                                    "file {commands: [...]} in notes/; never changes the project")
+    a13.add_argument("file")
     a = ap.parse_args(argv)
     try:
         p = PJ.check_folder(a.project)
@@ -574,6 +605,8 @@ def main(argv=None) -> int:
         return card(p, a.part, a.file)
     if a.verb == "windows":
         return windows_auto(p, a.action, a.floor)
+    if a.verb == "ui":
+        return ui(p, a.file)
     return similar(p, a.apartment, a.n)
 
 

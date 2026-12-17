@@ -20,6 +20,13 @@ server's `src` first on `PYTHONPATH` (`first_on_path`), for a Python agent it st
 The guard of an agent's script and the runner of a project tool (`sandbox/guard.py`, `sandbox/ptool.py`) are started by
 their path in the server's own `src` (`sandbox/wrappers.settings`) and import no `stc`: they need no `BOOT`.
 
+The agents' own command line is `python ...` (`python ../desk-tools/studio.py`, `python tools/<tool>.py`: the one command
+their Bash rule allows), so the agent's process must find a `python` on its `PATH`. A studio started without one could
+post no card and run no tool. `python_first` puts the folder of this process's interpreter first on the `PATH` of an
+environment (the job runner's, the fast designer's), and `own_python_on_path` does the same for the moment a process is
+started with this process's environment (`stc.floorplan.agents.start`, which takes none). The launcher found that way
+only starts the interpreter named in its `settings.json`, as before.
+
 Standard library only; `BOOT` is also written into the launchers' text.
 """
 from __future__ import annotations
@@ -58,3 +65,47 @@ def first_on_path(env: dict, src_dir=None) -> dict:
     mine = {os.path.normcase(x) for x in s}
     rest = [p for p in (env.get("PYTHONPATH") or "").split(os.pathsep) if p and os.path.normcase(p) not in mine]
     return dict(env, PYTHONPATH=os.pathsep.join(s + rest))
+
+
+def python_dir() -> str:
+    """The folder of this process's interpreter (in a venv on Windows its `Scripts`, else its `bin`)."""
+    import sys
+    return str(Path(sys.executable).parent)
+
+
+def python_first(env: dict, folder: str | None = None) -> dict:
+    """`env` with the folder of this process's interpreter (or `folder`) first on `PATH`, so `python` in a process
+    started with it is the server's own interpreter, whatever the shell that started the server had on its path. An
+    entry naming the same folder further back is dropped."""
+    import os
+    d = folder or python_dir()
+    key = next((k for k in env if k.upper() == "PATH"), "PATH")
+    rest = [x for x in (env.get(key) or "").split(os.pathsep) if x and os.path.normcase(os.path.normpath(x)) != os.path.normcase(os.path.normpath(d))]
+    return dict(env, **{key: os.pathsep.join([d] + rest)})
+
+
+_PATH_LOCK = __import__("threading").RLock()
+
+
+class own_python_on_path:
+    """`with own_python_on_path(): start(...)`: this process's `PATH` starts with its interpreter's folder while a child
+    is started with the process's own environment, and is put back after. One start at a time (a lock)."""
+
+    def __enter__(self):
+        import os
+        _PATH_LOCK.acquire()
+        self.key = next((k for k in os.environ if k.upper() == "PATH"), "PATH")
+        self.was = os.environ.get(self.key)
+        os.environ[self.key] = python_first({self.key: self.was or ""})[self.key]
+        return self
+
+    def __exit__(self, *exc):
+        import os
+        try:
+            if self.was is None:
+                os.environ.pop(self.key, None)
+            else:
+                os.environ[self.key] = self.was
+        finally:
+            _PATH_LOCK.release()
+        return False

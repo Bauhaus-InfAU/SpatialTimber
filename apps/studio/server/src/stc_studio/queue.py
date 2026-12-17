@@ -248,7 +248,7 @@ class Queue:
         else:
             kw["start_new_session"] = True
         from . import owncode as OC
-        env = OC.first_on_path(dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8"))   # H110
+        env = OC.python_first(OC.first_on_path(dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8")))   # H110; `python` of the job's agent is the server's
         proc = subprocess.Popen(runner_command(out), cwd=str(out), stdin=subprocess.DEVNULL, stdout=fh, stderr=subprocess.STDOUT,
                                 creationflags=flags, env=env, **kw)
         self.running[key] = {"proc": proc, "fh": fh, "started": now()}

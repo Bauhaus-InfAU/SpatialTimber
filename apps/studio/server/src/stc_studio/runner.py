@@ -256,7 +256,9 @@ def run_agent(d: Path, job: dict, run: dict, role: str, *, n: int = 1, prompt: s
     _save(d, run)
     limit = float(limit_s) if limit_s is not None else float(job["limits"]["agent_min"]) * 60
     t0 = time.time()
-    p, fh = AG.start(cmd, cwd, log)
+    from . import owncode as OC
+    with OC.own_python_on_path():      # the agent's `python tools/<tool>.py` finds the runner's interpreter, whatever the path
+        p, fh = AG.start(cmd, cwd, log)
     try:
         try:
             _set(d, "working" if role == "agent" else "reviewing", child=dict(_proc_info(p.pid), role=role, log=log.name))
