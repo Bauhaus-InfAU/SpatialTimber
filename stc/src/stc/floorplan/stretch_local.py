@@ -1,4 +1,7 @@
-"""Local edits: a second, opt-in pass of the stretch of archive interiors (prototype).
+"""Steps and notches: the second part of the stretch of archive interiors.
+
+Callers ask `stretch_match.stretch_matches`, the one call that gives the whole-band rows and the rows of this module
+together; the functions here keep their names, arguments and results.
 
 A stretch by whole bands (`stretch`, `stretch_index`) never changes the reduced outline pattern, and `stretch_index.match`
 reads only the interiors of the target's own pattern. An interior drawn on a rectangle so never reaches a target that is
@@ -353,6 +356,17 @@ def second_pass(ix: dict, lim: dict, brief: dict, apt_type: str | None = None, p
     off, W, H, simplification}; `certainty` is always "pending" and `pending` names at least "furniture" and "edited
     room". One row per interior and simplification: the first mirror and band choice that pass. `retry`: when the band
     choice `match` lists fails the block, its other band choices are tried (the fast check first, then the block)."""
+    return run_pass(ix, lim, brief, apt_type, pool, tc=tc, memo=memo, retry=retry, max_depth=max_depth)
+
+
+def run_pass(ix: dict, lim: dict, brief: dict, apt_type: str | None = None, pool: set | None = None, *,
+             tc: dict | None = None, memo: SI.Memo | None = None, retry: bool = True, max_depth: int = MAXDEPTH,
+             stop: int | None = None, inner: collections.Counter | None = None) -> tuple:
+    """`second_pass` itself (it calls this with neither of the two extras, so its rows and reasons are what they were),
+    for `stretch_match.stretch_matches`. `stop`: return after that many rows (1: "is there any"); the rows found are
+    the first of the full answer, in its order, and the mirrors and simplifications after them are not read. `inner`:
+    a counter that takes the reasons of the whole-band match on each simpler outline (why an interior of the simpler
+    pattern did not reach it), which `second_pass` does not report."""
     tc = SI.target_ctx(brief) if tc is None else tc
     why: collections.Counter = collections.Counter()
     if tc is None:
@@ -371,11 +385,7 @@ def second_pass(ix: dict, lim: dict, brief: dict, apt_type: str | None = None, p
             why["the simpler outline has no entrance wall"] += 1
             continue
         found = {}
-        cands = [(m, False) for m in same_outline(ix, lim, tc2, apt_type, pool, memo)]
-        for t, lst in sorted(_by_mirror(ix, gk).items()):
-            ms, _w = SI.match({"by_key": {gk: lst}, "vars": ix["vars"]}, lim, tc2, apt_type, pool, memo=memo)
-            cands += [(m, True) for m in ms]
-        for m, banded in cands:
+        for m, banded in _candidates(ix, lim, tc2, gk, apt_type, pool, memo, inner):
             if m["iid"] in found:
                 continue
             v = ix["vars"][(m["iid"], m["t"])]
@@ -401,8 +411,25 @@ def second_pass(ix: dict, lim: dict, brief: dict, apt_type: str | None = None, p
                                    local={"kind": simp["kind"], "cells": list(simp["cells"]), "box": list(simp["box"]),
                                           "room": det["room"], "room_type": det["room_type"], "off": tuple(simp["off"]),
                                           "W": Wt, "H": Ht, "simplification": si})
+            if stop and len(rows) + len(found) >= stop:
+                break
         rows += list(found.values())
+        if stop and len(rows) >= stop:
+            break
     return rows, why
+
+
+def _candidates(ix, lim, tc2, gk, apt_type, pool, memo, inner):
+    """The matches on one simpler outline `tc2`, in the pass's order, one mirror at a time: (match, whether it has
+    bands). The interiors drawn on the simpler outline itself first, then per mirror the whole-band `match`."""
+    for m in same_outline(ix, lim, tc2, apt_type, pool, memo):
+        yield m, False
+    for _t, lst in sorted(_by_mirror(ix, gk).items()):
+        ms, w = SI.match({"by_key": {gk: lst}, "vars": ix["vars"]}, lim, tc2, apt_type, pool, memo=memo)
+        if inner is not None:
+            inner.update(w)
+        for m in ms:
+            yield m, True
 
 
 # ------------------------------------------------------------------------------------------------- the plan --
