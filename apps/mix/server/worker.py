@@ -43,7 +43,9 @@ def with_structure(OS, res: dict, doc: dict) -> dict:
                 f = o["furnishable"].get("share") if o["furnishable"].get("available") else None
                 o["total"] = total_of({"furnishable": f, "shape": (o.get("shape") or {}).get("value"), "structure": s.get("value")})
         else:
-            o["structure"] = {"state": "not available", "value": None, "why": why or (s or {}).get("why") or "no value for this option"}
+            o["structure"] = {"state": "not available", "value": None, "why": why or (s or {}).get("why") or "no value for this option",
+                              # a code beside the words, for the page's own language: the service's (no_floors, failed) or this worker's
+                              "why_code": "no_answer" if why else (s or {}).get("why_code") or "no_value"}
     rank = getattr(OS, "rank", None)
     if rank and res.get("options"):   # the order again with structure in it, by stc's own rule
         res["order"] = rank(res["options"])
