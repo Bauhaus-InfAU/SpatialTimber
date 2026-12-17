@@ -297,6 +297,12 @@ export type Screen = {
   measure: string | null;
   range: [number, number] | null;
   measures: ScreenMeasure[];
+  /** for the change cards (studio/changeCommands.ts): the generated floor plans the Options panel lists (their number
+   *  and the rank of the one in use, from 1), each step's state on the Run bar, and the interiors the Options panel
+   *  lists for the one apartment selected */
+  plans?: { count: number; in_use: number | null };
+  steps?: Record<"floor" | "apartments" | "walls", string>;
+  interiors?: { apartment: string; designs: { id: string; in_use: boolean }[] };
 };
 
 const round = (v: number): number => Math.round(v * 1000) / 1000;

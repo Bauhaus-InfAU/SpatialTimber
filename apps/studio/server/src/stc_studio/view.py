@@ -35,7 +35,7 @@ README = """# The project as the studio sees it
 
 Written by the studio before every turn; changes here are lost. Read, never edit.
 
-- `project.md`: the versions of the building (the current one marked, which subdivisions fix each), the subdivisions (the current one marked, the building version each is on; one the architect made by moving apartment walls names the subdivision it was edited from and what changed: its designs and comments are those of both), counts.
+- `project.md`: the versions of the building (the current one marked, which subdivisions fix each), the subdivisions (the current one marked, the building version each is on; one the architect made by moving apartment walls names the subdivision it was edited from and what changed: its designs and comments are those of both), counts; at its end the settings of the steps' cards (Apartments' sources and numbers, Walls' tolerance) as they are.
 - `apartments.md`: the current subdivision's apartments: id, floor, type, area, the accepted design, proposals not yet accepted, jobs working on it.
 - `apartments/<apt>/`: `brief.json` (the outline and facts; its `id` is `<subdivision>-<apt>`), `board.txt` (the outline as text), and for an accepted design `plan.layout.json`, `plan.png`, `measures.json`.
 - `jobs.md`, `jobs/J<n>/`: every job with its kind, state, apartments, summary, agent, time and cost; for an ended job its report and plan pictures.
@@ -399,6 +399,15 @@ def _copy(src: Path, dst: Path) -> None:
     shutil.copy2(src, dst)
 
 
+def _steps_md(p) -> str:
+    """The steps' settings as they are, the end of project.md (`changecmd.steps_lines`: what a `change` card can set)."""
+    try:
+        from . import changecmd as CC
+        return "\n" + "\n".join(CC.steps_lines(p)) + "\n"
+    except Exception:   # noqa: BLE001  (the view must not fail on the steps' settings)
+        return ""
+
+
 def write(p, context_text: str = "", context: dict | None = None) -> dict:
     """Bring `orchestrator/view/` up to date (`context`: this turn's canvas context, for the pictures of the comments it
     carries). Returns {"files": n, "removed": [...]}."""
@@ -422,7 +431,7 @@ def write(p, context_text: str = "", context: dict | None = None) -> dict:
             _copy(Path(src), v / rel)
 
     text("README.md", README)
-    text("project.md", project_md(p, doc, sid))
+    text("project.md", project_md(p, doc, sid) + _steps_md(p))
     text("apartments.md", apartments_md(p, sid, apts, states))
     text("comments.md", comments_md(p, sid))
     text("context.md", (context_text or "No canvas context in this turn.").rstrip("\n") + "\n")

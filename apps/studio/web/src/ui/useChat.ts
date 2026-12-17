@@ -1,11 +1,12 @@
 // The conversation with the orchestrating agent (AP11): chat_state read every second while a turn runs, else every
 // 4 s; sending carries the canvas context; an option choice sends the automatic turn.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { cardActed, windowsRunsSeen } from "../studio/cardActs";
 import type { CanvasContext, ChatState } from "../studio/contract";
 import { normChat } from "../studio/normalize";
 import { uiCardsSeen } from "../studio/uiCommands";
+import type { ApplyDeps } from "../studio/changeCommands";
 
 const FAST_MS = 1000;
 const IDLE_MS = 4000;
@@ -74,8 +75,16 @@ export function useChat(folder: string | null, say: (m: string, err?: boolean) =
     [load, say],
   );
 
+  // what the change cards under a reply need (ui/ChangeCards.tsx): the server's word on a card and the chat read again
+  const changeDeps = useMemo<ApplyDeps>(
+    () => ({ act: (f, id, a, words) => api.changeCard(f, id, a, words), settle: () => new Promise((r) => setTimeout(r, 600)), changed: load }),
+    [load],
+  );
+
   return {
     chat,
+    changeDeps,
+    say,
     error,
     running,
     sending,

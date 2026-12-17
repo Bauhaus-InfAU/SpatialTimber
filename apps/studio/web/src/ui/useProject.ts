@@ -52,7 +52,16 @@ export function useProject() {
   const [opened, setOpenedState] = useState<OpenedProject | null>(null);
   const [booting, setBooting] = useState(true);
   const [toast, setToast] = useState<Toast | null>(null);
-  const say = useCallback((msg: string, err = false) => setToast({ msg, err, at: Date.now() }), []);
+  // the last error said, kept beside the state so a caller can read what a function it awaited said (a change card's
+  // reason when the page's own control refused, studio/changeCommands.ts)
+  const saidErr = useRef<Toast | null>(null);
+  const say = useCallback((msg: string, err = false) => {
+    const t = { msg, err, at: Date.now() };
+    if (err) saidErr.current = t;
+    setToast(t);
+  }, []);
+  /** The words of the last error said at or after `since` (ms), or null. */
+  const lastError = useCallback((since: number): string | null => (saidErr.current && saidErr.current.at >= since ? saidErr.current.msg : null), []);
   // subdivision.json per id, as received this session (a fallback when an answer does not carry it)
   const docs = useRef<Record<string, SubdivisionDoc>>({});
   // the project as last set, at once (a save queued behind another one reads it before React renders)
@@ -281,7 +290,7 @@ export function useProject() {
     }
   }, [setOpened]);
 
-  return { info, infoError, opened, booting, toast, say, openProject, newProject, closeProject, saveBuilding, flushBuilding, created, choose, openSubdivision, refresh };
+  return { info, infoError, opened, booting, toast, say, lastError, openProject, newProject, closeProject, saveBuilding, flushBuilding, created, choose, openSubdivision, refresh };
 }
 
 export type ProjectCtl = ReturnType<typeof useProject>;

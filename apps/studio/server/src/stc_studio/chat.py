@@ -53,6 +53,14 @@ reply, `id` counted per project (`ui_seq` in chat.json). The page runs each card
 its own controls; the server keeps no view state. The page says what it shows with every message (the context's `ui`),
 which the prompt names in a line "Screen" after "Canvas".
 
+What the agent offers to change in the project (`changecmd.py`): `outbox/change-*.json` (the desk verb `change`) waits like
+a `ui` file and is taken when the turn has ended as `done` (checked again): each change one card `{type: "change", id, do,
+..., title, words, effect, state}` under the reply, `id` counted per project (`change_seq` in chat.json). Nothing changes
+until the architect presses Apply: the page then runs the card with the function of its own control and tells the server what
+happened (route `change_card {folder, id, act: start | applied | failed | dismiss, words}`; `change_act`). The card's
+state is stored with the turn, so a reload shows it and a card that was applied cannot be applied again. The clicks
+are named to the agent in "Since your last turn".
+
 The server's own files in `brief/` (`SERVER_FILES`: the record of the criteria checks, the criteria's stamp, the standard
 design files' record) are written by the server while a turn runs (the criteria sync on a brief read): the turn's undo
 leaves them as they are and does not list them; one that was deleted is put back.
@@ -88,6 +96,7 @@ from . import project as PJ
 from . import view as VW
 from . import idle as IDLE
 from . import owncode as OC
+from . import changecmd as CC
 from . import uicmd as UC
 
 CHAT_DIR = "chat"
@@ -529,6 +538,10 @@ def since_text(p, st: dict) -> str:
         events += ST.events_since(p, prev.get("finished") or prev.get("at"))
     except Exception as e:   # noqa: BLE001  (the turn must not fail on the settings)
         events.append(f"(the changes of the studio's settings could not be read: {e})")
+    try:
+        events += _change_events(st, prev.get("finished") or prev.get("at"))
+    except Exception as e:   # noqa: BLE001  (the turn must not fail on the cards)
+        events.append(f"(the clicks on the change cards could not be read: {e})")
     if not events:
         return "Since your last turn: nothing new."
     return "Since your last turn: " + " ".join(e.strip().rstrip(".") + "." for e in events)
@@ -763,7 +776,7 @@ def _ingest(p, st: dict, final: bool = False) -> bool:
     files = sorted(f for f in ob.iterdir() if f.is_file() and ".tmp" not in f.name)
     if not final:
         files = [f for f in files if time.time() - f.stat().st_mtime >= FRESH_S
-                 and not f.name.startswith(("settings-", "windows-", "ui-"))]   # applied when the turn has ended
+                 and not f.name.startswith(("settings-", "windows-", "ui-", "change-"))]   # taken when the turn has ended
     taken = False
     for f in files:
         probs = []
@@ -779,6 +792,8 @@ def _ingest(p, st: dict, final: bool = False) -> bool:
                 probs = _take_windows(p, doc, t)
             elif f.name.startswith("ui-"):
                 probs = _take_ui(p, doc, t, st)
+            elif f.name.startswith("change-"):
+                probs = _take_change(p, doc, t, st)
             elif f.name.startswith(("archive-", "fix-")):
                 probs = _take_card(p, f.name, doc, t)
             elif f.name.startswith("research-"):
@@ -899,6 +914,67 @@ def _take_ui(p, doc, t: dict, st: dict) -> list[str]:
     st["ui_seq"] = int(st.get("ui_seq") or 0) + 1
     t["cards"].append({"type": "ui", "id": st["ui_seq"], "commands": cmds})
     return []
+
+
+def _take_change(p, doc, t: dict, st: dict) -> list[str]:
+    """The changes of the project the agent offered with the desk verb `change` (`changecmd.py`), taken when turn `t` has
+    ended as `done` (checked again): one card `{type: "change", id, do, ..., title, words, effect, state: "open"}` per
+    change under the reply, `id` the next of the project (`st["change_seq"]`). Nothing of the project changes here: a
+    card waits for the architect's click (`change_act`). Its problems when refused."""
+    if t.get("state") != "done":
+        how = {"stopped": "was stopped", "failed": "failed"}.get(t.get("state"), "did not end")
+        return [f"the turn {how} before the change cards were posted; nothing was offered and nothing was changed"]
+    try:
+        cards, probs = CC.check(Path(p), doc, (t.get("context") or {}).get("ui"))
+    except Exception as e:   # noqa: BLE001  (must not stop the ingest)
+        return [f"the changes could not be read: {e}"]
+    if probs:
+        return probs
+    for c in cards:
+        st["change_seq"] = int(st.get("change_seq") or 0) + 1
+        t["cards"].append(dict(c, type="change", id=st["change_seq"], state="open", outcome=None, at=None))
+    return []
+
+
+def change_act(p, cid, act, words=None) -> dict:
+    """One step of a change card's life, told by the page (`changecmd.act_state`): `start` when the architect pressed Apply
+    (only an open or failed card starts, and only when the project still takes the change: checked again now), then
+    `applied` or `failed` with the one line of what happened; `dismiss` for Not now. Returns {card, started}; a step
+    that may not follow is refused in words and the card stays as it was."""
+    p = Path(p)
+    with _lock:
+        st = load_state(p)
+        card = next((c for t in st["turns"] for c in t.get("cards") or []
+                     if isinstance(c, dict) and c.get("type") == "change" and c.get("id") == cid), None)
+        if card is None:
+            raise ChatError(f"no change card {cid!r}")
+        started = None
+        why = CC.act_state(card, act, words)
+        if why:
+            raise ChatError(why)
+        if act == "start":
+            try:
+                gone = CC.again_problem(p, card)
+            except Exception as e:   # noqa: BLE001  (a card that cannot be checked is not run)
+                gone = f"the change could not be checked: {e}"
+            started = not gone
+            if gone:
+                CC.act_state(card, "failed", gone)
+        _save_state(p, st)
+        out = {"card": CC.view(card)}
+    return out if started is None else dict(out, started=started)
+
+
+def _change_events(st: dict, since: str | None) -> list[str]:
+    """The architect's clicks on change cards after `since`, as sentences for "Since your last turn"."""
+    out = []
+    for t in st["turns"]:
+        for c in t.get("cards") or []:
+            if isinstance(c, dict) and c.get("type") == "change" and (c.get("at") or "") > (since or ""):
+                ev = CC.event_of(c)
+                if ev:
+                    out.append((c["at"], ev))
+    return [e for _at, e in sorted(out)]
 
 
 def _take_research(p, doc, t: dict) -> list[str]:
@@ -1094,6 +1170,8 @@ def state(p, limit: int = 40) -> dict:
                 continue
             elif c.get("type") in ("research", "windows", "ui"):   # research saved (research-save), a run of the
                 v["cards"].append(dict(c))                    # automatic windows (windows auto, H164), view commands (ui)
+            elif c.get("type") == "change":             # a change of the project offered as a card (desk verb change)
+                v["cards"].append(CC.view(c))
             elif c.get("type") == "part":               # a card of a part of the studio (desk verb card, E0)
                 v["cards"].append(dict(c, part_card=parts_cards.get(c["id"])))
             elif c.get("type") == "settings":           # a change of the studio's settings, with Undo (EXTEND.md 1.5)
@@ -1259,6 +1337,11 @@ def _option_choose(query, body):
     return 200, choose_option(PJ.body_project(body), body.get("card"), body.get("key"))
 
 
+def _change_card(query, body):
+    body = body or {}
+    return 200, change_act(PJ.body_project(body), body.get("id"), body.get("act"), body.get("words"))
+
+
 def _card_picture(query, body):
     q = query or {}
     p = PJ.body_project({"folder": q.get("folder")})
@@ -1270,4 +1353,5 @@ ROUTES = {("POST", PREFIX + "chat_state"): _chat_state,
           ("POST", PREFIX + "chat_stop"): _chat_stop,
           ("POST", PREFIX + "chat_new"): _chat_new,
           ("POST", PREFIX + "option_choose"): _option_choose,
+          ("POST", PREFIX + "change_card"): _change_card,
           ("GET", PREFIX + "card_picture"): _card_picture}

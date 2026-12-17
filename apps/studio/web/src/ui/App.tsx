@@ -85,7 +85,7 @@ import { StepCard } from "./StepCard";
 import { keptTip, keptWords } from "../studio/floorKept";
 import { usePipeline } from "./usePipeline";
 // the one-button pipeline (T028, H341): settings plus status, one Run button
-import { DEFAULT_PIPELINE, DONE_MS, PIPE, PIPE_OF, PLACED_READING, floorFromKept, SCOPE_OF_PLACE, STEP_OF, changeKind, changedSince, decidedBy, planRun, previewWords, placeLine, rankFloor, runButton, sameMix, seamOf, stepStates, willLine } from "../studio/pipeline";
+import { DEFAULT_PIPELINE, DONE_MS, PIPE, PIPE_NAME, PIPE_OF, PLACED_READING, floorFromKept, SCOPE_OF_PLACE, STEP_OF, changeKind, changedSince, decidedBy, planRun, previewWords, placeLine, rankFloor, runButton, sameMix, seamOf, stepStates, willLine } from "../studio/pipeline";
 import type { Again, PipeFacts, RunAfter, RunView, StepId, StopAfter } from "../studio/pipeline";
 import { floorRows } from "../building/ranking";
 import { TaskPill } from "./TaskPill";
@@ -101,6 +101,9 @@ import type { BriefTab } from "../studio/briefButton";
 import { BriefMark } from "./StepBar";
 import { PerfPanel } from "./PerfPanel";
 import { MAIN_NAMES, QUALITY_MEASURES, QUALITY_NAMES } from "../studio/perfPanel";
+import { applied, listWords, lockTargets, notApplied, runChange, setChangeHost, settingsAfter } from "../studio/changeCommands";
+import type { ChangeActions } from "../studio/changeCommands";
+import { LIMITS } from "./MixTab";
 import { DONE, briefSectionOf, keepResults, levelFactor, notDone, onUiCards, runCommands, screenMeasures, sentRange } from "../studio/uiCommands";
 import type { Screen, UiActions } from "../studio/uiCommands";
 import { LEVEL_NAME, levelPxPerM, pxPerM, zoomAt } from "../studio/canvasNav";
@@ -1116,14 +1119,19 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // press, what can run now with the designs in use
   const pButton: typeof pButton0 = !runPlan && !running ? withDesigning(pButton0, redesigning) : pButton0;
   const pWill = Object.fromEntries(PIPE.map((x) => [x, willLine(x, pPlan, pfWill)])) as Record<StepId, string | null>;
-  const pressRun = () => {
-    if (run.run || running) return;
-    const plan = planRun(pSteps, stopAfter, again);
-    if (!plan.length) return;
+  /** A press of the Run button with a choice of where to stop and of "Run again from" (the button's own press takes
+   *  the two from its menu; a change card of the chat gives its own, studio/changeCommands.ts). The plan it started, or
+   *  why nothing started. */
+  const startRun = (stop: StopAfter, ag: Again): StepId[] | string => {
+    if (run.run || running) return "a run is going";
+    const plan = planRun(pSteps, stop, ag);
+    if (!plan.length) return "every step is up to date, so there is nothing to run";
     if (pSteps[0].state === "needs" && plan[0] === "floor") {
       onNeeds(needs?.tab ?? "building");
-      return;
+      return "Floor needs the building first: the Design Brief says what is missing";
     }
+    // a run again from Floor or Apartments places every unlocked apartment anew (only the missing would place nothing)
+    const places = !!ag && ag !== "walls" && plan.includes("apartments");
     setStopAfter("end");
     setAgain(null);
     setCardOpen(null);
@@ -1132,8 +1140,10 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     const st = plan.map((x) => STEP_OF[x]);
     // Floor out of date only by its shares, with the floor plans of the building in use kept: no new Generate
     const floorKept = plan[0] === "floor" && floorFromKept(pf);
-    run.start(st, st[st.length - 1], true, { pipeline: true, scope: againPlaces ? "unlocked" : SCOPE_OF_PLACE[pipe.settings.apartments.place], floorKept });
+    run.start(st, st[st.length - 1], true, { pipeline: true, scope: places ? "unlocked" : SCOPE_OF_PLACE[pipe.settings.apartments.place], floorKept });
+    return plan;
   };
+  const pressRun = () => void startRun(stopAfter, again);
   const pressRef = useRef(pressRun);
   pressRef.current = pressRun;
   // Ctrl+Enter presses the Run button from anywhere in the studio
@@ -1471,6 +1481,10 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       measure: ol.pinned,
       range: ol.pinned && ol.range?.line === ol.pinned ? sentRange(ol.range.value, measures.find((m) => m.id === ol.pinned)) : null,
       measures,
+      // for the change cards (studio/changeCommands.ts): what a card may name
+      plans: { count: genRows.length, in_use: genRows.findIndex((r) => r.inUse) >= 0 ? genRows.findIndex((r) => r.inUse) + 1 : null },
+      steps: Object.fromEntries(pSteps.map((s) => [s.id, s.state])) as Screen["steps"],
+      ...(aptSel && aptOpts ? { interiors: { apartment: aptSel, designs: [...aptOpts.archive, ...aptOpts.generated, ...aptOpts.project].slice(0, 30).map((r) => ({ id: r.id, in_use: r.inUse })) } } : {}),
     };
   };
   // One function per command, each calling what the page's own control calls; made again at every render, so a command
@@ -1594,6 +1608,115 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       }),
     [],
   );
+
+  // ── what the studio agent offers to change in the project (the desk verb `change`; studio/changeCommands.ts) ───────
+  // One function per change, each calling what the page's own control calls; made again at every render. A card runs
+  // only on the architect's click (ui/ChangeCards.tsx), and says in one line what happened or why it did not apply.
+  const designsRef = useRef(designs);
+  designsRef.current = designs;
+  const pageDrawn = () => new Promise<void>((r) => setTimeout(r, 200));     // the page has drawn what a call changed
+  const changeActions: ChangeActions = {
+    // the Run button: "Run again from" a step, or as it stands (with "Stop after")
+    run: (c) => {
+      const ag: Again = "from" in c ? c.from : null;
+      const r = startRun("from" in c ? "end" : c.stop_after ?? "end", ag);
+      if (typeof r === "string") return notApplied(r);
+      if (ag && !r.includes(ag)) return applied(`Started ${listWords(r.map((x) => PIPE_NAME[x]))} only: ${PIPE_NAME[ag]} is not part of this run.`);
+      return applied(`Started: ${listWords(r.map((x) => PIPE_NAME[x]))}. The Run bar shows how far it is.`);
+    },
+    // the Programme of the Design Brief: its steppers and the mix's shares
+    building: async (c) => {
+      if (b.locked) return notApplied("the building cannot be changed now");
+      const was = opened?.buildingInUse ?? null;
+      if (c.storeys !== undefined && (c.storeys < LIMITS.floors[0] || c.storeys > LIMITS.floors[1])) return notApplied(`the storeys go from ${LIMITS.floors[0]} to ${LIMITS.floors[1]}`);
+      if (c.per_core !== undefined && (c.per_core < LIMITS.perCore[0] || c.per_core > LIMITS.perCore[1])) return notApplied(`the apartments per core go from ${LIMITS.perCore[0]} to ${LIMITS.perCore[1]}`);
+      if (c.corridor !== undefined && (c.corridor < LIMITS.corridor[0] || c.corridor > LIMITS.corridor[1])) return notApplied(`the corridor width goes from ${LIMITS.corridor[0]} to ${LIMITS.corridor[1]} m`);
+      const types = b.building.types;
+      if (c.mix && (c.mix.length !== types.length || !types.every((t) => c.mix!.some((m) => m.name === t.name)))) return notApplied(`the mix of this building has the types ${listWords(types.map((t) => t.name))}`);
+      const t0 = Date.now();
+      if (c.mix) b.setTypes(types.map((t) => ({ ...t, share: c.mix!.find((m) => m.name === t.name)!.share })));
+      const patch = { ...(c.storeys !== undefined ? { floors: c.storeys } : {}), ...(c.per_core !== undefined ? { apartmentsPerCore: c.per_core } : {}), ...(c.corridor !== undefined ? { corridorWidth: c.corridor } : {}) };
+      if (Object.keys(patch).length) b.setProgram(patch);
+      // the page saves a change of the building a moment later; saved now, so the card says what it started
+      if (!(await p.flushBuilding())) return notApplied(p.lastError(t0) ?? "the building was not saved");
+      await pageDrawn();
+      const now = latest.current.opened?.buildingInUse ?? null;
+      if (p.lastError(t0)) return notApplied(p.lastError(t0)!);
+      return applied(now && was && now !== was ? `Building ${now} started, a copy of ${was}, with the change. Floor, Apartments and Walls are empty until they run for it.` : `Building ${now ?? ""} has the change. Floor runs for it with the next Run.`);
+    },
+    // the Options panel's Apply on a floor plan: a generated one by its rank or key, one of the project by its id
+    floor_plan: async (c) => {
+      if (optOff) return notApplied(`${optOff.charAt(0).toLowerCase()}${optOff.slice(1)}`);
+      let pick: OptPick;
+      if ("rank" in c || c.kind === "option") {
+        const r = "rank" in c ? genRows[c.rank - 1] : genRows.find((x) => x.id === c.id);
+        if (!r) return notApplied(genRows.length ? `the Options panel lists ${genRows.length} generated floor plans now, and this one is not among them` : "the Options panel lists no generated floor plan now: Floor has to run first");
+        if (r.inUse) return notApplied(`floor plan ${r.label} is the one in use`);
+        pick = { kind: "option", index: r.index ?? 0, id: r.id, label: `floor plan ${r.label}`, subdivision: r.subdivision ?? null, row: `generated:${r.id}` };
+      } else {
+        if (!opened?.subdivisions.some((s) => s.id === c.id)) return notApplied(`the project has no floor plan ${c.id}`);
+        if (opened.current === c.id) return notApplied(`${c.id} is the floor plan in use`);
+        pick = { kind: "subdivision", id: c.id, label: `floor plan ${c.id}`, row: `project:${c.id}` };
+      }
+      const was = opened?.current ?? null;
+      const t0 = Date.now();
+      await useOption(pick);
+      await pageDrawn();
+      const now = latest.current.opened?.current ?? null;
+      if (!now || now === was) return notApplied(p.lastError(t0) ?? "the floor plan was not taken");
+      return applied(pick.kind === "option" && !pick.subdivision ? `${now} (${pick.id}) is the floor plan in use. Apartments and Walls are empty until they run for it.` : `${now} is the floor plan in use again, with what was made for it.`);
+    },
+    // the Options panel's Apply on an interior of an apartment
+    option: async (c) => {
+      if (!aptIds.includes(c.apartment)) return notApplied(`${c.apartment} is not in the floor plan in use`);
+      const d0 = designs.map[c.apartment];
+      if (d0?.accepted === c.design) return notApplied(`${c.design} is the interior in use of ${c.apartment}`);
+      if (!d0?.designs?.some((r) => r.id === c.design)) return notApplied(`${c.design} is not among the interiors listed for ${c.apartment}`);
+      const t0 = Date.now();
+      await useOption({ kind: "design", apartment: c.apartment, id: c.design, label: c.design, row: `design:${c.design}` });
+      await designsRef.current.reload();
+      await pageDrawn();
+      if (designsRef.current.map[c.apartment]?.accepted !== c.design) return notApplied(p.lastError(t0) ?? `${c.design} was not put in use`);
+      return applied(`${c.design} is in use for ${c.apartment}. Walls is out of date.`);
+    },
+    // the step cards' settings (Apartments' sources and numbers, Walls' tolerance)
+    step_setting: async (c) => {
+      if (!pipe.loaded) return notApplied("the steps' settings are not read yet");
+      const next = settingsAfter(pipe.settings, c);
+      if (typeof next === "string") return notApplied(next);
+      const t0 = Date.now();
+      pipe.set(next);
+      // the card stores a change a moment later; a refusal of the server is said then
+      await new Promise((r) => setTimeout(r, 1100));
+      if (p.lastError(t0)) return notApplied(p.lastError(t0)!);
+      return applied(c.step === "walls" ? `Walls' tolerance is ${c.tolerance} %. Nothing ran: Run makes Walls with it.` : "The Apartments card has the new settings. Nothing ran: Run makes Apartments with them.");
+    },
+    // the Criteria of the Design Brief: a line's switch, or its number
+    criterion: async (c) => {
+      const t0 = Date.now();
+      const ok = await knowledge.edit("on" in c ? { op: "tick", file: "criteria", id: c.id, ticked: c.on } : { op: "bold", file: "criteria", id: c.id, index: c.index, value: c.value });
+      if (!ok) return notApplied(p.lastError(t0) ?? "the Design Brief did not take the change");
+      return applied("on" in c ? `The criterion is ${c.on ? "on" : "off"} in the Design Brief.` : `The criterion's number is ${c.value} in the Design Brief.`);
+    },
+    // L on the plan
+    lock: async (c) => {
+      const gone = c.apartments.filter((a) => !aptIds.includes(a));
+      if (gone.length) return notApplied(`${listWords(gone)} ${gone.length > 1 ? "are" : "is"} not in the floor plan in use`);
+      const todo = lockTargets(c.apartments, c.locked, marksOf(designs.map));
+      if (!todo.length) return applied(`${listWords(c.apartments)} ${c.apartments.length > 1 ? "were" : "was"} ${c.locked ? "locked" : "unlocked"} already.`);
+      const t0 = Date.now();
+      if (!(await aptActs.toggleLock(todo))) return notApplied(p.lastError(t0) ?? "the locks were not changed");
+      return applied(`${c.locked ? "Locked" : "Unlocked"}: ${listWords(todo)}. Ctrl+Z undoes it.`);
+    },
+  };
+  const changeRef = useRef(changeActions);
+  changeRef.current = changeActions;
+  // the page blocks its own controls while a run is going and the brief while the studio agent answers: so do the cards
+  const changeWaits = run.run || running ? "Waits until the run has ended." : chat.running ? "Waits until the studio agent has answered." : choosing ? "Waits until the floor plan is taken." : null;
+  useEffect(() => {
+    setChangeHost(folder ? { folder, wait: changeWaits, run: (c) => runChange(c, changeRef.current) } : null);
+  }, [folder, changeWaits]);
+  useEffect(() => () => setChangeHost(null), []);
 
   // D3 round 3 (board Canvas): a toast stands just above the chat bar and the foot's legend, centred on the plan
   const toastAt = ((): CSSProperties | undefined => {

@@ -34,6 +34,11 @@ LOOKS = ("tiles", "table")
 MAX_COMMANDS = 12
 MAX_SELECT = 60
 MAX_MEASURES = 40
+MAX_INTERIORS = 30
+# a step's state as the page's Run bar has it (studio/pipeline.ts `StepState`), and its words for the agent
+STEP_STATES = {"none": "not made", "done": "up to date", "gaps": "made, with gaps", "stale": "out of date",
+               "needs": "needs the building", "wait": "waiting", "run": "running", "stopped": "stopped", "failed": "failed",
+               "busy": "busy"}
 
 VIEW_WORDS = {"plan": "Switched to the plan", "3d": "Switched to 3D", "variants": "Switched to the variants"}
 PANEL_NAMES = {"brief": "the Design Brief", "options": "the Options panel", "performance": "the Performance panel", "chat": "the chat"}
@@ -49,7 +54,8 @@ def _num(v) -> bool:
 def clean_screen(raw) -> dict | None:
     """The page's `ui` of a message's context, kept only where it is of the expected form (anything else is dropped):
     {view, floor, floors, zoom, panels {brief, options, performance, chat}, options, measure, range, measures [{id, name,
-    lo, hi, unit}]}. None when the page sent none."""
+    lo, hi, unit}], plans {count, in_use}, steps {floor, apartments, walls}, interiors {apartment, designs [{id,
+    in_use}]}}; the last three are what a `change` card needs to name (`changecmd.py`). None when the page sent none."""
     if not isinstance(raw, dict):
         return None
     out: dict = {}
@@ -84,6 +90,18 @@ def clean_screen(raw) -> dict | None:
         r = raw.get("range")
         if isinstance(r, list) and len(r) == 2 and all(_num(v) for v in r):
             out["range"] = [r[0], r[1]]
+    from . import changecmd as CC
+    plans = CC.clean_plans(raw.get("plans"))    # the generated floor plans the Options panel lists (for a `change` card)
+    if plans:
+        out["plans"] = plans
+    if isinstance(raw.get("steps"), dict) and all(raw["steps"].get(k) in STEP_STATES for k in CC.STEPS):
+        out["steps"] = {k: raw["steps"][k] for k in CC.STEPS}
+    its = raw.get("interiors")
+    if isinstance(its, dict) and isinstance(its.get("apartment"), str) and isinstance(its.get("designs"), list):
+        ds = [{"id": d["id"][:80], "in_use": d.get("in_use") is True} for d in its["designs"]
+              if isinstance(d, dict) and isinstance(d.get("id"), str) and d["id"].strip()][:MAX_INTERIORS]
+        if ds:
+            out["interiors"] = {"apartment": its["apartment"][:40], "designs": ds}
     return out or None
 
 
@@ -126,6 +144,16 @@ def screen_lines(screen: dict | None) -> list[str]:
         late = any("lo" not in m for m in screen["measures"])
         out.append("Measures the Performance panel can show: " + "; ".join(one(m) for m in screen["measures"]) + "."
                    + (" A measure without values here has them once the Performance panel is open." if late else ""))
+    if screen.get("steps"):
+        out.append("Steps: " + ", ".join(f"{k.capitalize()} {STEP_STATES[v]}" for k, v in screen["steps"].items()) + ".")
+    pl = screen.get("plans")
+    if pl:
+        out.append(f"Floor plans the Options panel lists: {pl['count']} generated, best first"
+                   + (f"; rank {pl['in_use']} is in use." if pl.get("in_use") else "; none of them is in use." if pl["count"] else "."))
+    its = screen.get("interiors")
+    if its:
+        out.append(f"Interiors the Options panel lists for {its['apartment']}: "
+                   + ", ".join(d["id"] + (" (in use)" if d["in_use"] else "") for d in its["designs"]) + ".")
     return out
 
 
