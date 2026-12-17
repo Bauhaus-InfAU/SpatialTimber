@@ -28,6 +28,28 @@ stc rules show                the rule sets
 
 `STC_HOME` names the data root (the archive and its caches). The archive itself, the Furnisher and the model weights are outside this folder: the hub's `setup/repos.lock.json` lists where they come from.
 
+## Texts in two languages
+
+stc says its sentences and names in English and German (`stc.text`). English is the source; the German is `src/stc/text/de.json` beside `en.json`, and its terms follow `ui/GLOSSARY.md` (terms the glossary lacks: `src/stc/text/GLOSSARY_ADDITIONS.md`).
+
+- `say(code, params=None, lang="en", names=None)`: the sentence of a code. A code without German says the English; an unknown code raises `KeyError`. `say_or(text, code, params, lang)` falls back to the English `text`, for a stored record without a known code.
+- `fill(template, params, lang, names=None)`: the renderer. The template syntax is the contract with the pages' renderer and is written down in one place, `ui/README.md`, "Templates of a server's sentences"; `ui/tests/lang-golden.json` holds the examples both sides must give, and `tests/unit/test_text.py` runs them.
+- `table(lang)`: code to template, the English filled in where a language lacks a code. `own("de")`: the German alone. `names(lang)`: `{kind: {id: name}}` for the kinds `room`, `roomtype`, `roomtypeid`, `roomshort`, `apt`, `aptlong`, `fit`, `criterion`, `rule`, `measure`. `codes()`: every code. `missing("de")`: codes and names without German.
+- `stc.text.reasons`: the problems of a check as the edit card words them (`problem_lines`), and the same with `{code, params}` beside each (`problem_codes`). The checker's own words are not changed for this: `floorplan/tools.py`, `floorplan/zones.py` and `evals/lightspace.py` stamp every stored fact.
+- Helpers beside the functions whose words they name, none of which changes what those functions return: `stretch_match.why_codes(why)`, `generated_rank.why_codes(why)`, `reuse.why_code(why)` and `reuse.why_codes(whys)`, `option_scores.why_code(why)`.
+
+A server hands the tables to its page once, and sends each sentence as its English `text` with `code` and `params` beside it:
+
+```python
+from stc import text
+tables = {"de": text.own("de"), "names": {"en": text.names("en"), "de": text.names("de")}}   # e.g. GET /api/texts
+message = text.message(why, code, params)                                                    # {text, code, params}
+```
+
+The page shows `serverText(message, tables.de, lang, tables.names[lang])` (`@spatialtimber/ui`). A server that words a sentence itself calls `text.say(code, params, lang)`.
+
+The rule: an English string stc returns never changes without the template of its code in `en.json` changing with it, and `de.json` keeps the same codes with the same slots. `tests/unit/test_text.py` holds each pair together.
+
 ## Test it
 
 ```
@@ -53,6 +75,7 @@ src/stc/
   core/         code taken over verbatim from the project's earlier research code (checked by apps/studio/tools)
   deps/         the pinned dependencies and the version stamp of every stored result
   serve/        a small local explorer of the archive
+  text/         the sentences and names in English and German (en.json, de.json), the renderer, the reasons of a check
   data/         rule sets, furniture sets, relabel maps
 floorplan-designer/   the design rules as plain text: criteria, goals, strategies, measures, and the protocol an agent
                       follows when it designs an interior

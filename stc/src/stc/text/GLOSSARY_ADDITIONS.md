@@ -1,0 +1,56 @@
+# German terms of stc's texts that the glossary does not have
+
+For review. Each line: English, German, where it is used in `de.json`. The glossary is `ui/GLOSSARY.md` (version 2, 2026-12-17); every other German word of `de.json` follows it.
+
+- stretch (of an interior, the noun), Streckung, the stretch reasons ("Streckung über 3,75 m", "keine Streckung möglich"). The glossary has the adjective "angepasst (gestreckt)".
+- band (the strip of cells a stretch adds or removes), Streifen, stretch.no_band.
+- block (the cells of an outline step or notch), Teilfläche, stretch.local.block.*.
+- simpler outline, vereinfachter Umriss, stretch.local.* and stretch.local.simpler.*.
+- entrance wall, Eingangswand, stretch.local.no_entrance_wall, generated.convert.no_entrance_wall, reuse.fit.*.
+- free-standing wall, frei stehende Wand, problem.S1.cut, problem.FREE, criterion free-wall-passage, rule FREE.
+- room line (an open boundary between two rooms), Raumgrenze, stretch.local.block.occupied.
+- side kinds (facade, neighbour, corridor of an outline's sides), Wandarten, reuse.fit.*, reuse.left.fit_shape.
+- placed plan (an archive interior set onto an outline), eingesetzter Grundriss, reuse.type.*, reuse.left.*.
+- provenance, Herkunft, reuse.provenance, reuse.left.provenance.
+- store of facts (the checked archive interiors), Bestand an geprüften Grundrissen, floor.furnishable.no_facts.
+- apartment type (the word), Wohnungstyp, problem.R1.*, generated.apt_type, criterion programme-rooms, rule R1.
+- programme (the rooms a type must have), Raumprogramm, generated.programme.unknown.
+- criterion, criteria line, Kriterium, verdict.not_valid, reuse.brief.met.
+- target (the target line of a check), Ziel, verdict.valid.*, reuse.brief.met.
+- threshold, Schwellenwert, problem.furniture.score.limit.
+- furniture score (the measure's name), Möblierbarkeit, problem.furniture.*, criterion furniture-quality-threshold, rule D1a, measures. With "Punktzahl" for the number in a sentence.
+- minimum furniture score, Mindestpunktzahl der Möblierbarkeit, criterion furniture-min-score, rule F60.
+- cell side (one 0.625 m step of the grid along a wall), Rasterschritt, problem.DOOR*, problem.R12.width.
+- pinch point (a room's outline touching itself at a point), Punktberührung, problem.S2.*, criterion no-hole-or-pinch, rule S2.
+- hole (a room enclosing another), Loch, problem.S2.*, criterion no-hole-or-pinch.
+- corner (of a room), Ecke, problem.R4, criterion max-corners, measures.
+- habitable room, Aufenthaltsraum, criteria max-elongation and window-habitable.
+- habitable area, Aufenthaltsfläche, measure interior.daylight_habitable_area_m2.
+- elongated, lang gestreckt, criterion max-elongation.
+- room proportion, Raumproportion, rule R6.
+- wall jog, Wandversatz, criterion no-wall-jog, rule JOG.
+- interior door, Innentür, criterion interior-door-form.
+- opening (between two rooms, no door), Öffnung, problem.OPENW, problem.STUB, criteria opening-width and wall-beside-opening.
+- loggia, Loggia, criteria loggia-*, rules ZONE and ZONEPART.
+- storage room, Abstellraum, criterion storage-room-entry, rule ZONEPART, room label.
+- zone (an extra zone of a plan), Zone, generated.convert.zone_enclosed.
+- dining table, Esstisch, criterion furniture-dining-table-exception.
+- sleeping room (bedroom or children's room), Schlafraum, criterion bedroom-largest.
+- bedrooms and children's rooms, Schlaf- und Kinderzimmer, generated.rooms.bedrooms, measure interior.n_sleep_rooms.
+- enclosed (a room closed by walls, doors only), abgeschlossen, criterion private-rooms-enclosed, rule ENCL.
+- hall share, Fluranteil, measures interior.hall_share, building.circulation_inside_mean_share.
+- clean zoning, klare Zonierung, measures interior.zoning_clean, building.zoning_share_clean.
+- privacy gradient, Abstufung der Privatheit, measures interior.privacy_gradient, building.privacy_gradient_share.
+- depth from the entrance (doors passed), Tiefe ab Eingang, the privacy measures.
+- cross ventilation, Querlüftung, measures interior.xvent_kind, building.xvent_share_through.
+- facade directions for ventilation, Fassadenrichtungen zum Lüften, measure interior.xvent_n_directions.
+- daylight depth, Belichtungstiefe, measure building.hall_area_beyond_D_m2.
+- unlit share of area, unbelichteter Flächenanteil, the dark share measures (from the glossary's "unbelichtete Fläche").
+- support point, Auflagerpunkt, the building.supports_* measures (the glossary has "Auflager").
+- area range of a type, Flächenspanne, measure building.area_fit_share_in_band.
+- area deviation, Flächenabweichung, measures building.area_fit_mean_abs_dev_*.
+- subdivision (of a floor into apartments), Aufteilung, measures subdivision.app_rank and subdivision.app_score.
+- ranking, Rangfolge, floor.furnishable.archive_alone, measures ranking.*.
+- deficit against the rules, Abstand zu den Regeln, measure eval.deficit.
+- net, gross (area efficiency), netto, brutto, measures building.area_efficiency_*.
+- model's grid, model's result (the layout model's output), Raster des Modells, Ergebnis des Modells, generated.convert.*.
