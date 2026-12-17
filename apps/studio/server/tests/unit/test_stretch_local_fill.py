@@ -1,7 +1,7 @@
-"""The local edits in the fill's stretched step (`parametric`, `stc.floorplan.stretch_local`): a list carries the rows of
-the second pass after its whole-band rows, in the server's process and in a pool process alike; a whole-band row's id
-is what it was; a local row is built with its block and says so in its source and its sentence; Floor's count never
-reads a local row; the switch turns the pass off."""
+"""The one stretch in the studio (`parametric`, `stc.floorplan.stretch_match.stretch_matches`): a list carries the step
+and notch rows after its whole-band rows, in the server's process and in a pool process alike; a whole-band row's id
+is what it was; a step or notch row is built with its block and says so in its source and its sentence; Floor's count
+asks the same call, so an apartment the fill can fill with such a row is never "none" there. There is no switch."""
 from __future__ import annotations
 
 import hashlib
@@ -12,6 +12,7 @@ import pytest
 
 from stc.floorplan import stretch_index as SI
 from stc.floorplan import stretch_local as SL
+from stc.floorplan import stretch_match as SM
 from stc_studio import candidates as C
 from stc_studio import fill as FL
 from stc_studio import parametric as PM
@@ -53,13 +54,12 @@ WIDER = rect(7, 4)                                   # a rectangle one band wide
 
 
 @pytest.fixture(autouse=True)
-def _clean(monkeypatch):
-    monkeypatch.delenv(PM.LOCAL_ENV, raising=False)
-    PM._LISTS.clear()
-    SI._GROUPS.clear()
+def _clean():
+    for d in (PM._LISTS, PM._COUNTS, PM._SIGS, SI._GROUPS):
+        d.clear()
     yield
-    PM._LISTS.clear()
-    SI._GROUPS.clear()
+    for d in (PM._LISTS, PM._COUNTS, PM._SIGS, SI._GROUPS):
+        d.clear()
 
 
 def _ids(ms):
@@ -107,33 +107,33 @@ def test_the_list_of_a_bumped_outline_gets_its_local_row():
     assert PM.LOCAL_FAILED not in why
 
 
-def test_the_switch_turns_the_pass_off_and_the_lists_are_kept_apart(monkeypatch):
+def test_a_rectangle_is_listed_as_match_lists_it_and_the_pass_is_never_run(monkeypatch):
     ix = index()
-    on = PM._match_one(ix, "ix", LIM, brief_of(BUMP))[0]
-    monkeypatch.setenv(PM.LOCAL_ENV, "0")
-    off, why, _tc = PM._match_one(ix, "ix", LIM, brief_of(BUMP))
-    assert len(on) == 1 and off == [] and not any(k.startswith("local") for k in why)
-    monkeypatch.delenv(PM.LOCAL_ENV)
-    assert _ids(PM._match_one(ix, "ix", LIM, brief_of(BUMP))[0]) == _ids(on)
-
-
-def test_a_rectangle_is_listed_as_before_and_the_pass_is_never_run(monkeypatch):
-    ix = index()
-    monkeypatch.setenv(PM.LOCAL_ENV, "0")
-    off = PM._match_one(ix, "ix", LIM, brief_of(WIDER))
-    monkeypatch.delenv(PM.LOCAL_ENV)
-    PM._LISTS.clear()
-    monkeypatch.setattr(SL, "second_pass", lambda *a, **k: pytest.fail("no second pass for a rectangle"))
-    on = PM._match_one(ix, "ix", LIM, brief_of(WIDER))
-    assert len(on[0]) == 1 and "local" not in on[0][0]
-    assert repr(on[:2]) == repr(off[:2])                 # the rows, their ids and order, the reasons
+    b = brief_of(WIDER)
+    ms, w = SI.match(ix, LIM, SI.target_ctx(b), "2r", LIM["pool"])
+    monkeypatch.setattr(SL, "run_pass", lambda *a, **k: pytest.fail("no second pass for a rectangle"))
+    on = PM._match_one(ix, "ix", LIM, b)
+    assert len(on[0]) == 1 and "local" not in on[0][0] and on[1] == dict(w)
+    assert [{k: v for k, v in m.items() if k not in ("id", "source")} for m in on[0]] == ms
     assert on[0][0]["id"] == "stretch:flat:0:" + hashlib.sha256(
         json.dumps({"x": on[0][0]["xops"], "y": on[0][0]["yops"]}, separators=(",", ":")).encode()).hexdigest()[:12]
 
 
-def test_floors_question_never_runs_the_pass(monkeypatch):
-    monkeypatch.setattr(SL, "second_pass", lambda *a, **k: pytest.fail("no second pass for Floor's count"))
-    assert PM._match_one(index(), "ix", LIM, brief_of(BUMP), stop=1)[0] == []
+def test_floors_question_runs_the_pass_only_without_a_whole_band_row(monkeypatch):
+    ix = index()
+    one = PM._match_one(ix, "ix", LIM, brief_of(BUMP), stop=1)[0]          # no whole-band row: is there a step row
+    assert len(one) == 1 and one[0]["local"] and one[0]["id"] == PM.match_id(one[0])
+    PM._LISTS.clear()
+    monkeypatch.setattr(SL, "run_pass", lambda *a, **k: pytest.fail("a whole-band row answers Floor's question"))
+    got = PM._match_one(ix, "ix", LIM, brief_of(WIDER), stop=1)[0]
+    assert len(got) == 1 and "local" not in got[0]
+
+
+def test_the_studio_has_no_stretch_plumbing_of_its_own():
+    """The second pass, the group keys and the partial index are the shared library's: one place for every reader."""
+    for name in ("_with_local", "simpler_keys", "_ix_of_groups", "LOCAL_ENV", "local_on"):
+        assert not hasattr(PM, name)
+    assert PM.LOCAL_FAILED == SM.FAILED
 
 
 # ------------------------------------------------------------------------------------------ the pool process --
@@ -151,22 +151,21 @@ def test_a_pool_process_loads_the_simpler_patterns_groups_and_lists_what_the_ser
     for cells in (BUMP, NOTCH, WIDER):
         b = brief_of(cells)
         here, why_here, tc = PM._match_one(ix, "ix", LIM, b)
-        (tid, there, why_there), = PM._wtargets((gd, LIM, [(7, "2r", b, None)], True))
+        (tid, there, why_there), = PM._wtargets((gd, LIM, [(7, "2r", b, None)]))
         assert tid == 7 and _ids(there) == _ids(here) and why_there == why_here
         assert [m.get("local") for m in there] == [m.get("local") for m in here]
         if cells is not WIDER:                           # the target's own pattern has no group: only the simpler one's
             assert len(there) == 1 and there[0]["local"]
             assert SI.load_group(gd, ("2r", tc["red"][0])) is None
-            assert PM.simpler_keys(tc, "2r") and all(SI.load_group(gd, gk) for gk in PM.simpler_keys(tc, "2r")[:1])
+            assert SM.simpler_keys(tc, "2r") and all(SI.load_group(gd, gk) for gk in SM.simpler_keys(tc, "2r")[:1])
 
 
-def test_a_pool_process_without_the_switch_lists_whole_bands_only(tmp_path):
+def test_a_pool_process_answers_is_there_any_with_the_one_step_row(tmp_path):
     _ix, gd = _saved(tmp_path)
     b = brief_of(BUMP)
-    assert PM._wtargets((gd, LIM, [(0, "2r", b, None)]))[0][1] == []              # a job of before: three parts
-    assert PM._wtargets((gd, LIM, [(0, "2r", b, None)], False))[0][1] == []
-    assert PM._wtargets((gd, LIM, [(0, "2r", b, 1)], True))[0][1] == []           # with a stop: never
-    assert len(PM._wtargets((gd, LIM, [(0, "2r", b, None)], True))[0][1]) == 1
+    full = PM._wtargets((gd, LIM, [(0, "2r", b, None)]))[0][1]
+    one = PM._wtargets((gd, LIM, [(0, "2r", b, 1)]))[0][1]
+    assert len(full) == 1 and _ids(one) == _ids(full) and one[0]["local"]
 
 
 def test_a_group_that_cannot_be_read_is_said_not_swallowed(tmp_path):
@@ -178,7 +177,7 @@ def test_a_group_that_cannot_be_read_is_said_not_swallowed(tmp_path):
     names = pickle.loads((Path(gd) / "groups.pkl").read_bytes())
     for nm in names.values():
         (Path(gd) / nm).unlink()
-    (_tid, ms, why), = PM._wtargets((gd, LIM, [(0, "2r", brief_of(BUMP), None)], True))
+    (_tid, ms, why), = PM._wtargets((gd, LIM, [(0, "2r", brief_of(BUMP), None)]))
     assert ms == [] and "FileNotFoundError" in why[PM.LOCAL_FAILED]
     res = {"stretched": {"ran": False}}
     PM._LISTS[("k",)] = (ms, why)
@@ -193,7 +192,7 @@ def test_a_group_that_cannot_be_read_is_said_not_swallowed(tmp_path):
 
 def test_a_pattern_without_an_interior_is_a_reason_not_a_failure(tmp_path):
     _ix, gd = _saved(tmp_path)
-    (_tid, ms, why), = PM._wtargets((gd, LIM, [(0, "3r", brief_of(BUMP, "3r"), None)], True))
+    (_tid, ms, why), = PM._wtargets((gd, LIM, [(0, "3r", brief_of(BUMP, "3r"), None)]))
     assert ms == [] and PM.LOCAL_FAILED not in why
     assert why.get("local: no interior on the simpler pattern", 0) >= 1
 
@@ -268,30 +267,85 @@ def test_local_words():
 
 # --------------------------------------------------------------------------------------------- Floor's count --
 
-def test_floors_count_never_reads_a_local_row():
+def test_floors_count_reads_a_step_row_as_pending():
     loc = {"certainty": "pending", "pending": ["furniture", "edited room"], "local": {"kind": "add"}}
     furn = {"certainty": "furniture pending", "pending": ["furniture"]}
+    cert = {"certainty": "certain", "pending": []}
     width = {"certainty": "pending", "pending": ["furniture", "width"]}
-    assert PM._verdict([loc]) == "none"                  # an apartment only a local edit could fill: as before them
+    assert PM._verdict([loc]) == "pending"               # an apartment only a step or notch row can fill: a "maybe"
     assert PM._verdict([width, loc]) == "pending" == PM._verdict([width])
     assert PM._verdict([furn, loc]) == "furniture pending" == PM._verdict([furn])
+    assert PM._verdict([cert, loc]) == "certain" == PM._verdict([cert])
     assert PM._verdict([]) == "none"
 
 
-def test_count_is_the_same_with_the_full_list_kept(monkeypatch):
-    """`count` reads a kept full list when there is one: its local rows do not turn "none" into a match."""
+def _count_env(monkeypatch, tmp_path):
     ix = index()
+    f = tmp_path / "ix.pkl"
+    SI.save(ix, f)
+    SI._GROUPS.clear()
+    monkeypatch.setattr(PM, "ensure_index", lambda *a, **k: ix)
     monkeypatch.setitem(PM._IX, "ix", ix)
     monkeypatch.setitem(PM._IX, "key", "ix")
+    monkeypatch.setitem(PM._IX, "path", str(f))
     monkeypatch.setattr(PM, "limits_of", lambda *a, **k: LIM)
-    PM._COUNTS.clear()
-    apts = [{"brief": brief_of(BUMP)}, {"brief": brief_of(WIDER)}]
+    monkeypatch.setitem(C._KEPT, "on", False)
+    return ix, str(SI.groups_dir(f))
+
+
+def test_count_is_the_same_with_the_full_list_kept(monkeypatch, tmp_path):
+    """`count` reads a kept full list when there is one: the answer is the one of "is there any"."""
+    ix, _gd = _count_env(monkeypatch, tmp_path)
+    apts = [{"brief": brief_of(BUMP)}, {"brief": brief_of(WIDER)}, {"brief": brief_of(FAR)}]
     before = PM.count(None, apts, files={}, zones={})
     PM._COUNTS.clear()
-    assert len(PM._match_one(ix, "ix", LIM, brief_of(BUMP))[0]) == 1          # the full list, with its local row, is kept
+    assert len(PM._match_one(ix, "ix", LIM, brief_of(BUMP))[0]) == 1          # the full list, with its step row, is kept
     after = PM.count(None, apts, files={}, zones={})
+    assert before == after and (before["per"][0], before["per"][2]) == ("pending", "none")
+    assert before["per"][1] != "none" and before["counts"] == {"apartments": 3, "stretched": 2, "none": 1, "not_ready": 0}
+
+
+FAR = shifted(rect(14, 4), 0, 1) | rect(12, 1)       # too far from the flat for any stretch, with or without a block
+OUTLINES = {"bump": BUMP, "notch": NOTCH, "wider": WIDER, "far": FAR}
+
+
+def test_the_count_and_the_fill_list_agree_for_the_same_apartment(monkeypatch, tmp_path):
+    """One stretch: what the fill's list has for an apartment (in the server's process and in a pool process) and what
+    Floor's count says of it (`count`, `count_options` on the pool's `_wcounts`) come from the same call. An apartment
+    the fill can fill with a step or notch row is never "none" in the count."""
+    ix, gd = _count_env(monkeypatch, tmp_path)
+    names = sorted(OUTLINES)
+    briefs = {n: brief_of(OUTLINES[n]) for n in names}
+    here = {n: PM._match_one(ix, "ix", LIM, briefs[n])[0] for n in names}
+    there = {tid: ms for tid, ms, _why in PM._wtargets((gd, LIM, [(n, "2r", briefs[n], None) for n in names]))}
+    PM._LISTS.clear()                                    # the count answers "is there any" on its own, no list kept
+    one = PM.count(None, [{"brief": briefs[n]} for n in names], files={}, zones={})["per"]
     PM._COUNTS.clear()
-    assert before == after and before["per"][0] == "none" and before["per"][1] != "none"
+    opts = {0: {"apartments": [{"key": n, "brief": briefs[n]} for n in names]},
+            1: {"apartments": [{"brief": briefs[n]} for n in names]}}          # with the brief's key and without
+    got = PM.count_options(None, opts, files={}, zones={}, force=True)
+    assert got["ready"] and got["per"][0]["per"] == got["per"][1]["per"] == one
+    for n, v in zip(names, one):
+        assert _ids(here[n]) == _ids(there[n])
+        assert (v == "none") == (not here[n]), n         # a list with a row: never "none"; an empty list: "none"
+        assert v == PM._verdict(here[n]), n              # and the full list's own verdict
+    by = dict(zip(names, one))
+    assert by["wider"] != "none" and by["far"] == "none"
+    assert (by["bump"], by["notch"]) == ("pending", "pending")
+    assert [bool(m.get("local")) for m in here["bump"] + here["notch"]] == [True, True]
+
+
+def test_a_rescued_apartment_counts_as_a_maybe():
+    """`apply_count` is what it was: an apartment the archive has nothing for and the stretch has a pending row for
+    (now also a step or notch row) counts half."""
+    furn = {"available": True, "apartments": 2, "yes": 1, "maybe": 0, "share": 0.5,
+            "not_yes": [{"storey": 0, "unit": "b", "verdict": "none"}]}
+    apts = [{"storey": 0, "unit": "a"}, {"storey": 0, "unit": "b"}]
+    got = {"per": ["certain", "pending"], "certain": 1, "pending": 1, "none": 0}
+    out = PM.apply_count(furn, apts, got)
+    assert out["share"] == 0.75 and out["stretched"]["rescued"] == 1
+    none = PM.apply_count(furn, apts, {"per": ["certain", "none"], "certain": 1, "pending": 0, "none": 1})
+    assert none["share"] == 0.5 and none["stretched"]["rescued"] == 0
 
 
 # ------------------------------------------------------------------------------------------------- the step --
