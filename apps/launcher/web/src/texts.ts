@@ -1,7 +1,7 @@
 // Every word of the home page and its control panel, English (the source) and German side by side (ui's language
 // mechanism, APP_RULES 26 to 32; German after ui/GLOSSARY.md). Names and one-liners of the tools, the project's title,
 // the header and About come from ui. The server's own sentences come with codes from server/text (GET /api/text).
-import { plural, texts } from "@spatialtimber/ui";
+import { plural, texts } from "@spatialtimber/ui/lang";
 
 type Act = "start" | "stop" | "restart";
 const DE_ACT: Record<Act, string> = { start: "starten", stop: "beenden", restart: "neu starten" };
