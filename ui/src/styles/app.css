@@ -1110,7 +1110,9 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: no
 /* share bars (per type: reached share, target tick, share and count) */
 .st-sharebars { display: flex; flex-direction: column; gap: 10px; }
 .st-sharebar { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; cursor: default; }
-.st-sharebar-label { font: 700 var(--st-fs-panel-title) var(--st-sans); color: var(--st-ink); }
+.st-sharebar-label { font: 700 var(--st-fs-panel-title) var(--st-sans); color: var(--st-ink); white-space: nowrap; }
+/* German types read "4 Zi.": a wider label column, the same in every row so the bars stay aligned */
+:lang(de) .st-sharebar { grid-template-columns: 40px 1fr auto; }
 .st-sharebar-track { position: relative; height: 10px; border-radius: 3px; background: color-mix(in srgb, var(--st-ink) 8%, transparent); }
 .st-sharebar-track i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
 .st-sharebar-track b { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--st-ink); }
