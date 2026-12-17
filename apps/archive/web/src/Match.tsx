@@ -230,9 +230,10 @@ export function fitWords(dx: number, dy: number, local?: LocalEdit | null): stri
   const edit = local ? `${local.room.toLowerCase()} ${local.kind === "add" ? "+" : "−"}${local.m2.toFixed(1)} m²` : "";
   return [bands, edit].filter(Boolean).join(", ") || "stretched";
 }
-/** The tile's tag for a stretched interior: the edited room when one is, else the bands. */
+/** The tile's tag for a stretched interior: the area one room gained or lost when one was edited (the room is named
+ *  above the plan's breakdown, the tag has no room for it), else the bands. */
 const stretchTag = (dx: number, dy: number, local?: LocalEdit | null) =>
-  local ? `${local.room.split(" ")[0].toLowerCase()} ${local.kind === "add" ? "+" : "−"}${local.m2.toFixed(1)} m²` : stretchWords(dx, dy);
+  local ? `${local.kind === "add" ? "+" : "−"}${local.m2.toFixed(1)} m²` : stretchWords(dx, dy);
 
 /** A stretch in words: the metres added (+) or taken (−) across and along, e.g. "+1.25 m", or "+1.25 −0.63" when both change. */
 export function stretchWords(dx: number, dy: number): string {
