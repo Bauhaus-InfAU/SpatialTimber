@@ -25,7 +25,7 @@ Commands: one tool command per call, exactly in the form `python tools/<tool>.py
 - A wall is the line between two cells of different letters; nothing is written for it. `open` lists the cell sides between two rooms that have NO wall: `{"rooms": ["a", "e"], "at": [x, y]}`.
 - A door is two entries in `doors`, one per cell side, two consecutive sides on one straight wall: `{"room": "<room entered>", "from": "<hall or living room it is entered from>", "at": [x, y]}`. `at` is the midpoint of the cell side: a side on the horizontal wall line y = 6 above cell column 5 is `[5.5, 6]`; a side on the vertical wall line x = 6 beside cell row 8 is `[6, 8.5]`. The entrance is the same with `"from": "entrance"`.
 - When a wall moves, every door and every `open` side that lay on the old line must move with it or go; a door must lie on the wall its two rooms share after the change.
-- A zone such as a loggia is a letter of its own in `legend` (`"g": "Loggia"`), cut out of the apartment's own cells, with a door like a room from the room it is entered from. The wall between a room and a loggia counts as outside wall for that room.
+- A zone such as a loggia is a letter of its own in `legend` (`"g": "Loggia"`), cut out of the apartment's own cells, with a door like a room from the room it is entered from. The wall between a room and a loggia counts as outside wall for that room. So a hall or corridor must not touch a loggia: it would fail the line that no hall has outside wall.
 
 ## The accepted plan ({{base}})
 
