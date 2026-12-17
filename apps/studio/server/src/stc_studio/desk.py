@@ -43,7 +43,7 @@ The orchestrator runs, from its folder `<project>/orchestrator/`, the one comman
                                                            one step the architect undoes with Ctrl+Z on the canvas
     python ../desk-tools/studio.py ui <file.json>          what the architect sees, set up for them (`uicmd.py`): {commands: [...]}
                                                            of a closed list (view, floor, zoom, select, panel, performance,
-                                                           options), checked against the project and the page's own list
+                                                           options, analysis), checked against the project and the page's own list
                                                            of measures, written to outbox/ui-<time>.json; the page runs
                                                            them once when the turn has ended. Never changes the project
     python ../desk-tools/studio.py change <file.json>      a change of the project offered to the architect (`changecmd.py`):

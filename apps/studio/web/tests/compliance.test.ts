@@ -187,7 +187,8 @@ test("the compliance table is read; a rule without a check is never read as met"
   assert.ok(c);
   assert.deepEqual([c.id, c.document, c.subdivision, c.rules.length], [1, "Funding rules.pdf", "S2", 5]);
   assert.deepEqual(c.apartments, { total: 19, checked: 18, ids: ["F1-01", "F1-02"], leftOut: [{ apartment: "F2-01", why: "no interior in use" }], kept: [{ apartment: "F1-02", why: "5 interiors of this shape, none complies" }] });
-  assert.deepEqual(c.all, { rules: 3, pass: 14, fail: 4, unknown: 0, failing: [{ apartment: "F1-02", rules: ["3.2"] }] });
+  assert.deepEqual(c.all, { rules: 3, pass: 14, fail: 4, unknown: 0, failing: [{ apartment: "F1-02", rules: ["3.2"] }], notMeasured: [] });
+  assert.equal(c.stale, false);
   assert.deepEqual(c.rules.map((r) => [r.rule, r.checkable, r.pass, r.fail]), [["2.1", true, 18, 0], ["3.2", true, 15, 3], ["3.4", true, 17, 1], ["4.2", false, 0, 0], ["5.1", false, 0, 0]]);
   assert.deepEqual(c.rules[1].project, { on: true, value: "2.5" });
   assert.equal(c.rules[1].differs, true);
@@ -220,10 +221,10 @@ test("the headline and the notes say what was checked and what was not", () => {
 test("the table: one row a rule, the failing apartments folded, the rules without a check marked", () => {
   const c = complianceOf(TABLE)!;
   const html = renderToStaticMarkup(createElement(ComplianceCardView, { card: c }));
-  assert.match(html, /^<div class="sn-archive sn-comply" data-compliance="1"><span class="sn-options-from">Compliance · Funding rules\.pdf<\/span><p class="sn-options-q">14 of 18 interiors in use meet all 3 rules checked\.<\/p>/);
+  assert.match(html, /^<div class="sn-archive sn-comply" data-compliance="1"><div class="sn-comply-head"><span class="sn-options-from">Compliance · Funding rules\.pdf<\/span><label class="st-toggle sn-comply-switch"[^>]*><input type="checkbox" role="switch" aria-label="Show on the plan: off"\/><span class="track"><\/span> Show on the plan<\/label><\/div><p class="sn-options-q">14 of 18 interiors in use meet all 3 rules checked\.<\/p>/);
   assert.equal((html.match(/<li class="sn-comply-row /g) ?? []).length, 5);
-  assert.match(html, /<li class="sn-comply-row t-ok" data-rule="2\.1"><span class="sn-comply-rule">2\.1<\/span><span class="sn-comply-what" title="Minimum room areas by type">Minimum room areas<small>Minimum room areas by type<\/small><\/span><span class="sn-comply-n"[^>]*>18 \/ 18<\/span><\/li>/);
-  const row = /<li class="sn-comply-row t-no" data-rule="3\.2">(.*?)<\/li><li class="sn-comply-row/.exec(html);
+  assert.match(html, /<li class="sn-comply-row t-ok pick" data-rule="2\.1"><button type="button" class="sn-comply-rule" aria-pressed="false" title="Show only this rule on the plan">2\.1<\/button><span class="sn-comply-what" title="Minimum room areas by type">Minimum room areas<small>Minimum room areas by type<\/small><\/span><span class="sn-comply-n"[^>]*>18 \/ 18<\/span><\/li>/);
+  const row = /<li class="sn-comply-row t-no pick" data-rule="3\.2">(.*?)<\/li><li class="sn-comply-row/.exec(html);
   assert.ok(row, html);
   assert.match(row[1], /No elongated habitable rooms: 2\.0<small>Habitable rooms at most 2\.0 times as long as wide<\/small>/);
   assert.match(row[1], /<span class="sn-comply-n" title="15 of 18 interiors in use pass, 3 fail">15 \/ 18<\/span>/);

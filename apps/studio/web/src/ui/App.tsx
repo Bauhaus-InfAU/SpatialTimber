@@ -112,6 +112,7 @@ import { keysIn } from "../studio/perfRange";
 import { indicesOf } from "../studio/perfBrush";
 import { setStructure, structureNow } from "../parts/structureLayer";
 import { brushRange, clearBrush, closeOverlay, overlayLineNow, pickMeasure } from "./usePerfOverlay";
+import { hideCompliance, newestCard, setComplyHost, showCompliance, shownNow } from "./useComplyOverlay";
 import type { IndicatorFacts } from "../studio/perfPanel";
 import { floorOutOfDate, upToDateOf } from "../studio/perfKnown";
 import type { PerfAnswer } from "../studio/perf";
@@ -1483,6 +1484,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       measure: ol.pinned,
       range: ol.pinned && ol.range?.line === ol.pinned ? sentRange(ol.range.value, measures.find((m) => m.id === ol.pinned)) : null,
       measures,
+      analysis: ((a) => (a ? { on: true as const, document: a.card.document, rule: a.rule } : { on: false as const }))(shownNow()),
       // for the change cards (studio/changeCommands.ts): what a card may name
       plans: { count: genRows.length, in_use: genRows.findIndex((r) => r.inUse) >= 0 ? genRows.findIndex((r) => r.inUse) + 1 : null },
       steps: Object.fromEntries(pSteps.map((s) => [s.id, s.state])) as Screen["steps"],
@@ -1590,7 +1592,25 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       setOptDensity(c.show === "tiles" ? "rows" : "table");
       return optOff ? notDone(`the look is set, but ${optOff.charAt(0).toLowerCase()}${optOff.slice(1)}`) : DONE;
     },
+    // a compliance table of the chat on the plan, as the switch on its card (ui/useComplyOverlay.ts): the newest one
+    analysis: (c) => {
+      if (!c.on) {
+        hideCompliance();
+        return DONE;
+      }
+      const card = newestCard();
+      if (!card) return notDone("there is no compliance table in the chat");
+      const why = showCompliance(card.id, c.rule);
+      if (why) return notDone(why.charAt(0).toLowerCase() + why.slice(1).replace(/\.$/, ""));
+      if (structureNow().util || structureNow().material) setStructure({ util: false, range: null, material: false });
+      return shownView === "plan" || shownView === "3d" ? DONE : notDone("it is set, and shows once the plan is shown");
+    },
   };
+  // a click on a failing apartment of the compliance card selects it as the view command does (its floor, the plan moved)
+  useEffect(() => {
+    setComplyHost((apartment) => void uiRef.current.actions.select({ do: "select", apartments: [apartment], words: "" }));
+    return () => setComplyHost(null);
+  }, []);
   const uiRef = useRef<{ folder: string | null; actions: UiActions }>({ folder, actions: uiActions });
   uiRef.current = { folder, actions: uiActions };
   useEffect(

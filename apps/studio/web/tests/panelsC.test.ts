@@ -536,6 +536,6 @@ test("Material: after Structure, a card like its neighbours; kept, it opens into
   assert.match(pp, /onClick=\{storeys \? keepMaterial : undefined\}/);
   assert.match(pp, /if \(!matKept\) closeOverlay\(\);\s+setStructure\(\{ material: !matKept, util: false, range: null \}\);/, "one analysis kept at a time");
   assert.match(src("ui/MeasurePaint.tsx"), /\(st\.util \|\| st\.material\) && drawable\(st, view\.subdivision\) \? STRUCTURE_GROUND/, "on the neutral ground, as every analysis");
-  assert.match(src("ui/DesignCanvas.tsx"), /legend=\{perfLegend\.length > 0 \? perfLegendEl : materialShown\(structure, sid\) \? materialLegend\(\) : frame \? frameLegendEl : null\}/, "its legend in the foot's one centred pill");
+  assert.match(src("ui/DesignCanvas.tsx"), /legend=\{perfLegend\.length > 0 \? perfLegendEl : complyLegendEl \? complyLegendEl : materialShown\(structure, sid\) \? materialLegend\(\) : frame \? frameLegendEl : null\}/, "its legend in the foot's one centred pill");
   assert.match(src("site/extension3d/Extension3D.tsx"), /const material = !!structure\.material && !structure\.util;/, "and in 3D");
 });

@@ -1,0 +1,172 @@
+// A compliance table on the plan (the chat's card `compliance`, studio/compliance.ts; drawn by ui/ComplyLayer.tsx,
+// switched by ui/useComplyOverlay.ts): what is marked and what each tag says. One table at a time, all its checked
+// rules or one of them. Failing apartments are marked at the apartments' level, their failing rooms from the rooms'
+// level on; an apartment that passes stays as it is; an apartment that was not checked (no interior in use, or no
+// stored measurements) keeps the canvas's own look and gets the tag "not checked".
+//
+// No React here: the apartments and rooms of the table, their words, their place on the canvas (the room's rings by
+// its letter in the interior the apartment shows), the legend's words, and the same as a paint for the 3D view.
+import type { ComplianceCard, FailingRoom } from "./compliance";
+import { failingRooms } from "./compliance";
+import type { Paint } from "./perfBrush";
+import type { AptPlace, PlaceModel, XY } from "./perfOverlay";
+import { placeOf } from "./perfOverlay";
+
+/** What is shown: a table and one of its rules, or all of them (`rule` null). */
+export type ComplyShown = { card: ComplianceCard; rule: string | null };
+
+/** A failing apartment: the reasons the table gives (a room each, or the apartment itself with `room` null). */
+export type ComplyFail = { apartment: string; reasons: FailingRoom[] };
+export type ComplyUnits = {
+  fails: ComplyFail[];
+  /** not checked: without an interior in use, or without stored measurements */
+  unchecked: { apartment: string; why: string }[];
+  /** N of M: the apartments that fail, of the ones the checks measured */
+  failing: number;
+  measured: number;
+};
+
+/** The rule shown, when the table has it as a checked rule; else null (all rules). */
+export function ruleOf(card: ComplianceCard, rule: string | null): string | null {
+  return rule !== null && card.rules.some((r) => r.checkable && r.rule === rule) ? rule : null;
+}
+
+/** The apartments of what is shown: the failing ones with their reasons (in the table's order), the ones not checked,
+ *  and the count. */
+export function complyUnits(s: ComplyShown): ComplyUnits {
+  const rule = ruleOf(s.card, s.rule);
+  const by = new Map<string, FailingRoom[]>();
+  for (const f of failingRooms(s.card, rule ?? undefined)) by.set(f.apartment, [...(by.get(f.apartment) ?? []), f]);
+  const fails = [...by.entries()].map(([apartment, reasons]) => ({ apartment, reasons }));
+  const unchecked = [
+    ...s.card.apartments.leftOut.map((x) => ({ apartment: x.apartment, why: x.why || "no interior in use" })),
+    ...s.card.all.notMeasured.map((apartment) => ({ apartment, why: "not measured" })),
+  ];
+  const r = rule !== null ? s.card.rules.find((x) => x.rule === rule) : null;
+  const measured = r ? r.pass + r.fail : s.card.all.pass + s.card.all.fail;
+  return { fails, unchecked, failing: r ? r.fail : s.card.all.fail, measured };
+}
+
+const lower = (s: string): string => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+
+/** A number with its unit: "12.5 m²", "2.05 times", "9 corners". Two decimals, as the card's own rows write the same
+ *  numbers (the Performance panel's one decimal would write 2.05 against a limit of 2 as "2.0"). */
+export const numberWords = (v: number, unit: string | null): string => `${Math.round(v * 100) / 100}${unit ? ` ${unit}` : ""}`;
+
+/** A reason in a tag: "Hall 12.5 m², at most 11" (the measured number, then its limit: at most when it lies above, at
+ *  least when below); without numbers the room's name, else the check's words cut short. */
+export function reasonWords(f: FailingRoom, max = 46): string {
+  const name = f.name ?? (f.room === null ? "" : "Room");
+  if (f.measured !== null && f.limit !== null) {
+    const side = f.measured > f.limit ? "at most" : "at least";
+    return `${name ? `${name} ` : ""}${numberWords(f.measured, f.unit)}, ${side} ${numberWords(f.limit, null)}`;
+  }
+  const words = (f.words ?? "").replace(/\s+/g, " ").trim();
+  const cut = words.length > max ? `${words.slice(0, max - 1).trimEnd()}…` : words;
+  if (!name) return cut || "fails";
+  return cut && cut.length <= 28 ? `${name}: ${lower(cut)}` : name;
+}
+
+/** A reason in a few words for the apartment's tag: "hall too large", "studio too long", "living room too small". */
+export function shortWords(f: FailingRoom): string {
+  const name = lower(f.name ?? (f.room === null ? "apartment" : "room"));
+  if (f.measured === null || f.limit === null) return f.room === null ? "fails" : name;
+  const over = f.measured > f.limit;
+  if (f.unit === "m²") return `${name} too ${over ? "large" : "small"}`;
+  if (f.unit === "m") return `${name} too ${over ? "wide" : "narrow"}`;
+  if (f.unit === "times") return `${name} too long`;
+  if (f.unit === "corners") return `${name}: too many corners`;
+  if (f.unit === "points") return "furniture score too low";
+  return `${name} ${over ? "above" : "below"} the limit`;
+}
+
+/** The one tag of a failing apartment at the apartments' level: its id and the first reason, or how many. */
+export function aptTagWords(f: ComplyFail): string {
+  const n = f.reasons.length;
+  return n === 1 ? `${f.apartment} · ${shortWords(f.reasons[0])}` : `${f.apartment} · ${n} fail`;
+}
+
+/** The legend's words: "Compliance: <document> · rule 3.2 · 3 of 18 apartments fail". */
+export function complyLegend(s: ComplyShown): string {
+  const u = complyUnits(s);
+  const rule = ruleOf(s.card, s.rule);
+  const count = !u.measured ? "nothing measured" : `${u.failing} of ${u.measured} ${u.measured === 1 ? "apartment fails" : u.failing === 1 ? "apartments fails" : "apartments fail"}`;
+  return `Compliance: ${s.card.document} · ${rule !== null ? `rule ${rule}` : "all rules"} · ${count}`;
+}
+
+// ── on the canvas ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The slice of the canvas's model the marks need (`anchor.CanvasModel` fits it). */
+export type MarksModel = PlaceModel & {
+  shown: Readonly<Record<string, { design: string | null; drawing: { rooms: readonly { key: string; name: string; rings: XY[][]; label: XY }[] } | null } | undefined>>;
+  /** the one floor of the stack shown (its index in `layouts`); null or absent: every floor */
+  only?: number | null;
+};
+
+/** A failing room on the canvas: its rings in the stack's frame, where its tag stands, the tag's words. */
+export type RoomMark = { key: string; apartment: string; room: string; design: string | null; rings: XY[][]; at: XY; words: string; name: string };
+/** An apartment on the canvas: its outline, its centre, its state and its tag (null: none at this level). `inside`: the
+ *  reasons no room mark carries (the apartment itself fails, or its room is not in the interior shown). */
+export type AptMark = { key: string; apartment: string; state: "fail" | "unchecked"; rings: XY[][]; at: XY; top: XY; words: string; inside: string[] };
+export type ComplyMarks = { apartments: AptMark[]; rooms: RoomMark[] };
+
+const onFloor = (m: MarksModel, apt: string): boolean => {
+  if (m.only === null || m.only === undefined) return true;
+  const a = m.apartments.find((x) => x.id === apt);
+  return !!a && m.layouts.findIndex((fl) => fl.floor === a.floor) === m.only;
+};
+
+/** The marks of what is shown, for the apartments the canvas holds on the floors it shows. A room is marked only in
+ *  the interior the table judged (the apartment shows that interior now); a reason whose room cannot be marked stays
+ *  with its apartment. */
+export function complyMarks(s: ComplyShown, model: MarksModel): ComplyMarks {
+  const u = complyUnits(s);
+  const out: ComplyMarks = { apartments: [], rooms: [] };
+  const place = (apt: string): AptPlace | null => (onFloor(model, apt) ? placeOf(model, apt) : null);
+  for (const f of u.fails) {
+    const p = place(f.apartment);
+    if (!p) continue;
+    const sh = model.shown[f.apartment];
+    const inside: string[] = [];
+    for (const r of f.reasons) {
+      const room = r.room !== null && sh?.drawing && (!r.design || sh.design === r.design) ? sh.drawing.rooms.find((q) => q.key === r.room) : null;
+      if (!room) {
+        inside.push(reasonWords(r));
+        continue;
+      }
+      const key = `${f.apartment}|${room.key}`;
+      const had = out.rooms.find((x) => x.key === key);
+      // a room that fails two rules: one mark, both reasons in its tag
+      if (had) had.words = `${had.words}; ${reasonWords({ ...r, name: null, room: null })}`;
+      else out.rooms.push({ key, apartment: f.apartment, room: room.key, design: sh?.design ?? null, rings: room.rings.map((ring) => ring.map((q) => [q[0], q[1] + p.dy] as XY)), at: [room.label[0], room.label[1] + p.dy], words: reasonWords(r), name: r.name ?? room.name });
+    }
+    out.apartments.push({ key: f.apartment, apartment: f.apartment, state: "fail", rings: p.rings, at: p.centre, top: p.top, words: aptTagWords(f), inside });
+  }
+  for (const x of u.unchecked) {
+    const p = place(x.apartment);
+    if (p) out.apartments.push({ key: x.apartment, apartment: x.apartment, state: "unchecked", rings: p.rings, at: p.centre, top: p.top, words: "not checked", inside: [] });
+  }
+  return out;
+}
+
+// ── in 3D ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** What is shown as a paint of the 3D view (as a measure's: studio/perfBrush.ts `Paint`): every apartment the checks
+ *  measured as one unit, a failing one at the ramp's poor end with its reasons as its words, a passing one at the good
+ *  end; an apartment that was not checked has no unit (the view draws it as missing). */
+export function complyPaint(s: ComplyShown): Paint {
+  const u = complyUnits(s);
+  const fails = new Map(u.fails.map((f) => [f.apartment, f] as const));
+  const out = new Set(u.unchecked.map((x) => x.apartment));
+  return {
+    line: "compliance",
+    title: `Compliance: ${s.card.document}`,
+    ends: { poor: "fails", good: "passes" },
+    units: s.card.apartments.ids
+      .filter((a) => !out.has(a))
+      .map((apartment) => {
+        const f = fails.get(apartment);
+        return f ? { apartment, room: null, t: 1, miss: true, words: f.reasons.map((r) => reasonWords(r)).join("; ") } : { apartment, room: null, t: 0, miss: false, words: "passes" };
+      }),
+  };
+}

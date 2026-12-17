@@ -21,7 +21,7 @@ import type { BuildingLike } from "./windows";
  *  editor, Design performance's overlay (render only, ui/PerfLayer.tsx) and the daylight gradient (render only,
  *  ui/DaylightLayer.tsx) and the windows on the facade (ui/WindowsLayer.tsx, before the editor); a layer of a part of the studio (EXTEND.md 3.4, E0; studio/registries.ts) has the tool
  *  `part:<name>`. */
-export type LayerTool = "sketch" | "plan" | "perf" | "measurepaint" | "daylight" | "windows" | `part:${string}`;
+export type LayerTool = "sketch" | "plan" | "perf" | "comply" | "measurepaint" | "daylight" | "windows" | `part:${string}`;
 
 /** A world box of the stack's frame (an apartment's, for `zoomTo`). */
 export type LayerBox = { minX: number; minY: number; maxX: number; maxY: number };

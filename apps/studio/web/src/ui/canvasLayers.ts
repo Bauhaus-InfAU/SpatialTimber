@@ -14,10 +14,13 @@ import { daylightLayer } from "./DaylightLayer";
 import { editorLayer } from "./editor/EditorLayer";
 import { measurePaintLayer } from "./MeasurePaint";
 import { perfLayer } from "./PerfLayer";
+import { complyLayer } from "./ComplyLayer";
 import { sketchLayer } from "./SketchLayer";
 import { windowsLayer } from "./WindowsLayer";
 
 // The measure shown coloured unit by unit (IN95, H329; ui/MeasurePaint.tsx) lives in Select too, render only, into the
 // plans under the daylight gradient.
-const OWN: readonly CanvasLayer[] = [sketchLayer, windowsLayer, editorLayer, perfLayer, measurePaintLayer, daylightLayer];
+// A compliance table of the chat shown on the plan (ui/ComplyLayer.tsx) lives in Select too, render only, beside the
+// Performance overlay: one of the two is on the plan at a time.
+const OWN: readonly CanvasLayer[] = [sketchLayer, windowsLayer, editorLayer, perfLayer, complyLayer, measurePaintLayer, daylightLayer];
 export const CANVAS_LAYERS: readonly CanvasLayer[] = [...OWN, ...partLayers(PAGE_PARTS, OWN)];
