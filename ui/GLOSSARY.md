@@ -192,6 +192,8 @@ The project lead's decisions (2026-12-17): English is the default on a first vis
 | computer (the machine's measures) | Rechner | |
 | log | Protokoll | |
 | setup check; the button | Einrichtungsprüfung; Einrichtung prüfen | |
+| design agent (an AI agent that designs an interior) | Entwurfsagent | |
+| Added (tile tag: an interior added to the archive later from the Design Studio) | Ergänzt | |
 
 ## Rules, checks and measures (stc's sentences)
 
