@@ -133,7 +133,10 @@ export const T = texts({
   supportN: [(n: number) => `Support point ${n}`, (n: number) => `Auflagerpunkt ${n}`],
   supportSub: ["drag it along the outer walls", "entlang der Außenwände ziehen"],
   supportDelete: ["Delete the support point", "Auflagerpunkt löschen"],
-  unread: ["unread", "nicht gelesen"],
+  unread: ["unread", "nicht erkannt"],
+  zoomOutline: ["outline", "Umriss"],
+  zoomDetail: ["detail", "Detail"],
+  zoomFurniture: ["furniture", "Möbel"],
 
   // the drawing's captions (Drawing.tsx), in capitals on the canvas
   capDrawing: [(n: string) => `DRAWING #${n} · 8 STEPS`, (n: string) => `ZEICHNET #${n} · 8 SCHRITTE`],

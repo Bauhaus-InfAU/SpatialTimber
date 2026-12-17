@@ -423,7 +423,7 @@ function Stage({ outline, setOutline, gen, setGen, view, running, mode, setMode,
         const r = stage.current.getBoundingClientRect(), vv = viewRef.current;
         ed.doubleClick([(e.clientX - r.left - vv.tx) / vv.s, (e.clientY - r.top - vv.ty) / vv.s], 1 / vv.s);
       }}>
-      <ZoomCanvas zoomAt="bottom-right" level={(_z, s) => (l0 ? "outline" : detailLevel(1 / s) === 3 ? "detail" : "furniture")} bounds={bounds} fitKey={fitKey} pad={130} cursor={ed.drawing || placing ? "crosshair" : undefined}
+      <ZoomCanvas zoomAt="bottom-right" level={(_z, s) => (l0 ? t.zoomOutline : detailLevel(1 / s) === 3 ? t.zoomDetail : t.zoomFurniture)} bounds={bounds} fitKey={fitKey} pad={130} cursor={ed.drawing || placing ? "crosshair" : undefined}
         onBackground={() => { ed.select(null); setSelSup(null); setSupMenu(null); }}
         legend={placed ? <PlanLegend plan={p!} measure={measure} detail={mode === "processed" ? v?.detail : null} highlight={hl} onHighlight={setHl} /> : undefined}
         kinds={<span className="lg-kinds"><KindLegend kinds={["facade", "party", "entrance"]} labels={{ facade: t.outerWall, party: t.innerWall }} /><SupportLegend count={outline.supports?.length} /></span>}
