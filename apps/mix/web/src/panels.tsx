@@ -69,7 +69,7 @@ export const rankCols = (t: Texts<typeof T>): RankColumn[] => [
 ];
 /** Why the scores did not answer: the server's English sentence with its code and values (server/text). */
 export type Said = { why: string; code?: string; params?: Record<string, string> };
-export type Scores = { state: "asking" | "done" | "off"; off?: Said; byIndex: Map<number, StudioScore> };
+export type Scores = { state: "asking" | "done" | "off"; off?: Said; byIndex: Map<number, StudioScore>; de?: Record<string, string> };
 const offWhy = (scores: Scores | null, lang: Lang) => (scores?.state === "off" && scores.off ? saidBy(scores.off.why, scores.off.code, scores.off.params, lang) : undefined);
 type Words = { t: Texts<typeof T>; num: (v: number, digits?: number) => string; lang: Lang };
 export function rowsOf(options: MixOption[], types: ApartmentType[], scores: Scores | null, shown: number, inUse: number, { t, num, lang }: Words, structHint?: string): RankRow[] {
@@ -121,19 +121,19 @@ function Measures({ options, pick, types, scores, on, setOn, onHot, range, setRa
             option's marker and two handles; the options list keeps only the options in the range */}
         <PerformanceCard look="row" bar="range" label={t[m.label]} value={value} unit={unit} share={v} compare={compare} selected={sel} onClick={() => setOn(sel ? null : m.id)}
           range={{ domain: [0, 1], ramp: "measure", ticks: [{ v: 0 }, { v: 0.5 }, { v: 1 }], marker: v, markerLabel: t.thisOption, series: [{ label: t.options, values: pool }], value: range, onChange: setRange }} />
-        {sel ? <div className="mix-perf-detail">{detailOf(m.id, o, sc, types, t, lang, onHot)}</div> : null}
+        {sel ? <div className="mix-perf-detail">{detailOf(m.id, o, sc, types, t, lang, scores?.de, onHot)}</div> : null}
       </div>
     );
   };
   return <div className="mix-perf-list">{MEASURES.map(card)}</div>;
 }
 
-function detailOf(id: Measure, o: MixOption, sc: StudioScore | undefined, types: ApartmentType[], t: Texts<typeof T>, lang: Lang, onHot?: (t: string | null) => void): ReactNode {
+function detailOf(id: Measure, o: MixOption, sc: StudioScore | undefined, types: ApartmentType[], t: Texts<typeof T>, lang: Lang, de?: Record<string, string>, onHot?: (t: string | null) => void): ReactNode {
   if (id === "mix") return <MixBars types={types} floors={o.floors} onHot={onHot} />;
   if (id === "furn") {
     if (!sc || !sc.furnishable.available) {
-      // the reason is stc's sentence (option_scores): English until stc sends its code and tables (rule 32)
-      return <p className="mix-quiet">{sc && !sc.furnishable.available ? t.furnNoWhy(saidBy(sc.furnishable.why, undefined, undefined, lang)) : t.furnNoAnswer}</p>;
+      // the reason is stc's sentence (option_scores): its code and German come with the scores (worker.py with_texts)
+      return <p className="mix-quiet">{sc && !sc.furnishable.available ? t.furnNoWhy(saidBy(sc.furnishable.why, sc.furnishable.why_code, sc.furnishable.why_params, lang, de)) : t.furnNoAnswer}</p>;
     }
     const f = sc.furnishable;
     return <>
