@@ -16,7 +16,7 @@ const IO_MORE = (
     <IoFigure
       inputs={[{ title: "Die Vorgaben", caption: "Der Umriss der Wohnung im Raster von 0,625 m, jede Seite nach dem, was dahinter liegt, und die Lage des Wohnungseingangs.", drawing: ex1("outline", "Der Umriss des Beispiels"),
         facts: [{ label: "Umriss", value: "13,125 × 6,25 m" }, { label: "Typ", value: "3 Zimmer" }, { label: "Fassade", value: "Süd und Ost" }, { label: "Abzugrenzen von", value: "2 bestehenden Entwürfen" }] }]}
-      engine={{ kind: "Trainiertes Modell + regelbasiertes Verfahren", title: "KI-Entwerfer, dann die Prüfungen", detail: "Claude Opus, dann 24 Kriterien",
+      engine={{ kind: "Learned model + rule engine", title: "KI-Entwerfer, dann die Prüfungen", detail: "Claude Opus, dann 24 Kriterien",
         facts: [{ label: "Lauf", value: "1,2 Minuten" }, { label: "Tokens", value: "155.698" }, { label: "Erfasste Kosten", value: "0,35 US$" }] }}
       outputs={[{ title: "Der Grundriss", caption: "Räume, Türen und Öffnungen im Raster; Fenster in jedem geraden Stück Außenwand von mindestens 1,25 m.", drawing: ex1("rooms", "Der Grundriss des Beispiels"),
         facts: [{ label: "Räume und Zonen", value: "6" }, { label: "Kriterien erfüllt", value: "24 von 24" }, { label: "Möblierbarkeit", value: "97,6" }] }]}

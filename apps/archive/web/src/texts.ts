@@ -57,7 +57,7 @@ export const T = texts({
   plotHint: ["drag on a rail for a range · point at a name to move or remove it · right-click for more", "auf einer Achse ziehen für einen Bereich · auf einen Namen zeigen, um ihn zu verschieben oder zu entfernen · Rechtsklick für mehr"],
   thePlot: ["The plot", "Das Diagramm"],
   plotSub: [(ranges: string, a: string, b: string) => `${ranges} · ${a} of ${b} in range`, (ranges: string, a: string, b: string) => `${ranges} · ${a} von ${b} im Bereich`],
-  startFrom: ["Start from", "Ausgangslage"],
+  startFrom: ["Start from", "Ausgehend von"],
   show: ["Show", "Zeigen"],
   archiveInteriors: ["Archive interiors", "Grundrisse des Archivs"],
   studioBuildings: ["Studio buildings", "Gebäude aus dem Design Studio"],
