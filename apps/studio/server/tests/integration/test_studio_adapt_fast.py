@@ -125,7 +125,7 @@ def test_whole_task_in_the_first_message_and_the_studio_writes_the_report(env):
     for head in ('### Example 1: "Add a loggia', '### Example 2: "Make the lower children\'s room one cell wider."', "### Example 3: \"Align the wall"):
         assert head in msg
     assert f"python tools/try.py {APT} attempts/{APT}/1.layout.json attempts/{APT}/2.layout.json" in msg
-    assert "At most 9 different drawings" in msg
+    assert "At most 9 different drawings" in msg and "about 4 minutes" in msg and job["limits"]["agent_min"] == 4.0
     assert "One tool command per call".lower() in msg.lower() and "No `cd`" in msg
     # the plan handed in is measured by the runner as any plan
     res = d / "result"
@@ -172,6 +172,76 @@ def test_the_studio_hands_in_the_best_checked_drawing(env):
     assert load(res / "plans" / APT / "A.check.json")["valid"] is True
     rep = load(res / "report.json")
     assert "the studio took the best checked drawing" in rep["done"][0]["what"]
+
+
+def test_one_repair_round_when_the_plan_handed_in_is_not_valid(env):
+    p = env
+    jid, d = adapt(p, "Give it a hall. FAKE:handbad")
+    one, two = starts(p)
+    assert one["resumed"] is False and two["resumed"] is True
+    sid = one["argv"][one["argv"].index("--session-id") + 1]
+    assert two["argv"][two["argv"].index("--resume") + 1] == sid                    # the same conversation
+    assert two["prompt"].startswith(f"The studio measured the plan you handed in (`plans/{APT}/A.layout.json`). It is not valid yet:")
+    assert "Not valid:" in two["prompt"] and "Bedroom" in two["prompt"]
+    assert f"attempts/{APT}/3.layout.json" in two["prompt"] and AF.OVERRULED in two["prompt"]
+    run = load(d / "run.json")
+    assert sorted(run["steps"]) == ["agent", "agent.2"] and run["steps"]["agent.2"]["resumed"] is True
+    assert run["adapt_fast"]["repair_rounds"] == 1 and run["problems"] == [], run["problems"]
+    assert run["summary"]["cost_usd"] == 0.04                                     # both runs counted
+    res = d / "result"
+    assert load(res / "plans" / APT / "A.check.json")["valid"] is True
+    rep = load(res / "report.json")
+    assert "3 drawings tried; 1 repair round)" in rep["done"][0]["what"]
+    assert rep["summary"].startswith("Repaired: the bedroom has its door again.")
+    assert [a["n"] for a in load(res / "attempts.json")["apartments"][APT]] == [1, 2, 3]
+
+
+def test_only_one_repair_round_and_none_when_the_setting_is_zero(env, tmp_path):
+    p = env
+    jid, d = adapt(p, "Give it a hall. FAKE:handbad FAKE:stubborn")
+    assert len(starts(p)) == 2                                                    # the repair did not help: no second round
+    run = load(d / "run.json")
+    assert run["adapt_fast"]["repair_rounds"] == 1
+    assert load(d / "result" / "plans" / APT / "A.check.json")["valid"] is False  # reported as it is
+    (tmp_path / "starts.jsonl").unlink()
+    (tmp_path / "agent_settings.json").write_text(json.dumps({"adapt.repair_rounds": 0, "adapt.limit_min": 6}), encoding="utf-8")
+    jid, d = adapt(p, "Give it a hall. FAKE:handbad", turn=3)
+    assert len(starts(p)) == 1 and load(d / "run.json")["adapt_fast"]["repair_rounds"] == 0
+    job = load(d / "job.json")
+    assert job["limits"]["agent_min"] == 6.0 and "about 6 minutes" in (d / "agent" / "prompt.md").read_text(encoding="utf-8")
+
+
+def test_a_valid_plan_gets_no_repair_round_and_the_architects_word_can_overrule(env):
+    p = env
+    jid, d = adapt(p, "Give it a hall.")
+    assert len(starts(p)) == 1 and load(d / "run.json")["adapt_fast"]["repair_rounds"] == 0
+    one = {"verdict": {"failed": ["loggia-entry"]}}
+    assert AF.overruled({"final": "A loggia off the bedroom.\nNot met on the architect's word: Loggia entered from the living room"}, one)
+    assert not AF.overruled({"final": "A loggia off the bedroom."}, one)
+    assert not AF.overruled({"final": "Not met on the architect's word: x"}, {"verdict": {"failed": ["a", "b"]}})   # more than the one line
+
+
+def test_at_the_time_limit_the_best_checked_drawing_is_kept(env, monkeypatch):
+    p = env
+    monkeypatch.setenv("STC_STUDIO_JOB_AGENT_MIN", "0.25")                         # 15 s; the fake stalls for 60 s after its try
+    jid, d = adapt(p, "Give it a hall. FAKE:stall")
+    run = load(d / "run.json")
+    assert run["steps"]["agent"]["timed_out"] is True and len(starts(p)) == 1     # no repair round after a limit
+    assert run["adapt_fast"]["handed_in"] == "studio" and run["adapt_fast"]["taken_attempt"] == 2 and run["adapt_fast"]["kept_at_limit"] is True
+    assert any("reached its time limit (0.25 min); the best checked drawing was kept" in x for x in run["problems"])
+    assert load(d / "result" / "plans" / APT / "A.check.json")["valid"] is True
+    rep = load(d / "result" / "report.json")
+    assert "the studio took the best checked drawing" in rep["done"][0]["what"]
+
+
+def test_at_the_time_limit_without_a_checked_drawing_the_job_fails(env, monkeypatch):
+    p = env
+    monkeypatch.setenv("STC_STUDIO_JOB_AGENT_MIN", "0.05")
+    jid, d = adapt(p, "Give it a hall. FAKE:stall-first", state="failed")
+    st = load(d / "status.json")
+    assert st["error"] == "the agent reached its time limit (0.05 min)"
+    rep = load(d / "result" / "report.json")
+    assert rep["written_by"] == AF.BY and rep["did_not_work"][0]["why"] == st["error"]
 
 
 def test_best_orders_valid_target_then_problems():

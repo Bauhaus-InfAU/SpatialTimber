@@ -12,7 +12,8 @@ changes with `FAKE:<word>` tokens in the job's instructions (they reach it in it
 - `untried`: writes the drawings and ends, no try and no plan;
 - `handbad`: hands in drawing 1 (not valid); when the runner resumes it with the check's failures it hands in drawing 2
   as attempt 3; with `stubborn` it hands in drawing 1 again;
-- `stall`: after the try it sleeps for 60 s (the task's time limit ends it);
+- `stall`: after the try it sleeps for 60 s (the task's time limit ends it); `stall-first`: it sleeps before it
+  writes anything;
 - `report`: also writes a `report.json` of its own (the studio's report replaces it).
 
 Every start is appended as one JSON line to `$FAKE_JOB_RECORD` (when set): {job, role, argv, prompt, resumed}.
@@ -102,6 +103,9 @@ if RESUMED:                                   # the repair round: the check's fa
     result("Repaired: the bedroom has its door again. Nothing else changed.")
     sys.exit(0)
 
+if "stall-first" in tokens:
+    say("I think first.")
+    time.sleep(60)
 dump(os.path.join(att, "1.layout.json"), bad())
 dump(os.path.join(att, "2.layout.json"), good("hall at the entrance, bedroom and living room on the facade"))
 if "untried" in tokens:

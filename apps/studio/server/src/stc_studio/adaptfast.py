@@ -16,6 +16,10 @@ half of two minutes. Here the runner does both ends itself:
   results, and after the runner's own measuring `design_report` fills the design report from the check and the measures
   (`stc.floorplan.report.merge`).
 
+One repair round (`runner.adapt_fast_steps`): when the plan handed in is not valid and time is left, the same
+conversation is resumed with the check's failures (`repair_message`); the task has one time limit for all its runs
+(the setting `adapt.limit_min`), and at that limit the best checked drawing is kept instead of nothing.
+
 What the agent no longer judges in writing is said in the report the architect reads (`NOT_JUDGED`): the tools checked
 the plan; ticked lines no tool covers were not judged.
 
@@ -204,7 +208,7 @@ def take_best(d: Path, job: dict, run: dict) -> dict | None:
     rec = run.setdefault("adapt_fast", {})
     dst = d / "agent" / "plans" / apt / "A.layout.json"
     if dst.is_file():
-        rec["handed_in"] = "agent"
+        rec.setdefault("handed_in", "agent")           # asked a second time: who handed it in stays as recorded
         return None
     row = best(tried(d, job))
     if row is None:
@@ -245,7 +249,9 @@ def write_report(d: Path, job: dict, run: dict, step: dict, failed: str | None =
     done, worked, dnw = [], [], []
     if has_plan:
         who = "the studio took the best checked drawing" if rec.get("handed_in") == "studio" else "handed in by the agent"
-        done.append({"apartment": apt, "what": f"the accepted design adapted ({who}; {len(rows)} drawing{'s' if len(rows) != 1 else ''} tried)",
+        rr = int(rec.get("repair_rounds") or 0)
+        done.append({"apartment": apt, "what": f"the accepted design adapted ({who}; {len(rows)} drawing{'s' if len(rows) != 1 else ''} tried"
+                                               + (f"; {rr} repair round{'s' if rr != 1 else ''}" if rr else "") + ")",
                      "plans": ["A"]})
     else:
         dnw.append({"what": f"{apt}: no plan", "why": failed or "no drawing was handed in and none was checked"})
@@ -292,3 +298,66 @@ def design_report(d: Path, job: dict, run: dict, step: dict, plans: dict) -> Non
                 rep["not_judged_lines"] = list(des["left_open"])       # the report the architect reads names them
                 rep["summary"] = (str(rep.get("summary") or "") + " Not judged: " + ", ".join(des["left_open"]) + ".").strip()
                 Q.dump(d / "result" / "report.json", rep)
+
+
+# ------------------------------------------------------------------------------------------- the repair round --
+
+MIN_REPAIR_S = 45.0         # a repair round is started only with at least this much of the task's time left
+OVERRULED = "Not met on the architect's word:"
+
+
+def plan_file(d: Path, job: dict) -> Path:
+    return Path(d) / "agent" / "plans" / apt_of(job) / "A.layout.json"
+
+
+def judge(d: Path, job: dict) -> dict | None:
+    """The plan handed in, judged by the try tool's own function (the same check the runner's measuring makes later; it
+    does not count against the agent's check limit); None when there is no plan or it cannot be read as one."""
+    from . import try_tool as TT
+    apt = apt_of(job)
+    f = plan_file(d, job)
+    try:
+        plan = json.loads(f.read_text(encoding="utf-8"))
+        return TT.try_plan(TT.Inputs(Path(d) / "agent", apt), f"plans/{apt}/A.layout.json", plan, True)
+    except Exception:   # noqa: BLE001  (no plan, or one the tools cannot read: nothing to repair from)
+        return None
+
+
+def is_valid(doc: dict | None) -> bool:
+    return isinstance(doc, dict) and (doc.get("check") or {}).get("valid") is True
+
+
+def overruled(step: dict, doc: dict) -> bool:
+    """The agent said that the one line not met is not met on the architect's word (the task's step 3): no repair round."""
+    failed = (doc.get("verdict") or {}).get("failed") or []
+    return OVERRULED.lower() in (step.get("final") or "").lower() and len(failed) <= 1
+
+
+def repair_message(d: Path, job: dict, doc: dict, left_s: float) -> str:
+    """The next message of the same conversation: what the studio measured on the plan handed in, and what to do once."""
+    apt = apt_of(job)
+    adir = Path(d) / "agent" / "attempts" / apt
+    ns = [int(f.name.split(".")[0]) for f in adir.glob("*.layout.json") if f.name.split(".")[0].isdigit()] if adir.is_dir() else []
+    n = max(ns, default=0) + 1
+    return (f"The studio measured the plan you handed in (`plans/{apt}/A.layout.json`). It is not valid yet:\n\n{check_text(doc)}\n\n"
+            f"Repair it once. Write the corrected whole drawing as `attempts/{apt}/{n}.layout.json`, try it with one command, "
+            f"`python tools/try.py {apt} attempts/{apt}/{n}.layout.json`, and when it is valid write it unchanged to "
+            f"`plans/{apt}/A.layout.json`. Keep what the architect asked for and change nothing else. If the plan cannot be both "
+            f"valid and what the architect asked for, leave it as it is and end with a line that starts `{OVERRULED}` and names the "
+            f"line that collides. About {max(int(left_s), 0)} seconds are left; end with two sentences for the architect.")
+
+
+def top_attempt(d: Path, job: dict) -> int:
+    return max((r["n"] for r in tried(d, job)), default=0)
+
+
+def take_repaired(d: Path, job: dict, run: dict, since_n: int) -> dict | None:
+    """After a repair round that ended without a new plan (its limit, or the agent stopped after the try): a valid
+    drawing it tried in that round replaces the plan that was not valid. Returns the row taken, or None."""
+    rows = [r for r in tried(d, job) if r["n"] > since_n and r["valid"]]
+    row = best(rows)
+    if row is None:
+        return None
+    shutil.copyfile(row["file"], plan_file(d, job))
+    run.setdefault("adapt_fast", {}).update(handed_in="studio", taken_attempt=row["n"], taken_valid=True, taken_target=row["target"])
+    return row

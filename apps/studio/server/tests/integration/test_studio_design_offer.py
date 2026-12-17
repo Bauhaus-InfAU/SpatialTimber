@@ -244,6 +244,25 @@ def test_the_tokens_of_a_run_stopped_at_its_limit(tmp_path):
     assert FD.stream_tokens(tmp_path / "none.log") == {}
 
 
+def test_the_best_checked_drawing_of_a_designer_that_handed_in_none(tmp_path):
+    """At a limit the designer's best checked drawing is taken instead of nothing (`best_checked`)."""
+    wd = tmp_path / "designer" / "work"
+    (wd / "checked").mkdir(parents=True)
+    assert FD.best_checked(tmp_path / "designer") is None
+    rows = [{"key": "a", "valid": False, "target": False, "failed": ["R8", "D1a"], "copy": "checked/01_a.json"},
+            {"key": "b", "valid": True, "target": False, "failed": [], "copy": "checked/02_b.json", "furniture_score": 81.0},
+            {"key": "c", "valid": False, "target": False, "failed": ["R8"], "copy": "checked/03_c.json"},
+            {"key": "d", "valid": True, "target": True, "failed": [], "copy": "checked/04_gone.json"}]
+    (wd / "checks.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\nnot json\n", encoding="utf-8")
+    for n in ("01_a", "03_c"):
+        (wd / "checked" / f"{n}.json").write_text("{}", encoding="utf-8")
+    got = FD.best_checked(tmp_path / "designer")              # no valid one with a copy: the fewest failed rules
+    assert got["file"].name == "03_c.json" and got["valid"] is False
+    (wd / "checked" / "02_b.json").write_text("{}", encoding="utf-8")
+    got = FD.best_checked(tmp_path / "designer")              # a valid one wins; the one on target has no copy left
+    assert got["file"].name == "02_b.json" and got["valid"] is True and got["target"] is False and got["furniture_score"] == 81.0
+
+
 def test_the_fast_design_folder_survives_workers_that_start_at_once(tmp_path):
     """H322: three workers made the folder at once and one lost its apartment to FileExistsError."""
     import threading

@@ -1120,6 +1120,8 @@ def confirm(p, jid: str, agent: str | None = None, model: str | None = None, con
         if AF.applies(job, ad, apts, walls):         # one accepted design adapted: the fast adapt task (adaptfast.py)
             job["adapt_fast"] = AF.settings_of()
             job["limits"]["max_checks"] = job["adapt_fast"]["max_checks"]
+            if not os.environ.get("STC_STUDIO_JOB_AGENT_MIN"):       # the tests' own limit stays
+                job["limits"]["agent_min"] = job["adapt_fast"]["limit_min"]
         if job["kind"] in ("archive", "archive_check", "check"):
             job["archive_home"] = str(_archive_home())
         d = job_dir(p, jid)

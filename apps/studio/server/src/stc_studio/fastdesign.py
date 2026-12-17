@@ -12,7 +12,8 @@ its record at confirm; its runner then calls `run` in place of the one studio ag
   `reuse`, no session), run as its own process in `fast/<apt>/<n>/` of the job folder;
 - the first attempt has a soft limit of `SOFT_MIN` minutes (the batch's 90th percentile of a staged run is 3.43 min);
   one without a plan that reaches TARGET is tried once more at medium (`RETRY_MIN`); a usage stop is not retried, and a
-  plan it handed in is kept and measured like any other (never thrown away);
+  plan it handed in is kept and measured like any other (never thrown away); an attempt that ends at its limit without
+  a plan gives its best checked drawing (`best_checked`) instead of nothing;
 - an apartment with stored interiors the offer showed (`differ_from`, `design_offer`) is an alternative run that must
   differ from them (`--mode alternative --existing ...`);
 - the plan kept (the one that reached TARGET, else a valid one, else the last) goes to `agent/plans/<apt>/A.layout.json`
@@ -154,11 +155,40 @@ def attempt(d: Path, job: dict, apt: str, n: int, effort: str, limit_min: float,
     plan = out / "result" / f"{var}.layout.json"
     if not plan.is_file() and (out / "designer" / "plans" / f"{var}.layout.json").is_file():
         plan = out / "designer" / "plans" / f"{var}.layout.json"     # handed in, then stopped: kept (R9)
+    if not plan.is_file() and not stopped:
+        got = best_checked(out / "designer")                         # at a limit: the best checked drawing, not nothing
+        if got:
+            plan = got["file"]
+            rec.update(valid=got["valid"], target=got["target"], furniture_score=got.get("furniture_score"),
+                       taken="the best checked drawing (the designer handed in none)")
     rec["plan"] = str(plan.relative_to(d)).replace("\\", "/") if plan.is_file() else None
     des = out / "result" / f"{var}.design.json"
     rec["design"] = str(des.relative_to(d)).replace("\\", "/") if des.is_file() else None
     rec["finished"] = Q.now()
     return rec
+
+
+def best_checked(designer: Path) -> dict | None:
+    """The best drawing the designer's own checks judged (`work/checks.jsonl` with the copy the check tool kept of each
+    drawing, `work/checked/`): valid and on target first, then valid, then the fewest failed rules, the latest of equals.
+    {file, valid, target, furniture_score}, or None when nothing was checked or no copy is left."""
+    wd = Path(designer) / "work"
+    log = wd / "checks.jsonl"
+    rows = []
+    if log.is_file():
+        for i, line in enumerate(log.read_text(encoding="utf-8", errors="replace").splitlines()):
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            f = wd / str(r.get("copy") or "") if isinstance(r, dict) and r.get("copy") else None
+            if f is None or not f.is_file():
+                continue
+            rows.append({"file": f, "valid": r.get("valid") is True, "target": r.get("target") is True,
+                         "failed": len(r.get("failed") or []), "furniture_score": r.get("furniture_score"), "i": i})
+    if not rows:
+        return None
+    return min(rows, key=lambda r: (not (r["valid"] and r["target"]), not r["valid"], r["failed"], -r["i"]))
 
 
 def stream_tokens(log: Path) -> dict:
@@ -297,6 +327,7 @@ def write_report(d: Path, job: dict, results: dict, plans: dict) -> None:
         how = "; ".join(f"attempt {t['n']} at {t['effort']}: {round((t.get('wall_s') or 0) / 60, 1)} min, "
                         + ("reached TARGET" if staged(t) else "valid, below TARGET" if t.get("valid") else
                            "usage stop" if t.get("stop") else "no plan" if not t.get("plan") else "not valid")
+                        + (", " + t["taken"] if t.get("taken") else "")
                         for t in tries)
         if apt in plans:
             done.append({"apartment": apt, "what": f"designed by the fast designer ({how})", "plans": ["A"]})
