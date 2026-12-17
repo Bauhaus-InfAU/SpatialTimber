@@ -189,7 +189,7 @@ def test_turns_prompt_reply_undo_and_resume(proj, orch, jobs_mod, monkeypatch):
     assert r["turn"]["n"] == 1 and r["turn"]["state"] == "running" and r["turn"]["resumed"] is False
     s = wait_done(proj)
     t1 = s["turns"][-1]
-    assert t1["state"] == "done" and t1["reply"] == "Understood: the architect writes: Hello." and t1["cost_usd"] == 0.0421, t1
+    assert t1["state"] == "done" and t1["reply"] == "Understood: The architect writes: Hello." and t1["cost_usd"] == 0.0421, t1
     assert t1["restored"] == [] and t1["changes"] == [] and t1["duration_s"] == 2.5
     call1 = orch.calls()[-1]
     assert Path(call1["cwd"]).resolve() == o.resolve() and call1["model"] == "opus"

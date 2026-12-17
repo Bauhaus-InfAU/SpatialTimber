@@ -5,6 +5,7 @@ import { api } from "../api";
 import { cardActed, windowsRunsSeen } from "../studio/cardActs";
 import type { CanvasContext, ChatState } from "../studio/contract";
 import { normChat } from "../studio/normalize";
+import { uiCardsSeen } from "../studio/uiCommands";
 
 const FAST_MS = 1000;
 const IDLE_MS = 4000;
@@ -26,6 +27,8 @@ export function useChat(folder: string | null, say: (m: string, err?: boolean) =
         setError(null);
         // the automatic windows the chat changed: a new run joins the canvas's timeline (H164)
         windowsRunsSeen(folder, c.turns.flatMap((t) => (t.windows ?? []).map((w) => w.id).filter((x): x is string => !!x)));
+        // what the agent set up on the screen (desk verb `ui`): each new card is handed to the page once
+        uiCardsSeen(folder, c.turns.flatMap((t) => t.ui ?? []));
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

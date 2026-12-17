@@ -75,8 +75,13 @@ def _save(p, jid: str, doc: dict) -> dict:
 
 def wanted(job: dict) -> bool:
     """A design proposal the archive can answer: kind design, apartments, no moving of walls (a walls job designs the
-    apartments of new walls, which no stored interior was drawn for)."""
-    return job.get("kind") == "design" and bool(job.get("apartments")) and job.get("walls") is not True
+    apartments of new walls, which no stored interior was drawn for), and at least one apartment that is designed anew
+    (`start` new or differ). A job that only adapts designs (`start` accepted, or a proposal's id: "add a loggia",
+    "align this wall") keeps what stands, so a stored interior is no answer to it: no offer."""
+    apts = job.get("apartments") or []
+    if job.get("kind") != "design" or not apts or job.get("walls") is True:
+        return False
+    return any((a.get("start") or "new") in ("new", "differ") for a in apts if isinstance(a, dict))
 
 
 def skip_words(text) -> str | None:
@@ -164,7 +169,8 @@ def look(p, jid: str) -> dict:
     try:
         job = J.load_job(p, jid)
         sid = job["subdivision"]
-        apts = [a["id"] for a in job.get("apartments") or []]
+        # only the apartments designed anew: one whose design is adapted keeps it (no stored interior answers that)
+        apts = [a["id"] for a in job.get("apartments") or [] if (a.get("start") or "new") in ("new", "differ")]
         cands = collect(p, sid, apts)
         base = J.job_dir(p, jid) / "result" / "offer"
         rows = []

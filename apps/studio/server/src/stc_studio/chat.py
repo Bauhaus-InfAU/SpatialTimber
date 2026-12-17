@@ -47,6 +47,19 @@ waits like a settings change and runs when the turn has ended as `done` (`window
 the reply as a card `windows` (the run `A<n>` and its words); the page takes the run into the canvas's timeline, so Ctrl+Z
 undoes it. A file of a stopped or failed turn is refused with words.
 
+What the agent sets up on the architect's screen (`uicmd.py`): `outbox/ui-*.json` (the desk verb `ui`) waits like a settings
+change and is taken when the turn has ended as `done` (checked again), as a card `{type: "ui", id, commands}` under the
+reply, `id` counted per project (`ui_seq` in chat.json). The page runs each card's commands once with the functions of
+its own controls; the server keeps no view state. The page says what it shows with every message (the context's `ui`),
+which the prompt names in a line "Screen" after "Canvas".
+
+The server's own files in `brief/` (`SERVER_FILES`: the record of the criteria checks, the criteria's stamp, the standard
+design files' record) are written by the server while a turn runs (the criteria sync on a brief read): the turn's undo
+leaves them as they are and does not list them; one that was deleted is put back.
+
+A turn's cost: the agent reports the conversation's running total (`total_cost_usd` under `--resume`); a turn keeps it
+as `cost_total_usd` and its own share, the difference to the turn before it in the same conversation, as `cost_usd`.
+
 Agent-written code (decision DP23, STEP2.md section 5.1): the orchestrator goes online and runs only the
 desk tool, so after its turn every file with a code extension in `notes/` and `outbox/` (also `outbox/done/`) is removed
 and listed with the turn's undone changes. The cards of tools agents proposed (`toolbox.cards`, `T<n>`) are part of
@@ -74,6 +87,8 @@ from . import desk as DK
 from . import project as PJ
 from . import view as VW
 from . import idle as IDLE
+from . import owncode as OC
+from . import uicmd as UC
 
 CHAT_DIR = "chat"
 STATE = "chat.json"
@@ -239,6 +254,13 @@ def busy(p) -> bool:
 # ------------------------------------------------------------------------------------------- snapshot and undo --
 
 BRIEF_FILES = tuple(f"brief/{n}" for n in BR.NAMES)
+# the server's own files in brief/: written by the server (the criteria sync, the standard's record), also while a turn
+# runs; never the agent's, so the turn's undo neither puts an older state back nor lists them
+# Parts of the page that have no part of the server behind them, whose chips go with a message all the same: the Options
+# panel says what it is open on and what is picked in it (web studio/options.ts `optionChips`). Without its name here a
+# message sent while Options is open was refused.
+PAGE_PARTS = ("options",)
+SERVER_FILES = ("brief/checks.json", "brief/criteria_state.json", "brief/.check_error.json", "brief/standard.json")
 
 
 def _free(rel: str) -> bool:
@@ -303,6 +325,8 @@ def _undo(p: Path, before: dict) -> list[dict]:
         if _free(rel):
             continue
         if rel in BRIEF_FILES and rel in af:   # edited brief files stay (a deleted one is put back)
+            continue
+        if rel in SERVER_FILES and rel in af:  # the server's own: as the server left them (a deleted one is put back)
             continue
         if rel in bf and rel in af and bf[rel] == af[rel]:
             continue
@@ -398,6 +422,9 @@ def _context(p, ctx) -> dict:
     pcs = _part_chips(ctx.get("parts"))
     if pcs:
         out["parts"] = pcs
+    screen = UC.clean_screen(ctx.get("ui"))     # what the page shows (view, floor, zoom, panels, measures), for `ui`
+    if screen:
+        out["ui"] = screen
     return out
 
 
@@ -415,7 +442,7 @@ def _part_chips(raw) -> list[dict]:
     if len(raw) > MAX_PART_CHIPS:
         raise ChatError(f"at most {MAX_PART_CHIPS} chips of the studio's parts go with one message")
     from . import seams as SM
-    known = {n for n, _m in SM.parts()}
+    known = {n for n, _m in SM.parts()} | set(PAGE_PARTS)
     out, seen = [], set()
     for x in raw:
         if not isinstance(x, dict) or not all(isinstance(x.get(k), str) and x.get(k).strip() for k in ("part", "key", "words")):
@@ -452,7 +479,7 @@ def canvas_text(p, ctx: dict) -> str:
     if items:
         parts.append("selected " + "; ".join(items) + ".")
     for cid in ctx.get("comments") or []:
-        parts.append(VW.comment_line(CV.get(p, cid)))
+        parts.append(VW.comment_line(CV.get(p, cid), p))
     if ctx.get("sheet"):
         parts.append(f"Open sheet: {ctx['sheet']}.")
     if ctx.get("uploads"):
@@ -573,7 +600,8 @@ def send(p, text, context=None, auto: dict | None = None) -> dict:
         canvas = canvas_text(p, ctx)
         asks = questions_text(p)
         prompt = "\n".join([studio_line(p, n, ctx["subdivision"], resume, "subdivision" in (ctx.get("left_out") or [])), since_text(p, st)] + ([asks] if asks else [])
-                           + [canvas, text.strip() if auto else f"The architect writes: {text.strip()}"])
+                           + [canvas] + UC.screen_lines(ctx.get("ui"))
+                           + [text.strip() if auto else f"The architect writes: {text.strip()}"])
         rules = RULES.read_text(encoding="utf-8").strip()
         log = cdir / "logs" / f"turn-{n}.log"
         last = cdir / "logs" / f"turn-{n}.last.md"
@@ -599,7 +627,8 @@ def send(p, text, context=None, auto: dict | None = None) -> dict:
                 "reply": None, "changes": [], "restored": [], "ids_given": [], "cards": [], "refused": [],
                 "cost_usd": None, "duration_s": None, "error": None, "finished": None}
         try:
-            proc, fh = AG.start(cmd, orchestrator_dir(p), log)
+            with OC.own_python_on_path():      # the agent's `python ../desk-tools/studio.py` finds the server's interpreter
+                proc, fh = AG.start(cmd, orchestrator_dir(p), log)
         except OSError as e:
             raise ChatError(f"the orchestrator could not be started: {e}")
         CV.mark_sent(p, ctx["comments"], n)
@@ -678,14 +707,40 @@ def _finalize(p: Path, n: int, state: str, note: str | None = None, exit_code=No
             lines = Path(t["log"]).read_text(encoding="utf-8", errors="replace").splitlines() if Path(t["log"]).is_file() else []
             tail = [x for x in lines if x.strip() and not x.lstrip().startswith("{")][-3:]
             error = "; ".join(filter(None, [error, f"the orchestrator ended with exit code {exit_code}", " / ".join(tail)[:400]]))
+        total = out.get("cost_usd")
         t.update(state=state, finished=PJ.now(), reply=reply, changes=changes, restored=restored, ids_given=given,
-                 cost_usd=out.get("cost_usd"), duration_s=out.get("duration_s"), exit=exit_code, error=error)
+                 cost_usd=own_cost(st, t, total), cost_total_usd=total, duration_s=out.get("duration_s"), exit=exit_code,
+                 error=error)
         if state == "done" and out.get("error"):
             t["state"] = "failed"
         t.pop("stop_requested", None)
         _ingest(p, st, final=True)
         _save_state(p, st)
         return t
+
+
+def own_cost(st: dict, t: dict, total) -> float | None:
+    """A turn's own cost from the conversation's running total `total` (the agent's `total_cost_usd`, which under
+    `--resume` counts the whole conversation): the difference to the last earlier turn of the same conversation that has
+    a total (a turn recorded before this rule holds its total as `cost_usd`). The total itself for a conversation's first
+    turn, and when the total did not grow (an agent that reports each turn's own cost)."""
+    if not isinstance(total, (int, float)) or isinstance(total, bool):
+        return None
+    prev = None
+    for x in st.get("turns") or []:
+        if x is t or x.get("n") == t.get("n"):
+            break
+        if x.get("state") == "new-conversation":
+            prev = None
+            continue
+        if x.get("session") != t.get("session"):
+            continue
+        v = x.get("cost_total_usd", x.get("cost_usd"))
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            prev = v
+    if prev is None or total < prev:
+        return total
+    return round(total - prev, 6)
 
 
 # ----------------------------------------------------------------------------------------------- the outbox --
@@ -708,7 +763,7 @@ def _ingest(p, st: dict, final: bool = False) -> bool:
     files = sorted(f for f in ob.iterdir() if f.is_file() and ".tmp" not in f.name)
     if not final:
         files = [f for f in files if time.time() - f.stat().st_mtime >= FRESH_S
-                 and not f.name.startswith(("settings-", "windows-"))]   # applied when the turn has ended
+                 and not f.name.startswith(("settings-", "windows-", "ui-"))]   # applied when the turn has ended
     taken = False
     for f in files:
         probs = []
@@ -722,6 +777,8 @@ def _ingest(p, st: dict, final: bool = False) -> bool:
                 probs = _take_settings(p, doc, t)
             elif f.name.startswith("windows-"):
                 probs = _take_windows(p, doc, t)
+            elif f.name.startswith("ui-"):
+                probs = _take_ui(p, doc, t, st)
             elif f.name.startswith(("archive-", "fix-")):
                 probs = _take_card(p, f.name, doc, t)
             elif f.name.startswith("research-"):
@@ -823,6 +880,24 @@ def _take_windows(p, doc, t: dict) -> list[str]:
     t["cards"].append({"type": "windows", "id": rec["id"] if rec else None, "words": rec["words"] if rec else
                        "Nothing to change in the automatic windows.", "building": r.get("building"),
                        "subdivision": doc.get("subdivision")})
+    return []
+
+
+def _take_ui(p, doc, t: dict, st: dict) -> list[str]:
+    """What the agent set up on the architect's screen with the desk verb `ui` (`uicmd.py`), taken when turn `t` has ended as
+    `done` (checked again): a card `{type: "ui", id, commands}` under the reply, `id` the next of the project
+    (`st["ui_seq"]`). The page runs its commands once; nothing of the project changes. Its problems when refused."""
+    if t.get("state") != "done":
+        how = {"stopped": "was stopped", "failed": "failed"}.get(t.get("state"), "did not end")
+        return [f"the turn {how} before the view was changed; nothing was changed on the screen"]
+    try:
+        cmds, probs = UC.check(Path(p), doc, (t.get("context") or {}).get("ui"))
+    except Exception as e:   # noqa: BLE001  (must not stop the ingest)
+        return [f"the view commands could not be read: {e}"]
+    if probs:
+        return probs
+    st["ui_seq"] = int(st.get("ui_seq") or 0) + 1
+    t["cards"].append({"type": "ui", "id": st["ui_seq"], "commands": cmds})
     return []
 
 
@@ -1008,7 +1083,7 @@ def state(p, limit: int = 40) -> dict:
     view = []
     for t in turns:
         v = {k: t.get(k) for k in ("n", "at", "user", "auto", "context", "model", "state", "reply", "changes", "restored",
-                                   "ids_given", "refused", "cost_usd", "duration_s", "error", "finished", "resumed")}
+                                   "ids_given", "refused", "cost_usd", "cost_total_usd", "duration_s", "error", "finished", "resumed")}
         v["cards"] = []
         for c in t.get("cards") or []:
             if c.get("type") in ("job", "answer"):      # a job proposed, or the architect's answer passed on to a job (AP19)
@@ -1017,8 +1092,8 @@ def state(p, limit: int = 40) -> dict:
                 v["cards"].append(dict(c, archive=arch.get(c["id"])))
             elif c.get("type") == "approval":           # a kind of card older projects hold: no longer shown
                 continue
-            elif c.get("type") in ("research", "windows"):   # research saved (research-save), a run of the
-                v["cards"].append(dict(c))                    # automatic windows (desk verb windows auto, H164)
+            elif c.get("type") in ("research", "windows", "ui"):   # research saved (research-save), a run of the
+                v["cards"].append(dict(c))                    # automatic windows (windows auto, H164), view commands (ui)
             elif c.get("type") == "part":               # a card of a part of the studio (desk verb card, E0)
                 v["cards"].append(dict(c, part_card=parts_cards.get(c["id"])))
             elif c.get("type") == "settings":           # a change of the studio's settings, with Undo (EXTEND.md 1.5)

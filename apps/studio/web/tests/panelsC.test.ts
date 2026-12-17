@@ -303,7 +303,7 @@ test("the quality section in the source: ui's card in its range mode, the brush 
   assert.ok(!/MeasureStrip|ms-main|<select/.test(np), "no strip of the studio's own, no scope switch");
   assert.match(np, /<PerformanceCard\s+look="row"\s+bar="range"\s+selected=\{kept\}/);
   assert.match(np, /range=\{spec\}/);
-  assert.match(np, /ol\.setBrush\(line, keys, litUnitsOf\(indicesOf\(u, keys\)\.map\(\(i\) => u\.values\[i\]\)\)\);/, "the range brushes its units: the canvas greys the rest");
+  assert.match(np, /ol\.brushRange\(line, v, keys, litUnitsOf\(indicesOf\(u, keys\)\.map\(\(i\) => u\.values\[i\]\)\)\);/, "the range brushes its units: the canvas greys the rest (the range itself is kept in the overlay's store, so the chat's view commands set it too)");
   assert.match(np, /const choice: ScopeChoice = BUILDING;/, "the building is measured; a selected apartment shows inside the object");
   assert.match(np, /const marker = u && c\.apartment \? apartmentValue\(u, c\.apartment\) : null;/);
   assert.match(np, /ol\.pickMeasure\(r\.id, add\);/, "a click keeps, a second lets go, Shift adds a second measure");

@@ -598,6 +598,17 @@ def validate_proposal(p, doc) -> tuple[dict | None, list[str]]:
             if a["id"] not in listed:
                 entries.append({"id": a["id"], "start": "new"})
                 listed.add(a["id"])
+    if kind == "analytics" and not entries and sid is not None and apts_info:
+        # an analysis proposed without apartments checked nothing (the chat's test: "does the design comply ..."): it
+        # takes every apartment with a design in use, as `floors` adds a floor's apartments. With no design in use it
+        # stays without apartments (a job that only writes a tool takes none); more than one job takes is refused in words
+        used = [a for a in apts_info if accepted_of(p, sid, a)]
+        if len(used) > MAX_APTS:
+            problems.append(f"an analytics job without apartments would take all {len(used)} apartments with a design in use, more "
+                            f"than the {MAX_APTS} one job takes: name the apartments or the floors it is about (\"apartments\": [ids], "
+                            "\"floors\": [n]), or split it")
+        else:
+            entries = [{"id": a, "start": "new"} for a in used]
     if kind in NO_APT_KINDS and entries:
         problems.append(f"a {kind} job takes no apartments")
     if kind in APT_KINDS and not entries:
