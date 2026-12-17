@@ -609,7 +609,8 @@ def send(p, text, context=None, auto: dict | None = None) -> dict:
         AG.require_confirmation(ad, False)
     except (AG.AgentError, AG.ConfirmationNeeded) as e:
         raise ChatError(str(e))
-    model = AG.default_model(ad)
+    from . import effort as EF
+    model = EF.model_of("chat", ad, AG.default_model(ad))      # the studio's agent settings may name another (`model.chat`)
     CW.settle(p)          # a first turn being prepared (`chatwarm`): waited for, so this message resumes its session
     with _lock:
         if busy(p):

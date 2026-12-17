@@ -101,7 +101,8 @@ def _start(p: Path, ad: dict, st: dict) -> bool:
     for f in (log, last):
         if f.is_file():
             f.unlink()
-    cmd = AG.argv(ad, model=AG.default_model(ad), prompt=PROMPT, prompt_file=cdir / "rules.md", run_dir=CH.orchestrator_dir(p),
+    from . import effort as EF
+    cmd = AG.argv(ad, model=EF.model_of("chat", ad, AG.default_model(ad)), prompt=PROMPT, prompt_file=cdir / "rules.md", run_dir=CH.orchestrator_dir(p),
                   last_message=last, role="orchestrator")
     bdir = str(BR.brief_dir(p).resolve())
     cmd = [a.replace("{rules}", rules).replace("{brief_dir}", bdir) for a in cmd]

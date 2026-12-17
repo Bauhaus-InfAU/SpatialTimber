@@ -683,8 +683,8 @@ def validate_proposal(p, doc) -> tuple[dict | None, list[str]]:
         problems += walls_problems(p, kind, sid, entries, apts_info, _review_asked(doc)[0])
     effort = _norm_effort(doc.get("effort"))
     design_fixed = kind == "design" and not walls and agent == "claude-code"
-    if design_fixed and model not in (None, EF.DESIGN_MODEL):
-        model = EF.DESIGN_MODEL         # R9: the design step runs on the batch's model, whatever the proposal named
+    if design_fixed and model not in (None, EF.design_model()):
+        model = EF.design_model()         # R9: the design step runs on the batch's model, whatever the proposal named
     cids = doc.get("comments") or []
     if not isinstance(cids, list):
         problems.append("comments must be a list of comment ids")
@@ -1076,8 +1076,9 @@ def confirm(p, jid: str, agent: str | None = None, model: str | None = None, con
         ad = AG.get(agent, agents_file())
         model = model or AG.default_model(ad)
         walls = job.get("walls") is True and job["kind"] == "design"
-        if job["kind"] == "design" and not walls and agent == "claude-code" and EF.DESIGN_MODEL in (ad.get("models") or [EF.DESIGN_MODEL]):
-            model = EF.DESIGN_MODEL         # R9: the batch's designer, whatever was named
+        if job["kind"] == "design" and not walls and agent == "claude-code" and EF.design_model() in (ad.get("models") or [EF.design_model()]):
+            model = EF.design_model()       # R9: the batch's designer, whatever was named
+        model = EF.model_of(job["kind"], ad, model, walls=walls)     # a model set for the kind in the studio's agent settings
         effort = job_effort(ad, agent, job["kind"], effort, sug, walls=walls, job=job)
         AG.require_confirmation(ad, bool(confirmed))
         if job["kind"] == "studio":         # a studio change (EXTEND.md 2.2 to 2.4; H097): its record, then the queue

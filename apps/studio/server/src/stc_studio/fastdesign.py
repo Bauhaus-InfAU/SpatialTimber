@@ -55,8 +55,8 @@ def settings_of(at_once: int) -> dict:
     """The `fast` block of a design job's record, frozen at confirm."""
     from . import agentset as AGS
     return {"at_once": max(1, int(at_once or 1)), "parallel": max(1, int(AGS.get("design.parallel") or 1)),
-            "model": EF.DESIGN_MODEL, "effort": EF.DESIGN_EFFORT,
-            "retry_effort": EF.RETRY_EFFORT, "soft_min": SOFT_MIN, "retry_min": RETRY_MIN, "prompt": "fast"}
+            "model": EF.design_model(), "effort": EF.level("design") or EF.DESIGN_EFFORT,
+            "retry_effort": EF.level("design", retry=True) or EF.RETRY_EFFORT, "soft_min": SOFT_MIN, "retry_min": RETRY_MIN, "prompt": "fast"}
 
 
 def side_by_side(job: dict) -> int:
