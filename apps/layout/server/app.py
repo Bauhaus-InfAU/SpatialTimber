@@ -359,6 +359,17 @@ class Session:
                 self.svc.stop(job)
             self._bump(d, run)
 
+    def texts(self) -> dict:
+        """The page's German: this server's sentences (server/text/de.json) and stc's (stc.text, through the worker,
+        asked once), with stc's names in both languages. Without the worker, this server's own alone."""
+        if getattr(self, "_stc_texts", None) is None:
+            try:
+                self._stc_texts = self.worker.call("texts")
+            except Exception:  # noqa: BLE001
+                return {"de": TABLES["de"], "names": None}
+        st = self._stc_texts
+        return {"de": {**st["de"], **TABLES["de"]}, "names": st["names"]}
+
     def archive_rows(self, ty: str) -> dict:
         if ty not in self.archive or self.archive[ty].get("state") == "stale":
             got = self.worker.call("archive", type=ty)

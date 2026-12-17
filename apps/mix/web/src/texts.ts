@@ -128,9 +128,10 @@ export const T = texts({
   methodStrips: ["Fragments", "Fragmente"],
 });
 
-/** A sentence of this app's server in the page's language: English as sent, German from server/text/de.json by its code. */
-export const saidBy = (text: string, code: string | null | undefined, params: Record<string, string> | undefined, lang: Lang): string =>
-  serverText({ text, code: code ?? undefined, params }, DE as Record<string, string>, lang);
+/** A sentence of this app's server in the page's language: English as sent, German from server/text/de.json by its code.
+ *  `more` holds the German of sentences that are not the server's own: stc's, sent with the scores (`texts.de`). */
+export const saidBy = (text: string, code: string | null | undefined, params: Record<string, string> | undefined, lang: Lang, more?: Record<string, string>): string =>
+  serverText({ text, code: code ?? undefined, params }, more ? { ...(DE as Record<string, string>), ...more } : (DE as Record<string, string>), lang);
 
 /** The engine's stage name in the page's language; a stage the page does not know is shown as the engine sent it. */
 export const stageKey: Record<string, "stageDealing" | "stageFree" | "stageStrips" | "stageRankFloors" | "stageSnap" | "stageRank"> = {

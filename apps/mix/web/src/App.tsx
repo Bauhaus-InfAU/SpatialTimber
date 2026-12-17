@@ -108,10 +108,10 @@ export function App() {
       // the studio's scores, as they come (furnishable and shape at once, structure later); the Mix stands without them
       setScores({ state: "asking", byIndex: new Map() });
       const doc = optionsDoc(run, r.options.slice(0, 200));
-      const got = await mixScores("", doc, (s) => { if (runId.current === id) setScores({ state: s.structure_pending ? "asking" : "done", byIndex: new Map(s.options.map((x) => [x.index, x])) }); });
+      const got = await mixScores("", doc, (s) => { if (runId.current === id) setScores({ state: s.structure_pending ? "asking" : "done", byIndex: new Map(s.options.map((x) => [x.index, x])), de: s.texts?.de }); });
       if (runId.current !== id) return;
       if (!got.ok) setScores({ state: "off", off: { why: got.why, code: got.code, params: got.params }, byIndex: new Map() });
-      else setScores({ state: "done", byIndex: new Map(got.scores.options.map((x) => [x.index, x])) });
+      else setScores({ state: "done", byIndex: new Map(got.scores.options.map((x) => [x.index, x])), de: got.scores.texts?.de });
     } catch (e) {
       if (runId.current !== id) return;
       setRunning(null); endTrial();

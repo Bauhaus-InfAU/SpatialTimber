@@ -534,10 +534,10 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
    The ranked options (rankTable.tsx; the studio's options list): values as chips on the measure ramp.
    ================================================================== */
 .st-rank { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.st-rank-sortrow { display: flex; align-items: center; gap: 8px; }
+.st-rank-sortrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .st-rank-sortrow > span { font: 500 11px var(--st-mono); color: var(--st-gray); text-transform: uppercase; letter-spacing: .08em; }
 .st-rank-table { width: 100%; border-collapse: separate; border-spacing: 0 2px; font-size: 12px; }
-.st-rank-table th { position: sticky; top: 0; z-index: 1; background: var(--st-paper); font: 560 11.5px var(--st-sans); color: var(--st-gray); text-align: right; padding: 2px 4px; white-space: nowrap; }
+.st-rank-table th { position: sticky; top: 0; z-index: 1; background: var(--st-paper); font: 560 11.5px var(--st-sans); color: var(--st-gray); text-align: right; padding: 2px 2px; white-space: nowrap; }
 .st-rank-table th.n, .st-rank-table th.lead { text-align: left; }
 .st-rank-table th button { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .st-rank-table th[data-sorted], .st-rank-table th[data-sorted] button { color: var(--st-ink); }

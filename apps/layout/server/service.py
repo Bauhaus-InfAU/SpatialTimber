@@ -239,7 +239,7 @@ def make_handler(svc: Service, dist: pathlib.Path, stop_server):
                 wait = min(30.0, float((q.get("wait") or ["0"])[0]))
                 ses = svc.session
                 return self.send(200, ses.wait(after, gen, wait) if wait > 0 and gen == ses.gen else ses.view(after if gen == ses.gen else 0))
-            if u.path == "/api/app/texts": return self.send(200, {"de": TABLES["de"]})
+            if u.path == "/api/app/texts": return self.send(200, svc.session.texts())
             if u.path == "/api/app/archive":
                 try: return self.send(200, svc.session.archive_rows((q.get("type") or ["4r"])[0]))
                 except Exception as e: return self.fail(503, "archive", f"{type(e).__name__}: {e}")

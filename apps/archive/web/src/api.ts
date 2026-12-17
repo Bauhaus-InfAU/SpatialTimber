@@ -1,6 +1,6 @@
 // The server's JSON (server/server.py). Plans are in metres with y up (the engine's frame); the drawing flips them.
 import { getLang, roomName } from "@spatialtimber/ui";
-import type { CodeParam, CodeTable, Pt, ServerText } from "@spatialtimber/ui";
+import type { CodeParam, CodeTable, NameTables, Pt, ServerText } from "@spatialtimber/ui";
 
 export type AptType = "1r" | "2r" | "3r" | "4r" | "5r";
 export const TYPES: AptType[] = ["1r", "2r", "3r", "4r", "5r"];
@@ -106,7 +106,7 @@ export const api = {
   searchFurniture: (job: string, id: string) => fetch(`/api/search/${job}/furniture/${id}`).then((r) => j<Furniture>(r)),
   searchState: (id: string) => fetch(`/api/search/${id}`).then((r) => j<SearchView>(r)),
   /** the server's sentences by code, English and German (server/text/*.json) */
-  texts: () => fetch("/api/texts").then((r) => j<{ en: CodeTable; de: CodeTable }>(r)),
+  texts: () => fetch("/api/texts").then((r) => j<{ en: CodeTable; de: CodeTable; names: Record<"en" | "de", NameTables> }>(r)),
 };
 
 /** One interior's furniture: the Furnisher's pieces per room, their linework in the plan's metres (y up). */

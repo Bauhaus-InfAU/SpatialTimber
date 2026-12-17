@@ -69,6 +69,30 @@ def with_structure(OS, res: dict, doc: dict) -> dict:
     return res
 
 
+def with_texts(OS, res: dict) -> dict:
+    """stc's own sentences on the Mix's page, said in two languages: beside a furnishable `why` its code and values
+    (`option_scores.why_code`), and in `texts.de` the German templates of the codes used (`stc.text`). An stc without
+    the text module leaves the English alone."""
+    why_code = getattr(OS, "why_code", None)
+    if not why_code:
+        return res
+    used = set()
+    for o in res.get("options", []):
+        f = o.get("furnishable") or {}
+        if f.get("why") and not f.get("available"):
+            m = why_code(f["why"])
+            o["furnishable"] = dict(f, why_code=m.get("code"), why_params=m.get("params") or {})
+            if m.get("code"):
+                used.add(m["code"])
+    try:
+        from stc import text
+        de = text.own("de")
+        res["texts"] = {"de": {c: de[c] for c in used if c in de}}
+    except Exception:  # noqa: BLE001  no text module: the page shows the English
+        pass
+    return res
+
+
 def out(m: dict) -> None:
     sys.stdout.write(json.dumps(m) + "\n")
     sys.stdout.flush()
@@ -99,7 +123,7 @@ def main() -> None:
                 raise RuntimeError("the scores module is not available")
             if req.get("op") != "scores":
                 raise ValueError(f"unknown op {req.get('op')!r}")
-            out({"id": rid, "ok": True, "result": with_structure(OS, OS.mix_scores(req["doc"]), req["doc"])})
+            out({"id": rid, "ok": True, "result": with_texts(OS, with_structure(OS, OS.mix_scores(req["doc"]), req["doc"]))})
         except Exception as e:  # noqa: BLE001
             out({"id": rid, "ok": False, "error": f"{type(e).__name__}: {e}", "trace": traceback.format_exc(limit=3)})
 

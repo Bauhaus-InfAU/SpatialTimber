@@ -51,6 +51,6 @@ For review. Each line: English, German, where it is used in `de.json`. The gloss
 - area deviation, Flächenabweichung, measures building.area_fit_mean_abs_dev_*.
 - subdivision (of a floor into apartments), Aufteilung, measures subdivision.app_rank and subdivision.app_score.
 - ranking, Rangfolge, floor.furnishable.archive_alone, measures ranking.*.
-- deficit against the rules, Abstand zu den Regeln, measure eval.deficit.
+- deficit against the rules, Regelabweichung, measure eval.deficit.
 - net, gross (area efficiency), netto, brutto, measures building.area_efficiency_*.
 - model's grid, model's result (the layout model's output), Raster des Modells, Ergebnis des Modells, generated.convert.*.

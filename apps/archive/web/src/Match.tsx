@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ContextMenu, KindLegend, OUTLINE_GRID, OutlineTools, aptType, num, roomName, textsIn, useContextMenu, useLang, useOutlineEditor, useTexts, validOutline, withEntrance } from "@spatialtimber/ui";
 import type { EditOutline, Lang, MenuEntry, OutlineShape, Pt, ServerText, WallKind } from "@spatialtimber/ui";
-import { T, useSay } from "./texts";
+import { T, stcName, useSay, useServerTexts } from "./texts";
 import { api, asServerText } from "./api";
 import type { AptType, Found, Furniture, LocalEdit, OutlineInfo, OutlineReq, Plan, Row, SearchView, StretchItem } from "./api";
 import { TYPES } from "./api";
@@ -264,6 +264,7 @@ export function MatchLeft({ m }: { m: MatchState }) {
   const items = m.info?.items ?? [];
   const same = m.info?.same_type ?? 0, st = m.info?.stretched ?? null, sts = m.info?.stretched_items ?? [];
   const t = useTexts(T), lang = useLang(), say = useSay(), sc = (v: number) => num(v, 1, lang);
+  useServerTexts();   // stc's names of the rules the tiles may name
   const pickedId = chosenOf(m, lang) ? (m.chosen ?? m.found[0]?.id ?? m.foundSt[0]?.id ?? items[0]?.id ?? sts[0]?.id ?? null) : null;
   // the picked interior is marked by its drawing in whichever list it now sits (same outline or stretched)
   const sel = (drawing: string, id: string) => (m.follow ? m.follow.drawing === drawing : pickedId === id);
@@ -458,7 +459,7 @@ function blend(a: unknown, b: unknown, u: number): unknown {
 
 const presetSub = (p: Preset, l: Lang) => { const c = cornersOf(p.key), w = Math.max(...c.map((q) => q[0])) - Math.min(...c.map((q) => q[0])), h = Math.max(...c.map((q) => q[1])) - Math.min(...c.map((q) => q[1])); return p.name === "rect" ? `${num(w, 2, l)} × ${num(h, 2, l)}` : p.name === "studio" ? textsIn(T, l).presetStudioSub : `${aptType(p.type, l)} · ${num(Math.round(p.area), 0, l)} m²`; };
 
-/** Public names for the engine's rule ids; an unknown id is shown with spaces (its German waits for stc's names of
- *  the criteria). */
+/** Public names for the engine's rule ids: the page's own short tags for three, else stc's name of the criterion or
+ *  rule (stc.text, through /api/texts), else the id with spaces. */
 const RULE_NAME = { "entrance-on-door-wall": "ruleEntrance", "furniture-quality-threshold": "ruleFurniture", "window-habitable": "ruleWindow" } as const;
-export function ruleName(id: string, l: Lang) { const k = RULE_NAME[id as keyof typeof RULE_NAME]; return k ? textsIn(T, l)[k] : id.replace(/-/g, " "); }
+export function ruleName(id: string, l: Lang) { const k = RULE_NAME[id as keyof typeof RULE_NAME]; return k ? textsIn(T, l)[k] : stcName(id, l) ?? id.replace(/-/g, " "); }

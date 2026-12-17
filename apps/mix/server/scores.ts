@@ -47,12 +47,12 @@ export function optionsDoc(b: BuildingInputs, opts: MixOption[]): ExportDoc {
 /** The scores answer (stc.floorplan.option_scores' format, structure merged in by the worker), the parts the Mix reads. */
 export type StudioScore = {
   index: number; apartments: number;
-  furnishable: { available: true; apartments: number; yes: number; maybe: number; none: number; share: number; not_yes?: { storey: number; unit: string; type: string; verdict: string }[] } | { available: false; why: string };
+  furnishable: { available: true; apartments: number; yes: number; maybe: number; none: number; share: number; not_yes?: { storey: number; unit: string; type: string; verdict: string }[] } | { available: false; why: string; why_code?: string | null; why_params?: Record<string, string> };
   shape: { value: number | null; weakest?: { storey: number; unit: string; type: string; value: number } | null; by_unit?: { storey: number; unit: string; type: string; value: number }[] };
   structure: { state: "done" | "pending" | "not available" | "not asked" | "failed"; value: number | null; why?: string; why_code?: string | null; why_params?: Record<string, string> };
   total: number | null; rank: number;
 };
-export type StudioScores = { format: string; key: string; options: StudioScore[]; order: number[]; weights: Record<string, number>; structure_pending: number };
+export type StudioScores = { format: string; key: string; options: StudioScore[]; order: number[]; weights: Record<string, number>; structure_pending: number; texts?: { de?: Record<string, string> } };
 /** `why` is the English sentence; `code` and `params` say it in the page's language (server/text/de.json). */
 export type ScoresResult = { ok: true; scores: StudioScores } | { ok: false; why: string; code?: string; params?: Record<string, string> };
 
