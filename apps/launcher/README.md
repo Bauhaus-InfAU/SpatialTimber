@@ -71,6 +71,7 @@ All routes answer JSON.
 - `GET /api/health`: the launcher's own health, `{ ok, app: "launcher", engine: { apps }, gpu: false }`.
 - `GET /api/apps`: every app with its state. `state` is one of `running`, `loading`, `starting`, `stopped`, `ended` or `error`. `owner` is `here` (started by this launcher), `script` (has its own stop command) or `elsewhere`. The entry also carries `can_start`, `can_stop`, `can_restart`, `uses`, `used_by`, `model`, `activity`, `workers` and `has_log`.
 - `GET /api/computer`: graphics cards, processor, memory, disk, network and public access, measured now.
+- `GET /api/text`: the server's own sentences, `{ en, de }` by code (`server/text/en.json`, `de.json`). Every failed request answers `{ ok: false, status, error, code, params }`: `error` is the English sentence as before, `code` and `params` let the page say it in German. `note` and `network_note` come with `note_code` and `network_note_code` the same way.
 - `GET /api/apps/<name>/log`: the last 80 lines of the app's log.
 - `POST /api/apps/<name>/start`, `/stop`, `/restart`: a stop or restart that needs a confirmation answers 409 with `needs_confirm`; send `{ "confirm": true }` to go ahead.
 - `POST /api/start-all`, `POST /api/stop-all`: start every app that is not running; stop everything this launcher started, the apps before the model services.
