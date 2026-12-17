@@ -408,9 +408,72 @@ def _steps_md(p) -> str:
         return ""
 
 
+STAMP_SKIP = ("orchestrator", "chat", "desk-tools")     # the project's folders the view is not made from
+_STAMPS: dict = {}                                      # project folder -> {"stamp", "files": [...], "n"} of the last write
+
+
+def stamp(p, context_text: str = "", context: dict | None = None) -> str:
+    """What the view is made from, as one hash: every file of the project (name, size, time of change; without the
+    chat's own folders), the files of the studio home (the settings, the project tools' list), the canvas text and the
+    comments this turn carries. Two equal stamps: the view would be written the same."""
+    import hashlib
+    h = hashlib.sha256()
+
+    def walk(root: Path, skip=(), depth: int = 99):
+        stack = [(str(root), 0)]
+        while stack:
+            d, k = stack.pop()
+            try:
+                entries = sorted(os.scandir(d), key=lambda e: e.name)
+            except OSError:
+                continue
+            for e in entries:
+                if k == 0 and e.name in skip:
+                    continue
+                try:
+                    if e.is_dir(follow_symlinks=False):
+                        if k < depth:
+                            stack.append((e.path, k + 1))
+                    else:
+                        st = e.stat()
+                        h.update(f"{e.path}|{st.st_size}|{st.st_mtime_ns}\n".encode("utf-8", "replace"))
+                except OSError:
+                    h.update(f"{e.path}|?\n".encode("utf-8", "replace"))
+    walk(Path(p), STAMP_SKIP)
+    try:
+        from . import settings as ST
+        walk(ST.studio_home(), depth=3)
+    except Exception as e:   # noqa: BLE001  (no studio home: nothing of it is read)
+        h.update(f"no home: {type(e).__name__}".encode())
+    h.update(("\n" + (context_text or "") + "\n" + ",".join(sorted(str(c) for c in (context or {}).get("comments") or []))).encode("utf-8", "replace"))
+    return h.hexdigest()
+
+
 def write(p, context_text: str = "", context: dict | None = None) -> dict:
     """Bring `orchestrator/view/` up to date (`context`: this turn's canvas context, for the pictures of the comments it
-    carries). Returns {"files": n, "removed": [...]}."""
+    carries). Returns {"files": n, "removed": [...]}. When nothing the view is made from changed since this process
+    last wrote it (`stamp`, the studio setting `chat.view_skip`) and every file of it is still there, nothing is made
+    again (`"skipped": True`)."""
+    from . import agentset as AGS
+    p = Path(p)
+    key, now = str(p.resolve()), None
+    if AGS.get("chat.view_skip"):
+        now = stamp(p, context_text, context)
+        last = _STAMPS.get(key)
+        v = view_dir(p)
+        if last and last["stamp"] == now and all((v / rel).is_file() for rel in last["files"]):
+            return {"files": last["n"], "removed": [], "skipped": True}
+    out = _write(p, context_text, context)
+    if now is not None and stamp(p, context_text, context) == now:      # nothing changed while it was written
+        v = view_dir(p)
+        _STAMPS[key] = {"stamp": now, "n": out["files"], "files": [x.relative_to(v).as_posix() for x in v.rglob("*") if x.is_file()]}
+    else:
+        _STAMPS.pop(key, None)
+    return out
+
+
+def _write(p, context_text: str = "", context: dict | None = None) -> dict:
+    """`write` without the skip: every text made, each file written only where it differs."""
     from stc.floorplan import tools as TL
     p = Path(p)
     v = view_dir(p)

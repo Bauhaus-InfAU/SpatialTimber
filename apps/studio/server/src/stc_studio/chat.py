@@ -100,6 +100,7 @@ from . import view as VW
 from . import idle as IDLE
 from . import owncode as OC
 from . import agentshell as ASH
+from . import chatwarm as CW
 from . import changecmd as CC
 from . import uicmd as UC
 
@@ -609,6 +610,7 @@ def send(p, text, context=None, auto: dict | None = None) -> dict:
     except (AG.AgentError, AG.ConfirmationNeeded) as e:
         raise ChatError(str(e))
     model = AG.default_model(ad)
+    CW.settle(p)          # a first turn being prepared (`chatwarm`): waited for, so this message resumes its session
     with _lock:
         if busy(p):
             raise ChatError("the orchestrator is still answering; wait for it or stop it")
@@ -766,6 +768,11 @@ def own_cost(st: dict, t: dict, total) -> float | None:
             continue
         v = x.get("cost_total_usd", x.get("cost_usd"))
         if isinstance(v, (int, float)) and not isinstance(v, bool):
+            prev = v
+    if prev is None:      # the conversation's first turn: the hidden warm-up of its session (`chatwarm`) is not its cost
+        w = st.get("warm") or {}
+        v = w.get("cost_usd")
+        if w.get("session") == t.get("session") and isinstance(v, (int, float)) and not isinstance(v, bool):
             prev = v
     if prev is None or total < prev:
         return total
@@ -1283,11 +1290,14 @@ def stop(p) -> dict:
 
 def new_conversation(p) -> dict:
     p = Path(p)
+    CW.settle(p, 0)
     with _lock:
         if busy(p):
             raise ChatError("the orchestrator is still answering; wait for it or stop it")
         st = load_state(p)
         st["session"], st["session_started"] = None, False
+        st.pop("warm", None)
+        CW.forget(p)
         st["turns"].append({"n": 1 + max([t["n"] for t in st["turns"]] + [0]), "at": PJ.now(), "state": "new-conversation"})
         _save_state(p, st)
     return {"ok": True}
@@ -1378,7 +1388,10 @@ def _turn_head(t: dict) -> dict:
 # ------------------------------------------------------------------------------------------------------- routes --
 
 def _chat_state(query, body):
-    return 200, state(PJ.body_project(body))
+    p = PJ.body_project(body)
+    out = state(p)
+    CW.kick(p)            # the served studio prepares the first turn of a conversation that has none yet (`chatwarm`)
+    return 200, out
 
 
 def _chat_send(query, body):

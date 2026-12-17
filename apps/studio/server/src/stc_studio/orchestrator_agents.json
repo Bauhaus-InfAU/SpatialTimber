@@ -10,6 +10,7 @@
    "default_model": "opus",
    "needs_confirmation": false,
    "bash_policy": true,
+   "warm": true,
    "argv": ["{exe}", "-p", "{prompt}", "--model", "{model}", "--output-format", "stream-json", "--verbose",
             "--restricted", "--strict-mcp-config",
             "--permission-mode", "acceptEdits", "--permission-prompts", "none",
