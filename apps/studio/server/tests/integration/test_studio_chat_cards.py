@@ -285,7 +285,8 @@ def test_criterion(env):
     for cmd in ({"do": "criterion", "id": on["id"], "on": False}, {"do": "criterion", "id": on["id"], "value": new}):
         card = CC.card_of(one(p, cmd), 7)
         assert card["id"] == 7 and card["command"]["id"] == on["id"] and card["type"] == "change" and card["state"] == "open"
-        assert set(card) == {"type", "id", "command", "title", "words", "effect", "state", "outcome", "at"}
+        assert set(card) == {"type", "id", "command", "title", "words", "effect", "state", "outcome", "at", "name", "before", "after"}
+        assert set(card["command"]) == {"do", "id"} | ({"on"} if "on" in cmd else {"value", "index"})
         assert CC.again_problem(p, card) is None
     assert "no line" in CC.again_problem(p, dict(card, command=dict(card["command"], id="no-such-line")))
     assert "not both" in bad(p, {"do": "criterion", "id": on["id"]}) and "not both" in bad(p, {"do": "criterion", "id": on["id"], "on": True, "value": "1"})

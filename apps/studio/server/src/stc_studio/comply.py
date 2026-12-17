@@ -1,0 +1,596 @@
+"""The design in use judged against rules the studio agent read in a document (the desk verb `comply`), and what a
+change of the criteria would mean for it (the count on a criteria card of `changecmd.py`).
+
+Nothing here invents a check and nothing here changes the project. A rule of a document is mapped by the agent to one
+line of the project's `brief/criteria.md` (the criteria the studio's own checks read), or it is said to have no check.
+Each mapped rule is judged by the existing checks (`stc.floorplan.compliance.Judge`) on the stored facts of every
+interior in use (`candidates.stored_facts`: nothing is measured, no model runs), under the project's criteria with that
+one line switched on and, when the rule names a number, set to it. The edit is made on the text in memory
+(`edited`); the files of the project are only read.
+
+    {"document": "U3" | "<name>", "rules": [
+        {"rule": "3.2", "source": "<the rule in a few words>", "criterion": "max-elongation", "value": "2.0", "number": 1},
+        {"rule": "2.1", "source": "...", "criterion": "min-room-area"},
+        {"rule": "5.1", "source": "...", "criterion": null, "why": "<what the studio has no check for>"}]}
+
+`report` answers the card stored with the turn (`type: "compliance"`, `chat._take_comply`): per rule {rule, source,
+criterion, name, limit, project {on, value}, differs, checkable, why, pass, fail, unknown, failing [{apartment, design,
+floor, words, rooms [{room (the plan's letter), name, measured, limit, unit, words}]}]}, the apartments checked and left
+out, and `all`: the apartments that pass every checkable rule. The measured numbers are the checks' own (their FAIL
+lines); a passing apartment carries no number.
+
+`count` is what one or several criteria changes mean: how many interiors in use comply now and would comply after (the
+whole verdict of the studio's check, `outcome == "complies"`), and for a group how many archive interiors comply after
+(`candidates.own_shape`, the count the step bar shows after a change; about 3 s for criteria not seen before, kept per
+home afterwards, so it is counted once for a group and not per card).
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from pathlib import Path
+
+from . import project as PJ
+
+FORMAT = "stc-studio-compliance@1"
+MAX_RULES = 40
+MAX_RULE = 40            # a rule's number or passage ("3.2", "Section 4, second paragraph")
+MAX_SOURCE = 200         # the agent's paraphrase of the rule
+SOURCE_SLACK = 40        # "at most about 200": up to this many more are taken, beyond it the file is refused
+MAX_DOCUMENT = 120
+MAX_WHY = 240
+MAX_FAILING_WORDS = 400
+QUOTED = re.compile(r"'([^'\s])'")
+VALUE_NEEDS = re.compile(r"room '(?P<room>[^'\s])' \((?P<type>[^)]*)\): value (?P<v>-?[\d.]+), needs (?P<n>-?[\d.]+)")
+MAX_AREA = re.compile(r"^(?P<room>\S) (?P<type>.+?) (?P<v>[\d.]+) m2 > (?P<n>[\d.]+) m2")
+HALL_FLOOR = re.compile(r"'(?P<room>[^'\s])' has (?P<v>[\d.]+) m² of floor per door.*?at most (?P<n>[\d.]+) m²")
+BELOW_AREA = re.compile(r"'(?P<room>[^'\s])' (?P<v>[\d.]+) m² is below (?P<n>[\d.]+) m²")
+BELOW_WIDTH = re.compile(r"'(?P<room>[^'\s])' is (?P<v>[\d.]+) m wide, below (?P<n>[\d.]+) m")
+# what the checks' "value X, needs Y" counts in, where it is not the line's own unit: R7 counts the outside wall in grid
+# steps (the criteria line gives metres)
+GRID_RULES = ("R7",)
+UNITS = {"R6": "times", "R4'": "corners", "R7": "m", "MAXAREA": "m²", "HALLD": "m²", "R2": "m²", "R3": "m", "D1a": "points"}
+
+
+class ComplyError(ValueError):
+    pass
+
+
+def _clean(v, n: int) -> str:
+    return " ".join(str(v).split())[:n] if isinstance(v, (str, int, float)) and not isinstance(v, bool) else ""
+
+
+def _n(v) -> str:
+    return f"{v:g}" if isinstance(v, float) else str(v)
+
+
+# --------------------------------------------------------------------------------------------------- the source --
+
+def document_name(p, raw) -> str:
+    """The name of the document a rule comes from: the name of the upload `U<n>` when `raw` is its id, else `raw` in
+    one line."""
+    name = _clean(raw, MAX_DOCUMENT)
+    if not name:
+        return ""
+    try:
+        from . import uploads as UP
+        if UP.ID_RE.match(name):
+            return _clean(UP.get(p, name).get("name"), MAX_DOCUMENT) or name
+    except Exception:   # noqa: BLE001  (an id that is no upload stays as it was written)
+        pass
+    return name
+
+
+def source_of(p, raw, document=None, what: str = "source") -> tuple[dict | None, str | None]:
+    """The source of a change or a rule, checked: ({document, rule, words}, None) or (None, the problem). `raw`:
+    {document, rule, words}; `document` the file's own document, taken when `raw` names none."""
+    if not isinstance(raw, dict):
+        return None, f"{what} must be {{document, rule, words}}: the document's name or upload id, the rule's number or passage, and the rule in a few words"
+    doc = document_name(p, raw.get("document") if raw.get("document") is not None else document)
+    if not doc:
+        return None, f"{what}: name the document the rule comes from (document: its upload id such as U3, or its name)"
+    words = " ".join(str(raw.get("words") or "").split())
+    if not words:
+        return None, f"{what}: say in a few words what the rule asks (words)"
+    if len(words) > MAX_SOURCE + SOURCE_SLACK:
+        return None, f"{what}: words is a short paraphrase of the rule, at most {MAX_SOURCE} characters (it has {len(words)})"
+    return {"document": doc, "rule": _clean(raw.get("rule"), MAX_RULE) or None, "words": words}, None
+
+
+# ------------------------------------------------------------------------------------------- the criteria lines --
+
+def criteria_text(p) -> str:
+    f = Path(p) / "brief" / "criteria.md"
+    return f.read_bytes().decode("utf-8", errors="replace") if f.is_file() else ""
+
+
+def edited(text: str, edits: list[dict]) -> str:
+    """`text` (a criteria.md) with the edits made in memory, as the brief's own switches write them (`brieffiles.set_tick`,
+    `set_bold`): [{id, on: bool} | {id, value: "<the bold piece>", index: k from 0}], a line may carry both."""
+    from stc.floorplan import designfiles as DF
+    from . import brieffiles as BF
+    for e in edits:
+        lines = BF._lines(text)
+        try:
+            i, lm = BF._find(lines, e["id"])
+        except BF.BriefError as err:
+            raise ComplyError(str(err)) from None
+        raw = lines[i]
+        if e.get("value") is not None:
+            t0 = lm.start("text")
+            spans = DF.number_spans(lm.group("text"))
+            k = e.get("index", 0)
+            if not isinstance(k, int) or not 0 <= k < len(spans):
+                raise ComplyError(f"line {e['id']!r} has {len(spans)} numbers in bold, no number {k + 1 if isinstance(k, int) else k!r}")
+            raw = raw[:t0 + spans[k][0]] + str(e["value"]) + raw[t0 + spans[k][1]:]
+        if e.get("on") is not None:
+            raw = raw[:3] + ("x" if e["on"] else " ") + raw[4:]
+        lines[i] = raw
+        text = "".join(lines)
+    return text
+
+
+def files_of(p, text: str | None = None) -> dict:
+    """The project's four files as the checks read them (`candidates.files_of`), the criteria read from `text` when it
+    is given (an edited copy of the project's criteria.md)."""
+    from stc.floorplan import designfiles as DF
+    from . import candidates as C
+    from . import criteria_checks as CK
+    if text is None:
+        return C.files_of(p)
+    files = dict(DF.load(Path(p) / "brief"))
+    files["criteria"] = DF.parse(text.replace("\r\n", "\n"), "criteria")
+    return CK.annotate(p, files)
+
+
+def line_of(files: dict, cid) -> dict | None:
+    return next((x for x in files.get("criteria") or [] if x.get("id") == cid), None) if isinstance(cid, str) else None
+
+
+def name_of(x: dict) -> str:
+    return " ".join(str(x.get("title") or x.get("id")).split()).rstrip(".")[:80]
+
+
+def check_state(x: dict) -> tuple[bool, str | None]:
+    """(a check of the studio reads this line as it stands, else why not): the tools' own check or an approved project
+    check (`linestate.line_state`)."""
+    from stc.floorplan import linestate as LS
+    st = LS.line_state(x)
+    return st.get("state") != "none", st.get("why")
+
+
+def with_unit(new: str, old: str) -> str:
+    """`new` with the unit `old` carries when `new` is a bare number ("1.875" beside "1.25 m" is "1.875 m")."""
+    m = re.match(r"^\s*[-+−]?\d+(?:[.,]\d+)?\s*([^\d\s.,].*)$", old or "")
+    if m and re.match(r"^\s*[-+−]?\d+(?:[.,]\d+)?\s*$", new):
+        return f"{new.strip()} {m.group(1).strip()}"
+    return new
+
+
+def value_of(x: dict, value, number=1) -> tuple[dict | None, str | None]:
+    """A new number for line `x`, checked as the criteria card checks it: ({value (with the line's unit), index, old},
+    None) or (None, the problem)."""
+    name = name_of(x)
+    bold = list(x.get("bold") or [])
+    if not bold:
+        table = " (its sizes stand in the table Room types, which a rule cannot set here)" if x.get("room_types") is not None else ""
+        return None, f"\"{name}\" has no number to set{table}"
+    if isinstance(number, bool) or not isinstance(number, int) or not 1 <= number <= len(bold):
+        return None, f"\"{name}\" has {len(bold)} number(s) in bold; number must be 1 to {len(bold)}, got {number!r}"
+    ok = isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and abs(value) != float("inf")
+    new = _n(value) if ok else " ".join(value.split()) if isinstance(value, str) else ""
+    if not new or len(new) > 40 or "*" in new:
+        return None, "value must be the new number as the line writes it (for example \"9\" or \"1.5 m\")"
+    if not any(ch.isdigit() for ch in new):
+        return None, f"value must hold a number, as the line's {bold[number - 1]!r} does"
+    return {"value": with_unit(new, bold[number - 1]), "index": number - 1, "old": bold[number - 1]}, None
+
+
+# ----------------------------------------------------------------------------------------- the interiors in use --
+
+def stamp(p) -> str:
+    """A short hash of what a compliance table was judged on: the criteria's text, the floor plan in use and the
+    interior in use of each apartment. Another stamp: the table is of an earlier state (`stale_line`)."""
+    p = Path(p)
+    sid = PJ.current(p)
+    acc = PJ.accepted_of(p, sid) if sid else {}
+    return hashlib.sha256(json.dumps([criteria_text(p), sid, sorted(acc.items())], ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
+
+
+def stale_line(p, card: dict | None) -> str | None:
+    """The sentence for the agent's prompt when the newest compliance table `card` of the conversation was judged on
+    criteria or interiors that have changed since, else None."""
+    if not isinstance(card, dict) or not card.get("stamp") or card["stamp"] == stamp(p):
+        return None
+    again = f"`python ../desk-tools/studio.py comply {card['file']}`" if card.get("file") else "the desk verb `comply` with the same rules"
+    return (f"The criteria or the interiors in use changed since the compliance table of \"{card.get('document')}\": {again} "
+            "judges the design as it is now")
+
+
+def in_use(p) -> dict:
+    """The floor plan in use and its apartments with the interior in use of each: {subdivision, building, apartments
+    [{apartment, floor, design | None, brief, plan, why (no interior, or it cannot be read)}]}."""
+    from . import jobs as J
+    from . import queue as Q
+    p = Path(p)
+    sid = PJ.current(p)
+    out = {"subdivision": sid, "building": None, "apartments": []}
+    if not sid:
+        return out
+    try:
+        doc = PJ.load(p)
+        ref = next((s for s in doc.get("subdivisions") or [] if isinstance(s, dict) and s.get("id") == sid), None)
+        out["building"] = PJ.version_of(ref) if ref else None
+    except Exception:   # noqa: BLE001  (the building's name is only said, never needed)
+        pass
+    acc = PJ.accepted_of(p, sid)
+    for a in PJ.apartments(p, sid):
+        row = {"apartment": a["id"], "floor": a.get("floor"), "design": acc.get(a["id"]), "brief": None, "plan": None, "why": None}
+        if not row["design"]:
+            row["why"] = "no interior in use"
+        else:
+            try:
+                jid, apt, k = J.parse_proposal(row["design"])
+                row["plan"] = Q.load(J.job_dir(p, jid) / "result" / "plans" / apt / f"{k}.layout.json")
+                row["brief"] = J.plan_brief(p, row["design"])
+            except Exception:   # noqa: BLE001
+                pass
+            if not isinstance(row["plan"], dict) or not isinstance(row["brief"], dict):
+                row["plan"] = row["brief"] = None
+                row["why"] = "its interior cannot be read"
+        out["apartments"].append(row)
+    return out
+
+
+def verdicts(p, rows: list[dict], files: dict) -> dict:
+    """{apartment: the check's verdict of its interior in use under `files` from the stored facts (`Judge.judge`), or
+    None (no interior, or no stored facts: not measured)}."""
+    from stc.floorplan import compliance as CO
+    from . import candidates as C
+    zones = C.zones_of()
+    ik = C._inputs_key(files, zones)
+    jd = CO.Judge(files)
+    out = {}
+    for r in rows:
+        v = None
+        if r.get("plan") is not None:
+            f = C.stored_facts(p, r["brief"], r["plan"], ik)
+            if f is not None:
+                v = jd.judge(f)
+                # the checker's letters of the rooms beside the plan's own (`rooms_of` names rooms by the plan's)
+                v = None if v.get("outcome") == "not_checked" else dict(v, letters=f.get("letters") or {})
+        out[r["apartment"]] = v
+    return out
+
+
+def _complies(v: dict | None) -> bool | None:
+    if v is None or v.get("outcome") == "unreadable":
+        return None
+    return v.get("outcome") == "complies"
+
+
+def archive_count(p, files: dict) -> dict | None:
+    """{complies, interiors} of the archive under `files` (`candidates.own_shape`: the stored facts judged, as the step
+    bar counts after a change of the criteria), or None when the archive has no stored facts."""
+    from . import candidates as C
+    own = C.own_shape(p, files, C.zones_of())
+    cnt = own.get("counts") or {}
+    if not cnt.get("interiors"):
+        return None
+    return {"complies": int(cnt.get("complies") or 0), "interiors": int(cnt["interiors"])}
+
+
+def count(p, edits: list[dict], rows: list[dict] | None = None, archive: bool = False, group: int = 0) -> dict:
+    """What the criteria `edits` (of `edited`) together mean for the design in use: {interiors (with an interior in
+    use), before, after (that comply now, and would after), unknown (not measured), no_longer [apartments], newly,
+    archive {complies, interiors} | None, words (the card's line)}. `archive`: also count the archive after the edits.
+    `group`: the number of changes counted together (the words then say so). Never raises: what cannot be counted is
+    said in `words`."""
+    out = {"interiors": 0, "before": None, "after": None, "unknown": 0, "no_longer": [], "newly": [], "archive": None, "words": ""}
+    what = f"all {group} changes" if group > 1 else "this change"
+    try:
+        rows = in_use(p)["apartments"] if rows is None else rows
+        have = [r for r in rows if r.get("design")]
+        text = criteria_text(p)
+        after_files = files_of(p, edited(text, edits))
+        old, new = verdicts(p, have, files_of(p)), verdicts(p, have, after_files)
+        ids = [r["apartment"] for r in have]
+        known = [a for a in ids if _complies(old[a]) is not None and _complies(new[a]) is not None]
+        out.update(interiors=len(ids), unknown=len(ids) - len(known),
+                   before=sum(1 for a in known if _complies(old[a])), after=sum(1 for a in known if _complies(new[a])),
+                   no_longer=[a for a in known if _complies(old[a]) and not _complies(new[a])],
+                   newly=[a for a in known if _complies(new[a]) and not _complies(old[a])])
+        if not ids:
+            words = "No interior is in use yet, so nothing is counted for the design."
+        elif not known:
+            words = f"The {len(ids)} interiors in use have no stored measurements, so their compliance cannot be counted."
+        else:
+            k = len(known)
+            words = f"Interiors in use: {out['before']} of {k} comply now, {out['after']} of {k} would after {what}."
+            if out["unknown"]:
+                words += f" {out['unknown']} more {'is' if out['unknown'] == 1 else 'are'} not measured."
+    except Exception as e:   # noqa: BLE001  (a card without a count says so; it is never left out for it)
+        words = f"What it means for the interiors in use could not be counted ({type(e).__name__}: {e})."[:300]
+        archive = False
+    if archive:
+        try:
+            out["archive"] = archive_count(p, after_files)
+            if out["archive"]:
+                words += f" Archive: {out['archive']['complies']:,} of {out['archive']['interiors']:,} interiors would comply."
+            else:
+                words += " The archive has no stored measurements to count."
+        except Exception as e:   # noqa: BLE001
+            words += f" The archive could not be counted ({type(e).__name__})."
+    out["words"] = words
+    return out
+
+
+# ------------------------------------------------------------------------------------- one rule, one apartment --
+
+def _rules_of(cid: str) -> list[str]:
+    from stc.floorplan import tools as T
+    return list((T.CRITERIA_RULES.get(cid) or ([],))[0])
+
+
+def _num(s: str) -> float:
+    return float(s)
+
+
+def _room(plan: dict | None, letter: str, typ=None, measured=None, limit=None, unit=None, words=None) -> dict:
+    from stc.floorplan import roomtypes as RT
+    legend = (plan or {}).get("legend") or {}
+    name = legend.get(letter) or typ
+    return {"room": letter, "name": RT.SHOWN.get(name, name), "measured": measured, "limit": limit, "unit": unit,
+            "words": " ".join(str(words or "").split())[:MAX_FAILING_WORDS] or None}
+
+
+def rooms_of(cid: str, why: str, failures: list[str], plan: dict | None, grid_m: float | None = None, letters: dict | None = None) -> list[dict]:
+    """The rooms a failed line names, read from the check's own words (`why` of the line, the FAIL lines of its rules):
+    [{room (the plan's letter), name, measured, limit, unit, words}]. Numbers only where the check gives them.
+    `letters`: {the checker's letter: the plan's}, for the one line whose words name rooms by the checker's letters (the
+    maximum areas); the FAIL lines name them by the plan's already."""
+    rules = _rules_of(cid)
+    own = [s for s in failures or [] if any(s.startswith(f"FAIL {r} ") for r in rules)]
+    out, seen = [], set()
+
+    def add(letter, **kw):
+        if letter not in seen:
+            seen.add(letter)
+            out.append(_room(plan, letter, **kw))
+    for s in own:
+        code = s.split()[1]
+        tail = re.sub(r"^FAIL \S+( v\d+)?( \([^()]*(\([^()]*\)[^()]*)*\))?:? ?", "", s)
+        m = VALUE_NEEDS.search(s)
+        if m:
+            k = (grid_m or 0.625) if code in GRID_RULES else 1.0
+            add(m.group("room"), typ=m.group("type"), measured=round(_num(m.group("v")) * k, 4), limit=round(_num(m.group("n")) * k, 4),
+                unit=UNITS.get(code), words=tail)
+            continue
+        m = HALL_FLOOR.search(s) or BELOW_AREA.search(s) or BELOW_WIDTH.search(s)
+        if m:
+            add(m.group("room"), measured=_num(m.group("v")), limit=_num(m.group("n")), unit=UNITS.get(code), words=tail)
+            continue
+        for letter in QUOTED.findall(tail):
+            add(letter, words=tail)
+    if "MAXAREA" in rules:
+        for part in re.sub(r" \(room areas[^)]*\)$", "", why or "").split("; "):
+            m = MAX_AREA.match(part.strip())
+            if m:
+                add((letters or {}).get(m.group("room"), m.group("room")), typ=m.group("type"), measured=_num(m.group("v")),
+                    limit=_num(m.group("n")), unit="m²", words=f"{m.group('type')} {m.group('v')} m² against at most {m.group('n')} m²")
+    if not out:
+        for letter in QUOTED.findall(why or ""):
+            add(letter, words=why)
+    return out
+
+
+def rule_verdict(cid: str, v: dict | None, plan: dict | None = None, limit=None) -> dict:
+    """One line `cid` for one interior, from the check's verdict `v` under files that hold the line in force: {state:
+    "pass" | "fail" | "unknown", words, rooms, measured, limit, unit}. The furniture line is not met whenever the plan
+    is not valid for another reason (its gate), so it fails here only when the furniture itself fails."""
+    if v is None:
+        return {"state": "unknown", "words": "not measured (no stored facts for this interior)", "rooms": []}
+    if v.get("outcome") == "unreadable":
+        return {"state": "unknown", "words": f"the check cannot read this interior: {v.get('reason') or ''}"[:MAX_FAILING_WORDS], "rooms": []}
+    hit = next((x for x in v.get("failed") or [] if x.get("id") == cid), None)
+    furn = "D1a" in _rules_of(cid)
+    if hit is None or (furn and not v.get("furniture_fails")):
+        return {"state": "pass", "words": None, "rooms": []}
+    why = " ".join(str(hit.get("why") or "").split())
+    out = {"state": "fail", "words": why[:MAX_FAILING_WORDS],
+           "rooms": rooms_of(cid, why, v.get("failures") or [], plan, letters=v.get("letters"))}
+    if (re.fullmatch(r"[^:]{1,40}: fail", why) or "MAXAREA" in _rules_of(cid)) and out["rooms"]:     # the line's words name only its rule: the rooms say what fails
+        out["words"] = "; ".join(room_words(r) for r in out["rooms"])[:MAX_FAILING_WORDS]
+    if furn:
+        score = (v.get("furniture") or {}).get("score")
+        if isinstance(score, (int, float)):
+            out.update(measured=score, limit=limit, unit="points")
+            out["words"] = f"furniture score {score:g}" + (f" against at least {limit:g}" if isinstance(limit, (int, float)) else "")
+            more = [r["words"] for r in out["rooms"] if r.get("words")]
+            if more:
+                out["words"] = (out["words"] + ": " + "; ".join(more))[:MAX_FAILING_WORDS]
+    return out
+
+
+# --------------------------------------------------------------------------------------------------- the report --
+
+def _limit_number(x: dict, index: int) -> float | None:
+    from stc.floorplan import designfiles as DF
+    try:
+        m = DF._NUMBER_RE.match((x.get("bold") or [])[index])
+        return float(m.group("n").replace(",", ".").replace("−", "-")) if m else None
+    except (IndexError, AttributeError, ValueError):
+        return None
+
+
+def _rule(p, k: int, raw, lines: dict, document: str) -> tuple[dict | None, str | None]:
+    """One rule of a file read: its record without the verdicts, or the problem."""
+    w = f"rule {k}"
+    if not isinstance(raw, dict):
+        return None, f"{w} must be {{rule, source, criterion, value}}"
+    rule = _clean(raw.get("rule"), MAX_RULE)
+    words = " ".join(str(raw.get("source") or "").split())
+    if not rule:
+        return None, f"{w}: give rule (its number or passage in the document, for example \"3.2\")"
+    w = f"rule {rule}"
+    if not words:
+        return None, f"{w}: say in a few words what it asks (source)"
+    if len(words) > MAX_SOURCE + SOURCE_SLACK:
+        return None, f"{w}: source is a short paraphrase, at most {MAX_SOURCE} characters (it has {len(words)})"
+    out = {"rule": rule, "source": words, "criterion": None, "name": None, "limit": None, "project": None, "differs": False,
+           "checkable": False, "why": None, "pass": 0, "fail": 0, "unknown": 0, "failing": []}
+    cid = raw.get("criterion")
+    if cid is None:
+        why = _clean(raw.get("why"), MAX_WHY)
+        if not why:
+            return None, f"{w}: a rule without a criterion needs why (what the studio has no check for, in a few words)"
+        if raw.get("value") is not None:
+            return None, f"{w}: a rule without a criterion has no value"
+        return dict(out, why=why), None
+    x = lines.get(cid) if isinstance(cid, str) else None
+    if x is None:
+        return None, (f"{w}: no line {cid!r} in brief/criteria.md (the id stands at the end of each line); map the rule to a "
+                      "line that exists, or give criterion: null and why")
+    out.update(criterion=cid, name=name_of(x), project={"on": bool(x.get("ticked")), "value": None})
+    edit = {"id": cid, "on": True}
+    index = None
+    if raw.get("value") is not None:
+        got, why = value_of(x, raw["value"], raw.get("number", 1))
+        if why:
+            return None, f"{w}: {why}; leave value out to check the line with the studio's own numbers, and say so"
+        index = got["index"]
+        out["project"]["value"] = got["old"]
+        out["limit"] = got["value"]
+        if got["value"] != got["old"]:
+            edit.update(value=got["value"], index=index)
+    elif x.get("bold"):
+        out["limit"] = ", ".join(x["bold"]) if len(x["bold"]) > 1 else x["bold"][0]
+        out["project"]["value"] = out["limit"]
+    out["differs"] = not x.get("ticked") or "value" in edit
+    return dict(out, _edit=edit, _index=index), None
+
+
+def report(p, doc) -> tuple[dict | None, list[str]]:
+    """A `comply` file checked and judged: (the compliance record, []) or (None, the problems). Reads the project only."""
+    p = Path(p)
+    if not isinstance(doc, dict) or not isinstance(doc.get("rules"), list) or not doc["rules"]:
+        return None, ["a comply file must be {\"document\": ..., \"rules\": [{rule, source, criterion, value}, ...]} with at least one rule"]
+    if len(doc["rules"]) > MAX_RULES:
+        return None, [f"at most {MAX_RULES} rules in one file"]
+    document = document_name(p, doc.get("document"))
+    if not document:
+        return None, ["document: name the document the rules come from (its upload id such as U3, or its name)"]
+    text = criteria_text(p)
+    base = files_of(p)
+    lines = {x["id"]: x for x in base.get("criteria") or [] if x.get("id")}
+    rules, probs = [], []
+    for k, raw in enumerate(doc["rules"], 1):
+        r, why = _rule(p, k, raw, lines, document)
+        if why:
+            probs.append(why)
+        else:
+            rules.append(r)
+    seen = set()
+    for r in rules:
+        if r["criterion"] and r["criterion"] in seen:
+            probs.append(f"rule {r['rule']}: the line {r['criterion']!r} is named by two rules; one rule per line (name the stricter one)")
+        seen.add(r["criterion"])
+    if probs:
+        return None, probs
+    use = in_use(p)
+    rows = [r for r in use["apartments"] if r.get("design")]
+    plans = {r["apartment"]: r for r in rows}
+    left = [{"apartment": r["apartment"], "why": r["why"]} for r in use["apartments"] if not r.get("design")]
+    edits = []
+    for r in rules:
+        edit, index = r.pop("_edit", None), r.pop("_index", None)
+        if edit is None:
+            continue
+        files = files_of(p, edited(text, [edit]))
+        x = line_of(files, r["criterion"])
+        ok, why = check_state(x)
+        if not ok:
+            r.update(checkable=False, why=f"the studio has no check that reads this line: {why}"[:MAX_WHY])
+            continue
+        r["checkable"] = True
+        edits.append(edit)
+        lim = _limit_number(x, index if index is not None else 0) if len(x.get("bold") or []) == 1 or index is not None else None
+        vs = verdicts(p, rows, files)
+        for a in [q["apartment"] for q in rows]:
+            rv = rule_verdict(r["criterion"], vs[a], plans[a]["plan"], lim)
+            key = {"pass": "pass", "fail": "fail"}.get(rv["state"], "unknown")
+            r[key] += 1
+            if rv["state"] == "fail":
+                r["failing"].append({"apartment": a, "design": plans[a]["design"], "floor": plans[a]["floor"], "words": rv["words"],
+                                     "rooms": rv["rooms"], **({k: rv[k] for k in ("measured", "limit", "unit") if k in rv})})
+    checked = [r for r in rules if r["checkable"]]
+    alls = {"rules": len(checked), "pass": 0, "fail": 0, "unknown": 0, "failing": []}
+    fails = {a: [r["rule"] for r in checked if any(f["apartment"] == a for f in r["failing"])] for a in plans}
+    if checked and rows:
+        vs = verdicts(p, rows, files_of(p, edited(text, edits)))
+        for a in plans:
+            if fails[a]:
+                alls["fail"] += 1
+                alls["failing"].append({"apartment": a, "rules": fails[a]})
+            elif vs[a] is None or vs[a].get("outcome") == "unreadable":
+                alls["unknown"] += 1
+            else:
+                alls["pass"] += 1
+    measured = sum(1 for a in plans) - (alls["unknown"] if checked else 0)
+    return {"format": FORMAT, "document": document, "stamp": stamp(p), "subdivision": use["subdivision"], "building": use["building"],
+            "apartments": {"total": len(use["apartments"]), "checked": len(rows), "measured": measured if checked else None,
+                           "ids": [r["apartment"] for r in rows], "left_out": left},
+            "rules": rules, "all": alls, "unmapped": sum(1 for r in rules if r["criterion"] is None)}, []
+
+
+def room_words(r: dict) -> str:
+    """"Studio 'a' 2.0504 against 2 times": a failing room with the number the check measured and its limit."""
+    if r.get("measured") is not None and r.get("limit") is not None:
+        return f"{r.get('name') or 'room'} '{r['room']}' {_n(r['measured'])} against {_n(r['limit'])}" + (f" {r['unit']}" if r.get("unit") else "")
+    return f"{r.get('name') or 'room'} '{r['room']}'"
+
+
+def _fail_words(f: dict) -> str:
+    rooms = [room_words(r) for r in f.get("rooms") or []]
+    if rooms:
+        return f"{f['apartment']} ({'; '.join(rooms)})"
+    return f"{f['apartment']} ({f.get('words')})" if f.get("words") else f["apartment"]
+
+
+def text_of(c: dict) -> str:
+    """The report as the desk tool prints it for the agent: one line a rule, the totals, and what differs from the
+    project's criteria now (the lines a criteria card could set)."""
+    ap = c["apartments"]
+    out = [f"Compliance of the design in use (floor plan {c['subdivision'] or 'none'}) with \"{c['document']}\": {ap['checked']} of "
+           f"{ap['total']} apartments have an interior in use" + (
+               "; left out: " + ", ".join(f"{x['apartment']} ({x['why']})" for x in ap["left_out"]) if ap["left_out"] else "") + "."]
+    for r in c["rules"]:
+        head = f"- rule {r['rule']}"
+        if r["criterion"] is None:
+            out.append(f"{head}: NO CHECK in the studio ({r['why']}). Not checked; say so, never call it met.")
+            continue
+        head += f" -> {r['criterion']} \"{r['name']}\""
+        if not r["checkable"]:
+            out.append(f"{head}: NOT CHECKABLE ({r['why']}). Not checked; say so, never call it met.")
+            continue
+        at = f" at {r['limit']}" if r["limit"] else ""
+        pr = r["project"]
+        now = f"the project has it {'on' if pr['on'] else 'OFF'}" + (f" at {pr['value']}" if pr.get("value") and pr["value"] != r["limit"] else "")
+        line = f"{head}, checked{at} ({now}): {r['pass']} pass, {r['fail']} fail" + (f", {r['unknown']} not measured" if r["unknown"] else "")
+        if r["failing"]:
+            line += ": " + "; ".join(_fail_words(f) for f in r["failing"][:12]) + (f"; and {len(r['failing']) - 12} more" if len(r["failing"]) > 12 else "")
+        out.append(line + ".")
+    a = c["all"]
+    if a["rules"]:
+        out.append(f"All {a['rules']} checked rules together: {a['pass']} of {ap['checked']} interiors pass every one, {a['fail']} fail at least one"
+                   + (f", {a['unknown']} not measured" if a["unknown"] else "") + ".")
+    diff = [r for r in c["rules"] if r["checkable"] and r["differs"]]
+    if diff:
+        out.append("Differs from the project's criteria now (what a criterion card could set): " + "; ".join(
+            f"{r['criterion']} " + ("off -> on" if not r["project"]["on"] else "") + (
+                (", " if not r["project"]["on"] else "") + f"{r['project']['value']} -> {r['limit']}"
+                if r["project"].get("value") and r["limit"] and r["project"]["value"] != r["limit"] else "") for r in diff) + ".")
+    elif a["rules"]:
+        out.append("Every checked rule is in the project's criteria already, at the same numbers.")
+    return "\n".join(out)

@@ -18,7 +18,16 @@ and its state live with the turn in chat/chat.json (`chat._take_change`, `chat.c
     {"do": "step_setting", "step": "apartments", "sources": {"generated": true}, "tries": n, "collect": n, "redo_unlocked": bool}
     {"do": "step_setting", "step": "walls", "tolerance": n}
     {"do": "criterion", "id": "<line id>", "on": bool} | {"do": "criterion", "id": "<line id>", "value": "9", "number": 1}
+        either with "source": {"document": "U3" | "<name>", "rule": "3.2", "words": "<the rule in a few words>"} when the
+        change comes from a document (the file may name the `document` once for all its changes)
     {"do": "lock", "apartments": [ids], "locked": bool}
+
+A criteria card also carries what the page draws beside its three lines: `name` (the criterion's public name), `before`
+and `after` (on, off, or the number with its unit), `source` ({document, rule, words}) and `count` (what the change
+means for the interiors in use: `comply.count`, real numbers from the stored facts, or the words that it could not be
+counted). The criteria cards of one file that come from one document are a group (`offer`): the turn carries a record
+`{type: "change_group", id, title (the document), cards [ids], count}` before them, with the count of all its changes
+together and of the archive after them.
 
 A card's states: `open`, `applying` (the page is running it), `applied` (with the outcome in one line), `dismissed`
 (Not now), `failed` (with the reason; it can be tried again). `act_state` is the one place that says which step may
@@ -351,7 +360,9 @@ def _step_setting(p, c) -> tuple[dict | None, str | None]:
                 effect="Apartments takes it with its next run and may show as out of date. Nothing runs until Run is pressed."), None
 
 
-def _criterion(p, c) -> tuple[dict | None, str | None]:
+def _criterion(p, c, document=None) -> tuple[dict | None, str | None]:
+    """`document`: the document the file names for all its changes (a change's own `source` may name another)."""
+    from . import comply as CP
     lines = _criteria(p)
     cid = c.get("id")
     it = lines.get(cid) if isinstance(cid, str) else None
@@ -361,6 +372,12 @@ def _criterion(p, c) -> tuple[dict | None, str | None]:
     if (on is None) == (value is None):
         return None, "criterion: give on (true or false) or value (the new number), not both"
     name = _title(it)
+    source = None
+    if c.get("source") is not None:
+        source, why = CP.source_of(p, c["source"], document, "criterion: source")
+        if why:
+            return None, why
+    extra = {"name": name, **({"source": source} if source else {})}
     effect = ("The criteria change at once: the archive is checked against them again and Apartments may go out of date. "
               "No interior changes until a run.")
     if on is not None:
@@ -368,8 +385,18 @@ def _criterion(p, c) -> tuple[dict | None, str | None]:
             return None, "criterion: on must be true or false"
         if bool(it.get("ticked")) == on:
             return None, f"criterion: \"{name}\" is {_on(on)} already"
+        if on and source:       # a rule of a document is never switched on as a line no check reads (no check is invented)
+            try:
+                x = CP.line_of(CP.files_of(p, CP.edited(CP.criteria_text(p), [{"id": cid, "on": True}])), cid)
+                ok, why = CP.check_state(x) if x else (True, None)
+            except Exception:   # noqa: BLE001  (a line that cannot be read here is checked by the page's own switch)
+                ok, why = True, None
+            if not ok:
+                return None, (f"criterion: the studio has no check for \"{name}\" ({why}); say that this rule cannot be checked "
+                              "instead of offering a card for it")
         return {"do": "criterion", "id": cid, "on": on, "title": f"Switch {_on(on)}: {name}",
-                "words": f"Switches the criterion \"{name}\" {_on(on)} in the Design Brief.", "effect": effect}, None
+                "words": f"Switches the criterion \"{name}\" {_on(on)} in the Design Brief.", "effect": effect,
+                "card": dict(extra, before=_on(not on), after=_on(on))}, None
     bold = [s["b"] for s in it.get("segments") or [] if isinstance(s, dict) and "b" in s]
     k = c.get("number", 1)
     if not bold:
@@ -380,12 +407,26 @@ def _criterion(p, c) -> tuple[dict | None, str | None]:
     if not new or len(new) > 40 or "*" in new:
         return None, "criterion: value must be the new number as the line writes it (for example \"9\" or \"1.5 m\")"
     old = bold[k - 1]
-    if new == old:
-        return None, f"criterion: \"{name}\" stands at {old} already"
     if not any(ch.isdigit() for ch in new):
         return None, f"criterion: value must hold a number, as the line's {old!r} does"
+    new = CP.with_unit(new, old)      # "1.875" beside "1.25 m" is "1.875 m": the line keeps its unit
+    if new == old:
+        return None, f"criterion: \"{name}\" stands at {old} already"
+    # the value is one the line's check can read (its range, its unit, its grid): a number it cannot read would leave the
+    # line unchecked, so it is refused here with the check's own words
+    try:
+        text = CP.criteria_text(p)
+        was = CP.line_of(CP.files_of(p, text), cid)
+        now = CP.line_of(CP.files_of(p, CP.edited(text, [{"id": cid, "value": new, "index": k - 1}])), cid)
+        lost = was is not None and now is not None and CP.check_state(was)[0] and not CP.check_state(now)[0]
+        why = CP.check_state(now)[1] if lost else None
+    except Exception:   # noqa: BLE001  (a line that cannot be read here is checked by the page's own field)
+        lost, why = False, None
+    if lost:
+        return None, f"criterion: \"{name}\" cannot stand at {new}: {why}"
     return {"do": "criterion", "id": cid, "value": new, "index": k - 1, "title": f"{name}: {old} to {new}",
-            "words": f"Sets the number of the criterion \"{name}\" from {old} to {new} in the Design Brief.", "effect": effect}, None
+            "words": f"Sets the number of the criterion \"{name}\" from {old} to {new} in the Design Brief.", "effect": effect,
+            "card": dict(extra, before=old, after=new)}, None
 
 
 def _lock(p, c, sid, known) -> tuple[dict | None, str | None]:
@@ -411,7 +452,7 @@ def _lock(p, c, sid, known) -> tuple[dict | None, str | None]:
                       "A run of Apartments that redoes the unlocked ones may place them anew."}, None
 
 
-def _one(p, c, sid, known, plans, steps_now=None) -> tuple[dict | None, str | None]:
+def _one(p, c, sid, known, plans, steps_now=None, document=None) -> tuple[dict | None, str | None]:
     """One change checked: (the card's fields: the command as the page runs it, its `title`, `words` and `effect`; or None
     and the problem)."""
     if not isinstance(c, dict) or c.get("do") not in COMMANDS:
@@ -430,7 +471,7 @@ def _one(p, c, sid, known, plans, steps_now=None) -> tuple[dict | None, str | No
     if do == "step_setting":
         return _step_setting(p, c)
     if do == "criterion":
-        return _criterion(p, c)
+        return _criterion(p, c, document)
     return _lock(p, c, sid, known)
 
 
@@ -450,21 +491,69 @@ def check(p, doc, screen: dict | None = None) -> tuple[list[dict], list[str]]:
     plans = clean_plans((screen or {}).get("plans"))
     out, probs = [], []
     for c in doc["changes"]:
-        card, why = _one(p, c, sid, known, plans, (screen or {}).get("steps"))
+        card, why = _one(p, c, sid, known, plans, (screen or {}).get("steps"), doc.get("document"))
         if why:
             probs.append(why)
         else:
             out.append(card)
+    seen = set()
+    for c in out:                 # one card a criterion and kind of change: the second would be the case already once the first is pressed
+        if c["do"] == "criterion":
+            k = (c["id"], "on" if "on" in c else c.get("index"))
+            if k in seen:
+                probs.append(f"criterion: two changes set the same part of the line {c['id']!r}; one card per change")
+            seen.add(k)
     return ([] if probs else out), probs
 
 
+def _edit_of(c: dict) -> dict:
+    """A checked criterion change as an edit of the criteria text (`comply.edited`)."""
+    return {"id": c["id"], "on": c["on"]} if "on" in c else {"id": c["id"], "value": c["value"], "index": c["index"]}
+
+
+def offer(p, doc, screen: dict | None = None) -> tuple[list[dict], list[dict], list[str]]:
+    """A `change` file checked and counted: (the cards' fields as `check` gives them, every criteria card with its
+    `count`; the groups [{title (the document), members [places in the cards], count}], one per document that criteria
+    cards name as their source; the problems). The counts read the stored facts of the interiors in use and, per group,
+    of the archive (`comply.count`); a count that cannot be made is said in its words."""
+    from . import comply as CP
+    cards, probs = check(p, doc, screen)
+    crit = [(i, c) for i, c in enumerate(cards) if c["do"] == "criterion"]
+    if probs or not crit:
+        return cards, [], probs
+    try:
+        rows = CP.in_use(p)["apartments"]
+    except Exception:   # noqa: BLE001  (each count then says that it could not be made)
+        rows = None
+    by: dict = {}
+    for i, c in crit:
+        src = (c.get("card") or {}).get("source")
+        if src:
+            by.setdefault(src["document"], []).append(i)
+    alone = len(crit) == 1
+    for i, c in crit:
+        c["card"]["count"] = CP.count(p, [_edit_of(c)], rows, archive=alone)
+    groups = []
+    for title, members in by.items():
+        one = len(members) == 1
+        cnt = cards[members[0]]["card"]["count"] if one and alone else CP.count(
+            p, [_edit_of(cards[i]) for i in members], rows, archive=True, group=len(members))
+        groups.append({"title": title, "members": members, "count": cnt})
+    return cards, groups, []
+
+
 def card_of(c: dict, cid: int) -> dict:
-    """The card stored with the turn for one checked change `c` (of `check`): its number `id`, the page's command under
-    `command` (kept apart: a command has an `id` of its own, the criterion's line or the floor plan), the texts and
-    the state `open`."""
+    """The card stored with the turn for one checked change `c` (of `check` or `offer`): its number `id`, the page's
+    command under `command` (kept apart: a command has an `id` of its own, the criterion's line or the floor plan), the
+    texts, what a criteria card draws beside them (`c["card"]`: name, before, after, source, count) and the state `open`."""
     texts = ("title", "words", "effect")
-    return {"type": "change", "id": cid, "command": {k: v for k, v in c.items() if k not in texts},
-            **{k: c[k] for k in texts}, "state": "open", "outcome": None, "at": None}
+    return {"type": "change", "id": cid, "command": {k: v for k, v in c.items() if k not in texts + ("card",)},
+            **{k: c[k] for k in texts}, **(c.get("card") or {}), "state": "open", "outcome": None, "at": None}
+
+
+def group_of(g: dict, ids: list[int]) -> dict:
+    """The record of a group of criteria cards stored with the turn before them (`offer`'s group, the cards' ids)."""
+    return {"type": "change_group", "id": ids[0], "title": g["title"], "cards": list(ids), "count": g["count"]}
 
 
 def again_problem(p, card: dict) -> str | None:
