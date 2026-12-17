@@ -64,7 +64,7 @@ test("the frame's legend stands above the chat bar at the foot of the plan", () 
   // the canvas host (not in the layer clipped to the floor band), lifted over the chat bar by --st-foot
   const dc = readFileSync(new URL("../src/ui/DesignCanvas.tsx", import.meta.url), "utf8");
   assert.match(dc, /legend=\{perfLegend\.length > 0 \? perfLegendEl : materialShown\(structure, sid\) \? materialLegend\(\) : frame \? frameLegendEl : null\}/);
-  assert.match(dc, /const frameLegendEl = \(\s*<div className="sn-fr-legend"/);
+  assert.match(dc, /const frameLegendEl = \(\s*<div className=\{`sn-fr-legend d\$\{detail\}`\}/);
   const css = readFileSync(new URL("../src/styles/canvas3.css", import.meta.url), "utf8");
   assert.match(css, /\.st-zc > \.st-zc-legend > \.sn-fr-legend/);
 });
