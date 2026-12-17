@@ -215,7 +215,6 @@ export function PerformanceTab(props: PerformanceTabProps) {
   toggleRef.current = props.onToggle ?? (() => setOwn((x) => !x));
   // one object per analysis reads the whole building; a selected apartment shows inside it (its marker, its line)
   const choice: ScopeChoice = BUILDING;
-  const [range, setRange] = useState<{ line: string; value: Range } | null>(null);
   const [answer, setAnswer] = useState<PerfAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openRow, setOpenRow] = useState<string | null>(null);
@@ -223,6 +222,8 @@ export function PerformanceTab(props: PerformanceTabProps) {
   const [said, setSaid] = useState<string | null>(null);
   const asked = useRef(0);
   const ol = usePerfOverlay();
+  // the range on a measure's ramp is the store's (ui/usePerfOverlay.ts `range`): the chat's view commands set it too
+  const range = ol.range;
 
   // N opens and closes the tab (not while typing)
   useEffect(() => {
@@ -366,11 +367,7 @@ export function PerformanceTab(props: PerformanceTabProps) {
     },
     [],   // eslint-disable-line react-hooks/exhaustive-deps
   );
-  // the brush let go elsewhere (Esc, the measure let go): the range goes with it
-  useEffect(() => {
-    if (!ol.brush) setRange(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!ol.brush]);
+  // the brush let go elsewhere (Esc, the measure let go): the range goes with it (the store's rule)
   // the legend chip's cross closed the expanded row's overlay: the row folds
   const lastExpanded = useRef<string | null>(null);
   useEffect(() => {
@@ -424,13 +421,11 @@ export function PerformanceTab(props: PerformanceTabProps) {
     rangeTo: (line, u, v) => {
       // the range brushes the units in it: they keep their colour on the plan and in 3D, the rest steps back
       if (!v) {
-        setRange(null);
         ol.clearBrush();
         return;
       }
       const keys = keysIn(u, v);
-      setRange({ line, value: v });
-      ol.setBrush(line, keys, litUnitsOf(indicesOf(u, keys).map((i) => u.values[i])));
+      ol.brushRange(line, v, keys, litUnitsOf(indicesOf(u, keys).map((i) => u.values[i])));
     },
     brushTo: (line, u, keys) => ol.setBrush(line, keys, litUnitsOf(indicesOf(u, keys).map((i) => u.values[i]))),
     preview: (u, idx) => ol.previewUnits(u && idx.length ? litUnitsOf(idx.map((i) => u.values[i])) : null),

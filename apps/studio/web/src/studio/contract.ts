@@ -2,6 +2,7 @@
 // side of the route contract: WP1 and WP2 answer in these shapes. Fields the page can live without are optional, and
 // every reader below tolerates a missing optional field. Additions to DESIGN.md section 6 are marked "(page needs)".
 import type { BuildingInputs } from "../building/model";
+import type { Screen, UiCard } from "./uiCommands";
 import type { Apartment, ChosenSubdivision } from "../building/subdivision";
 import type { Drawing, PlanDetails } from "../design/model";
 import type { BriefView, FileId } from "../brief/model";
@@ -136,7 +137,12 @@ export type Turn = {
   parts?: PartCard[];
   /** the runs of the automatic windows the turn made (desk verb `windows auto`, H164), read by normChat */
   windows?: { id: string | null; words: string }[];
+  /** what the studio agent set up on the screen in this turn (desk verb `ui`): cards of view commands the page runs
+   *  once (studio/uiCommands.ts), read by normChat */
+  ui?: UiCard[];
+  /** the turn's own cost, and the conversation's running total after it (the agent reports the total) */
   cost_usd?: number | null;
+  cost_total_usd?: number | null;
   duration_s?: number | null;
   finished?: string | null;
 };
@@ -251,6 +257,9 @@ export type CanvasContext = {
   step?: string;
   /** what the architect left out of this message: "subdivision" (the server then names none rather than the current one) */
   left_out?: "subdivision"[];
+  /** what the page shows now (the view, the floor, the zoom level, the open panels, the measure shown and the measures
+   *  it can show): the studio agent reads it before it sets the screen up with `ui` (studio/uiCommands.ts `Screen`) */
+  ui?: Screen;
 };
 
 // ── jobs ─────────────────────────────────────────────────────────────────────────────────────────────────────────────

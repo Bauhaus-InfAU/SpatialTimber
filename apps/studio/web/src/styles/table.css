@@ -249,6 +249,12 @@ fieldset.sd-step-body[disabled] .st-input, fieldset.sd-step-body[disabled] .st-s
 .bc-settings { color: var(--st-ink-2); }
 .bc-settings.undone .bc-settings-text { text-decoration: line-through; color: var(--st-gray); }
 .bc-settings-note { font-style: normal; color: var(--st-gray); }
+/* what the agent set up on the screen (desk verb ui): one quiet line a command, a check mark and its words; a command
+   that could not run now says why */
+.bc-ui { display: flex; align-items: baseline; gap: 5px; color: var(--st-ink-2); }
+.bc-ui svg { flex: none; width: 11px; height: 11px; align-self: center; color: var(--st-gray); }
+.bc-ui.not { color: var(--st-gray); }
+.bc-ui-why { font-style: normal; color: var(--st-clay-dark); }
 
 /* the designs of the selected apartment (AP20): the list docked at the canvas's lower left, the preview on the canvas */
 .dz-plan.preview .dz-room { fill-opacity: .86; }

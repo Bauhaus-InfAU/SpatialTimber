@@ -13,6 +13,8 @@ import type { ArchiveCard } from "./archive";
 import type { AptDesigns, ChatState, JobSheet, OptionCard, PartCard, Turn } from "./contract";
 import { designsMap } from "./contract";
 import { settingsCardOf } from "./settings";
+import { uiCardOf } from "./uiCommands";
+import type { UiCard } from "./uiCommands";
 import type { SettingsCard } from "./settings";
 import { cardPictureUrl, jobPictureUrl } from "./urls";
 
@@ -114,7 +116,8 @@ export function normChat(raw: unknown, folder: string): ChatState {
     const settings = refs.map(obj).filter((r) => r?.type === "settings").map((r) => settingsCardOf(r)).filter((x): x is SettingsCard => !!x);
     const parts = refs.map(obj).filter((r) => r?.type === "part" && obj(r.part_card)).map((r) => partCardOf(r!.part_card)).filter((x): x is PartCard => !!x);
     const windows = refs.map(obj).filter((r) => r?.type === "windows").map((r) => ({ id: str(r!.id), words: str(r!.words) ?? "" }));
-    return { ...(t as unknown as Turn), auto: !!t.auto, jobs, cards, answers, archive, research, settings, parts, ...(windows.length ? { windows } : {}) };
+    const ui = refs.map(uiCardOf).filter((c): c is UiCard => !!c);
+    return { ...(t as unknown as Turn), auto: !!t.auto, jobs, cards, answers, archive, research, settings, parts, ...(windows.length ? { windows } : {}), ...(ui.length ? { ui } : {}) };
   });
   const live = obj(c.live) as ChatState["live"];
   const rev = typeof c.settings_rev === "number" && Number.isInteger(c.settings_rev) ? c.settings_rev : null;

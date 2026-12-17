@@ -39,7 +39,7 @@ import { REC_SETTLE_MS, interiorRecord, subdivisionScores } from "../studio/vari
 import { Header } from "./Header";
 import { JobsPanel } from "./JobsPanel";
 import { JobSheet } from "./JobSheet";
-import { PerformanceTab } from "./NumbersPanel";
+import { PerformanceTab, litUnitsOf } from "./NumbersPanel";
 import { ProjectDialog } from "./ProjectDialog";
 import { useBrief } from "./useBrief";
 import { useBuilding, useVersionSync } from "./useBuilding";
@@ -100,7 +100,15 @@ import type { Layer } from "../studio/buildingLayers";
 import type { BriefTab } from "../studio/briefButton";
 import { BriefMark } from "./StepBar";
 import { PerfPanel } from "./PerfPanel";
-import { QUALITY_MEASURES } from "../studio/perfPanel";
+import { MAIN_NAMES, QUALITY_MEASURES, QUALITY_NAMES } from "../studio/perfPanel";
+import { DONE, briefSectionOf, keepResults, levelFactor, notDone, onUiCards, runCommands, screenMeasures, sentRange } from "../studio/uiCommands";
+import type { Screen, UiActions } from "../studio/uiCommands";
+import { LEVEL_NAME, levelPxPerM, pxPerM, zoomAt } from "../studio/canvasNav";
+import { cellPx, detailOf } from "../studio/canvasDraw";
+import { keysIn } from "../studio/perfRange";
+import { indicesOf } from "../studio/perfBrush";
+import { setStructure, structureNow } from "../parts/structureLayer";
+import { brushRange, clearBrush, closeOverlay, overlayLineNow, pickMeasure } from "./usePerfOverlay";
 import type { IndicatorFacts } from "../studio/perfPanel";
 import { floorOutOfDate, upToDateOf } from "../studio/perfKnown";
 import type { PerfAnswer } from "../studio/perf";
@@ -136,7 +144,7 @@ import { leaveReleases } from "../studio/buildingLayers";
 import { REQUEST_ON } from "../studio/requests";
 import { useAutoFit, useCanvasNav } from "./useCanvasNav";
 import { fitBoxOf } from "./fit";
-import { FOOT_PX } from "./canvasHost";
+import { FOOT_PX, canvasHost } from "./canvasHost";
 import { START_OVER_ASK } from "../studio/startOver";
 import "../styles/canvas3.css";
 
@@ -1445,6 +1453,138 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ws.selection, pickerOn]);
 
+  // ── what the studio agent sets up on the screen (the desk verb `ui`; studio/uiCommands.ts) ─────────────────────────
+  // What the page shows now, sent with every message (`context.ui`): the agent reads it before it sets the screen up.
+  const measureNames: Readonly<Record<string, string>> = { ...MAIN_NAMES, ...QUALITY_NAMES };
+  const screenNow = (): Screen => {
+    const host = shownView === "plan" ? canvasHost() : null;
+    const measures = screenMeasures(perfAnswer?.rows ?? null, measureNames, QUALITY_MEASURES);
+    const ol = overlayLineNow();
+    return {
+      view: shownView,
+      floor: pickerOn ? (fv.pick === "all" ? "all" : fv.pick + 1) : null,
+      floors: nFloors,
+      zoom: host ? (LEVEL_NAME[detailOf(cellPx(b.transform.metresAcross, host.w), null, settings.zoom)] as Screen["zoom"]) : null,
+      panels: { brief: panels.brief, options: panels.options, performance: panels.performance, chat: talkOpen },
+      options: optDensity === "rows" ? "tiles" : "table",
+      measure: ol.pinned,
+      range: ol.pinned && ol.range?.line === ol.pinned ? sentRange(ol.range.value, measures.find((m) => m.id === ol.pinned)) : null,
+      measures,
+    };
+  };
+  // One function per command, each calling what the page's own control calls; made again at every render, so a command
+  // sees the page as the command before it left it. A command that cannot run now says why (its line: "not done").
+  const perfAnswerRef = useRef(perfAnswer);
+  perfAnswerRef.current = perfAnswer;
+  const uiActions: UiActions = {
+    view: (c) => {
+      if (c.to === "variants" && !tr.tree?.nodes.length) return notDone("there are no variants to show yet");
+      onView(c.to);
+      return DONE;
+    },
+    floor: (c) => {
+      if (!pickerOn) return notDone(shownView !== "plan" ? "a floor is picked in the plan, and the plan is not shown" : nFloors > 1 ? "the plan shows no floor picker now" : "the building has one floor");
+      if (c.to !== "all" && c.to > nFloors) return notDone(`the building has ${nFloors} floors`);
+      fv.setPick(c.to === "all" ? "all" : c.to - 1);
+      return DONE;
+    },
+    zoom: (c) => {
+      if (shownView !== "plan" || treeOpen) return notDone("the zoom levels belong to the plan, and the plan is not shown");
+      if (c.to === "fit") {
+        b.fitView();
+        return DONE;
+      }
+      const host = canvasHost();
+      if (!host) return notDone("the plan has no size yet");
+      const f = levelFactor(c.to, pxPerM(b.transform, host.w), levelPxPerM(settings.zoom));
+      if (f !== 1) {
+        b.touch();
+        b.setTransform(zoomAt(b.transform, host, { x: host.w / 2, y: host.h / 2 }, f));
+      }
+      return DONE;
+    },
+    select: (c) => {
+      if ("none" in c) {
+        dispatch({ type: "select", selection: [] });
+        return DONE;
+      }
+      const ids = "apartments" in c ? c.apartments : [c.apartment];
+      const gone = ids.filter((a) => !aptIds.includes(a));
+      if (gone.length) return notDone(`${gone.join(", ")} ${gone.length > 1 ? "are" : "is"} not in the floor plan shown`);
+      const items = "apartments" in c ? c.apartments.map((apartment) => ({ apartment, room: null, design: null })) : [{ apartment: c.apartment, room: c.room, design: c.design }];
+      dispatch({ type: "select", selection: items });
+      requestReveal(items);
+      return DONE;
+    },
+    panel: (c) => {
+      if (c.panel === "chat") setTalkOpen(c.open);
+      else if (c.panel === "brief") {
+        setBriefOpen(c.open);
+        if (c.open && c.section) setBriefTab(briefSectionOf(c.section));
+      } else {
+        const which = c.panel;
+        setPanels((x) => panelsAfter(x, which, c.open));
+      }
+      return DONE;
+    },
+    performance: async (c) => {
+      if (!c.on || !c.measure) {
+        closeOverlay();
+        return DONE;
+      }
+      const id = c.measure;
+      const name = c.name ?? measureNames[id] ?? id;
+      if (!perfSub) return notDone("there is no floor plan in use, so nothing to measure");
+      // the measure is kept in the Performance panel, as a click on it there: the panel opens, and its answer is awaited
+      setPanels((x) => panelsAfter(x, "performance", true));
+      const rowNow = () => {
+        const a = perfAnswerRef.current;
+        return a && !a.stale ? a.rows.find((r) => r.id === id) ?? null : null;
+      };
+      for (let i = 0; i < 40 && !rowNow(); i++) await new Promise((r) => setTimeout(r, 250));
+      const row = rowNow();
+      if (!row) return notDone(perfAnswerRef.current ? `the Performance panel has no measure ${name} for what is shown` : "the Performance panel gave no answer in time");
+      if (structureNow().util || structureNow().material) setStructure({ util: false, range: null, material: false });
+      if (overlayLineNow().pinned !== id) pickMeasure(id);
+      if (!c.range) {
+        if (overlayLineNow().range) clearBrush();
+        return DONE;
+      }
+      const u = row.units;
+      if (!u || !u.values.length) return notDone(`${name} has no values to pick a range from yet`);
+      const keys = keysIn(u, c.range);
+      if (!keys.length) {
+        clearBrush();
+        return notDone(`${name} is shown, but nothing lies in that range`);
+      }
+      brushRange(id, c.range, keys, litUnitsOf(indicesOf(u, keys).map((i) => u.values[i])));
+      return DONE;
+    },
+    options: (c) => {
+      setOptDensity(c.show === "tiles" ? "rows" : "table");
+      return optOff ? notDone(`the look is set, but ${optOff.charAt(0).toLowerCase()}${optOff.slice(1)}`) : DONE;
+    },
+  };
+  const uiRef = useRef<{ folder: string | null; actions: UiActions }>({ folder, actions: uiActions });
+  uiRef.current = { folder, actions: uiActions };
+  useEffect(
+    () =>
+      // the chat's poll hands each new card over once (studio/uiCommands.ts `takeNew`); the cards run one after the other
+      onUiCards((of, cards) => {
+        void (async () => {
+          for (const card of cards) {
+            const results = await runCommands(
+              card.commands,
+              () => (uiRef.current.folder === of ? uiRef.current.actions : null),
+              () => new Promise((r) => setTimeout(r, 400)),   // the page draws (a floor rolls in, a fit) before the next one
+            );
+            keepResults(of, card.id, results);
+          }
+        })();
+      }),
+    [],
+  );
+
   // D3 round 3 (board Canvas): a toast stands just above the chat bar and the foot's legend, centred on the plan
   const toastAt = ((): CSSProperties | undefined => {
     const m = opened && shownView === "plan" ? midRef.current : null;
@@ -1632,7 +1772,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
                 }}
                 onOpenSheet={(id) => openSheet(ws.sheet === id ? null : id)}
                 status={status}
-                buildContext={() => buildContext(ws.current, talkChips, excluded)}
+                buildContext={() => ({ ...buildContext(ws.current, talkChips, excluded), ui: screenNow() })}
                 escFirst={() => {
                   if (!optPick) return false;
                   letGoOption();

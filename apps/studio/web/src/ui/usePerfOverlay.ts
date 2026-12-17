@@ -31,6 +31,9 @@
 // D3 round 2 (the architect's go 2026-12-13, board "Right panel: Performance"): measures select with the rail. Pointing at a
 // measure previews it on the plan (`pointMeasure`, the faint clay rail in the panel) in place of the one kept; leaving it
 // brings the kept one back. A click keeps it (`pickMeasure`, the full rail), a second click clears it.
+// The range set on a measure's ramp (ui's range bar; the Performance panel, 2026-12-15) is kept here beside the brush it
+// makes (`brushRange`), no longer in the panel: the chat's view commands set it too (studio/uiCommands.ts), and the
+// panel's handles show it. It goes with its brush (let go, or another measure shown).
 // A plain module store (no React context), so the canvas, the panel and the node tests share it.
 import { useSyncExternalStore } from "react";
 import type { Paint } from "../studio/perfBrush";
@@ -66,11 +69,13 @@ export type OverlayLine = {
   /** the units brushed on a strip: its line, their keys (studio/perfBrush.ts `unitKey`) and the units lit */
   brush: { line: string; keys: string[] } | null;
   brushUnits: LitUnit[] | null;
+  /** the range on a measure's ramp that made the brush (low to high, Infinity at the ramp's end); null without one */
+  range: { line: string; value: [number, number] } | null;
   /** what the plan colours: every unit of the measure shown along its strip's gradient (set by the panel) */
   paint: Paint | null;
 };
 
-const EMPTY: OverlayLine = { expanded: null, pinned: null, also: null, pointed: null, scope: null, hovered: null, held: null, lit: null, heldUnits: null, preview: null, brush: null, brushUnits: null, paint: null };
+const EMPTY: OverlayLine = { expanded: null, pinned: null, also: null, pointed: null, scope: null, hovered: null, held: null, lit: null, heldUnits: null, preview: null, brush: null, brushUnits: null, range: null, paint: null };
 let state: OverlayLine = EMPTY;
 const listeners = new Set<() => void>();
 const emit = () => {
@@ -78,10 +83,12 @@ const emit = () => {
 };
 const sameBar = (a: BarKey | null, b: BarKey | null) => (a === null || b === null ? a === b : a.line === b.line && a.bar === b.bar);
 /** A brush stays only while its line is one of the measures shown (the first or the second). */
-const keepBrush = (next: OverlayLine): OverlayLine => {
+const keepBrush = (given: OverlayLine): OverlayLine => {
+  // a range lives only with the brush it made
+  const next = given.range && (!given.brush || given.brush.line !== given.range.line) ? { ...given, range: null } : given;
   const b = next.brush;
   if (!b || b.line === next.pinned || b.line === next.also || b.line === next.expanded) return next;
-  return { ...next, brush: null, brushUnits: null };
+  return { ...next, brush: null, brushUnits: null, range: null };
 };
 const put = (given: OverlayLine) => {
   const next = keepBrush(given);
@@ -98,12 +105,17 @@ const put = (given: OverlayLine) => {
     JSON.stringify(next.preview) === JSON.stringify(state.preview) &&
     JSON.stringify(next.brush) === JSON.stringify(state.brush) &&
     JSON.stringify(next.brushUnits) === JSON.stringify(state.brushUnits) &&
+    sameRange(next.range, state.range) &&
     JSON.stringify(next.paint) === JSON.stringify(state.paint)
   )
     return;
   state = next;
   emit();
 };
+
+/** Two ranges are the same (JSON has no Infinity, so the ends are compared as numbers). */
+const sameRange = (a: OverlayLine["range"], b: OverlayLine["range"]): boolean =>
+  a === null || b === null ? a === b : a.line === b.line && a.value[0] === b.value[0] && a.value[1] === b.value[1];
 
 /** Two scopes are the same request (the same apartments in the same order, the same floor, the building). */
 export function sameScope(a: OverlayScope | null, b: OverlayScope | null): boolean {
@@ -196,7 +208,7 @@ export function refreshHeld(units: readonly LitUnit[] | null): void {
 /** The legend chip's cross on the canvas: the overlay closes (the expanded row's and the pinned one) and a held bar is
  *  let go. */
 export function closeOverlay(): void {
-  put({ ...state, expanded: null, pinned: null, also: null, pointed: null, held: null, heldUnits: null, lit: state.hovered ? state.lit : null, preview: null, brush: null, brushUnits: null });
+  put({ ...state, expanded: null, pinned: null, also: null, pointed: null, held: null, heldUnits: null, lit: state.hovered ? state.lit : null, preview: null, brush: null, brushUnits: null, range: null });
 }
 
 /** The pointer over a strip: the units it previews on the plan, or null when it leaves (IN95). */
@@ -209,13 +221,22 @@ export function previewUnits(units: readonly LitUnit[] | null): void {
 export function setBrush(line: string, keys: readonly string[], units: readonly LitUnit[]): void {
   const shown = state.pinned === line || state.also === line || state.expanded === line;
   const base = shown ? state : { ...state, pinned: line, also: null };
-  if (!keys.length) return put({ ...base, brush: null, brushUnits: null });
-  put({ ...base, brush: { line, keys: [...keys] }, brushUnits: [...units] });
+  if (!keys.length) return put({ ...base, brush: null, brushUnits: null, range: null });
+  put({ ...base, brush: { line, keys: [...keys] }, brushUnits: [...units], range: null });
+}
+
+/** A range on a measure's ramp and the brush it makes (the units whose value lies in it): the panel's range bar, and
+ *  the chat's view command. The line becomes the measure shown as with `setBrush`; an empty pick lets both go. */
+export function brushRange(line: string, value: readonly [number, number], keys: readonly string[], units: readonly LitUnit[]): void {
+  const shown = state.pinned === line || state.also === line || state.expanded === line;
+  const base = shown ? state : { ...state, pinned: line, also: null };
+  if (!keys.length) return put({ ...base, brush: null, brushUnits: null, range: null });
+  put({ ...base, brush: { line, keys: [...keys] }, brushUnits: [...units], range: { line, value: [value[0], value[1]] } });
 }
 
 /** The brush let go (Esc, a click on the empty strip). */
 export function clearBrush(): void {
-  put({ ...state, brush: null, brushUnits: null, preview: null });
+  put({ ...state, brush: null, brushUnits: null, range: null, preview: null });
 }
 
 /** The brushed units again, from the answer read again (a unit gone is left out; none left: the brush goes). */
@@ -260,10 +281,11 @@ export function usePerfOverlay(): OverlayLine & {
   refreshHeld: typeof refreshHeld;
   previewUnits: typeof previewUnits;
   setBrush: typeof setBrush;
+  brushRange: typeof brushRange;
   clearBrush: typeof clearBrush;
   refreshBrush: typeof refreshBrush;
   setPaint: typeof setPaint;
 } {
   const s = useSyncExternalStore(subscribeOverlayLine, overlayLineNow, overlayLineNow);
-  return { ...s, line: shownLine(s), second: secondLine(s), pickMeasure, pointMeasure, setLine, pinLine, togglePin, setScope, close: closeOverlay, hoverBar, holdBar, releaseBar, refreshHeld, previewUnits, setBrush, clearBrush, refreshBrush, setPaint };
+  return { ...s, line: shownLine(s), second: secondLine(s), pickMeasure, pointMeasure, setLine, pinLine, togglePin, setScope, close: closeOverlay, hoverBar, holdBar, releaseBar, refreshHeld, previewUnits, setBrush, brushRange, clearBrush, refreshBrush, setPaint };
 }

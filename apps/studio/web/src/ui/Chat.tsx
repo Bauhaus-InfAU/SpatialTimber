@@ -53,6 +53,7 @@ import { ToolCardView, useToolCards } from "./ToolCard";
 import "../styles/context.css";
 import { useSettings } from "./useSettings";
 import { SettingsLine } from "./SettingsLine";
+import { UiLines } from "./UiLines";
 import "../styles/talkbar.css";
 
 function Clip() {
@@ -315,6 +316,9 @@ function TurnView({
           {(t.settings ?? []).map((c) => (
             <SettingsLine key={c.id} c={c} onUndo={props.onUndoSettings} />
           ))}
+          {(t.ui ?? []).map((c) => (
+            <UiLines key={`ui${c.id}`} card={c} folder={folder} />
+          ))}
           {tj.map((job) => (
             <JobCard
               key={job.id}
@@ -380,7 +384,7 @@ function TurnView({
               Undone: {(t.restored ?? []).map((r) => r.path).join(", ")}
             </p>
           )}
-          <span className="bc-foot">
+          <span className="bc-foot" title={t.cost_total_usd != null ? `This answer's own cost; the conversation so far: ${fmtCost(t.cost_total_usd)}` : undefined}>
             {t.duration_s != null && `${Math.round(t.duration_s)} s`}
             {t.cost_usd != null && ` · ${fmtCost(t.cost_usd)}`}
           </span>
