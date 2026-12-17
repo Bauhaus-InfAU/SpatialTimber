@@ -60,6 +60,10 @@ python -m pytest                                               # everything, wit
 
 The tests never touch a real studio: `tests/conftest.py` gives every run its own temporary studio home and projects folder. Tests that need a real project or the GPU skip themselves when it is not there.
 
+## Filling the archive
+
+`python -m stc_studio archive-fill` designs interiors for the apartments the Apartment Archive cannot serve, or changes interiors that no longer comply after the criteria changed, with design agents and within a cost and a time ceiling. It works on a throwaway copy of the archive; the real archive is written only with the project lead's explicit decision. `docs/ARCHIVE_FILL.md` has the commands, what a run costs and how results are judged.
+
 ## The code
 
 ```
@@ -77,6 +81,7 @@ server/src/stc_studio/
   chat.py, prompts/, job_agents.json, orchestrator_agents.json, orchestrator_rules.md, job_protocol.md
                         the studio's chat and the agents it can start (their instructions are plain text here)
   site.py, ground.py    the site: the city model and the map under the plan
+  archive_fill.py       filling and adapting the Apartment Archive with design agents, as a run (docs/ARCHIVE_FILL.md)
 web/src/
   ui/                   the page's frame: header, step bar, panels, canvas
   studio/               the page's logic: pipeline, steps, measures, layers (no React)

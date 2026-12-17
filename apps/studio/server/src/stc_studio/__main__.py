@@ -2,6 +2,7 @@
 
     python -m stc_studio serve [--port 8765] [--home PATH] [--quiet]
     python -m stc_studio build [--install]
+    python -m stc_studio archive-fill fill|adapt|copy|report|stop ...   (archive_fill.py, docs/ARCHIVE_FILL.md)
 """
 from __future__ import annotations
 
@@ -19,11 +20,14 @@ def main(argv=None) -> int:
     bp = sub.add_parser("build", help="build the page into apps/studio/web/dist (served at /)")
     from .cli import configure
     configure("build", bp)
+    fp = sub.add_parser("archive-fill", help="fill or adapt the Apartment Archive with design agents (a throwaway copy of the archive)")
+    from . import archive_fill
+    archive_fill.add_arguments(fp)
     a = ap.parse_args(argv)
     if a.cmd == "serve":
         from . import app
         return app.run(port=a.port, home_option=a.home, quiet=a.quiet)
-    if a.cmd == "build":
+    if a.cmd in ("build", "archive-fill"):
         return a.func(a)
     ap.print_help()
     return 2

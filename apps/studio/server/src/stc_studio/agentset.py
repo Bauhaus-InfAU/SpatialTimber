@@ -11,6 +11,9 @@ page writes it. A missing or unreadable file, an unknown key or a value of the w
     adapt.repair_rounds   1      repair rounds when the measured plan is not valid and time is left (0 to 3)
     adapt.max_checks      9      different drawings the fast adapt task may check
     design.parallel       2      fast designers side by side for one apartment of a new design (1 to 4)
+    design.first_min      4      the time limit of a fast designer's first attempt, in minutes (1 to 60)
+    design.retry_min      15     the time limit of the fast designer's retry, in minutes (1 to 120)
+    design.retries        1      retries of a fast design after a first attempt below TARGET (0 or 1)
     chat.warm             true   the chat agent's first turn is prepared when a project is opened (`chatwarm`)
     chat.view_skip        true   the chat's view is not made again when nothing it is made from changed (`view.stamp`)
     bash.policy           true   the agents' Bash calls are decided by the command policy (`bashpolicy`), not by prefixes
@@ -39,6 +42,9 @@ SPEC = {
     "adapt.repair_rounds": (1, int, 0, 3),
     "adapt.max_checks": (9, int, 3, 24),
     "design.parallel": (2, int, 1, 4),
+    "design.first_min": (4.0, float, 1.0, 60.0),
+    "design.retry_min": (15.0, float, 1.0, 120.0),
+    "design.retries": (1, int, 0, 1),
     "chat.view_skip": (True, bool, None, None),
     "chat.warm": (True, bool, None, None),
     "bash.policy": (True, bool, None, None),

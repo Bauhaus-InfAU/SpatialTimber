@@ -15,7 +15,8 @@ its record at confirm; its runner then calls `run` in place of the one studio ag
   TARGET, the tools fill the design report, the folder's own permissions `tools/claude-settings.json`, no `similar` or
   `reuse`, no session), run as its own process in `fast/<apt>/<n>/` of the job folder;
 - the first attempt has a soft limit of `SOFT_MIN` minutes (the batch's 90th percentile of a staged run is 3.43 min);
-  one without a plan that reaches TARGET is tried once more at medium (`RETRY_MIN`); a usage stop is not retried, and a
+  one without a plan that reaches TARGET is tried once more at medium (`RETRY_MIN`; both limits and whether there is a
+  retry are settings, `agentset`: `design.first_min`, `design.retry_min`, `design.retries`); a usage stop is not retried, and a
   plan it handed in is kept and measured like any other (never thrown away); an attempt that ends at its limit without
   a plan gives its best checked drawing (`best_checked`) instead of nothing;
 - an apartment with stored interiors the offer showed (`differ_from`, `design_offer`) is an alternative run that must
@@ -42,8 +43,8 @@ from pathlib import Path
 from . import effort as EF
 from . import queue as Q
 
-SOFT_MIN = 4.0          # the first attempt's limit (DESIGNER_SETUP section 7 point 7)
-RETRY_MIN = 15.0        # the retry at medium (a medium run takes a median of 6 min)
+SOFT_MIN = 4.0          # the first attempt's limit (DESIGNER_SETUP section 7 point 7); the setting `design.first_min`
+RETRY_MIN = 15.0        # the retry at medium (a medium run takes a median of 6 min); the setting `design.retry_min`
 MAX_CHECKS = 5
 TOOL_S = 90
 POLL_S = 0.5
@@ -56,7 +57,8 @@ def settings_of(at_once: int) -> dict:
     from . import agentset as AGS
     return {"at_once": max(1, int(at_once or 1)), "parallel": max(1, int(AGS.get("design.parallel") or 1)),
             "model": EF.design_model(), "effort": EF.level("design") or EF.DESIGN_EFFORT,
-            "retry_effort": EF.level("design", retry=True) or EF.RETRY_EFFORT, "soft_min": SOFT_MIN, "retry_min": RETRY_MIN, "prompt": "fast"}
+            "retry_effort": EF.level("design", retry=True) or EF.RETRY_EFFORT, "soft_min": float(AGS.get("design.first_min")),
+            "retry_min": float(AGS.get("design.retry_min")), "retries": int(AGS.get("design.retries")), "prompt": "fast"}
 
 
 def side_by_side(job: dict) -> int:
@@ -278,7 +280,9 @@ def apartment(d: Path, job: dict, apt: str, procs: dict) -> dict:
     t0 = time.time()
     k = side_by_side(job)
     tries = first_round(d, job, apt, k, existing, procs)
-    if not any(staged(t) for t in tries) and not any(t.get("stop") or t.get("stopped") for t in tries) and not _stop_requested(d):
+    retries = fast.get("retries")           # a record of before the setting has none: one retry, as then
+    if (retries is None or int(retries) > 0) and not any(staged(t) for t in tries) \
+            and not any(t.get("stop") or t.get("stopped") for t in tries) and not _stop_requested(d):
         tries.append(attempt(d, job, apt, k + 1, fast.get("retry_effort") or EF.RETRY_EFFORT, float(fast.get("retry_min") or RETRY_MIN),
                              existing, procs))
     with_plan = [t for t in tries if t.get("plan")]
