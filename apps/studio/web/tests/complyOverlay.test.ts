@@ -195,6 +195,9 @@ test("the words: a tag's number and limit as the table has them, the apartment's
   assert.equal(reasonWords({ ...base, room: "a", name: "Bedroom", measured: 7.8, limit: 8, unit: "m²", words: null }), "Bedroom 7.8 m², at least 8");
   assert.equal(shortWords({ ...base, room: "a", name: "Bedroom", measured: 7.8, limit: 8, unit: "m²", words: null }), "bedroom too small");
   assert.equal(shortWords({ ...base, room: "a", name: "Hall", measured: 1.1, limit: 1.25, unit: "m", words: null }), "hall too narrow");
+  // the hall's floor per door: the tag names what the area is of
+  const perDoor = { ...base, room: "a", name: "Hall", measured: 2.58, limit: 2, unit: "m²", words: "has 2.58 m² of floor per door" };
+  assert.deepEqual([reasonWords(perDoor), shortWords(perDoor)], ["Hall 2.58 m² per door, at most 2", "hall too large for its doors"]);
   assert.equal(shortWords({ ...base, room: "a", name: "Living room", measured: 9, limit: 8, unit: "corners", words: null }), "living room: too many corners");
   assert.equal(reasonWords({ ...base, room: "a", name: "Kitchen", measured: null, limit: null, unit: null, words: "No window" }), "Kitchen: no window");
   assert.equal(reasonWords({ ...base, room: "a", name: "Kitchen", measured: null, limit: null, unit: null, words: "the kitchen has no wall on the facade and no window of its own" }), "Kitchen");
@@ -281,6 +284,9 @@ test("the layer: registered beside the Performance overlay, drawn per level, not
   const [s0, h0] = html(0);
   assert.equal((s0.match(/class="cy-apt"/g) ?? []).length, 3);
   assert.match(s0, /<g class="cy-marks l0"/);
+  // with the canvas's analysis hatch under the outline (a tint alone reads as one more type colour)
+  assert.match(s0, /<pattern id="cy-hatch"[^>]*><line[^>]*class="pf-area-line"/);
+  assert.equal((s0.match(/class="cy-apt-hatch" fill="url\(#cy-hatch\)"/g) ?? []).length, 3);
   assert.doesNotMatch(s0, /cy-room/);
   assert.match(s0, /d="M0 0L10 0L10 8L0 8Z"/);
   assert.match(s0, /d="M0 20L10 20L10 28L0 28Z"/);
@@ -291,14 +297,15 @@ test("the layer: registered beside the Performance overlay, drawn per level, not
   for (const d of [1, 2] as const) {
     const [s, h] = html(d);
     assert.match(s, /<g class="cy-marks"/);
+    assert.doesNotMatch(s, /cy-hatch/);
     assert.equal((s.match(/<g class="cy-room">/g) ?? []).length, 3);
     assert.equal((s.match(/class="st-roommark" data-look="bad"/g) ?? []).length, 3);
     assert.match(s, /class="cy-room-line"/);
     assert.match(h, /data-apartment="F1-01" data-room="a"[^>]*>Hall 12\.5 m², at most 11<\/button>/);
     assert.match(h, /data-apartment="F1-02"[^>]*>F1-02 · 96\.25 points, at least 97<\/button>/);
   }
-  // the tag of the room stands under the room's name (17 px below its label point)
-  assert.match(html(1)[1], /style="left:115px;top:87px"[^>]*data-apartment="F1-01" data-room="a"/);
+  // the tag of the room stands under the room's name and area (29 px below its label point)
+  assert.match(html(1)[1], /style="left:115px;top:99px"[^>]*data-apartment="F1-01" data-room="a"/);
   // a row of the card pointed at: the apartment's shapes and tags are lit
   const [s1, h1] = html(1, { apartment: "F1-01", room: null });
   assert.equal((s1.match(/class="cy-room lit"/g) ?? []).length, 2);

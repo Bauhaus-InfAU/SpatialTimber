@@ -24,6 +24,8 @@ import type { ComplyState } from "./useComplyOverlay";
 
 const ringsD = (rings: readonly XY[][]): string => rings.map((r) => `M${r.map((q) => `${+q[0].toFixed(4)} ${+q[1].toFixed(4)}`).join("L")}Z`).join("");
 const TAG_H = 18;
+/** A room's tag stands under the room's name and area (two lines at its label point), in screen px. */
+const ROOM_TAG_DY = 29;
 
 /** A tag over the canvas (screen pixels): what it says, where its shape's own point lies, what a click selects. */
 export type ComplyTag = { key: string; apartment: string; room: { key: string; name: string } | null; design: string | null; words: string; kind: "fail" | "unchecked"; at: XY; dy: number };
@@ -32,8 +34,8 @@ export type ComplyTag = { key: string; apartment: string; room: { key: string; n
  *  checked"; from the rooms' level on one a failing room, and one an apartment for the reasons no room carries. */
 export function complyTags(m: ComplyMarks, detail: number): ComplyTag[] {
   const out: ComplyTag[] = [];
-  const apt = (a: AptMark, words: string, k = ""): ComplyTag => ({ key: `a:${a.key}${k}`, apartment: a.apartment, room: null, design: null, words, kind: a.state, at: detail === 0 ? a.at : a.state === "fail" ? a.top : a.at, dy: detail === 0 ? 34 : a.state === "fail" ? 16 : 0 });
-  if (detail >= 1) for (const r of m.rooms) out.push({ key: `r:${r.key}`, apartment: r.apartment, room: { key: r.room, name: r.name }, design: r.design, words: r.words, kind: "fail", at: r.at, dy: 17 });
+  const apt = (a: AptMark, words: string, k = ""): ComplyTag => ({ key: `a:${a.key}${k}`, apartment: a.apartment, room: null, design: null, words, kind: a.state, at: detail === 0 ? a.at : a.state === "fail" ? a.top : a.at, dy: detail === 0 ? 34 : a.state === "fail" ? 16 : 30 });
+  if (detail >= 1) for (const r of m.rooms) out.push({ key: `r:${r.key}`, apartment: r.apartment, room: { key: r.room, name: r.name }, design: r.design, words: r.words, kind: "fail", at: r.at, dy: ROOM_TAG_DY });
   for (const a of m.apartments) {
     if (a.state === "unchecked") out.push(apt(a, a.words));
     else if (detail === 0) out.push(apt(a, a.words));
@@ -49,10 +51,22 @@ function Shapes({ m, view, hover }: { m: ComplyMarks; view: LayerView; hover: Co
   const zoomedOut = (view.detail ?? 0) === 0;
   return (
     <g className={`cy-marks${zoomedOut ? " l0" : ""}`} pointerEvents="none">
+      {/* zoomed out a failing apartment carries the canvas's analysis hatch (the Performance overlay's, in its one ink)
+          under the warning outline: a tint alone would read as one more type colour */}
+      {zoomedOut && (
+        <defs>
+          <pattern id="cy-hatch" patternUnits="userSpaceOnUse" width={u(7)} height={u(7)} patternTransform="rotate(45)">
+            <line x1={0} y1={0} x2={0} y2={u(7)} className="pf-area-line" strokeWidth={u(1.4)} />
+          </pattern>
+        </defs>
+      )}
       {m.apartments
         .filter((a) => a.state === "fail")
         .map((a) => (
-          <path key={a.key} d={ringsD(a.rings)} fillRule="evenodd" className={`cy-apt${lit(hover, a.apartment, null) ? " lit" : ""}`} strokeWidth={u(zoomedOut ? 2.2 : 1.6)} />
+          <g key={a.key} className={`cy-apt-g${lit(hover, a.apartment, null) ? " lit" : ""}`}>
+            {zoomedOut && <path d={ringsD(a.rings)} fillRule="evenodd" className="cy-apt-hatch" fill="url(#cy-hatch)" />}
+            <path d={ringsD(a.rings)} fillRule="evenodd" className={`cy-apt${lit(hover, a.apartment, null) ? " lit" : ""}`} strokeWidth={u(zoomedOut ? 2.6 : 1.6)} />
+          </g>
         ))}
       {!zoomedOut &&
         m.rooms.map((r: RoomMark) => (

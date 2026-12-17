@@ -59,7 +59,9 @@ export function reasonWords(f: FailingRoom, max = 46): string {
   const name = f.name ?? (f.room === null ? "" : "Room");
   if (f.measured !== null && f.limit !== null) {
     const side = f.measured > f.limit ? "at most" : "at least";
-    return `${name ? `${name} ` : ""}${numberWords(f.measured, f.unit)}, ${side} ${numberWords(f.limit, null)}`;
+    // the hall's floor per door is an area for each door, and its tag says so
+    const unit = f.unit === "m²" && /per door/.test(f.words ?? "") ? "m² per door" : f.unit;
+    return `${name ? `${name} ` : ""}${numberWords(f.measured, unit)}, ${side} ${numberWords(f.limit, null)}`;
   }
   const words = (f.words ?? "").replace(/\s+/g, " ").trim();
   const cut = words.length > max ? `${words.slice(0, max - 1).trimEnd()}…` : words;
@@ -72,6 +74,7 @@ export function shortWords(f: FailingRoom): string {
   const name = lower(f.name ?? (f.room === null ? "apartment" : "room"));
   if (f.measured === null || f.limit === null) return f.room === null ? "fails" : name;
   const over = f.measured > f.limit;
+  if (f.unit === "m²" && /per door/.test(f.words ?? "")) return `${name} too large for its doors`;
   if (f.unit === "m²") return `${name} too ${over ? "large" : "small"}`;
   if (f.unit === "m") return `${name} too ${over ? "wide" : "narrow"}`;
   if (f.unit === "times") return `${name} too long`;
