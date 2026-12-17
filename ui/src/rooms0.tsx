@@ -25,10 +25,12 @@ const same = (a: Pt, b: Pt) => Math.abs(a[0] - b[0]) < EPS && Math.abs(a[1] - b[
 /** The line weights of level 0: rooms in screen px, from the px a grid cell (0.625 m) is drawn at: about 7 px on a card,
  *  25 px on a big canvas. Option B, "Three weights, one ink": between rooms a 1 px hairline at 45 %,
  *  the walls between rooms (`gap`) solid, 2 px (cards, below 12 px a cell) or 3 px; the apartment's own contour dashed,
- *  1 px dash 3 2.5 or 1.5 px dash 6 4 (`outerDash`); the facade 6 or 9 px. */
+ *  1 px dash 3 2.5 or 1.5 px dash 6 4 (`outerDash`); the facade 6 or 9 px. Below about 2.7 px a cell (a table row's
+ *  38 px lead; the studio, 2026-12-17) the facade steps down with the cell, 2.2 cells wide in half px, never under 3 px,
+ *  so the outline does not swamp the plan. */
 export function roomsWeights(cellPx: number): { gap: number; outer: number; outerDash: string; facade: number; window: number; entrance: number } {
   const small = cellPx < 12;
-  return { gap: small ? 2 : 3, outer: small ? 1 : 1.5, outerDash: small ? "3 2.5" : "6 4", facade: small ? 6 : 9, window: 0, entrance: Math.max(9, 1.1 * cellPx) };
+  return { gap: small ? 2 : 3, outer: small ? 1 : 1.5, outerDash: small ? "3 2.5" : "6 4", facade: small ? Math.max(3, Math.min(6, Math.round(4.4 * cellPx) / 2)) : 9, window: 0, entrance: Math.max(9, 1.1 * cellPx) };
 }
 
 /** A polygon without repeated points and without points in the middle of a straight run, counter-clockwise in a y-down
