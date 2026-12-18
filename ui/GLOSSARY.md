@@ -11,7 +11,7 @@ How German is written:
 - No em dashes.
 - The tools' public names stay English in German: Design Studio, Apartment Archive, Apartment Mix, Layout Generator, Furnisher, Structure Check. So does SpatialTimber.
 
-The project lead's decisions (2026-12-17): English is the default on a first visit, German once picked; the apartment types read "1 Zi." to "5 Zi."; the glossary is reviewed by the orchestrator (version 2, 2026-12-17; version 3 adds the tools' terms of the same day, version 4 stc's terms, version 5 the studio server's sentences of 2026-12-18, version 6 its merge 3 of the same day).
+The project lead's decisions (2026-12-17): English is the default on a first visit, German once picked; the apartment types read "1 Zi." to "5 Zi."; the glossary is reviewed by the orchestrator (version 2, 2026-12-17; version 3 adds the tools' terms of the same day, version 4 stc's terms, version 5 the studio server's sentences of 2026-12-18, version 6 its merge 3 of the same day, version 7 the header's labels after the project lead's review of the German pages, reviewed by the orchestrator).
 
 ## Apartments and rooms
 
@@ -111,10 +111,10 @@ The project lead's decisions (2026-12-17): English is the default on a first vis
 | input | Eingabe | |
 | Generate | Generieren | the run button's default; "erzeugen" stays right in prose |
 | Run, Check | Berechnen, Prüfen | |
-| Start over | Neu beginnen | |
-| How it works | Funktionsweise | |
+| Start over | Zurücksetzen | the question "Zurücksetzen?", the note after it "Zurückgesetzt" (version 7) |
+| How it works | So funktioniert es | the button and the panel's title; the section inside the panel "Das Verfahren" (version 7) |
 | About | Über das Projekt | never a bare "Über" |
-| Home | Startseite as a title, Start on a small button | |
+| Home | Startseite | on the small button too (version 7) |
 | Learned model | Trainiertes Modell | "gelernt" is not said of a model |
 | Rule engine | Regelbasiertes Verfahren where set against the trained model; Regelwerk for the set of rules itself | |
 | Procedure | Verfahren | |

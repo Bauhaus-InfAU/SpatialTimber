@@ -317,6 +317,12 @@ QR codes are made in `src/qr.ts` (byte mode, level M, versions 1 to 10, up to 21
 - `onOpen()` from the closed lock, `onSubmit(pin)` at the fourth digit, `onCancel()` on Esc, `onLock()` from the open lock. The app sets the next state.
 - `LockButton` alone takes the same props. Texts in English and German. The gallery's "Chat lock" plays the server (demo PIN 2027).
 
+## The header gives way, it never scrolls (2026-12-18)
+
+`AppHeader` measures itself after every render and whenever it or a part of it changes size, and gives way step by step (APP_RULES 8, `HEADER_FIT_STEPS`): first Home, How it works and About show icons only, all three together; then Start over; then the engine's dot; then the lockup's subline; then the tool's own actions. The funder's logos, the wordmark and the tool's name never give way. The tool's own actions (`children`, `headerRight`) now sit in their own group (`.st-topline-own`) before the shared buttons, no longer inside `nav.st-topline-right`.
+The check: `checkHeader(el)` measures one header (exported); a page opened with `?st-check=header` writes its result into the page; `node ui/tools/header-check.mjs http://127.0.0.1:<port>/` reads it in English and German at 1280, 1366, 1440, 1536, 1600 and 1920 px with a headless Chrome or Edge, exit code 1 on a failure. `--gallery` runs the gallery's matrix of every header state (also the section "Header fit" in the gallery, button "Run the check").
+A room's name wider than its room wraps onto two lines and then shrinks: give `PlanLabel` the room's outline as `room` (`fitRoomName` is exported for a drawing of its own).
+
 ## Storeys in 3D (`@spatialtimber/ui/storeys3d`)
 
 `Storeys3D` draws a building's storeys with their loads beside the 2D plans, from the same data as `PlanLoad` (`LoadStorey[]`, level 0 up; storey k's walls stand on slab k and reach slab k + 1), so 2D and 3D read alike: the load ramp, the over-capacity hatch, walls without a value as a white model.
