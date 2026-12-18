@@ -28,6 +28,9 @@ export const STEPS: readonly { id: Step; n: number; name: string; verb: string |
 export const stepN = (s: Step): number => STEPS.findIndex((x) => x.id === s);
 export const stepAt = (n: number): Step => STEPS[Math.max(0, Math.min(STEPS.length - 1, n))].id;
 export const stepName = (s: Step): string => STEPS[stepN(s)].name;
+/** A step's name as the server knows it (Building, Floor, Apartments, Walls), whatever language is shown: the `step` of
+ *  the chat's context, which the server checks against these four; the chip words it in the language shown. */
+export const stepNameEn = (s: Step): string => (s === "building" ? textsIn(T, "en").building : textsIn(FRAME, "en").stepName(s === "apartments" ? "floor" : s === "interiors" ? "apartments" : "walls"));
 export const verbOf = (s: Step): string | null => STEPS[stepN(s)].verb;
 /** The last step. */
 export const LAST_STEP: Step = STEPS[STEPS.length - 1].id;

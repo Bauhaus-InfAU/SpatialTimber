@@ -64,7 +64,7 @@ import { PAGE_PARTS } from "../parts/index";
 import { DocSheetContext, ResearchSheet } from "./ResearchSheet";
 import type { DocOpen } from "../studio/documents";
 // the four steps (T022, IN78, IN79, H288; studio/steps.ts)
-import { endedWords, fillRunning, madeUpTo, runHeadline, sceneHidden, stepN, stepName, structureNumbers, structureRunning } from "../studio/steps";
+import { endedWords, fillRunning, madeUpTo, runHeadline, sceneHidden, stepN, stepName, stepNameEn, structureNumbers, structureRunning } from "../studio/steps";
 import { skipsOf } from "../building/outlineCheck";
 import { precheck } from "../site/precheck";
 import type { Step, StepFacts, View } from "../studio/steps";
@@ -644,7 +644,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const chipList = useMemo(
     () =>
       makeChips(
-        { selection: ws.selection, sheet: ws.sheet, comments: comments.all, excluded, attached, parts: partChips(PAGE_PARTS, { subdivision: ws.current, selection: ws.selection }, excluded), step: opened ? stepName(step) : null, subdivision: ws.current },
+        { selection: ws.selection, sheet: ws.sheet, comments: comments.all, excluded, attached, parts: partChips(PAGE_PARTS, { subdivision: ws.current, selection: ws.selection }, excluded), step: opened ? stepNameEn(step) : null, subdivision: ws.current },
         settings.names,
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
