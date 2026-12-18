@@ -151,7 +151,7 @@ import { fitBoxOf } from "./fit";
 import { FOOT_PX, canvasHost } from "./canvasHost";
 import { askStorey, storeyShown, storeysTaken } from "../site/storeyAsk";
 import { startOverAsk } from "../studio/startOver";
-import { useTexts } from "@spatialtimber/ui";
+import { textsIn, useTexts } from "@spatialtimber/ui";
 import { FRAME } from "../texts/frame";
 import { CHAT } from "../texts/chat";
 import "../styles/canvas3.css";
@@ -292,7 +292,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       void comments.reload();
       void p.refresh();
       const done = ended.filter((j) => j.state === "done").map((j) => j.id);
-      if (done.length) p.say(`${done.join(", ")} done: open the ${settingsNow().names.sheet} from its message to see the result`);
+      if (done.length) p.say(textsIn(CHAT).jobsDone(done, settingsNow().names.sheet));
       void chat.reload();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -769,7 +769,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const notNowWalls = async (job: string) => {
     if (!(await walls.dismiss(job))) return;
     if (wv?.job === job) await closeWalls();
-    p.say(`${job}'s walls are set aside: nothing changed`);
+    p.say(tChat.wallsSetAside(job));
     void chat.reload();
   };
   const renderWallsCard = (c: WallsCardModel) => (

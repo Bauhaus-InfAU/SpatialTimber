@@ -517,6 +517,11 @@ export const CHAT = texts({
     (now: string, id: string) => `${now} (${id}) ist der verwendete Geschossgrundriss. Wohnungen und Wände sind leer, bis sie dafür berechnet werden.`,
   ],
   /** the message line after a walls proposal was accepted, and after an earlier floor plan was taken into use again */
+  jobsDone: [
+    (ids: readonly string[], sheet: string) => `${ids.join(", ")} done: open the ${sheet} from its message to see the result`,
+    (ids: readonly string[], _sheet: string) => `${ids.join(", ")} abgeschlossen: Das Auftragsblatt aus der Nachricht öffnen, um das Ergebnis zu sehen`,
+  ],
+  wallsSetAside: [(job: string) => `${job}'s walls are set aside: nothing changed`, (job: string) => `Die Wände von ${job} sind zurückgestellt: nichts geändert`],
   acceptedOption: [(option: string, job: string) => `Accepted option ${option} of ${job}`, (option: string, job: string) => `Variante ${option} von ${job} übernommen`],
   inUseAgainSteps: [(id: string) => `${id} is in use again: the steps after it show what belongs to it`, (id: string) => `${id} wird wieder verwendet: Die Schritte danach zeigen, was dazu gehört`],
   inUseAgainMade: [(id: string) => `${id} is in use again, with what was made for it`, (id: string) => `${id} wird wieder verwendet, mit allem, was dafür erstellt wurde`],
