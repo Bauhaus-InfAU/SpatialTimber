@@ -105,7 +105,7 @@ export const FRAME = texts({
     (ready: boolean, missing: string[], count: number, changed: { version: string; from: string } | null) =>
       `${ready ? "The brief is ready: every Building section is set and the programme is valid." : `The brief is not ready: ${list(missing, "en")} ${count === 1 ? "is" : "are"} missing.`}${changed ? ` Building ${changed.version} is changed from ${changed.from}; the design does not use it until Floor runs again.` : ""} Click: open the brief on its Building tab.`,
     (ready: boolean, missing: string[], count: number, changed: { version: string; from: string } | null) =>
-      `${ready ? "Die Vorgaben sind vollständig: Alle Abschnitte des Gebäudes sind festgelegt und das Programm ist gültig." : `Die Vorgaben sind unvollständig: Es ${count === 1 ? "fehlt" : "fehlen"} ${list(missing, "de")}.`}${changed ? ` Gebäude ${changed.version} wurde gegenüber ${changed.from} geändert; der Entwurf verwendet es erst, wenn Geschoss erneut berechnet wird.` : ""} Klick: Vorgaben im Reiter Gebäude öffnen.`,
+      `${ready ? "Die Vorgaben sind vollständig: Alle Abschnitte des Gebäudes sind festgelegt und das Programm ist gültig." : `Die Vorgaben sind unvollständig: Es ${count === 1 ? "fehlt" : "fehlen"} ${list(missing, "de")}.`}${changed ? ` Gebäude ${changed.version} wurde gegenüber ${changed.from} geändert; der Entwurf verwendet es erst, wenn Geschoss erneut berechnet wird.` : ""} Klick: Vorgaben im Abschnitt Gebäude öffnen.`,
   ],
   /** a section that is missing, as the Brief button's title lists it */
   sectionMissing: [(id: SectionId) => THE_EN[id], (id: SectionId) => NOM_DE[id]],

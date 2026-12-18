@@ -327,7 +327,7 @@ test("the logic's words follow the language shown at the moment they are read", 
     assert.deepEqual([PIPE_NAME.floor, VIEWS[2].name, SOURCE_WORDS.archive.name, timeOf(["walls"])], ["Geschoss", "Variantenbaum", "Archiv wie gezeichnet", "etwa 2 bis 7 s"]);
     assert.equal(needsTitle(needsOf(state)!), "braucht den Umriss, die Kerne und die Auflager: Vorgaben, Gebäude");
     assert.equal(briefWords(state, null).line, "3 fehlen");
-    assert.equal(briefWords(state, { version: "B2", from: "B1" }).title, "Die Vorgaben sind unvollständig: Es fehlen der Umriss, die Kerne und die Auflager. Gebäude B2 wurde gegenüber B1 geändert; der Entwurf verwendet es erst, wenn Geschoss erneut berechnet wird. Klick: Vorgaben im Reiter Gebäude öffnen.");
+    assert.equal(briefWords(state, { version: "B2", from: "B1" }).title, "Die Vorgaben sind unvollständig: Es fehlen der Umriss, die Kerne und die Auflager. Gebäude B2 wurde gegenüber B1 geändert; der Entwurf verwendet es erst, wenn Geschoss erneut berechnet wird. Klick: Vorgaben im Abschnitt Gebäude öffnen.");
     assert.equal(startOverAsk().startsWith("Dieses Projekt wird geschlossen"), true);
     const points = new Map([["S5", { total: 80, parts: { furnishable: 50 } }], ["S6", { total: 75, parts: { furnishable: 45.4 } }]]) as never;
     assert.match(decidedBy(points, ["S5", "S6"])!.words, /^entschieden durch .+ \(\+4,6 Punkte vor S6\)$/);
