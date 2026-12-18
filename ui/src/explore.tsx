@@ -50,6 +50,15 @@ const TOP = 62, BOT = 30, PADX = 64;
  *  handles show the values), drag a handle to move one end, click a rail to clear it, click a block to toggle a
  *  category; click a line to pick it: the picked row is drawn bright with a value pill on every axis. The width follows
  *  the container unless `width` is given (boards, static renders). Text in true pixels (classes st-pcp-*). */
+/** An axis title's size so it fits `room` px: its own size, smaller down to `min`, and below that pressed to the room
+ *  (a title never runs into its neighbour's, 2026-12-18). */
+function fitAxisText(s: string, size: number, min: number, room: number): { style?: { fontSize: number }; textLength?: number; lengthAdjust?: "spacingAndGlyphs" } {
+  const w = (f: number) => s.length * 0.58 * f;
+  if (!(room < Infinity) || w(size) <= room) return {};
+  const f = Math.max(min, room / (s.length * 0.58));
+  return w(f) <= room ? { style: { fontSize: f } } : { style: { fontSize: min }, textLength: Math.max(10, room), lengthAdjust: "spacingAndGlyphs" };
+}
+
 export function ParallelPlot<R>({ rows, axes, value, ranges, onRanges, colour, picked, onPick, height = 300, width, smooth = true, label, accent, bins = 24, spare, onAxes, active }: {
   rows: R[]; axes: PlotAxis[]; value: PlotValue<R>; ranges: PlotRanges; onRanges?: (r: PlotRanges) => void; colour?: (row: R) => number | null;
   picked?: R | null; onPick?: (row: R) => void; height?: number; width?: number; smooth?: boolean; label?: string; accent?: string; bins?: number;
@@ -228,6 +237,7 @@ export function ParallelPlot<R>({ rows, axes, value, ranges, onRanges, colour, p
         {paths.plain ? <path className="st-pcp-line st-pcp-line--plain" d={paths.plain} /> : null}
         {paths.by.map((d, i) => (d ? <path key={i} className="st-pcp-line" d={d} stroke={rampColour((i + 0.5) / paths.by.length)} /> : null))}
         {axes.map((a, i) => {
+          const room = (xs.length > 1 ? Math.abs(xs[1] - xs[0]) : Infinity) - 10; // an axis's title keeps clear of its neighbours'
           const x = xs[i], c = hist[i], mx = Math.max(...c, 1), g = ranges[a.id];
           const near = (y: number) => !a.categories && !!g && (Math.abs(y - ypos(a, (g as [number, number])[0])) < 12 || Math.abs(y - ypos(a, (g as [number, number])[1])) < 12); // a tick under a range value is left out
           return (
@@ -237,8 +247,8 @@ export function ParallelPlot<R>({ rows, axes, value, ranges, onRanges, colour, p
                 {[0, 1, 2].map((q) => [0, 1].map((p) => <circle key={`${q}${p}`} className="st-pcp-grip" cx={x - 46 + p * 4} cy={18 + q * 4} r={1.2} />))}
                 <g className="st-pcp-x" role="button" aria-label={t.remove(a.label)}><circle cx={x + 47} cy={9} r={8} /><path d={`M${x + 44} 6L${x + 50} 12M${x + 50} 6L${x + 44} 12`} /></g>
               </g> : null}
-              <text x={x} y={22} textAnchor="middle" className="st-pcp-name">{a.label}</text>
-              {a.unit ? <text x={x} y={39} textAnchor="middle" className="st-pcp-unit">{a.unit}</text> : null}
+              <text x={x} y={22} textAnchor="middle" className="st-pcp-name" {...fitAxisText(a.label, 14, 10, room)}>{a.label}</text>
+              {a.unit ? <text x={x} y={39} textAnchor="middle" className="st-pcp-unit" {...fitAxisText(a.unit, 11, 9, room)}>{a.unit}</text> : null}
               {a.categories ? a.categories.map((cat, k) => {
                 const yy = y0 + (k / a.categories!.length) * (y1 - y0), hh = (y1 - y0) / a.categories!.length - 4, on = !(g as string[] | undefined)?.length || (g as string[]).includes(cat.id);
                 return (

@@ -162,7 +162,7 @@ test("the walls a job proposes", () => {
     assert.deepEqual(cardActions(card).accept.map((a) => [a.label, a.title]), [["A übernehmen", "Erstellt aus S2 eine neue Aufteilung mit diesen Wänden und übernimmt den 1 Entwurf von A"], ["B übernehmen", "Übernimmt die 2 Entwürfe von B"]]);
     assert.equal(cardActions({ ...(card as object), choice: { state: "accepted", option: "A", subdivision: "S3" } } as never).status, "A übernommen: S3 (aus S2)");
     assert.deepEqual(switchItems(card).map((s) => s.label), ["A", "B", "Heute"]);
-    assert.equal(viewTitle(card, "B"), "J9 · neue Wände · Variante B von 2 (heutige Wände)");
+    assert.equal(viewTitle(card, "B"), "J9 · neue Wände · Variante B von 2 (aktuelle Wände)");
     assert.equal(designWords({ proposal: "J9/F2-03/B", check: "valid, target met", furniture_score: 93.2, net_area_m2: null }), "gültig, Ziel erreicht · Möblierbarkeit 93");
   });
   assert.equal(checkWords([]), "no designs");

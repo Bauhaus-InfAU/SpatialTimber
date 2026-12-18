@@ -20,7 +20,8 @@ import { ROOM_NAME_DE, aptType, roomName } from "./plan";
 /** A slot's value as a server sends it: a string, a number, a list of strings (for `:list`), or a whole sentence. */
 export type CodeParam = string | number | string[] | ServerText;
 /** A server's sentence: its English as ever, and beside it its code and the code's values. */
-export type ServerText = { text: string; code?: string; params?: Record<string, CodeParam> };
+/** `code` and `params` may come as null from a server (stc sends `code: null` for a sentence without one). */
+export type ServerText = { text: string; code?: string | null; params?: Record<string, CodeParam> | null };
 /** One language's sentences by code: templates in the syntax above. */
 export type CodeTable = Record<string, string>;
 /** Names by id for a slot of that kind (`{c:criterion}`): `{ criterion: { daylight: "Belichtung" } }`, in the language shown. */
@@ -63,7 +64,7 @@ export function fillTemplate(tpl: string, params: Record<string, CodeParam> = {}
     if (v === undefined) return all;
     if (isSentence(v)) {
       const t = v.code ? table?.[v.code] : undefined;
-      return t === undefined ? v.text : fillTemplate(t, v.params, l, names, table);
+      return t === undefined ? v.text : fillTemplate(t, v.params ?? {}, l, names, table);
     }
     if (one !== undefined) return asNumber(v) === 1 ? one : other ?? "";
     const d = digitsOf(dg, asNumber(v));
@@ -93,7 +94,7 @@ export function serverText(m: ServerText | string, de: CodeTable | undefined, l:
   const msg = typeof m === "string" ? { text: m } : m;
   if (l === "en") return msg.text;
   const tpl = msg.code ? de?.[msg.code] : undefined;
-  return tpl === undefined ? (missing(msg.code ?? msg.text, msg.text) as string) : fillTemplate(tpl, msg.params, l, names, de);
+  return tpl === undefined ? (missing(msg.code ?? msg.text, msg.text) as string) : fillTemplate(tpl, msg.params ?? {}, l, names, de);
 }
 
 /** The codes of `en` without a German in `de`, for a test over a server's tables. */

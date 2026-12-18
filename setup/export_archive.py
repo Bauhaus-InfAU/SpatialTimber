@@ -11,8 +11,8 @@ What it does:
 2. Replaces each path into a Windows or macOS user folder (a drive or `/`, then `Users`, then a name, in any of the
    separator forms a file holds: `/`, `\\`, or the same escaped once or twice) by a placeholder, up to and including the
    first folder whose name starts with `SpatialTimber`: `<workspace>` when that folder is exactly `SpatialTimber`,
-   `<documents>` for any other such folder, which keeps only the path's last name (with a 6-hex hash of the dropped
-   folders where two different paths end in the same name); a user path without such a folder becomes `<home>`. Everything else in
+   `<documents>` for any other such folder, which keeps only the path's last name (with a numbered folder `dir1`,
+   `dir2`, ... in front where two different paths end in the same name); a user path without such a folder becomes `<home>`. Everything else in
    every file stays byte for byte as it is, so a file without such a path is unchanged.
 3. Blobs are content-addressed (`archive/blobs/<sha256>` with `<sha256>.meta.json`), rule set files are named by id but
    referenced by the sha256 of their bytes. A blob whose bytes changed gets its new sha256 as its name; every other file that names the old sha256 of a blob or rule set file names the new one, and this repeats until
@@ -20,7 +20,8 @@ What it does:
    In the same pass, from files kept under `local/` so this script names nobody: `--rename` literal OLD=NEW names,
    `--words` OLD=NEW whole words (capitalised at a sentence start), `--fields` `drop a.b` / `set a.b=value` on the JSON
    documents that have the path (only where the file's own format is reproduced), and `--hash-key k`, whose string
-   values become the first 12 hex of their sha256 everywhere. A canonical JSON file that changed is written canonical
+   values become a keyed hash everywhere (HMAC-SHA256 under a key made for the run and kept nowhere; 64 hex for a
+   64-hex value, else 12). A canonical JSON file that changed is written canonical
    again (a renamed key may sort elsewhere).
 4. Adds a README draft and `.gitattributes` (`* -text`) and makes sure `.gitignore` ignores `*.pkl`.
 5. The gate, over every written file: no user folder path left, no folder kept after `<documents>`, no mail address, no word of the `--deny` file
@@ -37,6 +38,8 @@ git command that writes: no init, no commit, no push. Exit code 0 when the gate 
 from __future__ import annotations
 
 import argparse
+import hmac
+import secrets
 import datetime as dt
 import hashlib
 import json
@@ -90,13 +93,13 @@ Interiors added later from the project's Design Studio carry `inputs.studio` in 
 
 This is a cleaned copy of the project's working archive, made by `export_archive.py`:
 
-- Local folder paths in the run records were replaced by `<workspace>` (the rest of the path kept), `<documents>` (only the last name kept, with a short hash of the dropped folders where two names would clash) or `<home>`.
+- Local folder paths in the run records were replaced by `<workspace>` (the rest of the path kept), `<documents>` (only the last name kept, with a numbered folder `dir1`, `dir2`, ... in front where two such names would otherwise be the same) or `<home>`.
 {renamed_note}- `.gitattributes` keeps git from converting line endings: the blob names are the sha256 of the exact bytes.
 - {readdressed} blobs and rule set files changed by that cleaning and carry new sha256 names or hashes; every reference to them was rewritten. Drawings and measures are unchanged, so drawing hashes (the interior ids) are the same as in the working archive. Shapes changed only outside their geometry, so their ids (`sh1`, a hash of the geometry) are the same too.
-- Run session ids were replaced by the first 12 hex of their sha256 (equal ids stay equal). People are named by role only.
+- Run session ids and `project.path_sha256` (a hash of a project folder's path, which groups the occurrences of one project) were replaced by a keyed hash (HMAC-SHA256) whose key was made for this copy and not kept: equal values stay equal, the original values cannot be recomputed. Session ids keep 12 hex, path hashes 64. People are named by role only.
 - A blob's meta may name, in `source_files`, the file it was imported from in an older archive; that name is kept as it was, also where the blob itself was re-addressed.
 - `occ_id` was hashed from the original record when the occurrence was written. It is kept as an identifier and cannot be recomputed from this copy.
-- `project.path_sha256` is kept: it is a hash of a project folder's path, used to group the occurrences of one project.
+{renamed_field_note}- `who.model` names the model as the record or its brief gave it. Where an occurrence's `quality` marks `who.model` as `reconstructed` ({reconstructed} occurrences) it was not read from the run itself; in one experiment (E12c) the brief told the design agents which model name to write in their outputs ("proxy name"), and that is the name recorded for their interiors.
 - The derived stores (`index.sqlite`, `facts.sqlite`, caches) are not included; the project's `stc` library rebuilds them.
 
 ## Reading it
@@ -158,20 +161,23 @@ def doc_parts(tail: str) -> tuple[str, str, str]:
     return sep, "/".join(segs[:-1]), (segs[-1] if segs else "")
 
 
-def doc_names(texts) -> set[str]:
-    """The last names that end documents paths with different dropped folders (they get a short hash)."""
+def doc_names(texts) -> dict[tuple[str, str], str]:
+    """For the last names that end documents paths with different dropped folders: (last name, dropped folders) and the
+    numbered stand-in `dir1`, `dir2`, ... of those folders (one number per folder string, in sorted order; a counter,
+    so nothing of the folders can be guessed back)."""
     seen: dict[str, set] = {}
     for t in texts:
         for m in ROOTED.finditer(t):
             if m.group("root") != "SpatialTimber":
                 _, dropped, last = doc_parts(m.group("tail"))
                 seen.setdefault(last, set()).add(dropped)
-    return {k for k, v in seen.items() if len(v) > 1}
+    num = {d: f"dir{i + 1}" for i, d in enumerate(sorted({d for v in seen.values() if len(v) > 1 for d in v}))}
+    return {(k, d): num[d] for k, v in seen.items() if len(v) > 1 for d in v}
 
 
-def clean_paths(s: str, clash: set = frozenset()) -> tuple[str, int]:
+def clean_paths(s: str, clash: dict = {}) -> tuple[str, int]:  # noqa: B006 (read only)
     """A user folder path up to its SpatialTimber root becomes <workspace> (the rest kept); a documents path becomes
-    <documents> and its last name only, with a short hash of the dropped folders where two such names clash."""
+    <documents> and its last name only, with a numbered folder in front where two such names clash (`doc_names`)."""
     n = 0
 
     def rooted(m):
@@ -182,8 +188,8 @@ def clean_paths(s: str, clash: set = frozenset()) -> tuple[str, int]:
         sep, dropped, last = doc_parts(m.group("tail"))
         if not last:
             return "<documents>"
-        if last in clash:
-            return f"<documents>{sep}{hashlib.sha256(dropped.encode('utf-8')).hexdigest()[:6]}{sep}{last}"
+        if (last, dropped) in clash:
+            return f"<documents>{sep}{clash[(last, dropped)]}{sep}{last}"
         return f"<documents>{sep}{last}"
 
     def home_only(m):
@@ -194,6 +200,12 @@ def clean_paths(s: str, clash: set = frozenset()) -> tuple[str, int]:
     s = ROOTED.sub(rooted, s)
     s = HOME_ONLY.sub(home_only, s)
     return s, n
+
+
+def keyed(key: bytes, v: str) -> str:
+    """`v` by HMAC-SHA256 under `key`: 64 hex for a 64-hex value (a hash keeps its form), else the first 12."""
+    h = hmac.new(key, v.encode("utf-8"), hashlib.sha256).hexdigest()
+    return h if HEX64.fullmatch(v) else h[:12]
 
 
 def is_blob(rel: str) -> bool:
@@ -339,19 +351,20 @@ def is_ruleset(rel: str) -> bool:
 
 
 def export(home: Path, out: Path, deny: list[str], rename: list[tuple[str, str]] = (), words: list[tuple[str, str]] = (),
-           fields: list = (), hash_keys: list[str] = ()) -> dict:
+           fields: list = (), hash_keys: list[str] = (), hash_secret: bytes | None = None) -> dict:
     src = {rel: (home / rel).read_bytes() for rel in tracked(home)}
     texts = {rel: as_text(b) for rel, b in src.items()}
     # 1. the paths, the literal names, the words, the hashed values, the fields
     cleaned, replaced, renamed, worded, field_log = {}, {}, {}, {}, []
     clash = doc_names(t for t in texts.values() if t is not None)
     hashed = {}
+    key_bytes = hash_secret if hash_secret is not None else secrets.token_bytes(32)   # this copy's key, kept nowhere
     for key in hash_keys:
         kre = re.compile(rf'"{re.escape(key)}"\s*:\s*"([^"\\]+)"')
         for t in texts.values():
             if t is not None:
                 for v in kre.findall(t):
-                    hashed[v] = sha(v.encode("utf-8"))[:12]
+                    hashed[v] = keyed(key_bytes, v)
     for rel, b in src.items():
         t = texts[rel]
         if t is None:
@@ -435,7 +448,12 @@ def export(home: Path, out: Path, deny: list[str], rename: list[tuple[str, str]]
         tree[".gitattributes"] = b"# the archive's files are stored byte for byte (blob names are sha256 of the bytes): no line-ending conversion\n* -text\n"
     if "README.md" not in tree:
         note = "- Some internal source names were replaced by neutral ones (for example `design_repo`).\n" if renamed else ""
-        tree["README.md"] = README.format(readdressed=len(new_of), renamed_note=note, **counts).encode("utf-8")
+        fnote = ("- A renamed field keeps its old name in the source file a record points at (a verdict's `sources[].field` "
+                 "names the field as that file has it).\n") if any(o.startswith("rejected_by") for o in renamed) else ""
+        rec = sum(1 for rel, b in tree.items() if rel.startswith("archive/tables/occurrences/") for ln in b.splitlines()
+                  if ln.strip() and (json.loads(ln).get("quality") or {}).get("who.model") == "reconstructed")
+        tree["README.md"] = README.format(readdressed=len(new_of), renamed_note=note, renamed_field_note=fnote,
+                                          reconstructed=rec, **counts).encode("utf-8")
     # 5. the gate
     addressed_old = old_names | set(rs_old.values())
     report = gate(src, tree, new_of, addressed_old, deny, rename, words, list(hashed), field_log, fields)
@@ -490,7 +508,7 @@ def gate(src: dict, tree: dict, new_of: dict, old_names: set, deny: list[str], r
             hit("user folder path", rel, t[max(0, m.start() - 20):m.end() + 40])
         for m in DOC_AFTER.finditer(t):
             segs = [x for x in re.split(SEP, m.group("tail")) if x]
-            if len(segs) > 2 or (len(segs) == 2 and not re.fullmatch(r"[0-9a-f]{6}", segs[0])):
+            if len(segs) > 2 or (len(segs) == 2 and not re.fullmatch(r"dir[0-9]+", segs[0])):
                 hit("documents folder kept", rel, m.group(0))
         for m in MAIL.finditer(t):
             hit("mail address", rel, m.group(0))
@@ -573,7 +591,8 @@ def main(argv=None) -> int:
     ap.add_argument("--fields", action="append", default=[], help="a file of `drop a.b` and `set a.b=value` lines for the JSON "
                     "documents that have the path; repeatable")
     ap.add_argument("--hash-key", action="append", default=[], help="a JSON key whose string values are replaced everywhere by the "
-                    "first 12 hex of their sha256 (equal values stay equal); repeatable")
+                    "keyed hash (HMAC-SHA256, a key made for this run and kept nowhere; 64 hex for a 64-hex value, else 12; equal values "
+                    "stay equal); repeatable")
     a = ap.parse_args(argv)
     home = Path(a.home or os.environ.get("STC_HOME") or HUB / "archive").resolve()
     if not (home / "archive").is_dir():
