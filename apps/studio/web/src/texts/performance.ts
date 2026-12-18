@@ -285,7 +285,7 @@ export const PERF = texts({
   allN: [(n: number) => `all ${n}`, (n: number) => `alle ${n}`],
   keptTitle: [
     (name: string) => `${name} is shown on the plan. Drag on its ramp for a range; click its name again to let go.`,
-    (name: string) => `${name} wird im Grundriss angezeigt. Auf der Skala ziehen, um einen Bereich zu wählen; erneut auf den Namen klicken, um die Auswahl aufzuheben.`,
+    (name: string) => `${name} wird im Grundriss angezeigt. Auf der Farbskala ziehen, um einen Bereich zu wählen; erneut auf den Namen klicken, um die Auswahl aufzuheben.`,
   ],
   measuresHint: ["Point at a measure to preview it on the plan, click to keep it.", "Auf einen Kennwert zeigen, um ihn im Grundriss einzublenden, klicken, um ihn zu behalten."],
   nothingDesigned: ["Nothing designed yet in the building: Apartments fills the analyses.", "Im Gebäude ist noch nichts entworfen: Der Schritt Wohnungen füllt die Analysen."],
@@ -458,6 +458,6 @@ export const PERF = texts({
   paintLayer: ["Measure colours", "Farben des Kennwerts"],
   paintLayerTitle: [
     "The analysis shown on a neutral plan, each room (or apartment) on the measure ramp: good clay, poor oat",
-    "Die angezeigte Analyse auf einem neutralen Grundriss, jeder Raum (oder jede Wohnung) auf der Skala des Kennwerts: gut Tonrot, schlecht Hell",
+    "Die angezeigte Analyse auf einem neutralen Grundriss, jeder Raum (oder jede Wohnung) auf der Farbskala des Kennwerts: gut Tonrot, schlecht Hell",
   ],
 });

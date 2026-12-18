@@ -20,7 +20,7 @@ type ChangeKind = "run" | "building" | "floor_plan" | "option" | "step_setting" 
 const NAMES_DE: Names = { knowledge: "Entwurfsvorgaben", task: "Auftrag", tasks: "Aufträge", sheet: "Auftragsblatt", performance: "Kennwerte", documents: "Dokumente" };
 
 const MARK_EN: Record<string, string> = { ticked: "ticked", unticked: "unticked", number: "number", text: "reworded", added: "added", removed: "removed" };
-const MARK_DE: Record<string, string> = { ticked: "aktiviert", unticked: "deaktiviert", number: "Zahl", text: "umformuliert", added: "ergänzt", removed: "entfernt" };
+const MARK_DE: Record<string, string> = { ticked: "aktiviert", unticked: "deaktiviert", number: "Zahl", text: "umformuliert", added: "hinzugefügt", removed: "entfernt" };
 
 const KIND_EN: Record<ChangeKind, string> = { run: "Run", building: "Building", floor_plan: "Floor plan", option: "Interior", step_setting: "Step setting", criterion: "Criteria", room_type: "Room types", mix_area: "Apartment mix", lock: "Lock" };
 const KIND_DE: Record<ChangeKind, string> = { run: "Berechnen", building: "Gebäude", floor_plan: "Geschossgrundriss", option: "Grundriss", step_setting: "Einstellung eines Schritts", criterion: "Kriterien", room_type: "Raumtypen", mix_area: "Wohnungsmix", lock: "Sperre" };
@@ -335,7 +335,7 @@ export const CHAT = texts({
   ],
   offNewer: ["A newer check stands below: that one can be shown.", "Weiter unten steht eine neuere Prüfung: Diese kann gezeigt werden."],
   offNone: ["None of the rules was checked, so there is nothing to show.", "Keine der Regeln wurde geprüft, daher gibt es nichts zu zeigen."],
-  tableGone: ["the compliance table is no longer in the chat", "die Tabelle der Regelprüfung ist nicht mehr im Chat"],
+  tableGone: ["the compliance table is no longer in the chat", "die Tabelle der Regelprüfung steht nicht mehr im Chat"],
 
   // ---- the card of a tool an agent proposed ---------------------------------------------------------------------------
   toolFrom: [(id: string, job: string, title: string | null | undefined) => `${id} from ${job}${title ? ` · ${title}` : ""}`, (id: string, job: string, title: string | null | undefined) => `${id} von ${job}${title ? ` · ${title}` : ""}`],
@@ -394,12 +394,12 @@ export const CHAT = texts({
     (id: string, fix: boolean, job: string | null | undefined) => `${id} · ${fix ? `Korrekturen aus ${job ?? "der Archivprüfung"}` : "zum Archiv hinzufügen"}`,
   ],
   archiveAsk: [(fix: boolean) => (fix ? "Apply these fixes to the archive?" : "Add these designs to the archive?"), (fix: boolean) => (fix ? "Diese Korrekturen in das Archiv übernehmen?" : "Diese Entwürfe zum Archiv hinzufügen?")],
-  lookAlikeAlt: ["the look-alike in the archive", "der ähnliche Grundriss im Archiv"],
+  lookAlikeAlt: ["the look-alike in the archive", "der ähnliche Entwurf im Archiv"],
   lookAlike: [
     (model: string | null | undefined, brief: string | null | undefined) => `the look-alike${model ? ` by ${model}` : ""}${brief ? ` for ${brief}` : ""}`,
     (model: string | null | undefined, brief: string | null | undefined) => `der ähnliche Grundriss${model ? ` von ${model}` : ""}${brief ? ` für ${brief}` : ""}`,
   ],
-  addAnyway: ["add anyway, linked as a near duplicate", "trotzdem hinzufügen, als nahezu gleicher Grundriss verknüpft"],
+  addAnyway: ["add anyway, linked as a near duplicate", "trotzdem ergänzen, als nahezu gleicher Entwurf verknüpft"],
   archiveAct: [(fix: boolean) => (fix ? "Apply" : "Add"), (fix: boolean) => (fix ? "Übernehmen" : "Hinzufügen")],
 
   // ---- the frame of the task list -------------------------------------------------------------------------------------
@@ -464,8 +464,8 @@ export const CHAT = texts({
     (ids: readonly string[]) => `${ids.join(", ")} ${ids.length > 1 ? "sind" : "ist"} nicht im gezeigten Geschossgrundriss`,
   ],
   uiNothingToMeasure: ["there is no floor plan in use, so nothing to measure", "es wird kein Geschossgrundriss verwendet, daher gibt es nichts zu messen"],
-  uiNoMeasure: [(name: string) => `the Performance panel has no measure ${name} for what is shown`, (name: string) => `der Bereich Kennwerte hat für das Gezeigte keinen Kennwert ${name}`],
-  uiNoAnswer: ["the Performance panel gave no answer in time", "der Bereich Kennwerte hat nicht rechtzeitig geantwortet"],
+  uiNoMeasure: [(name: string) => `the Performance panel has no measure ${name} for what is shown`, (name: string) => `die Seitenleiste Kennwerte hat für das Gezeigte keinen Kennwert ${name}`],
+  uiNoAnswer: ["the Performance panel gave no answer in time", "die Seitenleiste Kennwerte hat nicht rechtzeitig geantwortet"],
   uiNoValues: [(name: string) => `${name} has no values to pick a range from yet`, (name: string) => `${name} hat noch keine Werte, aus denen ein Bereich gewählt werden kann`],
   uiNothingInRange: [(name: string) => `${name} is shown, but nothing lies in that range`, (name: string) => `${name} wird gezeigt, aber in diesem Bereich liegt nichts`],
   uiLookSetBut: [(why: string) => `the look is set, but ${lowerFirst(why)}`, (why: string) => `die Darstellung ist eingestellt, aber: ${why}`],
@@ -502,11 +502,11 @@ export const CHAT = texts({
   chOptionsOff: [(why: string) => lowerFirst(why), (why: string) => why],
   chNotAmong: [
     (n: number) => `the Options panel lists ${n} generated floor plans now, and this one is not among them`,
-    (n: number) => `der Bereich Varianten führt jetzt ${n} generierte ${plural(n, "Geschossgrundriss", "Geschossgrundrisse")} auf, und dieser ist nicht darunter`,
+    (n: number) => `die Seitenleiste Varianten führt jetzt ${n} generierte ${plural(n, "Geschossgrundriss", "Geschossgrundrisse")} auf, und dieser ist nicht darunter`,
   ],
   chNoGenerated: [
     "the Options panel lists no generated floor plan now: Floor has to run first",
-    "der Bereich Varianten führt jetzt keinen generierten Geschossgrundriss auf: Zuerst muss Geschoss berechnet werden",
+    "die Seitenleiste Varianten führt jetzt keinen generierten Geschossgrundriss auf: Zuerst muss Geschoss berechnet werden",
   ],
   chPlanInUse: [(label: string) => `floor plan ${label} is the one in use`, (label: string) => `Geschossgrundriss ${label} wird bereits verwendet`],
   chNoPlan: [(id: string) => `the project has no floor plan ${id}`, (id: string) => `das Projekt hat keinen Geschossgrundriss ${id}`],

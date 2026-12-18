@@ -3,7 +3,9 @@
 // (the windows' refusals stay the server's very words: tests/windows.test.ts checks them against the golden file).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
 import { SHARED } from "../src/texts/shared";
 import { FRAME } from "../src/texts/frame";
@@ -95,4 +97,44 @@ test("the page's own lines in App: the run's words, what Apply says, the panel's
   assert.equal(oD.appliedDesign("A", "F2-03"), "A wird für F2-03 verwendet: Wände ist veraltet");
   assert.deepEqual([textsIn(PERF, "en").panel, textsIn(PERF, "de").panel], ["Performance", "Kennwerte"]);
   assert.deepEqual([textsIn(FRAME, "en").projectOpened("Haus A"), textsIn(FRAME, "de").projectOpened("Haus A")], ["Opened Haus A", "Haus A geöffnet"]);
+});
+
+test("the glossary review of merges 7 to 9: one word for each thing in every table", async () => {
+  const dir = fileURLToPath(new URL("../src/texts/", import.meta.url));
+  // every German string of the tables; a sentence with a value by the text of its function
+  const german: string[] = [];
+  for (const f of readdirSync(dir).filter((x) => x.endsWith(".ts"))) {
+    const mod = (await import(pathToFileURL(path.join(dir, f)).href)) as Record<string, unknown>;
+    for (const v of Object.values(mod)) {
+      if (!v || typeof v !== "object" || Array.isArray(v)) continue;
+      for (const e of Object.values(v as Record<string, unknown>)) if (Array.isArray(e) && e.length === 2) german.push(f + ": " + String(e[1]));
+    }
+  }
+  assert.ok(german.length > 2000);
+  const gone = [
+    "Mixtreue", "nicht beurteilt", "Kriterienprüfung", "nahezu gleicher Grundriss", "Farbverlauf", "Farbrampe", "Wandkette", "Linienzug", "Wiederherstellen",
+    "Bereich Kennwerte", "Bereich Varianten", "Entwurfsblatt", "Seitlich spiegeln", "Neu begonnen", "ist markiert", "Ctrl+",
+  ];
+  for (const w of gone) assert.deepEqual(german.filter((g) => g.includes(w)).map((g) => g.slice(0, 140)), [], w);
+  const dT = (await import("../src/texts/tree")).TREE, dE = (await import("../src/texts/editor")).EDITOR, dO = (await import("../src/texts/editorOps")).EDITOR_OPS;
+  const dD = (await import("../src/texts/designs")).DESIGNS, dC = (await import("../src/texts/chat")).CHAT, dB = (await import("../src/texts/brief2")).BRIEF2, dY = (await import("../src/texts/comply")).COMPLY;
+  const de = <T extends Parameters<typeof textsIn>[0]>(t: T) => textsIn(t, "de");
+  assert.equal(de(dT).programFit, "Programmerfüllung");
+  assert.equal(de(PERF).fit, "Programmerfüllung");
+  assert.deepEqual([de(dD).notJudged, de(PERF).notJudged, de(dO).notJudged], ["nicht bewertet", "nicht bewertet", "Nicht bewertet"]);
+  assert.deepEqual([de(dY).layer, de(dC).complianceHead("MBO")], ["Regelprüfung", "Regelprüfung · MBO"]);
+  assert.equal(de(dD).addAnyway, "trotzdem ergänzen, als nahezu gleicher Entwurf verknüpft");
+  assert.equal(de(dC).addAnyway, de(dD).addAnyway);
+  assert.equal(de(dT).oneTicked("S3"), "S3 ist ausgewählt: Wählen Sie eine zweite aus, um beide zu vergleichen.");
+  assert.equal(de(dT).untick("S3"), "Auswahl von S3 aufheben");
+  assert.equal(de(dE).hinge("die Tür", "links"), "Bandseite wechseln: die Tür (F; jetzt links)");
+  assert.equal(de(dE).flipPiece, "Horizontal spiegeln (F; Umschalt+F vertikal)");
+  assert.equal(de(dE).programPlaces("Schlafzimmer 2"), "Automatisch möblieren: Schlafzimmer 2");
+  assert.deepEqual([de(dE).undoKey, de(dE).redoKey], ["Rückgängig (Strg+Z)", "Wiederholen (Strg+Umschalt+Z oder Strg+Y)"]);
+  assert.equal(de(dO).chainNot("Türen"), "ein Wandzug zeichnet Wände oder Raumgrenzen, nicht Türen");
+  assert.equal(de(dB).bwStoreys(3, 4), "Geschosse: von 3 auf 4");
+  assert.equal(de(dC).uiNoAnswer, "die Seitenleiste Kennwerte hat nicht rechtzeitig geantwortet");
+  assert.equal(de(PERF).keptTitle("Belichtung"), "Belichtung wird im Grundriss angezeigt. Auf der Farbskala ziehen, um einen Bereich zu wählen; erneut auf den Namen klicken, um die Auswahl aufzuheben.");
+  assert.equal(de(FRAME).startedOver, "Zurückgesetzt");
+  assert.equal(de(dE).stops("zu schmal"), "Halt: zu schmal");      // why a drag ends there, not where it snaps
 });

@@ -23,8 +23,8 @@ test("the table: English as it was written in the files, German whole", () => {
   assert.equal(en.legend("MBO", null, 1, 18), "Compliance: MBO · all rules · 1 of 18 apartments fails");
   assert.equal(en.legend("MBO", null, 1, 1), "Compliance: MBO · all rules · 1 of 1 apartment fails");
   assert.equal(en.legend("MBO", null, 0, 0), "Compliance: MBO · all rules · nothing measured");
-  assert.equal(de.legend("MBO", "3.2", 3, 18), "Kriterienprüfung: MBO · Regel 3.2 · 3 von 18 Wohnungen erfüllen sie nicht");
-  assert.equal(de.legend("MBO", null, 1, 18), "Kriterienprüfung: MBO · alle Regeln · 1 von 18 Wohnungen erfüllt sie nicht");
+  assert.equal(de.legend("MBO", "3.2", 3, 18), "Regelprüfung: MBO · Regel 3.2 · 3 von 18 Wohnungen erfüllen sie nicht");
+  assert.equal(de.legend("MBO", null, 1, 18), "Regelprüfung: MBO · alle Regeln · 1 von 18 Wohnungen erfüllt sie nicht");
   assert.equal(en.nFail("F1-04", 2), "F1-04 · 2 fail");
   assert.equal(en.tagTitle("F1-04", "Hall"), "F1-04 · Hall: click selects the room for the chat, Shift adds");
   assert.equal(en.tagTitle("F1-04", null), "F1-04: click selects the apartment for the chat, Shift adds");
@@ -48,6 +48,6 @@ test("a tag's words follow the language shown when they are read", () => {
     assert.equal(reasonWords(room({})), "Flur 12,5 m², höchstens 11");
     assert.equal(shortWords(room({})), "Flur zu groß");
     assert.equal(shortWords(room({ name: null, room: null, unit: "m²", measured: 30, limit: 35 })), "Wohnung zu klein");
-    assert.equal(complyLayer.label, "Kriterienprüfung");
+    assert.equal(complyLayer.label, "Regelprüfung");
   });
 });

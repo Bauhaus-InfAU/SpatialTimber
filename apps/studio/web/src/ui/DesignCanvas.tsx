@@ -1,4 +1,4 @@
-// Centre of the design stage: Iuliia's canvas (unchanged) drawing the chosen subdivision, and on top what the studio
+// Centre of the design stage: the Apartment Mix's canvas (unchanged) drawing the chosen subdivision, and on top what the studio
 // adds (AP12, AP13; DESIGN.md sections 4 and 6): the accepted designs (faded when they no longer fit), the open
 // sheet's proposals instead (dashed, Accept beside them), a pulsing dot where a job works, a mark where proposals wait,
 // the selection, and the comment pins. With one apartment selected, the list of all its designs (AP20; studio/apartment.ts)

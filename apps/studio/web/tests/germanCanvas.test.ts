@@ -98,7 +98,7 @@ test("the canvas's German says each sentence whole, in the glossary's words", ()
   assert.equal(de.strokes(1), "1 Strich");
   assert.equal(de.acceptOne("B"), "B übernehmen");
   assert.equal(de.designsCount(1, true), "1 Entwurf · Vorschau");
-  assert.equal(de.openSheetAt("design sheet", "J7", "J7-A"), "Entwurfsblatt von J7 bei J7-A öffnen");
+  assert.equal(de.openSheetAt("design sheet", "J7", "J7-A"), "Auftragsblatt von J7 bei J7-A öffnen");
   assert.equal(de.complyingSoFar("F1-02", 1), "F1-02: bisher erfüllt 1 Grundriss die Kriterien");
   assert.equal(de.optionsOf("B2"), "Varianten von Gebäude B2");
   assert.equal(de.optionTag("G1-3", true, 2, 32, false), "G1-3 · Rang 2 von 32");

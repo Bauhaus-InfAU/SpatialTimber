@@ -42,10 +42,10 @@ export const TREE = texts({
 
   // the comparison on the right while the tree is open
   inUseLabel: ["In use:", "Verwendet:"],
-  oneTicked: [(id: string) => `${id} is ticked: tick a second one to compare the two.`, (id: string) => `${id} ist markiert: Markieren Sie eine zweite, um beide zu vergleichen.`],
-  tickTwo: ["Tick two variants to compare them side by side.", "Markieren Sie zwei Varianten, um sie nebeneinander zu vergleichen."],
+  oneTicked: [(id: string) => `${id} is ticked: tick a second one to compare the two.`, (id: string) => `${id} ist ausgewählt: Wählen Sie eine zweite aus, um beide zu vergleichen.`],
+  tickTwo: ["Tick two variants to compare them side by side.", "Wählen Sie zwei Varianten aus, um sie nebeneinander zu vergleichen."],
   comparing: ["Comparing two variants", "Vergleich zweier Varianten"],
-  untick: [(id: string) => `Untick ${id}`, (id: string) => `Markierung von ${id} aufheben`],
+  untick: [(id: string) => `Untick ${id}`, (id: string) => `Auswahl von ${id} aufheben`],
   differs: [
     (n: number, apartments: string[]) => `The design differs in ${n} apartment${n > 1 ? "s" : ""}: ${apartments.join(", ")}.`,
     (n: number, apartments: string[]) => `Der Entwurf unterscheidet sich in ${n} ${plural(n, "Wohnung", "Wohnungen")}: ${apartments.join(", ")}.`,
@@ -101,7 +101,7 @@ export const TREE = texts({
   furnishable: ["Furnishable", "Möblierbarkeit"],
   shape: ["Shape", "Zuschnitt"],
   structureScore: ["Structure score", "Punktzahl Tragwerk"],
-  programFit: ["Program fit", "Mixtreue"],
+  programFit: ["Program fit", "Programmerfüllung"],
   structure99: ["Structure, 99 %", "Tragwerk, 99 %"],
   timber: ["Timber", "Holz"],
   noRun: ["no run of these designs", "kein Tragwerksdurchlauf mit diesen Entwürfen"],

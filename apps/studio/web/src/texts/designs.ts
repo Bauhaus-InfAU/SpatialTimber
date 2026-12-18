@@ -207,7 +207,7 @@ export const DESIGNS = texts({
   lockAll: ["lock all", "alle sperren"],
   takeOut: ["take out", "herausnehmen"],
   takeOutN: [(n: number) => `take out ${n}`, (n: number) => `${n} herausnehmen`],
-  noVariantBefore: ["the variant before it is not known", "die Variante davor ist nicht bekannt"],
+  noVariantBefore: ["the variant before it is not known", "die vorherige Variante ist nicht bekannt"],
   notMadeInUse: [(id: string) => `${id} could not be made the one in use`, (id: string) => `${id} konnte nicht zur verwendeten Variante gemacht werden`],
   nothingToTakeOut: [
     (names: string, n: number) => `${names} ${n === 1 ? "has" : "have"} no interior to take out`,
@@ -266,11 +266,11 @@ export const DESIGNS = texts({
   strategy: ["Strategy", "Strategie"],
   adaptedFrom: ["Adapted from", "Abgeleitet von"],
   whatWorked: ["What worked", "Was funktioniert hat"],
-  whatDidNot: ["What did not work, and why", "Was nicht funktioniert hat, und warum"],
+  whatDidNot: ["What did not work, and why", "Was nicht funktioniert hat und warum"],
   attempts: ["Attempts", "Versuche"],
   reportField: [(key: ReportKey) => REPORT_EN[key], (key: ReportKey) => REPORT_DE[key]],
   checkedByTools: ["Checked by the tools", "Von den Werkzeugen geprüft"],
-  notJudged: ["not judged", "nicht beurteilt"],
+  notJudged: ["not judged", "nicht bewertet"],
   linesToolsDiffer: [
     (n: number) => `${n} line${n > 1 ? "s" : ""} where the designer's report and the tools differ`,
     (n: number) => `${n} ${plural(n, "Zeile", "Zeilen")}, in ${plural(n, "der", "denen")} der Bericht des Entwurfsagenten und die Werkzeuge voneinander abweichen`,
@@ -294,14 +294,14 @@ export const DESIGNS = texts({
   disagreeTitle: ["Designer and reviewer disagree on this line", "Entwurfsagent und Begutachtung stimmen in dieser Zeile nicht überein"],
 
   // ---- the lines and cards of the studio's parts ------------------------------------------------------------------
-  flagsAria: ["What the studio's parts say of this plan", "Was die Teile des Studios zu diesem Grundriss sagen"],
-  fromPart: [(part: string) => `from the studio's part ${part}`, (part: string) => `vom Teil ${part} des Studios`],
+  flagsAria: ["What the studio's parts say of this plan", "Hinweise der Studio-Bausteine zu diesem Grundriss"],
+  fromPart: [(part: string) => `from the studio's part ${part}`, (part: string) => `vom Studio-Baustein ${part}`],
   notNowDot: ["Not now.", "Nicht jetzt."],
   doneDot: ["Done.", "Fertig."],
   actedDone: [(label: string) => `${label}: done.`, (label: string) => `${label}: erledigt.`],
 
   // ---- the section Architectural quality of the Performance panel ---------------------------------------------------
-  howCheck: ["The tools' check of each design against the criteria, in the edit card's words.", "Die Prüfung jedes Entwurfs durch die Werkzeuge anhand der Kriterien, in den Worten der Bearbeitungskarte."],
+  howCheck: ["The tools' check of each design against the criteria, in the edit card's words.", "Die Prüfung jedes Entwurfs gegen die Kriterien durch die Werkzeuge, in den Worten der Bearbeitungskarte."],
   measureTitle: [
     (name: string, why: string) => `${name}: pointing previews it on the plan, a click keeps it and opens its histogram; Shift and click to add it beside the one shown. ${why}`,
     (name: string, why: string) => `${name}: Zeigen gibt eine Vorschau im Grundriss, ein Klick behält den Kennwert und öffnet sein Histogramm; Umschalt und Klick fügt ihn neben dem gezeigten hinzu. ${why}`,
@@ -314,7 +314,7 @@ export const DESIGNS = texts({
   allN: [(n: number) => `all ${n}`, (n: number) => `alle ${n}`],
   keptShown: [
     (name: string) => `${name} is shown on the plan. Drag on its ramp for a range; click its name again to let go.`,
-    (name: string) => `${name} wird im Grundriss gezeigt. Auf der Skala ziehen wählt einen Bereich; ein erneuter Klick auf den Namen hebt die Auswahl auf.`,
+    (name: string) => `${name} wird im Grundriss angezeigt. Auf der Farbskala ziehen, um einen Bereich zu wählen; erneut auf den Namen klicken, um die Auswahl aufzuheben.`,
   ],
   nothingDesigned: ["Nothing designed yet in the building: Apartments fills the analyses.", "Im Gebäude ist noch nichts entworfen: Der Schritt Wohnungen füllt die Analysen."],
   askDesign: ["Ask for design tasks for the building", "Entwurfsaufträge für das Gebäude anfragen"],
@@ -324,6 +324,6 @@ export const DESIGNS = texts({
   goalsAndMeasures: ["Goals and measures", "Ziele und Kennwerte"],
   fromBrief: ["from the brief", "aus den Vorgaben"],
   goals: ["Goals", "Ziele"],
-  goalMeasureTitle: ["The measure this goal aims at", "Der Kennwert, auf den sich dieses Ziel richtet"],
+  goalMeasureTitle: ["The measure this goal aims at", "Der Kennwert, auf den sich dieses Ziel bezieht"],
   measures: ["Measures", "Kennwerte"],
 });

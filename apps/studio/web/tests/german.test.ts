@@ -386,3 +386,4 @@ import "./germanChat.test";
 import "./germanBrief2.test";
 import "./germanHow.test";
 import "./germanShared.test";
+import "./germanRender.test";

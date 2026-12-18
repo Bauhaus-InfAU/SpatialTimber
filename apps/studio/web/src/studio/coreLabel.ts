@@ -1,5 +1,5 @@
 // The labels of the design canvas that a dimension's numbers keep clear of (H143; studio/dims.ts `placeNumbers`), as boxes
-// in world metres: where Iuliia's canvas writes a core's label (apartment-mix-app Canvas.tsx ShapeView: the name over
+// in world metres: where the Apartment Mix's canvas writes a core's label (apartment-mix-app Canvas.tsx ShapeView: the name over
 // the area, in the lobby of a core with a plan, else at its centroid; her sizes in screen pixels: the name 11 px bold
 // with 0.06 em letter spacing 3 px above the anchor, the area 10 px 10 px below it, 13 and 12 px, 8 and 9 px for a core
 // without a plan), an apartment's id tag with its type and area (studio/aptLabel.ts) and a room's name and area

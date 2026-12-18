@@ -60,7 +60,7 @@ export const FRAME = texts({
   openProjectTitle: ["Open a project", "Projekt öffnen"],
   projectFolderOf: ["This project's folder", "Ordner dieses Projekts"],
   selectAndCopy: ["Select and copy", "Markieren und kopieren"],
-  startedOver: ["Started over", "Neu begonnen"],
+  startedOver: ["Started over", "Zurückgesetzt"],
   startOverAsk: [
     "This project closes and stays saved in its folder; the studio goes back to its start and the undo history is cleared.",
     "Dieses Projekt wird geschlossen und bleibt in seinem Ordner gespeichert; das Studio kehrt zum Anfang zurück und der Rückgängig-Verlauf wird geleert.",

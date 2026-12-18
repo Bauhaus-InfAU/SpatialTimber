@@ -66,7 +66,7 @@ export const SITE = texts({
     },
   ],
   north: [(deg: number) => `north ${deg}°`, (deg: number) => `Norden ${deg}°`],
-  nSelected: [(n: number) => `${n} selected`, (n: number) => `${n} ausgewählt`],
+  nSelected: [(n: number) => `${n} selected`, (n: number) => `${n} gewählt`],
   /** what a selection of several holds: "the outline, 2 cores, 5 supports" */
   parts: [(w: Work) => workEn(w).join(", "), (w: Work) => workDe(w).join(", ")],
   farApart: [(n: number) => `${n} over 6.25 m apart`, (n: number) => `${n} mit über 6,25 m Abstand`],
@@ -134,7 +134,7 @@ export const SITE = texts({
   storeyTitle: [(n: number) => `Storey ${n}: in full, the ones above lifted away`, (n: number) => `Geschoss ${n}: vollständig, die Geschosse darüber abgehoben`],
   showsStoreys: [(n: number) => `the 3D view shows ${n} storey${n === 1 ? "" : "s"}`, (n: number) => `die 3D-Ansicht zeigt ${n} ${plural(n, "Geschoss", "Geschosse")}`],
   showsNoStoreys: ["the 3D view shows no storeys now", "die 3D-Ansicht zeigt derzeit keine Geschosse"],
-  selectedAria: ["the building selected", "das ausgewählte Gebäude"],
+  selectedAria: ["the building selected", "das gewählte Gebäude"],
   nBuildings: [(n: number) => `${n} ${n === 1 ? "building" : "buildings"}`, (n: number) => `${n} Gebäude`],
   rowBase: ["base", "Basis"],
   rowOutline: ["outline", "Umriss"],
@@ -197,7 +197,7 @@ export const SITE = texts({
       [
         s.dims ? `${de(s.dims[0], 2)} x ${de(s.dims[1], 2)} m` : "",
         `${de(s.height, 1)} m hoch`,
-        s.inUse ? "das verwendete Gebäude" : s.count > 1 ? `${s.count} Gebäude ausgewählt` : "Umschalt-Klick fügt Dächer hinzu",
+        s.inUse ? "das verwendete Gebäude" : s.count > 1 ? `${s.count} Gebäude gewählt` : "Umschalt-Klick fügt Dächer hinzu",
         s.cadastre ? "hier kein 3D-Modell: die Grundfläche um ihre Geschosse angehoben (Kataster)" : "",
       ].filter(Boolean).join(" · "),
   ],

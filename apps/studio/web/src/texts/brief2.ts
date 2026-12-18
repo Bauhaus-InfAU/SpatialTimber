@@ -115,7 +115,7 @@ export const BRIEF2 = texts({
   bwSupportsPlaced: [(n: number) => `placed ${n} supports`, (n: number) => `${n} Auflager platziert`],
   bwSupportsAdded: [(n: number) => `added ${n === 1 ? "a support" : `${n} supports`}`, (n: number) => `${n === 1 ? "ein Auflager" : `${n} Auflager`} hinzugefügt`],
   bwSupportsMoved: [(n: number) => (n === 1 ? "moved a support" : `moved ${n} supports`), (n: number) => `${n === 1 ? "ein Auflager" : `${n} Auflager`} verschoben`],
-  bwStoreys: [(from: number, to: number) => `storeys ${from} to ${to}`, (from: number, to: number) => `Geschosse ${from} auf ${to}`],
+  bwStoreys: [(from: number, to: number) => `storeys ${from} to ${to}`, (from: number, to: number) => `Geschosse: von ${from} auf ${to}`],
   bwAccess: ["changed the access", "Erschließung geändert"],
   bwMix: ["changed the apartment mix", "Wohnungsmix geändert"],
   bwStoreyHeight: ["changed the storey height", "Geschosshöhe geändert"],

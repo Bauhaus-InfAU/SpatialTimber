@@ -6,7 +6,7 @@
 // The words follow ui's glossary: Variante (option), Aufteilung (subdivision), Grundriss (interior, plan), Entwurf
 // (design), sperren (to lock), herausnehmen (to take out), übernehmen (to accept), Auflager (support). A name the
 // settings give the English page ("design sheet", "task", "Design performance") is not a German word: the German says
-// Entwurfsblatt, Auftrag and Kennwerte. Keys are named as a German keyboard names them (Strg, Umschalt, Entf).
+// Auftragsblatt, Auftrag and Kennwerte. Keys are named as a German keyboard names them (Strg, Umschalt, Entf).
 import { num, plural, texts } from "@spatialtimber/ui/src/lang";
 import { getLang } from "@spatialtimber/ui/src/lang";
 import type { Lang } from "@spatialtimber/ui/src/lang";
@@ -112,7 +112,7 @@ export const CANVAS = texts({
     (next: string | null | undefined) => `Eine Änderung hier beginnt ${next ? `Gebäude ${next}` : "eine neue Version des Gebäudes"}: Geschoss, Wohnungen und Wände werden darauf neu berechnet (der verwendete Entwurf bleibt unter Varianten erhalten).`,
   ],
   handAdjusted: [(n: number) => `${n} adjusted by hand`, (n: number) => `${n} von Hand angepasst`],
-  notPlacedYet: ["not placed yet", "noch nicht gesetzt"],
+  notPlacedYet: ["not placed yet", "noch nicht platziert"],
   outlineValue: [
     (w: string, d: string, offset: number) => `${w} x ${d} m · ${offset === 0 ? "offset to the first grid line" : `offset ${offset} grid ${offset === 1 ? "step" : "steps"} in`}`,
     (w: string, d: string, offset: number) => `${w} x ${d} m · ${offset === 0 ? "Versatz bis zur ersten Rasterlinie" : `Versatz ${offset} ${plural(offset, "Rasterschritt", "Rasterschritte")} nach innen`}`,
@@ -222,8 +222,8 @@ export const CANVAS = texts({
   // ---- the legends ----------------------------------------------------------------------------------------------
   perfOnCanvas: [(name: string) => `${name} on the canvas`, (_name: string) => "Kennwerte auf der Zeichenfläche"],
   closeOverlay: ["Close the overlay", "Überlagerung schließen"],
-  complyOnCanvas: ["Compliance on the canvas", "Kriterienprüfung auf der Zeichenfläche"],
-  closeComply: ["Close the compliance marks", "Markierungen der Kriterienprüfung schließen"],
+  complyOnCanvas: ["Compliance on the canvas", "Regelprüfung auf der Zeichenfläche"],
+  closeComply: ["Close the compliance marks", "Markierungen der Regelprüfung schließen"],
   frameAria: ["The frame", "Der Rahmen"],
   frame: ["frame", "Rahmen"],
   frameUsed: ["support, carries a wall", "Auflager, trägt eine Wand"],
@@ -339,13 +339,13 @@ export const CANVAS = texts({
   closeListTitle: ["Close the list (Esc); the selection stays", "Liste schließen (Esc); die Auswahl bleibt"],
   rowAccepted: [(variant: string) => `${variant} is accepted`, (variant: string) => `${variant} ist übernommen`],
   rowShow: [(variant: string) => `Show ${variant} on the canvas`, (variant: string) => `${variant} auf der Zeichenfläche anzeigen`],
-  rowOpens: [(why: string | null | undefined, sheet: string) => `${why ?? "It has no drawing"}: opens its ${sheet}`, (why: string | null | undefined, _sheet: string) => `${why ?? "Keine Zeichnung vorhanden"}: öffnet das Entwurfsblatt`],
+  rowOpens: [(why: string | null | undefined, sheet: string) => `${why ?? "It has no drawing"}: opens its ${sheet}`, (why: string | null | undefined, _sheet: string) => `${why ?? "Keine Zeichnung vorhanden"}: öffnet das Auftragsblatt`],
   checkedByTools: ["checked by the tools; no review", "von den Werkzeugen geprüft; keine Begutachtung"],
   acceptedBefore: ["accepted before", "früher übernommen"],
   earlier: ["earlier", "früher"],
-  openSheetAt: [(sheet: string, job: string, variant: string) => `Open the ${sheet} of ${job} at ${variant}`, (_sheet: string, job: string, variant: string) => `Entwurfsblatt von ${job} bei ${variant} öffnen`],
-  sheetName: [(sheet: string) => sheet, (_sheet: string) => "Entwurfsblatt"],
-  openSheetOf: [(sheet: string, variant: string, task: string, job: string) => `Open the ${sheet} of ${variant} (${task} ${job})`, (_sheet: string, variant: string, _task: string, job: string) => `Entwurfsblatt von ${variant} öffnen (Auftrag ${job})`],
+  openSheetAt: [(sheet: string, job: string, variant: string) => `Open the ${sheet} of ${job} at ${variant}`, (_sheet: string, job: string, variant: string) => `Auftragsblatt von ${job} bei ${variant} öffnen`],
+  sheetName: [(sheet: string) => sheet, (_sheet: string) => "Auftragsblatt"],
+  openSheetOf: [(sheet: string, variant: string, task: string, job: string) => `Open the ${sheet} of ${variant} (${task} ${job})`, (_sheet: string, variant: string, _task: string, job: string) => `Auftragsblatt von ${variant} öffnen (Auftrag ${job})`],
   oneAccepted: [(id: string) => `${id} accepted`, (id: string) => `${id} übernommen`],
   plansAccepted: [(n: number) => `${n} plans accepted`, (n: number) => `${n} Grundrisse übernommen`],
   allAccepted: [(job: string) => `Every plan of ${job} accepted`, (job: string) => `Alle Grundrisse von ${job} übernommen`],
@@ -368,9 +368,9 @@ export const CANVAS = texts({
   outlinesHead: ["Floor: moving the outlines", "Geschoss: Umrisse verschieben"],
   outlinesAria: ["Moving the outlines", "Umrisse verschieben"],
   outlinesDoneTitle: ["Save the moved walls as a new subdivision and leave (Esc)", "Verschobene Wände als neue Aufteilung speichern und beenden (Esc)"],
-  outlinesNotFloor: ["not in Floor", "nicht in Geschoss"],
+  outlinesNotFloor: ["not in Floor", "nicht im Schritt Geschoss"],
   outlinesChoose: ["Choose an option first: its outlines can be moved once it is the subdivision in use", "Zuerst eine Variante wählen: Ihre Umrisse lassen sich verschieben, sobald sie die verwendete Aufteilung ist"],
-  outlinesRunning: ["Something is running: wait for it or stop it, then move the outlines", "Es läuft noch eine Berechnung: abwarten oder stoppen, dann die Umrisse verschieben"],
+  outlinesRunning: ["Something is running: wait for it or stop it, then move the outlines", "Es läuft eine Berechnung: abwarten oder anhalten, dann die Umrisse verschieben"],
   outlinesLine: [
     (sid: string, other: string | null) =>
       `${other ? `Moving the outlines of ${sid}, the subdivision in use (option ${other} is edited once it is chosen)` : `Moving the outlines of ${sid}`}: drag a wall between two apartments; Ctrl+Z takes a step back; Done or Esc saves them as a new subdivision.`,
