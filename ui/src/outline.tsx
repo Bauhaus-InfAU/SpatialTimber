@@ -161,7 +161,7 @@ export function PlanPlaced({ plan, outline, kinds, k, at = [0, 0], yUp = false, 
       <PlanWalls rooms={g.rooms} kindOf={g.kindOf} />
       {g.windows.map((w, i) => <PlanWindow key={"w" + i} room={w.room} centre={w.centre} width={w.width} band={wallBand(WALL_M.facade, "inner")} />)}
       {g.doors.map((d, i) => <PlanDoor key={"d" + i} room={d.room} at={d.at} band={d.band} into={d.into} entrance={d.entrance} k={k} />)}
-      {labels ? plan.rooms.map((r, i) => { const c = labelPoint(g.rooms[i]); return <PlanLabel key={"t" + r.id} x={c[0]} y={c[1]} name={roomLabel(r.name, r.type)} group={roomGroup(r.type)} area={r.area !== undefined ? num(r.area, 1) : undefined} k={k} />; }) : null}
+      {labels ? plan.rooms.map((r, i) => { const c = labelPoint(g.rooms[i]); return <PlanLabel key={"t" + r.id} x={c[0]} y={c[1]} room={g.rooms[i]} name={roomLabel(r.name, r.type)} group={roomGroup(r.type)} area={r.area !== undefined ? num(r.area, 1) : undefined} k={k} />; }) : null}
     </g>
   );
 }
