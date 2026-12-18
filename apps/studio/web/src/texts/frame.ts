@@ -155,7 +155,7 @@ export const FRAME = texts({
   whyCriteria: ["the criteria changed", "die Kriterien wurden geändert"],
   whyCriteriaCount: [
     (comply: number, total: number) => `the criteria changed (${num(comply, 0, "en")} of ${num(total, 0, "en")} archive interiors comply)`,
-    (comply: number, total: number) => `die Kriterien wurden geändert (${num(comply, 0, "de")} von ${num(total, 0, "de")} Grundrissen des Archivs erfüllen die Kriterien)`,
+    (comply: number, total: number) => `Kriterien geändert (${num(comply, 0, "de")} von ${num(total, 0, "de")} Archivgrundrissen erfüllen sie)`,
   ],
   whyOtherFloorPlan: ["another floor plan", "ein anderer Geschossgrundriss"],
   whyOutlines: ["the outlines moved", "die Umrisse wurden verschoben"],
