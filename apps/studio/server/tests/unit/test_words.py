@@ -27,9 +27,13 @@ PREFIXES = ("refuse.", "job.activity.", "job.error.", "job.title.", "job.asked."
 # codes whose words are put together from two sentences (a refusal around a run's own "still running" words, a summary
 # around the structure's "outline too large"): held by `test_the_busy_refusals...` and the summaries below
 COMPOSED = (".busy.fill", ".busy.structure", "job.summary.fill.first", "job.summary.fill.none.skipped",
-            "job.summary.carried.wall", "job.summary.carried.walls", "job.summary.carried.outline")
+            "job.summary.carried.wall", "job.summary.carried.walls", "job.summary.carried.outline",
+            # an edit's summary: the head's mark and a door's verb are put on in the code (held by
+            # `test_an_edits_summary_is_read_part_by_part` and tests/integration/test_studio_edits.py)
+            "job.summary.edit.one_room.end", "job.summary.edit.door.moved.one", "job.summary.edit.door.added.one",
+            "job.summary.edit.door.removed.one")
 # activity lines the job view writes itself with their code (merge 2): no pattern needed, the source check holds them
-SAMPLE = {"n": 3, "k": 2, "min": 30, "code": 1, "seed": 7, "state": "working"}
+SAMPLE = {"n": 3, "k": 2, "min": 30, "code": 1, "seed": 7, "state": "working", "end": ","}
 
 
 def _codes():
@@ -261,3 +265,84 @@ def test_the_tree_of_variants_names_are_read():
         got = W.variant_name(name)
         assert isinstance(got, TX.Coded) and got.code == code, (name, getattr(got, "code", None))
     assert not isinstance(W.variant_name("F1-02: a brighter living room"), TX.Coded)          # an agent's title stays its words
+
+
+def test_an_edits_summary_is_read_part_by_part():
+    """The summary of an edit by hand (`edits.summary_of`; its sentences are held letter for letter by
+    tests/integration/test_studio_edits.py): every part with its code, the parts joined with a blank the sentence."""
+    de = lambda words: " ".join(TX.say_or(m["text"], m["code"], m["params"], "de") for m in W.codes_of(W.summary(words)))   # noqa: E731
+    cases = [("From J7-A: a door added; 1 step.", ["from", "door.added.one", "steps"], "Ausgehend von J7-A: eine Tür hinzugefügt; 1 Schritt."),
+             ("From J7-A: a door moved; 2 steps.", ["from", "door.moved.one", "steps"], "Ausgehend von J7-A: eine Tür versetzt; 2 Schritte."),
+             ("From J7-A: the entrance moved; 1 step.", ["from", "entrance", "steps"], "Ausgehend von J7-A: Eingang versetzt; 1 Schritt."),
+             ("From J7-A: bedroom smaller, a new kitchen; 1 step.", ["from", "smaller", "new", "steps"],
+              "Ausgehend von J7-A: Schlafzimmer kleiner, Küche neu; 1 Schritt."),
+             ("From one room: bedroom made a children; 1 step.", ["one_room", "type", "steps"],
+              "Ausgehend von einem Raum: Schlafzimmer wird Kinderzimmer; 1 Schritt."),
+             ("From J7-A: nothing changed; 0 steps.", ["from", "nothing", "steps"], "Ausgehend von J7-A: nichts geändert; 0 Schritte."),
+             ("From one room; 3 steps.", ["one_room.end", "steps"], "Ausgehend von einem Raum; 3 Schritte."),
+             ("From J1-A: the swing of a door changed, the swing of the entrance changed; 3 steps.", ["from", "swing.one", "swing.entrance", "steps"],
+              "Ausgehend von J1-A: Aufschlag einer Tür geändert, Aufschlag der Eingangstür geändert; 3 Schritte."),
+             ("From J1-A: bedroom 2 larger, living room taken out, 2 doors removed, the wall between the open kitchen and the living room opened, "
+              "the opening between the corridor and the living room wider, a free-standing wall in the living room, furniture placed in the kitchen, "
+              "the corridor and the bedroom 2, the program's furniture again in the wc; 12 steps.",
+              ["from", "larger", "taken_out", "door.removed", "wall.opened", "opening.wider", "free.new", "furniture.placed", "furniture.back", "steps"],
+              "Ausgehend von J1-A: Schlafzimmer 2 größer, Wohnzimmer entfallen, 2 Türen entfernt, Wand offene Küche/Wohnzimmer geöffnet, "
+              "Öffnung Flur/Wohnzimmer breiter, neue frei stehende Wand (Wohnzimmer), Möbel platziert (Küche, Flur und Schlafzimmer 2), "
+              "Möblierung wieder vom Programm (WC); 12 Schritte.")]
+    for words, codes, german in cases:
+        parts = W.codes_of(W.summary(words))
+        assert [p["code"] for p in parts] == ["job.summary.edit." + c for c in codes], (words, parts)
+        assert " ".join(p["text"] for p in parts) == words
+        assert all(TX.say(p["code"], p["params"], "en") == p["text"] for p in parts), words
+        assert de(words) == german
+    rooms = next(p for p in W.codes_of(W.summary(cases[-1][0])) if p["code"].endswith("furniture.placed"))
+    assert rooms["params"] == {"rooms": ["kitchen", "corridor", "bedroom 2"], "end": ","}
+    # a room without a name here: its part stays as it is, and a list that holds one stays whole
+    parts = W.codes_of(W.summary("From J1-A: x larger, furniture placed in the kitchen, the q and the bedroom, a door moved; 2 steps."))
+    assert [p["code"] for p in parts] == ["job.summary.edit.from", "job.summary.edit.larger", None, "job.summary.edit.door.moved.one", "job.summary.edit.steps"]
+    assert parts[1]["params"]["room"] == "x" and parts[2]["text"] == "furniture placed in the kitchen, the q and the bedroom,"
+    # words that are no edit's summary are not read as one
+    assert not isinstance(W.edit_summary("From the brief: a brighter living room."), TX.Coded)
+    assert W.edit_summary(None) is None
+
+
+def test_the_furniture_and_door_details_problems_carry_codes():
+    from stc_studio import edits as ED
+    legend = {"a": "Bedroom"}
+    line = {"lines": [{"points": [[0, 0], [1, 1]]}]}
+    fu = {"format": ED.FURNITURE_FORMAT, "rooms": {"z": [], "a": [line, {"lines": []}, {"lines": [{"points": [[0, 0]]}]}, {"lines": [{"points": [[0, 0], [1, "x"]]}]}]}}
+    probs = ED.furniture_problems(fu, legend)
+    assert [T.message_of(x)["code"] for x in probs] == ["plan.problem.furniture." + c for c in
+                                                       ("unknown_room", "piece.no_lines", "piece.short_line", "piece.bad_point")]
+    assert probs[1] == "piece 2 of the furniture of room 'a' has no lines"
+    assert TX.say("plan.problem.furniture.piece.no_lines", T.message_of(probs[1])["params"], "de") == "Möbelstück 2 im Raum 'a' hat keine Linien"
+    more = (ED.furniture_problems({"format": "x"}, legend) + ED.furniture_problems({"format": ED.FURNITURE_FORMAT, "rooms": []}, legend)
+            + ED.furniture_problems({"format": ED.FURNITURE_FORMAT, "rooms": {"a": 3}}, legend)
+            + ED.furniture_problems({"format": ED.FURNITURE_FORMAT, "rooms": {"a": [line] * (ED.MAX_PIECES + 1)}}, legend))
+    assert [T.message_of(x)["code"] for x in more] == ["plan.problem.furniture." + c for c in ("form", "no_rooms", "not_a_list", "too_many")]
+    doors = ED.door_detail_problems({"hinge": "left", "opens": 3}, 1)
+    assert doors == ['door 2 has the hinge \'left\': "low" or "high"', 'door 2 opens to 3: "room" or "from"']
+    assert [T.message_of(x)["code"] for x in doors] == ["plan.problem.door_hinge", "plan.problem.door_opens"]
+    assert TX.say("plan.problem.door_hinge", T.message_of(doors[0])["params"], "de") == 'Tür 2 hat den Anschlag \'left\': "low" oder "high"'
+    assert all(isinstance(W.plan_problem(str(x)), TX.Coded) for x in probs + more + doors)          # (and read back from a file)
+
+
+def test_a_walls_refusal_carries_its_code():
+    for words, code in (("F1-02 would enclose F1-03, F1-04", "refuse.walls.encloses"), ("the mix has no type '6r' (it has 1r, 2r, 3r)", "refuse.walls.no_type"),
+                        ("F1-02 is a 2r already", "refuse.walls.type_already"),
+                        ("an agent keeps the apartment types (decision AP14); F1-02 stays 2r", "refuse.walls.agent.types"),
+                        ("the entrance of the subdivision follows the walls by itself; draw the apartment's entrance in its plan on its wall to the "
+                         "core or a corridor", "refuse.walls.agent.entrance"),
+                        ("F2-05 is not part of this job; walls move only between F2-03 and F2-04", "refuse.walls.agent.not_in_job"),
+                        ("3 of the cells lie in F2-05, which is not part of this job", "refuse.walls.agent.cells_outside"),
+                        ("'F9-01' is no apartment of S2", "refuse.walls.agent.no_apartment"),
+                        ("F1-02 would fall into two parts", "refuse.walls.two_parts")):
+        got = W.refusal(words)
+        assert isinstance(got, TX.Coded) and got.code == code, (words, getattr(got, "code", None))
+        assert TX.say(code, got.params, "de") != words
+    from stc_studio import subedit as SE
+    m = T.message_of(T.exc_words(SE._Refused("F1-02 would fall into two parts")))
+    assert m == {"text": "F1-02 would fall into two parts", "code": "refuse.walls.two_parts", "params": {"apt": "F1-02"}}
+    assert TX.say("walls.note.cells_stay", {"n": 1}, "en") == "1 cell on a core, a corridor or outside stays as it is (the building outline and the cores are fixed)"
+    assert TX.say("walls.note.cells_stay", {"n": 3}, "de") == ("3 Rasterfelder auf einem Kern, einem Flur oder außerhalb bleiben, wie sie sind "
+                                                              "(Gebäudeumriss und Kerne sind fest)")

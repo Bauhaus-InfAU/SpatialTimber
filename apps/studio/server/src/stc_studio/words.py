@@ -14,6 +14,9 @@ the sentences its sources really write (`tests/unit/test_words.py`).
 - `concept(words)`, `summary(words)`: a plan's concept and a job's summary, sentence by sentence (a `Coded` with
   `parts`; a sentence an agent wrote stays a part without a code).
 - `title(words)`, `asked(words)`: a job's title and what its report says was asked, for the jobs the studio writes.
+- `edit_summary(words)` (merge 4): the summary of an edit by hand, "From J7-A: living room larger, a door moved; 9
+  steps.", part by part: its head, each change and its steps, every part with the mark that ends it, so that the parts
+  joined with a blank give the sentence again. `summary` asks it first.
 """
 from __future__ import annotations
 
@@ -24,18 +27,22 @@ import stc.text as TX
 # slots that read one id or number (no blank, no punctuation that ends a clause); every other slot reads any words
 ONE_WORD = {"run", "sid", "apt", "jid", "pid", "id", "k", "n", "seed", "design", "job", "uid", "version", "min", "code", "tool", "state", "a", "b", "frm", "variant", "have", "total", "kept", "pct", "ref"}
 _SLOT = re.compile(r"\{(\w+)(?::[^{}|]*)?\}|\{\w+\|([^{}|]*)\|([^{}|]*)\}")
+# slots that read fixed marks: the comma or semicolon that ends a part of an edit's summary
+SLOT_RX = {"end": "[,;]"}
 
 
-def pattern_of(template: str):
+def pattern_of(template: str, rx: dict | None = None):
     """The pattern of an English template: its words as they are, a slot `{name}` or `{name:kind}` as a named group
     that reads any words (the second and later uses of a name read the same words again), `{n|one|other}` as either
-    form."""
+    form. `rx`: {slot name: what it reads} for a table whose slots read less than any words."""
     out, pos, seen = [], 0, set()
+    rx = dict(SLOT_RX, **(rx or {}))
     for m in _SLOT.finditer(template):
         out.append(re.escape(template[pos:m.start()]))
         if m.group(1):
             name = m.group(1)
-            out.append(f"(?P={name})" if name in seen else f"(?P<{name}>[^\\s,;:()]+?)" if name in ONE_WORD else f"(?P<{name}>.+?)")
+            out.append(f"(?P={name})" if name in seen else f"(?P<{name}>{rx[name]})" if name in rx else
+                       f"(?P<{name}>[^\\s,;:()]+?)" if name in ONE_WORD else f"(?P<{name}>.+?)")
             seen.add(name)
         else:
             out.append(f"(?:{re.escape(m.group(2))}|{re.escape(m.group(3))})")
@@ -44,21 +51,21 @@ def pattern_of(template: str):
     return re.compile("".join(out), re.S)
 
 
-def table_of(*prefixes: str, but: tuple = ()) -> list:
+def table_of(*prefixes: str, but: tuple = (), rx: dict | None = None) -> list:
     """The pattern table of every code under `prefixes` (`stc.text.matched`'s table), the longest template first so
-    that a sentence with fixed words wins over one whose slot would read them."""
+    that a sentence with fixed words wins over one whose slot would read them. `rx`: see `pattern_of`."""
     en = TX.own("en")
     codes = [c for c in en if c.startswith(prefixes) and not c.startswith(but)]
     codes.sort(key=lambda c: (-len(_SLOT.sub("", en[c])), c))
-    return [(pattern_of(en[c]), c) for c in codes]
+    return [(pattern_of(en[c], rx), c) for c in codes]
 
 
 _TABLES: dict = {}
 
 
-def _table(name: str, *prefixes: str, but: tuple = ()) -> list:
+def _table(name: str, *prefixes: str, but: tuple = (), rx: dict | None = None) -> list:
     if name not in _TABLES:
-        _TABLES[name] = table_of(*prefixes, but=but)
+        _TABLES[name] = table_of(*prefixes, but=but, rx=rx)
     return _TABLES[name]
 
 
@@ -122,8 +129,60 @@ def concept(words):
 
 
 def summary(words):
-    """A job's summary, sentence by sentence: the sentences the studio wrote with their codes."""
-    return _sentences(words, _table("summary", "job.summary."))
+    """A job's summary, sentence by sentence: the sentences the studio wrote with their codes. An edit by hand's
+    summary is read part by part (`edit_summary`)."""
+    out = edit_summary(words)
+    return out if isinstance(out, TX.Coded) else _sentences(words, _table("summary", "job.summary.", but=("job.summary.edit.",)))
+
+
+_EDIT = re.compile(r"(From [^:;]+)(?:: (.+))?; (\d+ steps?\.)", re.S)
+_ROOM = "[^,;:]+?"          # a room's name in an edit's summary ("living room", "bedroom 2")
+
+
+def _edit_bit(text: str, table: list):
+    """One change of an edit's summary with its code. A list of rooms ("the kitchen, the hall and the bedroom") is sent
+    as the rooms' names, so that each is named in the page's language."""
+    got = TX.matched(text, table)
+    if not isinstance(got, TX.Coded) or "rooms" not in got.params:
+        return got
+    rooms = re.split(r", | and ", str(got.params["rooms"]))
+    if not all(x.startswith("the ") for x in rooms):
+        return text
+    return TX._coded(text, got.code, dict(got.params, rooms=[x[4:] for x in rooms]), False)
+
+
+def edit_summary(words):
+    """The summary of an edit by hand (`edits.summary_of`), part by part: "From J7-A:", "living room larger,", "a door
+    moved;", "9 steps.", each with its code where the studio's words are read (a `Coded` with `parts`, which joined
+    with a blank give the sentence again). Other words come back as they are."""
+    m = _EDIT.fullmatch(words) if isinstance(words, str) else None
+    if m is None:
+        return words
+    head, what, steps = m.groups()
+    table = _table("edit", "job.summary.edit.", rx={k: _ROOM for k in ("room", "to", "a", "b")})
+    parts = [TX.matched(head + (":" if what else ";"), table)]
+    tokens = what.split(", ") if what else []
+    i = 0
+    end = lambda j: ";" if j == len(tokens) else ","          # noqa: E731
+    while i < len(tokens):
+        for j in range(len(tokens), i, -1):          # the longest run of words first: a list of rooms holds commas
+            got = _edit_bit(", ".join(tokens[i:j]) + end(j), table)
+            if isinstance(got, TX.Coded) or j == i + 1:
+                break
+        if isinstance(got, TX.Coded) and "rooms" in got.params:
+            # words after a list of rooms that are no change of their own belong to the list (a room without a name
+            # here): the whole list then stays as it is, never half of it in another language
+            k = j
+            while k < len(tokens) and not isinstance(_edit_bit(tokens[k] + end(k + 1), table), TX.Coded):
+                k += 1
+            if k > j:
+                got, j = ", ".join(tokens[i:k]) + end(k), k
+        parts.append(got)
+        i = j
+    parts.append(TX.matched(steps, table))
+    if not all(isinstance(x, TX.Coded) for x in (parts[0], parts[-1])):
+        return words
+    return TX.joined(" ", parts)
 
 
 def codes_of(words) -> list | None:

@@ -294,17 +294,17 @@ def _number(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
-def _piece_problem(pc) -> str | None:
-    """Why one piece of the architect's furniture is malformed (the end of a sentence), or None."""
+def _piece_problem(pc) -> tuple | None:
+    """Why one piece of the architect's furniture is malformed (the end of a sentence, and the end of its code), or None."""
     lines = pc.get("lines") if isinstance(pc, dict) else None
     if not isinstance(lines, list) or not lines:
-        return "has no lines"
+        return "has no lines", "no_lines"
     for ln in lines:
         pts = ln.get("points") if isinstance(ln, dict) else None
         if not isinstance(pts, list) or len(pts) < 2:
-            return "has a line of fewer than two points"
+            return "has a line of fewer than two points", "short_line"
         if not all(isinstance(q, (list, tuple)) and len(q) == 2 and all(_number(v) for v in q) for q in pts):
-            return "has a point that is not two numbers"
+            return "has a point that is not two numbers", "bad_point"
     return None
 
 
@@ -317,24 +317,25 @@ def furniture_problems(fu, legend: dict) -> list[str]:
     if fu is None:
         return []
     if not isinstance(fu, dict) or fu.get("format") != FURNITURE_FORMAT:
-        return [f"the furniture is not in the form {FURNITURE_FORMAT}"]
+        return [T.coded(f"the furniture is not in the form {FURNITURE_FORMAT}", "plan.problem.furniture.form", format=FURNITURE_FORMAT)]
     rooms = fu.get("rooms")
     if not isinstance(rooms, dict):
-        return ["the furniture has no rooms (an object by room character)"]
+        return [T.coded("the furniture has no rooms (an object by room character)", "plan.problem.furniture.no_rooms")]
     probs, n = [], 0
     for ch, pcs in rooms.items():
         if ch not in legend:
-            probs.append(f"the furniture names the room {ch!r}, which the legend lacks")
+            probs.append(T.coded(f"the furniture names the room {ch!r}, which the legend lacks", "plan.problem.furniture.unknown_room", room=repr(ch)))
         elif not isinstance(pcs, list):
-            probs.append(f"the furniture of room {ch!r} is not a list of pieces")
+            probs.append(T.coded(f"the furniture of room {ch!r} is not a list of pieces", "plan.problem.furniture.not_a_list", room=repr(ch)))
         else:
             n += len(pcs)
             for k, pc in enumerate(pcs):
                 why = _piece_problem(pc)
                 if why:
-                    probs.append(f"piece {k + 1} of the furniture of room {ch!r} {why}")
+                    probs.append(T.coded(f"piece {k + 1} of the furniture of room {ch!r} {why[0]}", "plan.problem.furniture.piece." + why[1],
+                                         k=k + 1, room=repr(ch)))
     if n > MAX_PIECES:
-        probs.append(f"the furniture has {n} pieces, more than {MAX_PIECES}")
+        probs.append(T.coded(f"the furniture has {n} pieces, more than {MAX_PIECES}", "plan.problem.furniture.too_many", n=n, max=MAX_PIECES))
     return probs
 
 
@@ -344,9 +345,9 @@ def door_detail_problems(d: dict, k: int) -> list[str]:
     out = []
     h, o = d.get("hinge"), d.get("opens")
     if h is not None and not (isinstance(h, str) and h in DOOR_DETAILS["hinge"]):
-        out.append(f'door {k + 1} has the hinge {h!r}: "low" or "high"')
+        out.append(T.coded(f'door {k + 1} has the hinge {h!r}: "low" or "high"', "plan.problem.door_hinge", k=k + 1, hinge=repr(h)))
     if o is not None and not (isinstance(o, str) and o in DOOR_DETAILS["opens"]):
-        out.append(f'door {k + 1} opens to {o!r}: "room" or "from"')
+        out.append(T.coded(f'door {k + 1} opens to {o!r}: "room" or "from"', "plan.problem.door_opens", k=k + 1, opens=repr(o)))
     return out
 
 
@@ -1214,7 +1215,8 @@ def save(p, sid: str, apt: str, frm, plan, ops, note=None, base=None, editor=Non
         else:
             W.submit(("editsave", str(p.resolve()), jid), lambda: _save_task(p, jid, sid, apt, seen), W.EDIT)
     state = J.job_state(p, jid)
-    return {"job": jid, "design": f"{jid}/{apt}/{LETTER}", "variant": f"{jid}-{LETTER}", "state": state, "summary": summary}
+    return {"job": jid, "design": f"{jid}/{apt}/{LETTER}", "variant": f"{jid}-{LETTER}", "state": state, "summary": summary,
+            "summary_codes": WD.codes_of(WD.summary(summary))}
 
 
 def _and(words: list[str]) -> str:
@@ -1269,7 +1271,8 @@ def save_carried(p, sid: str, apt: str, src: str, plan, frm: str, walls_to=(), n
         _lay_out(p, jid, sid, apt, brief, ft, zt, layout, job, edits, summary, f"The architect's design of {apt} carried across their walls edit.",
                  0, t, t)
         W.submit(("editsave", str(p.resolve()), jid), lambda: _save_task(p, jid, sid, apt, None, False), W.EDIT)
-    return {"job": jid, "design": f"{jid}/{apt}/{LETTER}", "variant": f"{jid}-{LETTER}", "state": J.job_state(p, jid), "summary": summary}
+    return {"job": jid, "design": f"{jid}/{apt}/{LETTER}", "variant": f"{jid}-{LETTER}", "state": J.job_state(p, jid), "summary": summary,
+            "summary_codes": WD.codes_of(WD.summary(summary))}
 
 
 def _write_text(f: Path, text: str) -> None:

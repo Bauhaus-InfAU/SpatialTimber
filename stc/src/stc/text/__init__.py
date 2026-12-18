@@ -79,7 +79,8 @@ def names(lang: str = "en") -> dict:
     row ids), `roomshort` (a room's label on the canvas), `apt` and `aptlong` (apartment types), `fit`, `criterion`
     (the criteria lines' titles), `rule` (the checker's rules), `measure`, `piece` (the furniture engine's pieces: the
     English sentences show the engine's own ids, the German the names of ui's `PIECES`), `jobstate` (a job's states,
-    English by their ids)."""
+    English by their ids), `roomlow` and `roomthe` (a room inside a sentence, by its name in small letters: "living
+    room", and the same with its article, "the living room"; German has the room's name for both)."""
     en, lo = _doc("en")["names"], _doc(lang)["names"]
     return {k: dict(t, **(lo.get(k) or {})) for k, t in en.items()}
 
