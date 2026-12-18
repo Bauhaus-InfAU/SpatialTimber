@@ -19,8 +19,10 @@ scores its options without the studio). Behaviour unchanged; the studio imports 
 - `shape_score(apts)`: from 0 to 1, the mean over the apartments of four parts (`shape_parts`): compactness, corners,
   facade (the rooms the straight facade runs hold by the repaired program's rule), depth; `weakest` and `by_unit`.
 - `WEIGHTS`, `total_of(scores)`: the weighted mean of the scores there are; `rank(options)`: one order.
-- `scores(doc, *, home=None, files=None, store=None)` = `mix_scores(doc, home=None)`: every option scored and ranked
-  as the studio's route `mix_scores` answers, without its structure part.
+- `scores(doc, *, home=None, files=None, store=None, stretched=True)` = `mix_scores(doc, home=None)`: every option
+  scored and ranked as the studio's Floor ranks them, without its structure part. Furnishable carries the stretched
+  count (`stretched_count.furnishable_options`, the one call the studio's Floor makes too; 2026-12-18); `stretched`
+  False gives the archive alone, the answer as it was before.
 """
 from __future__ import annotations
 
@@ -391,11 +393,22 @@ def archive_lookup(*, home=None, files=None, store=None, state=None) -> Index | 
     return index_of(files, None, home=home, state=state, store=store)
 
 
-def warm(home=None, *, store=None) -> dict:
-    """The lookup of the master files built once (for a resident worker's start): {built, seconds}."""
+def warm(home=None, *, store=None, stretched: bool = True) -> dict:
+    """The lookup of the master files built once (for a resident worker's start): {built, seconds}. `stretched`: also
+    what the stretched count reads from (`stretched_count.source`: the limits of the master files, and the stretch
+    index of the archive's state, whose build starts on a thread when it is not saved yet): `stretched` {ready, why}."""
     t0 = time.time()
     ix = archive_lookup(home=home, store=store)
-    return {"built": ix is not None, "seconds": round(time.time() - t0, 2)}
+    out = {"built": ix is not None}
+    if stretched and ix is not None:
+        from . import stretched_count as SC
+        try:
+            src = SC.source(home, store=store, build=True)
+            out["stretched"] = {"ready": bool(src.get("ready")), "why": src.get("why")}
+        except Exception as e:   # noqa: BLE001  (the count then says why with the first scores)
+            out["stretched"] = {"ready": False, "why": f"{type(e).__name__}: {e}"[:300]}
+    out["seconds"] = round(time.time() - t0, 2)
+    return out
 
 
 def furnishable(apts: list, ix: Index | None) -> dict:
@@ -415,8 +428,8 @@ def furnishable(apts: list, ix: Index | None) -> dict:
 
 
 def archive_alone(furn: dict) -> dict:
-    """`furnishable`'s answer ranked on the archive alone, without the studio's stretched count (its
-    `parametric.apply_count` without a count): marked `stretched` {ready False, why}."""
+    """`furnishable`'s answer ranked on the archive alone, without the stretched count
+    (`stretched_count.apply_count` without a count): marked `stretched` {ready False, why}."""
     if not furn.get("available"):
         return furn
     return dict(furn, stretched={"ready": False, "why": "the stretched count was not ready: ranked on the archive alone"})
@@ -641,16 +654,34 @@ def doc_key(doc: dict) -> str:
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
-def scores(doc: dict, *, home=None, files=None, store=None) -> dict:
+def scores(doc: dict, *, home=None, files=None, store=None, stretched: bool = True, build_index: bool = False) -> dict:
     """Every option of `doc` (an export of the apartment-mix app, format apartment-mix-layouts, any number of options)
-    scored and ranked as the studio's route `mix_scores` ranks them, without the structure runs: {format, key, files
-    ("master", or "given" for `files`), options [{index, her {combo, rank, score}, apartments, unassigned, furnishable
-    (the archive alone: `stretched` {ready False, why}; `impossible`), shape, more, total, rank}], order [indices, best
-    first], weights, maybe_counts, archive {state, lookup, lookup_seconds}, seconds {briefs, furnishable, shape, total}}.
-    `total` from furnishable and shape (`total_of`, no structure). `home` the archive's home (default STC_HOME), `files`
-    the brief files (default the master's), `store` the store of facts (default `<home>/archive/facts.sqlite`)."""
+    scored and ranked as the studio's Floor ranks them, without the structure runs: {format, key, files ("master", or
+    "given" for `files`), options [{index, her {combo, rank, score}, apartments, unassigned, furnishable, shape, more,
+    total, rank}], order [indices, best first], weights, maybe_counts, archive {state, lookup, lookup_seconds}, seconds
+    {briefs, furnishable, shape, total}}. `total` from furnishable and shape (`total_of`, no structure). `home` the
+    archive's home (default STC_HOME), `files` the brief files (default the master's), `store` the store of facts
+    (default `<home>/archive/facts.sqlite`).
+
+    `stretched` (default True, the project lead's decision of 2026-12-18: one Furnishable in the Apartment Mix and the
+    Design Studio): furnishable carries the stretched count (`stretched_count.furnishable_options`, the call the
+    studio's Floor makes): an apartment the archive has nothing for, but an archive interior of another size can be
+    stretched onto, counts like a "maybe" in `share`; `furnishable.stretched` {ready True, rescued (such apartments),
+    share_archive (the share on the archive alone), asked (the apartments the archive has nothing for: only they are
+    counted, "needed"), certain, pending, none (the count's verdicts of the asked)}; each option has
+    `apartment_verdicts` (`stretched_count.apartment_rows`: per apartment archive, maybe, stretched, pending or none,
+    with the stretch's reasons); the answer has `stretched` {asked, ready, ask, why, distinct, computed, seconds} and
+    `seconds.stretched`. The share, `rescued` and `impossible` are what the studio's Floor gives for the same options,
+    files and archive. The count is made before the answer (no time limit, so the same options always get the same
+    answer). It reads the
+    stretch index saved for the archive's state (`<home>/scratch/stretch_index/`, the file the studio keeps); while
+    there is none, furnishable is the archive's alone and says so (`stretched` {ready False, why}), and with
+    `build_index` the index is built on a thread meanwhile (some 20 s; `mix_scores` and `warm` do so, `scores` itself
+    writes nothing unless asked). False: the archive alone, the answer as it was before the count came here
+    (`stretched` {ready False, why} on every option, no `apartment_verdicts`)."""
     from . import floor_criteria as FC
     from . import own_shape as OW
+    from . import stretched_count as SC
     t0 = time.time()
     if not isinstance(doc, dict) or not isinstance(doc.get("options"), list):
         raise OptionScoresError("doc must be the options in the format of optionsDocOf (an apartment-mix-layouts export)")
@@ -661,19 +692,26 @@ def scores(doc: dict, *, home=None, files=None, store=None) -> dict:
     ix = archive_lookup(home=home, files=files, store=store, state=state)
     briefs = option_briefs(doc)
     t1 = time.time()
-    furn = {i: furnishable(b["apartments"], ix) for i, b in briefs.items()}
-    for i, b in briefs.items():
-        furn[i]["impossible"] = impossible(b["apartments"], ix, files)
-    t2 = time.time()
-    shp = {i: shape_score(b["apartments"]) for i, b in briefs.items()}
-    t3 = time.time()
-    furn = {i: archive_alone(f) for i, f in furn.items()}
+    shp: dict = {}
+    clock: dict = {}
+
+    def shapes():
+        clock["t2"] = time.time()
+        for i, b in briefs.items():
+            shp[i] = shape_score(b["apartments"])
+        clock["t3"] = time.time()
+    got = SC.furnishable_options(briefs, home=home, files=files, store=store, state=state, lookup=ix, stretched=stretched,
+                                 ask="needed", build=build_index, meanwhile=shapes)
+    furn = got["options"]
+    t2, t3, t4 = clock["t2"], clock["t3"], time.time()
     rows = []
     for o in doc["options"]:
         i = o["index"]
         rows.append({"index": i, "her": {"combo": o.get("combo"), "rank": o.get("rank"), "score": o.get("score")},
                      "apartments": len(briefs[i]["apartments"]), "unassigned": briefs[i]["unassigned"],
                      "furnishable": furn[i], "shape": shp[i], "more": FC.more(doc, o, briefs[i]["apartments"])})
+        if stretched:
+            rows[-1]["apartment_verdicts"] = got["apartments"][i]
     for r in rows:
         f = r["furnishable"].get("share") if r["furnishable"].get("available") else None
         r["total"] = total_of({"furnishable": f, "shape": r["shape"]["value"]})
@@ -681,13 +719,20 @@ def scores(doc: dict, *, home=None, files=None, store=None) -> dict:
     pos = {i: n + 1 for n, i in enumerate(order)}
     for r in rows:
         r["rank"] = pos[r["index"]]
-    return {"format": FORMAT, "key": doc_key(doc), "files": named, "options": rows, "order": order, "weights": dict(WEIGHTS),
-            "maybe_counts": MAYBE,
-            "archive": {"state": state, "lookup": ix.key if ix else None, "lookup_seconds": ix.seconds if ix else None},
-            "seconds": {"briefs": round(t1 - t0, 3), "furnishable": round(t2 - t1, 3), "shape": round(t3 - t2, 3),
-                        "total": round(time.time() - t0, 3)}}
+    out = {"format": FORMAT, "key": doc_key(doc), "files": named, "options": rows, "order": order, "weights": dict(WEIGHTS),
+           "maybe_counts": MAYBE,
+           "archive": {"state": state, "lookup": ix.key if ix else None, "lookup_seconds": ix.seconds if ix else None},
+           "seconds": {"briefs": round(t1 - t0, 3), "furnishable": round(t2 - t1, 3), "shape": round(t3 - t2, 3),
+                       "total": round(time.time() - t0, 3)}}
+    if stretched:
+        out["stretched"] = got["stretched"]
+        out["seconds"]["stretched"] = round(t4 - t3, 3)
+    return out
 
 
-def mix_scores(doc: dict, home=None) -> dict:
-    """`scores` of the master brief files: the Mix's options ranked as the studio's Floor ranks them (no structure)."""
-    return scores(doc, home=home)
+def mix_scores(doc: dict, home=None, *, stretched: bool = True) -> dict:
+    """`scores` of the master brief files: the Apartment Mix's options ranked as the studio's Floor ranks them (no
+    structure), furnishable with the stretched count as the studio's Floor has it (`stretched` False: the archive
+    alone, as before 2026-12-18). A resident worker's call: a stretch index missing for the archive's state is built
+    on a thread, and the options scored meanwhile say that they are ranked on the archive alone."""
+    return scores(doc, home=home, stretched=stretched, build_index=True)
