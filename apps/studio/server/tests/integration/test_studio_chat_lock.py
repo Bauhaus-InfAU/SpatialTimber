@@ -36,6 +36,10 @@ def call(path, body=None, method="POST"):
     return st, (json.loads(data) if "json" in ctype else data)
 
 
+def lk(is_set, locked, wait, all_agents=False):
+    return {"set": is_set, "locked": locked, "wait": wait, "all_agents": all_agents}
+
+
 def ok(path, body=None, method="POST"):
     st, r = call(path, body, method)
     assert st == 200, r
@@ -137,9 +141,9 @@ def no_path(r: dict, *folders) -> None:
 
 def test_no_pin_means_no_lock(proj, orch, home):
     assert not CL.path().exists()
-    assert ok("chat_lock_state", method="GET") == {"lock": {"set": False, "locked": False, "wait": 0}}
+    assert ok("chat_lock_state", method="GET") == {"lock": lk(False, False, 0)}
     s = ok("chat_state", {"folder": str(proj)})
-    assert s["lock"] == {"set": False, "locked": False, "wait": 0}
+    assert s["lock"] == lk(False, False, 0)
     r = ok("chat_send", {"folder": str(proj), "text": "Hello."})
     assert r["turn"]["n"] == 1
     assert wait_done(proj)["turns"][-1]["state"] == "done"
@@ -147,16 +151,16 @@ def test_no_pin_means_no_lock(proj, orch, home):
     assert u["id"] == "U1"
     # the lock's own routes change nothing without a PIN
     assert ok("chat_lock")["lock"]["locked"] is False
-    assert ok("chat_unlock", {"pin": "0000"}) == {"ok": True, "lock": {"set": False, "locked": False, "wait": 0}}
+    assert ok("chat_unlock", {"pin": "0000"}) == {"ok": True, "lock": lk(False, False, 0)}
     assert list(home.iterdir()) == []
 
 
 def test_locked_at_start_no_message_no_upload_no_automatic_turn(proj, orch, home):
     CL.write(PIN)
     CL.reset()                                              # as a server that has just started
-    assert ok("chat_lock_state", method="GET") == {"lock": {"set": True, "locked": True, "wait": 0}}
+    assert ok("chat_lock_state", method="GET") == {"lock": lk(True, True, 0)}
     s = ok("chat_state", {"folder": str(proj)})             # reading stays, and says locked
-    assert s["lock"] == {"set": True, "locked": True, "wait": 0} and s["turns"] == []
+    assert s["lock"] == lk(True, True, 0) and s["turns"] == []
     for route, body in (("chat_send", {"folder": str(proj), "text": "Hello."}),
                         ("upload_add", {"folder": str(proj), "name": "note.md", "data": b64(b"# A note\n")}),
                         ("upload_remove", {"folder": str(proj), "id": "U1"}),
@@ -165,7 +169,8 @@ def test_locked_at_start_no_message_no_upload_no_automatic_turn(proj, orch, home
                         ("chat_new", {"folder": str(proj)})):
         st, r = call(route, body)
         assert st == 423, (route, r)
-        assert r["error"] == "the chat is locked" and r["locked"] is True and r["lock"]["locked"] is True
+        assert r["error"] == "The chat is locked." and r["locked"] is True and r["lock"]["locked"] is True
+        assert r["error_code"] == {"text": "The chat is locked.", "code": "refuse.chat_locked", "params": {}}
         no_path(r, home, proj)
     with pytest.raises(CL.ChatLocked):                      # also for a caller inside the server
         CH.send(proj, "Hello.")
@@ -196,11 +201,11 @@ def test_the_right_pin_unlocks_and_the_lock_locks_again(proj, orch):
     CL.write(PIN)
     CL.reset()
     r = ok("chat_unlock", {"pin": PIN})
-    assert r == {"ok": True, "lock": {"set": True, "locked": False, "wait": 0}}
+    assert r == {"ok": True, "lock": lk(True, False, 0)}
     assert ok("chat_state", {"folder": str(proj)})["lock"]["locked"] is False
     assert ok("chat_send", {"folder": str(proj), "text": "Hello."})["turn"]["n"] == 1
     assert wait_done(proj)["turns"][-1]["reply"] == "Understood: The architect writes: Hello."
-    assert ok("chat_lock") == {"lock": {"set": True, "locked": True, "wait": 0}}
+    assert ok("chat_lock") == {"lock": lk(True, True, 0)}
     st, r = call("chat_send", {"folder": str(proj), "text": "Again."})
     assert st == 423 and r["locked"] is True
     assert len(orch.calls()) == 1
@@ -211,26 +216,26 @@ def test_three_wrong_pins_give_a_wait_the_server_keeps(monkeypatch):
     CL.reset()
     now = [1000.0]
     monkeypatch.setattr(CL, "_clock", lambda: now[0])
-    assert ok("chat_unlock", {"pin": "0000"}) == {"ok": False, "lock": {"set": True, "locked": True, "wait": 0}, "tries_left": 2}
+    assert ok("chat_unlock", {"pin": "0000"}) == {"ok": False, "lock": lk(True, True, 0), "tries_left": 2}
     assert ok("chat_unlock", {"pin": "1111"})["tries_left"] == 1
     r = ok("chat_unlock", {"pin": "2222"})
-    assert r == {"ok": False, "lock": {"set": True, "locked": True, "wait": 30}, "tries_left": 0}
+    assert r == {"ok": False, "lock": lk(True, True, 30), "tries_left": 0}
     # during the wait the right PIN is refused too, and nothing is looked at
     seen = []
     real = CL._digest
     monkeypatch.setattr(CL, "_digest", lambda *a: seen.append(a) or real(*a))
     now[0] += 12.4
     r = ok("chat_unlock", {"pin": PIN})
-    assert r == {"ok": False, "lock": {"set": True, "locked": True, "wait": 18}, "tries_left": 0} and seen == []
-    assert ok("chat_lock_state", method="GET")["lock"] == {"set": True, "locked": True, "wait": 18}
+    assert r == {"ok": False, "lock": lk(True, True, 18), "tries_left": 0} and seen == []
+    assert ok("chat_lock_state", method="GET")["lock"] == lk(True, True, 18)
     assert ok("chat_unlock", {"pin": PIN})["ok"] is False                   # a try during the wait does not lengthen it
     assert ok("chat_lock_state", method="GET")["lock"]["wait"] == 18
     now[0] += 17.5                                                           # 29.9 s: still waiting
-    assert ok("chat_unlock", {"pin": PIN})["lock"] == {"set": True, "locked": True, "wait": 1}
+    assert ok("chat_unlock", {"pin": PIN})["lock"] == lk(True, True, 1)
     now[0] += 0.2                                                            # the wait is over: three new tries
     assert ok("chat_lock_state", method="GET")["lock"]["wait"] == 0
     assert ok("chat_unlock", {"pin": "3333"})["tries_left"] == 2
-    assert ok("chat_unlock", {"pin": PIN}) == {"ok": True, "lock": {"set": True, "locked": False, "wait": 0}}
+    assert ok("chat_unlock", {"pin": PIN}) == {"ok": True, "lock": lk(True, False, 0)}
     assert len(seen) == 2
     # a right PIN clears the count
     ok("chat_lock")
@@ -270,14 +275,14 @@ def test_a_pin_changed_while_the_server_runs_locks_again_and_a_broken_file_stays
     CL.write(PIN)
     assert ok("chat_unlock", {"pin": PIN})["ok"] is True
     CL.write("7305")                                        # another PIN: opened with the old one, so locked
-    assert ok("chat_lock_state", method="GET")["lock"] == {"set": True, "locked": True, "wait": 0}
+    assert ok("chat_lock_state", method="GET")["lock"] == lk(True, True, 0)
     assert ok("chat_unlock", {"pin": PIN})["ok"] is False and ok("chat_unlock", {"pin": "7305"})["ok"] is True
     (home / "chat_pin.json").write_text("{ not json", encoding="utf-8")
     assert ok("chat_lock_state", method="GET")["lock"]["locked"] is True
     CL.reset()
     assert ok("chat_unlock", {"pin": "7305"})["ok"] is False                # nothing opens a file that cannot be read
     assert CL.clear() is True and CL.clear() is False
-    assert ok("chat_lock_state", method="GET") == {"lock": {"set": False, "locked": False, "wait": 0}}
+    assert ok("chat_lock_state", method="GET") == {"lock": lk(False, False, 0)}
 
 
 def test_the_command_sets_and_clears(home, capsys):
@@ -333,10 +338,74 @@ def test_over_http_a_locked_send_answers_423_without_a_trace(proj, orch, home):
         st, r = post("chat_send", {"folder": str(proj), "text": "Hello."})
         assert st == 423 and r["locked"] is True
         no_path(r, home, proj)
-        assert post("chat_unlock", {"pin": PIN}) == (200, {"ok": True, "lock": {"set": True, "locked": False, "wait": 0}})
+        assert post("chat_unlock", {"pin": PIN}) == (200, {"ok": True, "lock": lk(True, False, 0)})
         st, r = post("chat_send", {"folder": str(proj), "text": "Hello."})
         assert st == 200 and r["turn"]["n"] == 1
         wait_done(proj)
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+# ------------------------------------------------------------- the switch chat.lock_all_agents (agent_settings.json) --
+
+AGENT_ROUTES = (("job_confirm", {"job": "J1", "agent": "plain"}), ("job_answer", {"job": "J1", "key": "a"}),
+                ("criteria_check_start", {"id": "C1"}), ("card_act", {"card": "O1", "action": "not_now"}),
+                ("archive_ask", {"designs": []}), ("archive_confirm", {"card": "A1", "near": []}))
+
+
+def test_the_sentence_has_its_code_in_both_languages():
+    from stc import text as TX
+    assert TX.own("en")["refuse.chat_locked"] == "The chat is locked."
+    assert TX.own("de")["refuse.chat_locked"] == "Der Chat ist gesperrt."
+    w = CL.words()
+    assert str(w) == "The chat is locked." and w.code == "refuse.chat_locked"
+
+
+def test_the_switch_is_off_by_default_and_then_the_lock_leaves_the_jobs_routes_alone(proj, orch, tmp_path):
+    from stc_studio import agentset as AGS
+    assert AGS.SPEC["chat.lock_all_agents"][0] is False and AGS.get("chat.lock_all_agents") is False
+    CL.write(PIN)
+    CL.reset()
+    assert ok("chat_lock_state", method="GET") == {"lock": lk(True, True, 0, False)}
+    assert CL.agents_locked() is False
+    CL.refuse_agents()                                      # raises nothing
+    for route, body in AGENT_ROUTES:
+        st, r = call(route, dict(body, folder=str(proj)))
+        assert st != 423 and not r.get("locked"), (route, st, r)       # each answers as without a lock (here: no such job or card)
+    st, r = call("chat_send", {"folder": str(proj), "text": "Hello."})
+    assert st == 423                                        # the chat itself is locked all the same
+
+
+def test_the_switch_on_refuses_every_route_that_starts_an_agent_while_locked(proj, orch, tmp_path, home):
+    (tmp_path / "agent_settings.json").write_text(json.dumps({"chat.lock_all_agents": True}), encoding="utf-8")
+    # without a PIN the switch changes nothing
+    assert ok("chat_lock_state", method="GET") == {"lock": lk(False, False, 0, True)}
+    for route, body in AGENT_ROUTES:
+        st, r = call(route, dict(body, folder=str(proj)))
+        assert st != 423, (route, r)
+    CL.write(PIN)
+    CL.reset()
+    assert ok("chat_lock_state", method="GET") == {"lock": lk(True, True, 0, True)} and CL.agents_locked() is True
+    for route, body in AGENT_ROUTES:
+        st, r = call(route, dict(body, folder=str(proj)))
+        assert st == 423, (route, st, r)
+        assert r["error"] == "The chat is locked." and r["error_code"]["code"] == "refuse.chat_locked" and r["locked"] is True
+        assert r["lock"]["all_agents"] is True
+        no_path(r, home, proj)
+    # also for a caller inside the server, before anything of the job is read
+    from stc_studio import criteria_checks as CK
+    from stc_studio import jobs as JB
+    for f in (lambda: JB.confirm(proj, "J1"), lambda: JB.answer(proj, "J1", key="a"), lambda: CK.start_check(proj, "C1")):
+        with pytest.raises(CL.ChatLocked):
+            f()
+    # reading stays: the jobs list, a job's sheet route, the archive's status
+    assert ok("jobs", {"folder": str(proj)})["jobs"] == []
+    assert call("archive_status", {"folder": str(proj), "designs": []})[0] == 200
+    time.sleep(0.3)
+    assert orch.calls() == []
+    # the right PIN opens them again
+    assert ok("chat_unlock", {"pin": PIN})["lock"] == lk(True, False, 0, True)
+    for route, body in AGENT_ROUTES:
+        st, r = call(route, dict(body, folder=str(proj)))
+        assert st != 423, (route, r)

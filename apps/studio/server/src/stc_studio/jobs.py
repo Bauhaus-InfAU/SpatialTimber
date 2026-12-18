@@ -80,6 +80,7 @@ from pathlib import Path
 from stc.floorplan import agents as AG
 from stc.floorplan import run as RN
 from . import activity as AC
+from . import chatlock as CLK
 from . import effort as EF
 from . import jobfolder as JF
 from . import queue as Q
@@ -1064,6 +1065,7 @@ def confirm(p, jid: str, agent: str | None = None, model: str | None = None, con
     queued. The effort is the studio's rule (`effort.level`, R9, H270; a level passed is checked, not used) and a design
     job without walls on Claude Code runs on `effort.DESIGN_MODEL`. Raises `agents.ConfirmationNeeded` for an agent
     whose credits are shared until `confirmed` is true (DP11)."""
+    CLK.refuse_agents()       # the chat locked with the switch `chat.lock_all_agents` on: no job's agent starts
     p = Path(p)
     with _LOCK:
         job = load_job(p, jid)
@@ -1281,6 +1283,7 @@ def validate_answer(p, doc) -> list[str]:
 def answer(p, jid: str, key=None, text=None, via: dict | None = None) -> dict:
     """The architect's answer to the open question of job `jid` (on its card, or passed on from the chat): recorded in
     questions.json, then the job is queued again; its runner resumes the same agent conversation with the answer."""
+    CLK.refuse_agents()
     p = Path(p)
     key = key or None
     text = text.strip() if isinstance(text, str) and text.strip() else None
@@ -1815,11 +1818,11 @@ def _job_picture(query, body):
 
 
 ROUTES = {("POST", PREFIX + "jobs"): _jobs,
-          ("POST", PREFIX + "job_confirm"): _job_confirm,
+          ("POST", PREFIX + "job_confirm"): CLK.guard_agents(_job_confirm),
           ("POST", PREFIX + "job_windows"): _job_windows,
           ("POST", PREFIX + "job_dismiss"): _job_dismiss,
           ("POST", PREFIX + "job_stop"): _job_stop,
-          ("POST", PREFIX + "job_answer"): _job_answer,
+          ("POST", PREFIX + "job_answer"): CLK.guard_agents(_job_answer),
           ("POST", PREFIX + "job_limit"): _job_limit,
           ("POST", PREFIX + "job_sheet"): _job_sheet,
           ("GET", PREFIX + "job_picture"): _job_picture}

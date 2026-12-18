@@ -14,9 +14,16 @@ visitor may use the chat, whose agent can run commands.
 - `chat_unlock {pin}` checks the PIN (constant time). After `TRIES` wrong PINs in a row every try is refused without a
   look at it for `WAIT_S` seconds; the answer names the seconds left. `chat_lock` locks again.
 
-Routes (all answer `{"lock": {"set", "locked", "wait"}}`; none needs a project): GET `chat_lock_state`; POST
-`chat_unlock {pin}` (also `ok`, and `tries_left` after a wrong PIN); POST `chat_lock`. A refused route answers 423
-`{"error": "the chat is locked", "locked": true, "lock": {...}}`, with no path and no trace in it.
+- The switch `chat.lock_all_agents` of the studio's agent settings (`agentset`, off by default): on, the locked chat
+  also refuses every route outside the chat that starts an agent or acts on a card of one (`guard_agents` on
+  job_confirm, job_answer, criteria_check_start, card_act, archive_ask, archive_confirm; `refuse_agents` in
+  `jobs.confirm`, `jobs.answer` and `criteria_checks.start_check`). Off, a job's own buttons work while the chat is
+  locked. Jobs already running run on either way.
+
+Routes (all answer `{"lock": {"set", "locked", "wait", "all_agents"}}`; none needs a project): GET `chat_lock_state`;
+POST `chat_unlock {pin}` (also `ok`, and `tries_left` after a wrong PIN); POST `chat_lock`. A refused route answers 423
+`{"error": "The chat is locked.", "error_code": {code: "refuse.chat_locked", ...}, "locked": true, "lock": {...}}`,
+with no path and no trace in it.
 """
 from __future__ import annotations
 
@@ -40,7 +47,7 @@ PIN_RE = re.compile(r"^[0-9]{4}$")
 TRIES = 3               # wrong PINs in a row before the wait
 WAIT_S = 30.0           # how long every try is refused after them
 PREFIX = "/api/studio/"
-WORDS = "the chat is locked"
+WORDS = "The chat is locked."      # the code `refuse.chat_locked` of stc's text tables
 
 _lock = threading.Lock()
 _mem: dict = {"open": None, "wrong": 0, "until": 0.0}     # `open`: the hash the chat was opened with, None while locked
@@ -124,11 +131,20 @@ def _wait_left() -> int:
     return max(0, math.ceil(_mem["until"] - _clock()))
 
 
+def all_agents() -> bool:
+    """The switch `chat.lock_all_agents`: the lock also stands before the routes outside the chat that start an agent."""
+    try:
+        from . import agentset as AGS
+        return bool(AGS.get("chat.lock_all_agents"))
+    except Exception:   # noqa: BLE001  (a setting that cannot be read is the default)
+        return False
+
+
 def _state(rec: dict | None) -> dict:
     if rec is None:
-        return {"set": False, "locked": False, "wait": 0}
+        return {"set": False, "locked": False, "wait": 0, "all_agents": all_agents()}
     is_open = bool(rec) and _mem["open"] is not None and hmac.compare_digest(_mem["open"], rec.get("hash", ""))
-    return {"set": True, "locked": not is_open, "wait": 0 if is_open else _wait_left()}
+    return {"set": True, "locked": not is_open, "wait": 0 if is_open else _wait_left(), "all_agents": all_agents()}
 
 
 def state() -> dict:
@@ -142,10 +158,27 @@ def locked() -> bool:
     return state()["locked"]
 
 
+def words():
+    """The refusal's sentence with its code (`refuse.chat_locked`)."""
+    from . import texts as T
+    return T.coded(WORDS, "refuse.chat_locked")
+
+
 def refuse() -> None:
     """Called where a turn would start: raises `ChatLocked` while the chat is locked."""
     if locked():
-        raise ChatLocked(WORDS)
+        raise ChatLocked(words())
+
+
+def agents_locked() -> bool:
+    """The chat is locked and the switch `chat.lock_all_agents` is on."""
+    return all_agents() and locked()
+
+
+def refuse_agents() -> None:
+    """Called where a job's agent would start or go on (outside the chat): raises `ChatLocked` when `agents_locked`."""
+    if agents_locked():
+        raise ChatLocked(words())
 
 
 def lock() -> dict:
@@ -189,21 +222,32 @@ def reset() -> None:
 
 
 def refusal() -> tuple[int, dict]:
-    return 423, {"error": WORDS, "locked": True, "lock": state()}
+    from . import texts as T
+    return 423, T.error(words(), locked=True, lock=state())
 
 
-def guard(fn):
-    """A route that the locked chat refuses: 423 with the lock's state, before the handler is called and also when it
-    meets the lock further in (`ChatLocked`)."""
+def _guard(fn, is_locked):
     @functools.wraps(fn)
     def guarded(query, body):
-        if locked():
+        if is_locked():
             return refusal()
         try:
             return fn(query, body)
         except ChatLocked:
             return refusal()
     return guarded
+
+
+def guard(fn):
+    """A route that the locked chat refuses: 423 with the lock's state, before the handler is called and also when it
+    meets the lock further in (`ChatLocked`)."""
+    return _guard(fn, locked)
+
+
+def guard_agents(fn):
+    """A route outside the chat that starts an agent: refused as `guard` does, but only with the switch
+    `chat.lock_all_agents` on."""
+    return _guard(fn, agents_locked)
 
 
 # ------------------------------------------------------------------------------------------------------- routes --

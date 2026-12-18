@@ -18,6 +18,7 @@ page writes it. A missing or unreadable file, an unknown key or a value of the w
     chat.view_skip        true   the chat's view is not made again when nothing it is made from changed (`view.stamp`)
     chat.web              true   the chat agent may search and read the web (off: the tools are not offered and not allowed)
     bash.policy           true   the agents' Bash calls are decided by the command policy (`bashpolicy`), not by prefixes
+    chat.lock_all_agents  false  the locked chat (`chatlock`) also refuses every route outside the chat that starts an agent
     model.<kind>          unset  the model of a job of that kind (default: the studio's rule, `jobs.confirm`)
     effort.<kind>         unset  the effort of a job of that kind (default: the studio's rule, `effort.level`)
 
@@ -50,6 +51,7 @@ SPEC = {
     "chat.warm": (True, bool, None, None),
     "chat.web": (True, bool, None, None),
     "bash.policy": (True, bool, None, None),
+    "chat.lock_all_agents": (False, bool, None, None),
 }
 
 
