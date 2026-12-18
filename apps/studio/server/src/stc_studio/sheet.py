@@ -508,7 +508,7 @@ def job_sheet(p, jid: str) -> dict:
                 plans.append(dict(s, picture={"job": jid, "path": s["picture"]} if s.get("picture") else None,
                                   drawing=DS.proposal_drawing(p, pid),
                                   accepted=isinstance(acc.get(apt), dict) and acc[apt].get("proposal") == pid,
-                                  fits=f["fits"], why=f["why"], walls_option=f["walls_option"],
+                                  fits=f["fits"], why=f["why"], why_code=T.message_of(f["why"]), walls_option=f["walls_option"],
                                   source_line=source_line(s.get("source")), source_line_code=T.message_of(source_line(s.get("source"))),
                                   conditions=_conditions(d, apt, s.get("source"), Q.load(res / "plans" / apt / f"{k}.design.json")),
                                   project_checks=project_checks(p, pid, ctools, cproblem, bool(s.get("measured"))),

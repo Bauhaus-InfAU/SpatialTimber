@@ -60,6 +60,7 @@ from pathlib import Path
 
 from . import jobs as J
 from . import queue as Q
+from . import texts as T
 
 PREFIX = J.PREFIX
 
@@ -398,7 +399,8 @@ def kept_words(apt: str, plan: dict, chars) -> str:
     """The words of an apartment kept as it is because no other layout keeps its locked rooms."""
     names = [room_name(plan, ch) for ch in chars]
     what = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
-    return f"{apt} kept: its locked {what} {'fits' if len(names) == 1 else 'fit'} no other layout"
+    return T.soft(f"{apt} kept: its locked {what} {'fits' if len(names) == 1 else 'fit'} no other layout", "fill.warn.kept",
+                  apt=apt, rooms=names, n=len(names))
 
 
 def locked_rooms(p, sid: str, apts=None) -> dict:

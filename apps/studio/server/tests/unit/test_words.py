@@ -35,7 +35,9 @@ COMPOSED = (".busy.fill", ".busy.structure", "job.summary.fill.first", "job.summ
             "job.summary.edit.door.removed.one",
             # a run's notes whose first words are a name handed in (`runner._read_json`) or whose reason is put in
             # (`runner._script_number`): held by `test_the_runners_notes_are_read`
-            "job.note.json.options", "job.note.json.report", "job.note.json.review", "job.note.script.not_found", "job.note.script.exit")
+            "job.note.json.options", "job.note.json.report", "job.note.json.review", "job.note.script.not_found", "job.note.script.exit",
+            # the tools' words with the changed files after them (`walls_proposals.TOOLS_WORDS`): `test_a_walls_refusal_carries_its_code`
+            "refuse.walls.tools_changed.since")
 # activity lines the job view writes itself with their code (merge 2): no pattern needed, the source check holds them
 SAMPLE = {"n": 3, "k": 2, "min": 30, "code": 1, "seed": 7, "state": "working", "end": ","}
 
@@ -344,6 +346,15 @@ def test_a_walls_refusal_carries_its_code():
         got = W.refusal(words)
         assert isinstance(got, TX.Coded) and got.code == code, (words, getattr(got, "code", None))
         assert TX.say(code, got.params, "de") != words
+    for words, code in (("the studio's tools changed since J7 drew option B (the outlines would differ); ask for the job again", "refuse.walls.tools_changed"),
+                        ("the studio's tools changed since J7 drew option B (the outlines would differ); ask for the job again (changed since: "
+                         "subedit.py, briefs.py)", "refuse.walls.tools_changed.since"),
+                        ("option B of J7 moves nothing", "refuse.walls.moves_nothing"), ("J7 has no option C (it offers A, B)", "refuse.walls.no_option"),
+                        ("J7 has no option C (it proposes no walls)", "refuse.walls.no_option.none")):
+        got = W.refusal(words)
+        assert isinstance(got, TX.Coded) and got.code == code, (words, getattr(got, "code", None))
+    from stc_studio import walls_proposals as WP
+    assert W.refusal(WP.TOOLS_WORDS.format(job="J7", option="B")).code == "refuse.walls.tools_changed"
     from stc_studio import subedit as SE
     m = T.message_of(T.exc_words(SE._Refused("F1-02 would fall into two parts")))
     assert m == {"text": "F1-02 would fall into two parts", "code": "refuse.walls.two_parts", "params": {"apt": "F1-02"}}
@@ -472,3 +483,66 @@ def test_the_sheets_own_sentences_carry_codes():
     assert W.asked("The architect's own edit of F1-02.").code == "job.asked.edit"
     assert W.asked("The architect's design of F1-02 carried across their walls edit.").code == "job.asked.carried"
     assert not isinstance(W.asked("A plan for F1-01."), TX.Coded)          # an agent's words stay as they are
+
+
+def test_the_walls_cards_and_the_shafts_words_carry_codes():
+    from stc_studio import locks as LK
+    from stc_studio import shafts as SF
+    from stc_studio import walls_proposals as WP
+    de = lambda w: TX.say(T.message_of(w)["code"], T.message_of(w)["params"], "de")   # noqa: E731
+    job = {"kind": "design", "walls": True, "apartments": [{"id": "F2-03"}, {"id": "F2-04"}]}
+    line = WP.permission_line(job)
+    assert line == "May move the walls between F2-03 and F2-04; their types, the building outline and the cores stay."
+    assert de(line) == "Darf die Wände zwischen F2-03 und F2-04 verschieben; Wohnungstypen, Gebäudeumriss und Kerne bleiben."
+    many = WP.permission_line(dict(job, apartments=[{"id": f"F2-0{k}"} for k in range(1, 7)]))
+    assert many == "May move the walls between the apartments of this task (F2-01 to F2-06); their types, the building outline and the cores stay."
+    assert T.message_of(many)["code"] == "walls.permission.task" and WP.permission_line({"kind": "design"}) is None
+    both = WP._with_skipped(T.coded("Accepted option B of J7 (today's walls): designs J7/F2-03/B accepted in S2; no subdivision changed.",
+                                    "walls.accept.today", k="B", jid="J7", designs=["J7/F2-03/B"], sid="S2"),
+                            [{"proposal": "J7/F2-04/B", "why": "the outline of F2-04 has changed since J7 drew it"}])
+    assert both.endswith(" Not accepted: J7/F2-04/B (the outline of F2-04 has changed since J7 drew it).")
+    assert [m["code"] for m in T.messages_of(both)] == ["walls.accept.today", "walls.accept.skipped"]
+    assert " ".join(m["text"] for m in T.messages_of(both)) == both
+    for code, params, english in (
+            ("walls.accept.designs", {"k": "B", "jid": "J7", "sid": "S3", "frm": "S2", "changed": ["F2-03", "F2-04"], "n": 2, "designs": ["J7/F2-03/B"]},
+             "Accepted option B of J7: S3 from S2; F2-03 and F2-04 changed their outlines; designs J7/F2-03/B accepted."),
+            ("walls.accept.no_design", {"k": "B", "jid": "J7", "sid": "S3", "frm": "S2", "changed": ["F2-03"], "n": 1},
+             "Accepted option B of J7: S3 from S2; F2-03 changed its outline; no design accepted."),
+            ("walls.accept.again", {"k": "B", "jid": "J7", "sid": "S3"}, "Option B of J7: S3 has these walls already; it is current again."),
+            ("walls.proposal.title", {"jid": "J7", "apts": "F2-03, F2-04", "n": 2}, "J7 proposes new walls · F2-03, F2-04 · 2 options")):
+        assert TX.say(code, params, "en") == english and TX.say(code, params, "de") != english
+    assert TX.say("walls.accept.designs", {"k": "B", "jid": "J7", "sid": "S3", "frm": "S2", "changed": ["F2-03", "F2-04"], "n": 2, "designs": ["J7/F2-03/B"]},
+                  "de") == "Variante B von J7 übernommen: S3 aus S2; F2-03 und F2-04 haben den Umriss geändert; Entwürfe J7/F2-03/B übernommen."
+    kept = LK.kept_words("F1-02", {"legend": {"a": "Bedroom", "b": "Open kitchen"}}, ["a", "b"])
+    assert kept == "F1-02 kept: its locked bedroom and open kitchen fit no other layout"
+    assert de(kept) == "F1-02 bleibt unverändert: die gesperrten Räume Schlafzimmer und offene Küche passen zu keinem anderen Grundriss"
+    # the shafts row: a headline of parts, each with its code
+    res = {"count": 9, "apartments_known": 20, "apartments_total": 22, "own_total": 31, "optimal": True, "lower_bound": 9,
+           "apartments": {"F1-01": {"known": True, "shafts": ["S1"], "storey": 0}}, "own": {"F1-01": {"count": 2}},
+           "appliances": [{"apartment": "F1-01", "band": "hard", "kind": "wc", "run": 3.125, "shaft": "S1", "room": "Bathroom", "room_key": "b"},
+                          {"apartment": "F1-01", "band": "beyond", "kind": "sink", "run": None, "shaft": None, "room": None, "room_key": None}],
+           "shafts": [{"id": "S1", "free": [0], "apartments": ["F1-01"]}], "info": {"F1-01": {"design": "J1/F1-01/A", "floor": 0}}}
+    head = SF.headline(res, ["F1-01"], True)
+    assert head == "9 shafts for 20 apartments · 31 if every apartment had its own · 1 with a long pipe · 1 beyond reach · 1 free-standing · optimal · 20 of 22 apartments known"
+    parts = T.messages_of(head)
+    assert all(m["code"] and m["code"].startswith("shafts.head.") for m in parts) and " · ".join(m["text"] for m in parts) == head
+    assert " · ".join(TX.say(m["code"], m["params"], "de") for m in parts) == ("9 Schächte für 20 Wohnungen · 31, wenn jede Wohnung eigene Schächte hätte · "
+                                                                             "1 mit langer Leitung · 1 außer Reichweite · 1 frei stehend · optimal · "
+                                                                             "20 von 22 Wohnungen bekannt")
+    part = SF.headline(res, ["F1-01"], False)
+    assert part.startswith("1 shaft of the building's 9 for 1 apartment · 2 if each had its own") and all(m["code"] for m in T.messages_of(part))
+    assert T.message_of(SF.headline(res, [], True))["code"] == "shafts.head.none"
+    assert de(SF.detail(res, ["F1-01"])) == "Jede Wohnung für sich, ohne gemeinsame Schächte: F1-01 2 (zusammen 2)."
+    issues = SF.issues_of(res, ["F1-01"])
+    assert [x["words"] for x in issues] == ["the apartment: kitchen with no shaft within reach, beyond reach", "Bathroom: WC 3.12 m from S1, a long pipe",
+                                            "shaft S1 free-standing on F1"]
+    assert [x["words_code"]["code"] for x in issues] == ["shafts.issue.no_shaft.apartment", "shafts.issue.run", "shafts.issue.free"]
+    assert [TX.say(x["words_code"]["code"], x["words_code"]["params"], "de", TX.names("de")) for x in issues] == [
+        "die Wohnung: Küche ohne Schacht in Reichweite, außer Reichweite", "Bad: WC 3,12 m von S1, lange Leitung", "Schacht S1 frei stehend in F1"]
+    units = SF.wet_units(res, "F1-01", "J1/F1-01/A")
+    assert [u["words"] for u in units] == ["WC 3.12 m to S1", "kitchen with no shaft within reach"]
+    assert [u["words_code"]["code"] for u in units] == ["shafts.unit.run", "shafts.unit.no_shaft"]
+    failed = SF.failed_row({"apartments": ["F1-01"]}, "ValueError: x")
+    assert failed["headline"] == "the analysis failed" and failed["headline_codes"][0]["code"] == "shafts.head.failed"
+    assert failed["note_code"]["code"] == "shafts.note.failed" and failed["title_code"]["code"] == "shafts.title" and failed["detail_code"] is None
+    assert [b["words_code"]["code"] for b in SF.BANDS] == ["shafts.band.within", "shafts.figure.long_pipe", "shafts.figure.beyond"]
