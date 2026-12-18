@@ -470,7 +470,9 @@ def words_for(item: dict, mode: str, last: dict | None, start: str = "new") -> d
         summary = (f"Design a new interior for apartment {apt}, a {typ}{area}. The archive has no complying interior of this "
                    "shape; a good design is added to the archive and reused for every apartment of this shape.")
         ins = ("Design the apartment so that the plan is valid, reaches the target and meets every ticked criterion of the "
-               "design files. Hand in one plan.")
+               "design files. Hand in one plan. Where the criteria hold the line Apartment living area: the loggia counts with "
+               "half its area and that half comes on top of the maximum, so with too much living area make the loggia larger, "
+               "with too little make it its minimum size.")
         k = int(item.get("variant") or 1)
         if k > 1:
             summary = (f"Design another interior for apartment {apt}, a {typ}{area}: variant {k}. The archive holds {k - 1} complying "

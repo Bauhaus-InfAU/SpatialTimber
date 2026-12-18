@@ -13,7 +13,10 @@ until then, and off again when unticked.
 - `apartment-living-area` (A): the apartment's living area lies between the line's minimum and the maximum the line
   gives for its number of rooms. The living area is the floor inside the walls of every room (`plan2.clear_area_m2`,
   what the size rules read), plus every zone that counts toward the living area (a storage room), plus
-  `OUTDOOR_SHARE` of every outdoor zone that does not (a loggia counts with half its area).
+  `OUTDOOR_SHARE` of every outdoor zone that does not (a loggia counts with half its area). The minimum is held
+  against this figure. The maximum is raised by the loggia's counted part, by at most `OUTDOOR_CEILING_CAP` (the held
+  Bavarian regulation, rule 12.6 sentence 2: the ceiling may be exceeded by the outdoor space's area, of which up to
+  6 m² are creditable), so the counted half of a loggia does not press on the ceiling.
   The line's own numbers are read, not the apartment mix: the mix's areas are outline areas on the wall centre lines
   and a preference of the Apartment Mix engine, the line's are living areas and a limit.
 - `no-walk-through-bedroom` (D): no room is reached only through a bedroom or children's room. Read from the access
@@ -49,6 +52,9 @@ INDIVIDUAL = ("Bedroom", "Children")
 # most at a half). The held Bavarian regulation names the same value (`regulations.json`, `loggia_share` of rule 12.6);
 # a test keeps the two equal.
 OUTDOOR_SHARE = 0.5
+# By how much the counted part of the outdoor zones may lift the maximum, in m²: rule 12.6 sentence 2 of the held
+# Bavarian regulation (`regulations.json`, `loggia_ceiling_allowance_m2` of rule 12.6; the same test keeps them equal).
+OUTDOOR_CEILING_CAP = 6.0
 SHOWN = {"Children": "Children's room", "Corridor": "Hall", "Kitchen": "Separate kitchen", "Open kitchen": "Open kitchen zone"}
 
 CHECKS: dict[str, dict] = {
@@ -56,9 +62,10 @@ CHECKS: dict[str, dict] = {
         "section": "Programme and sizes",
         "title": "Apartment living area",
         "text": ("**Apartment living area.** The living area of an apartment, the floor inside the walls of its rooms and half the area of "
-                 f"its loggia, is at least "
+                 "its loggia, is at least "
                  f"**35 {M2}** and at most **40 {M2}** with 1 room, **55 {M2}** with 2 rooms, **75 {M2}** with 3 rooms, "
-                 f"**90 {M2}** with 4 rooms and **105 {M2}** with 5 rooms."),
+                 f"**90 {M2}** with 4 rooms and **105 {M2}** with 5 rooms. The counted half of the loggia may come on top of the "
+                 "maximum, up to 6 m²."),
         "numbers": 6,
     },
     WALK: {
@@ -219,10 +226,13 @@ def judge_area(x: dict, facts: dict) -> dict:
         return {"met": False, "why": f"living area {area:g} {M2}{half} is below {lim[0]:g} {M2}", "measured": area, "limit": lim[0]}
     if n > 5:
         return {"met": None, "why": f"the line gives no maximum for an apartment of {n} rooms"}
-    if area > lim[n] + 1e-9:
-        return {"met": False, "why": f"living area {area:g} {M2}{half} is above {lim[n]:g} {M2} for {n} room{'s' if n > 1 else ''}",
-                "measured": area, "limit": lim[n]}
-    return {"met": True, "why": f"living area {area:g} {M2}{half} within {lim[0]:g} to {lim[n]:g} {M2}", "measured": area}
+    allow = round(min(OUTDOOR_SHARE * out, OUTDOOR_CEILING_CAP), 2)      # the loggia's counted part comes on top of the maximum
+    top = round(lim[n] + allow, 2)
+    on_top = f" ({lim[n]:g} {M2} and the loggia's counted {allow:g} {M2})" if allow else ""
+    if area > top + 1e-9:
+        return {"met": False, "why": f"living area {area:g} {M2}{half} is above {top:g} {M2} for {n} room{'s' if n > 1 else ''}{on_top}",
+                "measured": area, "limit": top}
+    return {"met": True, "why": f"living area {area:g} {M2}{half} within {lim[0]:g} to {top:g} {M2}{on_top}", "measured": area}
 
 
 def _graph(facts: dict) -> tuple[dict | None, str | None]:

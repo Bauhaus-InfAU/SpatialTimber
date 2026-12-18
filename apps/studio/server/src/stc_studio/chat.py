@@ -111,6 +111,22 @@ FORMAT = "stc-studio-chat@1"
 OPTIONS_FORMAT = "stc-studio-options@1"
 DEFAULT_FILE = Path(__file__).with_name("orchestrator_agents.json")
 RULES = Path(__file__).with_name("orchestrator_rules.md")
+
+
+def rules_key(text: str | None = None) -> str:
+    """The rules a conversation was started under, as a short hash of their text (2026-12-18). The rules go into the
+    system prompt of the agent's process; a resumed conversation was seen to answer by the rules it began with, not by
+    the file of today (a line added to the rules was unknown to a resumed session and known to a new one). So a
+    conversation keeps the key of its rules (`rules` in chat.json) and is resumed only while the key is the same."""
+    import hashlib
+    t = RULES.read_text(encoding="utf-8").strip() if text is None else text.strip()
+    return hashlib.sha256(t.encode("utf-8")).hexdigest()[:16]
+
+
+def rules_stale(st: dict, key: str | None = None) -> bool:
+    """Whether the conversation of `st` began under other rules than today's (or before the key was kept): its next
+    turn starts a new conversation, which reads log.md first as every new one does."""
+    return bool(st.get("session") and st.get("session_started")) and st.get("rules") != (key or rules_key())
 PREFIX = "/api/studio/"
 TIMEOUT_S = 15 * 60
 FRESH_S = 1.0          # a file younger than this is left in the outbox while the turn runs (the agent may still write it)
@@ -623,15 +639,16 @@ def send(p, text, context=None, auto: dict | None = None) -> dict:
         cdir = _cdir(p)
         for d in ("logs", "context"):
             (cdir / d).mkdir(parents=True, exist_ok=True)
-        resume = bool(st.get("session") and st.get("session_started"))
-        if not resume:
-            st["session"], st["session_started"] = str(uuid.uuid4()), False
+        rules = RULES.read_text(encoding="utf-8").strip()
+        rkey = rules_key(rules)
+        resume = bool(st.get("session") and st.get("session_started")) and not rules_stale(st, rkey)
+        if not resume:          # none yet, or one begun under other rules: a new conversation under the rules of today
+            st["session"], st["session_started"], st["rules"] = str(uuid.uuid4()), False, rkey
         canvas = canvas_text(p, ctx)
         asks = questions_text(p)
         prompt = "\n".join([studio_line(p, n, ctx["subdivision"], resume, "subdivision" in (ctx.get("left_out") or [])), since_text(p, st)] + ([asks] if asks else [])
                            + [canvas] + UC.screen_lines(ctx.get("ui"))
                            + [text.strip() if auto else f"The architect writes: {text.strip()}"])
-        rules = RULES.read_text(encoding="utf-8").strip()
         log = cdir / "logs" / f"turn-{n}.log"
         last = cdir / "logs" / f"turn-{n}.last.md"
         try:

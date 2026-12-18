@@ -277,6 +277,46 @@ def test_turns_prompt_reply_undo_and_resume(proj, orch, jobs_mod, monkeypatch):
     assert last["prompt"].startswith("[studio] turn 5 (a new conversation: read log.md first)")
 
 
+def test_changed_rules_start_a_new_conversation(proj, orch, monkeypatch, tmp_path):
+    """A resumed conversation answers by the rules it began with (seen live, 2026-12-18), so the conversation keeps the
+    key of its rules and a turn under other rules starts a new one; one begun before the key was kept counts as other
+    rules."""
+    orch("reply")
+    ok("chat_send", {"folder": str(proj), "text": "Hello."})
+    wait_done(proj)
+    first = orch.calls()[-1]["rest"]
+    st = CH.load_state(proj)
+    assert first[2] == "--session-id" and st["rules"] == CH.rules_key() and not CH.rules_stale(st)
+    ok("chat_send", {"folder": str(proj), "text": "Again."})
+    wait_done(proj)
+    assert orch.calls()[-1]["rest"][2:] == ["--resume", first[3]]
+    # the rules' text changes: the next turn is a new conversation under the new text
+    rules = tmp_path / "rules.md"
+    rules.write_text(CH.RULES.read_text(encoding="utf-8") + "\nOne more rule.\n", encoding="utf-8")
+    monkeypatch.setattr(CH, "RULES", rules)
+    assert CH.rules_stale(CH.load_state(proj))
+    r = ok("chat_send", {"folder": str(proj), "text": "And now?"})
+    assert r["turn"]["resumed"] is False
+    wait_done(proj)
+    call = orch.calls()[-1]
+    assert call["rest"][2] == "--session-id" and call["rest"][3] != first[3]
+    assert call["prompt"].startswith("[studio] turn 3 (a new conversation: read log.md first)")
+    assert "One more rule." in (proj / "chat" / "rules.md").read_text(encoding="utf-8")
+    st = CH.load_state(proj)
+    assert st["rules"] == CH.rules_key() and not CH.rules_stale(st)
+    ok("chat_send", {"folder": str(proj), "text": "Thanks."})
+    wait_done(proj)
+    assert orch.calls()[-1]["rest"][2:] == ["--resume", call["rest"][3]]
+    # a conversation of before the key was kept
+    st = CH.load_state(proj)
+    st.pop("rules")
+    CH._save_state(proj, st)
+    assert CH.rules_stale(CH.load_state(proj))
+    ok("chat_send", {"folder": str(proj), "text": "Still there?"})
+    wait_done(proj)
+    assert orch.calls()[-1]["rest"][2] == "--session-id"
+
+
 def test_proposals_option_cards_and_the_automatic_turn(proj, orch):
     o = proj / "orchestrator"
     os.environ["FAKE_ORCH_APT"] = "F1-02"

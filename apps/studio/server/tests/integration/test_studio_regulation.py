@@ -203,8 +203,9 @@ def test_a_room_type_card(env):
     assert "No interior changes until a run" in c["effect"]
     # the card that adds the living-area check says in one line what the check measures
     a = one(p, {"do": "criterion", "id": "apartment-living-area", "on": True})
-    assert a["effect"].startswith("It measures the living area inside the walls; a loggia counts with half its area. The areas of the "
-                                  "apartment mix are outline areas, about 7 to 8 % larger. The criteria change at once")
+    assert a["effect"].startswith("It measures the living area inside the walls; a loggia counts with half its area, and that half may come "
+                                  "on top of the maximum, up to 6 m². The areas of the apartment mix are outline areas, about 7 to 8 % "
+                                  "larger. The criteria change at once")
     assert "inside the walls" not in one(p, {"do": "criterion", "id": "no-walk-through-bedroom", "on": True})["effect"]
     w = one(p, {"do": "room_type", "row": "WC", "column": "count", "apartment": "5r", "value": "1"})
     assert w["card"] == {"name": "WC, number in 5 room apartments", "before": "0-1", "after": "1"}
@@ -512,7 +513,8 @@ def test_the_measured_plans_under_the_bavarian_rules(design):
     assert (area["pass"], area["fail"]) == (1, 3) and area["limit"] == "35 m², 40 m², 55 m², 75 m², 90 m², 105 m²" and area["differs"]
     words = {f["apartment"]: f["words"] for f in area["failing"]}
     assert words == {"F1-05": "living area 34.92 m² is below 35 m²", "F1-06": "living area 34.92 m² is below 35 m²",
-                     "F1-07": "living area 102.9 m² (the loggia's 7.0312 m² counted with half) is above 90 m² for 4 rooms"}
+                     "F1-07": "living area 102.9 m² (the loggia's 7.0312 m² counted with half) is above 93.52 m² for 4 rooms "
+                              "(90 m² and the loggia's counted 3.52 m²)"}
     assert (by["7.1"]["pass"], by["7.1"]["fail"]) == (4, 0) and by["7.1"]["project"] == {"on": False, "value": None}
     assert by["12.3 (1)"]["limit"] == "Bedroom, minimum area 14 m²; Children's room, minimum area 10 m²"
     assert by["12.8"]["limit"] == "WC, number in 4 room apartments 1; WC, number in 5 room apartments 1"
@@ -681,6 +683,8 @@ def test_the_bavarian_set_says_that_a_loggia_counts_with_half_its_area(env):
     `apartment-living-area` counts with, and the regulation's report and the criterion card's note say it."""
     d = RG.get(BAV)
     rule = next(r for r in d["rules"] if r["rule"] == "12.6")
-    assert rule["loggia_share"] == EX.OUTDOOR_SHARE == 0.5
+    assert rule["loggia_share"] == EX.OUTDOOR_SHARE == 0.5 and rule["loggia_ceiling_allowance_m2"] == EX.OUTDOOR_CEILING_CAP == 6
+    assert "that counted half may come on top of the rule's maximum, up to 6 m²" in RG.show_text(env["p"], d)
+    assert "may come on top of the maximum, up to 6 m²" in EX.text_of(EX.AREA)
     assert "A loggia counts with half its area toward the living area" in RG.show_text(env["p"], d)
     assert "a loggia counts with half its area" in CC.CHECK_NOTES[EX.AREA]

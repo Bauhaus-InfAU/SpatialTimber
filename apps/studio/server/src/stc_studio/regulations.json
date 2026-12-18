@@ -138,6 +138,7 @@
      "criterion": "programme-rooms",
      "zone": "Loggia",
      "loggia_share": 0.5,
+     "loggia_ceiling_allowance_m2": 6,
      "cells": [
       {
        "row": "Loggia",
@@ -156,7 +157,7 @@
       "loggia-on-facade"
      ],
      "words": "Every apartment has its own balcony, loggia or terrace of adequate size; the area ceiling may be exceeded by its area",
-     "note": "The studio draws it as a loggia inside the outline, on a facade, entered from the living room, in a one-room apartment from the studio (the standard's line names the living room alone and is switched off for the line that names both). The regulation names no minimum size: 3.75 m² and 1.5 m deep are the studio's values (on the 0.625 m grid a loggia of 3 by 4 cells, 4.7 m²). A loggia counts with half its area toward the living area of rule 12.2 (the project lead's decision of 2026-12-18; the regulation itself lets the ceiling be exceeded by the outdoor space's area)."
+     "note": "The studio draws it as a loggia inside the outline, on a facade, entered from the living room, in a one-room apartment from the studio (the standard's line names the living room alone and is switched off for the line that names both). The regulation names no minimum size: 3.75 m² and 1.5 m deep are the studio's values (on the 0.625 m grid a loggia of 3 by 4 cells, 4.7 m²). A loggia counts with half its area toward the living area of rule 12.2, and that counted half may come on top of the rule's maximum, up to 6 m² (sentence 2 of this rule), so a loggia does not press on the maximum; the minimum of 35 m² is held against the living area with the counted half."
     },
     {
      "rule": "12.8",
@@ -377,7 +378,7 @@
       "max": 42,
       "source": {
        "rule": "12.2",
-       "words": "One room: living area 35 to 40 m²; the outline is larger by the walls and by the half of the loggia that does not count"
+       "words": "One room: living area 35 to 40 m²; the outline is larger by the walls and by the loggia, whose counted half may come on top of the maximum"
       }
      },
      {
@@ -388,7 +389,7 @@
       "max": 58,
       "source": {
        "rule": "12.2",
-       "words": "Two rooms: living area at most 55 m²; the outline is larger by the walls and by the half of the loggia that does not count"
+       "words": "Two rooms: living area at most 55 m²; the outline is larger by the walls and by the loggia, whose counted half may come on top of the maximum"
       }
      },
      {
@@ -399,7 +400,7 @@
       "max": 75,
       "source": {
        "rule": "12.2",
-       "words": "Three rooms: living area at most 75 m²; the outline is larger by the walls and by the half of the loggia that does not count"
+       "words": "Three rooms: living area at most 75 m²; the outline is larger by the walls and by the loggia, whose counted half may come on top of the maximum"
       }
      },
      {
@@ -410,7 +411,7 @@
       "max": 89,
       "source": {
        "rule": "12.2",
-       "words": "Four rooms: living area at most 90 m²; the outline is larger by the walls and by the half of the loggia that does not count"
+       "words": "Four rooms: living area at most 90 m²; the outline is larger by the walls and by the loggia, whose counted half may come on top of the maximum"
       }
      },
      {
@@ -421,12 +422,12 @@
       "max": 105,
       "source": {
        "rule": "12.2",
-       "words": "Five rooms: living area at most 105 m²; the outline is larger by the walls and by the half of the loggia that does not count"
+       "words": "Five rooms: living area at most 105 m²; the outline is larger by the walls and by the loggia, whose counted half may come on top of the maximum"
       }
      }
     ]
    },
-   "mix_note": "The mix's areas are outline areas on the wall centre lines: the living area the rule limits, plus the walls (about 7 to 8 %), plus the half of the loggia that does not count toward the living area. They are the studio's proposal for apartments that hold the rule's rooms, a storage room and a loggia, not the rule's own numbers."
+   "mix_note": "The mix's areas are outline areas on the wall centre lines: the living area the rule limits, plus the walls (about 7 to 8 %), plus the loggia, whose counted half may come on top of the maximum (up to 6 m²). They are the studio's proposal for apartments that hold the rule's rooms, a storage room and a loggia, not the rule's own numbers."
   },
   {
    "id": "berlin-wfb-2026",

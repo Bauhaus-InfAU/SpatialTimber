@@ -78,7 +78,8 @@ def maybe(p) -> bool:
             return False
         with CH._lock:
             st = CH.load_state(p)
-            if st.get("session_started") or st.get("warm") or CH.busy(p) or not CH.orchestrator_dir(p).is_dir():
+            stale = CH.rules_stale(st)       # a conversation begun under other rules: the next turn starts a new one
+            if ((st.get("session_started") or st.get("warm")) and not stale) or CH.busy(p) or not CH.orchestrator_dir(p).is_dir():
                 return False
             return _start(p, ad, st)
     except Exception:   # noqa: BLE001  (a warm-up that cannot start changes nothing: the first turn starts cold)
@@ -121,7 +122,8 @@ def _start(p: Path, ad: dict, st: dict) -> bool:
     outbox = {f.name for f in (CH.orchestrator_dir(p) / "outbox").glob("*") if f.is_file()}
     with OC.own_python_on_path():
         proc, fh = AG.start(cmd, CH.orchestrator_dir(p), log)
-    st["warm"] = {"state": "running", "session": session, "at": PJ.now(), "pid": proc.pid, "create_time": CH._proc_info(proc.pid)}
+    st["warm"] = {"state": "running", "session": session, "at": PJ.now(), "pid": proc.pid, "create_time": CH._proc_info(proc.pid),
+                  "rules": CH.rules_key(rules)}
     CH._save_state(p, st)
     th = threading.Thread(target=_watch, args=(p, ad, proc, fh, session, before, outbox, log, last), daemon=True, name="studio-chat-warm")
     with _lock:
@@ -174,9 +176,9 @@ def _watch(p: Path, ad: dict, proc, fh, session: str, before: dict, outbox: set,
                      error=None if ok else (note or out.get("error") or f"exit code {proc.returncode}"))
             w.pop("pid", None)
             w.pop("create_time", None)
-            if ok and not st.get("session_started"):
+            if ok and (not st.get("session_started") or CH.rules_stale(st, w.get("rules"))):
                 w["session"] = prog["session"]
-                st["session"], st["session_started"] = prog["session"], True
+                st["session"], st["session_started"], st["rules"] = prog["session"], True, w.get("rules")
             st["warm"] = w
             CH._save_state(p, st)
     finally:

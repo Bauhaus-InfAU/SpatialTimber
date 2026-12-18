@@ -75,12 +75,24 @@ def test_a_loggia_counts_with_half_its_area():
     assert EX.OUTDOOR_SHARE == 0.5 and EX.outdoor_area(z) == 6.0
     assert EX.living_area(z) == (64.0, None)            # 59 of the rooms, 2 of the storage room, 3 of the loggia's 6
     v = EX.judge(x, z)
-    assert v["met"] is True and v["why"] == "living area 64 m² (the loggia's 6 m² counted with half) within 35 to 75 m²"
-    # the half can decide: 73 m² of rooms pass alone and fail with half of a loggia of 6 m²
+    assert v["met"] is True and v["why"] == ("living area 64 m² (the loggia's 6 m² counted with half) within 35 to 78 m² "
+                                             "(75 m² and the loggia's counted 3 m²)")
+    # the loggia's counted half comes on top of the maximum (rule 12.6 sentence 2): 73 m² of rooms pass with a loggia
     big = facts({**THREE, "l": ("Living room", 38.0)}, "3r", HALL)
     assert EX.judge(x, big)["met"] is True
-    v = EX.judge(x, dict(big, zones={"list": zl, "judged": [{"type": "Loggia", "area_m2": 6.0}]}))
-    assert v["met"] is False and v["why"] == "living area 76 m² (the loggia's 6 m² counted with half) is above 75 m² for 3 rooms"
+    assert EX.judge(x, dict(big, zones={"list": zl, "judged": [{"type": "Loggia", "area_m2": 6.0}]}))["met"] is True
+    # the rooms alone above the maximum fail, with or without a loggia
+    over = facts({**THREE, "l": ("Living room", 41.0)}, "3r", HALL)
+    v = EX.judge(x, dict(over, zones={"list": zl, "judged": [{"type": "Loggia", "area_m2": 6.0}]}))
+    assert v["met"] is False and v["limit"] == 78 and v["why"] == (
+        "living area 79 m² (the loggia's 6 m² counted with half) is above 78 m² for 3 rooms (75 m² and the loggia's counted 3 m²)")
+    # at most 6 m² come on top: of a loggia of 20 m², 10 count and 6 lift the maximum
+    huge = dict(facts({**THREE, "l": ("Living room", 36.0)}, "3r", HALL), zones={"list": zl, "judged": [{"type": "Loggia", "area_m2": 20.0}]})
+    v = EX.judge(x, huge)
+    assert EX.OUTDOOR_CEILING_CAP == 6.0 and EX.living_area(huge) == (81.0, None) and v["met"] is True
+    assert EX.judge(x, huge)["why"].endswith("within 35 to 81 m² (75 m² and the loggia's counted 6 m²)")
+    worse = dict(facts({**THREE, "l": ("Living room", 37.0)}, "3r", HALL), zones={"list": zl, "judged": [{"type": "Loggia", "area_m2": 20.0}]})
+    assert EX.judge(x, worse)["met"] is False and EX.judge(x, worse)["limit"] == 81
     # and lift a small apartment over the minimum
     small = facts({"h": ("Studio", 28.0), "t": ("Bathroom", 4.5)}, "1r", [("h", "t")])
     assert EX.judge(x, dict(small, zones={"list": zl, "judged": [{"type": "Loggia", "area_m2": 6.0}]}))["met"] is True
