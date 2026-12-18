@@ -390,6 +390,8 @@ The syntax, and nothing more:
   - `apt`: an apartment type, through `aptType`;
   - any other kind is a name by id from the name tables handed in beside the sentences (`{c:criterion}` with `{ criterion: { daylight: "Belichtung" } }`); an id without a name shows the id.
 - `{name:kind:~1}`: at most that many digits, none when the value is whole at that precision: "9 m²", "9,5 m²" (added 2026-12-17 for the studio).
+- A numbered id without a name of its own ("Bedroom 2") takes its base's name and keeps the number: "Schlafzimmer 2" (2026-12-18).
+- Furniture pieces: `PIECES`, `pieceName(id)`, and `pieceNames(lang)` as the name table `piece` (2026-12-18).
 - `{name:list:kind}`: a list of ids, each named through `room`, `apt` or a name table's kind, then joined: "Sofa und Esstisch" (added 2026-12-17 for the studio).
 - `{name|one|other}`: the word for one or for many, chosen by the number in `name`: "{n} {n|Wand|Wände} überlastet".
 - A slot without a value stays as written.

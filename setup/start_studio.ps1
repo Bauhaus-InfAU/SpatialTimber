@@ -37,14 +37,14 @@ $run = Join-Path $hub "local\run"; $logs = Join-Path $hub "local\logs"
 New-Item -ItemType Directory -Force $run, $logs, $Projects, $StudioHome | Out-Null
 
 # a clean environment: nothing inherited from the caller or from the user scope
-foreach ($k in @(Get-ChildItem env: | Where-Object { $_.Name -like "STC_*" -or $_.Name -eq "PYTHONPATH" -or $_.Name -eq "E10_FURNISHER_REPO" } | ForEach-Object Name)) { Remove-Item "env:$k" }
+foreach ($k in @(Get-ChildItem env: | Where-Object { $_.Name -like "STC_*" -or $_.Name -eq "PYTHONPATH" -or $_.Name -eq "E10_FURNISHER_REPO" } | ForEach-Object Name | Sort-Object -Unique)) { Remove-Item "env:$k" -ErrorAction SilentlyContinue }
 # and nothing of the session that calls this script: when an agent's shell or an editor's terminal starts the studio,
 # its own session names (Claude Code, VS Code, the git credential helpers) must not reach the server, its agents or
 # their tools. The studio's agents sign in from the user's stored login, not from these names.
 foreach ($k in @(Get-ChildItem env: | Where-Object {
             $_.Name -like "CLAUDE*" -or $_.Name -like "VSCODE_*" -or $_.Name -like "ELECTRON_*" -or
             $_.Name -like "GIT_ASKPASS*" -or $_.Name -eq "SSH_ASKPASS" -or $_.Name -like "GH_*" -or $_.Name -like "GITHUB_*" -or
-            $_.Name -eq "TERM_PROGRAM" -or $_.Name -eq "TERM_PROGRAM_VERSION" } | ForEach-Object Name)) { Remove-Item "env:$k" }
+            $_.Name -eq "TERM_PROGRAM" -or $_.Name -eq "TERM_PROGRAM_VERSION" } | ForEach-Object Name | Sort-Object -Unique)) { Remove-Item "env:$k" -ErrorAction SilentlyContinue }
 $env:PYTHONIOENCODING = "utf-8"
 $env:STC_HOME = $StcHome
 $env:STC_STUDIO_PROJECTS = $Projects

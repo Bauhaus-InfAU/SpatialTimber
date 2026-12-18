@@ -66,3 +66,5 @@ export { SITE_3D, EXTENSION_3D, roomLine3D, fade3D, utilColour3D, hover3D, unfur
 export type { Site3DState, Site3DTheme, Extension3DTheme, Line3D, Level3D, Context3D } from "./site3d";
 export { Tabs, Tag, ChangedDot, IconButton, ShareBars, SplitBar } from "./parts";
 export type { ShareRow } from "./parts";
+export { PIECES, pieceName, pieceNames } from "./pieces";
+export type { Piece } from "./pieces";

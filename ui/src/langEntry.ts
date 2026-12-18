@@ -3,3 +3,5 @@
 export * from "./lang";
 export * from "./codes";
 export { ROOM_NAME_DE, roomName, aptType, roomLabel } from "./plan";
+export { PIECES, pieceName, pieceNames } from "./pieces";
+export type { Piece } from "./pieces";
