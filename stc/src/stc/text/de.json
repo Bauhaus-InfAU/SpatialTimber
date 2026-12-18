@@ -1157,7 +1157,7 @@
    "furniture-room-widths": "Räume breit genug für ihre Möbel",
    "open-hall-to-living": "Flur zum Wohnzimmer öffnen",
    "deliberate-doors": "Türen bewusst setzen",
-   "alternative-new-idea": "Die Ordnungsidee wechseln"
+   "alternative-new-idea": "Das Grundrissprinzip wechseln"
   },
   "briefgroup": {
    "Room types": "Raumtypen",
@@ -1170,7 +1170,7 @@
    "Furniture": "Möblierung",
    "A good layout": "Ein guter Grundriss",
    "Rooms": "Räume",
-   "Alternatives": "Varianten",
+   "Alternatives": "Alternativen",
    "Basic measures": "Grundkennwerte",
    "Quality measures": "Qualitätskennwerte"
   },
@@ -1181,7 +1181,7 @@
    "program": "Programmerfüllung",
    "facade": "Fassade je Wohnung",
    "two_sided": "Zweiseitig orientierte Wohnungen",
-   "circulation": "Sparsame Erschließung",
+   "circulation": "Effiziente Erschließung",
    "shafts": "Weniger Schächte",
    "stability": "Standsicherheit",
    "furnish": "Möblierbarkeit",
@@ -1191,7 +1191,7 @@
    "hall": "Kleine Flure",
    "zones": "Tag- und Schlafbereich getrennt",
    "corners": "Einfache Raumformen",
-   "north": "Keine nur nach Norden orientierten Räume"
+   "north": "Keine reinen Nordräume"
   },
   "poolgroup": {
    "Fit": "Passung",

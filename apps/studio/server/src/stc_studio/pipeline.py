@@ -40,7 +40,10 @@ Walls tolerance 5 % (Patrick's rule as in every request before, `formats` `tol` 
 
 `made` holds what each step last ran with, so the step bar can name why a step is out of date (a step's settings
 changed, the criteria changed, another floor plan): Floor's is written by the page when a run takes a floor plan
-(`pipeline_write` with `made.floor`: {subdivision, building, mix (H364; `shares` before), sameFloors, criteria, by}); Apartments' at the end of every fill
+(`pipeline_write` with `made.floor`: {subdivision, building, mix (H364; `shares` before), sameFloors, criteria, by, of,
+decided}; `decided` is what put the floor plan first, without words: {goal (the criterion's id in the pool), lead (its
+lead in points), over (the floor plan led over)}; a project of before 2026-12-18 holds the page's sentence there, which
+the page reads too; the server keeps the entry as sent and reads none of this); Apartments' at the end of every fill
 (`stamp_fill`: {subdivision, run, scope, criteria, settings, by}); Walls' at the start of every structure run
 (`stamp_walls`: {subdivision, run, tolerance, by}). Each is the newest of its step in the project. `floors` keeps every
 floor plan a Run took with Floor's shares then, for the tree's "by Run" (`variants.tree`); a fill and a structure run

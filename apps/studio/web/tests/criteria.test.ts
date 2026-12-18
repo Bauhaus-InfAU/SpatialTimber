@@ -100,12 +100,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLang } from "@spatialtimber/ui/lang";
 import { groupName, nameOf } from "../src/studio/criteria";
-import { DEFAULT_PIPELINE, decidedBy } from "../src/studio/pipeline";
+import { DEFAULT_PIPELINE, decidedBy, decidedOf, decidedRecord, decidedWords } from "../src/studio/pipeline";
+import { shownTitle } from "../src/studio/perfView";
 import { goalsByMeasure } from "../src/studio/goals";
 import { checkRows } from "../src/studio/sheet";
 import { complianceOf } from "../src/studio/compliance";
 import { setServerTables } from "../src/texts/server";
-import { lineName } from "../src/texts/performance";
+import { fileLineName, lineName, lineTitle } from "../src/texts/performance";
 import { entryTitle, lineSaid, nameSaid, titleSaid } from "../src/texts/titles";
 import { BriefFile } from "../src/ui/BriefPanel";
 import { ComplianceCardView } from "../src/ui/ComplianceCard";
@@ -118,7 +119,7 @@ type Names = Record<string, Record<string, string>>;
 const stcText = (l: string) => JSON.parse(readFileSync(new URL(`../../../../stc/src/stc/text/${l}.json`, import.meta.url), "utf8")) as { sentences: Record<string, string>; names: Names };
 const EN = stcText("en"), DE = stcText("de");
 /** The tables as GET /api/texts?lang=de answers them (apps/studio/server/src/stc_studio/app.py). */
-const handTables = () => setServerTables({ lang: "de", sentences: DE.sentences, names: { ...EN.names, ...DE.names }, english: { criterion: EN.names.criterion, goal: EN.names.goal, strategy: EN.names.strategy } });
+const handTables = () => setServerTables({ lang: "de", sentences: DE.sentences, names: { ...EN.names, ...DE.names }, english: { criterion: EN.names.criterion, goal: EN.names.goal, strategy: EN.names.strategy, measureline: Object.fromEntries([...standard("measures").matchAll(/^- \[[ x]\] \*\*(.+?)\.\*\* .*<!-- id: ([\w.-]+) -->\s*$/gm)].map((m) => [m[2], m[1]])) } });
 const german = <R,>(f: () => R): R => {
   setLang("de");
   try {
@@ -172,6 +173,10 @@ test("before the server's tables are in, a German page shows every title as the 
     assert.equal(nameSaid("briefgroup", "Light"), "Light");
     assert.deepEqual(rowTitles(briefFile("goals")), ["Little dark area.", "Quiet bedrooms."]);
     assert.match(decidedBy(new Map([["A", floorPts(2)], ["B", floorPts(0)]]), ["A", "B"])!.words, /^entschieden durch Shape \(\+2,0 Punkte vor B\)$/);
+    // a row of the Performance panel: by its id, as before (which title is the standard's is not known yet)
+    assert.equal(shownTitle("hall-share", "Circulation share."), "Fluranteil");
+    assert.equal(shownTitle("hall-share", "Our halls."), "Fluranteil");
+    assert.deepEqual(decidedOf("entschieden durch Zuschnitt (+4,6 Punkte vor S6)"), { goal: "Zuschnitt", lead: 4.6, over: "S6" }, "an old German sentence before the tables are in: the name kept as written");
   });
 });
 
@@ -247,7 +252,7 @@ test("the step cards: the mixer's names, the list's groups and 'How it is measur
     const deA = stepCard("apartments");
     assert.match(deA, /<b>Weniger Schächte<\/b>/);
     assert.match(deA, /<b>Standsicherheit:<\/b>/);
-    assert.match(deA, /Keine nur nach Norden orientierten Räume \(/, "a criterion not built yet is named in German too");
+    assert.match(deA, /Keine reinen Nordräume \(/, "a criterion not built yet is named in German too");
   });
   // the mixer alone: the bar's names and the remove button's label
   assert.match(mixer("floor", M({ shape: 60, structure: 40 })), /aria-label="[^"]*Shape[^"]*"/);
@@ -282,8 +287,8 @@ test("the brief's lists: titles and group names in German, the sentence as the f
     assert.match(de, /data-entry="min-room-area"/, "the id is the file's");
     assert.deepEqual(rowTitles(briefFile("goals")), ["Wenig unbelichtete Fläche.", "Quiet bedrooms."]);
     const st = briefFile("strategies", ["deliberate-doors", "alternative-new-idea"]);      // an open entry opens its group
-    assert.deepEqual(rowTitles(st), ["Türen bewusst setzen.", "Die Ordnungsidee wechseln."]);
-    assert.deepEqual(groupTitles(st), ["Räume", "Varianten"]);
+    assert.deepEqual(rowTitles(st), ["Türen bewusst setzen.", "Das Grundrissprinzip wechseln."]);
+    assert.deepEqual(groupTitles(st), ["Räume", "Alternativen"]);
     // the measures file: the page's own names, while the title is the standard's
     const ms = briefFile("measures", ["net-floor-area", "hall-share"]);
     assert.deepEqual(rowTitles(ms), ["Nettoraumfläche.", "Fluranteil.", "Corners we count.", "Balcony depth."], "a number changed keeps the German title, a reworded title and an own line are as written");
@@ -318,4 +323,68 @@ test("where else a line is named: a goal on its measure, a rule's criterion in t
     assert.match(de, />Loggia: 4<small>/, "a zone's name is no title of the line and stays as sent");
     assert.deepEqual(checkRows(rows).map((r) => r.name), ["Mindestflächen der Räume.", "Wenig Flurfläche.", "Our own line."]);
   });
+});
+
+test("the measures file's line 'Dark area.' reads 'Unbelichtete Fläche.' in the list; the daylight measure's row keeps 'Belichtung'", () => {
+  assert.equal(fileLineName("daylight-depth", "Dark area", "de"), "Unbelichtete Fläche");
+  assert.equal(fileLineName("hall-share", "Circulation share", "de"), "Fluranteil", "every other line: the row's name");
+  assert.equal(fileLineName("daylight-depth", "Dark area", "en"), "Dark area");
+  assert.equal(lineName("daylight-depth", "Daylight", "de"), "Belichtung");
+  const dark = item("daylight-depth", "**Dark area.** The floor far from a window.");
+  assert.equal(entryTitle("measures", dark, "Dark area.", "en"), "Dark area.");
+  german(() => {
+    assert.equal(entryTitle("measures", dark, "Dark area."), "Unbelichtete Fläche.");
+    assert.equal(shownTitle("daylight-depth", "Daylight."), "Belichtung");
+    assert.equal(shownTitle("daylight-depth", "Dark area."), "Belichtung", "the row is named by the studio's shown name whatever the file says");
+  });
+  assert.equal(shownTitle("daylight-depth", "Dark area."), "Daylight");
+});
+
+test("a row of the Performance panel: the German name only for the standard's title; a title the project reworded as written; a row that is no line of the file by its id; English as sent", () => {
+  handTables();
+  assert.equal(shownTitle("hall-share", "Circulation share."), "Circulation share");
+  assert.equal(shownTitle("hall-share", "Our halls."), "Our halls");
+  german(() => {
+    assert.equal(shownTitle("hall-share", "Circulation share."), "Fluranteil");
+    assert.equal(shownTitle("hall-share", "Our halls."), "Our halls", "reworded: as written");
+    assert.equal(shownTitle("room-corners", "Corners we count"), "Corners we count");
+    assert.equal(shownTitle("room-corners", "Simple room shapes."), "Einfache Raumformen");
+    assert.equal(shownTitle("our-own-measure", "Balcony depth."), "Balcony depth", "a line the project added");
+    assert.equal(shownTitle("shafts", "Shafts"), "Schächte", "no line of the measures file: by its id");
+    assert.equal(lineTitle("hall-share", "Circulation share"), "Fluranteil");
+    assert.equal(lineTitle("hall-share", "Circulation share", "en"), "Circulation share");
+    // every line of the standard's file reads German on its row, by its standard title
+    for (const m of standard("measures").matchAll(/^- \[[ x]\] \*\*(.+?\.)\*\* .*<!-- id: ([\w.-]+) -->\s*$/gm)) assert.notEqual(shownTitle(m[2], m[1]), m[1].replace(/\.$/, ""), m[2]);
+  });
+});
+
+test("what decided Floor's first floor plan is recorded without words: the criterion's id, the lead, the floor plan led over; worded per language where shown; an older project's sentence, English or German, is read", () => {
+  const points = new Map([["A", floorPts(2)], ["B", floorPts(0)]]);
+  const d = german(() => decidedBy(points, ["A", "B"]))!;
+  assert.deepEqual(decidedRecord(d), { goal: "shape", lead: 2, over: "B" }, "the same record whatever language the page shows");
+  assert.deepEqual(decidedRecord(decidedBy(points, ["A", "B"])), { goal: "shape", lead: 2, over: "B" });
+  assert.equal(decidedRecord(null), null);
+  assert.deepEqual(JSON.parse(JSON.stringify(decidedRecord(d))), { goal: "shape", lead: 2, over: "B" }, "no words in what is stored");
+  const rec = decidedOf(JSON.parse(JSON.stringify(decidedRecord(d))))!;
+  assert.equal(decidedWords(rec), "decided by Shape (+2.0 points over B)");
+  german(() => assert.equal(decidedWords(rec), "entschieden durch Zuschnitt (+2,0 Punkte vor B)"));
+  assert.equal(decidedWords(null), null);
+  // an older project's record: the sentence as the page showed it then
+  const en = decidedOf("decided by Furnishable (+4.6 points over S6)");
+  assert.deepEqual(en, { goal: "furnishable", lead: 4.6, over: "S6" });
+  for (const old of ["entschieden durch Furnishable (+4,6 Punkte vor S6)", "entschieden durch Möblierbarkeit (+4,6 Punkte vor S6)"]) assert.deepEqual(decidedOf(old), en, old);
+  assert.deepEqual(decidedOf("decided by Program fit (+0.04 points over G4-5)"), { goal: "program", lead: 0.04, over: "G4-5" });
+  assert.deepEqual(decidedOf("entschieden durch Zweiseitig orientierte Wohnungen (+<0,01 Punkte vor S 2 (b))"), { goal: "two_sided", lead: 0.004, over: "S 2 (b)" });
+  assert.equal(decidedWords(decidedOf("decided by Shape (+<0.01 points over B)")), "decided by Shape (+<0.01 points over B)", "a lead under 0.01 reads back as it was written");
+  german(() => assert.equal(decidedWords(en), "entschieden durch Möblierbarkeit (+4,6 Punkte vor S6)"));
+  assert.equal(decidedWords(en), "decided by Furnishable (+4.6 points over S6)");
+  assert.deepEqual(decidedOf("decided by Our own measure (+1.0 points over B)"), { goal: "Our own measure", lead: 1, over: "B" }, "a name the pool does not have is kept as written");
+  assert.equal(decidedWords(decidedOf("decided by Our own measure (+1.0 points over B)")), "decided by Our own measure (+1.0 points over B)");
+  for (const bad of [null, undefined, "", "the first", 4, { goal: "shape" }, { goal: "shape", lead: "2", over: "B" }, { goal: "", lead: 1, over: "B" }]) assert.equal(decidedOf(bad), null, JSON.stringify(bad));
+  // the run stores the record, and the card words it where it is shown
+  const app = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
+  assert.match(app, /by: "run", of: x\.options\.length, decided: decidedRecord\(dec\) \}\)/);
+  assert.match(app, /setFloorDecided\(decidedRecord\(dec\)\)/);
+  assert.match(app, /decided: decidedBy\(ranked\.points, ranked\.order\)\?\.words \?\? decidedWords\(floorDecided\)/);
+  assert.ok(!/decided: dec\?\.words/.test(app), "no words go into the record");
 });

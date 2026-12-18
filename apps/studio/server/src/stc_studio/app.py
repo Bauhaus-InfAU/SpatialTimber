@@ -188,8 +188,11 @@ def call_route(method: str, path: str, query: dict, body: dict | None):
             msg = {"error": f"lang is one of {', '.join(stc_text.LANGS)}"}
             return 400, "application/json; charset=utf-8", json.dumps(msg).encode("utf-8")
         # `english`: the English titles of the lines a project may reword (criteria, goals, strategies), so the page
-        # shows a title in `lang` only while it is the standard's (stc.text `titles_en`)
-        payload = {"lang": lang, "sentences": stc_text.own(lang), "names": stc_text.names(lang), "english": stc_text.titles_en()}
+        # shows a title in `lang` only while it is the standard's (stc.text `titles_en`); `measureline`: the titles of
+        # the standard's measures file as it stands, whose German the page holds itself (the Performance panel's rows)
+        from . import brieffiles
+        english = dict(stc_text.titles_en(), measureline=brieffiles.master_titles("measures"))
+        payload = {"lang": lang, "sentences": stc_text.own(lang), "names": stc_text.names(lang), "english": english}
         return 200, "application/json; charset=utf-8", json.dumps(payload, ensure_ascii=False).encode("utf-8")
     if (method, path) == ("GET", "/api/routes"):
         payload = {"routes": sorted(f"{m} {p}" for m, p in _state["routes"]), "apps": _state["apps"],
