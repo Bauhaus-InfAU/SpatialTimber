@@ -44,6 +44,7 @@ from datetime import date
 from pathlib import Path
 
 from . import site as S
+from . import texts as T
 
 PREFIX = S.PREFIX
 LICENCE = "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0"
@@ -476,12 +477,13 @@ def missing_words(missing: list[str], offline: list[str], net: bool = True) -> s
     parts = []
     geo = [g for g in missing if g not in OSM_GROUPS]
     if geo:
-        parts.append(f"No {_words(geo)}: the Geoportal Berlin did not answer." if net else
-                     f"No {_words(geo)}: the map data on this computer does not have them here.")
+        parts.append(T.coded(f"No {_words(geo)}: the Geoportal Berlin did not answer.", "ground.missing.net", groups=[WORDS[g] for g in geo]) if net else
+                     T.coded(f"No {_words(geo)}: the map data on this computer does not have them here.", "ground.missing.local",
+                             groups=[WORDS[g] for g in geo]))
     # OpenStreetMap's benches and playgrounds come late or not at all; the map says nothing about them (2026-12-09)
     if offline:
-        parts.append(f"The {_words(offline)} come from the copy on this computer.")
-    return " ".join(parts) or None
+        parts.append(T.coded(f"The {_words(offline)} come from the copy on this computer.", "ground.offline", groups=[WORDS[g] for g in offline]))
+    return T.joined(" ", parts) if parts else None          # (one or two sentences, each with its code: `message_codes`)
 
 
 def _keep(folder, g: str, layers: dict) -> None:
@@ -603,6 +605,7 @@ def ground(x: float, z: float, r: float = R_DEFAULT) -> dict:
     out["sources"] = sources
     out["missing"] = missing
     out["message"] = missing_words(missing, [g for g in ALL_GROUPS if sources.get(g) == "gpkg"], net)
+    out["message_codes"] = T.messages_of(out["message"])
     return out
 
 

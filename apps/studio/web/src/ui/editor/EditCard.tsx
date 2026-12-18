@@ -11,11 +11,13 @@
 // Under the project's checks, the lines of the studio's parts about the draft (EXTEND.md 3.4, E0; ui/PlanFlags.tsx).
 // Since N2 (walls as data): a plan the studio cannot save yet (one with a free-standing wall or an open piece of wall,
 // until P3; `editor/plan.ts` saveProblems) keeps `Save as variant` greyed with the reason on it and in the notes line.
+import { textsIn } from "@spatialtimber/ui/src/lang";
 import { cardHead, cardTone, problemLines } from "../../studio/editor/check";
 import type { CheckView } from "../../studio/editor/check";
 import { PlanFlags } from "../PlanFlags";
 import { ProjectChecks } from "../ProjectChecks";
 import { ChipSvg } from "./Chips";
+import { EDITOR } from "../../texts/editor";
 
 export type CardProps = {
   apartment: string;
@@ -53,6 +55,7 @@ export type CardProps = {
 };
 
 export function EditCard(p: CardProps) {
+  const t = textsIn(EDITOR);   // no hook: the card is also called as a plain function (its tests); the page draws again on a switch
   const head = cardHead({ apartment: p.apartment, variant: p.variant, steps: p.steps, view: p.view });
   const tone = cardTone(p.view);
   const problems = tone === "bad" || tone === "mid" || (tone === "wait" && !!p.view?.check) ? problemLines(p.view?.check ?? null, p.roomName, p.grid) : [];
@@ -64,40 +67,40 @@ export function EditCard(p: CardProps) {
   const blocked = p.dirty && p.blocked ? p.blocked : null;
   const second = p.notes.length > 0 || !!p.error || !!blocked || flags.length > 0 || (!!project && (project.checks.length > 0 || project.checking || !!project.error));
   return (
-    <div className={`ex-card sn-hit-ignore${p.folded ? " folded" : ""}`} role="region" aria-label={`Editing ${p.apartment}`} onPointerDown={(e) => e.stopPropagation()}>
+    <div className={`ex-card sn-hit-ignore${p.folded ? " folded" : ""}`} role="region" aria-label={t.editing(p.apartment)} onPointerDown={(e) => e.stopPropagation()}>
       <div className="ex-card-line">
-        <button type="button" className="ex-card-head" onClick={p.onFold} title={p.folded ? "Show the notes" : "Fold to one line"}>
+        <button type="button" className="ex-card-head" onClick={p.onFold} title={p.folded ? t.showNotes : t.foldLine}>
           <b>{head[0]}</b>
           <span>{head[1]}</span>
         </button>
         <span className="ex-steps num">
-          <button type="button" className="ex-arrow" disabled={!p.canUndo} onClick={p.onUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
+          <button type="button" className="ex-arrow" disabled={!p.canUndo} onClick={p.onUndo} title={t.undoKey} aria-label={t.undo}>
             <ChipSvg name="undo" />
           </button>
           {head[2]}
-          <button type="button" className="ex-arrow" disabled={!p.canRedo} onClick={p.onRedo} title="Redo (Ctrl+Shift+Z or Ctrl+Y)" aria-label="Redo">
+          <button type="button" className="ex-arrow" disabled={!p.canRedo} onClick={p.onRedo} title={t.redoKey} aria-label={t.redo}>
             <ChipSvg name="redo" />
           </button>
         </span>
-        <button type="button" className={`ex-verdict t-${tone}`} disabled={!problems.length} onClick={p.onFailed} title={problems.length ? (p.showFailed ? "Hide the problems" : "Show the problems to fix") : undefined}>
+        <button type="button" className={`ex-verdict t-${tone}`} disabled={!problems.length} onClick={p.onFailed} title={problems.length ? (p.showFailed ? t.hideProblems : t.showProblems) : undefined}>
           {head[3]}
         </button>
         {head.length > 4 && <span className="ex-nums num">{head.slice(4).join(" · ")}</span>}
         {p.dirty && (
           <span className="ex-card-act">
-            <button type="button" className="sn-linkbtn" onClick={p.onDiscard} title="Throw this edit away and start again from the design">discard</button>
-            <button type="button" className="st-btn st-btn--sm st-btn--primary" disabled={p.saving || !!blocked} onClick={p.onSave} title={blocked ?? "Save the edit as one more design of this apartment (Ctrl+S)"}>
-              {p.saving ? "Saving …" : "Save as variant"}
+            <button type="button" className="sn-linkbtn" onClick={p.onDiscard} title={t.discardEdit}>{t.discard}</button>
+            <button type="button" className="st-btn st-btn--sm st-btn--primary" disabled={p.saving || !!blocked} onClick={p.onSave} title={blocked ?? t.saveVariantTitle}>
+              {p.saving ? t.saving : t.saveVariant}
             </button>
           </span>
         )}
       </div>
       {p.showFailed && !p.folded && problems.length > 0 && (
-        <ul className={`ex-failed${stale ? " stale" : ""}`} aria-label="The problems to fix">
+        <ul className={`ex-failed${stale ? " stale" : ""}`} aria-label={t.problemsToFix}>
           {listed.map((x, i) => (
             <li key={i}>
               {x.room ? (
-                <button type="button" className="ex-problem" onClick={() => p.onRoom(x.room!)} title="Select this room on the canvas">{x.text}</button>
+                <button type="button" className="ex-problem" onClick={() => p.onRoom(x.room!)} title={t.selectRoom}>{x.text}</button>
               ) : (
                 <span className="ex-problem">{x.text}</span>
               )}
@@ -106,8 +109,8 @@ export function EditCard(p: CardProps) {
           ))}
           {mine.length > 0 && mine.length < problems.length && (
             <li className="ex-all">
-              <button type="button" className="sn-linkbtn" onClick={p.onAll} title="Clear the selection and list every problem">
-                all {problems.length} problems
+              <button type="button" className="sn-linkbtn" onClick={p.onAll} title={t.allProblemsTitle}>
+                {t.allProblems(problems.length)}
               </button>
             </li>
           )}

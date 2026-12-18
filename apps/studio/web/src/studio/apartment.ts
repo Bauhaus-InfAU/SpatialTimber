@@ -10,6 +10,10 @@
 // designs button beside the design sheet icon (the apartment's chip, a selected room's tag) and closes with that button,
 // its close button or Esc, keeping the selection; once open it stays open while the architect selects other single apartments
 // (`listOpenNext`), and it is closed again when nothing (or more than one apartment) is selected or they enter one.
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { DESIGNS } from "../texts/designs";
+import { said } from "../texts/server";
+import type { Code } from "../texts/server";
 import { isPlaced } from "../design/model";
 import type { Placed } from "../design/model";
 import { sourceChip } from "./archive";
@@ -38,7 +42,7 @@ export function listOpenNext(open: boolean, selection: SelectionItem[], inside: 
 
 /** The designs button's words (AP64): its title and the label read out, for the apartment and its number of designs. */
 export function designsButtonTitle(apartment: string, count: number, open: boolean): string {
-  return `Designs of ${apartment} (${count}): ${open ? "close the list (Esc)" : "browse and preview"}`;
+  return textsIn(DESIGNS).designsButton(apartment, count, open);
 }
 
 export type ListRow = {
@@ -82,9 +86,9 @@ export const canDraw = (d: AptDesigns | undefined, r: DesignRow) => r.fits !== f
 
 /** The row label of an edit in an apartment's designs list: "Your edit of J7-A", or "Your edit" from one room. */
 export function editLabel(editedFrom: string | null | undefined): string {
-  if (!editedFrom || editedFrom === "new") return "Your edit, from one room";
+  if (!editedFrom || editedFrom === "new") return textsIn(DESIGNS).editFromRoom;
   const m = /^(J\d+)\/[^/]+\/([A-C])$/.exec(editedFrom);
-  return `Your edit of ${m ? `${m[1]}-${m[2]}` : editedFrom}`;
+  return textsIn(DESIGNS).editOf(m ? `${m[1]}-${m[2]}` : editedFrom);
 }
 
 /** The list of an apartment's designs as the canvas shows it. */
@@ -100,8 +104,8 @@ export function designRows(d: AptDesigns | undefined, preview: Preview, apartmen
       id: r.id,
       job: r.job,
       variant: r.variant || `${r.job}-${r.letter}`,
-      title: edit ? editLabel((r as DesignRow & { edited_from?: string | null }).edited_from) : (r.title ?? "").trim() || r.job,
-      agent: edit ? "you" : r.agent ? agentLabel(r.agent.name, r.agent.model) : "-",
+      title: edit ? editLabel((r as DesignRow & { edited_from?: string | null }).edited_from) : said(r.title ?? "", (r as DesignRow & { title_code?: Code }).title_code).trim() || r.job,
+      agent: edit ? textsIn(DESIGNS).you : r.agent ? agentLabel(r.agent.name, r.agent.model) : "-",
       verdict: r.verdict ?? null,
       check: chk?.text ?? null,
       accepted: !!r.accepted,

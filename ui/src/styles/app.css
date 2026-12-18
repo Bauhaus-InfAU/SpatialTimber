@@ -113,8 +113,25 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .st-topbtn:hover { color: var(--st-ink); background: var(--st-hair); }
 .st-topbtn svg { width: 15px; height: 15px; }
 .st-topbtn--icon { width: 34px; padding: 0; justify-content: center; }
-@media (max-width: 1180px) { .st-topline-line { display: none; } }
-@media (max-width: 900px) { .st-topbtn span { display: none; } }
+/* The header gives way by measurement, never by the window's width (shell.tsx HEADER_FIT_STEPS; APP_RULES "The header
+   never scrolls sideways"). fitHeader sets data-f1 .. data-f7 on the header, each step on top of the ones before. */
+.st-topline-own { margin-left: auto; display: flex; align-items: center; gap: 2px; flex: none; }
+.st-topline-own + .st-topline-right { margin-left: 0; }
+.st-topline-own .st-topbtn { flex: none; }
+.st-partners, .st-lockup .st-logo, .st-lockup-div { flex: none; }
+.st-topline[data-noline] .st-topline-line { display: none; }
+.st-topline[data-f1] .st-topbtn--nav > span { display: none; }
+.st-topline[data-f1] .st-topbtn--nav { width: 34px; padding: 0; justify-content: center; }
+.st-topline[data-f2] .st-topbtn--reset > span { display: none; }
+.st-topline[data-f2] .st-topbtn--reset { width: 34px; padding: 0; justify-content: center; }
+.st-topline[data-f3] .st-engine-label { display: none; }
+.st-topline[data-f3] .st-topline-right .st-engine { padding: 0 8px; }
+.st-topline[data-f4] .st-topline-unis { display: none; }
+.st-topline[data-f5] .st-topline-own .st-topbtn:has(> svg) > span { display: none; }
+.st-topline[data-f6] { flex-wrap: wrap; height: auto; min-height: 64px; row-gap: 0; padding-top: 12px; padding-bottom: 6px; }
+.st-topline[data-f6] .st-topline-own { order: 9; flex-basis: 100%; justify-content: flex-end; flex-wrap: wrap; padding: 6px 0 2px; }
+.st-topline[data-f6] .st-topline-own + .st-topline-right { margin-left: auto; }
+.st-topline[data-f7] .st-topline-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* the frame: the canvas between two side panels, edge to edge under the header */
 .st-frame { flex: 1; min-height: 0; display: flex; }

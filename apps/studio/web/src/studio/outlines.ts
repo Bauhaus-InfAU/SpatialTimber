@@ -9,14 +9,14 @@
 // so the subdivision in use is the one edited, and the line on the plan says so when another option is shown.
 // No React here: the apartment under a point of her plan (`apartmentAt`), the line on the plan (`outlineLine`), whether
 // the edit may start (`outlineBlock`), and the steps an edit of the outlines makes outdated (`staleSteps`).
+import { textsIn } from "@spatialtimber/ui/src/lang";
 import { floorStackOffset } from "../building/her";
 import type { ApartmentType, Point2D } from "../building/her";
 import { floorLayoutsOf } from "../building/subdivision";
 import type { ChosenSubdivision, Apartment } from "../building/subdivision";
 import { hitAt } from "./anchor";
 import type { Step } from "./steps";
-import { textsIn } from "@spatialtimber/ui/src/lang";
-import { CANVAS } from "../texts/canvas";
+import { EDITOR } from "../texts/editor";
 
 /** The apartment of subdivision `sub` under the point `p` of the plan (metres, the stack's frame: floor f drawn `offset
  *  * f` lower, her `floorStackOffset` of the building's points), or null between the apartments and outside. */
@@ -28,9 +28,9 @@ export function apartmentAt(sub: ChosenSubdivision & { apartments: Apartment[] }
 /** Why a double click in Floor does not start the edit (null: it starts): only on the plan, in Floor, with a
  *  subdivision in use and nothing running. */
 export function outlineBlock(f: { step: Step; plan: boolean; inUse: string | null; running: boolean }): string | null {
-  if (f.step !== "apartments" || !f.plan) return textsIn(CANVAS).outlinesNotFloor;
-  if (!f.inUse) return textsIn(CANVAS).outlinesChoose;
-  if (f.running) return textsIn(CANVAS).outlinesRunning;
+  if (f.step !== "apartments" || !f.plan) return textsIn(EDITOR).notInFloor;
+  if (!f.inUse) return textsIn(EDITOR).chooseOptionFirst;
+  if (f.running) return textsIn(EDITOR).somethingRunning;
   return null;
 }
 
@@ -38,7 +38,7 @@ export function outlineBlock(f: { step: Step; plan: boolean; inUse: string | nul
  *  canvas showed (null: the subdivision in use itself), `inUseKey` the key of the subdivision in use. */
 export function outlineLine(sid: string, shownKey: string | null, inUseKey: string | null): string {
   const other = !!shownKey && shownKey !== inUseKey;
-  return textsIn(CANVAS).outlinesLine(sid, other ? shownKey : null);
+  return textsIn(EDITOR).outlineLine(sid, other ? shownKey : null);
 }
 
 /** What the step bar knows of the subdivision in use for its "outdated" (R22, H288; H296). */

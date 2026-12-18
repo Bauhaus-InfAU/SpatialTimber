@@ -28,6 +28,10 @@ import type { Ctx, EditorState, Outcome } from "./ops";
 import { fixedWords, metres, piecesOf, roomOrder, roomWords } from "./segments";
 import type { SegRef, Segment, WallPiece } from "./segments";
 import { LISTS_SAVED } from "./plan";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR_OPS } from "../../texts/editorOps";
+
+const tx = () => textsIn(EDITOR_OPS);
 import { listedSides, normalise, recognise, sidesOfWall } from "./walls";
 
 const CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -65,7 +69,7 @@ export function mergeInto(state: EditorState, r: string, n: string, ctx: Ctx): O
   const after = aptMap(p);
   const p0 = parts(before, n);
   const p1 = parts(after, n);
-  if (p1 > p0) return unchanged(state, `${words(n)} would be in ${p1 === 2 ? "two" : p1} parts`);
+  if (p1 > p0) return unchanged(state, tx().wouldBeInParts(words(n), p1));
   const legend = { ...p.legend };
   delete legend[r];
   const notes: string[] = [];
@@ -95,10 +99,10 @@ export function mergeInto(state: EditorState, r: string, n: string, ctx: Ctx): O
 export function deleteRoom(state: EditorState, r: string, ctx: Ctx): Outcome {
   const plan = state.plan;
   const rooms = roomsOf(plan);
-  if (!rooms.includes(r)) return unchanged(state, "no such room");
-  if (rooms.length === 1) return unchanged(state, "the only room cannot go");
+  if (!rooms.includes(r)) return unchanged(state, tx().noSuchRoom);
+  if (rooms.length === 1) return unchanged(state, tx().onlyRoom);
   const shared = sharedWith(piecesOf(aptMap(plan)), r);
-  if (!shared.size) return unchanged(state, `${roomWords(plan)(r)} touches no other room`);
+  if (!shared.size) return unchanged(state, tx().touchesNoRoom(roomWords(plan)(r)));
   const n = neighbourFor(plan, r, shared);
   return mergeInto(state, r, n, ctx);
 }
@@ -131,7 +135,7 @@ export function neighbourFor(plan: EditPlan, r: string, shared: Map<string, numb
 export function removeWall(state: EditorState, ref: SegRef, ctx: Ctx, restFree: boolean = false): Outcome {
   const w = resolveWall(segmentsOfState(state), ref);
   const s = w?.seg ?? null;
-  if (!s) return unchanged(state, "this wall is no longer there");
+  if (!s) return unchanged(state, tx().wallGone);
   if (!s.movable) return unchanged(state, fixedWords(s));
   const plan = state.plan;
   if (s.kind === "free") return removePieces(state, s, ctx);
@@ -164,7 +168,7 @@ export function removePieces(state: EditorState, s: Segment, ctx: Ctx): Outcome 
   const left = listedSides(p).free.size - freeBefore;
   if (s.kind !== "free" && left > 0) {
     const words = roomWords(plan);
-    notes.push(`what is left of the wall between ${words(s.low)} and ${words(s.high)} stands free (${metres(left * G)})`);
+    notes.push(tx().restStandsFree(words(s.low), words(s.high), metres(left * G)));
   }
   return { state: { plan: p, splits: keptSplits(p, state.splits) }, notes: [...notes, ...st.notes], changed: true, refused: null, dropped: st.dropped };
 }
@@ -205,8 +209,8 @@ export function longestRunOf(pieces: readonly WallPiece[]): { axis: "v" | "h"; l
  *  an open kitchen keeps its doors (before, they were removed and named: an open kitchen got no door). */
 export function retypeRoom(state: EditorState, room: string, type: string, ctx: Ctx): Outcome {
   const plan = state.plan;
-  if (!(room in plan.legend)) return unchanged(state, "no such room");
-  if (!knownType(ctx, type)) return unchanged(state, `unknown room type ${type}`);
+  if (!(room in plan.legend)) return unchanged(state, tx().noSuchRoom);
+  if (!knownType(ctx, type)) return unchanged(state, tx().unknownType(type));
   if (plan.legend[room] === type) return unchanged(state);
   let p: EditPlan = { ...plan, legend: { ...plan.legend, [room]: type } };
   const notes: string[] = [];
@@ -215,7 +219,7 @@ export function retypeRoom(state: EditorState, room: string, type: string, ctx: 
     const rest = { ...fr };
     delete rest[room];
     p = withFurniture(p, rest);
-    notes.push(`your furniture of ${roomWords(plan)(room)} goes back to the program's`);
+    notes.push(tx().yourFurnitureBack(roomWords(plan)(room)));
   }
   return { state: { plan: p, splits: keptSplits(p, state.splits) }, notes, changed: true, refused: null };
 }
@@ -238,7 +242,7 @@ function doorsOnKeys(plan: EditPlan, keys: ReadonlySet<string>): { g: DoorGroup;
 
 /** What becomes of the doors on a stretch whose sides change: gone, or narrower (in words). */
 function doorNotes(plan: EditPlan, hit: readonly { g: DoorGroup; left: number }[], G: number): string[] {
-  return hit.map(({ g, left }) => (left ? `${doorWords(plan, g)} is now ${metres(left * G)} wide` : `${doorWords(plan, g)} goes`));
+  return hit.map(({ g, left }) => (left ? tx().doorNowWide(doorWords(plan, g), metres(left * G)) : tx().doorGoes(doorWords(plan, g))));
 }
 
 /**
@@ -253,9 +257,9 @@ function doorNotes(plan: EditPlan, hit: readonly { g: DoorGroup; left: number }[
 export function setSides(state: EditorState, ref: SegRef, to: "wall" | "open", ctx: Ctx): Outcome {
   const w = resolveWall(segmentsOfState(state), ref);
   const s = w?.seg ?? null;
-  if (!s) return unchanged(state, "this wall is no longer there");
+  if (!s) return unchanged(state, tx().wallGone);
   if (!s.movable) return unchanged(state, fixedWords(s));
-  if (s.kind === "free") return unchanged(state, to === "open" ? "a free-standing wall stands inside one room: it cannot be opened, only removed (Delete)" : "this is a wall already");
+  if (s.kind === "free") return unchanged(state, to === "open" ? tx().freeNotOpened : tx().wallAlready);
   const plan = state.plan;
   const G = ctx.brief.grid_m || G_DEFAULT;
   const words = roomWords(plan);
@@ -270,12 +274,12 @@ export function setSides(state: EditorState, ref: SegRef, to: "wall" | "open", c
   const notes: string[] = [];
   if (to === "open") {
     const change = keys.filter((k) => !listed.has(k) && !implied.has(k));
-    if (!change.length) return unchanged(state, "this piece of the wall is open already");
+    if (!change.length) return unchanged(state, tx().pieceOpenAlready);
     changes.open = change;
   } else {
     const lifted = keys.filter((k) => implied.has(k));
     const change = keys.filter((k) => listed.has(k) || doorKeys.has(k) || implied.has(k));
-    if (!change.length) return unchanged(state, "this piece is a wall already");
+    if (!change.length) return unchanged(state, tx().pieceWallAlready);
     changes.wall = change;
     if (lifted.length) {
       // an Open kitchen's side: the kitchen becomes a Kitchen, the rest of the side it opens by its type a listed room line
@@ -292,7 +296,7 @@ export function setSides(state: EditorState, ref: SegRef, to: "wall" | "open", c
       const rest = [...implied].filter((x) => touches(x) && !mine.has(x));
       if (rest.length) changes.open = rest;
       base = { ...plan, legend: { ...plan.legend, [k]: "Kitchen" } };
-      notes.push(rest.length ? `${words(k)}'s side to ${words(host)} is now a wall here and open beside it: a kitchen with an opening` : `${words(k)}'s side to ${words(host)} is now a wall: a closed kitchen`);
+      notes.push(rest.length ? tx().kitchenWithOpening(words(k), words(host)) : tx().kitchenClosed(words(k), words(host)));
     }
   }
   const rec = recognise(base, changes, [], G);
@@ -308,8 +312,8 @@ export function doorStretch(state: EditorState, ref: SegRef, ctx: Ctx): Outcome 
   if (!r.changed) return unchanged(state, r.refused);
   const G = ctx.brief.grid_m || G_DEFAULT;
   const p = normalise(r.plan);
-  const gone = r.was.slice(1).map((g) => `${doorWords(state.plan, g)} joins it`);
-  return { state: { plan: p, splits: keptSplits(p, state.splits) }, notes: r.was.length > 1 ? [`one door of ${metres((ref.to - ref.from) * G)}: ${gone.join(", ")}`] : [], changed: true, refused: null };
+  const gone = r.was.slice(1).map((g) => tx().joinsIt(doorWords(state.plan, g)));
+  return { state: { plan: p, splits: keptSplits(p, state.splits) }, notes: r.was.length > 1 ? [tx().oneDoorOf(metres((ref.to - ref.from) * G), gone)] : [], changed: true, refused: null };
 }
 
 /** The door a door step made or changed, as the selection follows it: the door with a side on the span. */

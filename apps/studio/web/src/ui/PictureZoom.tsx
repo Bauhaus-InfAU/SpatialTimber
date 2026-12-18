@@ -13,6 +13,8 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useR
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { JOBS } from "../texts/jobs";
 import { bigFrame, fitSize, placeIn, zoomKey, zoomReduce } from "../studio/zoom";
 import type { ZoomAt } from "../studio/zoom";
 import { SettingsContext, useSettings } from "./useSettings";
@@ -126,6 +128,7 @@ export function PictureZoom({ children }: { children: ReactNode }) {
  *  something before, as a result's picture shows its plan on the canvas). Outside `PictureZoom` a plain frame. */
 export function Zoomable({ block, item, className = "", title, onClick, children }: { block: string; item: ZoomItem; className?: string; title?: string; onClick?: () => void; children: ReactNode }) {
   const api = useContext(ZoomCtx);
+  const t = useTexts(JOBS);
   const id = useId();
   const ref = useRef(item);
   ref.current = item;
@@ -143,7 +146,7 @@ export function Zoomable({ block, item, className = "", title, onClick, children
       className={`pz-thumb ${className}`}
       data-zoom-block={block}
       data-zoom-id={id}
-      title={title ?? `Show large: ${item.caption}`}
+      title={title ?? t.showLarge(item.caption)}
       aria-haspopup="dialog"
       onClick={() => {
         onClick?.();
@@ -165,6 +168,7 @@ export function ZoomView({ item, place, frame, onClose, onStep }: {
   onStep: (dir: 1 | -1) => void;
 }) {
   const closeBtn = useRef<HTMLButtonElement | null>(null);
+  const t = useTexts(JOBS);
   useEffect(() => closeBtn.current?.focus(), []);
   const lines = (item.lines ?? []).filter((x): x is string => !!x && !!x.trim());
   return (
@@ -181,16 +185,16 @@ export function ZoomView({ item, place, frame, onClose, onStep }: {
           <div className="pz-act">
             {place.of > 1 && (
               <>
-                <button type="button" className="pz-btn" disabled={!place.prev} onClick={() => onStep(-1)} aria-label="the previous picture" title="the previous picture (left arrow)">
+                <button type="button" className="pz-btn" disabled={!place.prev} onClick={() => onStep(-1)} aria-label={t.prevPicture} title={t.prevPictureKey}>
                   <Arrow d="M15 6l-6 6 6 6" />
                 </button>
-                <span className="pz-n num">{place.n} of {place.of}</span>
-                <button type="button" className="pz-btn" disabled={!place.next} onClick={() => onStep(1)} aria-label="the next picture" title="the next picture (right arrow)">
+                <span className="pz-n num">{t.nOf(place.n, place.of)}</span>
+                <button type="button" className="pz-btn" disabled={!place.next} onClick={() => onStep(1)} aria-label={t.nextPicture} title={t.nextPictureKey}>
                   <Arrow d="M9 6l6 6-6 6" />
                 </button>
               </>
             )}
-            <button type="button" ref={closeBtn} className="pz-btn pz-close" onClick={onClose} aria-label="Close the picture" title="Close (Esc)">
+            <button type="button" ref={closeBtn} className="pz-btn pz-close" onClick={onClose} aria-label={t.closePicture} title={t.closeEsc}>
               <Arrow d="M6 6l12 12M18 6L6 18" />
             </button>
           </div>

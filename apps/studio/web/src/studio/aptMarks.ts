@@ -3,14 +3,12 @@
 // which apartments a box touches, what L and Delete do with a selection, and their words. The server holds the state
 // (`stc_studio.locks`: routes apartments_state, apartments_take_out, apartments_lock); the designs answer
 // carries per apartment `lock` {locked, by} and `taken_out`.
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { DESIGNS } from "../texts/designs";
 import { pointInPolygon } from "../building/her";
 import type { Point2D } from "../building/her";
 import type { AptDesigns, SelectionItem } from "./contract";
 import type { CanvasModel } from "./anchor";
-import { textsIn } from "@spatialtimber/ui/src/lang";
-import { CANVAS } from "../texts/canvas";
-
-const tx = () => textsIn(CANVAS);
 
 /** Who locked an apartment: the architect by hand, or IN20 (a design they chose, edited or had redesigned). */
 export type LockBy = "hand" | "auto" | null;
@@ -55,15 +53,16 @@ export function aptClasses(m: AptMark, selected: boolean): string[] {
 /** The word under an empty apartment: which kind of empty it is (proposal section 06). */
 export function emptyWord(m: AptMark): string | null {
   if (!m.empty) return null;
-  return m.takenOut ? tx().takenOut : null;
+  return m.takenOut ? textsIn(DESIGNS).takenOutWord : null;
 }
 
 /** The lock's title, the same words on the plan and on the card. */
 export function lockTitle(apt: string, m: AptMark): string {
-  if (m.locked && m.by === "hand") return tx().lockedByYou(apt);
-  if (m.locked) return tx().lockedAuto(apt);
-  if (m.by === "hand") return tx().unlockedByYou(apt);
-  return tx().unlocked(apt);
+  const t = textsIn(DESIGNS);
+  if (m.locked && m.by === "hand") return t.lockedByHand(apt);
+  if (m.locked) return t.lockedAuto(apt);
+  if (m.by === "hand") return t.unlockedByHand(apt);
+  return t.unlocked(apt);
 }
 
 /** The apartments a selection is about, in its order, once each (rooms count for their apartment). */
@@ -108,7 +107,7 @@ export function roomLockChange(sel: readonly SelectionItem[], marks: Record<stri
 
 /** The title of a room's lock. */
 export function roomLockTitle(apt: string, name: string, locked: boolean): string {
-  return locked ? tx().roomLocked(name, apt) : tx().roomLock(name, apt);
+  return locked ? textsIn(DESIGNS).roomLocked(name, apt) : textsIn(DESIGNS).roomLock(name, apt);
 }
 
 /** The apartments Delete takes out: those of the selection with an interior in use. */
@@ -118,14 +117,14 @@ export function takeOutOf(apts: readonly string[], marks: Record<string, AptMark
 
 /** "F1-05, F1-06, F1-07" (more than four: "5 apartments"). */
 export function aptList(apts: readonly string[]): string {
-  return apts.length > 4 ? tx().nApartments(apts.length) : apts.join(", ");
+  return apts.length > 4 ? textsIn(DESIGNS).nApartments(apts.length) : apts.join(", ");
 }
 
 /** The words of the action bar for a selection of several apartments. */
 export function selectionWords(apts: readonly string[], marks: Record<string, AptMark>): { head: string; lock: string; takeOut: string | null } {
   const all = apts.length > 0 && apts.every((a) => marks[a]?.locked);
   const n = takeOutOf(apts, marks).length;
-  const t = tx();
+  const t = textsIn(DESIGNS);
   return { head: t.nSelected(apts.length), lock: all ? t.unlockAll : t.lockAll, takeOut: n ? (n === apts.length ? t.takeOut : t.takeOutN(n)) : null };
 }
 

@@ -34,6 +34,10 @@ import type { XY } from "./grid";
 import { dragSteps } from "./move";
 import { fixedWords, hitSegment, metres } from "./segments";
 import type { Axis, Segment } from "./segments";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR_OPS } from "../../texts/editorOps";
+
+const tx = () => textsIn(EDITOR_OPS);
 
 // ── pointers ──
 
@@ -351,16 +355,16 @@ export function cursorOf(t: Target): string {
 /** What a wall at rest under the pointer says: its length when it moves, why not when it is fixed; a free-standing wall
  *  (N2, EDITOR2.md 4.2) "free-standing · 1.25 m"; a room line (N4) "open · 2.5 m". */
 export function restWords(t: Target, G: number = G_DEFAULT): string | null {
-  if ((t.kind === "wall" || t.kind === "grip") && t.seg.kind === "free") return `free-standing · ${metres((t.seg.to - t.seg.from) * G)}`;
-  if ((t.kind === "wall" || t.kind === "grip") && t.seg.kind === "open") return `open · ${metres((t.seg.to - t.seg.from) * G)}`;
+  if ((t.kind === "wall" || t.kind === "grip") && t.seg.kind === "free") return tx().restFree(metres((t.seg.to - t.seg.from) * G));
+  if ((t.kind === "wall" || t.kind === "grip") && t.seg.kind === "open") return tx().restOpen(metres((t.seg.to - t.seg.from) * G));
   if (t.kind === "wall" || t.kind === "grip") return metres((t.seg.to - t.seg.from) * G);
   if (t.kind === "stretch") return metres((t.to - t.from) * G);
   if (t.kind === "fixed") return fixedWords(t.seg);
-  if (t.kind === "entrance" && !t.movable) return "the entrance is fixed by the brief";
-  if (t.kind === "point") return "drag to draw a wall from here (with Shift a room line)";
-  if (t.kind === "end") return "drag along the wall to lengthen or shorten it, across to go on";
-  if (t.kind === "door_end") return "drag to widen or narrow the door";
-  if (t.kind === "name") return "drag to move the room (Shift+click adds rooms to move together)";
+  if (t.kind === "entrance" && !t.movable) return tx().entranceFixed;
+  if (t.kind === "point") return tx().dragPoint;
+  if (t.kind === "end") return tx().dragEnd;
+  if (t.kind === "door_end") return tx().dragDoorEnd;
+  if (t.kind === "name") return tx().dragName;
   return null;
 }
 
@@ -557,7 +561,7 @@ export function closedWallPress(t: FloorTarget, f: { wallsOpen: boolean; q1: boo
 export function closedWallRefusal(seg: { low: string; high: string }, locked: (apt: string) => boolean): string | null {
   const l = [seg.low, seg.high].filter((a, i, xs) => !!a && xs.indexOf(a) === i && locked(a));
   if (!l.length) return null;
-  return `the wall between ${seg.low} and ${seg.high} stays: ${l.join(" and ")} ${l.length === 1 ? "is" : "are"} locked (unlock to move it)`;
+  return tx().lockedStays(seg.low, seg.high, l);
 }
 
 /** Q7 (the architect on the rebuilt studio, 2026-12-11: "i want to move this partition wall, but i do not see the handle"): the
@@ -610,7 +614,7 @@ export function floorCursorOf(t: FloorTarget): string {
 export function floorRestWords(t: FloorTarget, G: number = G_DEFAULT): string | null {
   if (t.kind === "wall" || t.kind === "grip") return metres((t.seg.to - t.seg.from) * G);
   if (t.kind === "fixed") return fixedWords(t.seg);
-  if (t.kind === "entrance") return "drag the entrance along its wall to the core or the corridor";
+  if (t.kind === "entrance") return tx().dragEntranceFloor;
   return null;
 }
 

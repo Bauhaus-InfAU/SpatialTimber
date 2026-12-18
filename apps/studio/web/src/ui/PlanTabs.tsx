@@ -6,10 +6,14 @@
 // the canvas does; the tools' PNG (the plan in its own grid frame) follows as a second picture; both open large.
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { DESIGNS } from "../texts/designs";
+import { useSaid } from "../texts/server";
+import type { Code } from "../texts/server";
 import { measureSections, reviewRows } from "../design/model";
 import type { PlanDetails } from "../design/model";
 import type { SheetPlan } from "../studio/contract";
-import { checkChip, checkOf, checkRows, planTabs } from "../studio/sheet";
+import { checkChip, checkOf, checkRows, planTabs, verdictWord } from "../studio/sheet";
 import type { CheckFields } from "../studio/sheet";
 import { isPlaced } from "../design/model";
 import { BigImg, Zoomable } from "./PictureZoom";
@@ -28,27 +32,30 @@ export function Field({ k, children }: { k: string; children: ReactNode }) {
 }
 
 function PlanTab({ plan, d }: { plan: SheetPlan; d: PlanDetails | undefined }) {
+  const t = useTexts(DESIGNS);
+  const say = useSaid();
+  const concept = plan.concept ?? d?.design?.concept;
   return (
     <div className="ds-plan">
       {isPlaced(plan.drawing ?? null) && (
         <figure className="ds-pic">
-          <Zoomable block="detail" className="ds-pic-zoom" item={{ caption: `${plan.apartment}, design ${plan.proposal}, in the building`, render: (f) => <ResultPic p={plan} frame={f} big /> }}>
-            <PlanThumb d={plan.drawing as Placed} frame={FRAME.detail} labels detail={2} furniture title={`plan ${plan.proposal}`} />
+          <Zoomable block="detail" className="ds-pic-zoom" item={{ caption: t.capInBuilding(plan.apartment, plan.proposal), render: (f) => <ResultPic p={plan} frame={f} big /> }}>
+            <PlanThumb d={plan.drawing as Placed} frame={FRAME.detail} labels detail={2} furniture title={t.planOf(plan.proposal)} />
           </Zoomable>
-          <figcaption>In the building, as the canvas draws it.</figcaption>
+          <figcaption>{t.inBuilding}</figcaption>
         </figure>
       )}
       {plan.picture ? (
         <figure className="ds-pic ds-pic-png">
-          <Zoomable block="detail" className="ds-pic-zoom png" item={{ caption: `${plan.apartment}, design ${plan.proposal}: the tools' picture`, lines: ["Drawn in the outline's own frame, as the designer saw it; it may be mirrored or turned against the canvas."], render: (f) => <BigImg src={plan.picture!} alt={`plan ${plan.proposal}`} frame={f} /> }}>
-            <img src={plan.picture} alt={`plan ${plan.proposal}`} />
+          <Zoomable block="detail" className="ds-pic-zoom png" item={{ caption: t.capToolsPicture(plan.apartment, plan.proposal), lines: [t.ownFrame], render: (f) => <BigImg src={plan.picture!} alt={t.planOf(plan.proposal)} frame={f} /> }}>
+            <img src={plan.picture} alt={t.planOf(plan.proposal)} />
           </Zoomable>
-          <figcaption>The tools' picture: drawn in the outline's own frame, as the designer saw it; it may be mirrored or turned against the canvas.</figcaption>
+          <figcaption>{t.toolsPicture}</figcaption>
         </figure>
       ) : !isPlaced(plan.drawing ?? null) ? (
-        <p className="ds-none">No plan picture.</p>
+        <p className="ds-none">{t.noPicture}</p>
       ) : null}
-      {!!(plan.concept || d?.design?.concept) && <p className="ds-concept">{str(plan.concept ?? d?.design?.concept)}</p>}
+      {!!(plan.concept || d?.design?.concept) && <p className="ds-concept">{typeof concept === "string" && concept === plan.concept ? say(concept, (plan as SheetPlan & { concept_codes?: Code[] | null }).concept_codes ?? undefined) : str(concept)}</p>}
       {(d?.problems?.length ?? 0) > 0 && (
         <div className="st-alert st-alert--warning">
           {d!.problems!.map((p, i) => (
@@ -61,7 +68,8 @@ function PlanTab({ plan, d }: { plan: SheetPlan; d: PlanDetails | undefined }) {
 }
 
 export function MeasuresTab({ d }: { d: PlanDetails | undefined }) {
-  if (!d?.measures?.length) return <p className="ds-none">No measures: the plan has none yet, or the measures file ticks none.</p>;
+  const t = useTexts(DESIGNS);
+  if (!d?.measures?.length) return <p className="ds-none">{t.noMeasures}</p>;
   return (
     <div className="ds-measures">
       {d.measures_note?.words && <p className={`ds-mnote ${d.measures_note.state}`}>{d.measures_note.words}</p>}
@@ -87,25 +95,26 @@ export function MeasuresTab({ d }: { d: PlanDetails | undefined }) {
 }
 
 function ReportTab({ d }: { d: PlanDetails | undefined }) {
+  const t = useTexts(DESIGNS);
   const dr = d?.design;
-  if (!dr) return <p className="ds-none">The designer wrote no report for this plan.</p>;
+  if (!dr) return <p className="ds-none">{t.noReport}</p>;
   const worked = (dr.worked as string[] | undefined) ?? [];
   const didnt = (dr.did_not_work as { what: string; why: string }[] | undefined) ?? [];
   const attempts = (dr.attempts as { n: number; idea: string; result: string }[] | undefined) ?? [];
   return (
     <div className="ds-report">
-      {dr.outcome !== undefined && <Field k="Outcome">{str(dr.outcome)}</Field>}
-      {dr.message_read !== undefined && <Field k="The instructions, as understood">{str(dr.message_read)}</Field>}
-      {dr.concept !== undefined && <Field k="Concept">{str(dr.concept)}</Field>}
-      {dr.strategy !== undefined && <Field k="Strategy">{str(dr.strategy)}</Field>}
-      {dr.adapted_from !== undefined && <Field k="Adapted from">{str(dr.adapted_from)}</Field>}
+      {dr.outcome !== undefined && <Field k={t.outcome}>{str(dr.outcome)}</Field>}
+      {dr.message_read !== undefined && <Field k={t.asUnderstood}>{str(dr.message_read)}</Field>}
+      {dr.concept !== undefined && <Field k={t.concept}>{str(dr.concept)}</Field>}
+      {dr.strategy !== undefined && <Field k={t.strategy}>{str(dr.strategy)}</Field>}
+      {dr.adapted_from !== undefined && <Field k={t.adaptedFrom}>{str(dr.adapted_from)}</Field>}
       {worked.length > 0 && (
-        <Field k="What worked">
+        <Field k={t.whatWorked}>
           <ul className="ds-ul ok">{worked.map((w, i) => <li key={i}>{w}</li>)}</ul>
         </Field>
       )}
       {didnt.length > 0 && (
-        <Field k="What did not work, and why">
+        <Field k={t.whatDidNot}>
           <ul className="ds-ul no">
             {didnt.map((w, i) => (
               <li key={i}>
@@ -116,7 +125,7 @@ function ReportTab({ d }: { d: PlanDetails | undefined }) {
         </Field>
       )}
       {attempts.length > 0 && (
-        <Field k="Attempts">
+        <Field k={t.attempts}>
           <ol className="ds-attempts">
             {attempts.map((a) => (
               <li key={a.n}>
@@ -130,12 +139,13 @@ function ReportTab({ d }: { d: PlanDetails | undefined }) {
           </ol>
         </Field>
       )}
-      {(["kitchen", "entrance", "difficulty"] as const).map((k) => dr[k] !== undefined && <Field key={k} k={k[0].toUpperCase() + k.slice(1)}>{str(dr[k])}</Field>)}
+      {(["kitchen", "entrance", "difficulty"] as const).map((k) => dr[k] !== undefined && <Field key={k} k={t.reportField(k)}>{str(dr[k])}</Field>)}
     </div>
   );
 }
 
 function CheckTab({ plan, d }: { plan: SheetPlan & CheckFields; d: PlanDetails | undefined }) {
+  const t = useTexts(DESIGNS);
   const c = checkOf(d);
   const chip = checkChip({ ...plan, valid: plan.valid ?? c?.valid ?? null, target: plan.target ?? c?.target ?? null });
   const rows = checkRows(d);
@@ -143,11 +153,11 @@ function CheckTab({ plan, d }: { plan: SheetPlan & CheckFields; d: PlanDetails |
   return (
     <div className="ds-review">
       <div className={`ds-verdict v-${chip?.tone === "ok" ? "accepted" : chip?.tone === "warn" ? "rejected" : "plain"}`}>
-        <span className="k">Checked by the tools</span>
-        <b>{chip?.text ?? "not judged"}</b>
-        {nDiff > 0 && <span className="ds-dis-count">{nDiff} line{nDiff > 1 ? "s" : ""} where the designer's report and the tools differ</span>}
+        <span className="k">{t.checkedByTools}</span>
+        <b>{chip?.text ?? t.notJudged}</b>
+        {nDiff > 0 && <span className="ds-dis-count">{t.linesToolsDiffer(nDiff)}</span>}
       </div>
-      <p className="ds-concept">No review: no second agent reviewed this plan. The tools judged the lines they cover; the designer's report judges the others.</p>
+      <p className="ds-concept">{t.noSecondAgent}</p>
       {(c?.failures?.length ?? 0) > 0 && (
         <ul className="ds-ul no">
           {c!.failures!.map((x, i) => <li key={i}>{x}</li>)}
@@ -157,9 +167,9 @@ function CheckTab({ plan, d }: { plan: SheetPlan & CheckFields; d: PlanDetails |
         <table className="ds-items">
           <thead>
             <tr>
-              <th>Line</th>
-              <th>Tools</th>
-              <th>Designer</th>
+              <th>{t.colLine}</th>
+              <th>{t.colTools}</th>
+              <th>{t.colDesigner}</th>
             </tr>
           </thead>
           <tbody>
@@ -170,11 +180,11 @@ function CheckTab({ plan, d }: { plan: SheetPlan & CheckFields; d: PlanDetails |
                   {r.why && <span className="ev">{r.why}</span>}
                 </td>
                 <td>
-                  <span className={`ds-verd v-${r.tools.replace(/\s+/g, "-")}`}>{r.tools}</span>
+                  <span className={`ds-verd v-${r.tools.replace(/\s+/g, "-")}`}>{verdictWord(r.tools)}</span>
                 </td>
                 <td>
-                  <span className={`ds-verd v-${(r.design ?? "").replace(/\s+/g, "-")}`}>{r.design ?? "-"}</span>
-                  {r.differs && <span className="ds-dis" title="The designer's report and the tools differ on this line">differs</span>}
+                  <span className={`ds-verd v-${(r.design ?? "").replace(/\s+/g, "-")}`}>{r.design ? verdictWord(r.design) : "-"}</span>
+                  {r.differs && <span className="ds-dis" title={t.toolsDifferTitle}>{t.differs}</span>}
                 </td>
               </tr>
             ))}
@@ -186,25 +196,26 @@ function CheckTab({ plan, d }: { plan: SheetPlan & CheckFields; d: PlanDetails |
 }
 
 function ReviewTab({ plan, d }: { plan: SheetPlan; d: PlanDetails | undefined }) {
+  const t = useTexts(DESIGNS);
   const rv = d?.review;
   if (d && !rv) return <CheckTab plan={plan} d={d} />;
-  if (!d || !rv) return <p className="ds-none">No review of this plan.</p>;
+  if (!d || !rv) return <p className="ds-none">{t.noReview}</p>;
   const rows = reviewRows(d);
   const nDis = rows.filter((r) => r.disagree).length;
   return (
     <div className="ds-review">
       <div className={`ds-verdict v-${str(rv.verdict).replace(/\s+/g, "-")}`}>
-        <span className="k">Verdict</span>
+        <span className="k">{t.verdict}</span>
         <b>{str(rv.verdict)}</b>
-        {nDis > 0 && <span className="ds-dis-count">{nDis} line{nDis > 1 ? "s" : ""} where designer and reviewer disagree</span>}
+        {nDis > 0 && <span className="ds-dis-count">{t.linesDisagree(nDis)}</span>}
       </div>
       {rv.summary !== undefined && <p className="ds-concept">{str(rv.summary)}</p>}
       <table className="ds-items">
         <thead>
           <tr>
-            <th>Line</th>
-            <th>Review</th>
-            <th>Designer</th>
+            <th>{t.colLine}</th>
+            <th>{t.colReview}</th>
+            <th>{t.colDesigner}</th>
           </tr>
         </thead>
         <tbody>
@@ -219,8 +230,8 @@ function ReviewTab({ plan, d }: { plan: SheetPlan; d: PlanDetails | undefined })
                 {r.how && <span className="ds-how">{r.how}</span>}
               </td>
               <td>
-                <span className={`ds-verd v-${(r.design ?? "").replace(/\s+/g, "-")}`}>{r.design ?? "-"}</span>
-                {r.disagree && <span className="ds-dis" title="Designer and reviewer disagree on this line">differs</span>}
+                <span className={`ds-verd v-${(r.design ?? "").replace(/\s+/g, "-")}`}>{r.design ? verdictWord(r.design) : "-"}</span>
+                {r.disagree && <span className="ds-dis" title={t.disagreeTitle}>{t.differs}</span>}
               </td>
             </tr>
           ))}

@@ -7,6 +7,10 @@
 // 2026-10-20: "the final result was cropped and flipped"): the box holds the rooms, every door's leaf and swing at its
 // drawn width and the entrance's arrow, and keeps its aspect (`fitBox`); shown large it is drawn again at that size.
 import { useId, useMemo } from "react";
+import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { JOBS } from "../texts/jobs";
+import { said } from "../texts/server";
+import type { Code } from "../texts/server";
 import { isPlaced, ringsPath } from "../design/model";
 import type { Placed, XY } from "../design/model";
 import type { SheetPlan } from "../studio/contract";
@@ -71,17 +75,18 @@ export function PlanThumb({ d, frame = FRAME.attempt, labels = true, detail = 1,
   title?: string;
 }) {
   const widths = useSettings().doors;
+  const t = useTexts(JOBS);
   const [W, H] = frame;
   const fit = useMemo(() => {
     const g = planExtent(d, drawnDoors(d, widths));
     return g ? fitBox(g, W, H, PLAN_PAD, PLAN_MARGIN_PX) : null;
   }, [d, widths, W, H]);
   const fur = useMemo(() => (furniture ? furniturePath(furnitureOf(d)) || null : null), [d, furniture]);
-  if (!fit) return <span className="ds-none">no picture</span>;
+  if (!fit) return <span className="ds-none">{t.noPicture}</span>;
   const { vb, k } = fit;
   const u = (p: number) => p * k;
   return (
-    <svg className="sn-thumb" viewBox={vb.join(" ")} preserveAspectRatio="xMidYMid meet" role="img" aria-label={title ?? "plan"}
+    <svg className="sn-thumb" viewBox={vb.join(" ")} preserveAspectRatio="xMidYMid meet" role="img" aria-label={title ?? t.plan}      // not-text: an SVG attribute's value
       style={exact ? { width: Math.round(vb[2] / k), height: Math.round(vb[3] / k) } : undefined}>
       {title && <title>{title}</title>}
       <PlanBody d={d} dy={0} u={u} detail={detail} furniture={fur} />
@@ -97,22 +102,29 @@ export function PlanThumb({ d, frame = FRAME.attempt, labels = true, detail = 1,
  *  where no drawing could be made. `big`: shown large, with the rooms' names, areas and furniture. */
 export function ResultPic({ p, frame, big = false }: { p: Pick<SheetPlan, "drawing" | "picture" | "proposal">; frame: readonly [number, number]; big?: boolean }) {
   const d = p.drawing ?? null;
-  if (isPlaced(d)) return <PlanThumb d={d} frame={frame} labels={big} detail={big ? 2 : 1} furniture={big} exact={big} title={`plan ${p.proposal}`} />;
-  if (p.picture) return big ? <BigImg src={p.picture} alt={`plan ${p.proposal}`} frame={[frame[0], frame[1]]} /> : <img className="sn-png" src={p.picture} alt={`plan ${p.proposal}`} />;
-  return <span className="ds-none">no picture</span>;
+  const t = useTexts(JOBS);
+  if (isPlaced(d)) return <PlanThumb d={d} frame={frame} labels={big} detail={big ? 2 : 1} furniture={big} exact={big} title={t.planOf(p.proposal)} />;
+  if (p.picture) return big ? <BigImg src={p.picture} alt={t.planOf(p.proposal)} frame={[frame[0], frame[1]]} /> : <img className="sn-png" src={p.picture} alt={t.planOf(p.proposal)} />;
+  return <span className="ds-none">{t.noPicture}</span>;
 }
+
+/** A plan's concept in the language shown: the server's sentences by their codes (`concept_codes`), an agent's own
+ *  words as written. */
+export const conceptSaid = (p: { concept?: string | null; concept_codes?: readonly Code[] | null }): string | null =>
+  p.concept == null ? null : said(p.concept, p.concept_codes ?? undefined);
 
 /** A result's plan shown large: its apartment and id, the tools' check and its numbers, the concept; the tools' PNG
  *  says what it is. */
 export function resultItem(p: SheetPlan & CheckFields): ZoomItem {
   const area = planArea(p);
-  const facts = [checkChip(p)?.text, typeof p.furniture_score === "number" ? `furniture ${Math.round(p.furniture_score)}` : null, area !== null ? `${area.toFixed(1)} m²` : null, p.accepted ? "accepted" : null];
+  const t = textsIn(JOBS);
+  const facts = [checkChip(p)?.text, typeof p.furniture_score === "number" ? t.furniture(p.furniture_score) : null, area !== null ? t.m2(area) : null, p.accepted ? t.accepted : null];
   return {
-    caption: `${p.apartment}, design ${p.proposal}`,
+    caption: t.designCaption(p.apartment, p.proposal),
     lines: [
       facts.filter(Boolean).join(" · ") || null,
-      !isPlaced(p.drawing ?? null) && p.picture ? "The tools' picture: drawn in the plan's own grid frame, it may be mirrored or turned against the building." : null,
-      p.concept,
+      !isPlaced(p.drawing ?? null) && p.picture ? t.toolsPicture : null,
+      conceptSaid(p),
     ],
     render: (f) => <ResultPic p={p} frame={f} big />,
   };
@@ -121,7 +133,7 @@ export function resultItem(p: SheetPlan & CheckFields): ZoomItem {
 /** A result's picture on its plan card with the plan's letter: a click shows it large and the plan on the canvas. */
 export function ResultThumb({ p, onShow }: { p: SheetPlan & CheckFields; onShow?: () => void }) {
   return (
-    <Zoomable block="result" className="sn-plan-pic" item={resultItem(p)} onClick={onShow} title={`Show ${p.proposal} large, and on the canvas`}>
+    <Zoomable block="result" className="sn-plan-pic" item={resultItem(p)} onClick={onShow} title={textsIn(JOBS).showLargeCanvas(p.proposal)}>
       <ResultPic p={p} frame={FRAME.result} />
       <span className="sn-plan-k">{p.proposal.split("/").pop()}</span>
     </Zoomable>
@@ -149,16 +161,17 @@ const segD = (s: { a: XY; b: XY }) => `M ${s.a[0]} ${s.a[1]} L ${s.b[0]} ${s.b[1
 export function OutlineThumb({ o, frame = FRAME.input, ghost = null, exact = false, title }: { o: OutlineDrawing; frame?: readonly [number, number]; ghost?: OutlineDrawing | null; exact?: boolean; title?: string }) {
   const id = useId().replace(/[^A-Za-z0-9_-]/g, "");
   const [W, H] = frame;
+  const t = useTexts(JOBS);
   const fit = useMemo(() => {
     const g = boxOf([...o.rings, ...(ghost?.rings ?? [])], 0);
     return g ? fitBox(g, W, H, 0.5, 4) : null;
   }, [o, ghost, W, H]);
-  if (!fit) return <span className="ds-none">no picture</span>;
+  if (!fit) return <span className="ds-none">{t.noPicture}</span>;
   const { vb: box, k } = fit;
   const u = (p: number) => p * k;
   const own = boxOf(o.rings, 0)!;
   return (
-    <svg className="sn-thumb sn-outline" viewBox={box.join(" ")} preserveAspectRatio="xMidYMid meet" role="img" aria-label={title ?? "outline"}
+    <svg className="sn-thumb sn-outline" viewBox={box.join(" ")} preserveAspectRatio="xMidYMid meet" role="img" aria-label={title ?? t.outline}      // not-text: an SVG attribute's value
       style={exact ? { width: Math.round(box[2] / k), height: Math.round(box[3] / k) } : undefined}>
       {title && <title>{title}</title>}
       <defs>

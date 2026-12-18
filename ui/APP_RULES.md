@@ -14,6 +14,16 @@ How every SpatialTimber app looks and behaves, for the people and agents who bui
 5. Every panel can be resized and folded (`AppShell` panels, `left2` for a second left panel). Results that are not a canvas live in their own region, not floating over the canvas. The Design Studio's options are a second right panel (SidePanel slot right2, 2026-12-16), so no exception remains.
 6. No "open large" dialogs: the selected item gets its own canvas next to the overview, so the item, the collection and its performance are visible at once.
 7. The run line and its counts are light and small (`RunLine`); a big count of results belongs where the results are.
+8. The header never scrolls sideways (the project lead, 2026-12-18: "this should not happen"). The fixed part never gives way: the lockup's wordmark, the tool's name and the funder's logos, whole and at full size. The rest gives way by measured width, never by guessed breakpoints per language (`AppHeader` measures itself, `HEADER_FIT_STEPS` in shell.tsx), one step at a time and only while the step before is not enough:
+   0. the tool's one line in mono shows only whole, otherwise it hides;
+   1. Home, How it works and About show their icons only, all three together, the label kept as tooltip and aria-label (the project lead, 2026-12-18);
+   2. Start over shows its icon only, the same way;
+   3. the engine's state shows its dot only, its words as a tooltip;
+   4. the lockup's subline (the two universities) hides;
+   5. the tool's own actions (`headerRight`, `children`) show their icon only where they have one;
+   6. the tool's own actions move to a second line of the header;
+   7. the tool's name is cut with an ellipsis (a last resort, below 1024 px).
+   A tool puts nothing in the header that cannot give way like this. The guard: `node ui/tools/header-check.mjs http://127.0.0.1:<port>/` checks a tool's own page in English and German at 1280, 1366, 1440, 1536, 1600 and 1920 px (a Chrome or Edge on the machine, nothing else); `--gallery` checks every state of the header in the gallery. Run it after any change to the header's content.
 
 ## Acting on things
 

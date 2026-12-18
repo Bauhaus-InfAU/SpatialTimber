@@ -40,7 +40,7 @@ export const dot = (s: string, l: Lang = getLang()): string => (l === "de" ? s.r
 const LINE_DE: Readonly<Record<string, string>> = {
   check: "Prüfung",
   "apartment-type-drawn": "Wohnungstyp wie gezeichnet",
-  "net-floor-area": "Wohnfläche",
+  "net-floor-area": "Nettoraumfläche",
   "room-area": "Fläche jedes Raums",
   "room-width": "Abmessungen jedes Raums",
   "room-roles": "Räume und Fläche je Raumgruppe",
@@ -66,7 +66,7 @@ const LINE_DE: Readonly<Record<string, string>> = {
   "interior-wall-length": "Innenwandlänge",
   "open-hall": "Offener Flur",
   "day-space-shape": "Form des Tagbereichs",
-  "wall-jogs": "Wandversätze",
+  "wall-jogs": "Wandversprünge",
   "hall-area-per-door": "Flurfläche je Tür",
   "size-relations": "Raumgrößen im Verhältnis",
   shafts: "Schächte",
@@ -446,7 +446,7 @@ export const PERF = texts({
   rampGood: [(end: string) => `${end} good`, (end: string) => `${end} gut`],
   reach: [(poor: string, good: string) => `wet rooms: pale ${poor}, clay ${good}`, (poor: string, good: string) => `Nassräume: Hell ${poor}, Tonrot ${good}`],
   shaft: ["shaft", "Schacht"],
-  drain: ["drain to its shaft", "Abfluss zum Schacht"],
+  drain: ["drain to its shaft", "Leitung zum Schacht"],
   issueTitle: [
     (apt: string, words: string, room: boolean) => `${apt} · ${words}: click selects ${room ? "the room" : "the apartment"} for the chat, Shift adds`,
     (apt: string, words: string, room: boolean) => `${apt} · ${words}: Klick wählt ${room ? "den Raum" : "die Wohnung"} für den Chat, Umschalt fügt hinzu`,

@@ -26,6 +26,10 @@ import { deleteRoom, doorStretch, removeWall, retypeRoom, setSides } from "./roo
 import { roomMove, roomMoveWords } from "./roommove";
 import { metres, roomWords } from "./segments";
 import type { SegRef, Stop } from "./segments";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR_OPS } from "../../texts/editorOps";
+
+const tx = () => textsIn(EDITOR_OPS);
 
 /** The editor's state inside an apartment: the plan in the cell form of protocol 4 and the splits the architect made. */
 export type EditorState = { plan: EditPlan; splits: XY[] };
@@ -127,12 +131,9 @@ function applyStep(state: EditorState, step: Step, ctx: Ctx): Outcome {
     default:
       // a kind of step the editor no longer makes (the rectangle's `new_room`, dropped by AP29): a draft holding one
       // resumes as its plan without its steps (`history.resume`)
-      return unchanged(state, `a step of the kind ${String((step as { op?: unknown }).op)} is no longer made`);
+      return unchanged(state, tx().stepKindGone(String((step as { op?: unknown }).op)));
   }
 }
-
-const lower = (s: string) => s.toLowerCase();
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 /** A step in a few words, for the edit card and the job sheet ("the wall between the hall and the bathroom moved 1 step
  *  (0.625 m)"). */
@@ -142,26 +143,27 @@ export function stepWords(before: EditorState, step: Step, after: Outcome, ctx: 
   const G = ctx.brief.grid_m || 0.625;
   const between = (w: SegRef) => {
     const r = findWall(before, w);
-    if (r && r.seg.kind === "free") return `${r.stretch ? "a piece of " : ""}a free-standing wall in ${words(r.seg.low)}`;
-    return r ? `${r.stretch ? "a piece of " : ""}the wall between ${words(r.seg.low)} and ${words(r.seg.high)}` : "a wall";
+    if (r && r.seg.kind === "free") return tx().stepFreeWall(words(r.seg.low), !!r.stretch);
+    return r ? tx().stepWall(words(r.seg.low), words(r.seg.high), !!r.stretch) : tx().aWall;
   };
   switch (step.op) {
     case "move":
-      return `${between(step.wall)} moved ${plural(Math.abs(step.k), "step")} (${metres(Math.abs(step.k) * G)})`;
+      return tx().moved(between(step.wall), Math.abs(step.k), metres(Math.abs(step.k) * G));
     case "moves": {
       const ks = [...new Set(step.walls.map((w) => Math.abs(w.axis === "v" ? step.kv : step.kh)))].filter((k) => k);
-      const by = ks.length === 1 ? ` ${plural(ks[0], "step")} (${metres(ks[0] * G)})` : "";
-      return step.walls.length === 1 ? `${between(step.walls[0])} moved${by}` : `${step.walls.length} walls moved together${by}`;
+      const n = ks.length === 1 ? ks[0] : null;
+      const m = n === null ? "" : metres(n * G);
+      return step.walls.length === 1 ? tx().moved(between(step.walls[0]), n, m) : tx().wallsTogether(step.walls.length, n, m);
     }
     case "split":
-      return `${between(step.wall)} split`;
+      return tx().split(between(step.wall));
     case "remove_wall":
-      return `${between(step.wall)} removed`;
+      return tx().removed(between(step.wall));
     case "delete_room":
-      return `${words(step.room)} removed`;
+      return tx().removed(words(step.room));
     case "cut": {
       const n = after.state.plan.grid.join("").split(step.room).length - 1;
-      return `${cutRoomWords(before, step)} divided by a new wall: a new ${lower(step.type)} of ${plural(n, "cell")}`;
+      return tx().cutByWall(cutRoomWords(before, step), step.type, n);
     }
     case "chain":
       return chainWords(before, step, after, G);
@@ -171,63 +173,61 @@ export function stepWords(before: EditorState, step: Step, after: Outcome, ctx: 
       const at = was ? (step.end === "from" ? was.seg.from : was.seg.to) : step.to;
       const longer = step.end === "from" ? step.to < at : step.to > at;
       const by = Math.abs(step.to - at);
-      const whose = was ? between(step.wall) : "a wall";
-      return longer ? `${whose} lengthened by ${metres(by * G)}` : by >= len ? `${whose} removed from its end` : `${whose} shortened by ${metres(by * G)}`;
+      const whose = was ? between(step.wall) : tx().aWall;
+      return longer ? tx().lengthened(whose, metres(by * G)) : by >= len ? tx().removedFromEnd(whose) : tx().shortened(whose, metres(by * G));
     }
     case "sides": {
       const len = metres((step.wall.to - step.wall.from) * G);
-      if (step.state === "open") return `${between(step.wall)} opened (${len})`;
+      if (step.state === "open") return tx().opened(between(step.wall), len);
       const r = findWall(before, step.wall);
-      return r ? `a wall again ${r.stretch ? "on a piece " : ""}between ${words(r.seg.low)} and ${words(r.seg.high)} (${len})` : `a wall again (${len})`;
+      return r ? tx().wallAgainBetween(words(r.seg.low), words(r.seg.high), !!r.stretch, len) : tx().wallAgain(len);
     }
     case "door_span": {
       const w = metres((step.wall.to - step.wall.from) * G);
       const was = doorsOnSpan(plan, { axis: step.wall.axis, line: step.wall.line, from: step.wall.from, to: step.wall.to });
-      if (was.length === 1) return `${doorWords(plan, was[0])} made ${w} wide`;
+      if (was.length === 1) return tx().madeWide(doorWords(plan, was[0]), w);
       const c = sideCells(step.wall.axis === "v" ? [step.wall.line, step.wall.from + 0.5] : [step.wall.from + 0.5, step.wall.line]);
-      return c ? `a door of ${w} between ${words(charAt(plan, ...c[0]))} and ${words(charAt(plan, ...c[1]))}` : `a door of ${w}`;
+      return c ? tx().doorOfBetween(w, words(charAt(plan, ...c[0])), words(charAt(plan, ...c[1]))) : tx().doorOf(w);
     }
     case "room_move":
       return roomMoveWords(before, step, after, G);
     case "retype":
-      return `${words(step.room)} made a ${lower(step.type)}`;
+      return tx().retyped(words(step.room), step.type);
     case "door_add": {
       const d = after.state.plan.doors[after.state.plan.doors.length - 1];
-      return d ? `a door between ${roomWords(after.state.plan)(d.from)} and ${roomWords(after.state.plan)(d.room)}` : "a door";
+      return d ? tx().aDoorBetween(roomWords(after.state.plan)(d.from), roomWords(after.state.plan)(d.room)) : tx().aDoor;
     }
     case "door_move": {
       const g = groupAt(plan, step.door);
-      return g ? `${doorWords(plan, g)} moved` : "a door moved";
+      return g ? tx().thingMoved(doorWords(plan, g)) : tx().aDoorMoved;
     }
     case "door_remove": {
       const g = groupAt(plan, step.door);
-      return g ? `${doorWords(plan, g)} removed` : "a door removed";
+      return g ? tx().removed(doorWords(plan, g)) : tx().aDoorRemoved;
     }
     case "door_hinge": {
       const g = groupAt(plan, step.door);
-      return `${g ? detailDoorWords(plan, g) : "a door"} hinged at its other end`;
+      return tx().hingedOther(g ? detailDoorWords(plan, g) : tx().aDoor);
     }
     case "door_opens": {
       const g = groupAt(plan, step.door);
-      if (g && isEntranceFrom(g.from)) return step.opens === "from" ? "the entrance opens out of the apartment" : "the entrance opens into the apartment";
+      if (g && isEntranceFrom(g.from)) return step.opens === "from" ? tx().entranceOpensOut : tx().entranceOpensIn;
       const into = g ? roomWords(plan)(step.opens === "from" ? g.from : g.room) : null;
-      return g && into ? `${doorWords(plan, g)} opens into ${into}` : "a door opens the other way";
+      return g && into ? tx().opensInto(doorWords(plan, g), into) : tx().doorOtherWay;
     }
     case "door_auto": {
       const g = groupAt(plan, step.door);
-      return `${g ? detailDoorWords(plan, g) : "a door"} back to its automatic direction`;
+      return tx().backToAuto(g ? detailDoorWords(plan, g) : tx().aDoor);
     }
     case "entrance":
-      return "the entrance moved";
+      return tx().entranceMoved;
     case "piece_move":
     case "piece_turn":
     case "piece_flip":
-    case "piece_remove": {
-      const verb = { piece_move: "moved", piece_turn: "turned", piece_flip: "flipped", piece_remove: "removed" }[step.op];
-      return `a piece of furniture in ${words(step.room)} ${verb}`;
-    }
+    case "piece_remove":
+      return tx().pieceStep(words(step.room), step.op);
     case "furniture_back":
-      return `the furniture of ${words(step.room)} back to the program's`;
+      return tx().furnitureBack(words(step.room));
   }
 }
 
@@ -236,7 +236,7 @@ const findWall = (state: EditorState, w: SegRef) => resolveWall(segmentsOfState(
 /** The room a cut divides, in words ("the bedroom"), or "a room". */
 function cutRoomWords(state: EditorState, step: { from: XY; to: XY }): string {
   const w = cutWhere(state, step.from, step.to);
-  return "why" in w ? "a room" : roomWords(state.plan)(w.room);
+  return "why" in w ? tx().aRoom : roomWords(state.plan)(w.room);
 }
 
 /** The names of the rooms as the canvas labels them ("Bedroom 2"), for the chips. */

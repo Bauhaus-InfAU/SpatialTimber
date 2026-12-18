@@ -30,6 +30,10 @@ import { G_DEFAULT, OUT, gridToWorld, partsOf, planToWorld, regionAt, roundTo, w
 import type { RegionMap, XY } from "./grid";
 import { bandOf, findSegment, fixedWords, hitSegment, limitOf, liveSplits, partsWords, roomWords, segmentsOf } from "./segments";
 import type { Hit, Limit, SegRef, Segment, Stop, WallKind } from "./segments";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR_OPS, isEntranceNote } from "../../texts/editorOps";
+
+const tx = () => textsIn(EDITOR_OPS);
 
 /** FIXED: cores, corridors and the outside (the same region as off the map). */
 export const FIXED = OUT;
@@ -211,8 +215,8 @@ function planOnFloor(d: FloorDesignIn, G: number, unit: Set<string>): { plan: Fl
   const f = d.brief.canonical_frame;
   const legend = { ...d.plan.legend };
   const empty: FloorPlan = { design: d.id, legend, doors: [], open: [], walls: [], entranceWall: [], entrance: null, furniture: null, off: null };
-  if (!f) return { plan: { ...empty, off: "its brief has no canonical frame" }, cells: [] };
-  if (!onLattice(f.ox, G) || !onLattice(f.oy, G)) return { plan: { ...empty, off: "its plan is not on the floor's 0.625 m grid" }, cells: [] };
+  if (!f) return { plan: { ...empty, off: tx().noFrame }, cells: [] };
+  if (!onLattice(f.ox, G) || !onLattice(f.oy, G)) return { plan: { ...empty, off: tx().planOffGrid }, cells: [] };
   const cells: [number, number, string][] = [];
   const H = d.plan.grid.length;
   d.plan.grid.forEach((row, r) => {
@@ -226,7 +230,7 @@ function planOnFloor(d: FloorDesignIn, G: number, unit: Set<string>): { plan: Fl
   const seen = new Set(cells.map(([i, j]) => ckey(i, j)));
   const outside = cells.filter(([i, j]) => !unit.has(ckey(i, j))).length;
   const missing = [...unit].filter((k) => !seen.has(k)).length;
-  const off = outside || missing ? `its plan does not cover its outline (${outside} cell(s) outside, ${missing} without a room)` : null;
+  const off = outside || missing ? tx().notCover(outside, missing) : null;
   const det = worldDetails(d.plan, f);
   const doors = (d.plan.doors ?? []).map((x, i) => floorDoor(x.room, x.from, worldUnits(f, G, x.at as XY), det[i] ?? null));
   const listed = (k: "open" | "walls"): Record<string, unknown>[] => (Array.isArray(d.plan[k]) ? (d.plan[k] as Record<string, unknown>[]) : []);
@@ -299,13 +303,13 @@ const caseOf = (n: string) => (n === n.toUpperCase() ? n : n.toLowerCase());
 export function regionWords(state: FloorState, rooms: RegionMap): (region: string) => string {
   const names = new Map<string, Record<string, string>>();
   return (r) => {
-    if (r === FIXED) return "the core, a corridor or the outside";
+    if (r === FIXED) return tx().fixedRegion;
     const apt = aptOfRegion(r);
     const ch = roomOfRegion(r);
     const plan = state.plans[apt];
     if (!ch || !plan) return apt;
     if (!names.has(apt)) names.set(apt, roomNames(localPlan(state, rooms, apt).plan));
-    return `the ${caseOf(names.get(apt)![ch] ?? plan.legend[ch] ?? ch)} of ${apt}`;
+    return tx().roomOfApt(caseOf(names.get(apt)![ch] ?? plan.legend[ch] ?? ch), apt);
   };
 }
 
@@ -374,7 +378,7 @@ export function floorLimit(state: FloorState, floor: number, s: Segment, dir: 1 
   for (let k = 1; k <= lim.k; k++) {
     const moved = withRegions(apts, bandOf(s, dir * k).map(([x, y]) => [x, y, BAND] as [number, number, string]));
     const p = partsOf(moved, shrinker);
-    if (p > p0) return { k: k - 1, stop: { why: "parts", region: shrinker, row: null, words: `${shrinker} would fall into ${partsWords(p)}` } };
+    if (p > p0) return { k: k - 1, stop: { why: "parts", region: shrinker, row: null, words: tx().fallInto(shrinker, partsWords(p)) } };
   }
   return lim;
 }
@@ -466,23 +470,23 @@ export function listWords(before: Pick<FloorPlan, "open" | "walls">, now: Pick<F
     for (const x of xs ?? []) m.set(key(x), (m.get(key(x)) ?? 0) + 1);
     return m;
   };
-  const len = (n: number) => `${Math.round(n * G_DEFAULT * 100) / 100} m`;
+  const len = (n: number) => tx().metres2(n * G_DEFAULT);
   const out: string[] = [];
   const say = (what: string, a: number, b: number) => {
-    if (b > a) out.push(`${what} follows the moved wall (${len(b - a)} longer)`);
-    else if (b === 0 && a > 0) out.push(`${what} dropped: no place left for it`);
-    else if (b < a) out.push(`${what} is ${len(a - b)} shorter: its piece where the wall moved dropped`);
+    if (b > a) out.push(tx().listFollows(what, len(b - a)));
+    else if (b === 0 && a > 0) out.push(tx().listDropped(what));
+    else if (b < a) out.push(tx().listShorter(what, len(a - b)));
   };
   const pair = (e: FloorOpen) => [...e.rooms].sort().join("\u0000");
   const ob = count(before.open, pair);
   const on = count(now.open, pair);
   for (const k of [...new Set([...ob.keys(), ...on.keys()])].sort()) {
     const [x, y] = k.split("\u0000");
-    say(`the room line between ${w(x)} and ${w(y)}`, ob.get(k) ?? 0, on.get(k) ?? 0);
+    say(tx().roomLineBetween(w(x), w(y)), ob.get(k) ?? 0, on.get(k) ?? 0);
   }
   const fb = count(before.walls, (e: FloorFree) => e.room);
   const fn = count(now.walls, (e: FloorFree) => e.room);
-  for (const k of [...new Set([...fb.keys(), ...fn.keys()])].sort()) say(`the free-standing wall in ${w(k)}`, fb.get(k) ?? 0, fn.get(k) ?? 0);
+  for (const k of [...new Set([...fb.keys(), ...fn.keys()])].sort()) say(tx().freeWallIn(w(k)), fb.get(k) ?? 0, fn.get(k) ?? 0);
   return out;
 }
 
@@ -508,14 +512,14 @@ function settlePlan(state: FloorState, before: RegionMap, after: RegionMap, apt:
     const n = e.sides.length;
     const mid: XY = [(e.sides[0][0] + e.sides[n - 1][0]) / 2, (e.sides[0][1] + e.sides[n - 1][1]) / 2];
     const near = entranceNear(plan, a.brief, mid, n) ?? (n > 2 ? entranceNear(plan, a.brief, mid, 2) : null);
-    notes = notes.filter((x) => !x.startsWith("the entrance"));
+    notes = notes.filter((x) => !isEntranceNote(x));
     if (near) {
       const from = plan.doors[e.idx[0]].from;
       // moved along its wall: automatic again (AP60)
       plan = { ...plan, doors: [...plan.doors.filter((d) => !isEntranceFrom(d.from)), ...near.sides.map((s) => ({ room: near.room, from, at: [s[0], s[1]] as XYg }))] };
       const k = near.sides.length;
-      notes.push(`the entrance moved along the entrance wall into the ${caseOf(roomNames(plan)[near.room] ?? plan.legend[near.room] ?? near.room)}${k !== n ? `, now ${k} sides wide` : ""}`);
-    } else notes.push(`the entrance now lies partly outside the apartment: no place for it on its entrance wall inside one room`);
+      notes.push(tx().entranceMovedInto(tx().theRoom(caseOf(roomNames(plan)[near.room] ?? plan.legend[near.room] ?? near.room)), k !== n ? k : null));
+    } else notes.push(tx().entrancePartlyOutside);
   }
   const doors = plan.doors.map((d) => floorDoor(d.room, d.from, [d.at[0] + box.i0, d.at[1] + box.j0], handOf(d)));
   return { plan: { ...p, legend: { ...plan.legend }, doors }, notes: notes.map((x) => `${apt}: ${x}`) };
@@ -525,9 +529,9 @@ function settlePlan(state: FloorState, before: RegionMap, after: RegionMap, apt:
  *  its rooms growing into it; the plans of both settle; compiled to `{op: "take", floor, unit: <growing>, cells}`. */
 export function moveFloorWall(state: FloorState, floor: number, ref: SegRef, k: number): FloorOutcome {
   const fm = state.floors.find((f) => f.floor === floor);
-  if (!fm) return same(state, `the subdivision has no floor ${floor}`);
+  if (!fm) return same(state, tx().noFloor(floor));
   const s = findSegment(floorSegments(state, floor), ref);
-  if (!s) return same(state, "this wall is no longer there");
+  if (!s) return same(state, tx().wallGone);
   if (!s.movable) return same(state, fixedWords(s));
   const n = Math.trunc(k);
   if (!n) return same(state);
@@ -558,11 +562,11 @@ export const floorSplitPoints = (s: SegRef): number[] => Array.from({ length: Ma
 /** Split an apartment wall at the grid point nearest to `at` (along it; the lower one on a tie). */
 export function splitFloorWall(state: FloorState, floor: number, ref: SegRef, at: number): FloorOutcome {
   const s = findSegment(floorSegments(state, floor), ref);
-  if (!s) return same(state, "this wall is no longer there");
+  if (!s) return same(state, tx().wallGone);
   if (!s.movable) return same(state, fixedWords(s));
   let best: number | null = null;
   for (const t of floorSplitPoints(s)) if (best === null || Math.abs(t - at) < Math.abs(best - at) - 1e-9) best = t;
-  if (best === null) return same(state, "no place to split this wall (too short)");
+  if (best === null) return same(state, tx().noSplitShort);
   const p: XY = s.axis === "v" ? [s.line, best] : [best, s.line];
   const key = fkey(floor);
   return { state: { ...state, splits: { ...state.splits, [key]: [...(state.splits[key] ?? []), p] } }, notes: [], changed: true, refused: null, op: null };
@@ -583,7 +587,7 @@ export function applyFloor(state: FloorState, step: FloorStep): FloorOutcome {
       return splitFloorWall(state, step.floor, step.wall, step.at);
     case "type": {
       const a = state.apts[step.apartment];
-      if (!a) return same(state, `no apartment ${step.apartment}`);
+      if (!a) return same(state, tx().noApartment(step.apartment));
       if (a.type === step.type) return same(state, `${step.apartment} is a ${step.type} already`);
       return {
         state: { ...state, apts: { ...state.apts, [step.apartment]: { ...a, type: step.type } } },
@@ -595,9 +599,9 @@ export function applyFloor(state: FloorState, step: FloorStep): FloorOutcome {
     }
     case "entrance": {
       const a = state.apts[step.apartment];
-      if (!a) return same(state, `no apartment ${step.apartment}`);
+      if (!a) return same(state, tx().noApartment(step.apartment));
       const at: [XY, XY] = [[step.at[0][0], step.at[0][1]], [step.at[1][0], step.at[1][1]]];
-      if (samePlace(a.entrance, at)) return same(state, `the entrance of ${step.apartment} is there already`);
+      if (samePlace(a.entrance, at)) return same(state, tx().entranceThere(step.apartment));
       return {
         state: { ...state, apts: { ...state.apts, [step.apartment]: { ...a, entrance: at } } },
         notes: [],
@@ -640,7 +644,7 @@ export function dropRefused(start: FloorState, steps: readonly FloorStep[], refu
   const dropped: { step: FloorStep; why: string }[] = [];
   refusedOps.forEach((n) => {
     const i = first.opStep[n];
-    if (i !== undefined) dropped.push({ step: steps[i], why: why[n] ?? "refused by the server" });
+    if (i !== undefined) dropped.push({ step: steps[i], why: why[n] ?? tx().refusedByServer });
   });
   let kept = steps.filter((_, i) => !out.has(i));
   for (;;) {
@@ -705,13 +709,13 @@ export function carryOf(start: FloorState, now: FloorState, previewed?: readonly
       const cells: [number, number, string][] = cs.map(([i, j]) => [i, j, roomOfRegion(regionAt(fm.rooms, i, j))] as [number, number, string]);
       const empty = cells.filter((c) => !c[2]).length;
       if (empty) {
-        notCarried.push({ apartment: apt, why: `${empty} cell${empty === 1 ? "" : "s"} of its new outline ${empty === 1 ? "has" : "have"} no room` });
+        notCarried.push({ apartment: apt, why: tx().cellsNoRoom(empty) });
         continue;
       }
       if (pv) {
         const u = pv.units.find((x) => x.id === now.apts[apt].unit);
         if (u && !sameCells(unitCells(u, G), cs)) {
-          notCarried.push({ apartment: apt, why: "its new outline is not the moved cells (an edge off the 0.625 m grid)" });
+          notCarried.push({ apartment: apt, why: tx().outlineNotCells });
           continue;
         }
       }

@@ -151,14 +151,14 @@ test("the canvas logic's words follow the language shown at the moment they are 
     ]);
     setLang("de");
     assert.deepEqual(said(), [
-      "F1-01 ist von Ihnen gesperrt: Die Wohnung bleibt in jedem Schritt, wie sie ist (L entsperrt)", "herausgenommen", "Schlafzimmer 2 von F1-01 sperren (L): Wände, Türen und Möbel bleiben, wenn in die Wohnung erneut ein Grundriss eingesetzt wird", "alle sperren",
+      "F1-01 ist von Ihnen gesperrt: Jeder Schritt behält sie, wie sie ist (L entsperrt)", "herausgenommen", "Schlafzimmer 2 von F1-01 sperren (L): Wände, Türen und Möbel bleiben, wenn die Wohnung neu eingesetzt wird", "alle sperren",
       "Zuerst eine Variante wählen: Ihre Umrisse lassen sich verschieben, sobald sie die verwendete Aufteilung ist",
-      "Umrisse von S1 verschieben, der verwendeten Aufteilung (Variante G2-7 wird bearbeitet, sobald sie gewählt ist): eine Wand zwischen zwei Wohnungen ziehen; Strg+Z nimmt einen Schritt zurück; Fertig oder Esc speichert sie als neue Aufteilung.",
+      "Die Umrisse von S1, der verwendeten Aufteilung, werden verschoben (Variante G2-7 wird bearbeitet, sobald sie gewählt ist): eine Wand zwischen zwei Wohnungen ziehen; Strg+Z geht einen Schritt zurück; „Fertig“ oder Esc speichert sie als neue Aufteilung.",
       "zu kurz für einen Strich", "Alle", "2",
       "72,5 m²", "125,0 m² ▲", "9,37⁵", "-2,50", "Eine Änderung behält den Geschossgrundriss, die Wohnungen und ihre Grundrisse; die Kennwerte werden neu berechnet.",
       "Eine Änderung hier beginnt Gebäude B3: Geschoss, Wohnungen und Wände werden darauf neu berechnet (der verwendete Entwurf bleibt unter Varianten erhalten).", "der Umriss bleibt, wie er war", "Ein Umriss braucht mindestens drei Ecken: der Umriss bleibt, wie er war",
       "Ein Kern steht innerhalb des Umrisses: dort nicht gesetzt",
-      "Typ 2 · gerade Treppe", "Nicht die Größe des Typs (5,62⁵ x 3,12⁵ m): von Hand festgelegt.", "weniger Licht als 4,4 m hinter einem vollen Fenster", "hell bis schwach", "Entwurfsblatt von J7-A öffnen (Auftrag J7)", "über der Grenze",
+      "Typ 2 · gerade Treppe", "Nicht die Größe des Typs (5,62⁵ x 3,12⁵ m): von Hand festgelegt.", "weniger Licht als 4,4 m hinter einem vollen Fenster", "hell bis schwach", "Auftragsblatt von J7-A öffnen (Auftrag J7)", "über der Grenze",
     ]);
   } finally {
     setLang("en");

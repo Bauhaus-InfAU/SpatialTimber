@@ -21,6 +21,10 @@ import type { RegionMap, XY } from "./grid";
 import { unchanged } from "./move";
 import type { Ctx, EditorState, Outcome } from "./ops";
 import { roomWords } from "./segments";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR_OPS } from "../../texts/editorOps";
+
+const tx = () => textsIn(EDITOR_OPS);
 
 export const FURNITURE_FORMAT = "stc-plan-furniture@1";
 export const SNAP_M = 0.05;
@@ -350,24 +354,24 @@ export function pieceStep(state: EditorState, step: PieceStep, ctx: Ctx): Outcom
   const G = ctx.brief.grid_m || G_DEFAULT;
   const rooms: Record<string, FPiece[]> = Object.fromEntries(Object.entries(furnitureRooms(plan) ?? {}).map(([k, v]) => [k, clonePieces(v)]));
   const words = roomWords(plan);
-  if (!(step.room in plan.legend)) return unchanged(state, "no such room");
+  if (!(step.room in plan.legend)) return unchanged(state, tx().noSuchRoom);
   if (step.op === "furniture_back") {
     if (!(step.room in rooms)) return unchanged(state);
     delete rooms[step.room];
     return done(state, withFurniture(plan, rooms));
   }
   if (!(step.room in rooms)) {
-    if (!step.take) return unchanged(state, `the program's furniture of ${words(step.room)} was not given`);
+    if (!step.take) return unchanged(state, tx().programNotGiven(words(step.room)));
     rooms[step.room] = clonePieces(step.take);
   }
   const list = rooms[step.room];
   const piece = list[step.index];
-  if (!piece) return unchanged(state, "no such piece");
+  if (!piece) return unchanged(state, tx().noSuchPiece);
   switch (step.op) {
     case "piece_move": {
       const moved = mapPiece(piece, (q) => [q[0] + step.by[0], q[1] + step.by[1]]);
       const target = roomUnder(plan, G, centreOf(moved));
-      if (!target) return unchanged(state, "outside the apartment: the piece goes back");
+      if (!target) return unchanged(state, tx().pieceOutside);
       const snapped = step.snap === "face"
         ? snapPiece(plan, G, target, moved, step.flush !== false, panelOfBrief(ctx.brief), step.by)
         : snapLegacy(plan, G, target, moved, step.flush !== false);
@@ -451,11 +455,11 @@ export function flagsOf(plan: EditPlan, G: number, program: readonly ProgramPiec
     if (!s.mine) return;
     const b = boxOf(s.piece);
     const why: string[] = [];
-    if (crossesWall(plan, G, s.room, b, panel, info)) why.push(`crosses a wall of ${words(s.room)}`);
+    if (crossesWall(plan, G, s.room, b, panel, info)) why.push(tx().crossesWall(words(s.room)));
     shown.forEach((o, j) => {
-      if (j !== i && overlapArea(b, boxOf(o.piece)) > OVERLAP_M2) why.push(`overlaps the ${(o.piece.name || "piece").toLowerCase()}`);
+      if (j !== i && overlapArea(b, boxOf(o.piece)) > OVERLAP_M2) why.push(tx().overlaps(o.piece.name || ""));
     });
-    for (const sw of swings) if (inSwing(b, sw)) why.push(sw.door.from === "entrance" || sw.door.from === "?entrance" ? "stands in the swing of the entrance door" : `stands in the swing of the door between ${words(sw.door.from)} and ${words(sw.door.room)}`);
+    for (const sw of swings) if (inSwing(b, sw)) why.push(sw.door.from === "entrance" || sw.door.from === "?entrance" ? tx().inEntranceSwing : tx().inDoorSwing(words(sw.door.from), words(sw.door.room)));
     if (why.length) out.push({ room: s.room, index: s.index, why });
   });
   return out;

@@ -239,13 +239,14 @@ export function fitWords(dx: number, dy: number, local: LocalEdit | null | undef
 /** The area one room gained or lost, e.g. "+4.7 m²". */
 const editWords = (local: LocalEdit, l: Lang) => `${local.kind === "add" ? "+" : "−"}${num(local.m2, 1, l)} m²`;
 /** The tile's tag for a stretched interior: the area one room gained or lost when one was edited (the room is named
- *  above the plan's breakdown, the tag has no room for it), else the bands. */
+ *  above the plan's breakdown, the tag has no room for it), else the bands to one decimal (ui's tile gives the tag
+ *  about 60 px: "−1,25 +1,25" did not fit; the right panel keeps two decimals). */
 const stretchTag = (dx: number, dy: number, local: LocalEdit | null | undefined, l: Lang) =>
-  local ? editWords(local, l) : stretchWords(dx, dy, l);
+  local ? editWords(local, l) : stretchWords(dx, dy, l, 1);
 
 /** A stretch in words: the metres added (+) or taken (−) across and along, e.g. "+1.25 m", or "+1.25 −0.63" when both change. */
-export function stretchWords(dx: number, dy: number, l: Lang): string {
-  const f = (v: number) => `${v > 0 ? "+" : "−"}${num(Math.abs(v), 2, l)}`;
+export function stretchWords(dx: number, dy: number, l: Lang, digits = 2): string {
+  const f = (v: number) => `${v > 0 ? "+" : "−"}${num(Math.abs(v), digits, l)}`;
   const parts = [dx, dy].filter((v) => Math.abs(v) > 1e-6).map(f);
   return parts.length === 2 ? parts.join(" ") : parts.length ? `${parts[0]} m` : textsIn(T, l).stretched;
 }
@@ -313,7 +314,7 @@ export function MatchRight({ m }: { m: MatchState }) {
       <div className="st-ar-head"><span className="st-ar-headnote st-ar-headnote--ink">{c.plan.type ? aptType(c.plan.type, lang) : ""} · {num(c.plan.area ?? c.row?.area ?? 0, 0, lang)} m² · {c.how}</span></div>
       {c.row?.made ? <p className="st-ar-note">{madeNote(c.row.made, lang)}</p> : null}
       <Section fold look="label" title={t.areaGoes} note={t.oneSquare} summary={`${num(c.plan.area ?? c.row?.area ?? 0, 0, lang)} m²`}>
-        <RoomWaffle plan={c.plan} highlight={m.hl} onHighlight={m.setHl} />
+        <RoomWaffle key={lang} plan={c.plan} highlight={m.hl} onHighlight={m.setHl} />
       </Section>
       <div className="st-ar-rule" />
       {row ? <Section fold look="label" title={t.performance} note={t.against(m.rows.filter((r) => r.type === row.type).length, aptType(row.type, lang))} summary={perfSummary(m.pinned, row, lang)}><Performance row={row} rows={m.rows} measure={m.pinned} onMeasure={m.setMeasure} onPreview={m.setPreview} /></Section> : null}

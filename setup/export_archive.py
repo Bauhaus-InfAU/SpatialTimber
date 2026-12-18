@@ -1,7 +1,8 @@
 """Write a cleaned copy of the archive repository for publication: the same files, with every local folder path
 replaced by a placeholder, the changed blobs re-addressed, and a gate that refuses a copy with anything personal left.
 
-    python setup/export_archive.py [--home <archive repository>] [--out local/export/<new folder>] [--deny <file>]
+    python setup/export_archive.py [--home <archive repository>] [--out local/export/<new folder>] [--deny <file>] [--rename <file>] [--words <file>]
+                                         [--fields <file>] [--hash-key <key>]
 
 Run it with the hub's stc environment (local/envs/stc). It reads the archive and never writes into it.
 
@@ -13,14 +14,21 @@ What it does:
    `<documents>` for any other such folder, which keeps only the path's last name (with a 6-hex hash of the dropped
    folders where two different paths end in the same name); a user path without such a folder becomes `<home>`. Everything else in
    every file stays byte for byte as it is, so a file without such a path is unchanged.
-3. Blobs are content-addressed (`archive/blobs/<sha256>` with `<sha256>.meta.json`). A blob whose bytes changed gets
-   its new sha256 as its name; every other file that names the old sha256 names the new one, and this repeats until
+3. Blobs are content-addressed (`archive/blobs/<sha256>` with `<sha256>.meta.json`), rule set files are named by id but
+   referenced by the sha256 of their bytes. A blob whose bytes changed gets its new sha256 as its name; every other file that names the old sha256 of a blob or rule set file names the new one, and this repeats until
    nothing changes (a blob citing a changed blob changes too). The meta files get the new sha256 and size.
+   In the same pass, from files kept under `local/` so this script names nobody: `--rename` literal OLD=NEW names,
+   `--words` OLD=NEW whole words (capitalised at a sentence start), `--fields` `drop a.b` / `set a.b=value` on the JSON
+   documents that have the path (only where the file's own format is reproduced), and `--hash-key k`, whose string
+   values become the first 12 hex of their sha256 everywhere. A canonical JSON file that changed is written canonical
+   again (a renamed key may sort elsewhere).
 4. Adds a README draft and `.gitattributes` (`* -text`) and makes sure `.gitignore` ignores `*.pkl`.
 5. The gate, over every written file: no user folder path left, no folder kept after `<documents>`, no mail address, no word of the `--deny` file
    (one literal per line, case ignored; keep that file under `local/`, never in git); every blob hashes to its name
    and its meta agrees; no re-addressed old sha256 is named anywhere (but in a meta's `source_files`, which names the
-   file a blob was imported from in an older archive and stays as it was); as many blob references as in the source.
+   file a blob was imported from in an older archive and stays as it was); as many references to blobs and rule set files as in the source; no renamed name, replaced word, hashed value
+   or field to drop or set left; drawings and measures byte for byte as in the
+   source; every shape id recomputed from its geometry with stc's own `sh1` equal to its stored id and file name.
 
 It writes `<out>/tree/` (the cleaned files) and `<out>/report.json` (the gate's report). It refuses an `--out` that
 exists, lies inside the archive or STC_HOME, or lies inside a git work tree that does not ignore it. It runs no
@@ -54,6 +62,7 @@ LEFT_USERS = re.compile(rf"Users{SEP}")
 MAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 BLOBS = "archive/blobs/"
+RULESETS = "archive/rulesets/"
 PKL = "*.pkl"
 
 README = """# SpatialTimber Apartment Archive (data)
@@ -82,8 +91,9 @@ Interiors added later from the project's Design Studio carry `inputs.studio` in 
 This is a cleaned copy of the project's working archive, made by `export_archive.py`:
 
 - Local folder paths in the run records were replaced by `<workspace>` (the rest of the path kept), `<documents>` (only the last name kept, with a short hash of the dropped folders where two names would clash) or `<home>`.
-- `.gitattributes` keeps git from converting line endings: the blob names are the sha256 of the exact bytes.
-- {readdressed} blobs changed by that replacement and carry new sha256 names; every reference to them was rewritten. Drawings, shapes and measures are unchanged, so drawing hashes (the interior ids) are the same as in the working archive.
+{renamed_note}- `.gitattributes` keeps git from converting line endings: the blob names are the sha256 of the exact bytes.
+- {readdressed} blobs and rule set files changed by that cleaning and carry new sha256 names or hashes; every reference to them was rewritten. Drawings and measures are unchanged, so drawing hashes (the interior ids) are the same as in the working archive. Shapes changed only outside their geometry, so their ids (`sh1`, a hash of the geometry) are the same too.
+- Run session ids were replaced by the first 12 hex of their sha256 (equal ids stay equal). People are named by role only.
 - A blob's meta may name, in `source_files`, the file it was imported from in an older archive; that name is kept as it was, also where the blob itself was re-addressed.
 - `occ_id` was hashed from the original record when the occurrence was written. It is kept as an identifier and cannot be recomputed from this copy.
 - `project.path_sha256` is kept: it is a hash of a project folder's path, used to group the occurrences of one project.
@@ -205,22 +215,173 @@ def blob_refs(files: dict[str, bytes], names: set[str]) -> int:
     return n
 
 
-def export(home: Path, out: Path, deny: list[str]) -> dict:
+def canon(o) -> str:
+    return json.dumps(o, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+
+
+def canonical_form(t: str) -> str | None:
+    """"json" or "jsonl" when `t` is stc's canonical JSON (one record, or one record per line), else None."""
+    try:
+        if t.endswith("\n") and "\n" not in t[:-1] and canon(json.loads(t)) == t[:-1]:
+            return "json"
+        if "\n" not in t and t and canon(json.loads(t)) == t:
+            return "json"
+        lines = t.split("\n")
+        if len(lines) > 2 and lines[-1] == "" and all(ln and canon(json.loads(ln)) == ln for ln in lines[:-1]):
+            return "jsonl"
+    except (ValueError, TypeError):
+        return None
+    return None
+
+
+def recanon(t: str, form: str) -> str:
+    if form == "jsonl":
+        return "".join(canon(json.loads(ln)) + "\n" for ln in t.split("\n") if ln)
+    return canon(json.loads(t)) + ("\n" if t.endswith("\n") else "")
+
+
+def word_re(w: str) -> re.Pattern:
+    """`w` as a word: not inside a longer word, also right after an escaped newline or tab inside JSON (`\\n`)."""
+    return re.compile(rf"(?:(?<=\\[nrt])|(?<![A-Za-z0-9_])){re.escape(w)}(?![A-Za-z0-9_])")
+
+
+def sentence_start(before: str) -> bool:
+    b = before.rstrip(" ")
+    return b == "" or b.endswith((".", "!", "?", "\n", "\\n", "#", "- ", "-", "*", "|"))
+
+
+def replace_words(c: str, words: list) -> tuple[str, dict]:
+    hits = {}
+    for i, (old, new) in enumerate(words):
+        def rep(m, new=new, i=i):
+            hits[i] = hits.get(i, 0) + 1
+            return new[:1].upper() + new[1:] if sentence_start(m.string[max(0, m.start() - 4):m.start()]) else new
+        c = word_re(old).sub(rep, c)
+    return c, hits
+
+
+def styled_dump(obj, like: str) -> str | None:
+    """`obj` written as `like` was (canonical, or indented by n spaces with keys in their order); None if the style of
+    `like` is not reproduced by writing its own content again."""
+    orig = json.loads(like)
+    nl = "\n" if like.endswith("\n") else ""
+    for f in (lambda o: canon(o),
+              lambda o: json.dumps(o, indent=len(like.split("\n")[1]) - len(like.split("\n")[1].lstrip(" ")) if "\n" in like.rstrip("\n") else None, ensure_ascii=False)):
+        try:
+            if f(orig) + nl == like:
+                return f(obj) + nl
+        except (IndexError, ValueError):
+            continue
+    return None
+
+
+def edit_in_place(t: str, op: str, last: str, old, new) -> str | None:
+    """`"last": old` changed in the text itself (set: its value; drop: the pair, its comma and, if it had one, its line),
+    where it occurs exactly once; None otherwise."""
+    for ea in (False, True):
+        pat = re.compile(rf'"{re.escape(last)}"\s*:\s*{re.escape(json.dumps(old, ensure_ascii=ea))}')
+        ms = list(pat.finditer(t))
+        if len(ms) != 1:
+            continue
+        m = ms[0]
+        if op == "set":
+            return t[:m.start()] + f'"{last}": ' + json.dumps(new, ensure_ascii=ea) + t[m.end():]
+        a, b = m.start(), m.end()
+        after = re.match(r"\s*,", t[b:])
+        if after:
+            b += after.end()
+        else:
+            before = re.search(r",\s*$", t[:a])
+            if before:
+                a = before.start()
+        ls, le = t.rfind("\n", 0, a) + 1, t.find("\n", b)
+        if t[ls:a].strip() == "" and le != -1 and t[b:le].strip() == "":
+            a, b = ls, le + 1          # the pair had its own line: take the line
+        return t[:a] + t[b:]
+    return None
+
+
+def apply_fields(t: str, ops: list) -> tuple[str, list]:
+    """Apply `drop a.b` / `set a.b=value` to a JSON document that has the path; returns (text, applied ops)."""
+    try:
+        doc = json.loads(t)
+    except ValueError:
+        return t, []
+    if not isinstance(doc, dict):
+        return t, []
+    done, text = [], t
+    for op, path, val in ops:
+        *head, last = path.split(".")
+        d = doc
+        for k in head:
+            d = d.get(k) if isinstance(d, dict) else None
+        if isinstance(d, dict) and last in d:
+            old = d[last]
+            if op == "drop":
+                del d[last]
+            else:
+                d[last] = val
+            done.append((op, path))
+            if text is not None:
+                text = edit_in_place(text, op, last, old, val)
+                if text is not None and json.loads(text) != doc:
+                    text = None
+    if not done:
+        return t, []
+    out = text if text is not None else styled_dump(doc, t)
+    if out is None:
+        return t, [("unwritable", path) for _, path in done]
+    return out, done
+
+
+def is_ruleset(rel: str) -> bool:
+    return rel.startswith(RULESETS) and rel.endswith(".json")
+
+
+def export(home: Path, out: Path, deny: list[str], rename: list[tuple[str, str]] = (), words: list[tuple[str, str]] = (),
+           fields: list = (), hash_keys: list[str] = ()) -> dict:
     src = {rel: (home / rel).read_bytes() for rel in tracked(home)}
-    # 1. the paths
-    cleaned, replaced = {}, {}
-    clash = doc_names(t for t in (as_text(b) for b in src.values()) if t is not None)
+    texts = {rel: as_text(b) for rel, b in src.items()}
+    # 1. the paths, the literal names, the words, the hashed values, the fields
+    cleaned, replaced, renamed, worded, field_log = {}, {}, {}, {}, []
+    clash = doc_names(t for t in texts.values() if t is not None)
+    hashed = {}
+    for key in hash_keys:
+        kre = re.compile(rf'"{re.escape(key)}"\s*:\s*"([^"\\]+)"')
+        for t in texts.values():
+            if t is not None:
+                for v in kre.findall(t):
+                    hashed[v] = sha(v.encode("utf-8"))[:12]
     for rel, b in src.items():
-        t = as_text(b)
+        t = texts[rel]
         if t is None:
             cleaned[rel] = b
             continue
         c, n = clean_paths(t, clash)
-        cleaned[rel] = c.encode("utf-8") if n else b
         if n:
             replaced[rel] = n
-    # 2. re-address the changed blobs until nothing changes
+        for old, new in rename:
+            k = c.count(old)
+            if k:
+                c = c.replace(old, new)
+                renamed[old] = renamed.get(old, 0) + k
+        c, wh = replace_words(c, words)
+        for i, k in wh.items():
+            worded[i] = worded.get(i, 0) + k
+        for v, h in hashed.items():
+            if v in c:
+                c = c.replace(v, h)
+        if fields:
+            c, done = apply_fields(c, fields)
+            field_log += [{"file": rel, "op": op, "path": path} for op, path in done]
+        if c != t:
+            form = canonical_form(t)
+            if form:
+                c = recanon(c, form)    # a renamed key may sort elsewhere: stay canonical
+        cleaned[rel] = c.encode("utf-8") if c != t else b
+    # 2. re-address what is named by the sha256 of its bytes (blobs, rule set files) until nothing changes
     old_names = {rel[len(BLOBS):] for rel in src if is_blob(rel)}
+    rs_old = {rel: sha(src[rel]) for rel in src if is_ruleset(rel)}
     new_of: dict[str, str] = {}
     cur = dict(cleaned)
     for rounds in range(1, 50):
@@ -237,6 +398,8 @@ def export(home: Path, out: Path, deny: list[str]) -> dict:
                 o = rel[len(BLOBS):]
                 if sha(b) != o:
                     nxt[o] = sha(b)
+            elif is_ruleset(rel) and sha(b) != rs_old[rel]:
+                nxt[rs_old[rel]] = sha(b)
         if nxt == new_of:
             break
         new_of = nxt
@@ -258,7 +421,7 @@ def export(home: Path, out: Path, deny: list[str]) -> dict:
             o = rel[len(BLOBS):]
             tree[BLOBS + new_of.get(o, o)] = b
         else:
-            tree[rel] = b
+            tree[HEX64.sub(lambda m: new_of.get(m.group(0), m.group(0)), rel)] = b
     # 4. README draft and .gitignore
     gi = tree.get(".gitignore", b"").decode("utf-8")
     if PKL not in gi.split("\n"):
@@ -271,15 +434,19 @@ def export(home: Path, out: Path, deny: list[str]) -> dict:
     if ".gitattributes" not in tree:
         tree[".gitattributes"] = b"# the archive's files are stored byte for byte (blob names are sha256 of the bytes): no line-ending conversion\n* -text\n"
     if "README.md" not in tree:
-        tree["README.md"] = README.format(readdressed=len(new_of), **counts).encode("utf-8")
+        note = "- Some internal source names were replaced by neutral ones (for example `design_repo`).\n" if renamed else ""
+        tree["README.md"] = README.format(readdressed=len(new_of), renamed_note=note, **counts).encode("utf-8")
     # 5. the gate
-    report = gate(src, tree, new_of, old_names, deny)
+    addressed_old = old_names | set(rs_old.values())
+    report = gate(src, tree, new_of, addressed_old, deny, rename, words, list(hashed), field_log, fields)
     report.update(source=str(home), counts_source={"files": len(src), "blobs": len(old_names),
                   "drawings": sum(1 for r in src if r.startswith("archive/drawings/")),
                   "shapes": sum(1 for r in src if r.startswith("archive/shapes/")),
                   "occurrences": sum(1 for rel, b in src.items() if rel.startswith("archive/tables/occurrences/") for ln in b.splitlines() if ln.strip())},
                   counts_export=counts, files_with_paths=len(replaced), paths_replaced=sum(replaced.values()),
-                  blobs_readdressed=len(new_of), rounds=rounds, bytes=sum(len(b) for b in tree.values()),
+                  readdressed=len(new_of), rulesets_readdressed=sum(1 for v in rs_old.values() if v in new_of),
+                  words=[{"word": i + 1, "replaced": worded.get(i, 0)} for i in range(len(words))],
+                  hashed_values=len(hashed), fields_applied=field_log, renamed=[{"pair": i + 1, "replaced": renamed.get(o, 0)} for i, (o, _) in enumerate(rename)], rounds=rounds, bytes=sum(len(b) for b in tree.values()),
                   made=dt.datetime.now().isoformat(timespec="seconds"))
     out.mkdir(parents=True)
     for rel, b in tree.items():
@@ -290,7 +457,27 @@ def export(home: Path, out: Path, deny: list[str]) -> dict:
     return report
 
 
-def gate(src: dict, tree: dict, new_of: dict, old_names: set, deny: list[str]) -> dict:
+def shape_ids(tree: dict) -> dict:
+    """Every shape's id recomputed from its stored geometry with stc's own `sh1`, against its stored id and file name."""
+    try:
+        from stc.archive.importer.shapes import sh1
+    except Exception as e:  # noqa: BLE001  (without stc the ids cannot be checked: the gate fails)
+        return {"checked": 0, "differ": [], "error": f"{type(e).__name__}: {e}"}
+    differ, n = [], 0
+    for rel, b in tree.items():
+        if rel.startswith("archive/shapes/") and rel.endswith(".json"):
+            d = json.loads(b)
+            c = {"key": d["outline_key"], "type": d["type"], "W": d["W"], "H": d["H"], "cells": d["cells"], "sides": d["sides"], "app_door": d["app_door"]}
+            dw = d.get("door_wall")
+            got = sh1(c, [tuple(x) for x in dw["sides"]] if dw else None)
+            n += 1
+            if got != d.get("shape_id") or not rel.endswith(f"/{got}.json"):
+                differ.append(rel)
+    return {"checked": n, "differ": differ}
+
+
+def gate(src: dict, tree: dict, new_of: dict, old_names: set, deny: list[str], rename=(), words=(), hashed=(), field_log=(),
+         fields=()) -> dict:
     found = []
 
     def hit(kind, rel, text):
@@ -323,16 +510,55 @@ def gate(src: dict, tree: dict, new_of: dict, old_names: set, deny: list[str]) -
             hist = set(HEX64.findall(" ".join(json.loads(b).get("source_files") or []))) if rel.startswith(BLOBS) and rel.endswith(".meta.json") else set()
             for h in (set(HEX64.findall(t)) & set(new_of)) - hist:
                 hit("stale blob name", rel, h)
-    names_new = {r[len(BLOBS):] for r in tree if is_blob(r)}
+    for i, (old, _) in enumerate(rename):
+        for rel, b in tree.items():
+            if old.encode("utf-8") in b or old in rel:
+                hit("renamed name left", rel, f"name {i + 1} of the rename list")
+    wres = [word_re(old) for old, _ in words]
+    for rel, b in tree.items():
+        t = as_text(b)
+        t = t if t is not None else b.decode("latin-1")
+        for i, w in enumerate(wres):
+            if w.search(t):
+                hit("replaced word left", rel, f"word {i + 1} of the word list")
+        for v in hashed:
+            if v in t:
+                hit("hashed value left", rel, v[:8] + "...")
+    for f in field_log:
+        if f["op"] == "unwritable":
+            hit("field not applied", f["file"], f["path"] + ": the file's format is not reproduced")
+    for rel, b in tree.items():
+        if rel.endswith(".json") and not is_blob(rel):
+            try:
+                doc = json.loads(b)
+            except ValueError:
+                continue
+            for op, path, val in fields:
+                *head, last = path.split(".")
+                d = doc
+                for k in head:
+                    d = d.get(k) if isinstance(d, dict) else None
+                if isinstance(d, dict) and last in d and (op == "drop" or d[last] != val):
+                    hit("field left", rel, path)
+    # interior ids are drawing hashes, measures are keyed by placement: neither may change
+    for rel in src:
+        if rel.startswith(("archive/drawings/", "archive/measures/")) and tree.get(rel) != src[rel]:
+            hit("drawing or measure changed", rel, "")
+    sid = shape_ids(tree)
+    if sid.get("error") or sid["differ"]:
+        for rel in sid["differ"][:40] or ["*"]:
+            hit("shape id", rel, sid.get("error") or "recomputed id differs")
+    names_new = {r[len(BLOBS):] for r in tree if is_blob(r)} | {sha(b) for r, b in tree.items() if is_ruleset(r)}
     before = blob_refs(src, old_names)
     after = blob_refs(tree, names_new)
     if before != after:
-        hit("blob references", "*", f"{before} before, {after} after")
+        hit("addressed references", "*", f"{before} before, {after} after")
     by = {}
     for f in found:
         by[f["check"]] = by.get(f["check"], 0) + 1
     return {"passed": not found, "findings": len(found), "by_check": by, "first": found[:40],
-            "blob_references": {"source": before, "export": after}, "deny_words": len(low)}
+            "addressed_references": {"source": before, "export": after}, "deny_words": len(low),
+            "shape_ids": {"checked": sid["checked"], "differ": len(sid["differ"]), "error": sid.get("error")}}
 
 
 def main(argv=None) -> int:
@@ -340,6 +566,14 @@ def main(argv=None) -> int:
     ap.add_argument("--home", help="the archive repository (default STC_HOME, else <hub>/archive)")
     ap.add_argument("--out", help="a new folder (default <hub>/local/export/archive-<time>)")
     ap.add_argument("--deny", help="a file of literal words that must not appear (one per line), kept under local/")
+    ap.add_argument("--rename", action="append", default=[], help="a file of OLD=NEW lines (literal names, replaced in every "
+                    "text file in this order, then re-addressed like the paths), kept under local/; repeatable")
+    ap.add_argument("--words", action="append", default=[], help="a file of OLD=NEW lines replaced as whole words (also after an "
+                    "escaped newline; capitalised at a sentence start), kept under local/; repeatable")
+    ap.add_argument("--fields", action="append", default=[], help="a file of `drop a.b` and `set a.b=value` lines for the JSON "
+                    "documents that have the path; repeatable")
+    ap.add_argument("--hash-key", action="append", default=[], help="a JSON key whose string values are replaced everywhere by the "
+                    "first 12 hex of their sha256 (equal values stay equal); repeatable")
     a = ap.parse_args(argv)
     home = Path(a.home or os.environ.get("STC_HOME") or HUB / "archive").resolve()
     if not (home / "archive").is_dir():
@@ -347,9 +581,34 @@ def main(argv=None) -> int:
     out = Path(a.out) if a.out else HUB / "local" / "export" / f"archive-{dt.datetime.now():%Y%m%d-%H%M%S}"
     check_out(out, home)
     deny = Path(a.deny).read_text(encoding="utf-8").splitlines() if a.deny else []
-    r = export(home, out, deny)
+    def pairs(files):
+        got = []
+        for f in files:
+            for ln in Path(f).read_text(encoding="utf-8").splitlines():
+                if ln.strip() and not ln.lstrip().startswith("#"):
+                    old, sep, new = ln.partition("=")
+                    if not sep or not old:
+                        fail(f"{f}: a line is OLD=NEW")
+                    got.append((old, new))
+        return got
+    fields = []
+    for f in a.fields:
+        for ln in Path(f).read_text(encoding="utf-8").splitlines():
+            ln = ln.strip()
+            if not ln or ln.startswith("#"):
+                continue
+            op, _, rest = ln.partition(" ")
+            if op == "drop" and rest:
+                fields.append(("drop", rest.strip(), None))
+            elif op == "set" and "=" in rest:
+                path, _, val = rest.partition("=")
+                fields.append(("set", path.strip(), val))
+            else:
+                fail(f"{f}: a line is `drop a.b` or `set a.b=value`")
+    r = export(home, out, deny, pairs(a.rename), pairs(a.words), fields, a.hash_key)
     print(json.dumps({k: r[k] for k in ("passed", "findings", "by_check", "counts_source", "counts_export", "files_with_paths",
-                                         "paths_replaced", "blobs_readdressed", "rounds", "bytes", "blob_references")}, indent=1))
+                                         "paths_replaced", "readdressed", "rulesets_readdressed", "renamed", "words", "hashed_values", "rounds", "bytes",
+                                         "addressed_references", "shape_ids")}, indent=1))
     print(f"tree: {out / 'tree'}\nreport: {out / 'report.json'}")
     return 0 if r["passed"] else 1
 

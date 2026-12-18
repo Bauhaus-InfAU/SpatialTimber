@@ -4,13 +4,13 @@
 // change entering the apartment as the editor's first step), and a small design sheet icon opens the design sheet of
 // the task whose design the apartment shows when there is one. No React here; the tags are drawn by ui/NameTag.tsx and
 // the walls level (ui/editor/FloorLevel.tsx).
+import { textsIn } from "@spatialtimber/ui/src/lang";
 import type { AptDesigns } from "./contract";
 import { typeItems } from "./editor/check";
 import { TYPES9 } from "./editor/plan";
 import { settingsNow } from "./settings";
 import type { Names } from "./settings";
-import { textsIn } from "@spatialtimber/ui/src/lang";
-import { CANVAS } from "../texts/canvas";
+import { EDITOR } from "../texts/editor";
 
 /** A design sheet to open: the task (`J<n>`) at one of its designs, and its words on the icon. */
 export type SheetLink = { job: string; design: string; title: string };
@@ -27,7 +27,7 @@ export function sheetOf(d: AptDesigns | undefined, design: string | null | undef
   const job = row?.job || JOB_OF.exec(design)?.[1] || null;
   if (!job) return null;
   const variant = row?.variant ?? `${job}-${design.split("/").pop()}`;
-  return { job, design, title: textsIn(CANVAS).openSheetOf(names.sheet, variant, names.task, job) };
+  return { job, design, title: textsIn(EDITOR).openSheet(names.sheet, variant, names.task, job) };
 }
 
 /** The design sheet a selected apartment's tag offers: that of its accepted design. */
