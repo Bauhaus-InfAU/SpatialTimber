@@ -54,3 +54,42 @@ For review. Each line: English, German, where it is used in `de.json`. The gloss
 - deficit against the rules, Regelabweichung, measure eval.deficit.
 - net, gross (area efficiency), netto, brutto, measures building.area_efficiency_*.
 - model's grid, model's result (the layout model's output), Raster des Modells, Ergebnis des Modells, generated.convert.*.
+
+## Merge 2 (2026-12-18): terms of the studio server's sentences
+
+Proposals for review, in the same form. The lines above are in `ui/GLOSSARY.md` since its version 4; these are not yet.
+
+- shape (of an apartment: its outline, side kinds and entrance wall together), Zuschnitt, fill.reason.*, fill.outline.enough, fill.msg.own_shape, fill.msg.finding ("Grundrisse dieses Zuschnitts"). The glossary has Zuschnitt for the measure Shape only.
+- to comply, complying interior (valid, target met, every checked line met), die Kriterien erfüllen, fill.reason.*, fill.stretched.enough, fill.warn.structure_skipped, check.fails.other. No single adjective is used ("regelkonform" was not taken).
+- fill (the run of the step Apartments that gives the apartments their interiors), Durchlauf, fill.busy, fill.error.*; the action is "Wohnungen berechnen" (Run is Berechnen in the glossary).
+- structure run, Tragwerksdurchlauf, structure.busy, structure.error.busy.*, fill.error.busy.structure.
+- structure engine (the program that chooses by the structure model), Tragwerks-Engine, structure.error.engine. Elsewhere "the engine" is die Engine and "the structural engine" of fill.reason.not_laid reads Tragwerksmodell.
+- candidate (an interior an apartment can take), Kandidat, fill.reason.not_candidate, generator.why.not_needed. The glossary has Geschosskandidat.
+- source (archive, stretched, layout generator), Quelle, fill.stretched.off, generator.why.not_a_source.
+- appliances (the pieces of a plan that need a shaft), Sanitär- und Küchenobjekte, fill.msg.appliances*.
+- second pass (of the engine over the apartments), zweiter Durchlauf, fill.msg.engine.reloop, engine.msg.reloop, fill.warn.reloop_cut; round, Runde.
+- walls that can be left out, Wände, die entfallen können, fill.msg.engine.thin*, fill.warn.thin_cut (the glossary has "entfallene Wand").
+- to place (an interior into an apartment outline), einsetzen, fill.msg.place*, fill.msg.placing (the glossary has "eingesetzter Grundriss").
+- apartment outline, Wohnungsumriss, fill.msg.place*.
+- a layout already listed (a design the apartment already has in its list), schon aufgeführter Grundriss, fill.msg.place.reused, fill.msg.place.none.reused.
+- export (the file the Apartment Mix writes for a subdivision), Export, fill.error.no_export, structure.error.no_export, generator.why.no_export.
+- design in use, verwendeter Entwurf, structure.error.no_design (the glossary has "in use, verwendet").
+- design rule, Entwurfsregel, check.fails.not_valid.
+- the checker, die Prüfung, check.fails.unreadable, check.why.*.
+- maximum (of a room's area), Höchstwert, check.why.no_maximum, check.why.max_area.*.
+- wall allowance (what the walls take from a room's area), Wandanteil, check.why.max_area.inside.
+- room type, Raumtyp, check.why.no_maximum.
+- legend (of a plan: its rooms by their character), Legende, plan.problem.*.
+- polygon form (a plan drawn as polygons, not in cells), als Polygon gezeichnet, plan.problem.polygon.
+- issue (a note of a measure on the canvas), Hinweis, issue.unreadable.
+- doors deep (the doors passed from the entrance), Türen ab Eingang, issue.door_depth (the glossary has "Tiefe ab Eingang").
+- faces only north, nur nach Norden orientiert, issue.north_only.
+- briefed as (the apartment type the brief asks for), vorgegeben als, issue.type_drawn.
+- try (one sample of the layout generator), Versuch, generator.why.no_layout, generator.msg.try.
+- to review (a reviewer's look at a job's plans), begutachten, job.activity.reviewing.
+- queue (of jobs), Warteschlange, job.activity.waiting.place.
+- launcher (where the services are started), Steuerung, structure.service.not_running (the glossary has "control panel (the launcher's), Steuerung").
+- the furniture pieces (the name table `piece`): Bett, Doppelbett 1,60 m, Bett mit kürzerem Freistreifen, Kleiderschrank, Sofa, Esstisch, Küchenzeile, Küchenzeile 2,20 m, L-Küche 2,30 m, Badewanne, Badewanne 1,60 m, Dusche, WC-Becken, Waschtisch, Waschtisch mit kleinerer Bewegungsfläche, Schreibtisch. They are the names of the Furnisher's page; the English sentences keep the engine's own ids (Sinc, Bathtube), as today. One table in ui for both would be the clean home.
+- no place for (a piece the furniture engine could not place), kein Platz für, problem.furniture.room.pieces, issue.furniture.no_place.
+- wall to (a bedroom's wall shared with a day room), Wand zu, issue.beside_day.one.
+- cell side (where a door sits), Rasterschritt, plan.problem.door_side.
