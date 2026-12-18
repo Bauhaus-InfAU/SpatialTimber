@@ -14,6 +14,7 @@ import { MIX_LINKS, MIX_PAPER } from "./links";
 import { Chips, FloorSketch, LoadSketch, T, TYPE_NAMES, at, data, pathOf, typeFill, typeInk } from "./how/draw";
 import type { Frame, Unit, XY } from "./how/draw";
 import { H } from "./howTexts";
+import { furnCounts, verdictsOf } from "../../server/scores";
 
 void HowSub;
 
@@ -25,7 +26,7 @@ const nUnits = best.reduce((s, f) => s + f.units.length, 0);
 // the option the app shows first: its mix against the target (the app's Mix match: 100 - half the sum of the gaps in points)
 const reached = Object.fromEntries(TYPE_NAMES.map((t) => [t, best.reduce((s, f) => s + f.units.filter((u) => u.name === t).length, 0)]));
 const match = 100 - 0.5 * types.reduce((s, t) => s + Math.abs((reached[t.name] / nUnits) * 100 - t.share), 0);
-const furn = sc.option.furnishable, shape = sc.option.shape, struct = sc.option.structure, W = sc.weights;
+const furn = sc.option.furnishable, fc = furnCounts(furn), verdict = verdictsOf(sc.option), shape = sc.option.shape, struct = sc.option.structure, W = sc.weights;
 const weak = shape.weakest, weakUnit = best[weak.storey].units.find((u) => u.id === weak.unit)!;
 const loadLevel = (() => { let k = 0, m = -1; sc.load.storeys.forEach((st: any, i: number) => { const n = st.slab.filter((c: any) => c[2] > 1).length; if (n > m) { m = n; k = i; } }); return k; })();
 
@@ -251,9 +252,10 @@ function build(l: Lang): HowPage {
   </>);
   const furnFig = plan(t.furnFigLabel, 4.4, <>
     {best.map((fl, i) => <FloorSketch key={i} f={{ ox: 20 + (i % 2) * 190, oy: 10 + Math.floor(i / 2) * 82, s: 4.4 }} units={fl.units} labels={false}
-      fill={(u) => { const v = furn.not_yes.find((x: any) => x.storey === i && x.unit === u.id)?.verdict ?? "yes"; return v === "yes" ? MEASURE_RAMP[9] : v === "maybe" ? MEASURE_RAMP[5] : MEASURE_RAMP[0]; }} />)}
-    <T x={210} y={110} ink>{t.furnFigCount(furn.yes, furn.maybe, furn.none)}</T>
-    <T x={210} y={126}>({furn.yes} + ½ × {furn.maybe}) ÷ {furn.apartments} = {fmt(furn.share, 3)}</T>
+      fill={(u) => { const v = verdict(i, u.id ?? ""); return v === "yes" ? MEASURE_RAMP[9] : v === "maybe" ? MEASURE_RAMP[5] : MEASURE_RAMP[0]; }} />)}
+    <T x={210} y={110} ink>{t.furnFigCount(fc.yes, fc.maybe, fc.none)}</T>
+    <T x={210} y={126}>({fc.yes} + ½ × {fc.maybe}) ÷ {furn.apartments} = {fmt(furn.share, 3)}</T>
+    {fc.rescued ? <T x={210} y={142}>{t.furnFigStretched(fc.rescued)}</T> : null}
   </>, { lo: t.none, hi: t.fits });
   const weakFig = (() => {
     const xs = weakUnit.ring.map((p) => p[0]), ys = weakUnit.ring.map((p) => p[1]);

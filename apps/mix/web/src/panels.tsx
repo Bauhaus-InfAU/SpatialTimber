@@ -9,6 +9,7 @@ import type { RankColumn, RankRow } from "@spatialtimber/ui";
 import { balanceShares, rebalanceShares } from "../../../../engines/apartment-mix/apartment-mix-app/src/mix";
 import type { ApartmentType, Building, Program } from "./model";
 import type { MixOption, Plan } from "./engine/run";
+import { furnCounts, verdictsOf } from "../../server/scores";
 import type { StudioScore } from "../../server/scores";
 import { TYPES, typeVar } from "./plan";
 import type { Paint } from "./plan";
@@ -135,7 +136,7 @@ function detailOf(id: Measure, o: MixOption, sc: StudioScore | undefined, types:
       // the reason is stc's sentence (option_scores): its code and German come with the scores (worker.py with_texts)
       return <p className="mix-quiet">{sc && !sc.furnishable.available ? t.furnNoWhy(saidBy(sc.furnishable.why, sc.furnishable.why_code, sc.furnishable.why_params, lang, de)) : t.furnNoAnswer}</p>;
     }
-    const f = sc.furnishable;
+    const f = furnCounts(sc.furnishable);
     return <>
       <SplitBar label={t.furnBar} parts={[{ id: "yes", label: t.fits, value: f.yes, colour: MEASURE_RAMP[9] }, { id: "maybe", label: t.maybe, value: f.maybe, colour: MEASURE_RAMP[5] }, { id: "none", label: t.none, value: f.none, colour: MEASURE_RAMP[0] }]} />
       <p className="mix-quiet">{t.furnText}</p>
@@ -198,7 +199,7 @@ export function RightPanel({ structHint, options, shown, types, pick, view, onPe
 
 // ---------------------------------------------------------------- the picked measure on the canvas
 // The picked measure, shown on the canvas. Mix: the type colours as always (they are the mix). Furnishable: each
-// apartment by its verdict, fits deep orange, maybe mid, none pale (deep orange is high, as in the table). Shape: each
+// apartment by its verdict, fits deep orange, maybe (a stretched interior with it) mid, none pale (deep orange is high, as in the table). Shape: each
 // apartment by its own value, the weakest ringed. Structure: apartments clear, the slab load under them (load.ts) and
 // the columns with their state from the engine (carries a wall or not).
 const NEUTRAL = "color-mix(in srgb, var(--st-ink) 9%, transparent)";
@@ -206,12 +207,11 @@ export function paintOf(m: Measure | null, sc: StudioScore | undefined, o: MixOp
   if (!o || !m || m === "mix") return undefined;
   if (m === "furn") {
     if (!sc || !sc.furnishable.available) return undefined;
-    const f = sc.furnishable, v = new Map((f.not_yes ?? []).map((x) => [`${x.storey}:${x.unit}`, x.verdict]));
-    const verdict = (s: number, u: any) => v.get(`${s}:${u.id}`) ?? "yes";
+    const of = verdictsOf(sc), verdict = (s: number, u: any) => of(s, u.id);
     const fill = (x: string) => (x === "yes" ? MEASURE_RAMP[9] : x === "maybe" ? MEASURE_RAMP[5] : MEASURE_RAMP[0]);
     return {
       unit: (s, u) => ({ fill: fill(verdict(s, u)) }),
-      tag: (s, units) => { const n = { yes: 0, maybe: 0, none: 0 } as Record<string, number>; for (const u of units) { const x = verdict(s, u); n[x === "yes" || x === "maybe" ? x : "none"]++; } return t.tagFurn(n.yes, n.maybe, n.none); },
+      tag: (s, units) => { const n = { yes: 0, maybe: 0, none: 0 } as Record<string, number>; for (const u of units) n[verdict(s, u)]++; return t.tagFurn(n.yes, n.maybe, n.none); },
     };
   }
   if (m === "shape") {

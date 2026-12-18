@@ -44,7 +44,7 @@ On 127.0.0.1:8772, details in `server/README.md`:
 ## The scores
 
 - Mix match: computed in the page, 100 minus half the sum of the gaps between reached and target shares, in percentage points.
-- Furnishable and shape: `stc.floorplan.option_scores`, in the app's own resident Python worker (`server/worker.py`). Furnishable checks every apartment against the project's archive of furnished interiors; shape reads every outline (compactness, corners, facade, depth).
+- Furnishable and shape: `stc.floorplan.option_scores`, in the app's own resident Python worker (`server/worker.py`). Furnishable checks every apartment against the project's archive of furnished interiors and, where the archive has none, against its interiors of another size stretched to the apartment (archive and stretched, as the Design Studio counts it; a stretched match counts half); shape reads every outline (compactness, corners, facade, depth).
 - Structure: the shared structure service's FEM_Surrogate model on the bare subdivision of each option.
 - Total: stc's weighted mean, furnishable 0.6, shape 0.25, structure 0.15.
 

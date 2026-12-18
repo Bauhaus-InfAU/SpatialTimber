@@ -65,7 +65,7 @@ async function scores() {
   const load: any = lr.ok ? await lr.json() : null;
   return {
     weights: s.weights, top, engineRank: run.options.findIndex((x) => x === opt),
-    option: { total: o.total, furnishable: o.furnishable, shape: o.shape, structure: o.structure },
+    option: { total: o.total, furnishable: o.furnishable, apartment_verdicts: o.apartment_verdicts, shape: o.shape, structure: o.structure },
     floors: opt.floors.map((f: any) => ({ units: f.units.map((u: any) => ({ id: u.id, name: u.typeName, area: r2(u.area), ring: ring(u.rings[0]) })), corridors: (f.corridors ?? []).map(ring) })),
     supports: opt.supports,
     load: load ? { measures: load.measures, storeys: load.storeys.map((st: any) => ({ slab: st.slab.map((c: any) => [c.x, c.y, r2(c.u)]), walls: st.walls.filter((w: any) => w.role !== "core").map((w: any) => [w.a, w.b, r2(w.u), w.role]) })) } : null,

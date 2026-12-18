@@ -47,11 +47,36 @@ export function optionsDoc(b: BuildingInputs, opts: MixOption[]): ExportDoc {
 /** The scores answer (stc.floorplan.option_scores' format, structure merged in by the worker), the parts the Mix reads. */
 export type StudioScore = {
   index: number; apartments: number;
-  furnishable: { available: true; apartments: number; yes: number; maybe: number; none: number; share: number; not_yes?: { storey: number; unit: string; type: string; verdict: string }[] } | { available: false; why: string; why_code?: string | null; why_params?: Record<string, string> };
+  furnishable: { available: true; apartments: number; yes: number; maybe: number; none: number; share: number; not_yes?: { storey: number; unit: string; type: string; verdict: string }[]; stretched?: Stretched } | { available: false; why: string; why_code?: string | null; why_params?: Record<string, string> };
   shape: { value: number | null; weakest?: { storey: number; unit: string; type: string; value: number } | null; by_unit?: { storey: number; unit: string; type: string; value: number }[] };
   structure: { state: "done" | "pending" | "not available" | "not asked" | "failed"; value: number | null; why?: string; why_code?: string | null; why_params?: Record<string, string> };
+  /** Every apartment's verdict once stretched interiors are counted (stc 41770b1): `archive` an interior of the archive
+   *  fits, `maybe`, `stretched` one of another size can be stretched to it, `pending` not yet known, `none`. */
+  apartment_verdicts?: { storey: number; unit: string; type: string; verdict: "archive" | "maybe" | "stretched" | "pending" | "none" }[];
   total: number | null; rank: number;
 };
+/** The stretched count of an option: `rescued` apartments the archive has nothing for but a stretched interior serves
+ *  (each counts half in `share`), `none` those with nothing after stretching; not ready: ranked on the archive alone. */
+export type Stretched = { ready: boolean; why?: string; rescued?: number; share_archive?: number; asked?: number; certain?: number; pending?: number; none?: number };
+type Furn = Extract<StudioScore["furnishable"], { available: true }>;
+/** The three counts the page shows, agreeing with `share`: with the stretched count the rescued apartments are in
+ *  `maybe` and `none` is what stays without an interior. */
+export function furnCounts(f: Furn): { yes: number; maybe: number; none: number; rescued: number } {
+  const st = f.stretched;
+  if (!st?.ready) return { yes: f.yes, maybe: f.maybe, none: f.none, rescued: 0 };
+  const rescued = st.rescued ?? 0;
+  return { yes: f.yes, maybe: f.maybe + rescued, none: st.none ?? Math.max(0, f.none - rescued), rescued };
+}
+/** One apartment's verdict as the page paints it: yes, maybe (stretched and pending with it) or none. */
+export function verdictsOf(sc: Pick<StudioScore, "furnishable" | "apartment_verdicts">): (storey: number, unit: string) => "yes" | "maybe" | "none" {
+  const f = sc.furnishable;
+  if (f.available && f.stretched?.ready && sc.apartment_verdicts) {
+    const m = new Map(sc.apartment_verdicts.map((x) => [`${x.storey}:${x.unit}`, x.verdict]));
+    return (s, u) => { const v = m.get(`${s}:${u}`) ?? "archive"; return v === "archive" ? "yes" : v === "none" ? "none" : "maybe"; };
+  }
+  const m = new Map(((f.available && f.not_yes) || []).map((x) => [`${x.storey}:${x.unit}`, x.verdict]));
+  return (s, u) => { const v = m.get(`${s}:${u}`) ?? "yes"; return v === "yes" || v === "maybe" ? v : "none"; };
+}
 export type StudioScores = { format: string; key: string; options: StudioScore[]; order: number[]; weights: Record<string, number>; structure_pending: number; texts?: { de?: Record<string, string> } };
 /** `why` is the English sentence; `code` and `params` say it in the page's language (server/text/de.json). */
 export type ScoresResult = { ok: true; scores: StudioScores } | { ok: false; why: string; code?: string; params?: Record<string, string> };
