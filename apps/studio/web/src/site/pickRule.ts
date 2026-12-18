@@ -8,7 +8,7 @@
 // - The menu (the address, the size, "Use this building") stands next to the building picked last: beside its outline
 //   on screen, not over it, kept on screen; at phone width (or when nothing fits) at the foot of the view, above the chat
 //   bar (footRoom).
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { SITE } from "../texts/site";
 
 /** The selection after a click on building `id`; `multi`: Shift (or Ctrl, Cmd) held. */

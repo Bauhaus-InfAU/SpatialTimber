@@ -1,7 +1,7 @@
 // The try-out page of the plan editor (EDITOR.md section 6, package P3): a thin shell around the editor layer
 // (ui/editor/EditorLayer.tsx), built from the app's own parts, for the architect to try the feel on a copy of their project before
 // it replaces the paint editing in the app. The project from `?folder=` (none: the list of projects to open), its
-// current subdivision drawn on Iuliia's canvas with the accepted designs as the app draws them, a minimal selection (a
+// current subdivision drawn on the Apartment Mix's canvas with the accepted designs as the app draws them, a minimal selection (a
 // click selects an apartment, Shift adds), and the editor layer, which gets every pointer and key event first, as the
 // app's Select tool will hand them to it (P6: `inSelect`, `select`, `zoomTo`, given here as the shell's own). A saved
 // variant is previewed on its apartment with Accept beside it (`accept`). Pan with the right or middle button and zoom
@@ -10,7 +10,7 @@
 // outside, no line inside it (AP51); the floors handed down to the editor through WallsContext.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { api, call } from "../api";
 import { boundingBox, floorStackOffset, polygonCentroid } from "../building/her";
 import type { Point2D } from "../building/her";

@@ -18,7 +18,7 @@ import { answerOrder } from "../studio/answerOrder";
 import { PLACED_READING, busyWords } from "../studio/pipeline";
 import { OVER, RAMP, onStructure, setStructure, structureNow } from "../parts/structureLayer";
 import { ValueRow } from "@spatialtimber/ui";
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { STEPS as T } from "../texts/steps";
 import { saidError, useSaid } from "../texts/server";
 

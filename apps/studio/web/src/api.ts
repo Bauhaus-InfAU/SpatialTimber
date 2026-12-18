@@ -25,7 +25,7 @@ import type {
 import type { ArchiveCard, ArchiveStatus } from "./studio/archive";
 
 import { BASE, cardPictureUrl, jobPictureUrl } from "./studio/urls";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { getLang, textsIn } from "@spatialtimber/ui/lang";
 import { FRAME } from "./texts/frame";
 import type { Win, WinOp } from "./studio/windows";
 
@@ -114,7 +114,7 @@ export const api = {
   briefTakeOver: (folder: string, file: string) => post<{ done?: { kept?: string | null }; brief?: BriefView }>("brief_take_over", { folder, file }),
 
   chatState: (folder: string) => post<ChatState>("chat_state", { folder }),
-  chatSend: (folder: string, text: string, context: CanvasContext) => post<{ turn: Turn }>("chat_send", { folder, text, context }),
+  chatSend: (folder: string, text: string, context: CanvasContext) => post<{ turn: Turn }>("chat_send", { folder, text, context, lang: getLang() }),
   chatStop: (folder: string) => post<unknown>("chat_stop", { folder }),
   chatNew: (folder: string) => post<unknown>("chat_new", { folder }),
   optionChoose: (folder: string, card: string, key: string) => post<{ turn: Turn }>("option_choose", { folder, card, key }),

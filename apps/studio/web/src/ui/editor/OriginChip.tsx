@@ -4,7 +4,7 @@
 // source in the board's word, "Variant n of N" with previous and next stepping through the outline's variants (each
 // shown as the designs list shows it, AP20). Screen pixels; no other control.
 import { useState } from "react";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { criteriaWords, unmetTitle, variantWords } from "../../studio/layoutSource";
 import type { AptOrigin } from "../../studio/layoutSource";
 import { EDITOR } from "../../texts/editor";

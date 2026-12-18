@@ -11,7 +11,7 @@ import { ROOM_TYPES } from "./cells";
 import { barProject } from "../ptools";
 import type { ProjectAnswer, ProjectCheck } from "../ptools";
 import type { EditorDraft } from "./history";
-import { getLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { getLang, textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
 import { loadServerTexts, said, saidError } from "../../texts/server";
 import type { Code } from "../../texts/server";

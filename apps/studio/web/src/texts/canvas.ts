@@ -6,11 +6,9 @@
 // The words follow ui's glossary: Variante (option), Aufteilung (subdivision), Grundriss (interior, plan), Entwurf
 // (design), sperren (to lock), herausnehmen (to take out), übernehmen (to accept), Auflager (support). A name the
 // settings give the English page ("design sheet", "task", "Design performance") is not a German word: the German says
-// Entwurfsblatt, Auftrag and Kennwerte. Keys are named as a German keyboard names them (Strg, Umschalt, Entf).
-import { num, plural, texts } from "@spatialtimber/ui/src/lang";
-import { getLang } from "@spatialtimber/ui/src/lang";
-import type { Lang } from "@spatialtimber/ui/src/lang";
-import { roomLabel } from "@spatialtimber/ui/src/plan";
+// Auftragsblatt, Auftrag and Kennwerte. Keys are named as a German keyboard names them (Strg, Umschalt, Entf).
+import { num, plural, texts, getLang, roomLabel } from "@spatialtimber/ui/lang";
+import type { Lang } from "@spatialtimber/ui/lang";
 import { roomShort } from "../design/model";
 
 /** A room's name as the plan writes it: English short as before ("Living", "Bath", "Bedroom 2"), German by ui's names,
@@ -102,7 +100,6 @@ export const CANVAS = texts({
   view3dTitle: ["The site in 3D: pick the existing building", "Der Standort in 3D: Bestandsgebäude wählen"],
 
   // ---- the building's layers on the plan: Outline, Cores, Supports ----------------------------------------------
-  layerName: [(l: LayerId) => LAYER_EN[l], (l: LayerId) => LAYER_DE[l]],
   layerChangeKeeps: [
     "A change keeps the floor plan, the apartments and their interiors; the numbers are computed again.",
     "Eine Änderung behält den Geschossgrundriss, die Wohnungen und ihre Grundrisse; die Kennwerte werden neu berechnet.",
@@ -112,7 +109,7 @@ export const CANVAS = texts({
     (next: string | null | undefined) => `Eine Änderung hier beginnt ${next ? `Gebäude ${next}` : "eine neue Version des Gebäudes"}: Geschoss, Wohnungen und Wände werden darauf neu berechnet (der verwendete Entwurf bleibt unter Varianten erhalten).`,
   ],
   handAdjusted: [(n: number) => `${n} adjusted by hand`, (n: number) => `${n} von Hand angepasst`],
-  notPlacedYet: ["not placed yet", "noch nicht gesetzt"],
+  notPlacedYet: ["not placed yet", "noch nicht platziert"],
   outlineValue: [
     (w: string, d: string, offset: number) => `${w} x ${d} m · ${offset === 0 ? "offset to the first grid line" : `offset ${offset} grid ${offset === 1 ? "step" : "steps"} in`}`,
     (w: string, d: string, offset: number) => `${w} x ${d} m · ${offset === 0 ? "Versatz bis zur ersten Rasterlinie" : `Versatz ${offset} ${plural(offset, "Rasterschritt", "Rasterschritte")} nach innen`}`,
@@ -222,8 +219,8 @@ export const CANVAS = texts({
   // ---- the legends ----------------------------------------------------------------------------------------------
   perfOnCanvas: [(name: string) => `${name} on the canvas`, (_name: string) => "Kennwerte auf der Zeichenfläche"],
   closeOverlay: ["Close the overlay", "Überlagerung schließen"],
-  complyOnCanvas: ["Compliance on the canvas", "Kriterienprüfung auf der Zeichenfläche"],
-  closeComply: ["Close the compliance marks", "Markierungen der Kriterienprüfung schließen"],
+  complyOnCanvas: ["Compliance on the canvas", "Regelprüfung auf der Zeichenfläche"],
+  closeComply: ["Close the compliance marks", "Markierungen der Regelprüfung schließen"],
   frameAria: ["The frame", "Der Rahmen"],
   frame: ["frame", "Rahmen"],
   frameUsed: ["support, carries a wall", "Auflager, trägt eine Wand"],
@@ -339,18 +336,15 @@ export const CANVAS = texts({
   closeListTitle: ["Close the list (Esc); the selection stays", "Liste schließen (Esc); die Auswahl bleibt"],
   rowAccepted: [(variant: string) => `${variant} is accepted`, (variant: string) => `${variant} ist übernommen`],
   rowShow: [(variant: string) => `Show ${variant} on the canvas`, (variant: string) => `${variant} auf der Zeichenfläche anzeigen`],
-  rowOpens: [(why: string | null | undefined, sheet: string) => `${why ?? "It has no drawing"}: opens its ${sheet}`, (why: string | null | undefined, _sheet: string) => `${why ?? "Keine Zeichnung vorhanden"}: öffnet das Entwurfsblatt`],
+  rowOpens: [(why: string | null | undefined, sheet: string) => `${why ?? "It has no drawing"}: opens its ${sheet}`, (why: string | null | undefined, _sheet: string) => `${why ?? "Keine Zeichnung vorhanden"}: öffnet das Auftragsblatt`],
   checkedByTools: ["checked by the tools; no review", "von den Werkzeugen geprüft; keine Begutachtung"],
   acceptedBefore: ["accepted before", "früher übernommen"],
   earlier: ["earlier", "früher"],
-  openSheetAt: [(sheet: string, job: string, variant: string) => `Open the ${sheet} of ${job} at ${variant}`, (_sheet: string, job: string, variant: string) => `Entwurfsblatt von ${job} bei ${variant} öffnen`],
-  sheetName: [(sheet: string) => sheet, (_sheet: string) => "Entwurfsblatt"],
-  openSheetOf: [(sheet: string, variant: string, task: string, job: string) => `Open the ${sheet} of ${variant} (${task} ${job})`, (_sheet: string, variant: string, _task: string, job: string) => `Entwurfsblatt von ${variant} öffnen (Auftrag ${job})`],
+  openSheetAt: [(sheet: string, job: string, variant: string) => `Open the ${sheet} of ${job} at ${variant}`, (_sheet: string, job: string, variant: string) => `Auftragsblatt von ${job} bei ${variant} öffnen`],
+  sheetName: [(sheet: string) => sheet, (_sheet: string) => "Auftragsblatt"],
   oneAccepted: [(id: string) => `${id} accepted`, (id: string) => `${id} übernommen`],
   plansAccepted: [(n: number) => `${n} plans accepted`, (n: number) => `${n} Grundrisse übernommen`],
   allAccepted: [(job: string) => `Every plan of ${job} accepted`, (job: string) => `Alle Grundrisse von ${job} übernommen`],
-  planFlagsAria: ["What the studio's parts say of this plan", "Hinweise der Studio-Bausteine zu diesem Grundriss"],
-  planFlagFrom: [(part: string) => `from the studio's part ${part}`, (part: string) => `vom Studio-Baustein ${part}`],
 
   // ---- the tags on the plan -------------------------------------------------------------------------------------
   noComplying: [(apt: string) => `${apt}: no complying interior in the archive`, (apt: string) => `${apt}: kein Grundriss im Archiv erfüllt die Kriterien`],
@@ -359,24 +353,12 @@ export const CANVAS = texts({
   nComply: [(n: number) => `${n} comply`, (n: number) => `${n} Treffer`],
   draftTitle: ["Your edit of this apartment is kept as a draft: double-click it to go on", "Ihre Bearbeitung dieser Wohnung ist als Zwischenstand gesichert: Doppelklick, um fortzufahren"],
   draft: ["draft", "Zwischenstand"],
-  retypeTitle: ["Change the type of this room: the apartment opens with the change", "Raumtyp dieses Raums ändern: Die Wohnung wird mit der Änderung geöffnet"],
-  noLongerFits: ["This design no longer fits its outline", "Dieser Entwurf passt nicht mehr zu seinem Umriss"],
-  roomType: ["Room type", "Raumtyp"],
   area: [(m2: number) => `${num(m2, 1, "en")} m²`, (m2: number) => `${num(m2, 1, "de")} m²`],
 
   // ---- the outlines moved in Floor ------------------------------------------------------------------------------
   outlinesHead: ["Floor: moving the outlines", "Geschoss: Umrisse verschieben"],
   outlinesAria: ["Moving the outlines", "Umrisse verschieben"],
   outlinesDoneTitle: ["Save the moved walls as a new subdivision and leave (Esc)", "Verschobene Wände als neue Aufteilung speichern und beenden (Esc)"],
-  outlinesNotFloor: ["not in Floor", "nicht in Geschoss"],
-  outlinesChoose: ["Choose an option first: its outlines can be moved once it is the subdivision in use", "Zuerst eine Variante wählen: Ihre Umrisse lassen sich verschieben, sobald sie die verwendete Aufteilung ist"],
-  outlinesRunning: ["Something is running: wait for it or stop it, then move the outlines", "Es läuft noch eine Berechnung: abwarten oder stoppen, dann die Umrisse verschieben"],
-  outlinesLine: [
-    (sid: string, other: string | null) =>
-      `${other ? `Moving the outlines of ${sid}, the subdivision in use (option ${other} is edited once it is chosen)` : `Moving the outlines of ${sid}`}: drag a wall between two apartments; Ctrl+Z takes a step back; Done or Esc saves them as a new subdivision.`,
-    (sid: string, other: string | null) =>
-      `${other ? `Umrisse von ${sid} verschieben, der verwendeten Aufteilung (Variante ${other} wird bearbeitet, sobald sie gewählt ist)` : `Umrisse von ${sid} verschieben`}: eine Wand zwischen zwei Wohnungen ziehen; Strg+Z nimmt einen Schritt zurück; Fertig oder Esc speichert sie als neue Aufteilung.`,
-  ],
 
   editOutlines: ["Edit apartment outlines", "Wohnungsumrisse bearbeiten"],
   editOutlinesTitle: [
@@ -460,50 +442,15 @@ export const CANVAS = texts({
 
   // ---- locks, Delete and L --------------------------------------------------------------------------------------
   takenOut: ["taken out", "herausgenommen"],
-  lockedByYou: [(apt: string) => `${apt} is locked by you: every step keeps it as it is (L unlocks)`, (apt: string) => `${apt} ist von Ihnen gesperrt: Die Wohnung bleibt in jedem Schritt, wie sie ist (L entsperrt)`],
-  lockedAuto: [
-    (apt: string) => `${apt} is locked: you chose, edited or had its interior redesigned, so every step keeps it (L unlocks)`,
-    (apt: string) => `${apt} ist gesperrt: Sie haben den Grundriss gewählt, bearbeitet oder neu entwerfen lassen, deshalb bleibt er in jedem Schritt erhalten (L entsperrt)`,
-  ],
-  unlockedByYou: [(apt: string) => `${apt} is unlocked by you: a run may place it again (L locks)`, (apt: string) => `${apt} ist von Ihnen entsperrt: Ein Durchlauf kann den Grundriss neu einsetzen (L sperrt)`],
-  unlocked: [(apt: string) => `${apt} is unlocked: a run may place it again (L locks)`, (apt: string) => `${apt} ist entsperrt: Ein Durchlauf kann den Grundriss neu einsetzen (L sperrt)`],
-  roomLocked: [
-    (name: string, apt: string) => `${name} of ${apt} is locked: its walls, doors and furniture stay when the apartment is placed again (L unlocks it)`,
-    (name: string, apt: string) => `${name} von ${apt} ist gesperrt: Wände, Türen und Möbel bleiben, wenn in die Wohnung erneut ein Grundriss eingesetzt wird (L entsperrt)`,
-  ],
   roomLock: [
     (name: string, apt: string) => `Lock ${name} of ${apt} (L): its walls, doors and furniture stay when the apartment is placed again`,
     (name: string, apt: string) => `${name} von ${apt} sperren (L): Wände, Türen und Möbel bleiben, wenn in die Wohnung erneut ein Grundriss eingesetzt wird`,
   ],
-  nApartments: [(n: number) => `${n} apartments`, (n: number) => `${n} Wohnungen`],
-  nSelected: [(n: number) => `${n} selected`, (n: number) => `${n} gewählt`],
-  unlockAll: ["unlock all", "alle entsperren"],
-  lockAll: ["lock all", "alle sperren"],
   takeOut: ["take out", "herausnehmen"],
-  takeOutN: [(n: number) => `take out ${n}`, (n: number) => `${n} herausnehmen`],
   selectedAria: ["The selected apartments", "Die gewählten Wohnungen"],
   lockBarTitle: ["L: lock or unlock the selected apartments; every step keeps a locked apartment as it is", "L: gewählte Wohnungen sperren oder entsperren; eine gesperrte Wohnung bleibt in jedem Schritt, wie sie ist"],
   takeOutBarTitle: [
     "Delete: take the interiors out; the apartments stay, empty, and the next run of Apartments places them again",
     "Entf: Grundrisse herausnehmen; die Wohnungen bleiben leer bestehen, und der nächste Durchlauf von Wohnungen setzt wieder Grundrisse ein",
-  ],
-  variantBeforeUnknown: ["the variant before it is not known", "die vorherige Variante ist nicht bekannt"],
-  notMadeInUse: [(id: string) => `${id} could not be made the one in use`, (id: string) => `${id} konnte nicht zur verwendeten Variante gemacht werden`],
-  noInterior: [(apts: string, n: number) => `${apts} ${n === 1 ? "has" : "have"} no interior to take out`, (apts: string, n: number) => `${apts} ${plural(n, "hat", "haben")} keinen Grundriss zum Herausnehmen`],
-  undoTakingOut: [(apts: string) => `taking out ${apts}`, (apts: string) => `Herausnehmen von ${apts}`],
-  takenOutNote: [
-    (apts: string, n: number) => `Taken out: ${apts}. The next run of Apartments places ${n === 1 ? "it" : "them"} again; Ctrl+Z brings ${n === 1 ? "it" : "them"} back`,
-    (apts: string, _n: number) => `Herausgenommen: ${apts}. Der nächste Durchlauf von Wohnungen setzt dort wieder Grundrisse ein; Strg+Z macht das Herausnehmen rückgängig`,
-  ],
-  undoLocking: [(locking: boolean, what: string) => `${locking ? "locking" : "unlocking"} ${what}`, (locking: boolean, what: string) => `${locking ? "Sperren" : "Entsperren"} von ${what}`],
-  lockedNote: [
-    (apts: string, n: number) => `Locked: ${apts}. Every step keeps ${n === 1 ? "it" : "them"} as ${n === 1 ? "it is" : "they are"}`,
-    (apts: string, n: number) => `Gesperrt: ${apts}. ${plural(n, "Bleibt", "Bleiben")} in jedem Schritt unverändert`,
-  ],
-  unlockedNote: [(what: string) => `Unlocked: ${what}`, (what: string) => `Entsperrt: ${what}`],
-  onlyRoomsInUse: ["Only rooms of an interior in use can be locked", "Nur Räume eines verwendeten Grundrisses können gesperrt werden"],
-  roomsLockedNote: [
-    (rooms: string) => `Locked: ${rooms}. Its walls, doors and furniture stay when the apartment is placed again`,
-    (rooms: string) => `Gesperrt: ${rooms}. Wände, Türen und Möbel bleiben, wenn in die Wohnung erneut ein Grundriss eingesetzt wird`,
   ],
 });

@@ -50,7 +50,7 @@
 import type { ChipOrigin } from "./OriginChip";
 import { useEffect, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { call } from "../../api";
 import { ringsPath, roomFill, roomShort } from "../../design/model";
 import type { Placed, XY } from "../../design/model";

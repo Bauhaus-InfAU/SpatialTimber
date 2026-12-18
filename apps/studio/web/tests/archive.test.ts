@@ -5,7 +5,7 @@
 // Answers of stored older data may still carry the fields of the approval of designs (removed): they are ignored.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../src/texts/designs";
 import { api } from "../src/api";
 import { createElement } from "react";

@@ -2,7 +2,7 @@
 // button or Esc leaves. The Fit that stood here is the zoom row's (ui ZoomPill).
 import { useEffect, useState } from "react";
 import { Icon } from "./Header";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 
 export function FullScreenButton() {

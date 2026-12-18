@@ -26,7 +26,7 @@ import type { ReactNode } from "react";
 import { LayerRow, PerformanceCard, Section, ShareBars, SplitBar, utilRangeSpec } from "@spatialtimber/ui";
 import type { ShareRow } from "@spatialtimber/ui";
 import { indicatorsOf, materialOf, materialHow, QUALITY_MEASURES, QUALITY_NAMES, mixFit, wallsByStorey } from "../studio/perfPanel";
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { PERF, typeSaid } from "../texts/performance";
 import { drawable, onStructure, setStructure, structureNow } from "../parts/structureLayer";
 import { closeOverlay, previewUnits } from "./usePerfOverlay";

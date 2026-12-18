@@ -40,7 +40,7 @@ import { GRID_M, inRings, planWalls } from "./canvasDraw";
 import type { DrawnLists } from "./canvasDraw";
 import { DEFAULT_SETTINGS } from "./settings";
 import { rampBlend, rampCssAll } from "./perfBrush";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 
 /** The Design performance line whose turning on shows the gradient (the measure's id, unchanged: AP62), and the name it

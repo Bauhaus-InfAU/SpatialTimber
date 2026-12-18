@@ -63,24 +63,24 @@ export function partProblems(parts: readonly PagePart[], own: readonly CanvasLay
   const tools = new Set<string>(own.map((l) => l.tool));
   for (const p of parts) {
     if (!PART_NAME_RE.test(p?.name ?? "")) {
-      out.push(`a part needs a name such as windows (not ${JSON.stringify(p?.name)})`);
+      out.push(`a part needs a name such as windows (not ${JSON.stringify(p?.name)})`);   // not-text: a developer's message (the tests, the console)
       continue;
     }
-    if (names.has(p.name)) out.push(`the part ${p.name} is named twice`);
+    if (names.has(p.name)) out.push(`the part ${p.name} is named twice`);   // not-text: a developer's message (the tests, the console)
     names.add(p.name);
     for (const l of p.layers ?? []) {
-      if (!ownsTool(p.name, l.tool)) out.push(`the part ${p.name}: a layer's tool must be part:${p.name} (not ${l.tool})`);
-      else if (tools.has(l.tool)) out.push(`the part ${p.name}: the tool ${l.tool} is used twice`);
+      if (!ownsTool(p.name, l.tool)) out.push(`the part ${p.name}: a layer's tool must be part:${p.name} (not ${l.tool})`);   // not-text: a developer's message (the tests, the console)
+      else if (tools.has(l.tool)) out.push(`the part ${p.name}: the tool ${l.tool} is used twice`);   // not-text: a developer's message (the tests, the console)
       tools.add(l.tool);
       const k = (l.key ?? "").toLowerCase();
-      if (k && keys.has(k)) out.push(`the part ${p.name}: the key ${k.toUpperCase()} is taken`);
+      if (k && keys.has(k)) out.push(`the part ${p.name}: the key ${k.toUpperCase()} is taken`);   // not-text: a developer's message (the tests, the console)
       if (k) keys.add(k);
     }
     const ids = new Set<string>();
     for (const b of p.sheetBlocks ?? []) {
-      if (!b.id || ids.has(b.id)) out.push(`the part ${p.name}: a sheet block needs an id of its own (${JSON.stringify(b.id)})`);
+      if (!b.id || ids.has(b.id)) out.push(`the part ${p.name}: a sheet block needs an id of its own (${JSON.stringify(b.id)})`);   // not-text: a developer's message (the tests, the console)
       ids.add(b.id);
-      if (b.where !== "job" && b.where !== "plan") out.push(`the part ${p.name}: a sheet block goes under the job or a plan (not ${JSON.stringify(b.where)})`);
+      if (b.where !== "job" && b.where !== "plan") out.push(`the part ${p.name}: a sheet block goes under the job or a plan (not ${JSON.stringify(b.where)})`);   // not-text: a developer's message (the tests, the console)
     }
   }
   return out;
@@ -134,7 +134,7 @@ export function partLayers(parts: readonly PagePart[], own: readonly CanvasLayer
     for (const l of p.layers ?? []) {
       const k = (l.key ?? "").toLowerCase();
       if (!ownsTool(p.name, l.tool) || tools.has(l.tool) || (k && keys.has(k))) {
-        warn(p.name, `the layer ${l.tool}`, "left out: its tool or key is not its own");
+        warn(p.name, `the layer ${l.tool}`, "left out: its tool or key is not its own");   // not-text: a developer's message (the tests, the console)
         continue;
       }
       tools.add(l.tool);
@@ -192,7 +192,7 @@ export function partSheetBlocks(parts: readonly PagePart[], where: "job" | "plan
       try {
         node = b.render(v);
       } catch (e) {
-        warn(p.name, `the sheet block ${b.id}`, e);
+        warn(p.name, `the sheet block ${b.id}`, e);   // not-text: a developer's message (the tests, the console)
         continue;
       }
       if (node === null || node === undefined || node === false) continue;

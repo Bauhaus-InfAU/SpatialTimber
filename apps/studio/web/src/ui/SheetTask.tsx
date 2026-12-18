@@ -9,8 +9,7 @@
 // a click (H099, ui/PictureZoom.tsx).
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { aptType } from "@spatialtimber/ui/src/plan";
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { aptType, textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { JOBS } from "../texts/jobs";
 import type { JobSheet } from "../studio/contract";
 import { fold, fromWords, inputPictures, startText } from "../studio/sheet";

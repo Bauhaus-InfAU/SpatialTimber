@@ -6,7 +6,7 @@
 // waiting and ended (open or closed; the right panel keeps it open or closed, H101); "Agents at once" is the panel's one
 // setting. The architect's own interior edits (kind edit, WP3) are left out: they are designs, not work.
 import { Fragment, useEffect, useState } from "react";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { JOBS } from "../texts/jobs";
 import { useSaid } from "../texts/server";
 import { usageNote } from "../design/model";

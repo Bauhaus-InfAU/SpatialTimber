@@ -3,7 +3,7 @@
 // building picked, the outline, the grid, the cores, the supports), then the storeys and the mix. No React here.
 import type { BuildingInputs } from "../building/model";
 import type { Shape } from "../building/her";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF2 } from "../texts/brief2";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

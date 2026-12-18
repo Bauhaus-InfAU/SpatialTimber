@@ -155,13 +155,15 @@ import { textsIn, useTexts } from "@spatialtimber/ui";
 import { FRAME } from "../texts/frame";
 import { CANVAS } from "../texts/canvas";
 import { STEPS as STEPS_T } from "../texts/steps";
-import { textsIn as stepTextsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn as stepTextsIn } from "@spatialtimber/ui/lang";
 import { OPTIONS } from "../texts/options";
+import { PERF } from "../texts/performance";
 import { CHAT } from "../texts/chat";
 import "../styles/canvas3.css";
 
-/** The words of the order a run to the end took its option from: the rank of H274, else the generator's order. */
-const firstWords = (ranking: string): string => (ranking === "ranked" || ranking === "best" ? "the first of the rank (furnishable, shape, structure)" : ranking === "failed" ? "the first in the generator's order (the ranking failed)" : "the first in the generator's order");
+/** The words of the order a run to the end took its option from: the rank of H274, else the generator's order. They
+ *  go into the project's record (`chosenBy`), which is written in English whatever language the page shows. */
+const firstWords = (ranking: string): string => (ranking === "ranked" || ranking === "best" ? "the first of the rank (furnishable, shape, structure)" : ranking === "failed" ? "the first in the generator's order (the ranking failed)" : "the first in the generator's order");   // not-text: the record's words
 
 /** `onRestart` (ui/Root.tsx): mount the studio anew, for Start over. */
 export function App({ onRestart }: { onRestart?: () => void } = {}) {
@@ -170,6 +172,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const tCanvas = useTexts(CANVAS);    // the canvas's texts (texts/canvas.ts)
   const tSteps = useTexts(STEPS_T);    // the step cards' and the run's texts (texts/steps.ts)
   const tOpt = useTexts(OPTIONS);      // the Options panel's texts (texts/options.ts)
+  const tPerf = useTexts(PERF);        // the Performance panel's name (texts/performance.ts)
   const tChat = useTexts(CHAT);        // what the studio agent's commands and change cards answer (texts/chat.ts)
   const opened = p.opened;
   // Start over (ui's template, 2026-12-13): the building's waiting change saved first, then the project closed (the
@@ -483,11 +486,11 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
 
   // the page's state for a run (read at every wait), and the steps it makes
   const genWords = b.solving
-    ? `${b.progress?.stage ?? "Generating"} ${Math.round((b.progress?.fraction ?? 0) * 100)} %`
+    ? tSteps.genNow(b.progress?.stage, Math.round((b.progress?.fraction ?? 0) * 100))
     : b.ranking === "scoring" || b.ranking === "structure"
-      ? `ranking the ${b.options.length} options${b.ranking === "structure" ? " (the structure scores)" : ""}`
+      ? tSteps.rankingNow(b.options.length, b.ranking === "structure")
       : choosing
-        ? "taking the first option"
+        ? tSteps.takingFirstOption
         : null;
   const nowRef = useRef<RunNow | null>(null);
   // 2026-12-15: the steps skipped on this outline (Floor: not a rectangle; Walls: too large for the structure model)
@@ -544,7 +547,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       const sh = pipeRef.current.settings.floor.mix;
       const rk = rankFloor(floorRows(x.options, x.scores), sh);
       const dec = decidedBy(rk.points, rk.order);
-      const id = await chooseOption(opt, `Run: the floor plan with the most points (${how})`);
+      const id = await chooseOption(opt, `Run: the floor plan with the most points (${how})`);   // not-text: the record's words (`chosenBy`)
       if (id) {
         setFloorDecided(dec?.words ?? null);
         void pipeRef.current.floorMade({ subdivision: id, building: latest.current.opened?.buildingInUse ?? undefined, mix: sh, sameFloors: isSameFloorsKey(opt.key), criteria: pipeRef.current.ready?.key ?? null, by: "run", of: x.options.length, decided: dec?.words ?? null });
@@ -921,7 +924,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // the building's indicators of the Performance panel (R23): the outlines against the goal's mix, the interiors that
   // meet the criteria (the Check's counts of the measures' answer), the structure and the timber of the newest run
   const ms = d.structure.result?.measures ?? null;
-  const stage = ms?.thinned ? { m: ms.thinned, w: "after walls left out" as const } : ms?.filled ? { m: ms.filled, w: "with the interiors' walls" as const } : ms?.outline ? { m: ms.outline, w: "outlines only" as const } : null;
+  const stage = ms?.thinned ? { m: ms.thinned, w: "after walls left out" as const } : ms?.filled ? { m: ms.filled, w: "with the interiors' walls" as const } : ms?.outline ? { m: ms.outline, w: "outlines only" as const } : null;   // not-text: the stage's ids; their words: texts/performance.ts
   const drawn = opened?.subdivision ? apartmentsOf(opened.subdivision).reduce<Record<string, number>>((acc, a) => ({ ...acc, [a.typeName]: (acc[a.typeName] ?? 0) + 1 }), {}) : null;
   const chk = perfAnswer?.check?.counts ?? null;
   // the areas of the apartments drawn by type, the dots of the Mix tab's rows (IN82 part 1), only while Floor is up to date
@@ -1197,7 +1200,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   useEffect(() => {
     if (view !== "variants") return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !(e.target as HTMLElement)?.closest?.("input, textarea")) setView("plan");
+      if (e.key === "Escape" && !(e.target as HTMLElement)?.closest?.("input, textarea")) setView("plan");   // not-text: a selector
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -1282,7 +1285,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     const d = downAt.current;
     downAt.current = null;
     if (!optPicked || optPicked.kind === "design" || !d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) return;
-    if ((e.target as HTMLElement).closest?.("button, input, [data-ui]")) return;
+    if ((e.target as HTMLElement).closest?.("button, input, [data-ui]")) return;   // not-text: a selector
     setOptNote(tOpt.letGoNote(optPicked.label));
     letGoOption();
   };
@@ -1355,15 +1358,15 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
           const opt = b.options[x.index];
           if (opt) {
             b.setOptionIndex(x.index);
-            const id = await chooseOption(opt, "Options: Apply");
-            if (id) p.say(`${id} (${opt.key}) is in use: Apartments and Walls are empty until they run for it`);
+            const id = await chooseOption(opt, "Options: Apply");   // not-text: the record's words (`chosenBy`)
+            if (id) p.say(tOpt.appliedFloor(id, opt.key));
           }
         }
       } else if (x.kind === "subdivision") {
         if (x.id !== opened?.current && (await openSubdivision(x.id))) p.say(tChat.inUseAgainMade(x.id));
       } else if (x.kind === "design") {
         await accept([x.id]);
-        p.say(`${x.label} is in use for ${x.apartment}: Walls is out of date`);
+        p.say(tOpt.appliedDesign(x.label, x.apartment));
       }
     } finally {
       setOptBusy(false);
@@ -1834,7 +1837,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
               <VariantPreview tree={tr.tree} id={ticked[0] ?? null} busy={tr.busy} onUse={(id) => void goBack(id)} onClose={() => setTicked([])} />
               </div>
             )}
-            {siteView.mounted && <div className={`sn-scene${sceneHidden(shownView) ? " sn-off" : ""}`}><SiteLayer v={siteView} s={b} onFind={findBuilding} onPicked={p.say} step={step} editing={!!layer} citySite={step === "building" ? null : citySiteOf(opened.buildings)} design={opened.current ? `${opened.current}: ${aptIds.length} apartments${inUse.size ? `, ${inUse.size} with an interior` : ""}` : null} /></div>}
+            {siteView.mounted && <div className={`sn-scene${sceneHidden(shownView) ? " sn-off" : ""}`}><SiteLayer v={siteView} s={b} onFind={findBuilding} onPicked={p.say} step={step} editing={!!layer} citySite={step === "building" ? null : citySiteOf(opened.buildings)} design={opened.current ?? null} /></div>}
             {/* one plan across the four steps (R25, H294; studio/still.ts): both canvases stay mounted in one box, a step shows one */}
             <div ref={stackRef} className="sn-stack" onDoubleClick={outline.onDoubleClick} onPointerDownCapture={(e) => (downAt.current = { x: e.clientX, y: e.clientY })} onClickCapture={planClick}>
               {/* while she places her canvas draws her candidates (ui/useFloorTrial.ts), neither the plan in use nor an option;
@@ -1995,7 +1998,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
               off={optOff}
             />
           </SidePanel>
-          <SidePanel app={PANEL_APP} side="right" title="Performance" width={panelW.right} open={panels.performance} onOpen={(open) => setPanels((x) => panelsAfter(x, "performance", open))}>
+          <SidePanel app={PANEL_APP} side="right" title={tPerf.panel} width={panelW.right} open={panels.performance} onOpen={(open) => setPanels((x) => panelsAfter(x, "performance", open))}>
             <PerfPanel
               step={step}
               facts={indicatorFacts}

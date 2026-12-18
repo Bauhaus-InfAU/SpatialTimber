@@ -4,7 +4,7 @@
 // verdict. Red for a line that counts against the plan, grey for information; the check's words stay the tools'. Its
 // styles (styles/planflags.css) are imported by JobSheet.tsx: this module is imported by the node tests too (hence the
 // automatic JSX runtime above).
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import type { PlanFlag } from "../studio/planFlags";
 import { DESIGNS } from "../texts/designs";
 

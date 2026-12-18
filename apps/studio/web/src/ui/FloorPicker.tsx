@@ -6,7 +6,7 @@ import type { ViewerTransform } from "../building/herCanvas";
 import type { Shape } from "../building/her";
 import type { FloorPick, FloorShown } from "../studio/floorView";
 import { bandOf, clipOf, pickWords, shiftView } from "../studio/floorView";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 
 export function FloorPicker({ n, pick, onPick }: { n: number; pick: FloorPick; onPick: (p: FloorPick) => void }) {

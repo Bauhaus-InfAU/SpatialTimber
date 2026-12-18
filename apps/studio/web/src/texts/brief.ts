@@ -7,7 +7,7 @@
 // "Auflager", a version of the building that is fixed "steht fest". A length the plan writes with a raised half
 // centimetre ("9.37⁵", studio/dims.ts) comes in as that text and takes its decimal comma here (`de`). A line that
 // another part words (a server's sentence, a name the architect gave) comes in as a value and stays as it was written.
-import { list, plural, texts } from "@spatialtimber/ui/src/lang";
+import { list, plural, texts } from "@spatialtimber/ui/lang";
 
 type FileId = "criteria" | "goals" | "strategies" | "measures";
 type Layer = "outline" | "cores" | "supports";

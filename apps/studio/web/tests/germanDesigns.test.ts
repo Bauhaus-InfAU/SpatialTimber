@@ -3,7 +3,7 @@
 // the moment a function is called.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { missingGerman, setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { missingGerman, setLang, textsIn } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../src/texts/designs";
 import { addSummary, archiveTag, cameFrom, cardStateText, checkCounts, checkHeading, checkSentence, checkWords, conditionRows, conditionsText, footLine, inArchiveText, rowWords, sourceBadge, sourceChip } from "../src/studio/archive";
 import type { ArchiveCard, ArchiveRow, ArchiveStatus } from "../src/studio/archive";

@@ -20,7 +20,7 @@ import { inRings } from "../studio/anchor";
 import type { XY } from "../design/model";
 import { MEASURE_RAMP, MeasureLegend, UTIL_OVER, UTIL_OVER_HATCH, UTIL_OVER_SWATCH } from "@spatialtimber/ui";
 import { MATERIAL_LEGEND } from "../studio/perfPanel";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 
 const tx = () => textsIn(CANVAS);

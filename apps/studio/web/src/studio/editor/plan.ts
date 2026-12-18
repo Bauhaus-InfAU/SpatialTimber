@@ -7,7 +7,7 @@
 // (`tests/fixtures/plan2/cases.json`). The page knows before a save what the server would refuse (EDITOR.md section 8:
 // the page judges, the server checks).
 import { TYPES9 as TYPES9_, isFormat2, malformed } from "../plan2";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
 
 const tx = () => textsIn(EDITOR_OPS);

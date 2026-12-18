@@ -4,14 +4,14 @@
 import type { OptionRef } from "./subdivision";
 import { DEFAULT_PIPELINE, rankFloor, sameMix } from "../studio/pipeline";
 import type { FloorRow, Mix } from "../studio/pipeline";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { OPTIONS } from "../texts/options";
 import { said } from "../texts/server";
 import type { Code } from "../texts/server";
 
 export type Furnishable =
   | { available: true; apartments: number; yes: number; maybe: number; none: number; share: number; not_yes: { storey: number; unit: string; type: string; verdict: string }[]; impossible?: { count?: number } | null }
-  | { available: false; why: string };
+  | { available: false; why: string; why_code?: Code };
 export type ShapeParts = { compact: number; corners: number; facade: number; depth: number };
 export type ShapeScore = { value: number | null; parts: ShapeParts | null; weakest: (ShapeParts & { storey: number; unit: string; type: string; value: number }) | null };
 export type StructureScore =
@@ -79,7 +79,7 @@ export function scoreWords(s: OptionScore | undefined): { key: "furnishable" | "
   const f = s.furnishable;
   const fur = f.available
     ? { value: `${f.yes}/${f.apartments}`, title: t.furnTitle(f.yes, f.apartments, f.maybe, f.none, f.not_yes), weak: f.yes < f.apartments }
-    : { value: t.notAvailable, title: said(f.why, (f as { why_code?: Code }).why_code), weak: false };
+    : { value: t.notAvailable, title: said(f.why, f.why_code), weak: false };
   const sh = s.shape;
   const shp =
     sh.value != null && sh.parts

@@ -6,7 +6,7 @@
 // where not even the tag fits, nothing. No React here.
 import type { XY } from "../design/model";
 import { fitPoint, GRID_M, LABEL } from "./canvasDraw";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 
 /** Sizes of the label in screen pixels (the id tag's from LABEL). */

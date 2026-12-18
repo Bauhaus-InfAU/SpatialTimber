@@ -4,7 +4,7 @@
 // variant before it (`variant_open`; nothing is deleted, the taken-out node stays in the tree), Ctrl+Y to it again; a
 // lock's step sets the hand locks back as they were.
 import { useEffect, useRef } from "react";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { call } from "../api";
 import { DESIGNS } from "../texts/designs";
 import { saidError } from "../texts/server";

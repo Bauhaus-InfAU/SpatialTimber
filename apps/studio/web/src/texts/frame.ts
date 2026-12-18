@@ -6,7 +6,7 @@
 // The step names follow ui's glossary by id (Floor, Apartments, Walls: Geschoss, Wohnungen, Wände; the Brief:
 // Vorgaben). A line that another part of the page words (what a step holds, a run's stage, a failure's reason) comes
 // in as a value and stays in the language that part wrote it in.
-import { list, num, plural, texts } from "@spatialtimber/ui/src/lang";
+import { list, num, plural, texts } from "@spatialtimber/ui/lang";
 
 type StepId = "floor" | "apartments" | "walls";
 type SectionId = "building" | "outline" | "grid" | "cores" | "supports";
@@ -60,7 +60,7 @@ export const FRAME = texts({
   openProjectTitle: ["Open a project", "Projekt öffnen"],
   projectFolderOf: ["This project's folder", "Ordner dieses Projekts"],
   selectAndCopy: ["Select and copy", "Markieren und kopieren"],
-  startedOver: ["Started over", "Neu begonnen"],
+  startedOver: ["Started over", "Zurückgesetzt"],
   startOverAsk: [
     "This project closes and stays saved in its folder; the studio goes back to its start and the undo history is cleared.",
     "Dieses Projekt wird geschlossen und bleibt in seinem Ordner gespeichert; das Studio kehrt zum Anfang zurück und der Rückgängig-Verlauf wird geleert.",
@@ -251,6 +251,7 @@ export const FRAME = texts({
   ],
 
   // ---- the frame's notes ------------------------------------------------------------------------------------------
+  projectOpened: [(name: string) => `Opened ${name}`, (name: string) => `${name} geöffnet`],
   projectStarted: [(name: string, folder: string) => `Project ${name} started in ${folder}`, (name: string, folder: string) => `Projekt ${name} in ${folder} begonnen`],
   buildingAgain: [
     (version: string, sid: string) => `Building ${version} again: its supports are the ones you set, with ${sid} and its interiors`,

@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "SpatialTimber design studio (T018, AP9 to AP17): one brief, one orchestrating chat, jobs for sub-agents, sheets and the canvas as context, on Iuliia Osintseva's canvas and generator (imported from studio/vendor/apartment-mix-app, never edited).",
+  "description": "SpatialTimber design studio (T018, AP9 to AP17): one brief, one orchestrating chat, jobs for sub-agents, sheets and the canvas as context, on the Apartment Mix's canvas and generator (imported from studio/vendor/apartment-mix-app, never edited).",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5197 --strictPort",
     "dev:mock": "vite --host 127.0.0.1 --port 5197 --strictPort --mode mock",

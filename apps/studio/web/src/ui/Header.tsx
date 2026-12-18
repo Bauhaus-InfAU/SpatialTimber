@@ -1,8 +1,8 @@
 /** @jsxRuntime automatic */
-import { memo, useEffect, useState } from "react";
-import { AppHeader, useTexts } from "@spatialtimber/ui";
+import { memo, useEffect, useMemo, useState } from "react";
+import { AppHeader, useLang, useTexts } from "@spatialtimber/ui";
 import { FRAME } from "../texts/frame";
-import { STUDIO_HOW } from "../how";
+import { studioHow } from "../how";
 import { STUDIO_LINKS } from "../links";
 import type { Theme } from "../studio/theme";
 // The top line: the shared header of the demo apps (@spatialtimber/ui AppHeader, header B; request Q4) holding the
@@ -51,6 +51,9 @@ export const Icon = ({ name }: { name: IconName }) => (
 export const Header = memo(HeaderBar);
 function HeaderBar({ name, folder, onNew, onOpen, theme, onStartOver, startOverAsk }: { name: string | null; folder: string | null; onNew: () => void; onOpen: () => void; theme?: Theme; onStartOver?: () => void; startOverAsk?: string }) {
   const t = useTexts(FRAME);
+  // How it works is one document per language (ui rule 31): the one of the language shown, built once per language
+  const lang = useLang();
+  const how = useMemo(() => studioHow(lang), [lang]);
   const [menu, setMenu] = useState(false);
   useEffect(() => {
     if (!menu) return;
@@ -70,7 +73,7 @@ function HeaderBar({ name, folder, onNew, onOpen, theme, onStartOver, startOverA
     f();
   };
   return (
-    <AppHeader key={theme ?? "dark"} app="studio" links={STUDIO_LINKS} how={STUDIO_HOW} onStartOver={onStartOver} startOverAsk={startOverAsk}>
+    <AppHeader key={theme ?? "dark"} app="studio" links={STUDIO_LINKS} how={how} onStartOver={onStartOver} startOverAsk={startOverAsk}>
       <span className="sn-projmenu-wrap">
         <button type="button" className="st-topbtn sn-projbtn" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((x) => !x)} title={folder ? t.projectTitle(name, folder) : t.projectTitleNone}>
           <Icon name="open" />

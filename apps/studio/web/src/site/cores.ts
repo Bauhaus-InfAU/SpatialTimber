@@ -16,7 +16,7 @@ import type { Point2D, Shape, SupportPoint } from "../building/her";
 import { coreAreaInside } from "../building/model";
 import type { BuildingInputs } from "../building/model";
 import { handSupportsThatFit, overSpacedAlong, placeSupportsKeeping, supportSpanOf } from "./supportsSpaced";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 
 export { facing, northVector, stations } from "@spatialtimber/ui/src/building/cores";

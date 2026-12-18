@@ -48,7 +48,7 @@ import { WallsContext } from "./editor/PlanSvg";
 import { overlayLineNow, secondLine, shownLine, usePerfOverlay } from "./usePerfOverlay";
 import type { OverlayLine } from "./usePerfOverlay";
 import { useWindowsForWalls, windowOpen, windowsNow } from "./WindowsLayer";
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 
 /** The hatch of the dim floor, as ui's DaylightUnder draws it in the Archive: 7 px apart at 45 degrees, lines of 1.8 px

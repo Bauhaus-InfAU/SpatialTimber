@@ -6,6 +6,8 @@ import { checkCut } from "../site/cut";
 import type { Apartment } from "../building/subdivision";
 import { OLD_PROJECT_FORMATS, PROJECT_FORMAT, PROJECT_VERSION } from "./contract";
 import { inUseOf } from "./chain";
+import { textsIn } from "@spatialtimber/ui/lang";
+import { SHARED } from "../texts/shared";
 import type { BuildingVersion, EditedBy, NextProject, ProjectAnswer, SubdivisionDoc, SubdivisionRef } from "./contract";
 
 function checkBuilding(raw: unknown): BuildingInputs | null {
@@ -164,7 +166,7 @@ export const keyLabel = (s: Pick<SubdivisionRef, "key" | "from" | "by" | "edited
   if (!s.from) return s.key;
   const by = editedBy(s);
   const base = String(s.key).split("~")[0];
-  return by?.kind === "job" ? `${base} walls by ${by.job} (from ${s.from})` : `${base} edited (from ${s.from})`;
+  return by?.kind === "job" ? textsIn(SHARED).keyWallsBy(base, by.job, s.from) : textsIn(SHARED).keyEdited(base, s.from);
 };
 
 /** `S2 · G1-3`, `S3 · G1-3 edited (from S2)`, `S3 · G1-3 walls by J9 (from S2)` */

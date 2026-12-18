@@ -3,7 +3,7 @@
 // which apartments a box touches, what L and Delete do with a selection, and their words. The server holds the state
 // (`stc_studio.locks`: routes apartments_state, apartments_take_out, apartments_lock); the designs answer
 // carries per apartment `lock` {locked, by} and `taken_out`.
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../texts/designs";
 import { pointInPolygon } from "../building/her";
 import type { Point2D } from "../building/her";

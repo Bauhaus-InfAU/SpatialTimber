@@ -21,7 +21,7 @@ import type { RegionMap, XY } from "./grid";
 import { unchanged } from "./move";
 import type { Ctx, EditorState, Outcome } from "./ops";
 import { roomWords } from "./segments";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
 
 const tx = () => textsIn(EDITOR_OPS);

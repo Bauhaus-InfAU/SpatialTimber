@@ -8,7 +8,7 @@ import { api } from "../api";
 import type { ArchiveReady } from "../api";
 import { DEFAULT_PIPELINE, pipelineOf } from "../studio/pipeline";
 import type { Made, PipelineSettings } from "../studio/pipeline";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { FRAME } from "../texts/frame";
 import { saidError } from "../texts/server";
 

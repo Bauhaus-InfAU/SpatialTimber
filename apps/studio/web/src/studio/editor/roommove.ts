@@ -35,7 +35,7 @@ import { metres, roomOrder, roomWords } from "./segments";
 import type { Stop } from "./segments";
 import { closeRegions, hasLists, listedSides, normalise } from "./walls";
 import { detentSteps } from "./gestures";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
 
 const tx = () => textsIn(EDITOR_OPS);

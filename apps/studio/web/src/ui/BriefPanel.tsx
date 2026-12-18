@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { ChangedDot, FoldRow, Icon, IconButton, Tag, useTexts } from "@spatialtimber/ui";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 import { COMMON } from "../texts/common";
 import { useSaid } from "../texts/server";

@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ChangedDot, Icon, Section, SplitBar, useTexts } from "@spatialtimber/ui";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 import { useSaid } from "../texts/server";
 import type { BriefTab } from "../studio/briefButton";

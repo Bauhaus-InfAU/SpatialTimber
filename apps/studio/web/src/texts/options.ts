@@ -7,8 +7,7 @@
 // measures are Möblierbarkeit, Zuschnitt, Tragwerk and the Gesamtwert, with the ranked list's heads "ges.", "möbl.",
 // "Zuschn.", "Trag.". A tag is kept by its English id in the rows (the logic and its tests read it) and said through
 // `tag`; a word the archive's part gives ("new", "in archive") passes through as it comes.
-import { aptType, } from "@spatialtimber/ui/src/plan";
-import { num, pct, plural, texts, unit } from "@spatialtimber/ui/src/lang";
+import { aptType, num, pct, plural, texts, unit } from "@spatialtimber/ui/lang";
 
 type SectionId = "archive" | "generated" | "project" | "history";
 type FloorKey = "rank" | "furnishable" | "shape" | "structure";
@@ -79,6 +78,12 @@ const EMPTY_DE: Record<SectionId, string> = {
 export const OPTIONS = texts({
   // ---- names by id ----------------------------------------------------------------------------------------------
   panel: ["Options", "Varianten"],
+  // what the page says after Apply (ui/App.tsx)
+  appliedFloor: [
+    (id: string, key: string) => `${id} (${key}) is in use: Apartments and Walls are empty until they run for it`,
+    (id: string, key: string) => `${id} (${key}) wird verwendet: Wohnungen und Wände bleiben leer, bis sie dafür berechnet werden`,
+  ],
+  appliedDesign: [(label: string, apartment: string) => `${label} is in use for ${apartment}: Walls is out of date`, (label: string, apartment: string) => `${label} wird für ${apartment} verwendet: Wände ist veraltet`],
   sectionName: [(id: SectionId) => SECTION_EN[id], (id: SectionId) => SECTION_DE[id]],
   /** a row's tag by its id (the id is its English); a word of another part passes through */
   tag: [(id: string) => id, (id: string) => TAG_DE[id] ?? id],

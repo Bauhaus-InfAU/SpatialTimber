@@ -6,7 +6,7 @@ import type { PillInput } from "../studio/talkBar";
 import { pillOf, pillTicks } from "../studio/talkBar";
 import type { Furnishing } from "./editor/EditorLayer";
 import { useSecond } from "./useSecond";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 
 export type TaskPillProps = Omit<PillInput, "furnishing"> & { furnishing: Furnishing | null; onOpen: () => void };

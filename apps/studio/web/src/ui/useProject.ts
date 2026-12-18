@@ -14,7 +14,7 @@ import type { SaveTarget, Shown } from "../studio/stages";
 import { LAST_PROJECT_KEY, readKey } from "../studio/storage";
 import { afterBuildingChange, supportsOnly } from "../studio/chain";
 import { precheck, precheckOf } from "../site/precheck";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { FRAME } from "../texts/frame";
 import { saidError } from "../texts/server";
 
@@ -94,7 +94,7 @@ export function useProject() {
       docs.current = {};
       created.current = null;
       take(o);
-      say(`Opened ${o.project.name}`);
+      say(tx().projectOpened(o.project.name));
       return o;
     },
     [say, take],

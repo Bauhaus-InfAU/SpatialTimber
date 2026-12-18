@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { STEPS as T } from "../src/texts/steps";
 import { setServerTables } from "../src/texts/server";
 import { MISSING_WORDS, NONE_COMPLIES_GROUP, NOT_A_PROOF, OUT_OF_DATE, STEPS, endedWords, failureOf, fillSummary, fillWords, notAProof, outOfDateWords, peakWords, progressWords, runHeadline, runLine, stepName, stretchedWords, NOTHING } from "../src/studio/steps";

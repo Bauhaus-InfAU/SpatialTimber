@@ -31,7 +31,7 @@ import type { Ctx, EditorState, Made, Outcome } from "./ops";
 import { aptKindOf, bandOf, endsOf, findSegment, fixedWords, hasH, hasV, liveSplits, piecesOf, reachOf, roomOrder, roomWords, sameRef, segmentId, segmentsOf } from "./segments";
 import type { Axis, SegRef, Segment, Stop } from "./segments";
 import { attachedFree, closeRegions, freeReachOf, hasLists, normalise, shiftFree, stretchFree } from "./walls";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
 import type { Touched } from "../../texts/editorOps";
 

@@ -7,8 +7,7 @@
 // 2") in its own table. Such a part comes in here as a value and stays as that part wrote it. So the German sentences
 // below set a value where any wording fits: after a colon, or as the subject. The keys are named as German keyboards
 // print them (Strg, Umschalt, Entf, Eingabe).
-import { num, plural, texts } from "@spatialtimber/ui/src/lang";
-import { aptType } from "@spatialtimber/ui/src/plan";
+import { num, plural, texts, aptType } from "@spatialtimber/ui/lang";
 
 /** a number of metres with at most three digits, as the editor writes a moved distance */
 const m3 = (v: number, comma: boolean) => { const s = String(+v.toFixed(3)); return comma ? s.replace(".", ",") : s; };
@@ -74,7 +73,7 @@ export const EDITOR = texts({
   intoRoom: [(room: string) => `into ${room}`, (room: string) => `Richtung: ${room}`],
   setByHand: ["set by hand", "von Hand gesetzt"],
   automatic: ["automatic", "automatisch"],
-  hinge: [(who: string, how: string) => `Hinge ${who} at its other end (F; now ${how})`, (who: string, how: string) => `Bandseite ans andere Ende: ${who} (F; jetzt ${how})`],
+  hinge: [(who: string, how: string) => `Hinge ${who} at its other end (F; now ${how})`, (who: string, how: string) => `Bandseite wechseln: ${who} (F; jetzt ${how})`],
   opens: [
     (who: string, where: string, how: string) => `Open ${who} ${where} (Shift+F; now ${how})`,
     (who: string, where: string, how: string) => `Aufschlag wechseln: ${who}, ${where} (Umschalt+F; jetzt ${how})`,
@@ -125,9 +124,9 @@ export const EDITOR = texts({
   // ── a piece of furniture's chips ──
   selectedPiece: ["The selected piece of furniture", "Das gewählte Möbelstück"],
   turnPiece: ["Turn clockwise (R; Shift+R the other way)", "Im Uhrzeigersinn drehen (R; Umschalt+R andersherum)"],
-  flipPiece: ["Flip left to right (F; Shift+F top to bottom)", "Seitlich spiegeln (F; Umschalt+F von oben nach unten)"],
+  flipPiece: ["Flip left to right (F; Shift+F top to bottom)", "Horizontal spiegeln (F; Umschalt+F vertikal)"],
   removeThePiece: ["Remove the piece (Delete)", "Möbelstück entfernen (Entf)"],
-  programPlaces: [(room: string) => `Let the program place ${room}`, (room: string) => `Vom Möblierungsprogramm stellen lassen: ${room}`],
+  programPlaces: [(room: string) => `Let the program place ${room}`, (room: string) => `Automatisch möblieren: ${room}`],
 
   // ── the label at the pointer ──
   wallsCount: [(n: number) => `${n} walls`, (n: number) => `${n} Wände`],
@@ -274,7 +273,7 @@ export const EDITOR = texts({
   previewOf: [(variant: string) => `preview ${variant}`, (variant: string) => `Vorschau ${variant}`],
   acceptTitle: [(variant: string, apartment: string) => `Accept ${variant} for ${apartment}`, (variant: string, apartment: string) => `${variant} für ${apartment} übernehmen`],
   accept: ["Accept", "Übernehmen"],
-  showAcceptedAgain: ["Show the accepted design again", "Wieder den übernommenen Entwurf zeigen"],
+  showAcceptedAgain: ["Show the accepted design again", "Den übernommenen Entwurf wieder anzeigen"],
   closeLink: ["close", "schließen"],
   draftTitle: [
     "Your edit of this apartment is kept as a draft: enter it again to go on",

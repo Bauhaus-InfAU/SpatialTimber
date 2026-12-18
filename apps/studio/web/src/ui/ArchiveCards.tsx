@@ -2,7 +2,7 @@
 // a design taken from the archive or the project, the conditions table of a plan and the archive card (Add, with each
 // near duplicate's tick unticked by default; Dismiss).
 import { useState } from "react";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../texts/designs";
 import { addBody, addSummary, cardStateText, conditionRows, rowWords, sourceChip } from "../studio/archive";
 import type { ArchiveCard, ConditionRow, SourceView } from "../studio/archive";

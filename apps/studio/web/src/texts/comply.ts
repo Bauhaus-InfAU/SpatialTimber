@@ -5,7 +5,7 @@
 // A failing room comes from the check with its numbers (measured, limit, unit) and with words of the check; the tag
 // is built from the numbers, so it reads whole in both languages. Where a row has no numbers the check's own words
 // stand in the tag as they were sent.
-import { plural, texts } from "@spatialtimber/ui/src/lang";
+import { plural, texts } from "@spatialtimber/ui/lang";
 
 /** A number as the tags write it: two decimals at most, German with its comma. */
 const n2 = (v: number) => String(Math.round(v * 100) / 100);
@@ -45,19 +45,19 @@ export const COMPLY = texts({
     (document: string, rule: string | null, failing: number, measured: number) =>
       `Compliance: ${document} · ${rule !== null ? `rule ${rule}` : "all rules"} · ${!measured ? "nothing measured" : `${failing} of ${measured} ${measured === 1 ? "apartment fails" : failing === 1 ? "apartments fails" : "apartments fail"}`}`,
     (document: string, rule: string | null, failing: number, measured: number) =>
-      `Kriterienprüfung: ${document} · ${rule !== null ? `Regel ${rule}` : "alle Regeln"} · ${!measured ? "nichts gemessen" : `${failing} von ${measured} ${plural(measured, "Wohnung", "Wohnungen")} ${plural(failing, "erfüllt", "erfüllen")} sie nicht`}`,
+      `Regelprüfung: ${document} · ${rule !== null ? `Regel ${rule}` : "alle Regeln"} · ${!measured ? "nichts gemessen" : `${failing} von ${measured} ${plural(measured, "Wohnung", "Wohnungen")} ${plural(failing, "erfüllt", "erfüllen")} sie nicht`}`,
   ],
   tagTitle: [
     (apt: string, room: string | null) => `${apt}${room ? ` · ${room}` : ""}: click selects ${room ? "the room" : "the apartment"} for the chat, Shift adds`,
     (apt: string, room: string | null) => `${apt}${room ? ` · ${room}` : ""}: Klick wählt ${room ? "den Raum" : "die Wohnung"} für den Chat, Umschalt fügt hinzu`,
   ],
-  layer: ["Compliance", "Kriterienprüfung"],
-  layerTitle: ["Where the design fails the rules of the compliance check shown, on the plan", "Wo der Entwurf die Regeln der angezeigten Kriterienprüfung nicht erfüllt, im Grundriss"],
+  layer: ["Compliance", "Regelprüfung"],
+  layerTitle: ["Where the design fails the rules of the compliance check shown, on the plan", "Wo der Entwurf die Regeln der angezeigten Regelprüfung nicht erfüllt, im Grundriss"],
   offStale: [
     "Made before the last change of the criteria or the interiors in use. Ask to check again.",
     "Vor der letzten Änderung der Kriterien oder der verwendeten Grundrisse erstellt. Bitte erneut prüfen lassen.",
   ],
   offNewer: ["A newer check stands below: that one can be shown.", "Weiter unten steht eine neuere Prüfung: Diese lässt sich anzeigen."],
   offNoRule: ["None of the rules was checked, so there is nothing to show.", "Keine der Regeln wurde geprüft, daher gibt es nichts anzuzeigen."],
-  tableGone: ["the compliance table is no longer in the chat", "die Tabelle der Kriterienprüfung steht nicht mehr im Chat"],
+  tableGone: ["the compliance table is no longer in the chat", "die Tabelle der Regelprüfung steht nicht mehr im Chat"],
 });

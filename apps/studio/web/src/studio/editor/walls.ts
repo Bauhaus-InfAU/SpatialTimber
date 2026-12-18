@@ -27,7 +27,7 @@ import { G_DEFAULT, OUT, aptMap, regionAt, sideKeyOf } from "./grid";
 import type { XY } from "./grid";
 import { openToOf, piecesOf, roomOrder, roomWords } from "./segments";
 import type { SegRef, Segment, Stop } from "./segments";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
 import type { Touched } from "../../texts/editorOps";
 

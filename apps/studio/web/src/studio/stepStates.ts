@@ -6,7 +6,7 @@
 // The readiness is the one the code already knows (site/chain.ts `placeChain`): the outline is placed from the building
 // picked (or drawn by hand), the cores need the outline, the supports are placed once there is a core.
 import type { Layer } from "./buildingLayers";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 
 /** What each step needs before it can be placed, in the words of the "not ready" note. */

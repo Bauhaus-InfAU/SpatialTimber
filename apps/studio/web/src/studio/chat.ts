@@ -3,7 +3,7 @@
 // question a job's agent asked the architect while it worked appears as a card of the job at the time it asked.
 import { fileLabel, plain } from "../brief/model";
 import type { ChatState, JobQuestion, JobView, LineChange, OptionCard, Turn } from "./contract";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 
 export type TimelineItem =

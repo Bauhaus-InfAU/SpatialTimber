@@ -13,8 +13,7 @@ import type { Apartment } from "../building/subdivision";
 import type { Placed } from "../design/model";
 import type { AptDesigns, JobView, SubdivisionDoc, WallsAcceptAnswer, WallsChoice, WallsDesignView, WallsFadedDesign, WallsLetter, WallsOptionPlan, WallsOptionView, WallsProposalAnswer, WallsAptRow } from "./contract";
 import { jobPictureUrl } from "./urls";
-import { getLang, textsIn } from "@spatialtimber/ui/src/lang";
-import { aptType } from "@spatialtimber/ui/src/plan";
+import { getLang, textsIn, aptType } from "@spatialtimber/ui/lang";
 import { JOBS, fix } from "../texts/jobs";
 
 const tx = () => textsIn(JOBS);

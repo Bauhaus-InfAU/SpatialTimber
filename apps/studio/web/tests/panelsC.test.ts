@@ -4,7 +4,7 @@
 // ui's. The components render in react-dom/server; what a click opens is asked for with `opened`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../src/texts/designs";
 import { readdirSync, readFileSync } from "node:fs";
 import { createElement, useState } from "react";
@@ -351,7 +351,7 @@ test("the frame: ui's SidePanel in ui's st-frame row and ui's RunButton inline i
   assert.match(app, /import \{ SidePanel \} from "@spatialtimber\/ui";/);
   assert.match(app, /className=\{`sd-body sn-work st-frame\$\{drawerOpen \? " brief-open" : ""\}`\}/);
   assert.match(app, /<SidePanel app=\{PANEL_APP\} side="left" title=\{briefPanelTitle\(\)\} width=\{panelW\.left\} open=\{briefOpen\} onOpen=\{setBriefOpen\} badge=\{briefCount\} mark=\{briefMark\} pulse=\{briefPulse\}>/, "the Brief button opens it, the strip carries the mark and the count, the agent's change pulses it");
-  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" title="Performance" width=\{panelW\.right\} open=\{panels\.performance\} onOpen=\{\(open\) => setPanels\(\(x\) => panelsAfter\(x, "performance", open\)\)\}>/, "its open state is the page's: opening the Options folds it");
+  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" title=\{tPerf\.panel\} width=\{panelW\.right\} open=\{panels\.performance\} onOpen=\{\(open\) => setPanels\(\(x\) => panelsAfter\(x, "performance", open\)\)\}>/, "its open state is the page's: opening the Options folds it");
   assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" slot="right2" title=\{tOpt\.panel\} defaultOpen=\{false\}/, "the Options: ui's second panel on the right");
   assert.match(app, /const expandBrief = \(\) => setBriefOpen\(true\);/);
   const bar = src("ui/PipelineBar.tsx");

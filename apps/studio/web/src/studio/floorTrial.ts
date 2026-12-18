@@ -6,7 +6,7 @@
 //
 // No React here (tests/floorTrial.test.ts): which candidate to ask for, the floors to draw and the tag's words.
 
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { STEPS as T } from "../texts/steps";
 
 /** The plan asks for a candidate this often (ms): about seven a second, the Apartment Mix's pace. */

@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { missingGerman, setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { missingGerman, setLang, textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR } from "../src/texts/editor";
 import { noteOf, studioUndo } from "../src/studio/undo";
 import { outlineBlock, outlineLine } from "../src/studio/outlines";

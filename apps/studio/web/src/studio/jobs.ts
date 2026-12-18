@@ -5,15 +5,14 @@ import { fmtCost, fmtSecs, fmtTokens } from "../design/model";
 import type { AgentInfo, JobQuestion, JobState, JobView, WindowsOption } from "./contract";
 import { settingsNow } from "./settings";
 import type { Names } from "./settings";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { JOBS } from "../texts/jobs";
 import { said } from "../texts/server";
-import type { Code } from "../texts/server";
 
 const tx = () => textsIn(JOBS);
 const EN = textsIn(JOBS, "en");
 /** The codes the server sends beside a job's sentences (texts.py): the page says them in the language shown. */
-export type JobCodes = { title_code?: Code; summary_codes?: readonly Code[] | null; error_code?: Code; activity_code?: Code };
+export type JobCodes = Pick<JobView, "title_code" | "summary_codes" | "error_code" | "activity_code">;
 /** A job's title, its summary, its error and what it does now, in the language shown. */
 export const jobTitle = (j: { title?: string | null } & JobCodes): string => said(j.title, j.title_code);
 export const jobSummary = (j: { summary?: string | null } & JobCodes): string => said(j.summary, j.summary_codes ?? undefined);
@@ -142,7 +141,7 @@ export function presetChoice(job: Pick<JobView, "suggested">, choices: AgentChoi
 }
 
 /** The second question before a Codex job (DP11): its credits are limited and shared. */
-export function secondQuestion(choice: AgentChoice, job: Pick<JobView, "id" | "title"> & JobCodes): string {
+export function secondQuestion(choice: AgentChoice, job: Pick<JobView, "id" | "title" | "title_code">): string {
   return tx().secondQuestion(choice.label, job.id, jobTitle(job));
 }
 
@@ -195,7 +194,7 @@ export type JobRow = {
 
 /** One row of the jobs panel. While a step works there is no cost yet (it comes with the step's end), so the row shows
  *  that step's tokens, after the cost of the ended steps if any. */
-export function jobRow(job: JobView & JobCodes, now: number): JobRow {
+export function jobRow(job: JobView, now: number): JobRow {
   const w = tx();
   const active = isActive(job.state);
   const asking = isAsking(job.state);
@@ -313,6 +312,5 @@ export const offerWaits = (job: Pick<JobView, "state" | "offer">): boolean =>
 export function offerNote(job: Pick<JobView, "state" | "offer">): string | null {
   if (job.state !== "proposed" || !job.offer) return null;
   if (job.offer.state === "asking") return tx().offerAsking;
-  const o = job.offer as { words?: string | null; words_code?: Code };
-  return o.words == null ? null : said(o.words, o.words_code);
+  return job.offer.words == null ? null : said(job.offer.words, job.offer.words_code);
 }

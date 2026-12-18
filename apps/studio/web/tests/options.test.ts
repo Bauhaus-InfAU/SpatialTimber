@@ -258,7 +258,7 @@ test("the rule of the panels: opening one right panel folds the other; with the 
   const app = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
   assert.match(app, /panelsAtStart\(\{ brief: panelOpenStored\("left"\), options: panelOpenStored\("right2", false\), performance: panelOpenStored\("right"\) \}\)/);
   assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" slot="right2" title=\{tOpt\.panel\} defaultOpen=\{false\} width=\{panelW\.options\} open=\{panels\.options\} onOpen=\{\(open\) => setPanels\(\(x\) => panelsAfter\(x, "options", open\)\)\}/);
-  assert.ok(app.indexOf('slot="right2"') < app.indexOf('title="Performance"'), "the Options stand left of the Performance");
+  assert.ok(app.indexOf('slot="right2"') < app.indexOf("title={tPerf.panel}"), "the Options stand left of the Performance");
   assert.ok(!/setPanels\(\(x\) => panelsAfter\(x, "options", true\)\)/.test(app) && !/options: true/.test(app), "the page never opens the Options by itself (not after a Generate either)");
 });
 

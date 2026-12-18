@@ -12,8 +12,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { missingGerman, setLang, textsIn } from "@spatialtimber/ui/src/lang";
-import type { TextTable } from "@spatialtimber/ui/src/lang";
+import { missingGerman, setLang, textsIn } from "@spatialtimber/ui/lang";
+import type { TextTable } from "@spatialtimber/ui/lang";
 import { SRC, readsAsWords, scanFile, scanSource } from "../tools/germanScan";
 import { COMMON } from "../src/texts/common";
 import { FRAME } from "../src/texts/frame";
@@ -234,6 +234,20 @@ export const DONE: readonly string[] = [
   "ui/ProjectChecks.tsx",
   "ui/ToolsPart.tsx",
   "ui/useBuilding.ts",
+  // merge 10: How it works and the studio's links, the page's own lines in App, the words of the logic that several
+  // areas show (a subdivision's key, an anchor's place, the windows' places and refusals). Not here, on purpose:
+  // studio/ribbon.ts and ui/StepBar.tsx (the page draws neither the old step bar nor its Brief button any more: only
+  // `canvasStep`, `BriefMark` and a type are read; their English is dead code), and studio/changeCommands.ts.
+  "how.tsx",
+  "howExample.ts",
+  "howFigures.tsx",
+  "links.ts",
+  "studio/anchor.ts",
+  "studio/look.ts",
+  "studio/project.ts",
+  "studio/registries.ts",
+  "studio/windows.ts",
+  "ui/App.tsx",
 ];
 
 const isTable = (v: unknown): v is TextTable =>
@@ -370,3 +384,6 @@ test("a sentence of the server is said from stc's tables by its code, and stays 
 // the chat's own tests of its German (run with this file, so the list of test files in package.json stays as it is)
 import "./germanChat.test";
 import "./germanBrief2.test";
+import "./germanHow.test";
+import "./germanShared.test";
+import "./germanRender.test";

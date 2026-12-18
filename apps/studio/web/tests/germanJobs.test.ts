@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { missingGerman, setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { missingGerman, setLang, textsIn } from "@spatialtimber/ui/lang";
 import { JOBS, fix } from "../src/texts/jobs";
 import { setServerTables } from "../src/texts/server";
 import { KIND_LABEL, PLACER_LABEL, STATE_LABEL, WINDOWS_CHOICES, agentLabel, agentLine, answerRequest, answerText, effortOptions, jobRow, offerNote, secondQuestion, wallsPermission, windowsNote } from "../src/studio/jobs";

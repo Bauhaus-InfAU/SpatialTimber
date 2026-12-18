@@ -5,7 +5,7 @@
 // (`hitAlong`). Pure: no React, no three.
 import { hitAt } from "../../studio/anchor";
 import type { CanvasModel } from "../../studio/anchor";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { SITE } from "../../texts/site";
 
 export type Tip = { eyebrow?: string; label: string; value?: string; swatch?: string };

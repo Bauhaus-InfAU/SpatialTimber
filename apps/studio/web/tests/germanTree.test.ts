@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { TREE } from "../src/texts/tree";
 import { said, setServerTables } from "../src/texts/server";
 import { TREE_STEPS, compare, numbersLine } from "../src/studio/tree";
@@ -84,7 +84,7 @@ test("the tree's logic words follow the language shown at the moment they are re
     assert.equal(numbersLine(T, byId("S1/R1")), "höchste Ausnutzung 84 % · 30 % müssen nicht tragen · über „Berechnen“");
     assert.deepEqual(compare(T, "I2", "I3").rows.map((r) => r.label), ["Gebäude", "Aufteilung", "Variante", "Wohnungen", "Mit Entwurf", "Höchste Ausnutzung", "Wände, die nicht tragen müssen"]);
     assert.deepEqual(recordRows(byId("S1")), [{ label: "Rang in Geschoss", value: "2 von 12" }, { label: "Gesamtwert", value: "85 %" }, { label: "Möblierbarkeit", value: "90 %" }, { label: "Zuschnitt", value: "80 %" }, { label: "Punktzahl Tragwerk", value: "nicht erfasst" }]);
-    assert.deepEqual(recordRows(byId("I1")).slice(0, 3), [{ label: "Mixtreue", value: "80 %" }, { label: "Tragwerk, 99 %", value: "0,85" }, { label: "Holz", value: "12 m³" }]);
+    assert.deepEqual(recordRows(byId("I1")).slice(0, 3), [{ label: "Programmerfüllung", value: "80 %" }, { label: "Tragwerk, 99 %", value: "0,85" }, { label: "Holz", value: "12 m³" }]);
     assert.ok(recordRows(byId("I3")).every((r) => r.value === "nicht erfasst"));
   } finally {
     setLang("en");

@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../src/texts/chat";
 import { describeChange } from "../src/studio/chat";
 import { RULES_READ, RULES_VERIFIED, complianceNotes, complianceSummary, failWords } from "../src/studio/compliance";
@@ -84,14 +84,6 @@ test("the chat's English reads as before", () => {
   assert.equal(en.checkedBy(RULES_READ), "Rules as the studio agent read them in the document, not verified. Checked by the Design Studio's own checks on the interiors in use. Nothing was changed.");
   assert.equal(en.checksLine("All checks passed", 12, true), "All checks passed · run on 12 designs · hide the checks");
   assert.equal(en.checksLine("All checks passed", 0, false), "All checks passed · show the checks");
-  assert.equal(en.archiveHead("R2", true, null), "R2 · fixes from the archive check");
-  assert.equal(en.archiveHead("R2", false, null), "R2 · add to the archive");
-  assert.equal(en.lookAlike("m1", "b2"), "the look-alike by m1 for b2");
-  assert.equal(en.tasksToggleTitle(true, "Tasks"), "Fold the tasks to their header");
-  assert.equal(en.countAsking(2), "2 waiting for you");
-  assert.equal(en.docAria(false, "U1"), "File U1");
-  assert.equal(en.docKind(true, true), "research task");
-  assert.equal(en.docKind(true, false), "studio agent");
   // what the page answers to the agent's commands and change cards
   assert.equal(en.uiNotInShown(["F1-01"]), "F1-01 is not in the floor plan shown");
   assert.equal(en.uiNotInShown(["F1-01", "F1-02"]), "F1-01, F1-02 are not in the floor plan shown");

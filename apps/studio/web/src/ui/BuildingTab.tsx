@@ -10,7 +10,7 @@
 // step of the studio's one undo.
 import { useEffect, useRef } from "react";
 import { FoldRow, Icon, LayerChoice, LayerNote, LayerRow, LayerSection, LayerStepper, useTexts } from "@spatialtimber/ui";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 import type { BuildingVersion } from "../studio/contract";
 import { SECTION_NAME } from "../studio/briefButton";

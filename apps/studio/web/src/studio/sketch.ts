@@ -6,7 +6,7 @@
 // points. The server resolves it to apartments and rooms and draws the picture the agents read.
 import type { XY } from "../design/model";
 import type { Comment, CommentSketch } from "./contract";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CANVAS, roomFull } from "../texts/canvas";
 
 export const SIMPLIFY_M = 0.05;

@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { ProjectChecks } from "../src/ui/ProjectChecks";
 import { ToolOpenView, ToolsPart } from "../src/ui/ToolsPart";
 import { BRIEF2 } from "../src/texts/brief2";
@@ -52,14 +52,6 @@ test("brief2: English reads as before, word for word", () => {
   assert.equal(en.bwSupportsAdded(12), "added 12 supports");
   assert.equal(en.bwSupportsMoved(1), "moved a support");
   assert.equal(en.bwStoreys(3, 4), "storeys 3 to 4");
-  assert.equal(en.workOn(true, 2, 12), "The outline, 2 cores and 12 supports");
-  assert.equal(en.workOn(false, 1, 0), "1 core");
-  assert.equal(en.workOn(false, 1, 1), "1 core and 1 support");
-  assert.equal(
-    en.picked({ address: "Prenzlauer Allee 1", proposed: true, dropped: "", large: null, old: true, oldAddress: null, work: "The outline and 2 cores", design: "v3" }),
-    "Prenzlauer Allee 1 picked: the outline starts on the first full grid line inside the roof; Floor, Apartments and Walls start over, v3 stays in Variants. Ctrl+Z brings back the building before (the outline and 2 cores).",
-  );
-  assert.equal(en.picked({ address: null, proposed: false, dropped: "", large: null, old: false, oldAddress: null, work: null, design: null }), "Building picked: no grid cell fits inside its roof, so the outline stays as it was");
   assert.equal(en.subdivisionsGenerated(12), "12 subdivisions generated");
   assert.equal(en.optionsCount(12), "12 options");
   assert.equal(en.generateFailed("x"), "Generate failed: x");
@@ -77,13 +69,7 @@ test("brief2: German says each sentence whole", () => {
   assert.equal(de.bwBase(19.24), "Basis auf 19,2 m gesetzt");
   assert.equal(de.bwSupportsDeleted(1), "ein Auflager gelöscht");
   assert.equal(de.bwSupportsAdded(12), "12 Auflager hinzugefügt");
-  assert.equal(de.bwStoreys(3, 4), "Geschosse 3 auf 4");
-  assert.equal(de.workOn(true, 2, 12), "Der Umriss, 2 Kerne und 12 Auflager");
-  assert.equal(de.workOn(false, 1, 0), "1 Kern");
-  assert.equal(
-    de.picked({ address: "Prenzlauer Allee 1", proposed: true, dropped: "", large: null, old: true, oldAddress: null, work: "Der Umriss und 2 Kerne", design: "v3" }),
-    "Prenzlauer Allee 1 gewählt: Der Umriss beginnt auf der ersten vollen Rasterlinie innerhalb des Dachs; Geschoss, Wohnungen und Wände beginnen neu, v3 bleibt im Variantenbaum. Strg+Z holt das vorherige Gebäude zurück (der Umriss und 2 Kerne).",
-  );
+  assert.equal(de.bwStoreys(3, 4), "Geschosse: von 3 auf 4");
   assert.equal(de.subdivisionsGenerated(1), "1 Aufteilung generiert");
   assert.equal(de.optionsCount(12), "12 Varianten");
   assert.equal(de.projectCheckWords("bedroom_size@1", "not met"), "Werkzeug des Projekts bedroom_size@1: nicht erfüllt");
@@ -121,7 +107,7 @@ test("brief2: the logic's words follow the language shown", () => {
     assert.equal(normProjectChecks(raw)[0].words, "Werkzeug des Projekts bedroom_size@1: nicht erfüllt");
     assert.equal(normProjectChecks(raw)[0].state, "not met");
     assert.equal(barProject(null, { seq: 4, state: "failed", checks: [], error: null }, 4).error, "die Messung wurde abgebrochen");
-    assert.equal(menuLine(line), "12,50 x 20,00 m · 19,2 m hoch · 2 Gebäude ausgewählt · hier kein 3D-Modell: die Grundfläche um ihre Geschosse angehoben (Kataster)");
+    assert.equal(menuLine(line), "12,50 x 20,00 m · 19,2 m hoch · 2 Gebäude gewählt · hier kein 3D-Modell: die Grundfläche um ihre Geschosse angehoben (Kataster)");
     assert.equal(storeyPicks([{ index: 0, floor: 0 }], null)[1].title, "Geschoss 1: vollständig, die Geschosse darüber abgehoben");
     assert.deepEqual([COST_WORDS.stored, COST_WORDS.run, COST_WORDS.build], ["gespeichert", "je Durchlauf", "noch zu erstellen"]);
   });

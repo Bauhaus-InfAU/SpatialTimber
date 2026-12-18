@@ -4,7 +4,7 @@
 // Not now. Only the architect's click runs an action (route `card_act`); after it the card says what was done, in the part's
 // words, or that it was put aside. A refusal of the server (the project changed since the card was posted) is shown in
 // the chat's alert line as every refusal is, and the card stays open with the reason.
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import type { PartCard } from "../studio/contract";
 import { DESIGNS } from "../texts/designs";
 

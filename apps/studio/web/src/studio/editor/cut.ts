@@ -23,7 +23,7 @@ import type { Ctx, EditorState, Outcome } from "./ops";
 import { autoDoor, charFree, knownType } from "./rooms";
 import { arms, endsOf, liveSplits, roomWords } from "./segments";
 import { normalise } from "./walls";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
 
 const tx = () => textsIn(EDITOR_OPS);
