@@ -11,14 +11,19 @@
 // the entry, its group and its section, so it shows while they are folded.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
-import { ChangedDot, FoldRow, Icon, IconButton, Tag } from "@spatialtimber/ui";
-import { ENTRY, FILE_HINT, rowFacts, changeKey, tableOf, cleanTitle, editSource, itemView, joinNumber, noticesOf, sections, splitNumber, standardSentence, toggleOpen } from "../brief/model";
+import { ChangedDot, FoldRow, Icon, IconButton, Tag, useTexts } from "@spatialtimber/ui";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF } from "../texts/brief";
+import { COMMON } from "../texts/common";
+import { useSaid } from "../texts/server";
+import { FILE_HINT, rowFacts, changeKey, tableOf, cleanTitle, editSource, itemView, joinNumber, noticesOf, sections, splitNumber, standardSentence, toggleOpen } from "../brief/model";
 import type { Block, DesignFile, FileId, Item, LineCheck } from "../brief/model";
 import { CheckBadge } from "./CheckBadge";
 import type { BriefCtl } from "./useBrief";
 
 /** A number in bold, shown as a dimension; a click turns it into a field (Enter or leaving it saves, Escape cancels). */
 function NumberChip({ value, disabled, onSave }: { value: string; disabled: boolean; onSave: (v: string) => Promise<boolean> }) {
+  const t = useTexts(BRIEF);
   const parts = splitNumber(value);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -59,14 +64,14 @@ function NumberChip({ value, disabled, onSave }: { value: string; disabled: bool
             if (e.key === "Escape") setEditing(false);
           }}
           onBlur={() => void commit()}
-          aria-label={`new value for ${value}`}
+          aria-label={t.newValueFor(value)}
         />
         {parts?.post}
       </span>
     );
   }
   return (
-    <button type="button" className="bp-num" onClick={start} disabled={disabled} title={disabled ? value : `${value}: click to change`}>
+    <button type="button" className="bp-num" onClick={start} disabled={disabled} title={disabled ? value : t.clickToChange(value)}>
       {value}
     </button>
   );
@@ -81,6 +86,7 @@ function TextEditor({ title0, sentence0, busy, onSave, onCancel, saveLabel }: {
   onCancel: () => void;
   saveLabel: string;
 }) {
+  const t = useTexts(BRIEF), tc = useTexts(COMMON);
   const [title, setTitle] = useState(title0);
   const [sentence, setSentence] = useState(sentence0);
   const [bad, setBad] = useState<string | null>(null);
@@ -89,11 +95,11 @@ function TextEditor({ title0, sentence0, busy, onSave, onCancel, saveLabel }: {
     ref.current?.focus();
   }, []);
   const save = async () => {
-    const t = cleanTitle(title);
-    if ("error" in t) return setBad(t.error);
-    if (!sentence.trim()) return setBad("Write the sentence.");
-    if (/<!--|-->/.test(sentence)) return setBad("The sentence cannot hold comment marks.");
-    if (await onSave(t.ok, sentence.trim())) setBad(null);
+    const ct = cleanTitle(title);
+    if ("error" in ct) return setBad(ct.error);
+    if (!sentence.trim()) return setBad(textsIn(BRIEF).writeSentence);
+    if (/<!--|-->/.test(sentence)) return setBad(textsIn(BRIEF).noCommentMarks);
+    if (await onSave(ct.ok, sentence.trim())) setBad(null);
   };
   const keys = (e: KeyboardEvent) => {
     if (e.key === "Escape") onCancel();
@@ -108,23 +114,23 @@ function TextEditor({ title0, sentence0, busy, onSave, onCancel, saveLabel }: {
         ref={ref}
         className="bp-title-field"
         value={title}
-        placeholder="A short title, for example: Wide bedrooms."
+        placeholder={t.titlePlaceholder}
         onChange={(e) => { setTitle(e.target.value); setBad(null); }}
         onKeyDown={keys}
-        aria-label="title"
+        aria-label={t.titleAria}
       />
       <textarea
         rows={Math.min(12, Math.max(3, Math.ceil(sentence.length / 52)))}
         value={sentence}
-        placeholder="One plain sentence or a few, with the numbers, for example: Every bedroom is at least 3.125 m wide."
+        placeholder={t.sentencePlaceholder}
         onChange={(e) => { setSentence(e.target.value.replace(/[\r\n]+/g, " ")); setBad(null); }}
         onKeyDown={keys}
-        aria-label="sentence"
+        aria-label={t.sentenceAria}
       />
       {bad && <div className="bp-editor-bad">{bad}</div>}
       <div className="bp-addrow">
-        <span className="st-help" title="Numbers between two pairs of stars (**2.5 m**) stay editable on their own; in a sentence without stars every number becomes one.">Say which apartments it is for, if not all. Numbers stay editable.</span>
-        <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={onCancel}><Icon name="x" /> Cancel</button>
+        <span className="st-help" title={t.starsTitle}>{t.sayWhich}</span>
+        <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={onCancel}><Icon name="x" /> {tc.cancel}</button>
         <button type="button" className="st-btn st-btn--sm st-btn--ink" onClick={() => void save()} disabled={busy || !title.trim() || !sentence.trim()}>{saveLabel}</button>
       </div>
     </div>
@@ -134,6 +140,7 @@ function TextEditor({ title0, sentence0, busy, onSave, onCancel, saveLabel }: {
 /** One entry of a file: a fold row with its switch. `tag` replaces the numbers in the summary (a goal: the measure it
  *  aims at). */
 function Entry({ file, it, b, flash, open, onToggle, met = null, check = null, tag }: { file: FileId; it: Item; b: BriefCtl; flash: boolean; open: boolean; onToggle: () => void; met?: { met: number; of: number } | null; check?: LineCheck | null; tag?: ReactNode }) {
+  const t = useTexts(BRIEF), tc = useTexts(COMMON);
   const [confirm, setConfirm] = useState(false);
   const [editing, setEditing] = useState(false);
   useEffect(() => {
@@ -145,21 +152,21 @@ function Entry({ file, it, b, flash, open, onToggle, met = null, check = null, t
     if (!open) setEditing(false);
   }, [open]);
   const v = itemView(it);
-  const one = ENTRY[file].one;
+  const metWords = met ? t.metBy(met.met, met.of) : null;
   let bi = -1;
   const lock = b.running;
   const chips = rowFacts(it).chips;
   return (
     <div className={`bp-entry${it.ticked ? "" : " off"}`} data-entry={it.id ?? ""} data-changed={flash ? "" : undefined}>
       <FoldRow
-        title={<>{flash && <ChangedDot title="changed by the studio agent" />}{flash ? " " : ""}<span className={`bp-title-text${v.titled ? "" : " derived"}`}>{v.title}</span></>}
+        title={<>{flash && <ChangedDot title={t.changedByAgent} />}{flash ? " " : ""}<span className={`bp-title-text${v.titled ? "" : " derived"}`}>{v.title}</span></>}
         summary={tag ?? chips.join(" · ")}
         summaryOpen={tag}
         open={open}
         onOpen={onToggle}
         control={
-          <label className="st-toggle bp-switch" title={it.ticked ? `On: click to switch this ${one} off` : `Off: click to switch this ${one} on`}>
-            <input type="checkbox" role="switch" checked={it.ticked} disabled={lock} aria-label={`${v.title}: ${it.ticked ? "on" : "off"}`} onChange={(e) => void b.edit({ op: "tick", file, id: it.id, ticked: e.target.checked })} />
+          <label className="st-toggle bp-switch" title={t.switchTitle(file, it.ticked)}>
+            <input type="checkbox" role="switch" checked={it.ticked} disabled={lock} aria-label={t.switchAria(v.title, it.ticked)} onChange={(e) => void b.edit({ op: "tick", file, id: it.id, ticked: e.target.checked })} />
             <span className="track" />
           </label>
         }
@@ -172,7 +179,7 @@ function Entry({ file, it, b, flash, open, onToggle, met = null, check = null, t
               const index = bi;
               return <NumberChip key={`${i}:${sg.b}`} value={sg.b} disabled={lock} onSave={(x) => b.edit({ op: "bold", file, id: it.id, index, value: x })} />;
             })}
-            {!v.titled && <span className="bp-untitled"> (no title of its own yet)</span>}
+            {!v.titled && <span className="bp-untitled">{t.noOwnTitle}</span>}
           </p>
         )}
         {editing && (
@@ -180,7 +187,7 @@ function Entry({ file, it, b, flash, open, onToggle, met = null, check = null, t
             title0={editSource(it).title}
             sentence0={editSource(it).sentence}
             busy={lock}
-            saveLabel="Save"
+            saveLabel={tc.save}
             onCancel={() => setEditing(false)}
             onSave={async (title, text) => {
               const ok = await b.edit({ op: "text", file, id: it.id, title, text });
@@ -190,23 +197,23 @@ function Entry({ file, it, b, flash, open, onToggle, met = null, check = null, t
           />
         )}
         {check && <CheckBadge c={check} b={b} />}
-        {it.ticked && met && <span className="bp-met">{met.of ? <><b>{met.met} of {met.of}</b> interiors meet it</> : "applies to none of the interiors"}</span>}
+        {it.ticked && met && metWords && <span className="bp-met">{met.of ? <><b>{metWords[0]}</b>{metWords[1]}</> : t.metByNone}</span>}
         <span className="bp-acts">
-          {flash && <Tag tone="changed" title="Changed by the studio agent in its last answer">changed</Tag>}
-          {it.origin === "own" && <Tag title={`A ${one} added in this project, not in the standard`}>own</Tag>}
-          {it.origin === "changed" && <Tag title={`The standard: ${(it.master_text ?? "").replace(/\*\*/g, "")}`}>differs</Tag>}
+          {flash && <Tag tone="changed" title={t.changedTitle}>{t.changed}</Tag>}
+          {it.origin === "own" && <Tag title={t.ownTitle(file)}>{t.own}</Tag>}
+          {it.origin === "changed" && <Tag title={t.differsTitle((it.master_text ?? "").replace(/\*\*/g, ""))}>{t.differs}</Tag>}
           <span className="bp-acts-sp" />
           {!editing && (
-            <button type="button" className="st-btn st-btn--secondary st-btn--sm" disabled={lock} onClick={() => setEditing(true)} title="Edit the title and the sentence"><Icon name="edit" /> 
-              Edit text
+            <button type="button" className="st-btn st-btn--secondary st-btn--sm" disabled={lock} onClick={() => setEditing(true)} title={t.editTextTitle}><Icon name="edit" />
+              {t.editText}
             </button>
           )}
           {confirm ? (
-            <button type="button" className="st-btn st-btn--secondary st-btn--sm" disabled={lock} onClick={() => void b.edit({ op: "remove", file, id: it.id })} title={`Click again to remove the ${one}`} aria-label={`confirm removing the ${one}`}><Icon name="bin" /> 
-              Remove?
+            <button type="button" className="st-btn st-btn--secondary st-btn--sm" disabled={lock} onClick={() => void b.edit({ op: "remove", file, id: it.id })} title={t.removeAgainTitle(file)} aria-label={t.removeConfirmAria(file)}><Icon name="bin" />
+              {t.removeAsk}
             </button>
           ) : (
-            <IconButton icon="x" tone="danger" label={`Remove this ${one}`} disabled={lock} onClick={() => setConfirm(true)} />
+            <IconButton icon="x" tone="danger" label={t.removeThis(file)} disabled={lock} onClick={() => setConfirm(true)} />
           )}
         </span>
       </FoldRow>
@@ -215,12 +222,12 @@ function Entry({ file, it, b, flash, open, onToggle, met = null, check = null, t
 }
 
 function AddEntry({ file, section, b }: { file: FileId; section: string | null; b: BriefCtl }) {
+  const t = useTexts(BRIEF);
   const [open, setOpen] = useState(false);
-  const one = ENTRY[file].one;
   if (!open)
     return (
-      <button type="button" className="st-btn st-btn--secondary st-btn--sm bp-addbtn" onClick={() => setOpen(true)} disabled={b.running} title={section ? `Add a ${one} to ${section}` : `Add a ${one}`}><Icon name="plus" /> 
-        {`Add a ${one}`}
+      <button type="button" className="st-btn st-btn--secondary st-btn--sm bp-addbtn" onClick={() => setOpen(true)} disabled={b.running} title={section ? t.addTo(file, section) : t.addA(file)}><Icon name="plus" />
+        {t.addA(file)}
       </button>
     );
   return (
@@ -228,7 +235,7 @@ function AddEntry({ file, section, b }: { file: FileId; section: string | null; 
       title0=""
       sentence0=""
       busy={b.running}
-      saveLabel="Add"
+      saveLabel={t.add}
       onCancel={() => setOpen(false)}
       onSave={async (title, text) => {
         const ok = await b.edit({ op: "add", file, title, text, section });
@@ -242,6 +249,7 @@ function AddEntry({ file, section, b }: { file: FileId; section: string | null; 
 /** Over a file (IN75; IN121, H355): nothing while it follows the standard; where the project differs, one plain sentence
  *  in the normal text tone, "Use the standard" (asked once), and quietly what differs and what the standard changed. */
 function StandardBar({ b, file }: { b: BriefCtl; file: FileId }) {
+  const t = useTexts(BRIEF), say0 = useSaid();
   const [show, setShow] = useState(false);
   const [ask, setAsk] = useState(false);
   const [notes, setNotes] = useState(false);
@@ -258,33 +266,33 @@ function StandardBar({ b, file }: { b: BriefCtl; file: FileId }) {
           {say.text}{" "}
           {ask ? (
             <span className="bp-copy-ask">
-              Replace this project's {ENTRY[file].many} with the standard? Its own version is kept in brief/.history.
-              <button type="button" className="st-btn st-btn--sm st-btn--ink" onClick={use}>Use the standard</button>
-              <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={() => setAsk(false)}><Icon name="check" /> Keep</button>
+              {t.replaceAsk(file)}
+              <button type="button" className="st-btn st-btn--sm st-btn--ink" onClick={use}>{t.useStandard}</button>
+              <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={() => setAsk(false)}><Icon name="check" /> {t.keep}</button>
             </span>
           ) : (
-            <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={() => setAsk(true)} disabled={b.running}><Icon name="reset" /> Use the standard</button>
+            <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={() => setAsk(true)} disabled={b.running}><Icon name="reset" /> {t.useStandard}</button>
           )}
           {s && s.state === "changed" && s.differs.length > 0 && (
-            <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={() => setShow((x) => !x)} aria-expanded={show}><Icon name="info" /> {show ? "hide" : "what differs"}</button>
+            <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={() => setShow((x) => !x)} aria-expanded={show}><Icon name="info" /> {show ? t.hide : t.whatDiffers}</button>
           )}
         </p>
       )}
       {show && s && (
-        <ul className="sn-standard-lines" aria-label="What using the standard would change">
+        <ul className="sn-standard-lines" aria-label={t.whatUseChanges}>
           {s.differs.map((c, i) => (
-            <li key={`${c.id}-${c.change}-${i}`} title={[c.before && `here: ${c.before}`, c.after && `standard: ${c.after}`].filter(Boolean).join("\n").replace(/\*\*/g, "")}>{c.words}</li>
+            <li key={`${c.id}-${c.change}-${i}`} title={t.hereAndStandard(c.before, c.after).replace(/\*\*/g, "")}>{say0(c.words, c.words_code)}</li>
           ))}
         </ul>
       )}
-      {st?.measuring && <p>The interiors are being measured in the background for the newer file.</p>}
+      {st?.measuring && <p>{t.measuringNewer}</p>}
       {ns.length > 0 && (
-        <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={() => setNotes((x) => !x)} aria-expanded={notes}><Icon name="info" /> 
-          {notes ? "hide what the standard changed here" : `what the standard changed here (${ns.length})`}
+        <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={() => setNotes((x) => !x)} aria-expanded={notes}><Icon name="info" />
+          {notes ? t.hideStandardChanges : t.standardChanges(ns.length)}
         </button>
       )}
       {notes && ns.slice(0, 3).map((n, i) => (
-        <p key={`${n.at}-${i}`} className="sn-standard-notice"><span className="num">{n.at.replace("T", " ")}</span> {n.line}</p>
+        <p key={`${n.at}-${i}`} className="sn-standard-notice"><span className="num">{n.at.replace("T", " ")}</span> {say0(n.line, n.line_code)}</p>
       ))}
     </div>
   );
@@ -314,7 +322,7 @@ const isItem = (bl: Block): bl is Item => bl.kind === "item";
 
 /** A file while its section is folded: "24 of 31 on"; null while it is not read yet. */
 export function fileSummary(file: DesignFile | undefined): string | null {
-  return file ? `${file.counts.ticked} of ${file.counts.total} on` : null;
+  return file ? textsIn(BRIEF).onOf(file.counts.ticked, file.counts.total) : null;
 }
 
 /** Whether the studio agent changed a line of this file in its last answer (the changed mark of its section). */
@@ -327,13 +335,14 @@ export function fileTouched(file: FileId, f: DesignFile | undefined, touched: Re
 export function BriefFile({ b, file, touched, metBy = null, tagOf, opened }: { b: BriefCtl; file: FileId; touched: ReadonlySet<string>; metBy?: Record<string, { met: number; of: number }> | null; tagOf?: (it: Item) => ReactNode;
   /** the ids of the entries open at first (none by default) */
   opened?: readonly string[] }) {
+  const t = useTexts(BRIEF);
   const v = b.view;
   const f = v?.files?.[file];
   const secs = useMemo(() => (f ? sections(f) : []), [f]);
   const [open, setOpen] = useState<Set<string>>(() => new Set((opened ?? []).map((id) => changeKey(file, id))));
   const [about, setAbout] = useState(false);
   if (b.error) return <div className="st-alert st-alert--warning">{b.error}</div>;
-  if (!v || !f) return <p className="bp-empty">Reading the {ENTRY[file].many} ...</p>;
+  if (!v || !f) return <p className="bp-empty">{t.reading(file)}</p>;
   const missing = (v.missing ?? []).filter((m) => m === `${file}.md`);
   const entry = (bl: Item) => (
     <Entry
@@ -362,7 +371,7 @@ export function BriefFile({ b, file, touched, metBy = null, tagOf, opened }: { b
         <p className="bp-hint">
           {FILE_HINT[file]}
           {" · "}
-          <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={() => setAbout((x) => !x)} aria-expanded={about}><Icon name="info" /> {about ? "hide" : "about this file"}</button>
+          <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={() => setAbout((x) => !x)} aria-expanded={about}><Icon name="info" /> {about ? t.hide : t.aboutFile}</button>
         </p>
       )}
       {about && f.intro.map((p, i) => <p key={i} className="bp-intro">{p}</p>)}
@@ -386,9 +395,9 @@ export function BriefFile({ b, file, touched, metBy = null, tagOf, opened }: { b
             );
           const on = items.filter((x) => x.ticked).length;
           const changed = items.some((x) => touched.has(changeKey(file, x.id)));
-          const sum = items.length ? `${on} of ${items.length} on` : "";
+          const sum = items.length ? t.onOf(on, items.length) : "";
           return (
-            <FoldRow key={`${sec.heading}-${k}`} defaultOpen={items.some((x) => open.has(changeKey(file, x.id)))} title={<>{changed && <ChangedDot title="changed by the studio agent" />}{changed ? " " : ""}{sec.heading}</>} summary={sum} summaryOpen={sum}>
+            <FoldRow key={`${sec.heading}-${k}`} defaultOpen={items.some((x) => open.has(changeKey(file, x.id)))} title={<>{changed && <ChangedDot title={t.changedByAgent} />}{changed ? " " : ""}{sec.heading}</>} summary={sum} summaryOpen={sum}>
               {blocks(sec.blocks)}
               {(items.length > 0 || !sec.blocks.length) && <AddEntry file={file} section={sec.heading} b={b} />}
             </FoldRow>
@@ -396,7 +405,7 @@ export function BriefFile({ b, file, touched, metBy = null, tagOf, opened }: { b
         })}
       </div>
       {secs.length === 0 && <AddEntry file={file} section={null} b={b} />}
-      {missing.length > 0 && <div className="st-alert st-alert--warning">Missing in the folder: {missing.join(", ")}. Set the file back to the standard.</div>}
+      {missing.length > 0 && <div className="st-alert st-alert--warning">{t.missingInFolder(missing.join(", "))}</div>}
     </div>
   );
 }

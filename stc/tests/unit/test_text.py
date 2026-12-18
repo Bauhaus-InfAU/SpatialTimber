@@ -34,9 +34,9 @@ def test_fill_gives_uis_golden_examples():
     if not GOLDEN.is_file():
         pytest.skip(f"ui's golden examples are not here ({GOLDEN}): stc is installed without the repository's ui folder")
     g = json.loads(GOLDEN.read_text(encoding="utf-8"))
-    assert len(g["cases"]) >= 17
+    assert len(g["cases"]) >= 31
     for c in g["cases"]:
-        assert T.fill(c["tpl"], c["params"], c["lang"], g["names"][c["lang"]]) == c["out"], c
+        assert T.fill(c["tpl"], c["params"], c["lang"], g["names"][c["lang"]], g["sentences"][c["lang"]]) == c["out"], c
 
 
 def test_fill_numbers_lists_and_slots():

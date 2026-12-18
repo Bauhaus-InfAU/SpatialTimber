@@ -35,7 +35,7 @@ const SOURCE_DE: Record<SourceId, [string, string]> = {
   generated: ["Layout Generator", "neue Grundrisse für Wohnungen, die sonst leer bleiben"],
 };
 const VIEW_EN: Record<ViewId, string> = { plan: "Plan", "3d": "3D", variants: "Variants" };
-const VIEW_DE: Record<ViewId, string> = { plan: "Grundriss", "3d": "3D", variants: "Varianten" };
+const VIEW_DE: Record<ViewId, string> = { plan: "Grundriss", "3d": "3D", variants: "Variantenbaum" };
 
 const dec = (x: number) => (Number.isInteger(x) ? 0 : 1);
 
@@ -63,7 +63,7 @@ export const FRAME = texts({
   startedOver: ["Started over", "Neu begonnen"],
   startOverAsk: [
     "This project closes and stays saved in its folder; the studio goes back to its start and the undo history is cleared.",
-    "Dieses Projekt wird geschlossen und bleibt in seinem Ordner gespeichert; das Studio kehrt zum Anfang zurück und der Verlauf der rückgängig machbaren Schritte wird geleert.",
+    "Dieses Projekt wird geschlossen und bleibt in seinem Ordner gespeichert; das Studio kehrt zum Anfang zurück und der Rückgängig-Verlauf wird geleert.",
   ],
   startOverNotSaved: [
     "The building was not saved, so the studio did not start over; try again",
@@ -75,7 +75,7 @@ export const FRAME = texts({
   dialogNewLead: [
     (knowledge: string, tasks: string) => `A project holds the building, its subdivisions, its ${knowledge}, the conversation and the ${tasks.toLowerCase()}. The server saves every step.`,
     // the German names the two parts as the glossary does; the names set for the English page are not German words
-    (_knowledge: string, _tasks: string) => "Ein Projekt enthält das Gebäude, seine Aufteilungen, die Entwurfsvorgaben, das Gespräch und die Aufgaben. Der Server speichert jeden Schritt.",
+    (_knowledge: string, _tasks: string) => "Ein Projekt enthält das Gebäude, seine Aufteilungen, die Entwurfsvorgaben, das Gespräch und die Aufträge. Der Server speichert jeden Schritt.",
   ],
   dialogOpenLead: ["Open a project of the new studio.", "Ein Projekt des neuen Studios öffnen."],
   projectName: ["Project name", "Projektname"],
@@ -282,7 +282,7 @@ export const FRAME = texts({
   ],
   settingsNotStored: [(why: string) => `The settings could not be stored: ${why}`, (why: string) => `Die Einstellungen konnten nicht gespeichert werden: ${why}`],
   serverSilent: [(why: string) => `The studio's server does not answer (${why}).`, (why: string) => `Der Server des Studios antwortet nicht (${why}).`],
-  noRoutes: ["the studio's routes are not on this server yet", "die Routen des Studios sind auf diesem Server noch nicht vorhanden"],
+  noRoutes: ["the studio's routes are not on this server yet", "die Schnittstellen des Studios sind auf diesem Server noch nicht vorhanden"],
 });
 
 /** a lead in points: one digit, two under 0.1, "<0.01" under that, so a small lead keeps its size readable */

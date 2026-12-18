@@ -74,7 +74,7 @@ import type { Theme } from "../studio/theme";
 import { SidePanel } from "@spatialtimber/ui";
 import { PanelFoot } from "@spatialtimber/ui";
 import { PANEL_APP, keepPanelOpen, panelOpenStored, panelWidth as sidePanelWidth, panelsAfter, panelsAtStart } from "../studio/panelFrame";
-import { DesignBrief } from "./DesignBrief";
+import { DesignBrief, briefPanelTitle } from "./DesignBrief";
 import { SiteLayer, usePrefetch3d, useSiteView } from "../site/SiteLayer";
 import { focusSearch } from "../site/searchBus";
 import { citySiteOf } from "../site/apply";
@@ -1813,7 +1813,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
         <div
           className={`sd-body sn-work st-frame${drawerOpen ? " brief-open" : ""}`}
         >
-          <SidePanel app={PANEL_APP} side="left" title="Design Brief" width={panelW.left} open={briefOpen} onOpen={setBriefOpen} badge={briefCount} mark={briefMark} pulse={briefPulse}>
+          <SidePanel app={PANEL_APP} side="left" title={briefPanelTitle()} width={panelW.left} open={briefOpen} onOpen={setBriefOpen} badge={briefCount} mark={briefMark} pulse={briefPulse}>
             <DesignBrief b={knowledge} building={b} shown={shown} buildings={opened.buildings} onChangeBuilding={openBuildingTab} touched={touched} drawn={drawnAreas} tab={briefTab} ask={briefAsk} bt={briefBt} metBy={metBy} />
           </SidePanel>
           <div ref={midRef} className={`sn-mid${treeOpen ? " tree-open" : ""}`}>

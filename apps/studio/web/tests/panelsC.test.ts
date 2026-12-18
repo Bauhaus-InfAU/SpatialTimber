@@ -347,7 +347,7 @@ test("the frame: ui's SidePanel in ui's st-frame row and ui's RunButton inline i
   const app = src("ui/App.tsx");
   assert.match(app, /import \{ SidePanel \} from "@spatialtimber\/ui";/);
   assert.match(app, /className=\{`sd-body sn-work st-frame\$\{drawerOpen \? " brief-open" : ""\}`\}/);
-  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="left" title="Design Brief" width=\{panelW\.left\} open=\{briefOpen\} onOpen=\{setBriefOpen\} badge=\{briefCount\} mark=\{briefMark\} pulse=\{briefPulse\}>/, "the Brief button opens it, the strip carries the mark and the count, the agent's change pulses it");
+  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="left" title=\{briefPanelTitle\(\)\} width=\{panelW\.left\} open=\{briefOpen\} onOpen=\{setBriefOpen\} badge=\{briefCount\} mark=\{briefMark\} pulse=\{briefPulse\}>/, "the Brief button opens it, the strip carries the mark and the count, the agent's change pulses it");
   assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" title="Performance" width=\{panelW\.right\} open=\{panels\.performance\} onOpen=\{\(open\) => setPanels\(\(x\) => panelsAfter\(x, "performance", open\)\)\}>/, "its open state is the page's: opening the Options folds it");
   assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" slot="right2" title=\{tOpt\.panel\} defaultOpen=\{false\}/, "the Options: ui's second panel on the right");
   assert.match(app, /const expandBrief = \(\) => setBriefOpen\(true\);/);
@@ -405,9 +405,9 @@ test("every action in the two panels is ui's small button with a leading icon, n
   const np = src("ui/NumbersPanel.tsx");
   assert.ok(!/sn-linkbtn/.test(np));
   const tab = src("ui/BuildingTab.tsx");
-  assert.match(tab, /<Icon name="layers" \/>\s*Set in 3D/);
-  assert.match(tab, /<Icon name="swap" \/>\s*Pick another building/);
-  assert.match(src("ui/BriefPanel.tsx"), /<Icon name="plus" \/>\s*\{`Add a \$\{one\}`\}/);
+  assert.match(tab, /<Icon name="layers" \/>\s*\{t\.setIn3d\}/);
+  assert.match(tab, /<Icon name="swap" \/>\s*\{t\.pickAnother\}/);
+  assert.match(src("ui/BriefPanel.tsx"), /<Icon name="plus" \/>\s*\{t\.addA\(file\)\}/);
   for (const f of ["ui/BuildingTab.tsx", "ui/BriefPanel.tsx", "ui/CheckBadge.tsx"]) {
     const code = src(f);
     for (const m of code.matchAll(/className="(st-btn[^"]*st-btn--(?:secondary|ghost)[^"]*)"/g)) assert.match(m[1], /st-btn--sm/, `${f}: ${m[1]}`);

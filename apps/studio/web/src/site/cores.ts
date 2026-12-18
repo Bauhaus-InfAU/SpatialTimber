@@ -16,6 +16,8 @@ import type { Point2D, Shape, SupportPoint } from "../building/her";
 import { coreAreaInside } from "../building/model";
 import type { BuildingInputs } from "../building/model";
 import { handSupportsThatFit, overSpacedAlong, placeSupportsKeeping, supportSpanOf } from "./supportsSpaced";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF } from "../texts/brief";
 
 export { facing, northVector, stations } from "@spatialtimber/ui/src/building/cores";
 export type { CoreFacade, Side } from "@spatialtimber/ui/src/building/cores";
@@ -102,18 +104,19 @@ function withCoresPlaced(b: BuildingInputs, cores: readonly Shape[], placed: rea
 
 /** The Cores layer's placement in two words: "inner facades" on an L (its largest outline), else "least sun". */
 export function placementWord(b: Pick<BuildingInputs, "shapes">): string {
+  return textsIn(BRIEF).placementWord(placedInner(b));
+}
+
+/** Whether the cores are placed on the inner facades of an L (its largest outline), else on the facade with the least sun. */
+export function placedInner(b: Pick<BuildingInputs, "shapes">): boolean {
   const outline = largestOutline(b.shapes);
-  return outline && isL(ptsOf(outline.points)) ? "inner facades" : "least sun";
+  return !!outline && isL(ptsOf(outline.points));
 }
 
 /** The words of a placement, for the step's note ("the cores on the north-east facade, evenly spaced"). */
 export function placedWords(p: CoresPlaced): string {
   if (!p.facade || (!p.placed && !p.dropped)) return "";
-  const left = p.dropped ? `; ${p.dropped} ${p.dropped === 1 ? "core" : "cores"} left out (no room with an apartment at each end)` : "";
-  if (p.facade.why === "inner")
-    return p.placed ? `${p.placed === 1 ? "the core at the inner corner of the L" : `the ${p.placed} cores on the inner facades of the L, the first at its inner corner`}${left}` : `no room for the cores${left}`;
-  const where = p.facade.why === "north" && p.facade.facing ? `the ${p.facade.facing} facade, the one with the least sun` : "the facade they stood on";
-  return p.placed ? `${p.placed === 1 ? "the core" : `the ${p.placed} cores`} on ${where}, evenly spaced${left}` : `no room for the cores${left}`;
+  return textsIn(BRIEF).coresPlaced(p.facade.why, p.facade.facing ?? null, p.placed, p.dropped);
 }
 
 // ── the refit below (coreFits, refitCores) reads an outline's sides and the side a core stands on with ui's sideEdges and sideOfCore ──
@@ -271,9 +274,8 @@ export function refitCores(b: BuildingInputs, before: readonly Shape[], nextId: 
 
 /** The words of a refit for the plan's message line, or "". */
 export function refitWords(r: Pick<Refit, "moved" | "stuck">): string {
-  const list = (n: string[]) => (n.length === 1 ? n[0] : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`);
-  const out: string[] = [];
-  if (r.moved.length) out.push(`${list(r.moved)} no longer fitted the outline: placed again at ${r.moved.length === 1 ? "its" : "their"} type and size`);
-  if (r.stuck.length) out.push(`${list(r.stuck)} no longer ${r.stuck.length === 1 ? "fits" : "fit"} the outline and found no room: left where ${r.stuck.length === 1 ? "it was" : "they were"}, move ${r.stuck.length === 1 ? "it" : "them"} by hand or change the outline`);
+  const out: string[] = [], t = textsIn(BRIEF);
+  if (r.moved.length) out.push(t.coresRefitMoved(r.moved));
+  if (r.stuck.length) out.push(t.coresRefitStuck(r.stuck));
   return out.join("; ");
 }

@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
 import polygonClipping from "polygon-clipping";
-import { setNumber } from "../src/brief/model";
+import { setNumber } from "../src/brief/bold";
 
 type J = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 type XY = [number, number];

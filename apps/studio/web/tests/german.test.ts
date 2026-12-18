@@ -22,6 +22,9 @@ import { briefState, briefWords, needsOf, needsTitle } from "../src/studio/brief
 import { PIPE_NAME, SOURCE_WORDS, decidedBy, timeOf } from "../src/studio/pipeline";
 import { VIEWS } from "../src/studio/steps";
 import { START_OVER_ASK, startOverAsk } from "../src/studio/startOver";
+import { BRIEF } from "../src/texts/brief";
+import { LIMIT_WORDS, limitWords } from "../src/building/outlineCheck";
+import { TOO_LARGE_NEEDS, tooLargeNeeds } from "../src/site/precheck";
 
 /** The source files that are done, as paths from src. It only grows (see above). */
 export const DONE: readonly string[] = [
@@ -84,6 +87,24 @@ export const DONE: readonly string[] = [
   "ui/StepCard.tsx",
   "ui/StepPanel.tsx",
   "ui/useRun.ts",
+  // merge 6: the Design Brief
+  "brief/model.ts",
+  "building/model.ts",
+  "building/outlineCheck.ts",
+  "site/AddressSearch.tsx",
+  "site/chain.ts",
+  "site/cores.ts",
+  "site/cut.ts",
+  "site/mapData.ts",
+  "site/precheck.ts",
+  "studio/stages.ts",
+  "studio/stepStates.ts",
+  "ui/BriefPanel.tsx",
+  "ui/BuildingTab.tsx",
+  "ui/CheckBadge.tsx",
+  "ui/DesignBrief.tsx",
+  "ui/MixTab.tsx",
+  "ui/useBrief.ts",
 ];
 
 const isTable = (v: unknown): v is TextTable =>
@@ -159,7 +180,7 @@ test("the logic's words follow the language shown at the moment they are read", 
     assert.equal(briefWords(state, null).line, "3 missing");
     assert.equal(briefWords(state, null).title, "The brief is not ready: the outline, the cores and the supports are missing. Click: open the brief on its Building tab.");
     setLang("de");
-    assert.deepEqual([PIPE_NAME.floor, VIEWS[2].name, SOURCE_WORDS.archive.name, timeOf(["walls"])], ["Geschoss", "Varianten", "Archiv wie gezeichnet", "etwa 2 bis 7 s"]);
+    assert.deepEqual([PIPE_NAME.floor, VIEWS[2].name, SOURCE_WORDS.archive.name, timeOf(["walls"])], ["Geschoss", "Variantenbaum", "Archiv wie gezeichnet", "etwa 2 bis 7 s"]);
     assert.equal(needsTitle(needsOf(state)!), "braucht den Umriss, die Kerne und die Auflager: Vorgaben, Gebäude");
     assert.equal(briefWords(state, null).line, "3 fehlen");
     assert.equal(briefWords(state, { version: "B2", from: "B1" }).title, "Die Vorgaben sind unvollständig: Es fehlen der Umriss, die Kerne und die Auflager. Gebäude B2 wurde gegenüber B1 geändert; der Entwurf verwendet es erst, wenn Geschoss erneut berechnet wird. Klick: Vorgaben im Reiter Gebäude öffnen.");
@@ -170,6 +191,22 @@ test("the logic's words follow the language shown at the moment they are read", 
     setLang("en");
   }
   assert.equal(PIPE_NAME.walls, "Walls");
+});
+
+test("the Design Brief: its English constants stay English, its words follow the language shown", () => {
+  const en = textsIn(BRIEF, "en"), de = textsIn(BRIEF, "de");
+  assert.deepEqual([en.panelTitle, en.programme, en.onOf(2, 5), en.coresNoRoom(1)], ["Design Brief", "Programme", "2 of 5 on", "1 core found no room"]);
+  assert.deepEqual([de.panelTitle, de.programme, de.onOf(2, 5), de.coresNoRoom(2)], ["Entwurfsvorgaben", "Programm", "2 von 5 aktiv", "2 Kerne fanden keinen Platz"]);
+  assert.equal(limitWords(), LIMIT_WORDS);
+  assert.equal(tooLargeNeeds(), TOO_LARGE_NEEDS);
+  try {
+    setLang("de");
+    assert.match(limitWords(), /^höchstens \d+,\d\d x \d+,\d\d m$/);
+    assert.match(LIMIT_WORDS, /^at most \d+\.\d\d x \d+\.\d\d m$/);
+    assert.notEqual(tooLargeNeeds(), TOO_LARGE_NEEDS);
+  } finally {
+    setLang("en");
+  }
 });
 
 test("a sentence of the server is said from stc's tables by its code, and stays English where it has none", () => {
