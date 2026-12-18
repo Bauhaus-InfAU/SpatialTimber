@@ -18,6 +18,8 @@
 // Pure functions: the layer (ui/PerfLayer.tsx) and the canvas (ui/DesignCanvas.tsx) draw what they return; tests in
 // tests/perfOverlay.test.ts on the golden answers (tests/fixtures/perf/overlay.json) and F1-04's (f1-04.json).
 import type { Detail } from "./canvasDraw";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { PERF } from "../texts/performance";
 import type { EditOverlay, PerfAccess, PerfFocus, PerfIssue, PerfIssueKind, PerfOverlayAnswer, PerfOverlayApartment, PerfOverlayItem, PerfPoint, RoomRef } from "./contract";
 
 export type XY = [number, number];
@@ -84,12 +86,9 @@ export function placesOf(model: PlaceModel, apts: readonly string[]): Record<str
  *  not valid, any other row the apartments with an issue. */
 export function legendWords(title: string, line: string, apartments: readonly { value: unknown }[], issues: readonly { apartment: string }[]): string {
   if (line === "check") {
-    const n = apartments.filter((a) => a.value === false).length;
-    return n ? `${title}: ${n} not valid` : `${title}: all valid`;
+    return textsIn(PERF).legendCheck(title, apartments.filter((a) => a.value === false).length);
   }
-  const bad = new Set(issues.map((i) => i.apartment)).size;
-  if (!bad) return `${title}: no issues`;
-  return `${title}: ${bad} apartment${bad !== 1 ? "s" : ""}`;
+  return textsIn(PERF).legendIssues(title, new Set(issues.map((i) => i.apartment)).size);
 }
 
 /** The overlay of one row after the draft's swap: the apartments, items, focus and issues to draw (each item's `issue`
@@ -221,18 +220,19 @@ export type DrawnApt = {
 /** The words of an apartment's tag for the row (`after`: its walls were moved and not saved yet, so its interior is
  *  measured after saving). */
 export function tagWords(a: PerfOverlayApartment, after = false): string | null {
-  if (after) return "after saving";
+  const T = textsIn(PERF);
+  if (after) return T.afterSaving;
   switch (a.state) {
     case "ok":
       return a.words;
-    case "not fitting":
-      return "no longer fits";
+    case "not fitting":      // not-text: a state's id
+      return T.noLongerFits;
     case "failed":
-      return "failed";
+      return T.failed;
     case "computing":
-      return "measuring";
-    case "not applicable":
-      return "n/a";
+      return T.measuring;
+    case "not applicable":      // not-text: a state's id
+      return T.notApplicableShort;
     default:
       return null;
   }
@@ -306,7 +306,7 @@ export function drawingOf(ov: Overlay, places: Record<string, AptPlace>, detail:
   for (const a of ov.apartments) {
     const p = places[a.apartment];
     if (!p) continue;
-    const faded = a.stale || a.state === "not fitting" || !!opt.fade?.has(a.apartment);
+    const faded = a.stale || a.state === "not fitting" || !!opt.fade?.has(a.apartment);      // not-text: a state's id
     if (faded) fadedApt.add(a.apartment);
     apartments.push({ apartment: a.apartment, words: tagWords(a, after.has(a.apartment)), rings: p.rings, top: p.top, faded, draft: a.draft, preview: a.preview, state: a.state, why: a.why });
   }
@@ -336,7 +336,7 @@ export function drawingOf(ov: Overlay, places: Record<string, AptPlace>, detail:
   // apartments measured after saving, being measured or failed say so zoomed in too
   for (const a of apartments) {
     if ((a.state === "computing" || a.state === "failed" || after.has(a.apartment)) && a.words) {
-      labels.push({ key: `s${a.apartment}`, text: a.words === "after saving" ? "measured after saving" : a.words, at: a.top, angle: 0, nudge: "below", kind: "note", apartment: a.apartment, room: null, issue: null, index: null, faded: a.faded });
+      labels.push({ key: `s${a.apartment}`, text: after.has(a.apartment) ? textsIn(PERF).measuredAfterSaving : a.words, at: a.top, angle: 0, nudge: "below", kind: "note", apartment: a.apartment, room: null, issue: null, index: null, faded: a.faded });
     }
   }
   return { detail, apartments, items, labels, legend };

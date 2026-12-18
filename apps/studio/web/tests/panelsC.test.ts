@@ -299,7 +299,7 @@ test("an analysis as ui's range: the ramp from good to bad as the plan colours i
 
 test("the quality section in the source: ui's card in its range mode, the brush behind the range, one scope", () => {
   const np = src("ui/NumbersPanel.tsx");
-  assert.match(np, /title="Architectural quality"/);
+  assert.match(np, /title=\{t\.quality\}/);
   assert.ok(!/MeasureStrip|ms-main|<select/.test(np), "no strip of the studio's own, no scope switch");
   assert.match(np, /<PerformanceCard\s+look="row"\s+bar="range"\s+selected=\{kept\}/);
   assert.match(np, /range=\{spec\}/);

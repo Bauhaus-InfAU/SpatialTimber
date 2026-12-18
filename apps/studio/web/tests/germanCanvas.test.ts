@@ -92,8 +92,8 @@ test("the canvas's German says each sentence whole, in the glossary's words", ()
   assert.equal(de.levelName(0), "Wohnungen");
   assert.equal(de.levelName(2), "Möbel");
   assert.equal(de.perfOnCanvas("Design performance"), "Kennwerte auf der Zeichenfläche");
-  assert.equal(de.notMeasured("J7-A", false), "J7-A konnte noch nicht gemessen werden: siehe Aufgabe");
-  assert.equal(de.carriedNotMeasured(1, "S3"), "1 der nach S3 mitgeführten Entwürfe konnte nicht gemessen werden: siehe Aufgaben");
+  assert.equal(de.notMeasured("J7-A", false), "J7-A konnte noch nicht gemessen werden: siehe Auftrag");
+  assert.equal(de.carriedNotMeasured(1, "S3"), "1 der nach S3 mitgeführten Entwürfe konnte nicht gemessen werden: siehe Aufträge");
   assert.equal(de.deleteAsk("C3", true), "C3 und die zugehörige Skizze löschen?");
   assert.equal(de.strokes(1), "1 Strich");
   assert.equal(de.acceptOne("B"), "B übernehmen");
@@ -158,7 +158,7 @@ test("the canvas logic's words follow the language shown at the moment they are 
       "72,5 m²", "125,0 m² ▲", "9,37⁵", "-2,50", "Eine Änderung behält den Geschossgrundriss, die Wohnungen und ihre Grundrisse; die Kennwerte werden neu berechnet.",
       "Eine Änderung hier beginnt Gebäude B3: Geschoss, Wohnungen und Wände werden darauf neu berechnet (der verwendete Entwurf bleibt unter Varianten erhalten).", "der Umriss bleibt, wie er war", "Ein Umriss braucht mindestens drei Ecken: der Umriss bleibt, wie er war",
       "Ein Kern steht innerhalb des Umrisses: dort nicht gesetzt",
-      "Typ 2 · gerade Treppe", "Nicht die Größe des Typs (5,62⁵ x 3,12⁵ m): von Hand festgelegt.", "weniger Licht als 4,4 m hinter einem vollen Fenster", "hell bis schwach", "Entwurfsblatt von J7-A öffnen (Aufgabe J7)", "über der Grenze",
+      "Typ 2 · gerade Treppe", "Nicht die Größe des Typs (5,62⁵ x 3,12⁵ m): von Hand festgelegt.", "weniger Licht als 4,4 m hinter einem vollen Fenster", "hell bis schwach", "Entwurfsblatt von J7-A öffnen (Auftrag J7)", "über der Grenze",
     ]);
   } finally {
     setLang("en");

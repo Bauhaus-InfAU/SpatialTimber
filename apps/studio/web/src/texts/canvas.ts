@@ -6,7 +6,7 @@
 // The words follow ui's glossary: Variante (option), Aufteilung (subdivision), Grundriss (interior, plan), Entwurf
 // (design), sperren (to lock), herausnehmen (to take out), übernehmen (to accept), Auflager (support). A name the
 // settings give the English page ("design sheet", "task", "Design performance") is not a German word: the German says
-// Entwurfsblatt, Aufgabe and Kennwerte. Keys are named as a German keyboard names them (Strg, Umschalt, Entf).
+// Entwurfsblatt, Auftrag and Kennwerte. Keys are named as a German keyboard names them (Strg, Umschalt, Entf).
 import { num, plural, texts } from "@spatialtimber/ui/src/lang";
 import { getLang } from "@spatialtimber/ui/src/lang";
 import type { Lang } from "@spatialtimber/ui/src/lang";
@@ -61,7 +61,7 @@ export const CANVAS = texts({
   ],
   comment: ["Comment", "Kommentar"],
   commentTitle: ["Pin a comment anywhere, or press and drag to sketch (C)", "Kommentar an beliebiger Stelle setzen oder drücken und ziehen, um zu skizzieren (C)"],
-  archivedTitle: ["Show the comments a task has used or that no longer fit", "Kommentare anzeigen, die eine Aufgabe verwendet hat oder die nicht mehr passen"],
+  archivedTitle: ["Show the comments a task has used or that no longer fit", "Kommentare anzeigen, die ein Auftrag verwendet hat oder die nicht mehr passen"],
   archivedCount: [(n: number) => `archived ${n}`, (n: number) => `archiviert ${n}`],
   levelName: [(d: Level) => LEVEL_EN[d], (d: Level) => LEVEL_DE[d]],
   fullScreen: ["Full screen", "Vollbild"],
@@ -270,11 +270,11 @@ export const CANVAS = texts({
   ],
   notMeasured: [
     (variant: string, failed: boolean) => `${variant} could not be measured${failed ? "" : " yet"}: see its task`,
-    (variant: string, failed: boolean) => `${variant} konnte ${failed ? "" : "noch "}nicht gemessen werden: siehe Aufgabe`,
+    (variant: string, failed: boolean) => `${variant} konnte ${failed ? "" : "noch "}nicht gemessen werden: siehe Auftrag`,
   ],
   carriedNotMeasured: [
     (n: number, sid: string) => `${n} of the designs carried to ${sid} could not be measured: see their tasks`,
-    (n: number, sid: string) => `${n} der nach ${sid} mitgeführten Entwürfe ${plural(n, "konnte", "konnten")} nicht gemessen werden: siehe Aufgaben`,
+    (n: number, sid: string) => `${n} der nach ${sid} mitgeführten Entwürfe ${plural(n, "konnte", "konnten")} nicht gemessen werden: siehe Aufträge`,
   ],
   floorNoRooms: [
     "In Floor the walls between apartments move; the rooms are drawn in Apartments",
@@ -345,7 +345,7 @@ export const CANVAS = texts({
   earlier: ["earlier", "früher"],
   openSheetAt: [(sheet: string, job: string, variant: string) => `Open the ${sheet} of ${job} at ${variant}`, (_sheet: string, job: string, variant: string) => `Entwurfsblatt von ${job} bei ${variant} öffnen`],
   sheetName: [(sheet: string) => sheet, (_sheet: string) => "Entwurfsblatt"],
-  openSheetOf: [(sheet: string, variant: string, task: string, job: string) => `Open the ${sheet} of ${variant} (${task} ${job})`, (_sheet: string, variant: string, _task: string, job: string) => `Entwurfsblatt von ${variant} öffnen (Aufgabe ${job})`],
+  openSheetOf: [(sheet: string, variant: string, task: string, job: string) => `Open the ${sheet} of ${variant} (${task} ${job})`, (_sheet: string, variant: string, _task: string, job: string) => `Entwurfsblatt von ${variant} öffnen (Auftrag ${job})`],
   oneAccepted: [(id: string) => `${id} accepted`, (id: string) => `${id} übernommen`],
   plansAccepted: [(n: number) => `${n} plans accepted`, (n: number) => `${n} Grundrisse übernommen`],
   allAccepted: [(job: string) => `Every plan of ${job} accepted`, (job: string) => `Alle Grundrisse von ${job} übernommen`],

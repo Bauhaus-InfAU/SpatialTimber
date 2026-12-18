@@ -27,6 +27,11 @@ import type { ByType, StripEntry, StripSpec } from "./perfStrip";
 import { unitHeadline } from "./perfHist";
 import { lookUnits } from "./measureLook";
 import { PERF_SHOWN } from "./settings";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { PERF, dot, lineName, targetSaid, unitSaid } from "../texts/performance";
+import type { Miss } from "../texts/performance";
+import { said } from "../texts/server";
+import type { Code } from "../texts/server";
 
 /** The four lines the outline decides (PERFORMANCE.md 1.1 point 1): shown in the header, never as rows. */
 export const OUTLINE_LINES: readonly string[] = ["net-floor-area", "room-outside-wall", "window-directions", "apartment-type-drawn"];
@@ -51,7 +56,7 @@ export const titleOf = (t: string): string => t.replace(/[.\s]+$/, "");
  *  as "Daylight"; its id and values unchanged. */
 export const SHOWN_TITLES: Readonly<Record<string, string>> = { "daylight-depth": "Daylight" };
 /** A row's title as shown: its shown name, else its title without its full stop. */
-export const shownTitle = (id: string, t: string): string => SHOWN_TITLES[id] ?? titleOf(t);
+export const shownTitle = (id: string, t: string): string => lineName(id, SHOWN_TITLES[id] ?? titleOf(t));
 
 const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 
@@ -119,33 +124,32 @@ export function idsWords(ids: readonly string[], n = 4): string {
   return ids.length <= n ? ids.join(", ") : `${ids.slice(0, n).join(", ")} +${ids.length - n}`;
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
 /** The target's number in words: "90", "100 %", "0". */
 function targetNumber(t: Target): string {
   const v = targetValues(t);
-  if (t.better === "range" && v.length === 2) return `${numWords(t.range![0])} to ${numWords(t.range![1])}${t.unit ? ` ${t.unit}` : ""}`;
+  if (t.better === "range" && v.length === 2) return `${textsIn(PERF).toRange(numWords(t.range![0]), numWords(t.range![1]))}${t.unit ? ` ${t.unit}` : ""}`;
   return `${numWords(t.value ?? 0)}${t.unit ? ` ${t.unit}` : ""}`;
 }
 
 /** The words of an apartment that is not counted: "no design", "does not apply (the plan has no bedroom ...)". */
 export function stateWords(e: Pick<PerfPerApartment, "state" | "why">): string {
-  const why = e.why ? ` (${e.why})` : "";
+  const T = textsIn(PERF);
+  const why = e.why ? said(e.why, (e as { why_code?: Code }).why_code) : null;
   switch (e.state) {
-    case "no design":
-      return "no design yet";
-    case "not fitting":
-      return `the design does not fit any more${why}`;
-    case "not applicable":
-      return `does not apply${why}`;
+    case "no design":      // not-text: a state's id
+      return T.noDesignYet;
+    case "not fitting":      // not-text: a state's id
+      return T.stateNotFitting(why);
+    case "not applicable":      // not-text: a state's id
+      return T.stateNotApplicable(why);
     case "computing":
-      return "measuring";
+      return T.measuring;
     case "failed":
-      return `measuring failed${why}`;
+      return T.stateFailed(why);
     case "judge":
-      return "no tool computes it";
-    case "not computed":
-      return "not computed";
+      return T.noTool;
+    case "not computed":      // not-text: a state's id
+      return T.notComputed;
     default:
       return e.state;
   }
@@ -157,45 +161,46 @@ export const SYSTEMIC = 5;
 
 /** A row's headline for several apartments (PERFORMANCE.md 3). */
 export function headline(r: PerfRow, entries: readonly StripEntry[], spec: StripSpec | null, t: Target | null): string {
+  const T = textsIn(PERF);
   const c = r.counts;
-  const na = c.not_applicable > 0 ? ` · ${c.not_applicable} do${c.not_applicable === 1 ? "es" : ""} not apply` : "";
+  const na = T.naTail(c.not_applicable);
   if (!entries.length) {
-    if (r.status === "no_tool") return "no tool computes it";
-    if (c.computing > 0) return `measuring ${c.computing}`;
-    if (c.failed > 0) return `measuring failed for ${c.failed}`;
-    return `no design measured yet${na}`;
+    if (r.status === "no_tool") return T.noTool;
+    if (c.computing > 0) return T.measuringN(c.computing);
+    if (c.failed > 0) return T.measuringFailedFor(c.failed);
+    return T.noDesignMeasured(na);
   }
   const s: StripSpec = spec ?? { percent: false, integer: false, unit: r.unit, target: t, worse: null };
   // a count keeps its unit in a headline without a target ("worst F1-04 2 doors"); against a target the rooms are named
   const words = (e: Pick<StripEntry, "value">) =>
-    s.integer && s.unit && !t ? `${numWords(e.value)} ${e.value === 1 ? s.unit.replace(/s$/, "") : s.unit}` : valueWords(e.value, s);
+    s.integer && s.unit && !t ? `${numWords(e.value)} ${unitSaid(s.unit, e.value)}` : valueWords(e.value, s);
   const M = entries.length;
   if (t && t.factor !== null) {
     const order = worstFirst(entries, s);
     const misses = order.filter((e) => e.mark !== "good");
-    if (!misses.length) return `${M} of ${M} meet · worst ${order[0].apartment} ${words(order[0])}${na}`;
+    if (!misses.length) return T.allMeet(M, `${order[0].apartment} ${words(order[0])}`, na);
     const named = misses.map((e) => (s.integer ? (e.value > 1 ? `${e.apartment} (${numWords(e.value)})` : e.apartment) : `${e.apartment} ${words(e)}`));
     // a systemic miss (every counted apartment misses) is one finding, not a list of failures
-    if (misses.length === M && M > 1) return `0 of ${M} meet · ${M >= SYSTEMIC ? "every designed apartment misses it" : idsWords(named)}${na}`;
-    const verb = t.better === "higher" ? `below ${targetNumber(t)}` : t.better === "lower" ? ((t.value ?? 0) === 0 ? "miss" : `above ${targetNumber(t)}`) : "outside the target";
-    return `${misses.length} of ${M} ${verb} · ${idsWords(named)}${na}`;
+    if (misses.length === M && M > 1) return T.noneMeet(M, M >= SYSTEMIC, idsWords(named), na);
+    const miss: Miss = t.better === "higher" ? { kind: "below", words: targetNumber(t) } : t.better === "lower" ? ((t.value ?? 0) === 0 ? { kind: "miss" } : { kind: "above", words: targetNumber(t) }) : { kind: "outside" };
+    return T.someMiss(misses.length, M, miss, idsWords(named), na);
   }
   // no target: the worst and the spread; a count of rooms as rooms in apartments; a share of the floor as its ratio
   const order = worstFirst(entries, s);
   if (s.integer && /^rooms?$/.test(s.unit)) {
     const total = entries.reduce((a, e) => a + e.value, 0);
     const some = order.filter((e) => e.value > 0);
-    if (!total) return `none in ${plural(M, "apartment")}${na}`;
-    return `${plural(total, "room")} in ${plural(some.length, "apartment")} · ${idsWords(some.map((e) => e.apartment))}${na}`;
+    if (!total) return T.noneInApartments(M, na);
+    return T.roomsInApartments(total, some.length, idsWords(some.map((e) => e.apartment)), na);
   }
   const vs = entries.map((e) => e.value);
   const lo = Math.min(...vs);
   const hi = Math.max(...vs);
   const worst = s.worse ? order[0] : null;
-  const bare = (v: number) => (s.percent ? String(Math.round(v * 1000) / 10) : numWords(v));
-  const spread = M > 1 ? (hi - lo < 1e-9 ? `all ${words({ value: hi } as StripEntry)}` : `spread ${bare(lo)} to ${words({ value: hi } as StripEntry)}`) : "";
-  if (s.percent && /share of the total/i.test(r.rule ?? "") && num(r.value)) return `${pctWords(r.value)} of the floor${worst ? ` · worst ${worst.apartment} ${words(worst)}` : ""}${na}`;
-  const parts = [worst ? `worst ${worst.apartment} ${words(worst)}` : M === 1 ? `${entries[0].apartment} ${words(entries[0])}` : "", spread].filter(Boolean);
+  const bare = (v: number) => (s.percent ? dot(String(Math.round(v * 1000) / 10)) : numWords(v));
+  const spread = M > 1 ? (hi - lo < 1e-9 ? T.allValue(words({ value: hi } as StripEntry)) : T.spread(bare(lo), words({ value: hi } as StripEntry))) : "";
+  if (s.percent && /share of the total/i.test(r.rule ?? "") && num(r.value)) return `${T.ofTheFloor(pctWords(r.value))}${worst ? ` · ${T.worstOf(worst.apartment, words(worst))}` : ""}${na}`;
+  const parts = [worst ? T.worstOf(worst.apartment, words(worst)) : M === 1 ? `${entries[0].apartment} ${words(entries[0])}` : "", spread].filter(Boolean);
   return `${parts.join(" · ")}${na}`;
 }
 
@@ -205,48 +210,49 @@ export function unitsLine(r: Pick<PerfRow, "counts">, units: PerfUnits | null, t
   const w = units ? unitHeadline(units, t) : null;
   if (!w) return null;
   const n = r.counts.not_applicable;
-  return n > 0 ? `${w} · ${n} do${n === 1 ? "es" : ""} not apply` : w;
+  return n > 0 ? textsIn(PERF).doNotApply(w, n) : w;
 }
 
 /** The Check's headline for several: "7 of 9 valid · F1-05, F1-07". */
 export function checkHeadline(c: PerfCheckRow): string {
+  const T = textsIn(PERF);
   const k = c.counts;
   if (!k.counted) {
-    if (k.computing > 0) return `measuring ${k.computing}`;
-    if (k.failed > 0) return `measuring failed for ${k.failed}`;
-    return "no design measured yet";
+    if (k.computing > 0) return T.measuringN(k.computing);
+    if (k.failed > 0) return T.measuringFailedFor(k.failed);
+    return T.noDesignMeasured("");
   }
   const bad = c.per_apartment.filter((e) => e.valid === false).map((e) => e.apartment);
   const judged = k.valid + k.not_valid;
-  const nj = k.not_judged > 0 ? ` · ${k.not_judged} not judged` : "";
-  return `${k.valid} of ${judged} valid${bad.length ? ` · ${idsWords(bad)}` : ""}${nj}`;
+  return T.checkValid(k.valid, judged, bad.length ? idsWords(bad) : "", k.not_judged);
 }
 
 /** A row's value for one apartment (PERFORMANCE.md 2): "94.8, at least 90", "2.7 m² (6.4 %)", "1, target 0", "6.9 %",
  *  "does not apply (...)"; the issues follow as references. */
 export function oneValue(r: PerfRow, spec: StripSpec | null, t: Target | null): string {
   const e = r.per_apartment[0];
-  if (!e) return "no value";
+  if (!e) return textsIn(PERF).noValue;
   if (e.state !== "ok") return stateWords(e);
   const v = e.value;
   let w: string;
   if (num(v)) {
     const s = e.strip;
     // a count's unit is left out before the target ("1, target 0 · Bedroom"), else in the singular for 1 ("1 room")
-    const unit = !r.unit || (COUNT_UNIT.test(r.unit) && t) ? "" : ` ${COUNT_UNIT.test(r.unit) && v === 1 ? r.unit.replace(/s$/, "") : r.unit}`;
+    const unit = !r.unit || (COUNT_UNIT.test(r.unit) && t) ? "" : ` ${COUNT_UNIT.test(r.unit) ? unitSaid(r.unit, v) : r.unit}`;
     w = spec?.percent && num(s) && Math.abs(s - v) < 1e-9 ? pctWords(v) : `${numWords(v)}${unit}`;
     if (spec?.percent && num(s) && Math.abs(s - v) >= 1e-9) w += ` (${pctWords(s)})`;
   } else w = formatValue(v, r.unit);
-  if (t && t.factor !== null) w += t.better === "lower" && (t.value ?? 0) === 0 ? ", target 0" : `, ${t.words}`;
+  if (t && t.factor !== null) w += t.better === "lower" && (t.value ?? 0) === 0 ? textsIn(PERF).targetZero : `, ${targetSaid(t.words)}`;
   return w;
 }
 
 /** The Check for one apartment: "valid", "not valid", "not judged", or the apartment's state. */
 export function checkOne(c: PerfCheckRow): string {
+  const T = textsIn(PERF);
   const e = c.per_apartment[0];
-  if (!e) return "no value";
+  if (!e) return T.noValue;
   if (e.state !== "ok") return stateWords(e);
-  return e.valid === true ? "valid" : e.valid === false ? "not valid" : "not judged";
+  return e.valid === true ? T.valid : e.valid === false ? T.notValid : T.notJudged;
 }
 
 // ── the lines above the rows ─────────────────────────────────────────────────────────────────────────────────────────
@@ -267,14 +273,15 @@ export function typeCoverage(byType: ByType): string {
 /** The coverage line (several): "Building · 9 of 21 designed · 0 faded · 0 measuring", a failed, preview or draft count
  *  when there is one; in Selection also the ids without a design or whose design does not fit. */
 export function coverageLine(label: string, c: PerfCoverage, selection: boolean): string {
+  // the panel draws no line of `lines` since 2026-12-16 (one object per analysis): these words reach no visitor
   const parts = [label, `${c.designed} of ${c.apartments} designed`, `${c.not_fitting.length} faded`, `${c.computing.length} measuring`];
   if (c.failed.length) parts.push(`${c.failed.length} failed`);
   if (c.preview) parts.push(`${c.preview} preview`);
   if (c.draft) parts.push(`${c.draft} draft`);
   if (selection) {
-    for (const a of c.without_design.slice(0, 6)) parts.push(`${a} no design`);
-    if (c.without_design.length > 6) parts.push(`${c.without_design.length - 6} more without a design`);
-    for (const f of c.not_fitting.slice(0, 4)) parts.push(`${f.apartment} does not fit`);
+    for (const a of c.without_design.slice(0, 6)) parts.push(`${a} no design`);      // not-text: not drawn (see above)
+    if (c.without_design.length > 6) parts.push(`${c.without_design.length - 6} more without a design`);      // not-text: not drawn
+    for (const f of c.not_fitting.slice(0, 4)) parts.push(`${f.apartment} does not fit`);      // not-text: not drawn
   }
   return parts.join(" · ");
 }
@@ -284,7 +291,7 @@ const area = (m2: number) => (m2 >= 1000 ? String(Math.round(m2)) : (Math.round(
 
 /** The kinds of cross-ventilation in words: "through 8, corner 4, single 9" (the kinds with apartments). */
 function kindsWords(kinds: PerfOutlineTotal["kinds"]): string {
-  const k = (["through", "corner", "single", "none"] as const).filter((x) => kinds[x] > 0).map((x) => `${x === "none" ? "no facade" : x} ${kinds[x]}`);
+  const k = (["through", "corner", "single", "none"] as const).filter((x) => kinds[x] > 0).map((x) => `${x === "none" ? "no facade" : x} ${kinds[x]}`);      // not-text: the outline's line, not drawn
   return k.join(", ");
 }
 
@@ -317,6 +324,7 @@ export function notAsBriefed(rows: readonly PerfRow[], outline: Record<string, P
  *  the outline facts alone. The area is the outline's; a design whose net floor area differs (a loggia taken out) adds
  *  it ("114.1 m² (net 104.7)"). */
 export function apartmentHead(a: PerfAnswer, id: string): string {
+  const T = textsIn(PERF);
   const o = a.outline?.[id];
   const ap = (a.apartments ?? []).find((x) => x.apartment === id);
   const designed = ap?.state === "ok";
@@ -324,22 +332,22 @@ export function apartmentHead(a: PerfAnswer, id: string): string {
   const parts = [id];
   if (o?.type) {
     const d = designed && drawn?.state === "ok" && typeof drawn.value === "string" ? drawn.value : null;
-    parts.push(d ? (d === o.type ? `${o.type} as briefed` : `${d} drawn, ${o.type} briefed`) : o.type);
+    parts.push(d ? (d === o.type ? T.asBriefed(o.type) : T.drawnBriefed(d, o.type)) : T.typeName(o.type));
   }
   if (o) {
     const net = a.rows.find((x) => x.id === "net-floor-area")?.per_apartment.find((e) => e.apartment === id);
     const nv = designed && net?.state === "ok" && num(net.value) ? net.value : null;
-    parts.push(`${area(o.area_m2)} m²${nv !== null && Math.abs(nv - o.area_m2) >= 0.1 ? ` (net ${area(nv)})` : ""}`);
-    parts.push(o.kind === "none" ? "no facade" : `${o.kind}${o.directions.length ? ` ${o.directions.join(" ")}` : ""}`);
-    parts.push(`${numWords(Math.round(o.facade_m * 10) / 10)} m facade`);
+    parts.push(T.areaNet(area(o.area_m2), nv !== null && Math.abs(nv - o.area_m2) >= 0.1 ? area(nv) : null));
+    parts.push(T.ventKind(o.kind as never, o.directions));
+    parts.push(T.mFacade(numWords(Math.round(o.facade_m * 10) / 10)));
   }
   const d = designLabel(ap?.design);
-  if (d && designed) parts.push(`${d}${ap?.draft ? " · draft" : ap?.preview ? " · preview" : ""}`);
+  if (d && designed) parts.push(T.designState(d, !!ap?.draft, !!ap?.preview));
   return parts.join(" · ");
 }
 
 /** The room types in the order the programme names them. */
-const ROOM_ORDER = ["Living room", "Studio", "Kitchen", "Open kitchen", "Bedroom", "Children", "Corridor", "Bathroom", "WC"];
+const ROOM_ORDER = ["Living room", "Studio", "Kitchen", "Open kitchen", "Bedroom", "Children", "Corridor", "Bathroom", "WC"];      // not-text: the server's room types, ids here
 
 /** The programme of one apartment in one line (PERFORMANCE.md 2): "Living, Kitchen, Bedroom, Hall, Bath · sleeps 2";
  *  null when the lines that give it are not ticked or not counted. */
@@ -358,7 +366,7 @@ export function programmeLine(rows: readonly PerfRow[]): string | null {
   const rank = (k: string) => (ROOM_ORDER.includes(k) ? ROOM_ORDER.indexOf(k) : ROOM_ORDER.length);
   const rooms = types
     .sort((a, b) => rank(a[0]) - rank(b[0]))
-    .map(([k, n]) => `${roomShort(k)}${k === "Open kitchen" ? " (open)" : ""}${n > 1 ? ` ×${n}` : ""}`);
+    .map(([k, n]) => `${roomShort(k)}${k === "Open kitchen" ? " (open)" : ""}${n > 1 ? ` ×${n}` : ""}`);      // not-text: a room type's id; the programme's line is not drawn
   const sp = counted(by("sleeping-places"))?.per_apartment[0]?.value;
   return `${rooms.join(", ")}${num(sp) ? ` · sleeps ${sp}` : ""}`;
 }
@@ -368,10 +376,11 @@ export function programmeLine(rows: readonly PerfRow[]): string | null {
 export function naSentence(rows: readonly PerfRow[]): string | null {
   if (!rows.length) return null;
   const one = (r: PerfRow) => {
-    const why = r.per_apartment.find((e) => e.state === "not applicable" && e.why)?.why;
+    const e = r.per_apartment.find((x) => x.state === "not applicable" && x.why);      // not-text: a state's id
+    const why = e?.why ? said(e.why, (e as { why_code?: Code }).why_code) : null;
     return `${shownTitle(r.id, r.title)}${why ? ` (${why})` : ""}`;
   };
-  return `${rows.length === 1 ? "1 line does not apply" : `${rows.length} lines do not apply`}: ${rows.map(one).join("; ")}`;
+  return textsIn(PERF).linesNotApply(rows.length, rows.map(one).join("; "));
 }
 
 // ── the panel ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -427,12 +436,13 @@ export type PanelView = {
 
 function checkRow(c: PerfCheckRow, one: boolean, sel: readonly SelectionItem[]): RowModel {
   const mark = checkMark(c.counts);
+  const T = textsIn(PERF);
   return {
     id: CHECK,
-    title: titleOf(c.title || "Check"),
+    title: lineName(CHECK, titleOf(c.title || T.check)),
     mark,
     dot: mark,
-    why: c.counts.counted === 0 ? "no data yet: no design judged" : `${mark}: ${c.counts.valid} of ${c.counts.counted} valid`,
+    why: c.counts.counted === 0 ? T.checkNoData : T.checkWhy(mark, c.counts.valid, c.counts.counted),
     ring: isPartial({ apartments: c.counts.apartments, counted: c.counts.counted }),
     headline: one ? checkOne(c) : checkHeadline(c),
     quiet: c.counts.counted === 0,
@@ -515,15 +525,16 @@ export function panelView(a: PerfAnswer, opts: { shown?: string | null; selectio
 
   const marks = headerMarks(rows.filter((x) => x.mark !== "none").map((x) => ({ mark: x.mark, ring: x.ring })));
   let status: string;
-  if (one) status = nothing ? "no design yet" : measuring ? "measuring" : "";
-  else status = nothing ? "nothing designed yet" : `${designed}/${cov?.apartments ?? a.scope.apartments.length} designed${measuring ? ` · measuring ${measuring}` : ""}`;
+  const T = textsIn(PERF);
+  if (one) status = nothing ? T.noDesignYet : measuring ? T.measuring : "";
+  else status = nothing ? T.nothingDesignedYet : T.statusSeveral(designed, cov?.apartments ?? a.scope.apartments.length, measuring);
 
   const lines: string[] = [];
   const notBriefed = notAsBriefed(a.rows, a.outline);
   if (one && id) {
     lines.push(apartmentHead(a, id));
     const ap = (a.apartments ?? []).find((x) => x.apartment === id);
-    if (ap && ap.state !== "ok" && ap.state !== "no design") lines.push(stateWords(ap));
+    if (ap && ap.state !== "ok" && ap.state !== "no design") lines.push(stateWords(ap));      // not-text: a state's id
     else if (!nothing) {
       const p = programmeLine(a.rows);
       if (p) lines.push(p);
@@ -535,7 +546,7 @@ export function panelView(a: PerfAnswer, opts: { shown?: string | null; selectio
       if (types) lines.push(types);
     }
     if (a.outline_total) lines.push(outlineLine(a.outline_total));
-    if (notBriefed.length) lines.push(`Not as briefed: ${notBriefed.join(" · ")}`);
+    if (notBriefed.length) lines.push(`Not as briefed: ${notBriefed.join(" · ")}`);      // not-text: not drawn
   }
   return { one, apartment: id, nothing, status, marks, lines, rows, more, na, without, notBriefed };
 }
