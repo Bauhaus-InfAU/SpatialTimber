@@ -10,13 +10,14 @@ What it does:
 2. Replaces each path into a Windows or macOS user folder (a drive or `/`, then `Users`, then a name, in any of the
    separator forms a file holds: `/`, `\\`, or the same escaped once or twice) by a placeholder, up to and including the
    first folder whose name starts with `SpatialTimber`: `<workspace>` when that folder is exactly `SpatialTimber`,
-   `<documents>` for any other such folder; a user path without such a folder becomes `<home>`. Everything else in
+   `<documents>` for any other such folder, which keeps only the path's last name (with a 6-hex hash of the dropped
+   folders where two different paths end in the same name); a user path without such a folder becomes `<home>`. Everything else in
    every file stays byte for byte as it is, so a file without such a path is unchanged.
 3. Blobs are content-addressed (`archive/blobs/<sha256>` with `<sha256>.meta.json`). A blob whose bytes changed gets
    its new sha256 as its name; every other file that names the old sha256 names the new one, and this repeats until
    nothing changes (a blob citing a changed blob changes too). The meta files get the new sha256 and size.
-4. Adds a README draft and makes sure `.gitignore` ignores `*.pkl`.
-5. The gate, over every written file: no user folder path left, no mail address, no word of the `--deny` file
+4. Adds a README draft and `.gitattributes` (`* -text`) and makes sure `.gitignore` ignores `*.pkl`.
+5. The gate, over every written file: no user folder path left, no folder kept after `<documents>`, no mail address, no word of the `--deny` file
    (one literal per line, case ignored; keep that file under `local/`, never in git); every blob hashes to its name
    and its meta agrees; no re-addressed old sha256 is named anywhere (but in a meta's `source_files`, which names the
    file a blob was imported from in an older archive and stays as it was); as many blob references as in the source.
@@ -44,7 +45,9 @@ HUB = Path(__file__).resolve().parents[1]
 SEP = r"(?:\\{1,4}|/)"
 SEG = r"[^\\/\"'\r\n<>|*?:]+"
 USER = rf"(?:\b[A-Za-z]:{SEP}|/(?:[A-Za-z]/)?)Users{SEP}{SEG}"
-ROOTED = re.compile(rf"{USER}(?:{SEP}{SEG}){{0,4}}?{SEP}(?P<root>SpatialTimber[^\\/\"'\r\n<>|*?:]*)")
+TSEG = r"[^\\/\"'\r\n<>|*?:`]+"
+ROOTED = re.compile(rf"{USER}(?:{SEP}{SEG}){{0,4}}?{SEP}(?P<root>SpatialTimber{TSEG[:-1]}*)(?P<tail>(?:{SEP}{TSEG})*)")
+DOC_AFTER = re.compile(rf"<documents>(?P<tail>(?:{SEP}{TSEG})*)")
 HOME_ONLY = re.compile(USER)
 # what the gate looks for: any user folder, any mail address
 LEFT_USERS = re.compile(rf"Users{SEP}")
@@ -57,7 +60,9 @@ README = """# SpatialTimber Apartment Archive (data)
 
 This repository holds the apartment archive of the research project SpatialTimber: apartment floor plans designed by the project's AI design agents and scripts, each stored with the record of how it was made.
 
-DRAFT: the licence is still to be chosen.
+## Licence
+
+The data in this repository is licensed under the Creative Commons Attribution 4.0 International licence (CC BY 4.0, see `LICENSE`). Credit it as "SpatialTimber" with the address of this repository. The project's code, including `export_archive.py`, is under the Apache 2.0 licence of its own repository.
 
 ## What is in it
 
@@ -76,7 +81,8 @@ Interiors added later from the project's Design Studio carry `inputs.studio` in 
 
 This is a cleaned copy of the project's working archive, made by `export_archive.py`:
 
-- Local folder paths in the run records were replaced by `<workspace>`, `<documents>` or `<home>`.
+- Local folder paths in the run records were replaced by `<workspace>` (the rest of the path kept), `<documents>` (only the last name kept, with a short hash of the dropped folders where two names would clash) or `<home>`.
+- `.gitattributes` keeps git from converting line endings: the blob names are the sha256 of the exact bytes.
 - {readdressed} blobs changed by that replacement and carry new sha256 names; every reference to them was rewritten. Drawings, shapes and measures are unchanged, so drawing hashes (the interior ids) are the same as in the working archive.
 - A blob's meta may name, in `source_files`, the file it was imported from in an older archive; that name is kept as it was, also where the blob itself was re-addressed.
 - `occ_id` was hashed from the original record when the occurrence was written. It is kept as an identifier and cannot be recomputed from this copy.
@@ -135,13 +141,40 @@ def as_text(b: bytes) -> str | None:
         return None
 
 
-def clean_paths(s: str) -> tuple[str, int]:
+def doc_parts(tail: str) -> tuple[str, str, str]:
+    """(separator, dropped folders as a/b/c, last name) of the part of a path after a documents root."""
+    sep = re.match(SEP, tail).group(0) if tail else "/"
+    segs = [x for x in re.split(SEP, tail) if x]
+    return sep, "/".join(segs[:-1]), (segs[-1] if segs else "")
+
+
+def doc_names(texts) -> set[str]:
+    """The last names that end documents paths with different dropped folders (they get a short hash)."""
+    seen: dict[str, set] = {}
+    for t in texts:
+        for m in ROOTED.finditer(t):
+            if m.group("root") != "SpatialTimber":
+                _, dropped, last = doc_parts(m.group("tail"))
+                seen.setdefault(last, set()).add(dropped)
+    return {k for k, v in seen.items() if len(v) > 1}
+
+
+def clean_paths(s: str, clash: set = frozenset()) -> tuple[str, int]:
+    """A user folder path up to its SpatialTimber root becomes <workspace> (the rest kept); a documents path becomes
+    <documents> and its last name only, with a short hash of the dropped folders where two such names clash."""
     n = 0
 
     def rooted(m):
         nonlocal n
         n += 1
-        return "<workspace>" if m.group("root") == "SpatialTimber" else "<documents>"
+        if m.group("root") == "SpatialTimber":
+            return "<workspace>" + m.group("tail")
+        sep, dropped, last = doc_parts(m.group("tail"))
+        if not last:
+            return "<documents>"
+        if last in clash:
+            return f"<documents>{sep}{hashlib.sha256(dropped.encode('utf-8')).hexdigest()[:6]}{sep}{last}"
+        return f"<documents>{sep}{last}"
 
     def home_only(m):
         nonlocal n
@@ -176,12 +209,13 @@ def export(home: Path, out: Path, deny: list[str]) -> dict:
     src = {rel: (home / rel).read_bytes() for rel in tracked(home)}
     # 1. the paths
     cleaned, replaced = {}, {}
+    clash = doc_names(t for t in (as_text(b) for b in src.values()) if t is not None)
     for rel, b in src.items():
         t = as_text(b)
         if t is None:
             cleaned[rel] = b
             continue
-        c, n = clean_paths(t)
+        c, n = clean_paths(t, clash)
         cleaned[rel] = c.encode("utf-8") if n else b
         if n:
             replaced[rel] = n
@@ -234,6 +268,8 @@ def export(home: Path, out: Path, deny: list[str]) -> dict:
     counts = {"files": len(tree), "drawings": sum(1 for r in tree if r.startswith("archive/drawings/")),
               "shapes": sum(1 for r in tree if r.startswith("archive/shapes/")),
               "blobs": sum(1 for r in tree if is_blob(r)), "occurrences": occ}
+    if ".gitattributes" not in tree:
+        tree[".gitattributes"] = b"# the archive's files are stored byte for byte (blob names are sha256 of the bytes): no line-ending conversion\n* -text\n"
     if "README.md" not in tree:
         tree["README.md"] = README.format(readdressed=len(new_of), **counts).encode("utf-8")
     # 5. the gate
@@ -265,6 +301,10 @@ def gate(src: dict, tree: dict, new_of: dict, old_names: set, deny: list[str]) -
         t = b.decode("latin-1") if as_text(b) is None else b.decode("utf-8")
         for m in LEFT_USERS.finditer(t):
             hit("user folder path", rel, t[max(0, m.start() - 20):m.end() + 40])
+        for m in DOC_AFTER.finditer(t):
+            segs = [x for x in re.split(SEP, m.group("tail")) if x]
+            if len(segs) > 2 or (len(segs) == 2 and not re.fullmatch(r"[0-9a-f]{6}", segs[0])):
+                hit("documents folder kept", rel, m.group(0))
         for m in MAIL.finditer(t):
             hit("mail address", rel, m.group(0))
         tl = t.lower()

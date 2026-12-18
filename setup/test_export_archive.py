@@ -18,7 +18,9 @@ _spec.loader.exec_module(EX)
 BS = "\\"
 # made-up user folder paths in the three forms a file holds (built here, so this file names no real folder)
 WS = "C:" + BS + "Users" + BS + "someone" + BS + "Dev" + BS + "SpatialTimber" + BS + "tool" + BS + "run.json"
-DOCS = "C:/" + "Users" + "/someone/Some Firm/SpatialTimber - Documents/brief.py"
+DOCS = "C:/" + "Users" + "/someone/Some Firm/SpatialTimber - Documents/Papers/Conf 2027/brief.py"
+# two document paths that end in the same name: both get a short hash of their dropped folders
+CLASH = ["C:" + BS + "Users" + BS + "someone" + BS + "Some Firm" + BS + "SpatialTimber - Documents" + BS + f + BS + "scripts" for f in ("Papers", "Tasks")]
 HOME = "/" + "Users" + "/someone/notes.txt"
 
 
@@ -54,7 +56,7 @@ def made_up(root: Path, leftover: str | None = None) -> dict:
     # its meta names the file it was imported from in an older archive (history: kept, not a reference)
     a.write(f"archive/blobs/{leaf}.meta.json", canon({"bytes": len(canon({"work_list": WS})), "kind": "stage", "sha256": leaf,
                                                      "source_files": [f"old_archive/blobs/{leaf}"]}) + b"\n")
-    code = a.blob(f'import sys\nsys.path.insert(0, r"{DOCS}")\n'.encode(), "code")  # a path in plain text
+    code = a.blob(f'import sys\nsys.path.insert(0, r"{DOCS}")\nsys.path.insert(0, r"{CLASH[0]}")\nsys.path.insert(0, r"{CLASH[1]}")\n'.encode(), "code")
     mid = a.blob(canon({"stage": leaf, "code": code}), "set")                      # cites two changed blobs
     top = a.blob(canon({"set": mid, "clean": clean, "home": HOME}), "run")         # cites a blob that changes only by citing
     occ = {"occ_id": "0123456789abcdef0123", "hash": "d" * 64, "inputs": {"prompt_sent_blob": top, "clean_blob": clean},
@@ -101,6 +103,11 @@ class ExportTest(unittest.TestCase):
         code = (tree / "archive" / "blobs" / mid["code"]).read_text(encoding="utf-8")
         self.assertEqual(leaf["work_list"], "<workspace>" + BS + "tool" + BS + "run.json")
         self.assertIn('r"<documents>/brief.py"', code)
+        for f in ("Papers", "Tasks"):
+            h = hashlib.sha256(f.encode()).hexdigest()[:6]
+            self.assertIn(f'r"<documents>{BS}{h}{BS}scripts"', code)
+        self.assertNotIn("Conf 2027", code)
+        self.assertEqual((tree / ".gitattributes").read_text(encoding="utf-8").splitlines()[-1], "* -text")
         self.assertEqual(top["home"], "<home>/notes.txt")
         self.assertEqual(occ["kept_floors"], "<workspace>" + BS + BS + "tool" + BS + BS + "run.json")
         # kept as they are: the occurrence id, the project hash, the drawing; *.pkl ignored; a README draft
@@ -110,15 +117,16 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(occ["project"]["path_sha256"], "e" * 64)
         self.assertTrue((tree / "archive" / "drawings" / "ab" / ("d" * 64 + ".json")).is_file())
         self.assertIn("*.pkl", (tree / ".gitignore").read_text(encoding="utf-8").split("\n"))
-        self.assertIn("DRAFT", (tree / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("CC BY 4.0", (tree / "README.md").read_text(encoding="utf-8"))
 
     def test_leftover_fails_the_gate(self):
         # a user folder path the cleaning does not take (no drive, no leading slash) and a mail address
-        _, rep, _ = self.run_export(leftover="Users" + BS + "someone" + BS + "x and someone" + "@" + "example.org", deny=["someone"])
+        _, rep, _ = self.run_export(leftover="Users" + BS + "someone" + BS + "x and someone" + "@" + "example.org and <documents>/Papers/x.md", deny=["someone"])
         self.assertFalse(rep["passed"])
         self.assertIn("user folder path", rep["by_check"])
         self.assertIn("mail address", rep["by_check"])
         self.assertIn("denied word", rep["by_check"])
+        self.assertIn("documents folder kept", rep["by_check"])
 
     def test_refuses_bad_outputs(self):
         d = Path(self.tmp.name)
