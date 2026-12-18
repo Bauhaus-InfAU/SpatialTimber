@@ -3,7 +3,11 @@
 // storey picker, a criterion's cost word) follow the language shown at the moment they are read.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { ProjectChecks } from "../src/ui/ProjectChecks";
+import { ToolOpenView, ToolsPart } from "../src/ui/ToolsPart";
 import { BRIEF2 } from "../src/texts/brief2";
 import { buildContext, chips } from "../src/studio/context";
 import { menuLine } from "../src/site/pickRule";
@@ -120,5 +124,28 @@ test("brief2: the logic's words follow the language shown", () => {
     assert.equal(menuLine(line), "12,50 x 20,00 m · 19,2 m hoch · 2 Gebäude gewählt · hier kein 3D-Modell: die Grundfläche um ihre Geschosse angehoben (Kataster)");
     assert.equal(storeyPicks([{ index: 0, floor: 0 }], null)[1].title, "Geschoss 1: vollständig, die Geschosse darüber abgehoben");
     assert.deepEqual([COST_WORDS.stored, COST_WORDS.run, COST_WORDS.build], ["gespeichert", "je Durchlauf", "noch zu erstellen"]);
+  });
+});
+
+test("brief2: the components render German when German is shown", () => {
+  const check = { tool: "bedroom_size@1", state: "not met" as const, reason: null, value: null, unit: "", stale: false, words: "x", line: { id: "c1", title: "Bedroom size" } };
+  const opened = { explains: null, checks: [{ id: "a", title: "A", ok: false, detail: "" }], ok: false, script: null };
+  const enChecks = renderToStaticMarkup(createElement(ProjectChecks, { checks: [check], error: "boom", where: "sheet" }));
+  assert.match(enChecks, /aria-label="Checks by the project&#x27;s tools"/);
+  assert.match(enChecks, /the project&#x27;s tools could not be run: boom/);
+  inGerman(() => {
+    const deChecks = renderToStaticMarkup(createElement(ProjectChecks, { checks: [check], error: "boom", where: "sheet" }));
+    assert.match(deChecks, /aria-label="Prüfungen durch die Werkzeuge des Projekts"/);
+    assert.match(deChecks, /title="die Zeile „Bedroom size“ der Kriterien"/);
+    assert.match(deChecks, /die Werkzeuge des Projekts konnten nicht ausgeführt werden: boom/);
+    const deTool = renderToStaticMarkup(createElement(ToolOpenView, { o: opened, tag: "bedroom_size@1" }));
+    assert.match(deTool, /Was es tut/);
+    assert.match(deTool, /Zu dieser Version wurde keine Erklärung gespeichert\./);
+    assert.match(deTool, /Seine Prüfungen: einige fehlgeschlagen/);
+    assert.match(deTool, /fehlgeschlagen<\/span>A/);
+    assert.match(deTool, /Das Skript konnte nicht gelesen werden\./);
+    const deParts = renderToStaticMarkup(createElement(ToolsPart, { folder: "f", tools: [] }));
+    assert.match(deParts, /Werkzeuge dieses Projekts/);
+    assert.match(deParts, /Noch keine\./);
   });
 });
