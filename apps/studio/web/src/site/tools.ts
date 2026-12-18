@@ -27,27 +27,27 @@ export function toolItems(b: BuildingInputs, p: Pick<Prepared, "contours" | "cor
   return [
     {
       id: "building",
-      name: "Building and roof",
+      name: "Building and roof",   // not-text: no part of the page shows it (the page reads `done`, `id` and `refused` only)
       done: !!site,
-      value: site ? `${address ?? `${n} ${n === 1 ? "building" : "buildings"}`}, base at ${f(site.roofHeight)} m` : "find it in 3D and pick it",
+      value: site ? `${address ?? `${n} ${n === 1 ? "building" : "buildings"}`}, base at ${f(site.roofHeight)} m` : "find it in 3D and pick it",   // not-text: no part of the page shows it (the page reads `done`, `id` and `refused` only)
     },
     {
       id: "outline",
       name: "Outline",
       done: p.contours.length > 0,
-      value: box ? `${f(box.maxX - box.minX, 2)} x ${f(box.maxY - box.minY, 2)} m, ${f(p.footprintArea, 0)} m²${site?.setback === "first-grid-line" ? ", set back to the grid" : ""}` : "draw the footprint of the extension",
+      value: box ? `${f(box.maxX - box.minX, 2)} x ${f(box.maxY - box.minY, 2)} m, ${f(p.footprintArea, 0)} m²${site?.setback === "first-grid-line" ? ", set back to the grid" : ""}` : "draw the footprint of the extension",   // not-text: no part of the page shows it (the page reads `done`, `id` and `refused` only)
     },
     {
       id: "grid",
       name: "Grid",
       done: !!site,
-      value: site ? `0.625 m, north ${Math.round(site.northDeg)}° from the plan's up` : "0.625 m along the plan's axes; set with the building",
+      value: site ? `0.625 m, north ${Math.round(site.northDeg)}° from the plan's up` : "0.625 m along the plan's axes; set with the building",   // not-text: no part of the page shows it (the page reads `done`, `id` and `refused` only)
     },
     {
       id: "cores",
       name: "Cores",
       done: p.activeCores.length > 0,
-      value: p.activeCores.length || out ? `${p.activeCores.length} inside the outline${out ? `, ${out} outside` : ""}` : "draw the stair cores",
+      value: p.activeCores.length || out ? `${p.activeCores.length} inside the outline${out ? `, ${out} outside` : ""}` : "draw the stair cores",   // not-text: no part of the page shows it (the page reads `done`, `id` and `refused` only)
     },
     {
       id: "supports",
@@ -56,7 +56,7 @@ export function toolItems(b: BuildingInputs, p: Pick<Prepared, "contours" | "cor
       // so nothing runs on them; any change of the building, or + Add, Supports, places them again
       done: b.supportPoints.length > 0 && off === 0,
       // H318 (IN86): with the outline and a core set the supports can be generated at once: the line says where
-      value: off ? `${off} of ${b.supportPoints.length} outside the outline: + Add, Supports places them again` : b.supportPoints.length ? `${b.supportPoints.length} points${overSpaced ? `, ${overSpaced} over 6.25 m apart` : ""}` : p.contours.length && p.activeCores.length ? "none yet: + Add, Supports" : "place the support points",
+      value: off ? `${off} of ${b.supportPoints.length} outside the outline: + Add, Supports places them again` : b.supportPoints.length ? `${b.supportPoints.length} points${overSpaced ? `, ${overSpaced} over 6.25 m apart` : ""}` : p.contours.length && p.activeCores.length ? "none yet: + Add, Supports" : "place the support points",   // not-text: no part of the page shows it (the page reads `done`, `id` and `refused` only)
     },
   ];
 }
@@ -65,8 +65,8 @@ export function toolItems(b: BuildingInputs, p: Pick<Prepared, "contours" | "cor
 export function buildingStatus(items: readonly ToolItem[]): string {
   const done = items.filter((i) => i.done).length;
   const next = items.find((i) => !i.done);
-  return next ? `${done} of ${items.length} set: ${next.name.toLowerCase()} next` : `${done} of ${items.length} set: ready for Floor`;
+  return next ? `${done} of ${items.length} set: ${next.name.toLowerCase()} next` : `${done} of ${items.length} set: ready for Floor`;   // not-text: no part of the page shows this line
 }
 
 /** The step bar's line while the city is searched (IN81). */
-export const SEARCH_STATUS = "find the building: search an address or click one";
+export const SEARCH_STATUS = "find the building: search an address or click one";   // not-text: no part of the page shows this line

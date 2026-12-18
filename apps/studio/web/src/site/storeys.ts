@@ -20,6 +20,8 @@ import type { StoreysData } from "./storeysData";
 import type { StructureRead } from "../studio/steps";
 import { alignToInteriors, storeyIndex, utilColour } from "../parts/structureLayer";
 import { pickWords } from "../studio/floorView";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF2 } from "../texts/brief2";
 
 export const STOREY_M = 2.8;      // the briefs' storey height (DESIGN.md 5.2), when the building inputs give none
 export const DECK_M = 0.26;       // the timber deck's thickness
@@ -434,6 +436,7 @@ export function frameAngle(bearingDeg: number): number {
 export type StoreyPick = { index: number | null; label: string; title: string; on: boolean };
 
 export function storeyPicks(storeys: readonly { index: number; floor: number }[], sel: number | null): StoreyPick[] {
-  const all: StoreyPick = { index: null, label: pickWords("all"), title: "The closed building", on: sel === null };
-  return [all, ...[...storeys].reverse().map((x) => ({ index: x.index, label: pickWords(x.floor), title: `Storey ${x.floor + 1}: in full, the ones above lifted away`, on: sel === x.index }))];
+  const t = textsIn(BRIEF2);
+  const all: StoreyPick = { index: null, label: pickWords("all"), title: t.closedBuilding, on: sel === null };
+  return [all, ...[...storeys].reverse().map((x) => ({ index: x.index, label: pickWords(x.floor), title: t.storeyTitle(x.floor + 1), on: sel === x.index }))];
 }

@@ -77,7 +77,7 @@ export const SUBDIVISION_KEY = "subdivision";
 export function chips(c: ChipInput, names = settingsNow().names): Chip[] {
   const out: Chip[] = [];
   const t = textsIn(CHAT);
-  if (c.step && !c.excluded.has(STEP_KEY)) out.push({ key: STEP_KEY, kind: "step", label: c.step, title: t.chipStepTitle(c.step), step: c.step });
+  if (c.step && !c.excluded.has(STEP_KEY)) out.push({ key: STEP_KEY, kind: "step", label: t.chipStep(c.step), title: t.chipStepTitle(c.step), step: c.step });
   if (c.subdivision && !c.excluded.has(SUBDIVISION_KEY)) out.push({ key: SUBDIVISION_KEY, kind: "subdivision", label: c.subdivision, title: t.chipSubdivisionTitle(c.subdivision), subdivision: c.subdivision });
   out.push(...c.selection.map((x) => ({
     key: itemKey(x),

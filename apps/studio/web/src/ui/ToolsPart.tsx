@@ -6,32 +6,37 @@
 // DocumentsPanel.tsx; its styles (styles/ptools.css) are imported by JobSheet.tsx: this module is imported by the node
 // tests too (hence the automatic JSX runtime above, which the node tests' loader needs).
 import { useEffect, useState } from "react";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { BRIEF2 } from "../texts/brief2";
+import { CHAT } from "../texts/chat";
 import { noTools, olderVersions, openedTool, servesWords, toolVersionFileUrl, versionWords } from "../studio/ptools";
 import type { OpenedTool, ToolboxTool } from "../studio/ptools";
 
 /** What Open shows of one version of a tool: the plain explanation, the automatic checks, the script. */
 export function ToolOpenView({ o, tag }: { o: OpenedTool | null; tag: string }) {
-  if (!o) return <div className="pt-open"><p className="dc-empty">Reading {tag} …</p></div>;
+  const tx = useTexts(BRIEF2);
+  const tc = useTexts(CHAT);
+  if (!o) return <div className="pt-open"><p className="dc-empty">{tx.readingTag(tag)}</p></div>;
   return (
-    <div className="pt-open" aria-label={`The tool ${tag}`}>
-      <span className="pt-open-h">What it does</span>
-      <p>{o.explains ?? "No explanation was kept with this version."}</p>
-      <span className="pt-open-h">Its checks{o.ok === null ? "" : o.ok ? ": all passed" : ": some failed"}</span>
+    <div className="pt-open" aria-label={tx.theTool(tag)}>
+      <span className="pt-open-h">{tx.whatItDoes}</span>
+      <p>{o.explains ?? tx.noExplanation}</p>
+      <span className="pt-open-h">{tx.itsChecks(o.ok)}</span>
       {o.checks.length ? (
         <ul>
           {o.checks.map((c) => (
             <li key={c.id} className={c.ok ? "ok" : "off"}>
-              <span className="m">{c.ok ? "ok" : "failed"}</span>
+              <span className="m">{tc.checkOk(c.ok)}</span>
               {c.title}
               {!c.ok && c.detail ? `: ${c.detail}` : ""}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="dc-empty">No checks were kept with this version.</p>
+        <p className="dc-empty">{tx.noChecks}</p>
       )}
-      <span className="pt-open-h">The script</span>
-      {o.script !== null ? <pre>{o.script}</pre> : <p className="dc-empty">The script could not be read.</p>}
+      <span className="pt-open-h">{tx.theScript}</span>
+      {o.script !== null ? <pre>{o.script}</pre> : <p className="dc-empty">{tx.scriptUnreadable}</p>}
     </div>
   );
 }
@@ -64,12 +69,13 @@ function ToolOpen({ folder, name, v, tag }: { folder: string; name: string; v: n
 
 /** The third part of the panel: the tools of this project's toolbox. `opened` is the tag of the version open. */
 export function ToolsPart({ folder, tools, opened = null, onOpen }: { folder: string; tools: ToolboxTool[] | null; opened?: string | null; onOpen?: (tag: string | null) => void }) {
+  const tx = useTexts(BRIEF2);
   const toggle = (tag: string) => onOpen?.(opened === tag ? null : tag);
   return (
     <section className="dc-part">
-      <h4>Tools of this project</h4>
+      <h4>{tx.toolsOfProject}</h4>
       {tools === null ? (
-        <p className="dc-empty">Reading…</p>
+        <p className="dc-empty">{tx.readingDots}</p>
       ) : tools.length === 0 ? (
         <p className="dc-empty">{noTools()}</p>
       ) : (
@@ -86,22 +92,20 @@ export function ToolsPart({ folder, tools, opened = null, onOpen }: { folder: st
                 </span>
                 <span className="dc-meta">
                   <span className="pt-line">{servesWords(t)}</span>
-                  version {t.v}
-                  {cur && versionWords(cur) ? ` · ${versionWords(cur)}` : ""}
+                  {tx.versionLine(t.v, cur ? versionWords(cur) : "")}
                 </span>
                 {older.length > 0 && (
-                  <ul className="pt-older" aria-label="Older versions">
+                  <ul className="pt-older" aria-label={tx.olderVersions}>
                     {older.map((x) => (
                       <li key={x.tag}>
-                        older: {x.tag}
-                        {versionWords(x) ? ` · ${versionWords(x)}` : ""}
-                        <button type="button" onClick={() => toggle(x.tag)}>{opened === x.tag ? "close" : "open"}</button>
+                        {tx.olderLine(x.tag, versionWords(x))}
+                        <button type="button" onClick={() => toggle(x.tag)}>{tx.openClose(opened === x.tag)}</button>
                       </li>
                     ))}
                   </ul>
                 )}
                 <span className="dc-act">
-                  <button type="button" onClick={() => toggle(t.tag)}>{opened === t.tag ? "close" : "open"}</button>
+                  <button type="button" onClick={() => toggle(t.tag)}>{tx.openClose(opened === t.tag)}</button>
                 </span>
                 {openVersion && <ToolOpen folder={folder} name={t.name} v={openVersion.v} tag={openVersion.tag} />}
               </li>

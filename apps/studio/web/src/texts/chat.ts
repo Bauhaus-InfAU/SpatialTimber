@@ -35,6 +35,8 @@ const listDe = (xs: readonly string[]): string => list([...xs], "de");
 /** a number as the English page writes it, with the decimal comma */
 const de = (v: number | string): string => String(v).replace(".", ",");
 
+const STEP_DE: Record<string, string> = { Building: "Gebäude", Floor: "Geschoss", Apartments: "Wohnungen", Walls: "Wände" };
+
 export const CHAT = texts({
   // ---- the names the settings give (knowledge, task, tasks, sheet, performance, documents) --------------------------
   name: [(n: Names, which: keyof Names) => n[which], (_n: Names, which: keyof Names) => NAMES_DE[which]],
@@ -100,9 +102,11 @@ export const CHAT = texts({
   notStored: [(error: string) => `Not stored: ${error}. Your message was not sent.`, (error: string) => `Nicht gespeichert: ${error}. Ihre Nachricht wurde nicht gesendet.`],
 
   // ---- the chips of the canvas context --------------------------------------------------------------------------------
+  /** the step chip's label: the step by its name. The context sent keeps the English name, which the server checks. */
+  chipStep: [(step: string) => step, (step: string) => STEP_DE[step] ?? step],
   chipStepTitle: [
     (step: string) => `The step shown, ${step}: the agent reads it with your message (click to leave it out)`,
-    (step: string) => `Der gezeigte Schritt, ${step}: Der Agent liest ihn mit Ihrer Nachricht (Klick: weglassen)`,
+    (step: string) => `Der gezeigte Schritt, ${STEP_DE[step] ?? step}: Der Agent liest ihn mit Ihrer Nachricht (Klick: weglassen)`,
   ],
   chipSubdivisionTitle: [
     (sid: string) => `The subdivision in use, ${sid}: the agent works on it (click to leave it out)`,
