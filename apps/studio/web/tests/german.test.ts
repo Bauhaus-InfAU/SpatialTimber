@@ -300,7 +300,7 @@ test("English reads as before; German says the sentence whole", () => {
   assert.equal(en.runSteps(2), "Run 2 steps");
   assert.equal(de.runSteps(1), "1 Schritt berechnen");
   assert.equal(en.whyCriteriaCount(2136, 12500), "the criteria changed (2,136 of 12,500 archive interiors comply)");
-  assert.equal(de.whyCriteriaCount(2136, 12500), "Kriterien geändert (2136 von 12.500 Archivgrundrissen erfüllen sie)");
+  assert.equal(de.whyCriteriaCount(2136, 12500), "Kriterien geändert (Archiv: bei 2136 von 12.500 erfüllt)");
   assert.equal(en.timeMinutes(1, 2.5), "about 1 to 2.5 minutes");
   assert.equal(de.timeMinutes(1, 2.5), "etwa 1 bis 2,5 Minuten");
   assert.equal(en.needsSections(["outline", "supports"]), "needs the outline and the supports");
