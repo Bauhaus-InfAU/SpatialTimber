@@ -158,7 +158,7 @@ const briefCtl = { view: { files: { criteria: criteriaFile, goals: goalsFile, st
 const briefFile = (f: "criteria" | "goals" | "strategies" | "measures", opened: string[] = []) => renderToStaticMarkup(createElement(BriefFile, { b: briefCtl, file: f, touched: new Set<string>(), opened }));
 /** [group or null, title] of every row drawn, in order: a group's row has no entry around it. */
 const rowTitles = (html: string): string[] => [...html.matchAll(/<span class="bp-title-text[^"]*">([^<]*)<\/span>/g)].map((m) => m[1]);
-const groupTitles = (html: string): string[] => [...html.matchAll(/<span class="st-row-title">([^<]+)<\/span><span class="st-row-sum">\d+ of \d+ on|<span class="st-row-title">([^<]+)<\/span><span class="st-row-sum">\d+ von \d+/g)].map((m) => m[1] ?? m[2]);
+const groupTitles = (html: string): string[] => [...html.matchAll(/<span class="st-row-title">([^<]+)<\/span><span class="st-row-sum">\d+ of \d+ on|<span class="st-row-title">([^<]+)<\/span><span class="st-row-sum">\d+(?: von |\/)\d+/g)].map((m) => m[1] ?? m[2]);
 
 const stepFacts = { floor: { kept: 0, first: null, decided: null }, apartments: { ready: { key: "k", ready: true, comply: 1249, total: 1711, unchecked: [] }, checking: false, candidates: { exact: 3, near: 5, of: 13, name: "S5" }, placeLines: { missing: "", unlocked: "" } } };
 const stepCard = (step: "floor" | "apartments") => renderToStaticMarkup(createElement(StepCard, { step, settings: DEFAULT_PIPELINE, set: () => {}, onClose: () => {}, ...stepFacts } as never));

@@ -160,9 +160,12 @@ type Kind = "through" | "corner" | "single" | "none";
 const KIND_EN: Record<Kind, string> = { through: "through", corner: "corner", single: "single", none: "no facade" };
 const KIND_DE: Record<Kind, string> = { through: "durchgesteckt", corner: "über Eck", single: "einseitig", none: "ohne Fassade" };
 const DIR_DE: Record<string, string> = { N: "N", E: "O", S: "S", W: "W", NE: "NO", SE: "SO", SW: "SW", NW: "NW" };
+/** A line of the panel with every number bound to its unit (German: a no-break space, so "0,32 m/m²", "3,75 m" and
+ *  "2 Türen" never part at a line's end); English as it is. */
+export const unitsBound = (s: string, l: Lang = getLang()): string => (l === "de" ? s.replace(/(\d) (?=(?:m\/m²|m²|m|%|Türen|Tür|Ecken|Ecke)(?![\p{L}\d/²]))/gu, "$1\u00a0") : s);
 /** which end a unit is named by */
 export type End = "worst" | "highest" | "lowest" | "most" | "least";
-const END_DE: Record<End, string> = { worst: "am schlechtesten", highest: "am höchsten", lowest: "am niedrigsten", most: "am meisten", least: "am wenigsten" };
+const END_DE: Record<End, string> = { worst: "am schlechtesten", highest: "max.", lowest: "min.", most: "am meisten", least: "am wenigsten" };
 /** how a target is missed: below or above a number, outside a range (`words`: the number or the range), a plain
  *  miss, or the line's own words */
 export type Miss = { kind: "below" | "above" | "outside" | "miss" | "words"; words?: string };

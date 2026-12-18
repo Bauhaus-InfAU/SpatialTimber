@@ -39,6 +39,7 @@ import { floorShapes, panelOf } from "../studio/walls";
 import type { FloorInput, FloorUnit, WallsLook } from "../studio/walls";
 import type { DoorMark } from "../studio/canvasDraw";
 import { fitTransform, viewBoxOf } from "../ui/fit";
+import { FloorTags } from "../ui/FloorTags";
 import { layoutsColoured } from "../studio/settings";
 import { SettingsContext, useSettings, useSettingsLoad } from "../ui/useSettings";
 import { EDITOR } from "../texts/editor";
@@ -475,6 +476,7 @@ function Stage({ loaded, after, onWallsSaved }: { loaded: Loaded; after: After |
           onAddSupport={() => undefined}
           onDeleteSupport={() => undefined}
         />
+        <FloorTags transform={transform} shapes={building.shapes} floors={building.program.floors} layouts={layouts} />
         <svg className="sd-overlay" viewBox={vb.join(" ")} aria-hidden="true">
           <WallsContext.Provider value={wallsCtx}>
           {Object.entries(shown).map(([apt, x]) => {

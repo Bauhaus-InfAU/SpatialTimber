@@ -266,9 +266,9 @@ export function FigWalls({ k = 10 }: { k?: number } = {}) {
     <Canvas w={400} h={178} k={k} label={t.figWalls}
       legend={<g>
         <defs><linearGradient id="hx-ramp">{MEASURE_RAMP.map((c, i) => <stop key={i} offset={`${(i / 9) * 100}%`} stopColor={c} />)}</linearGradient></defs>
-        <rect x={250} y={150} width={120} height={6} fill="url(#hx-ramp)" />
-        <text x={250} y={168} style={S}>{t.idle}</text><text x={370} y={168} textAnchor="end" style={S}>{t.rampEnd}</text>
-        <rect x={150} y={150} width={14} height={6} fill="var(--st-canvas)" stroke="var(--st-ink)" strokeWidth={0.8} /><text x={168} y={157} style={S}>{t.carriesNothing}</text>
+        <rect x={214} y={150} width={172} height={6} fill="url(#hx-ramp)" />
+        <text x={214} y={168} style={S}>{t.idle}</text><text x={386} y={168} textAnchor="end" style={S}>{t.rampEnd}</text>
+        <rect x={104} y={150} width={14} height={6} fill="var(--st-canvas)" stroke="var(--st-ink)" strokeWidth={0.8} /><text x={122} y={157} style={S}>{t.carriesNothing}</text>
       </g>}>
       {E.slab.map(([x, y, u], i) => <rect key={`s${i}`} x={f.x(x)} y={f.y(y + CELL)} width={CELL * k + 0.3} height={CELL * k + 0.3} fill={utilColour(u)} fillOpacity={0.85} />)}
       <Cores f={f} />

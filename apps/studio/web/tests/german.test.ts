@@ -18,6 +18,7 @@ import { SRC, readsAsWords, scanFile, scanSource } from "../tools/germanScan";
 import { COMMON } from "../src/texts/common";
 import { FRAME } from "../src/texts/frame";
 import { said, saidError, setServerTables } from "../src/texts/server";
+import type { Code } from "../src/texts/server";
 import { briefState, briefWords, needsOf, needsTitle } from "../src/studio/briefButton";
 import { PIPE_NAME, SOURCE_WORDS, decidedBy, timeOf } from "../src/studio/pipeline";
 import { VIEWS } from "../src/studio/steps";
@@ -300,7 +301,7 @@ test("English reads as before; German says the sentence whole", () => {
   assert.equal(en.runSteps(2), "Run 2 steps");
   assert.equal(de.runSteps(1), "1 Schritt berechnen");
   assert.equal(en.whyCriteriaCount(2136, 12500), "the criteria changed (2,136 of 12,500 archive interiors comply)");
-  assert.equal(de.whyCriteriaCount(2136, 12500), "Kriterien geändert (2136 von 12.500 Archivgrundrissen erfüllen sie)");
+  assert.equal(de.whyCriteriaCount(2136, 12500), "Kriterien geändert (Archiv: bei 2136 von 12.500 erfüllt)");
   assert.equal(en.timeMinutes(1, 2.5), "about 1 to 2.5 minutes");
   assert.equal(de.timeMinutes(1, 2.5), "etwa 1 bis 2,5 Minuten");
   assert.equal(en.needsSections(["outline", "supports"]), "needs the outline and the supports");
@@ -326,7 +327,7 @@ test("the logic's words follow the language shown at the moment they are read", 
     assert.deepEqual([PIPE_NAME.floor, VIEWS[2].name, SOURCE_WORDS.archive.name, timeOf(["walls"])], ["Geschoss", "Variantenbaum", "Archiv wie gezeichnet", "etwa 2 bis 7 s"]);
     assert.equal(needsTitle(needsOf(state)!), "braucht den Umriss, die Kerne und die Auflager: Vorgaben, Gebäude");
     assert.equal(briefWords(state, null).line, "3 fehlen");
-    assert.equal(briefWords(state, { version: "B2", from: "B1" }).title, "Die Vorgaben sind unvollständig: Es fehlen der Umriss, die Kerne und die Auflager. Gebäude B2 wurde gegenüber B1 geändert; der Entwurf verwendet es erst, wenn Geschoss erneut berechnet wird. Klick: Vorgaben im Reiter Gebäude öffnen.");
+    assert.equal(briefWords(state, { version: "B2", from: "B1" }).title, "Die Vorgaben sind unvollständig: Es fehlen der Umriss, die Kerne und die Auflager. Gebäude B2 wurde gegenüber B1 geändert; der Entwurf verwendet es erst, wenn Geschoss erneut berechnet wird. Klick: Vorgaben im Abschnitt Gebäude öffnen.");
     assert.equal(startOverAsk().startsWith("Dieses Projekt wird geschlossen"), true);
     const points = new Map([["S5", { total: 80, parts: { furnishable: 50 } }], ["S6", { total: 75, parts: { furnishable: 45.4 } }]]) as never;
     assert.match(decidedBy(points, ["S5", "S6"])!.words, /^entschieden durch .+ \(\+4,6 Punkte vor S6\)$/);
@@ -340,6 +341,7 @@ test("the Design Brief: its English constants stay English, its words follow the
   const en = textsIn(BRIEF, "en"), de = textsIn(BRIEF, "de");
   assert.deepEqual([en.panelTitle, en.programme, en.onOf(2, 5), en.coresNoRoom(1)], ["Design Brief", "Programme", "2 of 5 on", "1 core found no room"]);
   assert.deepEqual([de.panelTitle, de.programme, de.onOf(2, 5), de.coresNoRoom(2)], ["Entwurfsvorgaben", "Programm", "2 von 5 aktiv", "2 Kerne fanden keinen Platz"]);
+  assert.deepEqual([en.onOfShort(3, 4), de.onOfShort(3, 4)], ["3 of 4 on", "3/4 aktiv"]);
   assert.equal(limitWords(), LIMIT_WORDS);
   assert.equal(tooLargeNeeds(), TOO_LARGE_NEEDS);
   try {
@@ -374,6 +376,15 @@ test("a sentence of the server is said from stc's tables by its code, and stays 
   assert.equal(said(joined, two, "de"), two.map((x) => de.sentences[code].replace("{sid}", String(x.params.sid))).join("; "));
   assert.equal(said(joined, [c, { text: "something else", code: null }], "de"), joined);
   assert.equal(said(joined, [], "de"), joined);
+  // a headline's parts (the Shafts line of the panel) are joined with " · "
+  const head: Code[] = [
+    { text: "10 shafts for 14 apartments", code: "shafts.head.building", params: { n: 10, a: 14 } },
+    { text: "22 if every apartment had its own", code: "shafts.head.own_all", params: { n: 22 } },
+    { text: "optimal", code: "shafts.head.optimal", params: {} },
+  ];
+  const headline = head.map((x) => x?.text).join(" · ");
+  assert.equal(said(headline, head, "de", " · "), "10 Schächte für 14 Wohnungen · 22, wenn jede Wohnung eigene Schächte hätte · optimal");
+  assert.equal(said(headline, head, "en", " · "), headline);
   // a refused call: the answer's error_code beside its error
   const refused = Object.assign(new Error(text), { status: 400, data: { error: text, error_code: c } });
   assert.equal(saidError(refused, "de"), de.sentences[code].replace("{sid}", "S3"));

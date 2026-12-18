@@ -701,7 +701,7 @@ export function Chat(props: ChatProps) {
               <span className="sd-eyebrow">
                 {t.agentHead}<b>{t.agentBold}</b>
               </span>
-              <span className="bc-sub">{headWords}</span>
+              <span className="bc-sub" title={headWords}>{headWords}</span>
             </span>
             {onToggleBrief && (
               <button type="button" className={`sn-brief-btn${briefOpen ? " on" : ""}`} onClick={onToggleBrief} title={t.knowledgeTitle(S.names.knowledge, S.names.performance)}>

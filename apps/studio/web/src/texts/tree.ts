@@ -62,7 +62,7 @@ export const TREE = texts({
   theVariant: [(id: string) => `The variant ${id}`, (id: string) => `Die Variante ${id}`],
   closePreviewLabel: ["close the preview", "Vorschau schließen"],
   closePreview: ["Close the preview", "Vorschau schließen"],
-  madeBy: [(who: string) => `made by ${who}`, (who: string) => `Herkunft: ${who}`],
+  madeBy: [(who: string) => (who.startsWith("by ") ? `made ${who}` : `made by ${who}`), (who: string) => `Herkunft: ${who}`],
   briefChangedSince: ["the brief changed since", "die Vorgaben wurden seither geändert"],
   madeUnknown: ["how it was made is not recorded", "wie sie entstanden ist, ist nicht erfasst"],
   idInUse: [(id: string | null) => `${id}, in use`, (id: string | null) => `${id}, verwendet`],

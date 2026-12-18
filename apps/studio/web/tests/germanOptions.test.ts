@@ -130,6 +130,11 @@ test("German says each sentence whole, in the glossary's words; the logic follow
     assert.equal(de.tag("in archive"), "in archive", "a word of another part passes through");
     // (a component drawn to a string reads English whatever is set: ui's useLang answers "en" there; its German is the table's)
     assert.deepEqual([de.densityFloorPlans, de.plans, de.table], ["Darstellung der Geschossgrundrisse", "Pläne", "Tabelle"]);
+    // beside a plan row's bars a score there is none of is a dash in German (the word leads the tooltip); English as before
+    assert.deepEqual([de.notAvailableBar, de.notAvailableWhy("kein Archiv"), de.notAvailableWhy("")], ["–", "entfällt: kein Archiv", "entfällt"]);
+    assert.deepEqual([textsIn(OPTIONS, "en").notAvailableBar, textsIn(OPTIONS, "en").notAvailableWhy("no archive"), textsIn(OPTIONS, "en").notAvailable], ["n/a", "no archive", "n/a"]);
+    // the tables' lead heads
+    assert.deepEqual([textsIn(OPTIONS, "en").planHead, de.planHead, textsIn(OPTIONS, "en").interiorHead, de.interiorHead], ["plan", "Plan", "interior", "Grundriss"]);
   } finally {
     setLang("en");
   }

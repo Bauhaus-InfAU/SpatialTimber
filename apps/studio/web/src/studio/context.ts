@@ -13,8 +13,9 @@
 import type { CanvasContext, Comment, RoomRef, SelectionItem } from "./contract";
 import { commentLabel, commentTitle } from "./sketch";
 import { settingsNow } from "./settings";
-import { textsIn } from "@spatialtimber/ui/lang";
+import { getLang, textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
+import { roomWord } from "../texts/canvas";
 
 const sameItem = (a: SelectionItem, b: SelectionItem) => a.apartment === b.apartment && (a.room?.key ?? null) === (b.room?.key ?? null);
 
@@ -50,7 +51,9 @@ export type Chip =
   | { key: string; kind: "part"; label: string; title: string; part: string; partKey: string; words: string };
 
 export const itemKey = (x: SelectionItem) => `sel:${x.apartment}:${x.room?.key ?? ""}`;
-export const itemLabel = (x: SelectionItem) => (x.room ? `${x.apartment} · ${x.room.name}` : x.apartment);
+/** A selected item as its chip names it: English as before (the room's name as the plan holds it), German the room
+ *  as the room bar over the plan names it (`roomWord`). What is sent to the chat is the item, not this label. */
+export const itemLabel = (x: SelectionItem) => (x.room ? `${x.apartment} · ${getLang() === "de" ? roomWord(x.room.name, "de") : x.room.name}` : x.apartment);
 
 /** Is a comment open and not yet sent in any turn (attached by default)? */
 export const freshComment = (c: Comment) => c.status === "open" && !c.archived && !(c.sent_in?.length);

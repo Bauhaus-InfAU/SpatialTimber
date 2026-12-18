@@ -7,6 +7,7 @@ import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { bandOf, clipOf, shiftView } from "../studio/floorView";
 import type { FloorShown } from "../studio/floorView";
 import { useHerFloors } from "./herFloors";
+import { FloorTags } from "./FloorTags";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { AddMenu, SelectionBar } from "../site/SelectionBar";
 import { viewBoxOf } from "./fit";
@@ -38,8 +39,8 @@ import type { CSSProperties } from "react";
 import { CanvasFoot } from "@spatialtimber/ui";
 import { FOOT_PX, footDrawn, setCanvasHost } from "./canvasHost";
 import { ZOOM_STEP, pxPerM, zoomAt } from "../studio/canvasNav";
-import { useTexts } from "@spatialtimber/ui/lang";
-import { CANVAS } from "../texts/canvas";
+import { useLang, useTexts } from "@spatialtimber/ui/lang";
+import { CANVAS, shapesSaid } from "../texts/canvas";
 import { FullScreenButton } from "./FullScreen";
 
 function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, shown, chosen = null, inUseFirst = false, chosenId = null, siteKey = "", start3d = false, say, v3: outer, readOnly = false, floor = null, meta = null }: { readOnly?: boolean; s: Building; shown: Shown | null; chosen?: ChosenSubdivision | null; inUseFirst?: boolean; chosenId?: string | null; siteKey?: string; start3d?: boolean; say?: (msg: string) => void; v3?: SiteView; hidden?: boolean; plain?: boolean; browse?: boolean; floor?: FloorShown | null; meta?: string | null }) {
@@ -73,6 +74,7 @@ function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, 
     [trialLayouts, floors, inUse, S],
   );
   const tc = useTexts(CANVAS);
+  const lang = useLang();
   const ver = tc.buildingVersion(shown ? String(shown.version) : null);
   // the building's overall length and depth as Apartments and Walls draw them (R45, H302; ui/PlanMarks.tsx): her own are
   // switched off (styles/studio.css `.sn-plan-dims`)
@@ -83,6 +85,7 @@ function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, 
   const nStack = coloured ? b.program.floors : 1;
   const one = sel && !sel.rolling && sel.pick !== "all" ? sel.pick : null;
   const herLayouts = useMemo(() => (coloured && one !== null ? [coloured[one]].filter(Boolean) : coloured), [coloured, one]);
+  const herShapes = useMemo(() => shapesSaid(b.shapes, lang), [b.shapes, lang]);
   const restAll = !sel || (!sel.rolling && sel.pick === "all");
   const drawnFloors = coloured ? (restAll ? b.program.floors : 1) : 1;
   const coverage = plain || !browse ? null : repeatedCoverage(s.browseLayout?.supports ?? null, s.browseLayout?.floors.length ?? 0);
@@ -173,7 +176,7 @@ function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, 
         {b.site && <GroundMap site={b.site} transform={s.transform} hidden={hidden} keepOut={keepOut} opacity={sel ? sel.pose.map : 1} />}
         <PlanGrid transform={s.transform} />
         <Canvas
-          shapes={b.shapes}
+          shapes={herShapes}
           floors={one !== null ? 1 : coloured ? b.program.floors : 1}   // the floors are copies while drawing: one floor, every part editable
           floorLayouts={herLayouts}
           draft={s.draft}
@@ -205,6 +208,8 @@ function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, 
           onAddSupport={ro ? noop : s.onAddSupport}
           onDeleteSupport={ro ? noop : s.onDeleteSupport}
         />
+        {/* her floor captions in the language shown (hers are hidden): the floors she draws, moved and cut as her groups are */}
+        <FloorTags transform={s.transform} shapes={b.shapes} floors={one !== null ? 1 : coloured ? b.program.floors : 1} layouts={herLayouts ?? null} clip={sel && sel.rolling && cut ? `inset(${cut.top.toFixed(1)}px 0 ${cut.bottom.toFixed(1)}px 0)` : null} move={sel && sel.rolling ? (i) => `translate(0px, ${(offset * (i - sel.pose.f)).toFixed(3)}px)` : undefined} />
         <PlanOverlay transform={s.transform}>
           {(u, width) => <DimsSvg dims={placedOverall(overallDimLines(contours, drawnFloors, offset, planDimOff(outerOff, hasFrame, detailOf(cellPx(s.transform.metresAcross, width), null, S.zoom), u), u), u, roofLabelBoxes(b.site, u))} u={u} className="dz-overall-dims" />}
         </PlanOverlay>
