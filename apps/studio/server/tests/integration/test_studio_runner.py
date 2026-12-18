@@ -13,6 +13,7 @@ runner process. The project is laid out from option 0 of the T2-core test buildi
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -207,6 +208,7 @@ def test_tools_per_apartment_and_the_check_limit_per_apartment(env, inproc):
     ag = J.job_dir(p, jid) / "agent"
     s = json.loads((ag / "apts" / b / "tools" / "settings.json").read_text(encoding="utf-8"))
     s["max_checks"] = 1
+    os.chmod(ag / "apts" / b / "tools" / "settings.json", 0o666)      # read-only for the agent; the test plays the studio
     (ag / "apts" / b / "tools" / "settings.json").write_text(json.dumps(s), encoding="utf-8")
     b1 = json.loads((ag / "apts" / b / "brief.json").read_text(encoding="utf-8"))
     plans = {}
