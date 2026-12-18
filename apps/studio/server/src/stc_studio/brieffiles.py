@@ -189,6 +189,12 @@ def _master_items() -> dict:
     return out
 
 
+def master_titles(file: str) -> dict:
+    """{id: title} of the standard's `file` as it stands, each title without its full stop: what a page compares a
+    line's title with before it shows the title in another language (GET /api/texts `english`)."""
+    return {i: str(b.get("title") or "").rstrip(". ") for i, b in _master_items()[file].items()}
+
+
 # -------------------------------------------------------------------------------------------------------------- ids --
 
 def new_id(text: str, taken: set) -> str:

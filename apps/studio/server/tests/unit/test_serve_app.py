@@ -71,7 +71,13 @@ def test_texts_hands_the_page_stc_tables_of_a_language(fake_apps):
     assert len(d["sentences"]) > 100 and set(d["sentences"]) <= set(stc_text.codes())
     assert d["names"]["room"] and d["names"]["piece"] and d["names"]["criterion"]
     # the titles the page shows by id: the English it compares a line's title with, and the pool's names
-    assert d["english"] == stc_text.titles_en() and set(d["english"]) == {"criterion", "goal", "strategy"}
+    assert set(d["english"]) == {"criterion", "goal", "strategy", "measureline"}
+    assert {k: d["english"][k] for k in stc_text.TITLE_KINDS} == stc_text.titles_en()
+    # the titles of the standard's measures file, without their full stop (the page holds their German itself)
+    from stc_studio import brieffiles
+    ml = d["english"]["measureline"]
+    assert ml == brieffiles.master_titles("measures") and len(ml) == 30 and all(t and not t.endswith(".") for t in ml.values())
+    assert ml["hall-share"] == "Circulation share" and ml["daylight-depth"] == "Dark area" and ml["net-floor-area"] == "Net floor area"
     assert d["english"]["criterion"]["min-room-area"] == "Minimum room areas" and d["names"]["criterion"]["min-room-area"] == "Mindestflächen der Räume"
     assert d["names"]["goal"]["little-hall-area"] == "Wenig Flurfläche" and d["english"]["goal"]["little-hall-area"] == "Little hall area"
     assert json.loads(app.call_route("GET", "/api/texts", {}, None)[2])["lang"] == "de"

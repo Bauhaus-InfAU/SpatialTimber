@@ -28,7 +28,7 @@ import { unitHeadline } from "./perfHist";
 import { lookUnits } from "./measureLook";
 import { PERF_SHOWN } from "./settings";
 import { textsIn } from "@spatialtimber/ui/lang";
-import { PERF, dot, lineName, targetSaid, unitSaid } from "../texts/performance";
+import { PERF, dot, lineName, lineTitle, targetSaid, unitSaid } from "../texts/performance";
 import type { Miss } from "../texts/performance";
 import { said } from "../texts/server";
 
@@ -54,8 +54,9 @@ export const titleOf = (t: string): string => t.replace(/[.\s]+$/, "");
  *  `perfunits.SHOWN_TITLES`, which sends them already): the measure `daylight-depth`, "Dark area" in the briefs, is shown
  *  as "Daylight"; its id and values unchanged. */
 export const SHOWN_TITLES: Readonly<Record<string, string>> = { "daylight-depth": "Daylight" };
-/** A row's title as shown: its shown name, else its title without its full stop. */
-export const shownTitle = (id: string, t: string): string => lineName(id, SHOWN_TITLES[id] ?? titleOf(t));
+/** A row's title as shown: its shown name, else its title without its full stop (in German the line's name by its id
+ *  while the title is the standard's; a title the project reworded as written: texts/performance.ts `lineTitle`). */
+export const shownTitle = (id: string, t: string): string => (SHOWN_TITLES[id] ? lineName(id, SHOWN_TITLES[id]) : lineTitle(id, titleOf(t)));
 
 const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 

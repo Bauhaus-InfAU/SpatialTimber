@@ -13,7 +13,7 @@
 // writes them through ui's `num`.
 import { getLang, list, num, plural, texts, aptType, roomLabel } from "@spatialtimber/ui/lang";
 import type { Lang } from "@spatialtimber/ui/lang";
-import { said } from "./server";
+import { said, serverTables } from "./server";
 import type { Code } from "./server";
 
 // ---- numbers --------------------------------------------------------------------------------------------------------
@@ -70,9 +70,27 @@ const LINE_DE: Readonly<Record<string, string>> = {
   "size-relations": "Raumgrößen im Verhältnis",
   shafts: "Schächte",
 };
-/** A line's name as shown: German by its id, else (and in English) the name given. */
+/** A line's name as shown: German by its id, else (and in English) the name given. For a name that is the studio's
+ *  own (the Check, a line's shown name: perfView.ts `SHOWN_TITLES`); a title of the measures file goes through
+ *  `lineTitle`. */
 export function lineName(id: string, name: string, l: Lang = getLang()): string {
   return l === "de" ? LINE_DE[id] ?? name : name;
+}
+
+/** The lines whose title in the measures file is not the name the studio shows the line by (perfView.ts
+ *  `SHOWN_TITLES`: "Dark area." in the file, "Daylight" on its row): the German of the file's title. */
+const FILE_LINE_DE: Readonly<Record<string, string>> = { "daylight-depth": "Unbelichtete Fläche" };
+/** The title of a line of the measures file as the file's list shows it, in German: by its id. */
+export const fileLineName = (id: string, name: string, l: Lang = getLang()): string => (l === "de" ? FILE_LINE_DE[id] ?? LINE_DE[id] ?? name : name);
+
+/** The title of a line of the measures file (without its full stop) as a row shows it: German by its id while the
+ *  title is the standard's, which the server's tables say (`english.measureline`, the titles of the standard's
+ *  measures file: texts/server.ts); a title a project reworded is shown as written. A line the tables do not hold (a
+ *  row that is no line of the file, as Shafts) and every line until the tables are in: by its id, as `lineName`. */
+export function lineTitle(id: string, title: string, l: Lang = getLang()): string {
+  if (l !== "de") return title;
+  const en = serverTables(l)?.english?.measureline?.[id];
+  return en !== undefined && en !== title ? title : LINE_DE[id] ?? title;
 }
 
 type MainId = "daylight-depth" | "apartment-furniture-score" | "hall-share" | "room-elongation" | "shafts";

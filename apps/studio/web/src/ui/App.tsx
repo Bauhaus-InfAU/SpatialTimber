@@ -85,8 +85,8 @@ import { StepCard } from "./StepCard";
 import { keptTip } from "../studio/floorKept";
 import { usePipeline } from "./usePipeline";
 // the one-button pipeline (T028, H341): settings plus status, one Run button
-import { DEFAULT_PIPELINE, DONE_MS, PIPE, PIPE_NAME, PIPE_OF, PLACED_READING, floorFromKept, SCOPE_OF_PLACE, STEP_OF, changeKind, changedSince, decidedBy, planRun, previewWords, placeLine, rankFloor, runButton, sameMix, seamOf, stepStates, willLine } from "../studio/pipeline";
-import type { Again, PipeFacts, RunAfter, RunView, StepId, StopAfter } from "../studio/pipeline";
+import { DEFAULT_PIPELINE, DONE_MS, PIPE, PIPE_NAME, PIPE_OF, PLACED_READING, floorFromKept, SCOPE_OF_PLACE, STEP_OF, changeKind, changedSince, decidedBy, decidedRecord, decidedWords, planRun, previewWords, placeLine, rankFloor, runButton, sameMix, seamOf, stepStates, willLine } from "../studio/pipeline";
+import type { Again, Decided, PipeFacts, RunAfter, RunView, StepId, StopAfter } from "../studio/pipeline";
 import { floorRows } from "../building/ranking";
 import { TaskPill } from "./TaskPill";
 import { StepNumbers, useStepSwitchesAndData } from "./StepPanel";
@@ -524,7 +524,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   };
   const pipeRef = useRef(pipe);
   pipeRef.current = pipe;
-  const [floorDecided, setFloorDecided] = useState<string | null>(null);
+  const [floorDecided, setFloorDecided] = useState<Decided | null>(null);      // the record, worded where it is shown
   const latest = useRef({ b, shown, opened });
   latest.current = { b, shown, opened };
   const ctlRef = useRef(steps.ctl);
@@ -551,8 +551,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       const dec = decidedBy(rk.points, rk.order);
       const id = await chooseOption(opt, `Run: the floor plan with the most points (${how})`);   // not-text: the record's words (`chosenBy`)
       if (id) {
-        setFloorDecided(dec?.words ?? null);
-        void pipeRef.current.floorMade({ subdivision: id, building: latest.current.opened?.buildingInUse ?? undefined, mix: sh, sameFloors: isSameFloorsKey(opt.key), criteria: pipeRef.current.ready?.key ?? null, by: "run", of: x.options.length, decided: dec?.words ?? null });
+        setFloorDecided(decidedRecord(dec));
+        void pipeRef.current.floorMade({ subdivision: id, building: latest.current.opened?.buildingInUse ?? undefined, mix: sh, sameFloors: isSameFloorsKey(opt.key), criteria: pipeRef.current.ready?.key ?? null, by: "run", of: x.options.length, decided: decidedRecord(dec) });      // the record holds no words (the id, the lead, the floor plan led over)
       }
       return id ? { ok: true, id, words: tRun.takenFirst(id, opt.key, x.options.length, dec?.words ?? null) } : { ok: false, words: tRun.notTaken(opt.key) };
     },
@@ -1192,7 +1192,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const inUseScore = inUseKey ? b.scores.get(inUseKey) : undefined;
   const aptCandidates = inUseScore && inUseScore.furnishable.available && opened?.current ? { exact: inUseScore.furnishable.yes, near: inUseScore.furnishable.maybe, of: inUseScore.furnishable.apartments, name: opened.current } : null;
   const firstKey = ranked.order[0] ?? null;
-  const floorCard = { kept: ranked.order.length, tip: keptTip(b.catalog?.report() ?? null), first: firstKey ? { name: firstKey, points: ranked.points.get(firstKey)! } : null, decided: decidedBy(ranked.points, ranked.order)?.words ?? floorDecided };
+  const floorCard = { kept: ranked.order.length, tip: keptTip(b.catalog?.report() ?? null), first: firstKey ? { name: firstKey, points: ranked.points.get(firstKey)! } : null, decided: decidedBy(ranked.points, ranked.order)?.words ?? decidedWords(floorDecided) };
   // the Apartments card reads the archive's readiness again when it opens
   useEffect(() => {
     if (cardOpen === "apartments") void pipe.readReady();

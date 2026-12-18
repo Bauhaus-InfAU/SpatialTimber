@@ -8,11 +8,12 @@
 import type { Step } from "./steps";
 import type { BuildingInputs } from "../building/model";
 import { canon } from "./chain";
-import { mixOf as checkMix, nameOf, sameMix } from "./criteria";
+import { POOL, mixOf as checkMix, nameOf, sameMix } from "./criteria";
 import type { Mix, MixItem } from "./criteria";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { COMMON } from "../texts/common";
 import { FRAME } from "../texts/frame";
+import { nameSaid } from "../texts/titles";
 
 /** the frame's texts in the language shown now (read where a sentence is worded, never kept) */
 const tx = () => textsIn(FRAME);
@@ -264,7 +265,7 @@ export function rankFloor(rows: readonly FloorRow[], mix: Mix): { order: string[
 
 /** "decided by Furnishable (+4.6 points over S6)": the criterion that gives the first floor plan its largest lead over
  *  the second; null with fewer than two or no lead. */
-export function decidedBy(points: Map<string, FloorPoints>, order: readonly string[], names: (key: string) => string = (k) => k): { goal: string; lead: number; words: string } | null {
+export function decidedBy(points: Map<string, FloorPoints>, order: readonly string[], names: (key: string) => string = (k) => k): (Decided & { words: string }) | null {
   if (order.length < 2) return null;
   const a = points.get(order[0]);
   const b = points.get(order[1]);
@@ -279,7 +280,47 @@ export function decidedBy(points: Map<string, FloorPoints>, order: readonly stri
   }
   if (!best) return null;
   // a lead under 0.1 points keeps its size readable ("+0.04", "+<0.01") instead of "+0.0" (texts/frame.ts)
-  return { ...best, words: tx().decidedBy(nameOf("floor", best.goal), best.lead, names(order[1])) };
+  const d: Decided = { ...best, over: names(order[1]) };
+  return { ...d, words: decidedWords(d) };
+}
+
+/** What decided the first floor plan over the second, as the project's record keeps it (`made.floor.decided`): the
+ *  criterion's id in the pool, its lead in points and the floor plan it leads over. No words: the sentence is worded
+ *  where it is shown, in the language shown then (`decidedWords`). */
+export type Decided = { goal: string; lead: number; over: string };
+
+/** The record of what `decidedBy` found (null for nothing). */
+export const decidedRecord = (d: Decided | null | undefined): Decided | null => (d ? { goal: d.goal, lead: d.lead, over: d.over } : null);
+
+/** "decided by Shape (+4.6 points over S6)" of a record, in the language shown: the criterion by its name of the pool
+ *  (studio/criteria.ts `nameOf`; a criterion the pool does not have by what the record holds). */
+export function decidedWords(d: Decided): string;
+export function decidedWords(d: Decided | null | undefined): string | null;
+export function decidedWords(d: Decided | null | undefined): string | null {
+  return d ? tx().decidedBy(nameOf("floor", d.goal), d.lead, d.over) : null;
+}
+
+// the sentence a Floor run stored before the record held ids (until 2026-12-18), in the language the page showed
+const OLD_DECIDED = [/^decided by (.+) \(\+(<?\d+(?:\.\d+)?) points over (.+)\)$/, /^entschieden durch (.+) \(\+(<?\d+(?:,\d+)?) Punkte vor (.+)\)$/];
+
+/** `made.floor.decided` as a project holds it, read: the record {goal, lead, over}; or the sentence an older project
+ *  stored, English or German, taken apart (the criterion found by its name of the pool, English or as the page shows
+ *  it now; a name the pool does not have is kept as written; a lead written "<0.01" reads as 0.004). Anything else:
+ *  null. */
+export function decidedOf(raw: unknown): Decided | null {
+  if (raw && typeof raw === "object") {
+    const r = raw as Record<string, unknown>;
+    return typeof r.goal === "string" && r.goal && typeof r.lead === "number" && Number.isFinite(r.lead) && typeof r.over === "string" ? { goal: r.goal, lead: r.lead, over: r.over } : null;
+  }
+  if (typeof raw !== "string") return null;
+  for (const rx of OLD_DECIDED) {
+    const m = rx.exec(raw.trim());
+    if (!m) continue;
+    const lead = m[2].startsWith("<") ? 0.004 : Number(m[2].replace(",", "."));
+    const c = POOL.floor.find((x) => x.name === m[1]) ?? POOL.floor.find((x) => nameSaid("pool", x.id, x.name, "de") === m[1]);
+    return Number.isFinite(lead) ? { goal: c?.id ?? m[1], lead, over: m[3] } : null;
+  }
+  return null;
 }
 
 /** The options of a Generate in the order of the shares, the option shown kept on screen (its index in the new list). */
@@ -303,7 +344,7 @@ export const PIPE_OF: Readonly<Partial<Record<Step, StepId>>> = { apartments: "f
 
 /** What each step last ran with (the server's `pipeline.json` `made`). */
 export type Made = {
-  floor?: { subdivision?: string; building?: string; mix?: Mix; shares?: Shares; /** the floor plan was taken from a same-floors catalogue (absent: no) */ sameFloors?: boolean; criteria?: string | null; by?: string; of?: number; decided?: string | null } | null;
+  floor?: { subdivision?: string; building?: string; mix?: Mix; shares?: Shares; /** the floor plan was taken from a same-floors catalogue (absent: no) */ sameFloors?: boolean; criteria?: string | null; by?: string; of?: number; /** what decided the first floor plan over the second (a sentence in a project stored before 2026-12-18: read both with `decidedOf`) */ decided?: Decided | string | null } | null;
   apartments?: { subdivision?: string; run?: string; scope?: string; criteria?: string | null; settings?: unknown; by?: string } | null;
   walls?: { subdivision?: string; run?: string; tolerance?: number; by?: string } | null;
 };

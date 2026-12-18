@@ -19,7 +19,8 @@ import type { Lang } from "@spatialtimber/ui/lang";
 export type Code = { text?: string | null; code?: string | null; params?: Record<string, CodeParam> | null } | null | undefined;
 /** What GET /api/texts answers for one language. */
 export type ServerTables = { lang: Lang; sentences: CodeTable; names: NameTables;
-  /** the English titles of the lines a project may reword, by kind and id (texts/titles.ts) */
+  /** the English titles of the lines a project may reword, by kind and id (texts/titles.ts; `measureline`: the
+   *  standard's measures file, texts/performance.ts `lineTitle`) */
   english?: NameTables };
 
 const SEP = "; ";      // how stc and the studio join whole sentences (`stc.text.joined`)
