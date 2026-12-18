@@ -7,10 +7,12 @@
 // or carries a door, a wall chip (a solid wall again). Besides the edit card they are the only controls the editor adds.
 // Screen pixels of the canvas.
 import type { ReactNode } from "react";
+import { useTexts } from "@spatialtimber/ui/src/lang";
 import { roomFill } from "../../design/model";
 import { typeItems } from "../../studio/editor/check";
 import { boxAbove } from "../../studio/boxPlace";
 import type { ScreenBox } from "../../studio/boxPlace";
+import { EDITOR } from "../../texts/editor";
 
 const P: Record<string, ReactNode> = {
   door: <path d="M6 20V5.5L14 4v16M14 20h4M6 20H4M11 12.5v.5" />,
@@ -109,17 +111,18 @@ export function RoomChip({ box, size, name, area, open, onToggle, types, zones, 
   fresh?: boolean;
   listTitle?: string;
 }) {
+  const t = useTexts(EDITOR);
   const width = Math.max(120, (name.length + area.length) * 7.2 + 64) + CHIP + GAP;
   const place = boxAbove(box, size, width, CHIP);
   return (
     <div className={`ex-chips ex-roomchip sn-hit-ignore${place.top > size.h - 360 ? " up" : ""}`} style={{ left: place.left, top: place.top }}>
-      <button type="button" className={`ex-label-chip${open ? " on" : ""}`} title="Change the type of this room" aria-expanded={open} onPointerDown={(e) => e.stopPropagation()} onClick={onToggle}>
+      <button type="button" className={`ex-label-chip${open ? " on" : ""}`} title={t.retypeRoom} aria-expanded={open} onPointerDown={(e) => e.stopPropagation()} onClick={onToggle}>
         <span className="n" style={fresh ? { color: "var(--st-clay-dark)" } : undefined}>{name}</span>
         <ChipSvg name="chevron" />
         <span className="a">· {area}</span>
       </button>
-      <Chip icon="remove" title="Remove this room: its floor joins its neighbour (Delete)" onClick={onRemove} tone="warn" />
-      {open && <TypeList types={types} zones={zones} current={current} onPick={onPick} title={listTitle ?? "Room type"} />}
+      <Chip icon="remove" title={t.removeRoom} onClick={onRemove} tone="warn" />
+      {open && <TypeList types={types} zones={zones} current={current} onPick={onPick} title={listTitle ?? t.roomType} />}
     </div>
   );
 }

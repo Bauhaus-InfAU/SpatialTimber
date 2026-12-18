@@ -4,8 +4,10 @@
 // source in the board's word, "Variant n of N" with previous and next stepping through the outline's variants (each
 // shown as the designs list shows it, AP20). Screen pixels; no other control.
 import { useState } from "react";
+import { useTexts } from "@spatialtimber/ui/src/lang";
 import { criteriaWords, unmetTitle, variantWords } from "../../studio/layoutSource";
 import type { AptOrigin } from "../../studio/layoutSource";
+import { EDITOR } from "../../texts/editor";
 
 /** The chip's origin: the apartment's AptOrigin and the step to a variant (`id`, the design to show). */
 export type ChipOrigin = AptOrigin & { onStep: (id: string) => void };
@@ -35,17 +37,18 @@ export function UnmetBadge({ origin }: { origin: AptOrigin }) {
 
 /** The source and the variant with previous and next (GL-P-1 to GL-P-3). */
 export function OriginPill({ origin }: { origin: ChipOrigin }) {
+  const t = useTexts(EDITOR);
   const step = origin.of > 1;
   return (
-    <span className="sn-origin" onPointerDown={stop} title={`Criteria: ${criteriaWords(origin.unmet)}`}>
+    <span className="sn-origin" onPointerDown={stop} title={t.criteria(criteriaWords(origin.unmet))}>
       {origin.source && <span className="sn-origin-src">{origin.source}</span>}
       <span className="sn-origin-var">{variantWords(origin)}</span>
       {step && (
         <>
-          <button type="button" className="sn-origin-step" aria-label="Previous variant" title="Previous variant" disabled={!origin.prev} onClick={() => origin.prev && origin.onStep(origin.prev)}>
+          <button type="button" className="sn-origin-step" aria-label={t.previousVariant} title={t.previousVariant} disabled={!origin.prev} onClick={() => origin.prev && origin.onStep(origin.prev)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 7l-5 5 5 5" /></svg>
           </button>
-          <button type="button" className="sn-origin-step" aria-label="Next variant" title="Next variant" disabled={!origin.next} onClick={() => origin.next && origin.onStep(origin.next)}>
+          <button type="button" className="sn-origin-step" aria-label={t.nextVariant} title={t.nextVariant} disabled={!origin.next} onClick={() => origin.next && origin.onStep(origin.next)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 7l5 5-5 5" /></svg>
           </button>
         </>

@@ -3,6 +3,10 @@
 // the door tree, the entrance wall and the entrance moved along it, and a plan's stamp. They came from `studio/edit.ts`,
 // the helpers of the old paint edit (WP3), when the editor moved into the app (EDITOR.md P6, H081, H083).
 // Coordinates: a cell (x, y) covers x..x+1, y..y+1 in grid units, y upward from the outline's bottom row (protocol 3.1).
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR_OPS } from "../../texts/editorOps";
+
+const tx = () => textsIn(EDITOR_OPS);
 
 export type Cell = [number, number];
 export type XYg = [number, number];
@@ -27,9 +31,9 @@ export type EditBrief = {
 /** A plan after a change, the doors it dropped (in words) and a note when it changed nothing. */
 export type Applied = { plan: EditPlan; dropped: string[]; note: string | null; changed: boolean };
 
-export const ROOM_TYPES = ["Living room", "Studio", "Bedroom", "Children", "Kitchen", "Open kitchen", "Bathroom", "WC", "Corridor"];
-export const OPEN_KITCHEN = "Open kitchen";
-const MNEMONIC: Record<string, string> = { "Living room": "l", Studio: "s", Bedroom: "b", Children: "c", Kitchen: "k", "Open kitchen": "o", Bathroom: "t", WC: "w", Corridor: "h" };
+export const ROOM_TYPES = ["Living room", "Studio", "Bedroom", "Children", "Kitchen", "Open kitchen", "Bathroom", "WC", "Corridor"];   // not-text: room type ids
+export const OPEN_KITCHEN = "Open kitchen";   // not-text: a room type id
+const MNEMONIC: Record<string, string> = { "Living room": "l", Studio: "s", Bedroom: "b", Children: "c", Kitchen: "k", "Open kitchen": "o", Bathroom: "t", WC: "w", Corridor: "h" };   // not-text: room type ids
 const CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 const ENTRANCE = "entrance";
 
@@ -224,10 +228,10 @@ export function entranceSidesNear(plan: EditPlan, brief: EditBrief, at: XYg): { 
 }
 
 export function moveEntrance(plan: EditPlan, brief: EditBrief, at: XYg): Applied {
-  if (brief.entrance && brief.entrance.length) return same(plan, "the brief fixes the entrance");
-  if (!(brief.entrance_wall ?? []).length) return same(plan, "the outline has no entrance wall");
+  if (brief.entrance && brief.entrance.length) return same(plan, tx().briefFixesEntrance);
+  if (!(brief.entrance_wall ?? []).length) return same(plan, tx().noEntranceWall);
   const e = entranceSidesNear(plan, brief, at);
-  if (!e) return same(plan, "no place on the entrance wall where one room meets it over 2 cells");
+  if (!e) return same(plan, tx().noEntrancePlace);
   const cur = plan.doors.filter((d) => isEntrance(d.from));
   if (cur.length === 2 && e.sides.every((s) => cur.some((d) => sameSide(d.at, s)))) return same(plan, null);
   const doors = [...plan.doors.filter((d) => !isEntrance(d.from)), ...e.sides.map((s) => ({ room: e.room, from: ENTRANCE, at: [s[0], s[1]] as XYg }))];

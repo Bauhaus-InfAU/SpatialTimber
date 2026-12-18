@@ -13,14 +13,15 @@
 // entered).
 import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { ApiError, call } from "../../api";
+import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { call } from "../../api";
 import { roomFill } from "../../design/model";
 import type { XY } from "../../design/model";
 import { LABEL, cellPx, detailOf } from "../../studio/canvasDraw";
 import type { Detail } from "../../studio/canvasDraw";
 import type { EditBrief, EditPlan } from "../../studio/editor/cells";
 import { editDrawing } from "../../studio/editDraw";
-import { ENTER_REFUSED, NOT_OFFERED, OUTSIDE_RANGE, Previewer, RANGE_NOTE, aptChip, asShown, savedWords, typeChoices, wallsHead, wallsRows } from "../../studio/editor/check";
+import { Previewer, aptChip, enterRefused, notOffered, outsideRange, rangeNote, asShown, savedWords, typeChoices, wallsHead, wallsRows } from "../../studio/editor/check";
 import type { FloorPreview } from "../../studio/editor/check";
 import { applyFloor, aptCells, aptMapOf, aptOfRegion, bandRegions, carryOf, changedApartments, floorLimits, floorMapOf, floorSegments, localPlan, regionWords, roomOfRegion, startFloor } from "../../studio/editor/floor";
 import type { FloorDesignIn, FloorIn, FloorOutcome, FloorSource, FloorState, FloorStep } from "../../studio/editor/floor";
@@ -44,6 +45,9 @@ import { SideHandle } from "../SideHandle";
 import { DesignsButton, SheetIcon, designsButtonWidth } from "../NameTag";
 import { OriginPill, UnmetBadge, originWidth } from "./OriginChip";
 import { Icon } from "../Header";
+import { aptType } from "@spatialtimber/ui/src/plan";
+import { EDITOR } from "../../texts/editor";
+import { saidError } from "../../texts/server";
 
 // ── the session of a subdivision's walls ──
 
@@ -98,7 +102,7 @@ const subscribe = (f: () => void) => {
 export const subscribeFloor = subscribe;
 export const useFloor = () => useSyncExternalStore(subscribe, () => F);
 export const floorSession = () => F;
-const errText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
+const errText = (e: unknown) => saidError(e);
 export const GF = G_DEFAULT;
 
 /** The floor's history now (null before it was loaded): the inside level asks it before entering. */
@@ -170,7 +174,7 @@ function onPreview(tag: unknown, a: FloorPreview): void {
   if (t.kind === "probe") {
     const d = s.drag;
     if (d?.kind !== "wall" || d.id !== t.drag) return;
-    const why = a.refused.includes(t.at) ? a.problems.find((x) => x.op === t.at)?.why ?? "refused by the server" : null;
+    const why = a.refused.includes(t.at) ? a.problems.find((x) => x.op === t.at)?.why ?? textsIn(EDITOR).refusedByServer : null;
     patchFloor({ drag: { ...d, server: { ...d.server, [t.k]: why } } });
     return;
   }
@@ -180,7 +184,7 @@ function onPreview(tag: unknown, a: FloorPreview): void {
     const why: Record<number, string> = {};
     for (const p of a.problems) why[p.op] = p.why;
     const r = dropFloorRefused(s.h, a.refused, why);
-    patchFloor({ h: r.history, last: { notes: [], refused: r.dropped.map((x) => `${x.step.words ?? "a step"}: ${x.why}`).join("; ") } });
+    patchFloor({ h: r.history, last: { notes: [], refused: r.dropped.map((x) => `${x.step.words ?? textsIn(EDITOR).aStep}: ${x.why}`).join("; ") } });
     seedFloorUndo(s, r.history);
     askSteps();
     return;
@@ -204,17 +208,18 @@ export const newDragId = () => ++dragIds;
 
 /** The apartments a step names, as the architect reads them. */
 export function floorStepWords(state: FloorState, step: FloorStep): string {
+  const tx = textsIn(EDITOR);
   switch (step.op) {
     case "move":
     case "split": {
       const s = floorSegments(state, step.floor).find((x) => x.axis === step.wall.axis && x.line === step.wall.line && x.from === step.wall.from && x.to === step.wall.to);
-      const what = s ? `the wall between ${s.low} and ${s.high}` : "an apartment wall";
-      return step.op === "split" ? `${what} split` : `${what} moved ${Math.abs(step.k)} step${Math.abs(step.k) === 1 ? "" : "s"} (${+(Math.abs(step.k) * GF).toFixed(3)} m)`;
+      const what = s ? tx.wallBetween(s.low, s.high) : tx.anApartmentWall;
+      return step.op === "split" ? tx.wallSplit(what) : tx.wallMoved(what, Math.abs(step.k), Math.abs(step.k) * GF);
     }
     case "type":
-      return `${step.apartment} becomes a ${step.type}`;
+      return tx.becomesType(step.apartment, step.type);
     case "entrance":
-      return `the entrance of ${step.apartment} moved`;
+      return tx.entranceMoved(step.apartment);
   }
 }
 
@@ -235,7 +240,7 @@ export function floorStep(step: FloorStep, sel?: FloorSession["sel"]): FloorOutc
 
 // H308: the apartment walls' steps in the studio's one undo (studio/undo.ts), by project and subdivision
 const floorScope = (s: FloorSession) => `${s.folder}|${s.sid}`;
-const floorNote = (w: string | undefined) => `apartment walls: ${w ? asShown(w) : "a step"}`;
+const floorNote = (w: string | undefined) => textsIn(EDITOR).apartmentWallsNote(w ? asShown(w) : textsIn(EDITOR).aStep);
 /** The one undo's entries for the steps now (after a load, a refusal of the server or a discard). */
 function seedFloorUndo(s: FloorSession, h: FloorHistory) {
   studioUndo.seed("floor", floorScope(s), floorSteps(h).map((x) => floorNote(x.words)));
@@ -295,7 +300,7 @@ export async function floorSave(view: EditorView): Promise<void> {
 }
 
 /** Delete outside: apartments are not removed, merged, split or drawn here. */
-export const floorDelete = () => patchFloor({ last: { notes: [], refused: NOT_OFFERED } });
+export const floorDelete = () => patchFloor({ last: { notes: [], refused: notOffered() } });
 
 /** Entering an apartment was refused while the walls are unsaved: the card says why. */
 export const floorRefuseEnter = () => patchFloor({ enterRefused: true });
@@ -587,7 +592,7 @@ export function floorUp(e: LayerPointer, _view: EditorView): boolean {
       const next = applyFloor(s.h.state, { op: "move", floor: d.floor, wall: refOf(d.seg), k: rel.k });
       const sel = next.changed ? followFloorWall(next.state, d.fi, d.floor, d.seg, rel.k, at) : null;
       const out = floorStep({ op: "move", floor: d.floor, wall: refOf(d.seg), k: rel.k }, sel);
-      if (rel.why && out?.changed) patchFloor({ last: { notes: F?.last?.notes ?? [], refused: `back to the last step allowed: ${rel.why}` } });
+      if (rel.why && out?.changed) patchFloor({ last: { notes: F?.last?.notes ?? [], refused: textsIn(EDITOR).backToLastAllowed(rel.why) } });
     } else patchFloor({ drag: null, last: rel.why ? { notes: [], refused: rel.why } : d.stop ? { notes: [], refused: d.stop.words } : s.last });
   } else {
     const cur = entrancesOn(s, s.h.state, d.floor).find((x) => x.apt === d.apt);
@@ -772,7 +777,7 @@ export function FloorSvg({ view }: { view: EditorView }) {
               return (
                 <g key={`l${a}`} className="dz-labels">
                   <text x={cx} y={cy - u(7)} fontSize={u(LABEL.id)} className="dz-aptid">{a}</text>
-                  <text x={cx} y={cy + u(8)} fontSize={u(LABEL.area)} className="dz-label dz-area">{`${st.apts[a]?.type ?? ""}${typeof area === "number" ? ` · ${area.toFixed(1)} m²` : ""}`}</text>
+                  <text x={cx} y={cy + u(8)} fontSize={u(LABEL.area)} className="dz-label dz-area">{textsIn(EDITOR).apartmentLabel(st.apts[a]?.type ?? "", typeof area === "number" ? area : null)}</text>
                 </g>
               );
             })}
@@ -841,12 +846,13 @@ function squeezedDepth(st: FloorState, floor: number, seg: Segment, dir: 1 | -1)
 
 export function FloorHtml({ view }: { view: EditorView }) {
   const s = useFloor();
+  const tx = useTexts(EDITOR);
   if (!s || floorFor(view) !== s) return null;
   if (!s.h) {
     return s.status === "error" ? (
       <div className="ex-card ex-walls sn-hit-ignore" role="status">
         <div className="ex-card-line">
-          <b>Walls of {s.sid}</b>
+          <b>{tx.wallsOf(s.sid)}</b>
           <span className="ex-err">{s.error}</span>
         </div>
       </div>
@@ -871,8 +877,8 @@ export function FloorHtml({ view }: { view: EditorView }) {
       chips = (
         <>
           <span className="ex-len num sn-hit-ignore" style={{ left: Math.max(4, lenAt.left), top: lenAt.top }}>{dimText((seg.to - seg.from) * GF)}</span>
-          <ChipRow place={chipPlace(at, 1, seg.axis === "v" ? "right" : "above", 16, size)} label="The selected apartment wall">
-            <Chip icon="split" title="Split the wall here: each part then moves alone" onClick={() => floorSplit()} />
+          <ChipRow place={chipPlace(at, 1, seg.axis === "v" ? "right" : "above", 16, size)} label={tx.selectedApartmentWall}>
+            <Chip icon="split" title={tx.splitWall} onClick={() => floorSplit()} />
           </ChipRow>
         </>
       );
@@ -903,7 +909,7 @@ export function FloorHtml({ view }: { view: EditorView }) {
       const place = boxAbove(box, size, width);
       chips = (
         <div className={`ex-chips ex-roomchip sn-hit-ignore${place.top > size.h - 360 ? " up" : ""}`} style={{ left: place.left, top: place.top }}>
-          <button type="button" className={`ex-label-chip${open ? " on" : ""}`} title={`Change the type of ${selApt}`} aria-expanded={open} onPointerDown={(e) => e.stopPropagation()} onClick={() => patchFloor({ list: open ? null : selApt })}>
+          <button type="button" className={`ex-label-chip${open ? " on" : ""}`} title={tx.changeTypeOf(selApt)} aria-expanded={open} onPointerDown={(e) => e.stopPropagation()} onClick={() => patchFloor({ list: open ? null : selApt })}>
             <span className="n">{id}</span>
             <span className="n">· {type}</span>
             <ChipSvg name="chevron" />
@@ -911,7 +917,7 @@ export function FloorHtml({ view }: { view: EditorView }) {
           </button>
           {origin && <UnmetBadge origin={origin} />}
           {origin && <OriginPill origin={origin} />}
-          {view.noteFor?.(selApt) && <span className="ex-amber" title={view.noteFor(selApt) ?? undefined}>support mid-facade</span>}
+          {view.noteFor?.(selApt) && <span className="ex-amber" title={view.noteFor(selApt) ?? undefined}>{tx.supportMidFacade}</span>}
           {sheet && <SheetIcon link={sheet} onOpen={view.openSheet!} />}
           {designs && designs.count > 0 && <DesignsButton {...designs} />}
           {acts && (
@@ -922,22 +928,22 @@ export function FloorHtml({ view }: { view: EditorView }) {
             </button>
           )}
           {acts?.onTakeOut && (
-            <button type="button" className="ex-chip-act sn-binbtn" title="Take the interior out (Delete): the apartment stays, empty, and the next run of Apartments places it again" aria-label="Take the interior out" onPointerDown={(e) => e.stopPropagation()} onClick={acts.onTakeOut}>
+            <button type="button" className="ex-chip-act sn-binbtn" title={tx.takeOutTitle} aria-label={tx.takeOut} onPointerDown={(e) => e.stopPropagation()} onClick={acts.onTakeOut}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} aria-hidden="true">
                 <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.5 10.5v6M13.5 10.5v6" />
               </svg>
             </button>
           )}
           {open && (
-            <div className="ex-list" role="menu" aria-label={`The type of ${selApt}`} onPointerDown={(e) => e.stopPropagation()}>
-              <div className="ex-list-head">{selApt}: the type (ranges as information)</div>
+            <div className="ex-list" role="menu" aria-label={tx.typeOf(selApt)} onPointerDown={(e) => e.stopPropagation()}>
+              <div className="ex-list-head">{tx.typeListHead(selApt)}</div>
               {typeChoices(types, a.type).map((t) => (
                 <button key={t.name} type="button" role="menuitem" className={`ex-list-item${t.on ? " on" : ""}`} disabled={t.on} onClick={() => floorStep({ op: "type", apartment: selApt, type: t.name })}>
-                  {t.name}
+                  {aptType(t.name)}
                   <span className="ex-zone">{t.range}</span>
                 </button>
               ))}
-              {!types.length && <div className="ex-list-head">the mix's types are being read …</div>}
+              {!types.length && <div className="ex-list-head">{tx.typesBeingRead}</div>}
             </div>
           )}
         </div>
@@ -950,14 +956,14 @@ export function FloorHtml({ view }: { view: EditorView }) {
   if (d?.kind === "wall") {
     const said = d.server[d.k];
     const words = wordsOn(h.state, d.floor);
-    if (d.stop && d.k === 0) tip = { text: `stops: ${asShown(d.stop.words)}`, tone: "stop" };
-    else if (typeof said === "string") tip = { text: `+${metres(Math.abs(d.k) * GF)} · not allowed: ${said}`, tone: "stop" };
+    if (d.stop && d.k === 0) tip = { text: tx.stops(asShown(d.stop.words)), tone: "stop" };
+    else if (typeof said === "string") tip = { text: `+${metres(Math.abs(d.k) * GF)} · ${tx.notAllowed(said)}`, tone: "stop" };
     else if (d.k) {
       const q = squeezedDepth(h.state, d.floor, d.seg, d.k > 0 ? 1 : -1);
-      const left = `${asShown(words(q.region))} ${metres((q.depth - Math.abs(d.k)) * GF)} wide`;
-      tip = d.stop ? { text: `+${metres(Math.abs(d.k) * GF)} · stops: ${asShown(d.stop.words)}`, tone: "stop" } : { text: `+${metres(Math.abs(d.k) * GF)} · ${left}${said === undefined ? " · asking …" : ""}`, tone: "" };
+      const left = tx.wide(asShown(words(q.region)), metres((q.depth - Math.abs(d.k)) * GF));
+      tip = d.stop ? { text: `+${metres(Math.abs(d.k) * GF)} · ${tx.stops(asShown(d.stop.words))}`, tone: "stop" } : { text: `+${metres(Math.abs(d.k) * GF)} · ${left}${said === undefined ? ` · ${tx.asking}` : ""}`, tone: "" };
     }
-  } else if (d?.kind === "entrance") tip = d.place ? { text: `the entrance of ${d.apt}`, tone: "" } : { text: "no place for the entrance here: along its wall to the core or the corridor", tone: "why" };
+  } else if (d?.kind === "entrance") tip = d.place ? { text: tx.entranceOf(d.apt), tone: "" } : { text: tx.noPlaceForEntrance, tone: "why" };
   else if (s.hover?.rest) {
     const w = floorRestWords(s.hover.target, GF);
     if (w) tip = { text: w, tone: s.hover.target.kind === "fixed" ? "why" : "" };
@@ -977,24 +983,24 @@ export function FloorHtml({ view }: { view: EditorView }) {
         return <span className={`ex-tip sn-hit-ignore ${tip.tone}`} style={{ left, top: Math.max(6, s.screen.y - 30) }}>{tip.text}</span>;
       })()}
       {showCard && (
-        <div className="ex-card ex-walls sn-hit-ignore" role="region" aria-label="Moving apartment walls" onPointerDown={(e) => e.stopPropagation()}>
+        <div className="ex-card ex-walls sn-hit-ignore" role="region" aria-label={tx.movingApartmentWalls} onPointerDown={(e) => e.stopPropagation()}>
           <div className="ex-card-line">
             <b className="ex-card-title">{head[0]}</b>
             <span className="ex-steps num">
-              <button type="button" className="ex-arrow" disabled={!canUndoFloor(h)} onClick={() => floorUndo(true)} title="Undo (Ctrl+Z)" aria-label="Undo">
+              <button type="button" className="ex-arrow" disabled={!canUndoFloor(h)} onClick={() => floorUndo(true)} title={tx.undoKey} aria-label={tx.undo}>
                 <ChipSvg name="undo" />
               </button>
               {head[1]}
-              <button type="button" className="ex-arrow" disabled={!canRedoFloor(h)} onClick={() => floorRedo(true)} title="Redo (Ctrl+Shift+Z or Ctrl+Y)" aria-label="Redo">
+              <button type="button" className="ex-arrow" disabled={!canRedoFloor(h)} onClick={() => floorRedo(true)} title={tx.redoKey} aria-label={tx.redo}>
                 <ChipSvg name="redo" />
               </button>
             </span>
-            {!rows.length && <span className="ex-quiet">{wallsUnsaved(h) ? (now ? "nothing changed yet" : "asking the server …") : "nothing changed"}</span>}
+            {!rows.length && <span className="ex-quiet">{wallsUnsaved(h) ? (now ? tx.nothingChangedYet : tx.askingServer) : tx.nothingChanged}</span>}
             <span className="ex-card-act">
-              <button type="button" className="sn-linkbtn" disabled={!h.steps.length} onClick={floorDiscard} title="Throw these steps away">discard</button>
+              <button type="button" className="sn-linkbtn" disabled={!h.steps.length} onClick={floorDiscard} title={tx.discardSteps}>{tx.discard}</button>
               <button type="button" className="st-btn st-btn--sm st-btn--primary" disabled={!wallsUnsaved(h) || s.status === "saving"} onClick={() => void floorSave(view)}
-                title={`Save as a new subdivision from ${s.sid}; ${s.sid} stays as it is (Ctrl+S)`}>
-                {s.status === "saving" ? "Saving …" : "Save as new subdivision"}
+                title={tx.saveSubdivisionTitle(s.sid)}>
+                {s.status === "saving" ? tx.saving : tx.saveSubdivision}
               </button>
             </span>
           </div>
@@ -1002,16 +1008,16 @@ export function FloorHtml({ view }: { view: EditorView }) {
             {rows.map((r) => (
               <span key={r.id} className={r.outside ? "ex-out" : ""}>
                 <b className="num">{r.text}</b>
-                {r.outside ? `; ${OUTSIDE_RANGE}` : ""}
+                {r.outside ? `; ${outsideRange()}` : ""}
                 {r.follow ? ` · ${r.follow}` : ""}
               </span>
             ))}
-            {rows.length > 0 && <span className="ex-quiet">{RANGE_NOTE}</span>}
+            {rows.length > 0 && <span className="ex-quiet">{rangeNote()}</span>}
             {(s.last?.notes ?? []).map((n, i) => (
               <span key={`n${i}`}>{asShown(n)}.</span>
             ))}
-            {s.last?.refused && <span className="ex-err">Not done: {asShown(s.last.refused)}.</span>}
-            {s.enterRefused && <span className="ex-err">To enter an apartment, {ENTER_REFUSED}.</span>}
+            {s.last?.refused && <span className="ex-err">{tx.notDone(asShown(s.last.refused))}</span>}
+            {s.enterRefused && <span className="ex-err">{tx.toEnter(enterRefused())}</span>}
             {s.error && <span className="ex-err">{s.error}</span>}
           </div>
         </div>

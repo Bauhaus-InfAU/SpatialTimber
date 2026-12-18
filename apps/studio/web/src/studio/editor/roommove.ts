@@ -35,18 +35,24 @@ import { metres, roomOrder, roomWords } from "./segments";
 import type { Stop } from "./segments";
 import { closeRegions, hasLists, listedSides, normalise } from "./walls";
 import { detentSteps } from "./gestures";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR_OPS } from "../../texts/editorOps";
+
+const tx = () => textsIn(EDITOR_OPS);
+const EN = textsIn(EDITOR_OPS, "en");
 
 /** A leg runs along x or along y. */
 export type LegAxis = "x" | "y";
 
-export const NOT_ALONG = "a room moves along the grid: each leg straight along x or along y, in whole steps";
-export const NO_ROOM = "this room is no longer there";
+/** The English of two refusals, for a test; the page reads them in the language shown. */
+export const NOT_ALONG = EN.notAlong;
+export const NO_ROOM = EN.noRoom;
 
 /** A room move's outcome: as any step's, and the rooms it pushed and how far each room went (grid units). */
 export type RoomOutcome = Outcome & { pushed?: string[]; shifted?: Record<string, XY> };
 
 const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
-const and = (xs: readonly string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+const and = (xs: readonly string[]) => tx().andList(xs);
 
 /** The legs of a step, each a unit direction and a count; null when a leg does not run along the grid. */
 export function legsOf(legs: readonly unknown[]): { d: XY; n: number }[] | null {
@@ -334,10 +340,9 @@ function walkLegs(plan: EditPlan, rooms: readonly string[], legs: readonly { d: 
  *  it reaches the apartment's outline"; "a free-standing wall would cut the bath". */
 function haltWords(plan: EditPlan, h: Halt): string {
   const words = roomWords(plan);
-  if (h.why === "torn") return `a free-standing wall would cut ${words(h.room)} in two`;
-  if (!h.pushed.length) return `${words(h.room)} reaches the apartment's outline`;
-  const who = h.pushed.length === 1 && h.pushed[0] === h.room ? "it" : words(h.room);
-  return `${and(h.pushed.map(words))} would be cut in two, and pushed along ${who} reaches the apartment's outline`;
+  if (h.why === "torn") return tx().freeWouldCut(words(h.room));
+  if (!h.pushed.length) return tx().reachesOutline(words(h.room));
+  return tx().pushedReaches(h.pushed.map(words), h.pushed.length === 1 && h.pushed[0] === h.room ? null : words(h.room));
 }
 
 const haltStop = (plan: EditPlan, h: Halt): Stop => ({ why: h.why === "torn" ? "parts" : "outline", region: h.room, row: null, words: haltWords(plan, h) });
@@ -382,7 +387,7 @@ function finish(state: EditorState, w: Walk, ctx: Ctx): RoomOutcome {
     const place = new Map(sorted.map((i, j) => [i, run[j]] as const));
     p = { ...p, doors: p.doors.map((e, i) => (place.has(i) ? { ...e, at: [place.get(i)![0], place.get(i)![1]] as XYg } : e)) };
     for (const s of run) taken.add(keyOf(s));
-    notes.push(best.d < 1e-9 ? `${doorWords(start, g)} stays where it was` : `${doorWords(start, g)} goes to the wall between them nearest to where it was`);
+    notes.push(best.d < 1e-9 ? tx().doorStays(doorWords(start, g)) : tx().doorGoesNearest(doorWords(start, g)));
   }
   // the entrance stays in the room it opened into
   const e0 = groups.find((g) => isEntranceFrom(g.from));
@@ -392,14 +397,14 @@ function finish(state: EditorState, w: Walk, ctx: Ctx): RoomOutcome {
     const now = e0.sides.map((s) => insideRoom(p, s));
     if (E && was.every((r) => r === E) && !now.every((r) => r === E)) {
       const covers = [...new Set(now.filter((r): r is string => !!r && r !== E))];
-      const lead = covers.length ? `${and(covers.map(words0))} would cover the entrance` : `${words0(E)} would leave the entrance`;
-      if (ctx.brief.entrance && ctx.brief.entrance.length) return refusal(state, `${lead}: the brief fixes it`);
+      const lead = covers.length ? tx().wouldCoverEntrance(covers.map(words0)) : tx().wouldLeaveEntrance(words0(E));
+      if (ctx.brief.entrance && ctx.brief.entrance.length) return refusal(state, tx().briefFixesIt(lead));
       const to = entranceIn(p, ctx.brief, midOf(e0.sides), e0.sides.length, E);
-      if (!to) return refusal(state, `${lead}: no place on the entrance wall inside ${words0(E)}`);
+      if (!to) return refusal(state, tx().noPlaceInside(lead, words0(E)));
       const sorted = [...e0.idx].sort((a, b) => (start.doors[a].at[0] - start.doors[b].at[0]) || (start.doors[a].at[1] - start.doors[b].at[1]));
       const place = new Map(sorted.map((i, j) => [i, to[j]] as const));
       p = { ...p, doors: p.doors.map((d, i) => (place.has(i) ? { ...d, room: E, at: [place.get(i)![0], place.get(i)![1]] as XYg } : d)) };
-      notes.push(`the entrance moved along the entrance wall, staying in ${words0(E)}`);
+      notes.push(tx().entranceMovedStaying(words0(E)));
     }
   }
   const st = settleDoors(p, start, ctx.brief, { entrance: "stay" });
@@ -428,12 +433,12 @@ function finish(state: EditorState, w: Walk, ctx: Ctx): RoomOutcome {
   }
   for (const k of overrun) {
     const [r, into] = k.split("|");
-    notes.push(`the free-standing wall of ${words0(r)} stays where it stood, now in ${words0(into)}`);
+    notes.push(tx().freeStaysNowIn(words0(r), words0(into)));
   }
   // pushed rooms, in words
   for (const r of w.pushed) {
     const v = w.shift.get(r) ?? [0, 0];
-    notes.push(`${words0(r)} is pushed along ${metres((Math.abs(v[0]) + Math.abs(v[1])) * G)}`);
+    notes.push(tx().pushedAlong(words0(r), metres((Math.abs(v[0]) + Math.abs(v[1])) * G)));
   }
   const made: Made[] = [];
   if (hasLists(p)) {
@@ -458,9 +463,9 @@ const refusal = (state: EditorState, words: string, why: Stop["why"] = "outline"
  */
 export function roomMove(state: EditorState, rooms: readonly unknown[], legs: readonly unknown[], ctx: Ctx): RoomOutcome {
   const rs = Array.isArray(rooms) ? roomsOf(state.plan, rooms) : null;
-  if (!rs || !rs.length) return unchanged(state, NO_ROOM);
+  if (!rs || !rs.length) return unchanged(state, tx().noRoom);
   const ls = Array.isArray(legs) ? legsOf(legs) : null;
-  if (!ls) return unchanged(state, NOT_ALONG);
+  if (!ls) return unchanged(state, tx().notAlong);
   if (!ls.length || ls.every((l) => l.n === 0)) return unchanged(state);
   const r = walkLegs(state.plan, rs, ls);
   if ("halt" in r) return { ...unchanged(state, haltWords(state.plan, r.halt)), stop: haltStop(state.plan, r.halt) };
@@ -473,10 +478,9 @@ export function roomMoveWords(before: EditorState, step: { rooms: readonly unkno
   const rs = roomsOf(before.plan, step.rooms) ?? [];
   const words = roomWords(before.plan);
   const ls = legsOf(step.legs) ?? [];
-  const by = ls.map((l) => metres(l.n * G)).join(", then ");
-  const who = rs.length ? and(rs.map(words)) : "a room";
+  const who = rs.length ? and(rs.map(words)) : tx().aRoom;
   const pushed = ((after as RoomOutcome).pushed ?? []).filter((r) => !rs.includes(r));
-  return `${who} moved${rs.length > 1 ? " together" : ""} ${by}${pushed.length ? `, pushing ${and(pushed.map(words))} along` : ""}`;
+  return tx().roomsMoved(who, rs.length > 1, ls.map((l) => metres(l.n * G)), pushed.map(words));
 }
 
 // ── a drag's range one way (the detents of EDITOR2.md 4.4) ──
@@ -514,7 +518,7 @@ export function roomRange(state: EditorState, rooms: readonly string[], legs: re
   const rs = roomsOf(state.plan, rooms);
   const ls = legsOf(legs);
   if (!rs || !rs.length || !ls) {
-    out.stop = { why: "fixed", region: OUT, row: null, words: NO_ROOM };
+    out.stop = { why: "fixed", region: OUT, row: null, words: tx().noRoom };
     return out;
   }
   const first = walkLegs(state.plan, rs, ls);
@@ -543,7 +547,7 @@ export function roomRange(state: EditorState, rooms: readonly string[], legs: re
     // as the step gives it (`ops.apply`): a door it moves loses a direction set by hand (AP60)
     const o = keepHand(state.plan, finish(state, r.walk, ctx));
     if (!o.changed) {
-      out.stop = o.stop ?? { why: "outline", region: OUT, row: null, words: o.refused ?? "the room stops here" };
+      out.stop = o.stop ?? { why: "outline", region: OUT, row: null, words: o.refused ?? tx().roomStops };
       break;
     }
     out.outcomes.push(o);
@@ -551,26 +555,26 @@ export function roomRange(state: EditorState, rooms: readonly string[], legs: re
     const fresh = r.pushed.filter((x) => !pushedSeen.has(x));
     if (fresh.length) {
       for (const x of fresh) pushedSeen.add(x);
-      const who = and(fresh.map(words0));
-      out.events.push({ k, kind: "push", ahead: `one more step cuts ${who} in two: drag on to push ${fresh.length > 1 ? "them" : "it"} along`, now: `pushes ${who} along` });
+      const who = fresh.map(words0);
+      out.events.push({ k, kind: "push", ahead: tx().pushAhead(who), now: tx().pushesNow(who) });
     }
     const was = new Set(prev.dropped.map(doorKey));
     for (const x of o.dropped ?? []) {
       if (was.has(doorKey(x))) continue;
       const dw = doorWords(state.plan, x);
-      out.events.push({ k, kind: "door", ahead: `one more step and ${dw} is dropped`, now: `${dw} is dropped` });
+      out.events.push({ k, kind: "door", ahead: tx().oneMoreAnd(tx().doorDropped(dw)), now: tx().doorDropped(dw) });
     }
     const c = freeContacts(r.walk);
     if (c.length > 0 && contacts === 0) {
       const [of, by] = c[0];
-      out.events.push({ k, kind: "free", ahead: `one more step and ${words0(by)} meets the free-standing wall of ${words0(of)}: it stays where it stands`, now: `the free-standing wall of ${words0(of)} stays where it stands` });
+      out.events.push({ k, kind: "free", ahead: tx().freeMeets(words0(by), words0(of)), now: tx().freeStays(words0(of)) });
     }
     contacts = c.length;
     if (!entranceSeen && entranceKey(o.state.plan) !== entranceKey(prev.plan)) {
       entranceSeen = true;
-      const note = o.notes.find((x) => x.startsWith("the entrance moved"));
-      const e = note ? note.replace("the entrance moved", "the entrance moves") : "the entrance goes back to where it was";
-      out.events.push({ k, kind: "entrance", ahead: `one more step and ${e}`, now: e });
+      const note = o.notes.find((x) => x.startsWith(tx().entranceMoved));
+      const e = note ? note.replace(tx().entranceMoved, tx().entranceMovesLead) : tx().entranceBack;
+      out.events.push({ k, kind: "entrance", ahead: tx().oneMoreAnd(e), now: e });
     }
     prev = { plan: o.state.plan, dropped: o.dropped ?? [] };
     w = r.walk;

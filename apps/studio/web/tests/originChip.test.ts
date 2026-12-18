@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { originWidth } from "../src/ui/editor/OriginChip";
 import type { AptOrigin } from "../src/studio/layoutSource";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR } from "../src/texts/editor";
 
 const src = (p: string) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
 
@@ -25,7 +27,9 @@ test("the chip carries the count, the source and the variant with previous and n
   assert.ok(dc.includes("const o = aptOrigin(designs[apt], shown[apt]?.design ?? null);"));
   assert.ok(dc.includes("onStep: (id: string) => setPreview(clickRow(designs[apt], apt, id).preview)"));
   const oc = src("ui/editor/OriginChip.tsx");
-  assert.ok(oc.includes('aria-label="Previous variant"') && oc.includes('aria-label="Next variant"'));
+  // the two steps' words are in the editor's text table since the page's German (texts/editor.ts)
+  assert.ok(oc.includes("aria-label={t.previousVariant}") && oc.includes("aria-label={t.nextVariant}"));
+  assert.deepEqual([textsIn(EDITOR, "en").previousVariant, textsIn(EDITOR, "en").nextVariant], ["Previous variant", "Next variant"]);
   const css = src("styles/canvas3.css");
   assert.match(css, /\.sn-chipunmet-n \{[^}]*background: var\(--st-clay\)/, "the count in clay");
   assert.match(css, /\.sn-chipunmet:hover \.sn-chipunmet-list, \.sn-chipunmet\.on \.sn-chipunmet-list \{ display: flex; \}/, "hover or click lists them");

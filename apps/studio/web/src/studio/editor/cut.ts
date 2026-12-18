@@ -23,6 +23,11 @@ import type { Ctx, EditorState, Outcome } from "./ops";
 import { autoDoor, charFree, knownType } from "./rooms";
 import { arms, endsOf, liveSplits, roomWords } from "./segments";
 import { normalise } from "./walls";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR_OPS } from "../../texts/editorOps";
+
+const tx = () => textsIn(EDITOR_OPS);
+const EN = textsIn(EDITOR_OPS, "en");
 
 export type Dir = "+x" | "-x" | "+y" | "-y";
 export const DIRS: readonly Dir[] = ["+x", "-x", "+y", "-y"];
@@ -195,8 +200,9 @@ export function partsAcross(m: RegionMap, room: string, from: XY, to: XY): XY[][
 
 // ── the cut ──
 
-export const REACH = "reach the opposite wall to divide the room";
-export const NOT_A_POINT = "start the new wall at the end of a wall: a corner, a junction or a split point";
+/** The English of two refusals, for a test; the page reads them in the language shown. */
+export const REACH = EN.reach;
+export const NOT_A_POINT = EN.notAPoint;
 
 /** The door entries of room `r` (the entrance's included) whose side lies on a cell of `cells`. */
 function doorSidesIn(plan: EditPlan, r: string, cells: readonly XY[]): number {
@@ -218,15 +224,15 @@ export type CutWhere = { dir: Dir; room: string; part: XY[]; keep: XY[] };
 export function cutWhere(state: EditorState, from: XY, to: XY): CutWhere | { why: string } {
   const plan = state.plan;
   const d = dirOf(from, to);
-  if (!d) return { why: "a new wall runs straight along the grid from a wall point" };
+  if (!d) return { why: tx().newWallStraight };
   const w = wallPointAt(state, from);
-  if (!w) return { why: NOT_A_POINT };
-  if (!w.dirs.includes(d)) return { why: "no room to divide in that direction" };
+  if (!w) return { why: tx().notAPoint };
+  if (!w.dirs.includes(d)) return { why: tx().noRoomToDivide };
   const m = aptMap(plan);
   const line = cutLine(m, from, d)!;
   const n = Math.abs(to[0] - from[0]) + Math.abs(to[1] - from[1]);
-  if (n < line.len) return { why: REACH };
-  if (n > line.len) return { why: "the new wall ends at the first wall it meets" };
+  if (n < line.len) return { why: tx().reach };
+  if (n > line.len) return { why: tx().endsAtFirstWall };
   const R = line.room;
   const words = roomWords(plan);
   const p0 = partsAcross(m, R, from, from).length;
@@ -235,8 +241,8 @@ export function cutWhere(state: EditorState, from: XY, to: XY): CutWhere | { why
   const has = (part: XY[], c: XY) => part.some((q) => q[0] === c[0] && q[1] === c[1]);
   const pLo = parts.find((pt) => has(pt, lo))!;
   const pHi = parts.find((pt) => has(pt, hi))!;
-  if (parts.length <= p0 || pLo === pHi) return { why: `${words(R)} would stay in one piece: the new wall must reach its opposite wall` };
-  if (parts.length > p0 + 1) return { why: `${words(R)} would fall into ${parts.length} parts` };
+  if (parts.length <= p0 || pLo === pHi) return { why: tx().staysOnePiece(words(R)) };
+  if (parts.length > p0 + 1) return { why: tx().fallInto(words(R), tx().nParts(parts.length)) };
   const dl = doorSidesIn(plan, R, pLo);
   const dh = doorSidesIn(plan, R, pHi);
   const part = pLo.length < pHi.length ? pLo : pHi.length < pLo.length ? pHi : dl < dh ? pLo : pHi;
@@ -250,8 +256,8 @@ export function cutWhere(state: EditorState, from: XY, to: XY): CutWhere | { why
  *  (`autoDoor`; none for an open kitchen). */
 export function cutRoom(state: EditorState, from: XY, to: XY, type: string, room: string, ctx: Ctx): Outcome {
   const plan = state.plan;
-  if (!charFree(plan, room)) return unchanged(state, `the character ${room} is taken`);
-  if (!knownType(ctx, type)) return unchanged(state, `unknown room type ${type}`);
+  if (!charFree(plan, room)) return unchanged(state, tx().charTaken(room));
+  if (!knownType(ctx, type)) return unchanged(state, tx().unknownType(type));
   const where = cutWhere(state, from, to);
   if ("why" in where) return unchanged(state, where.why);
   const { dir: d, room: R, part } = where;
@@ -285,7 +291,7 @@ export function cutRoom(state: EditorState, from: XY, to: XY, type: string, room
   const withDoor = type === OPEN_KITCHEN ? null : autoDoor(p, R, room, opener);
   if (withDoor) {
     p = withDoor;
-    notes.push(opener === R ? `a door between ${words(R)} and the new ${type.toLowerCase()}` : `a door between the new ${type.toLowerCase()} and ${words(R)}`);
+    notes.push(tx().doorToNew(words(R), type, opener === R));
   }
   p = normalise(p);
   return { state: { plan: p, splits: keptSplits(p, state.splits) }, notes, changed: true, refused: null, dropped: st.dropped };
