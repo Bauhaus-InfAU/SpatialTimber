@@ -118,7 +118,9 @@ def test_names_carry_the_ids_of_stcs_own_data():
     assert de["apt"]["1r"] == "1 Zi." and de["apt"]["5r"] == "5 Zi." and en["apt"]["2r"] == "2r"
     # the criteria lines: every id, its title the bold title of the latest text
     lines = json.loads((DATA / "design_standard" / "criteria_lines.json").read_text(encoding="utf-8"))["lines"]
-    assert sorted(en["criterion"]) == sorted(lines) and len(lines) == 38
+    from stc.floorplan import extra_checks as EX
+    assert sorted(en["criterion"]) == sorted([*lines, *EX.ids()]) and len(lines) == 38      # and the checks outside the standard
+    assert sorted(de["criterion"]) == sorted(en["criterion"]) and all(en["criterion"][i] == EX.title_of(i) for i in EX.ids())
     for i, versions in lines.items():
         m = re.match(r"\*\*(.+?)\.\*\*", versions[-1])
         assert en["criterion"][i] == (m.group(1) if m else versions[-1].split(". ")[0]), i
