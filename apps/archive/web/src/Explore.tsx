@@ -110,7 +110,7 @@ export function ExploreRight({ rows, x }: { rows: Row[]; x: ExploreState }) {
     <div className="st-ar-right">
       {p.made ? <p className="st-ar-note">{madeNote(p.made, lang)}</p> : null}
       <Section fold look="label" title={t.areaGoes} note={t.oneSquare} summary={`${num(p.area)} m²`}>
-        {plan ? <RoomWaffle plan={plan} highlight={x.hl} onHighlight={x.setHl} /> : <p className="st-ar-note">{t.loadingPlan}</p>}
+        {plan ? <RoomWaffle key={lang} plan={plan} highlight={x.hl} onHighlight={x.setHl} /> : <p className="st-ar-note">{t.loadingPlan}</p>}
       </Section>
       <div className="st-ar-rule" />
       <Section fold look="label" title={t.performance} note={t.against(rows.filter((r) => r.type === p.type).length, aptType(p.type, lang))} summary={perfSummary(x.pinned, p, lang)}>
@@ -178,7 +178,7 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
           <button type="button" className="st-ar-rangepill" aria-haspopup="menu" onClick={(e) => ctx.openAt(e, "plot", stage.current)}>
             <Icon name="more" /><b>{start ? t[start.label] : n ? t.yourRanges : t.noRanges}</b><span>{t.ranges(n)}</span>
           </button>
-          <span className="st-ar-hint">{t.plotHint}</span>
+          <span className="st-ar-hint" title={t.plotHint}>{t.plotHint}</span>
         </div>
         <ParallelPlot rows={x.pooled} ranges={x.ranges} onRanges={x.setRanges} picked={p} onPick={(r) => x.setPicked(r.id)} measure={x.measure} axes={x.axes} onAxes={x.setAxes} height={plotH} />
       </div>

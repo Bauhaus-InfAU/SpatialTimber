@@ -55,7 +55,7 @@ export const T = texts({
   yourRanges: ["Your ranges", "Ihre Bereiche"],
   noRanges: ["No ranges", "Keine Bereiche"],
   ranges: [(n: number) => `${n} ${plural(n, "range", "ranges")}`, (n: number) => `${n} ${plural(n, "Bereich", "Bereiche")}`],
-  plotHint: ["drag on a rail for a range · point at a name to move or remove it · right-click for more", "auf einer Achse ziehen für einen Bereich · auf einen Namen zeigen, um ihn zu verschieben oder zu entfernen · Rechtsklick für mehr"],
+  plotHint: ["drag a rail: range · point at a name: move or remove · right-click: more", "Achse ziehen: Bereich · auf Namen zeigen: verschieben, entfernen · Rechtsklick: mehr"],
   thePlot: ["The plot", "Das Diagramm"],
   plotSub: [(ranges: string, a: string, b: string) => `${ranges} · ${a} of ${b} in range`, (ranges: string, a: string, b: string) => `${ranges} · ${a} von ${b} im Bereich`],
   startFrom: ["Start from", "Ausgehend von"],
