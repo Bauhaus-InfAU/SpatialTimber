@@ -12,6 +12,7 @@ import json
 import mimetypes
 import os
 import signal
+import socket
 import sys
 import threading
 import time
@@ -303,6 +304,20 @@ def health(eng: StructureEngine) -> dict:
             "options": load_options() is not None, "pid": os.getpid()}
 
 
+class OneServer(ThreadingHTTPServer):
+    """Binds the port for itself alone. The standard server sets SO_REUSEADDR, and on Windows that lets a
+    second service bind a port that already has a listener: two services then share the port and each
+    loads the model. Here the second bind fails."""
+
+    allow_reuse_address = False
+    daemon_threads = True
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):   # Windows: nobody else binds this port while we hold it
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Structure Check and the resident structure service")
     ap.add_argument("--port", type=int, default=int(os.environ.get("STRUCTURE_PORT", 8775)))
@@ -310,10 +325,14 @@ def main(argv=None) -> int:
     ap.add_argument("--no-preload", action="store_true")
     a = ap.parse_args(argv)
     (STATE / "runs").mkdir(parents=True, exist_ok=True)
+    try:   # the port first: a second service must stop here, before it loads the model
+        server = OneServer(("127.0.0.1", a.port), None)
+    except OSError as e:
+        print(f"structure service: 127.0.0.1:{a.port} is taken, another service is listening there; "
+              f"not started ({e})", file=sys.stderr, flush=True)
+        return 3
     eng = StructureEngine(device=a.device, preload=not a.no_preload)
     dist = HERE.parent / "web" / "dist"
-    server = ThreadingHTTPServer(("127.0.0.1", a.port), None)
-    server.daemon_threads = True
 
     def stop_server():
         eng.stop()

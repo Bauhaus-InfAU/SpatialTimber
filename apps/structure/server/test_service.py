@@ -268,6 +268,33 @@ def test_activity_in_health():
     print("activity seen:", seen, f"slowest health {slowest * 1000:.0f} ms")
 
 
+def test_second_service_refused():
+    """A second service on the port of the running one does not start: it ends at once with exit code 3
+    and loads no model, and the running one goes on answering under the same pid."""
+    import subprocess
+    from urllib.parse import urlparse
+
+    u = urlparse(URL)
+    if u.hostname not in ("127.0.0.1", "localhost"):
+        return
+    st, before = call("GET", "/api/health")
+    assert st == 200, (st, before)
+    second = subprocess.Popen(
+        [sys.executable, str(Path(__file__).with_name("service.py")), "--port", str(u.port or 80), "--no-preload"],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        out, err = second.communicate(timeout=30)
+    except subprocess.TimeoutExpired:
+        second.kill()
+        second.communicate()
+        raise AssertionError("a second service started on the port of the running one")
+    assert second.returncode == 3, (second.returncode, out, err)
+    assert "is taken" in err, err
+    st, after = call("GET", "/api/health")
+    assert st == 200 and after["pid"] == before["pid"], (before.get("pid"), after)
+    print("second service refused:", err.strip())
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in list(globals().items()):
