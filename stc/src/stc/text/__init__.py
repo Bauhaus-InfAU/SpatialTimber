@@ -137,12 +137,13 @@ def _sent(v) -> int:
 
 def num(v, digits: int = 0, lang: str = "en") -> str:
     """A number in `lang` as ui's `num`: `digits` after the point, rounded half away from zero on the number as it is
-    written, a decimal comma in German, thousands grouped from 10 000 on. NaN and infinity give "–"."""
+    written, a decimal comma in German, thousands grouped from 1,000 on in English and from 10 000 on in German. NaN and
+    infinity give "–"."""
     v = _as_number(v)
     if not math.isfinite(v):
         return DASH
     d = Decimal(str(v) if isinstance(v, int) else repr(float(v))).quantize(Decimal(1).scaleb(-int(digits)), rounding=ROUND_HALF_UP)
-    s = format(d, ",f" if abs(v) >= 10000 else "f")
+    s = format(d, ",f" if abs(v) >= (10000 if lang == "de" else 1000) else "f")
     return s.translate(str.maketrans(",.", ".,")) if lang == "de" else s
 
 
