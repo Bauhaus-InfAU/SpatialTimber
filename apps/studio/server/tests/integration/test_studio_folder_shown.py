@@ -80,3 +80,29 @@ def test_the_refusals_name_no_full_path(tmp_path, monkeypatch):
     st, r = call("project_new", {"name": "In the repo", "folder": str(inside)})
     assert st == 400 and "inside the repository" in r["error"] and str(config.library_root()) not in r["error"]
     assert r["error"].startswith("studio_proj lies inside the repository ")
+
+
+def test_a_link_with_the_folder_from_the_projects_folder_on_opens_the_upload(tmp_path, monkeypatch):
+    """The page's Open link of an upload names the project from the projects folder on (web/src/studio/folderShown.ts
+    `linkFolder`), so the machine's path is not in the address bar: the route reads it under the projects folder."""
+    import base64
+    import time
+    root = tmp_path / "home of someone" / "projects"
+    monkeypatch.setenv("STC_STUDIO_PROJECTS", str(root))
+    name = str(Path("deep") / "two")
+    st, r = call("project_new", {"name": "Two", "folder": name})
+    assert st == 200
+    st, r = call("upload_add", {"folder": r["folder"], "name": "note.md", "data": base64.b64encode(b"# A note\n\nwords\n").decode()})
+    assert st == 200, r
+    uid = r["upload"]["id"]
+    for _ in range(100):
+        st, lst = call("uploads", {"folder": name})
+        u = next(x for x in lst["uploads"] if x["id"] == uid)
+        if u["status"] != "reading":
+            break
+        time.sleep(0.1)
+    assert u["status"] == "ready" and "text.md" in u["files"], u
+    st, ctype, data = A.call_route("GET", "/api/studio/upload_file", {"folder": name, "id": uid, "path": "text.md"}, None)
+    assert st == 200 and b"A note" in data
+    full = A.call_route("GET", "/api/studio/upload_file", {"folder": str(root / "deep" / "two"), "id": uid, "path": "text.md"}, None)
+    assert full[0] == 200 and full[2] == data                      # the full path still opens it (a project elsewhere)
