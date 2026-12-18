@@ -30,6 +30,8 @@ export type OptionScore = {
   /** H342, the one lock rule: whether the option keeps every locked apartment's outline (absent: nothing locked) */
   locks?: { kept: boolean; missing: string[] };
   /** H364: the criteria from the outlines alone (server `floor_criteria.more`) */
+  /** the regulation flow (server `ranking.sizes_of`): the apartments outside the area range of their type in the mix */
+  sizes?: { outside: number; apartments: { storey: number; unit: string; type: string; area: number; min: number; max: number }[] };
   more?: { facade: number | null; two_sided: number | null; circulation: { share: number; corridor_m2: number; core_m2: number; gross_m2: number } | null };
 };
 export type ScoresAnswer = {
@@ -123,6 +125,7 @@ export function floorRows(options: readonly OptionRef[], scores: ReadonlyMap<str
       circulation: s?.more?.circulation?.share ?? null,
       cut: s?.locks ? !s.locks.kept : false,
       impossible: !!(s && s.furnishable.available && (s.furnishable.impossible?.count ?? 0) > 0),
+      ...(s?.sizes ? { outside: s.sizes.outside } : {}),
     };
   });
 }

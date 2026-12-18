@@ -199,6 +199,9 @@ export type FloorRow = {
   circulation?: number | null;
   cut?: boolean;
   impossible?: boolean;
+  /** the regulation flow (server `ranking.sizes_of`; only while the criteria limit the living area): the apartments
+   *  outside the area range of their type in the apartment mix; a floor plan with fewer comes first */
+  outside?: number;
 };
 export type FloorPoints = { key: string; total: number | null; parts: Record<string, number | null>; scores: Record<string, number | null> };
 
@@ -244,8 +247,8 @@ export function pointsOf(r: FloorRow, mix: Mix, scaled: { program: number | null
 }
 
 /** The floor plans in order by the mix: IN111 first (a floor plan cutting a locked apartment last, then one with an
- *  impossible apartment), then the most points (none last), then her points (fewer first), then her order; the
- *  points of each. */
+ *  impossible apartment), then the fewest apartments outside their type's area range (`outside`, the regulation flow;
+ *  absent: none), then the most points (none last), then her points (fewer first), then her order; the points of each. */
 export function rankFloor(rows: readonly FloorRow[], mix: Mix): { order: string[]; points: Map<string, FloorPoints> } {
   const fit = programFit(rows);
   const lean = mix.some((x) => x.id === "circulation") ? scaledLow(rows, (r) => r.circulation) : new Map<string, number | null>();
@@ -253,6 +256,7 @@ export function rankFloor(rows: readonly FloorRow[], mix: Mix): { order: string[
   const sorted = [...rows].sort((a, b) => {
     if (!!a.cut !== !!b.cut) return a.cut ? 1 : -1;
     if (!!a.impossible !== !!b.impossible) return a.impossible ? 1 : -1;
+    if ((a.outside ?? 0) !== (b.outside ?? 0)) return (a.outside ?? 0) - (b.outside ?? 0);
     const ta = points.get(a.key)!.total;
     const tb = points.get(b.key)!.total;
     if ((ta === null) !== (tb === null)) return ta === null ? 1 : -1;

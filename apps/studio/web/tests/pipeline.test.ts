@@ -127,6 +127,15 @@ test("Floor's chosen criteria (H364, IN132): the outline criteria weigh by the m
   // a floor plan cutting a locked apartment, then one with an impossible apartment, last whatever their points (IN111)
   const cut = rankFloor(rows.map((r) => (r.key === "C" ? { ...r, cut: true } : r.key === "B" ? { ...r, impossible: true } : r)), M({ two_sided: 100 })).order;
   assert.deepEqual(cut.slice(-2), ["B", "C"]);
+  // the regulation flow: fewer apartments outside their type's area range first, whatever the points; inside IN111's
+  // groups; rows without the count (a project that does not limit the living area) are ranked as before
+  const plain = rankFloor(rows, M({ two_sided: 100 })).order;
+  assert.equal(plain[0], "C");
+  const sized = rankFloor(rows.map((r) => ({ ...r, outside: r.key === "C" ? 3 : r.key === "A" ? 1 : 2 })), M({ two_sided: 100 })).order;
+  assert.equal(sized[0], "A", "one apartment outside its range beats two and three");
+  assert.equal(sized[sized.length - 1], "C");
+  assert.deepEqual(rankFloor(rows.map((r) => ({ ...r, outside: 2 })), M({ two_sided: 100 })).order, plain, "the same count everywhere: the order by points");
+  assert.equal(rankFloor(rows.map((r) => ({ ...r, outside: r.key === "A" ? 0 : 5, impossible: r.key === "A" })), M({ two_sided: 100 })).order.slice(-1)[0], "A", "an impossible apartment still ranks the floor plan last");
   assert.match(decidedBy(rankFloor(rows, M({ facade: 60, two_sided: 40 })).points, rankFloor(rows, M({ facade: 60, two_sided: 40 })).order)!.words, /^decided by (Facade per apartment|Two-sided apartments) /);
 });
 

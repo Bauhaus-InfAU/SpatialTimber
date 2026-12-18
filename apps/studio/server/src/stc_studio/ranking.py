@@ -29,6 +29,12 @@ them:
 - `more` (H364, IN132): the criteria Floor's mixer may choose besides these, from the outlines alone
   (`floor_criteria.more`: facade per apartment, two-sided apartments, the circulation's share); the page weighs them
   by the mix (`studio/pipeline.ts` `rankFloor`); `total` and `rank` here stay the default weights'.
+- `sizes` (2026-12-18, the regulation flow; only while the project's criteria hold the ticked line Apartment living
+  area): how many apartments of the option lie outside the area range of their type in the apartment mix (`outside`,
+  with the apartments). The Apartment Mix engine holds a range only within its own tolerance (5 % of the limit, at
+  least 1 m², a constant of the engine), so with ranges as narrow as a regulation's some apartments of every option
+  lie outside. Floor then takes a floor plan with fewer such apartments before one with more points (`by_sizes`; the
+  page's `rankFloor` does the same); the order within the same number stays as it was.
 
 Since 2026-12-13 the briefs, the lookup, furnishable, the shape score, the weights, `total_of` and `rank` live in the
 library, `stc.floorplan.option_scores` (the own-shape judgement in `stc.floorplan.own_shape`), so the Mix scores its
@@ -97,6 +103,53 @@ def warm(home, state=None, own: dict | None = None) -> dict:
 
 STRETCH_WAIT_S = 10.0       # IN116 (H346): how long Floor waits for the stretched count (from its start, beside the archive
                             # lookups); later it ranks on the archive alone, and the count goes on, kept for the next scores
+
+
+# ------------------------------------------------------------------------------------------------ sizes --
+
+SIZE_SLACK = 0.005          # m²: the areas of an export are rounded to three places
+
+
+def sizes_matter(files: dict | None) -> bool:
+    """Whether the project limits the living area of its apartments: its criteria hold the ticked line Apartment
+    living area (`stc.floorplan.extra_checks`, the line a regulation's card adds)."""
+    from stc.floorplan import extra_checks as EX
+    return any(isinstance(x, dict) and x.get("id") == EX.AREA and x.get("ticked") for x in (files or {}).get("criteria") or [])
+
+
+def sizes_of(doc: dict, option: dict) -> dict:
+    """{outside, apartments [{storey, unit, type, area, min, max}]}: the apartments of one option whose area lies
+    outside the range of their type in the document's apartment mix (`doc.types`: minArea to maxArea). An apartment of
+    a type the mix does not name is not counted."""
+    band = {}
+    for t in doc.get("types") or []:
+        try:
+            band[t["name"]] = (float(t["minArea"]), float(t["maxArea"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+    out = []
+    for fl in option.get("floors") or []:
+        for u in fl.get("units") or []:
+            b, a = band.get(u.get("typeName")), u.get("area")
+            if b is None or not isinstance(a, (int, float)) or isinstance(a, bool):
+                continue
+            if a < b[0] - SIZE_SLACK or a > b[1] + SIZE_SLACK:
+                out.append({"storey": fl.get("floor"), "unit": u.get("id"), "type": u.get("typeName"), "area": a, "min": b[0], "max": b[1]})
+    return {"outside": len(out), "apartments": out}
+
+
+def by_sizes(rows: list, order: list) -> list:
+    """`order` (the indices as `rank` put them) with the options of fewer apartments outside their range first, inside
+    `rank`'s first two groups (an option that cuts a locked apartment, one with an apartment no interior can satisfy);
+    the order within the same number is kept. Rows without `sizes` count as none outside."""
+    by = {r["index"]: r for r in rows}
+
+    def key(i):
+        r = by[i]
+        cut = 0 if (r.get("locks") or {}).get("kept", True) else 1
+        imp = 1 if ((r.get("furnishable") or {}).get("impossible") or {}).get("count") else 0
+        return (cut, imp, (r.get("sizes") or {}).get("outside") or 0)
+    return sorted(order, key=key)
 
 
 # ------------------------------------------------------------------------------------------------- rank --
@@ -404,6 +457,7 @@ def scores(p, doc: dict, *, home=None, structure: bool = True, progress=None) ->
             while len(docs) > DOCS_KEPT:
                 docs.pop(next(iter(docs)))
     locks = [] if mix else locked_outlines_now(p)
+    sized = (not mix) and sizes_matter(C.files_of(p))       # the regulation flow: the mix's ranges are held (`sizes`)
     rows = []
     for o in doc["options"]:
         i = o["index"]
@@ -413,6 +467,8 @@ def scores(p, doc: dict, *, home=None, structure: bool = True, progress=None) ->
         if locks:     # H342, the one lock rule: Floor takes only floor plans that keep every locked apartment
             rows[-1]["locks"] = option_keeps(locks, briefs[i]["apartments"])
         rows[-1]["more"] = FC.more(doc, o, briefs[i]["apartments"])     # H364: the criteria from the outlines alone
+        if sized:
+            rows[-1]["sizes"] = sizes_of(doc, o)
 
     def fval(r):
         return r["furnishable"].get("share") if r["furnishable"].get("available") else None
@@ -425,7 +481,7 @@ def scores(p, doc: dict, *, home=None, structure: bool = True, progress=None) ->
     for r in rows:
         r["structure"] = st[r["index"]]
         r["total"] = total_of({"furnishable": fval(r), "shape": r["shape"]["value"], "structure": r["structure"].get("value")})
-    order = rank(rows)
+    order = by_sizes(rows, rank(rows)) if sized else rank(rows)
     pos = {i: n + 1 for n, i in enumerate(order)}
     for r in rows:
         r["rank"] = pos[r["index"]]
