@@ -4,6 +4,8 @@
 // ui's. The components render in react-dom/server; what a click opens is asked for with `opened`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { DESIGNS } from "../src/texts/designs";
 import { readdirSync, readFileSync } from "node:fs";
 import { createElement, useState } from "react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
@@ -299,7 +301,8 @@ test("an analysis as ui's range: the ramp from good to bad as the plan colours i
 
 test("the quality section in the source: ui's card in its range mode, the brush behind the range, one scope", () => {
   const np = src("ui/NumbersPanel.tsx");
-  assert.match(np, /title="Architectural quality"/);
+  assert.match(np, /title=\{t\.quality\}/);
+  assert.equal(textsIn(DESIGNS, "en").quality, "Architectural quality");
   assert.ok(!/MeasureStrip|ms-main|<select/.test(np), "no strip of the studio's own, no scope switch");
   assert.match(np, /<PerformanceCard\s+look="row"\s+bar="range"\s+selected=\{kept\}/);
   assert.match(np, /range=\{spec\}/);
