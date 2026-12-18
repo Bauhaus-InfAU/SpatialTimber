@@ -38,6 +38,7 @@ import threading
 import time
 from pathlib import Path
 
+from . import chatlock as CLK
 from . import owncode as OC
 from . import project as PJ
 
@@ -417,7 +418,7 @@ def _upload_file(query, body):
     return 200, data, ctype
 
 
-ROUTES = {("POST", PREFIX + "upload_add"): _upload_add,
+ROUTES = {("POST", PREFIX + "upload_add"): CLK.guard(_upload_add),      # the chat locked by its PIN takes no file
           ("POST", PREFIX + "uploads"): _uploads,
-          ("POST", PREFIX + "upload_remove"): _upload_remove,
+          ("POST", PREFIX + "upload_remove"): CLK.guard(_upload_remove),
           ("GET", PREFIX + "upload_file"): _upload_file}

@@ -102,6 +102,7 @@ from . import owncode as OC
 from . import agentenv as AE
 from . import agentset as AGS
 from . import agentshell as ASH
+from . import chatlock as CLK
 from . import chatwarm as CW
 from . import changecmd as CC
 from . import uicmd as UC
@@ -670,6 +671,7 @@ def send(p, text, context=None, auto: dict | None = None, lang: str | None = Non
     p = Path(p)
     if not isinstance(text, str) or not text.strip():
         raise ChatError("the message is empty")
+    CLK.refuse()          # the chat locked by its PIN (`chatlock`): no turn starts
     if IDLE.held():       # the supervisor is about to restart the studio (EXTEND.md 2.9): no new turn starts
         raise ChatError(IDLE.WORDS)
     try:
@@ -1483,8 +1485,9 @@ def _turn_head(t: dict) -> dict:
 
 def _chat_state(query, body):
     p = PJ.body_project(body)
-    out = state(p)
-    CW.kick(p)            # the served studio prepares the first turn of a conversation that has none yet (`chatwarm`)
+    out = dict(state(p), lock=CLK.state())      # the page hides the chat while `lock.locked`
+    if not out["lock"]["locked"]:
+        CW.kick(p)            # the served studio prepares the first turn of a conversation that has none yet (`chatwarm`)
     return 200, out
 
 
@@ -1519,9 +1522,9 @@ def _card_picture(query, body):
 
 
 ROUTES = {("POST", PREFIX + "chat_state"): _chat_state,
-          ("POST", PREFIX + "chat_send"): _chat_send,
+          ("POST", PREFIX + "chat_send"): CLK.guard(_chat_send),
           ("POST", PREFIX + "chat_stop"): _chat_stop,
-          ("POST", PREFIX + "chat_new"): _chat_new,
-          ("POST", PREFIX + "option_choose"): _option_choose,
-          ("POST", PREFIX + "change_card"): _change_card,
+          ("POST", PREFIX + "chat_new"): CLK.guard(_chat_new),
+          ("POST", PREFIX + "option_choose"): CLK.guard(_option_choose),
+          ("POST", PREFIX + "change_card"): CLK.guard(_change_card),
           ("GET", PREFIX + "card_picture"): _card_picture}

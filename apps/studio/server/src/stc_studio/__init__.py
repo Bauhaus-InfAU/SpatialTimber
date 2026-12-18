@@ -13,6 +13,7 @@ The page (`apps/studio/web/`, built into `apps/studio/web/dist/`, served at `/` 
 - `brief`: brief_read, brief_edit, brief_reset (WP1);
 - `canvas`: comments, comment_add, comment_edit, comment_archive (WP1);
 - `chat`: chat_state, chat_send, chat_stop, chat_new, option_choose, card_picture (WP1);
+- `chatlock`: chat_lock_state, chat_unlock, chat_lock (the chat locked by a PIN while the person showing it is away);
 - `jobs`: jobs, job_confirm, job_dismiss, job_stop, job_limit, job_sheet, job_picture, job_answer (the answer to a job
   that asks the architect, AP19) (WP2);
 - `designs`: designs (per apartment the accepted design and the list of all its designs, AP20), accept, accept_brief (WP2).
@@ -69,7 +70,7 @@ from __future__ import annotations
 
 import importlib
 
-PART_NAMES = ("project", "brief", "canvas", "chat", "jobs", "designs", "locks", "archive_add",
+PART_NAMES = ("project", "brief", "canvas", "chat", "chatlock", "jobs", "designs", "locks", "archive_add",
               "perf", "uploads", "research", "edits", "subedit", "toolbox", "walls_proposals", "settings",
               "idle", "cards", "windows", "window_jobs", "window_auto",
               "fill", "structure", "ranking", "variants", "site", "ground", "criteria_checks", "pipeline", "criteria_pool", "floor_kept", "site_stream",
