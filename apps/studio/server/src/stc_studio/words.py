@@ -101,6 +101,20 @@ def note(words):
     return TX.matched(words, _table("note", "job.note.", "job.error.runner")) if isinstance(words, str) else words
 
 
+_EXACT: dict = {}
+
+
+def exact(words, prefix: str):
+    """Words that are a whole sentence of the table under `prefix` (a label, a rule's words: no slot), with their code,
+    or as they are (None stays None)."""
+    if not isinstance(words, str) or isinstance(words, TX.Coded):
+        return words
+    if prefix not in _EXACT:
+        _EXACT[prefix] = {t: c for c, t in TX.own("en").items() if c.startswith(prefix) and "{" not in t}
+    code = _EXACT[prefix].get(words)
+    return TX._coded(words, code, {}, False) if code else words
+
+
 def variant_name(words):
     """A node's own name in the tree of variants (`variants`' names), with its code, or as it is."""
     return TX.matched(words, _table("variant", "variant.name.")) if isinstance(words, str) else words

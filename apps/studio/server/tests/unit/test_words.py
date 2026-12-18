@@ -546,3 +546,62 @@ def test_the_walls_cards_and_the_shafts_words_carry_codes():
     assert failed["headline"] == "the analysis failed" and failed["headline_codes"][0]["code"] == "shafts.head.failed"
     assert failed["note_code"]["code"] == "shafts.note.failed" and failed["title_code"]["code"] == "shafts.title" and failed["detail_code"] is None
     assert [b["words_code"]["code"] for b in SF.BANDS] == ["shafts.band.within", "shafts.figure.long_pipe", "shafts.figure.beyond"]
+
+
+def test_the_performance_panels_labels_notes_and_scopes_carry_codes():
+    """Merge 4 (4): every label and rule's words of aggregate.json is a sentence of the table, a row's note is read part
+    by part, and the scope's label is a sentence."""
+    import json
+    from stc_studio import perf as PF
+    labels, rules = set(), set(PF.RULE_WORDS.values())
+
+    def walk(d):
+        if isinstance(d, dict):
+            if isinstance(d.get("label"), str):
+                labels.add(d["label"])
+            if isinstance(d.get("words"), str) and "rule" in d:
+                rules.add(d["words"])
+            for v in d.values():
+                walk(v)
+        elif isinstance(d, list):
+            for v in d:
+                walk(v)
+    walk(json.loads(PF.AGGREGATE.read_text(encoding="utf-8")))
+    assert labels and not [x for x in sorted(labels) if not isinstance(W.exact(x, "perf.label."), TX.Coded)]
+    assert not [x for x in sorted(rules) if not isinstance(W.exact(x, "perf.rule."), TX.Coded)]
+    assert W.exact(None, "perf.label.") is None and not isinstance(W.exact("a label nobody wrote", "perf.label."), TX.Coded)
+    c = {"counted": 3, "apartments": 5, "without_design": 1, "not_fitting": 1, "not_applicable": 0, "not_computed": 0, "judge": 0,
+         "computing": 0, "failed": 0}
+    note = PF._note(c)
+    assert note == "3 of 5 apartments counted; 1 without a design; 1 design does not fit"
+    parts = T.messages_of(note)
+    assert [m["code"] for m in parts] == ["perf.note.counted", "perf.note.without_design", "perf.note.not_fitting"]
+    assert "; ".join(TX.say(m["code"], m["params"], "de") for m in parts) == "3 von 5 Wohnungen gezählt; 1 ohne Entwurf; 1 Entwurf passt nicht"
+    ans = PF.text_codes({"rows": [{"rule": "mean weighted by area", "note": note, "target": {"why": None},
+                                   "figures": [{"label": "mean", "rule": "mean", "value": 1.0}], "worst": {"apartment": "F1-01", "label": None}}]})
+    row = ans["rows"][0]
+    assert row["rule_code"]["code"] == "perf.rule.mean_weighted_by_area" and [m["code"] for m in row["note_codes"]] == [m["code"] for m in parts]
+    assert row["figures"][0]["label_code"]["code"] == "perf.label.mean" and row["figures"][0]["rule_code"]["code"] == "perf.rule.mean"
+    assert row["target"]["why_code"] is None and "label_code" not in row["worst"]
+    assert T.message_of(PF.floor_label(2)) == {"text": "Floor 2", "code": "perf.scope.floor", "params": {"n": 2}}
+    assert TX.say("perf.scope.floor", {"n": 2}, "de") == "Geschoss 2" and TX.say("perf.scope.building", {}, "de") == "Gebäude"
+
+
+def test_the_subdivision_options_names_and_the_maps_sentences_carry_codes():
+    """Merge 4 (4): the tree's names of a subdivision option, and what the map of the site says about its data."""
+    from stc_studio import ground as G
+    from stc_studio import site as S
+    got = W.variant_name("Generate, option 3 of 125")
+    assert isinstance(got, TX.Coded) and got.code == "variant.name.sub.option" and got.params == {"n": 3, "total": 125}
+    assert TX.say(got.code, got.params, "de") == "Generiert, Variante 3 von 125"
+    assert W.variant_name("Generate, k4").code == "variant.name.sub.key"
+    assert T.message_of(S.OUTSIDE_AREA_WORDS)["code"] == "site.outside.area" and T.message_of(S.OUTSIDE_SEARCH_WORDS)["code"] == "site.outside.search"
+    words = G.missing_words(["footprints", "plots", "furniture"], ["trees"], net=False)
+    assert words == ("No building outlines and plot lines and numbers: the map data on this computer does not have them here. "
+                     "The trees come from the copy on this computer.")
+    parts = T.messages_of(words)
+    assert [m["code"] for m in parts] == ["ground.missing.local", "ground.offline"]
+    assert " ".join(TX.say(m["code"], m["params"], "de", TX.names("de")) for m in parts) == (
+        "Keine Gebäudeumrisse und Flurstücksgrenzen und -nummern: die Kartendaten auf diesem Rechner enthalten sie hier nicht. "
+        "Bäume: aus der Kopie auf diesem Rechner.")
+    assert G.missing_words([], []) is None and T.messages_of(None) in (None, [])
