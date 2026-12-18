@@ -834,7 +834,7 @@ def _edit_words(changed: list, retyped: list, entrances: list, not_fitting: list
         bits.append(f"the entrance of {', '.join(entrances)} moved")
     if carried:
         bits.append(f"the design{'s' if len(carried) > 1 else ''} of {', '.join(carried)} followed the moved walls (carried as "
-                    f"The architect's edit{'s' if len(carried) > 1 else ''}, accepted once measured)")
+                    f"the architect's edit{'s' if len(carried) > 1 else ''}, accepted once measured)")
     if not_fitting:
         bits.append(f"the accepted design{'s' if len(not_fitting) > 1 else ''} of {', '.join(not_fitting)} no longer "
                     f"fit{'s' if len(not_fitting) == 1 else ''} (shown faded; adapt through a job or choose another)")
