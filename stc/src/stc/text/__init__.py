@@ -29,7 +29,11 @@ string again); `joined` keeps the parts of a sentence made of several; `matched`
 pattern (`checkwords`: the checker's own words of the three stamped files). `message_of` and `messages_of` read the
 code where an answer is built: `{text, code, params}`, beside the English field as `<field>_code` or `<field>_codes`.
 
-This package imports nothing of stc: only the two files.
+The long texts (the sentences of the standard's criteria, goals, strategies and measures, the studio's pool) have
+their German in `long_de.json`, by key, with the stamp of the English each was written for (`long_texts`,
+`long_stamps`, `stamp_of`). Their English is not kept here: it is read from the files that hold it.
+
+This package imports nothing of stc: only its own files.
 """
 from __future__ import annotations
 
@@ -98,6 +102,42 @@ def titles_en() -> dict:
     title a project reworded, or a line of its own, stays as written."""
     en = _doc("en")["names"]
     return {k: dict(en[k]) for k in TITLE_KINDS}
+
+
+# --------------------------------------------------------------------------------------------- the long texts --
+
+def stamp_of(text: str) -> str:
+    """The stamp of an English text: eight hex digits of the SHA-1 of its words, spaces and line breaks counted as
+    one space. `long_de.json` keeps the stamp of the English each German text was written for."""
+    import hashlib
+    return hashlib.sha1(" ".join(str(text).split()).encode("utf-8")).hexdigest()[:8]
+
+
+@lru_cache(maxsize=None)
+def _long(lang: str) -> dict:
+    p = _HERE / f"long_{lang}.json"
+    if not p.is_file():
+        return {"texts": {}, "of": {}}
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def long_texts(lang: str = "de") -> dict:
+    """{key: text} of the long texts in `lang` (`long_<lang>.json`; English has no such file, its texts are read from
+    their own files): the sentences of the standard's criteria, goals, strategies and measures ("criteria/<line id>"
+    and so on), the paragraphs over and between their lines ("intro/<file>/<n>", "paras/<file>/<n>", counted from 0),
+    the words of the room types table ("cell/<English cell>") and the studio's pool of criteria ("pool/line/<id>",
+    "pool/how/<id>", "pool/cost/<cost>"). A sentence keeps the bold numbers of its English, in the same order."""
+    if lang not in LANGS:
+        raise ValueError(f"language {lang!r}: one of {', '.join(LANGS)}")
+    return dict(_long(lang).get("texts") or {})
+
+
+def long_stamps(lang: str = "de") -> dict:
+    """{key: stamp} beside `long_texts(lang)`: `stamp_of` the English each text was written for (none for a table
+    cell, whose key is its English). A text whose English has changed since is not shown until it is reviewed and
+    its stamp set anew."""
+    return dict(_long(lang).get("of") or {})
 
 
 def codes() -> list:

@@ -7,6 +7,7 @@ import POOL_JSON from "../../../server/src/stc_studio/criteria_pool.json";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF2 } from "../texts/brief2";
 import { nameSaid } from "../texts/titles";
+import { poolSaid } from "../texts/long";
 
 export type Cost = "stored" | "run" | "build";
 export type Criterion = { id: string; group: string; name: string; line: string; how: string; cost: Cost; listed: boolean; kind?: "building" | "interior"; measure?: string; floor?: number };
@@ -26,7 +27,16 @@ export const COST_WORDS: Readonly<Record<Cost, string>> = {
   get run() { return textsIn(BRIEF2).costWord("run"); },
   get build() { return textsIn(BRIEF2).costWord("build"); },
 };
-export const COST_TITLES: Readonly<Record<Cost, string>> = RAW.costs;
+/** What a cost means (the badge's tooltip): the registry's English, in German stc's long text of it (texts/long.ts). */
+export const COST_TITLES: Readonly<Record<Cost, string>> = {
+  get stored() { return poolSaid("cost", "stored", RAW.costs.stored); },
+  get run() { return poolSaid("cost", "run", RAW.costs.run); },
+  get build() { return poolSaid("cost", "build", RAW.costs.build); },
+};
+/** A criterion's one line on what it measures, and how it is measured, as shown: the registry's English, in German
+ *  stc's long texts by the criterion's id. The registry's own `line` and `how` stay English. */
+export const lineOf = (c: Criterion): string => poolSaid("line", c.id, c.line);
+export const howOf = (c: Criterion): string => poolSaid("how", c.id, c.how);
 /** Each step's criteria in the registry's order (those not built yet included; `listed` false). */
 export const POOL: Readonly<Record<MixStep, readonly Criterion[]>> = { floor: RAW.floor, apartments: RAW.apartments };
 /** The colours of the bar: each criterion keeps its place in the registry's order. */
@@ -107,7 +117,7 @@ export function dropCriterion(m: Mix, id: string, barStep = 1): MixItem[] {
  *  words (case ignored; the names as the registry has them and as they are shown), by group in the registry's order. */
 export function addList(step: MixStep, m: Mix, q: string): { group: string; items: Criterion[] }[] {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const left = POOL[step].filter((c) => c.listed && !m.some((x) => x.id === c.id) && words.every((w) => `${c.name} ${c.line} ${c.group} ${nameOf(step, c.id)} ${groupName(c.group)}`.toLowerCase().includes(w)));
+  const left = POOL[step].filter((c) => c.listed && !m.some((x) => x.id === c.id) && words.every((w) => `${c.name} ${c.line} ${c.group} ${nameOf(step, c.id)} ${groupName(c.group)} ${lineOf(c)}`.toLowerCase().includes(w)));
   const groups = [...new Set(left.map((c) => c.group))];
   return groups.map((g) => ({ group: g, items: left.filter((c) => c.group === g) }));
 }

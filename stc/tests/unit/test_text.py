@@ -104,6 +104,31 @@ def test_the_json_files_are_package_data():
     assert '"text/*.json"' in cfg
 
 
+# --------------------------------------------------------------------------------------------- the long texts --
+
+def test_long_texts_are_german_by_key_with_the_stamp_of_their_english():
+    """`long_de.json`: the German of the long texts by key, each but a table cell with the stamp of the English it was
+    written for. English has no such file (its texts are read from their own files; the studio's server pairs the two
+    and holds the tables complete: apps/studio/server/tests/unit/test_studio_longtexts.py)."""
+    assert T.stamp_of("A hall  is at most\n1.725 m wide. ") == T.stamp_of("A hall is at most 1.725 m wide.")
+    assert re.fullmatch(r"[0-9a-f]{8}", T.stamp_of("x")) and T.stamp_of("x") != T.stamp_of("y")
+    assert T.long_texts("en") == {} and T.long_stamps("en") == {}
+    with pytest.raises(ValueError):
+        T.long_texts("fr")
+    texts, stamps = T.long_texts("de"), T.long_stamps("de")
+    assert T.long_texts() == texts and T.long_stamps() == stamps
+    assert set(stamps) == {k for k in texts if not k.startswith("cell/")}
+    heads = {"criteria", "goals", "strategies", "measures", "intro", "paras", "cell", "pool"}
+    for k, v in texts.items():
+        assert k.split("/")[0] in heads and isinstance(v, str) and v.strip() == v and v, k
+        assert "\u2014" not in v and "  " not in v and "\n" not in v, k                    # no em dash, one line
+        assert not re.search(r"\d (?:m²|m|%)(?![\w²])", v), k                              # a no-break space before the unit
+        assert not re.search(r"\d\.\d", v), k                                             # a decimal comma
+    assert all(re.fullmatch(r"[0-9a-f]{8}", s) for s in stamps.values())
+    texts["x"] = "y"
+    assert "x" not in T.long_texts("de")                                                 # a copy is handed out
+
+
 # -------------------------------------------------------------------------------------------- the name tables --
 
 def test_names_carry_the_ids_of_stcs_own_data():

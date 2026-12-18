@@ -17,13 +17,16 @@ import { BRIEF } from "../texts/brief";
 import { COMMON } from "../texts/common";
 import { useSaid, useServerTexts } from "../texts/server";
 import { entryTitle, nameSaid } from "../texts/titles";
-import { FILE_HINT, rowFacts, changeKey, tableOf, cleanTitle, editSource, itemView, joinNumber, noticesOf, sections, splitNumber, standardSentence, toggleOpen } from "../brief/model";
+import { cellSaid, paraSaid, sentenceSaid } from "../texts/long";
+import { FILE_HINT, rowFacts, segmentsOf, changeKey, tableOf, cleanTitle, editSource, itemView, joinNumber, noticesOf, sections, splitNumber, standardSentence, toggleOpen } from "../brief/model";
 import type { Block, DesignFile, FileId, Item, LineCheck } from "../brief/model";
 import { CheckBadge } from "./CheckBadge";
 import type { BriefCtl } from "./useBrief";
 
 /** A number in bold, shown as a dimension; a click turns it into a field (Enter or leaving it saves, Escape cancels). */
-function NumberChip({ value, disabled, onSave }: { value: string; disabled: boolean; onSave: (v: string) => Promise<boolean> }) {
+function NumberChip({ value, shown = value, disabled, onSave }: { value: string;
+  /** the number as it reads in the sentence shown (a German sentence writes "3,75 m"); the field edits `value`, the file's */
+  shown?: string; disabled: boolean; onSave: (v: string) => Promise<boolean> }) {
   const t = useTexts(BRIEF);
   const parts = splitNumber(value);
   const [editing, setEditing] = useState(false);
@@ -72,8 +75,8 @@ function NumberChip({ value, disabled, onSave }: { value: string; disabled: bool
     );
   }
   return (
-    <button type="button" className="bp-num" onClick={start} disabled={disabled} title={disabled ? value : t.clickToChange(value)}>
-      {value}
+    <button type="button" className="bp-num" onClick={start} disabled={disabled} title={disabled ? shown : t.clickToChange(shown)}>
+      {shown}
     </button>
   );
 }
@@ -158,7 +161,13 @@ function Entry({ file, it, b, flash, open, onToggle, met = null, check = null, t
   const metWords = met ? t.metBy(met.met, met.of) : null;
   let bi = -1;
   const lock = b.running;
-  const chips = rowFacts(it).chips;
+  // the sentence in the language shown (texts/long.ts): German while it is the standard's, its numbers the line's own.
+  // Its bold pieces stand in the file's order, so the n-th is the file's n-th number, which is what a chip edits.
+  const own = v.segments.flatMap((g) => ("b" in g ? [g.b] : []));
+  const said = sentenceSaid(file, it.id, v.sentence);
+  const german = said !== v.sentence;
+  const segments = german ? segmentsOf(said) : v.segments;
+  const chips = german ? segments.flatMap((g) => ("b" in g ? [g.b] : [])) : rowFacts(it).chips;
   return (
     <div className={`bp-entry${it.ticked ? "" : " off"}`} data-entry={it.id ?? ""} data-changed={flash ? "" : undefined}>
       <FoldRow
@@ -176,11 +185,11 @@ function Entry({ file, it, b, flash, open, onToggle, met = null, check = null, t
       >
         {!editing && (
           <p className="bp-text">
-            {v.segments.map((sg, i) => {
+            {segments.map((sg, i) => {
               if ("t" in sg) return <span key={i}>{sg.t}</span>;
               bi += 1;
               const index = bi;
-              return <NumberChip key={`${i}:${sg.b}`} value={sg.b} disabled={lock} onSave={(x) => b.edit({ op: "bold", file, id: it.id, index, value: x })} />;
+              return <NumberChip key={`${i}:${sg.b}`} value={own[index] ?? sg.b} shown={sg.b} disabled={lock} onSave={(x) => b.edit({ op: "bold", file, id: it.id, index, value: x })} />;
             })}
             {!v.titled && <span className="bp-untitled">{t.noOwnTitle}</span>}
           </p>
@@ -304,18 +313,20 @@ function StandardBar({ b, file }: { b: BriefCtl; file: FileId }) {
 }
 
 /** A paragraph between the lines; a Markdown table drawn as a table in its own box that scrolls sideways (H278). */
-export function Para({ text }: { text: string }) {
+export function Para({ text, file }: { text: string;
+  /** the file the paragraph stands in: its German is found among that file's paragraphs (texts/long.ts) */
+  file?: FileId }) {
   const t = tableOf(text);
-  if (!t) return <p className="bp-para">{text}</p>;
+  if (!t) return <p className="bp-para">{file ? paraSaid(file, "paras", text) : text}</p>;
   return (
     <div className="bp-table st-scroll">
       <table className="st-table">
         <thead>
-          <tr>{t.head.map((c, i) => <th key={i}>{c}</th>)}</tr>
+          <tr>{t.head.map((c, i) => <th key={i}>{cellSaid(c)}</th>)}</tr>
         </thead>
         <tbody>
           {t.rows.map((r, k) => (
-            <tr key={k}>{r.map((c, i) => <td key={i}>{c}</td>)}</tr>
+            <tr key={k}>{r.map((c, i) => <td key={i}>{cellSaid(c)}</td>)}</tr>
           ))}
         </tbody>
       </table>
@@ -367,7 +378,7 @@ export function BriefFile({ b, file, touched, metBy = null, tagOf, opened }: { b
   const blocks = (list: Block[]) => (
     <>
       {list.some(isItem) && <div className="st-rows">{list.filter(isItem).map(entry)}</div>}
-      {list.map((bl, i) => (bl.kind === "para" ? <Para key={`p${i}`} text={bl.text} /> : null))}
+      {list.map((bl, i) => (bl.kind === "para" ? <Para key={`p${i}`} text={bl.text} file={file} /> : null))}
     </>
   );
   return (
@@ -380,7 +391,7 @@ export function BriefFile({ b, file, touched, metBy = null, tagOf, opened }: { b
           <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={() => setAbout((x) => !x)} aria-expanded={about}><Icon name="info" /> {about ? t.hide : t.aboutFile}</button>
         </p>
       )}
-      {about && f.intro.map((p, i) => <p key={i} className="bp-intro">{p}</p>)}
+      {about && f.intro.map((p, i) => <p key={i} className="bp-intro">{paraSaid(file, "intro", p)}</p>)}
       <div className="st-rows">
         {secs.map((sec, k) => {
           const items = sec.blocks.filter(isItem);

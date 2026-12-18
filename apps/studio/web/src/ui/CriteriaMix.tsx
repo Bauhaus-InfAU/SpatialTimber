@@ -6,7 +6,7 @@
 // others in proportion, a removed one gives its share back the same way (studio/criteria.ts). Esc closes the list first,
 // then the card; the focus goes back to "+ Add criterion".
 import { useEffect, useId, useRef, useState } from "react";
-import { COST_TITLES, COST_WORDS, MAX_CRITERIA, addCriterion, addList, colourOf, criterionOf, dropCriterion, groupName, nameOf } from "../studio/criteria";
+import { COST_TITLES, COST_WORDS, MAX_CRITERIA, addCriterion, addList, colourOf, criterionOf, dropCriterion, groupName, lineOf, nameOf } from "../studio/criteria";
 import { useServerTexts } from "../texts/server";
 import type { Mix, MixItem, MixStep } from "../studio/criteria";
 import { MixBar } from "./MixBar";
@@ -70,7 +70,7 @@ export function CriteriaMix({ step, mix, onChange, barStep = 1, big = 5, nameAt 
                   {pt?.text ?? ""}
                 </span>
               )}
-              <span className="gt">{c?.line}</span>
+              <span className="gt">{c ? lineOf(c) : ""}</span>
               {mix.length > 1 ? (
                 <button type="button" className="gx" aria-label={t.takeOutAria(nameOf(step, x.id))} title={t.takeOutTitle} onClick={() => onChange(dropCriterion(mix, x.id, barStep))}>
                   ×
@@ -110,7 +110,7 @@ export function CriteriaMix({ step, mix, onChange, barStep = 1, big = 5, nameAt 
                     <span className={`badge ${c.cost}`} title={COST_TITLES[c.cost]}>
                       {COST_WORDS[c.cost]}
                     </span>
-                    <span className="d">{c.line}</span>
+                    <span className="d">{lineOf(c)}</span>
                   </button>
                 ))}
               </div>

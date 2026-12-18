@@ -21,7 +21,12 @@ export type Code = { text?: string | null; code?: string | null; params?: Record
 export type ServerTables = { lang: Lang; sentences: CodeTable; names: NameTables;
   /** the English titles of the lines a project may reword, by kind and id (texts/titles.ts; `measureline`: the
    *  standard's measures file, texts/performance.ts `lineTitle`) */
-  english?: NameTables };
+  english?: NameTables;
+  /** the long texts (a line's sentence, a file's paragraphs, the pool's words): the English and the German by key,
+   *  and the room types table's words (texts/long.ts); German only */
+  long?: LongTexts | null };
+/** What GET /api/texts hands over as `long`. */
+export type LongTexts = { en: Readonly<Record<string, string>>; de?: Readonly<Record<string, string>>; cells?: Readonly<Record<string, string>> };
 
 const SEP = "; ";      // how stc and the studio join whole sentences (`stc.text.joined`)
 const tables: Partial<Record<Lang, ServerTables>> = {};
@@ -41,7 +46,7 @@ export function loadServerTexts(l: Lang = getLang()): Promise<void> {
   if (l === "en" || tables[l]) return Promise.resolve();
   return (asking[l] ??= fetch(`/api/texts?lang=${l}`)
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-    .then((j: ServerTables) => setServerTables({ lang: l, sentences: j.sentences ?? {}, names: j.names ?? {}, english: j.english ?? {} }))
+    .then((j: ServerTables) => setServerTables({ lang: l, sentences: j.sentences ?? {}, names: j.names ?? {}, english: j.english ?? {}, long: j.long ?? null }))
     .catch(() => { delete asking[l]; }));
 }
 
