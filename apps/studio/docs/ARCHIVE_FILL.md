@@ -170,9 +170,28 @@ Rule of thumb from these runs: a new design costs about 0.4 USD and two minutes 
 - To take additions out of an archive home that must be kept, before they are committed: restore `archive/` with git in that home (`git checkout -- archive`, then `git clean -fd archive`) and build the derived stores again (`stc archive facts build`, `stc archive index`). This was not tried in the pilot.
 - After a commit, an interior leaves the archive only through the archive's own removal (`stc archive remove`, a list with a reason, a record in `tables/removed.jsonl`).
 
+### The first larger run, 2026-12-18: the three demo buildings under the tightened criteria
+
+The same three projects with the tightened criteria (bedroom 14 m², children's room 10 m², a WC for 4 and 5 rooms), first `adapt`, then `fill`, 3 agents, 2 attempts, ceilings of 12 and 13 USD and 30 minutes each.
+
+| Run | Shapes | Added | Open | Agent runs | Minutes | USD recorded | USD assumed for runs without a recorded cost |
+|---|---|---|---|---|---|---|---|
+| adapt | 13 | 10 | 3 | 15 | 27.6 | 9.18 | 3.34 |
+| fill | 8 | 6 | 2 | 10 | 26.5 | 3.99 | 1.71 |
+
+Complying interiors in use, before and after both runs: 13 of 15 to 15 of 15, 6 of 15 to 15 of 15, 11 of 23 to 21 of 23. Per interior added: 0.82 USD recorded, 1.14 USD with the assumed part (18.22 USD for 16 interiors), and 3.4 minutes of the run. Per shape tried, added or not: about 0.87 USD. The adapt run ended at its time ceiling with two shapes in their first attempt; the fill run took both up again.
+
+Two shapes stayed open after two attempts each, both 4 room apartments at the lower end of their size (79.7 and 83.9 m²): with the larger rooms the living room no longer takes the sofa and the dining table. A third (a 3 room apartment of 64.4 m², bathroom too small for its furniture) stayed open in adapt and was served by a new design from the fill. Such shapes are a matter for the apartment sizes of the mix, not for more attempts.
+
+Against the pilot: under tightened criteria an interior costs two to three times as much, one in five shapes needs its second attempt or stays open, and single tasks run 7 to 8 minutes. Plan with about 1.2 USD and 3.5 minutes per interior added, with 3 agents.
+
+### The tests behind this document
+
+The standard server set failed one test on the first version of the command (a format check, fixed in the following commit). After that fix the full standard set was run once on main, on 2026-12-18: 1232 passed, 4 skipped, 86 deselected. The 86 tests marked deep, slow or timing were not run.
+
 ## What was not tried
 
-The pilot of 2026-12-17 did not need a retry, a second task, a stop at a ceiling or a second start with work left: those paths are covered by the tests with scripted agents only. `--side-by-side` above 1, `archive-fill stop` and `archive-fill copy` on a full archive home were not run with real agents or real data either. New designs under the tightened criteria were not measured.
+The pilot of 2026-12-17 did not need a retry, a second task, a stop at a ceiling or a second start with work left; the run of 2026-12-18 needed second attempts and ended once at its time ceiling, a second start with work left is still covered by the tests with scripted agents only. `--side-by-side` above 1, `archive-fill stop` and `archive-fill copy` on a full archive home were not run with real agents or real data either.
 
 ## What it does not do
 
