@@ -287,6 +287,10 @@ export const FRAME = texts({
   settingsNotStored: [(why: string) => `The settings could not be stored: ${why}`, (why: string) => `Die Einstellungen konnten nicht gespeichert werden: ${why}`],
   serverSilent: [(why: string) => `The studio's server does not answer (${why}).`, (why: string) => `Der Server des Studios antwortet nicht (${why}).`],
   noRoutes: ["the studio's routes are not on this server yet", "die Schnittstellen des Studios sind auf diesem Server noch nicht vorhanden"],
+  // the chat's lock (ui's LockButton words the control itself; these are the page's notes)
+  chatLocked: ["The chat is locked.", "Chat gesperrt."],
+  lockNoAnswer: ["The server did not answer; the chat stays locked.", "Der Server hat nicht geantwortet; der Chat bleibt gesperrt."],
+  lockNotLocked: ["The server did not answer; the chat may not be locked.", "Der Server hat nicht geantwortet; der Chat ist möglicherweise nicht gesperrt."],
 });
 
 /** a lead in points: one digit, two under 0.1, "<0.01" under that, so a small lead keeps its size readable */

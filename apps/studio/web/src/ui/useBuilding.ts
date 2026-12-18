@@ -29,6 +29,7 @@ import { coreAreaInside, prepare, readiness } from "../building/model";
 import type { BuildingInputs } from "../building/model";
 import { ApiError, call } from "../api";
 import { floorRows, inShareOrder, scoresByKey } from "../building/ranking";
+import { pinTyping } from "../studio/chatLock";
 import { reorderOptions } from "../studio/pipeline";
 import type { Mix } from "../studio/pipeline";
 import type { OptionScore, ScoresAnswer } from "../building/ranking";
@@ -959,6 +960,7 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      if (pinTyping()) return;      // Backspace is the PIN's while the chat lock's slots are open
       if (e.key === "ArrowRight" && options.length) setOptionIndex((i) => (i + 1) % options.length);
       else if (e.key === "ArrowLeft" && options.length) setOptionIndex((i) => (i - 1 + options.length) % options.length);
       if (lockedRef.current) return;

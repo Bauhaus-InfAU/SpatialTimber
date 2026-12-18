@@ -51,6 +51,7 @@ import { readIn } from "../studio/answerOrder";
 import { useAptActions } from "./useAptActions";
 import { marksOf } from "../studio/aptMarks";
 import { useChat } from "./useChat";
+import { useChatLock } from "./useChatLock";
 import { useJobs } from "./useJobs";
 import { useProject } from "./useProject";
 import { useSheet } from "./useSheet";
@@ -295,6 +296,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // the current subdivision: its designs, comments and steps' answers are read in every step (the step bar counts them)
   const cur = opened ? ws.current : null;
   const chat = useChat(folder, p.say);
+  // the chat's lock (a PIN set on the server): while locked nothing of the chat is on the canvas (ui/useChatLock.ts)
+  const chatLock = useChatLock(p.say);
   // the settings of the studio (AP31 layer 1, H087): loaded once, again when the chat's poll brings another revision
   const { settings, reload: reloadSettings } = useSettingsLoad(chat.chat?.settings_rev ?? null);
   const designs = useDesigns(folder, cur, p.say);
@@ -1792,7 +1795,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     <SettingsContext.Provider value={settings}>
     <DocSheetContext.Provider value={setDocOpen}>
     <div className="sd-app sn-r2">
-      <Header name={opened?.project.name ?? null} folder={folder ? shownFolder(folder, p.info?.projects_root ?? null) : null} onNew={openNew} onOpen={openOpen} theme={theme} onStartOver={onRestart ? startOver : undefined} startOverAsk={opened ? startOverAsk() : undefined} />
+      <Header name={opened?.project.name ?? null} folder={folder ? shownFolder(folder, p.info?.projects_root ?? null) : null} onNew={openNew} onOpen={openOpen} theme={theme} onStartOver={onRestart ? startOver : undefined} startOverAsk={opened ? startOverAsk() : undefined} lock={chatLock.lock} />
       {opened && (
         <PipelineBar
           brief={{ ready: bState.ready, missing: bState.count, changed, line: bWords.line, title: bWords.title, onClick: onBrief }}
@@ -1823,7 +1826,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
           <SidePanel app={PANEL_APP} side="left" title={briefPanelTitle()} width={panelW.left} open={briefOpen} onOpen={setBriefOpen} badge={briefCount} mark={briefMark} pulse={briefPulse}>
             <DesignBrief b={knowledge} building={b} shown={shown} buildings={opened.buildings} onChangeBuilding={openBuildingTab} touched={touched} drawn={drawnAreas} tab={briefTab} ask={briefAsk} bt={briefBt} metBy={metBy} />
           </SidePanel>
-          <div ref={midRef} className={`sn-mid${treeOpen ? " tree-open" : ""}`}>
+          <div ref={midRef} className={`sn-mid${treeOpen ? " tree-open" : ""}${chatLock.shown ? "" : " sn-nochat"}`}>
             {treeOpen && (
               <div className="sn-var">
               <TreeView
@@ -1932,7 +1935,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
             {/* D3 round 1 (Q5): while a run goes its status is in the step bar only; the plan keeps the hatch of a
                 design being made, without words over it */}
             {inDesign && !stageNow && <div className="sn-indesign" aria-hidden="true" />}
-            <div
+            {chatLock.shown && <div
               ref={talkRoom}
               className={`sn-talk${talkOpen ? " open" : ""}${running ? " running" : ""}`}
             >
@@ -1982,7 +1985,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
                 onToggle={() => setTalkOpen((x) => !x)}
                 onOpen={() => setTalkOpen(true)}
               />
-            </div>
+            </div>}
           </div>
           {/* Options (the project lead, 2026-12-16): the second panel on the right, left of the Performance; folded at
               first, opened only by the architect. Its foot (Apply, Let go) is there while an option is picked */}

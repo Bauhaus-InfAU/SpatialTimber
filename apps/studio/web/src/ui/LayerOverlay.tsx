@@ -19,6 +19,7 @@
 // the pointer or being dragged the running clay dash with the white capsule across its middle (ui/SideHandle.tsx). The
 // studio draws no handle of its own: its squares and edge lines stay as the unpainted hit areas, what a drag does is
 // unchanged.
+import { pinTyping } from "../studio/chatLock";
 import { uiSheetOpen } from "../studio/uiSheet";
 import { PlanHandles, PlanTooLarge } from "@spatialtimber/ui";
 import { MAX_LONG, MAX_SHORT, outlinePoints, sizeCheck, sizeLines } from "../building/outlineCheck";
@@ -94,7 +95,7 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
     if (!layer || off) return;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      const typing = !!t?.closest?.("input, textarea, select, [contenteditable]");      // not-text: a selector
+      const typing = pinTyping() || !!t?.closest?.("input, textarea, select, [contenteditable]");      // not-text: a selector
       const k = keys.current;
       if (uiSheetOpen()) return;   // How it works, About or Start over is open: its keys
       if (e.key === "Escape") {

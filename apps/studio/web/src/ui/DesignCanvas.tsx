@@ -62,6 +62,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { aptType } from "@spatialtimber/ui";
 import { useLang, useTexts } from "@spatialtimber/ui/lang";
 import { CANVAS, roomWord, shapesSaid } from "../texts/canvas";
+import { pinTyping } from "../studio/chatLock";
 import { bandOf, clipOf, floorsShown, shiftView, unshiftView } from "../studio/floorView";
 import type { FloorShown } from "../studio/floorView";
 import { useHerFloors } from "./herFloors";
@@ -984,6 +985,7 @@ function DesignCanvasDrawn({
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      if (pinTyping() && e.key !== "Escape") return;      // digits and Backspace are the PIN's while the chat lock's slots are open
       const now = live.current;
       if (now.hidden) return;   // the keys belong to her canvas in Building and Floor
       if (now.tool === "select") {

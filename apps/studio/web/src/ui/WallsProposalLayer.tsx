@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type { Point2D } from "../building/her";
 import { ringsPath } from "../design/model";
 import type { XY } from "../design/model";
+import { pinTyping } from "../studio/chatLock";
 import type { SubdivisionDoc, WallsLetter } from "../studio/contract";
 import { GRID, barRows, cameNote, cardActions, choiceForKey, optionOf, switchItems, viewMarks, viewTags, viewTitle } from "../studio/wallsProposal";
 import type { Cell, ViewChoice, ViewDrawn, WallsCardModel } from "../studio/wallsProposal";
@@ -96,6 +97,7 @@ export function WallsProposalHtml({ view, offset, toScreen, size }: { view: Wall
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      if (pinTyping()) return;      // the digits are the PIN's while the chat lock's slots are open
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const v = live.current;
       if (e.key === "Escape") {
