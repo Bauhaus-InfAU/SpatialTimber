@@ -15,6 +15,7 @@ import { textsIn } from "@spatialtimber/ui/lang";
 import { JOBS } from "../texts/jobs";
 import { said } from "../texts/server";
 import type { Code } from "../texts/server";
+import { lineSaid } from "../texts/titles";
 
 const tx = () => textsIn(JOBS);
 
@@ -160,7 +161,7 @@ export function checkRows(d: (PlanDetails & { check?: CheckDoc | null }) | null 
       const key = `${l.file}:${l.id}`;
       const tools = l.verdict ?? LEFT_TO_JUDGE;
       const design = status.get(key) ?? null;
-      return { key, file: l.file!, id: l.id!, name: d?.lines?.[key] ?? l.id!, tools, why: l.why ?? null, design, differs: judged(tools) && judged(design) && tools !== design };
+      return { key, file: l.file!, id: l.id!, name: lineSaid(l.file!, l.id, d?.lines?.[key] ?? l.id!), tools, why: l.why ?? null, design, differs: judged(tools) && judged(design) && tools !== design };
     });
 }
 

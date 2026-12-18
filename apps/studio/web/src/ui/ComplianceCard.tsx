@@ -14,6 +14,12 @@ import type { ComplianceCard, ComplianceRule } from "../studio/compliance";
 import { hideCompliance, hoverCompliance, offReason, pickRule, selectFailing, showCompliance, useComplyOverlay } from "./useComplyOverlay";
 import { useTexts } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
+import { useServerTexts } from "../texts/server";
+import { titleSaid } from "../texts/titles";
+
+/** The criterion a rule was checked as, by its title in the language shown (a zone's or a table cell's name, which is
+ *  no title of the line, stays as sent). */
+const ruleName = (r: ComplianceRule): string | null => (r.name && r.criterion ? titleSaid("criterion", r.criterion, r.name) : r.name);
 
 /** How a row stands to the plan: `can` the table can be shown, `on` it is shown, `rule` the one rule shown, `hover`
  *  the apartment pointed at on the plan. */
@@ -21,12 +27,13 @@ type Plan = { id: number; can: boolean; on: boolean; rule: string | null; hover:
 
 function Row({ r, plan }: { r: ComplianceRule; plan: Plan }) {
   const t = useTexts(CHAT);
+  useServerTexts();
   if (!r.checkable) {
     return (
       <li className="sn-comply-row t-none" data-rule={r.rule}>
         <span className="sn-comply-rule">{r.rule}</span>
         <span className="sn-comply-what">
-          {r.source || r.name}
+          {r.source || ruleName(r)}
           <small>{t.notCheckedWhy(!!r.criterion, r.why)}</small>
         </span>
         <span className="sn-comply-n">{t.notChecked}</span>
@@ -50,7 +57,7 @@ function Row({ r, plan }: { r: ComplianceRule; plan: Plan }) {
         <span className="sn-comply-rule">{r.rule}</span>
       )}
       <span className="sn-comply-what" title={r.source}>
-        {r.name}
+        {ruleName(r)}
         {r.limit ? `: ${r.limit}` : ""}
         <small>{r.source}</small>
       </span>

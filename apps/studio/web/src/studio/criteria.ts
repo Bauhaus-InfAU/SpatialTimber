@@ -6,6 +6,7 @@
 import POOL_JSON from "../../../server/src/stc_studio/criteria_pool.json";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF2 } from "../texts/brief2";
+import { nameSaid } from "../texts/titles";
 
 export type Cost = "stored" | "run" | "build";
 export type Criterion = { id: string; group: string; name: string; line: string; how: string; cost: Cost; listed: boolean; kind?: "building" | "interior"; measure?: string; floor?: number };
@@ -32,7 +33,11 @@ export const POOL: Readonly<Record<MixStep, readonly Criterion[]>> = { floor: RA
 export const COLOURS = 7;
 
 export const criterionOf = (step: MixStep, id: string): Criterion | undefined => POOL[step].find((c) => c.id === id);
-export const nameOf = (step: MixStep, id: string): string => criterionOf(step, id)?.name ?? id;
+/** A criterion's name as shown: the registry's English, in German the name of its id in stc's table `pool`
+ *  (texts/titles.ts); an id the registry does not have as it is. The registry's own `name` stays English. */
+export const nameOf = (step: MixStep, id: string): string => { const c = criterionOf(step, id); return c ? nameSaid("pool", c.id, c.name) : id; };
+/** A group's name as shown (the registry's English; German from stc's table `poolgroup`). */
+export const groupName = (group: string): string => nameSaid("poolgroup", group);
 /** The bar's colour class of a criterion: g1 to g7 by its place in the registry. */
 export const colourOf = (step: MixStep, id: string): string => `g${(Math.max(0, POOL[step].findIndex((c) => c.id === id)) % COLOURS) + 1}`;
 
@@ -99,10 +104,10 @@ export function dropCriterion(m: Mix, id: string, barStep = 1): MixItem[] {
 }
 
 /** The list "+ Add criterion" opens: the listed criteria not in the mix whose name, line or group holds the search
- *  words (case ignored), by group in the registry's order. */
+ *  words (case ignored; the names as the registry has them and as they are shown), by group in the registry's order. */
 export function addList(step: MixStep, m: Mix, q: string): { group: string; items: Criterion[] }[] {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const left = POOL[step].filter((c) => c.listed && !m.some((x) => x.id === c.id) && words.every((w) => `${c.name} ${c.line} ${c.group}`.toLowerCase().includes(w)));
+  const left = POOL[step].filter((c) => c.listed && !m.some((x) => x.id === c.id) && words.every((w) => `${c.name} ${c.line} ${c.group} ${nameOf(step, c.id)} ${groupName(c.group)}`.toLowerCase().includes(w)));
   const groups = [...new Set(left.map((c) => c.group))];
   return groups.map((g) => ({ group: g, items: left.filter((c) => c.group === g) }));
 }

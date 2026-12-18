@@ -153,6 +153,7 @@ import { askStorey, storeyShown, storeysTaken } from "../site/storeyAsk";
 import { startOverAsk } from "../studio/startOver";
 import { textsIn, useTexts } from "@spatialtimber/ui";
 import { FRAME } from "../texts/frame";
+import { useServerTexts } from "../texts/server";
 import { CANVAS } from "../texts/canvas";
 import { STEPS as STEPS_T } from "../texts/steps";
 import { textsIn as stepTextsIn } from "@spatialtimber/ui/lang";
@@ -169,6 +170,7 @@ const firstWords = (ranking: string): string => (ranking === "ranked" || ranking
 export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const p = useProject();
   const tFrame = useTexts(FRAME);      // the frame's texts (texts/frame.ts)
+  useServerTexts();                    // the pool's German names in "decided by" (studio/pipeline.ts) come with the server's tables
   const tCanvas = useTexts(CANVAS);    // the canvas's texts (texts/canvas.ts)
   const tSteps = useTexts(STEPS_T);    // the step cards' and the run's texts (texts/steps.ts)
   const tOpt = useTexts(OPTIONS);      // the Options panel's texts (texts/options.ts)

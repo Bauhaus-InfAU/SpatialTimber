@@ -6,7 +6,8 @@
 // others in proportion, a removed one gives its share back the same way (studio/criteria.ts). Esc closes the list first,
 // then the card; the focus goes back to "+ Add criterion".
 import { useEffect, useId, useRef, useState } from "react";
-import { COST_TITLES, COST_WORDS, MAX_CRITERIA, addCriterion, addList, colourOf, criterionOf, dropCriterion } from "../studio/criteria";
+import { COST_TITLES, COST_WORDS, MAX_CRITERIA, addCriterion, addList, colourOf, criterionOf, dropCriterion, groupName, nameOf } from "../studio/criteria";
+import { useServerTexts } from "../texts/server";
 import type { Mix, MixItem, MixStep } from "../studio/criteria";
 import { MixBar } from "./MixBar";
 import { useTexts } from "@spatialtimber/ui/lang";
@@ -24,6 +25,7 @@ export function CriteriaMix({ step, mix, onChange, barStep = 1, big = 5, nameAt 
   points?: (id: string) => { text: string; title: string } | null;
 }) {
   const t = useTexts(T);
+  useServerTexts();      // the criteria's German names come with the server's tables (studio/criteria.ts `nameOf`)
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const addRef = useRef<HTMLButtonElement | null>(null);
@@ -47,7 +49,7 @@ export function CriteriaMix({ step, mix, onChange, barStep = 1, big = 5, nameAt 
     <>
       <div className="c4m">
         <MixBar
-          parts={mix.map((x) => ({ key: x.id, name: criterionOf(step, x.id)?.name ?? x.id, value: x.share, cls: colourOf(step, x.id) }))}
+          parts={mix.map((x) => ({ key: x.id, name: nameOf(step, x.id), value: x.share, cls: colourOf(step, x.id) }))}
           step={barStep}
           big={big}
           nameAt={mix.length > 3 ? Math.max(nameAt, 24) : nameAt}
@@ -61,7 +63,7 @@ export function CriteriaMix({ step, mix, onChange, barStep = 1, big = 5, nameAt 
           return (
             <div key={x.id} className="gl">
               <span className={`dot ${colourOf(step, x.id)}`} />
-              <b>{c?.name ?? x.id}</b>
+              <b>{nameOf(step, x.id)}</b>
               <span className="gv">{x.share}</span>
               {points && (
                 <span className="gp" title={pt?.title}>
@@ -70,7 +72,7 @@ export function CriteriaMix({ step, mix, onChange, barStep = 1, big = 5, nameAt 
               )}
               <span className="gt">{c?.line}</span>
               {mix.length > 1 ? (
-                <button type="button" className="gx" aria-label={t.takeOutAria(c?.name ?? x.id)} title={t.takeOutTitle} onClick={() => onChange(dropCriterion(mix, x.id, barStep))}>
+                <button type="button" className="gx" aria-label={t.takeOutAria(nameOf(step, x.id))} title={t.takeOutTitle} onClick={() => onChange(dropCriterion(mix, x.id, barStep))}>
                   ×
                 </button>
               ) : (
@@ -100,11 +102,11 @@ export function CriteriaMix({ step, mix, onChange, barStep = 1, big = 5, nameAt 
           <input ref={searchRef} type="search" placeholder={t.searchMeasures} value={q} aria-label={t.searchMeasures} onChange={(e) => setQ(e.target.value)} />
           {groups.length ? (
             groups.map((g) => (
-              <div key={g.group} role="group" aria-label={g.group}>
-                <div className="grp">{g.group}</div>
+              <div key={g.group} role="group" aria-label={groupName(g.group)}>
+                <div className="grp">{groupName(g.group)}</div>
                 {g.items.map((c) => (
                   <button key={c.id} type="button" className="item" disabled={full} onClick={() => add(c.id)}>
-                    <b>{c.name}</b>
+                    <b>{nameOf(step, c.id)}</b>
                     <span className={`badge ${c.cost}`} title={COST_TITLES[c.cost]}>
                       {COST_WORDS[c.cost]}
                     </span>

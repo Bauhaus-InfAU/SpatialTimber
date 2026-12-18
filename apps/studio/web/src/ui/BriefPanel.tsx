@@ -15,7 +15,8 @@ import { ChangedDot, FoldRow, Icon, IconButton, Tag, useTexts } from "@spatialti
 import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 import { COMMON } from "../texts/common";
-import { useSaid } from "../texts/server";
+import { useSaid, useServerTexts } from "../texts/server";
+import { entryTitle, nameSaid } from "../texts/titles";
 import { FILE_HINT, rowFacts, changeKey, tableOf, cleanTitle, editSource, itemView, joinNumber, noticesOf, sections, splitNumber, standardSentence, toggleOpen } from "../brief/model";
 import type { Block, DesignFile, FileId, Item, LineCheck } from "../brief/model";
 import { CheckBadge } from "./CheckBadge";
@@ -152,6 +153,8 @@ function Entry({ file, it, b, flash, open, onToggle, met = null, check = null, t
     if (!open) setEditing(false);
   }, [open]);
   const v = itemView(it);
+  // the title in the language shown (texts/titles.ts); the editor below keeps the title as the file has it
+  const title = entryTitle(file, it, v.title);
   const metWords = met ? t.metBy(met.met, met.of) : null;
   let bi = -1;
   const lock = b.running;
@@ -159,14 +162,14 @@ function Entry({ file, it, b, flash, open, onToggle, met = null, check = null, t
   return (
     <div className={`bp-entry${it.ticked ? "" : " off"}`} data-entry={it.id ?? ""} data-changed={flash ? "" : undefined}>
       <FoldRow
-        title={<>{flash && <ChangedDot title={t.changedByAgent} />}{flash ? " " : ""}<span className={`bp-title-text${v.titled ? "" : " derived"}`}>{v.title}</span></>}
+        title={<>{flash && <ChangedDot title={t.changedByAgent} />}{flash ? " " : ""}<span className={`bp-title-text${v.titled ? "" : " derived"}`}>{title}</span></>}
         summary={tag ?? chips.join(" · ")}
         summaryOpen={tag}
         open={open}
         onOpen={onToggle}
         control={
           <label className="st-toggle bp-switch" title={t.switchTitle(file, it.ticked)}>
-            <input type="checkbox" role="switch" checked={it.ticked} disabled={lock} aria-label={t.switchAria(v.title, it.ticked)} onChange={(e) => void b.edit({ op: "tick", file, id: it.id, ticked: e.target.checked })} />
+            <input type="checkbox" role="switch" checked={it.ticked} disabled={lock} aria-label={t.switchAria(title, it.ticked)} onChange={(e) => void b.edit({ op: "tick", file, id: it.id, ticked: e.target.checked })} />
             <span className="track" />
           </label>
         }
@@ -221,12 +224,14 @@ function Entry({ file, it, b, flash, open, onToggle, met = null, check = null, t
   );
 }
 
+/** `section`: the group's heading as the file has it (what the server adds the line under); its name is shown in the
+ *  language shown. */
 function AddEntry({ file, section, b }: { file: FileId; section: string | null; b: BriefCtl }) {
   const t = useTexts(BRIEF);
   const [open, setOpen] = useState(false);
   if (!open)
     return (
-      <button type="button" className="st-btn st-btn--secondary st-btn--sm bp-addbtn" onClick={() => setOpen(true)} disabled={b.running} title={section ? t.addTo(file, section) : t.addA(file)}><Icon name="plus" />
+      <button type="button" className="st-btn st-btn--secondary st-btn--sm bp-addbtn" onClick={() => setOpen(true)} disabled={b.running} title={section ? t.addTo(file, nameSaid("briefgroup", section)) : t.addA(file)}><Icon name="plus" />
         {t.addA(file)}
       </button>
     );
@@ -336,6 +341,7 @@ export function BriefFile({ b, file, touched, metBy = null, tagOf, opened }: { b
   /** the ids of the entries open at first (none by default) */
   opened?: readonly string[] }) {
   const t = useTexts(BRIEF);
+  useServerTexts();      // the titles' German comes with the server's tables: drawn again once they are in
   const v = b.view;
   const f = v?.files?.[file];
   const secs = useMemo(() => (f ? sections(f) : []), [f]);
@@ -397,7 +403,7 @@ export function BriefFile({ b, file, touched, metBy = null, tagOf, opened }: { b
           const changed = items.some((x) => touched.has(changeKey(file, x.id)));
           const sum = items.length ? t.onOf(on, items.length) : "";
           return (
-            <FoldRow key={`${sec.heading}-${k}`} defaultOpen={items.some((x) => open.has(changeKey(file, x.id)))} title={<>{changed && <ChangedDot title={t.changedByAgent} />}{changed ? " " : ""}{sec.heading}</>} summary={sum} summaryOpen={sum}>
+            <FoldRow key={`${sec.heading}-${k}`} defaultOpen={items.some((x) => open.has(changeKey(file, x.id)))} title={<>{changed && <ChangedDot title={t.changedByAgent} />}{changed ? " " : ""}{nameSaid("briefgroup", sec.heading)}</>} summary={sum} summaryOpen={sum}>
               {blocks(sec.blocks)}
               {(items.length > 0 || !sec.blocks.length) && <AddEntry file={file} section={sec.heading} b={b} />}
             </FoldRow>

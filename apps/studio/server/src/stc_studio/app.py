@@ -10,7 +10,8 @@
 - `/api/health`: the hub's health answer `{ok, app, engine, gpu}` (GET; `ok` false and `error` naming a module that failed
   to load);
 - `/api/texts?lang=de`: stc's sentences by code and its name tables in one language (GET), for the page to say a
-  sentence of this server in that language (`stc.text`; the page's helper is apps/studio/web/src/texts/server.ts);
+  sentence of this server in that language (`stc.text`; the page's helper is apps/studio/web/src/texts/server.ts),
+  and `english`, the English titles of the lines a project may reword (the page's texts/titles.ts);
 - `/api/routes`: the mounted routes (GET), and every route of the app modules; a route under the old prefix
   `/api/studio-next/` is answered by the same handler as under `/api/studio/` (rebuild R7: a page still open from before).
 
@@ -186,7 +187,9 @@ def call_route(method: str, path: str, query: dict, body: dict | None):
         if not isinstance(lang, str) or lang not in stc_text.LANGS:
             msg = {"error": f"lang is one of {', '.join(stc_text.LANGS)}"}
             return 400, "application/json; charset=utf-8", json.dumps(msg).encode("utf-8")
-        payload = {"lang": lang, "sentences": stc_text.own(lang), "names": stc_text.names(lang)}
+        # `english`: the English titles of the lines a project may reword (criteria, goals, strategies), so the page
+        # shows a title in `lang` only while it is the standard's (stc.text `titles_en`)
+        payload = {"lang": lang, "sentences": stc_text.own(lang), "names": stc_text.names(lang), "english": stc_text.titles_en()}
         return 200, "application/json; charset=utf-8", json.dumps(payload, ensure_ascii=False).encode("utf-8")
     if (method, path) == ("GET", "/api/routes"):
         payload = {"routes": sorted(f"{m} {p}" for m, p in _state["routes"]), "apps": _state["apps"],
