@@ -52,6 +52,16 @@ def main():
         check("health names app, engine and gpu", h.get("app") == "layout" and h.get("gpu") is True and h["engine"]["version"] == "0.5.0")
         check("health says the model state", h.get("model") == ("loading" if gpu else "off"), h.get("model"))
 
+        # A second start on the same port must end at once, before a model or a worker (no --gpu here: it must not get that far).
+        try:
+            second = subprocess.run([str(PY), str(HERE / "service.py"), "--port", str(PORT), "--state", str(state), "--no-model"],
+                                    capture_output=True, text=True, timeout=30)
+            check("a second start on the taken port exits with code 1", second.returncode == 1 and "already in use" in second.stderr,
+                  f"{second.returncode} {second.stderr[-200:]}")
+        except subprocess.TimeoutExpired: check("a second start on the taken port exits with code 1", False, "still running after 30 s")
+        s, h2 = call("GET", "/api/health")
+        check("the first service still answers after the refused start", s == 200 and h2.get("app") == "layout")
+
         s, p = call("POST", "/api/model/prepare", {"export_path": str(EXPORT), "units": ["f0-161", "f1-192"]})
         a = {x["key"]: x for x in p.get("apartments", [])}
         check("prepare: f0-161 READY", s == 200 and a.get("f0-161", {}).get("status") == "READY", str(p)[:200])

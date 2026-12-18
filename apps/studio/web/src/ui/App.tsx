@@ -150,7 +150,9 @@ import { useAutoFit, useCanvasNav } from "./useCanvasNav";
 import { fitBoxOf } from "./fit";
 import { FOOT_PX, canvasHost } from "./canvasHost";
 import { askStorey, storeyShown, storeysTaken } from "../site/storeyAsk";
-import { START_OVER_ASK } from "../studio/startOver";
+import { startOverAsk } from "../studio/startOver";
+import { useTexts } from "@spatialtimber/ui";
+import { FRAME } from "../texts/frame";
 import "../styles/canvas3.css";
 
 /** The words of the order a run to the end took its option from: the rank of H274, else the generator's order. */
@@ -159,6 +161,7 @@ const firstWords = (ranking: string): string => (ranking === "ranked" || ranking
 /** `onRestart` (ui/Root.tsx): mount the studio anew, for Start over. */
 export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const p = useProject();
+  const tFrame = useTexts(FRAME);      // the frame's texts (texts/frame.ts)
   const opened = p.opened;
   // Start over (ui's template, 2026-12-13): the building's waiting change saved first, then the project closed (the
   // browser forgets it, the folder stays as it is) and the page mounted anew by the root: the opening state of a first
@@ -167,13 +170,13 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const startOver = useCallback(() => {
     void flushBuilding().then((saved) => {
       if (!saved) {
-        say("The building was not saved, so the studio did not start over; try again", true);
+        say(tFrame.startOverNotSaved, true);
         return;
       }
       closeProject();
       onRestart?.();
     });
-  }, [flushBuilding, closeProject, say, onRestart]);
+  }, [flushBuilding, closeProject, say, onRestart, tFrame]);
   const folder = opened?.folder ?? null;
   const [ws, dispatch] = useReducer(stageReducer, initialWorkspace);
   const design = ws.stage === "design" && !!opened;
@@ -1774,7 +1777,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     <SettingsContext.Provider value={settings}>
     <DocSheetContext.Provider value={setDocOpen}>
     <div className="sd-app sn-r2">
-      <Header name={opened?.project.name ?? null} folder={folder} onNew={openNew} onOpen={openOpen} theme={theme} onStartOver={onRestart ? startOver : undefined} startOverAsk={opened ? START_OVER_ASK : undefined} />
+      <Header name={opened?.project.name ?? null} folder={folder} onNew={openNew} onOpen={openOpen} theme={theme} onStartOver={onRestart ? startOver : undefined} startOverAsk={opened ? startOverAsk() : undefined} />
       {opened && (
         <PipelineBar
           brief={{ ready: bState.ready, missing: bState.count, changed, line: bWords.line, title: bWords.title, onClick: onBrief }}
@@ -1797,7 +1800,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
           card={cardOpen ? <StepCard step={cardOpen} settings={pipe.settings} set={pipe.set} onClose={() => setCardOpen(null)} floor={floorCard} apartments={{ ready: pipe.ready, checking: pipe.checking, candidates: aptCandidates, placeLines: { missing: placeLine(pf, "missing"), unlocked: placeLine(pf, "unlocked") } }} /> : null}
         />
       )}
-      {p.infoError && !opened && <div className="st-alert st-alert--warning sn-server">The studio's server does not answer ({p.infoError}).</div>}
+      {p.infoError && !opened && <div className="st-alert st-alert--warning sn-server">{tFrame.serverSilent(p.infoError)}</div>}
       {opened && (
         <div
           className={`sd-body sn-work st-frame${drawerOpen ? " brief-open" : ""}`}
@@ -1906,7 +1909,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
             {plans.missing && (
               <section className="sd-col sd-centre sn-planlayer">
                 <div className="sd-viewer viewer-surface sn-missing">
-                  <p>The server sent no drawing of {ws.current}, so the plan cannot show it; the chat and the panels work.</p>
+                  <p>{tFrame.noDrawingPlan(ws.current)}</p>
                 </div>
               </section>
             )}

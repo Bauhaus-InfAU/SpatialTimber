@@ -46,8 +46,9 @@ C243 = "007ac284d4022a506c0b34b6dd7ebf217a096b0e37f3272021220706455852cb"
 APT = "F1-01"
 FILES_OK = ["Read", "Write", "Edit", "Glob", "Grep"]
 WRAPPERS = ["board", "cells", "check", "measure", "picture", "similar", "reuse", "script", "ptool", "try", "report_check", "py"]
-DENY = ["Bash(git:*)", "Bash(rm:*)", "Bash(mv:*)", "Bash(chmod:*)", "Bash(sed -i:*)", "Bash(pip:*)", "Bash(npm:*)", "Bash(curl:*)",
-        "Bash(wget:*)"]
+DENY = ["Bash(git:*)", "Bash(rm:*)", "Bash(mv:*)", "Bash(chmod:*)", "Bash(sed:*)", "Bash(pip:*)", "Bash(npm:*)", "Bash(curl:*)",
+        "Bash(wget:*)", "Bash(awk:*)", "Bash(gawk:*)", "Bash(perl:*)", "Bash(tee:*)", "Bash(dd:*)", "Bash(install:*)", "Bash(truncate:*)",
+        "Bash(ln:*)", "Bash(patch:*)"]
 
 
 @pytest.fixture(scope="module")
@@ -146,7 +147,7 @@ def test_try_a_malformed_plan_a_file_that_is_no_json_wrong_calls_and_the_check_l
     assert checks(root) == []
     # wrong calls: no apartment of the job, no plan, a path outside the folder, too many plans
     for args, words in (([], "Give the apartment first"), (["F9-99", "x.json"], "The apartments of this job: F1-01"),
-                        ([APT], "Give one or more plans"), ([APT, "../../job.json"], "is not inside this job's folder"),
+                        ([APT], "Give one or more plans"), ([APT, "../../job.json"], "names a place outside this folder"),
                         ([APT] + [f"attempts/{APT}/1.layout.json"] * 1 + [f"p{k}.json" for k in range(12)], "At most 12 plans per call")):
         r = tool(root, "tools/try.py", *args)
         assert r.returncode == 2 and words in r.stdout, (args, r.stdout)
@@ -251,7 +252,7 @@ def test_report_check_ok_and_each_problem_in_words(job):
     r = tool(root, "tools/report_check.py", f"plans/{APT}/A.layout.json")
     assert r.returncode == 0 and "OK: plans/F1-01/A.layout.json is valid JSON and follows the protocol's form of a plan" in r.stdout
     r = tool(root, "tools/report_check.py", "../job.json")
-    assert r.returncode == 2 and "is not inside this job's folder" in r.stdout
+    assert r.returncode == 2 and "names a place outside this folder" in r.stdout
 
 
 # ---------------------------------------------------------------------------------------------------- py.py --
@@ -326,7 +327,7 @@ def test_the_profiles_exact_lists_and_the_allowed_forms_said_first(job):
     root = job["root"]
     readme = (root / "tools" / "README.md").read_text(encoding="utf-8")
     assert readme.index("## How to call them (read this first)") < readme.index("## The tools") < readme.index("- `python tools/try.py <apartment> <plan.json>")
-    for words in ("Several in one command with `&&` or `;`", "`sed -n`", "`python tools/py.py -c \"<code>\"`",
+    for words in ("Several in one command with `&&` or `;`", "Nothing writes into a `tools/` folder", "`python tools/py.py -c \"<code>\"`",
                   "Refused: `python -c`, `python -m ...` (also `python -m json.tool`: use `python tools/report_check.py <file.json>`)",
                   "`python tools/report_check.py [<file.json>]`"):
         assert words in readme, words

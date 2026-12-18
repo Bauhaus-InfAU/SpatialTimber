@@ -153,7 +153,11 @@ def test_claude_settings_of_a_run_folder(tmp_path):
     assert allow[:5] == ["Read", "Write", "Edit", "Glob", "Grep"]
     assert set(allow[5:]) == {f"Bash(python tools/{t}.py{a})" for t in tools for a in ("", ":*")}
     assert not any(a.startswith("Bash(") and "tools/" not in a for a in allow)     # no shell beyond the folder's tools
-    assert s["permissions"]["deny"] == ["WebFetch", "WebSearch"]
+    from stc.floorplan import toolseal as TS
+    assert s["permissions"]["deny"] == ["WebFetch", "WebSearch"] + TS.DENY_BASH and "Bash(sed:*)" in TS.DENY_BASH
+    assert "hooks" not in s                          # no seal named: no check (the folder's writer names it)
+    h = RF.claude_settings(tools, tmp_path / "x.seal.json")["hooks"]["PreToolUse"][0]
+    assert h["matcher"] == TS.HOOKED and "toolseal.py" in h["hooks"][0]["command"] and "x.seal.json" in h["hooks"][0]["command"]
     ad = {"name": "c", "executable": "", "argv": ["x", "{model}"], "settings_file": "tools/claude-settings.json"}
     rd = tmp_path / "rd"
     (rd / "tools").mkdir(parents=True)
@@ -377,3 +381,36 @@ def test_furniture_sizes_table_is_the_scripts_output():
             for door in ("corner", "middle"):
                 fit = {tuple(r) for r in row[door]["fitting"]}
                 assert all(tuple(r) in fit for r in row[door]["smallest"])
+
+
+# --------------------------------------------------------- the tools of a run folder are sealed (2026-12-18) ---
+
+def test_a_run_folder_seals_its_tools_and_its_wrappers_stay_inside(brief_file, fake_agents, tmp_path):
+    """The folder's writer makes the tools read-only, puts their sha256 beside the folder and names the check in the
+    agent's settings; a tool's wrapper refuses an argument that names a place outside the folder and still runs with
+    one inside."""
+    import stat
+    from stc.floorplan import toolseal as TS
+    out = tmp_path / "run"
+    r = cli("floorplan", "design", brief_file, "--out", out, "--agent", "ok", "--agents", fake_agents, "--prepare-only",
+            "--design", OLD, "--no-archive-lookup")
+    assert r.returncode == 0, r.stderr + r.stdout
+    d = out / "designer"
+    seal = RF.seal_file(d)
+    assert seal == out / "designer.seal.json" and seal.is_file()
+    doc = TS.load(seal)
+    assert set(doc["files"]) == {"tools/" + f.name for f in (d / "tools").iterdir()} and "tools/board.py" in doc["files"]
+    assert TS.changed(doc) == []
+    for f in (d / "tools").iterdir():
+        assert not (f.stat().st_mode & stat.S_IWRITE), f.name
+    s = json.loads((d / "tools" / RF.CLAUDE_SETTINGS).read_text(encoding="utf-8"))
+    assert "Bash(sed:*)" in s["permissions"]["deny"] and str(seal).replace("\\", "/") in s["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+    assert TS.decide({"tool_name": "Write", "tool_input": {"file_path": "tools/board.py"}}, doc)
+    assert TS.decide({"tool_name": "Bash", "tool_input": {"command": "python tools/board.py"}}, doc) is None
+    p = subprocess.run([sys.executable, "tools/board.py", "--png", "../outside.png"], cwd=d, capture_output=True, text=True, encoding="utf-8")
+    assert p.returncode == 2 and p.stdout.startswith("REFUSED: ") and not (out / "outside.png").exists(), p.stdout + p.stderr
+    p = subprocess.run([sys.executable, "tools/board.py", "--run", str(tmp_path)], cwd=d, capture_output=True, text=True, encoding="utf-8")
+    assert p.returncode == 2 and p.stdout.startswith("REFUSED: "), p.stdout + p.stderr
+    p = subprocess.run([sys.executable, "tools/board.py", "--png", "work/board.png"], cwd=d, capture_output=True, text=True, encoding="utf-8")
+    assert p.returncode == 0 and (d / "work" / "board.png").is_file(), p.stdout + p.stderr
+    assert TS.changed(TS.load(seal)) == []                  # the tools' own record (tools/calls.jsonl) is no change

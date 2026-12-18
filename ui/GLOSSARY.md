@@ -11,7 +11,7 @@ How German is written:
 - No em dashes.
 - The tools' public names stay English in German: Design Studio, Apartment Archive, Apartment Mix, Layout Generator, Furnisher, Structure Check. So does SpatialTimber.
 
-The project lead's decisions (2026-12-17): English is the default on a first visit, German once picked; the apartment types read "1 Zi." to "5 Zi."; the glossary is reviewed by the orchestrator (version 2, 2026-12-17; version 3 adds the tools' terms of the same day, version 4 stc's terms, version 5 the studio server's sentences of 2026-12-18).
+The project lead's decisions (2026-12-17): English is the default on a first visit, German once picked; the apartment types read "1 Zi." to "5 Zi."; the glossary is reviewed by the orchestrator (version 2, 2026-12-17; version 3 adds the tools' terms of the same day, version 4 stc's terms, version 5 the studio server's sentences of 2026-12-18, version 6 its merge 3 of the same day).
 
 ## Apartments and rooms
 
@@ -287,6 +287,53 @@ Taken over from stc's list, section "Merge 2" (reviewed by the orchestrator 2026
 | queue (of jobs) | Warteschlange | |
 | no place for | kein Platz für | |
 | wall to (a bedroom's wall shared with a day room) | Wand zu | |
+
+## The studio's sentences (stc merge 3)
+
+From the studio's German merge 3 (reviewed by the orchestrator 2026-12-18).
+
+| English | German | Note |
+|---|---|---|
+| job | Auftrag | |
+| proposal (a job not yet confirmed) | Vorschlag | |
+| to dismiss | verwerfen | |
+| to confirm | bestätigen | |
+| lock | Sperre | |
+| to lock | sperren | |
+| the chat agent | Studio-Agent | |
+| to accept (a plan) | übernehmen | |
+| to take out (an interior) | herausnehmen | |
+| to go back (in the tree) | zurückgehen | |
+| the building is fixed | steht fest | |
+| addition (to the archive) | Ergänzung | |
+| by hand | von Hand | |
+| the architect's edit | Bearbeitung von Hand | |
+| carried (a design across a walls edit) | mitgeführt | |
+| day zone | Tagbereich | |
+| day room | Raum im Tagbereich | |
+| reached directly | direkt erreichbar | |
+| facing other ways too | auch zu anderen Seiten orientiert | |
+| report | Bericht | |
+| review (the document) | Begutachtung | |
+| question to the architect | Rückfrage | |
+| tool | Werkzeug | |
+| command | Befehl | |
+| time limit | Zeitlimit | |
+| usage or credit limit | Nutzungs- oder Guthabengrenze | in a sentence: Nutzungslimit erreicht oder Guthaben aufgebraucht |
+| exit code | Exit-Code | |
+| runner error | Fehler im Ablauf | |
+| repaired | repariert | |
+| repaired with larger changes | repariert (mit größeren Eingriffen) | |
+| room line (as a counted item) | Raumgrenze 2 | |
+| free wall | frei stehende Wand | |
+| job states | vorgeschlagen, wartend, in Arbeit, in Begutachtung, wird gemessen, wartet auf Antwort, abgeschlossen, fehlgeschlagen, angehalten, verworfen | |
+| supports changed | Auflager geändert | |
+| In use | Verwendet | |
+| As drawn | Wie gezeichnet | |
+| by Run | über „Berechnen“ | the button's name in German quotation marks |
+| furniture program | Möblierungsprogramm | |
+| lowest rooms | niedrigste Räume | |
+| corridor (of the building) | Flur | Erschließungsflur where the apartment's Flur stands in the same sentence |
 
 ## About and the project
 

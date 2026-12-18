@@ -401,6 +401,8 @@ The syntax, and nothing more:
 - A numbered id without a name of its own ("Bedroom 2") takes its base's name and keeps the number: "Schlafzimmer 2" (2026-12-18).
 - Furniture pieces: `PIECES`, `pieceName(id)`, and `pieceNames(lang)` as the name table `piece` (2026-12-18).
 - `{name:list:kind}`: a list of ids, each named through `room`, `apt` or a name table's kind, then joined: "Sofa und Esstisch" (added 2026-12-17 for the studio).
+- `{name:commas}` and `{name:commas:kind}`: a list joined by commas alone, without "and", each id named first when a kind is given: "(Flur, Wohnzimmer, Schlafzimmer 2)" (added 2026-12-18 for the studio).
+- `{name}` whose value is a whole sentence (`{text, code, params}`): that sentence in the language shown, its code's template filled from the same table; its English `text` when the table has no such code. `serverText` hands its table on; `fillTemplate` takes it as a fifth argument (added 2026-12-18 for the studio).
 - `{name|one|other}`: the word for one or for many, chosen by the number in `name`: "{n} {n|Wand|Wände} überlastet".
 - A slot without a value stays as written.
 

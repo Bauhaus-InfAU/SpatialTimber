@@ -40,6 +40,7 @@ import threading
 import time
 from pathlib import Path
 
+from . import agentenv as AE
 from . import effort as EF
 from . import queue as Q
 
@@ -139,6 +140,7 @@ def attempt(d: Path, job: dict, apt: str, n: int, effort: str, limit_min: float,
     else:
         kw["start_new_session"] = True
     env = OC.python_first(OC.first_on_path(dict(os.environ, PYTHONIOENCODING="utf-8")))
+    env = AE.for_agent(env, PYTHONPATH=env["PYTHONPATH"])     # the designer and its tools: the short list of names, and the studio's code
     with open(log, "ab") as fh:
         p = subprocess.Popen(command(d, job, apt, out, effort, limit_min, existing), cwd=str(d), stdin=subprocess.DEVNULL,
                              stdout=fh, stderr=subprocess.STDOUT, creationflags=flags, env=env, **kw)

@@ -238,7 +238,7 @@ def test_the_shipped_list_passes_the_level_in_its_place():
     argv_t, eff = R.argv_template(R.with_profile(cc, "design"), job, "agent", session="S1")
     cmd = AG.argv(dict(cc, argv=argv_t), model="opus", prompt="go", prompt_file="p.md", run_dir=".", last_message="l.md", role="agent")
     assert eff == "high" and cmd[cmd.index("--effort") + 1] == "high" and cmd.index("--effort") < cmd.index("--tools")
-    assert cmd[cmd.index("--disallowedTools") + 1:] == ["WebSearch", "WebFetch", "PowerShell", "Bash(git:*)", "Bash(rm:*)", "Bash(mv:*)", "Bash(chmod:*)", "Bash(sed -i:*)", "Bash(pip:*)", "Bash(npm:*)", "Bash(curl:*)", "Bash(wget:*)"]
+    assert cmd[cmd.index("--disallowedTools") + 1:] == ["WebSearch", "WebFetch", "PowerShell", "Bash(git:*)", "Bash(rm:*)", "Bash(mv:*)", "Bash(chmod:*)", "Bash(sed:*)", "Bash(pip:*)", "Bash(npm:*)", "Bash(curl:*)", "Bash(wget:*)", "Bash(awk:*)", "Bash(gawk:*)", "Bash(perl:*)", "Bash(tee:*)", "Bash(dd:*)", "Bash(install:*)", "Bash(truncate:*)", "Bash(ln:*)", "Bash(patch:*)"]
     assert arg(cmd, "--session-id") == "S1" and not any("{" in x for x in cmd if x != "go")
     job = {"kind": "design", "agent": {"name": "codex", "model": "gpt-6-astra", "effort": "xhigh"}}
     argv_t, eff = R.argv_template(R.with_profile(cx, "design"), job, "agent")
