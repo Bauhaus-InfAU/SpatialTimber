@@ -133,6 +133,21 @@ def for_job(d, job: dict, role: str, ad: dict, tools) -> Path | None:
                  log=d / "logs" / f"commands-{role}.jsonl")
 
 
+def seal_for_job(d, role: str, ad: dict | None = None) -> Path | None:
+    """When the policy is NOT used (the fixed prefixes decide the agent's commands): the settings file with the hook
+    that checks the sealed tools of the job's agent or reviewer before every command and refuses a write into a tools
+    folder (`stc.floorplan.toolseal`, the seal `jobfolder.seal_tools` wrote), or None (no seal: a job without tools,
+    or an agent that takes no settings file)."""
+    from stc.floorplan import toolseal as TS
+    d = Path(d)
+    seal = d / "frozen" / f"seal-{role}.json"
+    if not seal.is_file() or (ad is not None and not ad.get("bash_policy")):
+        return None
+    f = d / "frozen" / f"seal-{role}.settings.json"
+    _write(f, json.dumps(TS.hook_settings(seal), indent=1) + "\n")
+    return f
+
+
 def for_chat(project, ad: dict, *, root, brief, desk) -> Path | None:
     """The settings file of the chat agent, or None: its folder is `orchestrator/`, it also reads the project's brief
     and the desk tool's folder, and the desk tool (`desk-tools/studio.py`, as the studio just wrote it) runs as before."""

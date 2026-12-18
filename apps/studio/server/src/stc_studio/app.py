@@ -323,6 +323,8 @@ def warm_up(home_path: Path | None) -> None:
 
 def run(port: int = DEFAULT_PORT, home_option=None, quiet: bool = False) -> int:
     from stc import config
+    from stc_studio import agentenv
+    agentenv.scrub_own()      # the names of the session the server was started from (an editor's, a coding agent's) end here
     h = config.require_home(home_option)
     if h.warning:
         print(f"warning: {h.warning}", file=sys.stderr)
