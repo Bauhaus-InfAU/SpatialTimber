@@ -62,6 +62,8 @@ test("the tree's table: English as it read, German whole", () => {
   assert.equal(en.rankOf(2, null), "2");
   assert.equal(en.madeBy("the fill"), "made by the fill");
   assert.equal(de.madeBy("der Durchlauf"), "Herkunft: der Durchlauf");
+  // a variant the Run button made: the server's bare "by Run" is the page's own pair, and English does not say "by" twice
+  assert.deepEqual([en.madeBy(en.byRun), de.madeBy(de.byRun)], ["made by Run", "Herkunft: über „Berechnen“"]);
   assert.equal(en.compareWith("S1/R1"), "Compare with S1/R1");
   assert.equal(de.idInUse("I3"), "I3, verwendet");
   assert.equal(de.byRun, "über „Berechnen“");
