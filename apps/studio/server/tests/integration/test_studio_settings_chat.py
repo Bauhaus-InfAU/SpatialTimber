@@ -105,7 +105,7 @@ def wait_done(p, limit=90):
     return wait_for(lambda: (lambda s: s if not s["running"] else None)(ok("chat_state", {"folder": str(p)})), limit)
 
 
-def test_a_turn_sets_the_doors_for_the_whole_studio_and_martin_undoes_it(proj, orch, home, tmp_path):
+def test_a_turn_sets_the_doors_for_the_whole_studio_and_the_architect_undoes_it(proj, orch, home, tmp_path):
     o = proj / "orchestrator"
     ob = o / "outbox"
     orch("set")
@@ -153,7 +153,7 @@ def test_a_turn_sets_the_doors_for_the_whole_studio_and_martin_undoes_it(proj, o
     assert ok("chat_state", {"folder": str(p2)})["settings_rev"] == 1
     # The architect's Undo by click
     r = ok("settings_undo", {"id": "G1"})
-    assert r["change"]["id"] == "G2" and r["change"]["undo_of"] == "G1" and r["change"]["by"] == "martin"
+    assert r["change"]["id"] == "G2" and r["change"]["undo_of"] == "G1" and r["change"]["by"] == "architect"
     assert r["change"]["text"] == ("Undid G1 for the whole studio: interior doors as drawn 0.90 m (was 0.80 m), entrance "
                                    "doors as drawn 1.00 m (was 1.10 m).")
     assert r["undone"]["undone"] == "G2" and r["undone"]["can_undo"] is False and r["rev"] == 2
