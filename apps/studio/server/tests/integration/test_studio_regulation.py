@@ -10,6 +10,11 @@ its three cases, the outbox files, the second proposal once the cards are applie
 its title and dates, the turn's records marked as verified only when the registry built them, and the compliance of
 the measured fixture plans with the Bavarian rules.
 
+The full set (2026-12-18): the cards for the zone rows (a loggia in every apartment, the storage room's tick), the
+longer group only the studio's own file may hold, a count that waits for a run when a zone type is newly allowed, a
+rule about one zone row of the table (`comply.zone_verdict`), and a plan with a loggia and a storage room measured and
+judged under the project's criteria after every card.
+
 Only local files are read; the held PDF files are not needed (a file of the test stands in for one).
 """
 from __future__ import annotations
@@ -137,9 +142,20 @@ def test_a_cell_of_the_table_is_edited_in_memory(env):
     assert done["added"] and done["old"] == "9.04"
     assert len(row_of(t3, "type-bedroom")) == len(row_of(text, "type-bedroom")) + 1
     assert CP.check_state(CP.line_of(CP.files_of(env["p"], t3), "min-room-area")) == (True, None)
+    # the five counts of a row at once, and a type's tick (the zone rows Loggia and Storage room)
+    t4, done = CT.cell_edited(text, "Loggia", "count", "all", "1")
+    assert done["old"] == "any" and done["heading"] == "1 room to 5 rooms" and row_of(t4, "loggia")[2:7] == ["1"] * 5
+    assert CT.cell_words(done["name"], "count", "all") == "Loggia, number in every apartment"
+    t5, done = CT.cell_edited(text, "WC", "count", "all", "1")
+    assert done["old"] == "-, 0-1" and row_of(t5, "type-wc")[2:7] == ["1"] * 5
+    t6, done = CT.cell_edited(text, "storage-room", "allowed", "all", True)
+    assert (done["old"], done["new"]) == ("[ ]", "[x]") and row_of(t6, "storage-room")[1] == "[x]" and row_of(text, "storage-room")[1] == "[ ]"
+    assert CT.shown("[x]", "") == "yes" and CT.shown("[ ]", "") == "no" and CT.cell_words("Storage room", "allowed", "all") == "Storage room, may be drawn"
+    assert len(t6) == len(text) and CT.cell_edited(t6, "Storage room", "allowed", "all", False)[0] == text
     for row, column, apartment, value, why in (
             ("Sauna", "min_area", "all", 3, "has no row 'Sauna'"), ("Bedroom", "facade", "all", 3, "column must be one of"),
-            ("WC", "count", "all", "1", "a count names one apartment size"), ("Bedroom", "min_area", "7r", 3, "apartment must be one of"),
+            ("Loggia", "allowed", "4r", True, "allowed is the type's tick"), ("Loggia", "allowed", "all", "maybe", "allowed takes true or false"),
+            ("Loggia", "allowed", "all", True, r"holds \[x\] already"), ("Bedroom", "min_area", "7r", 3, "apartment must be one of"),
             ("Bedroom", "min_area", "all", "9.04", "holds 9.04 already"), ("Bedroom", "min_area", "all", "large", "value"),
             ("Bedroom", "min_area", "all", "", "value"), (None, "min_area", "all", 3, "give the room type")):
         with pytest.raises(CT.CellError, match=why):
@@ -187,15 +203,22 @@ def test_a_room_type_card(env):
     assert "No interior changes until a run" in c["effect"]
     # the card that adds the living-area check says in one line what the check measures
     a = one(p, {"do": "criterion", "id": "apartment-living-area", "on": True})
-    assert a["effect"].startswith("It measures the living area inside the walls; the areas of the apartment mix are outline areas, "
-                                  "about 7 to 8 % larger. The criteria change at once")
+    assert a["effect"].startswith("It measures the living area inside the walls; a loggia counts with half its area, and that half may come "
+                                  "on top of the maximum, up to 6 m². The areas of the apartment mix are outline areas, about 7 to 8 % "
+                                  "larger. The criteria change at once")
     assert "inside the walls" not in one(p, {"do": "criterion", "id": "no-walk-through-bedroom", "on": True})["effect"]
     w = one(p, {"do": "room_type", "row": "WC", "column": "count", "apartment": "5r", "value": "1"})
     assert w["card"] == {"name": "WC, number in 5 room apartments", "before": "0-1", "after": "1"}
     stored = CC.card_of(w, 3)
     assert stored["command"] == {"do": "room_type", "row": "type-wc", "column": "count", "apartment": "5r", "value": "1"} and stored["name"] == w["card"]["name"]
     assert "has no row 'Sauna'" in bad(p, {"do": "room_type", "row": "Sauna", "column": "min_area", "value": 3})
-    assert "a count names one apartment size" in bad(p, {"do": "room_type", "row": "WC", "column": "count", "value": "1"})
+    # the zone rows: a loggia for every apartment size in one card, the storage room's tick
+    lg = one(p, {"do": "room_type", "row": "Loggia", "column": "count", "value": "1"})
+    assert lg["card"] == {"name": "Loggia, number in every apartment", "before": "any", "after": "1"} and lg["apartment"] == "all"
+    sr = one(p, {"do": "room_type", "row": "Storage room", "column": "allowed", "value": True})
+    assert sr["card"] == {"name": "Storage room, may be drawn", "before": "no", "after": "yes"} and sr["value"] == "[x]"
+    assert sr["title"] == "Storage room, may be drawn: no to yes"
+    assert "allowed is the type's tick" in bad(p, {"do": "room_type", "row": "Storage room", "column": "allowed", "apartment": "2r", "value": True})
     assert "holds 9.04 already" in bad(p, {"do": "room_type", "row": "Bedroom", "column": "min_area", "value": "9.04"})
     assert "source" in bad(p, {"do": "room_type", "row": "Bedroom", "column": "min_area", "value": "14", "source": {"rule": "1"}})
     # the same cell twice in one file is one change too many
@@ -241,14 +264,25 @@ def test_a_criterion_card_adds_the_line_of_a_check_the_project_does_not_hold(env
 
 def test_the_groups_of_a_document_criteria_with_a_count_the_mix_without(design):
     p = design["p"]
-    cards, groups, probs = CC.offer(p, RG.changes_of(RG.get(BAV), "criteria"))
-    assert probs == [] and [c["do"] for c in cards] == ["room_type"] * 4 + ["criterion"] * 2
-    assert len(groups) == 1 and groups[0]["kind"] == "criteria" and groups[0]["members"] == [0, 1, 2, 3, 4, 5]
-    g = groups[0]["count"]
-    assert g["interiors"] == 4 and g["before"] == 4 and g["after"] == 1 and "would after all 6 changes" in g["words"]
+    doc = RG.changes_of(RG.get(BAV), "criteria")
+    # the full set is more cards than an agent's own file may hold: only the studio's own group is taken that long
+    assert CC.offer(p, doc)[2] == ["at most 8 changes in one file (each is a card the architect presses)"]
+    cards, groups, probs = CC.offer(p, doc, None, CC.MAX_HELD)
+    assert probs == [] and [c["do"] for c in cards] == ["room_type"] * 9 + ["criterion"] * 6
+    assert len(groups) == 1 and groups[0]["kind"] == "criteria" and groups[0]["members"] == list(range(15))
     by = {c["card"]["name"]: c["card"]["count"] for c in cards}
     assert by["Apartment living area"]["after"] == 1            # the three-room plan of 74.3 m² alone lies in its band
-    assert by["No walk-through bedrooms"]["after"] == 4
+    assert by["No walk-through bedrooms"]["after"] == 4 and by["Bathrooms off the hall"]["after"] == 4
+    assert by["Loggia, number in every apartment"]["no_longer"] == ["F1-04", "F1-05", "F1-06"]      # the four-room plan alone has a loggia
+    assert by["WC, number in 4 room apartments"]["no_longer"] == ["F1-07"]
+    # a zone type newly allowed asks for a new measurement of every interior: the card and the group say so, they
+    # never count an interior as complying or failing that was not measured under the new list
+    for c in (by["Storage room, may be drawn"], groups[0]["count"]):
+        assert c["interiors"] == 4 and c["unknown"] == 4 and (c["before"], c["after"]) == (4, None), c
+    assert by["Storage room, may be drawn"]["words"] == (
+        "Interiors in use: 4 of 4 comply now. What they would after this change is counted by the next run: the change asks for "
+        "a new measurement of every interior.")
+    assert groups[0]["count"]["words"].startswith("Interiors in use: 4 of 4 comply now. What they would after all 15 changes is counted by the next run")
     cards, groups, probs = CC.offer(p, RG.changes_of(RG.get(BAV), "mix"))
     assert probs == [] and [c["type"] for c in cards] == ["1r", "2r", "3r", "4r", "5r"]
     assert groups == [{"title": BAV_NAME, "kind": "mix", "members": [0, 1, 2, 3, 4], "count": None}]
@@ -280,23 +314,30 @@ def test_the_registry_is_complete_and_names_only_what_the_studio_has(env):
         # every card is taken by a project on the standard criteria and mix
         for part in RG.PARTS:
             doc = RG.changes_of(d, part)
-            assert len(doc["changes"]) <= CC.MAX_CHANGES
-            cards, probs = CC.check(p, doc)
+            assert len(doc["changes"]) <= CC.MAX_HELD
+            cards, probs = CC.check(p, doc, None, CC.MAX_HELD)
             assert probs == [] and len(cards) == len(d["cards"][part]), (d["id"], part, probs)
             assert all(c["card"]["source"]["rule"] in {r["rule"] for r in d["rules"]} for c in cards)
         # the comply file of the document is taken too
         rep, probs = CP.report(p, RG.comply_of(d))
         assert probs == [] and len(rep["rules"]) == len(d["rules"])
     bav = RG.get(BAV)
-    assert RG.get("Bavaria")["id"] == BAV and RG.get("bavarian social housing")["id"] == BAV and RG.get("berlin")["id"] == BER
+    assert RG.get("Munich")["id"] == BAV and RG.get("the Munich regulations")["id"] == BAV and RG.get("Bavaria")["id"] == BAV and RG.get("bavarian social housing")["id"] == BAV and RG.get("berlin")["id"] == BER
     with pytest.raises(RG.RegulationError, match="no regulation 'hamburg' is held; held: bavaria-wfb-2023, berlin-wfb-2026"):
         RG.get("hamburg")
     # the rules decided for the demonstration: applied, a check that is off, not checked yet, not available
     st = {r["rule"]: (r["force"], r["status"]) for r in bav["rules"]}
     assert st == {"7.1": ("binding", "check_off"), "12.2": ("binding", "check_off"), "12.3 (1)": ("should", "applied"),
-                  "12.3 (3)": ("should", "applied"), "12.3 (4)": ("should", "not_checked"), "12.4": ("binding", "not_checked"),
-                  "12.5": ("should", "applied"), "12.6": ("should", "not_available"), "12.8": ("should", "applied"),
-                  "12.9": ("should", "not_checked")}
+                  "12.3 (3), bedrooms": ("should", "applied"), "12.3 (3), bathrooms": ("should", "check_off"),
+                  "12.3 (4)": ("should", "not_checked"), "12.4": ("binding", "not_checked"),
+                  "12.5": ("should", "applied"), "12.6": ("should", "applied"), "12.8": ("should", "applied"),
+                  "12.9": ("should", "applied")}
+    # the full set (2026-12-18): the loggia and the storage room are rows of the table, each with a rule of its own on
+    # the programme line; only what truly has no check stays unchecked
+    by = {r["rule"]: r for r in bav["rules"]}
+    assert by["12.6"]["zone"] == "Loggia" and by["12.9"]["zone"] == "Storage room" and by["12.9"]["also_on"] == ["storage-room-entry"]
+    assert [r["rule"] for r in bav["rules"] if r["criterion"] is None] == ["12.3 (4)", "12.4"]
+    assert len(bav["cards"]["criteria"]) == 15 and [m["type"] for m in bav["cards"]["mix"]] == ["1r", "2r", "3r", "4r", "5r"]
     assert bav["validity"]["until"] == "2025-12-31" and bav["validity"]["extension"] == {
         "until": "2026-12-31", "notice": "2025-12-01", "gazette": "BayMBl. 2025 Nr. 566", "held": False}
     assert bav["validity"]["words"] == ("The held gazette text names 31 December 2025; an extension notice of 1 December 2025 "
@@ -364,7 +405,10 @@ def test_the_desk_verb(design, capsys):
     assert DK.regulation(p, "bavaria", None) == 0
     out = capsys.readouterr().out
     assert "SAY TO THE ARCHITECT: \"I use the rules the studio holds for Wohnraumförderungsbestimmungen 2023" in out and "Nothing was fetched from the internet." in out
-    assert "- 12.4 [binding; not checked yet]" in out and "- 12.6 [should; not available]" in out and "- 12.9 [should; not checked yet]" in out
+    assert "- 12.4 [binding; not checked yet]" in out and "- 12.3 (4) [should; not checked yet]" in out
+    assert "- 12.6 [should; applied] Every apartment has its own balcony, loggia or terrace" in out and "- 12.9 [should; applied]" in out
+    assert "- 12.3 (3), bathrooms [should; check exists but off]" in out and "Line sanitary-rooms-off-the-hall (the project does not hold this line yet)." in out
+    assert "Cards the studio proposes: 15 criteria cards and 5 apartment mix cards" in out
     assert "- 7.1 [binding; check exists but off]" in out and "Line no-walk-through-bedroom (the project does not hold this line yet)." in out
     assert "- 12.8 [should; applied]" in out and "names 31 December 2026; the studio does not hold that notice." in out
     assert not list(DK.outbox_dir(p).glob("*.json"))            # looking writes nothing
@@ -373,9 +417,12 @@ def test_the_desk_verb(design, capsys):
     assert DK.regulation(p, BAV, "propose") == 0
     out = capsys.readouterr().out
     assert "CARD: Bedroom, minimum area: 9.04 m² -> 14 m² (rule 12.3 (1))" in out and "CARD: Apartment living area: off -> on (rule 12.2)" in out
-    assert "GROUP of 6 criteria cards with Apply all. Interiors in use: 4 of 4 comply now, 1 of 4 would after all 6 changes." in out
+    assert "CARD: Loggia, number in every apartment: any -> 1 (rule 12.6)" in out and "CARD: Storage room, may be drawn: no -> yes (rule 12.9)" in out
+    assert "CARD: Bathrooms off the hall: off -> on (rule 12.3 (3), bathrooms)" in out
+    assert "GROUP of 15 criteria cards with Apply all. Interiors in use: 4 of 4 comply now. What they would after all 15 changes is counted by the next run" in out
+    assert "CARD: Loggia entered from the living room: on -> off (rule 12.6)" in out and "CARD: Loggia off the living room or studio: off -> on (rule 12.6)" in out
     assert "CARD: 1 room apartments, area (min / target / max): 27 / 33 / 40 m² -> 38 / 40 / 42 m² (rule 12.2)" in out and "GROUP of 5 apartment mix cards" in out
-    assert "11 card(s) under your reply" in out and "NOTHING is changed until the architect presses Apply" in out
+    assert "20 card(s) under your reply" in out and "NOTHING is changed until the architect presses Apply" in out
     files = sorted(DK.outbox_dir(p).glob("change-*.json"))
     assert [json.loads(f.read_text(encoding="utf-8")) for f in files] == [{"regulation": BAV, "part": "criteria"}, {"regulation": BAV, "part": "mix"}]
     # comply: the table printed, one file that names the document
@@ -395,7 +442,12 @@ def test_the_desk_verb(design, capsys):
     rules = CH.RULES.read_text(encoding="utf-8")
     assert "## A regulation the studio holds" in rules and "regulation <id> propose" in rules and "regulation <id> comply" in rules
     assert "`room_type`" in rules and "`mix_area`" in rules and "—" not in rules
-    assert len(rules.encode("utf-8")) < 39000           # the rules go into every prompt: additions stay short
+    # "comply with the regulations": the whole set, step 1 (the mix's areas) and step 2 (the criteria), then the run
+    part = rules[rules.index("## A regulation the studio holds"):rules.index("## Changes to the studio itself")]
+    assert "comply with the regulations" in part and "Apply all on both groups, then the run card" in part and '{"do": "run", "steps": "due"}' in part
+    assert "change step 1 (Floor)" in part and "change step 2 (Apartments)" in part and "a loggia and a storage room in every apartment" in part
+    assert "Never offer a part of the set" in part and "the loggia and the storage room among them" not in rules
+    assert len(rules.encode("utf-8")) < 39500           # the rules go into every prompt: additions stay short (raised from 39000 when the language line and the regulation paragraph met)
 
 
 def test_the_turn_marks_as_verified_only_what_the_registry_built(design):
@@ -406,29 +458,41 @@ def test_the_turn_marks_as_verified_only_what_the_registry_built(design):
     assert CH._take_change(p, {"regulation": BAV, "part": "mix"}, t, st) == []
     groups = [c for c in t["cards"] if c["type"] == "change_group"]
     cards = [c for c in t["cards"] if c["type"] == "change"]
-    assert [(g["kind"], g["verified"], len(g["cards"])) for g in groups] == [("criteria", True, 6), ("mix", True, 5)]
-    assert [c["command"]["do"] for c in cards] == ["room_type"] * 4 + ["criterion"] * 2 + ["mix_area"] * 5 and st["change_seq"] == 11
-    assert all(c["group"] == groups[0]["id"] for c in cards[:6]) and all(c["group"] == groups[1]["id"] for c in cards[6:])
-    assert cards[4]["command"] == {"do": "criterion", "id": EX.AREA, "on": True, "add": True}
+    assert [(g["kind"], g["verified"], len(g["cards"])) for g in groups] == [("criteria", True, 15), ("mix", True, 5)]
+    assert [c["command"]["do"] for c in cards] == ["room_type"] * 9 + ["criterion"] * 6 + ["mix_area"] * 5 and st["change_seq"] == 20
+    assert all(c["group"] == groups[0]["id"] for c in cards[:15]) and all(c["group"] == groups[1]["id"] for c in cards[15:])
+    assert cards[6]["command"] == {"do": "room_type", "row": "storage-room", "column": "allowed", "apartment": "all", "value": "[x]"}
+    assert cards[9]["command"] == {"do": "criterion", "id": "storage-room-entry", "on": True}
+    assert cards[10]["command"] == {"do": "criterion", "id": EX.AREA, "on": True, "add": True}
+    assert cards[12]["command"] == {"do": "criterion", "id": EX.SANI, "on": True, "add": True}
+    # an agent's own file stays at eight cards, whatever it claims to be
+    assert CH._take_change(p, dict(RG.changes_of(RG.get(BAV), "criteria"), verified=True), {"state": "done", "cards": []}, {}) == [
+        "at most 8 changes in one file (each is a card the architect presses)"]
     assert CH._take_change(p, {"regulation": "hamburg", "part": "mix"}, t, st) == ["no regulation 'hamburg' is held; held: bavaria-wfb-2023, berlin-wfb-2026"]
     assert CH._take_change(p, {"regulation": BAV, "part": "all"}, t, st) == ["part must be one of criteria, mix"]
     # the agent's own reading of a document: the same cards, not verified, whatever its file claims
     t2 = {"state": "done", "cards": []}
-    assert CH._take_change(p, dict(RG.changes_of(RG.get(BAV), "criteria"), verified=True), t2, st) == []
+    own = RG.changes_of(RG.get(BAV), "criteria")
+    assert CH._take_change(p, dict(own, changes=own["changes"][:8], verified=True), t2, st) == []
     assert [g["verified"] for g in t2["cards"] if g["type"] == "change_group"] == [False]
     # the table
     assert CH._take_comply(p, {"regulation": BAV, "rules": [{"rule": "1", "source": "x", "criterion": None, "why": "y"}]}, t, st) == []
     table = t["cards"][-1]
-    assert table["type"] == "compliance" and table["verified"] is True and len(table["rules"]) == 10 and table["document"] == BAV_NAME
+    assert table["type"] == "compliance" and table["verified"] is True and len(table["rules"]) == 11 and table["document"] == BAV_NAME
     assert CH._take_comply(p, dict(RG.comply_of(RG.get(BAV)), verified=True), t2, st) == []
     assert t2["cards"][-1]["verified"] is False
     # once the cards are applied there is nothing left to offer for that part
-    for c in cards[:6]:
+    for c in cards[:15]:
         cmd = c["command"]
         if cmd["do"] == "room_type":
-            assert cell(p, cmd)[0] == 200
+            assert cell(p, cmd)[0] == 200, cmd
         else:
-            ok("brief_edit", {"folder": str(p), "op": "tick", "file": "criteria", "id": cmd["id"], "ticked": True, "add": True})
+            ok("brief_edit", {"folder": str(p), "op": "tick", "file": "criteria", "id": cmd["id"], "ticked": cmd["on"], "add": bool(cmd.get("add"))})
+    # the project's zone list is now the regulation's: a loggia of 3.75 m², a storage room of 1 m² off the hall
+    zl = {t["name"]: t for t in CO.project_zones(CP.files_of(p))["types"] if t["ticked"]}
+    assert sorted(zl) == ["Loggia", "Storage room"] and zl["Loggia"]["min_area_m2"] == 3.75 and zl["Storage room"]["min_area_m2"] == 1.0
+    assert zl["Loggia"]["entry"] == ["Living room", "Studio"]       # the standard's line is off, the set's line names both
+    assert row_of(criteria(p), "loggia")[2:7] == ["1"] * 5 and row_of(criteria(p), "storage-room")[1:7] == ["[x]"] + ["1"] * 5
     assert CH._take_change(p, {"regulation": BAV, "part": "criteria"}, {"state": "done", "cards": []}, st) == [
         "the project holds every criteria value of WFB 2023 (Bavaria) already: there is no card to offer"]
     # Berlin's own numbers on the line the Bavarian card added: only what differs is offered
@@ -441,28 +505,134 @@ def test_the_measured_plans_under_the_bavarian_rules(design):
     rep, probs = CP.report(p, RG.comply_of(RG.get(BAV)))
     assert probs == []
     by = {r["rule"]: r for r in rep["rules"]}
-    assert rep["unmapped"] == 4 and rep["all"]["rules"] == 6
-    assert [r for r in by if not by[r]["checkable"]] == ["12.3 (4)", "12.4", "12.6", "12.9"]
+    assert rep["unmapped"] == 2 and rep["all"]["rules"] == 9
+    assert [r for r in by if not by[r]["checkable"]] == ["12.3 (4)", "12.4"]
     assert by["12.4"]["source"].startswith("Binding: ") and by["12.9"]["source"].startswith("Should: ")
     # the living area: the three-room plan passes, the one-room plans are 0.08 m² short, the four-room plan is too large
     area = by["12.2"]
     assert (area["pass"], area["fail"]) == (1, 3) and area["limit"] == "35 m², 40 m², 55 m², 75 m², 90 m², 105 m²" and area["differs"]
     words = {f["apartment"]: f["words"] for f in area["failing"]}
     assert words == {"F1-05": "living area 34.92 m² is below 35 m²", "F1-06": "living area 34.92 m² is below 35 m²",
-                     "F1-07": "living area 99.39 m² is above 90 m² for 4 rooms"}
+                     "F1-07": "living area 102.9 m² (the loggia's 7.0312 m² counted with half) is above 93.52 m² for 4 rooms "
+                              "(90 m² and the loggia's counted 3.52 m²)"}
     assert (by["7.1"]["pass"], by["7.1"]["fail"]) == (4, 0) and by["7.1"]["project"] == {"on": False, "value": None}
     assert by["12.3 (1)"]["limit"] == "Bedroom, minimum area 14 m²; Children's room, minimum area 10 m²"
     assert by["12.8"]["limit"] == "WC, number in 4 room apartments 1; WC, number in 5 room apartments 1"
-    assert rep["all"]["pass"] + rep["all"]["fail"] == 4 and rep["all"]["fail"] == 3 and rep["all"]["locked"] == []
+    assert [(f["apartment"], f["words"]) for f in by["12.8"]["failing"]] == [("F1-07", "R1: fail: a WC is missing (the table Room types in a 4-room apartment)")]
+    assert (by["12.3 (3), bathrooms"]["pass"], by["12.3 (3), bathrooms"]["fail"], by["12.3 (3), bathrooms"]["limit"]) == (4, 0, "2")
+    # the loggia and the storage room: each a rule of its own on the room programme's line, named by its row, with the
+    # row's cells as its limit; the line's other rule (the second WC) does not fail for them
+    lg, sr = by["12.6"], by["12.9"]
+    assert lg["criterion"] == sr["criterion"] == by["12.8"]["criterion"] == "programme-rooms"
+    assert (lg["name"], lg["zone"]) == ("Loggia", {"id": "loggia", "name": "Loggia"}) and (sr["name"], sr["zone"]) == ("Storage room", {"id": "storage-room", "name": "Storage room"})
+    assert lg["limit"] == "Loggia, number in every apartment 1; Loggia, minimum area 3.75 m²" and lg["differs"]
+    assert lg["project"] == {"on": True, "value": "Loggia, number in every apartment any; Loggia, minimum area 6 m²"}
+    assert (lg["pass"], lg["fail"], lg["unknown"]) == (1, 3, 0)
+    assert {f["apartment"]: f["words"] for f in lg["failing"]} == {
+        "F1-04": "0 loggia zone(s) where the table asks for 1 in a 3-room apartment",
+        "F1-05": "0 loggia zone(s) where the table asks for 1 in a 1-room apartment",
+        "F1-06": "0 loggia zone(s) where the table asks for 1 in a 1-room apartment"}
+    assert sr["limit"] == "Storage room, may be drawn yes; Storage room, number in every apartment 1; Storage room, minimum area 1 m²"
+    # no interior was measured with storage rooms allowed; a plan that draws none fails the row by its legend
+    assert (sr["pass"], sr["fail"], sr["unknown"]) == (0, 4, 0) and {f["words"] for f in sr["failing"]} == {"the plan has no storage room"}
+    assert rep["all"]["pass"] + rep["all"]["fail"] == 4 and rep["all"]["fail"] == 4 and rep["all"]["locked"] == []
+    assert {f["apartment"]: f["rules"] for f in rep["all"]["failing"]} == {
+        "F1-04": ["12.6", "12.9"], "F1-05": ["12.2", "12.6", "12.9"], "F1-06": ["12.2", "12.6", "12.9"], "F1-07": ["12.2", "12.8", "12.9"]}
+    text = CP.text_of(rep)
+    assert 'rule 12.6 -> programme-rooms "Loggia", checked at Loggia, number in every apartment 1; Loggia, minimum area 3.75 m²' in text
+    assert "All 9 checked rules together: 0 of 4 interiors pass every one, 4 fail at least one." in text
     # with Berlin's ceilings the three-room plan is too large too (74.3 against 72.5)
     rep, probs = CP.report(p, RG.comply_of(RG.get(BER)))
     area = next(r for r in rep["rules"] if r["rule"] == "2.4 (2)")
     assert probs == [] and {f["apartment"] for f in area["failing"]} == {"F1-04", "F1-05", "F1-06", "F1-07"}
     # a rule gives one number, every number of its line, or cells of the table the line reads
     for extra, why in (({"values": ["35", "40"]}, "values must give the line's 6 number"), ({"values": ["35"] * 6, "value": "3"}, "not several"),
-                       ({"cells": [{"row": "WC", "column": "count", "apartment": "4r", "value": "1"}]}, "does not read the table Room types")):
+                       ({"cells": [{"row": "WC", "column": "count", "apartment": "4r", "value": "1"}]}, "does not read the table Room types"),
+                       ({"zone": "Loggia"}, "zone must name a zone row of the table Room types that the line reads"),
+                       ({"also_on": ["no-such-line"]}, "also_on must list other lines of brief/criteria.md by their ids"),
+                       ({"also_on": [EX.AREA]}, "also_on must list other lines"), ({"also_on": "loggia-entry"}, "also_on must list other lines")):
         _rep, probs = CP.report(p, {"document": "x", "rules": [dict({"rule": "1", "source": "s", "criterion": EX.AREA}, **extra)]})
         assert probs and why in probs[0], probs
+    # a zone the table does not have; two rules on one line are one too many unless each names another zone row
+    prog = {"source": "s", "criterion": "programme-rooms"}
+    _rep, probs = CP.report(p, {"document": "x", "rules": [dict(prog, rule="1", zone="Sauna")]})
+    assert probs and "zone must name a zone row" in probs[0] and "'Sauna'" in probs[0]
+    _rep, probs = CP.report(p, {"document": "x", "rules": [dict(prog, rule="1", zone="Loggia"), dict(prog, rule="2", zone="loggia")]})
+    assert probs == ["rule 2: the line 'programme-rooms' is named by two rules; one rule per line (name the stricter one)"]
+    rep2, probs = CP.report(p, {"document": "x", "rules": [dict(prog, rule="1", zone="Loggia"), dict(prog, rule="2", zone="Storage room"), dict(prog, rule="3")]})
+    assert probs == [] and [r["name"] for r in rep2["rules"]] == ["Loggia", "Storage room", "Rooms of the apartment type"]
+    # the lines a zone rule also switches on count as a difference while one of them is off (the storage room's entry line)
+    off = {"rule": "1", "source": "s", "criterion": "programme-rooms", "zone": "Loggia", "also_on": ["loggia-entry", "loggia-on-facade"]}
+    rep3, probs = CP.report(p, {"document": "x", "rules": [off, dict(off, rule="2", zone="Storage room", also_on=["storage-room-entry"])]})
+    assert probs == [] and [r["differs"] for r in rep3["rules"]] == [False, True]
+
+
+def test_a_zone_rows_verdict_is_read_from_the_checks_own_words():
+    lg, sr = {"id": "loggia", "name": "Loggia"}, {"id": "storage-room", "name": "Storage room"}
+    prog = "programme-rooms"
+    count = ("R1: pass; zones: 0 loggia zone(s) where the table asks for 1 in a 2-room apartment; 2 storage room zone(s) where the table "
+             "asks for 1 in a 2-room apartment (the table Room types)")
+    v = {"outcome": "fails", "failed": [{"id": prog, "why": count}, {"id": "loggia", "why": "Loggia 'g': not met (area 3.52 m² is below 3.75 m²)"},
+                                        {"id": "min-room-area", "why": "R2: fail"}]}
+    assert CP.zone_verdict(prog, lg, v) == {"state": "fail", "rooms": [], "words": (
+        "0 loggia zone(s) where the table asks for 1 in a 2-room apartment; Loggia 'g': area 3.52 m² is below 3.75 m²")}
+    assert CP.zone_verdict(prog, sr, v)["words"] == "2 storage room zone(s) where the table asks for 1 in a 2-room apartment"
+    assert CP.zone_verdict(prog, sr, {"outcome": "fails", "failed": [{"id": "min-room-area", "why": "R2: fail"}]}) == {"state": "pass", "words": None, "rooms": []}
+    assert CP.zone_verdict(prog, lg, {"outcome": "complies", "failed": []})["state"] == "pass"
+    assert CP.zone_verdict(prog, lg, {"outcome": "unreadable", "reason": "no grid"}) == {
+        "state": "unknown", "words": "the check cannot read this interior: no grid", "rooms": []}
+    # not measured under the rule's files: a plan that draws no zone of the type fails by its legend, one that draws it is not judged
+    assert CP.zone_verdict(prog, sr, None, {"legend": {"l": "Living room", "g": "Loggia"}}) == {"state": "fail", "words": "the plan has no storage room", "rooms": []}
+    assert CP.zone_verdict(prog, lg, None, {"legend": {"l": "Living room", "g": "Loggia"}})["state"] == "unknown"
+    assert CP.zone_verdict(prog, lg, None)["state"] == "unknown" and CP.zone_verdict(prog, lg, None, {"legend": {}})["state"] == "unknown"
+    # the line's other rule (the rooms themselves) leaves the zone rows to their own rules
+    fail = {"state": "fail", "words": "R1: fail: a WC is missing (the table Room types in a 4-room apartment)", "rooms": []}
+    assert CP.without_zones(fail) is fail
+    assert CP.without_zones({"state": "fail", "words": count, "rooms": []}) == {"state": "pass", "words": None, "rooms": []}
+    both = CP.without_zones({"state": "fail", "words": "R1: fail: a WC is missing; zones: 0 loggia zone(s) where the table asks for 1 in a 4-room apartment", "rooms": []})
+    assert both == {"state": "fail", "words": "R1: fail: a WC is missing", "rooms": []}
+    assert CP.without_zones({"state": "pass", "words": None, "rooms": []})["state"] == "pass"
+
+
+def test_a_plan_with_loggia_and_storage_room_under_the_full_bavarian_set(design, measured):
+    """A project that holds every criteria card of the regulation; in use the four fixture plans (measured under the
+    standard zone list, none with a storage room) and the plan of a real design job under these criteria (a two-room
+    apartment with a loggia and a storage room, `REG_F2-02`), measured here under the project's files."""
+    p = design["p"]
+    cards, probs = CC.check(p, RG.changes_of(RG.get(BAV), "criteria"), None, CC.MAX_HELD)
+    assert probs == []
+    (p / "brief" / "criteria.md").write_text(CP.edited(CP.criteria_text(p), [CC._edit_of(c) for c in cards]), encoding="utf-8", newline="")
+    files = CP.files_of(p)
+    b = json.loads((ZFX / "REG_F2-02.brief.json").read_text(encoding="utf-8"))
+    pl = json.loads((ZFX / "REG_F2-02.layout.json").read_text(encoding="utf-8"))
+    f = CO.facts_of(b, pl, files)
+    v = CO.Judge(files).judge(f)
+    assert v["outcome"] == "complies" and v["failed"] == [], v.get("failed")
+    assert sorted(z["type"] for z in f["zones"]["judged"]) == ["Loggia", "Storage room"]
+    assert EX.judge(CP.line_of(files, EX.SANI), f) == {"met": True, "why": "every bathroom and WC is entered from the hall only"}
+    area = EX.judge(CP.line_of(files, EX.AREA), f)            # the storage room counts toward the living area, the loggia does not
+    assert area["met"] is True and 35 <= area["measured"] <= 55
+    old = {id(measured[n][1]): measured[n][2] for n in PLANS}
+    rows = [{"apartment": f"F1-0{k}", "floor": 0, "design": f"J1/F1-0{k}/A", "brief": measured[n][0], "plan": measured[n][1], "why": None}
+            for k, n in enumerate(PLANS, 4)] + [{"apartment": "F2-02", "floor": 1, "design": "J3/F2-02/A", "brief": b, "plan": pl, "why": None}]
+    design["mp"].setattr(CP, "in_use", lambda p, sid=None: {"subdivision": "S1", "building": "B1", "apartments": [dict(r) for r in rows]})
+    design["mp"].setattr(C, "stored_facts", lambda p, brief, plan, ik: f if plan is pl else old.get(id(plan)))
+    rep, probs = CP.report(p, RG.comply_of(RG.get(BAV)))
+    assert probs == []
+    by = {r["rule"]: r for r in rep["rules"]}
+    # the project holds the set: nothing differs, and the regulation has no card left to offer
+    assert [r["rule"] for r in rep["rules"] if r["differs"]] == []
+    with pytest.raises(RG.RegulationError, match="holds every criteria value"):
+        RG.changes_of(RG.get(BAV), "criteria", p)
+    assert by["12.6"]["project"] == {"on": True, "value": "Loggia, number in every apartment 1; Loggia, minimum area 3.75 m²"}
+    # the new plan passes every checked rule; the old ones are not measured under the new zone list, and fail the two
+    # zone rows by their legends (the four-room plan has a loggia, so its loggia row is not judged)
+    assert rep["all"]["pass"] == 1 and "F2-02" not in [x["apartment"] for x in rep["all"]["failing"]] and "F2-02" not in rep["all"]["not_measured"]
+    assert all(by[r]["pass"] >= 1 for r in by if by[r]["checkable"]), {r: by[r]["pass"] for r in by}
+    assert {x["apartment"]: x["words"] for x in by["12.9"]["failing"]} == {f"F1-0{k}": "the plan has no storage room" for k in (4, 5, 6, 7)}
+    assert {x["apartment"]: x["words"] for x in by["12.6"]["failing"]} == {f"F1-0{k}": "the plan has no loggia" for k in (4, 5, 6)}
+    assert (by["12.6"]["pass"], by["12.6"]["unknown"], by["12.2"]["pass"], by["12.2"]["unknown"]) == (1, 1, 1, 4)
+    assert rep["all"]["fail"] == 4 and rep["all"]["rules"] == 9
 
 
 def test_a_walk_through_bedroom_fails_the_line_on_a_measured_plan(design, measured):
@@ -506,3 +676,15 @@ def test_a_long_reply_keeps_its_beginning():
     assert CH.whole_reply("short", ["short"]) == "short" and CH.whole_reply("short", []) == "short"
     assert CH.whole_reply("the result", ["another text, longer, with another end"]) == "the result"
     assert CH.whole_reply(None, ["x"]) is None and CH.whole_reply("", ["x"]) is None
+
+
+def test_the_bavarian_set_says_that_a_loggia_counts_with_half_its_area(env):
+    """The project lead's decision of 2026-12-18. The value the regulation's data names is the one the check
+    `apartment-living-area` counts with, and the regulation's report and the criterion card's note say it."""
+    d = RG.get(BAV)
+    rule = next(r for r in d["rules"] if r["rule"] == "12.6")
+    assert rule["loggia_share"] == EX.OUTDOOR_SHARE == 0.5 and rule["loggia_ceiling_allowance_m2"] == EX.OUTDOOR_CEILING_CAP == 6
+    assert "that counted half may come on top of the rule's maximum, up to 6 m²" in RG.show_text(env["p"], d)
+    assert "may come on top of the maximum, up to 6 m²" in EX.text_of(EX.AREA)
+    assert "A loggia counts with half its area toward the living area" in RG.show_text(env["p"], d)
+    assert "a loggia counts with half its area" in CC.CHECK_NOTES[EX.AREA]

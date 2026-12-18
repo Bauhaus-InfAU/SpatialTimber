@@ -309,7 +309,8 @@ def count(p, edits: list[dict], rows: list[dict] | None = None, archive: bool = 
     use), before, after (that comply now, and would after), unknown (not measured), no_longer [apartments], newly,
     archive {complies, interiors} | None, words (the card's line)}. `archive`: also count the archive after the edits.
     `group`: the number of changes counted together (the words then say so). Never raises: what cannot be counted is
-    said in `words`."""
+    said in `words`; `after` is None when the edits ask for a new measurement of every interior (a zone type newly
+    allowed), which only a run makes."""
     out = {"interiors": 0, "before": None, "after": None, "unknown": 0, "no_longer": [], "newly": [], "archive": None, "words": ""}
     what = f"all {group} changes" if group > 1 else "this change"
     try:
@@ -324,8 +325,17 @@ def count(p, edits: list[dict], rows: list[dict] | None = None, archive: bool = 
                    before=sum(1 for a in known if _complies(old[a])), after=sum(1 for a in known if _complies(new[a])),
                    no_longer=[a for a in known if _complies(old[a]) and not _complies(new[a])],
                    newly=[a for a in known if _complies(new[a]) and not _complies(old[a])])
+        was = [a for a in ids if _complies(old[a]) is not None]
         if not ids:
             words = "No interior is in use yet, so nothing is counted for the design."
+        elif not known and was and all(new[a] is None for a in was):
+            # measured under the criteria now, none under the changed ones: the change alters what a measurement reads
+            # (a zone type newly allowed), so the stored facts do not serve; the next run measures every interior anew
+            k = len(was)
+            out.update(before=sum(1 for a in was if _complies(old[a])), after=None)
+            words = (f"Interiors in use: {out['before']} of {k} comply now. What they would after {what} is counted by the next run: "
+                     "the change asks for a new measurement of every interior.")
+            archive = False             # the archive's stored facts do not serve either: nothing to count before a run
         elif not known:
             words = f"The {len(ids)} interiors in use have no stored measurements, so their compliance cannot be counted."
         else:
@@ -439,6 +449,49 @@ def rule_verdict(cid: str, v: dict | None, plan: dict | None = None, limit=None)
     return out
 
 
+ZONE_WORDS = "; zones: "                      # where the programme line's words turn to its zone rows (`tools._criteria_line`)
+RULES_PASS = re.compile(r"[\w, ]+: pass(, pass)*")
+
+
+def without_zones(rv: dict) -> dict:
+    """A verdict of the room programme's line for a rule that is not about a zone row: what the line says of the zone
+    rows is left out (each such row has a rule of its own, `zone_verdict`), and a line that fails for them alone passes."""
+    words = rv.get("words") or ""
+    if rv.get("state") != "fail" or ZONE_WORDS not in words:
+        return rv
+    head = words.split(ZONE_WORDS)[0].strip()
+    if RULES_PASS.fullmatch(head):
+        return {"state": "pass", "words": None, "rooms": []}
+    return dict(rv, words=head)
+
+
+def zone_verdict(cid: str, zone: dict, v: dict | None, plan: dict | None = None) -> dict:
+    """One zone row of the table Room types (`zone`: {id, name}) for one interior, from the check's verdict under files
+    that ask for it: fails when the line `cid` (the room programme) counts the wrong number of that zone, or when a zone
+    of that type fails its own row (size, facade, entry: the verdict's entry with the row's id). An interior that is
+    not measured under those files (a zone type newly allowed asks for a new measurement) and whose plan draws no zone
+    of the type fails by its legend: `plan` (the plan in use)."""
+    low = str(zone.get("name") or "").casefold()
+    if v is None:
+        legend = (plan or {}).get("legend")
+        if isinstance(legend, dict) and legend and low not in {str(t).casefold() for t in legend.values()}:
+            return {"state": "fail", "words": f"the plan has no {low}", "rooms": []}
+        return {"state": "unknown", "words": "not measured (no stored facts for this interior)", "rooms": []}
+    if v.get("outcome") == "unreadable":
+        return {"state": "unknown", "words": f"the check cannot read this interior: {v.get('reason') or ''}"[:MAX_FAILING_WORDS], "rooms": []}
+    bits = []
+    for x in v.get("failed") or []:
+        why = " ".join(str(x.get("why") or "").split())
+        if x.get("id") in (zone.get("id"), zone.get("name")):       # "Loggia 'g': not met (its own words)"
+            m = re.fullmatch(r"(.*?): not met \((.*)\)", why)
+            bits.append(f"{m.group(1)}: {m.group(2)}" if m else why)
+        elif x.get("id") == cid:
+            bits += re.findall(rf"\d+ {re.escape(low)} zone\(s\) where the table asks for [^;()]*", why)
+    if not bits:
+        return {"state": "pass", "words": None, "rooms": []}
+    return {"state": "fail", "words": "; ".join(b.strip() for b in bits)[:MAX_FAILING_WORDS], "rooms": []}
+
+
 # --------------------------------------------------------------------------------------------------- the report --
 
 def _limit_number(x: dict, index: int) -> float | None:
@@ -489,6 +542,21 @@ def _rule(p, k: int, raw, lines: dict, document: str) -> tuple[dict | None, str 
     edit = {"id": cid, "on": True, **({"add": True} if add else {})}
     index = None
     more: list = []               # further edits of the rule: the line's other numbers, cells of the table
+    also, off = [], False         # further lines the rule switches on (`also_on`: the requirement lines of a zone)
+    if raw.get("also_on") is not None:
+        ids = raw["also_on"]
+        if not isinstance(ids, list) or len(ids) > 6 or not all(isinstance(i, str) and i in lines and i != cid for i in ids):
+            return None, f"{w}: also_on must list other lines of brief/criteria.md by their ids (at most 6)"
+        also = [{"id": i, "on": True} for i in ids]
+        off = any(not lines[i].get("ticked") for i in ids)
+    if raw.get("zone") is not None:     # the rule is about one zone row of the table (Loggia, Storage room)
+        from stc.floorplan import roomtypes as RT
+        tbl = x.get("room_types")
+        row = next((r for r in RT.zone_rows(tbl) if RT._fold(r["name"]) == RT._fold(str(raw["zone"])) or r.get("id") == raw["zone"]), None) if tbl else None
+        if row is None:
+            return None, f"{w}: zone must name a zone row of the table Room types that the line reads (Loggia, Storage room), got {raw['zone']!r}"
+        out["zone"] = {"id": row.get("id") or RT._fold(row["name"]).replace(" ", "-"), "name": row["name"]}
+        out["name"] = row["name"]
     if raw.get("values") is not None or raw.get("cells") is not None:
         if raw.get("value") is not None:
             return None, f"{w}: give value (one number), values (every number of the line) or cells, not several of them"
@@ -496,8 +564,8 @@ def _rule(p, k: int, raw, lines: dict, document: str) -> tuple[dict | None, str 
         if why:
             return None, f"{w}: {why}"
         more, out["limit"], out["project"]["value"], changed = got
-        out["differs"] = not x.get("ticked") or changed
-        return dict(out, _edits=[edit] + more, _index=None), None
+        out["differs"] = not x.get("ticked") or changed or off
+        return dict(out, _edits=[edit] + more + also, _index=None), None
     if raw.get("value") is not None:
         got, why = value_of(x, raw["value"], raw.get("number", 1))
         if why:
@@ -510,8 +578,8 @@ def _rule(p, k: int, raw, lines: dict, document: str) -> tuple[dict | None, str 
     elif x.get("bold"):
         out["limit"] = ", ".join(x["bold"]) if len(x["bold"]) > 1 else x["bold"][0]
         out["project"]["value"] = out["limit"]
-    out["differs"] = not x.get("ticked") or "value" in edit
-    return dict(out, _edits=[edit], _index=index), None
+    out["differs"] = not x.get("ticked") or "value" in edit or off
+    return dict(out, _edits=[edit] + also, _index=index), None
 
 
 def _many(p, x: dict, raw: dict, add: bool) -> tuple[tuple | None, str | None]:
@@ -577,10 +645,11 @@ def report(p, doc) -> tuple[dict | None, list[str]]:
         else:
             rules.append(r)
     seen = set()
-    for r in rules:
-        if r["criterion"] and r["criterion"] in seen:
+    for r in rules:             # one rule per line; a line that reads the table may serve one rule per zone row beside its own
+        key = (r["criterion"], (r.get("zone") or {}).get("id"))
+        if r["criterion"] and key in seen:
             probs.append(f"rule {r['rule']}: the line {r['criterion']!r} is named by two rules; one rule per line (name the stricter one)")
-        seen.add(r["criterion"])
+        seen.add(key)
     if probs:
         return None, probs
     use = in_use(p)
@@ -612,7 +681,8 @@ def report(p, doc) -> tuple[dict | None, list[str]]:
         lim = _limit_number(x, index if index is not None else 0) if len(x.get("bold") or []) == 1 or index is not None else None
         vs = verdicts(p, rows, files)
         for a in [q["apartment"] for q in rows]:
-            rv = rule_verdict(r["criterion"], vs[a], plans[a]["plan"], lim)
+            rv = (zone_verdict(r["criterion"], r["zone"], vs[a], plans[a]["plan"]) if r.get("zone")
+                  else without_zones(rule_verdict(r["criterion"], vs[a], plans[a]["plan"], lim)))
             key = {"pass": "pass", "fail": "fail"}.get(rv["state"], "unknown")
             r[key] += 1
             if rv["state"] == "fail":

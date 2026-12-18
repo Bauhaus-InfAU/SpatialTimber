@@ -335,6 +335,8 @@ test("a cell of the table Room types and the areas of an apartment type: read ag
   const cell = { do: "room_type", row: "type-wc", column: "count", apartment: "4r", value: "1" };
   assert.deepEqual(changeCommandOf(cell), cell);
   for (const bad of [{ ...cell, column: "facade" }, { ...cell, value: 1 }, { ...cell, row: "" }, { do: "room_type", row: "type-wc", column: "count", value: "1" }]) assert.equal(changeCommandOf(bad), null, JSON.stringify(bad));
+  // the full regulation set: a count for every apartment size at once, and a zone type's tick (the column Allowed)
+  for (const zone of [{ do: "room_type", row: "loggia", column: "count", apartment: "all", value: "1" }, { do: "room_type", row: "storage-room", column: "allowed", apartment: "all", value: "[x]" }]) assert.deepEqual(changeCommandOf(zone), zone);
   const mix = { do: "mix_area", type: "4r", min: 85, target: 88, max: 90 };
   assert.deepEqual(changeCommandOf(mix), mix);
   for (const bad of [{ ...mix, min: 89 }, { ...mix, target: 88.5 }, { ...mix, max: undefined }, { ...mix, type: 4 }]) assert.equal(changeCommandOf(bad), null, JSON.stringify(bad));

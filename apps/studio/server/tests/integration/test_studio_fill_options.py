@@ -362,6 +362,47 @@ def test_changed_project_files_give_a_new_row(env):
     assert F.designs_in_use(p, "S1") == {apt: f"J2/{apt}/A" for apt in COMPLY}
 
 
+# ------------------------------------------------------------------------------------------------------ 6b ---
+
+def test_a_placed_plan_with_a_storage_room_is_measured_under_the_projects_zone_list(env):
+    """The project's table Room types allows a storage room (the held Bavarian set, 2026-12-18), which the master's
+    zones.md does not have: the fill's job keeps the project's zone list as its `zones.md` and measures its plans under
+    it, so a placed plan with a storage room is stored with its values and not as a plan that does not parse; the
+    job counts as measured under the files of today."""
+    from stc.floorplan import compliance as CO
+    from stc.floorplan import designfiles as DF
+    from stc.floorplan import zones as Z
+    from stc_studio import brief as BR
+    from stc_studio import changecmd as CC
+    from stc_studio import comply as CP
+    from stc_studio import regulations as RG
+    p = env["p"]
+    master = Z.master_path().read_bytes().decode("utf-8", errors="replace")
+    assert F.files_today(p)["zones"] == master          # the standard criteria: the master's file, as before
+    cards, probs = CC.check(p, RG.changes_of(RG.get("bavaria-wfb-2023"), "criteria"), None, CC.MAX_HELD)
+    assert probs == []
+    (BR.brief_dir(p) / "criteria.md").write_text(CP.edited(CP.criteria_text(p), [CC._edit_of(c) for c in cards]), encoding="utf-8")
+    today = F.files_today(p)
+    files = DF.load(BR.brief_dir(p))
+    assert today["zones"] != master and CO.same_zone_list(Z.parse(today["zones"]), CO.project_zones(files))
+    apt = COMPLY[0]
+    b = PJ.apartment_brief(p, "S1", apt)
+    plan = ED.start_plan(b)
+    row = next(i for i, r in enumerate(plan["grid"]) if any(ch not in "#." for ch in r))
+    col = next(i for i, ch in enumerate(plan["grid"][row]) if ch not in "#.")
+    grid = list(plan["grid"])
+    grid[row] = grid[row][:col] + "s" + grid[row][col + 1:]
+    plan = dict(plan, grid=grid, legend=dict(plan["legend"], s="Storage room"))
+    src = {"kind": "archive", "fit": "shape", "drawing": "d" * 64, "design": None, "sym": "id", "changed": False, "provenance": {}}
+    cand = {"id": "with-storage:id", "plan": dict(plan, source=src), "source": src, "fit": "shape"}
+    with C.fill_pool() as pool:
+        jid, _accepted, _problems = F.place(p, "S1", "F9", {apt: {"complying": [cand]}}, {apt: cand["id"]}, C.files_of(p), C.zones_of(), pool)
+    d = J.job_dir(p, jid)
+    assert (d / "agent" / "zones.md").read_bytes().decode("utf-8") == today["zones"] and F.measured_as_today(p, jid, today)
+    vals = json.loads((d / "result" / "plans" / apt / "A.values.json").read_text(encoding="utf-8"))
+    assert not vals["parse_errors"] and vals["values"], vals["parse_errors"]
+
+
 # ------------------------------------------------------------------------------------------------------- 7 ---
 
 def test_reuse_of(env):

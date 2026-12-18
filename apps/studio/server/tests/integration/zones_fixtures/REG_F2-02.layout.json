@@ -1,0 +1,161 @@
+{
+ "shape_id": "S1-F2-02",
+ "variant": "J3-A",
+ "concept": "Day zone on the south facade: an L-shaped living room wraps a loggia, with the open kitchen at the facade corner; the bedroom, bathroom and storage sit on the north facade around a hall off the entrance that is open to the living room.",
+ "message": "Living room as the heart beside its loggia, night side to the north reached from a short hall.",
+ "legend": {
+  "l": "Living room",
+  "k": "Open kitchen",
+  "b": "Bedroom",
+  "t": "Bathroom",
+  "h": "Corridor",
+  "s": "Storage room",
+  "g": "Loggia"
+ },
+ "grid": [
+  "bbbbbtttt",
+  "bbbbbtttt",
+  "bbbbbtttt",
+  "bbbbbtttt",
+  "bbbbbhhss",
+  "bbbbbhhss",
+  "bbbbbhhhh",
+  "bbbbbhhhh",
+  "lllllllhh",
+  "lllllllhh",
+  "lllllll##",
+  "lllllll##",
+  "lllllll##",
+  "lllllll##",
+  "llllggg##",
+  "llllggg##",
+  "kkkkggg##",
+  "kkkkggg##",
+  "kkkkggg##",
+  "kkkkggg##"
+ ],
+ "doors": [
+  {
+   "room": "h",
+   "from": "entrance",
+   "at": [
+    9,
+    10.5
+   ]
+  },
+  {
+   "room": "h",
+   "from": "entrance",
+   "at": [
+    9,
+    11.5
+   ]
+  },
+  {
+   "room": "b",
+   "from": "h",
+   "at": [
+    5,
+    12.5
+   ]
+  },
+  {
+   "room": "b",
+   "from": "h",
+   "at": [
+    5,
+    13.5
+   ]
+  },
+  {
+   "room": "t",
+   "from": "h",
+   "at": [
+    5.5,
+    16
+   ]
+  },
+  {
+   "room": "t",
+   "from": "h",
+   "at": [
+    6.5,
+    16
+   ]
+  },
+  {
+   "room": "s",
+   "from": "h",
+   "at": [
+    7,
+    14.5
+   ]
+  },
+  {
+   "room": "s",
+   "from": "h",
+   "at": [
+    7,
+    15.5
+   ]
+  },
+  {
+   "room": "g",
+   "from": "l",
+   "at": [
+    5.5,
+    6
+   ]
+  },
+  {
+   "room": "g",
+   "from": "l",
+   "at": [
+    6.5,
+    6
+   ]
+  }
+ ],
+ "open": [
+  {
+   "rooms": [
+    "h",
+    "l"
+   ],
+   "at": [
+    7,
+    10.5
+   ]
+  },
+  {
+   "rooms": [
+    "h",
+    "l"
+   ],
+   "at": [
+    7,
+    11.5
+   ]
+  },
+  {
+   "rooms": [
+    "h",
+    "l"
+   ],
+   "at": [
+    5.5,
+    12
+   ]
+  },
+  {
+   "rooms": [
+    "h",
+    "l"
+   ],
+   "at": [
+    6.5,
+    12
+   ]
+  }
+ ]
+}

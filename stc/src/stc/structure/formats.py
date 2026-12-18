@@ -27,6 +27,8 @@ STAGES = ("fill", "reloop", "thin")
 STAGE_SETS = [["fill"], ["fill", "reloop"], ["fill", "thin"], ["fill", "reloop", "thin"], ["thin"]]
 ROOM_TYPES = ("Living room", "Studio", "Open kitchen", "Kitchen", "Bedroom", "Children", "Bathroom", "WC", "Corridor",
               "Storage", "Loggia", "Balcony")
+# a zone type of the design files (the table Room types, zones.md) that the surrogate knows under another name
+SURROGATE_NAMES = {"Storage room": "Storage"}
 OBJECTIVES = ("max", "top")
 DEVICES = ("auto", "cpu", "cuda")
 MEASURE_KEYS = ("max_util", "p99_util", "mean_util", "overloaded_px", "max_disp", "wall_m")
@@ -84,6 +86,12 @@ def _export_problems(ex) -> list[str]:
     elif not floors_of(ex):
         out.append("export.options[0].floors: missing, or a floor without a number.")
     return out
+
+
+def surrogate_types(types):
+    """A plan's room and zone type names (in its legend's order) by the surrogate's names (`SURROGATE_NAMES`); anything
+    else is handed back as it is, for the request check to name."""
+    return [SURROGATE_NAMES.get(t, t) if isinstance(t, str) else t for t in types] if isinstance(types, list) else types
 
 
 def candidate_problems(c, who: str) -> list[str]:

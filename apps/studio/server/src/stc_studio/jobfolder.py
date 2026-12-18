@@ -769,6 +769,8 @@ def write_agent(job_dir, job: dict, *, brief_files: dict, apartments: list[dict]
         return root
     for f in ("protocol.md", "zones.md"):          # toolbox.md stays in the repo (2026-11-22)
         shutil.copyfile(src / f, root / f)
+    from . import zonefile as ZF        # 2026-12-18: the zone list the project's table Room types asks for, where it differs
+    ZF.write(root / "zones.md", DF.load(root / "design"))
     role = "analyst" if kind == "analytics" else "designer"
     extra = None
     if kind == "archive":

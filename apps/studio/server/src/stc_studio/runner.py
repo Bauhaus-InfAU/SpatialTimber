@@ -978,7 +978,8 @@ def measure(d: Path, job: dict, run: dict, plans: dict) -> None:
                 Q.dump(base / f"{k}.measures.json", TL.measure_lines(vals, files))
                 Q.dump(base / f"{k}.check.json", TL.check_plan(brief, plan, files, run=r, comp=comp))
                 try:
-                    TL.picture(brief, plan, base / f"{k}.png", run=r, title=f"{job['id']} {apt} {k}")
+                    from stc.floorplan import zone_picture as ZP
+                    ZP.picture(brief, plan, base / f"{k}.png", run=r, title=f"{job['id']} {apt} {k}")
                 except Exception as e:   # noqa: BLE001
                     run["problems"].append(f"the picture of {apt}/{k} failed: {e!r}")
             except Exception as e:   # noqa: BLE001

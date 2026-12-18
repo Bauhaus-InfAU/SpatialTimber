@@ -21,7 +21,7 @@ import type { PipelineSettings, Source, StepId } from "./pipeline";
 
 export const CHANGE_COMMANDS = ["run", "building", "floor_plan", "option", "step_setting", "criterion", "room_type", "mix_area", "lock"] as const;
 /** The columns of the table Room types a `room_type` card sets (server `criteria_text.COLUMNS`). */
-export const CELL_COLUMNS = ["count", "min_area", "min_width", "max_area"] as const;
+export const CELL_COLUMNS = ["count", "min_area", "min_width", "max_area", "allowed"] as const;
 export const CHANGE_STEPS = ["floor", "apartments", "walls"] as const;
 export const CHANGE_STOPS = ["floor", "apartments"] as const;
 export const CHANGE_SETTING_STEPS = ["apartments", "walls"] as const;

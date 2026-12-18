@@ -180,7 +180,8 @@ def _picture(a) -> int:
     if not out:
         wd = _work(run, st) or Path.cwd()
         out = wd / (Path(a.plan).name.replace(".layout.json", "").replace(".json", "") + ".png")
-    print(f"picture: {TL.picture(b, plan, out, zones=_zones(a, run))}")
+    from . import zone_picture as ZP
+    print(f"picture: {ZP.picture(b, plan, out, zones=_zones(a, run))}")
     return 0
 
 

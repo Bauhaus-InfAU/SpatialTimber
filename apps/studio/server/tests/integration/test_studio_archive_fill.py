@@ -1,7 +1,8 @@
 """`python -m stc_studio archive-fill` (`stc_studio/archive_fill.py`, apps/studio/docs/ARCHIVE_FILL.md): the run that
 fills or adapts the archive with design agents.
 
-The run's logic (one design per shape, the bounds, the state a second start goes on from, the report) is tested with a
+The run's logic (one design per shape, several variants per shape one after the other, the bounds, the state a second
+start goes on from, the report) is tested with a
 scripted stand-in for the studio's side (`FakeStudio`: jobs that end as the script says, an archive that is a dict).
 The studio's side itself (`archive_fill.Studio`) is tested once end to end with the repository's fake agents and the
 archive stand-in: an adapt run through the studio's own job path, check and archive addition. No real agent is called
@@ -50,14 +51,19 @@ class FakeStudio:
     def use_home(self, home, settings):
         self.home, self.settings = Path(home), Path(settings)
 
-    def survey(self, p, log=None):
+    def survey(self, p, log=None, variants=1):
         s = json.loads(json.dumps(self.surveys[str(p)]))
         for r in s["apartments"]:       # what the archive holds for the shape is found by a later look
-            if r["complies"] is not True and any(e["group"] == r["group"] and e["criteria"] == s["criteria"] for e in self.archive.values()):
+            have = sum(1 for e in self.archive.values() if e["group"] == r["group"] and e["criteria"] == s["criteria"])
+            if r["complies"] is not True and have:
                 r["candidates"] = 1
+            if variants > 1:
+                r["in_archive"] = have
         return s
 
     def propose(self, p, item, mode, start, words):
+        if start == "differ" and item["apartment"] in getattr(self, "no_designs", ()):
+            raise AF.FillError(f"{item['apartment']} has no design to differ from any more")
         n = 1 + sum(1 for (pp, _), j in self.jobs.items() if pp == p and j["apt"] == item["apartment"])
         jid = f"J{len(self.jobs) + 1}"
         self.jobs[(p, jid)] = {"apt": item["apartment"], "n": n, "start": start, "words": words, "state": "proposed", "left": self.ticks,
@@ -106,12 +112,15 @@ class FakeStudio:
                 "failed": s.get("failed", [] if ok else [{"id": "min-room-area", "why": "R2: fail: Bedroom 'b' 12.9 m² is below 14 m²"}]),
                 "furniture_score": 90.0}
 
-    def add(self, p, pid, home):
+    def add(self, p, pid, home, near_ok=True):
         jid, apt, _k = pid.split("/")
         j = self.jobs[(p, jid)]
         h = f"hash-{Path(p).name}-{pid}"
         if h in self.archive:
             return {"status": "exact", "hash": h, "occ_id": "o", "problems": []}
+        alike = (self.script(apt, j["n"]) or {}).get("alike")
+        if alike and not near_ok:       # a look-alike the caller did not tick: left out, as `add_designs` leaves it
+            return {"status": "left_out", "hash": h, "occ_id": None, "problems": [], "near": "first-variant-hash", "agreement": alike}
         s = self.surveys[str(p)]
         r = next(x for x in s["apartments"] if x["apartment"] == apt)
         self.archive[h] = {"group": r["group"], "criteria": s["criteria"], "from": j["start"], "design": pid}
@@ -198,6 +207,77 @@ def test_one_design_per_shape_also_across_projects():
     with pytest.raises(AF.FillError):
         AF.worklist("design", [s1])
     assert AF.counts(s1) == {"apartments": 6, "complying": 1, "found": 2, "open": 3}
+
+
+def test_variants_one_item_per_missing_design_of_a_shape():
+    s1 = survey(P1, [dict(row("F1-01", "g1"), in_archive=0), dict(row("F2-01", "g1"), in_archive=0),
+                     dict(row("F1-02", "g2", design="J1/F1-02/A", complies=True), in_archive=1),      # complies in use: still one design short
+                     dict(row("F1-03", "g3", candidates=2), in_archive=2),                            # the archive has two: nothing to do
+                     dict(row("F1-04", "g4", candidates=4), in_archive=4)])
+    s2 = survey(P2, [dict(row("F3-01", "g1"), in_archive=0)])
+    items = AF.worklist("fill", [s1, s2], variants=2)
+    assert [(i["apartment"], i["variant"], [x["apartment"] for x in i["also"]]) for i in items] == [
+        ("F1-01", 1, ["F2-01", "F3-01"]), ("F1-01", 2, ["F2-01", "F3-01"]), ("F1-02", 2, [])]
+    assert items[0]["after"] is None and items[1]["after"] == items[0]["key"] and items[2]["after"] is None and len({i["key"] for i in items}) == 3
+    assert items[0]["why"] == "variant 1 of 2: the archive has 0 complying interiors of this shape"
+    assert items[1]["why"] == "variant 2 of 2, after variant 1" and items[2]["why"] == "variant 2 of 2: the archive has 1 complying interior of this shape"
+    assert all(i["status"] == "pending" and i["base"] is None and i["failing"] == [] for i in items)
+    three = AF.worklist("fill", [s1], variants=3)
+    assert [(i["apartment"], i["variant"]) for i in three] == [("F1-01", 1), ("F1-01", 2), ("F1-01", 3), ("F1-02", 2), ("F1-02", 3), ("F1-03", 3)]
+    assert three[2]["after"] == three[1]["key"] and three[4]["after"] == three[3]["key"]
+    assert [(i["apartment"], i["variant"]) for i in AF.worklist("fill", [s1, s2], only=["F1-02"], variants=2)] == [("F1-02", 2)]
+    # without --variants the worklist is as before: what has no complying interior anywhere, one design
+    assert [i["apartment"] for i in AF.worklist("fill", [s1, s2])] == ["F1-01"] and "variant" not in AF.worklist("fill", [s1, s2])[0]
+    # the words of a later variant ask for another plan; shown the apartment's designs only when the task starts from them
+    w = AF.words_for(dict(items[1], type="3r", area=70.0), "fill", None, "differ")
+    assert w["summary"].startswith("Design another interior for apartment F1-01, a 3r of 70.0 m²: variant 2. The archive holds 1 complying interior of this shape already")
+    assert "It must differ clearly from the interiors of this shape that exist (your brief lists the existing designs of this apartment): another place" in w["instructions"]
+    assert "is refused." in w["instructions"] and "your brief lists" not in AF.words_for(items[1], "fill", None, "new")["instructions"]
+    assert "differ clearly" not in AF.words_for(items[0], "fill", None)["instructions"]
+
+
+def test_a_later_variant_waits_for_the_one_before_and_a_look_alike_is_not_taken(tmp_path):
+    p1, _, _ = paths(tmp_path)
+    home_of(tmp_path)
+
+    def script(apt, n):
+        if apt == "F1-01":                                  # variant 1 at once; the first try at variant 2 looks like it, the second differs
+            return {"runs": [1.0], "alike": 0.91} if n == 2 else {"runs": [1.0]}
+        if apt == "F1-02":                                  # variant 1 never complies
+            return {"runs": [1.0], "complies": False}
+        return {"runs": [1.0]}                              # F1-03: one in the archive already, variant 2 at once
+
+    archive = {"old": {"group": "g3", "criteria": "c1", "from": "new", "design": "J0/F1-03/A"}}
+    st = FakeStudio([survey(p1, [row("F1-01", "g1"), row("F1-02", "g2"), row("F1-03", "g3")])], script, archive=archive)
+    st.no_designs = ("F1-03",)                              # the archive's interior of g3 came from another project
+    run, items, log = start(tmp_path, st, agents=3, max_attempts=3, max_usd=50.0, max_min=120.0, variants=2)
+    assert [(i["apartment"], i["variant"]) for i in items] == [("F1-01", 1), ("F1-01", 2), ("F1-02", 1), ("F1-02", 2), ("F1-03", 2)]
+    assert run.state["options"]["variants"] == 2
+    run.work()
+    run.prove()
+    rep = run.write_report()
+    by = {(r["apartment"], r["variant"]): r for r in rep["shapes"]}
+    # the first variants and the lone second one start together; F1-01's second only when its first is in the archive
+    assert [(c[2], c[3]) for c in st.proposals()][:3] == [("F1-01", "new"), ("F1-02", "new"), ("F1-03", "new")]
+    assert [(c[2], c[3]) for c in st.proposals() if c[2] == "F1-01"] == [("F1-01", "new"), ("F1-01", "differ"), ("F1-01", "differ")]
+    assert by[("F1-01", 1)]["verdict"] == "added" and by[("F1-01", 2)]["verdict"] == "added" and by[("F1-01", 2)]["attempts"] == 2
+    v2 = next(i for i in run.state["items"] if i["apartment"] == "F1-01" and i["variant"] == 2)
+    assert v2["tries"][0]["why"] == "complies, but is no new variant: it looks like the archive's first-varian (91 % of its floor alike)"
+    assert v2["tries"][0]["failed"] == [{"id": "variant", "why": "the design looks like an existing interior of this shape (91 % of its floor has the "
+                                                                "same room type); a variant must differ clearly"}]
+    # its next task is told so, and is shown the apartment's designs again
+    again = st.jobs[(p1, v2["tries"][1]["job"])]
+    assert again["start"] == "differ" and "An earlier design of this run failed these checks: the design looks like an existing interior" in again["words"]["instructions"]
+    # a first variant that was not made: its second is not tried
+    assert by[("F1-02", 1)]["verdict"] == "open" and by[("F1-02", 1)]["attempts"] == 3
+    assert by[("F1-02", 2)]["verdict"] == "open" and by[("F1-02", 2)]["attempts"] == 0 and by[("F1-02", 2)]["reason"] == "not tried: variant 1 of this shape was not made"
+    # a second variant of a shape whose first came from elsewhere: nothing to show, so a new design
+    assert by[("F1-03", 2)]["verdict"] == "added" and st.jobs[(p1, by[("F1-03", 2)]["tasks"][0])]["start"] == "new"
+    assert len([e for e in st.archive.values() if e["group"] == "g1"]) == 2 and len(st.archive) == 4
+    t = rep["totals"]
+    assert (t["shapes"], t["added"], t["open"], t["agent_runs"]) == (5, 3, 2, 7)
+    text = (tmp_path / "run" / "report.txt").read_text(encoding="utf-8")
+    assert "variant 2: added as hash-one-J" in text and "variant 2: open: not tried: variant 1 of this shape was not made" in text
 
 
 # ---------------------------------------------------------------------------------------------------- one run --
@@ -496,7 +576,9 @@ def test_the_command_refuses_in_words_and_lists_in_a_dry_run(tmp_path, capsys):
                       (dict(project=str(tmp_path / "none"), archive_home=str(plain), run=str(tmp_path / "r")), "holds no studio project"),
                       (dict(project=str(p1), archive_home=str(plain)), "the run's own folder"),
                       (dict(project=str(p1), run=str(tmp_path / "r")), "give the archive home"),
-                      (dict(project=str(p1), archive_home=str(plain), run=str(tmp_path / "r"), write_real_archive=True, agents=40), "between 1 and 12")):
+                      (dict(project=str(p1), archive_home=str(plain), run=str(tmp_path / "r"), write_real_archive=True, agents=40), "between 1 and 12"),
+                      (dict(project=str(p1), archive_home=str(plain), run=str(tmp_path / "r"), write_real_archive=True, variants=7), "--variants must be between 1 and 6"),
+                      (dict(project=str(p1), archive_home=str(plain), run=str(tmp_path / "r"), write_real_archive=True, variants=0), "--variants must be between 1 and 6")):
         assert AF.main(args("fill", **bad), st, out.append) == 2
         assert word in capsys.readouterr().err
     assert AF.main(args("copy"), st, out.append) == 2 and AF.main(args("report", run=str(tmp_path / "r")), st, out.append) == 2

@@ -1742,7 +1742,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       const t0 = Date.now();
       const ok = await knowledge.edit({ op: "cell", file: "criteria", row: c.row, column: c.column, apartment: c.apartment, value: c.value });
       if (!ok) return notApplied(p.lastError(t0) ?? tChat.chBriefRefused);
-      return applied(tChat.chRoomTypeCell(c.value));
+      return applied(c.column === "allowed" ? tChat.chRoomTypeAllowed(c.value === "[x]") : tChat.chRoomTypeCell(c.value));
     },
     // the Programme's apartment mix: the areas of one apartment type
     mix_area: async (c) => {

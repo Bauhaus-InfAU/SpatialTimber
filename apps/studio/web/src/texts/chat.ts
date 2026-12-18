@@ -495,6 +495,7 @@ export const CHAT = texts({
   chBriefRefused: ["the Design Brief did not take the change", "die Entwurfsvorgaben haben die Änderung nicht übernommen"],
   chCriterionOn: [(on: boolean) => `The criterion is ${on ? "on" : "off"} in the Design Brief.`, (on: boolean) => `Das Kriterium ist in den Entwurfsvorgaben ${on ? "aktiv" : "nicht aktiv"}.`],
   chCriterionNumber: [(value: string) => `The criterion's number is ${value} in the Design Brief.`, (value: string) => `Die Zahl des Kriteriums ist in den Entwurfsvorgaben ${value}.`],
+  chRoomTypeAllowed: [(on: boolean) => `The table Room types ${on ? "allows" : "no longer allows"} this type.`, (on: boolean) => `Die Tabelle Raumtypen lässt diesen Typ ${on ? "zu" : "nicht mehr zu"}.`],
   chRoomTypeCell: [(value: string | number) => `The table Room types has ${value} in this cell.`, (value: string | number) => `Die Tabelle Raumtypen hat in dieser Zelle ${value}.`],
   chAreasStarted: [
     (type: string, min: number, target: number, max: number, now: string, was: string) =>

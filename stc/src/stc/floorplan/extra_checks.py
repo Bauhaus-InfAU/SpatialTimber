@@ -12,12 +12,26 @@ until then, and off again when unticked.
 
 - `apartment-living-area` (A): the apartment's living area lies between the line's minimum and the maximum the line
   gives for its number of rooms. The living area is the floor inside the walls of every room (`plan2.clear_area_m2`,
-  what the size rules read) plus every zone that counts toward the living area (a storage room; a loggia does not).
+  what the size rules read), plus every zone that counts toward the living area (a storage room), plus
+  `OUTDOOR_SHARE` of every outdoor zone that does not (a loggia counts with half its area). The minimum is held
+  against this figure. The maximum is raised by the loggia's counted part, by at most `OUTDOOR_CEILING_CAP` (the held
+  Bavarian regulation, rule 12.6 sentence 2: the ceiling may be exceeded by the outdoor space's area, of which up to
+  6 m² are creditable), so the counted half of a loggia does not press on the ceiling.
   The line's own numbers are read, not the apartment mix: the mix's areas are outline areas on the wall centre lines
   and a preference of the Apartment Mix engine, the line's are living areas and a limit.
 - `no-walk-through-bedroom` (D): no room is reached only through a bedroom or children's room. Read from the access
   graph of the measured plan (`plan2`: the doors, the openings, the room behind the entrance): a bedroom or children's
   room fails when leaving it out cuts another room off from the entrance.
+- `sanitary-rooms-off-the-hall` (E, the full regulation set): in an apartment of the line's number of rooms or more,
+  every bathroom and WC has a door from the hall and no door or opening from any other room. Read from the same
+  access graph. The standard line `sleeping-rooms-off-the-hall` asks this of bedrooms only, so a plan whose only
+  bathroom opens off the living room passes it.
+- `loggia-off-living-room-or-studio` (the full regulation set): every loggia is entered from the living room or the
+  studio and from no other room. The standard line `loggia-entry` names the living room alone, which a one-room
+  apartment does not have (its room is the studio), so a project that asks a loggia of every apartment unticks that
+  line and holds this one. Its sentence is in the words the zone list reads (`zones.from_table`: "Every loggia is
+  entered from ..."), so the zone itself is judged against the same two rooms; the check reads the zone's doors from
+  the stored facts.
 
 A verdict is `{met: True | False | None, why}`; None (the facts lack what the check reads) never counts as met.
 """
@@ -28,22 +42,49 @@ import re
 M2 = "m²"
 AREA = "apartment-living-area"
 WALK = "no-walk-through-bedroom"
+SANI = "sanitary-rooms-off-the-hall"
+LOGGIA = "loggia-off-living-room-or-studio"
+LOGGIA_FROM = ("Living room", "Studio")
+SANITARY = ("Bathroom", "WC")
 INDIVIDUAL = ("Bedroom", "Children")
+# The share of an outdoor zone's area (a loggia) that counts toward the apartment's living area: half. The project
+# lead's decision of 2026-12-18 (the German ordinance on living area counts such a space at a quarter as a rule and at
+# most at a half). The held Bavarian regulation names the same value (`regulations.json`, `loggia_share` of rule 12.6);
+# a test keeps the two equal.
+OUTDOOR_SHARE = 0.5
+# By how much the counted part of the outdoor zones may lift the maximum, in m²: rule 12.6 sentence 2 of the held
+# Bavarian regulation (`regulations.json`, `loggia_ceiling_allowance_m2` of rule 12.6; the same test keeps them equal).
+OUTDOOR_CEILING_CAP = 6.0
 SHOWN = {"Children": "Children's room", "Corridor": "Hall", "Kitchen": "Separate kitchen", "Open kitchen": "Open kitchen zone"}
 
 CHECKS: dict[str, dict] = {
     AREA: {
         "section": "Programme and sizes",
         "title": "Apartment living area",
-        "text": ("**Apartment living area.** The living area of an apartment, the floor inside the walls of its rooms, is at least "
+        "text": ("**Apartment living area.** The living area of an apartment, the floor inside the walls of its rooms and half the area of "
+                 "its loggia, is at least "
                  f"**35 {M2}** and at most **40 {M2}** with 1 room, **55 {M2}** with 2 rooms, **75 {M2}** with 3 rooms, "
-                 f"**90 {M2}** with 4 rooms and **105 {M2}** with 5 rooms."),
+                 f"**90 {M2}** with 4 rooms and **105 {M2}** with 5 rooms. The counted half of the loggia may come on top of the "
+                 "maximum, up to 6 m²."),
         "numbers": 6,
     },
     WALK: {
         "section": "Access and doors",
         "title": "No walk-through bedrooms",
         "text": "**No walk-through bedrooms.** No room is reached only through a bedroom or children's room.",
+        "numbers": 0,
+    },
+    SANI: {
+        "section": "Access and doors",
+        "title": "Bathrooms off the hall",
+        "text": ("**Bathrooms off the hall.** In an apartment of **2** or more rooms every bathroom and WC is entered from the "
+                 "hall and from no other room."),
+        "numbers": 1,
+    },
+    LOGGIA: {
+        "section": "Access and doors",
+        "title": "Loggia off the living room or studio",
+        "text": "**Loggia off the living room or studio.** Every loggia is entered from the living room or the studio.",
         "numbers": 0,
     },
 }
@@ -110,6 +151,11 @@ def state(x: dict) -> dict:
         if why:
             return {"state": "none", "kind": "unread",
                     "why": f"the check cannot read the changed number ({why}); it is no longer checked at the old number"}
+    if lid == SANI:
+        _v, why = _from_rooms(x)
+        if why:
+            return {"state": "none", "kind": "unread",
+                    "why": f"the check cannot read the changed number ({why}); it is no longer checked at the old number"}
     return {"state": "standard", "kind": "standard", "why": None}
 
 
@@ -118,8 +164,24 @@ def _m(facts: dict) -> dict | None:
     return m if isinstance(m, dict) else None
 
 
+def outdoor_area(facts: dict) -> float:
+    """The area in m² of the outdoor zones that do not count toward the living area in full (the loggias), of which
+    `OUTDOOR_SHARE` is counted."""
+    zi = (facts or {}).get("zones") or {}
+    types = {t.get("name"): t for t in ((zi.get("list") or {}).get("types") or []) if isinstance(t, dict)}
+    total = 0.0
+    for z in zi.get("judged") or []:
+        t = types.get(z.get("type")) or {}
+        counts = t.get("counts") if "counts" in t else z.get("counts_toward_living_area")
+        outdoor = t.get("outdoor") if "outdoor" in t else z.get("outdoor")
+        if not counts and outdoor is True and isinstance(z.get("area_m2"), (int, float)):
+            total += float(z["area_m2"])
+    return round(total, 4)
+
+
 def living_area(facts: dict) -> tuple[float | None, str | None]:
-    """(the apartment's living area in m², None) from stored facts, or (None, why it cannot be told)."""
+    """(the apartment's living area in m², None) from stored facts, or (None, why it cannot be told): the rooms' floor
+    inside the walls, the zones that count in full, and `OUTDOOR_SHARE` of the outdoor zones (`outdoor_area`)."""
     m = _m(facts)
     rooms = (m or {}).get("rooms") or []
     if not rooms:
@@ -135,6 +197,7 @@ def living_area(facts: dict) -> tuple[float | None, str | None]:
     for z in zi.get("judged") or []:
         if counts.get(z.get("type")) and isinstance(z.get("area_m2"), (int, float)):
             total += float(z["area_m2"])
+    total += OUTDOOR_SHARE * outdoor_area(facts)
     return round(total, 2), None
 
 
@@ -156,14 +219,20 @@ def judge_area(x: dict, facts: dict) -> dict:
     n = rooms_of(facts)
     if n is None:
         return {"met": None, "why": "the apartment's number of rooms is not known"}
+    out = outdoor_area(facts)
+    half = f" (the loggia's {out:g} {M2} counted with half)" if out and OUTDOOR_SHARE == 0.5 else (
+        f" ({OUTDOOR_SHARE:g} of the loggia's {out:g} {M2} counted)" if out else "")
     if area < lim[0] - 1e-9:
-        return {"met": False, "why": f"living area {area:g} {M2} is below {lim[0]:g} {M2}", "measured": area, "limit": lim[0]}
+        return {"met": False, "why": f"living area {area:g} {M2}{half} is below {lim[0]:g} {M2}", "measured": area, "limit": lim[0]}
     if n > 5:
         return {"met": None, "why": f"the line gives no maximum for an apartment of {n} rooms"}
-    if area > lim[n] + 1e-9:
-        return {"met": False, "why": f"living area {area:g} {M2} is above {lim[n]:g} {M2} for {n} room{'s' if n > 1 else ''}",
-                "measured": area, "limit": lim[n]}
-    return {"met": True, "why": f"living area {area:g} {M2} within {lim[0]:g} to {lim[n]:g} {M2}", "measured": area}
+    allow = round(min(OUTDOOR_SHARE * out, OUTDOOR_CEILING_CAP), 2)      # the loggia's counted part comes on top of the maximum
+    top = round(lim[n] + allow, 2)
+    on_top = f" ({lim[n]:g} {M2} and the loggia's counted {allow:g} {M2})" if allow else ""
+    if area > top + 1e-9:
+        return {"met": False, "why": f"living area {area:g} {M2}{half} is above {top:g} {M2} for {n} room{'s' if n > 1 else ''}{on_top}",
+                "measured": area, "limit": top}
+    return {"met": True, "why": f"living area {area:g} {M2}{half} within {lim[0]:g} to {top:g} {M2}{on_top}", "measured": area}
 
 
 def _graph(facts: dict) -> tuple[dict | None, str | None]:
@@ -231,7 +300,64 @@ def judge_walk(x: dict, facts: dict) -> dict:
     return {"met": False, "why": "; ".join(bits)}
 
 
-_JUDGES = {AREA: judge_area, WALK: judge_walk}
+def _from_rooms(x: dict) -> tuple[int | None, str | None]:
+    """(the number of rooms from which the line holds, None), or (None, why)."""
+    bold = [b for b in (x.get("bold") or []) if any(ch.isdigit() for ch in b)]
+    if len(bold) != 1 or not re.fullmatch(r"\s*[1-9]\s*", bold[0]):
+        return None, "the line needs one whole number of rooms from 1 to 9 in bold"
+    return int(bold[0]), None
+
+
+def judge_sanitary(x: dict, facts: dict) -> dict:
+    n0, why = _from_rooms(x)
+    if why:
+        return {"met": None, "why": why}
+    n = rooms_of(facts)
+    if n is None:
+        return {"met": None, "why": "the apartment's number of rooms is not known"}
+    if n < n0:
+        return {"met": True, "why": f"an apartment of {n} room{'s' if n > 1 else ''}: the line holds from {n0} rooms on"}
+    g, why = _graph(facts)
+    if why:
+        return {"met": None, "why": why}
+    letters = facts.get("letters") or {}
+    name = lambda c: f"{SHOWN.get(g['rooms'].get(c), g['rooms'].get(c) or 'room')} '{letters.get(c, c)}'"   # noqa: E731
+    bits = []
+    for c, t in sorted(g["rooms"].items()):
+        if t not in SANITARY:
+            continue
+        others = sorted(o for o in g["edges"][c] if g["rooms"].get(o) != "Corridor")
+        if others:
+            bits.append(f"{name(c)} is entered from {', '.join(name(o) for o in others)}")
+        elif not g["edges"][c] and g["entrance"] != c:
+            bits.append(f"{name(c)} has no door")
+    if bits:
+        return {"met": False, "why": "; ".join(bits)}
+    return {"met": True, "why": "every bathroom and WC is entered from the hall only"}
+
+
+def judge_loggia(x: dict, facts: dict) -> dict:
+    zi = (facts or {}).get("zones")
+    if not isinstance(zi, dict) or not isinstance(zi.get("judged"), list):
+        return {"met": None, "why": "the plan's zones were not measured"}
+    mine = [z for z in zi["judged"] if isinstance(z, dict) and str(z.get("type") or "").casefold() == "loggia"]
+    if not mine:
+        return {"met": True, "why": "the plan has no loggia"}
+    bits = []
+    for z in mine:
+        doors = [d for d in z.get("doors") or [] if isinstance(d, dict)]
+        wrong = sorted({str(SHOWN.get(d.get("from_type"), d.get("from_type") or "a room that is not known")) for d in doors
+                        if d.get("from_type") not in LOGGIA_FROM})
+        if not doors:
+            bits.append(f"Loggia '{z.get('char')}' has no door")
+        elif wrong:
+            bits.append(f"Loggia '{z.get('char')}' is entered from {', '.join(wrong)}")
+    if bits:
+        return {"met": False, "why": "; ".join(bits)}
+    return {"met": True, "why": "every loggia is entered from the living room or the studio"}
+
+
+_JUDGES = {AREA: judge_area, WALK: judge_walk, SANI: judge_sanitary, LOGGIA: judge_loggia}
 
 
 def judge(x: dict, facts: dict) -> dict:
