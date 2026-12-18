@@ -13,6 +13,8 @@
 // reload or another project: the analysis is off until it is switched on again.
 // A plain module store (no React context), so the card, the canvas and the node tests share it.
 import { useSyncExternalStore } from "react";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { COMPLY } from "../texts/comply";
 import type { ComplianceCard } from "../studio/compliance";
 import { ruleOf } from "../studio/complyMarks";
 import type { ComplyShown } from "../studio/complyMarks";
@@ -53,10 +55,10 @@ export const newestCard = (s: ComplyState = state): ComplianceCard | null => s.c
 
 /** Why a table's switch is off and cannot be turned on, or null when it can be shown. */
 export function offReason(card: ComplianceCard, s: ComplyState = state): string | null {
-  if (card.stale) return "Made before the last change of the criteria or the interiors in use. Ask to check again.";
+  if (card.stale) return textsIn(COMPLY).offStale;
   const top = newestCard(s);
-  if (top && top.id !== card.id) return "A newer check stands below: that one can be shown.";
-  if (!card.rules.some((r) => r.checkable)) return "None of the rules was checked, so there is nothing to show.";
+  if (top && top.id !== card.id) return textsIn(COMPLY).offNewer;
+  if (!card.rules.some((r) => r.checkable)) return textsIn(COMPLY).offNoRule;
   return null;
 }
 
@@ -84,7 +86,7 @@ export function complianceSeen(folder: string, cards: readonly ComplianceCard[])
  *  one. Returns why not when it cannot be shown. The measure the Performance panel shows is closed. */
 export function showCompliance(id: number, rule: string | null = null): string | null {
   const card = state.cards.find((c) => c.id === id);
-  if (!card) return "the compliance table is no longer in the chat";
+  if (!card) return textsIn(COMPLY).tableGone;
   const why = offReason(card);
   if (why) return why;
   put({ ...state, on: id, rule: ruleOf(card, rule), hover: null });

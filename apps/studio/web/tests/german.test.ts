@@ -97,6 +97,10 @@ export const DONE: readonly string[] = [
   "ui/MeasurePaint.tsx",
   "ui/PerfLayer.tsx",
   "ui/PerfPanel.tsx",
+  // merge 7: the compliance marks on the plan
+  "studio/complyMarks.ts",
+  "ui/ComplyLayer.tsx",
+  "ui/useComplyOverlay.ts",
   // merge 7: the 3D and site view
   "site/GroundMap.tsx",
   "site/RoofGuide.tsx",
