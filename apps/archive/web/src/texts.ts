@@ -70,7 +70,7 @@ export const T = texts({
   axArea: ["Area", "Fläche"],
   axRooms: ["Rooms", "Räume"], axRoomsU: ["count", "Anzahl"],
   axFurn: ["Furniture", "Möblierbarkeit"], axFurnU: ["score", "Bewertung"],
-  axEff: ["Efficiency", "Flächeneffizienz"], axEffU: ["rooms, not hall", "Räume, nicht Flur"],
+  axEff: ["Efficiency", "Effizienz"], axEffU: ["rooms, not hall", "Räume ohne Flur"],
   axWin: ["Windows", "Fenster"], axWinU: ["per 10 m²", "je 10 m²"],
   axDay: ["Daylight", "Belichtung"], axDayU: ["daylit floor", "belichtete Fläche"],
   axWalk: ["Walk-through", "Durchgangszimmer"], axWalkU: ["rooms, fewer up", "Räume, weniger oben"],

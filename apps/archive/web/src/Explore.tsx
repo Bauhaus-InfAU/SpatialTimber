@@ -3,13 +3,13 @@
 // beside the picked one on its own framed canvas (pager, zoom, the legend of the colours under it); the right panel tells
 // where its area goes and how it performs against every interior of its type, and picks the measure the plans show
 // (click the chosen one again: no measure, the rooms in their own colours).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ContextMenu, ErrorNote, Icon, PlanPager, aptType, num, rampColour, textsIn, useContextMenu, useLang, useNumbers, useTexts } from "@spatialtimber/ui";
 import type { Lang } from "@spatialtimber/ui";
 import { T, caption, count, madeNote } from "./texts";
 import { api } from "./api";
 import type { Furniture, MeasureDetail, Plan, Row } from "./api";
-import { DEFAULT_AXES, ParallelPlot, inRange, measureRange } from "./ParallelPlot";
+import { ParallelPlot, defaultAxes, inRange, measureRange } from "./ParallelPlot";
 import type { Measure, Ranges } from "./ParallelPlot";
 import type { RoomGroup } from "@spatialtimber/ui";
 import { flipY as D, FurnitureLayer, PlanDrawing as PlanDetail, ZoomCanvas, boundsOf, detailLevel, withClearRooms } from "@spatialtimber/ui";
@@ -53,8 +53,11 @@ export function useExplore(rows: Row[]) {
   const measure = preview ?? pinned;
   const [shown, setShown] = useState(48);
   const [pool, setPool] = useState({ archive: true, studio: true });
-  // the plot's axes in the visitor's order
-  const [axes, setAxes] = useState<string[]>(DEFAULT_AXES);
+  // the plot's axes in the visitor's order; until the visitor changes them, as many of the defaults as fit the plot's width
+  const [chosen, setAxes] = useState<string[] | null>(null);
+  const [plotW, setPlotW] = useState(0);
+  const fit = useMemo(() => defaultAxes(plotW), [plotW]);
+  const axes = chosen ?? fit;
   const pooled = useMemo(() => rows.filter((r) => (r.studio ? pool.studio : pool.archive)), [rows, pool]);
   const inr = useMemo(() => pooled.filter((r) => inRange(r, ranges, axes)).sort((a, b) => (b.furn ?? 0) - (a.furn ?? 0) || a.area - b.area), [pooled, ranges, axes]);
   const picked = rows.find((r) => r.id === pickedId) ?? inr[0] ?? null;
@@ -63,7 +66,7 @@ export function useExplore(rows: Row[]) {
   const [details, setDetails] = useState<Record<string, MeasureDetail | null>>({});
   const [hl, setHl] = useState<RoomGroup | null>(null);   // the room type pointed at in the waffle or the legend
   // anything a visitor changed since the opening state (Start over asks first then)
-  const dirty = ranges !== STARTS[0].ranges || pickedId !== null || pinned !== null || axes !== DEFAULT_AXES || !pool.archive || !pool.studio;
+  const dirty = ranges !== STARTS[0].ranges || pickedId !== null || pinned !== null || chosen !== null || !pool.archive || !pool.studio;
   useEffect(() => {
     const id = picked?.id;
     if (!id || id in details) return;
@@ -71,7 +74,7 @@ export function useExplore(rows: Row[]) {
   }, [picked?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setShown(48); }, [ranges, pool]);
   useEffect(() => { want(inr.slice(0, shown).map((r) => r.id)); if (picked) want([picked.id]); }, [inr, shown, picked]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { ranges, setRanges, picked, setPicked, measure, pinned, setMeasure, setPreview, inr, plans, shown, setShown, pool, setPool, pooled, axes, setAxes, details, hl, setHl, dirty };
+  return { ranges, setRanges, picked, setPicked, measure, pinned, setMeasure, setPreview, inr, plans, shown, setShown, pool, setPool, pooled, axes, setAxes, setPlotW, details, hl, setHl, dirty };
 }
 export type ExploreState = ReturnType<typeof useExplore>;
 
@@ -163,6 +166,12 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
   const gripUp = () => { grip.current = null; };
   const ctx = useContextMenu<"plot">();
   const t = useTexts(T);
+  const plotBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = plotBox.current; if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => x.setPlotW(el.clientWidth)); ro.observe(el); x.setPlotW(el.clientWidth);
+    return () => ro.disconnect();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const n = Object.keys(x.ranges).length;
   const start = STARTS.find((q) => JSON.stringify(q.ranges) === JSON.stringify(x.ranges));
   const pick = (id: string) => {
@@ -173,12 +182,12 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
   };
   return (
     <div className="st-ar-explore" ref={stage}>
-      <div className="st-ar-plot" onContextMenu={(e) => ctx.openAt(e, "plot", stage.current)}>
+      <div className="st-ar-plot" ref={plotBox} onContextMenu={(e) => ctx.openAt(e, "plot", stage.current)}>
         <div className="st-ar-plotbar">
           <button type="button" className="st-ar-rangepill" aria-haspopup="menu" onClick={(e) => ctx.openAt(e, "plot", stage.current)}>
             <Icon name="more" /><b>{start ? t[start.label] : n ? t.yourRanges : t.noRanges}</b><span>{t.ranges(n)}</span>
           </button>
-          <span className="st-ar-hint" title={t.plotHint}>{t.plotHint}</span>
+          <PlotHint text={t.plotHint} />
         </div>
         <ParallelPlot rows={x.pooled} ranges={x.ranges} onRanges={x.setRanges} picked={p} onPick={(r) => x.setPicked(r.id)} measure={x.measure} axes={x.axes} onAxes={x.setAxes} height={plotH} />
       </div>
@@ -213,4 +222,26 @@ function usePlotHeight(): [number, (h: number) => void] {
 export function LoadError({ error, retry }: { error: string; retry: () => void }) {
   const t = useTexts(T);
   return <div className="st-stage-fill st-ar-center"><ErrorNote title={t.loadError} text={error} onRetry={retry} /></div>;
+}
+
+/** The plot's hint in whole parts: the parts (split at " · ") that fit the room ui's plot bar leaves it, never one cut
+ *  mid-word; the whole hint is its tooltip. Measured against the bar, whose width does not follow the hint. */
+function PlotHint({ text }: { text: string }) {
+  const el = useRef<HTMLSpanElement>(null);
+  const parts = text.split(" · ");
+  const [k, setK] = useState(parts.length);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const bar = el.current?.parentElement; if (!bar || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setW(bar.clientWidth)); ro.observe(bar);
+    return () => ro.disconnect();
+  }, []);
+  useLayoutEffect(() => { setK(parts.length); }, [w, text]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    const e = el.current; if (!e || k !== parts.length) return;
+    const right = e.getBoundingClientRect().right + 0.5;
+    const fit = [...e.children].filter((c) => c.getBoundingClientRect().right <= right).length;
+    if (fit !== k) setK(fit);
+  });
+  return <span className="st-ar-hint" ref={el} title={text}>{parts.slice(0, k).map((p, i) => <span key={i}>{i ? ` · ${p}` : p}</span>)}</span>;
 }
