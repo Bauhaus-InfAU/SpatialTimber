@@ -452,7 +452,8 @@ test("a headline that is a figure plus words goes to ui's card as value and unit
   assert.deepEqual(figureAndWords("1,5 of 2.5 m"), { value: "1,5 of 2.5", unit: "m" });
   assert.deepEqual(figureAndWords("no rooms measured yet"), { value: "no rooms measured yet" });
   assert.deepEqual(figureAndWords("0.56"), { value: "0.56" });
-  assert.match(src("ui/NumbersPanel.tsx"), /\{\.\.\.figureAndWords\(shortValue\(r\.headline\)\)\}/);
+  // (the value's numbers are bound to their units on the way, German only: texts/performance.ts `unitsBound`)
+  assert.match(src("ui/NumbersPanel.tsx"), /\{\.\.\.figureAndWords\(unitsBound\(shortValue\(r\.headline\)\)\)\}/);
 });
 
 // ── Material (the project lead, 2026-12-16) ──
