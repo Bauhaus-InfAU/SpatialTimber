@@ -18,9 +18,10 @@ it fails, for the line's title in the other language). A problem has a code only
 gives its English words again (compared with a trailing ".0" of a number left out: `a1` writes 9.0 where the template
 writes 9); every other problem comes with `code` None and stays English. Without a code today:
 
-- a sentence that lists names (the pieces the furniture finds no place for, the lowest rooms of a furniture score,
-  several room types too many, the rooms an entrance may open into when they are not hall, living room and studio):
-  the template syntax has no list of names;
+- a sentence that lists rooms (the lowest rooms of a furniture score, several room types too many, the rooms an
+  entrance may open into when they are not hall, living room and studio): the template syntax has no list of room
+  labels with their numbers. The pieces the furniture finds no place for are a list of the Furnisher's piece names and
+  have a code since merge 2 (`{pieces:list:piece}`, the name table `piece`);
 - an item the table does not know (the rule's own title and the checker's values) and a line no item explains with
   the checker's `why` after it: the checker's own words;
 - the entrance's other faults under R12 and a door's other faults: the checker's own words.
@@ -403,9 +404,9 @@ def problem_codes(check: dict | None, name, G: float = 0.625, *, checked: bool =
             steps = r.get("missing_steps") or []
             s = _num(r.get("score"))
             tail = f": no place for {and_list(steps)}" if steps else (f" (score {a1(s)})" if s is not None else "")
-            code = None if steps else ("problem.furniture.room.score" if s is not None else "problem.furniture.room")
+            code = "problem.furniture.room.pieces" if steps else ("problem.furniture.room.score" if s is not None else "problem.furniture.room")
             add(0, f"{room_name(ch)}: the furniture does not fit{tail}", ch, title_of(incomplete), incomplete, code,
-                dict(_rp(room_name(ch)), **({"s": _n1(s)} if s is not None and not steps else {})))
+                dict(_rp(room_name(ch)), **({"pieces": [str(x) for x in steps]} if steps else {"s": _n1(s)} if s is not None else {})))
     for x in furn:
         fl = x.get("failed") or []
         if fl and all(k == "ruleset:valid" or k in ("apartment.furnisher.score", "apartment.furn2.score")

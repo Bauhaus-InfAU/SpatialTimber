@@ -83,6 +83,11 @@ def test_world_cells_equal_the_units_cells(env):
 
 # ------------------------------------------------------------------------------------------------------- 2 ---
 
+def _plain(rows):
+    """A failing list without the codes beside its titles."""
+    return [{k: v for k, v in x.items() if k != "title_code"} for x in rows]
+
+
 def test_fill_places_the_chosen_interiors(env):
     p = env["p"]
     assert ok("fill_start", {"folder": str(p), "subdivision": "S1", "scope": "empty"}) == {"run": "F1"}
@@ -99,11 +104,13 @@ def test_fill_places_the_chosen_interiors(env):
     assert len(by) == n
     for apt in COMPLY:
         assert by[apt]["chosen"] and by[apt]["reason"] is None, by[apt]
-    assert by["F1-01"]["chosen"] == "dF1-011:id" and by["F1-01"]["complying"] == 1 and by["F1-01"]["failing"] == [{"id": "min-room-width", "title": "Minimum room widths.", "count": 1}]
+    assert by["F1-01"]["chosen"] == "dF1-011:id" and by["F1-01"]["complying"] == 1 and _plain(by["F1-01"]["failing"]) == [{"id": "min-room-width", "title": "Minimum room widths.", "count": 1}]
+    # (each title with its code beside it since the German version, merge 2)
+    assert by["F1-01"]["failing"][0]["title_code"] == {"text": "Minimum room widths.", "code": "problem.line.dot", "params": {"line": "min-room-width"}}
     assert by["F1-02"]["complying"] == 2
     assert by[FAILS]["chosen"] is None and by[FAILS]["reason"] == "2 interiors of this shape, none complies"
-    assert by[FAILS]["failing"] == [{"id": "min-room-width", "title": "Minimum room widths.", "count": 2}]
-    assert log["failing"] == [{"id": "min-room-width", "title": "Minimum room widths.", "count": 3}]          # the run: every interior once per line
+    assert _plain(by[FAILS]["failing"]) == [{"id": "min-room-width", "title": "Minimum room widths.", "count": 2}]
+    assert _plain(log["failing"]) == [{"id": "min-room-width", "title": "Minimum room widths.", "count": 3}]          # the run: every interior once per line
     assert log["details"] == [] or all(isinstance(x, str) for x in log["details"])
     assert by["F1-04"]["chosen"] is None and by["F1-04"]["reason"] == "no interior of this shape in the archive" and by["F1-04"]["fitting"] == 0
     # the designs in use: the job carries fill; measured; listed by the designs route
@@ -568,9 +575,12 @@ def test_failing_titles_and_counts():
     assert titles["min-room-width"] == "Minimum room widths."
     assert C._failing_keys({"outcome": "fails", "valid": False, "failed": [{"id": "a"}, {"id": "a"}, {"id": "b"}]}) == ["a", "b", "not valid"]
     out = C.failing_list({"min-room-width": 2, "not valid": 5, "zz-unknown": 2}, titles)
-    assert out == [{"id": "not valid", "title": "the plan is not valid (a design rule of the brief fails)", "count": 5},
-                   {"id": "min-room-width", "title": "Minimum room widths.", "count": 2},
-                   {"id": "zz-unknown", "title": "zz-unknown", "count": 2}]
+    # (each title with its code beside it since the German version, merge 2: `title_code`)
+    assert [{k: v for k, v in x.items() if k != "title_code"} for x in out] == [
+        {"id": "not valid", "title": "the plan is not valid (a design rule of the brief fails)", "count": 5},
+        {"id": "min-room-width", "title": "Minimum room widths.", "count": 2},
+        {"id": "zz-unknown", "title": "zz-unknown", "count": 2}]
+    assert [x["title_code"]["code"] for x in out] == ["check.fails.not_valid", "problem.line.dot", None]
 
 
 def test_engine_words():

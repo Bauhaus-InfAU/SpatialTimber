@@ -41,6 +41,7 @@ import urllib.request
 from pathlib import Path
 
 from stc import structure as S
+from stc import text as T
 from stc.structure import formats as FM
 
 ENV_PYTHON = "STC_STRUCTURE_PYTHON"
@@ -114,11 +115,13 @@ def available() -> tuple[bool, str]:
     try:
         code, doc = _call("GET", "/api/health", timeout=HEALTH_TIMEOUT_S)
     except ServiceDown as e:
-        return False, str(e)
+        return False, (e.args[0] if e.args and isinstance(e.args[0], str) else str(e))      # the words with their code (stc.text)
     if code != 200 or not isinstance(doc, dict) or doc.get("app") != "structure":
-        return False, f"something else answers at {service_url()}, not the structure service"
+        return False, T.coded(f"something else answers at {service_url()}, not the structure service", "structure.service.other", url=service_url())
     if doc.get("model") == "failed":
-        return False, "the structure model could not be loaded" + (f": {doc['error']}" if doc.get("error") else "")
+        if doc.get("error"):
+            return False, T.coded(f"the structure model could not be loaded: {doc['error']}", "structure.service.model_failed.why", why=str(doc["error"]))
+        return False, T.coded("the structure model could not be loaded", "structure.service.model_failed")
     return True, engine
 
 
@@ -160,7 +163,8 @@ def service_url() -> str:
 
 
 def not_running() -> str:
-    return f"the structure service is not running (nothing answers at {service_url()}): start it from the launcher"
+    return T.coded(f"the structure service is not running (nothing answers at {service_url()}): start it from the launcher",
+                   "structure.service.not_running", url=service_url())
 
 
 def _call(method: str, path: str, body: dict | None = None, timeout: float = CALL_TIMEOUT_S) -> tuple[int, dict | None]:
@@ -168,7 +172,8 @@ def _call(method: str, path: str, body: dict | None = None, timeout: float = CAL
     data = None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(service_url() + path, data=data, method=method,
                                  headers={"Content-Type": "application/json"} if data is not None else {})
-    late = f"the structure service at {service_url()} did not answer within {timeout:.0f} s"
+    late = T.coded(f"the structure service at {service_url()} did not answer within {timeout:.0f} s", "structure.service.late",
+                   url=service_url(), s=int(f"{timeout:.0f}"))
     try:
         with _OPENER.open(req, timeout=timeout) as r:
             return r.status, _loads(r.read())
