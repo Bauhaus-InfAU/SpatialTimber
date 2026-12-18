@@ -262,6 +262,8 @@ def test_confirm_freezes_and_the_runner_recomputes_the_source(env):
     sf = d8 / "agent" / "apts" / S2_APT / "tools" / "settings.json"
     s8 = json.loads(sf.read_text(encoding="utf-8"))
     s8["reuse_designs"] = str(d8 / "agent" / "my_designs.json")
+    assert not os.access(sf, os.W_OK), "an apartment's tool settings are sealed with the wrappers"
+    os.chmod(sf, 0o666)                               # a change that got past the read-only file all the same
     sf.write_text(json.dumps(s8), encoding="utf-8")
     assert R.run_job(d8)["state"] == "done"
     src = json.loads((d8 / "result" / "plans" / S2_APT / "A.layout.json").read_text(encoding="utf-8"))["source"]
