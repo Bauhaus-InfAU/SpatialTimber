@@ -25,6 +25,8 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+from . import formats as FM
+
 FILE = Path(__file__).with_name("chat_names_page.json")
 FORMAT = "stc-studio-chat-names@1"
 VIEW_FILE = "names_de.md"
@@ -61,7 +63,7 @@ def page_names() -> dict:
     """{kind: {English: German}} of the page's own tables (`measureline` by a measures line's id), as its test wrote
     them."""
     doc = json.loads(FILE.read_text(encoding="utf-8"))
-    if doc.get("format") != FORMAT or not isinstance(doc.get("names"), dict):
+    if not FM.same(doc.get("format"), FORMAT) or not isinstance(doc.get("names"), dict):
         raise ValueError(f"{FILE.name}: not a {FORMAT} file")
     return doc["names"]
 
