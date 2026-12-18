@@ -61,10 +61,11 @@ import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import type { CSSProperties, ReactNode } from "react";
 import { aptType } from "@spatialtimber/ui";
 import { useLang, useTexts } from "@spatialtimber/ui/lang";
-import { CANVAS, roomWord } from "../texts/canvas";
+import { CANVAS, roomWord, shapesSaid } from "../texts/canvas";
 import { bandOf, clipOf, floorsShown, shiftView, unshiftView } from "../studio/floorView";
 import type { FloorShown } from "../studio/floorView";
 import { useHerFloors } from "./herFloors";
+import { FloorTags } from "./FloorTags";
 import { call } from "../api";
 import { boundingBox, floorStackOffset, polygonCentroid } from "../building/her";
 import type { Point2D } from "../building/her";
@@ -731,6 +732,7 @@ function DesignCanvasDrawn({
   // width; an apartment whose plan the overlay draws has its doors drawn by the overlay only (its entrance as the plan
   // has it, AP30)
   const overlayDoors = Object.entries(shown).filter(([apt, x]) => x.drawing && !hiddenApts.has(apt)).map(([apt]) => apt).sort().join(",");
+  const herShapes = useMemo(() => shapesSaid(building.shapes, lang), [building.shapes, lang]);
   const herLayouts = useMemo(() => {
     const own = new Set(overlayDoors ? overlayDoors.split(",") : []);
     const ids = new Map(sub.apartments.map((a) => [`${a.floor}|${a.unitId}`, a.id]));
@@ -1459,7 +1461,7 @@ function DesignCanvasDrawn({
         {/* the grid of every step (R45, H302; ui/PlanMarks.tsx): her own is switched off, its ids are the hidden canvas's */}
         <PlanGrid transform={transform} />
         <Canvas
-          shapes={building.shapes}
+          shapes={herShapes}
           floors={building.program.floors}
           floorLayouts={herLayouts}
           draft={null}
@@ -1485,6 +1487,8 @@ function DesignCanvasDrawn({
           onAddSupport={() => undefined}
           onDeleteSupport={() => undefined}
         />
+        {/* her floor captions in the language shown (hers are hidden): the floors she draws, cut as her drawing is */}
+        <FloorTags transform={transform} shapes={building.shapes} floors={building.program.floors} layouts={herLayouts} clip={floor && band && floor.rolling ? (clipStyle!.clipPath as string) : null} hide={floor && band ? (i) => !floor.rolling && !shownSet!.has(i) : undefined} />
         {/* the existing roof, its dimensions and the north arrow, as in Building and Floor (R45, H302) */}
         {building.site && <RoofGuide site={building.site} transform={camera} />}
         <svg className="sd-overlay" viewBox={vb.join(" ")} aria-hidden="true" style={clipStyle} data-level={detail}>

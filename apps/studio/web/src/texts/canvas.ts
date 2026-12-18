@@ -28,6 +28,13 @@ export function coreName(name: string, l: Lang = getLang()): string {
   return l === "de" ? name.replace(/^Core (\d+)$/, "Kern $1") : name;
 }
 
+/** The building's shapes as her canvas is given them: she writes a core's name into the plan, so in German the cores go
+ *  to her under their German names ("Kern 1"). English: the same list. Names never come back from her canvas (it
+ *  answers with ids and points). */
+export function shapesSaid<T extends { kind: string; name: string }>(shapes: T[], l: Lang = getLang()): T[] {
+  return l === "de" ? shapes.map((x) => (x.kind === "core" ? { ...x, name: coreName(x.name, "de") } : x)) : shapes;
+}
+
 type LayerId = "outline" | "cores" | "supports";
 type EditKind = "move" | "remove";
 type CoreType = "stair-wrap" | "twin-lift";
@@ -259,6 +266,12 @@ export const CANVAS = texts({
   hatchFirst: ["the first measure's hatch", "Schraffur des ersten Kennwerts"],
   hatchSecond: ["the second measure's hatch", "Schraffur des zweiten Kennwerts"],
   midWords: ["a support stands in the middle of its facade; Floor could place the walls on it again", "ein Auflager steht in der Mitte seiner Fassade; Geschoss könnte die Wände wieder darauf setzen"],
+  /** the caption over a floor of the stack, as the Apartment Mix's canvas writes it (the studio draws it in its place,
+   *  ui/FloorTags.tsx); `units` null for a floor without a layout */
+  floorTag: [
+    (n: number, units: number | null) => `FLOOR ${n}${units === null ? "" : ` · ${units} ${units === 1 ? "unit" : "units"}`}`,
+    (n: number, units: number | null) => `GESCHOSS ${n}${units === null ? "" : ` · ${units} ${units === 1 ? "Wohnung" : "Wohnungen"}`}`,
+  ],
   midFacade: [(apt: string) => `${apt} · support mid-facade`, (apt: string) => `${apt} · Auflager in Fassadenmitte`],
 
   // ---- a variant saved in the plan editor, the walls saved ------------------------------------------------------

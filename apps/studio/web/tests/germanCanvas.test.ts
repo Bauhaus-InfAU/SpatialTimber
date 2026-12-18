@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setLang, textsIn } from "@spatialtimber/ui/lang";
-import { CANVAS, coreName, roomFull, roomWord } from "../src/texts/canvas";
+import { CANVAS, coreName, roomFull, roomWord, shapesSaid } from "../src/texts/canvas";
 import { emptyWord, lockTitle, roomLockTitle, selectionWords } from "../src/studio/aptMarks";
 import type { AptMark } from "../src/studio/aptMarks";
 import { outlineBlock, outlineLine } from "../src/studio/outlines";
@@ -164,4 +164,17 @@ test("the canvas logic's words follow the language shown at the moment they are 
     setLang("en");
   }
   assert.equal(pickWords("all"), "All");
+});
+
+test("a floor's caption on the plan: English as the Apartment Mix's canvas wrote it, German in the studio's words, one apartment in the singular", () => {
+  const en = textsIn(CANVAS, "en"), de = textsIn(CANVAS, "de");
+  assert.deepEqual([en.floorTag(1, 5), en.floorTag(2, 1), en.floorTag(3, 0), en.floorTag(1, null)], ["FLOOR 1 · 5 units", "FLOOR 2 · 1 unit", "FLOOR 3 · 0 units", "FLOOR 1"]);
+  assert.deepEqual([de.floorTag(1, 5), de.floorTag(2, 1), de.floorTag(3, 0), de.floorTag(1, null)], ["GESCHOSS 1 · 5 Wohnungen", "GESCHOSS 2 · 1 Wohnung", "GESCHOSS 3 · 0 Wohnungen", "GESCHOSS 1"]);
+});
+
+test("the cores go to the plan under their German names in German, and as they are in English", () => {
+  const shapes = [{ id: "a", kind: "contour", name: "Building 1" }, { id: "b", kind: "core", name: "Core 2" }, { id: "c", kind: "core", name: "Treppe Ost" }];
+  assert.equal(shapesSaid(shapes, "en"), shapes, "English: the same list");
+  assert.deepEqual(shapesSaid(shapes, "de").map((x) => x.name), ["Building 1", "Kern 2", "Treppe Ost"]);
+  assert.equal(shapes[1].name, "Core 2", "the building's own shapes are not changed");
 });
