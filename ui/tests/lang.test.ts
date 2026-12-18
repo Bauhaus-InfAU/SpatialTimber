@@ -85,8 +85,8 @@ test("a server's sentence: English as sent, German by code", () => {
 });
 
 test("templates: the golden examples shared with stc", () => {
-  const g = JSON.parse(readFileSync(join(import.meta.dirname, "lang-golden.json"), "utf8")) as { names: Record<"en" | "de", NameTables>; cases: { tpl: string; params: Record<string, CodeParam>; lang: "en" | "de"; out: string }[] };
-  for (const c of g.cases) assert.equal(fillTemplate(c.tpl, c.params, c.lang, g.names[c.lang]), c.out, c.tpl);
+  const g = JSON.parse(readFileSync(join(import.meta.dirname, "lang-golden.json"), "utf8")) as { names: Record<"en" | "de", NameTables>; sentences: Record<"en" | "de", Record<string, string>>; cases: { tpl: string; params: Record<string, CodeParam>; lang: "en" | "de"; out: string }[] };
+  for (const c of g.cases) assert.equal(fillTemplate(c.tpl, c.params, c.lang, g.names[c.lang], g.sentences[c.lang]), c.out, c.tpl);
 });
 
 // last in this file: it fixes the module's language for the rest of the run
