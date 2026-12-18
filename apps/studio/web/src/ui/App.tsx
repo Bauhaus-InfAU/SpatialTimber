@@ -51,6 +51,7 @@ import { readIn } from "../studio/answerOrder";
 import { useAptActions } from "./useAptActions";
 import { marksOf } from "../studio/aptMarks";
 import { useChat } from "./useChat";
+import { useChatLock } from "./useChatLock";
 import { useJobs } from "./useJobs";
 import { useProject } from "./useProject";
 import { useSheet } from "./useSheet";
@@ -162,6 +163,7 @@ import type { Lang, Texts } from "@spatialtimber/ui/lang";
 import { OPTIONS } from "../texts/options";
 import { PERF } from "../texts/performance";
 import { CHAT } from "../texts/chat";
+import { JOBS } from "../texts/jobs";
 import "../styles/canvas3.css";
 
 /** The words of the order a run to the end took its option from: the rank of H274, else the generator's order. They
@@ -177,6 +179,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const tSteps = useTexts(STEPS_T);    // the step cards' and the run's texts (texts/steps.ts)
   const tOpt = useTexts(OPTIONS);      // the Options panel's texts (texts/options.ts)
   const tPerf = useTexts(PERF);        // the Performance panel's name (texts/performance.ts)
+  const tJobs = useTexts(JOBS);        // the Tasks' name, for the bar that holds them alone while the chat is locked
   const tChat = useTexts(CHAT);        // what the studio agent's commands and change cards answer (texts/chat.ts)
   const opened = p.opened;
   // Start over (ui's template, 2026-12-13): the building's waiting change saved first, then the project closed (the
@@ -296,6 +299,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // the current subdivision: its designs, comments and steps' answers are read in every step (the step bar counts them)
   const cur = opened ? ws.current : null;
   const chat = useChat(folder, p.say);
+  // the chat's lock (a PIN set on the server): while locked nothing of the chat is on the canvas (ui/useChatLock.ts)
+  const chatLock = useChatLock(p.say);
   // the settings of the studio (AP31 layer 1, H087): loaded once, again when the chat's poll brings another revision
   const { settings, reload: reloadSettings } = useSettingsLoad(chat.chat?.settings_rev ?? null);
   const designs = useDesigns(folder, cur, p.say);
@@ -1791,11 +1796,26 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     const r = m.getBoundingClientRect();
     return r.width > 0 ? { left: r.left + r.width / 2, bottom: Math.max(22, window.innerHeight - r.bottom) + FOOT_PX + 54 } : undefined;
   })();
+  // the Tasks and the running task's pill: in the chat bar, and alone in its place while the chat is locked
+  /* D3 round 1 (Q5): no run chip in the chat bar; the run's status and Stop are the step bar's */
+  const tasksList = <JobsPanel j={jobs} sheet={ws.sheet} onOpenSheet={(id) => openSheet(ws.sheet === id ? null : id)} open={tasksOpen} onToggle={() => setTasksOpen((x) => !x)} />;
+  const taskPill = (
+    <TaskPill
+      run={null}
+      agent={chat.running || chat.sending ? { since: chat.running ? chat.chat?.live?.since ?? null : null } : null}
+      jobs={jobs.jobs}
+      furnishing={furnishing}
+      onOpen={() => {
+        if (chatLock.shown) setTalkOpen(true);
+        setTasksOpen(true);
+      }}
+    />
+  );
   return (
     <SettingsContext.Provider value={settings}>
     <DocSheetContext.Provider value={setDocOpen}>
     <div className="sd-app sn-r2">
-      <Header name={opened?.project.name ?? null} folder={folder ? shownFolder(folder, p.info?.projects_root ?? null) : null} onNew={openNew} onOpen={openOpen} theme={theme} onStartOver={onRestart ? startOver : undefined} startOverAsk={opened ? startOverAsk() : undefined} />
+      <Header name={opened?.project.name ?? null} folder={folder ? shownFolder(folder, p.info?.projects_root ?? null) : null} onNew={openNew} onOpen={openOpen} theme={theme} onStartOver={onRestart ? startOver : undefined} startOverAsk={opened ? startOverAsk() : undefined} lock={chatLock.lock} />
       {opened && (
         <PipelineBar
           brief={{ ready: bState.ready, missing: bState.count, changed, line: bWords.line, title: bWords.title, onClick: onBrief }}
@@ -1935,29 +1955,20 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
             {/* D3 round 1 (Q5): while a run goes its status is in the step bar only; the plan keeps the hatch of a
                 design being made, without words over it */}
             {inDesign && !stageNow && <div className="sn-indesign" aria-hidden="true" />}
+            {/* the chat locked by its PIN: the bar keeps its place and holds the Tasks and the running task's pill alone
+                (a running job is not chat); with neither there is no bar (styles/talkbar.css) */}
             <div
               ref={talkRoom}
-              className={`sn-talk${talkOpen ? " open" : ""}${running ? " running" : ""}`}
+              className={chatLock.shown ? `sn-talk${talkOpen ? " open" : ""}${running ? " running" : ""}` : "sn-talk sn-talk-tasks"}
             >
-              <Chat
-                above={
-                  <>
-                    {/* D3 round 1 (Q5): no run chip in the chat bar; the run's status and Stop are the step bar's */}
-                    <JobsPanel j={jobs} sheet={ws.sheet} onOpenSheet={(id) => openSheet(ws.sheet === id ? null : id)} open={tasksOpen} onToggle={() => setTasksOpen((x) => !x)} />
-                  </>
-                }
-                pill={
-                  <TaskPill
-                    run={null}
-                    agent={chat.running || chat.sending ? { since: chat.running ? chat.chat?.live?.since ?? null : null } : null}
-                    jobs={jobs.jobs}
-                    furnishing={furnishing}
-                    onOpen={() => {
-                      setTalkOpen(true);
-                      setTasksOpen(true);
-                    }}
-                  />
-                }
+              {!chatLock.shown ? (
+                <section className="sn-chat sn-bar2 sn-tasksbar" aria-label={tJobs.tasksName(settings.names.tasks)}>
+                  {tasksList}
+                  <div className="sn-tbar-row">{taskPill}</div>
+                </section>
+              ) : <Chat
+                above={tasksList}
+                pill={taskPill}
                 folder={opened.folder}
                 chat={chat}
                 jobs={jobs}
@@ -1984,7 +1995,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
                 open={talkOpen}
                 onToggle={() => setTalkOpen((x) => !x)}
                 onOpen={() => setTalkOpen(true)}
-              />
+              />}
             </div>
           </div>
           {/* Options (the project lead, 2026-12-16): the second panel on the right, left of the Performance; folded at

@@ -42,6 +42,7 @@ from stc.floorplan import linestate as LS
 from stc.floorplan import option_scores as _OS
 from stc.floorplan.option_scores import SHAPE_FIELDS, _PROOFS, _VIDS, _proof, _variant_of  # noqa: F401  (moved to stc)
 from stc.floorplan import projectchecks as PC
+from . import chatlock as CLK
 from . import formats as FM
 from . import project as PJ
 from . import queue as Q
@@ -272,7 +273,7 @@ def sync(p, *, background: bool = True, start: bool | None = None) -> dict | Non
         PJ.write_json(state_path(p), st)
     if st["archive"]["state"] == "checking":
         recheck(p, stamp, wait=not background)
-    if start if start is not None else os.environ.get(AUTO_ENV, "1") != "0":
+    if (start if start is not None else os.environ.get(AUTO_ENV, "1") != "0") and not CLK.agents_locked():
         for x in unchecked_lines(p):
             if x["pending"] is None and x["id"]:
                 try:
@@ -328,6 +329,7 @@ def start_check(p, lid: str, agent: str | None = None) -> dict:
     """Start the job that writes a check for criteria line `lid` as it reads now: the record `L<n>` and job `J<n>` of
     kind `check`, confirmed and queued at once (the line's edit is the architect's go, IN108)."""
     from . import jobs as JB
+    CLK.refuse_agents()
     x = _line(p, lid)
     title = x.get("title") or lid
     with _LOCK:
@@ -725,7 +727,7 @@ def _criteria_check_start(query, body):
 
 ROUTES = {("POST", PREFIX + "criteria_checks"): _criteria_checks,
           ("POST", PREFIX + "criteria_check_decide"): _criteria_check_decide,
-          ("POST", PREFIX + "criteria_check_start"): _criteria_check_start}
+          ("POST", PREFIX + "criteria_check_start"): CLK.guard_agents(_criteria_check_start)}
 
 
 def main(argv=None) -> int:
