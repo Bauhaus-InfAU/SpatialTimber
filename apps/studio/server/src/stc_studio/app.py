@@ -26,7 +26,8 @@ Route contract (shared by `stc.serve.interiors` and `stc.serve.buildings`):
 - `payload` is sent as JSON (`ensure_ascii=False`, UTF-8). A handler may instead return `(status, bytes, content_type)`
   for a binary answer (for example a PNG plan).
 - A handler that raises gets status 500 with `{"error": <message>, "type": <exception class>, "trace": <traceback>}`;
-  `ValueError` and `KeyError` give status 400 with the same fields (bad input).
+  `ValueError` and `KeyError` give status 400 with the same fields (bad input). An absolute path in these words goes
+  to the page as its last name only; the server's log (stderr) has the full text (`_error_answer`).
 - Each app module may define `init(home: pathlib.Path) -> None`, called once at start-up with the resolved STC_HOME.
   `stc.serve.app.home()` returns that path at any time (import it inside the handler, not at module import).
 - Calls into one app module are serialised by a lock of that module (the archive and library caches are not thread
@@ -134,6 +135,25 @@ def _error_code(e: BaseException) -> dict:
         return {}
 
 
+def _error_answer(method: str, path: str, e: BaseException, payload: dict, log: bool = False) -> dict:
+    """The answer of a handler that raised, as it goes to the page: every absolute path in its words cut to its last
+    name (`folders.page_text`: an OSError quotes a full file name, and the page shows the error in a notice), in the
+    error, its code and the trace alike. The full text is written to the server's log (stderr): always for an error
+    the code did not expect (`log`, status 500), for a refusal only when a path was cut from it."""
+    try:
+        from .folders import page_safe
+        out = page_safe(payload)
+    except Exception:  # noqa: BLE001  (an answer never fails on its wording)
+        out = {"error": type(e).__name__, "type": type(e).__name__}
+    if log or out.get("error") != payload.get("error"):      # (a trace always names files: it alone is no reason)
+        try:
+            sys.stderr.write("%s error in %s %s: %s: %s\n%s" % (time.strftime("%H:%M:%S"), method, path, type(e).__name__, e,
+                                                              payload.get("trace") or ""))
+        except Exception:  # noqa: BLE001  (a closed or broken stderr never fails the answer)
+            pass
+    return out
+
+
 def _query_dict(qs: str) -> dict:
     out = {}
     for k, vs in parse_qs(qs, keep_blank_values=True).items():
@@ -218,9 +238,9 @@ def call_route(method: str, path: str, query: dict, body: dict | None):
             with _state["locks"][app]:
                 res = fn(query, body)
     except (ValueError, KeyError) as e:
-        res = (400, {"error": str(e), "type": type(e).__name__, "trace": traceback.format_exc(), **_error_code(e)})
+        res = (400, _error_answer(method, path, e, {"error": str(e), "type": type(e).__name__, "trace": traceback.format_exc(), **_error_code(e)}))
     except Exception as e:
-        res = (500, {"error": str(e), "type": type(e).__name__, "trace": traceback.format_exc()})
+        res = (500, _error_answer(method, path, e, {"error": str(e), "type": type(e).__name__, "trace": traceback.format_exc()}, log=True))
     if len(res) == 3:
         st, data, ctype = res
         return int(st), ctype, bytes(data)
