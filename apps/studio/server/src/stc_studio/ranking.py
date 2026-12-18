@@ -34,7 +34,9 @@ Since 2026-12-13 the briefs, the lookup, furnishable, the shape score, the weigh
 library, `stc.floorplan.option_scores` (the own-shape judgement in `stc.floorplan.own_shape`), so the Mix scores its
 options without the studio; their names are imported from there and keep working here (`RK.option_briefs`, `RK.Index`,
 ...). `index_of` keeps its project signature and passes the project's files, the studio's store of facts and this
-module's `_INDEX`.
+module's `_INDEX`. Since 2026-12-18 furnishable with the stretched count is one call of the library too
+(`stc.floorplan.stretched_count.furnishable_options`), which `scores` here and the Apartment Mix's `option_scores.scores`
+both make; the studio gives it its own source of the count (`parametric.count_source`).
 
 Briefs: an apartment's brief is the one `stc.serve.studio.briefs.apartment_briefs` gives for the chosen subdivision
 (`brief_of` of the record and the door wall of the apartments of that option with the same context). The vendored
@@ -52,6 +54,7 @@ import time
 from pathlib import Path
 
 from stc.floorplan import option_scores as OS
+from stc.floorplan import stretched_count as SC
 from stc.floorplan.option_scores import (DEPTH_OK_M, G, INDEX_KEPT, MAYBE, ROOM_SQUARES, WEIGHTS,  # noqa: F401  (moved to stc)
                                          WINDOW_SQUARES, _INDEX, _INDEX_LOCK, _SHAPE_MEMO, _SHAPES, Index, _Owners,
                                          _cells_of, _ctx, _floor, _floor_key, _mods, _shape_reader, brief_key, corners_of,
@@ -93,31 +96,6 @@ def warm(home, state=None, own: dict | None = None) -> dict:
 
 STRETCH_WAIT_S = 10.0       # IN116 (H346): how long Floor waits for the stretched count (from its start, beside the archive
                             # lookups); later it ranks on the archive alone, and the count goes on, kept for the next scores
-
-
-def _stretched_count(p, briefs: dict, files, home) -> dict:
-    """IN116: the stretched count of every option (`parametric.count_options`: each distinct outline once, on the fill's
-    pool) started on a thread now; `_with_stretched` takes its answer when it is there within `STRETCH_WAIT_S`."""
-    import threading
-    box: dict = {}
-
-    def run():
-        try:
-            from . import parametric as PM
-            box["got"] = PM.count_options(p, briefs, files=files, home=home)
-        except Exception as e:   # noqa: BLE001  (no count: the archive alone)
-            box["error"] = f"{type(e).__name__}: {e}"[:300]
-    th = threading.Thread(target=run, daemon=True, name="floor stretched count")
-    th.start()
-    return {"thread": th, "box": box, "t0": time.time()}
-
-
-def _with_stretched(furn: dict, briefs: dict, st: dict) -> dict:
-    from . import parametric as PM
-    st["thread"].join(max(0.0, STRETCH_WAIT_S - (time.time() - st["t0"])))
-    got = st["box"].get("got")
-    per = (got or {}).get("per") if got and got.get("ready") else None
-    return {i: PM.apply_count(f, briefs[i]["apartments"], (per or {}).get(i)) for i, f in furn.items()}
 
 
 # ------------------------------------------------------------------------------------------------- rank --
@@ -398,32 +376,27 @@ def scores(p, doc: dict, *, home=None, structure: bool = True, progress=None) ->
         briefs = option_briefs(doc, progress=note if progress is not None else None)
         t1 = time.time()
         files_ = files0 if mix else C.files_of(p)
-        stretched = None if mix else _stretched_count(p, briefs, files_, home)      # IN116 (H346): on the fill's pool, meanwhile
-        furn = {i: furnishable(b["apartments"], ix) for i, b in briefs.items()}
         from . import criteria_checks as CC         # IN111 (H343): apartments no interior can satisfy, ranked last
-        for n, (i, b) in enumerate(briefs.items()):
-            furn[i]["impossible"] = CC.impossible(b["apartments"], ix, files_)
-            if progress is not None:
-                f = furn[i]
-                note({"stage": "furnishable", "index": i, "done": n + 1, "total": len(briefs), "available": f.get("available"),
-                      "apartments": f.get("apartments"), "yes": f.get("yes"), "maybe": f.get("maybe"), "none": f.get("none"),
-                      "share": f.get("share"), "impossible": (f.get("impossible") or {}).get("count")})
-        t2 = time.time()
+        from . import parametric as PM
         shp = {}
-        for n, (i, b) in enumerate(briefs.items()):
-            shp[i] = shape_score(b["apartments"])
-            if progress is not None:
-                note({"stage": "shape", "index": i, "done": n + 1, "total": len(briefs), "value": shp[i].get("value")})
-        t3 = time.time()
-        if mix:
-            from . import parametric as PM
-            furn = {i: PM.apply_count(f, briefs[i]["apartments"], None) for i, f in furn.items()}
-        else:
-            note({"stage": "stretched", "waited": round(time.time() - stretched["t0"], 2), "wait": STRETCH_WAIT_S})
-            furn = _with_stretched(furn, briefs, stretched)
-        if progress is not None and not mix:
-            got = stretched["box"].get("got") or {}
-            note({"stage": "stretched done", "ready": bool(got.get("ready")), "waited": round(time.time() - stretched["t0"], 2)})
+        clock = {}
+
+        def shapes():           # beside the stretched count: the shape scores
+            clock["t2"] = time.time()
+            for n, (i, b) in enumerate(briefs.items()):
+                shp[i] = shape_score(b["apartments"])
+                if progress is not None:
+                    note({"stage": "shape", "index": i, "done": n + 1, "total": len(briefs), "value": shp[i].get("value")})
+            clock["t3"] = time.time()
+        # the one call of the library (2026-12-18, the Apartment Mix's too): the archive's answer per option, and the
+        # stretched count (IN116, H346) from the studio's own source (its index, the project's limits, the fill's pool),
+        # started beside the archive lookups and waited for `STRETCH_WAIT_S` at most; the Mix's route (Q9) asks none
+        got = SC.furnishable_options(briefs, home=home, files=files_, lookup=ix, stretched=not mix,
+                                     source=None if mix else (lambda: PM.count_source(p, files=files_, home=home)),
+                                     wait_s=STRETCH_WAIT_S, proof=CC._proof, progress=note if progress is not None else None,
+                                     meanwhile=shapes)
+        furn = got["options"]
+        t2, t3 = clock["t2"], clock["t3"]
         with _DOCS_LOCK:
             docs[dk] = kept = {"doc": doc, "briefs": briefs, "furnishable": furn, "shape": shp, "lookup": ix.key if ix else None,
                                "reqs": {}}

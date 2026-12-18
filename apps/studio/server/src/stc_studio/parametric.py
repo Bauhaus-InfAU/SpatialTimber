@@ -34,9 +34,14 @@ AFTER its whole-band rows, the step and notch rows: the interior stretched onto 
 cells, the block then added to or cut from one room. They are always "pending" (furniture, the edited room), are built
 by `plan_of` like any stretched plan (source kind "stretched" plus `local`) and judged in full by the step, under the
 same cap and stop. A target without a simplification (a rectangle) has none and its list is what it was. Floor's count
-reads them too (`_verdict`): an apartment only a step or notch row can fill is "pending", never "none", so Floor and the
-fill say the same of one apartment. The count asks "is there any" (stop 1): the step and notch part runs only for an
-apartment without a whole-band row and returns at its first row.
+reads them too (`stretched_count.verdict`): an apartment only a step or notch row can fill is "pending", never "none", so
+Floor and the fill say the same of one apartment. The count asks "is there any" (stop 1): the step and notch part runs
+only for an apartment without a whole-band row and returns at its first row.
+
+Since 2026-12-18 Floor's count lives in the library, `stc.floorplan.stretched_count` (the verdict of one target, the count
+of the targets of all options, the criteria step's numbers, the index's key, and what the count does to an option's
+furnishable), so the Apartment Mix counts as Floor does. This module gives the count what the studio has of its own
+(`count_source`: the index kept here, the limits under the project's files and checks, the fill's pool).
 """
 from __future__ import annotations
 
@@ -46,6 +51,8 @@ import os
 import threading
 import time
 from pathlib import Path
+
+from stc.floorplan import stretched_count as SC
 
 from . import candidates as C
 
@@ -64,11 +71,10 @@ LOCAL_FAILED = "local: the second pass failed"     # the key in a list's `why` w
 
 _LOCK = threading.RLock()
 _IX: dict = {"key": None, "ix": None, "loader": None, "error": None, "seconds": None, "path": None}
-_LIM: dict = {}                          # own key -> limits
 _LISTS: dict = {}                        # (own key, index key, target sig, type, stop) -> (matches, why)
 _PREFETCH: dict = {}                     # (project, sid, own key) -> thread
-_COUNTS: dict = {}                       # (own key, index key, target sig, type) -> "certain" | "pending" | "none"
-_SIGS: dict = {}                         # (own key, index key, ranking.brief_key) -> the count key above, None: no shape (H369)
+_COUNTS = SC.COUNTS                      # Floor's verdicts, kept by the library's count (`stretched_count`)
+_SIGS = SC.SIGS
 _RUNCLOCK: dict = {}                     # (project, sid) -> {run, t0, spent, last}
 
 
@@ -125,13 +131,11 @@ def _home(home=None) -> Path:
 
 
 def index_key(home=None, files=None, zones=None) -> str:
-    """The index's key: archive state, tools stamp, furniture set, the zone key the facts are stored under."""
-    TL = _tl()
+    """The index's key: archive state, tools stamp, furniture set, the zone key the facts are stored under
+    (`stretched_count.index_key`, with the fill's kept judge)."""
     home = _home(home)
-    fset = TL.furniture_set_in_use()
-    stamp = TL.tools_stamp(fset)["id"]
     J = C._judge_of(files if files is not None else _master_files())
-    return _si().index_key(C.archive_state(home), stamp, fset, J.store_zkey)
+    return SC.index_key(home, files, state=C.archive_state(home), judge=J)
 
 
 def _master_files() -> dict:
@@ -205,53 +209,15 @@ def index_state(home=None) -> dict:
 
 def limits_of(p, files, zones, *, home=None, own: dict | None = None) -> dict:
     """The criteria step: {own_key, pool (set of interiors), the numbers the fast check tests, unknown_checks,
-    not_checked}; kept per own-shape key (0.01 s once the archive check is kept)."""
-    from stc.floorplan import designfiles as DF
-    from stc.floorplan import linestate as LS
-    TL = _tl()
+    not_checked}; kept per own-shape key (0.01 s once the archive check is kept). `stretched_count.limits_of` of the
+    project's own-shape judgement, with the fill's kept judge."""
     home = _home(home)
     own = C.own_shape(p, files, zones, home=home) if own is None else own
     key = own.get("key")
-    with _LOCK:
-        if key and key in _LIM:
-            return _LIM[key]
-    t0 = time.time()
-    J = C._judge_of(files)
-    fset = TL.furniture_set_in_use()
-    rs, _ = J.ruleset(TL.RULESET, fset)
-    inforce = set(rs.get("valid") or []) | set(rs.get("gate") or [])
-    by = {r["rule"]: r for r in rs["rules"]}
-
-    def par(rule):
-        r = by.get(rule)
-        return None if r is None or rule not in inforce else r.get("param")
-    furn = None
-    if "D1a" in inforce:
-        for leaf in by["D1a"].get("all") or []:
-            if leaf.get("measure", "").endswith(".score"):
-                furn = leaf.get("param")
-    lim = {"own_key": key, "pool": {i for i, o in (own.get("interiors") or {}).items() if o.get("outcome") in C.OWN_KEEP},
-           "ruleset": rs.get("ruleset"), "in_force": sorted(inforce),
-           "min_area": (par("R2") or {}).get("by_room_type") if par("R2") else None,
-           "min_width": (par("R3") or {}).get("by_room_type") if par("R3") else None,
-           "max_corners": par("R4'"), "max_aspect": par("R6"),
-           "aspect_types": tuple((by.get("R6") or {}).get("applies_to", {}).get("room_types") or ()),
-           "min_facade": par("R7"), "facade_types": tuple((by.get("R7") or {}).get("applies_to", {}).get("room_types") or ()),
-           "hall_facade_max": (by.get("HALLF") or {}).get("args", {}).get("max_grids", 0) if "HALLF" in inforce else None,
-           "bedl": "BEDL" in inforce, "furniture_min": furn, "f60": "F60" in inforce, "max_areas": None}
-    ticked = DF.ticked(files, "criteria")
-    if "max-room-area" in {x["id"] for x in ticked}:
-        mx = TL.max_areas(files)
-        lim["max_areas"] = {t: TL.max_area_of(t, TL.PANEL_M, mx) for t in TL.MAX_AREA}
-    lim["unknown_checks"] = sorted({x.get("id") for x, _c, _v in J.pchecks})
-    lim["not_checked"] = sorted({x.get("id") for x in ticked if LS.line_state(x)["state"] == "none"})
-    lim["seconds"] = round(time.time() - t0, 3)
-    with _LOCK:
-        if key:
-            if len(_LIM) > 16:
-                _LIM.clear()
-            _LIM[key] = lim
-    return lim
+    with SC._LOCK:
+        if key and key in SC._LIM:
+            return SC._LIM[key]
+    return SC.limits_of(files, own, judge=C._judge_of(files))
 
 
 def after_criteria(p, own: dict | None = None) -> dict:
@@ -412,24 +378,6 @@ def _wtargets(job):
     return out
 
 
-def _wcounts(job):
-    """In a pool process (or inline): Floor's count of several targets (H369). job as `_wtargets` (each with stop 1);
-    returns [(id, the target's sig or None when the brief has no shape, verdict)]: the shape is worked out here, not in
-    the server's process. The same call as the lists; with stop 1 the step and notch part runs only for a target
-    without a whole-band row and returns at its first row."""
-    gd, lim, items = job
-    SI, SM = _si(), _sm()
-    out = []
-    for tid, ty, brief, stop in items:
-        tc = SI.target_ctx(brief)
-        if tc is None:
-            out.append((tid, None, "none"))
-            continue
-        ms, _why = SM.stretch_matches(None, lim, brief, ty, lim["pool"], tc=tc, stop=stop, groups=gd)
-        out.append((tid, tc["sig"], _verdict(ms)))
-    return out
-
-
 def _wload(job):
     """In a pool process: the index groups of `job` (groups folder, [group keys]) loaded, so a later job finds them."""
     gd, gks = job
@@ -440,8 +388,7 @@ def _wload(job):
     return len(gks)
 
 
-def _plim(lim: dict) -> dict:
-    return {k: v for k, v in lim.items() if k not in ("in_force",)}
+_plim = SC.pool_limits
 
 
 def prefetch(p, sid: str, *, files=None, zones=None, home=None, own=None, apts=None, chunk: int = 2):
@@ -925,17 +872,6 @@ def _step(p, sid, apt, res, brief, lst, clock, *, files, zones, home=None, pool=
 
 # -------------------------------------------------------------------------------------------- Floor's count --
 
-def _verdict(ms) -> str:
-    """Floor's count of one target from its rows: "certain" or "furniture pending" when a whole-band row's plan rules
-    are known, "pending" when there are only rows with more to find out (a width, a check, or a step or notch row: its
-    edited room is always pending), "none" without a row. So an apartment only a step or notch row can fill counts as
-    a "maybe", as one with only a pending whole-band row does."""
-    whole = [m for m in ms if not m.get("local")]
-    if any("width" not in m["pending"] and not any(x.startswith(("check:", "not checked yet:")) for x in m["pending"]) for m in whole):
-        return "certain" if any(m["certainty"] == "certain" for m in whole) else "furniture pending"
-    return "pending" if ms else "none"
-
-
 def count(p, apartments: list, *, files=None, zones=None, home=None, own=None, compute: bool = True) -> dict:
     """Per apartment of one Floor option ([{storey, unit, type, brief}]): "certain" | "furniture pending" | "pending" |
     "none" | "not ready", and the counts {apartments, stretched, none, not_ready}. `compute` False: only what is kept
@@ -962,7 +898,7 @@ def count(p, apartments: list, *, files=None, zones=None, home=None, own=None, c
                 v = _COUNTS.get(ck)
             if v is None and compute:
                 ms, _w, _t = _match_one(ix, ixkey, lim, a["brief"], stop=1)
-                v = _verdict(ms)
+                v = SC.verdict(ms)
                 with _LOCK:
                     _COUNTS[ck] = v
             per.append(v or "not ready")
@@ -971,124 +907,34 @@ def count(p, apartments: list, *, files=None, zones=None, home=None, own=None, c
     return {"per": per, "counts": c}
 
 
-def count_options(p, option_briefs: dict, *, files=None, zones=None, home=None, own=None, chunk: int = 8,
-                  timeout: float | None = None, force: bool = False) -> dict:
-    """IN116: Floor's stretched count for every option before Floor picks (`option_briefs`: `ranking.option_briefs`).
-    Each distinct target (outline, type, side kinds) is checked once across all options ("is there any", stop 1),
-    spread over the kept pool; nothing but the verdicts is kept. {ready, per {option index: {per [verdict per
-    apartment], certain, pending, none, stretched}}, distinct, seconds}. `timeout`: answer "not ready" for the options
-    whose targets are not done by then (Floor then ranks on the archive alone)."""
-    t0 = time.time()
+def count_source(p, *, files=None, zones=None, home=None, own=None, chunk: int = 8, force: bool = False) -> dict:
+    """What Floor's count reads from in the studio (`stretched_count.count_options`' `src`): the index kept in this
+    process (never built or waited for here: `ensure_index` starts it), the limits under the project's files, and the
+    fill's kept pool, over which the targets are spread `chunk` a job. {ready False, why} without a kept pool (a
+    server keeps one; tests do not; `force` counts in this process then) or while the index is being built."""
     if not C._KEPT.get("on") and not force:
-        return {"ready": False, "why": "no kept pool (a server keeps one; tests do not)", "seconds": 0.0}
+        return {"ready": False, "why": "no kept pool (a server keeps one; tests do not)"}
     files = C.files_of(p) if files is None else files
     zones = C.zones_of() if zones is None else zones
     ix = ensure_index(home, files, zones, wait=False)
     if ix is None:
-        return {"ready": False, "why": "the stretch index is being built", "seconds": round(time.time() - t0, 3)}
+        return {"ready": False, "why": "the stretch index is being built"}
     lim = limits_of(p, files, zones, home=home, own=own)
-    ixkey = _IX["key"]
-    SI = _si()
-    # H369: the targets are told apart by the brief's key (`ranking.brief_key`, given with every option's apartment);
-    # the pool works out each target's shape (`_wcounts`) and answers its count key, kept per brief key, so the server's
-    # process no longer reads every brief's shape before it can count (3.6 to 4.1 s of 125 options, also when every
-    # verdict was kept), which also slowed Floor's own scoring beside it
-    sig_of, items, ids = {}, [], {}
-    for i, b in option_briefs.items():
-        for n, a in enumerate(b["apartments"]):
-            br = a["brief"]
-            bk = a.get("key")
-            if bk is None:              # a brief without its key: its shape read here, as before
-                bk = id(br)
-                if bk in sig_of:
-                    continue
-                tc = SI.target_ctx(br)
-                sig_of[bk] = None if tc is None else (lim["own_key"], ixkey, tc["sig"], br.get("apartment_type"))
-                if sig_of[bk] is None or sig_of[bk] in _COUNTS:
-                    continue
-                key = ("ck", sig_of[bk])
-            else:
-                if bk in sig_of or ("bk", bk) in ids:
-                    continue
-                sk = (lim["own_key"], ixkey, bk)
-                with _LOCK:
-                    known = sk in _SIGS
-                    ck = _SIGS.get(sk)
-                if known and (ck is None or ck in _COUNTS):
-                    sig_of[bk] = ck
-                    continue
-                key = ("bk", bk)
-            if key in ids:
-                continue
-            ids[key] = len(items)
-            items.append((len(items), br.get("apartment_type"), br, 1))
-    t1 = time.time()
-    rev = {v: k for k, v in ids.items()}
-
-    def got(res):
-        with _LOCK:
-            for tid, sig, verdict in res:
-                kind, k = rev[tid]
-                ty = items[tid][1]
-                ck = None if sig is None else (lim["own_key"], ixkey, sig, ty)
-                if ck is not None:
-                    _COUNTS[ck] = verdict
-                if kind == "bk":
-                    if len(_SIGS) > LISTS_KEPT:
-                        _SIGS.clear()
-                    _SIGS[(lim["own_key"], ixkey, k)] = ck
-                    sig_of[k] = ck
-    gd = str(SI.groups_dir(Path(_IX["path"])))
-    plim = _plim(lim)
-    if C._KEPT.get("on") and items:
-        futs = _submit_targets(gd, plim, items, chunk, got, fn=_wcounts)
-        from concurrent.futures import wait as _wait
-        _wait(futs, timeout=timeout)
-    elif items:
-        got(_wcounts((gd, plim, items)))
-    t2 = time.time()
-    per = {}
-    with _LOCK:
-        for i, b in option_briefs.items():
-            vs = []
-            for a in b["apartments"]:
-                bk = a.get("key") or id(a["brief"])
-                if bk not in sig_of:
-                    vs.append("not ready")
-                    continue
-                ck = sig_of[bk]
-                vs.append("none" if ck is None else _COUNTS.get(ck, "not ready"))
-            per[i] = {"per": vs, "certain": vs.count("certain"), "pending": vs.count("furniture pending") + vs.count("pending"),
-                      "none": vs.count("none"), "not_ready": vs.count("not ready")}
-            per[i]["stretched"] = per[i]["certain"] + per[i]["pending"]
-        distinct = len({x for x in sig_of.values() if x is not None})
-    ready = all(x["not_ready"] == 0 for x in per.values())
-    return {"ready": ready, "per": per, "distinct": distinct,
-            "computed": len(items), "seconds": {"dedupe": round(t1 - t0, 3), "count": round(t2 - t1, 3), "total": round(time.time() - t0, 3)}}
+    gd = str(_si().groups_dir(Path(_IX["path"])))
+    src = {"ready": True, "lim": lim, "ixkey": _IX["key"], "groups": gd}
+    if C._KEPT.get("on"):
+        plim = _plim(lim)
+        src["submit"] = lambda items, on_result: _submit_targets(gd, plim, items, chunk, on_result, fn=SC.count_targets)
+    return src
 
 
-# --------------------------------------------------------------------- hooks for ranking.py and fill.py --
-
-def apply_count(furn: dict, apts: list, got: dict | None, maybe: float = 0.5) -> dict:
-    """IN116 for one option, used by `ranking.scores`: Floor's `furnishable` (the archive's answer) with the stretched
-    count of `count_options` (`got`: its `per[index]`, None when not ready). An apartment the archive has nothing for
-    ("none") but a stretched match ("certain" or pending) counts like a "maybe" (pending until judged at pick, IN117);
-    such an apartment is no longer "impossible" (IN111). Without a count the archive's answer stands, and says so."""
-    if not furn.get("available"):
-        return furn
-    if got is None:
-        return dict(furn, stretched={"ready": False, "why": "the stretched count was not ready: ranked on the archive alone"})
-    arch = {(x["storey"], x["unit"]): x["verdict"] for x in furn.get("not_yes") or []}
-    rescued = []
-    for a, sv in zip(apts, got["per"]):
-        if arch.get((a["storey"], a["unit"]), "yes") in ("none", "unreadable") and sv in ("certain", "furniture pending", "pending"):
-            rescued.append((a["storey"], a["unit"]))
-    n = furn.get("apartments") or 0
-    share = (furn["yes"] + maybe * (furn["maybe"] + len(rescued))) / n if n else 0.0
-    out = dict(furn, share=round(share, 4), stretched={"ready": True, "certain": got["certain"], "pending": got["pending"],
-                                                      "none": got["none"], "rescued": len(rescued), "share_archive": furn.get("share")})
-    imp = furn.get("impossible")
-    if isinstance(imp, dict) and imp.get("apartments"):
-        keep = [x for x in imp["apartments"] if (x.get("storey"), x.get("unit")) not in set(rescued)]
-        out["impossible"] = dict(imp, apartments=keep, count=len(keep))
-    return out
+def count_options(p, option_briefs: dict, *, files=None, zones=None, home=None, own=None, chunk: int = 8,
+                  timeout: float | None = None, force: bool = False) -> dict:
+    """IN116: Floor's stretched count for every option before Floor picks (`option_briefs`: `ranking.option_briefs`):
+    `stretched_count.count_options` on the studio's own source (`count_source`). Each distinct target (outline, type,
+    side kinds) is checked once across all options ("is there any", stop 1), spread over the kept pool; nothing but
+    the verdicts is kept. {ready, per {option index: {per [verdict per apartment], certain, pending, none,
+    stretched}}, distinct, seconds}. `timeout`: answer "not ready" for the options whose targets are not done by then
+    (Floor then ranks on the archive alone)."""
+    return SC.count_options(option_briefs, count_source(p, files=files, zones=zones, home=home, own=own, chunk=chunk, force=force),
+                            timeout=timeout)

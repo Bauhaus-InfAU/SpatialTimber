@@ -273,8 +273,9 @@ def test_the_mix_runs_queue_behind_the_studios(monkeypatch):
 def test_option_scores_equal_the_studios(env, routes, monkeypatch):
     """2026-12-13: the library's `stc.floorplan.option_scores.scores` (the Mix's scores without the studio) answers what
     the studio's `mix_scores` route answers without its structure part, on the test building's two options: the same
-    lookup, per option the same briefs' counts, furnishable (the archive alone), shape, the criteria `more`, total and
-    rank, and the same order. The library reads the same kept own-shape result (`<home>/scratch/own_shape/`) and the same
+    lookup, per option the same briefs' counts, furnishable (the archive alone: `stretched` False, since 2026-12-18 the
+    library's default is the stretched count, `stc/tests/unit/test_stretched_count.py`), shape, the criteria `more`,
+    total and rank, and the same order. The library reads the same kept own-shape result (`<home>/scratch/own_shape/`) and the same
     store of facts as the studio (the test's copy)."""
     from stc.floorplan import option_scores as OS
     monkeypatch.setattr(RK, "_MIX_DOCS", {})
@@ -282,7 +283,7 @@ def test_option_scores_equal_the_studios(env, routes, monkeypatch):
     doc = _two_options()
     st, r = _mix({"doc": doc, "structure": False})
     assert st == 200, r
-    got = OS.scores(doc, home=env["home"], store=env["store"])
+    got = OS.scores(doc, home=env["home"], store=env["store"], stretched=False)     # the route's furnishable: the archive alone
     assert got["archive"]["lookup"] and got["archive"]["lookup"] == r["archive"]["lookup"]
     assert got["archive"]["state"] == r["archive"]["state"] and got["key"] == r["key"] and got["files"] == r["files"] == "master"
     assert got["order"] == r["order"] and got["weights"] == r["weights"] == RK.WEIGHTS

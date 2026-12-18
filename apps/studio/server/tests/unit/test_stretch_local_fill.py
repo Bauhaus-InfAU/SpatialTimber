@@ -13,6 +13,7 @@ import pytest
 from stc.floorplan import stretch_index as SI
 from stc.floorplan import stretch_local as SL
 from stc.floorplan import stretch_match as SM
+from stc.floorplan import stretched_count as SC
 from stc_studio import candidates as C
 from stc_studio import fill as FL
 from stc_studio import parametric as PM
@@ -55,10 +56,10 @@ WIDER = rect(7, 4)                                   # a rectangle one band wide
 
 @pytest.fixture(autouse=True)
 def _clean():
-    for d in (PM._LISTS, PM._COUNTS, PM._SIGS, SI._GROUPS):
+    for d in (PM._LISTS, PM._COUNTS, PM._SIGS, SC.WHYS, SI._GROUPS):
         d.clear()
     yield
-    for d in (PM._LISTS, PM._COUNTS, PM._SIGS, SI._GROUPS):
+    for d in (PM._LISTS, PM._COUNTS, PM._SIGS, SC.WHYS, SI._GROUPS):
         d.clear()
 
 
@@ -272,11 +273,11 @@ def test_floors_count_reads_a_step_row_as_pending():
     furn = {"certainty": "furniture pending", "pending": ["furniture"]}
     cert = {"certainty": "certain", "pending": []}
     width = {"certainty": "pending", "pending": ["furniture", "width"]}
-    assert PM._verdict([loc]) == "pending"               # an apartment only a step or notch row can fill: a "maybe"
-    assert PM._verdict([width, loc]) == "pending" == PM._verdict([width])
-    assert PM._verdict([furn, loc]) == "furniture pending" == PM._verdict([furn])
-    assert PM._verdict([cert, loc]) == "certain" == PM._verdict([cert])
-    assert PM._verdict([]) == "none"
+    assert SC.verdict([loc]) == "pending"               # an apartment only a step or notch row can fill: a "maybe"
+    assert SC.verdict([width, loc]) == "pending" == SC.verdict([width])
+    assert SC.verdict([furn, loc]) == "furniture pending" == SC.verdict([furn])
+    assert SC.verdict([cert, loc]) == "certain" == SC.verdict([cert])
+    assert SC.verdict([]) == "none"
 
 
 def _count_env(monkeypatch, tmp_path):
@@ -311,7 +312,7 @@ OUTLINES = {"bump": BUMP, "notch": NOTCH, "wider": WIDER, "far": FAR}
 
 def test_the_count_and_the_fill_list_agree_for_the_same_apartment(monkeypatch, tmp_path):
     """One stretch: what the fill's list has for an apartment (in the server's process and in a pool process) and what
-    Floor's count says of it (`count`, `count_options` on the pool's `_wcounts`) come from the same call. An apartment
+    Floor's count says of it (`count`, `count_options` on the library's `count_targets`) come from the same call. An apartment
     the fill can fill with a step or notch row is never "none" in the count."""
     ix, gd = _count_env(monkeypatch, tmp_path)
     names = sorted(OUTLINES)
@@ -328,7 +329,7 @@ def test_the_count_and_the_fill_list_agree_for_the_same_apartment(monkeypatch, t
     for n, v in zip(names, one):
         assert _ids(here[n]) == _ids(there[n])
         assert (v == "none") == (not here[n]), n         # a list with a row: never "none"; an empty list: "none"
-        assert v == PM._verdict(here[n]), n              # and the full list's own verdict
+        assert v == SC.verdict(here[n]), n              # and the full list's own verdict
     by = dict(zip(names, one))
     assert by["wider"] != "none" and by["far"] == "none"
     assert (by["bump"], by["notch"]) == ("pending", "pending")
@@ -336,15 +337,15 @@ def test_the_count_and_the_fill_list_agree_for_the_same_apartment(monkeypatch, t
 
 
 def test_a_rescued_apartment_counts_as_a_maybe():
-    """`apply_count` is what it was: an apartment the archive has nothing for and the stretch has a pending row for
-    (now also a step or notch row) counts half."""
+    """`apply_count` (in the library since 2026-12-18, `stc.floorplan.stretched_count`) is what it was: an apartment the
+    archive has nothing for and the stretch has a pending row for (now also a step or notch row) counts half."""
     furn = {"available": True, "apartments": 2, "yes": 1, "maybe": 0, "share": 0.5,
             "not_yes": [{"storey": 0, "unit": "b", "verdict": "none"}]}
     apts = [{"storey": 0, "unit": "a"}, {"storey": 0, "unit": "b"}]
     got = {"per": ["certain", "pending"], "certain": 1, "pending": 1, "none": 0}
-    out = PM.apply_count(furn, apts, got)
+    out = SC.apply_count(furn, apts, got)
     assert out["share"] == 0.75 and out["stretched"]["rescued"] == 1
-    none = PM.apply_count(furn, apts, {"per": ["certain", "none"], "certain": 1, "pending": 0, "none": 1})
+    none = SC.apply_count(furn, apts, {"per": ["certain", "none"], "certain": 1, "pending": 0, "none": 1})
     assert none["share"] == 0.5 and none["stretched"]["rescued"] == 0
 
 
