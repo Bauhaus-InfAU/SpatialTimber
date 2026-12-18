@@ -22,6 +22,7 @@ import { uiSheetOpen } from "../studio/uiSheet";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { api, call } from "../api";
+import { ChatText } from "./ChatText";
 import { describeChange, openProposals, since, timeline, turnCards, turnJobs, visibleTurns } from "../studio/chat";
 import type { TimelineItem } from "../studio/chat";
 import { placeToolCards } from "../studio/toolcard";
@@ -320,7 +321,7 @@ function TurnView({
       {t.user && <div className={`bc-user${t.auto ? " auto" : ""}`}>{t.user}</div>}
       {t.state !== "running" && (
         <div className={`bc-agent s-${t.state}`}>
-          {t.reply ? <p className="bc-reply">{t.reply}</p> : <p className="bc-reply muted">{tx.noAnswer}</p>}
+          {t.reply ? <ChatText text={t.reply} /> : <p className="bc-reply muted">{tx.noAnswer}</p>}
           {t.error && t.state !== "done" && <p className="bc-error">{t.state === "stopped" ? tx.stoppedDot : t.error}</p>}
           <Changes list={t.changes ?? []} />
           {(t.settings ?? []).map((c) => (
@@ -764,7 +765,7 @@ export function Chat(props: ChatProps) {
                 <span>{t.working(since(live?.since, now))}</span>
                 <button type="button" className="st-btn st-btn--sm st-btn--secondary bc-stop" onClick={() => void chat.stop()}>{tc.stop}</button>
               </div>
-              {live?.texts.slice(-2).map((x, i) => <p key={i} className="bc-reply muted">{x}</p>)}
+              {live?.texts.slice(-2).map((x, i) => <ChatText key={i} text={x} muted />)}
               {(live?.tools.length ?? 0) > 0 && <p className="bc-steps">{live?.tools.slice(-4).join(" · ")}</p>}
               {live?.changes && <Changes list={live.changes} />}
             </div>

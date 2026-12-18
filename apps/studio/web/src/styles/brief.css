@@ -97,6 +97,14 @@
 .bc-agent.s-stopped { border-left-color: var(--st-gray-2); }
 .bc-reply { margin: 0; font-size: 13px; line-height: 1.5; color: var(--st-ink-2); white-space: pre-wrap; }
 .bc-reply.muted { color: var(--st-gray); }
+/* an answer's bold words and lists (ui/ChatText.tsx) */
+.bc-reply b { font-weight: 600; color: var(--st-ink); }
+.bc-reply.muted b { color: inherit; }
+ul.bc-list { padding: 0 0 0 18px; white-space: normal; list-style: disc; }
+ul.bc-list li { margin: 0; padding: 0; }
+ul.bc-list li + li { margin-top: 2px; }
+/* a blank line between two paragraphs or a list, as it stood in the plain text */
+.bc-reply:not(.muted) + .bc-reply:not(.muted) { margin-top: 8px; }
 .bc-error { margin: 0; font: 11px/1.4 var(--st-mono); color: var(--st-clay-dark); }
 .bc-restored { margin: 0; font: 10px/1.4 var(--st-mono); color: var(--st-gray); cursor: help; }
 .bc-foot { font: 9.5px var(--st-mono); color: var(--st-gray-2); letter-spacing: .04em; }
