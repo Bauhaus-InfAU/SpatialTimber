@@ -82,6 +82,8 @@ export type PerfRow = {
   /** the row's headline in words when the server writes it (the Shafts line, H312, IN84: "8 shafts for 20 apartments ·
    *  22 if every apartment had its own"), shown for several apartments in place of the one the page builds */
   headline?: string | null;
+  /** the headline's parts with their codes (the server joins them with " · "), for the language shown */
+  headline_codes?: readonly Code[] | null;
   /** a line of words for the expanded row, before its issues (the Shafts line: each apartment's own number) */
   detail?: string | null;
 } & Partial<PerfRowOverlayFields>;

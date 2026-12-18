@@ -114,6 +114,12 @@ export const OPTIONS = texts({
 
   // ---- the three scores of a generated floor plan (building/ranking.ts) ---------------------------------------------------
   notAvailable: ["n/a", "entfällt"],
+  /** the same beside a plan row's bars (a 34 px column): the German word does not fit there, so a dash, and the word leads the label's tooltip */
+  notAvailableBar: ["n/a", "–"],
+  notAvailableWhy: [(why: string) => why, (why: string) => (why ? `entfällt: ${why}` : "entfällt")],
+  /** the head of a table's lead column (the small plan) */
+  planHead: ["plan", "Plan"],
+  interiorHead: ["interior", "Grundriss"],
   furnTitle: [
     (yes: number, apartments: number, maybe: number, none: number, notYes: readonly NotYes[]) =>
       `${yes} of ${apartments} apartments have an interior in the archive for exactly their arrangement` +

@@ -258,7 +258,9 @@ function FloorRows({ rows, section, thumbs, picked, onPick, onHover }: { rows: F
     <div className="st-rows sn-optrows">
       {rows.map((r) => {
         const ms = floorMeasures(r);
-        const bars = ms.length ? ms.map((m) => ({ label: <span title={m.title}>{t.floorBar(m.key)}</span>, value: m.value, text: m.text })) : r.filled ? [{ label: t.filledBar, value: r.filled.designed / r.filled.apartments, text: `${r.filled.designed}/${r.filled.apartments}` }] : [];
+        // a score there is none of: the bar's short mark beside it (German: a dash, the word in the label's tooltip), the 34 px column holds no "entfällt"
+        const none = (m: { text: string }) => m.text === t.notAvailable;
+        const bars = ms.length ? ms.map((m) => ({ label: <span title={none(m) ? t.notAvailableWhy(m.title ?? "") : m.title}>{t.floorBar(m.key)}</span>, value: m.value, text: none(m) ? t.notAvailableBar : m.text })) : r.filled ? [{ label: t.filledBar, value: r.filled.designed / r.filled.apartments, text: `${r.filled.designed}/${r.filled.apartments}` }] : [];
         const pick = floorPick(r, section);
         const words = [r.line, r.at ? when(r.at) : null, ...r.tags.filter((x) => x !== "in use").map((x) => t.tag(x))].filter(Boolean).join(" · ");      // not-text: a tag's id
         return (
@@ -307,7 +309,7 @@ function FloorTable({ rows, thumbs, sort, onSort, picked, onPick, onHover }: { r
   };
   return (
     <div className="sn-opttable">
-      <RankTable look="focus" ramp="high" columns={columns} rows={list} sort={sort} onSort={(k) => onSort(k as FloorSort)} sortRow selected={picked?.startsWith("generated:") ? picked.slice("generated:".length) : null} onPick={(id) => onPick(pickOf(id))} onHover={(id) => onHover(pickOf(id))} lead="plan" unknown="-" />
+      <RankTable look="focus" ramp="high" columns={columns} rows={list} sort={sort} onSort={(k) => onSort(k as FloorSort)} sortRow selected={picked?.startsWith("generated:") ? picked.slice("generated:".length) : null} onPick={(id) => onPick(pickOf(id))} onHover={(id) => onHover(pickOf(id))} lead={t.planHead} unknown="-" />
       {/* the chips run the ramp's way, as the Apartment Mix's list: every column's best is its highest */}
       <p className="sn-optorder">{t.rampNote}</p>
     </div>
@@ -402,7 +404,7 @@ function AptTable({ rows, section, apartment, plan, archive, sort, onSort, picke
   };
   return (
     <div className="sn-opttable sn-optatable" data-section={section}>
-      <RankTable look="focus" ramp="high" columns={columns} rows={list} sort={sort} onSort={(k) => onSort(k as AptSort)} selected={picked} onPick={(id) => onPick(pickOf(id))} onHover={(id) => onHover(pickOf(id))} lead="interior" unknown="–" />
+      <RankTable look="focus" ramp="high" columns={columns} rows={list} sort={sort} onSort={(k) => onSort(k as AptSort)} selected={picked} onPick={(id) => onPick(pickOf(id))} onHover={(id) => onHover(pickOf(id))} lead={t.interiorHead} unknown="–" />
     </div>
   );
 }

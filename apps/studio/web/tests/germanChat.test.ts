@@ -130,6 +130,7 @@ test("the chat's logic words follow the language shown; the English constants st
   const tool = () => normToolCards([{ id: "T1", job: "J1", state: "open", ok: true, name: "hall", checks: [], serves: { file: "criteria", id: "c1", new: false, title: "**Hall share.**" }, version: 2, replaces: 1 }])[0];
   const sel = { selection: [{ apartment: "F1-02", room: null, design: "D7" }], sheet: "J3", comments: [], excluded: new Set<string>(), attached: new Set<string>(), step: "Floor", subdivision: "S2" };
   // English, as it always read
+  assert.equal(chips({ ...sel, selection: [{ apartment: "F1-05", room: { key: "b", name: "Bedroom" }, design: "D7" }] } as never, NAMES)[2].label, "F1-05 · Bedroom");
   assert.deepEqual(pill().map((x) => x.label), ["Apartments: placing 5 of 13", "Studio agent: working", "Furnishing 1"]);
   assert.equal(pill()[2].title, "The Furnisher furnishes 1 apartment after your edit");
   assert.equal(sendTitle({ running: false, sending: false, reading: false, empty: true }), "Write a message first; Enter sends it");
@@ -167,6 +168,8 @@ test("the chat's logic words follow the language shown; the English constants st
     assert.equal(sendTitle({ running: false, sending: true, reading: false, empty: false }), "Ihre Nachricht wird an den Studio-Agenten gesendet");
     assert.equal(chatStatus([], true), "Agent arbeitet");
     assert.equal(chips(sel, NAMES)[3].label, "Auftragsblatt J3");
+    // a selected room's chip names the room as the room bar over the plan does
+    assert.equal(chips({ ...sel, selection: [{ apartment: "F1-05", room: { key: "b", name: "Bedroom" }, design: "D7" }] } as never, NAMES)[2].label, "F1-05 · Schlafzimmer");
     assert.equal(describeChange({ change: "text", file: "criteria", before: "a", after: "b" } as never).mark, "umformuliert");
     assert.equal(settingsLineEnd({ id: "X1", text: "", undone: "X2", can_undo: false, undo_of: null, changed_again: [] }).note, "rückgängig gemacht");
     assert.equal(cardStatus(tool()), "Alle Prüfungen bestanden; es würde Version 1 als Version 2 ersetzen");

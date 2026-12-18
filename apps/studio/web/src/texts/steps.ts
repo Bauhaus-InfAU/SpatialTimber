@@ -247,7 +247,7 @@ export const STEPS = texts({
 
   // ---- the structure run in words -------------------------------------------------------------------------------------
   noRunYet: ["no run yet", "noch kein Durchlauf"],
-  loadBelowShort: [(p99: string) => `load below ${p99} in 99 of 100`, (p99: string) => `an 99 von 100 Stellen unter ${p99}`],
+  loadBelowShort: [(p99: string) => `load below ${p99} in 99 of 100`, (p99: string) => `99 von 100 Stellen unter ${p99}`],
   structureResult: [
     (peak: string | null, share: string | null) => [peak !== null ? `highest load ${peak}` : null, share !== null ? `${share} of the interior walls need not carry` : null].filter(Boolean).join(", ") || "done, but the run gave no numbers",
     (peak: string | null, share: string | null) => [peak !== null ? `höchste Ausnutzung ${peak}` : null, share !== null ? `${share} der Innenwände müssen nicht tragen` : null].filter(Boolean).join(", ") || "fertig, aber der Durchlauf lieferte keine Zahlen",

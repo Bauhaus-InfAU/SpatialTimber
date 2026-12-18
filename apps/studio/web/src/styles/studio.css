@@ -349,6 +349,10 @@ body { margin: 0; background: var(--st-ground); font-family: var(--st-sans); col
 .sn-pgrid { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .sn-pgrid-on > svg.viewer-grid > rect, .sn-pgrid-on > svg.viewer-grid > .axis-line { display: none; }
 .sn-plan-dims svg.viewer-grid .building-dims { display: none; }
+/* her caption over a floor of the stack ("FLOOR 1 · 5 units") is English only: hidden, and the studio writes its own at
+   the same place in the language shown (ui/FloorTags.tsx), in her caption's look */
+.viewer-surface svg.viewer-grid .floor-tag { display: none; }
+.sn-floor-tag { fill: var(--text-muted); font-weight: 700; letter-spacing: .1em; user-select: none; }
 /* H143, AP56: one dimension system on the design canvas: her own sizes (the building's overall and each core's width and
    height, "40.00 m", larger, bold, with a unit; apartment-mix-app Canvas.tsx BuildingDims, BoxDims, EdgeLabels) are
    switched off; ours (studio/dims.ts) say the building's overall and a selection's sizes. The building stage keeps hers. */

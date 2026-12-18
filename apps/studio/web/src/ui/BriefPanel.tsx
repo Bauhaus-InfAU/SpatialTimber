@@ -401,7 +401,7 @@ export function BriefFile({ b, file, touched, metBy = null, tagOf, opened }: { b
             );
           const on = items.filter((x) => x.ticked).length;
           const changed = items.some((x) => touched.has(changeKey(file, x.id)));
-          const sum = items.length ? t.onOf(on, items.length) : "";
+          const sum = items.length ? t.onOfShort(on, items.length) : "";
           return (
             <FoldRow key={`${sec.heading}-${k}`} defaultOpen={items.some((x) => open.has(changeKey(file, x.id)))} title={<>{changed && <ChangedDot title={t.changedByAgent} />}{changed ? " " : ""}{nameSaid("briefgroup", sec.heading)}</>} summary={sum} summaryOpen={sum}>
               {blocks(sec.blocks)}
