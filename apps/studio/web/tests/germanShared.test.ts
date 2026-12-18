@@ -99,9 +99,9 @@ test("the page's own lines in App: the run's words, what Apply says, the panel's
   assert.deepEqual([textsIn(FRAME, "en").projectOpened("Haus A"), textsIn(FRAME, "de").projectOpened("Haus A")], ["Opened Haus A", "Haus A geöffnet"]);
 });
 
-test("the glossary review of merges 7 to 9: one word for each thing in every table", async () => {
+/** Every German string of the tables, with its file; a sentence with a value by the text of its function. */
+async function allGerman(): Promise<string[]> {
   const dir = fileURLToPath(new URL("../src/texts/", import.meta.url));
-  // every German string of the tables; a sentence with a value by the text of its function
   const german: string[] = [];
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".ts"))) {
     const mod = (await import(pathToFileURL(path.join(dir, f)).href)) as Record<string, unknown>;
@@ -111,6 +111,11 @@ test("the glossary review of merges 7 to 9: one word for each thing in every tab
     }
   }
   assert.ok(german.length > 2000);
+  return german;
+}
+
+test("the glossary review of merges 7 to 9: one word for each thing in every table", async () => {
+  const german = await allGerman();
   const gone = [
     "Mixtreue", "nicht beurteilt", "Kriterienprüfung", "nahezu gleicher Grundriss", "Farbverlauf", "Farbrampe", "Wandkette", "Linienzug", "Wiederherstellen",
     "Bereich Kennwerte", "Bereich Varianten", "Entwurfsblatt", "Seitlich spiegeln", "Neu begonnen", "ist markiert", "Ctrl+",
@@ -135,4 +140,19 @@ test("the glossary review of merges 7 to 9: one word for each thing in every tab
   assert.equal(de(dC).uiNoAnswer, "die Seitenleiste Kennwerte hat nicht rechtzeitig geantwortet");
   assert.equal(de(FRAME).startedOver, "Zurückgesetzt");
   assert.equal(de(dE).stops("zu schmal"), "Halt: zu schmal");      // why a drag ends there, not where it snaps
+});
+
+test("the wording review of merge 10b: the words it replaced are gone from every table", async () => {
+  const german = await allGerman();
+  const gone = [
+    // A: How it works
+    "riegelförmig",
+  ];
+  for (const w of gone) assert.deepEqual(german.filter((g) => g.includes(w)).map((g) => g.slice(0, 140)), [], w);
+  const de = <T extends Parameters<typeof textsIn>[0]>(t: T) => textsIn(t, "de");
+  const dH = (await import("../src/texts/how")).HOW;
+  // A: a building that stands is "Standsicherheit"; a slab-like building is "zeilenförmig"; a proof stays a proof
+  assert.equal(de(dH).limSlab, "Nur zeilenförmige Gebäude");
+  assert.match(de(dH).s5Step6, /Schächten \(50 %\) und Standsicherheit \(50 %\)/);
+  assert.deepEqual([de(dH).pipeline, de(dH).limProof], ["Entwurfsablauf", "Kein Standsicherheitsnachweis"]);
 });
