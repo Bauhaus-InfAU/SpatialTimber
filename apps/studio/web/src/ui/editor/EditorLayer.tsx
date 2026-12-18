@@ -54,7 +54,7 @@ import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { call } from "../../api";
 import { ringsPath, roomFill, roomShort } from "../../design/model";
 import type { Placed, XY } from "../../design/model";
-import { LABEL, areaText, cellPx, detailOf, roomLabels } from "../../studio/canvasDraw";
+import { LABEL, areaText, cellPx, detailOf, roomLabelPx, roomLabels } from "../../studio/canvasDraw";
 import type { Detail, DrawnLists } from "../../studio/canvasDraw";
 import { cellsOf, doorGroups, roomNames } from "../../studio/editor/cells";
 import type { DoorGroup, EditBrief, EditPlan, Frame, XYg } from "../../studio/editor/cells";
@@ -503,8 +503,9 @@ function namesOf_(s: Session, view: LayerView, plan: EditPlan): { room: string; 
   const G = GOF(s);
   const names = d
     ? roomLabels(d, view.u, roomShort).map((l) => {
-        const w = Math.max(l.name.length * LABEL.name * LABEL.charSans, l.area ? l.area.length * LABEL.area * LABEL.charMono : 0) + 2 * LABEL.pad;
-        const h = (l.area ? LABEL.name + LABEL.area + LABEL.gap : LABEL.name) + 2 * LABEL.pad;
+        const px = roomLabelPx(l);   // both lines of a name set on two
+        const w = px.w + 2 * LABEL.pad;
+        const h = px.h + 2 * LABEL.pad;
         return { room: l.key, c: worldToGrid(fr, G, l.at), hw: view.u(w) / 2 / G, hh: view.u(h) / 2 / G };
       })
     : [];

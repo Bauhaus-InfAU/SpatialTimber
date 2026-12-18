@@ -123,7 +123,7 @@ import { supportSquares } from "../studio/supportSquares";
 import { sourceBadge } from "../studio/archive";
 import { CANVAS_LAYERS } from "./canvasLayers";
 import { enterRetyping, settleEditor, useEditorApartment, useEditorHidden } from "./editor/EditorLayer";
-import { DoorMarkSvg, WallsContext, WallsSvg } from "./editor/PlanSvg";
+import { DoorMarkSvg, RoomLabelSvg, WallsContext, WallsSvg } from "./editor/PlanSvg";
 import type { WallsCtx } from "./editor/PlanSvg";
 import { floorShapes, panelOf } from "../studio/walls";
 import type { FloorInput, FloorUnit, WallsLook } from "../studio/walls";
@@ -1337,15 +1337,9 @@ function DesignCanvasDrawn({
                 Object.entries(shown).map(([apt, x]) => {
                   const p = placed[apt];
                   if (!p || !x.drawing || hiddenApts.has(apt)) return null;
-                  const two = u((LABEL.name + LABEL.area + LABEL.gap) / 2);
                   return (
                     <g key={`l${apt}:${x.design}`} className={`dz-lod${x.faded ? " faded" : ""}`}>
-                      {(labels.rooms[apt] ?? []).map((l) => (
-                        <Fragment key={l.key}>
-                          <text x={l.at[0]} y={l.at[1] + p.dy + (l.area ? -two + u(LABEL.name / 2) : 0)} fontSize={u(LABEL.name)} className="dz-label">{l.name}</text>
-                          {l.area && <text x={l.at[0]} y={l.at[1] + p.dy + two - u(LABEL.area / 2)} fontSize={u(LABEL.area)} className="dz-label dz-area">{l.area}</text>}
-                        </Fragment>
-                      ))}
+                      {(labels.rooms[apt] ?? []).map((l) => <RoomLabelSvg key={l.key} l={l} dy={p.dy} u={u} />)}
                     </g>
                   );
                 })}

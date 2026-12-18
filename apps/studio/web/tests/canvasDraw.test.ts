@@ -10,9 +10,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   DETAIL_BAND, aptIdAt, areaText, boxInside, cellPx, detailOf, distToSeg, floorWalls, minusShared, furnitureOf, furniturePath, inRings, LABEL,
-  doorsToDraw, fitPoint, planDoors, planWalls, ringSegs, roomLabels, supportStates,
+  doorsToDraw, fitPoint, planDoors, planWalls, ringSegs, roomLabelPx, roomLabels, supportStates, twoLines,
 } from "../src/studio/canvasDraw";
-import type { Detail, Seg } from "../src/studio/canvasDraw";
+import type { Detail, RoomLabel, Seg } from "../src/studio/canvasDraw";
+import { roomLabel } from "@spatialtimber/ui/lang";
+import { roomShort } from "../src/design/model";
 import type { Placed, XY } from "../src/design/model";
 import { ZOOM_PX } from "../src/studio/look";
 
@@ -169,9 +171,9 @@ test("support points react to the walls of a drawn plan: carrying or idle", () =
 
 test("room labels: name and area where both fit inside the room, never overlapping, none when zoomed far out", () => {
   const short = (n: string) => n.replace("Living room", "Living");
-  const box = (l: { at: XY; name: string; area: string | null }, u: (px: number) => number) => {
-    const w = u(Math.max(l.name.length * LABEL.name * LABEL.charSans, l.area ? l.area.length * LABEL.area * LABEL.charMono : 0) + 2 * LABEL.pad);
-    const h = u((l.area ? LABEL.name + LABEL.area + LABEL.gap : LABEL.name) + 2 * LABEL.pad);
+  const box = (l: RoomLabel, u: (px: number) => number) => {
+    const w = u(roomLabelPx(l).w + 2 * LABEL.pad);
+    const h = u(roomLabelPx(l).h + 2 * LABEL.pad);
     return { x0: l.at[0] - w / 2, x1: l.at[0] + w / 2, y0: l.at[1] - h / 2, y1: l.at[1] + h / 2, w, h };
   };
   const close = (px: number) => px * 0.02;   // 50 px a metre
@@ -336,9 +338,9 @@ test("room labels inside the clear rooms (AP48, WALLS.md 5; H128): half a panel 
   const H = 0.075;
   // D3 round 3: names 12 px, areas 10 px (were 9.5 and 8.5): the plan this close is 62.5 px a metre (was 50)
   const close = (px: number) => px * 0.016;
-  const boxOf = (l: { at: XY; name: string; area: string | null }, u: (px: number) => number) => {
-    const w = u(Math.max(l.name.length * LABEL.name * LABEL.charSans, l.area ? l.area.length * LABEL.area * LABEL.charMono : 0) + 2 * LABEL.pad);
-    const h = u((l.area ? LABEL.name + LABEL.area + LABEL.gap : LABEL.name) + 2 * LABEL.pad);
+  const boxOf = (l: RoomLabel, u: (px: number) => number) => {
+    const w = u(roomLabelPx(l).w + 2 * LABEL.pad);
+    const h = u(roomLabelPx(l).h + 2 * LABEL.pad);
     return { x0: l.at[0] - w / 2, x1: l.at[0] + w / 2, y0: l.at[1] - h / 2, y1: l.at[1] + h / 2 };
   };
   // the distance of an axis-aligned wall from a box, the larger of its distances along x and y (0: it touches or crosses)
@@ -385,4 +387,87 @@ test("IN113 (H344): minusShared leaves out the collinear overlap only; the floor
   const open = floorWalls({ ...base, corridors: sc.corridors });
   assert.ok(!at(open, [20.625, 5.5]) && !at(open, [20.625, 6.0]), "no wall where the corridor meets Core 2");
   assert.ok(at(open, [20.625, 2.5]) && at(open, [20.625, 4.75]), "the core's wall to F3-02 stays");
+});
+
+// ---- names that fit their rooms (ui PLAN_SPEC rule 7a): two lines, then smaller, after the steps of before ----
+
+/** A plan of one rectangular room `w` by `h` metres, its label point at the centre. */
+const oneRoom = (name: string, w: number, h: number, area = 2.3): Placed =>
+  ({ placed: true, storey: 0, rooms: [{ key: "a", type: name, name, area_m2: area, cells: 6, rings: [[[0, 0], [w, 0], [w, h], [0, h]]] as XY[][], label: [w / 2, h / 2] as XY }], doors: [], grid_m: G }) as Placed;
+const german = (n: string) => roomLabel(n, n, "de");
+
+test("a room's label that fitted before is the same: the same point, one line, full size, in English and in German", () => {
+  let n = 0;
+  for (const u of [(px: number) => px * 0.016, (px: number) => px * 0.02, (px: number) => px * 0.04, (px: number) => px * 0.12])
+    for (const short of [roomShort, german, (x: string) => x])
+      for (const inset of [0, 0.075])
+        for (const d of [D1, D2, OPEN2]) {
+          const now = roomLabels(d, u, short, inset);
+          const clear = inset > 0 ? { walls: planWalls(d).walls, inset } : null;
+          for (const r of d.rooms) {
+            // the two steps of before, written out
+            const name = short(r.name), area = areaText(r.area_m2);
+            const wName = name.length * LABEL.name * LABEL.charSans, wArea = area.length * LABEL.area * LABEL.charMono;
+            const two = fitPoint(r.rings, r.label, u(Math.max(wName, wArea) + 2 * LABEL.pad), u(LABEL.name + LABEL.area + LABEL.gap + 2 * LABEL.pad), d.grid_m || G, null, clear);
+            const one = two ? null : fitPoint(r.rings, r.label, u(wName + 2 * LABEL.pad), u(LABEL.name + 2 * LABEL.pad), d.grid_m || G, null, clear);
+            const was = two ? { key: r.key, at: two, name, area } : one ? { key: r.key, at: one, name, area: null } : null;
+            if (!was) continue;
+            assert.deepEqual(now.find((l) => l.key === r.key), { ...was, lines: [name], scale: 1 }, `${r.key} ${name}`);
+            n++;
+          }
+        }
+  assert.ok(n >= 100, String(n));
+  // and it is drawn where it was: the name's line and the area's as far from the label point as before
+  const two = (LABEL.name + LABEL.area + LABEL.gap) / 2;
+  const a = roomLabelPx({ lines: ["Living"], scale: 1, area: "15.6 m²" });
+  assert.deepEqual([a.size, a.nameY, a.areaY], [LABEL.name, -two + LABEL.name / 2, two - LABEL.area / 2]);
+  const b = roomLabelPx({ lines: ["Living"], scale: 1, area: null });
+  assert.deepEqual([b.size, b.nameY, b.h], [LABEL.name, 0, LABEL.name]);
+});
+
+test("a name breaks at a space or after a hyphen, where the longer line is shortest", () => {
+  assert.deepEqual(twoLines("Wohn- und Schlafraum"), ["Wohn- und", "Schlafraum"]);
+  assert.deepEqual(twoLines("Offene Küche"), ["Offene", "Küche"]);
+  assert.deepEqual(twoLines("Wohn-Schlafraum"), ["Wohn-", "Schlafraum"]);
+  assert.equal(twoLines("Abstellraum"), null);
+  assert.equal(twoLines("Storage"), null);
+});
+
+test("a long name in a narrow room: on two lines, then smaller down to 75 %, then none", () => {
+  const u = (px: number) => px * 0.02;   // 50 px a metre
+  const name = "Wohn- und Schlafraum";   // one line 139 px, two lines 70 px, at 75 % 52 px (and 6 px around)
+  // wide enough: as before
+  const [wide] = roomLabels(oneRoom("Studio", 3.2, 4), u, german);
+  assert.deepEqual([wide.name, wide.lines, wide.scale, wide.area], [name, [name], 1, "2.3 m²"]);
+  // 2 m: two lines at the full size, the area kept, the block centred on the label point
+  const [two] = roomLabels(oneRoom("Studio", 2, 4), u, german);
+  assert.deepEqual([two.name, two.lines, two.scale, two.area, two.at], [name, ["Wohn- und", "Schlafraum"], 1, "2.3 m²", [1, 2]]);
+  const px = roomLabelPx(two);
+  assert.ok(near(px.h, LABEL.name * (1 + LABEL.lineH) + LABEL.gap + LABEL.area) && near(px.step, LABEL.name * LABEL.lineH));
+  assert.ok(near(px.nameY - LABEL.name / 2, -px.h / 2) && near(px.areaY + LABEL.area / 2, px.h / 2), "the block from -h/2 to h/2");
+  // 2 m wide but low: two lines without the area
+  const [low] = roomLabels(oneRoom("Studio", 2, 0.75), u, german);
+  assert.deepEqual([low.lines.length, low.scale, low.area], [2, 1, null]);
+  // 1.3 m: two lines, smaller (the largest step that fits), never under 75 %
+  const [small] = roomLabels(oneRoom("Studio", 1.3, 4), u, german);
+  assert.deepEqual([small.lines, small.scale, small.area], [["Wohn- und", "Schlafraum"], 0.8, "2.3 m²"]);
+  assert.ok(boxInside(small.at, u(roomLabelPx(small).w + 2 * LABEL.pad), u(roomLabelPx(small).h + 2 * LABEL.pad), oneRoom("Studio", 1.3, 4).rooms[0].rings));
+  // 1.1 m: not even at 75 %: no label
+  assert.deepEqual(roomLabels(oneRoom("Studio", 1.1, 4), u, german), []);
+  // a name of one word is made smaller on its one line
+  const [word] = roomLabels(oneRoom("Storage room", 1.45, 4), u, german);
+  assert.deepEqual([word.lines, word.scale], [["Abstellraum"], 0.85]);
+});
+
+test("a storage room of 1.1 by 2.1 m has its label: Storage in English, Abstellraum made smaller in German", () => {
+  const u = (px: number) => px * 0.016;   // 62.5 px a metre, the plan close
+  const d = oneRoom("Storage room", 1.1, 2.1);
+  const [en] = roomLabels(d, u, roomShort);
+  assert.deepEqual([en.name, en.lines, en.scale, en.area, en.at], ["Storage", ["Storage"], 1, "2.3 m²", [0.55, 1.05]]);
+  // inside the clear room (half a panel from the walls) too
+  assert.deepEqual(roomLabels(d, u, roomShort, 0.075).map((l) => [l.name, l.scale, l.area]), [["Storage", 1, "2.3 m²"]]);
+  const [de] = roomLabels(d, u, german);
+  assert.deepEqual([de.name, de.lines, de.scale, de.area], ["Abstellraum", ["Abstellraum"], 0.8, "2.3 m²"]);
+  // the unshortened English name would need two lines
+  assert.deepEqual(roomLabels(d, u, (x) => x)[0].lines, ["Storage", "room"]);
 });

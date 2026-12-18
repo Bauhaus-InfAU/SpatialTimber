@@ -438,11 +438,41 @@ export function floorWalls(f: { contours: XY[][]; cores: XY[][]; units: XY[][][]
 
 /** Text sizes on screen (px) and the share of the font size one character takes, for the fit of a label. */
 // D3 round 3 (board PlanLevels, ui PLAN_TEXT_PX): room names 12 px, areas 10 px
-export const LABEL = { name: 12, area: 10, id: 10.5, gap: 2, pad: 3, charSans: 0.58, charMono: 0.62 };
+// a name on two lines: the second line 1.12 of the font size below the first; a name made smaller: down to 75 %, in
+// steps of 5 % (ui PLAN_SPEC rule 7a, ui's PlanLabel)
+export const LABEL = { name: 12, area: 10, id: 10.5, gap: 2, pad: 3, charSans: 0.58, charMono: 0.62, lineH: 1.12, minScale: 0.75, scaleStep: 0.05 };
 
 export const areaText = (m2: number) => textsIn(CANVAS).area(m2);
 
-export type RoomLabel = { key: string; at: XY; name: string; area: string | null };
+/** A room's label: `name` as one string, `lines` as it is set (one line, or two), `scale` the factor on the name's font
+ *  size (1 down to LABEL.minScale; the area keeps its size), `area` the line under the name or null. */
+export type RoomLabel = { key: string; at: XY; name: string; lines: string[]; scale: number; area: string | null };
+
+/** A name on two lines: broken at a space (the space dropped) or after a hyphen (the hyphen kept), where the longer of
+ *  the two lines is shortest ("Wohn- und | Schlafraum"); null for a name with no such place. */
+export function twoLines(name: string): [string, string] | null {
+  let best: [string, string] | null = null;
+  for (let i = 1; i < name.length; i++) {
+    const cut: [string, string] | null = name[i] === " " ? [name.slice(0, i), name.slice(i + 1)] : name[i - 1] === "-" ? [name.slice(0, i), name.slice(i)] : null;
+    if (!cut || !cut[0].trim() || !cut[1].trim()) continue;
+    if (!best || Math.max(cut[0].length, cut[1].length) < Math.max(best[0].length, best[1].length)) best = cut;
+  }
+  return best;
+}
+
+/** The size of a room's label on screen (px, without the padding of the fit) and where its lines sit: `w` and `h` of
+ *  the block (the name's lines, the area under them), `size` the name's font size, `step` from one line of the name to
+ *  the next, `nameY` the centre of the name's first line and `areaY` the centre of the area, both from the label point
+ *  (the block is centred on it). The one measure of the fit, the three drawings and the boxes kept clear of it. */
+export function roomLabelPx(l: Pick<RoomLabel, "lines" | "scale" | "area">): { w: number; h: number; size: number; step: number; nameY: number; areaY: number } {
+  const size = LABEL.name * l.scale;
+  const step = size * LABEL.lineH;
+  const wName = Math.max(...l.lines.map((s) => s.length)) * size * LABEL.charSans;
+  const hName = size + (l.lines.length - 1) * step;
+  const w = Math.max(wName, l.area ? l.area.length * LABEL.area * LABEL.charMono : 0);
+  const h = hName + (l.area ? LABEL.gap + LABEL.area : 0);
+  return { w, h, size, step, nameY: -h / 2 + size / 2, areaY: h / 2 - LABEL.area / 2 };
+}
 
 /**
  * The first point where a box fits inside the rings (no edge of them crossing it, clear of `avoid`): `prefer`, else the
@@ -469,6 +499,10 @@ export function fitPoint(rings: XY[][], prefer: XY, w: number, h: number, grid =
  * Where each room's label goes: its name and area at the room's label point, else at the nearest point of the room
  * where both lines fit, else its name alone, else none. A label inside its own room never meets another room's, so
  * labels never overlap. `u` turns screen pixels into world metres; `short` shortens a room's name for the canvas.
+ * A name too long for its room (a storage room, a German name) then tries, in this order (ui PLAN_SPEC rule 7a, here
+ * on the same box test, since the label may move inside its room): the name on two lines with the area, on two lines
+ * alone, then made smaller down to 75 %: on one line with the area, on one line alone, on two lines with the area, on
+ * two lines alone, each at the largest size that fits. Every label of the first two steps stays as it was.
  * `inset` (the half panel, from the rooms' level on: AP48, WALLS.md 5) keeps the label inside the clear room: that far
  * from every wall of the plan (a free-standing one too), while a room line's side stays open to it. The area is the
  * server's (`area_m2`), never computed here.
@@ -480,12 +514,29 @@ export function roomLabels(d: Placed & DrawnLists, u: (px: number) => number, sh
   for (const r of d.rooms) {
     const name = short(r.name);
     const area = areaText(r.area_m2);
-    const wName = name.length * LABEL.name * LABEL.charSans;
-    const wArea = area.length * LABEL.area * LABEL.charMono;
-    const two = fitPoint(r.rings, r.label, u(Math.max(wName, wArea) + 2 * LABEL.pad), u(LABEL.name + LABEL.area + LABEL.gap + 2 * LABEL.pad), G, null, clear);
-    const one = two ? null : fitPoint(r.rings, r.label, u(wName + 2 * LABEL.pad), u(LABEL.name + 2 * LABEL.pad), G, null, clear);
-    if (two) out.push({ key: r.key, at: two, name, area });
-    else if (one) out.push({ key: r.key, at: one, name, area: null });
+    const fit = (lines: string[], scale: number, withArea: boolean): RoomLabel | null => {
+      const l = { key: r.key, name, lines, scale, area: withArea ? area : null };
+      const px = roomLabelPx(l);
+      const at = fitPoint(r.rings, r.label, u(px.w + 2 * LABEL.pad), u(px.h + 2 * LABEL.pad), G, null, clear);
+      return at ? { ...l, at } : null;
+    };
+    // the largest size under 100 % at which it fits: none when it does not fit at the smallest
+    const shrunk = (lines: string[], withArea: boolean): RoomLabel | null => {
+      let best = fit(lines, LABEL.minScale, withArea);
+      if (!best) return null;
+      for (let s = 1 - LABEL.scaleStep; s > LABEL.minScale + 1e-9; s -= LABEL.scaleStep) {
+        const l = fit(lines, Math.round(s * 100) / 100, withArea);
+        if (l) { best = l; break; }
+      }
+      return best;
+    };
+    const broken = twoLines(name);
+    const l =
+      fit([name], 1, true) ?? fit([name], 1, false) ??
+      (broken ? fit(broken, 1, true) ?? fit(broken, 1, false) : null) ??
+      shrunk([name], true) ?? shrunk([name], false) ??
+      (broken ? shrunk(broken, true) ?? shrunk(broken, false) : null);
+    if (l) out.push(l);
   }
   return out;
 }
