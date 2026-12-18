@@ -314,7 +314,7 @@ export function MatchRight({ m }: { m: MatchState }) {
       <div className="st-ar-head"><span className="st-ar-headnote st-ar-headnote--ink">{c.plan.type ? aptType(c.plan.type, lang) : ""} · {num(c.plan.area ?? c.row?.area ?? 0, 0, lang)} m² · {c.how}</span></div>
       {c.row?.made ? <p className="st-ar-note">{madeNote(c.row.made, lang)}</p> : null}
       <Section fold look="label" title={t.areaGoes} note={t.oneSquare} summary={`${num(c.plan.area ?? c.row?.area ?? 0, 0, lang)} m²`}>
-        <RoomWaffle key={lang} plan={c.plan} highlight={m.hl} onHighlight={m.setHl} />
+        <RoomWaffle plan={c.plan} highlight={m.hl} onHighlight={m.setHl} />
       </Section>
       <div className="st-ar-rule" />
       {row ? <Section fold look="label" title={t.performance} note={t.against(m.rows.filter((r) => r.type === row.type).length, aptType(row.type, lang))} summary={perfSummary(m.pinned, row, lang)}><Performance row={row} rows={m.rows} measure={m.pinned} onMeasure={m.setMeasure} onPreview={m.setPreview} /></Section> : null}

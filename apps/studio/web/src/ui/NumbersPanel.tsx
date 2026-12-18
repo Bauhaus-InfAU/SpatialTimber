@@ -19,7 +19,6 @@ import { DESIGNS } from "../texts/designs";
 import { saidError, serverTables, useSaid } from "../texts/server";
 import { useLang } from "@spatialtimber/ui/src/lang";
 import { PERF } from "../texts/performance";
-import type { Code } from "../texts/server";
 import { call } from "../api";
 import { ChangedDot, FoldRow, Icon, PerformanceCard, Section, Tag } from "@spatialtimber/ui";
 import type { RangeSpec } from "@spatialtimber/ui";
@@ -200,7 +199,7 @@ function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null 
         <InfoSection text={how.text} target={how.target}>
           {how.noTool && r.row && (
             <div className="nm-notool">
-              {r.row.no_tool && <span className="nm-help">{say(r.row.no_tool, (r.row as { no_tool_code?: Code }).no_tool_code)}</span>}
+              {r.row.no_tool && <span className="nm-help">{say(r.row.no_tool, r.row.no_tool_code)}</span>}
               <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={() => c.ask(r.title)}><Icon name="send" /> 
                 {t.askAnalytics}
               </button>

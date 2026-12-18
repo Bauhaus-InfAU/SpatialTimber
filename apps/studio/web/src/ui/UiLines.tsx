@@ -6,8 +6,11 @@ import { useSyncExternalStore } from "react";
 import { failOf, onUiResults, uiResultsRev } from "../studio/uiCommands";
 import type { UiCard } from "../studio/uiCommands";
 import { Icon } from "./Header";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
 export function UiLines({ card, folder }: { card: UiCard; folder: string | null }) {
+  const t = useTexts(CHAT);
   // the lines are read again when a card's results are kept
   useSyncExternalStore(onUiResults, uiResultsRev, uiResultsRev);
   return (
@@ -19,7 +22,7 @@ export function UiLines({ card, folder }: { card: UiCard; folder: string | null 
             {!why && <Icon name="check" />}
             <span>
               {c.words}
-              {why && <em className="bc-ui-why"> not done: {why}</em>}
+              {why && <em className="bc-ui-why">{t.notDone(why)}</em>}
             </span>
           </p>
         );

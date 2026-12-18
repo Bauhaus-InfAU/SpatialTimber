@@ -16,6 +16,7 @@ import type {
 } from "./contract";
 import { textsIn } from "@spatialtimber/ui/src/lang";
 import { PERF, dot } from "../texts/performance";
+import type { Code } from "../texts/server";
 
 // ── the answer of `performance` ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -28,6 +29,7 @@ export type PerfPerApartment = {
   from: "tool" | "project tool" | "agent" | null;
   version: string | null;
   why: string | null;
+  why_code?: Code;
   preview: boolean;
   draft: boolean;
   stale: boolean;
@@ -59,6 +61,7 @@ export type PerfRow = {
   /** `tool`: a tool computes the line; `judge`: its numbers differ from the tools' own; `no_tool`: no tool knows it */
   status: "tool" | "judge" | "no_tool";
   why: string | null;
+  why_code?: Code;
   unit: string;
   rule: string | null;
   value: unknown;
@@ -70,6 +73,7 @@ export type PerfRow = {
   counts: PerfCounts;
   note: string;
   no_tool?: string;
+  no_tool_code?: Code;
   help?: { figures: PerfFigure[]; value: unknown; unit: string; label: string };
   /** the line's text in the Design Knowledge (markup), and its target as the server read it (`perfMark.Target`) */
   text?: string | null;
@@ -92,6 +96,7 @@ export type PerfApartment = {
   draft: boolean;
   stale: boolean;
   why: string | null;
+  why_code?: Code;
   area: number | null;
 };
 export type PerfAnswer = {

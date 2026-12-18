@@ -5,10 +5,13 @@
 // PDF". An upload chip shows "reading" until the server has made its readable forms; the message waits for it.
 import { BASE } from "./urls";
 import type { CanvasContext, ResearchView, UploadView } from "./contract";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
 export const MAX_MB = 20;
 export const PER_MESSAGE = 10;
-export const REFUSED = "This kind of file cannot be read by the agents yet; save it as PDF or as a picture";
+/** Why a kind of file is refused (the English; `checkFile` says it in the language shown). */
+export const REFUSED = textsIn(CHAT, "en").refused;
 export const ACCEPT = ".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.md,.markdown,.csv,.json,image/png,image/jpeg,image/webp,image/gif,application/pdf,text/plain,text/markdown,text/csv,application/json";
 
 const PICTURE = ["png", "jpg", "jpeg", "webp", "gif"];
@@ -21,9 +24,10 @@ export function checkFile(f: { name: string; size: number; type?: string }): str
   const ext = extOf(f.name);
   const t = (f.type ?? "").toLowerCase();
   const known = PICTURE.includes(ext) || ext === "pdf" || TEXT.includes(ext) || /^image\/(png|jpeg|webp|gif)$/.test(t) || t === "application/pdf";
-  if (!known) return `${f.name}: ${REFUSED}`;
-  if (f.size > MAX_MB * 1024 * 1024) return `${f.name} is larger than ${MAX_MB} MB`;
-  if (f.size === 0) return `${f.name} is empty`;
+  const tx = textsIn(CHAT);
+  if (!known) return tx.fileRefused(f.name, tx.refused);
+  if (f.size > MAX_MB * 1024 * 1024) return tx.fileTooLarge(f.name, MAX_MB);
+  if (f.size === 0) return tx.fileEmpty(f.name);
   return null;
 }
 
@@ -40,7 +44,7 @@ export function pickFiles<F extends { name: string; size: number; type?: string 
   for (const f of files) {
     const why = checkFile(f);
     if (why) refused.push(why);
-    else if (already + take.length >= PER_MESSAGE) refused.push(`${f.name}: at most ${PER_MESSAGE} files go with one message`);
+    else if (already + take.length >= PER_MESSAGE) refused.push(textsIn(CHAT).tooManyFiles(f.name, PER_MESSAGE));
     else take.push(f);
   }
   return { take, refused };
@@ -58,7 +62,7 @@ export function uploadChip(u: UploadView): DocChip {
 }
 
 export function researchChip(r: ResearchView): DocChip {
-  return { key: `research:${r.id}`, kind: "research", id: r.id, label: `${r.id} ${short(r.title)}`, title: `Research ${r.id}: ${r.title}` };
+  return { key: `research:${r.id}`, kind: "research", id: r.id, label: `${r.id} ${short(r.title)}`, title: textsIn(CHAT).researchTitle(r.id, r.title) };
 }
 
 /** The chips with the newest state of each upload. */
@@ -86,14 +90,14 @@ export function withDocuments(ctx: CanvasContext, chips: readonly DocChip[]): Ca
 }
 
 export function kindWords(u: Pick<UploadView, "kind" | "pages">): string {
-  if (u.kind === "pdf") return u.pages != null ? `PDF, ${u.pages} page${u.pages === 1 ? "" : "s"}` : "PDF";
-  return u.kind === "picture" ? "picture" : u.kind === "text" ? "text" : String(u.kind);
+  if (u.kind === "pdf") return textsIn(CHAT).kindPdf(u.pages);
+  return textsIn(CHAT).kindOther(String(u.kind));
 }
 
 export function sizeWords(n: number): string {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${Math.round(n / 1024)} kB`;
-  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  return textsIn(CHAT).sizeMb(n / (1024 * 1024));
 }
 
 const q = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
@@ -115,7 +119,7 @@ export function readBase64(f: Blob): Promise<string> {
       const s = String(r.result ?? "");
       resolve(s.includes(",") ? s.slice(s.indexOf(",") + 1) : s);
     };
-    r.onerror = () => reject(r.error ?? new Error("the file could not be read"));
+    r.onerror = () => reject(r.error ?? new Error(textsIn(CHAT).fileUnreadable));
     r.readAsDataURL(f);
   });
 }
@@ -140,4 +144,4 @@ export const docTextUrl = (folder: string, d: DocOpen) =>
 export const sheetKey = (key: string): "close" | null => (key === "Escape" || key === "Esc" ? "close" : null);
 
 /** "task J12" or "saved by the studio agent", as the Documents panel says it. */
-export const researchBy = (r: Pick<ResearchView, "job">, task: string) => (r.job ? `${task} ${r.job}` : "saved by the studio agent");
+export const researchBy = (r: Pick<ResearchView, "job">, task: string) => textsIn(CHAT).researchBy(task, r.job);

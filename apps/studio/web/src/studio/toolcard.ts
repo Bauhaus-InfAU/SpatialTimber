@@ -3,6 +3,8 @@
 // the label of a Numbers row a project tool computes; the marks of numbers an agent's own script computed, for the job
 // sheet. The server's answers: `tools` (cards), `tool_add`, `tool_dismiss`, `tool_file` (toolbox.py).
 import { BASE } from "./urls";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
 export type ToolCheck = { id: string; title: string; ok: boolean; detail: string };
 export type ToolTest = {
@@ -91,27 +93,30 @@ export const toolTag = (name: string | null, v: number) => `${name ?? "tool"}@${
 
 /** The card's state in a few words. */
 export function cardStatus(c: ToolCard): string {
-  if (c.state === "added") return `Added to the toolbox as ${toolTag(c.name, c.added?.v ?? c.version)}`;
-  if (c.state === "dismissed") return "Not now";
-  if (c.state === "broken") return `This card could not be read${c.error ? `: ${c.error}` : ""}`;
+  const t = textsIn(CHAT);
+  if (c.state === "added") return t.toolAdded(toolTag(c.name, c.added?.v ?? c.version));
+  if (c.state === "dismissed") return t.notNow;
+  if (c.state === "broken") return t.toolBroken(c.error);
   const failed = c.checks.filter((x) => !x.ok);
-  if (failed.length) return `${failed.length} of ${c.checks.length} checks failed, so it cannot be added`;
-  return c.replaces ? `All checks passed; it would replace version ${c.replaces} as version ${c.version}` : "All checks passed";
+  if (failed.length) return t.toolChecksFailed(failed.length, c.checks.length);
+  return t.toolChecksPassed(c.replaces, c.version);
 }
 
 /** The line the tool serves, in words. */
 export function lineWords(c: ToolCard): string {
-  const file = c.serves.file === "criteria" ? "criteria" : "measures";
-  if (c.serves.new) return `A new ${file} line: ${stripBold(c.serves.line ?? c.serves.title ?? "")}`;
-  return `The ${file} line ${c.serves.title ? `"${stripBold(c.serves.title)}"` : c.serves.id}`;
+  const t = textsIn(CHAT);
+  const criteria = c.serves.file === "criteria";
+  if (c.serves.new) return t.toolLineNew(criteria, stripBold(c.serves.line ?? c.serves.title ?? ""));
+  return t.toolLine(criteria, c.serves.title ? stripBold(c.serves.title) : null, c.serves.id);
 }
 
 export const stripBold = (s: string) => s.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/^- \[[ xX]\]\s*/, "").trim();
 
 function fmt(v: unknown): string {
-  if (v === null || v === undefined) return "none";
+  const t = textsIn(CHAT);
+  if (v === null || v === undefined) return t.toolNone;
   if (typeof v === "number") return Number.isInteger(v) ? String(v) : String(Math.round(v * 10000) / 10000);
-  if (typeof v === "boolean") return v ? "yes" : "no";
+  if (typeof v === "boolean") return v ? t.yes : t.no;
   return String(v);
 }
 
@@ -128,7 +133,7 @@ export function testRows(c: ToolCard): { design: string; picture: string | null;
       design: t.design,
       picture: t.picture_url ?? null,
       agent: fieldsWords(fields, t.expect),
-      script: t.error ? `error: ${t.error}` : fieldsWords(fields, t.got),
+      script: t.error ? textsIn(CHAT).toolError(t.error) : fieldsWords(fields, t.got),
       ok: !!t.ok,
       why: t.why ?? null,
     };
@@ -161,7 +166,7 @@ export function placeToolCards<T>(items: T[], cards: ToolCard[], timeOf: (x: T) 
 
 /** The label of a Numbers row a project tool computes: "the project's tool hall_share@1" (or null). */
 export function toolLabel(r: { from?: string | null; tool?: string | null }): string | null {
-  return r.from === "project tool" ? `the project's tool ${r.tool ?? ""}`.trim() : null;
+  return r.from === "project tool" ? textsIn(CHAT).projectTool(r.tool ?? "") : null;      // not-text: the server's key
 }
 
 /** A number an agent marked as computed by its own script (STEP2.md section 5.2), for the job sheet. */
@@ -181,10 +186,10 @@ export function scriptMarks(details: Record<string, { design?: unknown } | undef
     const take = (what: string, m: Mark) => {
       if (m.how === "script" && m.script?.name) {
         out.push({ plan, what, name: m.script.name, run: m.script.run ?? null, ok: true,
-          words: `computed by the agent's own script ${m.script.name} (run ${m.script.run})` });
+          words: textsIn(CHAT).scriptComputed(m.script.name, m.script.run) });
       } else if (m.script_claimed?.name) {
         out.push({ plan, what, name: m.script_claimed.name, run: m.script_claimed.run ?? null, ok: false,
-          words: `marked as the agent's script ${m.script_claimed.name} (run ${m.script_claimed.run}), but ${m.problem ?? "that run was not found"}: shown as the agent's judgement` });
+          words: textsIn(CHAT).scriptClaimed(m.script_claimed.name, m.script_claimed.run, m.problem) });
       }
     };
     for (const it of Array.isArray(des.items) ? des.items : []) {

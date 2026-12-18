@@ -167,7 +167,7 @@ export const STEPS = texts({
   fewerWalls: ["Fewer load-bearing walls", "Weniger tragende Wände"],
   fewerWallsLine: ["takes out every interior wall the slabs can do without", "nimmt jede Innenwand heraus, auf die die Decken verzichten können"],
   wallsMeasured: [
-    "The interior walls are taken in pieces (a straight run between two wall joints; never apartment, corridor, core or facade walls). A piece becomes non-load-bearing when no spot then carries more than the tolerance above its load with every wall in place (Patrick's rule).",
+    "The interior walls are taken in pieces (a straight run between two wall joints; never apartment, corridor, core or facade walls). A piece becomes non-load-bearing when no spot then carries more than the tolerance above its load with every wall in place.",
     "Die Innenwände werden in Wandabschnitten betrachtet (ein gerades Stück zwischen zwei Wandanschlüssen; nie Wohnungstrenn-, Flur-, Kern- oder Außenwände). Ein Wandabschnitt wird nichttragend, wenn danach keine Stelle mehr als die Toleranz über ihrer Last mit allen Wänden trägt.",
   ],
   wallsMeasuredAt: [

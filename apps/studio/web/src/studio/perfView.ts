@@ -31,7 +31,6 @@ import { textsIn } from "@spatialtimber/ui/src/lang";
 import { PERF, dot, lineName, targetSaid, unitSaid } from "../texts/performance";
 import type { Miss } from "../texts/performance";
 import { said } from "../texts/server";
-import type { Code } from "../texts/server";
 
 /** The four lines the outline decides (PERFORMANCE.md 1.1 point 1): shown in the header, never as rows. */
 export const OUTLINE_LINES: readonly string[] = ["net-floor-area", "room-outside-wall", "window-directions", "apartment-type-drawn"];
@@ -132,9 +131,9 @@ function targetNumber(t: Target): string {
 }
 
 /** The words of an apartment that is not counted: "no design", "does not apply (the plan has no bedroom ...)". */
-export function stateWords(e: Pick<PerfPerApartment, "state" | "why">): string {
+export function stateWords(e: Pick<PerfPerApartment, "state" | "why" | "why_code">): string {
   const T = textsIn(PERF);
-  const why = e.why ? said(e.why, (e as { why_code?: Code }).why_code) : null;
+  const why = e.why ? said(e.why, e.why_code) : null;
   switch (e.state) {
     case "no design":      // not-text: a state's id
       return T.noDesignYet;
@@ -377,7 +376,7 @@ export function naSentence(rows: readonly PerfRow[]): string | null {
   if (!rows.length) return null;
   const one = (r: PerfRow) => {
     const e = r.per_apartment.find((x) => x.state === "not applicable" && x.why);      // not-text: a state's id
-    const why = e?.why ? said(e.why, (e as { why_code?: Code }).why_code) : null;
+    const why = e?.why ? said(e.why, e.why_code) : null;
     return `${shownTitle(r.id, r.title)}${why ? ` (${why})` : ""}`;
   };
   return textsIn(PERF).linesNotApply(rows.length, rows.map(one).join("; "));
