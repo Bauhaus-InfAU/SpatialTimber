@@ -108,11 +108,12 @@ def _judge(files):
         return _JUDGE["judge"]
 
 
-def limits_of(files, own: dict, *, judge=None) -> dict:
+def limits_of(files, own: dict, *, judge=None, judge_of=None) -> dict:
     """The criteria step: {own_key, pool (the interiors that comply on their own shape, `own`: `own_shape.own_shape` of
     `files`), the numbers the fast check tests, unknown_checks, not_checked}; kept per own-shape key. The numbers are
-    read from the rule set the judge of `files` compiles (`judge`: that judge when the caller keeps one), so a stretched
-    match and an archive interior are judged under one rule-set key."""
+    read from the rule set the judge of `files` compiles (`judge`: that judge when the caller keeps one; `judge_of`: a
+    function from the files to it, asked only when the limits are not kept), so a stretched match and an archive
+    interior are judged under one rule-set key."""
     from . import designfiles as DF
     from . import linestate as LS
     from . import own_shape as OW
@@ -122,7 +123,7 @@ def limits_of(files, own: dict, *, judge=None) -> dict:
         if key and key in _LIM:
             return _LIM[key]
     t0 = time.time()
-    J = _judge(files) if judge is None else judge
+    J = judge if judge is not None else judge_of(files) if judge_of is not None else _judge(files)
     fset = TL.furniture_set_in_use()
     rs, _ = J.ruleset(TL.RULESET, fset)
     inforce = set(rs.get("valid") or []) | set(rs.get("gate") or [])
