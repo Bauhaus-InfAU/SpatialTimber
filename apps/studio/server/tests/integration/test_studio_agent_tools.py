@@ -46,8 +46,9 @@ C243 = "007ac284d4022a506c0b34b6dd7ebf217a096b0e37f3272021220706455852cb"
 APT = "F1-01"
 FILES_OK = ["Read", "Write", "Edit", "Glob", "Grep"]
 WRAPPERS = ["board", "cells", "check", "measure", "picture", "similar", "reuse", "script", "ptool", "try", "report_check", "py"]
-DENY = ["Bash(git:*)", "Bash(rm:*)", "Bash(mv:*)", "Bash(chmod:*)", "Bash(sed -i:*)", "Bash(pip:*)", "Bash(npm:*)", "Bash(curl:*)",
-        "Bash(wget:*)"]
+DENY = ["Bash(git:*)", "Bash(rm:*)", "Bash(mv:*)", "Bash(chmod:*)", "Bash(sed:*)", "Bash(pip:*)", "Bash(npm:*)", "Bash(curl:*)",
+        "Bash(wget:*)", "Bash(awk:*)", "Bash(gawk:*)", "Bash(perl:*)", "Bash(tee:*)", "Bash(dd:*)", "Bash(install:*)", "Bash(truncate:*)",
+        "Bash(ln:*)", "Bash(patch:*)"]
 
 
 @pytest.fixture(scope="module")
@@ -326,7 +327,7 @@ def test_the_profiles_exact_lists_and_the_allowed_forms_said_first(job):
     root = job["root"]
     readme = (root / "tools" / "README.md").read_text(encoding="utf-8")
     assert readme.index("## How to call them (read this first)") < readme.index("## The tools") < readme.index("- `python tools/try.py <apartment> <plan.json>")
-    for words in ("Several in one command with `&&` or `;`", "`sed -n`", "`python tools/py.py -c \"<code>\"`",
+    for words in ("Several in one command with `&&` or `;`", "Nothing writes into a `tools/` folder", "`python tools/py.py -c \"<code>\"`",
                   "Refused: `python -c`, `python -m ...` (also `python -m json.tool`: use `python tools/report_check.py <file.json>`)",
                   "`python tools/report_check.py [<file.json>]`"):
         assert words in readme, words

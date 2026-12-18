@@ -99,6 +99,8 @@ from . import project as PJ
 from . import view as VW
 from . import idle as IDLE
 from . import owncode as OC
+from . import agentenv as AE
+from . import agentset as AGS
 from . import agentshell as ASH
 from . import chatwarm as CW
 from . import changecmd as CC
@@ -157,7 +159,52 @@ def agent_name() -> str:
 
 
 def adapter() -> dict:
-    return AG.get(agent_name(), agents_file())
+    return with_web(AG.get(agent_name(), agents_file()))
+
+
+WEB_TOOLS = ("WebSearch", "WebFetch")
+NO_WEB = ("## No web in this chat\n\nThe chat of this studio does not fetch from the internet: you have no web search and no web "
+          "reading here, whatever these rules say about the web elsewhere. When a request needs something from the web, say "
+          "plainly in one sentence that the chat of this studio does not fetch from the internet, and go on with what the "
+          "brief, the architect's uploads and the project's saved research hold.")
+
+
+def with_web(ad: dict) -> dict:
+    """The adapter as the setting `chat.web` wants it (`agentset`; off by default): off, the web tools are neither
+    offered (`--tools`) nor allowed, and they are named among the refused tools. What the chat agent can read would
+    otherwise leave the machine in an address it fetches, and a fetched page would reach it as text."""
+    if AGS.get("chat.web"):
+        return ad
+    argv, out, i = list(ad.get("argv") or []), [], 0
+    seen = False
+    while i < len(argv):
+        a = argv[i]
+        out.append(a)
+        if a == "--tools" and i + 1 < len(argv):
+            out.append(",".join(t for t in argv[i + 1].split(",") if t.strip() not in WEB_TOOLS))
+            i += 1
+        elif a == "--disallowedTools":
+            out += [t for t in WEB_TOOLS if t not in argv]
+            seen = True
+        i += 1
+    out = [a for k, a in enumerate(out) if not (a in WEB_TOOLS and "--allowedTools" in out and _between(out, k))]
+    if not seen and "--tools" in argv:
+        out += ["--disallowedTools", *WEB_TOOLS]
+    return dict(ad, argv=out, allowed_tools=[t for t in ad.get("allowed_tools") or [] if t not in WEB_TOOLS])
+
+
+def _between(argv: list, k: int) -> bool:
+    """`argv[k]` is a value of `--allowedTools` (it stands after that option and before the next one)."""
+    j = k
+    while j >= 0 and not str(argv[j]).startswith("--"):
+        j -= 1
+    return j >= 0 and argv[j] == "--allowedTools"
+
+
+def rules_text() -> str:
+    """The agent's rules (`orchestrator_rules.md`), with the paragraph on the web when the studio does not fetch."""
+    rules = RULES.read_text(encoding="utf-8").strip()
+    return rules if AGS.get("chat.web") else rules + "\n\n" + NO_WEB
 
 
 def _cdir(p) -> Path:
@@ -631,7 +678,7 @@ def send(p, text, context=None, auto: dict | None = None) -> dict:
         prompt = "\n".join([studio_line(p, n, ctx["subdivision"], resume, "subdivision" in (ctx.get("left_out") or [])), since_text(p, st)] + ([asks] if asks else [])
                            + [canvas] + UC.screen_lines(ctx.get("ui"))
                            + [text.strip() if auto else f"The architect writes: {text.strip()}"])
-        rules = RULES.read_text(encoding="utf-8").strip()
+        rules = rules_text()
         log = cdir / "logs" / f"turn-{n}.log"
         last = cdir / "logs" / f"turn-{n}.last.md"
         try:
@@ -660,7 +707,7 @@ def send(p, text, context=None, auto: dict | None = None) -> dict:
                 "cost_usd": None, "duration_s": None, "error": None, "finished": None}
         try:
             with OC.own_python_on_path():      # the agent's `python ../desk-tools/studio.py` finds the server's interpreter
-                proc, fh = AG.start(cmd, orchestrator_dir(p), log)
+                proc, fh = AG.start(cmd, orchestrator_dir(p), log, env=AE.for_agent())
         except OSError as e:
             raise ChatError(f"the orchestrator could not be started: {e}")
         CV.mark_sent(p, ctx["comments"], n)

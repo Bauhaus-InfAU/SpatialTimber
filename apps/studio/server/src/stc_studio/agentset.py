@@ -16,6 +16,7 @@ page writes it. A missing or unreadable file, an unknown key or a value of the w
     design.retries        1      retries of a fast design after a first attempt below TARGET (0 or 1)
     chat.warm             true   the chat agent's first turn is prepared when a project is opened (`chatwarm`)
     chat.view_skip        true   the chat's view is not made again when nothing it is made from changed (`view.stamp`)
+    chat.web              false  the chat agent may search and read the web (off: the tools are not offered and not allowed)
     bash.policy           true   the agents' Bash calls are decided by the command policy (`bashpolicy`), not by prefixes
     model.<kind>          unset  the model of a job of that kind (default: the studio's rule, `jobs.confirm`)
     effort.<kind>         unset  the effort of a job of that kind (default: the studio's rule, `effort.level`)
@@ -47,6 +48,7 @@ SPEC = {
     "design.retries": (1, int, 0, 1),
     "chat.view_skip": (True, bool, None, None),
     "chat.warm": (True, bool, None, None),
+    "chat.web": (False, bool, None, None),
     "bash.policy": (True, bool, None, None),
 }
 

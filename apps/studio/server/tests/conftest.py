@@ -55,6 +55,8 @@ if not os.environ.get("STC_HOME") or _is_served(Path(os.environ["STC_HOME"])):
 # G3: no test reaches the layout model service on the GPU (port 8773); a test of the generator points this at its own
 # stand-in (`integration/studio_fakes/layout_standin.py`). Port 9 (discard): nothing answers.
 os.environ["STC_LAYOUT_URL"] = "http://127.0.0.1:9"
+# the stand-in agents of the tests are told what to play through FAKE_ names: an agent gets them besides the short list
+os.environ["STC_STUDIO_AGENT_ENV_ALSO"] = "FAKE_*"
 
 
 def pytest_unconfigure(config):

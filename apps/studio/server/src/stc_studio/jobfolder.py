@@ -69,6 +69,8 @@ from pathlib import Path
 
 from stc.floorplan import designfiles as DF
 from stc.floorplan import runfolder as RF
+from stc.floorplan import toolseal as TS
+from . import agentenv as AE
 from . import agentshell as ASH
 from . import owncode as OC
 
@@ -96,6 +98,7 @@ POINTER = """# Read prompt.md
 This folder is the working folder of one studio job. Your task is in `prompt.md`; read `MESSAGE.md` first as it says. Instructions from any CLAUDE.md or AGENTS.md outside this folder do not apply to this task.
 """
 
+ARG_GUARD = TS.ARG_GUARD.replace("{root}", "ROOT").strip("\n")     # a tool's arguments name nothing outside the folder
 PREAMBLE = """import os as _os
 import sys as _sys
 _HERE = _os.path.normcase(_os.path.dirname(_os.path.abspath(__file__)))
@@ -125,9 +128,10 @@ if not ok:
           + (", ".join(S["apartments"]) or "(none)")
           + (" (an option of moved walls: <apartment>@<letter>, after python tools/walls.py try <letter>)" if S.get("walls") else ""))
     sys.exit(2)
+{arg_guard}
 BOOT = {boot}
 cmd = [S["python"], "-P", "-c", BOOT, S["src"], "stc.cli", "floorplan", "{tool}", "--run", os.path.join(ROOT, "apts", apt)] + sys.argv[2:]
-env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8")
+{env}env = dict(_ENV, PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8")
 if S.get("archive_home"):
     env["STC_HOME"] = S["archive_home"]
 p = subprocess.Popen(cmd, cwd=ROOT, env=env)
@@ -159,7 +163,7 @@ except subprocess.TimeoutExpired:
         p.kill()
     print("TIME LIMIT: the tool took longer than %s s and was stopped (a room with a pinch point can do this)" % S["tool_timeout_s"])
     sys.exit(4)
-'''.replace("{boot}", repr(OC.BOOT))
+'''.replace("{boot}", repr(OC.BOOT)).replace("{env}", AE.WRAPPER_ENV).replace("{arg_guard}", ARG_GUARD)
 
 WALLS_WRAPPER = '''"""Tool `walls` of this job (only a job that may move apartment walls has it; job_protocol.md section 10):
 `python tools/walls.py show` prints the floors of this job's apartments as boards of grid cells with the walls they
@@ -175,9 +179,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 with open(os.path.join(HERE, "settings.json"), encoding="utf-8") as fh:
     S = json.load(fh)
+{arg_guard}
 BOOT = {boot}
 cmd = [S["python"], "-I", "-B", "-X", "utf8", "-c", BOOT, S["src"], "stc_studio.walls_tool", ROOT] + sys.argv[1:]
-p = subprocess.Popen(cmd, cwd=ROOT, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+{env}p = subprocess.Popen(cmd, cwd=ROOT, env=dict(_ENV, PYTHONIOENCODING="utf-8"))
 try:
     sys.exit(p.wait(timeout=S["tool_timeout_s"]))
 except subprocess.TimeoutExpired:
@@ -187,7 +192,7 @@ except subprocess.TimeoutExpired:
         p.kill()
     print("TIME LIMIT: the walls tool took longer than %s s and was stopped" % S["tool_timeout_s"])
     sys.exit(4)
-'''.replace("{boot}", repr(OC.BOOT))
+'''.replace("{boot}", repr(OC.BOOT)).replace("{env}", AE.WRAPPER_ENV).replace("{arg_guard}", ARG_GUARD)
 
 MODULE_WRAPPER = '''"""Tool `{tool}` of this job: {what} It runs the studio's module `stc_studio.{module}` with the
 interpreter of tools/settings.json, from the studio's code its src names (isolated: no file of this folder is imported).
@@ -202,9 +207,10 @@ ROOT = os.path.dirname(HERE)
 with open(os.path.join(HERE, "settings.json"), encoding="utf-8") as fh:
     S = json.load(fh)
 limit = float(S["tool_timeout_s"]) * {calls}
+{arg_guard}
 BOOT = {boot}
 cmd = [S["python"], "-I", "-B", "-X", "utf8", "-c", BOOT, S["src"], "stc_studio.{module}", ROOT] + sys.argv[1:]
-p = subprocess.Popen(cmd, cwd=ROOT, env=dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1"))
+{env}p = subprocess.Popen(cmd, cwd=ROOT, env=dict(_ENV, PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1"))
 try:
     sys.exit(p.wait(timeout=limit))
 except subprocess.TimeoutExpired:
@@ -214,7 +220,7 @@ except subprocess.TimeoutExpired:
         p.kill()
     print("TIME LIMIT: the tool took longer than %g s and was stopped" % limit)
     sys.exit(4)
-'''.replace("{boot}", repr(OC.BOOT))
+'''.replace("{boot}", repr(OC.BOOT)).replace("{env}", AE.WRAPPER_ENV).replace("{arg_guard}", ARG_GUARD)
 AGENT_TOOLS = {   # H094 (SPEED.md section 5 item 5): name -> (module, what it does, time limits of one tool call it may take)
     "try": ("try_tool", "`python tools/try.py <apartment> <plan.json> [<plan2.json> ...]` checks, measures and draws each plan "
                         "(in parallel) and prints per plan the verdict, the problems in the edit card's words, the furniture "
@@ -286,18 +292,28 @@ def trusted_files(root: Path) -> list[Path]:
     return out
 
 
-def seal_tools(job_dir) -> dict:
-    """At confirm: the wrappers in `agent/tools/` made read-only (the agent's file tools cannot change what its one
-    allowed command runs), and `frozen/tools.json` written with the sha256 of every trusted file."""
-    import stat
+def seal_tools(job_dir, role: str = "agent") -> dict:
+    """At confirm (the reviewer's: when its folder is written): the wrappers in `<role>/tools/` and the apartments'
+    tool settings made read-only (the agent's file tools cannot change what its one allowed command runs),
+    `frozen/tools.json` (the reviewer's: `frozen/tools-reviewer.json`) written with the sha256 of every trusted file,
+    and the seal the hook reads before every command of the agent (`frozen/seal-<role>.json`, `stc.floorplan.toolseal`;
+    the files the walls tool writes later count as it records them)."""
     job_dir = Path(job_dir)
-    root = job_dir / "agent"
-    doc = {f.relative_to(root).as_posix(): _sha(f) for f in trusted_files(root)}
-    _dump(job_dir / "frozen" / TRUSTED, doc)
-    for f in (root / "tools").glob("*") if (root / "tools").is_dir() else []:
-        if f.is_file():
-            os.chmod(f, stat.S_IREAD | stat.S_IRGRP | stat.S_IROTH)
+    root = job_dir / role
+    files = trusted_files(root)
+    doc = {f.relative_to(root).as_posix(): _sha(f) for f in files}
+    _dump(job_dir / "frozen" / trusted_name(role), doc)
+    TS.lock([f for f in files if "tools" in f.relative_to(root).parts[:-1]])
+    TS.write(seal_file(job_dir, role), root, files, also=job_dir / "frozen" / "walls" / WRITTEN if role == "agent" else None)
     return doc
+
+
+def trusted_name(role: str) -> str:
+    return TRUSTED if role == "agent" else f"tools-{role}.json"
+
+
+def seal_file(job_dir, role: str) -> Path:
+    return Path(job_dir) / "frozen" / f"seal-{role}.json"
 
 
 def walls_written(job_dir) -> dict:
@@ -311,12 +327,12 @@ def walls_written(job_dir) -> dict:
     return dict(files) if isinstance(files, dict) else {}
 
 
-def changed_tools(job_dir) -> list[str]:
+def changed_tools(job_dir, role: str = "agent") -> list[str]:
     """After the agent's turn: the trusted files that differ from confirm (changed, removed or added). A file added
     after confirm that the walls tool wrote (its path and sha256 in `frozen/walls/written.json`) is no difference."""
     job_dir = Path(job_dir)
-    root = job_dir / "agent"
-    f = job_dir / "frozen" / TRUSTED
+    root = job_dir / role
+    f = job_dir / "frozen" / trusted_name(role)
     if not f.is_file():
         return []
     was = json.loads(f.read_text(encoding="utf-8"))
@@ -368,9 +384,13 @@ def limits(kind: str, n_apartments: int, walls: bool = False) -> dict:
 SCRIPT_TOOLS = ("script", "ptool")     # the wrappers of agent-written scripts and project tools (STEP2.md 5.2, 5.3)
 NEW_TOOLS = ("try", "report_check", "py")   # H094: plans tried in one call, the report checked, Python behind the guard (AP38)
 # AP38: what stays blocked although Claude Code would let it run inside the folder (measured with the CLI 2.1.304,
-# H094: `git status`, `rm`, `sed -i` ran there without a rule); `chmod` and `mv` protect the sealed tools
-DENY_BASH = ["Bash(git:*)", "Bash(rm:*)", "Bash(mv:*)", "Bash(chmod:*)", "Bash(sed -i:*)", "Bash(pip:*)", "Bash(npm:*)",
-             "Bash(curl:*)", "Bash(wget:*)"]
+# H094: `git status`, `rm`, `sed -i` ran there without a rule); `chmod` and `mv` protect the sealed tools. `sed` is
+# refused whole: measured with the CLI 2.1.340, the rule `sed -i` did not match the long spelling of the same option,
+# which ran and replaced a read-only tool. The programs after it write a file by an option or an operand; that CLI
+# refused each of them on a sealed tool by itself, the rules say so whatever a later version accepts.
+DENY_BASH = ["Bash(git:*)", "Bash(rm:*)", "Bash(mv:*)", "Bash(chmod:*)", "Bash(sed:*)", "Bash(pip:*)", "Bash(npm:*)",
+             "Bash(curl:*)", "Bash(wget:*)", "Bash(awk:*)", "Bash(gawk:*)", "Bash(perl:*)", "Bash(tee:*)", "Bash(dd:*)",
+             "Bash(install:*)", "Bash(truncate:*)", "Bash(ln:*)", "Bash(patch:*)"]
 
 
 def profile(kind: str, walls: bool = False) -> dict:
@@ -413,11 +433,11 @@ ALLOWED_FORMS = """## How to call them (read this first)
 Every refused command costs you a turn. Run every command from this folder and never `cd` elsewhere. What runs:
 
 - The tools below, written exactly as listed: `python tools/<tool>.py ...` (the word `python`, then the relative path). Several in one command with `&&` or `;`, their output through a pipe (`| grep ...`, `| head -40`) or into a file of this folder (`> apts/<apartment>/work/a.txt`).
-- Reading and looking at files of this folder: `grep`, `head`, `tail`, `cat`, `ls`, `wc`, `sort`, `uniq`, `sed -n`, `find` (without `-delete` or `-exec`); or, better, the Read, Grep and Glob tools.
-- Writing files of this folder: the Write and Edit tools (also `>` or a heredoc into this folder), `mkdir`, `cp` inside this folder.
+- Reading and looking at files of this folder: `grep`, `head`, `tail`, `cat`, `ls`, `wc`, `sort`, `uniq`, `find` (without `-delete` or `-exec`); or, better, the Read, Grep and Glob tools.
+- Writing files of this folder: the Write and Edit tools (also `>` or a heredoc into this folder), `mkdir`, `cp` inside this folder. Nothing writes into a `tools/` folder, and a command names `tools/` only to start a tool.
 - Python only behind the studio's guard: `python tools/py.py -c "<code>"` for a one-liner or a loop, `python tools/py.py <file.py>` for a longer piece in this folder, `python tools/script.py <name>` for a script whose numbers you cite (job_protocol.md section 8).
 
-Refused: `python -c`, `python -m ...` (also `python -m json.tool`: use `python tools/report_check.py <file.json>`), a tool by its absolute path, shell loops (`for`, `while`: give `try.py` several plans, or loop in `py.py`), `bash -c`, `xargs`, `env`, `$(...)` around a command, `rm`, `mv`, `chmod`, `sed -i`, `git`, `pip`, `npm`, `curl`, `wget`, PowerShell, and anything outside this folder.
+Refused: `python -c`, `python -m ...` (also `python -m json.tool`: use `python tools/report_check.py <file.json>`), a tool by its absolute path, shell loops (`for`, `while`: give `try.py` several plans, or loop in `py.py`), `bash -c`, `xargs`, `env`, `$(...)` around a command, `rm`, `mv`, `chmod`, `sed`, `awk`, `perl`, `tee`, `dd`, `ln`, `git`, `pip`, `npm`, `curl`, `wget`, PowerShell, and anything outside this folder.
 
 Try your drawings with `python tools/try.py <apartment> <plan> [<plan2> ...]` (several at once, one call instead of check, measure and picture) and check your report with `python tools/report_check.py` before you finish.
 """
@@ -875,4 +895,5 @@ def write_reviewer(job_dir, job: dict, plans: dict) -> Path:
                     "time_limit": f"{lim['agent_min']:g}", "max_checks": int(lim["max_checks"])})
     _common(root, job, [], prompt)
     shutil.copyfile(agent / "MESSAGE.md", root / "MESSAGE.md")
+    seal_tools(job_dir, "reviewer")                # the reviewer's tools: read-only and checked as the agent's
     return root

@@ -90,6 +90,7 @@ import sys
 import time
 from pathlib import Path
 
+from . import agentenv as AE
 from . import owncode as OC
 from . import project as PJ
 
@@ -109,9 +110,14 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(HERE, "settings.json"), encoding="utf-8") as fh:
     S = json.load(fh)
+for _a in sys.argv[1:]:
+    _n = _a.partition("=")[0]
+    if len(_n) > 2 and "--project".startswith(_n):
+        print("REFUSED: the desk tool works on this project only")
+        sys.exit(2)
 BOOT = {boot}
 cmd = [S["python"], "-I", "-c", BOOT, S["src"], "stc_studio.desk", "--project", os.path.dirname(HERE)] + sys.argv[1:]
-env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8")
+{env}env = dict(_ENV, PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8")
 p = subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL)
 try:
     sys.exit(p.wait(timeout=S["timeout_s"]))
@@ -122,7 +128,7 @@ except subprocess.TimeoutExpired:
         p.kill()
     print("TIME LIMIT: the desk tool took longer than %s s and was stopped" % S["timeout_s"])
     sys.exit(4)
-'''.replace("{boot}", repr(OC.BOOT))
+'''.replace("{boot}", repr(OC.BOOT)).replace("{env}", AE.WRAPPER_ENV)
 TIMEOUT_S = 600
 MAX_OPTIONS = 6
 

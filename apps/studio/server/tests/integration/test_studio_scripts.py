@@ -253,7 +253,7 @@ def test_the_tools_of_every_kind_follow_section_5_1(env):
         if kind in ("design", "analytics"):
             assert argv[argv.index("--tools") + 1] == "Read,Write,Edit,Glob,Grep,Bash", kind
             assert allowed == FILES_OK + tools_cmd, (kind, allowed)
-            assert disallowed == ["WebSearch", "WebFetch", "PowerShell", "Bash(git:*)", "Bash(rm:*)", "Bash(mv:*)", "Bash(chmod:*)", "Bash(sed -i:*)", "Bash(pip:*)", "Bash(npm:*)", "Bash(curl:*)", "Bash(wget:*)"], kind
+            assert disallowed == ["WebSearch", "WebFetch", "PowerShell", "Bash(git:*)", "Bash(rm:*)", "Bash(mv:*)", "Bash(chmod:*)", "Bash(sed:*)", "Bash(pip:*)", "Bash(npm:*)", "Bash(curl:*)", "Bash(wget:*)", "Bash(awk:*)", "Bash(gawk:*)", "Bash(perl:*)", "Bash(tee:*)", "Bash(dd:*)", "Bash(install:*)", "Bash(truncate:*)", "Bash(ln:*)", "Bash(patch:*)"], kind
             t = J.job_dir(p, jid) / "agent" / "tools"
             assert (t / "script.py").is_file() and (t / "ptool.py").is_file() and not os.access(t / "script.py", os.W_OK)
             s = json.loads((t / "settings.json").read_text(encoding="utf-8"))
