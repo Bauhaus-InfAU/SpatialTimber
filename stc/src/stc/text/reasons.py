@@ -18,10 +18,12 @@ it fails, for the line's title in the other language). A problem has a code only
 gives its English words again (compared with a trailing ".0" of a number left out: `a1` writes 9.0 where the template
 writes 9); every other problem comes with `code` None and stays English. Without a code today:
 
-- a sentence that lists rooms (the lowest rooms of a furniture score, several room types too many, the rooms an
-  entrance may open into when they are not hall, living room and studio): the template syntax has no list of room
-  labels with their numbers. The pieces the furniture finds no place for are a list of the Furnisher's piece names and
-  have a code since merge 2 (`{pieces:list:piece}`, the name table `piece`);
+- a sentence that lists rooms has a code since merge 3 (a numbered label takes its base's name and keeps its number,
+  also inside `{rooms:list:roomshort}`): the lowest rooms of a furniture score (a code per number of rooms, no code
+  when a room also names optional pieces), several single room types too many. Without a code stay: room types too
+  many with a count among them ("2 Bedroom and Hall") and the rooms an entrance may open into when they are not hall,
+  living room and studio. The pieces the furniture finds no place for are a list of piece names
+  (`{pieces:list:piece}`, the name table `piece`, the same as ui's `PIECES`);
 - an item the table does not know (the rule's own title and the checker's values) and a line no item explains with
   the checker's `why` after it: the checker's own words;
 - the entrance's other faults under R12 and a door's other faults: the checker's own words.
@@ -386,6 +388,8 @@ def problem_codes(check: dict | None, name, G: float = 0.625, *, checked: bool =
                 for e in x["extra"]:
                     k[room_short(e)] = k.get(room_short(e), 0) + 1
                 code, p2 = None, {}
+                if len(k) > 1 and all(c == 1 for c in k.values()):
+                    code, p2 = "problem.R1.extra.list", {"rooms": list(k)}
                 if len(k) == 1:
                     (w1, c1), = k.items()
                     code, p2 = ("problem.R1.extra.n", {"n": c1, "room": w1}) if c1 > 1 else ("problem.R1.extra", {"room": w1})
@@ -425,9 +429,14 @@ def problem_codes(check: dict | None, name, G: float = 0.625, *, checked: bool =
         head = f"Furniture score {a1(s) if s is not None else 'not computed'}" + (f", the threshold is {a1(limit)}" if limit is not None else "")
         text = f"{head}: lowest rooms " + ", ".join(f"{room_name(ch)} {_round(r['score'])}" + (f" ({r['missing_optional_words']})" if r.get("missing_optional_words") else "")
                                                     for ch, r in low) if low else head
-        code = None if low else ("problem.furniture.score" if s is not None else "problem.furniture.none") + (".limit" if limit is not None else "")
-        add(2, text, low[0][0] if low else None, title_of(x), x, code,
-            dict(({"s": _n1(s)} if s is not None else {}), **({"t": _n1(limit)} if limit is not None else {})) if not low else {})
+        code = ("problem.furniture.score" if s is not None else "problem.furniture.none") + (".limit" if limit is not None else "")
+        pp = dict(({"s": _n1(s)} if s is not None else {}), **({"t": _n1(limit)} if limit is not None else {}))
+        if low:      # the lowest rooms (at most three), each with its score: a code per number of rooms
+            plain = s is not None and not any(r.get("missing_optional_words") for _ch, r in low)
+            code = f"problem.furniture.score.lowest.{len(low)}" if plain else None
+            for i, (ch, r) in enumerate(low):
+                pp.update({f"r{i + 1}": room_name(ch), f"s{i + 1}": int(_round(r["score"]))})
+        add(2, text, low[0][0] if low else None, title_of(x), x, code, pp if code else {})
     # a failing item the words above do not know: the rule's own title and the check's values
     for x in failures:
         if id(x) in told:

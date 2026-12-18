@@ -307,7 +307,21 @@
   "problem.line.dot": "{line:criterion}.",
   "problem.furniture.room.pieces": "{room:roomshort}{nr}: the furniture does not fit: no place for {pieces:list:piece}",
   "issue.furniture.no_place": "{room:roomshort}{nr}: no place for {pieces:list:piece} ({s})",
-  "issue.beside_day.one": "{room:roomshort}{nr}: wall to {b:roomshort}{bnr}"
+  "issue.beside_day": "{room:roomshort}: wall to {rooms:list:roomshort}",
+  "issue.walk_through": "{room:roomshort}: through {rooms:list:roomshort}",
+  "issue.walk_through.studio": "{room:roomshort}: through {rooms:list:roomshort} (a studio without a hall)",
+  "issue.walk_through.none": "{room:roomshort}: through a habitable room",
+  "problem.R1.extra.list": "More rooms than the apartment type has: {rooms:list:roomshort}",
+  "issue.zoning.through.0": "{room:roomshort}: through {rooms:list:roomshort} (entrance, {room:roomshort})",
+  "issue.zoning.through.1": "{room:roomshort}: through {rooms:list:roomshort} (entrance, {c1:roomshort}, {room:roomshort})",
+  "issue.zoning.through.2": "{room:roomshort}: through {rooms:list:roomshort} (entrance, {c1:roomshort}, {c2:roomshort}, {room:roomshort})",
+  "issue.zoning.through.3": "{room:roomshort}: through {rooms:list:roomshort} (entrance, {c1:roomshort}, {c2:roomshort}, {c3:roomshort}, {room:roomshort})",
+  "issue.zoning.through.4": "{room:roomshort}: through {rooms:list:roomshort} (entrance, {c1:roomshort}, {c2:roomshort}, {c3:roomshort}, {c4:roomshort}, {room:roomshort})",
+  "issue.zoning.through.5": "{room:roomshort}: through {rooms:list:roomshort} (entrance, {c1:roomshort}, {c2:roomshort}, {c3:roomshort}, {c4:roomshort}, {c5:roomshort}, {room:roomshort})",
+  "issue.zoning.through.6": "{room:roomshort}: through {rooms:list:roomshort} (entrance, {c1:roomshort}, {c2:roomshort}, {c3:roomshort}, {c4:roomshort}, {c5:roomshort}, {c6:roomshort}, {room:roomshort})",
+  "problem.furniture.score.lowest.1": "Furniture score {s}, the threshold is {t}: lowest rooms {r1:roomshort} {s1}",
+  "problem.furniture.score.lowest.2": "Furniture score {s}, the threshold is {t}: lowest rooms {r1:roomshort} {s1}, {r2:roomshort} {s2}",
+  "problem.furniture.score.lowest.3": "Furniture score {s}, the threshold is {t}: lowest rooms {r1:roomshort} {s1}, {r2:roomshort} {s2}, {r3:roomshort} {s3}"
  },
  "names": {
   "room": {

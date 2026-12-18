@@ -50,10 +50,9 @@ STATUS_LINE = re.compile(r"^[A-Z][\w']*(, [A-Z][\w']*)*: ", re.ASCII)
 # What is not coded yet, by kind (a kind is named by `kind_of`). The walks below fail on an uncoded sentence of any
 # other kind, and on a kind listed here that no longer turns up: the list can only shrink.
 NOT_YET = {
-    "problem: rooms listed in the sentence",     # the lowest rooms of a score, room types too many (no list of room labels with numbers in a template)
+    "problem: room types too many, one with a count",     # "Bedroom, Hall and 2 WC": a count inside a list of names
     "problem: the checker's own words",          # an item or line the card's table does not know: the rule's title and the check's values
     "why: a rule's status line",                 # "R2, R3: fail, pass: ...": never shown on the card
-    "issue: rooms listed in the sentence",       # "through Living and Bedroom 2": a list of room labels with their numbers
 }
 
 
@@ -230,12 +229,10 @@ def kind_of(where: str, text: str) -> str:
     if where == "why" and STATUS_LINE.match(text):
         return "why: a rule's status line"
     if where == "problem":
-        if ": lowest rooms " in text or text.startswith("More rooms than the apartment type has: "):
-            return "problem: rooms listed in the sentence"
+        if text.startswith("More rooms than the apartment type has: ") and re.search(r"\d", text):
+            return "problem: room types too many, one with a count"
         return "problem: the checker's own words"
     if where == "issue":
-        if ": through " in text or ": wall to " in text:
-            return "issue: rooms listed in the sentence"
         return kind_of("problem", text)          # the row "check" lists the card's problems as its issues
     return "?"
 
