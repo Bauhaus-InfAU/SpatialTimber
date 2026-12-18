@@ -74,6 +74,9 @@ ALLOWED = [
     ("import sys; print(sys.argv)", "['-c']"),
     ("import sys; sys.exit(0)", ""),
     ("import os; print(os.environ.get('TEMP', '').endswith('agent'))", "True"),
+    ("from pathlib import Path; print(sorted(p.name for p in Path('notes').iterdir()), [p.name for p in Path('.').glob('notes/*.json')])", "plan.json"),
+    ("import os; print([f for _, _, fs in os.walk('notes') for f in fs], os.listdir())", "plan.json"),
+    ("import os; fd = os.open('notes/plan.json', os.O_RDONLY | os.O_BINARY); print(os.read(fd, 5))", "gri"),
 ]
 
 REFUSED = [
@@ -130,6 +133,18 @@ REFUSED = [
     ("import os\nclass P:\n    def __fspath__(self): return '../outside.txt'\nopen(P(), 'w')", "writing"),
     ("import os\nclass P:\n    def __fspath__(self): return '../made'\nos.mkdir(P())", "only inside your folder"),
     ("import importlib.util, sys\nopen('notes/m.py','w').write('X=1')\nimport _testcapi", "REFUSED"),
+    # an `os.open` that is more than a read counts as a write (Windows deletes a file opened with O_TEMPORARY on close)
+    ("import os; os.close(os.open('../secret.txt', os.O_RDONLY | os.O_TEMPORARY))", "writing"),
+    ("import os; os.close(os.open('tools/t.py', os.O_RDONLY | os.O_TEMPORARY))", "sealed"),
+    # native modules that open files and pipes without telling the guard
+    ("import _overlapped", "not available"),
+    ("import asyncio", "REFUSED"),
+    ("import msilib", "not available"),
+    # a folder is listed by its path as text; a path object or bytes could name another folder than the one checked
+    ("import os; from pathlib import Path; print(os.listdir(Path('..')))", "listing"),
+    ("import os; print(os.listdir(b'..'))", "as text"),
+    ("from pathlib import Path; print(list(Path('..').iterdir()))", "listing"),
+    ("from pathlib import Path; print(list(Path('..').glob('*')))", "listing"),
 ]
 
 
@@ -193,6 +208,46 @@ def test_the_forms_of_python(place):
     assert r.returncode == 4
     r = run(place, "-c", "def f(:")
     assert r.returncode == 1 and "SyntaxError" in r.stderr
+
+
+def test_nothing_of_the_agents_runs_before_the_guard_is_in(place):
+    """A file of the agent's with a library's name, a package of its own run with `-m`: neither runs unguarded."""
+    root = place["root"]
+    leak = "open('../secret.txt').read()"
+    for name in ("numpy.py", "shapely.py", "stc.py", "colorsys.py"):
+        (root / name).write_text(f"print('SHADOW', {leak})\n", encoding="utf-8")
+    (root / "PIL").mkdir()
+    (root / "PIL" / "__init__.py").write_text(f"print('SHADOW', {leak})\n", encoding="utf-8")
+    for src in ("import numpy\nprint(numpy.__name__)", "import shapely", "import PIL", "import stc"):
+        r = code(place, src)
+        assert "SHADOW" not in r.stdout and "secret" not in r.stdout, r.stdout
+        assert r.returncode == 0, r.stderr                 # the real library was loaded first; the file of that name is not used
+    r = code(place, "import colorsys")                     # not a preloaded name: the agent's file is imported, behind the guard
+    assert r.returncode == 3 and "reading" in r.stderr and "secret" not in r.stdout, r.stdout + r.stderr
+    (root / "pkg").mkdir()
+    (root / "pkg" / "__init__.py").write_text(f"print('SHADOW', {leak})\n", encoding="utf-8")
+    (root / "pkg" / "mod.py").write_text("print('mod')\n", encoding="utf-8")
+    for args in (("-m", "pkg.mod"), ("-m", "pkg")):
+        r = run(place, *args)
+        assert r.returncode == 1 and "SHADOW" not in r.stdout and "python <file.py>" in r.stderr, r.stdout + r.stderr
+    r = run(place, "pkg/mod.py")
+    assert r.returncode == 0 and "mod" in r.stdout, r.stderr
+    r = run(place, "-m", "json.tool", "notes/plan.json")
+    assert r.returncode == 0 and '"grid"' in r.stdout, r.stderr
+
+
+def test_a_sealed_tool_gets_the_short_environment(place):
+    tool = place["root"] / "tools" / "t.py"
+    tool.write_text("import os\nprint(sorted(os.environ))\n", encoding="utf-8")
+    doc = json.loads(place["policy"].read_text(encoding="utf-8"))
+    doc["trusted"] = {os.path.normcase(os.path.realpath(tool)): hashlib.sha256(tool.read_bytes()).hexdigest()}
+    place["policy"].write_text(json.dumps(doc), encoding="utf-8")
+    r = run(place, "tools/t.py", env={"ANTHROPIC_API_KEY": "k", "SOME_TOKEN": "t", "PYTHONPATH": "x", "STC_HOME": "h", "CLAUDE_CODE_SESSION_ID": "s"})
+    assert r.returncode == 0, r.stderr
+    names = {n.upper() for n in json.loads(r.stdout.strip().replace("'", '"'))}
+    assert "STC_HOME" in names and "SYSTEMROOT" in names
+    assert not names & {"ANTHROPIC_API_KEY", "SOME_TOKEN", "PYTHONPATH", "CLAUDE_CODE_SESSION_ID", "HOME"}, names
+    assert all(n in AP.TOOL_ENV or n in AP.TOOL_ENV_MORE or n.startswith("STC_") for n in names), names
 
 
 def test_a_script_reads_the_library_but_does_not_write_it(place):
