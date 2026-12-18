@@ -292,7 +292,7 @@ def test_an_edits_summary_is_read_part_by_part():
               "the opening between the corridor and the living room wider, a free-standing wall in the living room, furniture placed in the kitchen, "
               "the corridor and the bedroom 2, the program's furniture again in the wc; 12 steps.",
               ["from", "larger", "taken_out", "door.removed", "wall.opened", "opening.wider", "free.new", "furniture.placed", "furniture.back", "steps"],
-              "Ausgehend von J1-A: Schlafzimmer 2 größer, Wohnzimmer entfallen, 2 Türen entfernt, Wand zwischen offene Küche und Wohnzimmer geöffnet, "
+              "Ausgehend von J1-A: Schlafzimmer 2 größer, Wohnzimmer entfallen, 2 Türen entfernt, Wand geöffnet: offene Küche / Wohnzimmer, "
               "Öffnung Flur/Wohnzimmer breiter, neue frei stehende Wand (Wohnzimmer), Möbel platziert (Küche, Flur und Schlafzimmer 2), "
               "Möblierung wieder automatisch (WC); 12 Schritte.")]
     for words, codes, german in cases:

@@ -562,7 +562,7 @@
   "job.summary.edit.door.added": "{n} Türen hinzugefügt{end}",
   "job.summary.edit.door.removed.one": "eine Tür entfernt{end}",
   "job.summary.edit.door.removed": "{n} Türen entfernt{end}",
-  "job.summary.edit.wall.opened": "Wand zwischen {a:roomlow} und {b:roomlow} geöffnet{end}",
+  "job.summary.edit.wall.opened": "Wand geöffnet: {a:roomlow} / {b:roomlow}{end}",
   "job.summary.edit.opening.closed": "Öffnung {a:roomlow}/{b:roomlow} geschlossen{end}",
   "job.summary.edit.opening.wider": "Öffnung {a:roomlow}/{b:roomlow} breiter{end}",
   "job.summary.edit.opening.narrower": "Öffnung {a:roomlow}/{b:roomlow} schmaler{end}",
