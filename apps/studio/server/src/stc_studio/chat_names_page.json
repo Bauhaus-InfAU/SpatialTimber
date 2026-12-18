@@ -1,0 +1,88 @@
+{
+  "format": "stc-studio-chat-names@1",
+  "about": "The page's own names in German for the studio agent, written from the page's text tables by apps/studio/web/tests/agentNames.test.ts (STC_WRITE_FIXTURES=1). Never edit by hand.",
+  "lang": "de",
+  "names": {
+    "step": {
+      "Floor": "Geschoss",
+      "Apartments": "Wohnungen",
+      "Walls": "Wände",
+      "Brief": "Vorgaben",
+      "Building": "Gebäude",
+      "Programme": "Programm"
+    },
+    "view": {
+      "Plan": "Grundriss",
+      "3D": "3D",
+      "Variants": "Variantenbaum"
+    },
+    "section": {
+      "Site": "Grundstück",
+      "Outline": "Umriss",
+      "Grid": "Raster",
+      "Cores": "Kerne",
+      "Supports": "Auflager"
+    },
+    "panel": {
+      "Design Brief": "Entwurfsvorgaben",
+      "Options": "Varianten",
+      "Performance": "Kennwerte",
+      "Design Knowledge": "Entwurfsvorgaben",
+      "task": "Auftrag",
+      "Tasks": "Aufträge",
+      "design sheet": "Auftragsblatt",
+      "Design performance": "Kennwerte",
+      "Documents": "Dokumente"
+    },
+    "file": {
+      "Criteria": "Kriterien",
+      "Goals": "Ziele",
+      "Strategies": "Strategien",
+      "Measures": "Kennwerte"
+    },
+    "measureline": {
+      "check": "Prüfung",
+      "apartment-type-drawn": "Wohnungstyp wie gezeichnet",
+      "net-floor-area": "Nettoraumfläche",
+      "room-area": "Fläche jedes Raums",
+      "room-width": "Abmessungen jedes Raums",
+      "room-roles": "Räume und Fläche je Raumgruppe",
+      "room-count": "Anzahl der Räume",
+      "wet-room-count": "Bäder und WCs",
+      "kitchen-kind": "Küche",
+      "sleeping-places": "Schlafplätze",
+      "room-outside-wall": "Außenwand",
+      "door-tree": "Erschließung",
+      "apartment-furniture-score": "Möblierbarkeit",
+      "daylight-depth": "Unbelichtete Fläche",
+      "hall-share": "Fluranteil",
+      "zoning-paths": "Trennung von Tag- und Schlafbereich",
+      "walk-through-rooms": "Durchgangszimmer",
+      "door-depth": "Privatheit der Schlafräume",
+      "window-directions": "Querlüftung",
+      "wet-rooms-outside-wall": "Belichtung von Bädern und WCs",
+      "hall-daylight": "Belichtung des Flurs",
+      "room-elongation": "Raumproportionen",
+      "room-corners": "Einfache Raumformen",
+      "sleeping-beside-day-zone": "Schlafräume neben dem Tagbereich",
+      "north-only-rooms": "Nur nach Norden orientierte Räume",
+      "interior-wall-length": "Innenwandlänge",
+      "open-hall": "Offener Flur",
+      "day-space-shape": "Form des Tagbereichs",
+      "wall-jogs": "Wandversprünge",
+      "hall-area-per-door": "Flurfläche je Tür",
+      "size-relations": "Raumgrößen im Verhältnis",
+      "shafts": "Schächte"
+    },
+    "measureshown": {
+      "Daylight": "Belichtung",
+      "Furnishability": "Möblierbarkeit",
+      "Efficiency (circulation share)": "Flächeneffizienz (Fluranteil)",
+      "Proportions": "Raumproportionen",
+      "Shafts": "Schächte",
+      "Efficiency": "Flächeneffizienz",
+      "Wet rooms ventilation": "Lüftung der Nassräume",
+      "Walk-through rooms": "Durchgangszimmer"
+    }
+  }
+}
