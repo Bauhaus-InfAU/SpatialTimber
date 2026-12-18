@@ -27,6 +27,7 @@ import zipfile
 from pathlib import Path
 
 from stc import config
+from . import texts as T
 
 PREFIX = "/api/studio/"
 E0, N0 = 392795.9518, 5825964.6534          # the scene's origin (the Demonstrator's site anchor, EPSG:25833)
@@ -51,8 +52,8 @@ def cache_dir() -> Path:
 
 FULL_DATA_WORDS = "All of Berlin: see setup/README.md."
 PREVIEW_WORDS = "Map data: a preview of the site's surroundings."
-OUTSIDE_SEARCH_WORDS = f"No address in the preview area matches. {FULL_DATA_WORDS}"
-OUTSIDE_AREA_WORDS = f"Outside the preview area: no buildings here. {FULL_DATA_WORDS}"
+OUTSIDE_SEARCH_WORDS = T.coded(f"No address in the preview area matches. {FULL_DATA_WORDS}", "site.outside.search")
+OUTSIDE_AREA_WORDS = T.coded(f"Outside the preview area: no buildings here. {FULL_DATA_WORDS}", "site.outside.area")
 
 
 def map_data(folder: Path | None = None) -> dict:
@@ -66,11 +67,14 @@ def map_data(folder: Path | None = None) -> dict:
             doc = json.loads(p.read_text(encoding="utf-8"))
             e0, n0, e1, n1 = (float(v) for v in doc["extent"])
         except (OSError, ValueError, KeyError, TypeError):
-            return {"kind": "preview", "built": None, "extent": None, "words": f"{PREVIEW_WORDS} {FULL_DATA_WORDS}"}
+            return T.beside({"kind": "preview", "built": None, "extent": None,
+                             "words": T.coded(f"{PREVIEW_WORDS} {FULL_DATA_WORDS}", "site.map.preview")}, "words")
         km = lambda v: f"{v / 1000:g}"   # noqa: E731
-        return {"kind": "preview", "built": doc.get("built"), "extent": [e0, n0, e1, n1], "centre": doc.get("centre"),
-                "scene": [round(e0 - E0, 2), round(-(n1 - N0), 2), round(e1 - E0, 2), round(-(n0 - N0), 2)],
-                "words": f"{PREVIEW_WORDS[:-1]} ({km(e1 - e0)} x {km(n1 - n0)} km, {doc.get('built')}). {FULL_DATA_WORDS}"}
+        words = T.soft(f"{PREVIEW_WORDS[:-1]} ({km(e1 - e0)} x {km(n1 - n0)} km, {doc.get('built')}). {FULL_DATA_WORDS}", "site.map.preview.extent",
+                       w=float(km(e1 - e0)), h=float(km(n1 - n0)), built=str(doc.get("built")))
+        return T.beside({"kind": "preview", "built": doc.get("built"), "extent": [e0, n0, e1, n1], "centre": doc.get("centre"),
+                         "scene": [round(e0 - E0, 2), round(-(n1 - N0), 2), round(e1 - E0, 2), round(-(n0 - N0), 2)],
+                         "words": words}, "words")
     return {"kind": "full" if d.is_dir() else "none"}
 
 
@@ -238,7 +242,8 @@ def area(x: float, z: float, r: float = 200.0) -> dict:
     if near is None and md["kind"] == "preview":
         # 2026-12-15: the preview pack has no zips and no cadastre: no tile here means outside its area
         return {"source": "outside", "x": x, "z": z, "r": r, "ground": 0.0, "hit": None, "buildings": [],
-                "licence": "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0", "message": OUTSIDE_AREA_WORDS}
+                "licence": "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0", "message": OUTSIDE_AREA_WORDS,
+                "message_code": T.message_of(OUTSIDE_AREA_WORDS)}
     if near is not None:
         source = "lod2"
     else:
@@ -259,6 +264,7 @@ def area(x: float, z: float, r: float = 200.0) -> dict:
            "licence": "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0"}
     if hit is None and in_preview(e, n, md) is False:
         out["message"] = OUTSIDE_AREA_WORDS
+        out["message_code"] = T.message_of(OUTSIDE_AREA_WORDS)
     return out
 
 
@@ -318,6 +324,7 @@ def _site_search(query, body):
     out = {"q": q, "addresses": found}
     if not found and map_data()["kind"] == "preview":
         out["note"] = OUTSIDE_SEARCH_WORDS      # 2026-12-15: the preview pack knows only the addresses around the site
+        out["note_code"] = T.message_of(OUTSIDE_SEARCH_WORDS)
     return 200, out
 
 

@@ -44,6 +44,7 @@ from pathlib import Path
 
 from . import jobs as J
 from . import queue as Q
+from . import texts as T
 
 PREFIX = J.PREFIX
 CHOICE_FILE = "walls_choice.json"
@@ -329,8 +330,9 @@ def proposal(p, jid: str, drawings: bool = True) -> dict:
     options = [option_view(p, jid, job, k, k in kept, ranges, drawings) for k in letters]
     changed = changed_apartments(p, jid, kept) or [a["id"] for a in job.get("apartments") or [] if isinstance(a, dict)]
     n = len(options)
-    title = f"{jid} proposes new walls · {', '.join(changed)} · {n} option{'s' if n != 1 else ''}"
-    return {"job": jid, "from": job.get("subdivision"), "title": title, "options": options,
+    title = T.soft(f"{jid} proposes new walls · {', '.join(changed)} · {n} option{'s' if n != 1 else ''}", "walls.proposal.title",
+                   jid=jid, apts=", ".join(changed), n=n)
+    return {"job": jid, "from": job.get("subdivision"), "title": title, "title_code": T.message_of(title), "options": options,
             "choice": choice_state(choice_doc(p, jid))}
 
 
@@ -428,14 +430,25 @@ def _accept_walls(p, jid: str, job: dict, k: str) -> dict:
     if res.get("again"):
         words = f"Option {k} of {jid}: {sid} has these walls already; it is current again"
         words += f"; designs {_words_list(ok)} accepted." if ok else "."
+        words = T.soft(words, "walls.accept.again.designs" if ok else "walls.accept.again", k=k, jid=jid, sid=sid, **({"designs": list(ok)} if ok else {}))
     else:
         words = (f"Accepted option {k} of {jid}: {sid} from {frm}; {_words_list(changed)} changed "
                  f"{'its outline' if len(changed) == 1 else 'their outlines'}")
         words += f"; designs {_words_list(ok)} accepted." if ok else "; no design accepted."
-    if skipped:
-        words += " Not accepted: " + "; ".join(f"{s['proposal']} ({s['why']})" for s in skipped) + "."
-    return {"subdivision": sid, "from": frm, "again": bool(res.get("again")), "accepted": ok, "skipped": skipped,
-            "outdated": res.get("outdated") or {"comments": [], "sketches": []}, "words": words}
+        words = T.soft(words, "walls.accept.designs" if ok else "walls.accept.no_design", k=k, jid=jid, sid=sid, frm=frm, changed=list(changed),
+                       n=len(changed), **({"designs": list(ok)} if ok else {}))
+    words = _with_skipped(words, skipped)
+    return T.beside_list({"subdivision": sid, "from": frm, "again": bool(res.get("again")), "accepted": ok, "skipped": skipped,
+                          "outdated": res.get("outdated") or {"comments": [], "sketches": []}, "words": words}, "words")
+
+
+def _with_skipped(words: str, skipped: list) -> str:
+    """The accept's sentence with "Not accepted: ..." after it for the designs left out (two sentences, each with its
+    code; the reasons in the second are passed on as they are)."""
+    if not skipped:
+        return words
+    what = "; ".join(f"{s['proposal']} ({s['why']})" for s in skipped)
+    return T.joined(" ", [words, T.soft(f"Not accepted: {what}.", "walls.accept.skipped", what=what)])
 
 
 def _accept_today(p, jid: str, job: dict, k: str) -> dict:
@@ -448,11 +461,11 @@ def _accept_today(p, jid: str, job: dict, k: str) -> dict:
                                + "; ".join(f"{s['proposal']}: {s['why']}" for s in skipped))
     _record(p, jid, {"option": k, "action": "accepted", "at": J.now(), "subdivision": sid, "from": frm, "designs": ok,
                      "skipped": skipped, "again": False, "today": True, "outline_changed": []})
-    words = f"Accepted option {k} of {jid} (today's walls): designs {_words_list(ok)} accepted in {sid}; no subdivision changed."
-    if skipped:
-        words += " Not accepted: " + "; ".join(f"{s['proposal']} ({s['why']})" for s in skipped) + "."
-    return {"subdivision": sid, "from": frm, "again": False, "accepted": ok, "skipped": skipped,
-            "outdated": {"comments": [], "sketches": []}, "words": words}
+    words = T.soft(f"Accepted option {k} of {jid} (today's walls): designs {_words_list(ok)} accepted in {sid}; no subdivision changed.",
+                   "walls.accept.today", k=k, jid=jid, designs=list(ok), sid=sid)
+    words = _with_skipped(words, skipped)
+    return T.beside_list({"subdivision": sid, "from": frm, "again": False, "accepted": ok, "skipped": skipped,
+                          "outdated": {"comments": [], "sketches": []}, "words": words}, "words")
 
 
 def accept(p, jid: str, option) -> dict:
@@ -636,8 +649,8 @@ def unfit_reason(p, pid: str) -> str | None:
     jid = J.parse_proposal(pid)[0]
     sid = accepted_as(p, jid, k)
     if sid:
-        return f"drawn for the walls of option {k} of {jid}, accepted as {sid}: open {sid} to use it"
-    return f"drawn for the new walls {jid} proposes (option {k}): accept that option to use them"
+        return T.soft(f"drawn for the walls of option {k} of {jid}, accepted as {sid}: open {sid} to use it", "walls.unfit.accepted", k=k, jid=jid, sid=sid)
+    return T.soft(f"drawn for the new walls {jid} proposes (option {k}): accept that option to use them", "walls.unfit.proposed", jid=jid, k=k)
 
 
 # ---------------------------------------------------------------------------------- for the sheet and archive --
@@ -650,7 +663,10 @@ def permission_line(job: dict | None) -> str | None:
         return None
     apts = sorted(a["id"] for a in job.get("apartments") or [] if isinstance(a, dict) and a.get("id"))
     who = f"between the apartments of this task ({apts[0]} to {apts[-1]})" if len(apts) > 3 else f"between {_words_list(apts)}"
-    return f"May move the walls {who}; their types, the building outline and the cores stay."
+    words = f"May move the walls {who}; their types, the building outline and the cores stay."
+    if len(apts) > 3:
+        return T.soft(words, "walls.permission.task", a=apts[0], b=apts[-1])
+    return T.soft(words, "walls.permission", apts=list(apts))
 
 
 def sheet_fit(p, pid: str, fit: dict) -> dict:
@@ -671,7 +687,7 @@ def sheet_fit(p, pid: str, fit: dict) -> dict:
         want = None
     key = fit.get("outline_key")
     fits = None if not want or not key else key == want
-    why = unfit_reason(p, pid) if accepted_as(p, jid, k) else f"accept option {k} first"
+    why = unfit_reason(p, pid) if accepted_as(p, jid, k) else T.soft(f"accept option {k} first", "walls.unfit.first", k=k)
     return dict(fit, fits=fits, why=why, walls_option=k)
 
 

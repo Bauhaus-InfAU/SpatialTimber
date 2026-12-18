@@ -49,29 +49,63 @@ class Archive:
         p.write_bytes(data)
 
 
+def shape(origin_root: str) -> dict:
+    """A one-cell shape whose id is stc's own sh1 of its geometry; `origins` names a source root."""
+    from stc.archive.importer.shapes import sh1
+    c = {"key": "0,0;0.625,0;0.625,0.625;0,0.625", "type": "1r", "W": 1, "H": 1, "cells": [[0, 0]],
+         "sides": [{"cell": [0, 0], "side": "N", "flag": "facade"}], "app_door": {"sides": [[0, 0, "S"]], "a_m": [0.1], "b_m": [0.5]}}
+    sid = sh1(c, None)
+    return {"format": 1, "id_version": "sh1", "shape_id": sid, "outline_key": c["key"], "type": c["type"], "W": 1, "H": 1,
+            "cells": c["cells"], "sides": c["sides"], "app_door": c["app_door"], "door_wall": None,
+            "origins": [{"file": "a.json", "root": origin_root}]}
+
+
+RENAME = [("oldsrc_repo", "design_repo"), ("sources/oldsrc", "sources/design_repo"), ("rejected_by_alex", "rejected_by_lead")]
+WORDS = [("Kim's", "the subdivision app's"), ("Alex", "the project lead")]
+FIELDS = [("drop", "app.owner", None), ("set", "app.repo", "<subdivision_app_repo>")]
+UUID = "123e4567-e89b-12d3-a456-426614174000"
+
+
 def made_up(root: Path, leftover: str | None = None) -> dict:
     a = Archive(root)
+    sh = shape("oldsrc_repo")
+    a.write(f"archive/shapes/{sh['shape_id'][:2]}/{sh['shape_id']}.json", canon(sh) + b"\n")
+    a.write("archive/FORMAT.md", b"Imported from `sources/oldsrc/` (read-only). Alex decided this.\n")
+    # a rule set file (named by id, referenced by the sha256 of its bytes) with a person in it, and its registry line
+    rs = canon({"id": "r1", "rules": [{"id": "R1", "origin": {"by": "Alex (T024)"}}]}) + b"\n"
+    a.write("archive/rulesets/r1.json", rs)
+    a.write("archive/tables/rulesets.jsonl", canon({"file": "rulesets/r1.json", "id": "r1", "sha256": hashlib.sha256(rs).hexdigest()}) + b"\n")
+    # a verdict whose field name and text name the person; keys must stay sorted after the rename
+    a.write("archive/tables/verdicts.jsonl", canon({"rejected_by_alex": True, "text": "Line one.\nAlex rejected it", "who": "Alex"}) + b"\n")
+    # an indented brief with the app's owner, a private repository and a possessive
+    a.write("briefs/X/subdivisions.json", json.dumps({"app": {"repo": "https://example.org/private", "owner": "Kim Doe",
+            "inputs_used": "Kim's export"}}, indent=1).encode() + b"\n")
+    run = a.blob(canon({"run_header": True, "session_id": UUID}), "run_header")
     clean = a.blob(canon({"note": "no path here"}), "clean")                       # stays as it is
-    leaf = a.blob(canon({"work_list": WS}), "stage")                               # a path: re-addressed
+    leaf = a.blob(canon({"work_list": WS, "source_ref": {"root": "oldsrc_repo"}}), "stage")  # a path and a name: re-addressed
     # its meta names the file it was imported from in an older archive (history: kept, not a reference)
-    a.write(f"archive/blobs/{leaf}.meta.json", canon({"bytes": len(canon({"work_list": WS})), "kind": "stage", "sha256": leaf,
+    a.write(f"archive/blobs/{leaf}.meta.json", canon({"bytes": len(canon({"work_list": WS, "source_ref": {"root": "oldsrc_repo"}})), "kind": "stage", "sha256": leaf,
                                                      "source_files": [f"old_archive/blobs/{leaf}"]}) + b"\n")
     code = a.blob(f'import sys\nsys.path.insert(0, r"{DOCS}")\nsys.path.insert(0, r"{CLASH[0]}")\nsys.path.insert(0, r"{CLASH[1]}")\n'.encode(), "code")
     mid = a.blob(canon({"stage": leaf, "code": code}), "set")                      # cites two changed blobs
     top = a.blob(canon({"set": mid, "clean": clean, "home": HOME}), "run")         # cites a blob that changes only by citing
-    occ = {"occ_id": "0123456789abcdef0123", "hash": "d" * 64, "inputs": {"prompt_sent_blob": top, "clean_blob": clean},
+    occ = {"occ_id": "0123456789abcdef0123", "hash": "d" * 64, "inputs": {"prompt_sent_blob": top, "clean_blob": clean, "run_blob": run},
+           "who": {"session_id": UUID}, "design_time_ruleset": {"effective": {"hash": hashlib.sha256(rs).hexdigest()}},
            "kept_floors": WS.replace(BS, BS + BS) if leftover is None else leftover, "project": {"path_sha256": "e" * 64}}
     a.write("archive/tables/occurrences/2026-12.jsonl", canon(occ) + b"\n")
     a.write("archive/drawings/ab/" + "d" * 64 + ".json", canon({"hash": "d" * 64, "layout": {"legend": {"a": "living"}}}) + b"\n")
     a.write(".gitignore", b"/cache/\n")
-    return {"clean": clean, "leaf": leaf, "code": code, "mid": mid, "top": top}
+    return {"clean": clean, "leaf": leaf, "code": code, "mid": mid, "top": top, "shape": sh["shape_id"]}
 
 
 class ExportTest(unittest.TestCase):
-    def run_export(self, leftover=None, deny=()):
+    def run_export(self, leftover=None, deny=(), binary=None):
         d = Path(self.tmp.name)
         ids = made_up(d / "home", leftover)
-        rep = EX.export(d / "home", d / "out", list(deny))
+        if binary is not None:
+            (d / "home" / "briefs").mkdir(exist_ok=True)
+            (d / "home" / "briefs" / "plan.png").write_bytes(b"\x89PNG\xff\xfe" + binary)
+        rep = EX.export(d / "home", d / "out", list(deny), RENAME, WORDS, FIELDS, ["session_id"])
         return ids, rep, d / "out" / "tree"
 
     def setUp(self):
@@ -81,15 +115,15 @@ class ExportTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_paths_cleaned_and_chain_readdressed(self):
-        ids, rep, tree = self.run_export(deny=["someone", "Some Firm"])
+        ids, rep, tree = self.run_export(deny=["someone", "Some Firm", "Kim Doe", "Alex", "oldsrc"])
         self.assertTrue(rep["passed"], rep["first"])
-        self.assertEqual(rep["counts_export"]["blobs"], 5)
+        self.assertEqual(rep["counts_export"]["blobs"], 6)
         # the clean blob keeps its name; the four others (two by their own path, two only by citing) are re-addressed
         names = {p.name for p in (tree / "archive" / "blobs").iterdir() if not p.name.endswith(".meta.json")}
         self.assertIn(ids["clean"], names)
         for k in ("leaf", "code", "mid", "top"):
             self.assertNotIn(ids[k], names, k)
-        self.assertEqual(rep["blobs_readdressed"], 4)
+        self.assertEqual(rep["readdressed"], 6)   # five blobs (one by its session id) and the rule set file
         self.assertGreaterEqual(rep["rounds"], 3)
         # every blob hashes to its name and the chain resolves from the table down
         for n in names:
@@ -114,6 +148,34 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(occ["occ_id"], "0123456789abcdef0123")
         lm = json.loads((tree / "archive" / "blobs" / f"{mid['stage']}.meta.json").read_bytes())
         self.assertEqual(lm["source_files"], [f"old_archive/blobs/{ids['leaf']}"])
+        # the names renamed everywhere, the shape keeps its id (sh1 of the geometry), the gate checked it
+        self.assertEqual(leaf["source_ref"]["root"], "design_repo")
+        self.assertIn("sources/design_repo/", (tree / "archive" / "FORMAT.md").read_text(encoding="utf-8"))
+        sp = tree / "archive" / "shapes" / ids["shape"][:2] / f"{ids['shape']}.json"
+        self.assertEqual(json.loads(sp.read_bytes())["origins"][0]["root"], "design_repo")
+        self.assertEqual(rep["shape_ids"], {"checked": 1, "differ": 0, "error": None})
+        self.assertEqual([r["replaced"] for r in rep["renamed"]], [2, 1, 1])
+        # words: as a word, after an escaped newline, capitalised at a sentence start; the possessive keeps its 's
+        fm = (tree / "archive" / "FORMAT.md").read_text(encoding="utf-8")
+        self.assertIn("(read-only). The project lead decided this.", fm)
+        vd = (tree / "archive" / "tables" / "verdicts.jsonl").read_text(encoding="utf-8")
+        self.assertEqual(json.loads(vd), {"rejected_by_lead": True, "text": "Line one.\nThe project lead rejected it", "who": "the project lead"})
+        self.assertEqual(vd, canon(json.loads(vd)).decode() + "\n")   # canonical again after the key's rename
+        # the rule set file changed: its registry line and the occurrence name its new sha256
+        rsb = (tree / "archive" / "rulesets" / "r1.json").read_bytes()
+        self.assertIn(b"the project lead (T024)", rsb)
+        reg = json.loads((tree / "archive" / "tables" / "rulesets.jsonl").read_bytes())
+        self.assertEqual(reg["sha256"], hashlib.sha256(rsb).hexdigest())
+        self.assertEqual(occ["design_time_ruleset"]["effective"]["hash"], hashlib.sha256(rsb).hexdigest())
+        # fields: owner dropped, repository replaced, the indented format kept; the possessive replaced
+        sd = (tree / "briefs" / "X" / "subdivisions.json").read_text(encoding="utf-8")
+        self.assertEqual(json.loads(sd), {"app": {"repo": "<subdivision_app_repo>", "inputs_used": "the subdivision app's export"}})
+        self.assertEqual(sd, json.dumps(json.loads(sd), indent=1) + "\n")
+        # session ids: the first 12 hex of their sha256, equal in the table and the blob
+        h12 = hashlib.sha256(UUID.encode()).hexdigest()[:12]
+        self.assertEqual(occ["who"]["session_id"], h12)
+        self.assertEqual(json.loads((tree / "archive" / "blobs" / occ["inputs"]["run_blob"]).read_bytes())["session_id"], h12)
+        self.assertEqual(rep["hashed_values"], 1)
         self.assertEqual(occ["project"]["path_sha256"], "e" * 64)
         self.assertTrue((tree / "archive" / "drawings" / "ab" / ("d" * 64 + ".json")).is_file())
         self.assertIn("*.pkl", (tree / ".gitignore").read_text(encoding="utf-8").split("\n"))
@@ -127,6 +189,16 @@ class ExportTest(unittest.TestCase):
         self.assertIn("mail address", rep["by_check"])
         self.assertIn("denied word", rep["by_check"])
         self.assertIn("documents folder kept", rep["by_check"])
+
+    def test_renamed_name_left_and_shape_id_fail_the_gate(self):
+        # a binary file is not rewritten, so an old name in it stays and fails the gate
+        _, rep, _ = self.run_export(binary=b"oldsrc_repo")
+        self.assertFalse(rep["passed"])
+        self.assertIn("renamed name left", rep["by_check"])
+        # a shape whose stored id is not the sh1 of its geometry is found
+        sh = shape("x")
+        bad = dict(sh, cells=[[0, 0], [1, 0]])
+        self.assertEqual(EX.shape_ids({f"archive/shapes/aa/{sh['shape_id']}.json": canon(bad)})["differ"], [f"archive/shapes/aa/{sh['shape_id']}.json"])
 
     def test_refuses_bad_outputs(self):
         d = Path(self.tmp.name)

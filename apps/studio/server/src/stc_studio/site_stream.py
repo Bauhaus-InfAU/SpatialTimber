@@ -769,6 +769,7 @@ def ground_cached(x: float, z: float, r: float) -> dict:
             out["licence"] = f"{G.LICENCE}; {G.LICENCE_OSM}"
         missing = [g for g in G.ALL_GROUPS if g not in sources]
         out.update({"sources": sources, "missing": missing, "message": G.missing_words(missing, [])})
+        out["message_codes"] = G.T.messages_of(out["message"])
         return out
     with _guard:
         fu = _gpending.get(key)

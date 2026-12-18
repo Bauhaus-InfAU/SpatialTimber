@@ -64,6 +64,7 @@ import json
 import math
 
 from . import project as PJ
+from . import texts as T
 
 G = 0.625
 G_DEFAULT = G
@@ -444,8 +445,9 @@ def apply(sub: dict, doc: dict, ops, allowed=None) -> dict:
                         raise _Refused(f"{lie}, which {'is' if len(out) == 1 else 'are'} not part of this job")
                     n_off = _n_cells_off(boxes, unary_union([f.poly(j) for j in range(len(f.units))]))
                     if n_off:
-                        off_note = (f"{n_off} cell{'s' if n_off != 1 else ''} on a core, a corridor or outside "
-                                    f"{'stay as they are' if n_off != 1 else 'stays as it is'} (the building outline and the cores are fixed)")
+                        off_note = T.coded(f"{n_off} cell{'s' if n_off != 1 else ''} on a core, a corridor or outside "
+                                           f"{'stay as they are' if n_off != 1 else 'stays as it is'} (the building outline and the cores are fixed)",
+                                           "walls.note.cells_stay", n=n_off)
                 new[k] = unary_union([f.poly(k)] + gain)
                 checked = {}
                 for j, P in new.items():
@@ -467,9 +469,10 @@ def apply(sub: dict, doc: dict, ops, allowed=None) -> dict:
                     f.units[j]["rings"] = [ring_of(P)]
                 for j, e in ents.items():
                     f.units[j]["entrance"] = e
-                    notes.append({"op": n, "note": f"the entrance of {nm(f, j)} moved to the nearest place on its wall to the core or a corridor"})
+                    notes.append(T.beside({"op": n, "note": T.coded(f"the entrance of {nm(f, j)} moved to the nearest place on its wall to the core or a "
+                                                                    "corridor", "walls.note.entrance_moved", apt=nm(f, j))}, "note"))
                 if off_note:
-                    notes.append({"op": n, "note": off_note})
+                    notes.append(T.beside({"op": n, "note": off_note}, "note"))
             elif kind == "type":
                 t = B.type_of(op.get("type"))
                 if t is None:
@@ -491,8 +494,8 @@ def apply(sub: dict, doc: dict, ops, allowed=None) -> dict:
                 if _same_place(f.units[k].get("entrance"), _ent(hit)):
                     raise _Refused(f"the entrance of {who} is there already")
                 f.units[k]["entrance"] = _ent(hit)
-        except _Refused as e:
-            problems.append({"op": n, "why": str(e)})
+        except _Refused as e:          # (the refusal's code beside its words, named by its pattern: `words.refusal`)
+            problems.append({"op": n, "why": str(e), "why_code": T.message_of(T.exc_words(e))})
             refused.append(n)
 
     # areas, violations, the apartments' rows
@@ -736,9 +739,9 @@ def agent_apply(sub: dict, doc: dict, walls_doc, job_apartments, *, frm: str | N
             ops.append(_agent_step(st, where, frm))
             index.append(n)
         except _Refused as e:
-            problems.append({"step": n, "why": str(e)})
+            problems.append({"step": n, "why": str(e), "why_code": T.message_of(T.exc_words(e))})
     r = apply(sub, doc, ops, allowed={"ops": AGENT_OPS, "units": {fu: a for a, fu in job.items()}})
-    problems += [{"step": index[x["op"]], "why": x["why"]} for x in r["problems"]]
+    problems += [{"step": index[x["op"]], "why": x["why"], "why_code": x.get("why_code")} for x in r["problems"]]
     problems.sort(key=lambda x: x["step"])
     words += [f"step {x['step']}: {x['why']}" for x in problems]
     notes += [f"step {index[x['op']]}: {x['note']}" for x in r["notes"]]
