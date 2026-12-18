@@ -32,6 +32,7 @@ from pathlib import Path
 
 from . import jobs as J
 from . import queue as Q
+from . import texts as T
 from . import words as W
 
 PREFIX = J.PREFIX
@@ -357,7 +358,7 @@ def fit_of(p, pid: str, sid: str, apt: str, key_now: str | None = None, job: dic
             why = (unfit(p, pid) if unfit else None) or None
         except Exception:   # noqa: BLE001  (the list must not fail on the walls part)
             why = None
-        why = why or f"the outline of {apt} has changed since {jid} drew it"
+        why = why or T.soft(f"the outline of {apt} has changed since {jid} drew it", "perf.why.outline_changed", apt=apt, job=jid)
     return {"fits": fits, "why": why, "outline_key": key}
 
 

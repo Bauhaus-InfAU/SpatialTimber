@@ -148,7 +148,8 @@ def test_the_entrance_is_kept_moved_or_the_op_refused(t2core):
     assert r["problems"] == [] and sorted(r["changed"]) == ["F2-02", "F2-03"]
     e = unit(r, t2core, "F2-03")["entrance"]
     assert e == {"a": {"x": -5.625, "y": -1.875}, "b": {"x": -5.625, "y": -0.625}, "inward": {"x": 1, "y": 0}}
-    assert r["notes"] == [{"op": 0, "note": "the entrance of F2-03 moved to the nearest place on its wall to the core or a corridor"}]
+    note = "the entrance of F2-03 moved to the nearest place on its wall to the core or a corridor"
+    assert r["notes"] == [{"op": 0, "note": note, "note_code": {"text": note, "code": "walls.note.entrance_moved", "params": {"apt": "F2-03"}}}]
     row = next(x for x in r["apartments"] if x["id"] == "F2-03")
     assert row["entrance_moved"] and row["outline"]
     assert unit(r, t2core, "F2-02")["entrance"] == unit(t2core["sub"], t2core, "F2-02")["entrance"]   # kept

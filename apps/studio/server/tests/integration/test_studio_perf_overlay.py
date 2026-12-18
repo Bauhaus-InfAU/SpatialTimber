@@ -190,7 +190,8 @@ def test_the_performance_answer_has_issues_strips_the_check_row_the_outline_and_
         counted = [e for e in r["per_apartment"] if e["state"] == "ok" and e["from"] == "tool"]
         assert sum(e["issues"] for e in counted) == r["issues_total"], r["id"]
     dd = next(r for r in b["rows"] if r["id"] == "daylight-depth")
-    assert dd["strip"] == {"label": "dark share", "unit": ""}
+    assert dd["strip"] == {"label": "dark share", "unit": "",
+                           "label_code": {"text": "dark share", "code": "perf.label.dark_share", "params": {}}}      # (the German version, merge 4)
     # AP62 (H160): the line is shown as Daylight; its id, values and the brief's title ("Dark area") unchanged
     assert dd["title"] == "Daylight." and dd["text"] and "Dark area" not in dd["text"], (dd["title"], dd["text"][:60])
     assert any(x.get("title", "").startswith("Dark area") for x in DF.ticked(DF.load(p / "brief"), "measures") if x.get("id") == "daylight-depth")

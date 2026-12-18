@@ -2,6 +2,15 @@
  "job": "J2",
  "from": "S1",
  "title": "J2 proposes new walls · F1-03, F1-04 · 2 options",
+ "title_code": {
+  "text": "J2 proposes new walls · F1-03, F1-04 · 2 options",
+  "code": "walls.proposal.title",
+  "params": {
+   "jid": "J2",
+   "apts": "F1-03, F1-04",
+   "n": 2
+  }
+ },
  "options": [
   {
    "option": "A",
