@@ -19,6 +19,8 @@ import type { InteriorMeasure, InteriorMeasures, InteriorPlan } from "@spatialti
 import type { PerfAccess, PerfUnits } from "./contract";
 import { goodness } from "./perfBrush";
 import type { Paint, PaintUnit } from "./perfBrush";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { PERF } from "../texts/performance";
 
 /** The analyses the Archive draws too, by the look they take from it. */
 export type ArchiveLook = "furniture" | "daylight" | "efficiency" | "walk" | "wet" | "shafts";
@@ -142,11 +144,12 @@ export function rampLegend(p: Pick<Paint, "line" | "title" | "ends">): { label: 
   if (!p.ends || (look !== null && look !== "furniture")) return null;
   // the ends say in words which is which: the clay end is always the good one, also for a measure that counts
   // something bad (a share of circulation, a dark floor), where the good end is the low value
-  return { label: look === "furniture" ? "Furniture score per room" : p.title, lo: `poor ${p.ends.poor}`, hi: `${p.ends.good} good` };
+  const T = textsIn(PERF);
+  return { label: look === "furniture" ? T.furniturePerRoom : p.title, lo: T.rampPoor(p.ends.poor), hi: T.rampGood(p.ends.good) };
 }
 
 /** What the shafts' plan says of its rooms' colours beside ui's marks (the shaft, the drain): the reach of a wet
  *  room's pipe, from its poor end to its good end. */
 export function reachWords(p: Pick<Paint, "ends">): string | null {
-  return p.ends ? `wet rooms: pale ${p.ends.poor}, clay ${p.ends.good}` : null;
+  return p.ends ? textsIn(PERF).reach(p.ends.poor, p.ends.good) : null;
 }

@@ -12,6 +12,9 @@
 // the Performance panel is on the plan (a measure pointed at there is previewed in the table's place). Its styles
 // (styles/perfoverlay.css) are imported by ui/DesignCanvas.tsx: this module is imported by the node tests too.
 import { PlanRoomMark } from "@spatialtimber/ui";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { COMPLY } from "../texts/comply";
+import { roomWord } from "../texts/canvas";
 import type { ReactNode } from "react";
 import { complyMarks } from "../studio/complyMarks";
 import type { AptMark, ComplyMarks, ComplyShown, RoomMark } from "../studio/complyMarks";
@@ -97,7 +100,7 @@ function Tags({ tags, view, hover }: { tags: ComplyTag[]; view: LayerView; hover
           style={{ left: at[i].x, top: at[i].y }}
           data-apartment={t.apartment}
           data-room={t.room?.key}
-          title={`${t.apartment}${t.room ? ` · ${t.room.name}` : ""}: click selects ${t.room ? "the room" : "the apartment"} for the chat, Shift adds`}
+          title={textsIn(COMPLY).tagTitle(t.apartment, t.room ? roomWord(t.room.name) : null)}
           onMouseEnter={() => hoverCompliance({ apartment: t.apartment, room: t.room?.key ?? null })}
           onMouseLeave={() => hoverCompliance(null)}
           onClick={(e) => {
@@ -124,8 +127,8 @@ export function complyDrawn(shown: ComplyShown | null, view: LayerView, hover: C
 export const complyLayer: CanvasLayer = {
   tool: "comply",
   key: "",
-  label: "Compliance",
-  title: "Where the design fails the rules of the compliance check shown, on the plan",
+  get label() { return textsIn(COMPLY).layer; },
+  get title() { return textsIn(COMPLY).layerTitle; },
   enabled: true,
   inSelect: true,
   render: (view) => (perfCanvasNow() ? null : complyDrawn(shownNow(), view, complyNow().hover)),

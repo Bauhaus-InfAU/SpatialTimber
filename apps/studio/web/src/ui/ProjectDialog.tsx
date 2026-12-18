@@ -5,6 +5,10 @@ import { api } from "../api";
 import type { ProjectListItem } from "../studio/contract";
 import { slug } from "../studio/project";
 import { useSettings } from "./useSettings";
+import { useTexts } from "@spatialtimber/ui";
+import { COMMON } from "../texts/common";
+import { FRAME } from "../texts/frame";
+import { saidError } from "../texts/server";
 
 export function ProjectDialog({
   mode,
@@ -22,6 +26,8 @@ export function ProjectDialog({
   onClose: () => void;
 }) {
   const S = useSettings();
+  const t = useTexts(FRAME);
+  const c = useTexts(COMMON);
   const [tab, setTab] = useState(mode);
   const [name, setName] = useState("");
   const [folder, setFolder] = useState("");
@@ -48,63 +54,63 @@ export function ProjectDialog({
       await fn();
       onClose();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(saidError(e));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="sd-modal" role="dialog" aria-modal="true" aria-label={tab === "new" ? "New project" : "Open project"} onClick={() => canClose && onClose()}>
+    <div className="sd-modal" role="dialog" aria-modal="true" aria-label={tab === "new" ? t.newProject : t.dialogOpen} onClick={() => canClose && onClose()}>
       <div className="sd-dialog st-card" onClick={(e) => e.stopPropagation()}>
         <div className="sd-dialog-head">
           <div className="st-seg sn-dialog-seg">
-            <button className={tab === "new" ? "active" : ""} onClick={() => setTab("new")}>New project</button>
-            <button className={tab === "open" ? "active" : ""} onClick={() => setTab("open")}>Open</button>
+            <button className={tab === "new" ? "active" : ""} onClick={() => setTab("new")}>{t.newProject}</button>
+            <button className={tab === "open" ? "active" : ""} onClick={() => setTab("open")}>{c.open}</button>
           </div>
           <span className="sd-railsub">
-            {tab === "new" ? `A project holds the building, its subdivisions, its ${S.names.knowledge}, the conversation and the ${S.names.tasks.toLowerCase()}. The server saves every step.` : "Open a project of the new studio."}
+            {tab === "new" ? t.dialogNewLead(S.names.knowledge, S.names.tasks) : t.dialogOpenLead}
           </span>
         </div>
         {tab === "new" && (
           <>
             <label className="st-field">
-              <span className="st-flabel">Project name</span>
+              <span className="st-flabel">{t.projectName}</span>
               <input
                 className="st-input"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && name.trim() && void go(() => onNew(name.trim(), touched ? folder : undefined, from?.trim() || undefined))}
-                placeholder="for example Haus A Weimar"
+                placeholder={t.projectNameExample}
                 autoFocus
               />
             </label>
             <label className="st-field">
-              <span className="st-flabel">Project folder</span>
+              <span className="st-flabel">{t.projectFolder}</span>
               <input className="st-input mono" value={folder} onChange={(e) => { setFolder(e.target.value); setTouched(true); }} spellCheck={false} />
-              <span className="st-help">Outside this repository; a new or empty folder.</span>
+              <span className="st-help">{t.projectFolderHelp}</span>
             </label>
             {from === null ? (
               <button type="button" className="sn-linkbtn sn-from" onClick={() => setFrom("")}>
-                start from a project of the current studio
+                {t.fromOld}
               </button>
             ) : (
               <label className="st-field">
-                <span className="st-flabel">Project of the current studio</span>
-                <input className="st-input mono" value={from} onChange={(e) => setFrom(e.target.value)} spellCheck={false} placeholder="its folder" autoFocus />
-                <span className="st-help">Its building and chosen subdivision start this project; the {S.names.knowledge} starts from the master copy. The old project is only read.</span>
+                <span className="st-flabel">{t.fromOldLabel}</span>
+                <input className="st-input mono" value={from} onChange={(e) => setFrom(e.target.value)} spellCheck={false} placeholder={t.fromOldPlaceholder} autoFocus />
+                <span className="st-help">{t.fromOldHelp(S.names.knowledge)}</span>
               </label>
             )}
           </>
         )}
         {tab === "open" && (
           <div className="sd-projects">
-            {list.length === 0 && <p className="sd-railsub">No project in {root ?? "the projects folder"} yet.</p>}
+            {list.length === 0 && <p className="sd-railsub">{t.noProjectIn(root)}</p>}
             {list.map((p) => (
               <button key={p.folder} className="sd-proj" disabled={busy} onClick={() => void go(() => onOpen(p.folder))}>
                 <span>{p.name}</span>
                 <span className="num">
-                  {p.subdivisions !== undefined ? `${p.subdivisions} subdivision${p.subdivisions === 1 ? "" : "s"} · ` : ""}
+                  {p.subdivisions !== undefined ? t.subdivisionsCount(p.subdivisions) : ""}
                   {p.updated?.replace("T", " ").slice(0, 16)}
                 </span>
               </button>
@@ -113,10 +119,10 @@ export function ProjectDialog({
         )}
         {err && <div className="st-alert st-alert--warning">{err}</div>}
         <div className="sd-dialog-actions">
-          {canClose && <button className="st-btn st-btn--secondary" onClick={onClose}>Cancel</button>}
+          {canClose && <button className="st-btn st-btn--secondary" onClick={onClose}>{c.cancel}</button>}
           {tab === "new" && (
             <button className="st-btn st-btn--primary" disabled={busy || !name.trim()} onClick={() => void go(() => onNew(name.trim(), touched ? folder : undefined, from?.trim() || undefined))}>
-              {busy ? "Working ..." : "Start the project"}
+              {busy ? c.working : t.startProject}
             </button>
           )}
         </div>

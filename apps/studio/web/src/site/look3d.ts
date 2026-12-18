@@ -22,25 +22,25 @@ export type CrownSet = "catalogue" | "plan";
 export type Look3dPick = { look: LookId; after: AfterId; tree: TreeForm; tree3d: Tree3d; crown: CrownSet };
 
 export const LOOKS: { id: LookId; name: string; words: string }[] = [
-  { id: "A", name: "Night plan", words: "dark ground with the plan's streets and plots, dark matte buildings with light edges" },
-  { id: "B", name: "Clay", words: "mid-tone matte massing in soft light, the plan's ink for the edges" },
-  { id: "C", name: "Lit model", words: "dark ground, light architectural-model buildings, no edges" },
+  { id: "A", name: "Night plan", words: "dark ground with the plan's streets and plots, dark matte buildings with light edges" },      // not-text: a look of the 3D view, chosen in code; its name and words are not drawn
+  { id: "B", name: "Clay", words: "mid-tone matte massing in soft light, the plan's ink for the edges" },      // not-text: a look of the 3D view, chosen in code; its name and words are not drawn
+  { id: "C", name: "Lit model", words: "dark ground, light architectural-model buildings, no edges" },      // not-text: a look of the 3D view, chosen in code; its name and words are not drawn
 ];
 export const AFTERS: { id: AfterId; name: string; words: string }[] = [
-  { id: "i", name: "Step back", words: "the city stays solid and steps back in tone" },
-  { id: "ii", name: "Step back and cut away", words: "as i, and the buildings between the eye and the picked building are cut away near it" },
+  { id: "i", name: "Step back", words: "the city stays solid and steps back in tone" },      // not-text: a look of the 3D view, chosen in code; its name and words are not drawn
+  { id: "ii", name: "Step back and cut away", words: "as i, and the buildings between the eye and the picked building are cut away near it" },      // not-text: a look of the 3D view, chosen in code; its name and words are not drawn
 ];
 export const TREES: { id: TreeForm; name: string; words: string }[] = [
-  { id: "noise", name: "Irregular crown", words: "a crown whose outline wanders a little, different for every tree" },
-  { id: "lobes", name: "Lobes", words: "three to five overlapping lobes" },
-  { id: "poly", name: "Low-poly", words: "a faceted crown with gently displaced corners on a thin trunk" },
+  { id: "noise", name: "Irregular crown", words: "a crown whose outline wanders a little, different for every tree" },      // not-text: a look of the 3D view, chosen in code; its name and words are not drawn
+  { id: "lobes", name: "Lobes", words: "three to five overlapping lobes" },      // not-text: a look of the 3D view, chosen in code; its name and words are not drawn
+  { id: "poly", name: "Low-poly", words: "a faceted crown with gently displaced corners on a thin trunk" },      // not-text: a look of the 3D view, chosen in code; its name and words are not drawn
 ];
 
 export const TREES3D: { id: Tree3d; name: string; words: string }[] = [
-  { id: "line", name: "Line trunk", words: "the shaded crown on a trunk drawn as one thin line in the edge colour" },
-  { id: "outline", name: "Drawn crown", words: "a flat matte crown with an outline, drawn like the buildings, on a line trunk" },
-  { id: "cutout", name: "Cut-out", words: "a flat silhouette that always faces the eye, like the cut-out trees of a collage" },
-  { id: "float", name: "Floating canopy", words: "a crown with no trunk, floating at its height over a small dark disc on the ground" },
+  { id: "line", name: "Line trunk", words: "the shaded crown on a trunk drawn as one thin line in the edge colour" },      // not-text: a look of the 3D view, chosen in code; its name and words are not drawn
+  { id: "outline", name: "Drawn crown", words: "a flat matte crown with an outline, drawn like the buildings, on a line trunk" },      // not-text: a look of the 3D view, chosen in code; its name and words are not drawn
+  { id: "cutout", name: "Cut-out", words: "a flat silhouette that always faces the eye, like the cut-out trees of a collage" },      // not-text: a look of the 3D view, chosen in code; its name and words are not drawn
+  { id: "float", name: "Floating canopy", words: "a crown with no trunk, floating at its height over a small dark disc on the ground" },      // not-text: a look of the 3D view, chosen in code; its name and words are not drawn
 ];
 
 /** What ships until the architect confirms on the page (IN124: A and i; the tree: H356's recommendation; IN130: the architect's pick

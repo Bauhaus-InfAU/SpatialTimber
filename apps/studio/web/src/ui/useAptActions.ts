@@ -4,7 +4,10 @@
 // variant before it (`variant_open`; nothing is deleted, the taken-out node stays in the tree), Ctrl+Y to it again; a
 // lock's step sets the hand locks back as they were.
 import { useEffect, useRef } from "react";
+import { textsIn } from "@spatialtimber/ui/src/lang";
 import { call } from "../api";
+import { DESIGNS } from "../texts/designs";
+import { saidError } from "../texts/server";
 import { aptList, lockChange, roomLockChange, takeOutOf } from "../studio/aptMarks";
 import type { AptMark } from "../studio/aptMarks";
 import type { ApartmentsState, SelectionItem } from "../studio/contract";
@@ -43,8 +46,8 @@ export function useAptActions(d: AptActionsDeps) {
       if (!x || x.folder !== now.folder) return "gone";
       if (x.kind === "take_out") {
         const id = which === "undo" ? x.before : x.node;
-        if (!id) return { refused: "the variant before it is not known" };
-        return (await now.goTo(id)) ? "done" : { refused: `${id} could not be made the one in use` };
+        if (!id) return { refused: textsIn(DESIGNS).noVariantBefore };
+        return (await now.goTo(id)) ? "done" : { refused: textsIn(DESIGNS).notMadeInUse(id) };
       }
       if (x.kind === "rooms") {
         // H350: each apartment's rooms set back (or again) as they were
@@ -66,16 +69,16 @@ export function useAptActions(d: AptActionsDeps) {
     if (!folder || !sid) return;
     const go = takeOutOf(apts, marks);
     if (!go.length) {
-      say(`${aptList(apts)} ${apts.length === 1 ? "has" : "have"} no interior to take out`, true);
+      say(textsIn(DESIGNS).nothingToTakeOut(aptList(apts), apts.length), true);
       return;
     }
     try {
       const r = await call<TakeOutAnswer>("apartments_take_out", { folder, subdivision: sid, apartments: go });
-      studioUndo.record(DOMAIN, sid, `taking out ${aptList(r.taken)}`, { kind: "take_out", folder, sid, before: r.before, node: r.node, taken: r.taken } satisfies Data);
+      studioUndo.record(DOMAIN, sid, textsIn(DESIGNS).stepTakingOut(aptList(r.taken)), { kind: "take_out", folder, sid, before: r.before, node: r.node, taken: r.taken } satisfies Data);
       reload();
-      say(`Taken out: ${aptList(r.taken)}. The next run of Apartments places ${r.taken.length === 1 ? "it" : "them"} again; Ctrl+Z brings ${r.taken.length === 1 ? "it" : "them"} back`);
+      say(textsIn(DESIGNS).takenOut(aptList(r.taken), r.taken.length));
     } catch (e) {
-      say(e instanceof Error ? e.message : String(e), true);
+      say(saidError(e), true);
     }
   };
 
@@ -89,12 +92,12 @@ export function useAptActions(d: AptActionsDeps) {
       const r = await call<LockAnswer>("apartments_lock", { folder, subdivision: sid, apartments: change });
       const locking = Object.values(change).some((v) => v);
       const names = Object.keys(change);
-      studioUndo.record(DOMAIN, sid, `${locking ? "locking" : "unlocking"} ${aptList(names)}`, { kind: "lock", folder, sid, before: r.before, after: change } satisfies Data);
+      studioUndo.record(DOMAIN, sid, textsIn(DESIGNS).stepLocking(locking, aptList(names)), { kind: "lock", folder, sid, before: r.before, after: change } satisfies Data);
       reload();
-      say(locking ? `Locked: ${aptList(names)}. Every step keeps ${names.length === 1 ? "it" : "them"} as ${names.length === 1 ? "it is" : "they are"}` : `Unlocked: ${aptList(names)}`);
+      say(locking ? textsIn(DESIGNS).locked(aptList(names), names.length) : textsIn(DESIGNS).unlockedNote(aptList(names)));
       return true;
     } catch (e) {
-      say(e instanceof Error ? e.message : String(e), true);
+      say(saidError(e), true);
       return false;
     }
   };
@@ -105,7 +108,7 @@ export function useAptActions(d: AptActionsDeps) {
     if (!folder || !sid) return;
     const change = roomLockChange(sel, marks);
     if (!change) {
-      say("Only rooms of an interior in use can be locked", true);
+      say(textsIn(DESIGNS).onlyRoomsInUse, true);
       return;
     }
     const before: Record<string, Record<string, boolean>> = {};
@@ -116,14 +119,14 @@ export function useAptActions(d: AptActionsDeps) {
       }
     } catch (e) {
       reload();
-      say(e instanceof Error ? e.message : String(e), true);
+      say(saidError(e), true);
       return;
     }
-    const names = sel.filter((x) => x.room && change[x.apartment]?.[x.room.key] !== undefined).map((x) => `${x.room!.name} (${x.apartment})`);
+    const names = sel.filter((x) => x.room && change[x.apartment]?.[x.room.key] !== undefined).map((x) => textsIn(DESIGNS).roomOfApt(x.room!.name, x.apartment));
     const locking = Object.values(change).some((m) => Object.values(m).some((v) => v));
-    studioUndo.record(DOMAIN, sid, `${locking ? "locking" : "unlocking"} ${names.join(", ")}`, { kind: "rooms", folder, sid, before, after: change } satisfies Data);
+    studioUndo.record(DOMAIN, sid, textsIn(DESIGNS).stepLocking(locking, names.join(", ")), { kind: "rooms", folder, sid, before, after: change } satisfies Data);
     reload();
-    say(locking ? `Locked: ${names.join(", ")}. Its walls, doors and furniture stay when the apartment is placed again` : `Unlocked: ${names.join(", ")}`);
+    say(locking ? textsIn(DESIGNS).roomsLocked(names.join(", ")) : textsIn(DESIGNS).unlockedNote(names.join(", ")));
   };
 
   return { takeOut, toggleLock, toggleRoomLock };

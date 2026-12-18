@@ -31,16 +31,18 @@ import type { Ctx, EditorState, Made, Outcome } from "./ops";
 import { arms, metres, roomWords } from "./segments";
 import type { SegRef } from "./segments";
 import { listedSides, modelOf, normalise, recognise, sidesOfWall } from "./walls";
-import { areaText } from "../canvasDraw";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR_OPS } from "../../texts/editorOps";
 
 export type ChainKind = "wall" | "open";
 /** A leg runs along x (a horizontal piece of wall) or along y (a vertical one). */
 export type LegAxis = "x" | "y";
 
-const NOT_ON_GRID = "a wall runs along the grid: each leg straight across or along";
-const TOO_SHORT = "a wall needs at least one step (0.625 m)";
-export const NOTHING_TO_DRAW = "the new wall runs only along walls, doors and the outline: nothing to draw";
-export const LINE_CLOSES_NOTHING = "a room line divides a room into two: this one closes no part of a room";
+const tx = () => textsIn(EDITOR_OPS);
+const EN = textsIn(EDITOR_OPS, "en");
+/** The English of two refusals, for a test; the page reads them in the language shown. */
+export const NOTHING_TO_DRAW = EN.nothingToDraw;
+export const LINE_CLOSES_NOTHING = EN.lineClosesNothing;
 
 const same = (a: XY, b: XY) => a[0] === b[0] && a[1] === b[1];
 const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
@@ -139,26 +141,26 @@ function finish(state: EditorState, rec: ReturnType<typeof recognise>, ctx: Ctx,
  */
 export function drawChain(state: EditorState, points: readonly unknown[], kind: ChainKind, ctx: Ctx): Outcome {
   const path = chainPath(points);
-  if (!path) return unchanged(state, NOT_ON_GRID);
-  if (path.length < 2) return unchanged(state, TOO_SHORT);
-  if (kind !== "wall" && kind !== "open") return unchanged(state, `a chain draws walls or room lines, not ${String(kind)}`);
+  if (!path) return unchanged(state, tx().notOnGrid);
+  if (path.length < 2) return unchanged(state, tx().tooShort);
+  if (kind !== "wall" && kind !== "open") return unchanged(state, tx().chainNot(String(kind)));
   const plan = state.plan;
   const set = chainChanges(plan, path, kind);
-  if (!set.length) return unchanged(state, NOTHING_TO_DRAW);
+  if (!set.length) return unchanged(state, tx().nothingToDraw);
   const G = ctx.brief.grid_m || G_DEFAULT;
   const freeBefore = listedSides(plan).free;
   const rec = recognise(plan, { [kind]: set }, [], G);
   const extra: string[] = [];
   // room lines that close nothing are left out (P0's settle); a room line closing nothing at all is refused
-  if (kind === "open" && !rec.created.length) return unchanged(state, LINE_CLOSES_NOTHING);
+  if (kind === "open" && !rec.created.length) return unchanged(state, tx().lineClosesNothing);
   if (kind === "wall") {
     // the part of the new wall that stands free (inside one room), named
     const freeNow = listedSides(normalise(rec.plan)).free;
     const mine = set.filter((k) => freeNow.has(k) && !freeBefore.has(k)).length;
     if (mine) {
       const rooms = [...new Set(set.filter((k) => freeNow.has(k)).map((k) => charAt2(modelOf(rec.plan), cellsOfSide(keySide(k))[0])))];
-      const where = rooms.map(roomWords(rec.plan)).join(" and ");
-      extra.push(rec.created.length ? `${metres(mine * G)} of the new wall stand${mine === 1 ? "s" : ""} free in ${where}` : `the new wall stands free in ${where} (${metres(mine * G)})`);
+      const where = rooms.map(roomWords(rec.plan));
+      extra.push(rec.created.length ? tx().newWallPartFree(metres(mine * G), mine, where) : tx().newWallFree(where, metres(mine * G)));
     }
   }
   return finish(state, rec, ctx, extra);
@@ -176,10 +178,10 @@ export type WallEndStep = { op: "wall_end"; wall: SegRef; end: "from" | "to"; to
  */
 export function moveEnd(state: EditorState, step: Pick<WallEndStep, "wall" | "end" | "to">, ctx: Ctx): Outcome {
   const w = resolveWall(segmentsOfState(state), step.wall);
-  if (!w) return unchanged(state, "this wall is no longer there");
+  if (!w) return unchanged(state, tx().wallGone);
   const s = w.seg;
-  if (s.kind !== "free" && s.kind !== "room") return unchanged(state, s.kind === "open" ? "a room line's end does not move: draw a wall over it" : "the apartment's outline: move it from outside");
-  if (!isInt(step.to) || (step.end !== "from" && step.end !== "to")) return unchanged(state, "the end moves along its wall in whole steps");
+  if (s.kind !== "free" && s.kind !== "room") return unchanged(state, s.kind === "open" ? tx().lineEndFixed : tx().outlineFromOutside);
+  if (!isInt(step.to) || (step.end !== "from" && step.end !== "to")) return unchanged(state, tx().endWholeSteps);
   const at = step.end === "from" ? s.from : s.to;
   if (step.to === at) return unchanged(state);
   const G = ctx.brief.grid_m || G_DEFAULT;
@@ -193,7 +195,7 @@ export function moveEnd(state: EditorState, step: Pick<WallEndStep, "wall" | "en
   const point = (t: number): XY => (s.axis === "v" ? [s.line, t] : [t, s.line]);
   if (outward) {
     const set = chainChanges(plan, [point(at), point(to)], "wall");
-    if (!set.length) return unchanged(state, "the wall's end meets a wall there");
+    if (!set.length) return unchanged(state, tx().endMeetsWall);
     const rec = recognise(plan, { wall: set }, [], G);
     return finish(state, rec, ctx);
   }
@@ -204,13 +206,13 @@ export function moveEnd(state: EditorState, step: Pick<WallEndStep, "wall" | "en
   const model = modelOf(plan);
   const ds = doorSides(model);
   const gone = sides.filter((k) => state2(model, keySide(k), ds) === "wall");
-  if (!gone.length) return unchanged(state, "a door fills this end of the wall");
+  if (!gone.length) return unchanged(state, tx().doorFillsEnd);
   const rec = recognise(plan, { none: gone }, [], G);
   const extra: string[] = [];
-  if (gone.length === s.to - s.from && s.kind === "free") extra.push(`the free-standing wall in ${roomWords(plan)(s.low)} is gone`);
+  if (gone.length === s.to - s.from && s.kind === "free") extra.push(tx().freeWallGone(roomWords(plan)(s.low)));
   else if (s.kind === "room" && rec.joined.length) {
     const left = listedSides(normalise(rec.plan)).free.size - listedSides(plan).free.size;
-    if (left > 0) extra.push(`what is left of the wall between ${roomWords(plan)(s.low)} and ${roomWords(plan)(s.high)} stands free (${metres(left * G)})`);
+    if (left > 0) extra.push(tx().restStandsFree(roomWords(plan)(s.low), roomWords(plan)(s.high), metres(left * G)));
   }
   return finish(state, rec, ctx, extra);
 }
@@ -218,18 +220,18 @@ export function moveEnd(state: EditorState, step: Pick<WallEndStep, "wall" | "en
 /** A chain in words for the edit card and the job sheet ("a new wall divides the studio: the studio 2 (10.5 m²) new",
  *  "a new wall of 1.25 m in the studio"). */
 export function chainWords(before: EditorState, step: { points: readonly unknown[]; kind: ChainKind }, after: Outcome, G: number): string {
-  const what = step.kind === "open" ? "a room line" : "a new wall";
+  const what = step.kind === "open" ? tx().aRoomLine : tx().aNewWall;
   const made = after.made ?? [];
   const was = roomWords(before.plan);
   if (made.length) {
     const now = roomWords(after.state.plan);
-    const froms = [...new Set(made.map((x) => x.from))].map(was).join(" and ");
-    return `${what} divides ${froms}: ${made.map((x) => `${now(x.room)} (${areaText(x.cells * G * G)})`).join(" and ")} new`;
+    const froms = [...new Set(made.map((x) => x.from))].map(was);
+    return tx().chainDivides(what, froms, made.map((x) => tx().nameArea(now(x.room), tx().area(x.cells * G * G))));
   }
   const set = chainChanges(before.plan, chainPath(step.points) ?? [], step.kind);
   const m = modelOf(before.plan);
-  const rooms = [...new Set(set.map((k) => charAt2(m, cellsOfSide(keySide(k))[0])))].map(was).join(" and ");
-  return `${what} of ${metres(set.length * G)}${rooms ? ` in ${rooms}` : ""}`;
+  const rooms = [...new Set(set.map((k) => charAt2(m, cellsOfSide(keySide(k))[0])))].map(was);
+  return tx().chainOf(what, metres(set.length * G), rooms);
 }
 
 // ── the gesture (pure) ──

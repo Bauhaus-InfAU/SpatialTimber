@@ -5,7 +5,9 @@
 // Proportions, Shafts), the rest folded under "more"; each with its brushable strip from good to bad (studio/perfBrush.ts,
 // IN95, H329). In Floor the ranked
 // options as dense rows with a gradient per column (`optionRows`). No React here.
-import { LIMIT_WORDS, SIZE_ROW_WORDS, STRUCTURE_SKIPPED } from "../building/outlineCheck";
+import { limitWords, sizeRowWords, structureSkipped } from "../building/outlineCheck";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { MAIN_IDS, PERF, QUALITY_IDS, namesBy } from "../texts/performance";
 
 /** The main measures, in their order (R19; Shafts the fifth since H329). */
 export const MAIN_MEASURES: readonly string[] = ["daylight-depth", "apartment-furniture-score", "hall-share", "room-elongation", "shafts"];
@@ -13,28 +15,14 @@ export const MAIN_MEASURES: readonly string[] = ["daylight-depth", "apartment-fu
  *  (the architect, chat 2026-12-04: "shaft are now main measure"), is not recorded yet. */
 export const RECORDED_MEASURES: readonly string[] = ["daylight-depth", "apartment-furniture-score", "hall-share", "room-elongation"];
 /** Their names in the panel, never cropped (R19). */
-export const MAIN_NAMES: Readonly<Record<string, string>> = {
-  "daylight-depth": "Daylight",
-  "apartment-furniture-score": "Furnishability",
-  "hall-share": "Efficiency (circulation share)",
-  "room-elongation": "Proportions",
-  shafts: "Shafts",
-};
+export const MAIN_NAMES: Readonly<Record<string, string>> = namesBy(MAIN_IDS, (id) => textsIn(PERF).mainName(id));
 
 /** The analyses of the section Architectural quality, in their order (the Performance panel, 2026-12-15): each one object
  *  that shows the building's figure folded and opens into its histogram; every other measure stands under "More
  *  measures". "Wet rooms ventilation" is the server's line of bathrooms and WCs on an outside wall (a window can
  *  ventilate them). */
 export const QUALITY_MEASURES: readonly string[] = ["apartment-furniture-score", "daylight-depth", "hall-share", "shafts", "wet-rooms-outside-wall", "walk-through-rooms"];
-export const QUALITY_NAMES: Readonly<Record<string, string>> = {
-  "apartment-furniture-score": "Furnishability",
-  "daylight-depth": "Daylight",
-  "hall-share": "Efficiency",
-  shafts: "Shafts",
-  "wet-rooms-outside-wall": "Wet rooms ventilation",
-  "walk-through-rooms": "Walk-through rooms",
-  "room-elongation": "Proportions",
-};
+export const QUALITY_NAMES: Readonly<Record<string, string>> = namesBy(QUALITY_IDS, (id) => textsIn(PERF).qualityName(id));
 
 /** The storey height and the wall thickness of the timber estimate (as the proposal: 2.8 m, 0.15 m CLT). */
 export const STOREY_H = 2.8;
@@ -80,39 +68,38 @@ export type IndicatorFacts = {
   tooLarge?: boolean;
 };
 
-const f2 = (x: number) => x.toFixed(2);
 /** The four indicators as the panel shows them (2026-12-15: Structure "outline too large" in caution while the outline
  *  is too large for the structure model, before and after a run). */
 export function indicatorsOf(x: IndicatorFacts): Indicator[] {
+  const T = textsIn(PERF);
   const out: Indicator[] = [];
   if (x.drawn) {
     const n = Object.values(x.drawn).reduce((a, b) => a + b, 0);
     const fit = mixFit(x.drawn, x.goal);
-    const interiors = x.check && x.check.counted > 0 ? `; ${x.check.valid} of ${x.check.apartments} interiors meet the criteria` : "; the interiors: Apartments fills this";
-    const mixWords = `mix ${fit === null ? "not comparable" : `${Math.round(fit * 100)} % of the goal`}`;
+    const check = x.check && x.check.counted > 0 ? { valid: x.check.valid, apartments: x.check.apartments } : null;
     out.push({
       key: "fit",
-      name: "Program fit",
-      value: fit === null ? "-" : `${Math.round(fit * 100)} %`,
-      line: `${n} apartments drawn; ${mixWords}${interiors}`,
-      short: `${n} apartments drawn, ${mixWords}${interiors}`,
+      name: T.fit,
+      value: fit === null ? "-" : T.percent(fit),
+      line: T.fitLine(n, fit, check, "; "),
+      short: T.fitLine(n, fit, check, ", "),
       empty: false,
       bar: Object.entries(x.drawn).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([name, c]) => ({ name, share: n ? c / n : 0 })),
     });
-  } else out.push({ key: "fit", name: "Program fit", value: "after Floor", line: "Filled when the floor is cut into apartments: the outlines against the goal's mix, then the interiors that meet the criteria.", short: "", empty: true });
+  } else out.push({ key: "fit", name: T.fit, value: T.afterFloor, line: T.fitWaits, short: "", empty: true });
   const s = x.structure;
   if (x.tooLarge) {
     // before and after a run: the structure model cannot take the outline, so Walls skips it
-    out.push({ key: "structure", name: "Structure", value: STRUCTURE_SKIPPED, line: SIZE_ROW_WORDS, short: `the structure model takes ${LIMIT_WORDS}`, empty: false, caution: true });
+    out.push({ key: "structure", name: T.structure, value: structureSkipped(), line: sizeRowWords(), short: T.structureTakes(limitWords()), empty: false, caution: true });
   } else if (s && s.p99 !== null) {
-    out.push({ key: "structure", name: "Structure", value: f2(s.p99), line: `99 % of the slab below ${f2(s.p99)} of its capacity (${s.stage})${s.current ? "" : "; outdated, Walls runs it again"}`, short: `99 % of the slab below ${f2(s.p99)} of its capacity${s.current ? "" : "; outdated"}`, empty: false });
-  } else out.push({ key: "structure", name: "Structure", value: "after Walls", line: "The share of the slab's capacity: from the outlines, then with the interiors' walls, then with walls left out. Walls fills this.", short: "", empty: true });
+    out.push({ key: "structure", name: T.structure, value: T.structureValue(s.p99), line: T.structureLine(s.p99, s.stage, s.current), short: T.structureShort(s.p99, s.current), empty: false });
+  } else out.push({ key: "structure", name: T.structure, value: T.afterWalls, line: T.structureWaits, short: "", empty: true });
   if (s && s.wallM !== null) {
     const m3 = s.wallM * STOREY_H * CLT_T;
-    const left = s.removedM !== null && s.interiorM ? `; ${f2(s.removedM)} m of ${Math.round(s.interiorM)} m interior wall left out` : "";
-    out.push({ key: "material", name: "Material", value: `${Math.round(m3)} m³`, line: `cross-laminated timber of ${s.wallM.toFixed(1)} m of wall, ${STOREY_H} m high, ${CLT_T} m thick${left}; the decks and the CO2 come with the take-off`, short: `cross-laminated timber, ${Math.round(s.wallM)} m of wall`, empty: false });
-  } else out.push({ key: "material", name: "Material", value: "after Walls", line: "The timber of the walls, from the structure run in Walls.", short: "", empty: true });
-  out.push({ key: "quality", name: "Architectural quality", value: "to come", line: "The indicators we still have to agree on.", short: "", empty: true });
+    const left = s.removedM !== null && s.interiorM ? { removed: s.removedM, interior: s.interiorM } : null;
+    out.push({ key: "material", name: T.material, value: T.materialValue(m3), line: T.materialLineInd(s.wallM, STOREY_H, CLT_T, left), short: T.materialShort(s.wallM), empty: false });
+  } else out.push({ key: "material", name: T.material, value: T.afterWalls, line: T.materialWaits, short: "", empty: true });
+  out.push({ key: "quality", name: T.quality, value: T.toCome, line: T.qualityWaits, short: "", empty: true });
   return out;
 }
 
@@ -160,9 +147,10 @@ export function wallsByStorey(storeys: readonly { storey: number; walls: readonl
 }
 
 /** How Material is worked out, for its info section. */
-export const MATERIAL_HOW = `Walls checks which interior walls have to carry and takes the others out of the timber structure. The figure is the length taken out as a share of all interior wall: the more is out, the less timber the building needs. The timber is the length of the walls that stay, ${STOREY_H} m high and ${CLT_T} m thick, as cross-laminated timber; the decks are not counted.`;
+export const MATERIAL_HOW = textsIn(PERF, "en").materialHow(STOREY_H, CLT_T);      // the English, the source; the page reads `materialHow()`
+export const materialHow = (): string => textsIn(PERF).materialHow(STOREY_H, CLT_T);
 /** What the plan's two lines mean while Material is kept (clay is the good direction: less timber). */
-export const MATERIAL_LEGEND = { out: "taken out: less timber (good)", kept: "kept: carries" } as const;
+export const MATERIAL_LEGEND = { get out(): string { return textsIn(PERF).legendOut; }, get kept(): string { return textsIn(PERF).legendKept; } };
 
 // ── the short value ─────────────────────────────────────────────────────────────────────────────────────────────────
 // (the strip of every measure is studio/perfBrush.ts since IN95, H329: one tick per unit; `gradientOf`, one tick per bar
@@ -171,7 +159,7 @@ export const MATERIAL_LEGEND = { out: "taken out: less timber (good)", kept: "ke
 /** The tag of an issue under a kept analysis: the ones that need attention (they fail the check or miss the target)
  *  carry ui's warn tag; the rest stay plain rows, their words say how close they are. */
 export function issueMark(kind: string): { tone: "warn"; label: string } | null {
-  return kind === "bad" ? { tone: "warn", label: "misses" } : null;
+  return kind === "bad" ? { tone: "warn", label: textsIn(PERF).misses } : null;
 }
 
 /** A headline as ui's card takes it: a leading figure ("15 of 91", "10", "0.56") is the value and the words after it
@@ -191,7 +179,7 @@ export function shortValue(headline: string): string {
 // ── the measures' lead sentence and their selection by the rail (D3 round 2) ────────────────────────────────────────────
 
 /** The hint under the Measures heading while no measure is kept. */
-export const MEASURES_HINT = "Point at a measure to preview it on the plan, click to keep it.";
+export const MEASURES_HINT = textsIn(PERF, "en").measuresHint;      // the English, the source (texts/performance.ts); the page reads the table
 
 /** The sentence under the Measures heading (D3 round 2, board "Right panel: Performance"; it read "; click a measure..." with
  *  the count missing when one apartment was the scope): what the scope covers, then what a measure does now. `status` is
@@ -202,7 +190,7 @@ export function measuresLead(f: { one: boolean; status: string; scope: string; k
   // one apartment by its name: the scope's label "Selection (F1-03)" reads "F1-03 only"
   const scope = f.scope.replace(/^Selection \((.+)\)$/, "$1");
   const head = f.one ? [scope ? `${scope} only` : "", status].filter(Boolean).join(", ") : status;
-  const tail = f.kept ? `${f.kept} colours the plan; click it again to clear.` : MEASURES_HINT;
+  const tail = f.kept ? `${f.kept} colours the plan; click it again to clear.` : MEASURES_HINT;      // not-text: the lead sentence is not drawn (2026-12-16: no hint line under the title)
   return head ? `${head}. ${tail}` : tail;
 }
 

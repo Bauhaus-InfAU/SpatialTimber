@@ -14,6 +14,7 @@
 // `PlanPreviewLayer`); taking an option is the page's `useOption`, the same calls as before.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PlanPreview, PlanPreviewMark, PlanRow, PlanTile, RankTable, Section, Tag } from "@spatialtimber/ui";
+import { textsIn, useTexts } from "@spatialtimber/ui";
 import type { InteriorPlan, RankColumn, RankRow } from "@spatialtimber/ui";
 import { assembleLayout } from "../building/her";
 import type { Catalog } from "../building/her";
@@ -29,16 +30,13 @@ import { uiSheetOpen } from "../studio/uiSheet";
 import { PlanOverlay } from "./PlanMarks";
 import type { Building } from "./useBuilding";
 import { useSettings } from "./useSettings";
+import { OPTIONS } from "../texts/options";
 
 type Ranking = Building["ranking"];
 
 /** The order the options are listed in, in words. */
 export function orderWords(ranking: Ranking): string {
-  if (ranking === "ranked") return "best first";
-  if (ranking === "best") return "best first (the best is certain; the others' structure scores still coming)";
-  if (ranking === "scoring" || ranking === "structure") return "best first so far (ranking ...)";
-  if (ranking === "failed") return "in the generator's order (the ranking failed)";
-  return "in the generator's order";
+  return textsIn(OPTIONS).order(ranking);
 }
 
 /** What is previewed, picked or applied: a generated option (by its index), a subdivision of the project, an
@@ -80,11 +78,12 @@ export type OptionsPanelProps = {
 const rowKey = (section: string, id: string) => `${section}:${id}`;
 const floorPick = (r: FloorRow, section: FloorSection): OptPick =>
   section === "generated"
-    ? { kind: "option", index: r.index ?? 0, id: r.id, label: `floor plan ${r.label}`, subdivision: r.subdivision ?? null, row: rowKey(section, r.id) }
-    : { kind: "subdivision", id: r.id, label: `floor plan ${r.label}`, row: rowKey(section, r.id) };
+    ? { kind: "option", index: r.index ?? 0, id: r.id, label: textsIn(OPTIONS).floorPlanOf(r.label), subdivision: r.subdivision ?? null, row: rowKey(section, r.id) }
+    : { kind: "subdivision", id: r.id, label: textsIn(OPTIONS).floorPlanOf(r.label), row: rowKey(section, r.id) };
 
 export function OptionsPanel(p: OptionsPanelProps) {
   const { subject } = p;
+  const t = useTexts(OPTIONS);
   const isFloor = subject.kind === "floor";
   const [fSort, setFSort] = useState<FloorSort>("rank");
   const [aSort, setASort] = useState<AptSort>("furnishability");
@@ -133,26 +132,26 @@ export function OptionsPanel(p: OptionsPanelProps) {
     const rows: Record<FloorSection, FloorRow[]> = { generated: sortFloor(p.floor.generated, fSort), project: sortFloor(p.floor.project, fSort), history: sortFloor(p.floor.history, fSort) };
     const sorted = FLOOR_MEASURES.find((m) => m.key === fSort);
     const empty: Record<FloorSection, string> = {
-      generated: p.floor.solving ? "Generating; the floor plans come here." : "Nothing generated in this session yet: Generate (or Run) lists the floor plans here, best first.",
-      project: "No floor plan of this project was edited by you or proposed by an agent yet.",
-      history: "No floor plan was used on this building yet.",
+      generated: p.floor.solving ? t.emptyGenerating : t.emptyGenerated,
+      project: t.emptyProject,
+      history: t.emptyHistory,
     };
     return (
       <div ref={root} className="sn-opts" onMouseLeave={() => p.onHover(null)}>
         <div className="sn-optctx">
-          <b>Floor plans</b>
-          <span>Nothing selected: the floor plans of this building. Point at one to see it on the plan, click to pick it; Apply makes it the design.</span>
+          <b>{t.floorPlans}</b>
+          <span>{t.floorLead}</span>
           {p.note && <span className="sn-optnote" role="status">{p.note}</span>}
         </div>
         {p.density === "rows" && <SortRow value={fSort} of={FLOOR_MEASURES} onSort={(k) => setFSort(k as FloorSort)} />}
         {FLOOR_SECTIONS.map((s) => {
           const list = rows[s.id];
           const n = list.length;
-          const note = s.id === "generated" && n ? (fSort === "rank" ? `${n} floor plans, ${orderWords(p.floor.ranking)}` : `${n} floor plans, the highest ${sorted?.label ?? ""} first`) : undefined;
+          const note = s.id === "generated" && n ? (fSort === "rank" ? t.floorCountRanked(n, t.order(p.floor.ranking)) : t.floorCountSorted(n, sorted?.label ?? "")) : undefined;
           return (
-            <Section key={s.id} fold title={s.name} tag={n ? String(n) : undefined} summary={n ? String(n) : "none"} note={note} open={openOf(s.id, n)} onOpen={setOpen(s.id)}>
+            <Section key={s.id} fold title={s.name} tag={n ? String(n) : undefined} summary={n ? String(n) : t.none} note={note} open={openOf(s.id, n)} onOpen={setOpen(s.id)}>
               {!n ? (
-                <p className="sn-quiet">{s.id !== "generated" && !p.floor.tree ? "Reading the project's floor plans ..." : empty[s.id]}</p>
+                <p className="sn-quiet">{s.id !== "generated" && !p.floor.tree ? t.readingFloorPlans : empty[s.id]}</p>
               ) : s.id === "generated" && p.density === "table" ? (
                 <FloorTable rows={list} thumbs={p.floor.thumbs} sort={fSort} onSort={setFSort} picked={pickedRow} onPick={p.onPick} onHover={p.onHover} />
               ) : (
@@ -171,17 +170,11 @@ export function OptionsPanel(p: OptionsPanelProps) {
   const steps = sortApt(a?.history ?? [], aSort, true);
   const lists: Record<AptSection, AptRow[]> = { archive: sortApt(a?.archive ?? [], aSort), generated: sortApt(a?.generated ?? [], aSort), project: sortApt(a?.project ?? [], aSort), history: steps.some((r) => !r.inUse) ? steps : [] };
   const total = lists.archive.length + lists.generated.length + lists.project.length + lists.history.length;
-  const emptyA: Record<AptSection, string> = {
-    archive: "No interior from the archive was placed in this apartment yet: Fill places one.",
-    generated: "No layout of the Layout Generator for this apartment yet.",
-    project: "No edit of yours and no proposal of an agent for this apartment yet.",
-    history: "No history yet.",
-  };
   return (
     <div ref={root} className="sn-opts" onMouseLeave={() => p.onHover(null)}>
       <div className="sn-optctx">
-        <b>Apartment {subject.apartment}</b>
-        <span>{a?.line ? `${a.line} · ` : ""}its interiors. Point at one to see it in the apartment, click to pick it; applying one makes only Walls out of date.</span>
+        <b>{t.apartmentHead(subject.apartment)}</b>
+        <span>{t.apartmentLead(a?.line ?? "")}</span>
         {a?.fillNote && <span>{a.fillNote}</span>}
         {p.note && <span className="sn-optnote" role="status">{p.note}</span>}
       </div>
@@ -192,9 +185,9 @@ export function OptionsPanel(p: OptionsPanelProps) {
         // Generated has its heading only while a layout of the Layout Generator is listed, History only with a step back
         if ((s.id === "history" || s.id === "generated") && !n) return null;
         return (
-          <Section key={s.id} fold title={s.name} tag={n ? String(n) : undefined} summary={n ? String(n) : "none"} open={openOf(`a:${s.id}`, n)} onOpen={setOpen(`a:${s.id}`)}>
+          <Section key={s.id} fold title={s.name} tag={n ? String(n) : undefined} summary={n ? String(n) : t.none} open={openOf(`a:${s.id}`, n)} onOpen={setOpen(`a:${s.id}`)}>
             {!n ? (
-              <p className="sn-quiet">{emptyA[s.id]}</p>
+              <p className="sn-quiet">{t.emptyApt(s.id)}</p>
             ) : s.id === "history" ? (
               <AptSteps rows={list} apartment={subject.apartment} plan={a?.plan} archive={p.archive} picked={pickedRow} onPick={p.onPick} onHover={p.onHover} />
             ) : p.density === "table" ? (
@@ -205,7 +198,7 @@ export function OptionsPanel(p: OptionsPanelProps) {
           </Section>
         );
       })}
-      {!total && <p className="sn-quiet">Nothing to choose from yet. Fill places an interior from the archive, the studio agent can propose one, or you draw one. Each arrives here as an option.</p>}
+      {!total && <p className="sn-quiet">{t.nothingToChoose}</p>}
     </div>
   );
 }
@@ -214,19 +207,21 @@ export function OptionsPanel(p: OptionsPanelProps) {
  *  an apartment's interiors (`of` "apartment") as tiles or as the table. One switch, one setting for both lists. */
 export function DensitySwitch({ value, onChange, of = "floor" }: { value: Density; onChange: (d: Density) => void; of?: "floor" | "apartment" }) {
   const apt = of === "apartment";
+  const t = useTexts(OPTIONS);
   return (
-    <span className="st-seg sn-optdens" role="group" aria-label={apt ? "How the interiors are listed" : "How the floor plans are listed"}>
-      <button type="button" className={value === "rows" ? "active" : ""} aria-pressed={value === "rows"} onClick={() => onChange("rows")} title={apt ? "Tiles: each interior as a plan with its walls, the measures of one under the grid" : "Plan rows: a small plan and the measure bars of each floor plan"}>{apt ? "Tiles" : "Plans"}</button>
-      <button type="button" className={value === "table" ? "active" : ""} aria-pressed={value === "table"} onClick={() => onChange("table")} title={apt ? "The table: one line per interior with its measures as numbers" : "The table: one line per floor plan, all on one screen"}>Table</button>
+    <span className="st-seg sn-optdens" role="group" aria-label={apt ? t.densityInteriors : t.densityFloorPlans}>
+      <button type="button" className={value === "rows" ? "active" : ""} aria-pressed={value === "rows"} onClick={() => onChange("rows")} title={apt ? t.tilesTitle : t.plansTitle}>{apt ? t.tiles : t.plans}</button>
+      <button type="button" className={value === "table" ? "active" : ""} aria-pressed={value === "table"} onClick={() => onChange("table")} title={apt ? t.tableAptTitle : t.tableFloorTitle}>{t.table}</button>
     </span>
   );
 }
 
 /** "Sort by" over a list (ui's sort row of the ranked table, here over the plan rows and the cards). */
 function SortRow({ value, of, onSort }: { value: string; of: readonly { key: string; label: string; title?: string }[]; onSort: (key: string) => void }) {
+  const t = useTexts(OPTIONS);
   return (
     <div className="st-rank-sortrow sn-optsort">
-      <span>Sort by</span>
+      <span>{t.sortBy}</span>
       <div className="st-seg">
         {of.map((c) => (
           <button key={c.key} type="button" className={c.key === value ? "active" : ""} title={c.title} onClick={() => onSort(c.key)}>{c.label}</button>
@@ -237,13 +232,16 @@ function SortRow({ value, of, onSort }: { value: string; of: readonly { key: str
 }
 
 /** A row's words (filled before, used before, mirrored): ui's read-only tags. */
-const Tags = ({ tags }: { tags: string[] }) => (
-  <>
-    {tags.map((t) => (
-      <Tag key={t}>{t}</Tag>
-    ))}
-  </>
-);
+const Tags = ({ tags }: { tags: string[] }) => {
+  const t = useTexts(OPTIONS);
+  return (
+    <>
+      {tags.map((id) => (
+        <Tag key={id}>{t.tag(id)}</Tag>
+      ))}
+    </>
+  );
+};
 
 /** A row's tags with the archive's word for its design ("new", "in archive"; none while not known). */
 const withArchive = (tags: string[], s: ArchiveStatus | undefined): string[] => {
@@ -255,25 +253,26 @@ type Picking = { picked: string | null; onPick: (p: OptPick | null) => void; onH
 
 /** The floor plans of one section as plan rows. The row in use can be neither previewed nor picked: it is the design. */
 function FloorRows({ rows, section, thumbs, picked, onPick, onHover }: { rows: FloorRow[]; section: FloorSection; thumbs: ThumbSource } & Picking) {
+  const t = useTexts(OPTIONS);
   return (
     <div className="st-rows sn-optrows">
       {rows.map((r) => {
         const ms = floorMeasures(r);
-        const bars = ms.length ? ms.map((m) => ({ label: <span title={m.title}>{m.label.replace("struct.", "struct")}</span>, value: m.value, text: m.text })) : r.filled ? [{ label: "filled", value: r.filled.designed / r.filled.apartments, text: `${r.filled.designed}/${r.filled.apartments}` }] : [];
+        const bars = ms.length ? ms.map((m) => ({ label: <span title={m.title}>{t.floorBar(m.key)}</span>, value: m.value, text: m.text })) : r.filled ? [{ label: t.filledBar, value: r.filled.designed / r.filled.apartments, text: `${r.filled.designed}/${r.filled.apartments}` }] : [];
         const pick = floorPick(r, section);
-        const words = [r.line, r.at ? when(r.at) : null, ...r.tags.filter((t) => t !== "in use")].filter(Boolean).join(" · ");
+        const words = [r.line, r.at ? when(r.at) : null, ...r.tags.filter((x) => x !== "in use").map((x) => t.tag(x))].filter(Boolean).join(" · ");      // not-text: a tag's id
         return (
           <PlanRow
             key={r.id}
             n={section === "generated" ? (r.index ?? 0) + 1 : undefined}
             plan={<FloorThumb src={thumbs} row={r} section={section} />}
-            caption={<><span className="sn-optkey">{r.label}</span>{r.tags.includes("filled before") ? <span title="A floor plan made of it has interiors: Apply brings them back">filled</span> : null}</>}
+            caption={<><span className="sn-optkey">{r.label}</span>{r.tags.includes("filled before") ? <span title={t.filledTitle}>{t.filledWord}</span> : null}</>}
             bars={bars}
             selected={picked === pick.row}
             inUse={r.inUse}
             onPick={() => onPick(r.inUse ? null : pick)}
             onHover={(on) => onHover(on && !r.inUse ? pick : null)}
-            title={r.inUse ? `${words} · the floor plan in use` : words}
+            title={r.inUse ? t.rowInUse(words) : words}
           />
         );
       })}
@@ -281,11 +280,13 @@ function FloorRows({ rows, section, thumbs, picked, onPick, onHover }: { rows: F
   );
 }
 
-const RANK_COLUMNS: RankColumn[] = FLOOR_MEASURES.map((m) => ({ key: m.key, label: m.label, title: m.title }));
 
 /** The generated floor plans as the Apartment Mix's table (the compact density): one line each, every value a chip on
  *  the ramp, a small plan as the lead. The rows come sorted, so the table keeps their order. */
 function FloorTable({ rows, thumbs, sort, onSort, picked, onPick, onHover }: { rows: FloorRow[]; thumbs: ThumbSource; sort: FloorSort; onSort: (s: FloorSort) => void } & Picking) {
+  const t = useTexts(OPTIONS);
+  // the heads in the language shown now
+  const columns: RankColumn[] = FLOOR_MEASURES.map((m) => ({ key: m.key, label: t.floorHead(m.key), title: t.floorSortTitle(m.key) }));
   const by = new Map(rows.map((r) => [r.id, r]));
   const list: RankRow[] = rows.map((r) => {
     const ms = floorMeasures(r);
@@ -295,9 +296,9 @@ function FloorTable({ rows, thumbs, sort, onSort, picked, onPick, onHover }: { r
       values: Object.fromEntries(ms.map((m) => [m.key, m.value])),
       text: Object.fromEntries(ms.filter((m) => m.text !== "-").map((m) => [m.key, m.text])),
       titles: Object.fromEntries(ms.map((m) => [m.key, m.title])),
-      lead: <span className="sn-optlead"><FloorThumb src={thumbs} row={r} section="generated" w={62} />{r.inUse ? <Tag>in use</Tag> : null}</span>,
+      lead: <span className="sn-optlead"><FloorThumb src={thumbs} row={r} section="generated" w={62} />{r.inUse ? <Tag>{t.inUse}</Tag> : null}</span>,
       inUse: r.inUse,
-      title: [r.label, ...r.tags].join(" · "),
+      title: [r.label, ...r.tags.map((x) => t.tag(x))].join(" · "),
     };
   });
   const pickOf = (id: string | null): OptPick | null => {
@@ -306,17 +307,19 @@ function FloorTable({ rows, thumbs, sort, onSort, picked, onPick, onHover }: { r
   };
   return (
     <div className="sn-opttable">
-      <RankTable look="focus" ramp="high" columns={RANK_COLUMNS} rows={list} sort={sort} onSort={(k) => onSort(k as FloorSort)} sortRow selected={picked?.startsWith("generated:") ? picked.slice("generated:".length) : null} onPick={(id) => onPick(pickOf(id))} onHover={(id) => onHover(pickOf(id))} lead="plan" unknown="-" />
+      <RankTable look="focus" ramp="high" columns={columns} rows={list} sort={sort} onSort={(k) => onSort(k as FloorSort)} sortRow selected={picked?.startsWith("generated:") ? picked.slice("generated:".length) : null} onPick={(id) => onPick(pickOf(id))} onHover={(id) => onHover(pickOf(id))} lead="plan" unknown="-" />
       {/* the chips run the ramp's way, as the Apartment Mix's list: every column's best is its highest */}
-      <p className="sn-optorder">Deep orange is the highest of this list, pale the lowest.</p>
+      <p className="sn-optorder">{t.rampNote}</p>
     </div>
   );
 }
 
-const aptPick = (r: AptRow, section: AptSection, apartment: string, i: number): OptPick => ({ kind: "design", apartment, id: r.id, label: `${apartment}, ${r.label === "Now" ? r.id : r.label}`, row: rowKey(section, `${r.id}#${i}`) });
+const aptPick = (r: AptRow, section: AptSection, apartment: string, i: number): OptPick => ({ kind: "design", apartment, id: r.id, label: `${apartment}, ${r.now ? r.id : r.label}`, row: rowKey(section, `${r.id}#${i}`) });
 /** A row's words under its name: where it came from, when, its criteria, why it cannot be used. */
-const aptWords = (r: AptRow): string =>
-  [r.line, r.at ? when(r.at) : null, r.unmet !== null ? (r.unmet ? `${r.unmet} criteria not met` : "all criteria met") : null, r.why && !r.inUse ? r.why : null].filter(Boolean).join(" · ");
+const aptWords = (r: AptRow): string => {
+  const t = textsIn(OPTIONS);
+  return [r.line, r.at ? when(r.at) : null, r.unmet !== null ? (r.unmet ? t.criteriaNotMet(r.unmet) : t.criteriaMet) : null, r.why && !r.inUse ? r.why : null].filter(Boolean).join(" · ");
+};
 
 /** An apartment's interiors of one section as the Archive's tiles (ui's PlanTile in its grid: the plan with its walls,
  *  the name, the furniture score), and under the grid the measures of one of them as numbers: the tile pointed at,
@@ -326,6 +329,7 @@ const aptWords = (r: AptRow): string =>
  *  name), and its archive word stands in the read-out under the grid, as every tile's does. */
 function AptCards({ rows, section, apartment, plan, archive, picked, onPick, onHover }: { rows: AptRow[]; section: AptSection; apartment: string; plan?: (design: string) => InteriorPlan | undefined; archive?: Record<string, ArchiveStatus> } & Picking) {
   const [at, setAt] = useState<string | null>(null);
+  const t = useTexts(OPTIONS);
   const keyed = rows.map((r, i) => ({ r, pick: aptPick(r, section, apartment, i) }));
   const shown = keyed.find((x) => x.pick.row === at) ?? keyed.find((x) => x.pick.row === picked) ?? keyed.find((x) => x.r.inUse) ?? keyed[0];
   return (
@@ -336,7 +340,7 @@ function AptCards({ rows, section, apartment, plan, archive, picked, onPick, onH
           const inArch = archiveTag(archive?.[r.id]);
           return (
             <span key={pick.row} className="sn-opttile" data-off={usable || r.inUse ? undefined : ""} data-in-use={r.inUse ? "" : undefined} title={r.why && !r.inUse ? r.why : undefined}>
-              <PlanTile plan={plan?.(r.id)} tag={r.inUse ? "in use" : undefined} cap={inArch ? <span className="sn-opttilecap"><b>{r.label}</b><span className="st-ar-tag">{inArch}</span></span> : <b>{r.label}</b>} value={r.score !== null ? String(Math.round(r.score)) : "–"} selected={picked === pick.row} onClick={() => onPick(usable ? pick : null)} onHover={(on) => { setAt(on ? pick.row : null); onHover(on && usable ? pick : null); }} />
+              <PlanTile plan={plan?.(r.id)} tag={r.inUse ? t.inUse : undefined} cap={inArch ? <span className="sn-opttilecap"><b>{r.label}</b><span className="st-ar-tag">{inArch}</span></span> : <b>{r.label}</b>} value={r.score !== null ? String(Math.round(r.score)) : "–"} selected={picked === pick.row} onClick={() => onPick(usable ? pick : null)} onHover={(on) => { setAt(on ? pick.row : null); onHover(on && usable ? pick : null); }} />
             </span>
           );
         })}
@@ -348,7 +352,7 @@ function AptCards({ rows, section, apartment, plan, archive, picked, onPick, onH
             {aptMeasures(shown.r).map((m) => (
               <div key={m.key} title={m.title}>
                 <dt>{m.label}</dt>
-                <dd>{m.value === null ? "–" : m.key === "furnishability" ? String(Math.round(m.value * 100)) : `${Math.round(m.value * 100)} %`}</dd>
+                <dd>{m.value === null ? "–" : aptNumber(m.key, m.value)}</dd>
               </div>
             ))}
           </dl>
@@ -359,10 +363,9 @@ function AptCards({ rows, section, apartment, plan, archive, picked, onPick, onH
   );
 }
 
-const APT_COLUMNS: RankColumn[] = APT_MEASURES.map((m) => ({ key: m.key, label: m.short, title: m.title }));
 /** A measure of an interior as the number the read-out under the tiles shows: furnishability 0 to 100, the shares in
  *  per cent. */
-const aptNumber = (key: string, value: number): string => (key === "furnishability" ? String(Math.round(value * 100)) : `${Math.round(value * 100)} %`);
+const aptNumber = (key: string, value: number): string => (key === "furnishability" ? String(Math.round(value * 100)) : textsIn(OPTIONS).share(value));
 
 /** An apartment's interiors of one section as the table (the default density; the floor plans' table, ui's RankTable):
  *  one line each, a small plan, the name and the tags (in use, new or in archive, picked) as the lead, then
@@ -370,6 +373,9 @@ const aptNumber = (key: string, value: number): string => (key === "furnishabili
  *  previews it and a click picks it, as on the tiles; the one in use and one that cannot be drawn here can be neither
  *  (the line's title says why). */
 function AptTable({ rows, section, apartment, plan, archive, sort, onSort, picked, onPick, onHover }: { rows: AptRow[]; section: AptSection; apartment: string; plan?: (design: string) => InteriorPlan | undefined; archive?: Record<string, ArchiveStatus>; sort: AptSort; onSort: (s: AptSort) => void } & Picking) {
+  const t = useTexts(OPTIONS);
+  // the heads in the language shown now
+  const columns: RankColumn[] = APT_MEASURES.map((m) => ({ key: m.key, label: t.aptShort(m.key), title: t.aptSortTitle(m.key) }));
   const keyed = rows.map((r, i) => ({ r, pick: aptPick(r, section, apartment, i) }));
   const by = new Map(keyed.map((x) => [x.pick.row, x]));
   const list: RankRow[] = keyed.map(({ r, pick }) => {
@@ -396,7 +402,7 @@ function AptTable({ rows, section, apartment, plan, archive, sort, onSort, picke
   };
   return (
     <div className="sn-opttable sn-optatable" data-section={section}>
-      <RankTable look="focus" ramp="high" columns={APT_COLUMNS} rows={list} sort={sort} onSort={(k) => onSort(k as AptSort)} selected={picked} onPick={(id) => onPick(pickOf(id))} onHover={(id) => onHover(pickOf(id))} lead="interior" unknown="–" />
+      <RankTable look="focus" ramp="high" columns={columns} rows={list} sort={sort} onSort={(k) => onSort(k as AptSort)} selected={picked} onPick={(id) => onPick(pickOf(id))} onHover={(id) => onHover(pickOf(id))} lead="interior" unknown="–" />
     </div>
   );
 }
@@ -459,6 +465,7 @@ function treeFloors(tree: Tree | null, id: string): ThumbUnit[][] | null {
  *  in the building's frame (so every row's plan stands alike). An empty frame where there is no plan to draw. */
 export function FloorThumb({ src, row, section, w = 128 }: { src: ThumbSource; row: FloorRow; section: FloorSection; w?: number }) {
   const S = useSettings();
+  const t = useTexts(OPTIONS);
   const floors = useMemo(() => {
     if (section !== "generated") return treeFloors(src.tree, row.id);
     const o = src.options[row.index ?? -1];
@@ -475,7 +482,7 @@ export function FloorThumb({ src, row, section, w = 128 }: { src: ThumbSource; r
   const m = Math.max(frame.w, frame.h) * 0.015;
   const h = Math.max(12, Math.round((w * (frame.h + 2 * m)) / (frame.w + 2 * m)));
   return (
-    <svg className="sn-optthumb" width={w} height={h} viewBox={`${f2(frame.x - m)} ${f2(frame.y - m)} ${f2(frame.w + 2 * m)} ${f2(frame.h + 2 * m)}`} role="img" aria-label={`Floor plan ${row.label}, floor ${src.floor + 1}`}>
+    <svg className="sn-optthumb" width={w} height={h} viewBox={`${f2(frame.x - m)} ${f2(frame.y - m)} ${f2(frame.w + 2 * m)} ${f2(frame.h + 2 * m)}`} role="img" aria-label={t.thumbLabel(row.label, src.floor + 1)}>
       {(units ?? []).map((u, i) => (
         <path key={i} className="u" d={u.d} fill={typeColour(S, u.type)} fillRule="evenodd" vectorEffect="non-scaling-stroke" />
       ))}

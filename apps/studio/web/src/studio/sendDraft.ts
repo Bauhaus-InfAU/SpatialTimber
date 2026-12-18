@@ -3,6 +3,8 @@
 // is fixed: store the comment, attach it to this message as a chip, send the message with it. When storing fails nothing
 // is sent and the reason is shown; when no comment is open nothing changes. No new control: the send button does it.
 import type { CanvasContext } from "./contract";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
 /** What storing the open comment came to: nothing was open, it was stored under `id`, or it failed with a reason. */
 export type StoreResult = { kind: "none" } | { kind: "stored"; id: string } | { kind: "failed"; error: string };
@@ -23,7 +25,7 @@ export function withComment(ctx: CanvasContext, id: string | null): CanvasContex
 }
 
 /** The words the box shows when storing failed. */
-export const notStoredText = (error: string) => `Not stored: ${error}. Your message was not sent.`;
+export const notStoredText = (error: string) => textsIn(CHAT).notStored(error);
 
 /**
  * Send a message: first store the open comment, then attach it, then send with it. `send(id)` gets the stored comment's

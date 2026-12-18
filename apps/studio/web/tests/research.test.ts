@@ -134,7 +134,7 @@ test("where it opens from: the Documents panel, the chat's research line, a rese
   assert.match(panel, /openDoc\(\{ kind: "research", id: r\.id \}\)/);
   assert.match(panel, /uploadInSheet\(u\)[\s\S]*openDoc\(\{ kind: "upload", id: u\.id \}\)/);
   const chat = src("ui/Chat.tsx");
-  assert.match(chat, /Saved as research of the project:[\s\S]*openDoc\(\{ kind: "research", id: r\.id \}\)/);
+  assert.match(chat, /tx\.savedResearch[\s\S]*openDoc\(\{ kind: "research", id: r\.id \}\)/);
   const job = src("ui/JobSheet.tsx");
   assert.match(job, /s\.head\.kind === "research"[\s\S]*openDoc\(\{ kind: "research", id: s\.head\.id \}\)[\s\S]*<MdDoc text=\{s\.result\.report_md\}/);
   const app = src("ui/App.tsx");

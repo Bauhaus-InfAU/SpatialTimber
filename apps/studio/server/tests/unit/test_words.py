@@ -1,0 +1,607 @@
+"""Sentences named by their pattern (`stc_studio.words`, the German version, merge 3).
+
+- every table reads the sentences its sources really write: the activity lines of `activity.describe_tool`, the
+  runner's reasons of a failed step, the fill's concepts (`fill._layout_of`), the busy refusals made of a fill's or a
+  structure run's own words;
+- every code of the tables stands in the studio's source by its longest fixed words, so a wording that changes fails
+  here and not silently on a page;
+- every code round-trips (its English filled with sample values is read back to the same code) and has German;
+- a sentence nobody wrote for a table stays without a code, and a refusal's `error_code` reaches a route's answer.
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+import stc.text as TX
+from stc_studio import activity as AC
+from stc_studio import fill as F
+from stc_studio import runner as RN
+from stc_studio import texts as T
+from stc_studio import words as W
+
+SRC = Path(W.__file__).resolve().parent
+PREFIXES = ("refuse.", "job.activity.", "job.error.", "job.title.", "job.asked.", "job.summary.", "plan.concept.", "plan.problem.", "variant.name.", "variant.by.",
+            "job.note.")
+# codes whose words are put together from two sentences (a refusal around a run's own "still running" words, a summary
+# around the structure's "outline too large"): held by `test_the_busy_refusals...` and the summaries below
+COMPOSED = (".busy.fill", ".busy.structure", "job.summary.fill.first", "job.summary.fill.none.skipped",
+            "job.summary.carried.wall", "job.summary.carried.walls", "job.summary.carried.outline",
+            # an edit's summary: the head's mark and a door's verb are put on in the code (held by
+            # `test_an_edits_summary_is_read_part_by_part` and tests/integration/test_studio_edits.py)
+            "job.summary.edit.one_room.end", "job.summary.edit.door.moved.one", "job.summary.edit.door.added.one",
+            "job.summary.edit.door.removed.one",
+            # a run's notes whose first words are a name handed in (`runner._read_json`) or whose reason is put in
+            # (`runner._script_number`): held by `test_the_runners_notes_are_read`
+            "job.note.json.options", "job.note.json.report", "job.note.json.review", "job.note.script.not_found", "job.note.script.exit",
+            # the tools' words with the changed files after them (`walls_proposals.TOOLS_WORDS`): `test_a_walls_refusal_carries_its_code`
+            "refuse.walls.tools_changed.since")
+# activity lines the job view writes itself with their code (merge 2): no pattern needed, the source check holds them
+SAMPLE = {"n": 3, "k": 2, "min": 30, "code": 1, "seed": 7, "state": "working", "end": ","}
+
+
+def _codes():
+    return [c for c in TX.own("en") if c.startswith(PREFIXES)]
+
+
+def _source() -> str:
+    import stc.plan2 as P2
+    text = "\n".join(f.read_text(encoding="utf-8") for f in sorted(SRC.rglob("*.py")) if f.name != "words.py")
+    text += "\n" + Path(P2.__file__).read_text(encoding="utf-8")          # the plan problems are stc's words
+    text = re.sub(r'["\']\s*\n\s*\+?\s*f?["\']', "", text)          # a sentence written over two lines of code
+    return text.replace('\\"', '"')
+
+
+def _chunks(template: str) -> list[str]:
+    return [x for x in W._SLOT.split(template) if x]
+
+
+def test_every_code_stands_in_the_source_by_its_words():
+    src = _source()
+    en = TX.own("en")
+    missing = []
+    for c in _codes():
+        if c.endswith(COMPOSED) or c in COMPOSED or c == "variant.name.count":      # ("3 of 14": two numbers and "of")
+            continue
+        if c.startswith("variant.by."):
+            continue          # held by `variants.by_words` itself (`test_the_tree_of_variants_names_are_read`)
+        if c.startswith("plan.concept.") and c not in ("plan.concept.edited", "plan.concept.carried"):
+            continue          # put together from parts: held by `test_the_fills_concepts_are_read`
+        fixed = W._SLOT.sub("\x00", en[c]).split("\x00")
+        longest = max(fixed, key=len).strip()
+        assert len(longest) >= 4, (c, en[c])
+        # (a sentence whose first word is chosen in the code, "has" or "have", stands by the words after it)
+        if longest not in src and longest.rstrip(".").split(" ", 1)[-1] not in src:
+            missing.append((c, longest))
+    assert missing == [], missing
+
+
+def test_every_code_round_trips_and_has_german():
+    en, de = TX.own("en"), TX.own("de")
+    table = W.table_of(*PREFIXES)
+    for c in _codes():
+        assert c in de, c
+        params = {m.group(1) or m.group(0)[1:].split("|")[0]: None for m in W._SLOT.finditer(en[c])}
+        params = {k: SAMPLE.get(k, f"X{i}") for i, k in enumerate(params)}
+        text = TX.say(c, params, "en")
+        got = TX.matched(text, table)
+        assert isinstance(got, TX.Coded), (c, text)
+        assert TX.say(got.code, got.params, "en") == text, (c, got.code)
+        # the same words may belong to a more specific code, never to a looser one
+        assert got.code == c or len(W._SLOT.sub("", en[got.code])) >= len(W._SLOT.sub("", en[c])), (c, got.code)
+        assert TX.say(c, params, "de")
+
+
+def test_the_activity_lines_are_read():
+    uses = [("Bash", {"command": "python tools/check.py F1-02"}), ("Bash", {"command": "python tools/measure.py F1-02"}),
+            ("Bash", {"command": "python tools/similar.py F1-02"}), ("Bash", {"command": "python tools/board.py F1-02"}),
+            ("Bash", {"command": "python tools/picture.py F1-02"}), ("Bash", {"command": "python tools/other.py"}),
+            ("Bash", {"command": "ls"}), ("Write", {"file_path": "result/plans/F1-02/A.layout.json"}),
+            ("Write", {"file_path": "result/report.json"}), ("Write", {"file_path": "result/review.json"}),
+            ("Write", {"file_path": "result/options.json"}), ("Write", {"file_path": "result/question.json"}),
+            ("Edit", {"file_path": "brief/criteria.md"}), ("Write", {"file_path": "notes.md"}), ("Write", {}),
+            ("Read", {"file_path": "a/b.json"}), ("Read", {}), ("Glob", {}), ("WebSearch", {"query": "timber housing"}),
+            ("WebSearch", {}), ("WebFetch", {"url": "https://example.org/x"}), ("WebFetch", {}), ("TodoWrite", {}), ("Task", {})]
+    seen = set()
+    for name, inp in uses:
+        line = AC.describe_tool(name, inp)
+        got = W.activity(line)
+        assert isinstance(got, TX.Coded) and str(got) == line, (name, inp, line)
+        seen.add(got.code)
+    assert len(seen) == len(uses), sorted(seen)          # each use its own line
+    assert TX.say("job.activity.write.plan", {"apt": "F1-02"}, "de") == "der Grundriss von F1-02 wird geschrieben"
+    for line in ("the plan is repaired once", "the check is tried on the archive", "waiting for your answer", "reviewing the plans"):
+        assert isinstance(W.activity(line), TX.Coded), line
+    assert W.activity(None) is None and not isinstance(W.activity("thinking about the stair"), TX.Coded)
+
+
+def test_the_runners_reasons_are_read():
+    job = {"limits": {"agent_min": 30}}
+    cases = [({"timed_out": True}, "job.error.time"), ({"stop": True, "error": "limit reached"}, "job.error.limit"),
+             ({"error": "boom"}, "job.error.failed"), ({"exit": 3}, "job.error.exit")]
+    for step, code in cases:
+        words = RN.failure(step, job)
+        got = W.job_error(words)
+        assert isinstance(got, TX.Coded) and got.code == code and str(got) == words, (step, words)
+    assert TX.say("job.error.time", {"min": 30}, "de") == "der Agent hat sein Zeitlimit erreicht (30 min)"
+    for words in ("stopped during the review", "stopped while measuring", "stopped while it waited for your answer",
+                  "stopped before it started", "stopped before it went on", "stopped while the agent worked", "runner error: x"):
+        assert isinstance(W.job_error(words), TX.Coded), words
+
+
+def _plan(src, sym="id"):
+    return {"plan": {"grid": []}, "source": dict(src, sym=sym) if src.get("kind") in ("archive", "design") else src}
+
+
+def test_the_fills_concepts_are_read():
+    brief = {"id": "F1-02"}
+    cands = [{"plan": {}, "source": {"kind": "archive", "sym": "id"}}, {"plan": {}, "source": {"kind": "archive", "sym": "mx"}},
+             {"plan": {}, "source": {"kind": "design", "design": "J3/F1-02/A", "sym": "id"}},
+             {"plan": {}, "source": {"kind": "design", "design": "J3/F1-02/A", "sym": "mx"}},
+             {"plan": {}, "source": {"kind": "stretched", "drawing": "abc123def4567890", "mirror": "id"}},
+             {"plan": {}, "source": {"kind": "stretched", "drawing": "abc123def4567890", "mirror": "mx"}},
+             {"plan": {}, "source": {"kind": F.GE.SOURCE, "seed": 7, "repair_mode": "none", "complies": True}},
+             {"plan": {}, "source": {"kind": F.GE.SOURCE, "seed": 7, "repair_mode": "strict", "complies": True}},
+             {"plan": {}, "source": {"kind": F.GE.SOURCE, "seed": 7, "repair_mode": "bold", "complies": False, "broken": []}}]
+    seen = set()
+    for cand in cands:
+        for letter in (F.LETTER, F.MORE_LETTERS[0]):
+            words = F._layout_of(cand, brief, "J9", letter, "f2")["concept"]
+            parts = W.codes_of(W.concept(words))
+            assert parts and all(p["code"] for p in parts), (words, parts)
+            assert " ".join(p["text"] for p in parts) == words
+            seen.update(p["code"] for p in parts)
+    assert seen == {c for c in TX.own("en") if c.startswith("plan.concept.")} - {"plan.concept.edited", "plan.concept.carried"}
+    # a stretched interior with a local edit, and an agent's own concept: the words stay, the part has no code
+    lo = {"plan": {}, "source": {"kind": "stretched", "drawing": "abc123def4567890", "mirror": "id",
+                                 "local": {"kind": "add", "cells": 12, "room_type": "Living room"}}}
+    words = F._layout_of(lo, brief, "J9", F.LETTER, "f2")["concept"]
+    assert "extended by 12 cells" in words and not isinstance(W.concept(words), TX.Coded)
+    parts = W.codes_of(W.concept("A compact plan with the bath at the core. Edited by the architect."))
+    assert [p["code"] for p in parts] == [None, "plan.concept.edited"]
+    assert W.codes_of(None) is None and W.codes_of(W.concept("")) is None
+
+
+def test_a_fill_jobs_words_are_read():
+    took1 = "1 apartment took a design already listed for it, the same interior as the one chosen, and got no new plan."
+    skipped = "outline too large"
+    assert skipped == TX.say("structure.skipped", {}, "en")
+    cases = [
+        (f"The fill f2 placed 12 interiors, each the first of its complying ones; the structure was skipped: {skipped}.", ["job.summary.fill.first"]),
+        ("The fill f2 placed 12 interiors chosen by the structure engine among the complying ones. Beside each, up to 2 more of its "
+         "complying interiors are offered as options. " + took1, ["job.summary.fill.chosen", "job.summary.fill.more", "job.summary.fill.took"]),
+        ("The fill f2 wrote no new plan for an interior it chose: 2 apartments took a design already listed for them, the same interior as "
+         "the one chosen, and got no new plan. Up to 2 more of their complying interiors are offered as options.",
+         ["job.summary.fill.none", "job.summary.fill.more_their"]),
+        ("The fill f2 wrote no new plan for an interior it chose: 2 apartments took a design already listed for them, the same interior as "
+         f"the one chosen, and got no new plan (the structure was skipped: {skipped}). Up to 2 more of their complying interiors are offered as options.",
+         ["job.summary.fill.none.skipped", "job.summary.fill.more_their"]),
+    ]
+    for words, codes in cases:
+        parts = W.codes_of(W.summary(words))
+        assert [p["code"] for p in parts] == codes, (words, parts)
+        assert " ".join(p["text"] for p in parts) == words
+    assert F.OFFERED - 1 == 2
+    t = W.title("Fill the apartments (f2)")
+    assert t.code == "job.title.fill" and TX.say(t.code, t.params, "de") == "Wohnungen berechnen (f2)"
+    assert W.asked("Fill the apartments.").code == "job.asked.fill"
+    assert not isinstance(W.title("A brighter living room for F1-02"), TX.Coded)        # an agent's title stays its words
+
+
+def test_the_busy_refusals_carry_the_runs_words():
+    fill = TX.say("fill.busy", {"run": "f2", "sid": "S1"}, "en")
+    run = TX.say("structure.busy", {"run": "R2", "sid": "S1"}, "en")
+    for head, code in (("cannot take interiors out now: ", "refuse.take_out.busy"), ("cannot change locks now: ", "refuse.locks.busy")):
+        assert W.refusal(head + fill).code == code + ".fill" and W.refusal(head + run).code == code + ".structure"
+        assert W.refusal(head + "a job works on it").code == code + ".other"
+    assert W.refusal(f"cannot go back now: {fill}; wait until it has ended").code == "refuse.back.busy.fill"
+    assert W.refusal(f"cannot go back now: {run}; wait until it has ended").code == "refuse.back.busy.structure"
+    assert W.refusal(fill).code == "fill.busy" and W.refusal(run).code == "structure.busy"
+
+
+def test_a_refusal_gets_its_code_on_the_way_out():
+    e = ValueError("the project has no subdivision yet")
+    out = T.error(e)
+    assert out["error"] == "the project has no subdivision yet" and out["error_code"]["code"] == "refuse.no_subdivision"
+    from stc_studio import app as A
+    assert A._error_code(e)["error_code"] == out["error_code"]
+    assert A._error_code(ValueError("give the subdivision")) == {} and "error_code" not in T.error(ValueError("give the subdivision"))
+    assert A._error_code(KeyError("the project has no subdivision yet")) == {}       # (a KeyError's words are quoted on the way out)
+    m = T.error(ValueError("J7 is working; only a proposal can be dismissed"))["error_code"]
+    assert m["code"] == "refuse.job.dismiss" and TX.say(m["code"], m["params"], "de", TX.names("de")) == "J7 ist in Arbeit; nur ein Vorschlag lässt sich verwerfen"
+    m = T.error(ValueError("F1-01, F1-02 have no interior in use to take out"))["error_code"]
+    assert m["code"] == "refuse.take_out.none.many" and m["params"] == {"apts": "F1-01, F1-02"}
+
+
+def test_plan_problems_and_edit_jobs_are_read():
+    p = W.plan_problem("open 2 names the rooms 'a' and 'b', but its side lies between 'a' and 'c'")
+    assert p.code == "plan.problem.open_other" and p.params == {"k": 2, "r0": "'a'", "r1": "'b'", "la": "'a'", "lb": "'c'"}
+    assert TX.say(p.code, p.params, "de") == "Raumgrenze 2 nennt die Räume 'a' und 'b', liegt aber zwischen 'a' und 'c'"
+    assert W.plan_problem("door 3 lies outside the apartment").code == "plan.problem.door_outside"
+    assert W.plan_problem("free wall 1 is not on a cell side ([1.25, 2.5])").params == {"k": 1, "at": "[1.25, 2.5]"}
+    assert not isinstance(W.plan_problem("the side at [1.25, 2.5] is listed twice: door 1 and open 2"), TX.Coded)     # not yet
+    assert W.title("The architect's edit of F1-02").code == "job.title.edit"
+    assert W.title("The architect's edit of F1-02, carried to S3").code == "job.title.carried"
+    s = W.summary("Carried from J7-A when the walls to F1-01 and F1-03 moved (S3 from S2).")
+    assert s.code == "job.summary.carried.walls" and s.params["walls"] == "F1-01 and F1-03"
+    assert W.summary("Carried from J7-A when its outline changed (S3 from S2).").code == "job.summary.carried.outline"
+    # with the architect's notes after it, the sentence is longer than its pattern: no code, the words stay
+    assert not isinstance(W.summary("Carried from J7-A when its outline changed (S3 from S2); the room line moved."), TX.Coded)
+
+
+def test_the_performance_panels_words_carry_codes():
+    from stc_studio import perfunits as PU
+    en = TX.own("en")
+    for line in list(PU.SPEC) + ["a-line-of-its-own"]:
+        spec = PU.spec_of(line, "m²")
+        for field, m in spec["codes"].items():
+            words = spec["finding"]["words"] if field == "finding" else spec[field]
+            assert m["text"] == words
+            if words in ("m²", "m/m²"):
+                assert m["code"] is None          # a unit reads the same in both languages
+            else:
+                assert m["code"] and en[m["code"]] == words and TX.say(m["code"], {}, "de"), (line, field, words)
+    assert PU.spec_of("zoning-paths")["codes"]["units"]["code"] == "perf.spec.units.sleeping"
+    assert T.why_of(T.coded("no values yet", "perf.why.no_values"))["why_code"]["code"] == "perf.why.no_values"
+
+
+def test_the_tree_of_variants_names_are_read():
+    from stc_studio import variants as V
+    bys = [{"kind": "fill"}, {"kind": "fill", "ref": "F3"}, {"kind": "fill", "run": True}, {"kind": "fill", "ref": "F3", "run": True},
+           {"kind": "carried"}, {"kind": "carried", "from": "I2"}, {"kind": "found"}, {"kind": "take_out"},
+           {"kind": "accept", "job_kind": "edit"}, {"kind": "accept", "job_kind": "edit", "jobs": ["J4"]},
+           {"kind": "accept", "fill": "F3"}, {"kind": "accept"}, {"kind": "accept", "jobs": ["J4", "J5"]}]
+    seen = set()
+    for by in bys:
+        words = V.by_words(by)
+        got = W.variant_by(words)
+        assert isinstance(got, TX.Coded) and str(got) == words, (by, words)
+        seen.add(got.code)
+    assert seen == {c for c in TX.own("en") if c.startswith("variant.by.")}
+    assert TX.say("variant.by.picked", {"ref": "F3"}, "de") == "aus dem Durchlauf (F3) gewählt"
+    for name, code in (("As drawn", "variant.name.as_drawn"), ("Changed from B1", "variant.name.changed"), ("Fill, 12 of 14", "variant.name.fill"),
+                       ("Fill, 12 of 14, 2 locked kept", "variant.name.fill.kept"), ("Taken out: F1-01, F1-02", "variant.name.taken_out"),
+                       ("Taken out: 6 apartments", "variant.name.taken_out.n"), ("Carried from I2, 3 of 14", "variant.name.carried"),
+                       ("Locked carried from I2, 3 of 14", "variant.name.carried.locked"), ("In use, 3 of 14", "variant.name.in_use"),
+                       ("3 designs from J4, J5", "variant.name.designs"), ("F1-02 from J4", "variant.name.one"), ("3 of 14", "variant.name.count"),
+                       ("Structure, highest 87 %", "variant.name.structure.peak"), ("Moved walls of F1-01, F1-02", "variant.name.walls.moved.of"),
+                       ("Proposed walls", "variant.name.walls.proposed")):
+        got = W.variant_name(name)
+        assert isinstance(got, TX.Coded) and got.code == code, (name, getattr(got, "code", None))
+    assert not isinstance(W.variant_name("F1-02: a brighter living room"), TX.Coded)          # an agent's title stays its words
+
+
+def test_an_edits_summary_is_read_part_by_part():
+    """The summary of an edit by hand (`edits.summary_of`; its sentences are held letter for letter by
+    tests/integration/test_studio_edits.py): every part with its code, the parts joined with a blank the sentence."""
+    de = lambda words: " ".join(TX.say_or(m["text"], m["code"], m["params"], "de") for m in W.codes_of(W.summary(words)))   # noqa: E731
+    cases = [("From J7-A: a door added; 1 step.", ["from", "door.added.one", "steps"], "Ausgehend von J7-A: eine Tür hinzugefügt; 1 Schritt."),
+             ("From J7-A: a door moved; 2 steps.", ["from", "door.moved.one", "steps"], "Ausgehend von J7-A: eine Tür versetzt; 2 Schritte."),
+             ("From J7-A: the entrance moved; 1 step.", ["from", "entrance", "steps"], "Ausgehend von J7-A: Eingang versetzt; 1 Schritt."),
+             ("From J7-A: bedroom smaller, a new kitchen; 1 step.", ["from", "smaller", "new", "steps"],
+              "Ausgehend von J7-A: Schlafzimmer kleiner, Küche neu; 1 Schritt."),
+             ("From one room: bedroom made a children; 1 step.", ["one_room", "type", "steps"],
+              "Ausgehend von einem Raum: Schlafzimmer wird Kinderzimmer; 1 Schritt."),
+             ("From J7-A: nothing changed; 0 steps.", ["from", "nothing", "steps"], "Ausgehend von J7-A: nichts geändert; 0 Schritte."),
+             ("From one room; 3 steps.", ["one_room.end", "steps"], "Ausgehend von einem Raum; 3 Schritte."),
+             ("From J1-A: the swing of a door changed, the swing of the entrance changed; 3 steps.", ["from", "swing.one", "swing.entrance", "steps"],
+              "Ausgehend von J1-A: Aufschlag einer Tür geändert, Aufschlag der Eingangstür geändert; 3 Schritte."),
+             ("From J1-A: bedroom 2 larger, living room taken out, 2 doors removed, the wall between the open kitchen and the living room opened, "
+              "the opening between the corridor and the living room wider, a free-standing wall in the living room, furniture placed in the kitchen, "
+              "the corridor and the bedroom 2, the program's furniture again in the wc; 12 steps.",
+              ["from", "larger", "taken_out", "door.removed", "wall.opened", "opening.wider", "free.new", "furniture.placed", "furniture.back", "steps"],
+              "Ausgehend von J1-A: Schlafzimmer 2 größer, Wohnzimmer entfallen, 2 Türen entfernt, Wand geöffnet: offene Küche / Wohnzimmer, "
+              "Öffnung Flur/Wohnzimmer breiter, neue frei stehende Wand (Wohnzimmer), Möbel platziert (Küche, Flur und Schlafzimmer 2), "
+              "Möblierung wieder automatisch (WC); 12 Schritte.")]
+    for words, codes, german in cases:
+        parts = W.codes_of(W.summary(words))
+        assert [p["code"] for p in parts] == ["job.summary.edit." + c for c in codes], (words, parts)
+        assert " ".join(p["text"] for p in parts) == words
+        assert all(TX.say(p["code"], p["params"], "en") == p["text"] for p in parts), words
+        assert de(words) == german
+    rooms = next(p for p in W.codes_of(W.summary(cases[-1][0])) if p["code"].endswith("furniture.placed"))
+    assert rooms["params"] == {"rooms": ["kitchen", "corridor", "bedroom 2"], "end": ","}
+    # a room without a name here: its part stays as it is, and a list that holds one stays whole
+    parts = W.codes_of(W.summary("From J1-A: x larger, furniture placed in the kitchen, the q and the bedroom, a door moved; 2 steps."))
+    assert [p["code"] for p in parts] == ["job.summary.edit.from", "job.summary.edit.larger", None, "job.summary.edit.door.moved.one", "job.summary.edit.steps"]
+    assert parts[1]["params"]["room"] == "x" and parts[2]["text"] == "furniture placed in the kitchen, the q and the bedroom,"
+    # words that are no edit's summary are not read as one
+    assert not isinstance(W.edit_summary("From the brief: a brighter living room."), TX.Coded)
+    assert W.edit_summary(None) is None
+
+
+def test_the_furniture_and_door_details_problems_carry_codes():
+    from stc_studio import edits as ED
+    legend = {"a": "Bedroom"}
+    line = {"lines": [{"points": [[0, 0], [1, 1]]}]}
+    fu = {"format": ED.FURNITURE_FORMAT, "rooms": {"z": [], "a": [line, {"lines": []}, {"lines": [{"points": [[0, 0]]}]}, {"lines": [{"points": [[0, 0], [1, "x"]]}]}]}}
+    probs = ED.furniture_problems(fu, legend)
+    assert [T.message_of(x)["code"] for x in probs] == ["plan.problem.furniture." + c for c in
+                                                       ("unknown_room", "piece.no_lines", "piece.short_line", "piece.bad_point")]
+    assert probs[1] == "piece 2 of the furniture of room 'a' has no lines"
+    assert TX.say("plan.problem.furniture.piece.no_lines", T.message_of(probs[1])["params"], "de") == "Möbelstück 2 im Raum 'a' hat keine Linien"
+    more = (ED.furniture_problems({"format": "x"}, legend) + ED.furniture_problems({"format": ED.FURNITURE_FORMAT, "rooms": []}, legend)
+            + ED.furniture_problems({"format": ED.FURNITURE_FORMAT, "rooms": {"a": 3}}, legend)
+            + ED.furniture_problems({"format": ED.FURNITURE_FORMAT, "rooms": {"a": [line] * (ED.MAX_PIECES + 1)}}, legend))
+    assert [T.message_of(x)["code"] for x in more] == ["plan.problem.furniture." + c for c in ("form", "no_rooms", "not_a_list", "too_many")]
+    doors = ED.door_detail_problems({"hinge": "left", "opens": 3}, 1)
+    assert doors == ['door 2 has the hinge \'left\': "low" or "high"', 'door 2 opens to 3: "room" or "from"']
+    assert [T.message_of(x)["code"] for x in doors] == ["plan.problem.door_hinge", "plan.problem.door_opens"]
+    assert TX.say("plan.problem.door_hinge", T.message_of(doors[0])["params"], "de") == 'Tür 2 hat die Bandseite \'left\': "low" oder "high"'
+    assert all(isinstance(W.plan_problem(str(x)), TX.Coded) for x in probs + more + doors)          # (and read back from a file)
+
+
+def test_a_walls_refusal_carries_its_code():
+    for words, code in (("F1-02 would enclose F1-03, F1-04", "refuse.walls.encloses"), ("the mix has no type '6r' (it has 1r, 2r, 3r)", "refuse.walls.no_type"),
+                        ("F1-02 is a 2r already", "refuse.walls.type_already"),
+                        ("an agent keeps the apartment types (decision AP14); F1-02 stays 2r", "refuse.walls.agent.types"),
+                        ("the entrance of the subdivision follows the walls by itself; draw the apartment's entrance in its plan on its wall to the "
+                         "core or a corridor", "refuse.walls.agent.entrance"),
+                        ("F2-05 is not part of this job; walls move only between F2-03 and F2-04", "refuse.walls.agent.not_in_job"),
+                        ("3 of the cells lie in F2-05, which is not part of this job", "refuse.walls.agent.cells_outside"),
+                        ("'F9-01' is no apartment of S2", "refuse.walls.agent.no_apartment"),
+                        ("F1-02 would fall into two parts", "refuse.walls.two_parts")):
+        got = W.refusal(words)
+        assert isinstance(got, TX.Coded) and got.code == code, (words, getattr(got, "code", None))
+        assert TX.say(code, got.params, "de") != words
+    for words, code in (("the studio's tools changed since J7 drew option B (the outlines would differ); ask for the job again", "refuse.walls.tools_changed"),
+                        ("the studio's tools changed since J7 drew option B (the outlines would differ); ask for the job again (changed since: "
+                         "subedit.py, briefs.py)", "refuse.walls.tools_changed.since"),
+                        ("option B of J7 moves nothing", "refuse.walls.moves_nothing"), ("J7 has no option C (it offers A, B)", "refuse.walls.no_option"),
+                        ("J7 has no option C (it proposes no walls)", "refuse.walls.no_option.none")):
+        got = W.refusal(words)
+        assert isinstance(got, TX.Coded) and got.code == code, (words, getattr(got, "code", None))
+    from stc_studio import walls_proposals as WP
+    assert W.refusal(WP.TOOLS_WORDS.format(job="J7", option="B")).code == "refuse.walls.tools_changed"
+    from stc_studio import subedit as SE
+    m = T.message_of(T.exc_words(SE._Refused("F1-02 would fall into two parts")))
+    assert m == {"text": "F1-02 would fall into two parts", "code": "refuse.walls.two_parts", "params": {"apt": "F1-02"}}
+    assert TX.say("walls.note.cells_stay", {"n": 1}, "en") == "1 cell on a core, a corridor or outside stays as it is (the building outline and the cores are fixed)"
+    assert TX.say("walls.note.cells_stay", {"n": 3}, "de") == ("3 Rasterfelder auf einem Kern, einem Flur oder außerhalb bleiben, wie sie sind "
+                                                              "(Gebäudeumriss und Kerne sind fest)")
+
+
+def test_the_runners_notes_are_read():
+    """The notes of a job's run (`runner`'s `problems`, shown on the job's sheet), named by their pattern."""
+    cases = [("the options (options.json) is not valid JSON and was dropped: Expecting value: line 1 column 1 (char 0)", "job.note.json.options"),
+             ("the job report (report.json) is not valid JSON and was dropped: x", "job.note.json.report"),
+             ("the review (review.json) is not valid JSON and was dropped: x", "job.note.json.review"),
+             ("the effort 'max' is not a level of agent 'claude-opus'; it ran at its own default", "job.note.effort"),
+             ("the agent changed its tools or their settings (tools/check.py, tools/settings.json); no plan of this job keeps a source from the "
+              "archive or the project", "job.note.tools_changed"),
+             ("plans/F1-02/A.layout.json was dropped: a brief job draws no plans", "job.note.plans.no_plans"),
+             ("plans/x.json was dropped: a plan is written as plans/<apartment>/<A, B or C>.layout.json", "job.note.plans.path"),
+             ("plans/F9-01/A.layout.json was dropped: F9-01 is not an apartment of this job", "job.note.plans.apartment"),
+             ("plans/F1-02/B was dropped with option B", "job.note.plans.option"),
+             ("plans/F1-02/A.layout.json was dropped: not a JSON object", "job.note.dropped.not_object"),
+             ("plans/F1-02/A.layout.json: the source block was dropped (only plans of archive jobs come from a source)", "job.note.plans.source"),
+             ("option B has no plan of F1-02 (every apartment of the job gets a plan in every option)", "job.note.option.no_plan"),
+             ("options.json was dropped: option A has no label", "job.note.dropped"),
+             ("the picture options/A.png of option A is not a PNG in the job folder", "job.note.option.picture"),
+             ("report.md links the picture x.png, which is not a PNG in the job folder", "job.note.report.picture"),
+             ("attempts/F1-02/x.json was left out: an attempt is attempts/<apartment>/<n>.layout.json", "job.note.attempts.path"),
+             ("attempts/F9-01 was left out: F9-01 is not an apartment of this job", "job.note.attempts.apartment"),
+             ("attempts/F1-02@B was left out: option B was not kept", "job.note.attempts.option"),
+             ("attempts of F1-02: 14 attempts; the first 12 are kept", "job.note.attempts.many"),
+             ("plans/F1-02/A: its source names no candidate of this job's reuse runs; it is recorded as a new design", "job.note.plans.no_candidate"),
+             ("plans/F1-02/A: its candidate names J3/F1-02/A, which is no design of the project at confirm; it is recorded as a new design",
+              "job.note.plans.no_design"),
+             ("walls/ was ignored: only a design job the architect allowed to move walls may move them", "job.note.walls.not_allowed"),
+             ("walls/D.json was ignored: an option's walls are walls/A.json, walls/B.json or walls/C.json", "job.note.walls.name"),
+             ("the job's copy of its subdivision (frozen/walls/from/) is missing: every walls option was dropped", "job.note.walls.no_copy"),
+             ("walls/B.json was dropped: it could not be applied (KeyError('x'))", "job.note.dropped.not_applied"),
+             ("walls/B.json was dropped: step 1: F2-05 is not part of this job; walls move only between F2-03 and F2-04", "job.note.dropped"),
+             ("walls/B.json moves nothing; option B keeps today's walls", "job.note.walls.nothing"),
+             ("the picture of option B, floor 2 failed: ValueError('x')", "job.note.walls.picture"),
+             ("F1-02/B was drawn for other walls than walls/B.json gives (run try B again after changing it); it was measured on the walls of "
+              "walls/B.json", "job.note.walls.other_walls"),
+             ("report.json was dropped: not a JSON object", "job.note.dropped.not_object"),
+             ("the report has no design report of F1-02/A", "job.note.report.no_design"),
+             ("the reviewer: it reached its time limit (30 min)", "job.note.reviewer"),
+             ("the reviewer wrote no review (review.json)", "job.note.review.none"),
+             ("the review has no report on F1-02/A", "job.note.review.no_report"),
+             ("agent/x.py: a code file an online agent wrote could not be removed: PermissionError", "job.note.code.not_removed"),
+             ("agent/x.py was removed: agents that go online write no code (decision DP23)", "job.note.code.removed"),
+             ("F1-02/A hall-share: a number marked as computed by the agent's script 'hall' run 2: script run not found; it is shown as the "
+              "agent's judgement", "job.note.script.not_found"),
+             ("F1-02/A hall-share: a number marked as computed by the agent's script 'hall' run 2: the script run ended with exit code 1; it is "
+              "shown as the agent's judgement", "job.note.script.exit"),
+             ("the tool proposal could not be checked: ValueError('x')", "job.note.tool_proposal"),
+             ("the picture of F1-02/A failed: ValueError('x')", "job.note.picture"),
+             ("the measures of F1-02/A failed: ValueError('x')", "job.note.measures"),
+             ("the project's tools could not be run on the plans: ValueError('x')", "job.note.project_tools"),
+             ("brief/notes.md was dropped: only the four brief files are taken", "job.note.brief"),
+             ("question.json was dropped: not valid JSON (Expecting value: line 1 column 1 (char 0))", "job.note.question.json"),
+             ("question.json was dropped: a job asks the architect at most 3 questions, and this was question 4", "job.note.question.max"),
+             ("question.json was dropped: this agent's conversation cannot be resumed, so it cannot ask the architect during the job",
+              "job.note.question.no_resume"),
+             ("question.json was dropped: the question is empty", "job.note.dropped"),
+             ("question 2: the options were dropped (option A has no label); the architect answers in words", "job.note.question"),
+             ("the agent reached its time limit (30 min); the best checked drawing was kept", "job.note.kept_best"),
+             ("the repair round: the agent reached its time limit (30 min); the plan it had reached was kept", "job.note.repair"),
+             ("the archive's health check failed: boom", "job.note.health"),
+             ("runner error: KeyError('x')", "job.error.runner")]
+    seen = set()
+    for words, code in cases:
+        got = W.note(words)
+        assert isinstance(got, TX.Coded) and got.code == code and str(got) == words, (words, getattr(got, "code", None))
+        assert TX.say(code, got.params, "de") != words
+        seen.add(code)
+    assert seen >= {c for c in TX.own("en") if c.startswith("job.note.")} - {"job.note.sheet.walls", "job.note.sheet.pictures"}
+    m = W.note("plans/F1-02/B was dropped with option B")
+    assert m.params == {"apt": "F1-02", "k": "B"} and TX.say(m.code, m.params, "de") == "plans/F1-02/B wurde mit Variante B nicht übernommen"
+    assert W.note(None) is None and not isinstance(W.note("a note of a newer runner"), TX.Coded)
+    # the runner's own words, where the note takes them from a function: the frame around them is the table's
+    assert isinstance(W.note(f"the reviewer: {RN.failure({'timed_out': True}, {'limits': {'agent_min': 30}}).replace('the agent', 'it')}"), TX.Coded)
+
+
+def test_the_sheets_own_sentences_carry_codes():
+    from stc_studio import sheet as SH
+    de = lambda w: TX.say(T.message_of(w)["code"], T.message_of(w)["params"], "de")   # noqa: E731
+    for asked, ran in ((False, False), (True, True), (True, False)):
+        assert T.message_of(SH.checked_sentence(asked, ran))["code"].startswith("sheet.checked.")
+    line = SH.agent_line("Claude Opus", "high")
+    assert line == "Claude Opus, effort high" and de(line) == "Claude Opus, Aufwand high"
+    assert SH.agent_line("Direct placement", None) == "Direct placement" and SH.agent_line(None, "high") is None
+    cases = [({"kind": "new"}, "A new design.", "Ein neuer Entwurf."),
+             ({"kind": "new", "adapted_from": "J3/F1-02/A"}, "A new design, adapted from J3/F1-02/A.", "Ein neuer Entwurf, angepasst aus J3/F1-02/A."),
+             ({"kind": "stretched", "drawing": "abc123def4567890", "bands": {"x": [1, 2], "y": [3]}, "mirror": "mx"},
+              "Stretched from the archive: interior abc123def456, 3 bands of 0.625 m, mirrored, checked in full before placing.",
+              "Aus der Sammlung gestreckt: Grundriss abc123def456, 3 Streifen von 0,625 m, gespiegelt, vor dem Einsetzen vollständig geprüft."),
+             ({"kind": "stretched", "drawing": "abc123def4567890", "bands": {"x": [1]}, "mirror": "id"},
+              "Stretched from the archive: interior abc123def456, 1 band of 0.625 m, checked in full before placing.",
+              "Aus der Sammlung gestreckt: Grundriss abc123def456, 1 Streifen von 0,625 m, vor dem Einsetzen vollständig geprüft."),
+             ({"kind": "stretched", "drawing": "abc123def4567890"},
+              "Stretched from the archive: interior abc123def456, checked in full before placing.",
+              "Aus der Sammlung gestreckt: Grundriss abc123def456, vor dem Einsetzen vollständig geprüft."),
+             ({"kind": "generated", "seed": 7, "repair_mode": "bold", "complies": False},
+              "Generated by the layout generator: seed 7, repaired (bold); does not comply.",
+              "Vom Layout Generator generiert: Startwert 7, repariert (mit Abstrichen); erfüllt die Kriterien nicht."),
+             ({"kind": "generated", "seed": 7, "repair_mode": "strict", "complies": True},
+              "Generated by the layout generator: seed 7, repaired; complies.", "Vom Layout Generator generiert: Startwert 7, repariert; erfüllt die Kriterien."),
+             ({"kind": "generated", "seed": 7, "repair_mode": "none", "complies": False, "broken": ["min-room-width", "max-corners"]},
+              "Generated by the layout generator: seed 7; breaks min-room-width, max-corners.",
+              "Vom Layout Generator generiert: Startwert 7; verletzt min-room-width, max-corners."),
+             ({"kind": "archive", "provenance": {"model": "gpt-6-astra", "brief": "A40-3S C057"}, "mirrored": True},
+              "From the archive: drawn by gpt-6-astra for A40-3S C057, unchanged, mirrored.",
+              "Aus der Sammlung: gezeichnet von gpt-6-astra für A40-3S C057, unverändert, gespiegelt."),
+             ({"kind": "archive", "provenance": {"model": "gpt-6-astra"}, "changed": True, "fit": "similar"},
+              "From the archive: drawn by gpt-6-astra, adapted, from a similar outline.",
+              "Aus der Sammlung: gezeichnet von gpt-6-astra, angepasst, von einem ähnlichen Umriss."),
+             ({"kind": "archive", "provenance": {"model": "m", "brief": "b", "record": "r1"}}, "From the archive: drawn by m for b r1, unchanged.",
+              "Aus der Sammlung: drawn by m for b r1, unverändert."),
+             ({"kind": "archive"}, "From the archive, unchanged.", "Aus der Sammlung, unverändert."),
+             ({"kind": "project", "design": "J3/F1-02/A", "subdivision": "S2", "changed": True}, "From this project: J3 F1-02 A in S2, adapted.",
+              "Aus diesem Projekt: J3 F1-02 A in S2, angepasst."),
+             ({"kind": "project", "design": "J3/F1-02/A"}, "From this project: J3 F1-02 A, unchanged.", "Aus diesem Projekt: J3 F1-02 A, unverändert.")]
+    for src, english, german in cases:
+        words = SH.source_line(src)
+        assert words == english and de(words) == german, (src, words)
+    assert SH.source_line(None) is None and SH.source_line({}) is None
+    assert W.asked("The architect's own edit of F1-02.").code == "job.asked.edit"
+    assert W.asked("The architect's design of F1-02 carried across their walls edit.").code == "job.asked.carried"
+    assert not isinstance(W.asked("A plan for F1-01."), TX.Coded)          # an agent's words stay as they are
+
+
+def test_the_walls_cards_and_the_shafts_words_carry_codes():
+    from stc_studio import locks as LK
+    from stc_studio import shafts as SF
+    from stc_studio import walls_proposals as WP
+    de = lambda w: TX.say(T.message_of(w)["code"], T.message_of(w)["params"], "de")   # noqa: E731
+    job = {"kind": "design", "walls": True, "apartments": [{"id": "F2-03"}, {"id": "F2-04"}]}
+    line = WP.permission_line(job)
+    assert line == "May move the walls between F2-03 and F2-04; their types, the building outline and the cores stay."
+    assert de(line) == "Darf die Wände zwischen F2-03 und F2-04 verschieben; Wohnungstypen, Gebäudeumriss und Kerne bleiben."
+    many = WP.permission_line(dict(job, apartments=[{"id": f"F2-0{k}"} for k in range(1, 7)]))
+    assert many == "May move the walls between the apartments of this task (F2-01 to F2-06); their types, the building outline and the cores stay."
+    assert T.message_of(many)["code"] == "walls.permission.task" and WP.permission_line({"kind": "design"}) is None
+    both = WP._with_skipped(T.coded("Accepted option B of J7 (today's walls): designs J7/F2-03/B accepted in S2; no subdivision changed.",
+                                    "walls.accept.today", k="B", jid="J7", designs=["J7/F2-03/B"], sid="S2"),
+                            [{"proposal": "J7/F2-04/B", "why": "the outline of F2-04 has changed since J7 drew it"}])
+    assert both.endswith(" Not accepted: J7/F2-04/B (the outline of F2-04 has changed since J7 drew it).")
+    assert [m["code"] for m in T.messages_of(both)] == ["walls.accept.today", "walls.accept.skipped"]
+    assert " ".join(m["text"] for m in T.messages_of(both)) == both
+    for code, params, english in (
+            ("walls.accept.designs", {"k": "B", "jid": "J7", "sid": "S3", "frm": "S2", "changed": ["F2-03", "F2-04"], "n": 2, "designs": ["J7/F2-03/B"]},
+             "Accepted option B of J7: S3 from S2; F2-03 and F2-04 changed their outlines; designs J7/F2-03/B accepted."),
+            ("walls.accept.no_design", {"k": "B", "jid": "J7", "sid": "S3", "frm": "S2", "changed": ["F2-03"], "n": 1},
+             "Accepted option B of J7: S3 from S2; F2-03 changed its outline; no design accepted."),
+            ("walls.accept.again", {"k": "B", "jid": "J7", "sid": "S3"}, "Option B of J7: S3 has these walls already; it is current again."),
+            ("walls.proposal.title", {"jid": "J7", "apts": "F2-03, F2-04", "n": 2}, "J7 proposes new walls · F2-03, F2-04 · 2 options")):
+        assert TX.say(code, params, "en") == english and TX.say(code, params, "de") != english
+    assert TX.say("walls.accept.designs", {"k": "B", "jid": "J7", "sid": "S3", "frm": "S2", "changed": ["F2-03", "F2-04"], "n": 2, "designs": ["J7/F2-03/B"]},
+                  "de") == "Variante B von J7 übernommen: S3 aus S2; F2-03 und F2-04 haben den Umriss geändert; Entwürfe J7/F2-03/B übernommen."
+    kept = LK.kept_words("F1-02", {"legend": {"a": "Bedroom", "b": "Open kitchen"}}, ["a", "b"])
+    assert kept == "F1-02 kept: its locked bedroom and open kitchen fit no other layout"
+    assert de(kept) == "F1-02 bleibt unverändert: die gesperrten Räume Schlafzimmer und offene Küche passen zu keinem anderen Grundriss"
+    # the shafts row: a headline of parts, each with its code
+    res = {"count": 9, "apartments_known": 20, "apartments_total": 22, "own_total": 31, "optimal": True, "lower_bound": 9,
+           "apartments": {"F1-01": {"known": True, "shafts": ["S1"], "storey": 0}}, "own": {"F1-01": {"count": 2}},
+           "appliances": [{"apartment": "F1-01", "band": "hard", "kind": "wc", "run": 3.125, "shaft": "S1", "room": "Bathroom", "room_key": "b"},
+                          {"apartment": "F1-01", "band": "beyond", "kind": "sink", "run": None, "shaft": None, "room": None, "room_key": None}],
+           "shafts": [{"id": "S1", "free": [0], "apartments": ["F1-01"]}], "info": {"F1-01": {"design": "J1/F1-01/A", "floor": 0}}}
+    head = SF.headline(res, ["F1-01"], True)
+    assert head == "9 shafts for 20 apartments · 31 if every apartment had its own · 1 with a long pipe · 1 beyond reach · 1 free-standing · optimal · 20 of 22 apartments known"
+    parts = T.messages_of(head)
+    assert all(m["code"] and m["code"].startswith("shafts.head.") for m in parts) and " · ".join(m["text"] for m in parts) == head
+    assert " · ".join(TX.say(m["code"], m["params"], "de") for m in parts) == ("9 Schächte für 20 Wohnungen · 31, wenn jede Wohnung eigene Schächte hätte · "
+                                                                             "1 mit langer Leitung · 1 außer Reichweite · 1 frei stehend · optimal · "
+                                                                             "20 von 22 Wohnungen bekannt")
+    part = SF.headline(res, ["F1-01"], False)
+    assert part.startswith("1 shaft of the building's 9 for 1 apartment · 2 if each had its own") and all(m["code"] for m in T.messages_of(part))
+    assert T.message_of(SF.headline(res, [], True))["code"] == "shafts.head.none"
+    assert de(SF.detail(res, ["F1-01"])) == "Jede Wohnung für sich, ohne gemeinsame Schächte: F1-01 2 (zusammen 2)."
+    issues = SF.issues_of(res, ["F1-01"])
+    assert [x["words"] for x in issues] == ["the apartment: kitchen with no shaft within reach, beyond reach", "Bathroom: WC 3.12 m from S1, a long pipe",
+                                            "shaft S1 free-standing on F1"]
+    assert [x["words_code"]["code"] for x in issues] == ["shafts.issue.no_shaft.apartment", "shafts.issue.run", "shafts.issue.free"]
+    assert [TX.say(x["words_code"]["code"], x["words_code"]["params"], "de", TX.names("de")) for x in issues] == [
+        "die Wohnung: Küche ohne Schacht in Reichweite, außer Reichweite", "Bad: WC 3,12 m von S1, lange Leitung", "Schacht S1 frei stehend in F1"]
+    units = SF.wet_units(res, "F1-01", "J1/F1-01/A")
+    assert [u["words"] for u in units] == ["WC 3.12 m to S1", "kitchen with no shaft within reach"]
+    assert [u["words_code"]["code"] for u in units] == ["shafts.unit.run", "shafts.unit.no_shaft"]
+    failed = SF.failed_row({"apartments": ["F1-01"]}, "ValueError: x")
+    assert failed["headline"] == "the analysis failed" and failed["headline_codes"][0]["code"] == "shafts.head.failed"
+    assert failed["note_code"]["code"] == "shafts.note.failed" and failed["title_code"]["code"] == "shafts.title" and failed["detail_code"] is None
+    assert [b["words_code"]["code"] for b in SF.BANDS] == ["shafts.band.within", "shafts.figure.long_pipe", "shafts.figure.beyond"]
+
+
+def test_the_performance_panels_labels_notes_and_scopes_carry_codes():
+    """Merge 4 (4): every label and rule's words of aggregate.json is a sentence of the table, a row's note is read part
+    by part, and the scope's label is a sentence."""
+    import json
+    from stc_studio import perf as PF
+    labels, rules = set(), set(PF.RULE_WORDS.values())
+
+    def walk(d):
+        if isinstance(d, dict):
+            if isinstance(d.get("label"), str):
+                labels.add(d["label"])
+            if isinstance(d.get("words"), str) and "rule" in d:
+                rules.add(d["words"])
+            for v in d.values():
+                walk(v)
+        elif isinstance(d, list):
+            for v in d:
+                walk(v)
+    walk(json.loads(PF.AGGREGATE.read_text(encoding="utf-8")))
+    assert labels and not [x for x in sorted(labels) if not isinstance(W.exact(x, "perf.label."), TX.Coded)]
+    assert not [x for x in sorted(rules) if not isinstance(W.exact(x, "perf.rule."), TX.Coded)]
+    assert W.exact(None, "perf.label.") is None and not isinstance(W.exact("a label nobody wrote", "perf.label."), TX.Coded)
+    c = {"counted": 3, "apartments": 5, "without_design": 1, "not_fitting": 1, "not_applicable": 0, "not_computed": 0, "judge": 0,
+         "computing": 0, "failed": 0}
+    note = PF._note(c)
+    assert note == "3 of 5 apartments counted; 1 without a design; 1 design does not fit"
+    parts = T.messages_of(note)
+    assert [m["code"] for m in parts] == ["perf.note.counted", "perf.note.without_design", "perf.note.not_fitting"]
+    assert "; ".join(TX.say(m["code"], m["params"], "de") for m in parts) == "3 von 5 Wohnungen gezählt; 1 ohne Entwurf; 1 Entwurf passt nicht"
+    ans = PF.text_codes({"rows": [{"rule": "mean weighted by area", "note": note, "target": {"why": None},
+                                   "figures": [{"label": "mean", "rule": "mean", "value": 1.0}], "worst": {"apartment": "F1-01", "label": None}}]})
+    row = ans["rows"][0]
+    assert row["rule_code"]["code"] == "perf.rule.mean_weighted_by_area" and [m["code"] for m in row["note_codes"]] == [m["code"] for m in parts]
+    assert row["figures"][0]["label_code"]["code"] == "perf.label.mean" and row["figures"][0]["rule_code"]["code"] == "perf.rule.mean"
+    assert row["target"]["why_code"] is None and "label_code" not in row["worst"]
+    assert T.message_of(PF.floor_label(2)) == {"text": "Floor 2", "code": "perf.scope.floor", "params": {"n": 2}}
+    assert TX.say("perf.scope.floor", {"n": 2}, "de") == "Geschoss 2" and TX.say("perf.scope.building", {}, "de") == "Gebäude"
+
+
+def test_the_subdivision_options_names_and_the_maps_sentences_carry_codes():
+    """Merge 4 (4): the tree's names of a subdivision option, and what the map of the site says about its data."""
+    from stc_studio import ground as G
+    from stc_studio import site as S
+    got = W.variant_name("Generate, option 3 of 125")
+    assert isinstance(got, TX.Coded) and got.code == "variant.name.sub.option" and got.params == {"n": 3, "total": 125}
+    assert TX.say(got.code, got.params, "de") == "Generiert, Variante 3 von 125"
+    assert W.variant_name("Generate, k4").code == "variant.name.sub.key"
+    assert T.message_of(S.OUTSIDE_AREA_WORDS)["code"] == "site.outside.area" and T.message_of(S.OUTSIDE_SEARCH_WORDS)["code"] == "site.outside.search"
+    words = G.missing_words(["footprints", "plots", "furniture"], ["trees"], net=False)
+    assert words == ("No building outlines and plot lines and numbers: the map data on this computer does not have them here. "
+                     "The trees come from the copy on this computer.")
+    parts = T.messages_of(words)
+    assert [m["code"] for m in parts] == ["ground.missing.local", "ground.offline"]
+    assert " ".join(TX.say(m["code"], m["params"], "de", TX.names("de")) for m in parts) == (
+        "Keine Gebäudeumrisse und Flurstücksgrenzen und -nummern: die Kartendaten auf diesem Rechner enthalten sie hier nicht. "
+        "Bäume: aus der Kopie auf diesem Rechner.")
+    assert G.missing_words([], []) is None and T.messages_of(None) in (None, [])

@@ -10549,7 +10549,8 @@
      "words": "at least 90",
      "text": "Target: at least 90",
      "factor": 1,
-     "why": null
+     "why": null,
+     "why_code": null
     },
     "issues_total": 35,
     "per_apartment": [
@@ -11011,7 +11012,8 @@
      "words": "at most 0",
      "text": "Target: at most 0",
      "factor": 1,
-     "why": null
+     "why": null,
+     "why_code": null
     },
     "issues_total": 16,
     "per_apartment": [
@@ -11171,7 +11173,8 @@
      "words": "at most 0",
      "text": "Target: at most 0",
      "factor": 1,
-     "why": null
+     "why": null,
+     "why_code": null
     },
     "issues_total": 31,
     "per_apartment": [
@@ -11637,7 +11640,8 @@
      "words": "at least 100 %",
      "text": "Target: at least 100 %",
      "factor": 0.01,
-     "why": null
+     "why": null,
+     "why_code": null
     },
     "issues_total": 17,
     "per_apartment": [
@@ -11948,7 +11952,8 @@
      "words": "at most 2.5",
      "text": "Target: at most 2.5",
      "factor": 1,
-     "why": null
+     "why": null,
+     "why_code": null
     },
     "issues_total": 0,
     "per_apartment": [

@@ -14,6 +14,8 @@
 import type { P2 } from "./plan";
 import { FLAT_COS, flatLevels } from "./precheck";
 import type { RoofFace } from "./precheck";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF } from "../texts/brief";
 
 /** The lowest base: this far above the building's foot (one storey). */
 export const CUT_ABOVE_FOOT = 3;
@@ -133,27 +135,18 @@ export function sectionTris(faces: readonly RoofFace[], base: number): [P2, P2, 
   return out;
 }
 
-/** A height in metres; the number and its unit kept on one line (a no-break space). */
-const m1 = (v: number) => `${v.toFixed(1)}\u00a0m`;
-
 /** The card's "base" row: "19.2 m, the flat top", "17.6 m · 1.6 m of roof removed", "16.0 m, the eaves · 3.2 m of
  *  roof removed", "21.4 m, the highest point". */
 export function baseWords(base: number, f: CutFacts): string {
-  const at = snapAt(base, f)?.kind ?? null;
-  if (at === "flat") return `${m1(base)}, the flat top`;
-  if (at === "top") return `${m1(base)}, the highest point`;
-  const removed = f.top - base;
-  const rm = removed >= 0.05 ? `${m1(removed)} of roof removed` : "";
-  if (at === "eaves") return `${m1(base)}, the eaves${rm ? ` · ${rm}` : ""}`;
-  return rm ? `${m1(base)} · ${rm}` : m1(base);
+  return textsIn(BRIEF).cutBase(base, snapAt(base, f)?.kind ?? null, f.top - base);
 }
 
 /** The card's "outline" row: the size of the outline the studio would propose at the base (plan.ts setbackProposal on
  *  the section), along the plan's x first; or that none fits. */
 export function outlineWords(proposal: readonly P2[] | null): string {
-  if (!proposal || proposal.length < 3) return "no outline fits at this base";
+  if (!proposal || proposal.length < 3) return textsIn(BRIEF).cutNoOutline;
   const xs = proposal.map((p) => p[0]), ys = proposal.map((p) => p[1]);
-  return `up to ${(Math.max(...xs) - Math.min(...xs)).toFixed(2)} x ${(Math.max(...ys) - Math.min(...ys)).toFixed(2)} m`;
+  return textsIn(BRIEF).cutOutline(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
 }
 
 /** The cut a pick keeps: the base (to the millimetre), the highest point and the snap the base sits at. */
@@ -165,12 +158,12 @@ export function cutOf(base: number, f: CutFacts): SiteCut {
 /** The Building tab's Base row for a site: "19.2 m, flat roof", "16.0 m, pitched roof removed", "17.6 m, 1.6 m of roof
  *  removed"; a site picked before the plane (no cut) was a flat roof. */
 export function siteBaseWords(site: { roofHeight: number; cut?: SiteCut }): string {
-  const c = site.cut;
-  if (!c) return `${m1(site.roofHeight)}, flat roof`;
+  const c = site.cut, t = textsIn(BRIEF);
+  if (!c) return t.siteBase(site.roofHeight, "flat", 0);
   const removed = c.top - c.base;
-  if (c.at === "flat" || removed < 0.05) return `${m1(c.base)}, flat roof`;
-  if (c.at === "eaves") return `${m1(c.base)}, pitched roof removed`;
-  return `${m1(c.base)}, ${m1(removed)} of roof removed`;
+  if (c.at === "flat" || removed < 0.05) return t.siteBase(c.base, "flat", 0);
+  if (c.at === "eaves") return t.siteBase(c.base, "pitched", removed);
+  return t.siteBase(c.base, "removed", removed);
 }
 
 /** A cut as a project file holds it, checked: null when it is not whole (the site then loads as one without a cut). */

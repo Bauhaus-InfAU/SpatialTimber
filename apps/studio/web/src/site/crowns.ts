@@ -20,14 +20,14 @@ const smin = (a: number, b: number, k: number) => -k * Math.log(Math.exp(-a / k)
 const cone = (t: number) => { const u = (1 - Math.cos(t)) / 2; return Math.max(0, smin(Math.sin(t), (1.25 - u) * 0.9, 0.05)); };
 /** The forms, broad ones first (their `weight`: how often a broad tree takes them). */
 export const CROWNS: Form[] = [
-  { id: "round", name: "Round", aspect: 0.92, cls: 0, weight: 0.24, rho: (t, p) => Math.sin(t) * broad(p) },
-  { id: "oval", name: "Oval", aspect: 1.3, cls: 0, weight: 0.2, rho: (t, p) => Math.sin(t) * (1 + 0.06 * Math.cos(t)) * broad(p) },
-  { id: "pear", name: "Pear", aspect: 1.32, cls: 0, weight: 0.14, rho: (t, p) => Math.sin(t) * (1 + 0.2 * Math.cos(t) + 0.05 * Math.cos(3 * t)) * broad(p) },
-  { id: "tiered", name: "Tiered", aspect: 1.2, cls: 0, weight: 0.12, rho: (t, p) => Math.sin(t) * (1 + 0.05 * Math.cos(t) + 0.05 * Math.cos(6 * t)) * broad(p) },
-  { id: "wavy", name: "Wavy", aspect: 0.98, cls: 0, weight: 0.16, rho: (t, p) => Math.sin(t) * (1 + 0.06 * Math.cos(3 * p + 3 * t) + 0.03 * Math.cos(4 * t)) },
-  { id: "dome", name: "Broad dome", aspect: 0.62, cls: 0, weight: 0.14, rho: (t, p) => Math.sin(t) * (1 + 0.06 * Math.cos(t)) * broad(p) },
-  { id: "column", name: "Column", aspect: 2.6, cls: 1, weight: 0, rho: (t, p) => Math.sin(t) * (1 + 0.08 * Math.cos(t)) * (1 + 0.03 * Math.cos(2 * p)) },
-  { id: "cone", name: "Cone", aspect: 2.0, cls: 2, weight: 0, rho: (t, p) => cone(t) * (1 + 0.02 * Math.cos(3 * p)) },
+  { id: "round", name: "Round", aspect: 0.92, cls: 0, weight: 0.24, rho: (t, p) => Math.sin(t) * broad(p) },      // not-text: a crown form of the catalogue; its name is not drawn
+  { id: "oval", name: "Oval", aspect: 1.3, cls: 0, weight: 0.2, rho: (t, p) => Math.sin(t) * (1 + 0.06 * Math.cos(t)) * broad(p) },      // not-text: a crown form of the catalogue; its name is not drawn
+  { id: "pear", name: "Pear", aspect: 1.32, cls: 0, weight: 0.14, rho: (t, p) => Math.sin(t) * (1 + 0.2 * Math.cos(t) + 0.05 * Math.cos(3 * t)) * broad(p) },      // not-text: a crown form of the catalogue; its name is not drawn
+  { id: "tiered", name: "Tiered", aspect: 1.2, cls: 0, weight: 0.12, rho: (t, p) => Math.sin(t) * (1 + 0.05 * Math.cos(t) + 0.05 * Math.cos(6 * t)) * broad(p) },      // not-text: a crown form of the catalogue; its name is not drawn
+  { id: "wavy", name: "Wavy", aspect: 0.98, cls: 0, weight: 0.16, rho: (t, p) => Math.sin(t) * (1 + 0.06 * Math.cos(3 * p + 3 * t) + 0.03 * Math.cos(4 * t)) },      // not-text: a crown form of the catalogue; its name is not drawn
+  { id: "dome", name: "Broad dome", aspect: 0.62, cls: 0, weight: 0.14, rho: (t, p) => Math.sin(t) * (1 + 0.06 * Math.cos(t)) * broad(p) },      // not-text: a crown form of the catalogue; its name is not drawn
+  { id: "column", name: "Column", aspect: 2.6, cls: 1, weight: 0, rho: (t, p) => Math.sin(t) * (1 + 0.08 * Math.cos(t)) * (1 + 0.03 * Math.cos(2 * p)) },      // not-text: a crown form of the catalogue; its name is not drawn
+  { id: "cone", name: "Cone", aspect: 2.0, cls: 2, weight: 0, rho: (t, p) => cone(t) * (1 + 0.02 * Math.cos(3 * p)) },      // not-text: a crown form of the catalogue; its name is not drawn
 ];
 export const CROWN_N = CROWNS.length;
 /** The rings from foot to top and the steps around: about 750 triangles a crown, its outline smooth at street level

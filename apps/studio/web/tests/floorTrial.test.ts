@@ -127,7 +127,7 @@ test("the page: her canvas draws the candidates as it draws an option's floors; 
   assert.match(her, /const trialLayouts = useMemo\(\(\) => \(trial \? trialFloors\(trial, b\.program\.floors\) : null\)/);
   assert.match(her, /floorLayouts=\{herLayouts\}/, "the same drawing as an option's floors");
   assert.match(her, /\{trial\s+\? trialTag\(trial, one\)/, "the tag in the plan: the floor shown, or the newest of all");
-  assert.match(her, /: s\.solving\s+\? "generating the floor plans"/, "no candidate to name (before the first, or the second worker failed): the plain words, the bare slab");
+  assert.match(her, /: s\.solving\s+\? tc\.generatingFloors/, "no candidate to name (before the first, or the second worker failed): the plain words, the bare slab");
   assert.match(her, /el\.classList\.add\("sn-rs-cand"\)/);
   const hook = src("ui/useFloorTrial.ts");
   assert.match(hook, /worker\.onerror = \(\) => \{\s+end\(\);\s+setTrial\(null\);/, "a crash: back to the bare slab");

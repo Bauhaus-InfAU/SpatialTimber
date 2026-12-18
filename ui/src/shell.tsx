@@ -1,11 +1,13 @@
 /// <reference types="vite/client" />
 // (the reference lets apps that type-check ui from their own tsconfig resolve the logo SVG imports)
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Icon, Mark, Wordmark } from "./brand";
 import { APPS, LAUNCHER_URL, PROJECT, VERSION, toolCredits, appLine } from "./project";
 import { fixedLang, setLang, texts, useLang, useTexts, visitorLang, withLang, LANGS } from "./lang";
 import type { Lang } from "./lang";
+import { LockButton } from "./lock";
+import type { LockButtonProps } from "./lock";
 import { LINK_KIND_DE, LINK_STATE_DE, linkTitle } from "./links";
 import type { AppName } from "./project";
 import { PROJECT_LINKS, linkAddress } from "./links";
@@ -13,6 +15,7 @@ import type { Link } from "./links";
 import { qrPath } from "./qr";
 import { Chevron } from "./rows";
 import { HowItWorksPage } from "./how";
+import { checkHeader, checkWanted, reportCheck, settled } from "./headerCheck";
 import type { HowItWorks, HowPage } from "./how";
 import zukunftbau from "./assets/zukunftbau_logo.svg";
 import bmwsb from "./assets/bmwsb_logo.svg";
@@ -32,11 +35,11 @@ const T = texts({
   qrClose: ["Click or tap anywhere to go back", "Zum Zurückgehen irgendwo klicken oder tippen"],
   logoLater: [(n: string) => `${n}: the logo comes with the funder's official set`, (n: string) => `${n}: das Logo folgt mit dem offiziellen Satz des Fördergebers`],
   logo: ["logo", "Logo"], fundedBy: ["Funded by", "Gefördert von"],
-  home: ["Home", "Start"], homeTitle: ["Home", "Startseite"], startOver: ["Start over", "Neu beginnen"], startOverQ: ["Start over?", "Neu beginnen?"], keepWorking: ["Keep working", "Weiterarbeiten"],
-  startedOver: ["Started over", "Neu begonnen"], how: ["How it works", "Funktionsweise"], theme: ["Light or dark", "Hell oder dunkel"],
+  home: ["Home", "Startseite"], homeTitle: ["Home", "Startseite"], startOver: ["Start over", "Zurücksetzen"], startOverQ: ["Start over?", "Zurücksetzen?"], keepWorking: ["Keep working", "Weiterarbeiten"],
+  startedOver: ["Started over", "Zurückgesetzt"], how: ["How it works", "So funktioniert es"], theme: ["Light or dark", "Hell oder dunkel"],
   lang: ["Language", "Sprache"],
-  openPanel: [(t: string) => `Open the ${t} panel`, (t: string) => `Bereich ${t} öffnen`],
-  closePanel: [(t: string) => `Collapse the ${t} panel`, (t: string) => `Bereich ${t} einklappen`],
+  openPanel: [(t: string) => `Open the ${t} panel`, (t: string) => `Seitenleiste „${t}“ öffnen`],
+  closePanel: [(t: string) => `Collapse the ${t} panel`, (t: string) => `Seitenleiste „${t}“ einklappen`],
   resize: ["Drag to resize, double-click to reset", "Ziehen ändert die Breite, Doppelklick stellt sie zurück"],
   stop: ["Stop", "Stopp"], input: ["Input", "Eingabe"], result: ["Result", "Ergebnis"], more: ["More", "Mehr"], results: ["Results", "Ergebnisse"],
   tryAgain: ["Try again", "Erneut versuchen"], generate: ["Generate", "Generieren"], generating: ["Generating", "Wird generiert"],
@@ -98,7 +101,8 @@ export function useEngine(busy = false, everyMs = 4000): { state: EngineState; h
 
 export function EngineChip({ state, label }: { state: EngineState; label?: string }) {
   const t = useTexts(T);
-  return <span className="st-engine" data-state={state}><i />{label ?? t[state]}</span>;
+  const text = label ?? t[state];
+  return <span className="st-engine" data-state={state} title={text}><i /><span className="st-engine-label">{text}</span></span>;
 }
 
 // ---- About --------------------------------------------------------------------------------------------------------
@@ -254,7 +258,7 @@ export function PartnerLogos({ height = 26, heading = true }: { height?: number;
  *  dark frame starts under it). Left: the lockup (links Home) with the two universities named under the wordmark, a
  *  hairline, the tool's name in text and its one line in mono (the launcher shows the project's line). Right, in this
  *  order: `children` (the app's own actions), the engine's state, Start over, a hairline, Home, How it works, About,
- *  light or dark, the language (EN DE, LangSwitch), a hairline, and at the very right the funder's logos under "Funded by" (`PartnerLogos`).
+ *  the chat lock (`lock`, LockButton), light or dark, the language (EN DE, LangSwitch), a hairline, and at the very right the funder's logos under "Funded by" (`PartnerLogos`).
  *
  *  The template parts:
  *  - `onStartOver`: shows Start over. It takes the app back to its opening state, which the app defines and resets
@@ -262,15 +266,69 @@ export function PartnerLogos({ height = 26, heading = true }: { height?: number;
  *    "Started over" shows for a moment.
  *  - `how`: shows How it works, which opens the app's `HowItWorks` page over the app.
  *  - `links`: this tool's own links on the About sheet, above the project's. */
+/** How the header gives way when the window is too narrow for it (APP_RULES, "The header never scrolls sideways"),
+ *  step by step, each step only while the one before is not enough. Measured on the header itself (its scrollWidth
+ *  against its width), after every render and whenever it or a part of it changes size, so a longer label in any
+ *  language cannot break it. The fixed part never gives way: the lockup's wordmark, the tool's name (until step 6) and
+ *  the funder's logos at their full size.
+ *  1. Home, How it works and About show their icons only, all three together, their label as tooltip and aria-label
+ *     (the project lead, 2026-12-18).
+ *  2. Start over shows its icon only, the same way.
+ *  3. The engine's state shows its dot only, its words as a tooltip.
+ *  4. The lockup's subline (the two universities) hides.
+ *  5. The tool's own actions (`children`) show their icon only where they have one.
+ *  6. The tool's own actions move to a second line of the header.
+ *  7. The tool's name is cut with an ellipsis.
+ *  The tool's one line in mono shows only whole: it hides first of all, whenever it would be cut. */
+export const HEADER_FIT_STEPS = 7;
+function fitHeader(el: HTMLElement): number {
+  for (let i = 1; i <= HEADER_FIT_STEPS; i++) el.removeAttribute("data-f" + i);
+  el.removeAttribute("data-noline");
+  const over = () => el.scrollWidth > el.clientWidth + 0.5;
+  let k = 0;
+  while (over() && k < HEADER_FIT_STEPS) el.setAttribute("data-f" + ++k, "");
+  const line = el.querySelector<HTMLElement>(".st-topline-line");
+  if (line && line.clientWidth < line.scrollWidth - 0.5) el.setAttribute("data-noline", "");
+  el.querySelectorAll<HTMLElement>("[data-tip]").forEach((b) => { if (k >= Number(b.dataset.tipFrom ?? 1)) b.title = b.dataset.tip ?? ""; else b.removeAttribute("title"); });
+  el.dataset.fit = String(k);
+  return k;
+}
+/** The header's fit, kept by measurement (see HEADER_FIT_STEPS). */
+function useHeaderFit(ref: { current: HTMLElement | null }): void {
+  useLayoutEffect(() => { if (ref.current) fitHeader(ref.current); });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let busy = false;
+    const ro = new ResizeObserver(() => { if (busy) return; busy = true; fitHeader(el); busy = false; });
+    ro.observe(el);
+    for (const c of Array.from(el.children)) ro.observe(c);
+    document.fonts?.ready.then(() => fitHeader(el)).catch(() => {});
+    return () => ro.disconnect();
+  }, [ref]);
+}
+
 /** When Start over last ran: module-level, so the "Started over" note survives an app that resets by remounting itself under a new key (archive, 2026-12-13). */
 let startedAt = 0;
 const START_NOTE_MS = 2600;
-export function AppHeader({ app, engine, credits, links, how, onStartOver, startOverAsk, children }: {
+export function AppHeader({ app, engine, credits, links, how, onStartOver, startOverAsk, lock, children }: {
   app: AppName | "home"; engine?: EngineState; credits?: ReactNode; links?: Link[]; how?: HowItWorks | HowPage;
-  onStartOver?: () => void; startOverAsk?: string; children?: ReactNode;
+  onStartOver?: () => void; startOverAsk?: string;
+  /** the chat lock (LockButton), shown after About, before light or dark */
+  lock?: LockButtonProps;
+  children?: ReactNode;
 }) {
   const [theme, setTheme] = useState<Theme>(readTheme());
   const lang = useLang(), t = useTexts(T);
+  const head = useRef<HTMLElement>(null);
+  useHeaderFit(head);
+  // a tool's page opened with ?st-check=header reports its header's fit (headerCheck.ts, tools/header-check.mjs)
+  useEffect(() => {
+    if (checkWanted() !== "header") return;
+    let on = true;
+    void settled(1500).then(() => { if (on && head.current) reportCheck(checkHeader(head.current, true)); });
+    return () => { on = false; };
+  }, [lang]);
   const [about, setAbout] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
   const [howAt, setHowAt] = useState<string | number | undefined>(undefined);
@@ -293,7 +351,7 @@ export function AppHeader({ app, engine, credits, links, how, onStartOver, start
   }, [ask]);
   return (
     <>
-    <header className="st-header st-topline">
+    <header className="st-header st-topline" ref={head}>
       <a className="st-lockup" href={withLang(LAUNCHER_URL, visitorLang())} title={t.homeTitle}>
         <span className="st-logo"><span className="st-mark"><Mark /></span><Wordmark /></span>
         <span className="st-topline-unis">Bauhaus-Universität Weimar &amp; TU Dresden</span>
@@ -301,12 +359,12 @@ export function AppHeader({ app, engine, credits, links, how, onStartOver, start
       <span className="st-lockup-div" />
       {app !== "home" ? <span className="st-topline-name">{APPS[app].title}</span> : null}
       <span className="st-topline-line">{appLine(app, lang)}</span>
+      {children ? <span className="st-topline-own">{children}</span> : null}
       <nav className="st-topline-right">
-        {children}
         {engine ? <EngineChip state={engine} /> : null}
         {onStartOver ? (
           <span className="st-startover">
-            <button className="st-topbtn" aria-expanded={ask} onClick={() => (startOverAsk ? setAsk(!ask) : startOver())}><Icon name="reset" /><span>{t.startOver}</span></button>
+            <button className="st-topbtn st-topbtn--reset" aria-label={t.startOver} data-tip={t.startOver} data-tip-from="2" aria-expanded={ask} onClick={() => (startOverAsk ? setAsk(!ask) : startOver())}><Icon name="reset" /><span>{t.startOver}</span></button>
             {ask ? (
               <div className="st-startover-ask" role="dialog" aria-label={t.startOverQ}>
                 <b>{t.startOverQ}</b>
@@ -317,9 +375,10 @@ export function AppHeader({ app, engine, credits, links, how, onStartOver, start
           </span>
         ) : null}
         {onStartOver ? <span className="st-topline-div" /> : null}
-        {app !== "home" ? <a className="st-topbtn" href={withLang(LAUNCHER_URL, visitorLang())}><Icon name="back" /><span>{t.home}</span></a> : null}
-        {how && app !== "home" ? <button className="st-topbtn" aria-pressed={howOpen} onClick={() => { setHowAt(undefined); setHowOpen(true); }}><Icon name="book" /><span>{t.how}</span></button> : null}
-        <button className="st-topbtn" onClick={() => setAbout(true)}><Icon name="info" /><span>{t.about}</span></button>
+        {app !== "home" ? <a className="st-topbtn st-topbtn--nav" aria-label={t.home} data-tip={t.home} href={withLang(LAUNCHER_URL, visitorLang())}><Icon name="back" /><span>{t.home}</span></a> : null}
+        {how && app !== "home" ? <button className="st-topbtn st-topbtn--nav" aria-label={t.how} data-tip={t.how} aria-pressed={howOpen} onClick={() => { setHowAt(undefined); setHowOpen(true); }}><Icon name="book" /><span>{t.how}</span></button> : null}
+        <button className="st-topbtn st-topbtn--nav" aria-label={t.about} data-tip={t.about} onClick={() => setAbout(true)}><Icon name="info" /><span>{t.about}</span></button>
+        {lock ? <LockButton {...lock} /> : null}
         <button className="st-topbtn st-topbtn--icon" onClick={flip} title={t.theme} aria-label={t.theme}><Icon name={theme === "dark" ? "sun" : "moon"} /></button>
         <LangSwitch />
         <span className="st-topline-div" />

@@ -24,6 +24,8 @@ import type { Paint, PaintUnit } from "../studio/perfBrush";
 import { drawable, structureNow } from "../parts/structureLayer";
 import { UnderMarks, dyOf } from "./MeasureMarks";
 import { perfCanvasNow } from "./PerfLayer";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { PERF } from "../texts/performance";
 import { overlayLineNow, shownLine } from "./usePerfOverlay";
 
 /** How opaque the colours lie over the rooms' own: fully, no type colour shows through an analysis. */
@@ -121,8 +123,8 @@ const STRUCTURE_GROUND: Paint = { line: "structure", title: "Structure", units: 
 export const measurePaintLayer: CanvasLayer = {
   tool: "measurepaint",
   key: "",
-  label: "Measure colours",
-  title: "The analysis shown on a neutral plan, each room (or apartment) on the measure ramp: good clay, poor oat",
+  get label() { return textsIn(PERF).paintLayer; },
+  get title() { return textsIn(PERF).paintLayerTitle; },
   enabled: true,
   inSelect: true,
   render: (view) => {

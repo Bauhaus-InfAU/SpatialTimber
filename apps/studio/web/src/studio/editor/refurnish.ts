@@ -6,6 +6,10 @@
 // apartment". The answer's pieces fade in; when the Furnisher placed nothing, the badge gives its reason. The architect's own
 // pieces (the plan's `furniture` part) are their, not the Furnisher's: a step that moves only them invalidates nothing.
 import type { CheckView, Furnisher } from "./check";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR_OPS } from "../../texts/editorOps";
+
+const tx = () => textsIn(EDITOR_OPS);
 
 /** The furnishing of one apartment: `key` the plan the shown program furniture is for (`geomKey`), `asked` the plan
  *  of the newest check, `since` when the shown furniture became invalid (performance.now() ms; null: valid, or no
@@ -45,9 +49,9 @@ export function nothingWhy(why: string | null | undefined, fu: Furnisher | null 
   if (why && why.trim()) return why.trim();
   const rooms = Object.entries(fu?.rooms ?? {})
     .filter(([, r]) => (r.missing_steps?.length ?? 0) > 0)
-    .map(([ch, r]) => `${roomName(ch)}: no place for ${(r.missing_steps ?? []).join(", ")}`);
+    .map(([ch, r]) => tx().noPlaceFor(roomName(ch), r.missing_steps ?? []));
   if (rooms.length) return rooms.slice(0, 2).join("; ");
-  return "the Furnisher placed no furniture in this plan";
+  return tx().furnisherNothing;
 }
 
 /** The newest check of the plan `f.asked` answered `v`: done with furniture, the new pieces (valid again; `fresh` when
@@ -60,10 +64,10 @@ export function furnishAnswered(f: Furnish, v: CheckView, roomName?: (ch: string
     return { f: { key: f.asked, asked: f.asked, since: null, why, at: f.at + (f.since !== null ? 1 : 0) }, fresh: f.since !== null && pieces.length > 0 };
   }
   if (v.state === "done") {
-    const why = v.problems.length ? `not a plan yet: ${v.problems[0]}` : "the check brought no furniture";
+    const why = v.problems.length ? tx().notAPlanLower(v.problems[0]) : tx().checkNoFurniture;
     return { f: { ...f, since: null, why }, fresh: false };
   }
-  if (v.state === "failed") return { f: { ...f, since: null, why: `the check failed${v.error ? `: ${v.error}` : ""}` }, fresh: false };
+  if (v.state === "failed") return { f: { ...f, since: null, why: tx().checkFailedLower(v.error) }, fresh: false };
   return { f, fresh: false };
 }
 
@@ -73,10 +77,10 @@ export const secondsSince = (since: number, now: number): number => Math.max(0, 
 /** The badge in the apartment: "Refurnishing F2-04 · 6 s" while busy; the reason when the newest answer has no
  *  furniture; null while the furniture shown is valid. */
 export function badgeOf(f: Furnish, apt: string, now: number): { busy: boolean; text: string } | null {
-  if (f.since !== null) return { busy: true, text: `Refurnishing ${apt} · ${secondsSince(f.since, now)} s` };
-  if (f.why) return { busy: false, text: `Not furnished: ${f.why}` };
+  if (f.since !== null) return { busy: true, text: tx().refurnishing(apt, secondsSince(f.since, now)) };
+  if (f.why) return { busy: false, text: tx().notFurnished(f.why) };
   return null;
 }
 
 /** The step band's line while apartments are refurnished: "Furnishing 1 apartment", "Furnishing 2 apartments". */
-export const furnishingWords = (n: number): string | null => (n > 0 ? `Furnishing ${n} apartment${n === 1 ? "" : "s"}` : null);
+export const furnishingWords = (n: number): string | null => (n > 0 ? tx().furnishing(n) : null);

@@ -10,6 +10,12 @@ import type { BuildingInputs } from "../building/model";
 import { canon } from "./chain";
 import { mixOf as checkMix, nameOf, sameMix } from "./criteria";
 import type { Mix, MixItem } from "./criteria";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { COMMON } from "../texts/common";
+import { FRAME } from "../texts/frame";
+
+/** the frame's texts in the language shown now (read where a sentence is worded, never kept) */
+const tx = () => textsIn(FRAME);
 export type { Mix, MixItem } from "./criteria";
 export { sameMix } from "./criteria";
 
@@ -28,12 +34,9 @@ export type Source = "archive" | "stretched" | "project" | "generated";
 export const SOURCES: readonly Source[] = ["archive", "stretched", "project", "generated"];
 /** The sources a project starts with (G3: the layout generator is not among them). */
 export const SOURCES_DEFAULT: readonly Source[] = ["archive", "stretched", "project"];
-export const SOURCE_WORDS: Readonly<Record<Source, { name: string; line: string }>> = {
-  archive: { name: "Archive as drawn", line: "mirrored ones included" },
-  stretched: { name: "Archive stretched to the outline", line: "tops up an apartment with fewer than 3 as drawn" },
-  project: { name: "This project's designs", line: "by hand or by an agent" },
-  generated: { name: "Layout generator", line: "new layouts for the apartments nothing else fills" },
-};
+/** Each source's name and line, in the language shown when they are read (texts/frame.ts). */
+const sourceWords = (id: Source) => ({ get name() { return tx().sourceName(id); }, get line() { return tx().sourceLine(id); } });
+export const SOURCE_WORDS: Readonly<Record<Source, { name: string; line: string }>> = { archive: sourceWords("archive"), stretched: sourceWords("stretched"), project: sourceWords("project"), generated: sourceWords("generated") };
 /** G3: the layout generator's two numbers (the server's `pipeline.GENERATOR_DEFAULTS`, `TRIES_MAX`, `COLLECT_MAX`):
  *  "Most tries per apartment" and "Layouts to collect" (stop at that many complying ones). */
 export type Generator = { tries: number; collect: number };
@@ -275,9 +278,8 @@ export function decidedBy(points: Map<string, FloorPoints>, order: readonly stri
     if (lead > 1e-9 && (!best || lead > best.lead)) best = { goal: g, lead };
   }
   if (!best) return null;
-  // a lead under 0.1 points keeps its size readable ("+0.04", "+<0.01") instead of "+0.0"
-  const lead = best.lead >= 0.095 ? best.lead.toFixed(1) : best.lead >= 0.005 ? best.lead.toFixed(2) : "<0.01";
-  return { ...best, words: `decided by ${nameOf("floor", best.goal)} (+${lead} points over ${names(order[1])})` };
+  // a lead under 0.1 points keeps its size readable ("+0.04", "+<0.01") instead of "+0.0" (texts/frame.ts)
+  return { ...best, words: tx().decidedBy(nameOf("floor", best.goal), best.lead, names(order[1])) };
 }
 
 /** The options of a Generate in the order of the shares, the option shown kept on screen (its index in the new list). */
@@ -293,7 +295,8 @@ export function reorderOptions<O extends { key: string }>(options: readonly O[],
 
 export type StepId = "floor" | "apartments" | "walls";
 export const PIPE: readonly StepId[] = ["floor", "apartments", "walls"];
-export const PIPE_NAME: Readonly<Record<StepId, string>> = { floor: "Floor", apartments: "Apartments", walls: "Walls" };
+/** The steps' names, in the language shown when they are read (texts/frame.ts). */
+export const PIPE_NAME: Readonly<Record<StepId, string>> = { get floor() { return tx().stepName("floor"); }, get apartments() { return tx().stepName("apartments"); }, get walls() { return tx().stepName("walls"); } };
 /** The ids the rest of the page uses for the same steps (studio/steps.ts). */
 export const STEP_OF: Readonly<Record<StepId, Step>> = { floor: "apartments", apartments: "interiors", walls: "structure" };
 export const PIPE_OF: Readonly<Partial<Record<Step, StepId>>> = { apartments: "floor", interiors: "apartments", structure: "walls" };
@@ -358,16 +361,17 @@ export type PipeFacts = {
   skip?: { floor?: string | null; walls?: string | null };
 };
 
-/** The line of Apartments and Walls while the project's answers are read. */
-export const READING = "reading the project";
+/** The line of Apartments and Walls while the project's answers are read: this constant marks it (a step's `busy`
+ *  words and the button compare with it); the bar shows the sentence of the language shown, `busyWords`. */
+export const READING = "reading the project";   // not-text: a mark, shown through busyWords
 /** H372: Apartments' line between the end of a fill and the read of the designs it put in use (the designs held until
  *  then are the ones from before the fill; never "0 of 12 placed" for them). */
-export const PLACED_READING = "reading the placed interiors";
+export const PLACED_READING = "reading the placed interiors";   // not-text: a mark, shown through busyWords
+/** A step's busy words as the bar shows them: the two marks above in the language shown, any other line as it came. */
+export const busyWords = (line: string): string => (line === READING ? tx().stateReading : line === PLACED_READING ? tx().statePlacedReading : line);
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const names = (xs: readonly string[], max = 3): string => (xs.length <= max ? xs.join(", ") : `${xs.slice(0, max).join(", ")} and ${xs.length - max} more`);
-const criteriaWords = (c: PipeFacts["criteria"]): string =>
-  c && c.comply !== null && c.total !== null ? `the criteria changed (${c.comply.toLocaleString("en-GB")} of ${c.total.toLocaleString("en-GB")} archive interiors comply)` : "the criteria changed";
+const names = (xs: readonly string[], max = 3): string => tx().namesMore(xs, max);
+const criteriaWords = (c: PipeFacts["criteria"]): string => (c && c.comply !== null && c.total !== null ? tx().whyCriteriaCount(c.comply, c.total) : tx().whyCriteria);
 
 /** "Same plan on every floor" differs from what the Run that took the floor plan in use ran with (its stamp
  *  `made.floor.sameFloors`, absent: off): the floor plan is of the other kind, and so is every floor plan kept with it.
@@ -385,43 +389,44 @@ export function floorKindChanged(f: PipeFacts): boolean {
  *  changed, its tolerance changed, the supports changed, another floor plan. */
 export function reasonsOf(f: PipeFacts): Record<StepId, string[]> {
   const out: Record<StepId, string[]> = { floor: [], apartments: [], walls: [] };
+  const t = tx();
   const sid = f.subdivision;
   // Floor
-  if (sid && f.buildingChange) out.floor.push(f.buildingChange.kind === "mix" ? "the brief's mix changed" : `the building changed${f.buildingChange.version ? ` (${f.buildingChange.version})` : ""}`);
+  if (sid && f.buildingChange) out.floor.push(f.buildingChange.kind === "mix" ? t.whyMix : t.whyBuilding(f.buildingChange.version));
   const mf = f.made.floor;
   const floorAuto = !!sid && f.floorByRun && !!mf && mf.subdivision === sid;
   const madeMix = mf ? (checkMix("floor", mf.mix) ?? mixOfShares(mf.shares)) : null;
-  if (floorKindChanged(f)) out.floor.push("its settings changed");
+  if (floorKindChanged(f)) out.floor.push(t.whySettings);
   else if (floorAuto && madeMix && !sameMix(madeMix, f.settings.floor.mix)) {
     // with the options kept, only when another floor plan now comes first; without them the shares alone say it
-    if (f.kept > 0 ? !!f.firstNow && !!f.inUseKey && f.firstNow !== f.inUseKey : true) out.floor.push("its settings changed");
+    if (f.kept > 0 ? !!f.firstNow && !!f.inUseKey && f.firstNow !== f.inUseKey : true) out.floor.push(t.whySettings);
   }
   if (floorAuto && mf?.criteria && f.criteria?.key && mf.criteria !== f.criteria.key) out.floor.push(criteriaWords(f.criteria));
   // Apartments
   const ma = f.made.apartments;
   const hasInteriors = f.withDesign > 0 || f.filled;
-  if (sid && !hasInteriors && ma?.subdivision && ma.subdivision !== sid) out.apartments.push("another floor plan");
-  if (f.outlinesMoved) out.apartments.push("the outlines moved");
+  if (sid && !hasInteriors && ma?.subdivision && ma.subdivision !== sid) out.apartments.push(t.whyOtherFloorPlan);
+  if (f.outlinesMoved) out.apartments.push(t.whyOutlines);
   const missing = f.takenOut.length + (f.withDesign > 0 ? (f.unplaced ?? []).length : 0);
-  if (missing) out.apartments.push(`${missing} missing`);
+  if (missing) out.apartments.push(t.whyMissing(missing));
   const here = !!sid && ma?.subdivision === sid;
-  if (here && ma?.settings && !sameApt(f.settings.apartments, aptSettingsOf(ma.settings))) out.apartments.push("its settings changed");
+  if (here && ma?.settings && !sameApt(f.settings.apartments, aptSettingsOf(ma.settings))) out.apartments.push(t.whySettings);
   if (here && ma?.criteria && f.criteria?.key && ma.criteria !== f.criteria.key) out.apartments.push(criteriaWords(f.criteria));
   // Walls
   const mw = f.made.walls;
   if (f.structureRun && !f.structureCurrent) {
     const n = f.interiorsChanged.length;
-    out.walls.push(n === 1 ? `${f.interiorsChanged[0]} changed` : n > 1 ? `${plural(n, "interior")} changed` : "the interiors changed");
+    out.walls.push(n === 1 ? t.whyOneInterior(f.interiorsChanged[0]) : n > 1 ? t.whyInteriors(n) : t.whyInteriorsAny);
   }
-  if (f.structureRun && f.structureCurrent && mw?.subdivision === sid && typeof mw?.tolerance === "number" && mw.tolerance !== f.settings.walls.tolerance) out.walls.push("its tolerance changed");
-  if (!f.structureRun && sid && f.supportsChanged && f.withDesign > 0) out.walls.push("the supports changed");
-  else if (!f.structureRun && sid && mw?.subdivision && mw.subdivision !== sid && !f.supportsChanged) out.walls.push("another floor plan");
+  if (f.structureRun && f.structureCurrent && mw?.subdivision === sid && typeof mw?.tolerance === "number" && mw.tolerance !== f.settings.walls.tolerance) out.walls.push(t.whyTolerance);
+  if (!f.structureRun && sid && f.supportsChanged && f.withDesign > 0) out.walls.push(t.whySupports);
+  else if (!f.structureRun && sid && mw?.subdivision && mw.subdivision !== sid && !f.supportsChanged) out.walls.push(t.whyOtherFloorPlan);
   return out;
 }
 
 export type StepState = "none" | "done" | "gaps" | "stale" | "needs" | "wait" | "run" | "stopped" | "failed" | "busy";
 /** `skipped` (2026-12-15): the step is not run, for this reason; its state is "done" (a Run has nothing to do for it). */
-export type PipeStep = { id: StepId; n: number; name: string; state: StepState; line: string; reasons: string[]; locks: number; fraction: number | null; skipped?: string };
+export type PipeStep = { id: StepId; n: number; name: string; state: StepState; line: string; reasons: string[]; locks: number; fraction: number | null; skipped?: string; /** busy because the project's answers are read (the button offers nothing then) */ reading?: boolean };
 
 /** What a run is doing now, for the bar: the plan, the step running (index), its words and fraction; the step that
  *  failed or was stopped after the last run, with its words. */
@@ -441,7 +446,7 @@ export type DoneLines = Partial<Record<StepId, string | null>>;
 /** IN138: the note under Apartments while agent design jobs work on apartments ("F2-03 being designed"); null: none. */
 export function designingWords(apts: readonly string[] | undefined): string | null {
   if (!apts?.length) return null;
-  return apts.length <= 3 ? `${apts.join(", ")} being designed` : `${apts.length} apartments being designed`;
+  return tx().designing(apts);
 }
 
 /** The states a note of a design job stands beside (a step that runs, waits, is read or busy keeps its own line). */
@@ -454,7 +459,7 @@ export function stepStates(f: PipeFacts, lines: DoneLines, run: RunView, after: 
   const note = designingWords(f.designing);
   const out = stepStatesBare(f, lines, run, after);
   if (!note) return out;
-  return out.map((s) => (s.id === "apartments" && NOTED.includes(s.state) ? { ...s, line: `${s.line} · ${note}` } : s));
+  return out.map((s) => (s.id === "apartments" && NOTED.includes(s.state) ? { ...s, line: tx().withNote(s.line, note) } : s));
 }
 
 function stepStatesBare(f: PipeFacts, lines: DoneLines, run: RunView, after: RunAfter): PipeStep[] {
@@ -463,31 +468,32 @@ function stepStatesBare(f: PipeFacts, lines: DoneLines, run: RunView, after: Run
   const madeApts = madeFloor && (f.withDesign > 0 || f.filled);
   const madeWalls = madeApts && f.structureRun;
   const made: Record<StepId, boolean> = { floor: madeFloor, apartments: madeApts, walls: madeWalls };
+  const t = tx();
   return PIPE.map((id, i) => {
     const base = { id, n: i + 1, name: PIPE_NAME[id], reasons: reasons[id], locks: id === "apartments" ? f.locked.length : 0, fraction: null as number | null };
     const k = run ? run.plan.indexOf(id) : -1;
-    if (run && k === run.at) return { ...base, state: "run" as const, line: run.words || "starting", fraction: run.fraction };
-    if (run && k > run.at) return { ...base, state: "wait" as const, line: `waits for ${PIPE_NAME[run.plan[run.at]]}` };
-    if (!run && after?.step === id) return { ...base, state: after.kind, line: after.kind === "failed" ? `failed: ${after.words}; Run tries again` : `stopped: ${after.words}; Run goes on` };
-    if (f.reading && id !== "floor" && madeFloor) return { ...base, state: "busy" as const, line: READING };
+    if (run && k === run.at) return { ...base, state: "run" as const, line: run.words || t.stateStarting, fraction: run.fraction };
+    if (run && k > run.at) return { ...base, state: "wait" as const, line: t.stateWaits(PIPE_NAME[run.plan[run.at]]) };
+    if (!run && after?.step === id) return { ...base, state: after.kind, line: after.kind === "failed" ? t.stateFailed(after.words) : t.stateStopped(after.words) };
+    if (f.reading && id !== "floor" && madeFloor) return { ...base, state: "busy" as const, line: t.stateReading, reading: true };
     const busy = f.busy?.[id];
-    if (busy) return { ...base, state: "busy" as const, line: busy };
+    if (busy) return { ...base, state: "busy" as const, line: busyWords(busy), ...(busy === READING ? { reading: true } : {}) };
     // IN144: what the brief lacks holds every run back, also once a floor plan is made (supports taken away after it)
     if (id === "floor" && f.needs) return { ...base, state: "needs" as const, line: f.needs };
     // 2026-12-15: skipped with the reason: Floor (unless a floor plan of this building is in use), and with it the steps
     // after it while no floor plan is; Walls once the apartments are placed (before, a Run skips it at its turn)
     const sk = f.skip ?? {};
     const floorSkip = !!sk.floor && (!madeFloor || reasons.floor.length > 0);
-    if (floorSkip && id === "floor") return { ...base, reasons: [], state: "done" as const, line: `skipped: ${sk.floor}`, skipped: sk.floor! };
-    if (floorSkip && !madeFloor) return { ...base, state: "done" as const, line: "skipped: no floor plan", skipped: "no floor plan" };
-    if (id === "walls" && sk.walls && madeApts && !f.structureRun) return { ...base, reasons: [], state: "done" as const, line: `skipped: ${sk.walls}`, skipped: sk.walls };
-    if (reasons[id].length) return { ...base, state: "stale" as const, line: `out of date: ${reasons[id].join("; ")}` };
-    if (!made[id]) return { ...base, state: "none" as const, line: "not made yet" };
+    if (floorSkip && id === "floor") return { ...base, reasons: [], state: "done" as const, line: t.stateSkipped(sk.floor!), skipped: sk.floor! };
+    if (floorSkip && !madeFloor) return { ...base, state: "done" as const, line: t.stateSkipped(t.noFloorPlan), skipped: t.noFloorPlan };
+    if (id === "walls" && sk.walls && madeApts && !f.structureRun) return { ...base, reasons: [], state: "done" as const, line: t.stateSkipped(sk.walls), skipped: sk.walls };
+    if (reasons[id].length) return { ...base, state: "stale" as const, line: t.stateStale(reasons[id]) };
+    if (!made[id]) return { ...base, state: "none" as const, line: t.stateNone };
     if (id === "apartments" && f.empty.length) {
       const have = f.withDesign;
-      return { ...base, state: "gaps" as const, line: `${have} of ${f.apartments} placed · ${plural(f.empty.length, "apartment")} without an archive interior` };
+      return { ...base, state: "gaps" as const, line: t.stateGaps(have, f.apartments, f.empty.length) };
     }
-    return { ...base, state: "done" as const, line: lines[id] || "done" };
+    return { ...base, state: "done" as const, line: lines[id] || t.stateDone };
   });
 }
 
@@ -532,7 +538,7 @@ export const FLOOR_KEPT_TIME: [number, number] = [2, 8];
  *  other kind then, and Floor generates. */
 export const floorFromKept = (f: PipeFacts): boolean => {
   const r = reasonsOf(f).floor;
-  return f.kept > 0 && !floorKindChanged(f) && r.length > 0 && r.every((x) => x === "its settings changed");
+  return f.kept > 0 && !floorKindChanged(f) && r.length > 0 && r.every((x) => x === tx().whySettings);
 };
 
 /** "about 25 to 70 s", "about 1 to 2.5 minutes": the sum of the steps' ranges, to 5 s (to half a minute above 90 s). */
@@ -545,20 +551,19 @@ export function timeOf(plan: readonly StepId[], floorKept = false): string {
     const r = (x: number) => Math.max(1, Math.round(x / 5) * 5);
     const a = lo < 10 ? Math.max(1, Math.round(lo)) : r(lo);
     const b = hi < 10 ? Math.max(1, Math.round(hi)) : r(hi);
-    return `about ${a} to ${b} s`;
+    return tx().timeSeconds(a, b);
   }
   const m = (x: number) => Math.max(0.5, Math.round(x / 30) / 2);
-  const fm = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
-  return `about ${fm(m(lo))} to ${fm(m(hi))} minutes`;
+  return tx().timeMinutes(m(lo), m(hi));
 }
 
 export type ButtonState =
-  | { kind: "idle"; label: "Up to date"; sub: string; title: string }
+  | { kind: "idle"; label: string; sub: string; title: string }
   | { kind: "done"; label: string; sub: string; title: string }
   | { kind: "reading"; label: string; sub: string; title: string }
   | { kind: "lit"; label: string; sub: string; title: string; plan: StepId[] }
   | { kind: "blocked"; label: string; sub: string; title: string; plan: StepId[] }
-  | { kind: "running"; label: "Stop"; sub: string; title: string; fraction: number | null; overall: number | null }
+  | { kind: "running"; label: string; sub: string; title: string; fraction: number | null; overall: number | null }
   | { kind: "failed"; label: string; sub: string; title: string; plan: StepId[] };
 
 /** The button's words (section 03): up to date; "Run 2 steps" with the steps and the time; blocked with the reason;
@@ -582,36 +587,37 @@ export const elapsedWords = (ms: number): string => {
  *  options in the title ("Done in 28 s · 42 options") and the rest under it; other words stay whole under "Done in t". */
 export function doneWords(ms: number, words: string): { label: string; sub: string } {
   const m = /^(\d[\d,]* options)(?:; | · )([\s\S]+)$/.exec(words);
-  if (m) return { label: `Done in ${tookWords(ms)} · ${m[1]}`, sub: m[2] };
-  if (/^\d[\d,]* options$/.test(words)) return { label: `Done in ${tookWords(ms)} · ${words}`, sub: "every step is current" };
-  return { label: `Done in ${tookWords(ms)}`, sub: words || "every step is current" };
+  const t = tx();
+  if (m) return { label: t.doneInWith(tookWords(ms), m[1]), sub: m[2] };
+  if (/^\d[\d,]* options$/.test(words)) return { label: t.doneInWith(tookWords(ms), words), sub: t.everyStepCurrent };
+  return { label: t.doneIn(tookWords(ms)), sub: words || t.everyStepCurrent };
 }
 
 export function runButton(states: readonly PipeStep[], stop: StopAfter, run: RunView, after: RunAfter, lastDone: string | null = null, justDone: { ms: number; words: string } | null = null, floorKept = false, again: Again = null): ButtonState {
+  const t = tx();
   if (run) {
     // D3 round 1: the step's own words stand on the running step in the bar; the run block says which step of how many
     // and how long the run has gone, its progress line the whole run's
     const cur = run.plan[run.at];
     const f = run.fraction !== null ? Math.max(0, Math.min(1, run.fraction)) : null;
     const overall = run.plan.length ? (run.at + (f ?? 0)) / run.plan.length : null;
-    const t = typeof run.ms === "number" ? ` · ${elapsedWords(run.ms)}` : "";
-    return { kind: "running", label: "Stop", sub: `${PIPE_NAME[cur]}, step ${run.at + 1} of ${run.plan.length}${t}`, title: "Stop at the next safe point; what was made stays", fraction: run.fraction, overall };
+    return { kind: "running", label: textsIn(COMMON).stop, sub: t.runningSub(PIPE_NAME[cur], run.at + 1, run.plan.length, typeof run.ms === "number" ? elapsedWords(run.ms) : null), title: t.stopTitle, fraction: run.fraction, overall };
   }
   // while the answers are read nothing is offered: a press could fill apartments that have interiors
-  if (states.some((s) => s.state === "busy" && s.line === READING)) return { kind: "reading", label: "Reading", sub: "the project's state", title: "The studio reads the designs, the fill and the walls of the floor plan in use" };
+  if (states.some((s) => s.state === "busy" && (s.reading || s.line === READING))) return { kind: "reading", label: t.reading, sub: t.readingSub, title: t.readingTitle };
   const plan = planRun(states, stop, again);
   // "Run again from" is armed: the button is lit and says from where
   if (canAgain(states, again) && plan.length) {
     const names = plan.map((s) => PIPE_NAME[s]).join(", ");
-    return { kind: "lit", label: `Run again from ${PIPE_NAME[plan[0]]}`, sub: `${names} · ${timeOf(plan, false)}`, title: `Runs ${names} again in order, though ${plan.length === 1 ? "it is" : "they are"} current; locked apartments stay`, plan };
+    return { kind: "lit", label: t.runAgainFrom(PIPE_NAME[plan[0]]), sub: t.runSub(names, timeOf(plan, false)), title: t.runAgainTitle(names, plan.length), plan };
   }
-  if (!plan.length && justDone) return { kind: "done", ...doneWords(justDone.ms, justDone.words), title: justDone.words ? `The run is done; every step is current: ${justDone.words}` : "The run is done; every step is current" };
-  if (!plan.length) return { kind: "idle", label: "Up to date", sub: "every step is current", title: lastDone ? `Up to date since ${lastDone}` : "Every step is current: a press does nothing" };
+  if (!plan.length && justDone) return { kind: "done", ...doneWords(justDone.ms, justDone.words), title: t.doneTitle(justDone.words) };
+  if (!plan.length) return { kind: "idle", label: t.upToDate, sub: t.everyStepCurrent, title: lastDone ? t.upToDateSince(lastDone) : t.upToDateTitle };
   const names = plan.map((s) => PIPE_NAME[s]).join(", ");
   const floor = states.find((s) => s.id === "floor");
-  if (plan[0] === "floor" && floor?.state === "needs") return { kind: "blocked", label: `Run ${plural(plan.length, "step")}`, sub: `the building ${floor.line}`, title: `The building ${floor.line}: open the brief to set it`, plan };
-  if (after?.kind === "failed" && plan[0] === after.step) return { kind: "failed", label: `Retry ${PIPE_NAME[after.step]}`, sub: after.words, title: `Runs ${names} again: ${after.words}`, plan };
-  return { kind: "lit", label: `Run ${plural(plan.length, "step")}`, sub: `${names} · ${timeOf(plan, floorKept)}`, title: `Runs ${names} in order${stop !== "end" ? `, stops after ${PIPE_NAME[stop]}` : ""}`, plan };
+  if (plan[0] === "floor" && floor?.state === "needs") return { kind: "blocked", label: t.runSteps(plan.length), sub: t.blockedSub(floor.line), title: t.blockedTitle(floor.line), plan };
+  if (after?.kind === "failed" && plan[0] === after.step) return { kind: "failed", label: t.retryStep(PIPE_NAME[after.step]), sub: after.words, title: t.retryTitle(names, after.words), plan };
+  return { kind: "lit", label: t.runSteps(plan.length), sub: t.runSub(names, timeOf(plan, floorKept)), title: t.runTitle(names, stop !== "end" ? PIPE_NAME[stop] : null), plan };
 }
 
 /** What Apartments will place, in words: "the 3 missing apartments" ("F1-05, F1-06, F1-07"), or with "the missing and
@@ -619,13 +625,14 @@ export function runButton(states: readonly PipeStep[], stop: StopAfter, run: Run
 export function placeWords(f: PipeFacts): { line: string; detail: string } {
   const missing = [...f.takenOut, ...(f.unplaced ?? []), ...f.empty].filter((a, i, xs) => xs.indexOf(a) === i);
   const all = f.apartments;
-  if (!f.withDesign && !f.takenOut.length) return { line: `will place all ${all} apartments`, detail: `all ${all} apartments` };
+  const t = tx();
+  if (!f.withDesign && !f.takenOut.length) return { line: t.placeAll(all), detail: t.placeAllDetail(all) };
   if (f.settings.apartments.place === "unlocked") {
     const n = Math.max(missing.length, all - f.locked.length);
-    return { line: `will place the missing and every unlocked apartment`, detail: `up to ${n} of ${all} apartments${f.locked.length ? `, ${plural(f.locked.length, "locked one")} kept` : ""}` };
+    return { line: t.placeUnlocked, detail: t.placeUnlockedDetail(n, all, f.locked.length) };
   }
-  if (!missing.length) return { line: "will place nothing new: no apartment is missing", detail: "no apartment missing" };
-  return { line: `will place the ${plural(missing.length, "missing apartment")}`, detail: `${missing.length} of ${all} apartments: ${names(missing, 6)}` };
+  if (!missing.length) return { line: t.placeNothing, detail: t.placeNothingDetail };
+  return { line: t.placeMissing(missing.length), detail: t.placeMissingDetail(missing.length, all, names(missing, 6)) };
 }
 
 /** The one line under Apartments' "Also redo apartments that are not locked" (H364, the architect on v48: no pill): what a run
@@ -634,36 +641,36 @@ export function placeWords(f: PipeFacts): { line: string; detail: string } {
 export function placeLine(f: Pick<PipeFacts, "subdivision" | "apartments" | "withDesign" | "takenOut" | "unplaced" | "empty" | "locked">, place: Place): string | null {
   if (!f.subdivision || !f.apartments) return null;
   const all = f.apartments;
-  if (!f.withDesign && !f.takenOut.length) return `places all ${plural(all, "apartment")}`;
+  const t = tx();
+  if (!f.withDesign && !f.takenOut.length) return t.placesAll(all);
   const missing = [...f.takenOut, ...(f.unplaced ?? []), ...f.empty].filter((a, i, xs) => xs.indexOf(a) === i);
   if (place === "unlocked") {
     const n = Math.max(missing.length, all - f.locked.length);
-    return `redoes ${plural(n, "apartment")}, keeps ${f.locked.length} locked`;
+    return t.redoes(n, f.locked.length);
   }
-  if (!missing.length) return "places nothing: no apartment is empty";
-  return `places the ${missing.length === 1 ? "1 empty apartment" : `${missing.length} empty apartments`} (${names(missing, 4)})`;
+  if (!missing.length) return t.placesNothing;
+  return t.placesEmpty(missing.length, names(missing, 4));
 }
 
 /** The line under the bar while the pointer rests on the button (or it has the keyboard focus): "Will run: Apartments
  *  (3 of 13 apartments: F1-05, F1-06, F1-07), then Walls. Floor stays (S5). About 25 to 70 s." */
 export function previewWords(plan: readonly StepId[], f: PipeFacts, floorLine: string | null): string {
-  if (!plan.length) return "Nothing to run: every step is up to date.";
+  const t = tx();
+  if (!plan.length) return t.previewNothing;
   const kept = floorFromKept(f);
-  const part = (s: StepId) => (s === "apartments" ? `Apartments (${placeWords(f).detail})` : s === "floor" ? (kept ? `Floor (takes the first of the ${f.kept} kept floor plans, no new Generate)` : "Floor (takes the floor plan with the most points)") : "Walls");
-  const head = plan.length === 1 ? part(plan[0]) : `${plan.slice(0, -1).map(part).join(", ")}, then ${part(plan[plan.length - 1])}`;
+  const part = (s: StepId) => (s === "apartments" ? t.previewApartments(placeWords(f).detail) : s === "floor" ? (kept ? t.previewFloorKept(f.kept) : t.previewFloorBest) : PIPE_NAME.walls);
   const stays = PIPE.filter((s) => !plan.includes(s) && PIPE.indexOf(s) < PIPE.indexOf(plan[0]));
-  const stay = stays.includes("floor") && floorLine ? ` Floor stays (${floorLine}).` : stays.length ? ` ${stays.map((s) => PIPE_NAME[s]).join(" and ")} stay${stays.length === 1 ? "s" : ""}.` : "";
-  const t = timeOf(plan, kept);
-  return `Will run: ${head}.${stay} ${t.charAt(0).toUpperCase()}${t.slice(1)}.`;
+  const stay = stays.includes("floor") && floorLine ? t.floorStays(floorLine) : stays.length ? t.stepsStay(stays.map((s) => PIPE_NAME[s])) : "";
+  return t.preview(plan.map(part), stay, timeOf(plan, kept));
 }
 
 /** The line a step will say while the pointer rests on the button (null: it does not run). */
 export function willLine(id: StepId, plan: readonly StepId[], f: PipeFacts): string | null {
   if (!plan.includes(id)) return null;
   // one line in the step (2026-12-13); the line under the bar keeps the full words
-  if (id === "floor") return floorFromKept(f) ? `will take the first of ${f.kept} kept` : "will generate and take the best";
+  if (id === "floor") return floorFromKept(f) ? tx().willFloorKept(f.kept) : tx().willFloorBest;
   if (id === "apartments") return placeWords(f).line;
-  return "will run on the interiors then in use";
+  return tx().willWalls;
 }
 
 // ── H342's seam: taken out and locked apartments ─────────────────────────────────────────────────────────────────────

@@ -8,6 +8,8 @@
 // out and the floors roll out as before. A change of floor is shown as a short move of a pose (`FloorPose`, eased) from
 // the one before to the one picked. Pure; no React here.
 import type { ViewerTransform } from "../building/herCanvas";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CANVAS } from "../texts/canvas";
 
 /** What the selector holds: a floor (0 the first) or every floor. */
 export type FloorPick = number | "all";
@@ -101,7 +103,7 @@ export function floorForSelection(items: readonly { apartment?: string | null }[
 }
 
 /** The words of a pick on the selector's buttons. */
-export const pickWords = (pick: FloorPick): string => (pick === "all" ? "All" : `${pick + 1}`);
+export const pickWords = (pick: FloorPick): string => (pick === "all" ? textsIn(CANVAS).floorAll : `${pick + 1}`);
 
 /** What a canvas is told of the selector: the pick, the pose shown now and whether it moves. */
 export type FloorShown = { pick: FloorPick; pose: FloorPose; rolling: boolean };

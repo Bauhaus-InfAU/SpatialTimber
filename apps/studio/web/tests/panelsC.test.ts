@@ -4,6 +4,8 @@
 // ui's. The components render in react-dom/server; what a click opens is asked for with `opened`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { DESIGNS } from "../src/texts/designs";
 import { readdirSync, readFileSync } from "node:fs";
 import { createElement, useState } from "react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
@@ -299,7 +301,8 @@ test("an analysis as ui's range: the ramp from good to bad as the plan colours i
 
 test("the quality section in the source: ui's card in its range mode, the brush behind the range, one scope", () => {
   const np = src("ui/NumbersPanel.tsx");
-  assert.match(np, /title="Architectural quality"/);
+  assert.match(np, /title=\{t\.quality\}/);
+  assert.equal(textsIn(DESIGNS, "en").quality, "Architectural quality");
   assert.ok(!/MeasureStrip|ms-main|<select/.test(np), "no strip of the studio's own, no scope switch");
   assert.match(np, /<PerformanceCard\s+look="row"\s+bar="range"\s+selected=\{kept\}/);
   assert.match(np, /range=\{spec\}/);
@@ -347,17 +350,18 @@ test("the frame: ui's SidePanel in ui's st-frame row and ui's RunButton inline i
   const app = src("ui/App.tsx");
   assert.match(app, /import \{ SidePanel \} from "@spatialtimber\/ui";/);
   assert.match(app, /className=\{`sd-body sn-work st-frame\$\{drawerOpen \? " brief-open" : ""\}`\}/);
-  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="left" title="Design Brief" width=\{panelW\.left\} open=\{briefOpen\} onOpen=\{setBriefOpen\} badge=\{briefCount\} mark=\{briefMark\} pulse=\{briefPulse\}>/, "the Brief button opens it, the strip carries the mark and the count, the agent's change pulses it");
+  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="left" title=\{briefPanelTitle\(\)\} width=\{panelW\.left\} open=\{briefOpen\} onOpen=\{setBriefOpen\} badge=\{briefCount\} mark=\{briefMark\} pulse=\{briefPulse\}>/, "the Brief button opens it, the strip carries the mark and the count, the agent's change pulses it");
   assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" title="Performance" width=\{panelW\.right\} open=\{panels\.performance\} onOpen=\{\(open\) => setPanels\(\(x\) => panelsAfter\(x, "performance", open\)\)\}>/, "its open state is the page's: opening the Options folds it");
-  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" slot="right2" title="Options" defaultOpen=\{false\}/, "the Options: ui's second panel on the right");
+  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" slot="right2" title=\{tOpt\.panel\} defaultOpen=\{false\}/, "the Options: ui's second panel on the right");
   assert.match(app, /const expandBrief = \(\) => setBriefOpen\(true\);/);
   const bar = src("ui/PipelineBar.tsx");
   assert.match(bar, /<RunButton \{\.\.\.run\} \/>/, "every prop in one object");
   assert.match(bar, /look: "inline",/);
   assert.match(bar, /onPreview: setPv,/, "the studio's own preview of the steps");
   // 2026-12-17: the one menu also offers a current step to run again from
-  assert.match(bar, /menu: b\.kind === "running" \? undefined : \{\s+label: "What the next press runs",\s+items: \[\.\.\.STOP_CHOICES\.map\(\(c\) => \(\{ id: c\.id, label: c\.words \}\)\), \.\.\.againChoices\(steps\)\.map\(\(s\) => \(\{ id: `again:\$\{s\}`, label: `Run again from \$\{PIPE_NAME\[s\]\}` \}\)\)\],/);
-  assert.match(bar, /hint: "For the next press only\."/);
+  // the menu's words are in the frame's text table (texts/frame.ts)
+  assert.match(bar, /menu: b\.kind === "running" \? undefined : \{\s+label: t\.nextPress,\s+items: \[\.\.\.STOP_CHOICES\.map\(\(id\) => \(\{ id, label: id === "end" \? t\.runToEnd : t\.stopAfter\(PIPE_NAME\[id\]\) \}\)\), \.\.\.againChoices\(steps\)\.map\(\(s\) => \(\{ id: `again:\$\{s\}`, label: t.runAgainFrom\(PIPE_NAME\[s\]\) \}\)\)\],/);
+  assert.match(bar, /hint: t\.nextPressHint,/);
   assert.match(bar, /onBlocked: p\.onNeeds,/);
   const css = ["pipeline.css", "stepbar.css", "panels.css", "round2.css"].map((f) => src(`styles/${f}`)).join("\n");
   assert.ok(!/\.(sn-runw|sn-runb|sn-runarr|sn-runmenu|sb-run|sb-run-main|sb-run-ic|sb-run-t|sb-run-more|sn-panel|sn-panel-left|sn-panel-right)(?![\w-])/.test(css), "their rules are gone");
@@ -404,9 +408,9 @@ test("every action in the two panels is ui's small button with a leading icon, n
   const np = src("ui/NumbersPanel.tsx");
   assert.ok(!/sn-linkbtn/.test(np));
   const tab = src("ui/BuildingTab.tsx");
-  assert.match(tab, /<Icon name="layers" \/>\s*Set in 3D/);
-  assert.match(tab, /<Icon name="swap" \/>\s*Pick another building/);
-  assert.match(src("ui/BriefPanel.tsx"), /<Icon name="plus" \/>\s*\{`Add a \$\{one\}`\}/);
+  assert.match(tab, /<Icon name="layers" \/>\s*\{t\.setIn3d\}/);
+  assert.match(tab, /<Icon name="swap" \/>\s*\{t\.pickAnother\}/);
+  assert.match(src("ui/BriefPanel.tsx"), /<Icon name="plus" \/>\s*\{t\.addA\(file\)\}/);
   for (const f of ["ui/BuildingTab.tsx", "ui/BriefPanel.tsx", "ui/CheckBadge.tsx"]) {
     const code = src(f);
     for (const m of code.matchAll(/className="(st-btn[^"]*st-btn--(?:secondary|ghost)[^"]*)"/g)) assert.match(m[1], /st-btn--sm/, `${f}: ${m[1]}`);

@@ -219,9 +219,12 @@ def test_a_changed_number_gives_judge_with_the_tools_value_as_a_help():
 
 def test_scopes():
     apts = [{"id": "F1-01", "floor": 0}, {"id": "F1-02", "floor": 0}, {"id": "F2-01", "floor": 1}]
-    assert PF.resolve_scope({"apartments": ["F2-01", "F1-01"]}, apts) == {"kind": "apartments", "label": "2 apartments", "apartments": ["F1-01", "F2-01"]}
+    assert PF.resolve_scope({"apartments": ["F2-01", "F1-01"]}, apts) == {
+        "kind": "apartments", "label": "2 apartments", "apartments": ["F1-01", "F2-01"],
+        "label_code": {"text": "2 apartments", "code": "perf.scope.apartments", "params": {"n": 2}}}      # (the German version, merge 4)
     assert PF.resolve_scope({"apartments": ["F1-02"]}, apts)["label"] == "F1-02"
-    assert PF.resolve_scope({"floor": 2}, apts) == {"kind": "floor", "floor": 2, "label": "Floor 2", "apartments": ["F2-01"]}
+    assert PF.resolve_scope({"floor": 2}, apts) == {"kind": "floor", "floor": 2, "label": "Floor 2", "apartments": ["F2-01"],
+                                                    "label_code": {"text": "Floor 2", "code": "perf.scope.floor", "params": {"n": 2}}}
     assert PF.resolve_scope({"building": True}, apts)["apartments"] == ["F1-01", "F1-02", "F2-01"]
     for bad in (None, {}, {"apartments": []}, {"apartments": ["F9-99"]}, {"floor": 0}, {"floor": 3}, {"floor": True}, {"building": False}):
         with pytest.raises(PF.PerfError):

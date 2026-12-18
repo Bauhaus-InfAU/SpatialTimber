@@ -4,6 +4,7 @@
 // (studio/perfView.ts) and by the histogram's words. No React here.
 import { missBy } from "./perfMark";
 import type { Mark, Target } from "./perfMark";
+import { nw, pw } from "../texts/performance";
 
 /** An apartment with a value of its own on a line (the value the server plots per apartment, `per_apartment[].strip`). */
 export type StripEntry = {
@@ -38,13 +39,12 @@ export type ByType = Record<string, { apartments: number; designed: number }>;
 /** A number as the panel writes it: a whole number as it is, else one decimal from 1 up ("87.0", "2.4", "14.4"), two
  *  below ("0.32"). */
 export function numWords(v: number): string {
-  if (Number.isInteger(v)) return String(v);
-  return Math.abs(v) >= 1 ? v.toFixed(1) : String(Math.round(v * 100) / 100);
+  return nw(v);
 }
 
 /** A share in %, with one decimal at most: "41.7 %", "2 %", "100 %". */
 export function pctWords(v: number): string {
-  return `${Math.round(v * 1000) / 10} %`;
+  return pw(v);
 }
 
 /** A value in words, with its unit: "41.7 %", "87.0", "3.5 m²", "2". */

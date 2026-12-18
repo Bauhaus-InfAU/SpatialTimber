@@ -6,6 +6,8 @@
 //
 // No React here: the reading, the summary line, and the failing rooms as one flat list (what a drawing on the plan
 // needs: apartment, the interior's id, the room's letter in that interior, the measured number and its limit).
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
 /** A room a failed rule names: the room's letter in the interior's plan, its name, and the check's numbers when it
  *  gives them. */
@@ -50,8 +52,10 @@ export type ComplianceCard = {
 
 /** Whose reading the rules of a table or a card group are: the studio's own of a document it holds, or the agent's of
  *  a document that was sent. */
-export const RULES_VERIFIED = "Rules from the copy the Design Studio holds, checked.";
-export const RULES_READ = "Rules as the studio agent read them in the document, not verified.";
+export const RULES_VERIFIED = textsIn(CHAT, "en").rulesVerified;
+export const RULES_READ = textsIn(CHAT, "en").rulesRead;
+/** The same in the language shown. */
+export const rulesWords = (verified: boolean): string => (verified ? textsIn(CHAT).rulesVerified : textsIn(CHAT).rulesRead);
 
 type Raw = Record<string, unknown>;
 const obj = (x: unknown): Raw | null => (x && typeof x === "object" && !Array.isArray(x) ? (x as Raw) : null);
@@ -151,28 +155,27 @@ export function complianceOf(raw: unknown): ComplianceCard | null {
   };
 }
 
-const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many);
-
 /** The card's headline: how many interiors in use pass every rule that was checked. */
 export function complianceSummary(c: ComplianceCard): string {
+  const t = textsIn(CHAT);
   const checked = c.rules.filter((r) => r.checkable).length;
-  if (!checked) return "None of the document's rules has a check in the Design Studio.";
-  if (!c.apartments.checked) return "No interior is in use yet, so nothing was checked.";
+  if (!checked) return t.summaryNoCheck;
+  if (!c.apartments.checked) return t.summaryNoInterior;
   const measured = c.all.pass + c.all.fail;
-  if (!measured) return "The interiors in use have no stored measurements, so nothing was checked.";
-  const rules = checked === 1 ? "the one rule checked" : `all ${checked} rules checked`;
-  return `${c.all.pass} of ${measured} ${plural(measured, "interior", "interiors")} in use ${plural(c.all.pass, "meets", "meet")} ${rules}.`;
+  if (!measured) return t.summaryNoMeasure;
+  return t.summary(c.all.pass, measured, checked);
 }
 
 /** What stands beside the headline: the rules without a check, the apartments left out, the interiors not measured. */
 export function complianceNotes(c: ComplianceCard): string[] {
   const out: string[] = [];
+  const t = textsIn(CHAT);
   const none = c.rules.filter((r) => !r.checkable).length;
-  if (none) out.push(`${none} ${plural(none, "rule has", "rules have")} no check in the Design Studio and ${plural(none, "is", "are")} not counted.`);
-  if (c.all.unknown) out.push(`${c.all.unknown} ${plural(c.all.unknown, "interior is", "interiors are")} not measured.`);
-  if (c.all.locked.length) out.push(`Locked, ${plural(c.all.locked.length, "does", "do")} not comply: ${c.all.locked.join(", ")}. A run keeps a locked apartment as it is.`);
-  if (c.apartments.leftOut.length) out.push(`Without an interior in use: ${c.apartments.leftOut.map((x) => `${x.apartment}${leftWhy(x.why)}`).join(", ")}.`);
-  if (c.apartments.kept.length) out.push(`Not made anew: the last run of Apartments placed no interior for ${c.apartments.kept.map((x) => x.apartment).join(", ")}, so ${plural(c.apartments.kept.length, "it keeps its", "they keep their")} earlier one.`);
+  if (none) out.push(t.noteNoCheck(none));
+  if (c.all.unknown) out.push(t.noteUnknown(c.all.unknown));
+  if (c.all.locked.length) out.push(t.noteLocked(c.all.locked));
+  if (c.apartments.leftOut.length) out.push(t.noteLeftOut(c.apartments.leftOut.map((x) => `${x.apartment}${leftWhy(x.why)}`).join(", ")));
+  if (c.apartments.kept.length) out.push(t.noteKept(c.apartments.kept.map((x) => x.apartment)));
   return out;
 }
 
@@ -184,8 +187,9 @@ const leftWhy = (why: string): string => {
 
 /** One failing apartment in a line: its rooms with the measured number against the limit, or the check's words. */
 export function failWords(f: ComplianceFail): string {
-  const rooms = f.rooms.map((r) => (r.measured !== null && r.limit !== null ? `${r.name ?? "room"} ${fmt(r.measured)} against ${fmt(r.limit)}${r.unit ? ` ${r.unit}` : ""}` : (r.name ?? "room")));
-  if (f.measured !== null && f.limit !== null && !rooms.length) return `${fmt(f.measured)} against ${fmt(f.limit)}${f.unit ? ` ${f.unit}` : ""}`;
+  const t = textsIn(CHAT);
+  const rooms = f.rooms.map((r) => (r.measured !== null && r.limit !== null ? `${r.name ?? t.roomWord} ${t.against(fmt(r.measured), fmt(r.limit), r.unit)}` : (r.name ?? t.roomWord)));
+  if (f.measured !== null && f.limit !== null && !rooms.length) return t.against(fmt(f.measured), fmt(f.limit), f.unit);
   return rooms.length ? rooms.join("; ") : (f.words ?? "");
 }
 const fmt = (v: number): string => String(Math.round(v * 100) / 100);

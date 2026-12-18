@@ -4,14 +4,17 @@
 // verdict. Red for a line that counts against the plan, grey for information; the check's words stay the tools'. Its
 // styles (styles/planflags.css) are imported by JobSheet.tsx: this module is imported by the node tests too (hence the
 // automatic JSX runtime above).
+import { useTexts } from "@spatialtimber/ui/src/lang";
 import type { PlanFlag } from "../studio/planFlags";
+import { DESIGNS } from "../texts/designs";
 
 export function PlanFlags({ flags, where }: { flags: readonly PlanFlag[]; where: "sheet" | "list" | "bar" }) {
+  const t = useTexts(DESIGNS);
   if (!flags.length) return null;
   return (
-    <ul className={`pf-flags pf-${where}`} aria-label="What the studio's parts say of this plan">
+    <ul className={`pf-flags pf-${where}`} aria-label={t.flagsAria}>
       {flags.map((f, i) => (
-        <li key={`${f.part}-${i}`} className={`pf-flag t-${f.tone}`} title={f.part ? `from the studio's part ${f.part}` : undefined}>
+        <li key={`${f.part}-${i}`} className={`pf-flag t-${f.tone}`} title={f.part ? t.fromPart(f.part) : undefined}>
           {f.words}
         </li>
       ))}

@@ -6,6 +6,9 @@
 // waiting and ended (open or closed; the right panel keeps it open or closed, H101); "Agents at once" is the panel's one
 // setting. The architect's own interior edits (kind edit, WP3) are left out: they are designs, not work.
 import { Fragment, useEffect, useState } from "react";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { JOBS } from "../texts/jobs";
+import { useSaid } from "../texts/server";
 import { usageNote } from "../design/model";
 import { isActive, jobRow, panelJobs, withoutEdits } from "../studio/jobs";
 import { taskCounts } from "../studio/panel";
@@ -15,6 +18,8 @@ import type { JobsCtl } from "./useJobs";
 
 export function JobsPanel({ j, sheet, onOpenSheet, ...fold }: { j: JobsCtl; sheet: string | null; onOpenSheet: (id: string) => void; open?: boolean; onToggle?: () => void }) {
   const S = useSettings();
+  const t = useTexts(JOBS);
+  useSaid();      // the server's sentences of a row (studio/jobs.ts `jobRow`) in the language shown, once their tables are in
   const list = withoutEdits(panelJobs(j.jobs));
   const active = list.filter((x) => isActive(x.state));
   // open or closed as the right panel keeps it (H101), else by itself (open at first)
@@ -31,16 +36,16 @@ export function JobsPanel({ j, sheet, onOpenSheet, ...fold }: { j: JobsCtl; shee
   const q = j.queue;
   if (!list.length && !j.error) return null;
   return (
-    <section className={`sn-jobs${open ? " open" : ""}`} aria-label={S.names.tasks}>
+    <section className={`sn-jobs${open ? " open" : ""}`} aria-label={t.tasksName(S.names.tasks)}>
       <header className="sn-jobs-head">
-        <button type="button" className="sn-jobs-toggle" onClick={toggle} aria-expanded={open} title={open ? `Fold the ${S.names.tasks.toLowerCase()} to their header` : `Open the ${S.names.tasks.toLowerCase()}`}>
-          <span className="sd-eyebrow">{S.names.tasks}</span>
+        <button type="button" className="sn-jobs-toggle" onClick={toggle} aria-expanded={open} title={open ? t.foldTasks(S.names.tasks) : t.openTasks(S.names.tasks)}>
+          <span className="sd-eyebrow">{t.tasksName(S.names.tasks)}</span>
           <span className="bc-sub">
             {[
-              asking > 0 && <>{asking} waiting for you</>,
-              working > 0 && <><span className="bp-pulse" /> {working} working</>,
-              waiting > 0 && <>{waiting} waiting</>,
-              ended > 0 && <>{ended} ended</>,
+              asking > 0 && <>{t.nAsking(asking)}</>,
+              working > 0 && <><span className="bp-pulse" /> {t.nWorking(working)}</>,
+              waiting > 0 && <>{t.nWaiting(waiting)}</>,
+              ended > 0 && <>{t.nEnded(ended)}</>,
             ]
               .filter(Boolean)
               .map((x, i) => (
@@ -53,12 +58,12 @@ export function JobsPanel({ j, sheet, onOpenSheet, ...fold }: { j: JobsCtl; shee
           <span className={`sn-fold${open ? " on" : ""}`}><Icon name="chevron" /></span>
         </button>
         {open && q && (
-          <span className="sn-limit" title="How many agents work at once, over every project of this server">
-            agents at once
+          <span className="sn-limit" title={t.limitTitle}>
+            {t.agentsAtOnce}
             <span className="sd-stepper sm">
-              <button aria-label="fewer agents at once" disabled={q.limit <= 1 || j.busy === "limit"} onClick={() => void j.setLimit(q.limit - 1)}>−</button>
+              <button aria-label={t.fewerAgents} disabled={q.limit <= 1 || j.busy === "limit"} onClick={() => void j.setLimit(q.limit - 1)}>−</button>
               <span className="val">{q.limit}</span>
-              <button aria-label="more agents at once" disabled={q.limit >= 12 || j.busy === "limit"} onClick={() => void j.setLimit(q.limit + 1)}>+</button>
+              <button aria-label={t.moreAgents} disabled={q.limit >= 12 || j.busy === "limit"} onClick={() => void j.setLimit(q.limit + 1)}>+</button>
             </span>
           </span>
         )}
@@ -69,7 +74,7 @@ export function JobsPanel({ j, sheet, onOpenSheet, ...fold }: { j: JobsCtl; shee
             const r = jobRow(job, now);
             return (
               <li key={job.id} className={`sn-row s-${job.state}${sheet === job.id ? " on" : ""}`}>
-                <button type="button" className="sn-row-main" onClick={() => onOpenSheet(job.id)} title={`${job.title}: open the ${S.names.sheet}`}>
+                <button type="button" className="sn-row-main" onClick={() => onOpenSheet(job.id)} title={t.openSheetOf(r.title, S.names.sheet)}>
                   <span className="sn-row-top">
                     <span className="sn-job-id">{r.id}</span>
                     <span className="sn-kind">{r.kind}</span>
@@ -78,15 +83,15 @@ export function JobsPanel({ j, sheet, onOpenSheet, ...fold }: { j: JobsCtl; shee
                   </span>
                   <span className="sn-row-mid">
                     <span className="sn-row-agent">{r.agent}</span>
-                    {r.time && <span className="num" title="the time its agents worked">{r.time}</span>}
-                    {r.waited && <span className="sn-row-wait" title="the time it waited for your answers">{r.waited}</span>}
+                    {r.time && <span className="num" title={t.timeWorked}>{r.time}</span>}
+                    {r.waited && <span className="sn-row-wait" title={t.timeWaited}>{r.waited}</span>}
                     {r.money && <span className="num sn-money" title={r.state === "done" ? usageNote(S.names.task) : r.moneyTitle}>{r.money}</span>}
                     {r.queue && <span className="sn-queue">{r.queue}</span>}
                   </span>
                   {r.activity && <span className={`sn-row-act${r.state === "failed" ? " err" : ""}`}>{r.activity}</span>}
                 </button>
                 {r.canStop && (
-                  <button type="button" className="sn-stop" onClick={() => void j.stop(job.id)} disabled={j.busy === job.id} title={`Stop ${job.id} (only its own agents)`}>
+                  <button type="button" className="sn-stop" onClick={() => void j.stop(job.id)} disabled={j.busy === job.id} title={t.stopOwn(job.id)}>
                     <Icon name="stop" />
                   </button>
                 )}

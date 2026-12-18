@@ -81,6 +81,7 @@ from stc.floorplan import agents as AG
 from stc.floorplan import designfiles as DF
 from stc.floorplan import run as RN
 from . import adaptfast as AF
+from . import agentenv as AE
 from . import agentshell as ASH
 from . import jobfolder as JF
 from . import queue as Q
@@ -254,6 +255,10 @@ def run_agent(d: Path, job: dict, run: dict, role: str, *, n: int = 1, prompt: s
     shell = ASH.for_job(d, job, role, ad, ASH.tools_of(cmd))     # the studio's command policy as this agent's Bash rule
     if shell is not None:
         cmd = ASH.apply(cmd, shell)
+    else:                          # the fixed prefixes decide: the sealed tools are still checked before every command
+        seal = ASH.seal_for_job(d, role, ad)
+        if seal is not None:
+            cmd = cmd + ["--settings", str(seal)]
     step = {"agent": ad["name"], "model": model, "effort": effort, "output": ad.get("output", "plain"), "command": cmd, "started": now(),
             "finished": None, "exit": None, "stopped": False, "timed_out": False, "session": session, "resumed": bool(resume),
             "log": log.name}
@@ -263,7 +268,7 @@ def run_agent(d: Path, job: dict, run: dict, role: str, *, n: int = 1, prompt: s
     t0 = time.time()
     from . import owncode as OC
     with OC.own_python_on_path():      # the agent's `python tools/<tool>.py` finds the runner's interpreter, whatever the path
-        p, fh = AG.start(cmd, cwd, log)
+        p, fh = AG.start(cmd, cwd, log, env=AE.for_agent())
     try:
         try:
             _set(d, "working" if role == "agent" else "reviewing", child=dict(_proc_info(p.pid), role=role, log=log.name))
@@ -814,6 +819,9 @@ def review(d: Path, job: dict, run: dict, plans: dict) -> None:
     why = failure(step, job)
     if why:
         run["problems"].append(f"the reviewer: {why.replace('the agent', 'it')}")
+    tampered = JF.changed_tools(d, "reviewer")
+    if tampered:
+        run["problems"].append("the reviewer changed its tools or their settings (" + ", ".join(tampered[:8]) + ")")
     rv = _read_json(d / "reviewer" / "review.json", run, "the review")
     if not isinstance(rv, dict):
         run["problems"].append("the reviewer wrote no review (review.json)")

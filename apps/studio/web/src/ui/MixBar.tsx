@@ -7,6 +7,8 @@
 import type { PointerEvent as RPointerEvent } from "react";
 import { useRef } from "react";
 import { mixBorders, mixKey, mixMove, mixNearest } from "../studio/pipeline";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { STEPS as T } from "../texts/steps";
 
 /** One part of the bar; `nameAt` overrides the bar's for a long name (shown from that share on, the number below it). */
 export type MixPart = { key: string; name: string; value: number; cls: string; nameAt?: number };
@@ -20,6 +22,7 @@ export function MixBar({ parts, onChange, step = 1, big = 5, nameAt = 16 }: {
   /** a part shows its name from this share on (only the number below it, nothing under 5) */
   nameAt?: number;
 }) {
+  const t = useTexts(T);
   const bar = useRef<HTMLDivElement | null>(null);
   const drag = useRef<{ i: number | null; x0: number } | null>(null);
   const v = parts.map((x) => x.value);
@@ -69,7 +72,7 @@ export function MixBar({ parts, onChange, step = 1, big = 5, nameAt = 16 }: {
           className="hd"
           role="slider"
           tabIndex={0}
-          aria-label={`Border between ${parts[i].name} and ${parts[i + 1].name}`}
+          aria-label={t.borderAria(parts[i].name, parts[i + 1].name)}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={b}

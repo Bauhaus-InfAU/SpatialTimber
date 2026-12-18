@@ -139,8 +139,10 @@ def argv(ad: dict, *, model: str | None, prompt: str, prompt_file, run_dir, last
     return out
 
 
-def start(cmd: list[str], run_dir, log_path) -> tuple[subprocess.Popen, object]:
-    """Start `cmd` in `run_dir`, stdin closed, stdout and stderr into `log_path`, in its own process group, no window."""
+def start(cmd: list[str], run_dir, log_path, env: dict | None = None) -> tuple[subprocess.Popen, object]:
+    """Start `cmd` in `run_dir`, stdin closed, stdout and stderr into `log_path`, in its own process group, no window.
+    `env`: the environment the agent gets (default: this process's; a caller that starts agents for other people
+    gives a short list of names, since every tool the agent starts inherits it)."""
     Path(log_path).parent.mkdir(parents=True, exist_ok=True)
     fh = open(log_path, "w", encoding="utf-8", errors="replace")
     flags = 0
@@ -149,7 +151,7 @@ def start(cmd: list[str], run_dir, log_path) -> tuple[subprocess.Popen, object]:
         flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
     else:
         kw["start_new_session"] = True
-    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8")
+    env = dict(os.environ if env is None else env, PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8")
     p = subprocess.Popen(cmd, cwd=str(run_dir), stdin=subprocess.DEVNULL, stdout=fh, stderr=subprocess.STDOUT, creationflags=flags, env=env, **kw)
     return p, fh
 

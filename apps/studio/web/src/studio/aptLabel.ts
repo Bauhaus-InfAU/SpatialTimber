@@ -6,6 +6,8 @@
 // where not even the tag fits, nothing. No React here.
 import type { XY } from "../design/model";
 import { fitPoint, GRID_M, LABEL } from "./canvasDraw";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CANVAS } from "../texts/canvas";
 
 /** Sizes of the label in screen pixels (the id tag's from LABEL). */
 export const APT_LABEL = { type: 10.5, area: 9.5, gap: 4 };
@@ -22,7 +24,7 @@ export type AptLabel = {
 /** The area in words with her mark of a violation of the type's band: ▲ above, ▼ below, ! another. */
 export function areaWords(area: number, violations: string[] = []): { text: string; warn: boolean } {
   const mark = violations.some((v) => /over|above/.test(v)) ? " ▲" : violations.some((v) => /under|below/.test(v)) ? " ▼" : violations.length ? " !" : "";
-  return { text: `${area.toFixed(1)} m²${mark}`, warn: violations.length > 0 };
+  return { text: `${textsIn(CANVAS).area(area)}${mark}`, warn: violations.length > 0 };
 }
 
 /** The tag's width and height in pixels for an id. */

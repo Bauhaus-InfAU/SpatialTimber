@@ -14,6 +14,11 @@ import type { GenEnd } from "./useBuilding";
 import type { Started } from "./StepPanel";
 import { scopeForRun } from "../studio/placeScope";
 import type { PlaceScope } from "../studio/placeScope";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { STEPS as T } from "../texts/steps";
+import { said } from "../texts/server";
+
+const tx = () => textsIn(T);
 
 /** What a run reads of the page, as it is now. */
 export type RunNow = {
@@ -119,7 +124,7 @@ export function useRun(deps: RunDeps): RunCtl {
       if (stopRef.current) throw new Stopped();
       const n = d.current.now();
       if (ok(n)) return n;
-      if (Date.now() - t0 > ms) throw new Error("no answer in time");
+      if (Date.now() - t0 > ms) throw new Error(tx().noAnswerInTime);
       await new Promise((r) => setTimeout(r, POLL));
     }
   };
@@ -164,7 +169,7 @@ export function useRun(deps: RunDeps): RunCtl {
       if (opts?.floorKept) {
         // H341: only the shares changed: the kept floor plans are already in their order, Floor takes the first
         await until((x) => !x.ranking, 10 * 60 * 1000);
-        const c = await stoppable(withLimit(D.chooseFirst(), CALL_LIMIT_MS, "the choice of the floor plan"));
+        const c = await stoppable(withLimit(D.chooseFirst(), CALL_LIMIT_MS, tx().askChoice));
         if (c.ok && c.id) taken.current = c.id;
         return { step: s, ok: c.ok, words: c.words };
       }
@@ -173,12 +178,12 @@ export function useRun(deps: RunDeps): RunCtl {
       const n = await until((x) => x.genEnd.seq > seq);
       if (!n.genEnd.ok) return { step: s, ok: false, words: n.genEnd.words };
       // a project with no floor plan yet takes the top-ranked one, else the canvas (held in building mode) shows nothing
-      if (!choose && n0.hasFloor !== false) return { step: s, ok: true, words: `${n.genEnd.words}; choose one in the list` };
+      if (!choose && n0.hasFloor !== false) return { step: s, ok: true, words: tx().chooseInList(n.genEnd.words) };
       // the first of the rank when the server ranks them (H274), her first when it cannot
       await until((x) => !x.ranking, 10 * 60 * 1000);
-      const c = await stoppable(withLimit(D.chooseFirst(), CALL_LIMIT_MS, "the choice of the floor plan"));
+      const c = await stoppable(withLimit(D.chooseFirst(), CALL_LIMIT_MS, tx().askChoice));
       if (c.ok && c.id) taken.current = c.id;
-      return { step: s, ok: c.ok, words: c.ok ? `${n.genEnd.words}; ${c.words}` : c.words };
+      return { step: s, ok: c.ok, words: c.ok ? tx().madeAnd(n.genEnd.words, c.words) : c.words };
     }
     if (s === "interiors") {
       // the answers of the subdivision now open (after a choice the page opens the new one first)
@@ -186,10 +191,10 @@ export function useRun(deps: RunDeps): RunCtl {
       // H341: the Run button passes the card's choice (opts.scope); any other start reads the same card (H352: one
       // control, `n0.place`): "only the missing" or "the missing and every unlocked one"; locked ones stay in both
       const scope = opts ? opts.scope : scopeForRun(n0.place ?? "empty", again, n0.apartments, n0.withDesign);
-      const st = await stoppable(withLimit(D.fill(scope), CALL_LIMIT_MS, "the start of the fill"));
-      if (!st.run) return { step: s, ok: false, words: st.note || "the fill did not start" };
+      const st = await stoppable(withLimit(D.fill(scope), CALL_LIMIT_MS, tx().askFill));
+      if (!st.run) return { step: s, ok: false, words: st.note || tx().fillDidNotStart };
       const n = await until((x) => fillRunOver(x.fillState, !!x.waiting.fill, x.fill, st.run!));
-      if (n.fillState.state === "failed") return { step: s, ok: false, words: n.fillState.error || n.fillState.message || "the fill stopped without a reason" };
+      if (n.fillState.state === "failed") return { step: s, ok: false, words: (n.fillState.error ? said(n.fillState.error, n.fillState.error_code) : n.fillState.message ? said(n.fillState.message, n.fillState.message_codes) : "") || tx().fillNoReason };
       // H372: the step ends once the designs the fill put in use are read: Walls never starts over the designs from
       // before the fill (the architect's "0 of 12 placed" and an empty plan while Walls started)
       const m = await until((x) => x.designsRead !== false, DESIGNS_WAIT_MS).catch((e) => {
@@ -201,20 +206,21 @@ export function useRun(deps: RunDeps): RunCtl {
     if (s === "structure") {
       const n0 = await until(openIsTaken, 60000);
       // 2026-12-15: the structure model cannot take the outline: Walls is skipped with the reason, not failed
-      const skip = n0.skip?.walls || (n0.structureState.state === "skipped" ? n0.structureState.skipped || n0.structureState.message : null);
+      const ss0 = n0.structureState;
+      const skip = n0.skip?.walls || (ss0.state === "skipped" ? (ss0.skipped ? said(ss0.skipped, ss0.skipped_code) : said(ss0.message, ss0.message_code)) || null : null);
       if (skip) return { step: s, ok: true, skipped: true, words: skip };
       let runId: string | null = null;
       if (structureRunning(n0.structureState) || n0.waiting.structure) runId = n0.structureState.run && structureRunning(n0.structureState) ? n0.structureState.run : n0.waiting.structure;
       else if (!again && !opts && n0.structure.current) return { step: s, ok: true, words: structureWords(n0.structure) };
       if (!runId) {
-        const st = await stoppable(withLimit(D.find(), CALL_LIMIT_MS, "the start of the structure run"));
+        const st = await stoppable(withLimit(D.find(), CALL_LIMIT_MS, tx().askStructure));
         if (!st.run && st.skipped) return { step: s, ok: true, skipped: true, words: st.skipped };
-        if (!st.run) return { step: s, ok: false, words: st.note || "the structure run did not start" };
+        if (!st.run) return { step: s, ok: false, words: st.note || tx().structureDidNotStart };
         runId = st.run;
       }
       const id = runId;
       const n = await until((x) => x.structureState.run === id && !structureRunning(x.structureState) && !x.waiting.structure);
-      if (n.structureState.state === "failed") return { step: s, ok: false, words: n.structureState.error || n.structureState.message || "the structure run stopped without a reason" };
+      if (n.structureState.state === "failed") return { step: s, ok: false, words: n.structureState.error || (n.structureState.message ? said(n.structureState.message, n.structureState.message_code) : "") || tx().structureNoReason };
       const r = await until((x) => x.structure.run === id, 20000).catch(() => n);
       return { step: s, ok: true, words: structureWords(r.structure) };
     }
@@ -257,9 +263,9 @@ export function useRun(deps: RunDeps): RunCtl {
       const failed = done.some((x) => !x.ok);
       const cur = steps[Math.min(at, steps.length - 1)];
       if (stopped) {
-        const left = cur !== "apartments" ? ` The ${cur === "interiors" ? "fill" : "structure run"} goes on to its end on the server, which cannot stop it; the step after it was not started.` : "";
+        const left = cur !== "apartments" ? tx().goesOnServer(cur === "interiors") : "";
         setLine(`${runLine(r, done, null, true)}${left}`);
-        setOutcome({ kind: "stopped", step: cur, words: cur === "apartments" ? "what was made stays" : `the ${cur === "interiors" ? "fill" : "structure run"} ends on the server`, at: Date.now() });
+        setOutcome({ kind: "stopped", step: cur, words: cur === "apartments" ? tx().madeStays : tx().endsOnServer(cur === "interiors"), at: Date.now() });
       } else if (failed) {
         setLine(runLine(r, done, null, false));
         const bad = done.find((x) => !x.ok)!;
@@ -268,9 +274,9 @@ export function useRun(deps: RunDeps): RunCtl {
         // a step that halts the run (2026-12-15: Floor skipped) is where it arrives
         const halted = done.find((x) => x.halt)?.step ?? null;
         const end = halted ?? arrive;
-        setOutcome({ kind: "done", step: end, words: done.map((x) => (x.skipped ? `${stepName(x.step)} skipped: ${x.words}` : x.words)).filter(Boolean).join(" · "), at: Date.now(), ms: Date.now() - t0 });
+        setOutcome({ kind: "done", step: end, words: done.map((x) => (x.skipped ? tx().skipped(stepName(x.step), x.words) : x.words)).filter(Boolean).join(" · "), at: Date.now(), ms: Date.now() - t0 });
         d.current.show(end);
-        setLine(many && !halted ? `Arrived at ${stepName(arrive)}. ${done.map(endedWords).join(" · ")}` : done.length ? done.map(endedWords).join(" · ") : `done ${stepName(steps[0])}: `);
+        setLine(many && !halted ? tx().arrivedAt(stepName(arrive), done.map(endedWords).join(" · ")) : done.length ? done.map(endedWords).join(" · ") : tx().ended(stepName(steps[0]), ""));
       }
       setEnded([...done]);
       setRun(null);
@@ -298,6 +304,5 @@ export function useRun(deps: RunDeps): RunCtl {
 /** "highest 91 %, 31 % of the interior walls need not carry" from a structure read. */
 export function structureWords(r: StructureRead): string {
   const n = structureNumbers(r.result);
-  const bits = [n.peak !== null ? `highest load ${pct(n.peak)}` : null, n.share !== null ? `${pct(n.share)} of the interior walls need not carry` : null].filter(Boolean);
-  return bits.length ? bits.join(", ") : "done, but the run gave no numbers";
+  return tx().structureResult(n.peak !== null ? pct(n.peak) : null, n.share !== null ? pct(n.share) : null);
 }

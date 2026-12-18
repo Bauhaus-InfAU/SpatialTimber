@@ -6,11 +6,14 @@ import type { ViewerTransform } from "../building/herCanvas";
 import type { Shape } from "../building/her";
 import type { FloorPick, FloorShown } from "../studio/floorView";
 import { bandOf, clipOf, pickWords, shiftView } from "../studio/floorView";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { CANVAS } from "../texts/canvas";
 
 export function FloorPicker({ n, pick, onPick }: { n: number; pick: FloorPick; onPick: (p: FloorPick) => void }) {
   const picks: FloorPick[] = ["all", ...Array.from({ length: n }, (_, i) => n - 1 - i)];
+  const t = useTexts(CANVAS);
   return (
-    <div className="fl-pick sn-hit-ignore" role="radiogroup" aria-label="Floor shown (PageUp, PageDown)">
+    <div className="fl-pick sn-hit-ignore" role="radiogroup" aria-label={t.floorShown}>
       {picks.map((p) => (
         <button
           key={String(p)}
@@ -18,7 +21,7 @@ export function FloorPicker({ n, pick, onPick }: { n: number; pick: FloorPick; o
           role="radio"
           aria-checked={pick === p}
           className={pick === p ? "active" : ""}
-          title={p === "all" ? "Every floor, rolled out; the map fades (PageUp past the top floor)" : `Floor ${p + 1} alone over the map`}
+          title={p === "all" ? t.floorAllTitle : t.floorOneTitle(p + 1)}
           onClick={() => onPick(p)}
         >
           {pickWords(p)}

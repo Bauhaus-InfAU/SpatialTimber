@@ -506,7 +506,7 @@ export function Canvas(p: Props) {
           {plan.rooms.map((r, i) => {
             const b = bounds(r.polygon); if ((b.x1 - b.x0) * view.s < 52 || (b.y1 - b.y0) * view.s < 30) return null;
             const c = D(centroid(R[i].map(D))), v = p.verdict[r.id], fill = scoreFill(r.id);
-            return <PlanLabel key={"l" + r.id} x={c[0]} y={c[1]} name={roomLabel(r.type)} group={roomGroup(r.type)} k={k} area={num(polyArea(r.polygon), 1)}
+            return <PlanLabel key={"l" + r.id} x={c[0]} y={c[1]} room={R[i]} name={roomLabel(r.type)} group={roomGroup(r.type)} k={k} area={num(polyArea(r.polygon), 1)}
               score={v && (lv >= 2 || p.scoreView) ? (v.ok ? num(v.score, 0) : tx().fails) : undefined} scoreFill={p.scoreView ? "transparent" : fill} floor={p.scoreView ? fill : undefined} />;
           })}
           {plan.rooms.map((r, i) => (failed(r.id) ? <path key={"f" + r.id} className="st-plan-over" d={dpath(R[i])} /> : null))}

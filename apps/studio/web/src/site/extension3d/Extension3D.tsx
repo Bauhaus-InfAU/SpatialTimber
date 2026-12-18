@@ -33,6 +33,8 @@ import type { See } from "./hover";
 import { colours, dashColour, unitAt } from "./colours";
 import { buildDetail, detailedOf, previewColours, previewOf, wallsOf } from "./detail";
 import type { DetailStorey } from "./detail";
+import { textsIn, useLang } from "@spatialtimber/ui/src/lang";
+import { SITE } from "../../texts/site";
 
 /** how often the missing hatch's drift is drawn (ms): slow, so a few frames a second more than suffice */
 const HATCH_MS = 50;
@@ -66,9 +68,9 @@ const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia
 function hatchMaterial(col: string, a: number, fill: number, pitch: number, width: number): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: { uC: { value: new THREE.Color(col) }, uA: { value: a }, uFill: { value: fill }, uPitch: { value: pitch }, uWidth: { value: width }, uDrift: { value: 0 } },
-    vertexShader: /* glsl */ `varying vec3 vP;
+    vertexShader: /* glsl, not-text: shader source */ `varying vec3 vP;
       void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */ `uniform vec3 uC; uniform float uA; uniform float uFill; uniform float uPitch; uniform float uWidth; uniform float uDrift;
+    fragmentShader: /* glsl, not-text: shader source */ `uniform vec3 uC; uniform float uA; uniform float uFill; uniform float uPitch; uniform float uWidth; uniform float uDrift;
       varying vec3 vP;
       void main() {
         float s = (vP.x + vP.y + vP.z) * 0.70710678 - uDrift;
@@ -95,9 +97,9 @@ function stillHatchMaterial(a: number, angleDeg: number, pitch: number, width: n
   return new THREE.ShaderMaterial({
     uniforms: { uA: { value: a }, uS: { value: Math.sin(r) }, uC: { value: Math.cos(r) }, uPitch: { value: pitch }, uWidth: { value: width } },
     vertexColors: true,
-    vertexShader: /* glsl */ `varying vec3 vP; varying vec3 vCol;
+    vertexShader: /* glsl, not-text: shader source */ `varying vec3 vP; varying vec3 vCol;
       void main() { vP = position; vCol = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */ `uniform float uA; uniform float uS; uniform float uC; uniform float uPitch; uniform float uWidth;
+    fragmentShader: /* glsl, not-text: shader source */ `uniform float uA; uniform float uS; uniform float uC; uniform float uPitch; uniform float uWidth;
       varying vec3 vP; varying vec3 vCol;
       void main() {
         float s = -vP.x * uS + vP.z * uC + vP.y;
@@ -124,9 +126,9 @@ function planHatchMaterial(line: string, angleDeg: number, pitchPx: number, pitc
   return new THREE.ShaderMaterial({
     uniforms: { uL: { value: new THREE.Color(line) }, uS: { value: Math.sin(r) }, uC: { value: Math.cos(r) }, uPx: { value: pitchPx }, uMin: { value: pitchMinM }, uW: { value: widthPx } },
     vertexColors: true,
-    vertexShader: /* glsl */ `varying vec3 vP; varying vec3 vCol;
+    vertexShader: /* glsl, not-text: shader source */ `varying vec3 vP; varying vec3 vCol;
       void main() { vP = position; vCol = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */ `uniform vec3 uL; uniform float uS; uniform float uC; uniform float uPx; uniform float uMin; uniform float uW;
+    fragmentShader: /* glsl, not-text: shader source */ `uniform vec3 uL; uniform float uS; uniform float uC; uniform float uPx; uniform float uMin; uniform float uW;
       varying vec3 vP; varying vec3 vCol;
       void main() {
         float s = vP.z * uC - vP.x * uS;
@@ -435,21 +437,23 @@ export function Extension3D({ built, frame, spread, sel, data, busy }: {
     setHover({ i, apt: "", room: null, wall: k, at: [p.x, p.y, p.z] });
   };
 
+  const lang = useLang();
   const tip = useMemo(() => {
     if (!hover) return null;
     if (hover.wall !== undefined) {
       const w = slabs?.[hover.i]?.walls[hover.wall];
       if (!w) return null;
-      const kind = { facade: "Facade wall", boundary: "Boundary wall", inner: "Inner wall" }[w.kind];
-      if (material) return { eyebrow: "Material", label: `${kind} · ${Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]).toFixed(1)} m`, value: w.util === 1 ? "taken out" : "kept", swatch: w.util === 1 ? utilColour3D(0.95) : T.context.apartment.outline.colour };
-      return { eyebrow: "Utilisation", label: `${kind} · ${Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]).toFixed(1)} m`, value: `${Math.round(w.util * 100)} %`, swatch: w.util > 1 ? UTIL_OVER : utilColour3D(w.util) };
+      const tx = textsIn(SITE, lang);
+      const label = tx.wallLabel(tx.wallKind(w.kind), Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]));
+      if (material) return { eyebrow: tx.tipMaterial, label, value: w.util === 1 ? tx.takenOut : tx.kept, swatch: w.util === 1 ? utilColour3D(0.95) : T.context.apartment.outline.colour };
+      return { eyebrow: tx.tipUtilisation, label, value: tx.percent(w.util), swatch: w.util > 1 ? UTIL_OVER : utilColour3D(w.util) };
     }
     const a = data.model.apartments.find((x) => x.id === hover.apt);
     if (!a) return null;
     const r = hover.room ? data.model.shown[a.id]?.drawing?.rooms.find((x) => x.key === hover.room) : null;
     const v = C.mode === "measure" && paint ? unitAt(paint, a.id, hover.room) : null;
     return tipOf(a, r ? { name: r.name, area: r.area_m2 } : null, v ? { title: paint!.title, value: v.words, colour: v.colour } : null);
-  }, [hover?.apt, hover?.room, hover?.wall, hover?.i, data.model, slabs, C.mode, paint, material, T]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [hover?.apt, hover?.room, hover?.wall, hover?.i, data.model, slabs, C.mode, paint, material, T, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => invalidate(), [hover, invalidate]);
 
   // a click selects what lights up under the pointer (an apartment on any storey shown; in a selected one, a room);

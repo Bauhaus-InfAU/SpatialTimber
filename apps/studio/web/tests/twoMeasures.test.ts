@@ -3,6 +3,8 @@
 // (src/ui/usePerfOverlay.ts `pickMeasure`, `secondLine`; src/ui/PerfLayer.tsx `perfDrawn`, `legendLines`).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { DESIGNS } from "../src/texts/designs";
 import { createElement, Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { closeOverlay, overlayLineNow, pickMeasure, pinLine, resetOverlayLine, secondLine, shownLine } from "../src/ui/usePerfOverlay";
@@ -93,7 +95,8 @@ test("3B: the measure rows say Shift adds a second, and the page draws the legen
   assert.match(np, /onClickCapture=\{\(e\) => \{ shift\.current = e\.shiftKey; \}\}/);
   assert.match(np, /onClick=\{\(\) => onSelect\(shift\.current\)\}/);
   assert.match(np, /ol\.pickMeasure\(r\.id, add\)/);
-  assert.match(np, /Shift and click to add it beside the one shown/);
+  assert.match(np, /title=\{kept \? undefined : t\.measureTitle\(name, r\.why\)\}/);
+  assert.match(textsIn(DESIGNS, "en").measureTitle("Daylight", ""), /Shift and click to add it beside the one shown/);
   const dc = readFileSync(new URL("../src/ui/DesignCanvas.tsx", import.meta.url), "utf8");
   assert.match(dc, /const perfLegend = perf \? legendLines\(perf\) : \[\];/);
 });

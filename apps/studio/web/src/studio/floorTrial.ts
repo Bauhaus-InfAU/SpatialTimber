@@ -6,6 +6,9 @@
 //
 // No React here (tests/floorTrial.test.ts): which candidate to ask for, the floors to draw and the tag's words.
 
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { STEPS as T } from "../texts/steps";
+
 /** The plan asks for a candidate this often (ms): about seven a second, the Apartment Mix's pace. */
 export const TRIAL_TICK_MS = 140;
 /** The generator places its candidates in batches of this many and reports after each (catalog.ts `FILL_BATCH`). */
@@ -41,7 +44,8 @@ export function owedAfter(lastOf: readonly number[], shown: readonly (number | u
   return 0;
 }
 
-export const METHOD: Readonly<Record<string, string>> = { freeform: "Apartments-first", strips: "Fragments" };
+/** The placement methods' names, in the language shown when they are read (texts/steps.ts). */
+export const METHOD: Readonly<Record<string, string>> = { get freeform() { return textsIn(T).method("freeform"); }, get strips() { return textsIn(T).method("strips"); } };
 
 /** What the tag needs of a candidate (building/floorPreview.ts `Candidate`, its floor left out). */
 export type TrialCand<L = unknown> = { n: number; total: number; engine: string; f: number; every: boolean; wanted: number; layout: L | null };
@@ -65,14 +69,12 @@ export function trialFloors<L>(t: Trial<L>, floors: number): (L | undefined)[] {
   return Array.from({ length: Math.max(1, floors) }, (_x, i) => t.cands[i]?.layout ?? undefined);
 }
 
-const n0 = (n: number) => n.toLocaleString("en-US");
-
 /** The tag in the plan, one line, as the Apartment Mix names a candidate: "Floor 2 · candidate 1,234 · Fragments ·
  *  5 of 6 apartments". `floor`: the one floor the plan shows (0 the first), null when it shows all: then the newest
  *  candidate with its floor. */
 export function trialTag(t: Trial<{ units: readonly unknown[] }>, floor: number | null): string {
   const c = floor === null ? t.last : t.cands[floor];
-  if (!c) return floor === null ? "waiting for the first candidate" : `Floor ${floor + 1} · waiting for its first candidate`;
-  const where = c.every ? "Every floor" : `Floor ${(floor ?? c.f) + 1}`;
-  return `${where} · ${t.after ? "last " : ""}candidate ${n0(c.n)} · ${METHOD[c.engine] ?? c.engine} · ${c.layout?.units.length ?? 0} of ${c.wanted} apartments`;
+  const w = textsIn(T);
+  if (!c) return floor === null ? w.trialWaiting : w.trialWaitingFloor(floor + 1);
+  return w.trialTag(c.every ? null : (floor ?? c.f) + 1, t.after, c.n, w.method(c.engine), c.layout?.units.length ?? 0, c.wanted);
 }

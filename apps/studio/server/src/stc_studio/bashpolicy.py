@@ -67,8 +67,10 @@ GAPS = (
     "Python guard off. Agents are told they may use these packages and the studio's library needs them, so this is "
     "left open and said here; no audit hook can close it.",
     "The fast designer of the shared library (`stc floorplan design`, used for fast design jobs and for filling the "
-    "archive) does not run under this policy at all: it starts with the fixed rules of the library's own settings "
-    "file, and the tools of its run folder are not write-protected.",
+    "archive) does not run under this policy: its commands are decided by the fixed rules of its run folder's own "
+    "settings file. What holds there, and for a job's agent while this policy is off, is less: the tool files are "
+    "read-only and checked before every command (`stc.floorplan.toolseal`), a tool's wrapper refuses a path outside "
+    "the folder, the environment is the short list, and the rules refuse the programs that write a file by an option.",
     "A program on the list with a way to write, read or run that its list of options does not show would get through; "
     "so would a difference between this reader and the shell that the tests have not found.",
     "It trusts that the agent's folder holds no link, junction or Windows shortcut (`.lnk`, which Git Bash follows as a "

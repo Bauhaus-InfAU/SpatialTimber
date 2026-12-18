@@ -25,6 +25,7 @@ from pathlib import Path
 
 from stc.evals import shafts as SH
 from . import jobs as J
+from . import texts as T
 
 LINE = "shafts"
 TITLE = "Shafts"
@@ -108,7 +109,8 @@ def _apartment_in(p, sid: str, a: dict, acc: dict | None, queue: bool = True) ->
     except Exception:   # noqa: BLE001
         key_now = None
     if acc.get("outline_key") and key_now and acc["outline_key"] != key_now:
-        info.update(state="not fitting", why=f"the outline of {a['id']} has changed since {pid.split('/')[0]} drew it")
+        info.update(state="not fitting", **T.why_of(T.coded(f"the outline of {a['id']} has changed since {pid.split('/')[0]} drew it",
+                                                            "perf.why.outline_changed", apt=a["id"], job=pid.split("/")[0])))
         return out, info
     try:
         d = DS.proposal_drawing(p, pid) if queue else _kept_drawing(p, pid)
@@ -116,13 +118,14 @@ def _apartment_in(p, sid: str, a: dict, acc: dict | None, queue: bool = True) ->
         info.update(state="failed", why=str(e))
         return out, info
     if not d.get("placed"):
-        info.update(state="failed", why="the design could not be placed")
+        info.update(state="failed", **T.why_of(T.coded("the design could not be placed", "shafts.why.not_placed")))
         return out, info
     if d.get("furniture") is None:
-        info.update(state="computing", why="the furniture is being placed" if queue else "the furniture is not placed yet")
+        info.update(state="computing", **T.why_of(T.coded("the furniture is being placed", "shafts.why.placing") if queue
+                                                      else T.coded("the furniture is not placed yet", "shafts.why.not_yet")))
         return out, info
     if not d["furniture"]:
-        info.update(state="failed", why="the furniture program placed nothing in this design")
+        info.update(state="failed", **T.why_of(T.coded("the furniture program placed nothing in this design", "shafts.why.nothing_placed")))
         return out, info
     out["rooms"] = [{"key": r.get("key"), "type": r.get("type"), "name": r.get("name"), "rings": r.get("rings") or []}
                     for r in d.get("rooms") or []]
@@ -214,37 +217,51 @@ def _floor(s: int) -> str:
     return f"F{s + 1}"
 
 
+def _c(text: str, code: str, **params) -> str:
+    """A sentence of this row with its code (`texts.soft`: a sentence its template does not give stays as it is)."""
+    return T.soft(text, "shafts." + code, params)
+
+
+def _run(a: dict) -> float:
+    """An appliance's run as the words write it (two digits, no trailing zeros), as a number for a template."""
+    return float(_f(a["run"]))
+
+
 def headline(res: dict, scope_ids: list, building: bool) -> str:
     """The line in words: for the building "9 shafts for 20 apartments · 31 if every apartment had its own · 10 with a
     long pipe · 1 free-standing · optimal"; for part of it the building's shafts these apartments use and their own sum."""
     known = [i for i in scope_ids if res["apartments"].get(i, {}).get("known")]
     if not known:
-        return "no interior placed yet"
+        return _c("no interior placed yet", "head.none")
     parts = []
     if building:
-        parts.append(f"{_n(res['count'], 'shaft')} for {_n(res['apartments_known'], 'apartment')}")
-        parts.append(f"{res['own_total']} if every apartment had its own")
+        parts.append(_c(f"{_n(res['count'], 'shaft')} for {_n(res['apartments_known'], 'apartment')}", "head.building",
+                        n=res["count"], a=res["apartments_known"]))
+        parts.append(_c(f"{res['own_total']} if every apartment had its own", "head.own_all", n=res["own_total"]))
     else:
         mine = sorted({s for i in known for s in res["apartments"][i]["shafts"]})
-        parts.append(f"{_n(len(mine), 'shaft')} of the building's {res['count']} for {_n(len(known), 'apartment')}")
-        parts.append(f"{sum(res['own'][i]['count'] for i in known if i in res['own'])} if each had its own")
+        parts.append(_c(f"{_n(len(mine), 'shaft')} of the building's {res['count']} for {_n(len(known), 'apartment')}", "head.part",
+                        n=len(mine), total=res["count"], a=len(known)))
+        own = sum(res['own'][i]['count'] for i in known if i in res['own'])
+        parts.append(_c(f"{own} if each had its own", "head.own_each", n=own))
     apps = [a for a in res["appliances"] if a["apartment"] in known]
     far = sum(1 for a in apps if a["band"] == "beyond")
     band = sum(1 for a in apps if a["band"] == "hard")
     if band:
-        parts.append(f"{band} with a long pipe")
+        parts.append(_c(f"{band} with a long pipe", "head.long_pipe", n=band))
     if far:
-        parts.append(f"{far} beyond reach")
+        parts.append(_c(f"{far} beyond reach", "head.beyond", n=far))
     floors = {res["apartments"][i]["storey"] for i in known}
     free = [s for s in res["shafts"] if any(f in floors for f in s["free"])] if not building else [s for s in res["shafts"] if s["free"]]
     if free:
-        parts.append(f"{len(free)} free-standing")
+        parts.append(_c(f"{len(free)} free-standing", "head.free", n=len(free)))
     if building:
-        parts.append("optimal" if res["optimal"] else f"at least {res['lower_bound']}")
+        parts.append(_c("optimal", "head.optimal") if res["optimal"] else _c(f"at least {res['lower_bound']}", "head.at_least", n=res["lower_bound"]))
         unknown = res["apartments_total"] - res["apartments_known"]
         if unknown:
-            parts.append(f"{res['apartments_known']} of {res['apartments_total']} apartments known")
-    return " · ".join(parts)
+            parts.append(_c(f"{res['apartments_known']} of {res['apartments_total']} apartments known", "head.known",
+                            k=res["apartments_known"], n=res["apartments_total"]))
+    return T.joined(" · ", parts)          # (`headline_codes`: the parts, which a page joins with " · ")
 
 
 def detail(res: dict, scope_ids: list) -> str | None:
@@ -252,8 +269,8 @@ def detail(res: dict, scope_ids: list) -> str | None:
     own = [(i, res["own"][i]["count"]) for i in sorted(scope_ids) if i in res.get("own", {})]
     if not own:
         return None
-    return ("Each apartment on its own, no sharing: " + " · ".join(f"{i} {k}" for i, k in own)
-            + f" (together {sum(k for _i, k in own)}).")
+    each = " · ".join(f"{i} {k}" for i, k in own)
+    return _c(f"Each apartment on its own, no sharing: {each} (together {sum(k for _i, k in own)}).", "detail", own=each, n=sum(k for _i, k in own))
 
 
 def c_known(res: dict, ids: list) -> bool:
@@ -293,28 +310,40 @@ def row(p, sid: str, scope: dict, queue: bool = True) -> dict:
         per.append(e)
     issues = issues_of(res, ids)
     known = c_known(res, ids)
-    return {"id": LINE, "title": TITLE, "text": TEXT, "section": "Infrastructure", "status": "tool", "why": None, "unit": "",
+    fig = lambda label, code, rule, value: T.beside({"label": _c(label, "figure." + code), "rule": rule, "value": value}, "label")   # noqa: E731
+    return _row_codes({"id": LINE, "title": TITLE, "text": TEXT, "section": "Infrastructure", "status": "tool", "why": None, "unit": "",
             "rule": "shafts", "value": res["count"] if building and known else None,
-            "figures": [{"label": "shafts for the building", "rule": "count", "value": res["count"]},
-                        {"label": "if every apartment had its own", "rule": "sum", "value": res["own_total"]},
-                        {"label": "with a long pipe", "rule": "count", "value": res["beyond_soft"]},
-                        {"label": "beyond reach", "rule": "count", "value": res["beyond_hard"]},
-                        {"label": "free-standing", "rule": "count", "value": res["free_standing"]}] if known else [],
+            "figures": [fig("shafts for the building", "building", "count", res["count"]),
+                        fig("if every apartment had its own", "own", "sum", res["own_total"]),
+                        fig("with a long pipe", "long_pipe", "count", res["beyond_soft"]),
+                        fig("beyond reach", "beyond", "count", res["beyond_hard"]),
+                        fig("free-standing", "free", "count", res["free_standing"])] if known else [],
             "worst": None, "range": None, "from": "tool" if c["counted"] else None, "per_apartment": per, "counts": c,
-            "note": f"{c['counted']} of {c['apartments']} apartments with placed appliances",
+            "note": _c(f"{c['counted']} of {c['apartments']} apartments with placed appliances", "note", k=c["counted"], n=c["apartments"]),
             "target": None, "headline": headline(res, ids, building), "detail": detail(res, ids) if known else None,
-            "overlay": True, "strip": {"label": "own shafts per apartment", "unit": ""}, "issues": issues[:50],
+            "overlay": True, "strip": T.beside({"label": _c("own shafts per apartment", "strip"), "unit": ""}, "label"), "issues": issues[:50],
             "issues_total": len(issues),
-            "units": {"unit": "wet room", "units": "wet rooms", "kind": "number", "from": 0, "whole": False, "percent": False,
-                      "value_unit": "", "worse": "higher", "finding": None, "yes": None, "no": None, "compare": "value",
-                      "target": None, "axis": [0, 3], "bands": BANDS, "values": units},
+            "units": T.beside({"unit": _c("wet room", "unit"), "units": _c("wet rooms", "units"), "kind": "number", "from": 0, "whole": False,
+                               "percent": False, "value_unit": "", "worse": "higher", "finding": None, "yes": None, "no": None, "compare": "value",
+                               "target": None, "axis": [0, 3], "bands": BANDS, "values": units}, "unit", "units"),
             "shafts": {k: res[k] for k in ("count", "lower_bound", "optimal", "own_total", "beyond_soft", "beyond_hard",
                                           "free_standing", "run_total", "run_max", "stacks", "demand", "ms", "ms_building",
-                                          "ms_own", "walls", "candidates", "apartments_known", "apartments_total", "storeys")}}
+                                          "ms_own", "walls", "candidates", "apartments_known", "apartments_total", "storeys")}})
+
+
+def _row_codes(row: dict) -> dict:
+    """The row with the codes of its own sentences beside them: `title_code`, `note_code`, `detail_code`, and
+    `headline_codes` (the headline's parts, joined with " · ")."""
+    row["title_code"] = T.message_of(_c(row["title"], "title"))
+    T.beside(row, "note", "detail")
+    row["headline_codes"] = T.messages_of(row["headline"])
+    return row
 
 
 # the strip's bands of a wet room (IN95, H329): where its worst appliance's run stands against that appliance's reach
-BANDS = [{"upto": 1, "words": "within reach"}, {"upto": 2, "words": "with a long pipe"}, {"upto": None, "words": "beyond reach"}]
+BANDS = [T.beside({"upto": 1, "words": _c("within reach", "band.within")}, "words"),
+         T.beside({"upto": 2, "words": _c("with a long pipe", "figure.long_pipe")}, "words"),
+         T.beside({"upto": None, "words": _c("beyond reach", "figure.beyond")}, "words")]
 
 
 def reach_pos(a: dict) -> float:
@@ -351,9 +380,10 @@ def wet_units(res: dict, apartment: str, design) -> list:
     for k in sorted(rooms, key=lambda x: (x is None, x or "")):
         pos, a = rooms[k]
         kw = SH.KIND_WORDS.get(a.get("kind"), a.get("kind") or "appliance")
-        words = f"{kw} {_f(a['run'])} m to {a['shaft']}" if a.get("run") is not None else f"{kw} with no shaft within reach"
-        out.append({"apartment": apartment, "design": design, "room": {"key": k, "name": a.get("room")} if k else None,
-                    "value": pos, "yes": pos > 1, "miss": None, "words": words})
+        words = _c(f"{kw} {_f(a['run'])} m to {a['shaft']}", "unit.run", kind=kw, run=_run(a), shaft=a["shaft"]) if a.get("run") is not None \
+            else _c(f"{kw} with no shaft within reach", "unit.no_shaft", kind=kw)
+        out.append(T.beside({"apartment": apartment, "design": design, "room": {"key": k, "name": a.get("room")} if k else None,
+                             "value": pos, "yes": pos > 1, "miss": None, "words": words}, "words"))
     return out
 
 
@@ -363,11 +393,11 @@ def failed_row(scope: dict, why: str) -> dict:
     c = {k: 0 for k in ("with_design", "without_design", "not_fitting", "counted", "not_applicable", "not_computed", "judge",
                         "computing", "failed", "stale", "preview", "draft", "agent")}
     c.update(apartments=len(ids), failed=len(ids))
-    return {"id": LINE, "title": TITLE, "text": TEXT, "section": "Infrastructure", "status": "tool", "why": why, "unit": "",
-            "rule": "shafts", "value": None, "figures": [], "worst": None, "range": None, "from": None,
-            "per_apartment": [], "counts": c, "note": f"the analysis failed: {why}", "target": None,
-            "headline": "the analysis failed", "detail": None, "overlay": False, "strip": None, "issues": [], "issues_total": 0,
-            "units": None}
+    return _row_codes({"id": LINE, "title": TITLE, "text": TEXT, "section": "Infrastructure", "status": "tool", "why": why, "unit": "",
+                       "rule": "shafts", "value": None, "figures": [], "worst": None, "range": None, "from": None,
+                       "per_apartment": [], "counts": c, "note": _c(f"the analysis failed: {why}", "note.failed", why=why), "target": None,
+                       "headline": _c("the analysis failed", "head.failed"), "detail": None, "overlay": False, "strip": None, "issues": [],
+                       "issues_total": 0, "units": None})
 
 
 def issues_of(res: dict, ids: list) -> list:
@@ -382,17 +412,21 @@ def issues_of(res: dict, ids: list) -> list:
         words = (f"{a.get('room') or 'the apartment'}: {kw} {_f(a['run'])} m from {a['shaft']}" if a["run"] is not None
                  else f"{a.get('room') or 'the apartment'}: {kw} with no shaft within reach")
         words += ", beyond reach" if a["band"] == "beyond" else ", a long pipe"
-        out.append({"line": LINE, "apartment": a["apartment"], "design": (info.get(a["apartment"]) or {}).get("design"),
-                    "room": {"key": a["room_key"], "name": a.get("room")} if a.get("room_key") else None,
-                    "kind": "bad" if a["band"] == "beyond" else "warn", "words": words, "value": a["run"]})
+        more = dict({"kind": kw, "beyond": int(a["band"] == "beyond")}, **({"room": a["room"]} if a.get("room") else {}),
+                    **({"run": _run(a), "shaft": a["shaft"]} if a["run"] is not None else {}))
+        words = T.soft(words, "shafts.issue." + ("run" if a["run"] is not None else "no_shaft") + ("" if a.get("room") else ".apartment"), more)
+        out.append(T.beside({"line": LINE, "apartment": a["apartment"], "design": (info.get(a["apartment"]) or {}).get("design"),
+                             "room": {"key": a["room_key"], "name": a.get("room")} if a.get("room_key") else None,
+                             "kind": "bad" if a["band"] == "beyond" else "warn", "words": words, "value": a["run"]}, "words"))
     for s in res["shafts"]:
         for f in s["free"]:
             on = sorted(i for i in ids if (info.get(i) or {}).get("floor") == f)
             if not on:
                 continue
             host = next((i for i in s["apartments"] if i in on), on[0])
-            out.append({"line": LINE, "apartment": host, "design": (info.get(host) or {}).get("design"), "room": None,
-                        "kind": "note", "words": f"shaft {s['id']} free-standing on {_floor(f)}", "value": None})
+            out.append(T.beside({"line": LINE, "apartment": host, "design": (info.get(host) or {}).get("design"), "room": None, "kind": "note",
+                                 "words": _c(f"shaft {s['id']} free-standing on {_floor(f)}", "issue.free", id=s["id"], floor=_floor(f)),
+                                 "value": None}, "words"))
     return out
 
 
@@ -415,17 +449,19 @@ def overlay(p, sid: str, scope: dict) -> dict:
         inf = res["info"].get(i) or {"state": "no design", "design": None, "why": None}
         a = res["apartments"].get(i) or {}
         v = a.get("own") if inf["state"] == "ok" and a.get("known") else None
-        apts.append({"apartment": i, "floor": inf.get("floor"), "design": inf["design"], "state": inf["state"],
-                     "value": v, "words": None if v is None else f"own {v}", "mark": "none",
-                     "preview": False, "draft": False, "stale": False,
-                     "issues": sum(1 for x in res["appliances"] if x["apartment"] == i and x["band"] != "soft"), "why": inf["why"]})
+        apts.append(T.beside({"apartment": i, "floor": inf.get("floor"), "design": inf["design"], "state": inf["state"],
+                              "value": v, "words": None if v is None else _c(f"own {v}", "own", n=v), "mark": "none",
+                              "preview": False, "draft": False, "stale": False,
+                              "issues": sum(1 for x in res["appliances"] if x["apartment"] == i and x["band"] != "soft"), "why": inf["why"]},
+                             "words"))
     for s in res["shafts"]:
         for f in floors:
             host = next((u for u in s["apartments"] if res["info"].get(u, {}).get("floor") == f), None)                 or next(iter(sorted(on_floor.get(f, []))), None)
             if host is None:
                 continue
-            items.append({"draw": "node", "apartment": host, "room": None, "kind": "note", "issue": None,
-                          "at": [s["x"], s["y"]], "big": True, "text": s["id"] + (" free" if f in s["free"] else "")})
+            text = _c(s["id"] + " free", "label.free", id=s["id"]) if f in s["free"] else s["id"]
+            items.append(T.beside({"draw": "node", "apartment": host, "room": None, "kind": "note", "issue": None,
+                                   "at": [s["x"], s["y"]], "big": True, "text": text}, "text"))
     for a in res["appliances"]:
         if a["apartment"] not in ids or a["at"] is None:
             continue
@@ -439,8 +475,10 @@ def overlay(p, sid: str, scope: dict) -> dict:
         if a["run"] is not None and a["run"] < ZERO_RUN:
             # the shaft touches the appliance's region (a kitchen corner): the line has no length, so say it in words
             # (2026-12-04: "the shaft is not connecting the kitchen")
-            items.append({"draw": "label", "apartment": a["apartment"], "room": room, "kind": "note", "issue": None,
-                          "text": f"{SH.KIND_WORDS.get(a['kind'], a['kind'])} at the shaft", "at": [round(sx, 3), round(sy + 0.45, 3)], "angle": 0})
+            kw = SH.KIND_WORDS.get(a["kind"], a["kind"])
+            items.append(T.beside({"draw": "label", "apartment": a["apartment"], "room": room, "kind": "note", "issue": None,
+                                   "text": _c(f"{kw} at the shaft", "label.at_shaft", kind=kw), "at": [round(sx, 3), round(sy + 0.45, 3)],
+                                   "angle": 0}, "text"))
         if a["band"] != "soft":
             items.append({"draw": "label", "apartment": a["apartment"], "room": room, "kind": "bad" if a["band"] == "beyond" else "warn",
                           "issue": None, "text": f"{_f(a['run'])} m", "at": [round((px + sx) / 2, 3), round((py + sy) / 2, 3)], "angle": 0})
@@ -448,7 +486,14 @@ def overlay(p, sid: str, scope: dict) -> dict:
     n = len(res["shafts"])
     legend = (f"{TITLE}: {_n(n, 'shaft')}, {res['own_total']} if every apartment had its own"
               + (f", {res['beyond_hard']} beyond reach" if res["beyond_hard"] else "")) if c_known(res, ids) else f"{TITLE}: no interior placed yet"
-    return {"format": "stc-studio-perf-overlay@1", "subdivision": sid, "line": LINE, "title": TITLE, "overlay": True,
-            "scope": scope, "target": None, "unit": "", "apartments": apts, "items": items, "focus": [],
-            "issues": issues, "legend": legend, "computing": sum(1 for x in apts if x["state"] == "computing"), "stale": 0,
-            "tools": SH.VERSION}
+    if not c_known(res, ids):
+        legend = _c(legend, "legend.none")
+    elif res["beyond_hard"]:
+        legend = _c(legend, "legend.beyond", n=n, own=res["own_total"], b=res["beyond_hard"])
+    else:
+        legend = _c(legend, "legend", n=n, own=res["own_total"])
+    return T.beside({"format": "stc-studio-perf-overlay@1", "subdivision": sid, "line": LINE, "title": TITLE,
+                     "title_code": T.message_of(_c(TITLE, "title")), "overlay": True,
+                     "scope": scope, "target": None, "unit": "", "apartments": apts, "items": items, "focus": [],
+                     "issues": issues, "legend": legend, "computing": sum(1 for x in apts if x["state"] == "computing"), "stale": 0,
+                     "tools": SH.VERSION}, "legend")

@@ -6,13 +6,16 @@
 // "new" and "in archive"); it asks once per set and again after an addition.
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { DESIGNS } from "../texts/designs";
+import { saidError } from "../texts/server";
 import { api } from "../api";
 import { cameFrom, canAdd, cardStateText, checkBody, checkCounts, checkHeading, checkSentence, checkWords, footLine, inArchiveText, variantOf } from "../studio/archive";
 import type { ArchiveCard, ArchiveStatus } from "../studio/archive";
 
 const NONE: Record<string, ArchiveStatus> = {};
 const POLL_MS = 800;
-const words = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const words = (e: unknown): string => saidError(e);
 
 /** Which of `designs` are in the archive: asked once per set of designs and again after `reload`; a design is missing
  *  from `by` while the answer is not there (no tag is shown then). */
@@ -133,6 +136,7 @@ export function useArchiveAsk(folder: string | null | undefined, scope: string, 
 /** The check of an add card, in place: the question, what Add does with each design and where it came from, then Add
  *  and Not now; while it is adding and after, its state in words. */
 export function ArchiveCheck({ a, small = false }: { a: ArchiveAsk; small?: boolean }) {
+  const t = useTexts(DESIGNS);
   const c = a.card;
   if (!c) return null;
   const open = c.state === "open";
@@ -141,7 +145,7 @@ export function ArchiveCheck({ a, small = false }: { a: ArchiveAsk; small?: bool
   const btn = `st-btn ${small ? "st-btn--sm " : ""}`;
   return (
     <div className="sn-archadd" data-state={c.state}>
-      <b className="sn-archadd-q">{open ? checkHeading(c) : many ? `${c.rows.length} interiors` : c.rows[0]?.variant}</b>
+      <b className="sn-archadd-q">{open ? checkHeading(c) : many ? t.nInteriors(c.rows.length) : c.rows[0]?.variant}</b>
       {open && many && <span className="sn-archadd-n">{checkCounts(c)}</span>}
       {open && (
         <ul className="sn-archadd-rows" data-many={many ? "" : undefined}>
@@ -149,7 +153,7 @@ export function ArchiveCheck({ a, small = false }: { a: ArchiveAsk; small?: bool
             <li key={r.design} data-status={r.status}>
               {many && <b>{r.variant || variantOf(r.design)} · {r.apartment}</b>}
               <span>{many ? checkWords(r) : checkSentence(r)}</span>
-              <span className="sn-archadd-from">{many ? cameFrom(r) : `Where it came from: ${cameFrom(r)}.`}</span>
+              <span className="sn-archadd-from">{many ? cameFrom(r) : t.cameFromLine(cameFrom(r))}</span>
             </li>
           ))}
         </ul>
@@ -158,8 +162,8 @@ export function ArchiveCheck({ a, small = false }: { a: ArchiveAsk; small?: bool
       {a.error && <span className="sn-archadd-err" role="alert">{a.error}</span>}
       {open && (
         <span className="st-panel-foot-acts">
-          <button type="button" className={`${btn}st-btn--ghost`} disabled={a.busy} onClick={a.notNow} title="Nothing is added; the check closes">Not now</button>
-          {canAdd(c) && <button type="button" className={`${btn}st-btn--primary`} disabled={a.busy} onClick={a.add} title="Add to the archive what the check lists">Add</button>}
+          <button type="button" className={`${btn}st-btn--ghost`} disabled={a.busy} onClick={a.notNow} title={t.notNowTitle}>{t.notNow}</button>
+          {canAdd(c) && <button type="button" className={`${btn}st-btn--primary`} disabled={a.busy} onClick={a.add} title={t.addTitle}>{t.add}</button>}
         </span>
       )}
     </div>
@@ -179,6 +183,7 @@ export type ArchiveFootOf =
 export function useArchiveFoot(folder: string | null | undefined, of: ArchiveFootOf, by: Record<string, ArchiveStatus>, reload: () => void): ReactNode | null {
   const scope = !of ? "" : of.kind === "interior" ? `i:${of.design}` : `p:${of.id}`;
   const a = useArchiveAsk(folder, scope, reload);
+  const t = useTexts(DESIGNS);
   if (!of || !folder) return null;
   if (a.card)
     return (
@@ -193,13 +198,13 @@ export function useArchiveFoot(folder: string | null | undefined, of: ArchiveFoo
     const line = footLine(variantOf(of.design), by[of.design], of.generated);
     if (!line) return null;
     text = line.text;
-    label = line.add ? "Add to archive" : "";
+    label = line.add ? t.addToArchive : "";
     designs = [of.design];
   } else {
     designs = of.designs.filter((d) => by[d] && !by[d].in_archive);
     if (!designs.length) return null;
-    text = `${designs.length} interior${designs.length === 1 ? "" : "s"} of this floor plan ${designs.length === 1 ? "is" : "are"} new.`;
-    label = `Add all new (${designs.length})`;
+    text = t.newOfPlan(designs.length);
+    label = t.addAllNew(designs.length);
   }
   return (
     <div className="st-panel-foot sn-optarch">
@@ -209,7 +214,7 @@ export function useArchiveFoot(folder: string | null | undefined, of: ArchiveFoo
       </span>
       {label && (
         <span className="st-panel-foot-acts">
-          <button type="button" className="st-btn st-btn--secondary" disabled={a.busy} onClick={() => a.ask(designs)} title="Shows what adding would do; nothing is added before you say Add">{label}</button>
+          <button type="button" className="st-btn st-btn--secondary" disabled={a.busy} onClick={() => a.ask(designs)} title={t.askTitle}>{label}</button>
         </span>
       )}
     </div>
@@ -221,15 +226,16 @@ export function useArchiveFoot(folder: string | null | undefined, of: ArchiveFoo
  *  without measures. */
 export function SheetArchive({ folder, design, measured, status, onChanged }: { folder: string | null | undefined; design: string; measured: boolean; status: ArchiveStatus | undefined; onChanged: () => void }) {
   const a = useArchiveAsk(folder, design, onChanged);
+  const t = useTexts(DESIGNS);
   if (!status || !folder) return null;
   if (a.card) return <ArchiveCheck a={a} small />;
   if (status.in_archive) return <span className="sn-inarchive">{inArchiveText(status)}</span>;
   if (!measured) return null;
   const line = footLine(variantOf(design), status, false);
-  if (!line?.add) return line ? <span className="sn-inarchive" title={line.text}>cannot be added to the archive</span> : null;
+  if (!line?.add) return line ? <span className="sn-inarchive" title={line.text}>{t.cannotAdd}</span> : null;
   return (
     <>
-      <button type="button" className="st-btn st-btn--sm st-btn--secondary" disabled={a.busy} onClick={() => a.ask([design])} title="Shows what adding would do; nothing is added before you say Add">Add to archive</button>
+      <button type="button" className="st-btn st-btn--sm st-btn--secondary" disabled={a.busy} onClick={() => a.ask([design])} title={t.askTitle}>{t.addToArchive}</button>
       {a.error && <span className="sn-archadd-err" role="alert">{a.error}</span>}
     </>
   );

@@ -4,10 +4,14 @@
 import { useState } from "react";
 import { settingsLineEnd } from "../studio/settings";
 import type { SettingsCard } from "../studio/settings";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
+import { COMMON } from "../texts/common";
 
 /** A change of the studio's settings under the orchestrator's reply (EXTEND.md 1.5; H087): its line in words, then Undo,
  *  or "undone" once it is undone, or the settings changed again since (no Undo left). The words are shown as text. */
 export function SettingsLine({ c, onUndo }: { c: SettingsCard; onUndo?: (id: string) => Promise<void> }) {
+  const t = useTexts(CHAT), tc = useTexts(COMMON);
   const [busy, setBusy] = useState(false);
   const end = settingsLineEnd(c);
   return (
@@ -20,7 +24,7 @@ export function SettingsLine({ c, onUndo }: { c: SettingsCard; onUndo?: (id: str
             type="button"
             className="sn-linkbtn bc-settings-undo"
             disabled={busy}
-            title={`Put back the values ${c.id} changed, for the whole studio`}
+            title={t.putBackTitle(c.id)}
             onClick={async () => {
               setBusy(true);
               try {
@@ -30,7 +34,7 @@ export function SettingsLine({ c, onUndo }: { c: SettingsCard; onUndo?: (id: str
               }
             }}
           >
-            Undo
+            {tc.undo}
           </button>
         </>
       )}

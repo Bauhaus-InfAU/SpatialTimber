@@ -26,6 +26,8 @@ import type { ArchiveLook } from "../studio/measureLook";
 import { litNow } from "../studio/perfBrush";
 import { OverMarks, drawnByMarks } from "./MeasureMarks";
 import { useEditorDraft, useEditorOverlay, wallsChangedOf } from "./editor/EditorLayer";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { PERF } from "../texts/performance";
 import { overlayLineNow, usePerfOverlay } from "./usePerfOverlay";
 
 // ── the answer, asked by the canvas ──
@@ -325,7 +327,7 @@ function PerfLabels({ d, view }: { d: Drawing; view: LayerView }) {
             type="button"
             className={`${cls} ref sn-hit-ignore`}
             style={{ left: x, top: y }}
-            title={`${l.apartment} · ${l.issue.words}: click selects ${l.room ? "the room" : "the apartment"} for the chat, Shift adds`}
+            title={textsIn(PERF).issueTitle(l.apartment, l.issue.words, !!l.room)}
             onClick={(e) => {
               e.stopPropagation();
               view.select?.(selectionFor(l, designOf(view, l), view.selection, e.shiftKey));
@@ -344,8 +346,8 @@ function PerfLabels({ d, view }: { d: Drawing; view: LayerView }) {
 export const perfLayer: CanvasLayer = {
   tool: "perf",
   key: "",
-  label: "Overlay",
-  title: "The issues of the row that is open or pinned in the numbers, on the plan",
+  get label() { return textsIn(PERF).overlayLayer; },
+  get title() { return textsIn(PERF).overlayLayerTitle; },
   enabled: true,
   inSelect: true,
   render: (view) => perfDrawn(current, view),

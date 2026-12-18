@@ -28,11 +28,12 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import type { Point2D, Shape } from "../building/her";
 import { floorStackOffset } from "../building/her";
 import { dimText } from "../studio/dims";
-import { OUTLINE_KEPT, addCorner, coreFree, cornerDrag, dimsShown, drawCore, edgeDrag, layerEsc, moveCore, overlayDy, removeCorner, resizeCore } from "../studio/buildingLayers";
+import { outlineKept, addCorner, coreFree, cornerDrag, dimsShown, drawCore, edgeDrag, layerEsc, moveCore, overlayDy, removeCorner, resizeCore } from "../studio/buildingLayers";
 import type { OutlineEdit } from "../studio/buildingLayers";
 import type { FloorShown } from "../studio/floorView";
 import type { Layer, LayerDrag } from "../studio/buildingLayers";
-import { LAYER_NAME } from "../site/chain";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { CANVAS, coreName } from "../texts/canvas";
 import { CoreMenu } from "./CoreMenu";
 import { viewBoxOf } from "./fit";
 import { useSize } from "./PlanMarks";
@@ -54,6 +55,7 @@ const ring = (pts: readonly Point2D[], dy = 0) => pts.map((p) => `${p.x},${p.y +
  *  floor selector), on floor 1. `floor` is the floor selector's state (App.tsx `floorShown`, H333). */
 export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say }: { s: Building; layer: Layer | null; onOpen: (l: Layer) => void; onClose: () => void; floor?: FloorShown | null; off: boolean; say: (msg: string) => void }) {
   const [ref, size] = useSize<SVGSVGElement>();
+  const tc = useTexts(CANVAS);
   const vb = viewBoxOf(s.transform, size.width, size.height);
   const u = (px: number) => (px * s.transform.metresAcross) / (size.width || 1);
   const b = s.building;
@@ -92,7 +94,7 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
     if (!layer || off) return;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      const typing = !!t?.closest?.("input, textarea, select, [contenteditable]");
+      const typing = !!t?.closest?.("input, textarea, select, [contenteditable]");      // not-text: a selector
       const k = keys.current;
       if (uiSheetOpen()) return;   // How it works, About or Start over is open: its keys
       if (e.key === "Escape") {
@@ -175,24 +177,24 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
     // IN102: a core moved, resized or drawn stands wholly inside the outline, clear of the other cores; else it is said
     if (d.kind === "core" || d.kind === "core-size" || d.kind === "core-new") {
       if (!d.pts) {
-        if (d.kind === "core-new") say("Too small for a core: drag a rectangle of at least two grid steps each way");
+        if (d.kind === "core-new") say(tc.coreTooSmall);
         return;
       }
       const own = d.kind === "core-new" ? null : d.id;
-      const why = contours[0] ? coreFree(d.pts, contours[0].points, cores.filter((x) => x.id !== own).map((x) => x.points)) : "No outline to stand in";
+      const why = contours[0] ? coreFree(d.pts, contours[0].points, cores.filter((x) => x.id !== own).map((x) => x.points)) : tc.noOutlineToStand;
       if (why) {
         say(why);
         return;
       }
       if (d.kind === "core-new") {
         s.addCore(d.pts);
-        say("A core drawn by hand (Ctrl+Z takes it back)");
+        say(tc.coreDrawn);
       } else s.onUpdateShape(d.id, d.pts);
       return;
     }
     if (d.kind === "edge" || d.kind === "corner") {
       // let go where the outline would be refused: the drag keeps the last outline it could take, and says why
-      if (d.why) say(d.pts ? d.why.replace(OUTLINE_KEPT, "the drag stops at the last outline it could take") : d.why);
+      if (d.why) say(d.pts ? d.why.replace(outlineKept(), tc.dragStops) : d.why);
       if (d.pts) s.onUpdateShape(d.id, d.pts);
     } else if (d.kind === "support" && d.at) s.onMoveSupport(d.id, d.at);
   };
@@ -224,7 +226,7 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
       return;
     }
     s.onUpdateShape(id, o.points);
-    say(`${done} (Ctrl+Z takes it back)`);
+    say(tc.takesBack(done));
   };
   // the free floor catches the press that draws a core; its wheel goes on to the plan below (zoom as ever)
   const passWheel = (e: React.WheelEvent<SVGElement>) => {
@@ -255,24 +257,24 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
     const open = (l: Layer) => (e: React.MouseEvent) => {
       e.stopPropagation();
       onOpen(l);
-      say(`${LAYER_NAME[l]} layer open: ${l === "supports" ? "drag a support, click a facade to add one, Delete removes" : l === "cores" ? "drag a core, Delete removes it" : "drag an edge or a corner, double-click an edge to add a corner, a corner to remove it"}; Esc closes it`);
+      say(tc.layerOpened(l));
     };
     return (
-      <svg ref={ref} className="ly-overlay" viewBox={vb.join(" ")} aria-label="The building's layers: click an element to open its layer">
+      <svg ref={ref} className="ly-overlay" viewBox={vb.join(" ")} aria-label={tc.layersAria}>
         <g transform={shift}>
         {contours.map((c) => (
           <polygon key={c.id} points={ring(c.points)} className="ly-hit-edge" strokeWidth={u(5)} onClick={open("outline")}>
-            <title>Outline: click to open its layer</title>
+            <title>{tc.outlineOpenTip}</title>
           </polygon>
         ))}
         {cores.map((k) => (
           <polygon key={k.id} points={ring(k.points)} className="ly-hit-area" onClick={(e) => { menuNext.current = k.id; open("cores")(e); }}>
-            <title>{`${k.name}: click for its type and size`}</title>
+            <title>{tc.coreOpenTip(coreName(k.name))}</title>
           </polygon>
         ))}
         {b.supportPoints.map((p) => (
           <circle key={p.id} cx={p.x} cy={p.y} r={u(8)} className="ly-hit-area" onClick={open("supports")}>
-            <title>Support: click to open the Supports layer</title>
+            <title>{tc.supportOpenTip}</title>
           </circle>
         ))}
         </g>
@@ -285,7 +287,7 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
   const tw = (text: string) => text.length * u(11) * 0.62;
   return (
     <>
-    <svg ref={ref} className={`ly-overlay on ly-${layer}${drag ? " dragging" : ""}`} viewBox={vb.join(" ")} aria-label={`${LAYER_NAME[layer]} layer, open: Esc closes it`}>
+    <svg ref={ref} className={`ly-overlay on ly-${layer}${drag ? " dragging" : ""}`} viewBox={vb.join(" ")} aria-label={tc.layerOpenAria(layer)}>
       <g transform={shift}>
       {/* the floor shown (IN101: once, never at the stacked places of the other floors): the layer in orange */}
       <g className="ly-floor">
@@ -321,9 +323,9 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
           <g key={c.id}>
             {pts.map((a, i) => {
               const z = pts[(i + 1) % pts.length];
-              return <line key={`e${i}`} x1={a.x} y1={a.y} x2={z.x} y2={z.y} className={`ly-grab-edge ly-size-${Math.abs(a.y - z.y) < 1e-6 ? "y" : "x"}`} strokeWidth={u(10)} onPointerDown={(e) => start(e, { kind: "edge", id: c.id, i, pts: null, moved: false, x: e.clientX, y: e.clientY })} onDoubleClick={(e) => { const w = world(e); if (w) edit(c.id, e, () => addCorner(c.points, i, w), "A corner added: drag one of its edges to make a step there, double-click it to remove it"); }} {...edgeHandlers(c.id, i)} />;
+              return <line key={`e${i}`} x1={a.x} y1={a.y} x2={z.x} y2={z.y} className={`ly-grab-edge ly-size-${Math.abs(a.y - z.y) < 1e-6 ? "y" : "x"}`} strokeWidth={u(10)} onPointerDown={(e) => start(e, { kind: "edge", id: c.id, i, pts: null, moved: false, x: e.clientX, y: e.clientY })} onDoubleClick={(e) => { const w = world(e); if (w) edit(c.id, e, () => addCorner(c.points, i, w), tc.cornerAdded); }} {...edgeHandlers(c.id, i)} />;
             })}
-            {pts.map((a, i) => <rect key={`c${i}`} x={a.x - u(5)} y={a.y - u(5)} width={u(10)} height={u(10)} className="ly-corner" onPointerDown={(e) => start(e, { kind: "corner", id: c.id, i, pts: null, moved: false, x: e.clientX, y: e.clientY })} onDoubleClick={(e) => edit(c.id, e, () => removeCorner(c.points, i), "A corner removed")} {...handlers} />)}
+            {pts.map((a, i) => <rect key={`c${i}`} x={a.x - u(5)} y={a.y - u(5)} width={u(10)} height={u(10)} className="ly-corner" onPointerDown={(e) => start(e, { kind: "corner", id: c.id, i, pts: null, moved: false, x: e.clientX, y: e.clientY })} onDoubleClick={(e) => edit(c.id, e, () => removeCorner(c.points, i), tc.cornerRemoved)} {...handlers} />)}
             {/* the handles, ui's (the squares above are their hit areas): the capsule on the edge under the pointer or
                 being dragged, a round handle on every corner, in caution while the outline is too large */}
             {on !== null && pts[on] && <SideHandle a={[pts[on].x, pts[on].y]} b={[pts[(on + 1) % pts.length].x, pts[(on + 1) % pts.length].y]} k={u(1)} />}
@@ -345,7 +347,7 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
       {/* IN102: a rectangle dragged on free floor draws a new core */}
       {layer === "cores" && contours.map((c) => (
         <polygon key={`f${c.id}`} points={ring(c.points)} className="ly-grab-floor" onWheel={passWheel} onPointerDown={(e) => { const w = world(e); if (w) start(e, { kind: "core-new", from: w, pts: null, moved: false, x: e.clientX, y: e.clientY }); }} {...handlers}>
-          <title>Drag a rectangle on free floor to draw a core</title>
+          <title>{tc.drawCoreTip}</title>
         </polygon>
       ))}
       {layer === "cores" && drag?.kind === "core-new" && drag.moved && drag.pts && <polygon points={ring(drag.pts)} className="ly-core ly-core-new" strokeWidth={u(2)} pointerEvents="none" />}
@@ -359,7 +361,7 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
         return (
           <g key={k.id}>
             <polygon points={ring(pts)} className="ly-grab-area" onPointerDown={(e) => { const w = world(e); if (w) start(e, { kind: "core", id: k.id, from: w, pts: null, moved: false, x: e.clientX, y: e.clientY }); }} {...handlers}>
-              <title>{`${k.name}: drag to move, its edges or corners to resize, click then Delete to remove`}</title>
+              <title>{tc.coreGrabTip(coreName(k.name))}</title>
             </polygon>
             {/* IN102: its edges and corners resize it */}
             {([[{ x: 0 }, x0, y0, x0, y1], [{ x: 1 }, x1, y0, x1, y1], [{ y: 0 }, x0, y0, x1, y0], [{ y: 1 }, x0, y1, x1, y1]] as const).map(([h, ax, ay, bx, by], i) => (
@@ -385,14 +387,14 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
           {/* a click on a facade adds a support there */}
           {contours.map((c) => (
             <polygon key={c.id} points={ring(c.points)} className="ly-grab-facade" strokeWidth={u(12)} onClick={(e) => { e.stopPropagation(); const w = world(e); if (w && !locked) s.onAddSupport(w); }}>
-              <title>Click a facade to add a support</title>
+              <title>{tc.addSupportTip}</title>
             </polygon>
           ))}
           {b.supportPoints.map((p) => {
             const q = supportAt(p);
             return (
               <circle key={p.id} cx={q.x} cy={q.y} r={u(8)} className="ly-grab-area" onPointerDown={(e) => start(e, { kind: "support", id: p.id, at: null, moved: false, x: e.clientX, y: e.clientY })} {...handlers}>
-                <title>Support: drag along the facade, click then Delete to remove</title>
+                <title>{tc.supportGrabTip}</title>
               </circle>
             );
           })}
@@ -403,7 +405,7 @@ export function LayerOverlay({ s, layer, onOpen, onClose, floor = null, off, say
         const k = layer === "cores" ? cores.find((x) => x.id === sel) : null;
         const at = p ? { x: p.x, y: p.y - u(14) } : k ? { x: Math.min(...k.points.map((q) => q.x)), y: Math.min(...k.points.map((q) => q.y)) - u(10) } : null;
         if (!at) return null;
-        const words = "Delete removes it · Esc";
+        const words = tc.deleteRemoves;
         return (
           <g className="ly-tip" pointerEvents="none">
             <rect x={at.x - u(4)} y={at.y - u(12)} width={tw(words) + u(8)} height={u(16)} rx={u(3)} />

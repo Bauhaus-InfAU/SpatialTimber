@@ -9,12 +9,18 @@ import { planStamp } from "./cells";
 import type { EditPlan } from "./cells";
 import { apply, startState, stepWords } from "./ops";
 import type { Ctx, EditorState, Outcome, Step } from "./ops";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR_OPS } from "../../texts/editorOps";
+
+const tx = () => textsIn(EDITOR_OPS);
+const EN = textsIn(EDITOR_OPS, "en");
 
 export const EDITOR = "stc-plan-editor@2";
 /** The editors whose drafts replay their steps: N1's (cells only) and N2's (walls as data). */
 export const EDITORS: readonly string[] = ["stc-plan-editor@1", EDITOR];
-export const OLD_EDITOR_NOTE = "earlier steps were made with the old editor and cannot be undone";
-export const REPLAY_NOTE = "the draft's steps no longer give its plan: resumed as its plan, without its steps";
+/** The English of the two notes, for a test; `resume` gives them in the language shown. */
+export const OLD_EDITOR_NOTE = EN.oldEditorNote;
+export const REPLAY_NOTE = EN.replayNote;
 
 /** `state` is the state after the first `at` steps (kept so a step never replays the whole history). */
 export type History = { base: EditPlan; steps: Step[]; at: number; state: EditorState };
@@ -71,10 +77,10 @@ export type StoredDraft = { editor?: string | null; base?: EditPlan | null; plan
  *  (`start` when it kept none); one without `editor`, or whose steps no longer give its plan, resumes as its stored
  *  plan without steps, with the note the edit card shows. */
 export function resume(draft: StoredDraft, start: EditPlan, ctx: Ctx): { history: History; note: string | null } {
-  if (!draft.editor || !EDITORS.includes(draft.editor)) return { history: startHistory(draft.plan, ctx), note: OLD_EDITOR_NOTE };
+  if (!draft.editor || !EDITORS.includes(draft.editor)) return { history: startHistory(draft.plan, ctx), note: tx().oldEditorNote };
   const steps = (draft.ops ?? []).filter((o): o is Step => !!o && typeof o === "object" && typeof (o as { op?: unknown }).op === "string");
   const h = startHistory(draft.base ?? start, ctx, steps, typeof draft.at === "number" ? draft.at : steps.length);
   if (planStamp(h.state.plan) !== planStamp(draft.plan) || JSON.stringify(h.state.plan.furniture ?? null) !== JSON.stringify(draft.plan.furniture ?? null))
-    return { history: startHistory(draft.plan, ctx), note: REPLAY_NOTE };
+    return { history: startHistory(draft.plan, ctx), note: tx().replayNote };
   return { history: h, note: null };
 }

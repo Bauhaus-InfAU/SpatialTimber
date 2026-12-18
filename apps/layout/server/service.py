@@ -302,12 +302,21 @@ def main():
     ap.add_argument("--state", default=str(APP / ".state" / "service"))
     ap.add_argument("--no-model", action="store_true", help="do not load the model (CPU checks only)")
     a = ap.parse_args()
+
+    class OneServer(ThreadingHTTPServer):
+        # On Windows the default (address reuse) lets a second service bind the same port and load the model again.
+        allow_reuse_address = False
+
+    # Bind first: a second start ends here, before the model is loaded and the workers are started.
+    try: server = OneServer(("127.0.0.1", a.port), None)
+    except OSError as e:
+        print(f"layout service not started: 127.0.0.1:{a.port} is already in use ({e})", file=sys.stderr, flush=True)
+        sys.exit(1)
+    server.daemon_threads = True
     engine = Engine(a.resources, pathlib.Path(a.state))
     svc = Service(engine, load_model=not a.no_model)
     worker = Pool(3, APP / ".state" / "worker.log")
     svc.session = Session(svc, worker)
-    server = ThreadingHTTPServer(("127.0.0.1", a.port), None)
-    server.daemon_threads = True
 
     def stop_server():
         svc.stopping = True

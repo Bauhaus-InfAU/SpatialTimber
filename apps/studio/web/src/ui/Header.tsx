@@ -1,6 +1,7 @@
 /** @jsxRuntime automatic */
 import { memo, useEffect, useState } from "react";
-import { AppHeader } from "@spatialtimber/ui";
+import { AppHeader, useTexts } from "@spatialtimber/ui";
+import { FRAME } from "../texts/frame";
 import { STUDIO_HOW } from "../how";
 import { STUDIO_LINKS } from "../links";
 import type { Theme } from "../studio/theme";
@@ -49,6 +50,7 @@ export const Icon = ({ name }: { name: IconName }) => (
  *  before it is called, so Escape did not close them. App's re-renders no longer reach the header. */
 export const Header = memo(HeaderBar);
 function HeaderBar({ name, folder, onNew, onOpen, theme, onStartOver, startOverAsk }: { name: string | null; folder: string | null; onNew: () => void; onOpen: () => void; theme?: Theme; onStartOver?: () => void; startOverAsk?: string }) {
+  const t = useTexts(FRAME);
   const [menu, setMenu] = useState(false);
   useEffect(() => {
     if (!menu) return;
@@ -70,28 +72,28 @@ function HeaderBar({ name, folder, onNew, onOpen, theme, onStartOver, startOverA
   return (
     <AppHeader key={theme ?? "dark"} app="studio" links={STUDIO_LINKS} how={STUDIO_HOW} onStartOver={onStartOver} startOverAsk={startOverAsk}>
       <span className="sn-projmenu-wrap">
-        <button type="button" className="st-topbtn sn-projbtn" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((x) => !x)} title={folder ? `${name ?? "This project"}: ${folder}` : "Start a new project or open one"}>
+        <button type="button" className="st-topbtn sn-projbtn" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((x) => !x)} title={folder ? t.projectTitle(name, folder) : t.projectTitleNone}>
           <Icon name="open" />
-          <b className="sn-project-name">{name ?? "no project open"}</b>
+          <b className="sn-project-name">{name ?? t.noProject}</b>
           <span className="chev" aria-hidden="true">
             <Icon name="chevron" />
           </span>
         </button>
         {menu && (
-          <span className="sn-projmenu" role="menu" aria-label="Project">
-            <button type="button" role="menuitem" onClick={pick(onNew)} title="Start a new project">
+          <span className="sn-projmenu" role="menu" aria-label={t.projectMenu}>
+            <button type="button" role="menuitem" onClick={pick(onNew)} title={t.newProjectTitle}>
               <Icon name="plus" />
-              New project
+              {t.newProject}
             </button>
-            <button type="button" role="menuitem" onClick={pick(onOpen)} title="Open a project">
+            <button type="button" role="menuitem" onClick={pick(onOpen)} title={t.openProjectTitle}>
               <Icon name="open" />
-              Open a project…
+              {t.openProjectItem}
             </button>
             {folder && (
               <>
                 <hr />
-                <span className="lbl">This project&apos;s folder</span>
-                <code className="sd-project-folder" title="Select and copy">{folder}</code>
+                <span className="lbl">{t.projectFolderOf}</span>
+                <code className="sd-project-folder" title={t.selectAndCopy}>{folder}</code>
               </>
             )}
           </span>

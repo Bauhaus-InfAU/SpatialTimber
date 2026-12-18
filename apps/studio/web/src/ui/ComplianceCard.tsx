@@ -9,24 +9,27 @@
 // again). Only the newest table can be shown, and only while it is of the state that stands on the plan: a table made
 // before the last change of the criteria or the interiors says so, its switch off and disabled. A failing apartment's
 // line lights its tags on the plan while the pointer is on it, and a click selects the apartment.
-import { RULES_READ, RULES_VERIFIED, complianceNotes, complianceSummary, failWords } from "../studio/compliance";
+import { complianceNotes, complianceSummary, failWords } from "../studio/compliance";
 import type { ComplianceCard, ComplianceRule } from "../studio/compliance";
 import { hideCompliance, hoverCompliance, offReason, pickRule, selectFailing, showCompliance, useComplyOverlay } from "./useComplyOverlay";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
 /** How a row stands to the plan: `can` the table can be shown, `on` it is shown, `rule` the one rule shown, `hover`
  *  the apartment pointed at on the plan. */
 type Plan = { id: number; can: boolean; on: boolean; rule: string | null; hover: string | null };
 
 function Row({ r, plan }: { r: ComplianceRule; plan: Plan }) {
+  const t = useTexts(CHAT);
   if (!r.checkable) {
     return (
       <li className="sn-comply-row t-none" data-rule={r.rule}>
         <span className="sn-comply-rule">{r.rule}</span>
         <span className="sn-comply-what">
           {r.source || r.name}
-          <small>{r.criterion ? `Not checked: ${r.why ?? "no check reads this line"}` : `No check in the Design Studio${r.why ? `: ${r.why}` : ""}`}</small>
+          <small>{t.notCheckedWhy(!!r.criterion, r.why)}</small>
         </span>
-        <span className="sn-comply-n">not checked</span>
+        <span className="sn-comply-n">{t.notChecked}</span>
       </li>
     );
   }
@@ -37,10 +40,10 @@ function Row({ r, plan }: { r: ComplianceRule; plan: Plan }) {
     <li
       className={`sn-comply-row ${r.fail ? "t-no" : "t-ok"}${plan.can ? " pick" : ""}${picked ? " on" : ""}`}
       data-rule={r.rule}
-      onClick={plan.can ? (e) => !(e.target as HTMLElement).closest("details, button") && pick() : undefined}
+      onClick={plan.can ? (e) => !(e.target as HTMLElement).closest("details, button") && pick() : undefined}      // not-text: a selector
     >
       {plan.can ? (
-        <button type="button" className="sn-comply-rule" aria-pressed={picked} title={picked ? "Shown alone on the plan: click for all rules again" : "Show only this rule on the plan"} onClick={pick}>
+        <button type="button" className="sn-comply-rule" aria-pressed={picked} title={t.ruleAloneTitle(picked)} onClick={pick}>
           {r.rule}
         </button>
       ) : (
@@ -51,13 +54,13 @@ function Row({ r, plan }: { r: ComplianceRule; plan: Plan }) {
         {r.limit ? `: ${r.limit}` : ""}
         <small>{r.source}</small>
       </span>
-      <span className="sn-comply-n" title={`${r.pass} of ${n} interiors in use pass, ${r.fail} fail${r.unknown ? `, ${r.unknown} not measured` : ""}`}>
+      <span className="sn-comply-n" title={t.passTitle(r.pass, n, r.fail, r.unknown)}>
         {r.pass} / {n}
       </span>
       {r.failing.length > 0 && (
         <details className="sn-comply-fails">
           <summary>
-            {r.fail} failing
+            {t.failing(r.fail)}
           </summary>
           <ul>
             {r.failing.map((f) => (
@@ -65,7 +68,7 @@ function Row({ r, plan }: { r: ComplianceRule; plan: Plan }) {
                 key={f.apartment}
                 data-apartment={f.apartment}
                 className={plan.on && plan.hover === f.apartment ? "lit" : undefined}
-                title={plan.on ? "Click selects the apartment on the plan" : undefined}
+                title={plan.on ? t.clickSelects : undefined}
                 onMouseEnter={plan.on ? () => hoverCompliance({ apartment: f.apartment, room: null }) : undefined}
                 onMouseLeave={plan.on ? () => hoverCompliance(null) : undefined}
                 onClick={plan.on ? () => selectFailing(f.apartment) : undefined}
@@ -81,6 +84,7 @@ function Row({ r, plan }: { r: ComplianceRule; plan: Plan }) {
 }
 
 export function ComplianceCardView({ card }: { card: ComplianceCard }) {
+  const t = useTexts(CHAT);
   const s = useComplyOverlay();
   // a table the store has not been told of (the page tests, the moment before the first poll) is judged alone
   const why = offReason(card, s.cards.some((c) => c.id === card.id) ? s : { ...s, cards: [card] });
@@ -89,26 +93,26 @@ export function ComplianceCardView({ card }: { card: ComplianceCard }) {
   return (
     <div className={`sn-archive sn-comply${card.stale ? " stale" : ""}`} data-compliance={card.id}>
       <div className="sn-comply-head">
-        <span className="sn-options-from">Compliance · {card.document}</span>
-        <label className="st-toggle sn-comply-switch" title={why ?? (on ? "On: the failing apartments and rooms are marked on the plan" : "Off: click to mark the failing apartments and rooms on the plan")}>
-          <input type="checkbox" role="switch" checked={on} disabled={!!why} aria-label={`Show on the plan: ${on ? "on" : "off"}`} onChange={(e) => (e.target.checked ? void showCompliance(card.id, null) : hideCompliance())} />
-          <span className="track" /> Show on the plan
+        <span className="sn-options-from">{t.complianceHead(card.document)}</span>
+        <label className="st-toggle sn-comply-switch" title={why ?? t.showSwitchTitle(on)}>
+          <input type="checkbox" role="switch" checked={on} disabled={!!why} aria-label={t.showSwitchAria(on)} onChange={(e) => (e.target.checked ? void showCompliance(card.id, null) : hideCompliance())} />
+          <span className="track" /> {t.showOnPlan}
         </label>
       </div>
-      {card.stale && <p className="sn-archive-note sn-comply-stale">Made before the last change of the criteria or the interiors in use.</p>}
+      {card.stale && <p className="sn-archive-note sn-comply-stale">{t.staleNote}</p>}
       <p className="sn-options-q">{complianceSummary(card)}</p>
       <ul className="sn-comply-rows">
         {card.rules.map((r) => (
           <Row key={r.rule} r={r} plan={plan} />
         ))}
       </ul>
-      {plan.can && <p className="sn-archive-note">{on && plan.rule !== null ? `Rule ${plan.rule} alone is on the plan: click it again for all rules.` : "A click on a rule shows only that rule on the plan."}</p>}
+      {plan.can && <p className="sn-archive-note">{t.ruleAloneNote(on ? plan.rule : null)}</p>}
       {complianceNotes(card).map((s) => (
         <p key={s} className="sn-archive-note">
           {s}
         </p>
       ))}
-      <p className="sn-archive-note">{card.verified ? RULES_VERIFIED : RULES_READ} Checked by the Design Studio's own checks on the interiors in use. Nothing was changed.</p>
+      <p className="sn-archive-note">{t.checkedBy(card.verified ? t.rulesVerified : t.rulesRead)}</p>
     </div>
   );
 }

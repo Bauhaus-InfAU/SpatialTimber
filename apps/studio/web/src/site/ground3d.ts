@@ -34,10 +34,10 @@ export function sharedUniforms(): Shared {
   };
 }
 
-const FOG_GLSL = /* glsl */ `
+const FOG_GLSL = /* glsl, not-text: shader source */ `
 uniform vec3 uBg; uniform vec2 uFogC; uniform float uFogN, uFogF;
 float fogOf(vec3 w) { return smoothstep(uFogN, uFogF, length(w.xz - uFogC)); }`;
-const CUT_GLSL = /* glsl */ `
+const CUT_GLSL = /* glsl, not-text: shader source */ `
 uniform float uCut, uPickR; uniform vec3 uPickC;
 // how far the point lies in the cut-away: near the line from the eye to the picked building, and in front of it
 float cutOf(vec3 w) {
@@ -56,9 +56,9 @@ export const NO_CLIP = 1e6;
 export function cityMaterial(S: Shared, t: Tone): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: { ...S, uWall: { value: v3(t.wall) }, uRoof: { value: v3(t.roof) }, uWallB: { value: v3(t.wallBack) }, uRoofB: { value: v3(t.roofBack) }, uSide: { value: t.side }, uAo: { value: t.ao }, uCutOn: { value: t.cut ? 1 : 0 }, uClipY: { value: NO_CLIP } },
-    vertexShader: /* glsl */ `varying vec3 vW;
+    vertexShader: /* glsl, not-text: shader source */ `varying vec3 vW;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */ `${FOG_GLSL}${CUT_GLSL}
+    fragmentShader: /* glsl, not-text: shader source */ `${FOG_GLSL}${CUT_GLSL}
       uniform vec3 uWall, uRoof, uWallB, uRoofB, uSun; uniform float uSide, uAo, uMeet, uBack, uCutOn, uClipY;
       varying vec3 vW;
       void main() {
@@ -132,9 +132,9 @@ export function edgesOf(g: THREE.BufferGeometry, deg = 24): THREE.BufferGeometry
 export function edgeMaterial(S: Shared, e: { color: RGB; a: number; backA: number; cut: boolean; outline: RGB; outlineA: number }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: { ...S, uEdge: { value: v3(e.color) }, uEdgeA: { value: e.a }, uEdgeB: { value: e.backA }, uOut: { value: v3(e.outline) }, uOutA: { value: e.outlineA }, uCutOn: { value: e.cut ? 1 : 0 }, uClipY: { value: NO_CLIP } },
-    vertexShader: /* glsl */ `attribute float kind; varying vec3 vW; varying float vK;
+    vertexShader: /* glsl, not-text: shader source */ `attribute float kind; varying vec3 vW; varying float vK;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vK = kind; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */ `${FOG_GLSL}${CUT_GLSL}
+    fragmentShader: /* glsl, not-text: shader source */ `${FOG_GLSL}${CUT_GLSL}
       uniform vec3 uEdge, uOut; uniform float uEdgeA, uEdgeB, uOutA, uMeet, uBack, uCutOn, uClipY;
       varying vec3 vW; varying float vK;
       void main() {
@@ -167,9 +167,9 @@ export function clipVariant(m: THREE.ShaderMaterial, clipY = NO_CLIP): THREE.Sha
 export function ghostFillMaterial(S: Shared, g: { color: RGB; a: number }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: { ...S, uC: { value: v3(g.color) }, uA: { value: g.a }, uClipY: { value: NO_CLIP } },
-    vertexShader: /* glsl */ `varying vec3 vW;
+    vertexShader: /* glsl, not-text: shader source */ `varying vec3 vW;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */ `${FOG_GLSL}
+    fragmentShader: /* glsl, not-text: shader source */ `${FOG_GLSL}
       uniform vec3 uC; uniform float uA, uMeet, uClipY;
       varying vec3 vW;
       void main() {
@@ -186,9 +186,9 @@ export function ghostFillMaterial(S: Shared, g: { color: RGB; a: number }): THRE
 export function ghostEdgeMaterial(S: Shared, g: { color: RGB; a: number; dash: number; gap: number }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: { ...S, uC: { value: v3(g.color) }, uA: { value: g.a }, uClipY: { value: NO_CLIP } },
-    vertexShader: /* glsl */ `attribute float dist; varying vec3 vW; varying float vD;
+    vertexShader: /* glsl, not-text: shader source */ `attribute float dist; varying vec3 vW; varying float vD;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vD = dist; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */ `${FOG_GLSL}
+    fragmentShader: /* glsl, not-text: shader source */ `${FOG_GLSL}
       uniform vec3 uC; uniform float uA, uMeet, uClipY;
       varying vec3 vW; varying float vD;
       void main() {
@@ -235,8 +235,8 @@ export function capGeometry(tris: readonly (readonly [number, number])[][], ring
 function flatMaterial(S: Shared, c: RGB, order: number): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
     uniforms: { ...S, uC: { value: v3(c) } },
-    vertexShader: /* glsl */ `varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */ `${FOG_GLSL} uniform vec3 uC; varying vec3 vW; void main() { gl_FragColor = vec4(mix(uC, uBg, fogOf(vW)), 1.0); }`,
+    vertexShader: /* glsl, not-text: shader source */ `varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl, not-text: shader source */ `${FOG_GLSL} uniform vec3 uC; varying vec3 vW; void main() { gl_FragColor = vec4(mix(uC, uBg, fogOf(vW)), 1.0); }`,
     depthTest: false, depthWrite: false, side: THREE.DoubleSide,
   });
   m.userData.order = order;
@@ -245,10 +245,10 @@ function flatMaterial(S: Shared, c: RGB, order: number): THREE.ShaderMaterial {
 function dashMaterial(S: Shared, c: RGB): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: { ...S, uC: { value: v3(c) } },
-    vertexShader: /* glsl */ `attribute float lineDistance; varying vec3 vW; varying float vD;
+    vertexShader: /* glsl, not-text: shader source */ `attribute float lineDistance; varying vec3 vW; varying float vD;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vD = lineDistance; gl_Position = projectionMatrix * viewMatrix * w; }`,
     // the 2D map's dash: 1.5 m drawn, 1 m left out (ground.ts PLOT_LINES)
-    fragmentShader: /* glsl */ `${FOG_GLSL} uniform vec3 uC; varying vec3 vW; varying float vD;
+    fragmentShader: /* glsl, not-text: shader source */ `${FOG_GLSL} uniform vec3 uC; varying vec3 vW; varying float vD;
       void main() { if (mod(vD, 2.5) > 1.5) discard; gl_FragColor = vec4(mix(uC, uBg, fogOf(vW)), 1.0); }`,
     depthTest: false, depthWrite: false,
   });
@@ -360,19 +360,19 @@ const INST = /* glsl */ `
 /** A tree whose crown's rim comes nearer to the eye than `cut` metres is left out whole, crown, outline and trunk (IN130:
  *  at street level the eye stands under the street trees; a crisp cut, no screen pattern). */
 export const TREE_NEAR = { cut: 8 };
-const NEAR_CLIP = /* glsl */ `
+const NEAR_CLIP = /* glsl, not-text: shader source */ `
         if (vNear < ${TREE_NEAR.cut.toFixed(1)}) gl_Position = vec4(0.0, 0.0, -2.0, 1.0);`;
 /** The crown: shaded by a fixed sun (`flat` 1: one matte colour, for the drawn crown; between: a lighter shading). */
 export function treeMaterial(S: Shared, c: { color: RGB; back: RGB; meet: RGB; flat?: number }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: { ...S, uC: { value: v3(c.color) }, uCB: { value: v3(c.back) }, uM: { value: v3(c.meet) }, uFlat: { value: c.flat ?? 0 } },
-    vertexShader: /* glsl */ `varying vec3 vW; varying vec3 vN; varying float vY; varying vec3 vT; varying float vNear;
+    vertexShader: /* glsl, not-text: shader source */ `varying vec3 vW; varying vec3 vN; varying float vY; varying vec3 vT; varying float vNear;
       void main() {${INST}
         vec4 w = m * vec4(position, 1.0);
         vW = w.xyz; vN = normalize(mat3(m) * normal); vY = position.y;
         gl_Position = projectionMatrix * viewMatrix * w;${NEAR_CLIP}
       }`,
-    fragmentShader: /* glsl */ `${FOG_GLSL}
+    fragmentShader: /* glsl, not-text: shader source */ `${FOG_GLSL}
       uniform vec3 uC, uCB, uM, uSun; uniform float uMeet, uBack, uFlat;
       varying vec3 vW; varying vec3 vN; varying float vY; varying vec3 vT; varying float vNear;
       void main() {
@@ -392,7 +392,7 @@ export function treeMaterial(S: Shared, c: { color: RGB; back: RGB; meet: RGB; f
 export function hullMaterial(S: Shared, c: { color: RGB; back: RGB; meet: RGB; px: number }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: { ...S, uC: { value: v3(c.color) }, uCB: { value: v3(c.back) }, uM: { value: v3(c.meet) }, uPx: { value: c.px }, uRes: { value: new THREE.Vector2(1000, 1000) } },
-    vertexShader: /* glsl */ `uniform vec2 uRes; uniform float uPx, uMeet; varying vec3 vW; varying vec3 vT; varying float vNear;
+    vertexShader: /* glsl, not-text: shader source */ `uniform vec2 uRes; uniform float uPx, uMeet; varying vec3 vW; varying vec3 vT; varying float vNear;
       void main() {${INST}
         vec4 w = m * vec4(position, 1.0);
         vW = w.xyz;
@@ -404,7 +404,7 @@ export function hullMaterial(S: Shared, c: { color: RGB; back: RGB; meet: RGB; p
         c0.xy += d * uPx * (1.0 - uMeet) * 2.0 / uRes * c0.w;
         gl_Position = c0;${NEAR_CLIP}
       }`,
-    fragmentShader: /* glsl */ `${FOG_GLSL}
+    fragmentShader: /* glsl, not-text: shader source */ `${FOG_GLSL}
       uniform vec3 uC, uCB, uM; uniform float uMeet, uBack; varying vec3 vW; varying vec3 vT; varying float vNear;
       void main() {
         vec3 col = mix(mix(uC, uCB, uBack), uM, uMeet);
@@ -419,7 +419,7 @@ export function hullMaterial(S: Shared, c: { color: RGB; back: RGB; meet: RGB; p
 export function cutoutMaterial(S: Shared, c: { color: RGB; back: RGB; meet: RGB }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: { ...S, uC: { value: v3(c.color) }, uCB: { value: v3(c.back) }, uM: { value: v3(c.meet) } },
-    vertexShader: /* glsl */ `attribute float aTrunk; varying vec3 vW; varying vec3 vT; varying float vNear;
+    vertexShader: /* glsl, not-text: shader source */ `attribute float aTrunk; varying vec3 vW; varying vec3 vT; varying float vNear;
       void main() {${INST}
         vec3 C = (m * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
         float r = length(m[0].xyz);
@@ -436,7 +436,7 @@ export function cutoutMaterial(S: Shared, c: { color: RGB; back: RGB; meet: RGB 
         vW = w;
         gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);${NEAR_CLIP}
       }`,
-    fragmentShader: /* glsl */ `${FOG_GLSL}
+    fragmentShader: /* glsl, not-text: shader source */ `${FOG_GLSL}
       uniform vec3 uC, uCB, uM; uniform float uMeet, uBack; varying vec3 vW; varying vec3 vT; varying float vNear;
       void main() {
         vec3 col = mix(mix(uC, uCB, uBack) * vT, uM, uMeet);
@@ -450,12 +450,12 @@ export function cutoutMaterial(S: Shared, c: { color: RGB; back: RGB; meet: RGB 
 export function discMaterial(S: Shared, c: { color: RGB; a: number }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: { ...S, uC: { value: v3(c.color) }, uA: { value: c.a } },
-    vertexShader: /* glsl */ `varying vec3 vW; varying float vL; varying vec3 vT; varying float vNear;
+    vertexShader: /* glsl, not-text: shader source */ `varying vec3 vW; varying float vL; varying vec3 vT; varying float vNear;
       void main() {${INST}
         vec4 w = m * vec4(position, 1.0); vW = w.xyz; vL = length(position.xz);
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
-    fragmentShader: /* glsl */ `${FOG_GLSL}
+    fragmentShader: /* glsl, not-text: shader source */ `${FOG_GLSL}
       uniform vec3 uC; uniform float uA, uMeet; varying vec3 vW; varying float vL; varying vec3 vT;
       void main() {
         float a = uA * (1.0 - smoothstep(0.45, 1.0, vL)) * (1.0 - uMeet) * (1.0 - fogOf(vW));
@@ -500,13 +500,13 @@ export function cutoutGeometry(form: TreeForm, v: number): THREE.BufferGeometry 
 export function trunkMaterial(S: Shared, e: { color: RGB; a: number; backA: number }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: { ...S, uEdge: { value: v3(e.color) }, uEdgeA: { value: e.a }, uEdgeB: { value: e.backA } },
-    vertexShader: /* glsl */ `attribute vec4 aTop; varying vec3 vW;
+    vertexShader: /* glsl, not-text: shader source */ `attribute vec4 aTop; varying vec3 vW;
       void main() {
         vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
         gl_Position = projectionMatrix * viewMatrix * w;
         if (distance(cameraPosition, (modelMatrix * vec4(aTop.xyz, 1.0)).xyz) - aTop.w < ${TREE_NEAR.cut.toFixed(1)}) gl_Position = vec4(0.0, 0.0, -2.0, 1.0);
       }`,
-    fragmentShader: /* glsl */ `${FOG_GLSL}
+    fragmentShader: /* glsl, not-text: shader source */ `${FOG_GLSL}
       uniform vec3 uEdge; uniform float uEdgeA, uEdgeB, uMeet, uBack; varying vec3 vW;
       void main() {
         float a = mix(uEdgeA, uEdgeB, uBack) * (1.0 - uMeet) * (1.0 - fogOf(vW));

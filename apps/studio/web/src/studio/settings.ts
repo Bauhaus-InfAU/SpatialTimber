@@ -8,6 +8,8 @@
 // React's SettingsContext (ui/useSettings.ts); `settingsNow` is the same value for words made outside a render (a
 // message after a click).
 import { DAYLIGHT, DOOR_DRAWN_M, NAMES, TYPE_COLOURS, WALLS_LOOK, WINDOWS, ZOOM_PX } from "./look";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
 export type TypeKey = keyof typeof TYPE_COLOURS;
 export type Names = { knowledge: string; task: string; tasks: string; sheet: string; performance: string; documents: string };
@@ -150,11 +152,11 @@ export function settingsOf(raw: unknown): Settings {
   for (const d of SETTING_DEFS) {
     if (!(d.key in vals)) continue;
     const v = valueOf(d, vals[d.key]);
-    if (v === null) out.bad.push(`${d.key}: ${shown(vals[d.key])} is not a ${d.kind}${d.min !== null ? ` of ${d.min} to ${d.max}${d.kind === "text" ? " characters" : ""}` : d.kind === "colour" ? " #rrggbb" : ""}; kept ${shown(fallbackOf(d))}`);
+    if (v === null) out.bad.push(`${d.key}: ${shown(vals[d.key])} is not a ${d.kind}${d.min !== null ? ` of ${d.min} to ${d.max}${d.kind === "text" ? " characters" : ""}` : d.kind === "colour" ? " #rrggbb" : ""}; kept ${shown(fallbackOf(d))}`);      // not-text: kept in `bad`, which no part of the page shows
     else (out[d.part] as Record<string, number | string>)[d.field] = v;
   }
   if (!(out.zoom.furniture > out.zoom.rooms)) {
-    out.bad.push(`zoom.furniture_from_px (${out.zoom.furniture}) is not above zoom.rooms_from_px (${out.zoom.rooms}); kept both at ${DEFAULT_SETTINGS.zoom.rooms} and ${DEFAULT_SETTINGS.zoom.furniture}`);
+    out.bad.push(`zoom.furniture_from_px (${out.zoom.furniture}) is not above zoom.rooms_from_px (${out.zoom.rooms}); kept both at ${DEFAULT_SETTINGS.zoom.rooms} and ${DEFAULT_SETTINGS.zoom.furniture}`);      // not-text: kept in `bad`, which no part of the page shows
     out.zoom = { ...DEFAULT_SETTINGS.zoom };
   }
   return out;
@@ -228,11 +230,11 @@ export function settingsCardOf(raw: unknown): SettingsCard | null {
   const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
   const s = r && r.settings && typeof r.settings === "object" ? (r.settings as Record<string, unknown>) : null;
   const id = typeof s?.id === "string" ? s.id : typeof r?.id === "string" ? r.id : null;
-  if (!s || !id) return id ? { id, text: `Changed the studio's settings (${id}); the change could not be read.`, undone: null, can_undo: false, undo_of: null, changed_again: [] } : null;
+  if (!s || !id) return id ? { id, text: textsIn(CHAT).settingsUnreadable(id), undone: null, can_undo: false, undo_of: null, changed_again: [] } : null;
   const again = Array.isArray(s.changed_again) ? s.changed_again : [];
   return {
     id,
-    text: typeof s.text === "string" ? s.text : `Changed the studio's settings (${id}).`,
+    text: typeof s.text === "string" ? s.text : textsIn(CHAT).settingsChanged(id),
     undone: typeof s.undone === "string" ? s.undone : null,
     can_undo: s.can_undo === true,
     undo_of: typeof s.undo_of === "string" ? s.undo_of : null,
@@ -244,9 +246,8 @@ export function settingsCardOf(raw: unknown): SettingsCard | null {
 
 /** What the line shows after its text: Undo, "undone", or the keys changed again since (no Undo left). */
 export function settingsLineEnd(c: SettingsCard): { undo: boolean; note: string | null } {
-  if (c.undone) return { undo: false, note: "undone" };
+  if (c.undone) return { undo: false, note: textsIn(CHAT).undoneWord };
   if (c.can_undo) return { undo: true, note: null };
   if (c.undo_of) return { undo: false, note: null };
-  const again = c.changed_again.map((x) => (x.by ? `${x.key} by ${x.by}` : x.key));
-  return { undo: false, note: again.length ? `changed again since (${again.join(", ")})` : null };
+  return { undo: false, note: c.changed_again.length ? textsIn(CHAT).changedAgain(c.changed_again) : null };
 }

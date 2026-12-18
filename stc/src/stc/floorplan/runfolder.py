@@ -32,6 +32,7 @@ import sys
 from pathlib import Path
 
 from . import designfiles as DF
+from . import toolseal as TS
 
 TOOLS = ("board", "cells", "check", "measure", "picture", "similar", "reuse")
 ARCHIVE_TOOLS = ("similar", "reuse")          # the archive lookup, switched off in the design rounds (IN32)
@@ -51,6 +52,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RUN = os.path.dirname(HERE)
 with open(os.path.join(HERE, "settings.json"), encoding="utf-8") as fh:
     S = json.load(fh)
+{arg_guard}
 cmd = [S["python"], "-c", "import sys; from stc.cli import main; sys.exit(main(sys.argv[1:]))", "floorplan", "{tool}", "--run", RUN] + sys.argv[1:]
 env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8")
 if S.get("src"):
@@ -79,7 +81,7 @@ except subprocess.TimeoutExpired:
     code = 4
 record(code, t0)
 sys.exit(code)
-'''
+'''.replace("{arg_guard}", TS.ARG_GUARD.replace("{root}", "RUN").strip("\n"))
 
 
 def _write(p: Path, text: str) -> None:
@@ -290,7 +292,7 @@ def folder_tools(role: str, archive_lookup: bool = True) -> tuple:
     return tuple(t for t in TOOLS if archive_lookup or t not in ARCHIVE_TOOLS) + (DESIGNER_TOOLS if role == "designer" else ())
 
 
-def claude_settings(tools) -> dict:
+def claude_settings(tools, seal_file=None) -> dict:
     """The permissions of a Claude Code agent in a run folder (H193): what a design run needs and nothing more. The file
     tools (confined to the folder by `--restricted`) and each tool command of the folder, with and without arguments.
     Round 1 showed about three refused calls per Claude run (H190): compound commands with `cd`, here-documents, inline
@@ -298,7 +300,16 @@ def claude_settings(tools) -> dict:
     allow = ["Read", "Write", "Edit", "Glob", "Grep"]
     for t in tools:
         allow += [f"Bash(python tools/{t}.py)", f"Bash(python tools/{t}.py:*)"]
-    return {"permissions": {"allow": allow, "deny": ["WebFetch", "WebSearch"], "defaultMode": "acceptEdits"}}
+    out = {"permissions": {"allow": allow, "deny": ["WebFetch", "WebSearch"] + TS.DENY_BASH, "defaultMode": "acceptEdits"}}
+    if seal_file is not None:            # the folder's tools are checked before every command (`toolseal`)
+        out.update(TS.hook_settings(seal_file))
+    return out
+
+
+def seal_file(run_dir) -> Path:
+    """The seal of a run folder's tools: a file BESIDE the folder, which the agent in it cannot write."""
+    run_dir = Path(run_dir)
+    return run_dir.parent / f"{run_dir.name}.seal.json"
 
 
 def code_dir() -> str:
@@ -350,7 +361,7 @@ def write(run_dir, *, role: str, brief: dict, design_dir, variant: str, mode: st
     for t in tools:
         _write(run_dir / "tools" / f"{t}.py", WRAPPER.replace("{tool}", t))
     _write(run_dir / "tools" / "README.md", tools_readme(role, max_checks, tool_timeout_s, tools, fast=fast))
-    _dump(run_dir / "tools" / CLAUDE_SETTINGS, claude_settings(tools))
+    _dump(run_dir / "tools" / CLAUDE_SETTINGS, claude_settings(tools, seal_file(run_dir)))
     for e in brief.get("existing_designs") or []:
         if isinstance(e.get("layout"), dict):
             _dump(run_dir / "existing" / f"{e.get('name', 'design')}.layout.json",
@@ -367,4 +378,7 @@ def write(run_dir, *, role: str, brief: dict, design_dir, variant: str, mode: st
         _write(run_dir / "prompt.md", reviewer_prompt(variant, files, brief, max_checks))
     _write(run_dir / "CLAUDE.md", POINTER)
     _write(run_dir / "AGENTS.md", POINTER)
+    sealed = TS.sealed_files(run_dir)       # the tools as written: read-only, and their sha256 beside the folder
+    TS.lock(sealed)
+    TS.write(seal_file(run_dir), run_dir, sealed)
     return {"run_dir": str(run_dir), "role": role, "ticked": ticked_ids(files), "tools": list(tools)}

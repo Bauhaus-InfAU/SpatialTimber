@@ -25,7 +25,12 @@ __all__ = ["Coded", "coded", "joined", "matched", "message_of", "messages_of", "
 def exc_words(e: BaseException):
     """The sentence an exception was raised with, as it was given (a `Coded` keeps its code); else its `str`."""
     a = e.args[0] if len(e.args) == 1 else None
-    return a if isinstance(a, Coded) else str(e)
+    if isinstance(a, Coded):
+        return a
+    if isinstance(a, str) and a == str(e):      # a refusal named by its pattern (`words.refusal`, merge 3)
+        from . import words
+        return words.refusal(a)
+    return str(e)
 
 
 def error(e, **more) -> dict:
@@ -106,3 +111,8 @@ def room2(label, key: str, nr: str) -> dict:
     """`room` for a second room of a sentence: its values under `key` and `nr` ("b", "bnr")."""
     from stc.text import reasons as RS
     return RS._rp(label, key, nr)
+
+
+def why_of(words) -> dict:
+    """{"why": the words, "why_code": their message}: a reason with its code beside it, for a dict's `update`."""
+    return {"why": words, "why_code": message_of(words)}

@@ -37,13 +37,17 @@
 // Not flagged: a window into a bathroom, WC or hall; a window behind a frame column; an apartment without windows.
 import type { XY } from "../design/model";
 import type { Side } from "./windows";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CANVAS } from "../texts/canvas";
+
+const tx = () => textsIn(CANVAS);
 
 const G = 0.625;
 const EPS = 1e-6;
-const HABITABLE: ReadonlySet<string> = new Set(["Living room", "Studio", "Bedroom", "Children", "Kitchen"]);
-const OPEN_KITCHEN = "Open kitchen";
+const HABITABLE: ReadonlySet<string> = new Set(["Living room", "Studio", "Bedroom", "Children", "Kitchen"]);      // not-text: room type ids
+const OPEN_KITCHEN = "Open kitchen";      // not-text: a room type id
 const KITCHEN = "Kitchen";
-const OPEN_ONTO: ReadonlySet<string> = new Set(["Living room", "Studio"]);
+const OPEN_ONTO: ReadonlySet<string> = new Set(["Living room", "Studio"]);      // not-text: room type ids
 const LOGGIA = "Loggia";
 /** How far out from the facade's line a gable bay may stand to count as in front of it, in metres. */
 const GABLE_REACH = 1.0;
@@ -320,9 +324,9 @@ export function windowFlags(inp: FlagsInput): WindowFlag[] {
         const names = ([[a0, k - 1], [a1, k]] as const).map(([a, q]) => {
           if (a) return a.id;
           const p = cellPt(w, q);
-          return cores.length && inRingsXY(p[0], p[1], cores) ? "a core" : "the hall";
+          return cores.length && inRingsXY(p[0], p[1], cores) ? tx().flagCore : tx().flagHall;
         });
-        flag("clash", "bad", [wid], [a0, a1].filter((a): a is FlagApt => !!a).map((a) => a.id), null, at, `the wall between ${names[0]} and ${names[1]} ends in ${wid}`);
+        flag("clash", "bad", [wid], [a0, a1].filter((a): a is FlagApt => !!a).map((a) => a.id), null, at, tx().flagWallBetween(names[0], names[1], wid));
         continue;
       }
       const pl = a0 ? plans.get(a0.id) : undefined;
@@ -330,13 +334,13 @@ export function windowFlags(inp: FlagsInput): WindowFlag[] {
       const mid = edgeMid(w, k);
       if (r0.key !== r1.key) {
         if (pl.opens(r0, r1) || pl.lines.some((ln) => onSeg(mid, ln[0], ln[1]))) continue;
-        flag("clash", "bad", [wid], [a0!.id], null, at, `the wall between ${r0.name} and ${r1.name} ends in ${wid}`);
-      } else if (pl.free.some((ln) => onSeg(mid, ln[0], ln[1]))) flag("clash", "bad", [wid], [a0!.id], null, at, `a free-standing wall in ${r0.name} ends in ${wid}`);
+        flag("clash", "bad", [wid], [a0!.id], null, at, tx().flagRoomWall(r0.name, r1.name, wid));
+      } else if (pl.free.some((ln) => onSeg(mid, ln[0], ln[1]))) flag("clash", "bad", [wid], [a0!.id], null, at, tx().flagFreeWall(r0.name, wid));
     }
     const on: string[] = [];
     for (const c of cells) if (c.a && !on.includes(c.a.id)) on.push(c.a.id);
     if (cells.some((c) => c.r?.type === LOGGIA))
-      flag("loggia", "info", [wid], on, null, null, `${wid} lies in front of the loggia, which is open: it lights no room`);
+      flag("loggia", "info", [wid], on, null, null, tx().flagLoggia(wid));
     const lo = w.from * G;
     const hi = w.to * G;
     const line = w.line * G;
@@ -348,7 +352,7 @@ export function windowFlags(inp: FlagsInput): WindowFlag[] {
       const outM = (a[ac] - line) * c;
       if (outM < -EPS || outM > GABLE_REACH) continue;
       if (Math.min(Math.max(a[ax], b[ax]), hi) - Math.max(Math.min(a[ax], b[ax]), lo) > EPS) {
-        flag("gable", "info", [wid], on, null, null, `${wid} lies behind the gable bracing (a steel diagonal in front of it)`);
+        flag("gable", "info", [wid], on, null, null, tx().flagGable(wid));
         break;
       }
     }
@@ -359,16 +363,16 @@ export function windowFlags(inp: FlagsInput): WindowFlag[] {
       cells.forEach((x, n) => {
         if (x.a && x.a.id === apt) return;
         const p = cellPt(w, w.from + n);
-        const nm = x.a ? x.a.id : cores.length && inRingsXY(p[0], p[1], cores) ? "a core" : "the hall";
+        const nm = x.a ? x.a.id : cores.length && inRingsXY(p[0], p[1], cores) ? tx().flagCore : tx().flagHall;
         if (!names.includes(nm)) names.push(nm);
       });
       if (names.length)
-        flag("wall", "info", [wid], [apt, ...names.filter((n) => on.includes(n))], null, null, `${wid} lies on the wall between the loggia of ${apt} and ${names.join(" and ")}`);
+        flag("wall", "info", [wid], [apt, ...names.filter((n) => on.includes(n))], null, null, tx().flagLoggiaWall(wid, apt, names));
       const pl = plans.get(apt)!;
       const ax = isH(w.side) ? "h" : "v";
       let door = false;
       for (let k = w.from; k < w.to; k++) if (pl.doors.has(`${ax}|${w.line}|${k}`)) door = true;
-      if (door) flag("door", "info", [wid], [apt], null, null, `a door to the loggia of ${apt} takes part of ${wid}: it is cut back to the part beside the door, or removed, when the plan is saved`);
+      if (door) flag("door", "info", [wid], [apt], null, null, tx().flagDoor(apt, wid));
     }
   }
 
@@ -410,9 +414,9 @@ export function windowFlags(inp: FlagsInput): WindowFlag[] {
       for (const r of rooms)
         for (const run of wallsOf(pl, r, contour)) if (run.length >= WALL_MIN && !run.some((k) => placed.has(k))) glazed += run.length;
       glass += glazed * G * Math.max(0, head - sill);
-      if (!lit.length && !glazed) flag("no_window", "info", [], [a.id], host.key, null, `${host.name} has no window`);
+      if (!lit.length && !glazed) flag("no_window", "info", [], [a.id], host.key, null, tx().flagNoWindow(host.name));
       else if (glass < floor / 8 - 1e-9)
-        flag("eighth", "info", lit, [a.id], host.key, null, `${host.name} has ${m2(glass)} m² of window for ${m2(floor)} m² of floor, less than one eighth`);
+        flag("eighth", "info", lit, [a.id], host.key, null, tx().flagEighth(host.name, m2(glass), m2(floor)));
     }
   }
   return out;

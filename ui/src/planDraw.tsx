@@ -205,24 +205,55 @@ export function PlanDoor({ room, at, band, into, floor, entrance = false, width,
 }
 const GROUPS: Record<string, true> = { living: true, studio: true, bedroom: true, children: true, kitchen: true, "open-kitchen": true, bathroom: true, wc: true, corridor: true, core: true, other: true };
 
+/** The width free for a label at (x, y) inside `room`: the room's span along the horizontal line through the point. */
+function spanAt(room: Pt[], x: number, y: number): number {
+  const xs: number[] = [];
+  for (let i = 0; i < room.length; i++) {
+    const a = room[i], b = room[(i + 1) % room.length];
+    if ((a[1] <= y && b[1] > y) || (b[1] <= y && a[1] > y)) xs.push(a[0] + ((y - a[1]) / (b[1] - a[1])) * (b[0] - a[0]));
+  }
+  xs.sort((p, q) => p - q);
+  for (let i = 0; i + 1 < xs.length; i += 2) if (xs[i] <= x && x <= xs[i + 1]) return xs[i + 1] - xs[i];
+  return Infinity;
+}
+/** About how wide a name is set in Inter at `size` (a little generous, so a label rather wraps than touches a wall). */
+const textWidth = (s: string, size: number) => s.length * 0.58 * size;
+/** A room's name fitted to `free` (PLAN_SPEC rule 7a): on one line if it fits; else on two lines, broken at a space
+ *  ("Wohn- und | Schlafraum"); else made smaller, down to 75 %. Returns the lines and the factor on the font size. */
+export function fitRoomName(name: string, size: number, free: number): { lines: string[]; scale: number } {
+  if (!(free < Infinity) || textWidth(name, size) <= free) return { lines: [name], scale: 1 };
+  const words = name.split(" ");
+  let lines = [name], wide = textWidth(name, size);
+  for (let i = 1; i < words.length; i++) {
+    const two = [words.slice(0, i).join(" "), words.slice(i).join(" ")], w = Math.max(...two.map((s) => textWidth(s, size)));
+    if (w < wide) { lines = two; wide = w; }
+  }
+  return { lines, scale: wide <= free ? 1 : Math.max(0.75, free / wide) };
+}
+
 /** A room's label (rule 7): its name, plain, and a second line with the score in a small badge filled from the ramp
  *  (`scoreFill`, e.g. rampColour) and the area beside it. A 3 px halo in the room's floor colour keeps it readable over
  *  furniture (`floor` overrides it, for a room shown in a measure's colour). A corridor shows its name only, muted.
- *  `k` metres per px; (x, y) the label's centre. */
-export function PlanLabel({ x, y, name, group, area, score, scoreFill, floor, k: k0, size = 1 }: { x: number; y: number; name: string; group: RoomGroup; area?: string; score?: string; scoreFill?: string; floor?: string; k: number; size?: number }) {
+ *  `k` metres per px; (x, y) the label's centre. `room` (the room's outline): a name wider than the room wraps onto two
+ *  lines and then shrinks (fitRoomName, PLAN_SPEC rule 7a); without it the name stays on one line. */
+export function PlanLabel({ x, y, name, group, area, score, scoreFill, floor, k: k0, size = 1, room }: { x: number; y: number; name: string; group: RoomGroup; area?: string; score?: string; scoreFill?: string; floor?: string; k: number; size?: number; room?: Pt[] }) {
   const k = k0 * size; // `size` scales the whole label: PLAN_LABEL_SIZE[level]
   const T = PLAN_TEXT_PX, halo = PLAN_LINE_PX.halo * k;
   const quiet = group === "corridor" || group === "core";
   const second = !quiet && (score !== undefined || area !== undefined);
-  const nameY = second ? y - 7 * k : y;
+  const fitted = fitRoomName(name, T.name * k, room ? spanAt(room, x, y) - 2 * PLAN_LINE_PX.halo * k - 8 * k : Infinity);
+  const nameSize = T.name * k * fitted.scale, lineH = nameSize * 1.12, extra = (fitted.lines.length - 1) * lineH;
+  const nameY = (second ? y - 7 * k : y) - extra / 2;
   const badgeW = score !== undefined ? (score.length * 0.62 * T.score + 8) * k : 0, badgeH = 16 * k;
   const areaW = area !== undefined ? (area.length + 3) * 0.6 * T.area * k : 0;
   const gap = score !== undefined && area !== undefined ? 6 * k : 0;
-  const x0 = x - (badgeW + gap + areaW) / 2, ly = y + 10 * k;
+  const x0 = x - (badgeW + gap + areaW) / 2, ly = y + 10 * k + extra / 2;
   const halo_ = floor ? { stroke: floor, fill: inkOn(floor) } : undefined;
   return (
     <g className="st-plan-tag">
-      <text className={"st-plan-name" + (quiet ? " quiet" : "")} data-room={group} x={x} y={nameY} fontSize={T.name * k} strokeWidth={halo} style={halo_}>{name}</text>
+      <text className={"st-plan-name" + (quiet ? " quiet" : "")} data-room={group} x={x} y={nameY} fontSize={nameSize} strokeWidth={halo} style={halo_}>
+        {fitted.lines.length === 1 ? name : fitted.lines.map((s, i) => <tspan key={i} x={x} dy={i ? lineH : 0}>{s}</tspan>)}
+      </text>
       {second && score !== undefined ? (
         <g>
           <rect className="st-plan-badge" x={x0} y={ly - badgeH / 2} width={badgeW} height={badgeH} rx={4 * k} style={scoreFill ? { fill: scoreFill } : undefined} />

@@ -1,6 +1,9 @@
 export { Mark, Wordmark, Glyph, glyphs, Icon } from "./brand";
 export type { GlyphName, IconName } from "./brand";
 export { AppShell, AppHeader, LangSwitch, About, EngineChip, useEngine, Busy, ErrorNote, Section, applyTheme, readTheme, PartnerLogos, CanvasPill, RunLine } from "./shell";
+export { HEADER_FIT_STEPS } from "./shell";
+export { checkHeader } from "./headerCheck";
+export type { HeaderCheck } from "./headerCheck";
 export type { Theme, EngineState, Health } from "./shell";
 // the template parts: links and QR on About, Start over, How it works
 export { QrCode } from "./shell";
@@ -22,7 +25,7 @@ export { ROOM_GROUP, roomGroup, ROOM_NAME_DE, roomName, roomLabel, aptType, ROOM
 export type { RoomGroup, PlanDetail } from "./plan";
 export { WALL_M, WINDOW_M, windowWidth, wallThickness, windowAllowed, ENTRANCE_KINDS, kindFromRuns, runAt, planK, openRing, signedArea, pointInPolygon, outwardNormal, nearestEdge, isExteriorAt, wallRuns, wallBand, planWalls, ringsPath, windowShape, doorShape, openSides, onOpenSide, WALL_BUILDUP_M, wallLayers, wallOutline, corePlan, coreLandings, planWeights, PLAN_WINDOW_M, windowDetail, PLAN_TICK_M, gridTicks, insetPolygon, labelPoint } from "./planGeom";
 export type { Pt, WallSide, WallRun, WallShape, WallKind, KindOf, KindRun, WallOpts, WallLayer, CoreType, CoreElement } from "./planGeom";
-export { PLAN_LINE_PX, PLAN_TEXT_PX, PLAN_LABEL_SIZE, PlanDefs, PlanWalls, PlanWindow, PlanDoor, PlanLabel, PlanDimension, planDimParts, PlanApartment, PlanCore, PlanHandles, PlanFloorTag, PlanEmpty, PlanOpenSides, PlanEntrance, PlanPreview, PlanColumns, ColumnLegend, PlanSupports, SupportLegend, PlanTooLarge, TypeLegend } from "./planDraw";
+export { PLAN_LINE_PX, PLAN_TEXT_PX, PLAN_LABEL_SIZE, PlanDefs, PlanWalls, PlanWindow, PlanDoor, PlanLabel, fitRoomName, PlanDimension, planDimParts, PlanApartment, PlanCore, PlanHandles, PlanFloorTag, PlanEmpty, PlanOpenSides, PlanEntrance, PlanPreview, PlanColumns, ColumnLegend, PlanSupports, SupportLegend, PlanTooLarge, TypeLegend } from "./planDraw";
 export type { PreviewPlan, ColumnState } from "./planDraw";
 export { ContextMenu, SelectionBar, useContextMenu, PLAN_ACTIONS } from "./menu";
 export type { MenuAction, MenuEntry } from "./menu";
@@ -68,3 +71,5 @@ export { Tabs, Tag, ChangedDot, IconButton, ShareBars, SplitBar } from "./parts"
 export type { ShareRow } from "./parts";
 export { PIECES, pieceName, pieceNames } from "./pieces";
 export type { Piece } from "./pieces";
+export { LockButton } from "./lock";
+export type { LockButtonProps, LockState } from "./lock";

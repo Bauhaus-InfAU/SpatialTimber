@@ -8,6 +8,9 @@
 // after a later step ran brings back the design in use before it (H300's rule, studio/chain.ts): nothing is deleted.
 // No React here: the journal (pure functions, tested), one store for the page, and the keys.
 
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR } from "../texts/editor";
+
 /** One edit as the history keeps it. `data` is the kind's own (the building's inputs before and after, a stroke). */
 export type Entry = { id: number; domain: string; scope: string | null; words: string; at: number; data?: unknown };
 /** What can be undone (newest last) and what can be redone (the next to redo last). */
@@ -83,7 +86,7 @@ function lastIndex(es: readonly Entry[], domain: string, scope: string | null): 
 }
 
 /** The note at the foot after an undo or a redo. */
-export const noteOf = (which: "undo" | "redo", e: Entry): string => `${which === "undo" ? "Undone" : "Redone"}: ${e.words}`;
+export const noteOf = (which: "undo" | "redo", e: Entry): string => (which === "undo" ? textsIn(EDITOR).undone(e.words) : textsIn(EDITOR).redone(e.words));
 
 // ── the keys ──
 
@@ -190,7 +193,7 @@ async function step(which: "undo" | "redo"): Promise<Entry | null> {
     for (;;) {
       const e = which === "undo" ? toUndo(journal) : toRedo(journal);
       if (!e) {
-        sayNote(which === "undo" ? "Nothing to undo" : "Nothing to redo");
+        sayNote(which === "undo" ? textsIn(EDITOR).nothingToUndo : textsIn(EDITOR).nothingToRedo);
         return null;
       }
       const h = handlers.get(e.domain);
@@ -208,7 +211,7 @@ async function step(which: "undo" | "redo"): Promise<Entry | null> {
       if (out !== "done") {
         journal = dropTop(journal, which);
         emit();
-        sayNote(`${which === "undo" ? "Cannot undo" : "Cannot redo"} ${e.words}: ${out.refused}`, true);
+        sayNote(which === "undo" ? textsIn(EDITOR).cannotUndo(e.words, out.refused) : textsIn(EDITOR).cannotRedo(e.words, out.refused), true);
         return null;
       }
       // the entry may have been dropped or moved meanwhile (the handler's own bookkeeping): move it only if still on top

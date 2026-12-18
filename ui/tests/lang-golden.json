@@ -1,6 +1,7 @@
 {
-  "about": "Templates of a server's sentences (ui/src/codes.ts fillTemplate; stc's say mirrors it). Each case: a template, its params, the language, and the text both must give. Names: the name tables handed in for kinds other than ui's own.",
+  "about": "Templates of a server's sentences (ui/src/codes.ts fillTemplate; stc's say mirrors it). Each case: a template, its params, the language, and the text both must give. Names: the name tables handed in for kinds other than ui's own. Sentences: the table of each language, for a slot whose value is a sentence of its own.",
   "names": { "en": {"criterion": {"daylight": "Daylight" }, "piece": {"sofa": "Sofa", "dining": "Dining" }  }, "de": {"criterion": {"daylight": "Belichtung" }, "piece": {"sofa": "Sofa", "dining": "Esstisch" } } },
+  "sentences": { "en": {"walls_over": "{n} {n|wall|walls} overloaded" }, "de": {"walls_over": "{n} {n|Wand|Wände} überlastet" } },
   "cases": [
     { "tpl": "{n} {n|wall|walls} overloaded", "params": {"n": 1 }, "lang": "en", "out": "1 wall overloaded" },
     { "tpl": "{n} {n|Wand|Wände} überlastet", "params": {"n": 3 }, "lang": "de", "out": "3 Wände überlastet" },
@@ -27,6 +28,11 @@
     { "tpl": "{n:num} plans", "params": {"n": 2136 }, "lang": "en", "out": "2,136 plans" },
     { "tpl": "{n:num} Grundrisse", "params": {"n": 2136 }, "lang": "de", "out": "2136 Grundrisse" },
     { "tpl": "Zu viele Räume: {r:list:room}", "params": {"r": ["Living room", "Bedroom 2", "Hall"] }, "lang": "de", "out": "Zu viele Räume: Wohnzimmer, Schlafzimmer 2 und Flur" },
-    { "tpl": "Kein Platz für {p:list:piece}", "params": {"p": ["sofa 2", "unknown 3"] }, "lang": "de", "out": "Kein Platz für Sofa 2 und unknown 3" }
+    { "tpl": "Kein Platz für {p:list:piece}", "params": {"p": ["sofa 2", "unknown 3"] }, "lang": "de", "out": "Kein Platz für Sofa 2 und unknown 3" },
+    { "tpl": "Way: {w:commas}", "params": {"w": ["entrance", "Hall"] }, "lang": "en", "out": "Way: entrance, Hall" },
+    { "tpl": "Weg ({w:commas:room})", "params": {"w": ["Hall", "Living room", "Bedroom 2"] }, "lang": "de", "out": "Weg (Flur, Wohnzimmer, Schlafzimmer 2)" },
+    { "tpl": "Not solved: {why}", "params": {"why": {"text": "2 walls overloaded", "code": "walls_over", "params": {"n": 2 } } }, "lang": "en", "out": "Not solved: 2 walls overloaded" },
+    { "tpl": "Nicht gelöst: {why}", "params": {"why": {"text": "2 walls overloaded", "code": "walls_over", "params": {"n": 2 } } }, "lang": "de", "out": "Nicht gelöst: 2 Wände überlastet" },
+    { "tpl": "Nicht gelöst: {why}", "params": {"why": {"text": "Time limit reached", "code": "no_such_code" } }, "lang": "de", "out": "Nicht gelöst: Time limit reached" }
   ]
 }

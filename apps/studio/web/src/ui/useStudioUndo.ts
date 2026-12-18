@@ -5,6 +5,7 @@
 // back the design in use before it: its subdivision is opened again, which makes its building the one in use. Nothing
 // is deleted: the new version stays, as a variant in the tree, and Ctrl+Y brings it back.
 import { useEffect, useRef } from "react";
+import { textsIn } from "@spatialtimber/ui/src/lang";
 import type { MutableRefObject } from "react";
 import type { BuildingInputs } from "../building/model";
 import { buildingChangeWords } from "../studio/buildingWords";
@@ -15,6 +16,7 @@ import { saveTarget } from "../studio/stages";
 import type { SaveTarget, Shown } from "../studio/stages";
 import { installUndoKeys, mergeable, studioUndo } from "../studio/undo";
 import type { Entry, Outcome } from "../studio/undo";
+import { EDITOR } from "../texts/editor";
 import type { Building, BuildingRecord } from "./useBuilding";
 
 /** A drag sends a change per pointer move: changes at most this far apart are one step of the undo. */
@@ -45,10 +47,10 @@ export function sameDesign(on: string | null, inUse: string, created: { id: stri
 export type BuildingStep = { kind: "open"; sub: string } | { kind: "put"; b: BuildingInputs; target: SaveTarget | null } | { kind: "refused"; why: string } | { kind: "gone" };
 export function buildingStep(which: "undo" | "redo", d: BuildingEdit, o: Pick<OpenedProject, "buildingInUse" | "current" | "buildings"> | null, created: { id: string; from: string } | null, choosing = false): BuildingStep {
   if (!o) return { kind: "gone" };
-  if (choosing) return { kind: "refused", why: "a subdivision is being chosen" };
+  if (choosing) return { kind: "refused", why: textsIn(EDITOR).subdivisionBeingChosen };
   const leaves = !!d.before.leave;
   if (!(which === "redo" && leaves) && !sameDesign(d.before.on, o.buildingInUse, created, o.buildings))
-    return { kind: "refused", why: `it was made on building ${d.before.on}, and building ${o.buildingInUse} is in use now` };
+    return { kind: "refused", why: textsIn(EDITOR).madeOnOtherBuilding(d.before.on, o.buildingInUse) };
   if (which === "undo" && d.before.leave?.sub) return { kind: "open", sub: d.before.leave.sub };
   const target = saveTarget(shownInUse(false, { building: o.buildingInUse, subdivision: o.current }, o.buildings));
   return { kind: "put", b: which === "undo" ? d.before.b : d.after, target };
@@ -89,7 +91,7 @@ export function useBuildingUndo(ctx: Ctx): BuildingRecord {
         // the design in use before the change: its subdivision, and with it its building (the drawing follows it)
         leaving.current = null;
         const ok = await c.openSubdivision(st.sub);
-        return ok ? "done" : { refused: `subdivision ${st.sub} could not be opened` };
+        return ok ? "done" : { refused: textsIn(EDITOR).subdivisionNotOpened(st.sub) };
       }
       c.b.restore(st.b, (y) => c.saveBuilding(y, st.target));
       c.showBuilding();

@@ -13,6 +13,7 @@ runner process. The project is laid out from option 0 of the T2-core test buildi
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -207,6 +208,7 @@ def test_tools_per_apartment_and_the_check_limit_per_apartment(env, inproc):
     ag = J.job_dir(p, jid) / "agent"
     s = json.loads((ag / "apts" / b / "tools" / "settings.json").read_text(encoding="utf-8"))
     s["max_checks"] = 1
+    os.chmod(ag / "apts" / b / "tools" / "settings.json", 0o666)      # read-only for the agent; the test plays the studio
     (ag / "apts" / b / "tools" / "settings.json").write_text(json.dumps(s), encoding="utf-8")
     b1 = json.loads((ag / "apts" / b / "brief.json").read_text(encoding="utf-8"))
     plans = {}
@@ -375,7 +377,7 @@ def test_profiles_and_the_shipped_agent_list(env, inproc):
     assert allowed == ["Read", "Write", "Edit", "Glob", "Grep"] + [f"Bash(python tools/{t}.py:*)" for t in
                                                                     ("board", "cells", "check", "measure", "picture", "similar", "reuse",
                                                                      "script", "ptool", "try", "report_check", "py")]
-    assert argv[argv.index("--disallowedTools") + 1:] == ["WebSearch", "WebFetch", "PowerShell", "Bash(git:*)", "Bash(rm:*)", "Bash(mv:*)", "Bash(chmod:*)", "Bash(sed -i:*)", "Bash(pip:*)", "Bash(npm:*)", "Bash(curl:*)", "Bash(wget:*)"]
+    assert argv[argv.index("--disallowedTools") + 1:] == ["WebSearch", "WebFetch", "PowerShell", "Bash(git:*)", "Bash(rm:*)", "Bash(mv:*)", "Bash(chmod:*)", "Bash(sed:*)", "Bash(pip:*)", "Bash(npm:*)", "Bash(curl:*)", "Bash(wget:*)", "Bash(awk:*)", "Bash(gawk:*)", "Bash(perl:*)", "Bash(tee:*)", "Bash(dd:*)", "Bash(install:*)", "Bash(truncate:*)", "Bash(ln:*)", "Bash(patch:*)"]
     shipped = json.loads((Path(J.__file__).with_name("job_agents.json")).read_text(encoding="utf-8"))
     cc = shipped["agents"]["claude-code"]
     assert "--restricted" in cc["argv"] and not any("dangerously" in x or "bypass" in x.lower() for x in cc["argv"])

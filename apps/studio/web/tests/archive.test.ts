@@ -5,6 +5,8 @@
 // Answers of stored older data may still carry the fields of the approval of designs (removed): they are ignored.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { DESIGNS } from "../src/texts/designs";
 import { api } from "../src/api";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -278,7 +280,8 @@ test("the design sheet: every design gets the archive's line (In the archive, or
   assert.equal([...sheet.matchAll(/&& <SheetArchive /g)].length, 2, "the plan card and the plan's details");
   assert.equal([...sheet.matchAll(/<SheetArchive /g)].length, 2, "nowhere else, and under no other condition than the job being done");
   const add = src("ui/ArchiveAdd.tsx");
-  assert.match(add, />Add to archive<\/button>/);
+  assert.match(add, />\{t\.addToArchive\}<\/button>/);
+  assert.equal(textsIn(DESIGNS, "en").addToArchive, "Add to archive");
   assert.match(add, /if \(status\.in_archive\) return <span className="sn-inarchive">\{inArchiveText\(status\)\}<\/span>;/);
   assert.ok(!/review/i.test(add) && !/checkbox/.test(add));
   for (const f of ["ui/JobSheet.tsx", "ui/DesignCanvas.tsx", "ui/ArchiveCards.tsx", "ui/ArchiveAdd.tsx", "ui/Chat.tsx", "ui/App.tsx", "studio/archive.ts", "studio/apartment.ts", "studio/normalize.ts", "api.ts", "styles/table.css"])

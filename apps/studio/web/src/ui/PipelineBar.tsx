@@ -13,7 +13,8 @@
 // progress; Run and Stop ink buttons in one block at the end of the steps that carries the run's status; the open step a
 // tab in its card's colour with the card hanging from it as one shape; the views on the right. Same behaviour.
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
-import { RunButton } from "@spatialtimber/ui";
+import { RunButton, useTexts } from "@spatialtimber/ui";
+import { FRAME } from "../texts/frame";
 import { useEffect, useRef, useState } from "react";
 import type { BriefButtonProps } from "./StepBar";
 import { PIPE_NAME, againChoices } from "../studio/pipeline";
@@ -28,11 +29,7 @@ export const LOCK_ICON = (
   </svg>
 );
 
-const STOP_CHOICES: readonly { id: StopAfter; words: string }[] = [
-  { id: "end", words: "Run to the end" },
-  { id: "floor", words: "Stop after Floor" },
-  { id: "apartments", words: "Stop after Apartments" },
-];
+const STOP_CHOICES: readonly StopAfter[] = ["end", "floor", "apartments"];
 
 export type PipelineBarProps = {
   brief: BriefButtonProps;
@@ -81,6 +78,7 @@ export const RUN_STATE: Readonly<Record<ButtonState["kind"], NonNullable<Compone
 
 export function PipelineBar(p: PipelineBarProps) {
   const { steps, button: b, stopAfter, open, view, onView, variants = null, brief } = p;
+  const t = useTexts(FRAME);
   const [pv, setPv] = useState(false);
   const wrap = useRef<HTMLDivElement | null>(null);
   const stepRefs = useRef<Partial<Record<StepId, HTMLButtonElement | null>>>({});
@@ -141,7 +139,7 @@ export function PipelineBar(p: PipelineBarProps) {
     label: b.label,
     estimate: b.sub,
     reason: b.sub,
-    message: "Running",
+    message: t.running,
     detail: b.sub,
     progress: b.kind === "running" ? b.overall ?? b.fraction ?? undefined : undefined,
     onRun: p.onRun,
@@ -150,8 +148,8 @@ export function PipelineBar(p: PipelineBarProps) {
     onPreview: setPv,
     // one menu, one choice for the next press: where to stop, or a current step to run again from (2026-12-17)
     menu: b.kind === "running" ? undefined : {
-      label: "What the next press runs",
-      items: [...STOP_CHOICES.map((c) => ({ id: c.id, label: c.words })), ...againChoices(steps).map((s) => ({ id: `again:${s}`, label: `Run again from ${PIPE_NAME[s]}` }))],
+      label: t.nextPress,
+      items: [...STOP_CHOICES.map((id) => ({ id, label: id === "end" ? t.runToEnd : t.stopAfter(PIPE_NAME[id]) })), ...againChoices(steps).map((s) => ({ id: `again:${s}`, label: t.runAgainFrom(PIPE_NAME[s]) }))],
       value: p.again && againChoices(steps).includes(p.again) ? `again:${p.again}` : stopAfter,
       onChange: (id) => {
         if (id.startsWith("again:")) p.onAgain?.(id.slice(6) as StepId);
@@ -160,7 +158,7 @@ export function PipelineBar(p: PipelineBarProps) {
           p.onStopAfter(id as StopAfter);
         }
       },
-      hint: "For the next press only.",
+      hint: t.nextPressHint,
     },
   };
   return (
@@ -171,19 +169,19 @@ export function PipelineBar(p: PipelineBarProps) {
           className={`sb-brief${brief.ready ? " ready" : " not-ready"}${brief.changed ? " changed" : ""}`}
           onClick={brief.onClick}
           title={brief.title}
-          aria-label={`Brief: ${brief.line}${brief.changed ? `, building ${brief.changed.version} changed` : ""}`}
+          aria-label={t.briefAria(brief.line, brief.changed?.version ?? null)}
         >
           <span className={`sb-bmark${brief.ready ? " ready" : ""}`} aria-hidden="true">
             {brief.ready ? CHECK : brief.missing}
             {brief.changed && <i className="dot" />}
           </span>
           <span className="sb-btx">
-            <b>Brief</b>
+            <b>{t.brief}</b>
             <small>{brief.line}</small>
           </span>
         </button>
         <span className="sb-sep" aria-hidden="true" />
-        <div className="sb-steps" role="group" aria-label="Floor, Apartments and Walls: a click opens a step's settings">
+        <div className="sb-steps" role="group" aria-label={t.stepsAria}>
           {steps.map((s, i) => {
             const runs = plan.includes(s.id);
             const will = previewing ? p.will[s.id] : null;
@@ -200,7 +198,7 @@ export function PipelineBar(p: PipelineBarProps) {
                 className={cls}
                 aria-expanded={isOpen}
                 aria-controls={isOpen ? `sn-card-${s.id}` : undefined}
-                title={`${s.name}: ${s.line}. Click: its settings (a click never runs)`}
+                title={t.stepTitle(s.name, s.line)}
                 onClick={() => p.onOpen(isOpen ? null : s.id)}
               >
                 <span className={`sb-num n-${s.state}`}>{mark(s)}</span>
@@ -208,7 +206,7 @@ export function PipelineBar(p: PipelineBarProps) {
                   <b>
                     {s.name}
                     {s.locks > 0 && (
-                      <span className="lk" title={`${s.locks} locked`} aria-label={`${s.locks} locked`}>
+                      <span className="lk" title={t.locked(s.locks)} aria-label={t.locked(s.locks)}>
                         {LOCK_ICON}
                         {s.locks}
                       </span>
@@ -226,7 +224,7 @@ export function PipelineBar(p: PipelineBarProps) {
           <RunButton {...run} />
         </div>
         {view && onView && (
-          <div className="st-seg sb-views" role="tablist" aria-label="What the canvas shows">
+          <div className="st-seg sb-views" role="tablist" aria-label={t.viewsAria}>
             {VIEWS.map((v) => (
               <button key={v.id} type="button" role="tab" aria-selected={view === v.id} className={view === v.id ? "active" : ""} onClick={() => onView(v.id)}>
                 {v.name}
@@ -239,7 +237,7 @@ export function PipelineBar(p: PipelineBarProps) {
       {previewing && (
         <div className="sn-pipe-note sb-note" id="sn-pipe-note" role="status">
           {p.preview}
-          {stopAfter !== "end" && ` Stops after ${PIPE_NAME[stopAfter]}.`}
+          {stopAfter !== "end" && t.stopsAfter(PIPE_NAME[stopAfter])}
         </div>
       )}
       {open && p.card && (

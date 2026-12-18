@@ -8,6 +8,8 @@ import { roofDims } from "./plan";
 import type { SiteRef } from "./plan";
 import type { Box4 } from "../studio/dims";
 import { dimsShown } from "../studio/buildingLayers";
+import { textsIn, useLang } from "@spatialtimber/ui/src/lang";
+import { SITE } from "../texts/site";
 
 /** 2026-12-04: the roof's depth on the left, the outline's own on the right (one set per side, studio/buildingLayers.ts). */
 const LEFT = dimsShown({ layer: null, drag: null }).roofDepthSide < 0;
@@ -33,6 +35,7 @@ export function roofLabelBoxes(site: SiteRef | null | undefined, u: (px: number)
 }
 
 export function RoofGuide({ site, transform }: { site: SiteRef; transform: ViewerTransform }) {
+  useLang();      // drawn again when the language changes
   const ref = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState({ width: 1000, height: 700 });
   useLayoutEffect(() => {
@@ -64,12 +67,12 @@ export function RoofGuide({ site, transform }: { site: SiteRef; transform: Viewe
             <line x1={xv} y1={d.y0} x2={xv} y2={d.y1} />
             <line x1={xv - tick} y1={d.y0} x2={xv + tick} y2={d.y0} />
             <line x1={xv - tick} y1={d.y1} x2={xv + tick} y2={d.y1} />
-            <text x={(d.x0 + d.x1) / 2} y={d.y0 - off - 4 * mpp} style={{ fontSize: fs }}>{d.along.toFixed(2)} m</text>
-            <text x={LEFT ? xv - 6 * mpp : xv + 6 * mpp} y={(d.y0 + d.y1) / 2} style={LEFT ? { fontSize: fs, textAnchor: "end" } : { fontSize: fs }} className="v">{d.across.toFixed(2)} m</text>
+            <text x={(d.x0 + d.x1) / 2} y={d.y0 - off - 4 * mpp} style={{ fontSize: fs }}>{textsIn(SITE).metres2(d.along)}</text>
+            <text x={LEFT ? xv - 6 * mpp : xv + 6 * mpp} y={(d.y0 + d.y1) / 2} style={LEFT ? { fontSize: fs, textAnchor: "end" } : { fontSize: fs }} className="v">{textsIn(SITE).metres2(d.across)}</text>
           </g>
         )}
       </svg>
-      <svg className="ss-north" viewBox="-20 -20 40 40" aria-label={`north, ${Math.round(site.northDeg)} degrees from the plan's up`}>
+      <svg className="ss-north" viewBox="-20 -20 40 40" aria-label={textsIn(SITE).northAria(Math.round(site.northDeg))}>
         <g transform={`rotate(${site.northDeg})`}>
           <path d="M0 -15 L6 8 L0 4 L-6 8 Z" />
         </g>

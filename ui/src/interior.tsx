@@ -195,7 +195,7 @@ export function PlanDrawing({ plan, k, fill, score, dims = true, children, under
         const rb = boundsOf(g.R[i]);
         if ((rb.x1 - rb.x0) / k < 52 || (rb.y1 - rb.y0) / k < 30) return null;
         const c = roomLabelPoint(g.R[i]), f = fill?.(r.id);
-        return <PlanLabel key={"l" + r.id} x={c[0]} y={c[1]} name={roomLabel(r.name, r.type)} group={roomGroup(r.type)} k={k} area={num(r.area, 1)} size={PLAN_LABEL_SIZE[lv]}
+        return <PlanLabel key={"l" + r.id} x={c[0]} y={c[1]} room={g.R[i]} name={roomLabel(r.name, r.type)} group={roomGroup(r.type)} k={k} area={num(r.area, 1)} size={PLAN_LABEL_SIZE[lv]}
           score={score?.(r.id)} scoreFill={f ? "transparent" : undefined} floor={f} />;
       })}
       {dims ? <>

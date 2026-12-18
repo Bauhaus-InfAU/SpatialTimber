@@ -37,7 +37,9 @@ import type { XY } from "../design/model";
 import type { CSSProperties } from "react";
 import { CanvasFoot } from "@spatialtimber/ui";
 import { FOOT_PX, footDrawn, setCanvasHost } from "./canvasHost";
-import { LEVEL_NAME, ZOOM_STEP, pxPerM, zoomAt } from "../studio/canvasNav";
+import { ZOOM_STEP, pxPerM, zoomAt } from "../studio/canvasNav";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { CANVAS } from "../texts/canvas";
 import { FullScreenButton } from "./FullScreen";
 
 function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, shown, chosen = null, inUseFirst = false, chosenId = null, siteKey = "", start3d = false, say, v3: outer, readOnly = false, floor = null, meta = null }: { readOnly?: boolean; s: Building; shown: Shown | null; chosen?: ChosenSubdivision | null; inUseFirst?: boolean; chosenId?: string | null; siteKey?: string; start3d?: boolean; say?: (msg: string) => void; v3?: SiteView; hidden?: boolean; plain?: boolean; browse?: boolean; floor?: FloorShown | null; meta?: string | null }) {
@@ -70,7 +72,8 @@ function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, 
     () => (trialLayouts ? (trialLayouts.map((l) => (l ? layoutsColoured([l], S)[0] : undefined)) as FloorLayout[]) : floors ? layoutsColoured(floors, S) : inUse ? layoutsColoured(inUse, S) : null),
     [trialLayouts, floors, inUse, S],
   );
-  const ver = shown ? `Building ${shown.version}` : "Building";
+  const tc = useTexts(CANVAS);
+  const ver = tc.buildingVersion(shown ? String(shown.version) : null);
   // the building's overall length and depth as Apartments and Walls draw them (R45, H302; ui/PlanMarks.tsx): her own are
   // switched off (styles/studio.css `.sn-plan-dims`)
   // IN97 (H333): with the floor selector on one floor, that floor's layout is her canvas's only floor, at the first
@@ -210,23 +213,23 @@ function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, 
         {!outer && <SiteLayer v={v3} s={s} onPicked={say} />}
 
         {!planOff && <div className="sd-meta">
-          <span className="e">{opt ? `Options of ${ver.toLowerCase()}` : s.locked && !shown?.edit ? `${ver}, fixed` : shown?.edit === "new" && !readOnly ? `${ver}: a change starts a new version` : ver}</span>
+          <span className="e">{opt ? tc.optionsOf(shown ? String(shown.version) : null) : s.locked && !shown?.edit ? tc.buildingFixed(ver) : shown?.edit === "new" && !readOnly ? tc.buildingNewVersion(ver) : ver}</span>
           <span className={`t${s.solving || (opt && meta) ? " sn-rs-tag" : ""}`}>
             {trial
               ? trialTag(trial, one)
               : s.solving
-              ? "generating the floor plans"
+              ? tc.generatingFloors
               : opt && meta
               ? meta
               : opt
-              ? `${opt.key} · ${s.ranking === "none" || s.ranking === "failed" ? "option" : "rank"} ${s.optionIndex + 1} of ${s.options.length}${s.ranking === "scoring" ? " (ranking ...)" : ""}`
+              ? tc.optionTag(opt.key, !(s.ranking === "none" || s.ranking === "failed"), s.optionIndex + 1, s.options.length, s.ranking === "scoring")
               : inUse && chosenId
-                ? `${chosenId} in use`
+                ? tc.inUseTag(chosenId)
                 : s.locked && !shown?.edit
-                  ? "Generate to see other options"
+                  ? tc.generateForOthers
                   : s.prepared.contours.length
-                    ? "Draw, then generate"
-                    : "Draw the outline to start"}
+                    ? tc.drawThenGenerate
+                    : tc.drawOutlineFirst}
           </span>
         </div>}
         {/* D3 round 3: the map's attribution one small line under the chat bar; the foot: the zoom row bottom right */}
@@ -234,7 +237,7 @@ function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, 
         {!planOff && !hidden && (
           <CanvasFoot
             pxPerM={pxPerM(s.transform, box.w)}
-            level={LEVEL_NAME[detailOf(cellPx(s.transform.metresAcross, box.w), null, S.zoom)]}
+            level={tc.levelName(detailOf(cellPx(s.transform.metresAcross, box.w), null, S.zoom))}
             onOut={() => { s.touch(); s.setTransform(zoomAt(s.transform, box, { x: box.w / 2, y: box.h / 2 }, 1 / ZOOM_STEP)); }}
             onIn={() => { s.touch(); s.setTransform(zoomAt(s.transform, box, { x: box.w / 2, y: box.h / 2 }, ZOOM_STEP)); }}
             onFit={s.fitView}
@@ -244,28 +247,28 @@ function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, 
 
         {/* the plan's tools belong to the plan: not over the city while the page shows 3D (H294, finding D) */}
         {!planOff && (
-        <div className="sd-toolbar" role="toolbar" aria-label="Canvas tools">
+        <div className="sd-toolbar" role="toolbar" aria-label={tc.toolsAria}>
           {!ro && (
             <>
               {/* H308 (IN82 part 2): no modes; one "+ Add", Rect and Lines only while an outline is drawn */}
               <AddMenu s={s} />
               {s.tool === "contour" && (
                 <div className="st-seg">
-                  <button className={s.drawMode === "rectangle" ? "active" : ""} onClick={() => s.setDrawMode("rectangle")} title="Draw a rectangle">Rect</button>
-                  <button className={s.drawMode === "lines" ? "active" : ""} onClick={() => s.setDrawMode("lines")} title="Draw a polygon point by point">Lines</button>
+                  <button className={s.drawMode === "rectangle" ? "active" : ""} onClick={() => s.setDrawMode("rectangle")} title={tc.rectTitle}>{tc.rect}</button>
+                  <button className={s.drawMode === "lines" ? "active" : ""} onClick={() => s.setDrawMode("lines")} title={tc.linesTitle}>{tc.lines}</button>
                 </div>
               )}
               <span className="sd-csep" />
-              <label className="sd-switch st-toggle" title="Grid snap (S)"><input type="checkbox" checked={s.snapMode} onChange={() => s.setSnapMode((v) => !v)} /><span className="track" /> snap</label>
-              <label className="sd-switch st-toggle" title="Orthogonal lines (O)"><input type="checkbox" checked={s.orthoMode} onChange={() => s.setOrthoMode((v) => !v)} /><span className="track" /> ortho</label>
+              <label className="sd-switch st-toggle" title={tc.snapTitle}><input type="checkbox" checked={s.snapMode} onChange={() => s.setSnapMode((v) => !v)} /><span className="track" /> {tc.snap}</label>
+              <label className="sd-switch st-toggle" title={tc.orthoTitle}><input type="checkbox" checked={s.orthoMode} onChange={() => s.setOrthoMode((v) => !v)} /><span className="track" /> {tc.ortho}</label>
               <span className="sd-csep" />
             </>
           )}
           <FullScreenButton />
           <span className="sd-csep" />
-          {!outer && <div className="st-seg" aria-label="2D or 3D">
-            <button className={v3.want === "2d" ? "active" : ""} onClick={() => (b.site ? v3.focus() : v3.show("2d"))} title="The plan, for drawing">2D</button>
-            <button className={v3.want === "3d" ? "active" : ""} onClick={() => v3.show("3d")} title="The site in 3D: pick the existing building">3D</button>
+          {!outer && <div className="st-seg" aria-label={tc.view2d3d}>
+            <button className={v3.want === "2d" ? "active" : ""} onClick={() => (b.site ? v3.focus() : v3.show("2d"))} title={tc.view2dTitle}>2D</button>
+            <button className={v3.want === "3d" ? "active" : ""} onClick={() => v3.show("3d")} title={tc.view3dTitle}>3D</button>
           </div>}
         </div>
         )}

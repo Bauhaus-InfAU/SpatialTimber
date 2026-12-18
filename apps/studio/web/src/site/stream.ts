@@ -204,7 +204,7 @@ export class CityStream {
   private lastMs = 0;
   private ready: Promise<void>;
   constructor(private mats: { city: THREE.Material; edge: THREE.Material }, private changed: () => void, private base = "/api/studio/") {
-    this.root.name = "city stream";
+    this.root.name = "city stream";      // not-text: the name of a scene object, never shown
     this.ready = streamIndex(base).then((ix) => {
       this.tiles = new Set((ix.tiles ?? []).map(([e, n]) => `${e}_${n}`));
       if (this.at) this.plan(this.at.x, this.at.z);

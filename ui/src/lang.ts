@@ -93,7 +93,9 @@ export function visitorLang(): Lang { return fixed ? readCookie() ?? "en" : curr
 /** Calls `f` on every switch; returns the call that stops it. */
 export function onLang(f: () => void): () => void { listeners.add(f); return () => { listeners.delete(f); }; }
 /** The language now; the component draws again on a switch. */
-export function useLang(): Lang { return useSyncExternalStore(onLang, getLang, () => "en" as Lang); }
+// The server snapshot is the language now too: no page here is rendered on a server, and a node test can render a
+// component in German after setLang("de") or fixLang("de") (asked by the studio, 2026-12-18).
+export function useLang(): Lang { return useSyncExternalStore(onLang, getLang, getLang); }
 
 /** `url` with the language in its address (`?lang=de`), for a link to another page of the ensemble: the cookie
  *  already carries it on the same host, this carries it to any host. Leaves a url with a #fragment intact. */

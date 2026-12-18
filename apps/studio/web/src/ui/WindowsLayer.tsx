@@ -62,6 +62,11 @@ import { OpeningsSvg } from "./editor/PlanSvg";
 import { dimOffOf } from "./FrameSvg";
 import { planStepsNow } from "./editor/EditorLayer";
 import { studioUndo } from "../studio/undo";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CANVAS } from "../texts/canvas";
+import { saidError } from "../texts/server";
+
+const tx = () => textsIn(CANVAS);
 
 const TOOL: LayerTool = "windows";
 
@@ -186,7 +191,7 @@ function commit(view: LayerView, ops: WinOp[], record: "do" | "undo" | "redo" = 
   const b = view.building;
   if (!L || !b) return false;
   if (!L.fixed) {
-    say(`building ${L.building} is not fixed yet: windows are drawn once a subdivision is chosen on it`);
+    say(tx().winNotFixed(L.building));
     return false;
   }
   // a new window gets its id here, so the undo knows it and the server keeps it
@@ -218,7 +223,7 @@ function commit(view: LayerView, ops: WinOp[], record: "do" | "undo" | "redo" = 
       emit();
     })
     .catch((e) => {
-      say(`Not saved: ${e instanceof ApiError ? e.message : String(e)}`);
+      say(tx().winNotSaved(e instanceof ApiError ? saidError(e) : String(e)));
       reload();
     });
   return true;
@@ -242,15 +247,16 @@ let lastView: LayerView | null = null;
 /** A windows step in a few words, for the one undo's note. */
 export function winWords(ops: readonly WinOp[]): string {
   const o = ops[0];
-  if (!o) return "a windows step";
-  const n = ops.length > 1 ? ` (and ${ops.length - 1} more)` : "";
+  const t = tx();
+  if (!o) return t.winStep;
+  const n = t.winMore(ops.length - 1);
   switch (o.op) {
-    case "add": return `added window ${o.id ?? ""}${n}`.replace(/ +/g, " ");
-    case "move": return `moved window ${o.id}${n}`;
-    case "set": return `changed window ${o.id}${n}`;
-    case "remove": return `removed window ${o.id}${n}`;
-    case "switch": return `windows of floor ${o.floor} ${o.on ? "on" : "off"}${n}`;
-    case "deleted": return `${o.on ? "deleted" : "brought back"} a wall's windows${n}`;
+    case "add": return t.winAdded(o.id ?? "", n);
+    case "move": return t.winMoved(o.id, n);
+    case "set": return t.winChanged(o.id, n);
+    case "remove": return t.winRemoved(o.id, n);
+    case "switch": return t.winSwitched(o.floor, !!o.on, n);
+    case "deleted": return t.winWallDeleted(!!o.on, n);
   }
 }
 
@@ -260,13 +266,13 @@ studioUndo.register("windows", {
     if (!L || L.key !== e.scope || !lastView || !undos.length) return "gone";
     const n = undos.length;
     undoWindows(lastView);
-    return undos.length < n ? "done" : { refused: "the windows followed a changed design since" };
+    return undos.length < n ? "done" : { refused: tx().winFollowed };
   },
   redo: (e) => {
     if (!L || L.key !== e.scope || !lastView || !redos.length) return "gone";
     const n = redos.length;
     redoWindows(lastView);
-    return redos.length < n ? "done" : { refused: "the windows followed a changed design since" };
+    return redos.length < n ? "done" : { refused: tx().winFollowed };
   },
 });
 
@@ -274,7 +280,7 @@ function undoWindows(view: LayerView): void {
   const s = undos.pop();
   if (!s) return;
   if (L?.fixed && !applies(view, s.inv)) {
-    say("That window step can no longer be undone: the windows followed a changed design since");
+    say(tx().winNoUndo);
     emit();
     return;
   }
@@ -287,7 +293,7 @@ function redoWindows(view: LayerView): void {
   const s = redos.pop();
   if (!s) return;
   if (L?.fixed && !applies(view, s.ops)) {
-    say("That window step can no longer be redone: the windows followed a changed design since");
+    say(tx().winNoRedo);
     emit();
     return;
   }
@@ -322,7 +328,7 @@ function takeRun(key: string, ans: Answer & { run?: WindowsRun | null }, step: b
 function runAuto(action: "place" | "on" | "off" | "clear" | "auto", floor: number | null, id: string | null = null): void {
   if (!L) return;
   if (!L.fixed) {
-    say(`building ${L.building} is not fixed yet: windows are drawn once a subdivision is chosen on it`);
+    say(tx().winNotFixed(L.building));
     return;
   }
   const { folder, subdivision, key } = L;
@@ -333,7 +339,7 @@ function runAuto(action: "place" | "on" | "off" | "clear" | "auto", floor: numbe
       if (action === "auto") sel = null;
     })
     .catch((e) => {
-      say(`Not done: ${e instanceof ApiError ? e.message : String(e)}`);
+      say(tx().winNotDone(e instanceof ApiError ? saidError(e) : String(e)));
       reload();
     });
 }
@@ -588,7 +594,7 @@ function onPointerMove(e: LayerPointer, view: LayerView): boolean {
       const ps = placeStretch(view, pr.floor, pr.stretch, pr.a0);
       if (!ps) {
         press = null;
-        say("A door lies here: a window goes beside it");
+        say(tx().winDoorHere);
         return false;
       }
       pr.taken = true;
@@ -643,7 +649,7 @@ function onPointerUp(e: LayerPointer, view: LayerView): boolean {
       const s = d.stretch;
       const ok = commit(view, [{ op: "add", floor: d.floor, side: s.side, line: s.line, from: d.span.from, to: d.span.to, ...(s.apartment ? { apartment: s.apartment } : {}) }]);
       if (ok) sel = L?.windows.find((x) => x.floor === d.floor && sameWall(x, s) && x.from === d.span!.from)?.id ?? null;
-    } else say("No module of this facade is free here");
+    } else say(tx().winNoModule);
   } else if (d.span.to <= d.span.from) {
     commit(view, [{ op: "remove", id: d.win.id }]);
     sel = null;
@@ -1008,14 +1014,14 @@ function Html({ view }: { view: LayerView }): ReactNode {
       const flags = flagsOfWindow(floorFlags(view, fi), chosen.id);
       const auto = isAuto(chosen);
       nodes.push(
-        <ChipRow key="chips" place={place} label={`Window ${chosen.id}${auto ? ", automatic" : ""}`}>
-          <Chip icon="remove" title={`Remove the window ${chosen.id}, ${dimText(widthOf(chosen))} m (Delete)${auto ? ": the automatic placement leaves it out while its wall stays as it is" : ""}`} onClick={() => {
+        <ChipRow key="chips" place={place} label={tx().winChip(chosen.id, auto)}>
+          <Chip icon="remove" title={tx().winRemoveTitle(chosen.id, dimText(widthOf(chosen)), auto)} onClick={() => {
             commit(view, [{ op: "remove", id: chosen.id }]);
             sel = null;
             emit();
           }} />
           {!auto && chosen.placed && (
-            <Chip icon="auto" title={`Automatic again: the automatic placement takes ${chosen.id} back (it may move or resize it)`} onClick={() => runAuto("auto", chosen.floor, chosen.id)} />
+            <Chip icon="auto" title={tx().winAutoAgain(chosen.id)} onClick={() => runAuto("auto", chosen.floor, chosen.id)} />
           )}
         </ChipRow>,
       );
@@ -1023,16 +1029,16 @@ function Html({ view }: { view: LayerView }): ReactNode {
       const off = (L.auto?.off ?? []).includes(chosen.floor);
       const below = Math.min(view.size.h - 30, place.top + 40);
       nodes.push(
-        <div key="auto" className="wn-auto sn-hit-ignore" style={{ left: Math.max(8, place.left - 4), top: below }} role="group" aria-label={`The automatic windows of floor ${chosen.floor}`}>
-          <span className="wn-auto-what">{auto ? `Automatic${chosen.placed?.room ? `, ${chosen.placed.room}` : ""}` : chosen.placed ? "Yours (was automatic)" : "Yours"}</span>
+        <div key="auto" className="wn-auto sn-hit-ignore" style={{ left: Math.max(8, place.left - 4), top: below }} role="group" aria-label={tx().winAutoAria(chosen.floor)}>
+          <span className="wn-auto-what">{tx().winWhat(auto, chosen.placed?.room, !!chosen.placed)}</span>
           <span className="wn-auto-sep">·</span>
-          <span>{`Automatic windows on floor ${chosen.floor}: ${off ? "off" : "on"}`}</span>
+          <span>{tx().winAutoState(chosen.floor, off)}</span>
           {off ? (
-            <button type="button" className="wn-auto-btn" onClick={() => runAuto("on", chosen.floor)}>Turn on</button>
+            <button type="button" className="wn-auto-btn" onClick={() => runAuto("on", chosen.floor)}>{tx().winTurnOn}</button>
           ) : (
             <>
-              <button type="button" className="wn-auto-btn" title="Place the automatic windows of this floor again, the ones you deleted too" onClick={() => runAuto("place", chosen.floor)}>Place again</button>
-              <button type="button" className="wn-auto-btn" title="Stop the automatic windows on this floor and remove them (yours stay)" onClick={() => runAuto("off", chosen.floor)}>Turn off</button>
+              <button type="button" className="wn-auto-btn" title={tx().winPlaceAgainTitle} onClick={() => runAuto("place", chosen.floor)}>{tx().winPlaceAgain}</button>
+              <button type="button" className="wn-auto-btn" title={tx().winTurnOffTitle} onClick={() => runAuto("off", chosen.floor)}>{tx().winTurnOff}</button>
             </>
           )}
         </div>,
@@ -1046,7 +1052,7 @@ function Html({ view }: { view: LayerView }): ReactNode {
         // below the floor's switch line (H164), so neither covers the other
         const top = Math.max(8, Math.min(view.size.h - 8 - 22 * flags.length, below + 34));
         nodes.push(
-          <div key="flags" className="wn-flags sn-hit-ignore" style={{ ...pos, top, maxWidth: width }} role="note" aria-label={`What the studio says of window ${chosen.id}`}>
+          <div key="flags" className="wn-flags sn-hit-ignore" style={{ ...pos, top, maxWidth: width }} role="note" aria-label={tx().winFlagsAria(chosen.id)}>
             {flags.map((f, i) => (
               <div key={i} className={`wn-flag t-${f.tone}`}>
                 {f.words}
@@ -1094,8 +1100,8 @@ onWindowsRun((folder, run) => void takeChatRun(folder, run));
 export const windowsLayer: CanvasLayer = {
   tool: TOOL,
   key: "",
-  label: "Windows",
-  title: "In Select: drag along a facade wall to place a window; click a window to select it, drag it or its ends; Delete removes it",
+  get label() { return tx().winTool; },
+  get title() { return tx().winToolTitle; },
   enabled: true,
   inSelect: true,
   onPointerDown,

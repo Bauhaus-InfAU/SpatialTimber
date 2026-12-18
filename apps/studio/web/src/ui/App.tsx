@@ -74,7 +74,7 @@ import type { Theme } from "../studio/theme";
 import { SidePanel } from "@spatialtimber/ui";
 import { PanelFoot } from "@spatialtimber/ui";
 import { PANEL_APP, keepPanelOpen, panelOpenStored, panelWidth as sidePanelWidth, panelsAfter, panelsAtStart } from "../studio/panelFrame";
-import { DesignBrief } from "./DesignBrief";
+import { DesignBrief, briefPanelTitle } from "./DesignBrief";
 import { SiteLayer, usePrefetch3d, useSiteView } from "../site/SiteLayer";
 import { focusSearch } from "../site/searchBus";
 import { citySiteOf } from "../site/apply";
@@ -82,7 +82,7 @@ import { useTalkRoom } from "./talkRoom";
 import { requestReveal } from "../studio/reveal";
 import { PipelineBar } from "./PipelineBar";
 import { StepCard } from "./StepCard";
-import { keptTip, keptWords } from "../studio/floorKept";
+import { keptTip } from "../studio/floorKept";
 import { usePipeline } from "./usePipeline";
 // the one-button pipeline (T028, H341): settings plus status, one Run button
 import { DEFAULT_PIPELINE, DONE_MS, PIPE, PIPE_NAME, PIPE_OF, PLACED_READING, floorFromKept, SCOPE_OF_PLACE, STEP_OF, changeKind, changedSince, decidedBy, planRun, previewWords, placeLine, rankFloor, runButton, sameMix, seamOf, stepStates, willLine } from "../studio/pipeline";
@@ -101,7 +101,7 @@ import type { BriefTab } from "../studio/briefButton";
 import { BriefMark } from "./StepBar";
 import { PerfPanel } from "./PerfPanel";
 import { MAIN_NAMES, QUALITY_MEASURES, QUALITY_NAMES } from "../studio/perfPanel";
-import { CHANGE_STEPS, applied, listWords, lockTargets, notApplied, runChange, setChangeHost, settingsAfter } from "../studio/changeCommands";
+import { CHANGE_STEPS, applied, lockTargets, notApplied, runChange, setChangeHost, settingsAfter } from "../studio/changeCommands";
 import type { ChangeActions } from "../studio/changeCommands";
 import { LIMITS } from "./MixTab";
 import { DONE, briefSectionOf, keepResults, levelFactor, notDone, onUiCards, runCommands, screenMeasures, sentRange } from "../studio/uiCommands";
@@ -150,7 +150,14 @@ import { useAutoFit, useCanvasNav } from "./useCanvasNav";
 import { fitBoxOf } from "./fit";
 import { FOOT_PX, canvasHost } from "./canvasHost";
 import { askStorey, storeyShown, storeysTaken } from "../site/storeyAsk";
-import { START_OVER_ASK } from "../studio/startOver";
+import { startOverAsk } from "../studio/startOver";
+import { textsIn, useTexts } from "@spatialtimber/ui";
+import { FRAME } from "../texts/frame";
+import { CANVAS } from "../texts/canvas";
+import { STEPS as STEPS_T } from "../texts/steps";
+import { textsIn as stepTextsIn } from "@spatialtimber/ui/src/lang";
+import { OPTIONS } from "../texts/options";
+import { CHAT } from "../texts/chat";
 import "../styles/canvas3.css";
 
 /** The words of the order a run to the end took its option from: the rank of H274, else the generator's order. */
@@ -159,6 +166,11 @@ const firstWords = (ranking: string): string => (ranking === "ranked" || ranking
 /** `onRestart` (ui/Root.tsx): mount the studio anew, for Start over. */
 export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const p = useProject();
+  const tFrame = useTexts(FRAME);      // the frame's texts (texts/frame.ts)
+  const tCanvas = useTexts(CANVAS);    // the canvas's texts (texts/canvas.ts)
+  const tSteps = useTexts(STEPS_T);    // the step cards' and the run's texts (texts/steps.ts)
+  const tOpt = useTexts(OPTIONS);      // the Options panel's texts (texts/options.ts)
+  const tChat = useTexts(CHAT);        // what the studio agent's commands and change cards answer (texts/chat.ts)
   const opened = p.opened;
   // Start over (ui's template, 2026-12-13): the building's waiting change saved first, then the project closed (the
   // browser forgets it, the folder stays as it is) and the page mounted anew by the root: the opening state of a first
@@ -167,13 +179,13 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const startOver = useCallback(() => {
     void flushBuilding().then((saved) => {
       if (!saved) {
-        say("The building was not saved, so the studio did not start over; try again", true);
+        say(tFrame.startOverNotSaved, true);
         return;
       }
       closeProject();
       onRestart?.();
     });
-  }, [flushBuilding, closeProject, say, onRestart]);
+  }, [flushBuilding, closeProject, say, onRestart, tFrame]);
   const folder = opened?.folder ?? null;
   const [ws, dispatch] = useReducer(stageReducer, initialWorkspace);
   const design = ws.stage === "design" && !!opened;
@@ -287,7 +299,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       void comments.reload();
       void p.refresh();
       const done = ended.filter((j) => j.state === "done").map((j) => j.id);
-      if (done.length) p.say(`${done.join(", ")} done: open the ${settingsNow().names.sheet} from its message to see the result`);
+      if (done.length) p.say(textsIn(CHAT).jobsDone(done, settingsNow().names.sheet));
       void chat.reload();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -521,11 +533,12 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     chooseFirst: async () => {
       const x = latest.current.b;
       const opt = x.options[0];
-      if (!opt) return { ok: false, words: "the generator gave no option to take" };
+      const tRun = stepTextsIn(STEPS_T);      // the run's words in the language shown when the step ends
+      if (!opt) return { ok: false, words: tRun.noOption };
       // H342, the one lock rule: the ranking puts the floor plans that keep every locked apartment first; when the first
       // does not keep them, none of them does and Floor stops
       const lk = x.scores.get(opt.key)?.locks;
-      if (lk && !lk.kept) return { ok: false, words: `none of the ${x.options.length} floor plans keeps the locked apartments (${lk.missing.join(", ")} would be cut): unlock them, or keep the floor plan in use` };
+      if (lk && !lk.kept) return { ok: false, words: tRun.noneKeepsLocked(x.options.length, lk.missing) };
       x.setOptionIndex(0);
       const how = firstWords(x.ranking);
       const sh = pipeRef.current.settings.floor.mix;
@@ -536,7 +549,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
         setFloorDecided(dec?.words ?? null);
         void pipeRef.current.floorMade({ subdivision: id, building: latest.current.opened?.buildingInUse ?? undefined, mix: sh, sameFloors: isSameFloorsKey(opt.key), criteria: pipeRef.current.ready?.key ?? null, by: "run", of: x.options.length, decided: dec?.words ?? null });
       }
-      return id ? { ok: true, id, words: `${id} (${opt.key}) in use, the first of ${keptWords(x.options.length)}${dec ? `, ${dec.words}` : ""}` } : { ok: false, words: `${opt.key} could not be taken` };
+      return id ? { ok: true, id, words: tRun.takenFirst(id, opt.key, x.options.length, dec?.words ?? null) } : { ok: false, words: tRun.notTaken(opt.key) };
     },
     // H341: every start of the bar carries the pipeline's settings and "by Run"; Walls its tolerance
     fill: (scope) => ctlRef.current.fill(scope, { pipeline: pipeRef.current.settings, by_run: true }),
@@ -569,23 +582,23 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const stopRun = () => {
     if (run.run) run.stop();
     else if (b.solving) b.cancelGenerate();
-    else if (running) p.say(`The ${running.step === "interiors" ? "fill" : "structure run"} runs on the server, which cannot stop it; it ends by itself`);
+    else if (running) p.say(stepTextsIn(STEPS_T).runsOnServer(running.step === "interiors"));
   };
   // the chat line's words: the run's, else what runs on its own, else the last run's
-  const runningWords = running && !run.run ? `${stepName(running.step)}: ${nowWords(running.step, nowRef.current) ?? "running"}` : null;
+  const runningWords = running && !run.run ? tSteps.stepNow(stepName(running.step), nowWords(running.step, nowRef.current) ?? tSteps.runningWord) : null;
   // after a stop the run's line stays in front while the server goes on with its fill or structure run
-  const stoppedLine = !run.run && run.line?.startsWith("Stopped") ? run.line : null;
-  const status = run.run ? liveRunLine() : runningWords ? (stoppedLine ? `${stoppedLine} Still running on the server: ${runningWords}` : runningWords) : run.line;
+  const stoppedLine = !run.run && run.outcome?.kind === "stopped" ? run.line : null;      // the line of a run you stopped (ui/useRun.ts sets both together)
+  const status = run.run ? liveRunLine() : runningWords ? (stoppedLine ? tSteps.stillOnServer(stoppedLine, runningWords) : runningWords) : run.line;
   function liveRunLine(): string | null {
     if (!run.run) return null;
     const words = nowWords(run.run.steps[run.run.at], nowRef.current!);
     const parts = run.run.steps.map((s, i) => {
       const e = run.ended.find((x) => x.step === s);
       if (e) return endedWords(e);
-      if (i === run.run!.at) return `${stepName(s)}: ${words ?? "starting"}`;
-      return `${stepName(s)} waits`;
+      if (i === run.run!.at) return tSteps.stepNow(stepName(s), words ?? tSteps.starting);
+      return tSteps.stepWaits(stepName(s));
     });
-    return run.run.steps.length === 1 && run.run.arrive === run.run.steps[0] ? parts[0] : `To ${stepName(run.run.arrive)}. ${parts.join(" · ")}`;
+    return run.run.steps.length === 1 && run.run.arrive === run.run.steps[0] ? parts[0] : tSteps.runTo(stepName(run.run.arrive), parts.join(" · "));
   }
 
   // a turn ended: its proposals, the comments it was sent with, a changed brief
@@ -756,7 +769,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     await p.refresh();   // the new subdivision is listed with its `from`
     if (r.subdivision && r.subdivision !== ws.current) await openSubdivision(r.subdivision);
     else void designs.reload();
-    p.say(r.words || `Accepted option ${option} of ${job}`);
+    p.say(r.words || tChat.acceptedOption(option, job));
     void sh.reload();
     void comments.reload();
     void chat.reload();
@@ -764,7 +777,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const notNowWalls = async (job: string) => {
     if (!(await walls.dismiss(job))) return;
     if (wv?.job === job) await closeWalls();
-    p.say(`${job}'s walls are set aside: nothing changed`);
+    p.say(tChat.wallsSetAside(job));
     void chat.reload();
   };
   const renderWallsCard = (c: WallsCardModel) => (
@@ -857,7 +870,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     void designs.reload();
     void comments.reload();
     void steps.ctl.reload();
-    p.say(`${id} is in use again: the steps after it show what belongs to it`);
+    p.say(tChat.inUseAgainSteps(id));
   };
 
   const drawerOpen = !!opened && (!!ws.sheet || !!docOpen);
@@ -1080,9 +1093,9 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   };
   const tSn = d.structure.result?.thinning ?? null;
   const pLines = {
-    floor: opened?.current ? `${opened.current} · ${floorByRun ? `first of ${(mf?.of ?? keptHere) ? keptWords(mf?.of ?? keptHere) : "the kept"}` : "chosen by you"}` : null,
-    apartments: aptIds.length ? `${inUse.size} of ${aptIds.length} placed` : null,
-    walls: tSn && typeof tSn.pieces === "number" && typeof tSn.pieces_all === "number" ? `${tSn.pieces} of ${tSn.pieces_all} pieces out` : sn.removed !== null ? `${sn.removed.toFixed(2)} m of wall out` : null,
+    floor: opened?.current ? tSteps.floorLine(opened.current, floorByRun, mf?.of ?? keptHere) : null,
+    apartments: aptIds.length ? tSteps.placedLine(inUse.size, aptIds.length) : null,
+    walls: tSn && typeof tSn.pieces === "number" && typeof tSn.pieces_all === "number" ? tSteps.piecesOutLine(tSn.pieces, tSn.pieces_all) : sn.removed !== null ? tSteps.wallOutLine(sn.removed) : null,
   };
   // a server step (the fill, the structure run) shows "starting" until the server says it runs: before that its state is
   // still the last run's, whose last stage (e.g. "25 of 25", 100 %) is not this run's
@@ -1095,7 +1108,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   if (srvNow || srvRun !== srvRef.current.id) srvRef.current.seen = true;
   const serverLive = !runStep || srvRef.current.seen;
   const runPlan: RunView = run.run
-    ? { plan: run.run.steps.map((x) => PIPE_OF[x] ?? "floor"), at: run.run.at, words: serverLive ? barWords : withElapsed("starting", sinceStep), fraction: serverLive ? running?.fraction ?? null : null, ms: runMs }
+    ? { plan: run.run.steps.map((x) => PIPE_OF[x] ?? "floor"), at: run.run.at, words: serverLive ? barWords : withElapsed(tSteps.starting, sinceStep), fraction: serverLive ? running?.fraction ?? null : null, ms: runMs }
     : running
       ? { plan: [PIPE_OF[running.step] ?? "floor"], at: 0, words: barWords, fraction: running.fraction, ms: runMs }
       : null;
@@ -1125,13 +1138,13 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
    *  why nothing started. `only`: the steps the caller said would run (a change card names them before the click);
    *  when the press would run others, nothing starts. */
   const startRun = (stop: StopAfter, ag: Again, only?: readonly StepId[]): StepId[] | string => {
-    if (run.run || running) return "a run is going";
+    if (run.run || running) return tChat.chRunGoing;
     const plan = planRun(pSteps, stop, ag);
-    if (!plan.length) return "every step is up to date, so there is nothing to run";
-    if (only && (plan.length !== only.length || plan.some((x, i) => x !== only[i]))) return `the Run button would run ${listWords(plan.map((x) => PIPE_NAME[x]))} now, not ${listWords(only.map((x) => PIPE_NAME[x]))} alone: the steps have changed since this card was made`;
+    if (!plan.length) return tChat.chNothingToRun;
+    if (only && (plan.length !== only.length || plan.some((x, i) => x !== only[i]))) return tChat.chRunWould(plan.map((x) => PIPE_NAME[x]), only.map((x) => PIPE_NAME[x]));
     if (pSteps[0].state === "needs" && plan[0] === "floor") {
       onNeeds(needs?.tab ?? "building");
-      return "Floor needs the building first: the Design Brief says what is missing";
+      return tChat.chFloorNeeds;
     }
     // a run again from Floor or Apartments places every unlocked apartment anew (only the missing would place nothing)
     const places = !!ag && ag !== "walls" && plan.includes("apartments");
@@ -1225,10 +1238,10 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // Options lists, picks and applies on the plan and in 3D; the marks over the plan are the plan's alone
   const optVisible = !!opened && !treeOpen && (shownView === "plan" || shownView === "3d") && step !== "building";
   const optOnPlan = optVisible && shownView === "plan";
-  const optOff = !opened || optVisible ? null : treeOpen ? "The variants are shown. Go back to the plan to choose among the options of what is selected." : step === "building" ? "The options come with the Floor step: the floor plans of this building, then the interiors of an apartment." : "The options come with the plan or the 3D view.";
+  const optOff = !opened || optVisible ? null : treeOpen ? tOpt.offTree : step === "building" ? tOpt.offBuilding : tOpt.offView;
   const subject = subjectOf(ws.selection, !!inPlans.design?.on);
-  const genRows = useMemo(() => generatedRows(b.options, b.scores, opened?.subdivisions ?? [], shown?.version ?? null, opened?.current ?? null), [b.options, b.scores, opened?.subdivisions, shown?.version, opened?.current]);
-  const treeRows = useMemo(() => treeFloorRows(tr.tree, opened?.buildingInUse ?? null, opened?.current ?? null), [tr.tree, opened?.buildingInUse, opened?.current]);
+  const genRows = useMemo(() => generatedRows(b.options, b.scores, opened?.subdivisions ?? [], shown?.version ?? null, opened?.current ?? null), [b.options, b.scores, opened?.subdivisions, shown?.version, opened?.current, tOpt]);
+  const treeRows = useMemo(() => treeFloorRows(tr.tree, opened?.buildingInUse ?? null, opened?.current ?? null), [tr.tree, opened?.buildingInUse, opened?.current, tOpt]);
   // the option previewed: a generated one on her canvas (by its index), a project's floor plan drawn over the plan. The
   // canvas goes back to the option it showed before when the preview ends without an Apply
   const optBase = useRef<number | null>(null);
@@ -1255,7 +1268,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const selKey = ws.selection.map((x) => x.apartment).join("|");
   useEffect(() => {
     const was = optLive.current.picked;
-    setOptNote(was && !optLive.current.applying ? `The pick of ${was.label} was let go.` : null);
+    setOptNote(was && !optLive.current.applying ? tOpt.letGoNote(was.label) : null);
     letGoOption();
   }, [selKey]);
   const pickOption = (x: OptPick | null) => {
@@ -1270,7 +1283,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     downAt.current = null;
     if (!optPicked || optPicked.kind === "design" || !d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) return;
     if ((e.target as HTMLElement).closest?.("button, input, [data-ui]")) return;
-    setOptNote(`The pick of ${optPicked.label} was let go.`);
+    setOptNote(tOpt.letGoNote(optPicked.label));
     letGoOption();
   };
   // an apartment selected: its interiors (Archive, Generated, This project, History); the canvas previews one as its own list would
@@ -1286,15 +1299,15 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       generated: aptRows(d, "generated"),
       project: aptRows(d, "project"),
       history: aptHistory(tr.tree, d, a, lineageOf(opened.subdivisions, opened.current)),
-      line: info ? `${info.typeName} · ${info.area.toFixed(1)} m²` : "",
-      fillNote: typeof complying === "number" ? `The fill found ${complying} complying for this shape.` : null,
+      line: info ? tOpt.aptLine(info.typeName, info.area) : "",
+      fillNote: typeof complying === "number" ? tOpt.fillNote(complying) : null,
       // a design's drawing as the Archive's card draws it (studio/cardPlan.ts): the one in use, or a proposal's
       plan: (id: string) => {
         const dr = d?.accepted === id ? d.drawing : d?.proposals?.find((x) => x.id === id)?.drawing;
         return isPlaced(dr) ? cardPlanOf(dr, b.building.shapes) : undefined;
       },
     };
-  }, [aptSel, opened?.subdivision, opened?.subdivisions, opened?.current, designs.map, tr.tree, steps.ctl.data.fill, b.building.shapes]);
+  }, [aptSel, opened?.subdivision, opened?.subdivisions, opened?.current, designs.map, tr.tree, steps.ctl.data.fill, b.building.shapes, tOpt]);
   // which of the interiors listed are in the archive (the tags "new" and "in archive"), and the archive part of the
   // panel's foot (ui/ArchiveAdd.tsx): the tile picked, else the interior in use; nothing selected: the interiors in use
   // of the floor plan. Asked only while the panel is open
@@ -1337,7 +1350,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     try {
       if (x.kind === "option") {
         if (x.subdivision) {
-          if (x.subdivision !== opened?.current && (await openSubdivision(x.subdivision))) p.say(`${x.subdivision} is in use again, with what was made for it`);
+          if (x.subdivision !== opened?.current && (await openSubdivision(x.subdivision))) p.say(tChat.inUseAgainMade(x.subdivision));
         } else {
           const opt = b.options[x.index];
           if (opt) {
@@ -1347,7 +1360,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
           }
         }
       } else if (x.kind === "subdivision") {
-        if (x.id !== opened?.current && (await openSubdivision(x.id))) p.say(`${x.id} is in use again, with what was made for it`);
+        if (x.id !== opened?.current && (await openSubdivision(x.id))) p.say(tChat.inUseAgainMade(x.id));
       } else if (x.kind === "design") {
         await accept([x.id]);
         p.say(`${x.label} is in use for ${x.apartment}: Walls is out of date`);
@@ -1378,7 +1391,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     if (optPick.kind === "design") {
       for (const fl of opened?.subdivision?.floors ?? []) {
         const i = fl.units.findIndex((_, k) => `F${fl.floor + 1}-${String(k + 1).padStart(2, "0")}` === optPick.apartment);
-        if (i >= 0) return { points: fl.units[i].rings.flat().map((q): [number, number] => [q.x, q.y + stackOffset * fl.floor]), tag: `Preview · ${optPick.label.split(", ").pop() ?? optPick.id}` };
+        if (i >= 0) return { points: fl.units[i].rings.flat().map((q): [number, number] => [q.x, q.y + stackOffset * fl.floor]), tag: tOpt.markDesign(optPick.label.split(", ").pop() ?? optPick.id) };
       }
       return null;
     }
@@ -1387,20 +1400,20 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     const z = floorShown ? Math.round(floorShown.pose.b) : 0;
     const points: [number, number][] = [];
     for (let f = Math.min(a, z); f <= Math.max(a, z); f++) for (const q of contour) points.push([q.x, q.y + stackOffset * f]);
-    return { points, tag: `Preview · ${optPick.id} · not applied` };
+    return { points, tag: tOpt.markFloor(optPick.id) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [optPick, optOnPlan, opened?.subdivision, b.building.shapes, stackOffset, floorShown?.pose.a, floorShown?.pose.b]);
+  }, [optPick, optOnPlan, opened?.subdivision, b.building.shapes, stackOffset, floorShown?.pose.a, floorShown?.pose.b, tOpt]);
   const optCount = optOff ? null : optionCount(subject, { generated: genRows, history: treeRows.history }, aptOpts);
   const optFoot = optPicked ? (
     <PanelFoot
       note={
         <>
-          <b>{optPicked.label.charAt(0).toUpperCase() + optPicked.label.slice(1)}</b> is picked, not applied.{" "}
-          {optPicked.kind === "design" ? "Apply puts it in the apartment: only Walls is out of date." : optPicked.kind === "subdivision" || optPicked.subdivision ? "Apply brings it back with what was made for it." : "Apply makes it the floor plan in use: Apartments and Walls run again for it."} The design in use stays in History.
+          <b>{optPicked.label.charAt(0).toUpperCase() + optPicked.label.slice(1)}</b> {tOpt.footPicked}{" "}
+          {optPicked.kind === "design" ? tOpt.footDesign : optPicked.kind === "subdivision" || optPicked.subdivision ? tOpt.footBack : tOpt.footFloor} {tOpt.footStays}
         </>
       }
-      primary={{ label: "Apply", onClick: () => void useOption(optPicked), disabled: optBusy || choosing, title: "Make it the design (Enter)" }}
-      quiet={{ label: "Let go", onClick: letGoOption, title: "Drop the pick: the plan shows the design in use again (Esc)" }}
+      primary={{ label: tOpt.apply, onClick: () => void useOption(optPicked), disabled: optBusy || choosing, title: tOpt.applyTitle }}
+      quiet={{ label: tOpt.letGo, onClick: letGoOption, title: tOpt.letGoTitle }}
     />
   ) : undefined;
   // the foot: the archive part (a line and Add to archive, or its check), then Apply and Let go while an option is picked
@@ -1497,7 +1510,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   perfAnswerRef.current = perfAnswer;
   const uiActions: UiActions = {
     view: (c) => {
-      if (c.to === "variants" && !tr.tree?.nodes.length) return notDone("there are no variants to show yet");
+      if (c.to === "variants" && !tr.tree?.nodes.length) return notDone(tChat.uiNoVariants);
       onView(c.to);
       return DONE;
     },
@@ -1508,19 +1521,19 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
         const why = askStorey(c.to);
         return why ? notDone(why) : DONE;
       }
-      if (!pickerOn) return notDone(shownView !== "plan" ? "a floor is picked in the plan, and the plan is not shown" : nFloors > 1 ? "the plan shows no floor picker now" : "the building has one floor");
-      if (c.to !== "all" && c.to > nFloors) return notDone(`the building has ${nFloors} floors`);
+      if (!pickerOn) return notDone(shownView !== "plan" ? tChat.uiFloorNotPlan : nFloors > 1 ? tChat.uiNoPicker : tChat.uiOneFloor);
+      if (c.to !== "all" && c.to > nFloors) return notDone(tChat.uiFloors(nFloors));
       fv.setPick(c.to === "all" ? "all" : c.to - 1);
       return DONE;
     },
     zoom: (c) => {
-      if (shownView !== "plan" || treeOpen) return notDone("the zoom levels belong to the plan, and the plan is not shown");
+      if (shownView !== "plan" || treeOpen) return notDone(tChat.uiZoomNotPlan);
       if (c.to === "fit") {
         b.fitView();
         return DONE;
       }
       const host = canvasHost();
-      if (!host) return notDone("the plan has no size yet");
+      if (!host) return notDone(tChat.uiNoSize);
       const f = levelFactor(c.to, pxPerM(b.transform, host.w), levelPxPerM(settings.zoom));
       if (f !== 1) {
         b.touch();
@@ -1535,7 +1548,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       }
       const ids = "apartments" in c ? c.apartments : [c.apartment];
       const gone = ids.filter((a) => !aptIds.includes(a));
-      if (gone.length) return notDone(`${gone.join(", ")} ${gone.length > 1 ? "are" : "is"} not in the floor plan shown`);
+      if (gone.length) return notDone(tChat.uiNotInShown(gone));
       const items = "apartments" in c ? c.apartments.map((apartment) => ({ apartment, room: null, design: null })) : [{ apartment: c.apartment, room: c.room, design: c.design }];
       dispatch({ type: "select", selection: items });
       // a selection on a floor not shown switches to its floor (the effect above): the plan is moved to it once that
@@ -1562,7 +1575,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       }
       const id = c.measure;
       const name = c.name ?? measureNames[id] ?? id;
-      if (!perfSub) return notDone("there is no floor plan in use, so nothing to measure");
+      if (!perfSub) return notDone(tChat.uiNothingToMeasure);
       // the measure is kept in the Performance panel, as a click on it there: the panel opens, and its answer is awaited
       setPanels((x) => panelsAfter(x, "performance", true));
       const rowNow = () => {
@@ -1571,7 +1584,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       };
       for (let i = 0; i < 40 && !rowNow(); i++) await new Promise((r) => setTimeout(r, 250));
       const row = rowNow();
-      if (!row) return notDone(perfAnswerRef.current ? `the Performance panel has no measure ${name} for what is shown` : "the Performance panel gave no answer in time");
+      if (!row) return notDone(perfAnswerRef.current ? tChat.uiNoMeasure(name) : tChat.uiNoAnswer);
       if (structureNow().util || structureNow().material) setStructure({ util: false, range: null, material: false });
       if (overlayLineNow().pinned !== id) pickMeasure(id);
       if (!c.range) {
@@ -1579,18 +1592,18 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
         return DONE;
       }
       const u = row.units;
-      if (!u || !u.values.length) return notDone(`${name} has no values to pick a range from yet`);
+      if (!u || !u.values.length) return notDone(tChat.uiNoValues(name));
       const keys = keysIn(u, c.range);
       if (!keys.length) {
         clearBrush();
-        return notDone(`${name} is shown, but nothing lies in that range`);
+        return notDone(tChat.uiNothingInRange(name));
       }
       brushRange(id, c.range, keys, litUnitsOf(indicesOf(u, keys).map((i) => u.values[i])));
       return DONE;
     },
     options: (c) => {
       setOptDensity(c.show === "tiles" ? "rows" : "table");
-      return optOff ? notDone(`the look is set, but ${optOff.charAt(0).toLowerCase()}${optOff.slice(1)}`) : DONE;
+      return optOff ? notDone(tChat.uiLookSetBut(optOff)) : DONE;
     },
     // a compliance table of the chat on the plan, as the switch on its card (ui/useComplyOverlay.ts): the newest one
     analysis: (c) => {
@@ -1599,11 +1612,11 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
         return DONE;
       }
       const card = newestCard();
-      if (!card) return notDone("there is no compliance table in the chat");
+      if (!card) return notDone(tChat.uiNoTable);
       const why = showCompliance(card.id, c.rule);
-      if (why) return notDone(why.charAt(0).toLowerCase() + why.slice(1).replace(/\.$/, ""));
+      if (why) return notDone(tChat.uiReason(why));
       if (structureNow().util || structureNow().material) setStructure({ util: false, range: null, material: false });
-      return shownView === "plan" || shownView === "3d" ? DONE : notDone("it is set, and shows once the plan is shown");
+      return shownView === "plan" || shownView === "3d" ? DONE : notDone(tChat.uiShowsOncePlan);
     },
   };
   // a click on a failing apartment of the compliance card selects it as the view command does (its floor, the plan moved)
@@ -1644,66 +1657,66 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       // a run again from a step is that step and the ones after it, as the card says: never more (a step due before it)
       const r = startRun("from" in c ? "end" : c.stop_after ?? "end", ag, ag ? CHANGE_STEPS.slice(CHANGE_STEPS.indexOf(ag)) : undefined);
       if (typeof r === "string") return notApplied(r);
-      return applied(`Started: ${listWords(r.map((x) => PIPE_NAME[x]))}. The Run bar shows how far it is.`);
+      return applied(tChat.chStarted(r.map((x) => PIPE_NAME[x])));
     },
     // the Programme of the Design Brief: its steppers and the mix's shares
     building: async (c) => {
-      if (b.locked) return notApplied("the building cannot be changed now");
+      if (b.locked) return notApplied(tChat.chBuildingLocked);
       const was = opened?.buildingInUse ?? null;
-      if (c.storeys !== undefined && (c.storeys < LIMITS.floors[0] || c.storeys > LIMITS.floors[1])) return notApplied(`the storeys go from ${LIMITS.floors[0]} to ${LIMITS.floors[1]}`);
-      if (c.per_core !== undefined && (c.per_core < LIMITS.perCore[0] || c.per_core > LIMITS.perCore[1])) return notApplied(`the apartments per core go from ${LIMITS.perCore[0]} to ${LIMITS.perCore[1]}`);
-      if (c.corridor !== undefined && (c.corridor < LIMITS.corridor[0] || c.corridor > LIMITS.corridor[1])) return notApplied(`the corridor width goes from ${LIMITS.corridor[0]} to ${LIMITS.corridor[1]} m`);
+      if (c.storeys !== undefined && (c.storeys < LIMITS.floors[0] || c.storeys > LIMITS.floors[1])) return notApplied(tChat.chStoreysRange(LIMITS.floors[0], LIMITS.floors[1]));
+      if (c.per_core !== undefined && (c.per_core < LIMITS.perCore[0] || c.per_core > LIMITS.perCore[1])) return notApplied(tChat.chPerCoreRange(LIMITS.perCore[0], LIMITS.perCore[1]));
+      if (c.corridor !== undefined && (c.corridor < LIMITS.corridor[0] || c.corridor > LIMITS.corridor[1])) return notApplied(tChat.chCorridorRange(LIMITS.corridor[0], LIMITS.corridor[1]));
       const types = b.building.types;
-      if (c.mix && (c.mix.length !== types.length || !types.every((t) => c.mix!.some((m) => m.name === t.name)))) return notApplied(`the mix of this building has the types ${listWords(types.map((t) => t.name))}`);
+      if (c.mix && (c.mix.length !== types.length || !types.every((t) => c.mix!.some((m) => m.name === t.name)))) return notApplied(tChat.chMixTypes(types.map((t) => t.name)));
       const t0 = Date.now();
       if (c.mix) b.setTypes(types.map((t) => ({ ...t, share: c.mix!.find((m) => m.name === t.name)!.share })));
       const patch = { ...(c.storeys !== undefined ? { floors: c.storeys } : {}), ...(c.per_core !== undefined ? { apartmentsPerCore: c.per_core } : {}), ...(c.corridor !== undefined ? { corridorWidth: c.corridor } : {}) };
       if (Object.keys(patch).length) b.setProgram(patch);
       // the page saves a change of the building a moment later; saved now, so the card says what it started
-      if (!(await p.flushBuilding())) return notApplied(p.lastError(t0) ?? "the building was not saved");
+      if (!(await p.flushBuilding())) return notApplied(p.lastError(t0) ?? tChat.chBuildingNotSaved);
       await pageDrawn();
       const now = latest.current.opened?.buildingInUse ?? null;
       if (p.lastError(t0)) return notApplied(p.lastError(t0)!);
-      return applied(now && was && now !== was ? `Building ${now} started, a copy of ${was}, with the change. Floor, Apartments and Walls are empty until they run for it.` : `Building ${now ?? ""} has the change. Floor runs for it with the next Run.`);
+      return applied(now && was && now !== was ? tChat.chBuildingStarted(now, was) : tChat.chBuildingHas(now ?? ""));
     },
     // the Options panel's Apply on a floor plan: a generated one by its rank or key, one of the project by its id
     floor_plan: async (c) => {
-      if (optOff) return notApplied(`${optOff.charAt(0).toLowerCase()}${optOff.slice(1)}`);
+      if (optOff) return notApplied(tChat.chOptionsOff(optOff));
       let pick: OptPick;
       if ("rank" in c || c.kind === "option") {
         const r = "rank" in c ? genRows[c.rank - 1] : genRows.find((x) => x.id === c.id);
-        if (!r) return notApplied(genRows.length ? `the Options panel lists ${genRows.length} generated floor plans now, and this one is not among them` : "the Options panel lists no generated floor plan now: Floor has to run first");
-        if (r.inUse) return notApplied(`floor plan ${r.label} is the one in use`);
-        pick = { kind: "option", index: r.index ?? 0, id: r.id, label: `floor plan ${r.label}`, subdivision: r.subdivision ?? null, row: `generated:${r.id}` };
+        if (!r) return notApplied(genRows.length ? tChat.chNotAmong(genRows.length) : tChat.chNoGenerated);
+        if (r.inUse) return notApplied(tChat.chPlanInUse(r.label));
+        pick = { kind: "option", index: r.index ?? 0, id: r.id, label: tOpt.floorPlanOf(r.label), subdivision: r.subdivision ?? null, row: `generated:${r.id}` };
       } else {
-        if (!opened?.subdivisions.some((s) => s.id === c.id)) return notApplied(`the project has no floor plan ${c.id}`);
-        if (opened.current === c.id) return notApplied(`${c.id} is the floor plan in use`);
-        pick = { kind: "subdivision", id: c.id, label: `floor plan ${c.id}`, row: `project:${c.id}` };
+        if (!opened?.subdivisions.some((s) => s.id === c.id)) return notApplied(tChat.chNoPlan(c.id));
+        if (opened.current === c.id) return notApplied(tChat.chIsPlanInUse(c.id));
+        pick = { kind: "subdivision", id: c.id, label: tOpt.floorPlanOf(c.id), row: `project:${c.id}` };
       }
       const was = opened?.current ?? null;
       const t0 = Date.now();
       await useOption(pick);
       await pageDrawn();
       const now = latest.current.opened?.current ?? null;
-      if (!now || now === was) return notApplied(p.lastError(t0) ?? "the floor plan was not taken");
-      return applied(pick.kind === "option" && !pick.subdivision ? `${now} (${pick.id}) is the floor plan in use. Apartments and Walls are empty until they run for it.` : `${now} is the floor plan in use again, with what was made for it.`);
+      if (!now || now === was) return notApplied(p.lastError(t0) ?? tChat.chPlanNotTaken);
+      return applied(pick.kind === "option" && !pick.subdivision ? tChat.chPlanNow(now, pick.id) : tChat.chPlanAgain(now));
     },
     // the Options panel's Apply on an interior of an apartment
     option: async (c) => {
-      if (!aptIds.includes(c.apartment)) return notApplied(`${c.apartment} is not in the floor plan in use`);
+      if (!aptIds.includes(c.apartment)) return notApplied(tChat.chAptNotIn(c.apartment));
       const d0 = designs.map[c.apartment];
-      if (d0?.accepted === c.design) return notApplied(`${c.design} is the interior in use of ${c.apartment}`);
-      if (!d0?.designs?.some((r) => r.id === c.design)) return notApplied(`${c.design} is not among the interiors listed for ${c.apartment}`);
+      if (d0?.accepted === c.design) return notApplied(tChat.chDesignInUse(c.design, c.apartment));
+      if (!d0?.designs?.some((r) => r.id === c.design)) return notApplied(tChat.chDesignNotListed(c.design, c.apartment));
       const t0 = Date.now();
       await useOption({ kind: "design", apartment: c.apartment, id: c.design, label: c.design, row: `design:${c.design}` });
       await designsRef.current.reload();
       await pageDrawn();
-      if (designsRef.current.map[c.apartment]?.accepted !== c.design) return notApplied(p.lastError(t0) ?? `${c.design} was not put in use`);
-      return applied(`${c.design} is in use for ${c.apartment}. Walls is out of date.`);
+      if (designsRef.current.map[c.apartment]?.accepted !== c.design) return notApplied(p.lastError(t0) ?? tChat.chDesignNotUsed(c.design));
+      return applied(tChat.chDesignNow(c.design, c.apartment));
     },
     // the step cards' settings (Apartments' sources and numbers, Walls' tolerance)
     step_setting: async (c) => {
-      if (!pipe.loaded) return notApplied("the steps' settings are not read yet");
+      if (!pipe.loaded) return notApplied(tChat.chSettingsNotRead);
       const next = settingsAfter(pipe.settings, c);
       if (typeof next === "string") return notApplied(next);
       const t0 = Date.now();
@@ -1711,53 +1724,52 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       // the card stores a change a moment later; a refusal of the server is said then
       await new Promise((r) => setTimeout(r, 1100));
       if (p.lastError(t0)) return notApplied(p.lastError(t0)!);
-      return applied(c.step === "walls" ? `Walls' tolerance is ${c.tolerance} %. Nothing ran: Run makes Walls with it.` : "The Apartments card has the new settings. Nothing ran: Run makes Apartments with them.");
+      return applied(c.step === "walls" ? tChat.chWallsTolerance(c.tolerance) : tChat.chApartmentsSettings);
     },
     // the Criteria of the Design Brief: a line's switch, or its number
     criterion: async (c) => {
       const t0 = Date.now();
       const add = c.add ? { add: true } : {};
       const ok = await knowledge.edit("on" in c ? { op: "tick", file: "criteria", id: c.id, ticked: c.on, ...add } : { op: "bold", file: "criteria", id: c.id, index: c.index, value: c.value, ...add });
-      if (!ok) return notApplied(p.lastError(t0) ?? "the Design Brief did not take the change");
-      return applied("on" in c ? `The criterion is ${c.on ? "on" : "off"} in the Design Brief.` : `The criterion's number is ${c.value} in the Design Brief.`);
+      if (!ok) return notApplied(p.lastError(t0) ?? tChat.chBriefRefused);
+      return applied("on" in c ? tChat.chCriterionOn(c.on) : tChat.chCriterionNumber(c.value));
     },
     // one cell of the table Room types of the Design Brief
     room_type: async (c) => {
       const t0 = Date.now();
       const ok = await knowledge.edit({ op: "cell", file: "criteria", row: c.row, column: c.column, apartment: c.apartment, value: c.value });
-      if (!ok) return notApplied(p.lastError(t0) ?? "the Design Brief did not take the change");
-      return applied(c.column === "allowed" ? `The table Room types ${c.value === "[x]" ? "allows" : "no longer allows"} this type.` : `The table Room types has ${c.value} in this cell.`);
+      if (!ok) return notApplied(p.lastError(t0) ?? tChat.chBriefRefused);
+      return applied(c.column === "allowed" ? tChat.chRoomTypeAllowed(c.value === "[x]") : tChat.chRoomTypeCell(c.value));
     },
     // the Programme's apartment mix: the areas of one apartment type
     mix_area: async (c) => {
-      if (b.locked) return notApplied("the building cannot be changed now");
+      if (b.locked) return notApplied(tChat.chBuildingLocked);
       const types = b.building.types;
-      if (!types.some((t) => t.name === c.type)) return notApplied(`the mix of this building has the types ${listWords(types.map((t) => t.name))}`);
+      if (!types.some((t) => t.name === c.type)) return notApplied(tChat.chMixTypes(types.map((t) => t.name)));
       const was = opened?.buildingInUse ?? null;
       const t0 = Date.now();
       b.setTypes(types.map((t) => (t.name === c.type ? { ...t, minArea: c.min, targetArea: c.target, maxArea: c.max } : t)));
-      if (!(await p.flushBuilding())) return notApplied(p.lastError(t0) ?? "the building was not saved");
+      if (!(await p.flushBuilding())) return notApplied(p.lastError(t0) ?? tChat.chBuildingNotSaved);
       await pageDrawn();
       const now = latest.current.opened?.buildingInUse ?? null;
       if (p.lastError(t0)) return notApplied(p.lastError(t0)!);
-      const areas = `${c.type} has ${c.min} / ${c.target} / ${c.max} m².`;
-      return applied(now && was && now !== was ? `${areas} Building ${now} started, a copy of ${was}: Floor, Apartments and Walls are empty until they run for it.` : `${areas} Floor runs for building ${now ?? ""} with the next Run.`);
+      return applied(now && was && now !== was ? tChat.chAreasStarted(c.type, c.min, c.target, c.max, now, was) : tChat.chAreasNext(c.type, c.min, c.target, c.max, now ?? ""));
     },
     // L on the plan
     lock: async (c) => {
       const gone = c.apartments.filter((a) => !aptIds.includes(a));
-      if (gone.length) return notApplied(`${listWords(gone)} ${gone.length > 1 ? "are" : "is"} not in the floor plan in use`);
+      if (gone.length) return notApplied(tChat.chNotInPlan(gone));
       const todo = lockTargets(c.apartments, c.locked, marksOf(designs.map));
-      if (!todo.length) return applied(`${listWords(c.apartments)} ${c.apartments.length > 1 ? "were" : "was"} ${c.locked ? "locked" : "unlocked"} already.`);
+      if (!todo.length) return applied(tChat.chLockedAlready(c.apartments, c.locked));
       const t0 = Date.now();
-      if (!(await aptActs.toggleLock(todo))) return notApplied(p.lastError(t0) ?? "the locks were not changed");
-      return applied(`${c.locked ? "Locked" : "Unlocked"}: ${listWords(todo)}. Ctrl+Z undoes it.`);
+      if (!(await aptActs.toggleLock(todo))) return notApplied(p.lastError(t0) ?? tChat.chLocksNotChanged);
+      return applied(tChat.chLocked(todo, c.locked));
     },
   };
   const changeRef = useRef(changeActions);
   changeRef.current = changeActions;
   // the page blocks its own controls while a run is going and the brief while the studio agent answers: so do the cards
-  const changeWaits = run.run || running ? "Waits until the run has ended." : chat.running ? "Waits until the studio agent has answered." : choosing ? "Waits until the floor plan is taken." : null;
+  const changeWaits = run.run || running ? tChat.chWaits("run") : chat.running ? tChat.chWaits("agent") : choosing ? tChat.chWaits("plan") : null;
   useEffect(() => {
     setChangeHost(folder ? { folder, wait: changeWaits, run: (c) => runChange(c, changeRef.current) } : null);
   }, [folder, changeWaits]);
@@ -1774,7 +1786,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     <SettingsContext.Provider value={settings}>
     <DocSheetContext.Provider value={setDocOpen}>
     <div className="sd-app sn-r2">
-      <Header name={opened?.project.name ?? null} folder={folder} onNew={openNew} onOpen={openOpen} theme={theme} onStartOver={onRestart ? startOver : undefined} startOverAsk={opened ? START_OVER_ASK : undefined} />
+      <Header name={opened?.project.name ?? null} folder={folder} onNew={openNew} onOpen={openOpen} theme={theme} onStartOver={onRestart ? startOver : undefined} startOverAsk={opened ? startOverAsk() : undefined} />
       {opened && (
         <PipelineBar
           brief={{ ready: bState.ready, missing: bState.count, changed, line: bWords.line, title: bWords.title, onClick: onBrief }}
@@ -1797,12 +1809,12 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
           card={cardOpen ? <StepCard step={cardOpen} settings={pipe.settings} set={pipe.set} onClose={() => setCardOpen(null)} floor={floorCard} apartments={{ ready: pipe.ready, checking: pipe.checking, candidates: aptCandidates, placeLines: { missing: placeLine(pf, "missing"), unlocked: placeLine(pf, "unlocked") } }} /> : null}
         />
       )}
-      {p.infoError && !opened && <div className="st-alert st-alert--warning sn-server">The studio's server does not answer ({p.infoError}).</div>}
+      {p.infoError && !opened && <div className="st-alert st-alert--warning sn-server">{tFrame.serverSilent(p.infoError)}</div>}
       {opened && (
         <div
           className={`sd-body sn-work st-frame${drawerOpen ? " brief-open" : ""}`}
         >
-          <SidePanel app={PANEL_APP} side="left" title="Design Brief" width={panelW.left} open={briefOpen} onOpen={setBriefOpen} badge={briefCount} mark={briefMark} pulse={briefPulse}>
+          <SidePanel app={PANEL_APP} side="left" title={briefPanelTitle()} width={panelW.left} open={briefOpen} onOpen={setBriefOpen} badge={briefCount} mark={briefMark} pulse={briefPulse}>
             <DesignBrief b={knowledge} building={b} shown={shown} buildings={opened.buildings} onChangeBuilding={openBuildingTab} touched={touched} drawn={drawnAreas} tab={briefTab} ask={briefAsk} bt={briefBt} metBy={metBy} />
           </SidePanel>
           <div ref={midRef} className={`sn-mid${treeOpen ? " tree-open" : ""}`}>
@@ -1892,8 +1904,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
             {/* IN93 (H328): the building's layers over both canvases; the apartment outlines' entry in Floor (H296) */}
             <LayerOverlay s={b} layer={layer} onOpen={(l) => { setLayer(l); setBriefTab("building"); }} onClose={() => setLayer(null)} floor={floorShown} off={!hasOutline || outline.on || !!optPick || shownView !== "plan"} say={p.say} />
             {outline.entry && !optPick && (
-              <button type="button" className="st-btn st-btn--sm st-btn--secondary ly-outline-entry" onClick={outline.start} title="Move the walls between the apartments of the floor plan in use (or double-click an apartment); saved as a new subdivision">
-                Edit apartment outlines
+              <button type="button" className="st-btn st-btn--sm st-btn--secondary ly-outline-entry" onClick={outline.start} title={tCanvas.editOutlinesTitle}>
+                {tCanvas.editOutlines}
               </button>
             )}
             {optPick?.kind === "subdivision" && optOnPlan && (
@@ -1906,7 +1918,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
             {plans.missing && (
               <section className="sd-col sd-centre sn-planlayer">
                 <div className="sd-viewer viewer-surface sn-missing">
-                  <p>The server sent no drawing of {ws.current}, so the plan cannot show it; the chat and the panels work.</p>
+                  <p>{tFrame.noDrawingPlan(ws.current)}</p>
                 </div>
               </section>
             )}
@@ -1968,7 +1980,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
           </div>
           {/* Options (the project lead, 2026-12-16): the second panel on the right, left of the Performance; folded at
               first, opened only by the architect. Its foot (Apply, Let go) is there while an option is picked */}
-          <SidePanel app={PANEL_APP} side="right" slot="right2" title="Options" defaultOpen={false} width={panelW.options} open={panels.options} onOpen={(open) => setPanels((x) => panelsAfter(x, "options", open))} badge={optCount} head={!optOff ? <DensitySwitch value={optDensity} onChange={setOptDensity} of={subject.kind === "apartment" ? "apartment" : "floor"} /> : undefined} foot={optFeet}>
+          <SidePanel app={PANEL_APP} side="right" slot="right2" title={tOpt.panel} defaultOpen={false} width={panelW.options} open={panels.options} onOpen={(open) => setPanels((x) => panelsAfter(x, "options", open))} badge={optCount} head={!optOff ? <DensitySwitch value={optDensity} onChange={setOptDensity} of={subject.kind === "apartment" ? "apartment" : "floor"} /> : undefined} foot={optFeet}>
             <OptionsPanel
               subject={subject}
               floor={{ generated: genRows, project: treeRows.project, history: treeRows.history, ranking: b.ranking, solving: b.solving, tree: tr.tree, thumbs: optThumbs }}

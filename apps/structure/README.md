@@ -29,6 +29,7 @@ python server/service.py --port 8780          # or STRUCTURE_PORT
 
 The model loads in the background in about 2 s; `GET /api/health` says `"model": "ready"` when it is in.
 The service listens on 127.0.0.1 only and answers only this machine. `POST /api/shutdown` or Ctrl+C ends it.
+One service per port: a second start on a port that already has a listener ends at once with exit code 3 and loads no model.
 
 The page, from the repository root:
 
@@ -84,7 +85,7 @@ npm run typecheck --workspace @spatialtimber/app-structure
 python -m pytest server/test_service.py -q                 # the service, against a running service (STRUCTURE_URL, default http://127.0.0.1:8775)
 ```
 
-The service tests check health, bad requests, prediction, the check with suggestions, the stand-in engine, cancelling, two clients at once and the activity report.
+The service tests check health, bad requests, prediction, the check with suggestions, the stand-in engine, cancelling, two clients at once, the activity report and that a second service on the same port is refused.
 Where studio runs are stored on the machine (`local/studio/projects`), they also run them again and require the same result as the studio's own worker; without them that part is skipped.
 
 ## Other files

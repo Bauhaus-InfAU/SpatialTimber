@@ -596,6 +596,9 @@ def _zoning(d: Design, mark, t, files, g):
             else:
                 words = (f"{d.short(pl)}: through {PW.and_list([d.short(x) for x in crossed])} "
                          f"({', '.join(['entrance'] + [d.short(x) for x in chain] + [d.short(pl)])})")
+                if crossed and len(chain) <= 6:      # the way in the brackets: a code per number of rooms on it
+                    words = T.soft(words, f"issue.zoning.through.{len(chain)}", room=d.short(pl), rooms=[d.short(x) for x in crossed],
+                                   **{f"c{i + 1}": d.short(x) for i, x in enumerate(chain)})
             issues.append(_issue("zoning-paths", d, pl, words, len(crossed), kind, rooms=chain))
         ways.append((pl, chain, crossed, k, unreachable))
     if g:
@@ -634,8 +637,14 @@ def _walk(d: Design, mark, t, files, g):
                    and sp.get(x, (x,)) != sp.get(pl, (pl,))]
         k = len(issues)
         words = f"{d.short(pl)}: through {PW.and_list([name(x) for x in through]) or 'a habitable room'}"
-        if any(d.type_of(x) == "Studio" for x in through) and not has_hall:
+        studio = any(d.type_of(x) == "Studio" for x in through) and not has_hall
+        if studio:
             words += " (a studio without a hall)"
+        if not through:
+            words = T.soft(words, "issue.walk_through.none", room=d.short(pl))
+        elif all(name(x) == d.short(x) for x in through):      # (a room named by the space it is open to has no code yet)
+            words = T.soft(words, "issue.walk_through.studio" if studio else "issue.walk_through", room=d.short(pl),
+                           rooms=[d.short(x) for x in through])
         issues.append(_issue("walk-through-rooms", d, pl, words, len(through), kind, rooms=through))
         if g:
             _keep(items, _focus(d, pl, k), _way(d, g, chain + [pl], kind, k))
@@ -709,8 +718,7 @@ def _beside(d: Design, mark, t, files, g):
     for pl, days in beside_pairs(d.plan).items():
         idx[pl] = len(issues)
         words = f"{d.short(pl)}: wall to {PW.and_list([d.short(o) for o in days])}"
-        if len(days) == 1:      # one room beside it has a code; a list of room labels has none yet
-            words = T.soft(words, "issue.beside_day.one", T.room(d.short(pl)), **T.room2(d.short(days[0]), "b", "bnr"))
+        words = T.soft(words, "issue.beside_day", room=d.short(pl), rooms=[d.short(o) for o in days])
         issues.append(_issue("sleeping-beside-day-zone", d, pl, words, len(days), kind, rooms=days))
     if g:
         # the graph of shared walls and doors: a node on every room, an edge from each sleeping room to every room it

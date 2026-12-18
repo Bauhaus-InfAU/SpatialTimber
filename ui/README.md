@@ -309,6 +309,20 @@ How it works in detail: inputs and outputs drawn, algorithms step by step. Two w
 Diagram language E4 (technical line, curved and open): square boxes in one line weight, the key element outlined in clay, links curved where they change height, open line-drawn arrowheads, Inter only. `Diagram` draws any flowchart or structure from `DiagramNode` (shape box, pill, decision, part) and `DiagramEdge`.
 QR codes are made in `src/qr.ts` (byte mode, level M, versions 1 to 10, up to 213 bytes), tested in `tests/qr.test.ts`.
 
+## The chat lock in the header (2026-12-18)
+
+`AppHeader`'s `lock` shows a small lock, icon only, after About; without `lock` there is none (the other tools). A click opens four thin slots inside the same button; the PIN is typed on the keyboard, Backspace takes a digit back, Esc cancels. The piece never keeps or checks a PIN: the app's server answers.
+
+- `state`: "locked", "entering", "checking" (the four digits are with the server), "wrong" (slots cleared, typing goes on), "waiting" (no typing; `wait` = seconds left, counted by the server), "unlocked" (the lock shows open; a click locks again).
+- `onOpen()` from the closed lock, `onSubmit(pin)` at the fourth digit, `onCancel()` on Esc, `onLock()` from the open lock. The app sets the next state.
+- `LockButton` alone takes the same props. Texts in English and German. The gallery's "Chat lock" plays the server (demo PIN 2027).
+
+## The header gives way, it never scrolls (2026-12-18)
+
+`AppHeader` measures itself after every render and whenever it or a part of it changes size, and gives way step by step (APP_RULES 8, `HEADER_FIT_STEPS`): first Home, How it works and About show icons only, all three together; then Start over; then the engine's dot; then the lockup's subline; then the tool's own actions. The funder's logos, the wordmark and the tool's name never give way. The tool's own actions (`children`, `headerRight`) now sit in their own group (`.st-topline-own`) before the shared buttons, no longer inside `nav.st-topline-right`.
+The check: `checkHeader(el)` measures one header (exported); a page opened with `?st-check=header` writes its result into the page; `node ui/tools/header-check.mjs http://127.0.0.1:<port>/` reads it in English and German at 1280, 1366, 1440, 1536, 1600 and 1920 px with a headless Chrome or Edge, exit code 1 on a failure. `--gallery` runs the gallery's matrix of every header state (also the section "Header fit" in the gallery, button "Run the check"). It talks to the browser over a WebSocket: global in Node 22; under Node 20 the script starts itself again with `--experimental-websocket`, or run it as `node --experimental-websocket ui/tools/header-check.mjs ...`. A page gets 30 s to report (`--wait` in ms for a slow one).
+A room's name wider than its room wraps onto two lines and then shrinks: give `PlanLabel` the room's outline as `room` (`fitRoomName` is exported for a drawing of its own).
+
 ## Storeys in 3D (`@spatialtimber/ui/storeys3d`)
 
 `Storeys3D` draws a building's storeys with their loads beside the 2D plans, from the same data as `PlanLoad` (`LoadStorey[]`, level 0 up; storey k's walls stand on slab k and reach slab k + 1), so 2D and 3D read alike: the load ramp, the over-capacity hatch, walls without a value as a white model.
@@ -393,6 +407,8 @@ The syntax, and nothing more:
 - A numbered id without a name of its own ("Bedroom 2") takes its base's name and keeps the number: "Schlafzimmer 2" (2026-12-18).
 - Furniture pieces: `PIECES`, `pieceName(id)`, and `pieceNames(lang)` as the name table `piece` (2026-12-18).
 - `{name:list:kind}`: a list of ids, each named through `room`, `apt` or a name table's kind, then joined: "Sofa und Esstisch" (added 2026-12-17 for the studio).
+- `{name:commas}` and `{name:commas:kind}`: a list joined by commas alone, without "and", each id named first when a kind is given: "(Flur, Wohnzimmer, Schlafzimmer 2)" (added 2026-12-18 for the studio).
+- `{name}` whose value is a whole sentence (`{text, code, params}`): that sentence in the language shown, its code's template filled from the same table; its English `text` when the table has no such code. `serverText` hands its table on; `fillTemplate` takes it as a fifth argument (added 2026-12-18 for the studio).
 - `{name|one|other}`: the word for one or for many, chosen by the number in `name`: "{n} {n|Wand|Wände} überlastet".
 - A slot without a value stays as written.
 

@@ -8,6 +8,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF2 } from "../src/texts/brief2";
 import { createElement, useState } from "react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { LIMIT_WORDS, L_NEEDS_CORES, MAX_LONG, MAX_SHORT, MODEL, ONLY_RECT_OR_L, SIZE_ROW_WORDS, STRUCTURE_SKIPPED, engineReason, isLShape, isRectangle, mixDeclines, roundHalfEven, sizeCheck, sizeLines, skipsOf, storeysOver, tooLarge } from "../src/building/outlineCheck";
@@ -122,7 +124,10 @@ test("no floor plan from the engine: its own reason is Floor's reason, never an 
   assert.equal(engineReason(null), null);
   const gen = readFileSync(new URL("../src/ui/useBuilding.ts", import.meta.url), "utf8");
   assert.match(gen, /const why = opts\.length \? null : engineReason\(msg\.snapshot\.warnings\);/);
-  assert.match(gen, /words: opts\.length \? `\$\{opts\.length\} options` : why \?\? "the generator found no subdivision for this brief"/);
+  // the words are the text table's (texts/brief2.ts) since the page's German
+  assert.match(gen, /words: opts\.length \? textsIn\(BRIEF2\)\.optionsCount\(opts\.length\) : why \?\? textsIn\(BRIEF2\)\.noSubdivision/);
+  assert.equal(textsIn(BRIEF2, "en").optionsCount(7), "7 options");
+  assert.equal(textsIn(BRIEF2, "en").noSubdivision, "the generator found no subdivision for this brief");
 });
 
 test("the engine itself on an L with one core against the seam: since the pin 15b671a it serves both legs and plans the floor", () => {

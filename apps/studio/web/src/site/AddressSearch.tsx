@@ -7,6 +7,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Address } from "./addresses";
 import { noMatchWords } from "./mapData";
+import { useTexts } from "@spatialtimber/ui";
+import { BRIEF } from "../texts/brief";
 import { loadAddresses, matchAddresses, mergeMatches, searchBerlin } from "./addresses";
 import { onFocusSearch } from "./searchBus";
 
@@ -24,6 +26,7 @@ export function useSiteAddresses(url: string): Address[] {
 }
 
 export function AddressSearch({ addresses, onChoose, disabled = false }: { addresses: readonly Address[]; onChoose: (a: Address) => void; disabled?: boolean }) {
+  const t = useTexts(BRIEF);
   const [q, setQ] = useState("");
   const [hi, setHi] = useState(0);
   const [open, setOpen] = useState(false);
@@ -55,9 +58,9 @@ export function AddressSearch({ addresses, onChoose, disabled = false }: { addre
         ref={input}
         type="search"
         className="bf-search-in"
-        placeholder="Search an address in Berlin"
-        aria-label="Search an address in Berlin"
-        title="Street and number; Enter or a click flies the 3D view there, where the building can be picked"
+        placeholder={t.searchAddress}
+        aria-label={t.searchAddress}
+        title={t.searchTitle}
         value={q}
         disabled={disabled}
         onChange={(e) => { setQ(e.target.value); setHi(0); setOpen(true); }}
@@ -71,12 +74,12 @@ export function AddressSearch({ addresses, onChoose, disabled = false }: { addre
         }}
       />
       {open && q.trim() && (
-        <ul className="bf-search-list" role="listbox" aria-label="Addresses that match">
+        <ul className="bf-search-list" role="listbox" aria-label={t.searchMatches}>
           {hits.length ? hits.map((a, i) => (
             <li key={`${a.a}|${a.b}`} role="option" aria-selected={i === hi} className={i === hi ? "on" : ""} onMouseDown={(e) => { e.preventDefault(); choose(a); }} onMouseEnter={() => setHi(i)}>
-              {a.a}{!a.b && <span className="q">Berlin</span>}
+              {a.a}{!a.b && <span className="q">{t.berlin}</span>}
             </li>
-          )) : <li className="none">{city.q === q.trim() || q.trim().length < 3 ? (q.trim().length >= 3 ? noMatchWords(city.note, city.error) : noMatchWords(null, null)) : "Searching Berlin ..."}</li>}
+          )) : <li className="none">{city.q === q.trim() || q.trim().length < 3 ? (q.trim().length >= 3 ? noMatchWords(city.note, city.error) : noMatchWords(null, null)) : t.searching}</li>}
         </ul>
       )}
     </div>

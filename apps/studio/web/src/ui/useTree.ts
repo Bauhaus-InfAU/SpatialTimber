@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { call } from "../api";
 import { parseTree } from "../studio/tree";
 import type { Tree } from "../studio/tree";
+import { saidError } from "../texts/server";
 
 export type BackAnswer = { id: string; current: string | null; subdivision: string | null; step: string | null };
 export type TreeCtl = {
@@ -30,7 +31,7 @@ export function useTree(folder: string | null, open: boolean, stamp: string, say
         setError(null);
       }
     } catch (e) {
-      if (k === seq.current) setError(e instanceof Error ? e.message : String(e));
+      if (k === seq.current) setError(saidError(e));
     }
   }, [folder]);
   useEffect(() => {
@@ -48,7 +49,7 @@ export function useTree(folder: string | null, open: boolean, stamp: string, say
         await reload();
         return r;
       } catch (e) {
-        say(e instanceof Error ? e.message : String(e), true);
+        say(saidError(e), true);
         return null;
       } finally {
         setBusy(null);
@@ -64,7 +65,7 @@ export function useTree(folder: string | null, open: boolean, stamp: string, say
         await reload();
         return true;
       } catch (e) {
-        say(e instanceof Error ? e.message : String(e), true);
+        say(saidError(e), true);
         return false;
       }
     },

@@ -10,7 +10,10 @@
 // for (the Brief button, "needs", a layer opened on the plan): it is opened and brought into view each time `ask` changes.
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ChangedDot, Icon, Section, SplitBar } from "@spatialtimber/ui";
+import { ChangedDot, Icon, Section, SplitBar, useTexts } from "@spatialtimber/ui";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF } from "../texts/brief";
+import { useSaid } from "../texts/server";
 import type { BriefTab } from "../studio/briefButton";
 import type { BuildingVersion } from "../studio/contract";
 import { versionNote } from "../studio/stages";
@@ -31,14 +34,18 @@ export type BriefSection = (typeof BRIEF_SECTIONS)[number];
 export const BRIEF_OPEN: Readonly<Record<BriefSection, boolean>> = { building: true, mix: true, criteria: false, strategies: false };
 const isSection = (t: BriefTab): t is BriefSection => (BRIEF_SECTIONS as readonly string[]).includes(t);
 
+/** The panel's title, in the language shown. */
+export const briefPanelTitle = (): string => textsIn(BRIEF).panelTitle;
+
 /** The Building section's own wiring (IN88): the version changed but not used yet, its count ("3/5"), the search. */
 export type BuildingTabWiring = { changed: { version: string; from: string } | null; count: string; onFind: () => void; onSearch?: () => void; onGrid: () => void; layer?: Layer | null; onLayer?: (l: Layer | null) => void; facts?: { hasSubdivision: boolean; nextVersion: string | null } };
 
 /** A section's summary with the changed mark before it, while the studio agent changed a line in it. */
-const marked = (changed: boolean, words: ReactNode): ReactNode => (changed ? <><ChangedDot title="changed by the studio agent" /> {words}</> : words);
+const marked = (changed: boolean, words: ReactNode, title: string): ReactNode => (changed ? <><ChangedDot title={title} /> {words}</> : words);
 
 export function DesignBrief({ b, building, shown, buildings, onChangeBuilding, touched, drawn, metBy, tab, ask = 0, bt }: { b: BriefCtl; building: Building; shown: Shown | null; buildings: BuildingVersion[]; onChangeBuilding: () => void; touched: Set<string>; drawn?: Readonly<Record<string, readonly number[]>> | null; metBy?: MetBy | null; tab: BriefTab; ask?: number; bt: BuildingTabWiring }) {
   const S = useSettings();
+  const t = useTexts(BRIEF);
   const [open, setOpen] = useState<Record<BriefSection, boolean>>({ ...BRIEF_OPEN, ...(isSection(tab) ? { [tab]: true } : {}) });
   const [mixOpen, setMixOpen] = useState(false);
   // Site: folded once a building is picked, open while there is none; a click on the row decides from then on
@@ -70,12 +77,12 @@ export function DesignBrief({ b, building, shown, buildings, onChangeBuilding, t
   const files = b.view?.files;
   const site = building.building.site;
   const [set, total] = bt.count.split("/");
-  const strategies = files?.strategies ? `${files.strategies.counts.ticked} for the studio agent` : null;
+  const strategies = files?.strategies ? t.strategiesFor(files.strategies.counts.ticked) : null;
   return (
     <div className="sn-brief">
       {b.running && (
         <p className="sn-bnote" role="status">
-          <span className="bp-pulse" /> <span>The studio agent is answering; your own edits wait until it has.</span>
+          <span className="bp-pulse" /> <span>{t.agentAnswering}</span>
         </p>
       )}
       {head && (
@@ -93,7 +100,7 @@ export function DesignBrief({ b, building, shown, buildings, onChangeBuilding, t
               <>
                 {" "}
                 <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={onChangeBuilding} disabled={building.solving}><Icon name="edit" /> 
-                  Change the building
+                  {t.changeBuilding}
                 </button>
               </>
             )}
@@ -101,18 +108,18 @@ export function DesignBrief({ b, building, shown, buildings, onChangeBuilding, t
         </div>
       )}
       <div ref={(el) => { refs.current.building = el; }} data-section="building">
-        <Section title="Building" fold {...sec("building")} summary={[site?.address, `${set} of ${total} set`].filter(Boolean).join(" · ")}>
+        <Section title={t.building} fold {...sec("building")} summary={[site?.address, t.setOf(set, total)].filter(Boolean).join(" · ")}>
           <BuildingTab s={building} onFind={find(bt.onFind)} onSearch={bt.onSearch ? find(bt.onSearch) : undefined} layer={bt.layer} onLayer={bt.onLayer} facts={bt.facts} siteOpen={siteOpen} onSiteOpen={setSiteOpen} />
         </Section>
       </div>
       <div ref={(el) => { refs.current.mix = el; }} data-section="mix">
         <Section
-          title="Programme"
+          title={t.programme}
           fold
           {...sec("mix")}
           summary={
             <>
-              <span className="sn-minimix"><SplitBar keys={false} label="The mix" parts={building.building.types.map((t) => ({ id: t.id, label: t.name, value: t.share, colour: typeColour(S, t) }))} /></span>{" "}
+              <span className="sn-minimix"><SplitBar keys={false} label={t.theMix} parts={building.building.types.map((t) => ({ id: t.id, label: t.name, value: t.share, colour: typeColour(S, t) }))} /></span>{" "}
               {programmeSummary(prog.floors, mix.totalUnits)}
             </>
           }
@@ -121,12 +128,12 @@ export function DesignBrief({ b, building, shown, buildings, onChangeBuilding, t
         </Section>
       </div>
       <div ref={(el) => { refs.current.criteria = el; }} data-section="criteria">
-        <Section title="Criteria" fold {...sec("criteria")} summary={marked(fileTouched("criteria", files?.criteria, touched), fileSummary(files?.criteria))} note={<CriteriaState b={b} metBy={metBy ?? null} />}>
+        <Section title={t.criteria} fold {...sec("criteria")} summary={marked(fileTouched("criteria", files?.criteria, touched), fileSummary(files?.criteria), t.changedByAgent)} note={<CriteriaState b={b} metBy={metBy ?? null} />}>
           <BriefFile b={b} file="criteria" touched={touched} metBy={metBy?.lines ?? null} />
         </Section>
       </div>
       <div ref={(el) => { refs.current.strategies = el; }} data-section="strategies">
-        <Section title="Strategies" fold {...sec("strategies")} summary={marked(fileTouched("strategies", files?.strategies, touched), strategies)}>
+        <Section title={t.strategies} fold {...sec("strategies")} summary={marked(fileTouched("strategies", files?.strategies, touched), strategies, t.changedByAgent)}>
           <BriefFile b={b} file="strategies" touched={touched} />
         </Section>
       </div>
@@ -137,15 +144,16 @@ export function DesignBrief({ b, building, shown, buildings, onChangeBuilding, t
 /** Over the criteria (IN108, IN109, H343): the last criteria change and the archive check under it, the lines no check
  *  enforces yet, and over how many interiors "met by" is counted. */
 function CriteriaState({ b, metBy }: { b: BriefCtl; metBy: MetBy | null }) {
+  const t = useTexts(BRIEF), say = useSaid();
   const st = b.view?.checks?.state;
   const un = st?.unchecked ?? [];
-  const counted = metBy && metBy.counted > 0 ? `Counted over the ${metBy.counted} interiors in use.` : "";
+  const counted = metBy && metBy.counted > 0 ? t.countedOver(metBy.counted) : "";
   if (!st?.words && !un.length && !counted) return null;
   return (
     <span className="sn-crit-state" data-crit-stamp={st?.stamp ?? ""}>
-      {st?.words ?? ""}
+      {say(st?.words, st?.words_code)}
       {st?.words && un.length > 0 ? ". " : ""}
-      {un.length > 0 ? `${un.length} ${un.length === 1 ? "criterion" : "criteria"} not checked yet (never counted as met): ${un.map((x) => x.title ?? x.id).join(", ")}` : ""}
+      {un.length > 0 ? t.notCheckedYetList(un.length, un.map((x) => x.title ?? x.id).join(", ")) : ""}
       {counted && (st?.words || un.length) ? ". " : ""}
       {counted}
     </span>

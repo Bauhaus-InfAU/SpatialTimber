@@ -6,6 +6,7 @@ import { api, ApiError } from "../api";
 import type { JobsAnswer, JobView, WindowsOption } from "../studio/contract";
 import { confirmRequest, isActive, isEnded } from "../studio/jobs";
 import type { AgentChoice } from "../studio/jobs";
+import { saidError } from "../texts/server";
 
 const FAST_MS = 1500;
 /** H370: one empty list while the first answer is awaited (a new [] each render made every follower read again) */
@@ -36,7 +37,7 @@ export function useJobs(folder: string | null, say: (m: string, err?: boolean) =
       setError(null);
       if (ended.length) onEndedRef.current(ended);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(saidError(e));
     }
   }, [folder]);
 
@@ -66,7 +67,7 @@ export function useJobs(folder: string | null, say: (m: string, err?: boolean) =
         setAsk(null);
       } catch (e) {
         if (e instanceof ApiError && e.status === 409 && e.data.needs_confirmation) setAsk({ job: job.id, choice });
-        else say(e instanceof Error ? e.message : String(e), true);
+        else say(saidError(e), true);
       } finally {
         setBusy(null);
       }
@@ -81,7 +82,7 @@ export function useJobs(folder: string | null, say: (m: string, err?: boolean) =
       try {
         await fn();
       } catch (e) {
-        say(e instanceof Error ? e.message : String(e), true);
+        say(saidError(e), true);
       } finally {
         setBusy(null);
       }

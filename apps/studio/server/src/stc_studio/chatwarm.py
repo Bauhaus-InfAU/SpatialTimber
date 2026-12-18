@@ -29,6 +29,7 @@ from pathlib import Path
 
 from stc.floorplan import agents as AG
 
+from . import agentenv as AE
 from . import agentset as AGS
 
 PROMPT = ("The studio: the architect has just opened this project and has not written yet. Get ready for their first message: read "
@@ -97,7 +98,7 @@ def _start(p: Path, ad: dict, st: dict) -> bool:
     cdir = CH._cdir(p)
     (cdir / "logs").mkdir(parents=True, exist_ok=True)
     session = str(uuid.uuid4())
-    rules = CH.RULES.read_text(encoding="utf-8").strip()
+    rules = CH.rules_text()
     log, last = cdir / "logs" / "warm.log", cdir / "logs" / "warm.last.md"
     for f in (log, last):
         if f.is_file():
@@ -121,7 +122,7 @@ def _start(p: Path, ad: dict, st: dict) -> bool:
     before = CH.snapshot(p)
     outbox = {f.name for f in (CH.orchestrator_dir(p) / "outbox").glob("*") if f.is_file()}
     with OC.own_python_on_path():
-        proc, fh = AG.start(cmd, CH.orchestrator_dir(p), log)
+        proc, fh = AG.start(cmd, CH.orchestrator_dir(p), log, env=AE.for_agent())
     st["warm"] = {"state": "running", "session": session, "at": PJ.now(), "pid": proc.pid, "create_time": CH._proc_info(proc.pid),
                   "rules": CH.rules_key(rules)}
     CH._save_state(p, st)

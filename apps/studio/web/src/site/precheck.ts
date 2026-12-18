@@ -13,6 +13,8 @@
 // The switch: the server's `STC_STUDIO_PRECHECK` (default on; "0" or "off" switches it off), answered by `info` as
 // `precheck`; off, the studio behaves as version 53.
 import type { P2 } from "./plan";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF } from "../texts/brief";
 
 /** The switch, as `info` answered it (on until it answers). */
 export const precheck = { on: true };
@@ -28,7 +30,7 @@ export const LEVEL_MIN_SHARE = 0.5;
 /** The structure model's raster (stc/structure/vendor/stbridge/encode.py: 32 x 96 nodes, the long side along the 96). */
 export const RASTER = { rows: 32, cols: 96, step: 0.625 } as const;
 export const RASTER_MAX = { width: (RASTER.rows - 1) * RASTER.step, length: (RASTER.cols - 1) * RASTER.step };
-const LIMIT = `${RASTER_MAX.width} x ${RASTER_MAX.length} m`;
+const LIMIT = `${RASTER_MAX.width} x ${RASTER_MAX.length} m`;      // not-text: the numbers of a sentence of texts/brief.ts
 
 /** One triangle of a picked building's surface: its corners on the plan (or the site), its normal's up part (unit
  *  normal), its mean height, the building it belongs to and the heights of its corners (the cutting plane's section,
@@ -109,8 +111,10 @@ export function tooLargeWords(points: readonly { x: number; y: number }[], on = 
   if (!on) return null;
   const r = rasterFit(points);
   if (!r || r.fits) return null;
-  return `${r.w.toFixed(2)} x ${r.h.toFixed(2)} m: larger than the structure model takes (at most ${LIMIT})`;
+  return textsIn(BRIEF).largerThanModel(r.w, r.h, LIMIT);
 }
 
 /** What a run needs instead (the Run button's words). */
-export const TOO_LARGE_NEEDS = `needs a smaller outline: the structure model takes at most ${LIMIT}`;
+export const TOO_LARGE_NEEDS = textsIn(BRIEF, "en").needsSmaller(LIMIT);      // the English, the source (texts/brief.ts)
+/** The same in the language shown. */
+export const tooLargeNeeds = (): string => textsIn(BRIEF).needsSmaller(LIMIT);

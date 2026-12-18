@@ -13,8 +13,9 @@ export function scopeForRun(chosen: PlaceScope, again: boolean, apartments: numb
 }
 
 /** The two choices in words (the card's control), and what each does (its title). */
-export const PLACE_WORDS: Record<PlaceScope, string> = { empty: "only the missing", unlocked: "the missing and every unlocked one" };
+// No part of the page shows them any more: the card's one switch words the choice (texts/steps.ts `alsoRedo`).
+export const PLACE_WORDS: Record<PlaceScope, string> = { empty: "only the missing", unlocked: "the missing and every unlocked one" };      // not-text: not shown, see above
 export const PLACE_TITLES: Record<PlaceScope, string> = {
-  empty: "The apartments without an interior (taken out or never filled); every other interior stays",
-  unlocked: "Also every unlocked apartment again, around the locked ones",
+  empty: "The apartments without an interior (taken out or never filled); every other interior stays",      // not-text: not shown
+  unlocked: "Also every unlocked apartment again, around the locked ones",      // not-text: not shown
 };

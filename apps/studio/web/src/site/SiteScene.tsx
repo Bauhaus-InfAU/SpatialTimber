@@ -42,6 +42,8 @@ import type { Rect } from "./pickRule";
 import { extStyle } from "./extension3d/style";
 import { setStoreyTaker, tellStorey } from "./storeyAsk";
 import type { StoreyTaker } from "./storeyAsk";
+import { textsIn, useLang, useTexts } from "@spatialtimber/ui/src/lang";
+import { SITE } from "../texts/site";
 /** The least room kept free at the foot of the view (the menu and the pill stood 86 px up before H370). */
 const FOOT_MIN = 86;
 
@@ -158,6 +160,7 @@ const CLIP_EPS = 0.02;
 const PLANE_MARGIN = 2;
 
 export default function SiteScene(props: SiteSceneProps): ReactElement {
+  const t = useTexts(SITE);
   const { want, onShown } = props;
   // the layer: visible while the 3D view is shown or moving; its opacity hands over to the 2D canvas (a quarter second)
   const [shown, setShown] = useState<View3d | "moving">("2d");
@@ -254,7 +257,7 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
         return null;
       }
       const s = built.storeys.find((x) => x.floor === floor - 1);
-      if (!s) return `the 3D view shows ${built.storeys.length} storey${built.storeys.length === 1 ? "" : "s"}`;
+      if (!s) return textsIn(SITE).showsStoreys(built.storeys.length);
       setStorey(s.index);
       return null;
     };
@@ -333,9 +336,9 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
           <World {...props} ctl={ctl.current} director={director} arrived3d={arrived3d} acts={act} onSelection={setSel} onLoading={setLoadingArea} built={storeysOn ? built : null} storey={storey} onStorey={setStorey} onBox={onBox.current} menuOn={!!card} />
         </Suspense>
       </Canvas>
-      {!loaded && <div className="ss-hint">Loading the site model ...</div>}
+      {!loaded && <div className="ss-hint">{t.loadingSite}</div>}
       {live3d && storeysOn && built && (
-        <div className="fl-pick ss-storeys3" role="radiogroup" aria-label="Storey shown">
+        <div className="fl-pick ss-storeys3" role="radiogroup" aria-label={t.storeyShown}>
           {storeyPicks(built.storeys, storey).map((x) => (
             <button type="button" role="radio" key={x.index ?? "all"} aria-checked={x.on} className={x.on ? "active" : ""} onClick={() => setStorey(x.index)} title={x.title}>{x.label}</button>
           ))}
@@ -344,28 +347,28 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
       {/* IN100: also over the designed storeys, so another building can be picked from the 3D view of any step */}
       {live3d && props.mode === "focus" && !props.locked && sel?.phase !== "grid" && (
         <div className="ss-find">
-          <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={props.onFind}>Find another building</button>
+          <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={props.onFind}>{t.findAnother}</button>
         </div>
       )}
       {card && (
-        <div ref={cardRef} key={selKey} className="ss-card" role="group" aria-label="the building selected">
+        <div ref={cardRef} key={selKey} className="ss-card" role="group" aria-label={t.selectedAria}>
           <span className="ss-card-t">
-            <b>{selAddress ?? `${sel.ids.length} ${sel.ids.length === 1 ? "building" : "buildings"}`}</b>
+            <b>{selAddress ?? t.nBuildings(sel.ids.length)}</b>
             <span>{menuLine({ dims: sel.dims, height: sel.height, inUse: sel.inUse, count: sel.ids.length, cadastre: sel.cadastre })}</span>
             {/* the cutting plane (2026-12-15): the base it sets and the outline the studio would propose there, live */}
             {sel.cut && (
               <span className="ss-rows" aria-live="polite">
-                <span className="ss-row"><span className="k">base</span><span data-row="base">{sel.cut.base}</span></span>
-                <span className="ss-row"><span className="k">outline</span><span data-row="outline">{sel.cut.outline}</span></span>
+                <span className="ss-row"><span className="k">{t.rowBase}</span><span data-row="base">{sel.cut.base}</span></span>
+                <span className="ss-row"><span className="k">{t.rowOutline}</span><span data-row="outline">{sel.cut.outline}</span></span>
               </span>
             )}
           </span>
           {sel.inUse && !sel.moved ? (
-            <button ref={useBtn} type="button" className="st-btn st-btn--sm st-btn--ink" onClick={props.onKeep}>Back to it</button>
+            <button ref={useBtn} type="button" className="st-btn st-btn--sm st-btn--ink" onClick={props.onKeep}>{t.backToIt}</button>
           ) : (
-            <button ref={useBtn} type="button" className="st-btn st-btn--sm st-btn--ink" onClick={use}>Use this building</button>
+            <button ref={useBtn} type="button" className="st-btn st-btn--sm st-btn--ink" onClick={use}>{t.useThis}</button>
           )}
-          <button type="button" className="sd-x ss-clear" title="Clear the selection (Esc)" aria-label="Clear the selection" onClick={() => act.current.clear()}>×</button>
+          <button type="button" className="sd-x ss-clear" title={t.clearSelectionTitle} aria-label={t.clearSelection} onClick={() => act.current.clear()}>×</button>
         </div>
       )}
       {loadingArea && <div className="ss-hint ss-loading">{loadingArea}</div>}
@@ -393,8 +396,8 @@ function Dims3d({ d, g, y }: { d: RoofDims; g: { anchor: XZ; bearingDeg: number 
   return (
     <group>
       {segs.map((p, i) => <Line key={i} points={p} color={DIM_LINE} lineWidth={2} depthTest={false} transparent renderOrder={10} toneMapped={false} />)}
-      <Html position={P((d.x0 + d.x1) / 2, top - 1.4)} center zIndexRange={[4, 0]} className="ss-dim">{d.along.toFixed(2)} m</Html>
-      <Html position={P(right + 1.6, (d.y0 + d.y1) / 2)} center zIndexRange={[4, 0]} className="ss-dim">{d.across.toFixed(2)} m</Html>
+      <Html position={P((d.x0 + d.x1) / 2, top - 1.4)} center zIndexRange={[4, 0]} className="ss-dim">{textsIn(SITE).metres2(d.along)}</Html>
+      <Html position={P(right + 1.6, (d.y0 + d.y1) / 2)} center zIndexRange={[4, 0]} className="ss-dim">{textsIn(SITE).metres2(d.across)}</Html>
     </group>
   );
 }
@@ -403,6 +406,7 @@ function Dims3d({ d, g, y }: { d: RoofDims; g: { anchor: XZ; bearingDeg: number 
 /** Drag up or down (snaps to the heights the data knows, Alt moves freely); the arrow keys move 0.1 m, Shift and an
  *  arrow to the next snap, Home and End to the limits; a double-click goes back to the start. */
 function BaseHandle({ base, facts, start, heightAt, set }: { base: number; facts: CutFacts; start: number; heightAt: (x: number, y: number) => number | null; set: (y: number) => void }) {
+  const t = useTexts(SITE);
   const drag = useRef(false);
   // the base last set: the handle is drawn in a root of its own (drei Html), so the scene's new base reaches it a beat
   // after the key; quick presses (a held arrow) count on from the one before
@@ -419,9 +423,9 @@ function BaseHandle({ base, facts, start, heightAt, set }: { base: number; facts
   return (
     <div className="ss-cut">
       <div
-        className="ss-cut-knob" role="slider" tabIndex={0} aria-label="Base height" aria-orientation="vertical"
-        aria-valuemin={facts.min} aria-valuemax={facts.max} aria-valuenow={base} aria-valuetext={`${base.toFixed(1)} m`}
-        title="Drag up or down to set the base (Alt: no snap). Arrows: 0.1 m, Shift and an arrow: the next snap. Double-click: back to the start."
+        className="ss-cut-knob" role="slider" tabIndex={0} aria-label={t.baseHeight} aria-orientation="vertical"
+        aria-valuemin={facts.min} aria-valuemax={facts.max} aria-valuenow={base} aria-valuetext={t.metres1(base)}
+        title={t.baseKnobTitle}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           e.preventDefault(); e.stopPropagation();
@@ -448,7 +452,7 @@ function BaseHandle({ base, facts, start, heightAt, set }: { base: number; facts
       >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4-4 4 4M8 14l4 4 4-4" /></svg>
       </div>
-      <span className="ss-cut-v">{base.toFixed(1)} m</span>
+      <span className="ss-cut-v">{t.metres1(base)}</span>
     </div>
   );
 }
@@ -457,11 +461,12 @@ function BaseHandle({ base, facts, start, heightAt, set }: { base: number; facts
 const hintBus = { set: (_: string) => undefined as void };
 function Hint({ picked, locked, hidden, storeysOn }: SiteSceneProps & { hidden?: boolean; storeysOn?: boolean }) {
   const [text, setText] = useState("");
+  const t = useTexts(SITE);
   useEffect(() => {
     hintBus.set = setText;
     return () => { hintBus.set = () => undefined; };
   }, []);
-  const base = storeysOn ? (extStyle() === "today" ? "Click a storey or pick one on the left; on the storey picked, a click selects an apartment, as on the plan." : "Click an apartment on any storey to select it, as on the plan; pick a storey on the left to see it alone.") : locked ? (picked ? "This version's building is fixed; the 3D view shows it." : "This version is fixed; start a change of the building to pick one.") : text;
+  const base = storeysOn ? (extStyle() === "today" ? t.hintStoreysToday : t.hintStoreys) : locked ? (picked ? t.hintFixedPicked : t.hintFixed) : text;
   return base && !hidden ? <div className="ss-hint">{base}</div> : null;
 }
 
@@ -502,6 +507,7 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
   const { site, picked, locked, want, view, contours, onPick, ctl, director, arrived3d, mode, gridAsk, acts, onSelection, onLoading, built, storey, onStorey, onBox, menuOn } = props;
   // an extension stands on the building in use (its storeys drawn) and the building is not being set up
   const extended = !!built && !props.editing;
+  const lang = useLang();
   const { scene } = useGLTF(site.model);
   const size = useThree((s) => s.size);
   const set = useThree((s) => s.set);
@@ -740,7 +746,7 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
   const cadastre = useRef(new Set<string>());
   const names = () => { const n = new Set<string>(); scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) n.add(o.name); }); return n; };
   const loadArea = async (x: number, z: number, label: string): Promise<{ hit: string | null; source: string } | null> => {
-    onLoading(`Loading the buildings around ${label} ...`);
+    onLoading(textsIn(SITE).loadingAround(label));
     try {
       const a = await fetchArea(x, z);
       const ms = areaMeshes(a, names(), mats.base);
@@ -756,7 +762,7 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
       if (a.message) window.setTimeout(() => onLoading(null), 5000);
       return { hit: a.hit, source: a.source };
     } catch (e) {
-      onLoading(`The buildings around ${label} could not be loaded: ${(e as Error).message}`);
+      onLoading(textsIn(SITE).notLoaded(label, (e as Error).message));
       return null;
     }
   };
@@ -765,7 +771,7 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
     if (!picked) return;
     const have = names();
     if (picked.buildings.every((id) => have.has(id))) return;
-    void loadArea(picked.anchor.x, picked.anchor.z, picked.address ?? "the building in use").then(() => {
+    void loadArea(picked.anchor.x, picked.anchor.z, picked.address ?? textsIn(SITE).buildingInUse).then(() => {
       // the view comes to the building once its city is there (a turn under way takes it as its goal)
       if (anim.current?.kind === "up" && !builtRef.current) anim.current.to = buildingPose(picked.buildings);
       else if (stage.current === "3d" && !busy.current && !builtRef.current) flyTo(picked.buildings);
@@ -872,19 +878,20 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
     if (locked) return;
     const n = selected.length;
     // the building in use since the cutting plane: its base, as the Building tab gives it; else its highest point
-    const h = geo ? `${n} ${n === 1 ? "roof" : "roofs"}, ${inUseSel && savedCut ? `base at ${savedCut.base.toFixed(1)} m` : `${(facts ? facts.top : geo.height).toFixed(1)} m high`}` : "";
+    const T = textsIn(SITE, lang);
+    const h = geo ? T.roofsLine(n, inUseSel && savedCut ? savedCut.base : null, facts ? facts.top : geo.height) : "";
     hintBus.set(
       phase === "grid"
         ? anchor
-          ? "Move along a roof edge to turn the grid, click to fix it and go to the plan. Esc: back."
-          : "Click a roof corner for the grid's origin. Esc: back."
+          ? T.hintGridTurn
+          : T.hintGridOrigin
         : mode === "focus"
-          ? picked ? `The building in use in its city: ${picked.address ? `${picked.address}, ` : ""}${h}.` : ""
+          ? picked ? T.hintInUse(picked.address, h) : ""
           : !n
-            ? "Search an address in the Design Brief's Building tab, or click the building to build on. Shift-click adds more roofs."
-            : `${h}.`,
+            ? T.hintSearch
+            : T.sentence(h),
     );
-  }, [phase, anchor, selected, geo, picked, locked, mode, facts, inUseSel, savedCut]);
+  }, [phase, anchor, selected, geo, picked, locked, mode, facts, inUseSel, savedCut, lang]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1116,7 +1123,7 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
     setSelected([]);
   };
   const pickStreamed = async (id: string, x: number, z: number, multi: boolean) => {
-    const r = await loadArea(x, z, "the building clicked");
+    const r = await loadArea(x, z, textsIn(SITE).buildingClicked);
     const pick = names().has(id) ? id : r?.hit ?? null;
     if (!pick) return;
     setPhase("pick");
@@ -1139,7 +1146,7 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
       const hit = r?.hit ?? null;
       setPhase("pick");
       if (hit) { setSelected([hit]); requestAnimationFrame(() => flyTo([hit])); }
-      else { setSelected([]); flyToPoint(a.x, a.z); if (!near && r) { onLoading(`No building of the model stands at ${a.a}`); window.setTimeout(() => onLoading(null), 4000); } }
+      else { setSelected([]); flyToPoint(a.x, a.z); if (!near && r) { onLoading(textsIn(SITE).noBuildingAt(a.a)); window.setTimeout(() => onLoading(null), 4000); } }
       return hit;
     },
     // "Use this building" (picking refuses nothing, the project lead 2026-12-15): the roof at the plane's base and the
@@ -1621,7 +1628,7 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
         </mesh>
       )}
       {!built && sized?.d && sized.g && geo && selected.length > 0 && phase === "pick" && (mode === "search" || (want === "3d" && picked)) && <Dims3d d={sized.d} g={sized.g} y={roofY + 0.08} />}
-      {showCurrent && currentAt && <Html position={currentAt} center zIndexRange={[3, 0]} className="ss-current">current building</Html>}
+      {showCurrent && currentAt && <Html position={currentAt} center zIndexRange={[3, 0]} className="ss-current">{textsIn(SITE, lang).currentBuilding}</Html>}
       {/* the roof's outline and her outline on the building in use; not while it only wears its calm mark (H370: the
           building picked is the only orange one) */}
       {!built && !showCurrent && lines.map((l, i) => (

@@ -6,9 +6,15 @@
 // The readiness is the one the code already knows (site/chain.ts `placeChain`): the outline is placed from the building
 // picked (or drawn by hand), the cores need the outline, the supports are placed once there is a core.
 import type { Layer } from "./buildingLayers";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF } from "../texts/brief";
 
 /** What each step needs before it can be placed, in the words of the "not ready" note. */
-export const STEP_NEEDS: Readonly<Record<Layer, string>> = { outline: "a building", cores: "Outline", supports: "Cores" };
+export const STEP_NEEDS: Readonly<Record<Layer, string>> = {      // in the language shown when a word is read (texts/brief.ts)
+  get outline() { return textsIn(BRIEF).stepNeeds("outline"); },
+  get cores() { return textsIn(BRIEF).stepNeeds("cores"); },
+  get supports() { return textsIn(BRIEF).stepNeeds("supports"); },
+};
 
 /** What the tab knows of the building for the steps' states. */
 export type StepFacts = { site: boolean; contour: boolean; cores: number; supports: number };
@@ -45,5 +51,5 @@ export function stepLook(l: Layer, f: StepFacts, active: Layer | null, hand = ""
   const editing = active === l;
   const state = set ? "done" : notReady ? "notReady" : "open";
   const needs = notReady ? STEP_NEEDS[l] : null;
-  return { state, editing, dim: active !== null && !editing, needs, note: editing ? "editing on the plan" : needs ? `not ready · needs ${needs}` : hand };
+  return { state, editing, dim: active !== null && !editing, needs, note: editing ? textsIn(BRIEF).editingOnPlan : needs ? textsIn(BRIEF).notReady(l) : hand };
 }

@@ -6,6 +6,9 @@ import { api } from "../api";
 import type { BriefOp } from "../api";
 import type { BriefView, FileId } from "../brief/model";
 import { settingsNow } from "../studio/settings";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF } from "../texts/brief";
+import { saidError } from "../texts/server";
 
 const POLL_IDLE_MS = 2500;
 const POLL_BUSY_MS = 900;
@@ -25,7 +28,7 @@ export function useBrief(folder: string | null, open: boolean, running: boolean,
         setError(null);
         if (!r.same) setView(r);
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        setError(saidError(e));
       }
     },
     [folder],
@@ -44,7 +47,7 @@ export function useBrief(folder: string | null, open: boolean, running: boolean,
     async (op: BriefOp) => {
       if (!folder) return false;
       if (running) {
-        say("The studio agent is answering; your change waits until it has answered.", true);
+        say(textsIn(BRIEF).agentBusyEdit, true);
         return false;
       }
       try {
@@ -53,7 +56,7 @@ export function useBrief(folder: string | null, open: boolean, running: boolean,
         else void load(true);
         return true;
       } catch (e) {
-        say(e instanceof Error ? e.message : String(e), true);
+        say(saidError(e), true);
         void load(true);
         return false;
       }
@@ -65,9 +68,9 @@ export function useBrief(folder: string | null, open: boolean, running: boolean,
     if (!folder) return;
     try {
       await api.briefReset(folder, files);
-      say(`${files ? files.join(", ") : `The ${settingsNow().names.knowledge}`}: set back to the standard; the replaced files are kept in brief/.history`);
+      say(textsIn(BRIEF).setBack(files ?? null, settingsNow().names.knowledge));
     } catch (e) {
-      say(e instanceof Error ? e.message : String(e), true);
+      say(saidError(e), true);
     }
     await load(true);
   }, [folder, load, say]);
@@ -78,9 +81,9 @@ export function useBrief(folder: string | null, open: boolean, running: boolean,
     try {
       const r = await api.briefTakeOver(folder, file);
       if (r.brief) setView(r.brief);
-      say(`${file}: the standard is taken over${r.done?.kept ? `; the project's version is kept in ${r.done.kept}` : ""}`);
+      say(textsIn(BRIEF).takenOver(file, r.done?.kept));
     } catch (e) {
-      say(e instanceof Error ? e.message : String(e), true);
+      say(saidError(e), true);
       void load(true);
     }
   }, [folder, load, say]);

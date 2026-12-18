@@ -7,6 +7,8 @@ import { BASE } from "./urls";
 import { fileLabel } from "../brief/model";
 import { settingsNow } from "./settings";
 import type { Names } from "./settings";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF2 } from "../texts/brief2";
 
 const obj = (x: unknown): Record<string, unknown> | null => (x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : null);
 const str = (x: unknown): string | null => (typeof x === "string" ? x : null);
@@ -63,9 +65,10 @@ const plain = (s: string) => s.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\s+/g,
 /** The line a tool serves in words: "Criteria: Bedroom size. Every bedroom has at least 8 m²." (or why it is not shown). */
 export function servesWords(t: Pick<ToolboxTool, "serves">, names: Names = settingsNow().names): string {
   const file = fileLabel(t.serves.file === "criteria" ? "criteria" : "measures", names);
-  if (!t.serves.inBrief) return `${file}: the line ${t.serves.id ?? "?"} is no longer in the ${names.knowledge}`;
+  const tx = textsIn(BRIEF2);
+  if (!t.serves.inBrief) return tx.servesGone(file, t.serves.id ?? "?", names.knowledge);
   const text = plain(t.serves.text ?? t.serves.title ?? t.serves.id ?? "");
-  return `${file}: ${text}${t.serves.ticked === false ? " (not ticked, so not used)" : ""}`;
+  return tx.servesLine(file, text, t.serves.ticked === false);
 }
 
 /** The older versions of a tool (every version but the current one), newest first. */
@@ -75,12 +78,11 @@ const day = (s: string | null | undefined) => (s ? s.replace("T", " ").slice(0, 
 
 /** Where a version came from: "added 2026-10-19 10:00 from J3 (card T1)". */
 export function versionWords(x: Pick<ToolVersion, "added" | "job" | "card">): string {
-  return [x.added ? `added ${day(x.added)}` : null, x.job ? `from ${x.job}` : null, x.card ? `(card ${x.card})` : null].filter(Boolean).join(" ");
+  return textsIn(BRIEF2).versionWords(day(x.added), x.job, x.card);
 }
 
 /** The empty state of the Tools part, in plain words (with the names of the settings). */
-export const noTools = (names: Names = settingsNow().names): string =>
-  `None yet. When a ${names.task}'s agent proposes a tool that computes a line of the ${names.knowledge}, its card in the chat offers "Add to toolbox"; the tools you add are listed here.`;
+export const noTools = (names: Names = settingsNow().names): string => textsIn(BRIEF2).noTools(names.task, names.knowledge);
 
 /** The URL of a file of a tool's version (`tool.json`, `checks.json`, `tool.py`) through `tool_file`. */
 export function toolVersionFileUrl(folder: string, name: string, v: number, path: "tool.json" | "checks.json" | "tool.py"): string {
@@ -116,7 +118,7 @@ export type ProjectCheck = {
   line: { id: string | null; title: string | null };
 };
 
-const STATES: ProjectCheckState[] = ["met", "not met", "no verdict", "could not run", "computing"];
+const STATES: ProjectCheckState[] = ["met", "not met", "no verdict", "could not run", "computing"];   // not-text: the server's keys, worded by texts/brief2.ts
 
 /** The `project_checks` of a sheet's plan, or the `checks` of the edit bar's `project`, cleaned. */
 export function normProjectChecks(raw: unknown): ProjectCheck[] {
@@ -124,15 +126,15 @@ export function normProjectChecks(raw: unknown): ProjectCheck[] {
   for (const x of Array.isArray(raw) ? raw : []) {
     const c = obj(x);
     if (!c) continue;
-    const state = (STATES as string[]).includes(String(c.state)) ? (c.state as ProjectCheckState) : "could not run";
+    const state = (STATES as string[]).includes(String(c.state)) ? (c.state as ProjectCheckState) : "could not run";   // not-text: a key
     const line = obj(c.line) ?? {};
     const v = c.value;
     out.push({
       tool: str(c.tool), state,
-      reason: c.reason === "refused" || c.reason === "timed out" || c.reason === "error" ? c.reason : null,
+      reason: c.reason === "refused" || c.reason === "timed out" || c.reason === "error" ? c.reason : null,   // not-text: keys
       value: typeof v === "number" || typeof v === "string" || typeof v === "boolean" ? v : null,
       unit: str(c.unit) ?? "", stale: c.stale === true,
-      words: str(c.words) ?? `the project's tool ${str(c.tool) ?? ""}: ${state}`.replace(/\s+:/, ":"),
+      words: str(c.words) ?? textsIn(BRIEF2).projectCheckWords(str(c.tool) ?? "", state),
       line: { id: str(line.id), title: str(line.title) },
     });
   }
@@ -142,7 +144,7 @@ export function normProjectChecks(raw: unknown): ProjectCheck[] {
 /** The tone of a project check: ok (met), bad (not met), off (it could not run or gave no verdict), wait (computing). */
 export function projectTone(c: Pick<ProjectCheck, "state">): "ok" | "bad" | "off" | "wait" {
   if (c.state === "met") return "ok";
-  if (c.state === "not met") return "bad";
+  if (c.state === "not met") return "bad";   // not-text: a key
   if (c.state === "computing") return "wait";
   return "off";
 }
@@ -160,6 +162,6 @@ export function barProject(prev: { checks: ProjectCheck[] } | null, a: ProjectAn
   if (!a) return { checks: [], checking: false, error: null, ended: true };
   const mine = a.seq === seq;
   if (mine && a.state === "done") return { checks: normProjectChecks(a.checks), checking: false, error: null, ended: true };
-  if (mine && a.state === "failed") return { checks: [], checking: false, error: a.error ?? "the measure worker stopped", ended: true };
+  if (mine && a.state === "failed") return { checks: [], checking: false, error: a.error ?? textsIn(BRIEF2).workerStopped, ended: true };
   return { checks: prev?.checks ?? [], checking: true, error: null, ended: false };
 }
