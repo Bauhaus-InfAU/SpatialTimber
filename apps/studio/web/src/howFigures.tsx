@@ -6,8 +6,8 @@
 // The words in a drawing are those of the language shown (texts/how.ts).
 import type { ReactNode } from "react";
 import { MEASURE_RAMP, aptType, labelPoint, roomGroup, useLang, useTexts, utilColour } from "@spatialtimber/ui";
-import { textsIn } from "@spatialtimber/ui/src/lang";
-import type { Lang } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
+import type { Lang } from "@spatialtimber/ui/lang";
 import { EXAMPLE as E } from "./howExample";
 import { HOW } from "./texts/how";
 

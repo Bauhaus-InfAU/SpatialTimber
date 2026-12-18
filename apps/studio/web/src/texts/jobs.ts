@@ -8,8 +8,8 @@
 // by their codes (texts/server.ts); what an agent wrote in its own words (a report, a reason, a question) stays as
 // written. The names the settings give the parts ("task", "Tasks", "design sheet", "Design Knowledge") are English
 // names: English uses them as before, German says Auftrag, Aufträge, Auftragsblatt, Entwurfsvorgaben.
-import { getLang, list, num, plural, texts } from "@spatialtimber/ui/src/lang";
-import type { Lang } from "@spatialtimber/ui/src/lang";
+import { getLang, list, num, plural, texts } from "@spatialtimber/ui/lang";
+import type { Lang } from "@spatialtimber/ui/lang";
 
 /** A number with fixed digits as the page always wrote it in English ("72.5"), with the decimal comma in German. */
 export const fix = (v: number, digits = 1, l: Lang = getLang()): string => (l === "de" ? num(v, digits, "de") : v.toFixed(digits));

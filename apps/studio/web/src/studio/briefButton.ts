@@ -9,7 +9,7 @@
 import type { BuildingInputs, Prepared } from "../building/model";
 import type { BuildingVersion } from "./contract";
 import type { ToolItem, ToolItemId } from "../site/tools";
-import { list, textsIn } from "@spatialtimber/ui/src/lang";
+import { list, textsIn } from "@spatialtimber/ui/lang";
 import { FRAME } from "../texts/frame";
 
 /** the frame's texts in the language shown now (read where a sentence is worded, never kept) */

@@ -13,7 +13,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useR
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { JOBS } from "../texts/jobs";
 import { bigFrame, fitSize, placeIn, zoomKey, zoomReduce } from "../studio/zoom";
 import type { ZoomAt } from "../studio/zoom";

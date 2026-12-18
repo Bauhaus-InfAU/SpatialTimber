@@ -4,7 +4,7 @@
 // A link carries its title in both languages (`title`, `titleDe`: ui shows the one of the language in force), from the
 // table texts/how.ts.
 import type { Link } from "@spatialtimber/ui";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { HOW } from "./texts/how";
 
 export function studioLinks(): Link[] {

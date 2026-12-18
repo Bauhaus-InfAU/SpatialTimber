@@ -10,10 +10,9 @@
 // So the page always fills the codes of the server it talks to, an English page asks for nothing, and until the answer
 // is in (or on a server without the route) a sentence shows in English, as sent.
 import { useEffect, useState } from "react";
-import { serverText } from "@spatialtimber/ui/src/codes";
-import type { CodeParam, CodeTable, NameTables } from "@spatialtimber/ui/src/codes";
-import { getLang, useLang } from "@spatialtimber/ui/src/lang";
-import type { Lang } from "@spatialtimber/ui/src/lang";
+import { serverText, getLang, useLang } from "@spatialtimber/ui/lang";
+import type { CodeParam, CodeTable, NameTables } from "@spatialtimber/ui/lang";
+import type { Lang } from "@spatialtimber/ui/lang";
 
 /** A sentence's code as the server sends it beside the English (`X_code`, an item of `X_codes`). */
 export type Code = { text?: string | null; code?: string | null; params?: Record<string, CodeParam> | null } | null | undefined;

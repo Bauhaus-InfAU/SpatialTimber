@@ -60,7 +60,7 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { aptType } from "@spatialtimber/ui";
-import { useLang, useTexts } from "@spatialtimber/ui/src/lang";
+import { useLang, useTexts } from "@spatialtimber/ui/lang";
 import { CANVAS, roomWord } from "../texts/canvas";
 import { bandOf, clipOf, floorsShown, shiftView, unshiftView } from "../studio/floorView";
 import type { FloorShown } from "../studio/floorView";

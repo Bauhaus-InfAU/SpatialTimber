@@ -6,7 +6,7 @@
 // The step names follow ui's glossary by id (Floor, Apartments, Walls: Geschoss, Wohnungen, Wände; the Brief:
 // Vorgaben). A line that another part of the page words (what a step holds, a run's stage, a failure's reason) comes
 // in as a value and stays in the language that part wrote it in.
-import { list, num, plural, texts } from "@spatialtimber/ui/src/lang";
+import { list, num, plural, texts } from "@spatialtimber/ui/lang";
 
 type StepId = "floor" | "apartments" | "walls";
 type SectionId = "building" | "outline" | "grid" | "cores" | "supports";

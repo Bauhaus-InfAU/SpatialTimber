@@ -11,7 +11,7 @@
 // Under the project's checks, the lines of the studio's parts about the draft (EXTEND.md 3.4, E0; ui/PlanFlags.tsx).
 // Since N2 (walls as data): a plan the studio cannot save yet (one with a free-standing wall or an open piece of wall,
 // until P3; `editor/plan.ts` saveProblems) keeps `Save as variant` greyed with the reason on it and in the notes line.
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { cardHead, cardTone, problemLines } from "../../studio/editor/check";
 import type { CheckView } from "../../studio/editor/check";
 import { PlanFlags } from "../PlanFlags";

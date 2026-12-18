@@ -7,8 +7,7 @@
 // 2") in its own table. Such a part comes in here as a value and stays as that part wrote it. So the German sentences
 // below set a value where any wording fits: after a colon, or as the subject. The keys are named as German keyboards
 // print them (Strg, Umschalt, Entf, Eingabe).
-import { num, plural, texts } from "@spatialtimber/ui/src/lang";
-import { aptType } from "@spatialtimber/ui/src/plan";
+import { num, plural, texts, aptType } from "@spatialtimber/ui/lang";
 
 /** a number of metres with at most three digits, as the editor writes a moved distance */
 const m3 = (v: number, comma: boolean) => { const s = String(+v.toFixed(3)); return comma ? s.replace(".", ",") : s; };

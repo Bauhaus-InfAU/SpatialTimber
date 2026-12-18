@@ -4,7 +4,7 @@
 import type { OptionRef } from "./subdivision";
 import { DEFAULT_PIPELINE, rankFloor, sameMix } from "../studio/pipeline";
 import type { FloorRow, Mix } from "../studio/pipeline";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { OPTIONS } from "../texts/options";
 import { said } from "../texts/server";
 import type { Code } from "../texts/server";

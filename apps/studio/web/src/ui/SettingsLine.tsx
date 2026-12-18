@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { settingsLineEnd } from "../studio/settings";
 import type { SettingsCard } from "../studio/settings";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 import { COMMON } from "../texts/common";
 

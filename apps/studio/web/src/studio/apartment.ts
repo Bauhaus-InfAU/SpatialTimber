@@ -10,7 +10,7 @@
 // designs button beside the design sheet icon (the apartment's chip, a selected room's tag) and closes with that button,
 // its close button or Esc, keeping the selection; once open it stays open while the architect selects other single apartments
 // (`listOpenNext`), and it is closed again when nothing (or more than one apartment) is selected or they enter one.
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../texts/designs";
 import { said } from "../texts/server";
 import type { Code } from "../texts/server";

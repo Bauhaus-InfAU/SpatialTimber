@@ -14,7 +14,7 @@
 import type { P2 } from "./plan";
 import { FLAT_COS, flatLevels } from "./precheck";
 import type { RoofFace } from "./precheck";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 
 /** The lowest base: this far above the building's foot (one storey). */

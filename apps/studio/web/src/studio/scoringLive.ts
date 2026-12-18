@@ -12,7 +12,7 @@
 import type { OptionScore } from "../building/ranking";
 import { decidedBy } from "./pipeline";
 import type { FloorPoints } from "./pipeline";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { STEPS as T } from "../texts/steps";
 
 const tx = () => textsIn(T);

@@ -7,7 +7,7 @@
 // or carries a door, a wall chip (a solid wall again). Besides the edit card they are the only controls the editor adds.
 // Screen pixels of the canvas.
 import type { ReactNode } from "react";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { roomFill } from "../../design/model";
 import { typeItems } from "../../studio/editor/check";
 import { boxAbove } from "../../studio/boxPlace";

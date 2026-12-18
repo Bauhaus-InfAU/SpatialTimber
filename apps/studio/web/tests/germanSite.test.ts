@@ -2,7 +2,7 @@
 // whole, and the words made outside React follow the language shown at the moment they are read.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { SITE as T, fx } from "../src/texts/site";
 import { ADD_WORDS, SUPPORT_ACTIONS, addingWords } from "../src/site/SelectionBar";
 import { menuLine } from "../src/site/pickRule";

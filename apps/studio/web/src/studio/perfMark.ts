@@ -9,7 +9,7 @@
 // (`checked`). No React here.
 import type { PerfRow } from "./perf";
 import { settingsNow } from "./settings";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { PERF, specWord, targetSaid } from "../texts/performance";
 
 export type Mark = "good" | "ok" | "bad" | "none";

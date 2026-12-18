@@ -31,7 +31,7 @@ import type { Ctx, EditorState, Made, Outcome } from "./ops";
 import { arms, metres, roomWords } from "./segments";
 import type { SegRef } from "./segments";
 import { listedSides, modelOf, normalise, recognise, sidesOfWall } from "./walls";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
 
 export type ChainKind = "wall" | "open";

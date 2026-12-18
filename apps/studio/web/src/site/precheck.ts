@@ -13,7 +13,7 @@
 // The switch: the server's `STC_STUDIO_PRECHECK` (default on; "0" or "off" switches it off), answered by `info` as
 // `precheck`; off, the studio behaves as version 53.
 import type { P2 } from "./plan";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 
 /** The switch, as `info` answered it (on until it answers). */

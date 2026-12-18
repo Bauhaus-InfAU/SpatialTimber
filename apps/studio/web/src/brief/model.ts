@@ -4,7 +4,7 @@
 
 import { settingsNow } from "../studio/settings";
 import type { Names } from "../studio/settings";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 import type { Code } from "../texts/server";
 import { BOLD_RE, setNumber, splitTitle } from "./bold";

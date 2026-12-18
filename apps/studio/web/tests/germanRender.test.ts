@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { createElement, useState } from "react";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { setLang } from "@spatialtimber/ui/src/lang";
+import { setLang } from "@spatialtimber/ui/lang";
 import { prepare } from "../src/building/model";
 import { DEFAULT_PIPELINE, runButton, stepStates } from "../src/studio/pipeline";
 import type { PipeFacts } from "../src/studio/pipeline";

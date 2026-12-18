@@ -26,7 +26,7 @@ import { deleteRoom, doorStretch, removeWall, retypeRoom, setSides } from "./roo
 import { roomMove, roomMoveWords } from "./roommove";
 import { metres, roomWords } from "./segments";
 import type { SegRef, Stop } from "./segments";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
 
 const tx = () => textsIn(EDITOR_OPS);

@@ -155,7 +155,7 @@ import { textsIn, useTexts } from "@spatialtimber/ui";
 import { FRAME } from "../texts/frame";
 import { CANVAS } from "../texts/canvas";
 import { STEPS as STEPS_T } from "../texts/steps";
-import { textsIn as stepTextsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn as stepTextsIn } from "@spatialtimber/ui/lang";
 import { OPTIONS } from "../texts/options";
 import { PERF } from "../texts/performance";
 import { CHAT } from "../texts/chat";

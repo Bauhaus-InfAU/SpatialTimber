@@ -11,7 +11,7 @@ import { OPEN_KITCHEN, roomNames } from "./cells";
 import type { EditPlan } from "./cells";
 import { G_DEFAULT, OUT, aptMap, partsOf, regionAt, sideKeyOf, withRegions } from "./grid";
 import type { RegionMap, XY } from "./grid";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
 
 const tx = () => textsIn(EDITOR_OPS);

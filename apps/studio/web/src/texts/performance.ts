@@ -11,9 +11,8 @@
 //
 // English reads as it always did, its numbers included (`nw` keeps the panel's own way of writing them); German
 // writes them through ui's `num`.
-import { getLang, list, num, plural, texts } from "@spatialtimber/ui/src/lang";
-import type { Lang } from "@spatialtimber/ui/src/lang";
-import { aptType, roomLabel } from "@spatialtimber/ui/src/plan";
+import { getLang, list, num, plural, texts, aptType, roomLabel } from "@spatialtimber/ui/lang";
+import type { Lang } from "@spatialtimber/ui/lang";
 import { said } from "./server";
 import type { Code } from "./server";
 

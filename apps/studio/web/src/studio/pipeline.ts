@@ -10,7 +10,7 @@ import type { BuildingInputs } from "../building/model";
 import { canon } from "./chain";
 import { mixOf as checkMix, nameOf, sameMix } from "./criteria";
 import type { Mix, MixItem } from "./criteria";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { COMMON } from "../texts/common";
 import { FRAME } from "../texts/frame";
 

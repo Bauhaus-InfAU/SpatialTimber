@@ -7,7 +7,7 @@
 import type { PointerEvent as RPointerEvent } from "react";
 import { useRef } from "react";
 import { mixBorders, mixKey, mixMove, mixNearest } from "../studio/pipeline";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { STEPS as T } from "../texts/steps";
 
 /** One part of the bar; `nameAt` overrides the bar's for a long name (shown from that share on, the number below it). */

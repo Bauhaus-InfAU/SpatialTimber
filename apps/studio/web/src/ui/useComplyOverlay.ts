@@ -13,7 +13,7 @@
 // reload or another project: the analysis is off until it is switched on again.
 // A plain module store (no React context), so the card, the canvas and the node tests share it.
 import { useSyncExternalStore } from "react";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { COMPLY } from "../texts/comply";
 import type { ComplianceCard } from "../studio/compliance";
 import { ruleOf } from "../studio/complyMarks";

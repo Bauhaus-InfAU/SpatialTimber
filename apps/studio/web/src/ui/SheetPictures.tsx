@@ -7,7 +7,7 @@
 // 2026-10-20: "the final result was cropped and flipped"): the box holds the rooms, every door's leaf and swing at its
 // drawn width and the entrance's arrow, and keeps its aspect (`fitBox`); shown large it is drawn again at that size.
 import { useId, useMemo } from "react";
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { JOBS } from "../texts/jobs";
 import { said } from "../texts/server";
 import type { Code } from "../texts/server";

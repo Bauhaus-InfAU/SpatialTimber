@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { ProjectChecks } from "../src/ui/ProjectChecks";
 import { ToolOpenView, ToolsPart } from "../src/ui/ToolsPart";
 import { BRIEF2 } from "../src/texts/brief2";

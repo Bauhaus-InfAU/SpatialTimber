@@ -11,7 +11,7 @@ import type { Drawing, PlanDetails, Placed, XY } from "../design/model";
 import { conditionsText } from "./archive";
 import type { JobSheet, LineChange, SheetPlan } from "./contract";
 import { agentLine } from "./jobs";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { JOBS } from "../texts/jobs";
 import { said } from "../texts/server";
 import type { Code } from "../texts/server";

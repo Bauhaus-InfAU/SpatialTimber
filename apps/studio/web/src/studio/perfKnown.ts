@@ -9,7 +9,7 @@ import type { BuildingVersion, SubdivisionRef } from "./contract";
 import type { IndicatorFacts } from "./perfPanel";
 import { versionOf } from "./project";
 import type { Step } from "./steps";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { PERF } from "../texts/performance";
 
 /** Which steps' results are done and up to date: Floor (the subdivision), Apartments (the interiors), Walls (the

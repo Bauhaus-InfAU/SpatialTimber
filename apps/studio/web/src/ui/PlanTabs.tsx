@@ -6,7 +6,7 @@
 // the canvas does; the tools' PNG (the plan in its own grid frame) follows as a second picture; both open large.
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../texts/designs";
 import { useSaid } from "../texts/server";
 import type { Code } from "../texts/server";

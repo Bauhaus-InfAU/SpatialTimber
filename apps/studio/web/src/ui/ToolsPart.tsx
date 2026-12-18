@@ -6,7 +6,7 @@
 // DocumentsPanel.tsx; its styles (styles/ptools.css) are imported by JobSheet.tsx: this module is imported by the node
 // tests too (hence the automatic JSX runtime above, which the node tests' loader needs).
 import { useEffect, useState } from "react";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { BRIEF2 } from "../texts/brief2";
 import { CHAT } from "../texts/chat";
 import { noTools, olderVersions, openedTool, servesWords, toolVersionFileUrl, versionWords } from "../studio/ptools";

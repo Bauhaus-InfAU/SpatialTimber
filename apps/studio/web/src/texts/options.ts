@@ -7,8 +7,7 @@
 // measures are Möblierbarkeit, Zuschnitt, Tragwerk and the Gesamtwert, with the ranked list's heads "ges.", "möbl.",
 // "Zuschn.", "Trag.". A tag is kept by its English id in the rows (the logic and its tests read it) and said through
 // `tag`; a word the archive's part gives ("new", "in archive") passes through as it comes.
-import { aptType, } from "@spatialtimber/ui/src/plan";
-import { num, pct, plural, texts, unit } from "@spatialtimber/ui/src/lang";
+import { aptType, num, pct, plural, texts, unit } from "@spatialtimber/ui/lang";
 
 type SectionId = "archive" | "generated" | "project" | "history";
 type FloorKey = "rank" | "furnishable" | "shape" | "structure";

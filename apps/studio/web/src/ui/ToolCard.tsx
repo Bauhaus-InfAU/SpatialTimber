@@ -9,7 +9,7 @@ import { cardActions, cardStatus, lineWords, normToolCards, scriptFileUrl, testR
 import type { ScriptMark, ToolCard } from "../studio/toolcard";
 import "../styles/toolcard.css";
 import { useSettings } from "./useSettings";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 
 /** The project's tool cards, read again when `stamp` changes (the jobs list) and after a click. */

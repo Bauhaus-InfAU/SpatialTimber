@@ -11,7 +11,7 @@
 // „Berechnen“. The names the settings give four parts of the page (`names`) are English words; German says the
 // glossary's. A line another part words (a job's kind and state, a step's name, a server's sentence) comes in as a
 // value and stays in the language that part wrote it in.
-import { list, num, plural, texts } from "@spatialtimber/ui/src/lang";
+import { list, num, plural, texts } from "@spatialtimber/ui/lang";
 
 type Names = { knowledge: string; task: string; tasks: string; sheet: string; performance: string; documents: string };
 type ChangeKind = "run" | "building" | "floor_plan" | "option" | "step_setting" | "criterion" | "room_type" | "mix_area" | "lock";

@@ -2,7 +2,7 @@
 // the repository, the square around the site (apps/studio/server/data/berlin_preview). The server's `site_map_data`
 // says which, with the words the picker shows while on the preview (stc_studio/site.py `map_data`).
 import { useEffect, useState } from "react";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 import { said } from "../texts/server";
 import type { Code } from "../texts/server";

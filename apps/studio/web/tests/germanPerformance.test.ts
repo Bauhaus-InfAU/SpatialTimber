@@ -2,7 +2,7 @@
 // whole, a line is named in German by its id, and a word of the server's unit spec is said by its code.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { PERF as T, dative, dot, lineName, nw, pw, roomSaid, specWord, targetSaid, typeSaid, unitSaid } from "../src/texts/performance";
 import { setServerTables } from "../src/texts/server";
 import { MAIN_NAMES, MATERIAL_HOW, MEASURES_HINT, QUALITY_NAMES, materialHow } from "../src/studio/perfPanel";

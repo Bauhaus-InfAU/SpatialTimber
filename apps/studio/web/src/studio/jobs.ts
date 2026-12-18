@@ -5,7 +5,7 @@ import { fmtCost, fmtSecs, fmtTokens } from "../design/model";
 import type { AgentInfo, JobQuestion, JobState, JobView, WindowsOption } from "./contract";
 import { settingsNow } from "./settings";
 import type { Names } from "./settings";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { JOBS } from "../texts/jobs";
 import { said } from "../texts/server";
 import type { Code } from "../texts/server";

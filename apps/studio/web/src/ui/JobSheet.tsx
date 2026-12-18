@@ -24,7 +24,7 @@
 // of the project in the research sheet over the canvas (ui/ResearchSheet.tsx).
 import { useEffect, useMemo, useState } from "react";
 import type { ComponentProps } from "react";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { JOBS } from "../texts/jobs";
 import { useSaid } from "../texts/server";
 import { fmtCost, fmtSecs, usageNote } from "../design/model";

@@ -30,7 +30,7 @@ import { G_DEFAULT, OUT, gridToWorld, partsOf, planToWorld, regionAt, roundTo, w
 import type { RegionMap, XY } from "./grid";
 import { bandOf, findSegment, fixedWords, hitSegment, limitOf, liveSplits, partsWords, roomWords, segmentsOf } from "./segments";
 import type { Hit, Limit, SegRef, Segment, Stop, WallKind } from "./segments";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS, isEntranceNote } from "../../texts/editorOps";
 
 const tx = () => textsIn(EDITOR_OPS);

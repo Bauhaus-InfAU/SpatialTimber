@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { TREE } from "../src/texts/tree";
 import { said, setServerTables } from "../src/texts/server";
 import { TREE_STEPS, compare, numbersLine } from "../src/studio/tree";

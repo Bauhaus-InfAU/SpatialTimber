@@ -3,7 +3,7 @@
 // is fixed: store the comment, attach it to this message as a chip, send the message with it. When storing fails nothing
 // is sent and the reason is shown; when no comment is open nothing changes. No new control: the send button does it.
 import type { CanvasContext } from "./contract";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 
 /** What storing the open comment came to: nothing was open, it was stored under `id`, or it failed with a reason. */

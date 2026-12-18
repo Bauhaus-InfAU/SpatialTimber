@@ -5,7 +5,7 @@ import { api, call } from "../api";
 import { normDesigns } from "../studio/normalize";
 import { answerOrder } from "../studio/answerOrder";
 import type { Anchor, AptDesigns, Comment, CommentSketch } from "../studio/contract";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 import { saidError } from "../texts/server";
 

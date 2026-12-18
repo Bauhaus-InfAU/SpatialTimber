@@ -6,7 +6,7 @@
 //
 // No React here: the reading, the summary line, and the failing rooms as one flat list (what a drawing on the plan
 // needs: apartment, the interior's id, the room's letter in that interior, the measured number and its limit).
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 
 /** A room a failed rule names: the room's letter in the interior's plan, its name, and the check's numbers when it

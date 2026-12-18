@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { SHARED } from "../src/texts/shared";
 import { FRAME } from "../src/texts/frame";
 import { OPTIONS } from "../src/texts/options";

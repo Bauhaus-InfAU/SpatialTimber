@@ -38,7 +38,7 @@ import type { CSSProperties } from "react";
 import { CanvasFoot } from "@spatialtimber/ui";
 import { FOOT_PX, footDrawn, setCanvasHost } from "./canvasHost";
 import { ZOOM_STEP, pxPerM, zoomAt } from "../studio/canvasNav";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 import { FullScreenButton } from "./FullScreen";
 

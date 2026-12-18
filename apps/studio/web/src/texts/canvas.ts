@@ -7,10 +7,8 @@
 // (design), sperren (to lock), herausnehmen (to take out), übernehmen (to accept), Auflager (support). A name the
 // settings give the English page ("design sheet", "task", "Design performance") is not a German word: the German says
 // Auftragsblatt, Auftrag and Kennwerte. Keys are named as a German keyboard names them (Strg, Umschalt, Entf).
-import { num, plural, texts } from "@spatialtimber/ui/src/lang";
-import { getLang } from "@spatialtimber/ui/src/lang";
-import type { Lang } from "@spatialtimber/ui/src/lang";
-import { roomLabel } from "@spatialtimber/ui/src/plan";
+import { num, plural, texts, getLang, roomLabel } from "@spatialtimber/ui/lang";
+import type { Lang } from "@spatialtimber/ui/lang";
 import { roomShort } from "../design/model";
 
 /** A room's name as the plan writes it: English short as before ("Living", "Bath", "Bedroom 2"), German by ui's names,

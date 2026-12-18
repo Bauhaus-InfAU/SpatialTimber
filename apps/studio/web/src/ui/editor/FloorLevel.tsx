@@ -13,7 +13,7 @@
 // entered).
 import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { textsIn, useTexts, aptType } from "@spatialtimber/ui/lang";
 import { call } from "../../api";
 import { roomFill } from "../../design/model";
 import type { XY } from "../../design/model";
@@ -45,7 +45,6 @@ import { SideHandle } from "../SideHandle";
 import { DesignsButton, SheetIcon, designsButtonWidth } from "../NameTag";
 import { OriginPill, UnmetBadge, originWidth } from "./OriginChip";
 import { Icon } from "../Header";
-import { aptType } from "@spatialtimber/ui/src/plan";
 import { EDITOR } from "../../texts/editor";
 import { saidError } from "../../texts/server";
 

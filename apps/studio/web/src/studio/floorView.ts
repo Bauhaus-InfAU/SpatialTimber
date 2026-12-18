@@ -8,7 +8,7 @@
 // out and the floors roll out as before. A change of floor is shown as a short move of a pose (`FloorPose`, eased) from
 // the one before to the one picked. Pure; no React here.
 import type { ViewerTransform } from "../building/herCanvas";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 
 /** What the selector holds: a floor (0 the first) or every floor. */

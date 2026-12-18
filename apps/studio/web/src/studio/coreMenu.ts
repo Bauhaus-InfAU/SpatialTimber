@@ -14,7 +14,7 @@ import type { BuildingInputs } from "../building/model";
 import { CORE_SIZE_MAX, CORE_SIZE_MIN } from "../site/chain";
 import { coreBar } from "./buildingLayers";
 import { dimText } from "./dims";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CANVAS, coreName } from "../texts/canvas";
 
 const tx = () => textsIn(CANVAS);

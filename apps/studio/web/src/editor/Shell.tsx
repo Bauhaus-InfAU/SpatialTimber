@@ -10,7 +10,7 @@
 // outside, no line inside it (AP51); the floors handed down to the editor through WallsContext.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { api, call } from "../api";
 import { boundingBox, floorStackOffset, polygonCentroid } from "../building/her";
 import type { Point2D } from "../building/her";

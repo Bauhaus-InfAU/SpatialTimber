@@ -3,7 +3,7 @@
 // the canvas's layer slot stays disabled and shows no tool; this file also holds the small sketch mark of the pins, the
 // chips and the pop-ups.
 import type { CanvasLayer } from "../studio/layers";
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 
 export const sketchLayer: CanvasLayer = {

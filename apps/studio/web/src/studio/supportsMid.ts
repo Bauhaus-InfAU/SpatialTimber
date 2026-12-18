@@ -7,7 +7,7 @@
 // No React here.
 import type { Point2D } from "../building/her";
 import type { BuildingInputs } from "../building/model";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 
 const TOL = 0.05;

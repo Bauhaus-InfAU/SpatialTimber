@@ -9,8 +9,8 @@
 // language shown.
 import { CannotDo, FactsTable, HowFacts, HowSplit, HowText, IoFigure, PROJECT_LINKS, Walkthrough } from "@spatialtimber/ui";
 import type { HowPage, HowStage } from "@spatialtimber/ui";
-import { textsIn } from "@spatialtimber/ui/src/lang";
-import type { Lang } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
+import type { Lang } from "@spatialtimber/ui/lang";
 import { studioLinks } from "./links";
 import { EXAMPLE as E } from "./howExample";
 import { FigApartment, FigBuilding, FigFloors, FigInteriors, FigMix, FigSite, FigWalls, IO_PICTURES } from "./howFigures";

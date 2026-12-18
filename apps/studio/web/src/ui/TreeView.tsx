@@ -10,7 +10,7 @@ import { TREE_STEPS, layout, numbersLine, planBox, planOf } from "../studio/tree
 import type { SmallPlan, Tree, TreeNode } from "../studio/tree";
 import { typeColour } from "../studio/settings";
 import { useSettings } from "./useSettings";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { TREE } from "../texts/tree";
 import { useSaid } from "../texts/server";
 

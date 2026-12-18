@@ -3,7 +3,7 @@
 // the label of a Numbers row a project tool computes; the marks of numbers an agent's own script computed, for the job
 // sheet. The server's answers: `tools` (cards), `tool_add`, `tool_dismiss`, `tool_file` (toolbox.py).
 import { BASE } from "./urls";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 
 export type ToolCheck = { id: string; title: string; ok: boolean; detail: string };

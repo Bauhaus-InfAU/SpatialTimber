@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../src/texts/chat";
 import { describeChange } from "../src/studio/chat";
 import { RULES_READ, RULES_VERIFIED, complianceNotes, complianceSummary, failWords } from "../src/studio/compliance";

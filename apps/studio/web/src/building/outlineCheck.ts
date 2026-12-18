@@ -12,7 +12,7 @@
 //   then declines (a core missing in a leg) gives the engine's own warning as Floor's reason (`engineReason`).
 
 import { lCorner, wingsOf } from "./her";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 
 /** the brief's texts in the language shown now (read where a sentence is worded, never kept) */

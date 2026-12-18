@@ -8,7 +8,7 @@
 // reason, a warning) comes in as a value, said by its code where it has one (texts/server.ts). The names of the
 // criteria (studio/criteria.ts, the server's criteria_pool.json) and the generator's own stage words come in as they
 // are written there.
-import { list, num, plural, texts } from "@spatialtimber/ui/src/lang";
+import { list, num, plural, texts } from "@spatialtimber/ui/lang";
 
 type L = "en" | "de";
 type PeakWhere = "next to a support" | "at the end of a wall" | "in a wall" | "in the slab";

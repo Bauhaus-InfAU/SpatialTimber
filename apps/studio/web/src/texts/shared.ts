@@ -5,7 +5,7 @@
 // The windows' refusals are the server's very words in English (`stc_studio.windows`, one golden file both sides
 // check: tests/fixtures/windows/cases.json); the page says them itself because it checks a step before it sends it.
 // The names of a step's fields (`floor`, `from`, `to`, `sill_m`) are the route's and stay as they are.
-import { texts } from "@spatialtimber/ui/src/lang";
+import { texts } from "@spatialtimber/ui/lang";
 import { roomDe } from "./editorOps";
 
 /** a length the logic wrote with a point ("3.125"), with the decimal comma */

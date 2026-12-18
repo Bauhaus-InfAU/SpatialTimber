@@ -7,7 +7,7 @@ import type { FloorLayout, Point2D } from "../building/her";
 import type { Apartment } from "../building/subdivision";
 import type { Placed, XY } from "../design/model";
 import type { Anchor, RoomRef } from "./contract";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { SHARED } from "../texts/shared";
 
 /** What the canvas draws per apartment now: the accepted design, or the open sheet's proposal instead. */

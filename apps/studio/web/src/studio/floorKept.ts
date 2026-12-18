@@ -2,7 +2,7 @@
 // What it made, dropped as near copies or over her cap, and how many of the kept still show a shape defect are in a
 // tooltip only (her catalog's `report()`, engine ec84f0d5). No React here.
 import type { GenerateReport } from "../building/her";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { STEPS as T } from "../texts/steps";
 
 /** The kept number as the Floor step says it: "32 floor plans", "1 floor plan". */

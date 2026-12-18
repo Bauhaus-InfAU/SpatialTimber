@@ -5,7 +5,7 @@
 import { fmtSecs } from "../design/model";
 import type { JobView } from "./contract";
 import { KIND_LABEL, isActive, isAsking, jobActivity, jobTitle, withoutEdits } from "./jobs";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 
 export type PillItem = { key: string; label: string; secs: number | null; spin: boolean; title: string };

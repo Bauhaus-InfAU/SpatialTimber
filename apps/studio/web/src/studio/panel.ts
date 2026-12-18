@@ -5,7 +5,7 @@
 import type { JobState } from "./contract";
 import { visibleTurns } from "./chat";
 import { isActive, isAsking, isEnded } from "./jobs";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 
 // ── the closed headers ───────────────────────────────────────────────────────────────────────────────────────────────

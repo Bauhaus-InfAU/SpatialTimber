@@ -4,7 +4,7 @@
 // ui's. The components render in react-dom/server; what a click opens is asked for with `opened`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../src/texts/designs";
 import { readdirSync, readFileSync } from "node:fs";
 import { createElement, useState } from "react";

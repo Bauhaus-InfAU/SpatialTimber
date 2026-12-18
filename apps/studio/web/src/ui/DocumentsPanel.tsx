@@ -9,7 +9,7 @@
 // no review (AP23: no tool reviewer). Open on a research, or on a text upload (txt, md, csv, json), shows it in the research
 // sheet over the canvas, formatted (AP69, H167; ui/ResearchSheet.tsx); a PDF or a picture opens in a new tab.
 import { useCallback, useEffect, useState } from "react";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { call } from "../api";
 import type { ResearchView, UploadView } from "../studio/contract";
 import { kindWords, researchBy, researchChip, sizeWords, uploadChip, uploadInSheet, uploadOpenUrl } from "../studio/documents";

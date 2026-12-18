@@ -8,7 +8,7 @@
 // a subdivision "Aufteilung", a job "Auftrag", research "Recherche". The note of an undo is a short phrase without a
 // verb's subject ("moved Core 1", "Kern 1 verschoben"): another part writes what stands before it. A line another part
 // words (a server's sentence, an address, a tool's name) comes in as a value and stays as it was written.
-import { list, plural, texts } from "@spatialtimber/ui/src/lang";
+import { list, plural, texts } from "@spatialtimber/ui/lang";
 
 type CoreTypeId = "stair-wrap" | "twin-lift";
 type Cost = "stored" | "run" | "build";

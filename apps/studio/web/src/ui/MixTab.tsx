@@ -16,7 +16,7 @@
 // 2026-12-15: storeys over the structure model's most are said in ui's caution colour, under the editor (its own
 // warnings box is the clay warning), as the outline too large is (building/outlineCheck.ts).
 import { MixEditor, useTexts } from "@spatialtimber/ui";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 import type { MixProgram } from "@spatialtimber/ui";
 import { balanceShares, DEFAULT_TYPES, rebalanceShares } from "../building/her";

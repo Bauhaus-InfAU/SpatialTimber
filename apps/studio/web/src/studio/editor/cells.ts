@@ -3,7 +3,7 @@
 // the door tree, the entrance wall and the entrance moved along it, and a plan's stamp. They came from `studio/edit.ts`,
 // the helpers of the old paint edit (WP3), when the editor moved into the app (EDITOR.md P6, H081, H083).
 // Coordinates: a cell (x, y) covers x..x+1, y..y+1 in grid units, y upward from the outline's bottom row (protocol 3.1).
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
 
 const tx = () => textsIn(EDITOR_OPS);

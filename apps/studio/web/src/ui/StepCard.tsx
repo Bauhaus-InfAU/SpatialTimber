@@ -18,7 +18,7 @@ import type { MixStep } from "../studio/criteria";
 import type { ArchiveReady } from "../api";
 import { LOCK_ICON } from "./PipelineBar";
 import { CriteriaMix } from "./CriteriaMix";
-import { num, textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { num, textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { COMMON } from "../texts/common";
 import { FRAME } from "../texts/frame";
 import { STEPS as T } from "../texts/steps";

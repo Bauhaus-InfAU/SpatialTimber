@@ -14,7 +14,7 @@ import type {
   PerfRowOverlayFields,
   SelectionItem,
 } from "./contract";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { PERF, dot } from "../texts/performance";
 import type { Code } from "../texts/server";
 

@@ -15,7 +15,7 @@
 import type { PerfUnitValue, PerfUnits } from "./contract";
 import { numWords, pctWords } from "./perfStrip";
 import type { Target } from "./perfMark";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { PERF, dot, roomSaid, specWord, targetSaid, unitSaid } from "../texts/performance";
 import type { End, Miss } from "../texts/performance";
 

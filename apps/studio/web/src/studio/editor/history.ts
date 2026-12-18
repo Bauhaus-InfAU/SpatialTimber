@@ -9,7 +9,7 @@ import { planStamp } from "./cells";
 import type { EditPlan } from "./cells";
 import { apply, startState, stepWords } from "./ops";
 import type { Ctx, EditorState, Outcome, Step } from "./ops";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
 
 const tx = () => textsIn(EDITOR_OPS);

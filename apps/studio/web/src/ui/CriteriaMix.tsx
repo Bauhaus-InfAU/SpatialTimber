@@ -9,7 +9,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { COST_TITLES, COST_WORDS, MAX_CRITERIA, addCriterion, addList, colourOf, criterionOf, dropCriterion } from "../studio/criteria";
 import type { Mix, MixItem, MixStep } from "../studio/criteria";
 import { MixBar } from "./MixBar";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { STEPS as T } from "../texts/steps";
 
 export function CriteriaMix({ step, mix, onChange, barStep = 1, big = 5, nameAt = 16, points }: {

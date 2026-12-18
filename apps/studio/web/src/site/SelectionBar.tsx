@@ -15,7 +15,7 @@ import { viewBoxOf } from "../ui/fit";
 import type { AddWhat, Building, Picked } from "../ui/useBuilding";
 import { GRID_M, roofDims } from "./plan";
 import { coreFacade } from "./cores";
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { SITE } from "../texts/site";
 
 type Box = { x0: number; y0: number; x1: number; y1: number };

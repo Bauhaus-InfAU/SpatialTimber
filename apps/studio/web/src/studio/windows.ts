@@ -17,7 +17,7 @@
 // - What the drawing and the daylight take: a window's opening in world metres (`segOf`) and as the daylight's lit
 //   window (`litOf`: a, b, sill, head; D2 passes them through `DaylightLight.windows`).
 import type { XY } from "../design/model";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { SHARED } from "../texts/shared";
 
 /** the words of a place and of a refusal, in the language shown at the moment they are said (texts/shared.ts) */

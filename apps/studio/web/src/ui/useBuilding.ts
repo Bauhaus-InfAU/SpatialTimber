@@ -5,7 +5,7 @@
 // go through `setBuilding`, which returns at once. `useVersionSync` keeps the drawing on the version the page shows.
 import { engineReason, mixDeclines } from "../building/outlineCheck";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF2 } from "../texts/brief2";
 import {
   assembleLayout,

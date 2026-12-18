@@ -10,7 +10,7 @@
 // of ui's format (ui/src/how.tsx: a step up to 120 characters, a stage's text up to 500); tests/germanHow.test.ts
 // keeps them in both languages. A value in a sentence comes in as a number and is written by its language (a decimal
 // comma in German). Every statement and its source: apps/studio/HOW.md.
-import { num, texts } from "@spatialtimber/ui/src/lang";
+import { num, texts } from "@spatialtimber/ui/lang";
 
 const de = (v: number, digits = 0) => num(v, digits, "de");
 

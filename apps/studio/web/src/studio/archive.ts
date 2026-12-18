@@ -6,7 +6,7 @@
 // same card themselves, show its check in place (Add, Not now, no tick) and tag each interior new or in archive. "In
 // the archive" is the one status of an interior: the design sheet shows it, or the one button Add to archive.
 // The words are those of the language shown at the moment a function is called (texts/designs.ts).
-import { getLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { getLang, textsIn } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../texts/designs";
 
 const tx = () => textsIn(DESIGNS);

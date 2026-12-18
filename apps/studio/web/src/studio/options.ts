@@ -16,7 +16,7 @@ import { scoreWords } from "../building/ranking";
 import { selectedApartment } from "./apartment";
 import { versionOf } from "./project";
 import type { Tree, TreeNode } from "./tree";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { OPTIONS } from "../texts/options";
 import { said } from "../texts/server";
 import type { Code } from "../texts/server";

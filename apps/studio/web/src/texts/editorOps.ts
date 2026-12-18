@@ -10,10 +10,8 @@
 //
 // The problems of a check (studio/editor/check.ts `problemLines`) are not here: the server sends them with their
 // codes (`check.problems`) and German says them from stc's table.
-import { getLang, plural, texts } from "@spatialtimber/ui/src/lang";
-import type { Lang } from "@spatialtimber/ui/src/lang";
-import { ROOM_NAME_DE, aptType } from "@spatialtimber/ui/src/plan";
-import { pieceName } from "@spatialtimber/ui/src/pieces";
+import { getLang, plural, texts, ROOM_NAME_DE, aptType, pieceName } from "@spatialtimber/ui/lang";
+import type { Lang } from "@spatialtimber/ui/lang";
 
 // the canvas's short words for the room types (design/model.ts `roomShort`)
 const SHORT: Record<string, string> = { living: "Living room", bath: "Bathroom", hall: "Corridor", child: "Children" };

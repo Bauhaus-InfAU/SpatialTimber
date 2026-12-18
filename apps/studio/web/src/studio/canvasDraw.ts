@@ -12,7 +12,7 @@ import type { Placed, XY } from "../design/model";
 import { autoHinge } from "./doorRule";
 import { DOOR_DRAWN_M, ZOOM_PX } from "./look";
 import type { DoorWidths, Zoom } from "./settings";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 
 export const GRID_M = 0.625;

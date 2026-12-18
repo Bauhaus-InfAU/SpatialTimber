@@ -26,7 +26,7 @@ import type { ArchiveLook } from "../studio/measureLook";
 import { litNow } from "../studio/perfBrush";
 import { OverMarks, drawnByMarks } from "./MeasureMarks";
 import { useEditorDraft, useEditorOverlay, wallsChangedOf } from "./editor/EditorLayer";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { PERF } from "../texts/performance";
 import { overlayLineNow, usePerfOverlay } from "./usePerfOverlay";
 

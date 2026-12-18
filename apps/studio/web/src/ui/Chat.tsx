@@ -57,7 +57,7 @@ import { UiLines } from "./UiLines";
 import { ChangeCards } from "./ChangeCards";
 import { ComplianceCards } from "./ComplianceCard";
 import "../styles/talkbar.css";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 import { COMMON } from "../texts/common";
 

@@ -34,7 +34,7 @@ import type { XY } from "./grid";
 import { dragSteps } from "./move";
 import { fixedWords, hitSegment, metres } from "./segments";
 import type { Axis, Segment } from "./segments";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
 
 const tx = () => textsIn(EDITOR_OPS);

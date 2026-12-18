@@ -8,7 +8,7 @@
 import type { Drawing, Placed } from "../design/model";
 import { isPlaced } from "../design/model";
 import type { ResultSlab, ResultWall, StructureRead } from "./steps";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { STEPS as T } from "../texts/steps";
 
 export type LiveCell = [number, number, boolean];

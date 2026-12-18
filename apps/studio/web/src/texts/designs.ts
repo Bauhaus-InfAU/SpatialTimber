@@ -7,8 +7,7 @@
 // archive "ergänzen" (addition "Ergänzung"), lock "Sperre", take out "herausnehmen", in use "verwendet", stretched
 // "angepasst (gestreckt)", fill "Durchlauf". A sentence the server words (a reason, a note, a problem) comes in as a
 // value and stays in the language the server said it in.
-import { num, plural, texts } from "@spatialtimber/ui/src/lang";
-import { roomLabel } from "@spatialtimber/ui/src/plan";
+import { num, plural, texts, roomLabel } from "@spatialtimber/ui/lang";
 
 const de = (v: unknown): string => (typeof v === "number" ? String(v).replace(".", ",") : String(v));
 

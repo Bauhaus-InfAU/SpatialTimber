@@ -14,7 +14,7 @@ import type { SaveTarget, Shown } from "../studio/stages";
 import { LAST_PROJECT_KEY, readKey } from "../studio/storage";
 import { afterBuildingChange, supportsOnly } from "../studio/chain";
 import { precheck, precheckOf } from "../site/precheck";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { FRAME } from "../texts/frame";
 import { saidError } from "../texts/server";
 

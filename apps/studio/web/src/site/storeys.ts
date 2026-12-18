@@ -20,7 +20,7 @@ import type { StoreysData } from "./storeysData";
 import type { StructureRead } from "../studio/steps";
 import { alignToInteriors, storeyIndex, utilColour } from "../parts/structureLayer";
 import { pickWords } from "../studio/floorView";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { SITE } from "../texts/site";
 
 export const STOREY_M = 2.8;      // the briefs' storey height (DESIGN.md 5.2), when the building inputs give none

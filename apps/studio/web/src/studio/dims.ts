@@ -12,7 +12,7 @@
 // sizes are screen pixels, turned into metres by the caller's `u`. Nothing here changes a plan, a check, a measure or the
 // archive.
 import type { Placed, XY } from "../design/model";
-import { getLang } from "@spatialtimber/ui/src/lang";
+import { getLang } from "@spatialtimber/ui/lang";
 import { GRID_M, distToSeg, inRings, planWalls, ringSegs } from "./canvasDraw";
 import type { DrawnLists, Seg } from "./canvasDraw";
 

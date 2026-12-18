@@ -6,7 +6,7 @@
 // "new" and "in archive"); it asks once per set and again after an addition.
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../texts/designs";
 import { saidError } from "../texts/server";
 import { api } from "../api";

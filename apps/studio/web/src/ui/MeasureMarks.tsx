@@ -20,7 +20,7 @@ import { UI_MEASURE, detailOf, lookOf, planOf, rampLegend, reachWords, shaftNumb
 import type { ArchiveLook } from "../studio/measureLook";
 import type { Paint, PaintUnit } from "../studio/perfBrush";
 import type { DrawnItem } from "../studio/perfOverlay";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { PERF } from "../texts/performance";
 
 /** An apartment's place in the stack (its floor's copy); null when the canvas does not hold it. */

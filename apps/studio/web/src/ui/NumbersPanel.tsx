@@ -14,10 +14,9 @@
 // overlay shows on the canvas; the eye pins it (ui/usePerfOverlay.ts, one at a time; the legend chip's cross closes both,
 // and the row folds). The words are made in studio/perfView.ts and studio/perfHist.ts.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { textsIn, useTexts, useLang } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../texts/designs";
 import { saidError, serverTables, useSaid } from "../texts/server";
-import { useLang } from "@spatialtimber/ui/src/lang";
 import { PERF } from "../texts/performance";
 import { call } from "../api";
 import { ChangedDot, FoldRow, Icon, PerformanceCard, Section, Tag } from "@spatialtimber/ui";

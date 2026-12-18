@@ -6,7 +6,7 @@
 //
 // A variant's own name and who made it come from the server with their codes (`auto_code`, `words_code`) and are said
 // through texts/server.ts; a name the architect typed stays as typed. The step names are the frame's (FRAME.stepName).
-import { num, plural, texts } from "@spatialtimber/ui/src/lang";
+import { num, plural, texts } from "@spatialtimber/ui/lang";
 import { FRAME } from "./frame";
 
 const [STEP_EN, STEP_DE] = FRAME.stepName;

@@ -6,7 +6,7 @@
 // (`variant_open`), two ticked are compared in the list on the right (`compare`), a click on a name changes it
 // (`variant_name`). No React here.
 
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { TREE } from "../texts/tree";
 import type { Code } from "../texts/server";
 import type { Recorded } from "./variantRecord";

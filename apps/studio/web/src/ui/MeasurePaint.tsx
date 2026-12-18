@@ -24,7 +24,7 @@ import type { Paint, PaintUnit } from "../studio/perfBrush";
 import { drawable, structureNow } from "../parts/structureLayer";
 import { UnderMarks, dyOf } from "./MeasureMarks";
 import { perfCanvasNow } from "./PerfLayer";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { PERF } from "../texts/performance";
 import { overlayLineNow, shownLine } from "./usePerfOverlay";
 

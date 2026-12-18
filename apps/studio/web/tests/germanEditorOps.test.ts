@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS, roomDe } from "../src/texts/editorOps";
 import { setServerTables } from "../src/texts/server";
 import type { EditPlan } from "../src/studio/editor/cells";

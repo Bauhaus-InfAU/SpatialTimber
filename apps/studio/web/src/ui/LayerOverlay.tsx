@@ -32,7 +32,7 @@ import { outlineKept, addCorner, coreFree, cornerDrag, dimsShown, drawCore, edge
 import type { OutlineEdit } from "../studio/buildingLayers";
 import type { FloorShown } from "../studio/floorView";
 import type { Layer, LayerDrag } from "../studio/buildingLayers";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { CANVAS, coreName } from "../texts/canvas";
 import { CoreMenu } from "./CoreMenu";
 import { viewBoxOf } from "./fit";

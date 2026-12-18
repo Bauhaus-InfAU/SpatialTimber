@@ -1,7 +1,7 @@
 // The German of the compliance marks on the plan (texts/comply.ts): English reads as before, German whole.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { COMPLY as T } from "../src/texts/comply";
 import { numberWords, reasonWords, shortWords } from "../src/studio/complyMarks";
 import type { FailingRoom } from "../src/studio/compliance";

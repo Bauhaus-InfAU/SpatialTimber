@@ -24,6 +24,7 @@
       "react-dom/*": ["./node_modules/@types/react-dom/*", "../../../node_modules/@types/react-dom/*"],
       "polygon-clipping": ["./node_modules/polygon-clipping", "../../../node_modules/polygon-clipping"],
       "@spatialtimber/ui": ["../../../ui/src/index.ts"],
+      "@spatialtimber/ui/lang": ["../../../ui/src/langEntry.ts"],
       "@spatialtimber/ui/src/*": ["../../../ui/src/*"]
     }
   },

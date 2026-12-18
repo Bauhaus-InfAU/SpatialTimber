@@ -2,7 +2,7 @@
 // words follow the language shown at the moment they are read.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { CANVAS, coreName, roomFull, roomWord } from "../src/texts/canvas";
 import { emptyWord, lockTitle, roomLockTitle, selectionWords } from "../src/studio/aptMarks";
 import type { AptMark } from "../src/studio/aptMarks";

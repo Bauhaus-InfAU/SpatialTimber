@@ -6,7 +6,7 @@ import { checkCut } from "../site/cut";
 import type { Apartment } from "../building/subdivision";
 import { OLD_PROJECT_FORMATS, PROJECT_FORMAT, PROJECT_VERSION } from "./contract";
 import { inUseOf } from "./chain";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { SHARED } from "../texts/shared";
 import type { BuildingVersion, EditedBy, NextProject, ProjectAnswer, SubdivisionDoc, SubdivisionRef } from "./contract";
 

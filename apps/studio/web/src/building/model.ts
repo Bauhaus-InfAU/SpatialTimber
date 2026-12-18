@@ -10,7 +10,7 @@ import {
   polygonArea,
   solveMix,
 } from "./her";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 import type { SiteRef } from "../site/plan";
 import type { ApartmentType, CatalogInputs, Combination, CoreTypeId, MixResult, Point2D, Program, Shape, SupportPoint } from "./her";

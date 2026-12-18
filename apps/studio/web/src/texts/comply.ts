@@ -5,7 +5,7 @@
 // A failing room comes from the check with its numbers (measured, limit, unit) and with words of the check; the tag
 // is built from the numbers, so it reads whole in both languages. Where a row has no numbers the check's own words
 // stand in the tag as they were sent.
-import { plural, texts } from "@spatialtimber/ui/src/lang";
+import { plural, texts } from "@spatialtimber/ui/lang";
 
 /** A number as the tags write it: two decimals at most, German with its comma. */
 const n2 = (v: number) => String(Math.round(v * 100) / 100);

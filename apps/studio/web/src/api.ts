@@ -25,7 +25,7 @@ import type {
 import type { ArchiveCard, ArchiveStatus } from "./studio/archive";
 
 import { BASE, cardPictureUrl, jobPictureUrl } from "./studio/urls";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { FRAME } from "./texts/frame";
 import type { Win, WinOp } from "./studio/windows";
 

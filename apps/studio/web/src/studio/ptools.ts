@@ -7,7 +7,7 @@ import { BASE } from "./urls";
 import { fileLabel } from "../brief/model";
 import { settingsNow } from "./settings";
 import type { Names } from "./settings";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF2 } from "../texts/brief2";
 
 const obj = (x: unknown): Record<string, unknown> | null => (x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : null);

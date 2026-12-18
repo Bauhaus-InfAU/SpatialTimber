@@ -16,9 +16,9 @@
 // tests/german.test.ts keeps it: every table of this folder has its German, and the source files listed there as done
 // carry no English of their own.
 //
-// The logic files import ui's language mechanism from "@spatialtimber/ui/src/lang" (no components, no styles), so the
+// The logic files import ui's language mechanism from "@spatialtimber/ui/lang" (no components, no styles), so the
 // node tests stay light.
-import { texts } from "@spatialtimber/ui/src/lang";
+import { texts } from "@spatialtimber/ui/lang";
 
 /** The words every area uses: the generic buttons and the short states. */
 export const COMMON = texts({
