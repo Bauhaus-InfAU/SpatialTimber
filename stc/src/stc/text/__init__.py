@@ -205,10 +205,14 @@ def apt_type(i: str, lang: str = "en") -> str:
 
 # ---------------------------------------------------------------------------------------------------- filling --
 
-def fill(template: str, params: dict | None = None, lang: str = "en", names: dict | None = None) -> str:
+def fill(template: str, params: dict | None = None, lang: str = "en", names: dict | None = None,
+         table: dict | None = None) -> str:
     """`template` filled with `params` in `lang`: ui's `fillTemplate`. `names`: {kind: {id: name}} for a slot of a
     kind that is not one of the fixed ones (an id without a name shows the id; without `names` every id shows).
-    A slot without a value (absent, or None) stays as written."""
+    A slot without a value (absent, or None) stays as written. A slot whose value is a whole sentence
+    (`{text, code, params}`) shows that sentence: its code's template from `table` ({code: template} of `lang`),
+    filled in turn; its English `text` when the table has no such code. `{name:commas}` joins a list by commas alone,
+    without "and"; `{name:commas:kind}` names each id first."""
     params = params or {}
 
     def one(m: re.Match) -> str:
@@ -216,6 +220,9 @@ def fill(template: str, params: dict | None = None, lang: str = "en", names: dic
         v = params.get(key)
         if v is None:
             return m.group(0)
+        if isinstance(v, dict):
+            t = (table or {}).get(v.get("code")) if v.get("code") else None
+            return str(v.get("text", "")) if t is None else fill(t, v.get("params"), lang, names, table)
         if sing is not None:
             return sing if _as_number(v) == 1 else (plur or "")
         d = _digits(dg, v)
@@ -237,6 +244,11 @@ def fill(template: str, params: dict | None = None, lang: str = "en", names: dic
             if dg and not re.fullmatch(r"~?\d+", dg):   # {name:list:kind}: each id named through kind, then joined
                 items = [_named(dg, x, lang, names) for x in items]
             return listed(items, lang)
+        if kind == "commas":
+            items = [_text(x) for x in v] if isinstance(v, (list, tuple)) else [_text(v)]
+            if dg and not re.fullmatch(r"~?\d+", dg):
+                items = [_named(dg, x, lang, names) for x in items]
+            return ", ".join(items)
         return _named(kind, _text(v), lang, names)
     return SLOT.sub(one, template)
 
@@ -289,7 +301,7 @@ def say(code: str, params: dict | None = None, lang: str = "en", names: dict | N
     tpl = _doc(lang)["sentences"].get(code)
     if tpl is None:
         tpl, lang = en[code], "en"
-    return fill(tpl, params, lang, _names(lang) if names is None else names)
+    return fill(tpl, params, lang, _names(lang) if names is None else names, _doc(lang)["sentences"])
 
 
 def say_or(text: str, code: str | None = None, params: dict | None = None, lang: str = "en", names: dict | None = None) -> str:
