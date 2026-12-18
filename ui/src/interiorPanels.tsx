@@ -4,7 +4,7 @@
 // it), the colours of a measure on the plan and what they mean, and what the plan draws for each measure.
 import { useId, useMemo } from "react";
 import type { ReactNode } from "react";
-import { MEASURE_NONE, rampColour, roomGroup, roomName, aptType } from "./plan";
+import { MEASURE_NONE, rampColour, roomGroup, roomLabel, roomName, aptType } from "./plan";
 import { getLang, num, pct, say, texts, useLang, useTexts, withGerman } from "./lang";
 import type { RoomGroup } from "./plan";
 import { PlanPreview } from "./planDraw";
@@ -416,14 +416,15 @@ export function PanelHead({ title, note }: { title: ReactNode; note?: ReactNode 
 export function RoomWaffle({ plan, highlight, onHighlight }: { plan: InteriorPlan;
   /** the room group pointed at, and how pointing reports it (share one state with PlanDrawing and PlanLegend) */
   highlight?: RoomGroup | null; onHighlight?: (g: RoomGroup | null) => void }) {
+  const lang = useLang();
   const rooms = useMemo(() => {
     const acc = new Map<RoomGroup, { group: RoomGroup; area: number; name: string }>();
     for (const r of plan.rooms) {
       const g = roomGroup(r.type), a = r.area_drawn ?? r.area;
-      const cur = acc.get(g); if (cur) cur.area += a; else acc.set(g, { group: g, area: a, name: r.name });
+      const cur = acc.get(g); if (cur) cur.area += a; else acc.set(g, { group: g, area: a, name: roomLabel(r.name, r.type) });
     }
     return [...acc.values()];
-  }, [plan]);
+  }, [plan, lang]);
   return <AreaWaffle rooms={rooms} cols={16} cell={16} fit highlight={highlight} onHighlight={onHighlight} />;
 }
 

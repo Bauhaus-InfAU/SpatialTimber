@@ -218,7 +218,7 @@ def _steps(cases: list) -> dict:
     node = shutil.which("node")
     if not node:
         raise RuntimeError("node is needed to run the page's editor steps (apps/studio/web/tests/editor/steps_cli.ts)")
-    r = subprocess.run([node, "--import", "tsx", CLI], cwd=STUDIO, input=json.dumps({"cases": cases}), capture_output=True, text=True,
+    r = subprocess.run([node, "--import", "./tests/setup/dedupe.mjs", "--import", "tsx", CLI], cwd=STUDIO, input=json.dumps({"cases": cases}), capture_output=True, text=True,
                        encoding="utf-8", timeout=300)
     if r.returncode != 0:
         raise RuntimeError(f"steps_cli.ts failed ({r.returncode}): {r.stderr[-2000:]}")

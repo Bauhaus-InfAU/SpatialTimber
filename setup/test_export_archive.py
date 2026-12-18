@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import importlib.util
 import json
 import tempfile
@@ -19,7 +20,7 @@ BS = "\\"
 # made-up user folder paths in the three forms a file holds (built here, so this file names no real folder)
 WS = "C:" + BS + "Users" + BS + "someone" + BS + "Dev" + BS + "SpatialTimber" + BS + "tool" + BS + "run.json"
 DOCS = "C:/" + "Users" + "/someone/Some Firm/SpatialTimber - Documents/Papers/Conf 2027/brief.py"
-# two document paths that end in the same name: both get a short hash of their dropped folders
+# two document paths that end in the same name: both get a numbered folder (dir1, dir2) in front
 CLASH = ["C:" + BS + "Users" + BS + "someone" + BS + "Some Firm" + BS + "SpatialTimber - Documents" + BS + f + BS + "scripts" for f in ("Papers", "Tasks")]
 HOME = "/" + "Users" + "/someone/notes.txt"
 
@@ -61,16 +62,19 @@ def shape(origin_root: str) -> dict:
 
 
 RENAME = [("oldsrc_repo", "design_repo"), ("sources/oldsrc", "sources/design_repo"), ("rejected_by_alex", "rejected_by_lead")]
-WORDS = [("Kim's", "the subdivision app's"), ("Alex", "the project lead")]
+WORDS = [("Kim's", "the subdivision app's"), ("Alex", "the project lead"), ("when he approves", "when they approve")]
 FIELDS = [("drop", "app.owner", None), ("set", "app.repo", "<subdivision_app_repo>")]
 UUID = "123e4567-e89b-12d3-a456-426614174000"
+KEY = b"k" * 32
+def keyed(v: str, n: int) -> str:
+    return hmac.new(KEY, v.encode(), hashlib.sha256).hexdigest()[:n]
 
 
 def made_up(root: Path, leftover: str | None = None) -> dict:
     a = Archive(root)
     sh = shape("oldsrc_repo")
     a.write(f"archive/shapes/{sh['shape_id'][:2]}/{sh['shape_id']}.json", canon(sh) + b"\n")
-    a.write("archive/FORMAT.md", b"Imported from `sources/oldsrc/` (read-only). Alex decided this.\n")
+    a.write("archive/FORMAT.md", b"Imported from `sources/oldsrc/` (read-only). Alex decided this. It is added when he approves it.\n")
     # a rule set file (named by id, referenced by the sha256 of its bytes) with a person in it, and its registry line
     rs = canon({"id": "r1", "rules": [{"id": "R1", "origin": {"by": "Alex (T024)"}}]}) + b"\n"
     a.write("archive/rulesets/r1.json", rs)
@@ -91,7 +95,8 @@ def made_up(root: Path, leftover: str | None = None) -> dict:
     top = a.blob(canon({"set": mid, "clean": clean, "home": HOME}), "run")         # cites a blob that changes only by citing
     occ = {"occ_id": "0123456789abcdef0123", "hash": "d" * 64, "inputs": {"prompt_sent_blob": top, "clean_blob": clean, "run_blob": run},
            "who": {"session_id": UUID}, "design_time_ruleset": {"effective": {"hash": hashlib.sha256(rs).hexdigest()}},
-           "kept_floors": WS.replace(BS, BS + BS) if leftover is None else leftover, "project": {"path_sha256": "e" * 64}}
+           "kept_floors": WS.replace(BS, BS + BS) if leftover is None else leftover, "project": {"path_sha256": "e" * 64},
+           "quality": {"who.model": "reconstructed"}}
     a.write("archive/tables/occurrences/2026-12.jsonl", canon(occ) + b"\n")
     a.write("archive/drawings/ab/" + "d" * 64 + ".json", canon({"hash": "d" * 64, "layout": {"legend": {"a": "living"}}}) + b"\n")
     a.write(".gitignore", b"/cache/\n")
@@ -105,7 +110,7 @@ class ExportTest(unittest.TestCase):
         if binary is not None:
             (d / "home" / "briefs").mkdir(exist_ok=True)
             (d / "home" / "briefs" / "plan.png").write_bytes(b"\x89PNG\xff\xfe" + binary)
-        rep = EX.export(d / "home", d / "out", list(deny), RENAME, WORDS, FIELDS, ["session_id"])
+        rep = EX.export(d / "home", d / "out", list(deny), RENAME, WORDS, FIELDS, ["session_id", "path_sha256"], hash_secret=KEY)
         return ids, rep, d / "out" / "tree"
 
     def setUp(self):
@@ -137,9 +142,8 @@ class ExportTest(unittest.TestCase):
         code = (tree / "archive" / "blobs" / mid["code"]).read_text(encoding="utf-8")
         self.assertEqual(leaf["work_list"], "<workspace>" + BS + "tool" + BS + "run.json")
         self.assertIn('r"<documents>/brief.py"', code)
-        for f in ("Papers", "Tasks"):
-            h = hashlib.sha256(f.encode()).hexdigest()[:6]
-            self.assertIn(f'r"<documents>{BS}{h}{BS}scripts"', code)
+        for f, n in (("Papers", "dir1"), ("Tasks", "dir2")):
+            self.assertIn(f'r"<documents>{BS}{n}{BS}scripts"', code)
         self.assertNotIn("Conf 2027", code)
         self.assertEqual((tree / ".gitattributes").read_text(encoding="utf-8").splitlines()[-1], "* -text")
         self.assertEqual(top["home"], "<home>/notes.txt")
@@ -157,7 +161,7 @@ class ExportTest(unittest.TestCase):
         self.assertEqual([r["replaced"] for r in rep["renamed"]], [2, 1, 1])
         # words: as a word, after an escaped newline, capitalised at a sentence start; the possessive keeps its 's
         fm = (tree / "archive" / "FORMAT.md").read_text(encoding="utf-8")
-        self.assertIn("(read-only). The project lead decided this.", fm)
+        self.assertIn("(read-only). The project lead decided this. It is added when they approve it.", fm)
         vd = (tree / "archive" / "tables" / "verdicts.jsonl").read_text(encoding="utf-8")
         self.assertEqual(json.loads(vd), {"rejected_by_lead": True, "text": "Line one.\nThe project lead rejected it", "who": "the project lead"})
         self.assertEqual(vd, canon(json.loads(vd)).decode() + "\n")   # canonical again after the key's rename
@@ -171,12 +175,16 @@ class ExportTest(unittest.TestCase):
         sd = (tree / "briefs" / "X" / "subdivisions.json").read_text(encoding="utf-8")
         self.assertEqual(json.loads(sd), {"app": {"repo": "<subdivision_app_repo>", "inputs_used": "the subdivision app's export"}})
         self.assertEqual(sd, json.dumps(json.loads(sd), indent=1) + "\n")
-        # session ids: the first 12 hex of their sha256, equal in the table and the blob
-        h12 = hashlib.sha256(UUID.encode()).hexdigest()[:12]
+        # session ids: 12 hex of the keyed hash, equal in the table and the blob; the path hash 64 hex of it
+        h12 = keyed(UUID, 12)
         self.assertEqual(occ["who"]["session_id"], h12)
         self.assertEqual(json.loads((tree / "archive" / "blobs" / occ["inputs"]["run_blob"]).read_bytes())["session_id"], h12)
-        self.assertEqual(rep["hashed_values"], 1)
-        self.assertEqual(occ["project"]["path_sha256"], "e" * 64)
+        self.assertEqual(rep["hashed_values"], 2)
+        self.assertEqual(occ["project"]["path_sha256"], keyed("e" * 64, 64))
+        readme = (tree / "README.md").read_text(encoding="utf-8")
+        self.assertIn("`reconstructed` (1 occurrences)", readme)
+        self.assertIn("`sources[].field`", readme)
+        self.assertNotIn("{", readme.split("## Reading it")[0].replace("`{", ""))
         self.assertTrue((tree / "archive" / "drawings" / "ab" / ("d" * 64 + ".json")).is_file())
         self.assertIn("*.pkl", (tree / ".gitignore").read_text(encoding="utf-8").split("\n"))
         self.assertIn("CC BY 4.0", (tree / "README.md").read_text(encoding="utf-8"))
