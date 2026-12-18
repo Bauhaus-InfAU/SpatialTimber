@@ -187,9 +187,9 @@ def test_a_room_type_card(env):
     assert "No interior changes until a run" in c["effect"]
     # the card that adds the living-area check says in one line what the check measures
     a = one(p, {"do": "criterion", "id": "apartment-living-area", "on": True})
-    assert a["words"] == ("Adds the criterion \"Apartment living area\" to the Design Brief, switched on. It measures the living "
-                          "area inside the walls; the areas of the apartment mix are outline areas, about 7 to 8 % larger.")
-    assert "inside the walls" not in one(p, {"do": "criterion", "id": "no-walk-through-bedroom", "on": True})["words"]
+    assert a["effect"].startswith("It measures the living area inside the walls; the areas of the apartment mix are outline areas, "
+                                  "about 7 to 8 % larger. The criteria change at once")
+    assert "inside the walls" not in one(p, {"do": "criterion", "id": "no-walk-through-bedroom", "on": True})["effect"]
     w = one(p, {"do": "room_type", "row": "WC", "column": "count", "apartment": "5r", "value": "1"})
     assert w["card"] == {"name": "WC, number in 5 room apartments", "before": "0-1", "after": "1"}
     stored = CC.card_of(w, 3)
