@@ -12,9 +12,12 @@ import { taskCounts } from "../studio/panel";
 import { useSettings } from "./useSettings";
 import { Icon } from "./Header";
 import type { JobsCtl } from "./useJobs";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
 export function JobsPanel({ j, sheet, onOpenSheet, ...fold }: { j: JobsCtl; sheet: string | null; onOpenSheet: (id: string) => void; open?: boolean; onToggle?: () => void }) {
   const S = useSettings();
+  const t = useTexts(CHAT);
   const list = withoutEdits(panelJobs(j.jobs));
   const active = list.filter((x) => isActive(x.state));
   // open or closed as the right panel keeps it (H101), else by itself (open at first)
@@ -31,16 +34,16 @@ export function JobsPanel({ j, sheet, onOpenSheet, ...fold }: { j: JobsCtl; shee
   const q = j.queue;
   if (!list.length && !j.error) return null;
   return (
-    <section className={`sn-jobs${open ? " open" : ""}`} aria-label={S.names.tasks}>
+    <section className={`sn-jobs${open ? " open" : ""}`} aria-label={t.name(S.names, "tasks")}>
       <header className="sn-jobs-head">
-        <button type="button" className="sn-jobs-toggle" onClick={toggle} aria-expanded={open} title={open ? `Fold the ${S.names.tasks.toLowerCase()} to their header` : `Open the ${S.names.tasks.toLowerCase()}`}>
-          <span className="sd-eyebrow">{S.names.tasks}</span>
+        <button type="button" className="sn-jobs-toggle" onClick={toggle} aria-expanded={open} title={t.tasksToggleTitle(open, S.names.tasks)}>
+          <span className="sd-eyebrow">{t.name(S.names, "tasks")}</span>
           <span className="bc-sub">
             {[
-              asking > 0 && <>{asking} waiting for you</>,
-              working > 0 && <><span className="bp-pulse" /> {working} working</>,
-              waiting > 0 && <>{waiting} waiting</>,
-              ended > 0 && <>{ended} ended</>,
+              asking > 0 && <>{t.countAsking(asking)}</>,
+              working > 0 && <><span className="bp-pulse" /> {t.countWorking(working)}</>,
+              waiting > 0 && <>{t.countWaiting(waiting)}</>,
+              ended > 0 && <>{t.countEnded(ended)}</>,
             ]
               .filter(Boolean)
               .map((x, i) => (
@@ -53,12 +56,12 @@ export function JobsPanel({ j, sheet, onOpenSheet, ...fold }: { j: JobsCtl; shee
           <span className={`sn-fold${open ? " on" : ""}`}><Icon name="chevron" /></span>
         </button>
         {open && q && (
-          <span className="sn-limit" title="How many agents work at once, over every project of this server">
-            agents at once
+          <span className="sn-limit" title={t.agentsAtOnceTitle}>
+            {t.agentsAtOnce}
             <span className="sd-stepper sm">
-              <button aria-label="fewer agents at once" disabled={q.limit <= 1 || j.busy === "limit"} onClick={() => void j.setLimit(q.limit - 1)}>−</button>
+              <button aria-label={t.fewerAgents} disabled={q.limit <= 1 || j.busy === "limit"} onClick={() => void j.setLimit(q.limit - 1)}>−</button>
               <span className="val">{q.limit}</span>
-              <button aria-label="more agents at once" disabled={q.limit >= 12 || j.busy === "limit"} onClick={() => void j.setLimit(q.limit + 1)}>+</button>
+              <button aria-label={t.moreAgents} disabled={q.limit >= 12 || j.busy === "limit"} onClick={() => void j.setLimit(q.limit + 1)}>+</button>
             </span>
           </span>
         )}

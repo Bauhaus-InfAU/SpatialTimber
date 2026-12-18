@@ -3,6 +3,8 @@
 // question a job's agent asked the architect while it worked appears as a card of the job at the time it asked.
 import { fileLabel, plain } from "../brief/model";
 import type { ChatState, JobQuestion, JobView, LineChange, OptionCard, Turn } from "./contract";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
 export type TimelineItem =
   | { kind: "turn"; turn: Turn }
@@ -68,8 +70,6 @@ export function turnCards(t: Turn, cards: OptionCard[] | undefined): OptionCard[
 /** "Confirm all" under a turn: its proposals still waiting for the architect. */
 export const openProposals = (t: Turn, jobs: JobView[]) => turnJobs(t, jobs).filter((j) => j.state === "proposed");
 
-const MARK: Record<string, string> = { ticked: "ticked", unticked: "unticked", number: "number", text: "reworded", added: "added", removed: "removed" };
-
 /** One changed brief line, in a few words: mark, file and the line (numbers as before → after). */
 export function describeChange(c: LineChange): { mark: string; where: string; what: string } {
   const after = plain(c.after);
@@ -82,7 +82,7 @@ export function describeChange(c: LineChange): { mark: string; where: string; wh
     if (diffs.length) what = `${diffs.join(", ")}: ${after}`;
   }
   if (what.length > 110) what = `${what.slice(0, 108)}…`;
-  return { mark: MARK[c.change] ?? c.change, where: fileLabel(c.file), what };
+  return { mark: textsIn(CHAT).changeMark(c.change), where: fileLabel(c.file), what };
 }
 
 /** Seconds since an ISO time, as "12 s" or "3 min 04 s". */

@@ -5,8 +5,11 @@
 // words, or that it was put aside. A refusal of the server (the project changed since the card was posted) is shown in
 // the chat's alert line as every refusal is, and the card stays open with the reason.
 import type { PartCard } from "../studio/contract";
+import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
 export function PartCardView({ card, busy, onAct }: { card: PartCard; busy: boolean; onAct: (action: string) => void }) {
+  const t = useTexts(CHAT);
   const open = card.state === "open";
   return (
     <div className={`sn-archive sn-partcard s-${card.state}`} data-part={card.part}>
@@ -23,7 +26,7 @@ export function PartCardView({ card, busy, onAct }: { card: PartCard; busy: bool
             </button>
           ))}
           <button type="button" className="st-btn st-btn--sm st-btn--ghost" disabled={busy} onClick={() => onAct("not_now")}>
-            Not now
+            {t.notNow}
           </button>
         </div>
       ) : (
@@ -35,8 +38,9 @@ export function PartCardView({ card, busy, onAct }: { card: PartCard; busy: bool
 
 /** What a closed card says: the action done with the part's words, or "Not now." */
 export function partCardDone(card: PartCard): string {
-  if (card.state === "dismissed") return "Not now.";
+  const t = textsIn(CHAT);
+  if (card.state === "dismissed") return t.notNowDot;
   const a = card.acted;
-  if (!a) return "Done.";
-  return a.words ? `${a.label}: ${a.words}` : `${a.label}: done.`;
+  if (!a) return t.doneDot;
+  return t.partDone(a.label, a.words);
 }

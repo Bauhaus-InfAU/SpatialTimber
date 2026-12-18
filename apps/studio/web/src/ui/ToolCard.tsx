@@ -9,6 +9,8 @@ import { cardActions, cardStatus, lineWords, normToolCards, scriptFileUrl, testR
 import type { ScriptMark, ToolCard } from "../studio/toolcard";
 import "../styles/toolcard.css";
 import { useSettings } from "./useSettings";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
 /** The project's tool cards, read again when `stamp` changes (the jobs list) and after a click. */
 export function useToolCards(folder: string, stamp: unknown) {
@@ -35,6 +37,7 @@ export function useToolCards(folder: string, stamp: unknown) {
 
 export function ToolCardView({ card, folder, onChanged }: { card: ToolCard; folder: string; onChanged: () => void }) {
   const S = useSettings();
+  const t = useTexts(CHAT);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [scriptOpen, setScriptOpen] = useState(false);
@@ -57,11 +60,10 @@ export function ToolCardView({ card, folder, onChanged }: { card: ToolCard; fold
   return (
     <div className={`tc-card s-${card.state}${card.ok ? "" : " failed"}`}>
       <span className="tc-from">
-        {card.id} from {card.job}
-        {card.job_title ? ` · ${card.job_title}` : ""}
+        {t.toolFrom(card.id, card.job, card.job_title)}
       </span>
       <p className="tc-title">
-        A tool for the project: <b>{card.title ?? card.name}</b> <span className="tc-tag">{toolTag(card.name, card.added?.v ?? card.version)}</span>
+        {t.toolFor} <b>{card.title ?? card.name}</b> <span className="tc-tag">{toolTag(card.name, card.added?.v ?? card.version)}</span>
       </p>
       {card.explains && <p className="tc-explains">{card.explains}</p>}
       <p className="tc-line">{lineWords(card)}</p>
@@ -69,22 +71,22 @@ export function ToolCardView({ card, folder, onChanged }: { card: ToolCard; fold
         <table className="tc-tests">
           <thead>
             <tr>
-              <th>Design</th>
-              <th>Worked out by the agent</th>
-              <th>The script</th>
+              <th>{t.thDesign}</th>
+              <th>{t.thAgent}</th>
+              <th>{t.thScript}</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((t) => (
-              <tr key={t.design} className={t.ok ? "ok" : "off"} title={t.why ?? undefined}>
+            {rows.map((r) => (
+              <tr key={r.design} className={r.ok ? "ok" : "off"} title={r.why ?? undefined}>
                 <td className="d">
-                  {t.picture ? <img src={t.picture} alt="" /> : null}
-                  <span>{t.design}</span>
+                  {r.picture ? <img src={r.picture} alt="" /> : null}
+                  <span>{r.design}</span>
                 </td>
-                <td>{t.agent}</td>
+                <td>{r.agent}</td>
                 <td>
-                  {t.script}
-                  {!t.ok && <span className="tc-miss"> not met</span>}
+                  {r.script}
+                  {!r.ok && <span className="tc-miss"> {t.notMet}</span>}
                 </td>
               </tr>
             ))}
@@ -92,14 +94,13 @@ export function ToolCardView({ card, folder, onChanged }: { card: ToolCard; fold
         </table>
       )}
       <button type="button" className="sn-linkbtn" onClick={() => setChecksOpen((x) => !x)}>
-        {cardStatus(card)}
-        {card.designs ? ` · run on ${card.designs} designs` : ""} · {checksOpen ? "hide" : "show"} the checks
+        {t.checksLine(cardStatus(card), card.designs, checksOpen)}
       </button>
       {checksOpen && (
         <ul className="tc-checks">
           {card.checks.map((c) => (
             <li key={c.id} className={c.ok ? "ok" : "off"}>
-              <span className="m">{c.ok ? "ok" : "failed"}</span> {c.title}
+              <span className="m">{t.checkOk(c.ok)}</span> {c.title}
               {c.detail && !c.ok ? <span className="w">: {c.detail}</span> : null}
             </li>
           ))}
@@ -108,7 +109,7 @@ export function ToolCardView({ card, folder, onChanged }: { card: ToolCard; fold
       {card.script && (
         <>
           <button type="button" className="sn-linkbtn" onClick={() => setScriptOpen((x) => !x)}>
-            {scriptOpen ? "hide" : "show"} the script
+            {t.scriptToggle(scriptOpen)}
           </button>
           {scriptOpen && <pre className="tc-script">{card.script}</pre>}
         </>
@@ -117,13 +118,13 @@ export function ToolCardView({ card, folder, onChanged }: { card: ToolCard; fold
         <div className="tc-act">
           {act.add && (
             <button type="button" className="st-btn st-btn--sm st-btn--primary" disabled={busy} onClick={() => void click("tool_add")}
-              title={`Add it to this project's toolbox: it computes the line for every design, the ${S.names.performance} and later ${S.names.tasks.toLowerCase()} use it`}>
-              Add to toolbox
+              title={t.addToolTitle(S.names.performance, S.names.tasks)}>
+              {t.addToToolbox}
             </button>
           )}
           {act.notNow && (
             <button type="button" className="st-btn st-btn--sm st-btn--ghost" disabled={busy} onClick={() => void click("tool_dismiss")}>
-              Not now
+              {t.notNow}
             </button>
           )}
         </div>
@@ -135,6 +136,7 @@ export function ToolCardView({ card, folder, onChanged }: { card: ToolCard; fold
 
 /** One number an agent's own script computed, with the script and its output on a click (the job sheet). */
 export function ScriptRun({ m, folder, job }: { m: ScriptMark; folder: string; job: string }) {
+  const t = useTexts(CHAT);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState<{ script: string; output: string } | null>(null);
   useEffect(() => {
@@ -156,7 +158,7 @@ export function ScriptRun({ m, folder, job }: { m: ScriptMark; folder: string; j
       <span className="p">{m.plan}</span> <span className="w">{m.what}</span>: {m.words}
       {m.ok && (
         <button type="button" className="sn-linkbtn" onClick={() => setOpen((x) => !x)}>
-          {open ? "hide" : "script and output"}
+          {t.scriptRunToggle(open)}
         </button>
       )}
       {open && text && (

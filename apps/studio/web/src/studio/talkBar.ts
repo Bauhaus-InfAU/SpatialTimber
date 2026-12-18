@@ -5,6 +5,8 @@
 import { fmtSecs } from "../design/model";
 import type { JobView } from "./contract";
 import { KIND_LABEL, isActive, isAsking, withoutEdits } from "./jobs";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
 export type PillItem = { key: string; label: string; secs: number | null; spin: boolean; title: string };
 export type Pill = PillItem & { more: number; text: string };
@@ -36,13 +38,14 @@ const kindOf = (j: JobView) => KIND_LABEL[j.kind] ?? j.kind;
 /** Everything running now, in the pill's order. `now` epoch milliseconds. */
 export function runningItems(p: PillInput, now: number): PillItem[] {
   const out: PillItem[] = [];
-  if (p.run) out.push({ key: "run", label: p.run.words, secs: null, spin: true, title: `${p.run.words}: the step band shows how far it is and stops it` });
+  const t = textsIn(CHAT);
+  if (p.run) out.push({ key: "run", label: p.run.words, secs: null, spin: true, title: t.pillRunTitle(p.run.words) });
   const jobs = withoutEdits(p.jobs.filter((j) => isActive(j.state) || isAsking(j.state)));
-  for (const j of jobs.filter((x) => isAsking(x.state))) out.push({ key: `job:${j.id}`, label: `${j.id} asks you`, secs: null, spin: false, title: `${j.id} ${kindOf(j)}: ${j.question?.question ?? j.title}` });
-  if (p.agent) out.push({ key: "agent", label: "Studio agent: working", secs: secsSince(p.agent.since, now), spin: true, title: "The studio agent is answering your message: Open chat to follow it, Stop ends it" });
+  for (const j of jobs.filter((x) => isAsking(x.state))) out.push({ key: `job:${j.id}`, label: t.pillAsks(j.id), secs: null, spin: false, title: `${j.id} ${kindOf(j)}: ${j.question?.question ?? j.title}` });
+  if (p.agent) out.push({ key: "agent", label: t.pillAgent, secs: secsSince(p.agent.since, now), spin: true, title: t.pillAgentTitle });
   for (const j of jobs.filter((x) => !isAsking(x.state) && x.state !== "waiting")) out.push({ key: `job:${j.id}`, label: `${j.id} ${kindOf(j)}`, secs: jobSecs(j, now), spin: true, title: `${j.id} ${kindOf(j)}: ${j.title}${j.activity ? ` (${j.activity})` : ""}` });
-  for (const j of jobs.filter((x) => x.state === "waiting")) out.push({ key: `job:${j.id}`, label: `${j.id} waits`, secs: null, spin: false, title: `${j.id} ${kindOf(j)}: ${j.title}, waiting for a free agent` });
-  if (p.furnishing && p.furnishing.n > 0) out.push({ key: "furnish", label: `Furnishing ${p.furnishing.n}`, secs: p.furnishing.secs, spin: true, title: `The Furnisher furnishes ${p.furnishing.n} apartment${p.furnishing.n === 1 ? "" : "s"} after your edit` });
+  for (const j of jobs.filter((x) => x.state === "waiting")) out.push({ key: `job:${j.id}`, label: t.pillWaits(j.id), secs: null, spin: false, title: t.pillWaitsTitle(`${j.id} ${kindOf(j)}: ${j.title}`) });
+  if (p.furnishing && p.furnishing.n > 0) out.push({ key: "furnish", label: t.pillFurnishing(p.furnishing.n), secs: p.furnishing.secs, spin: true, title: t.pillFurnishingTitle(p.furnishing.n) });
   return out;
 }
 
@@ -63,11 +66,7 @@ export const pillTicks = (p: PillInput): boolean => !!p.agent || !!p.furnishing?
 /** Send's title (H372): why it is greyed out, else what it does. While the studio agent answers, a message waits for
  *  the answer (or Stop); while one is being sent, it is on its way. */
 export function sendTitle(s: { running: boolean; sending: boolean; reading: boolean; empty: boolean }): string {
-  if (s.running) return "The studio agent is answering your last message: wait for it, or Stop it, then send the next";
-  if (s.sending) return "Your message is being sent to the studio agent";
-  if (s.reading) return "Waits until your files are read";
-  if (s.empty) return "Write a message first; Enter sends it";
-  return "Send to the studio agent (Enter)";
+  return textsIn(CHAT).sendTitle(s);
 }
 
 // D3 round 3 (board Chat): the bar is one line at every width (chips, the field with attach, Send as an arrow, the task
@@ -78,8 +77,9 @@ export function sendTitle(s: { running: boolean; sending: boolean; reading: bool
 export const TALK_BAR_PX = 52;
 export const TALK_BOTTOM_PX = 22;
 export const TALK_TOP_FREE_PX = 100;
-/** The button that opens and closes the history: one word, the chevron says which way. */
-export const TALK_WORD = "Chat";
+/** The button that opens and closes the history: one word, the chevron says which way (the English; the page reads
+ *  `talkWord` of texts/chat.ts in the language shown). */
+export const TALK_WORD = textsIn(CHAT, "en").talkWord;
 
 /** The open history's height on a canvas `h` px high: a third of it plus the bar (at least 300 px), never into the top
  *  `TALK_TOP_FREE_PX` (mirrors styles/talkbar.css `.sn-talk.open`). */

@@ -5,6 +5,8 @@
 import type { JobState } from "./contract";
 import { visibleTurns } from "./chat";
 import { isActive, isAsking, isEnded } from "./jobs";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
 // ── the closed headers ───────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -35,7 +37,7 @@ export function lastLineOf(text: string): string {
 /** The chat's status in its closed header: "agent working" while the agent answers, else the last line of its last reply
  *  (or of its error), "" with nothing said yet or right after a clear (AP70: only the turns after the last clear count). */
 export function chatStatus(turns: readonly TurnLike[], running: boolean): string {
-  if (running) return "agent working";
+  if (running) return textsIn(CHAT).agentWorking;
   const shown = visibleTurns(turns);
   for (let i = shown.length - 1; i >= 0; i--) {
     const t = shown[i];

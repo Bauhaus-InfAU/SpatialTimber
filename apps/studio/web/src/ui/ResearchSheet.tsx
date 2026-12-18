@@ -17,6 +17,8 @@ import type { DocOpen } from "../studio/documents";
 import { renderMarkdown, renderPlain, safeHref } from "../studio/markdown";
 import { Icon } from "./Header";
 import { useSettings } from "./useSettings";
+import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
 /** Opens a document in the research sheet; the page's App provides it (a no-op outside the design stage). */
 export const DocSheetContext = createContext<(d: DocOpen) => void>(() => {});
@@ -39,17 +41,18 @@ export function MdDoc({ text, plain = false, className = "" }: { text: string; p
 
 /** The sources of a research, each a link in a new tab (only http, https or mailto). */
 export function SourceList({ sources }: { sources: readonly string[] }) {
+  const t = useTexts(CHAT);
   if (!sources.length) return null;
   return (
     <section className="rs-sources">
-      <h3 className="sn-h">Sources ({sources.length})</h3>
+      <h3 className="sn-h">{t.sourcesHead(sources.length)}</h3>
       <ol>
         {sources.map((u) => {
           const ok = safeHref(u);
           return (
             <li key={u}>
               {ok ? (
-                <a href={ok} target="_blank" rel="noopener noreferrer">
+                <a href={ok} target="_blank" rel="noopener noreferrer">{/* not-text: the link's relation */}
                   <b>{host(u)}</b> <span>{u}</span>
                 </a>
               ) : (
@@ -67,6 +70,7 @@ type Meta = { research: ResearchView } | { upload: UploadView };
 
 export function ResearchSheet({ folder, doc, onClose }: { folder: string; doc: DocOpen; onClose: () => void }) {
   const S = useSettings();
+  const t = useTexts(CHAT);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [text, setText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +94,7 @@ export function ResearchSheet({ folder, doc, onClose }: { folder: string; doc: D
                 return x ? ({ upload: x } as Meta) : null;
               }),
           fetch(docTextUrl(folder, doc)).then(async (r) => {
-            if (!r.ok) throw new Error((await r.text().catch(() => "")) || `the text of ${doc.id} could not be read (${r.status})`);
+            if (!r.ok) throw new Error((await r.text().catch(() => "")) || textsIn(CHAT).textUnreadable(doc.id, r.status));
             return r.text();
           }),
         ]);
@@ -126,33 +130,33 @@ export function ResearchSheet({ folder, doc, onClose }: { folder: string; doc: D
   const plain = doc.kind === "upload" && !isMarkdownName(u?.name ?? "");
 
   return (
-    <aside className="bp-drawer ds-drawer st-reveal rs-drawer" aria-label={`${doc.kind === "research" ? "Research" : "File"} ${doc.id}`} data-doc={doc.id}>
+    <aside className="bp-drawer ds-drawer st-reveal rs-drawer" aria-label={t.docAria(doc.kind === "research", doc.id)} data-doc={doc.id}>
       <header className="ds-head">
         <div className="ds-title">
           <span className="sd-eyebrow">
-            {doc.kind === "research" ? <b>Research</b> : <>Your <b>file</b></>}
+            {doc.kind === "research" ? <b>{t.research}</b> : <>{t.yourHead} <b>{t.fileBold}</b></>}
           </span>
           <div className="ds-id">
             <span className="apt">{doc.id}</span>
-            <span className="sn-kind">{doc.kind === "research" ? (r?.job ? "research task" : "studio agent") : u ? kindWords(u) : "file"}</span>
+            <span className="sn-kind">{doc.kind !== "research" && u ? kindWords(u) : t.docKind(doc.kind === "research", !!r?.job)}</span>
           </div>
           <p className="sn-sheet-title">{title}</p>
         </div>
-        <button type="button" className="sd-iconbtn bp-close" onClick={onClose} aria-label={`Close ${doc.id}`} title="Close (Esc)">
+        <button type="button" className="sd-iconbtn bp-close" onClick={onClose} aria-label={t.closeDoc(doc.id)} title={t.closeEsc}>
           <Icon name="x" />
         </button>
       </header>
       <div className="ds-block rs-block">
         <div>
-          <span className="k">{doc.kind === "research" ? "Made by" : "Added"}</span>
-          <span className="v">{r ? researchBy(r, S.names.task) : u ? "you" : ""}</span>
+          <span className="k">{t.madeBy(doc.kind === "research")}</span>
+          <span className="v">{r ? researchBy(r, S.names.task) : u ? t.you : ""}</span>
         </div>
         <div>
-          <span className="k">Date</span>
+          <span className="k">{t.date}</span>
           <span className="v num">{day(r?.created ?? u?.added)}</span>
         </div>
         <div>
-          <span className="k">{doc.kind === "research" ? "Sources" : "Size"}</span>
+          <span className="k">{t.sourcesOrSize(doc.kind === "research")}</span>
           <span className="v num">{r ? sources.length : u ? sizeWords(u.size) : ""}</span>
         </div>
       </div>
@@ -160,12 +164,12 @@ export function ResearchSheet({ folder, doc, onClose }: { folder: string; doc: D
         {error ? (
           <div className="st-alert st-alert--warning">{error}</div>
         ) : text === null ? (
-          <p className="ds-none">Reading {doc.id} ...</p>
+          <p className="ds-none">{t.readingDoc(doc.id)}</p>
         ) : (
           <>
             {r?.asked && (
               <div className="ds-field rs-asked">
-                <span className="k">Asked</span>
+                <span className="k">{t.asked}</span>
                 <span className="ds-quote">{r.asked}</span>
               </div>
             )}

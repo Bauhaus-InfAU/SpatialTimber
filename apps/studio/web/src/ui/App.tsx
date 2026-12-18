@@ -101,7 +101,7 @@ import type { BriefTab } from "../studio/briefButton";
 import { BriefMark } from "./StepBar";
 import { PerfPanel } from "./PerfPanel";
 import { MAIN_NAMES, QUALITY_MEASURES, QUALITY_NAMES } from "../studio/perfPanel";
-import { CHANGE_STEPS, applied, listWords, lockTargets, notApplied, runChange, setChangeHost, settingsAfter } from "../studio/changeCommands";
+import { CHANGE_STEPS, applied, lockTargets, notApplied, runChange, setChangeHost, settingsAfter } from "../studio/changeCommands";
 import type { ChangeActions } from "../studio/changeCommands";
 import { LIMITS } from "./MixTab";
 import { DONE, briefSectionOf, keepResults, levelFactor, notDone, onUiCards, runCommands, screenMeasures, sentRange } from "../studio/uiCommands";
@@ -153,6 +153,7 @@ import { askStorey, storeyShown, storeysTaken } from "../site/storeyAsk";
 import { startOverAsk } from "../studio/startOver";
 import { useTexts } from "@spatialtimber/ui";
 import { FRAME } from "../texts/frame";
+import { CHAT } from "../texts/chat";
 import "../styles/canvas3.css";
 
 /** The words of the order a run to the end took its option from: the rank of H274, else the generator's order. */
@@ -162,6 +163,7 @@ const firstWords = (ranking: string): string => (ranking === "ranked" || ranking
 export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const p = useProject();
   const tFrame = useTexts(FRAME);      // the frame's texts (texts/frame.ts)
+  const tChat = useTexts(CHAT);        // what the studio agent's commands and change cards answer (texts/chat.ts)
   const opened = p.opened;
   // Start over (ui's template, 2026-12-13): the building's waiting change saved first, then the project closed (the
   // browser forgets it, the folder stays as it is) and the page mounted anew by the root: the opening state of a first
@@ -1128,13 +1130,13 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
    *  why nothing started. `only`: the steps the caller said would run (a change card names them before the click);
    *  when the press would run others, nothing starts. */
   const startRun = (stop: StopAfter, ag: Again, only?: readonly StepId[]): StepId[] | string => {
-    if (run.run || running) return "a run is going";
+    if (run.run || running) return tChat.chRunGoing;
     const plan = planRun(pSteps, stop, ag);
-    if (!plan.length) return "every step is up to date, so there is nothing to run";
-    if (only && (plan.length !== only.length || plan.some((x, i) => x !== only[i]))) return `the Run button would run ${listWords(plan.map((x) => PIPE_NAME[x]))} now, not ${listWords(only.map((x) => PIPE_NAME[x]))} alone: the steps have changed since this card was made`;
+    if (!plan.length) return tChat.chNothingToRun;
+    if (only && (plan.length !== only.length || plan.some((x, i) => x !== only[i]))) return tChat.chRunWould(plan.map((x) => PIPE_NAME[x]), only.map((x) => PIPE_NAME[x]));
     if (pSteps[0].state === "needs" && plan[0] === "floor") {
       onNeeds(needs?.tab ?? "building");
-      return "Floor needs the building first: the Design Brief says what is missing";
+      return tChat.chFloorNeeds;
     }
     // a run again from Floor or Apartments places every unlocked apartment anew (only the missing would place nothing)
     const places = !!ag && ag !== "walls" && plan.includes("apartments");
@@ -1500,7 +1502,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   perfAnswerRef.current = perfAnswer;
   const uiActions: UiActions = {
     view: (c) => {
-      if (c.to === "variants" && !tr.tree?.nodes.length) return notDone("there are no variants to show yet");
+      if (c.to === "variants" && !tr.tree?.nodes.length) return notDone(tChat.uiNoVariants);
       onView(c.to);
       return DONE;
     },
@@ -1511,19 +1513,19 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
         const why = askStorey(c.to);
         return why ? notDone(why) : DONE;
       }
-      if (!pickerOn) return notDone(shownView !== "plan" ? "a floor is picked in the plan, and the plan is not shown" : nFloors > 1 ? "the plan shows no floor picker now" : "the building has one floor");
-      if (c.to !== "all" && c.to > nFloors) return notDone(`the building has ${nFloors} floors`);
+      if (!pickerOn) return notDone(shownView !== "plan" ? tChat.uiFloorNotPlan : nFloors > 1 ? tChat.uiNoPicker : tChat.uiOneFloor);
+      if (c.to !== "all" && c.to > nFloors) return notDone(tChat.uiFloors(nFloors));
       fv.setPick(c.to === "all" ? "all" : c.to - 1);
       return DONE;
     },
     zoom: (c) => {
-      if (shownView !== "plan" || treeOpen) return notDone("the zoom levels belong to the plan, and the plan is not shown");
+      if (shownView !== "plan" || treeOpen) return notDone(tChat.uiZoomNotPlan);
       if (c.to === "fit") {
         b.fitView();
         return DONE;
       }
       const host = canvasHost();
-      if (!host) return notDone("the plan has no size yet");
+      if (!host) return notDone(tChat.uiNoSize);
       const f = levelFactor(c.to, pxPerM(b.transform, host.w), levelPxPerM(settings.zoom));
       if (f !== 1) {
         b.touch();
@@ -1538,7 +1540,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       }
       const ids = "apartments" in c ? c.apartments : [c.apartment];
       const gone = ids.filter((a) => !aptIds.includes(a));
-      if (gone.length) return notDone(`${gone.join(", ")} ${gone.length > 1 ? "are" : "is"} not in the floor plan shown`);
+      if (gone.length) return notDone(tChat.uiNotInShown(gone));
       const items = "apartments" in c ? c.apartments.map((apartment) => ({ apartment, room: null, design: null })) : [{ apartment: c.apartment, room: c.room, design: c.design }];
       dispatch({ type: "select", selection: items });
       // a selection on a floor not shown switches to its floor (the effect above): the plan is moved to it once that
@@ -1565,7 +1567,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       }
       const id = c.measure;
       const name = c.name ?? measureNames[id] ?? id;
-      if (!perfSub) return notDone("there is no floor plan in use, so nothing to measure");
+      if (!perfSub) return notDone(tChat.uiNothingToMeasure);
       // the measure is kept in the Performance panel, as a click on it there: the panel opens, and its answer is awaited
       setPanels((x) => panelsAfter(x, "performance", true));
       const rowNow = () => {
@@ -1574,7 +1576,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       };
       for (let i = 0; i < 40 && !rowNow(); i++) await new Promise((r) => setTimeout(r, 250));
       const row = rowNow();
-      if (!row) return notDone(perfAnswerRef.current ? `the Performance panel has no measure ${name} for what is shown` : "the Performance panel gave no answer in time");
+      if (!row) return notDone(perfAnswerRef.current ? tChat.uiNoMeasure(name) : tChat.uiNoAnswer);
       if (structureNow().util || structureNow().material) setStructure({ util: false, range: null, material: false });
       if (overlayLineNow().pinned !== id) pickMeasure(id);
       if (!c.range) {
@@ -1582,18 +1584,18 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
         return DONE;
       }
       const u = row.units;
-      if (!u || !u.values.length) return notDone(`${name} has no values to pick a range from yet`);
+      if (!u || !u.values.length) return notDone(tChat.uiNoValues(name));
       const keys = keysIn(u, c.range);
       if (!keys.length) {
         clearBrush();
-        return notDone(`${name} is shown, but nothing lies in that range`);
+        return notDone(tChat.uiNothingInRange(name));
       }
       brushRange(id, c.range, keys, litUnitsOf(indicesOf(u, keys).map((i) => u.values[i])));
       return DONE;
     },
     options: (c) => {
       setOptDensity(c.show === "tiles" ? "rows" : "table");
-      return optOff ? notDone(`the look is set, but ${optOff.charAt(0).toLowerCase()}${optOff.slice(1)}`) : DONE;
+      return optOff ? notDone(tChat.uiLookSetBut(optOff)) : DONE;
     },
     // a compliance table of the chat on the plan, as the switch on its card (ui/useComplyOverlay.ts): the newest one
     analysis: (c) => {
@@ -1602,11 +1604,11 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
         return DONE;
       }
       const card = newestCard();
-      if (!card) return notDone("there is no compliance table in the chat");
+      if (!card) return notDone(tChat.uiNoTable);
       const why = showCompliance(card.id, c.rule);
-      if (why) return notDone(why.charAt(0).toLowerCase() + why.slice(1).replace(/\.$/, ""));
+      if (why) return notDone(tChat.uiReason(why));
       if (structureNow().util || structureNow().material) setStructure({ util: false, range: null, material: false });
-      return shownView === "plan" || shownView === "3d" ? DONE : notDone("it is set, and shows once the plan is shown");
+      return shownView === "plan" || shownView === "3d" ? DONE : notDone(tChat.uiShowsOncePlan);
     },
   };
   // a click on a failing apartment of the compliance card selects it as the view command does (its floor, the plan moved)
@@ -1647,40 +1649,40 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       // a run again from a step is that step and the ones after it, as the card says: never more (a step due before it)
       const r = startRun("from" in c ? "end" : c.stop_after ?? "end", ag, ag ? CHANGE_STEPS.slice(CHANGE_STEPS.indexOf(ag)) : undefined);
       if (typeof r === "string") return notApplied(r);
-      return applied(`Started: ${listWords(r.map((x) => PIPE_NAME[x]))}. The Run bar shows how far it is.`);
+      return applied(tChat.chStarted(r.map((x) => PIPE_NAME[x])));
     },
     // the Programme of the Design Brief: its steppers and the mix's shares
     building: async (c) => {
-      if (b.locked) return notApplied("the building cannot be changed now");
+      if (b.locked) return notApplied(tChat.chBuildingLocked);
       const was = opened?.buildingInUse ?? null;
-      if (c.storeys !== undefined && (c.storeys < LIMITS.floors[0] || c.storeys > LIMITS.floors[1])) return notApplied(`the storeys go from ${LIMITS.floors[0]} to ${LIMITS.floors[1]}`);
-      if (c.per_core !== undefined && (c.per_core < LIMITS.perCore[0] || c.per_core > LIMITS.perCore[1])) return notApplied(`the apartments per core go from ${LIMITS.perCore[0]} to ${LIMITS.perCore[1]}`);
-      if (c.corridor !== undefined && (c.corridor < LIMITS.corridor[0] || c.corridor > LIMITS.corridor[1])) return notApplied(`the corridor width goes from ${LIMITS.corridor[0]} to ${LIMITS.corridor[1]} m`);
+      if (c.storeys !== undefined && (c.storeys < LIMITS.floors[0] || c.storeys > LIMITS.floors[1])) return notApplied(tChat.chStoreysRange(LIMITS.floors[0], LIMITS.floors[1]));
+      if (c.per_core !== undefined && (c.per_core < LIMITS.perCore[0] || c.per_core > LIMITS.perCore[1])) return notApplied(tChat.chPerCoreRange(LIMITS.perCore[0], LIMITS.perCore[1]));
+      if (c.corridor !== undefined && (c.corridor < LIMITS.corridor[0] || c.corridor > LIMITS.corridor[1])) return notApplied(tChat.chCorridorRange(LIMITS.corridor[0], LIMITS.corridor[1]));
       const types = b.building.types;
-      if (c.mix && (c.mix.length !== types.length || !types.every((t) => c.mix!.some((m) => m.name === t.name)))) return notApplied(`the mix of this building has the types ${listWords(types.map((t) => t.name))}`);
+      if (c.mix && (c.mix.length !== types.length || !types.every((t) => c.mix!.some((m) => m.name === t.name)))) return notApplied(tChat.chMixTypes(types.map((t) => t.name)));
       const t0 = Date.now();
       if (c.mix) b.setTypes(types.map((t) => ({ ...t, share: c.mix!.find((m) => m.name === t.name)!.share })));
       const patch = { ...(c.storeys !== undefined ? { floors: c.storeys } : {}), ...(c.per_core !== undefined ? { apartmentsPerCore: c.per_core } : {}), ...(c.corridor !== undefined ? { corridorWidth: c.corridor } : {}) };
       if (Object.keys(patch).length) b.setProgram(patch);
       // the page saves a change of the building a moment later; saved now, so the card says what it started
-      if (!(await p.flushBuilding())) return notApplied(p.lastError(t0) ?? "the building was not saved");
+      if (!(await p.flushBuilding())) return notApplied(p.lastError(t0) ?? tChat.chBuildingNotSaved);
       await pageDrawn();
       const now = latest.current.opened?.buildingInUse ?? null;
       if (p.lastError(t0)) return notApplied(p.lastError(t0)!);
-      return applied(now && was && now !== was ? `Building ${now} started, a copy of ${was}, with the change. Floor, Apartments and Walls are empty until they run for it.` : `Building ${now ?? ""} has the change. Floor runs for it with the next Run.`);
+      return applied(now && was && now !== was ? tChat.chBuildingStarted(now, was) : tChat.chBuildingHas(now ?? ""));
     },
     // the Options panel's Apply on a floor plan: a generated one by its rank or key, one of the project by its id
     floor_plan: async (c) => {
-      if (optOff) return notApplied(`${optOff.charAt(0).toLowerCase()}${optOff.slice(1)}`);
+      if (optOff) return notApplied(tChat.chOptionsOff(optOff));
       let pick: OptPick;
       if ("rank" in c || c.kind === "option") {
         const r = "rank" in c ? genRows[c.rank - 1] : genRows.find((x) => x.id === c.id);
-        if (!r) return notApplied(genRows.length ? `the Options panel lists ${genRows.length} generated floor plans now, and this one is not among them` : "the Options panel lists no generated floor plan now: Floor has to run first");
-        if (r.inUse) return notApplied(`floor plan ${r.label} is the one in use`);
+        if (!r) return notApplied(genRows.length ? tChat.chNotAmong(genRows.length) : tChat.chNoGenerated);
+        if (r.inUse) return notApplied(tChat.chPlanInUse(r.label));
         pick = { kind: "option", index: r.index ?? 0, id: r.id, label: `floor plan ${r.label}`, subdivision: r.subdivision ?? null, row: `generated:${r.id}` };
       } else {
-        if (!opened?.subdivisions.some((s) => s.id === c.id)) return notApplied(`the project has no floor plan ${c.id}`);
-        if (opened.current === c.id) return notApplied(`${c.id} is the floor plan in use`);
+        if (!opened?.subdivisions.some((s) => s.id === c.id)) return notApplied(tChat.chNoPlan(c.id));
+        if (opened.current === c.id) return notApplied(tChat.chIsPlanInUse(c.id));
         pick = { kind: "subdivision", id: c.id, label: `floor plan ${c.id}`, row: `project:${c.id}` };
       }
       const was = opened?.current ?? null;
@@ -1688,25 +1690,25 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       await useOption(pick);
       await pageDrawn();
       const now = latest.current.opened?.current ?? null;
-      if (!now || now === was) return notApplied(p.lastError(t0) ?? "the floor plan was not taken");
-      return applied(pick.kind === "option" && !pick.subdivision ? `${now} (${pick.id}) is the floor plan in use. Apartments and Walls are empty until they run for it.` : `${now} is the floor plan in use again, with what was made for it.`);
+      if (!now || now === was) return notApplied(p.lastError(t0) ?? tChat.chPlanNotTaken);
+      return applied(pick.kind === "option" && !pick.subdivision ? tChat.chPlanNow(now, pick.id) : tChat.chPlanAgain(now));
     },
     // the Options panel's Apply on an interior of an apartment
     option: async (c) => {
-      if (!aptIds.includes(c.apartment)) return notApplied(`${c.apartment} is not in the floor plan in use`);
+      if (!aptIds.includes(c.apartment)) return notApplied(tChat.chAptNotIn(c.apartment));
       const d0 = designs.map[c.apartment];
-      if (d0?.accepted === c.design) return notApplied(`${c.design} is the interior in use of ${c.apartment}`);
-      if (!d0?.designs?.some((r) => r.id === c.design)) return notApplied(`${c.design} is not among the interiors listed for ${c.apartment}`);
+      if (d0?.accepted === c.design) return notApplied(tChat.chDesignInUse(c.design, c.apartment));
+      if (!d0?.designs?.some((r) => r.id === c.design)) return notApplied(tChat.chDesignNotListed(c.design, c.apartment));
       const t0 = Date.now();
       await useOption({ kind: "design", apartment: c.apartment, id: c.design, label: c.design, row: `design:${c.design}` });
       await designsRef.current.reload();
       await pageDrawn();
-      if (designsRef.current.map[c.apartment]?.accepted !== c.design) return notApplied(p.lastError(t0) ?? `${c.design} was not put in use`);
-      return applied(`${c.design} is in use for ${c.apartment}. Walls is out of date.`);
+      if (designsRef.current.map[c.apartment]?.accepted !== c.design) return notApplied(p.lastError(t0) ?? tChat.chDesignNotUsed(c.design));
+      return applied(tChat.chDesignNow(c.design, c.apartment));
     },
     // the step cards' settings (Apartments' sources and numbers, Walls' tolerance)
     step_setting: async (c) => {
-      if (!pipe.loaded) return notApplied("the steps' settings are not read yet");
+      if (!pipe.loaded) return notApplied(tChat.chSettingsNotRead);
       const next = settingsAfter(pipe.settings, c);
       if (typeof next === "string") return notApplied(next);
       const t0 = Date.now();
@@ -1714,53 +1716,52 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       // the card stores a change a moment later; a refusal of the server is said then
       await new Promise((r) => setTimeout(r, 1100));
       if (p.lastError(t0)) return notApplied(p.lastError(t0)!);
-      return applied(c.step === "walls" ? `Walls' tolerance is ${c.tolerance} %. Nothing ran: Run makes Walls with it.` : "The Apartments card has the new settings. Nothing ran: Run makes Apartments with them.");
+      return applied(c.step === "walls" ? tChat.chWallsTolerance(c.tolerance) : tChat.chApartmentsSettings);
     },
     // the Criteria of the Design Brief: a line's switch, or its number
     criterion: async (c) => {
       const t0 = Date.now();
       const add = c.add ? { add: true } : {};
       const ok = await knowledge.edit("on" in c ? { op: "tick", file: "criteria", id: c.id, ticked: c.on, ...add } : { op: "bold", file: "criteria", id: c.id, index: c.index, value: c.value, ...add });
-      if (!ok) return notApplied(p.lastError(t0) ?? "the Design Brief did not take the change");
-      return applied("on" in c ? `The criterion is ${c.on ? "on" : "off"} in the Design Brief.` : `The criterion's number is ${c.value} in the Design Brief.`);
+      if (!ok) return notApplied(p.lastError(t0) ?? tChat.chBriefRefused);
+      return applied("on" in c ? tChat.chCriterionOn(c.on) : tChat.chCriterionNumber(c.value));
     },
     // one cell of the table Room types of the Design Brief
     room_type: async (c) => {
       const t0 = Date.now();
       const ok = await knowledge.edit({ op: "cell", file: "criteria", row: c.row, column: c.column, apartment: c.apartment, value: c.value });
-      if (!ok) return notApplied(p.lastError(t0) ?? "the Design Brief did not take the change");
-      return applied(`The table Room types has ${c.value} in this cell.`);
+      if (!ok) return notApplied(p.lastError(t0) ?? tChat.chBriefRefused);
+      return applied(tChat.chRoomTypeCell(c.value));
     },
     // the Programme's apartment mix: the areas of one apartment type
     mix_area: async (c) => {
-      if (b.locked) return notApplied("the building cannot be changed now");
+      if (b.locked) return notApplied(tChat.chBuildingLocked);
       const types = b.building.types;
-      if (!types.some((t) => t.name === c.type)) return notApplied(`the mix of this building has the types ${listWords(types.map((t) => t.name))}`);
+      if (!types.some((t) => t.name === c.type)) return notApplied(tChat.chMixTypes(types.map((t) => t.name)));
       const was = opened?.buildingInUse ?? null;
       const t0 = Date.now();
       b.setTypes(types.map((t) => (t.name === c.type ? { ...t, minArea: c.min, targetArea: c.target, maxArea: c.max } : t)));
-      if (!(await p.flushBuilding())) return notApplied(p.lastError(t0) ?? "the building was not saved");
+      if (!(await p.flushBuilding())) return notApplied(p.lastError(t0) ?? tChat.chBuildingNotSaved);
       await pageDrawn();
       const now = latest.current.opened?.buildingInUse ?? null;
       if (p.lastError(t0)) return notApplied(p.lastError(t0)!);
-      const areas = `${c.type} has ${c.min} / ${c.target} / ${c.max} m².`;
-      return applied(now && was && now !== was ? `${areas} Building ${now} started, a copy of ${was}: Floor, Apartments and Walls are empty until they run for it.` : `${areas} Floor runs for building ${now ?? ""} with the next Run.`);
+      return applied(now && was && now !== was ? tChat.chAreasStarted(c.type, c.min, c.target, c.max, now, was) : tChat.chAreasNext(c.type, c.min, c.target, c.max, now ?? ""));
     },
     // L on the plan
     lock: async (c) => {
       const gone = c.apartments.filter((a) => !aptIds.includes(a));
-      if (gone.length) return notApplied(`${listWords(gone)} ${gone.length > 1 ? "are" : "is"} not in the floor plan in use`);
+      if (gone.length) return notApplied(tChat.chNotInPlan(gone));
       const todo = lockTargets(c.apartments, c.locked, marksOf(designs.map));
-      if (!todo.length) return applied(`${listWords(c.apartments)} ${c.apartments.length > 1 ? "were" : "was"} ${c.locked ? "locked" : "unlocked"} already.`);
+      if (!todo.length) return applied(tChat.chLockedAlready(c.apartments, c.locked));
       const t0 = Date.now();
-      if (!(await aptActs.toggleLock(todo))) return notApplied(p.lastError(t0) ?? "the locks were not changed");
-      return applied(`${c.locked ? "Locked" : "Unlocked"}: ${listWords(todo)}. Ctrl+Z undoes it.`);
+      if (!(await aptActs.toggleLock(todo))) return notApplied(p.lastError(t0) ?? tChat.chLocksNotChanged);
+      return applied(tChat.chLocked(todo, c.locked));
     },
   };
   const changeRef = useRef(changeActions);
   changeRef.current = changeActions;
   // the page blocks its own controls while a run is going and the brief while the studio agent answers: so do the cards
-  const changeWaits = run.run || running ? "Waits until the run has ended." : chat.running ? "Waits until the studio agent has answered." : choosing ? "Waits until the floor plan is taken." : null;
+  const changeWaits = run.run || running ? tChat.chWaits("run") : chat.running ? tChat.chWaits("agent") : choosing ? tChat.chWaits("plan") : null;
   useEffect(() => {
     setChangeHost(folder ? { folder, wait: changeWaits, run: (c) => runChange(c, changeRef.current) } : null);
   }, [folder, changeWaits]);

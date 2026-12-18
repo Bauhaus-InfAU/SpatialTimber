@@ -57,6 +57,28 @@ export const DONE: readonly string[] = [
   "ui/DesignBrief.tsx",
   "ui/MixTab.tsx",
   "ui/useBrief.ts",
+  // merge 9: the chat (the talk bar, the history, the cards under a reply, the documents of a message)
+  "studio/chat.ts",
+  "studio/compliance.ts",
+  "studio/context.ts",
+  "studio/documents.ts",
+  "studio/panel.ts",
+  "studio/sendDraft.ts",
+  "studio/settings.ts",
+  "studio/talkBar.ts",
+  "studio/toolcard.ts",
+  "studio/uiCommands.ts",
+  "ui/ArchiveCards.tsx",
+  "ui/ChangeCards.tsx",
+  "ui/Chat.tsx",
+  "ui/ComplianceCard.tsx",
+  "ui/PartCard.tsx",
+  "ui/ResearchSheet.tsx",
+  "ui/SettingsLine.tsx",
+  "ui/TaskPill.tsx",
+  "ui/ToolCard.tsx",
+  "ui/UiLines.tsx",
+  "ui/useComplyOverlay.ts",
 ];
 
 const isTable = (v: unknown): v is TextTable =>
@@ -189,3 +211,6 @@ test("a sentence of the server is said from stc's tables by its code, and stays 
   assert.equal(saidError(refused, "en"), text);
   assert.equal(saidError(new Error("Failed to fetch"), "de"), "Failed to fetch");
 });
+
+// the chat's own tests of its German (run with this file, so the list of test files in package.json stays as it is)
+import "./germanChat.test";

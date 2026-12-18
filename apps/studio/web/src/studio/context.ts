@@ -12,7 +12,9 @@
 // the current one). Every chip comes back after the message is sent.
 import type { CanvasContext, Comment, RoomRef, SelectionItem } from "./contract";
 import { commentLabel, commentTitle } from "./sketch";
-import { cap, settingsNow } from "./settings";
+import { settingsNow } from "./settings";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
 const sameItem = (a: SelectionItem, b: SelectionItem) => a.apartment === b.apartment && (a.room?.key ?? null) === (b.room?.key ?? null);
 
@@ -74,16 +76,17 @@ export const SUBDIVISION_KEY = "subdivision";
 
 export function chips(c: ChipInput, names = settingsNow().names): Chip[] {
   const out: Chip[] = [];
-  if (c.step && !c.excluded.has(STEP_KEY)) out.push({ key: STEP_KEY, kind: "step", label: c.step, title: `The step shown, ${c.step}: the agent reads it with your message (click to leave it out)`, step: c.step });
-  if (c.subdivision && !c.excluded.has(SUBDIVISION_KEY)) out.push({ key: SUBDIVISION_KEY, kind: "subdivision", label: c.subdivision, title: `The subdivision in use, ${c.subdivision}: the agent works on it (click to leave it out)`, subdivision: c.subdivision });
+  const t = textsIn(CHAT);
+  if (c.step && !c.excluded.has(STEP_KEY)) out.push({ key: STEP_KEY, kind: "step", label: c.step, title: t.chipStepTitle(c.step), step: c.step });
+  if (c.subdivision && !c.excluded.has(SUBDIVISION_KEY)) out.push({ key: SUBDIVISION_KEY, kind: "subdivision", label: c.subdivision, title: t.chipSubdivisionTitle(c.subdivision), subdivision: c.subdivision });
   out.push(...c.selection.map((x) => ({
     key: itemKey(x),
     kind: "selection" as const,
     label: itemLabel(x),
-    title: x.design ? `${itemLabel(x)}, design ${x.design}` : itemLabel(x),
+    title: x.design ? t.chipSelectionTitle(itemLabel(x), x.design) : itemLabel(x),
     item: x,
   })));
-  if (c.sheet && !c.excluded.has(`sheet:${c.sheet}`)) out.push({ key: `sheet:${c.sheet}`, kind: "sheet", label: `${cap(names.sheet)} ${c.sheet}`, title: `The ${names.sheet} of ${c.sheet} is open`, job: c.sheet });
+  if (c.sheet && !c.excluded.has(`sheet:${c.sheet}`)) out.push({ key: `sheet:${c.sheet}`, kind: "sheet", label: t.chipSheet(names.sheet, c.sheet), title: t.chipSheetTitle(names.sheet, c.sheet), job: c.sheet });
   for (const cm of c.comments) {
     const key = `comment:${cm.id}`;
     if (c.excluded.has(key)) continue;
