@@ -9,19 +9,25 @@ import { useState } from "react";
 import { compare, planOf } from "../studio/tree";
 import type { Tree } from "../studio/tree";
 import { recordRows } from "../studio/variantRecord";
-import { SmallPlanSvg } from "./TreeView";
+import { SmallPlanSvg, variantName } from "./TreeView";
+import { useLang, useTexts, when as whenIn } from "@spatialtimber/ui/src/lang";
+import type { Lang } from "@spatialtimber/ui/src/lang";
+import { TREE } from "../texts/tree";
+import { useSaid } from "../texts/server";
 
 /** The rows of interiors that say "not recorded" while the variant has no record (made before H294). */
 export const NOT_RECORDED: readonly string[] = recordRows({ id: "", kind: "interiors", step: 3, parent: null, auto: "", name: "", named: false, in_use: false }).map((r) => r.label);
 
-const when = (at: string | null | undefined): string | null => {
+// English as it always read (the browser's date, the hour and minute); German through ui's date
+const when = (at: string | null | undefined, lang: Lang): string | null => {
   if (!at) return null;
   const d = new Date(at);
+  if (lang !== "en" && !Number.isNaN(d.getTime())) return whenIn(d, "datetime", lang);
   return Number.isNaN(d.getTime()) ? at : `${d.toLocaleDateString()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
 
-const byWords = (by: Record<string, unknown> | null | undefined, words?: string | null): string | null => {
-  if (words) return `made by ${words}`;
+const byWords = (by: Record<string, unknown> | null | undefined, words: string | null | undefined, madeBy: (who: string) => string): string | null => {
+  if (words) return madeBy(words);
   if (!by) return null;
   const k = typeof by.kind === "string" ? by.kind : null;
   const title = typeof by.title === "string" ? by.title : null;
@@ -30,12 +36,15 @@ const byWords = (by: Record<string, unknown> | null | undefined, words?: string 
 
 export function VariantPreview({ tree, id, busy, onUse, onClose }: { tree: Tree | null; id: string | null; busy: string | null; onUse: (id: string) => void; onClose: () => void }) {
   const [split, setSplit] = useState(false);
+  const tt = useTexts(TREE);
+  const say = useSaid();
+  const lang = useLang();
   if (!tree) return null;
   const n = id ? tree.nodes.find((x) => x.id === id) ?? null : null;
   if (!n)
     return (
-      <aside className="sn-vpre empty" aria-label="The variant picked">
-        <p className="sn-quiet">Click a variant in the tree to see it here: its plan, its numbers against the variant in use, and the apartments that differ.</p>
+      <aside className="sn-vpre empty" aria-label={tt.picked}>
+        <p className="sn-quiet">{tt.pickOne}</p>
       </aside>
     );
   const cur = tree.current;
@@ -43,16 +52,16 @@ export function VariantPreview({ tree, id, busy, onUse, onClose }: { tree: Tree 
   const c = cur && !isCur ? compare(tree, n.id, cur) : null;
   const other = cur ? tree.nodes.find((x) => x.id === cur) ?? null : null;
   return (
-    <aside className={`sn-vpre${split && c ? " split" : ""}`} aria-label={`The variant ${n.id}`}>
+    <aside className={`sn-vpre${split && c ? " split" : ""}`} aria-label={tt.theVariant(n.id)}>
       <header className="sn-vpre-head">
         <span className="t">
-          <b className="id">{n.kind === "structure" ? n.run ?? n.id : n.id}</b> {n.name}
+          <b className="id">{n.kind === "structure" ? n.run ?? n.id : n.id}</b> {variantName(n, say)}
         </span>
-        <button type="button" className="sn-px" onClick={onClose} aria-label="close the preview" title="Close the preview">
+        <button type="button" className="sn-px" onClick={onClose} aria-label={tt.closePreviewLabel} title={tt.closePreview}>
           {"×"}
         </button>
         <small>
-          {[byWords(n.by, n.words), when(n.at), isCur ? "in use" : null, n.brief?.older ? "the brief changed since" : null].filter(Boolean).join(" · ") || "how it was made is not recorded"}
+          {[byWords(n.by, n.words ? say(n.words, n.words_code) : null, tt.madeBy), when(n.at, lang), isCur ? tt.inUse : null, n.brief?.older ? tt.briefChangedSince : null].filter(Boolean).join(" · ") || tt.madeUnknown}
         </small>
       </header>
       <div className="sn-vpre-plans">
@@ -63,19 +72,19 @@ export function VariantPreview({ tree, id, busy, onUse, onClose }: { tree: Tree 
         {split && c && other && (
           <figure>
             <SmallPlanSvg plan={planOf(tree, other.id)} />
-            <figcaption>{other.id}, in use</figcaption>
+            <figcaption>{tt.idInUse(other.id)}</figcaption>
           </figure>
         )}
       </div>
       <div className="sn-vpre-acts">
         {!isCur && (
           <button type="button" className="st-btn st-btn--sm st-btn--primary" onClick={() => onUse(n.id)} disabled={!!busy}>
-            {busy === n.id ? "Going back ..." : "Use this variant"}
+            {busy === n.id ? tt.goingBackButton : tt.useThis}
           </button>
         )}
         {c && (
           <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={() => setSplit((x) => !x)} aria-pressed={split}>
-            {split ? "One plan" : `Compare with ${cur}`}
+            {split ? tt.onePlan : tt.compareWith(cur)}
           </button>
         )}
       </div>
@@ -84,7 +93,7 @@ export function VariantPreview({ tree, id, busy, onUse, onClose }: { tree: Tree 
           <tr>
             <th />
             <th>{n.id}</th>
-            {c && <th>{cur}, in use</th>}
+            {c && <th>{tt.idInUse(cur)}</th>}
           </tr>
         </thead>
         <tbody>
@@ -101,8 +110,8 @@ export function VariantPreview({ tree, id, busy, onUse, onClose }: { tree: Tree 
             const mine = recordRows(recOf(n));
             const theirs = c ? recordRows(recOf(other)) : [];
             return mine.map((r) => {
-              const b = theirs.find((x) => x.label === r.label)?.value ?? (c ? "not recorded" : null);
-              const na = r.value === "not recorded" && (!c || b === "not recorded");
+              const b = theirs.find((x) => x.label === r.label)?.value ?? (c ? tt.notRecorded : null);
+              const na = r.value === tt.notRecorded && (!c || b === tt.notRecorded);
               return (
                 <tr key={r.label} className={na ? "na" : c && b !== r.value ? "differs" : ""}>
                   <td>{r.label}</td>
@@ -114,7 +123,7 @@ export function VariantPreview({ tree, id, busy, onUse, onClose }: { tree: Tree 
           })()}
         </tbody>
       </table>
-      {c?.differ && <p className="sn-quiet">{c.differ.length ? `The design differs in ${c.differ.length} apartment${c.differ.length > 1 ? "s" : ""}: ${c.differ.join(", ")}.` : "Every apartment has the same design in both."}</p>}
+      {c?.differ && <p className="sn-quiet">{c.differ.length ? tt.differs(c.differ.length, c.differ) : tt.sameDesigns}</p>}
     </aside>
   );
 }
