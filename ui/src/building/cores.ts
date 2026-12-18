@@ -142,8 +142,15 @@ export type Side = "up" | "down" | "left" | "right";
 const NORMAL: Record<Side, P2> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
 /** The plan's north as a unit vector (y down): `northDeg` clockwise from the plan's up. */
 export const northVector = (northDeg: number): P2 => ({ x: Math.sin(northDeg * DEG), y: -Math.cos(northDeg * DEG) });
-/** The compass word for a side's outward normal, given north on the plan ("north", "north-east", ...). */
-export function facing(side: Side, northDeg: number): string {
+/** The compass words in German, by the English word facing() gives: "Norden", "Nordosten", ... (as in "nach Norden"). */
+export const COMPASS_DE: Record<string, string> = { north: "Norden", "north-east": "Nordosten", east: "Osten", "south-east": "Südosten", south: "Süden", "south-west": "Südwesten", west: "Westen", "north-west": "Nordwesten" };
+/** The compass word for a side's outward normal, given north on the plan ("north", "north-east", ...). With `l` "de"
+ *  the German word ("Nordosten"); without `l` always the English, which callers also use as an id. */
+export function facing(side: Side, northDeg: number, l?: "en" | "de"): string {
+  const w = facingEn(side, northDeg);
+  return l === "de" ? COMPASS_DE[w] ?? w : w;
+}
+function facingEn(side: Side, northDeg: number): string {
   const n = NORMAL[side];
   const planDeg = Math.atan2(n.x, -n.y) / DEG;
   const b = (((planDeg - northDeg) % 360) + 360) % 360;
