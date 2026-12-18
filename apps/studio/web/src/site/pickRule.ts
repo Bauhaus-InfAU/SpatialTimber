@@ -8,6 +8,8 @@
 // - The menu (the address, the size, "Use this building") stands next to the building picked last: beside its outline
 //   on screen, not over it, kept on screen; at phone width (or when nothing fits) at the foot of the view, above the chat
 //   bar (footRoom).
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { SITE } from "../texts/site";
 
 /** The selection after a click on building `id`; `multi`: Shift (or Ctrl, Cmd) held. */
 export function nextSelection(selected: readonly string[], id: string, multi: boolean): string[] {
@@ -41,9 +43,7 @@ export function startSelection(mode: "search" | "focus", inUse: readonly string[
 
 /** The second line of the menu: the size, the height, and what Shift does or how many are selected. */
 export function menuLine(s: { dims: [number, number] | null; height: number; inUse: boolean; count: number; cadastre: boolean }): string {
-  const dims = s.dims ? `${s.dims[0].toFixed(2)} x ${s.dims[1].toFixed(2)} m` : "";
-  const what = s.inUse ? "the building in use" : s.count > 1 ? `${s.count} buildings selected` : "Shift-click adds roofs";
-  return [dims, `${s.height.toFixed(1)} m high`, what, s.cadastre ? "no 3D model here: its footprint raised by its storeys (cadastre)" : ""].filter(Boolean).join(" · ");
+  return textsIn(SITE).menuLine(s);
 }
 
 export type Rect = { x0: number; y0: number; x1: number; y1: number };

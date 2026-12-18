@@ -13,6 +13,8 @@ import { GroundRenderer } from "./groundRender";
 import { NO_KEEP_OUT } from "./ground";
 import type { GroundData, GroundTheme, KeepOut } from "./ground";
 import { hexOf, look3d, onLook3d, over, parseCss } from "./look3d";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { SITE } from "../texts/site";
 import "../styles/site.css";
 
 let pathsMade = 0;
@@ -99,7 +101,8 @@ function useGround(site: SiteRef): { data: GroundData | null; failed: string | n
 /** The map's licence line and, when a layer is missing, the server's words for it: lines of the plan's meta line. */
 export function GroundCredit({ site }: { site: SiteRef }) {
   const { data, failed } = useGround(site);
-  const note = failed ? `No map: the server did not answer (${failed}).` : data?.message ?? null;
+  const t = useTexts(SITE);
+  const note = failed ? t.noMap(failed) : data?.message ?? null;
   if (!note && !data) return null;
   return (
     <span className="gm-foot">

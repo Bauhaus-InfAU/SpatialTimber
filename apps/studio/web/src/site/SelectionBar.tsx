@@ -15,11 +15,12 @@ import { viewBoxOf } from "../ui/fit";
 import type { AddWhat, Building, Picked } from "../ui/useBuilding";
 import { GRID_M, roofDims } from "./plan";
 import { coreFacade } from "./cores";
+import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { SITE } from "../texts/site";
 
 type Box = { x0: number; y0: number; x1: number; y1: number };
 const boxOf = (pts: readonly { x: number; y: number }[]): Box | null =>
   pts.length ? { x0: Math.min(...pts.map((p) => p.x)), y0: Math.min(...pts.map((p) => p.y)), x1: Math.max(...pts.map((p) => p.x)), y1: Math.max(...pts.map((p) => p.y)) } : null;
-const m = (v: number) => `${v.toFixed(2)} m`;
 
 /** The gap from a roof's edges to the first grid line inside, at each end (the grid's lines lie at whole steps of
  *  0.625 m from the plan's origin, H300's grid centred on the roof: both gaps equal). */
@@ -49,6 +50,7 @@ export type SelectionFacts = {
 
 /** The bar's words and numbers for a selection: `ids` the selected shapes and supports, `picked` the grid or the roof. */
 export function selectionFacts(b: BuildingInputs, ids: readonly string[], picked: Picked, overSpaced: ReadonlySet<string> = new Set()): SelectionFacts {
+  const T = textsIn(SITE);
   const none: SelectionFacts = { title: "", numbers: [], box: null, core: null, deletable: false, supports: false, kind: "none" };
   const site = b.site ?? null;
   if (picked) {
@@ -56,10 +58,8 @@ export function selectionFacts(b: BuildingInputs, ids: readonly string[], picked
     if (!site || !d) return none;
     const box = { x0: d.x0, y0: d.y0, x1: d.x1, y1: d.y1 };
     if (picked.kind === "roof")
-      return { title: site.address ?? "The building", numbers: [`roof ${m(d.along)} x ${m(d.across)}`, `base at ${site.roofHeight.toFixed(1)} m`], box, core: null, deletable: false, supports: false, kind: "roof" };
-    const [a0, a1] = gridGaps(d.x0, d.x1), [c0, c1] = gridGaps(d.y0, d.y1);
-    const pair = (p: number, q: number) => (Math.abs(p - q) < 0.006 ? `${m(p)} at both ends` : `${m(p)} and ${m(q)}`);
-    return { title: "Grid", numbers: [`${GRID_M} m`, `to the roof's edges: ${pair(a0, a1)} along, ${pair(c0, c1)} across`, `north ${Math.round(site.northDeg)}°`], box, core: null, deletable: false, supports: false, kind: "grid" };
+      return { title: site.address ?? T.theBuilding, numbers: [T.roofSize(d.along, d.across), T.baseAt(site.roofHeight)], box, core: null, deletable: false, supports: false, kind: "roof" };
+    return { title: T.grid, numbers: [T.gridStep(GRID_M), T.gridGaps(gridGaps(d.x0, d.x1), gridGaps(d.y0, d.y1)), T.north(Math.round(site.northDeg))], box, core: null, deletable: false, supports: false, kind: "grid" };
   }
   const shapes = ids.map((id) => b.shapes.find((s) => s.id === id)).filter((s): s is Shape => !!s);
   const sups = ids.map((id) => b.supportPoints.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p);
@@ -69,30 +69,33 @@ export function selectionFacts(b: BuildingInputs, ids: readonly string[], picked
   const outline = boxOf(b.shapes.filter((s) => s.kind === "contour").flatMap((s) => s.points));
   if (n > 1) {
     const cores = shapes.filter((s) => s.kind === "core").length, outl = shapes.length - cores;
-    const parts = [outl ? "the outline" : "", cores ? `${cores} ${cores === 1 ? "core" : "cores"}` : "", sups.length ? `${sups.length} ${sups.length === 1 ? "support" : "supports"}` : ""].filter(Boolean);
     const far = sups.filter((p) => overSpaced.has(p.id)).length;
     const onlyCores = !sups.length && shapes.every((x) => x.kind === "core");
-    return { title: `${n} selected`, numbers: [parts.join(", "), far ? `${far} over 6.25 m apart` : ""].filter(Boolean), box, core: null, deletable: true, supports: !shapes.length, kind: "several", ...(onlyCores ? { cores: placeAgainWords(b) } : {}) };
+    return { title: T.nSelected(n), numbers: [T.parts({ outline: outl > 0, cores, supports: sups.length }), far ? T.farApart(far) : ""].filter(Boolean), box, core: null, deletable: true, supports: !shapes.length, kind: "several", ...(onlyCores ? { cores: placeAgainWords(b) } : {}) };
   }
   if (sups.length) {
     const p = sups[0];
-    const at = outline ? `${m(p.x - outline.x0)} from the left, ${m(p.y - outline.y0)} from the top` : `${m(p.x)}, ${m(p.y)}`;
-    return { title: "Support", numbers: [at, overSpaced.has(p.id) ? "over 6.25 m from the next" : ""].filter(Boolean), box, core: null, deletable: true, supports: true, kind: "support" };
+    const at = outline ? T.fromLeftTop(p.x - outline.x0, p.y - outline.y0) : T.atXY(p.x, p.y);
+    return { title: T.support, numbers: [at, overSpaced.has(p.id) ? T.overFromNext : ""].filter(Boolean), box, core: null, deletable: true, supports: true, kind: "support" };
   }
   const s = shapes[0];
   const sb = boxOf(s.points)!;
-  const size = `${m(sb.x1 - sb.x0)} x ${m(sb.y1 - sb.y0)}`;
-  if (s.kind === "contour") return { title: "Outline", numbers: [size, `${polygonArea(s.points).toFixed(0)} m²`], box, core: null, deletable: true, supports: false, kind: "outline" };
-  const at = outline ? `${m(sb.x0 - outline.x0)} from the left, ${m(sb.y0 - outline.y0)} from the top` : "";
-  return { title: s.name, numbers: [size, at].filter(Boolean), box, core: s, deletable: true, supports: false, kind: "core", cores: placeAgainWords(b) };
+  const size = T.size(sb.x1 - sb.x0, sb.y1 - sb.y0);
+  if (s.kind === "contour") return { title: T.outline, numbers: [size, T.area(polygonArea(s.points))], box, core: null, deletable: true, supports: false, kind: "outline" };
+  const at = outline ? T.fromLeftTop(sb.x0 - outline.x0, sb.y0 - outline.y0) : "";
+  return { title: T.coreName(s.name), numbers: [size, at].filter(Boolean), box, core: s, deletable: true, supports: false, kind: "core", cores: placeAgainWords(b) };
 }
 
 /** The words of the cores' "place again" (H318): on the facade facing north the most, else spaced evenly where they are. */
 export function placeAgainWords(b: BuildingInputs): string {
+  const f = placeAgainFacade(b);
+  return textsIn(SITE).placeAgain(f?.why === "inner" ? "inner" : f?.why === "north" && f.facing ? "north" : "even", f?.facing ?? null);
+}
+/** Whether "place again" goes to the inner facades of an L (the button's title says which rule). */
+export const placeAgainInner = (b: BuildingInputs): boolean => placeAgainFacade(b)?.why === "inner";
+function placeAgainFacade(b: BuildingInputs) {
   const outline = b.shapes.filter((x) => x.kind === "contour").reduce<Shape | null>((a, c) => (!a || polygonArea(c.points) > polygonArea(a.points) ? c : a), null);
-  const f = outline ? coreFacade(outline.points, b.shapes.filter((x) => x.kind === "core"), b.site?.northDeg ?? null) : null;
-  if (f?.why === "inner") return "Place all on the inner facades";
-  return f?.why === "north" && f.facing ? `Place all on the ${f.facing} facade` : "Space all evenly";
+  return outline ? coreFacade(outline.points, b.shapes.filter((x) => x.kind === "core"), b.site?.northDeg ?? null) : null;
 }
 
 /** The size of the element `ref` points at, kept up to date. */
@@ -115,6 +118,7 @@ function useBox<T extends HTMLElement>(): [React.RefObject<T | null>, { width: n
  *  Shift-click, the grid, the roof). */
 export function SelectionBar({ s, transform, onFind, onGrid }: { s: Building; transform: ViewerTransform; onFind: () => void; onGrid: () => void }) {
   const [ref, size] = useBox<HTMLDivElement>();
+  const t = useTexts(SITE);
   // the bar's own width, so a wide bar (a support's, H318) stays inside the plan
   const barRef = useRef<HTMLDivElement>(null);
   const [barW, setBarW] = useState(470);
@@ -150,34 +154,35 @@ export function SelectionBar({ s, transform, onFind, onGrid }: { s: Building; tr
         {s.picked && b.site && b.site.roof.map((r, i) => <polygon key={`r${i}`} className={s.picked?.kind === "grid" ? "grid" : "roof"} points={r.map(([x, y]) => `${x},${y}`).join(" ")} strokeWidth={u * 2.5} strokeDasharray={`${u * 6} ${u * 4}`} />)}
       </svg>
       {show && pos && (
-        <div ref={barRef} className="bt-selbar" role="toolbar" aria-label={`${f.title}: its numbers and actions`} style={{ left: pos.left, top: pos.top }} onPointerDown={(e) => e.stopPropagation()}>
+        <div ref={barRef} className="bt-selbar" role="toolbar" aria-label={t.barAria(f.title)} style={{ left: pos.left, top: pos.top }} onPointerDown={(e) => e.stopPropagation()}>
           <b>{f.title}</b>
           {f.core && (
-            <select className="st-select" value={f.core.coreType ?? "stair-wrap"} aria-label={`type of ${f.core.name}`} onChange={(e) => s.setCoreType(f.core!.id, e.target.value as CoreTypeId)}>
-              {CORE_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+            <select className="st-select" value={f.core.coreType ?? "stair-wrap"} aria-label={t.typeOf(f.core.name)} onChange={(e) => s.setCoreType(f.core!.id, e.target.value as CoreTypeId)}>
+              {CORE_TYPES.map((ct) => <option key={ct.id} value={ct.id}>{t.coreTypeOption(ct.id, ct.label)}</option>)}
             </select>
           )}
           {f.numbers.map((x) => <span key={x} className="num">{x}</span>)}
-          {f.kind === "roof" && <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={onFind}>Find another building</button>}
-          {f.kind === "grid" && <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={onGrid} title="The grid on the roof in 3D: its origin at a roof corner, its direction along a roof edge">Place it on the roof again</button>}
-          {f.kind === "support" && b.supportPoints.length > 1 && <button type="button" className="st-btn st-btn--sm st-btn--ghost" onClick={() => s.selectItem("supports")}>Select all supports</button>}
-          {f.cores && <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={s.placeCoresAgain} title={`Every core placed again, ${f.cores === "Place all on the inner facades" ? "the first at the inner corner of the L, the others along its inner facades, alternating legs" : "evenly spaced along the long facade that gets the least sun, so the sunny one stays free for living rooms"}; the supports generated again with them, none over 6.25 m apart (one Ctrl+Z brings both back)`}>{f.cores}</button>}
+          {f.kind === "roof" && <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={onFind}>{t.findAnother}</button>}
+          {f.kind === "grid" && <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={onGrid} title={t.gridAgainTitle}>{t.gridAgain}</button>}
+          {f.kind === "support" && b.supportPoints.length > 1 && <button type="button" className="st-btn st-btn--sm st-btn--ghost" onClick={() => s.selectItem("supports")}>{t.selectAllSupports}</button>}
+          {f.cores && <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={s.placeCoresAgain} title={t.placeAgainTitle(placeAgainInner(b))}>{f.cores}</button>}
           {f.supports && SUPPORT_ACTIONS.map((a) => (
             <button key={a.id} type="button" className={`st-btn st-btn--sm ${a.id === "clear" ? "st-btn--ghost" : "st-btn--secondary"}`} onClick={() => supportAction(s, a.id)} title={a.hint}>{a.name}</button>
           ))}
-          {f.deletable && <button type="button" className="st-btn st-btn--sm st-btn--ghost bt-del" onClick={s.deleteSelected} title="Delete (Del); Ctrl+Z brings it back">Delete</button>}
+          {f.deletable && <button type="button" className="st-btn st-btn--sm st-btn--ghost bt-del" onClick={s.deleteSelected} title={t.deleteTitle}>{t.delete}</button>}
         </div>
       )}
     </div>
   );
 }
 
+/** The words of "+ Add", in the language shown at the moment they are read (texts/site.ts). */
 export const ADD_WORDS: Record<AddWhat, { name: string; hint: string }> = {
-  outline: { name: "Outline", hint: "the footprint of the extension" },
-  core: { name: "Core", hint: "a stair core, two corners" },
-  support: { name: "Support", hint: "one point on a facade" },
+  outline: { get name() { return textsIn(SITE).addOutline; }, get hint() { return textsIn(SITE).addOutlineHint; } },
+  core: { get name() { return textsIn(SITE).addCore; }, get hint() { return textsIn(SITE).addCoreHint; } },
+  support: { get name() { return textsIn(SITE).addSupport; }, get hint() { return textsIn(SITE).addSupportHint; } },
   // H318 (IN86): the supports generated at once, as the old support tool did (H308 had named them less plainly)
-  supports: { name: "Supports: generate", hint: "around the outline at most the span apart, at the cores' corners, facing each other" },
+  supports: { get name() { return textsIn(SITE).addSupports; }, get hint() { return textsIn(SITE).addSupportsHint; } },
 };
 /** What "+ Add" offers (IN82 part 2): an outline only while there is none; supports (one, or all generated) only on
  *  an outline. */
@@ -189,8 +194,8 @@ export function addMenuItems(hasOutline: boolean): AddWhat[] {
  *  studio's one undo (they go through `setBuilding`). */
 export type SupportAction = "generate" | "clear";
 export const SUPPORT_ACTIONS: readonly { id: SupportAction; name: string; hint: string }[] = [
-  { id: "generate", name: "Generate again", hint: "The supports placed again along every facade (Ctrl+Z brings these back)" },
-  { id: "clear", name: "Clear all", hint: "Every support removed (Ctrl+Z brings them back)" },
+  { id: "generate", get name() { return textsIn(SITE).generateAgain; }, get hint() { return textsIn(SITE).generateAgainHint; } },
+  { id: "clear", get name() { return textsIn(SITE).clearAll; }, get hint() { return textsIn(SITE).clearAllHint; } },
 ];
 export function supportAction(s: Pick<Building, "add" | "clearSupports" | "clearSelection">, a: SupportAction): void {
   if (a === "clear") {
@@ -200,15 +205,17 @@ export function supportAction(s: Pick<Building, "add" | "clearSupports" | "clear
 }
 /** The line the tool bar shows while something is being added (Esc stops). */
 export function addingWords(tool: string, drawMode: string): string | null {
-  if (tool === "contour") return drawMode === "rectangle" ? "Outline: click two corners" : "Outline: click its corners, Enter closes it";
-  if (tool === "core") return "Core: click two corners";
-  if (tool === "support") return "Support: click a facade";
+  const T = textsIn(SITE);
+  if (tool === "contour") return drawMode === "rectangle" ? T.addingOutlineRect : T.addingOutline;
+  if (tool === "core") return T.addingCore;
+  if (tool === "support") return T.addingSupport;
   return null;
 }
 
 /** "+ Add" (IN82 part 2): the one way to add; an outline only while there is none, supports only on an outline. */
 export function AddMenu({ s }: { s: Building }) {
   const [open, setOpen] = useState(false);
+  const t = useTexts(SITE);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -231,10 +238,10 @@ export function AddMenu({ s }: { s: Building }) {
       {adding ? (
         <>
           <span className="sd-adding">{adding}</span>
-          <button type="button" className="st-btn st-btn--sm st-btn--ghost" onClick={() => s.selectTool("select")} title="Stop adding (Esc)">Stop</button>
+          <button type="button" className="st-btn st-btn--sm st-btn--ghost" onClick={() => s.selectTool("select")} title={t.stopTitle}>{t.stop}</button>
         </>
       ) : (
-        <button type="button" className={`st-btn st-btn--sm ${open ? "st-btn--ink" : "st-btn--secondary"}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>+ Add</button>
+        <button type="button" className={`st-btn st-btn--sm ${open ? "st-btn--ink" : "st-btn--secondary"}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{t.add}</button>
       )}
       {open && !adding && (
         <div className="sd-addmenu" role="menu">

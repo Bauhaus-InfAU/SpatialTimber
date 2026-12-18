@@ -13,6 +13,8 @@ import { storeysStep } from "../studio/buildingLayers";
 import { siteById } from "./sites";
 import { useStoreys } from "./storeysData";
 import type { Step } from "../studio/steps";
+import { textsIn, useLang } from "@spatialtimber/ui/src/lang";
+import { SITE } from "../texts/site";
 import "../styles/site.css";
 
 const load3d = () => import("./SiteScene");
@@ -107,6 +109,7 @@ export type Site3DProps = {
 };
 
 export function Site3D({ building, view, want, locked, onChange, onShown, mode, gridAsk = 0, onFind, onKeep, step, onLand, citySite = null, design = null, editing = false }: Site3DProps) {
+  useLang();      // drawn again when the language changes
   const site = building.site ?? citySite ?? null;
   const shapes = building.shapes;
   const contours = useMemo(() => shapes.filter((k) => k.kind === "contour").map((c) => c.points.map((p) => [p.x, p.y] as P2)), [shapes]);
@@ -121,7 +124,7 @@ export function Site3D({ building, view, want, locked, onChange, onShown, mode, 
     onChange(a.building, viewOfSite(a.building), pickedWords(building, a, r, design));
   };
   return (
-    <Suspense fallback={<div className="ss-layer loading"><div className="ss-hint">Loading the 3D view ...</div></div>}>
+    <Suspense fallback={<div className="ss-layer loading"><div className="ss-hint">{textsIn(SITE).loading3d}</div></div>}>
       <SiteScene
         site={siteById(site?.id)} picked={site} contours={contours} locked={locked} want={want} view={view} onPick={onPick} onShown={onShown ?? (() => undefined)}
         mode={mode ?? (site ? "focus" : "search")} gridAsk={gridAsk} onFind={onFind ?? (() => undefined)} onKeep={onKeep ?? (() => undefined)}

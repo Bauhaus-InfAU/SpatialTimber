@@ -1,6 +1,8 @@
 // The 3D view's storey picker (site/SiteScene.tsx), asked from outside the scene: the chat's view command `floor`
 // (studio/uiCommands.ts; ui/App.tsx) picks a storey with what the picker's own buttons call, and the page says which one
 // is shown. The scene registers while it shows the storeys in 3D; without it nothing can be picked.
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { SITE } from "../texts/site";
 
 /** Picks a floor (from 1) or all; null when done, else why not. */
 export type StoreyTaker = (floor: number | "all") => string | null;
@@ -24,5 +26,5 @@ export const storeysTaken = (): boolean => !!taker;
 
 /** A pick asked of the scene: null when done, else why not. */
 export function askStorey(floor: number | "all"): string | null {
-  return taker ? taker(floor) : "the 3D view shows no storeys now";
+  return taker ? taker(floor) : textsIn(SITE).showsNoStoreys;
 }
