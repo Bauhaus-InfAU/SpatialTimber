@@ -94,6 +94,18 @@ def test_type_name_outside_room_types(export):
     one_problem(d, d["units"][0]["unit"], "abc:mx", "Sauna")
 
 
+def test_a_zone_type_goes_by_the_surrogates_name():
+    """A plan's legend names a storage room "Storage room" (the table Room types); the surrogate's name is "Storage"."""
+    assert FM.SURROGATE_NAMES == {"Storage room": "Storage"} and set(FM.SURROGATE_NAMES.values()) <= set(FM.ROOM_TYPES)
+    assert not set(FM.SURROGATE_NAMES) & set(FM.ROOM_TYPES)
+    types = ["Living room", "Storage room", "Loggia", "Corridor"]
+    assert FM.surrogate_types(types) == ["Living room", "Storage", "Loggia", "Corridor"] and types[1] == "Storage room"
+    assert FM.surrogate_types(["Sauna", 3]) == ["Sauna", 3] and FM.surrogate_types(None) is None
+    c = {"id": "c1", "types": types, "cells": [[0.0, 0.0, 0], [0.625, 0.0, 1]], "walls": []}
+    assert "room type 'Storage room' is not one of the twelve names" in " ".join(FM.candidate_problems(c, "apartment A"))
+    assert FM.candidate_problems(dict(c, types=FM.surrogate_types(types)), "apartment A") == []
+
+
 def test_thin_with_two_candidates_and_no_fixed(export):
     d = request(export)
     d["stages"] = ["thin"]

@@ -65,6 +65,36 @@ def env(tmp_path, monkeypatch):
 
 # ------------------------------------------------------------------------------------------------------- 1 ---
 
+def test_an_interior_with_a_storage_room_reaches_the_engine_under_the_surrogates_name(env):
+    """The plan's legend says "Storage room" (the table Room types); the request names it "Storage", one of the
+    surrogate's twelve, so the candidate is sent and not left out for its name (2026-12-18)."""
+    p = env["p"]
+    apt = PJ.apartments(p, "S1")[0]["id"]
+    b = PJ.apartment_brief(p, "S1", apt)
+    plan = ED.start_plan(b)
+    row = next(i for i, r in enumerate(plan["grid"]) if any(ch not in "#." for ch in r))
+    col = next(i for i, ch in enumerate(plan["grid"][row]) if ch not in "#.")
+    grid = list(plan["grid"])
+    grid[row] = grid[row][:col] + "s" + grid[row][col + 1:]
+    plan = dict(plan, grid=grid, legend=dict(plan["legend"], s="Storage room", g="Loggia"))
+    cells, types = C.world_cells(b, plan)
+    assert types[-1] == "Storage room"
+    cand = {"id": "with-storage", "types": types, "cells": cells, "walls": C.world_walls(b, plan)}
+    left: dict = {}
+    req = F.request_of(p, "S1", F.STAGES, {apt: {"complying": [cand]}}, {}, left_out=left)
+    unit = next(u for u in req["units"] if u["apartment"] == apt)
+    assert left == {} and [c["id"] for c in unit["candidates"]] == ["with-storage"]
+    assert unit["candidates"][0]["types"] == types[:-1] + ["Storage"] and cand["types"][-1] == "Storage room"
+    # a design in use that must be kept goes the same way
+    fixed = F.request_of(p, "S1", F.STAGES, {}, {apt: cand}, left_out={})
+    unit = next(u for u in fixed["units"] if u["apartment"] == apt)
+    assert unit["fixed"] == "with-storage" and unit["candidates"][0]["types"][-1] == "Storage"
+    # a name the surrogate does not have is still left out, with the reason
+    left = {}
+    F.request_of(p, "S1", F.STAGES, {apt: {"complying": [dict(cand, types=types[:-1] + ["Sauna"])]}}, {}, left_out=left)
+    assert "room type 'Sauna' is not one of the twelve names of the surrogate" in left[apt][0]["reason"]
+
+
 def test_world_cells_equal_the_units_cells(env):
     p = env["p"]
     ex = json.loads((p / "subdivisions" / "S1" / "export.json").read_text(encoding="utf-8"))
