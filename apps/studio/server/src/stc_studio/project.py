@@ -137,6 +137,12 @@ def projects_root() -> Path:
     return root()
 
 
+def shown_folder(folder) -> str:
+    """A folder as a refusal names it: from the projects folder on, never the machine's path (`folders.shown_folder`)."""
+    from .folders import shown_folder as shown
+    return shown(folder)
+
+
 def dist_dir() -> Path:
     from .paths import DIST_DIR
     return DIST_DIR
@@ -152,18 +158,18 @@ def check_folder(folder, must_exist: bool = True) -> Path:
     if must_exist:
         doc = read_json(p / PROJECT_FILE)
         if doc is None:
-            raise ProjectError(f"{p} holds no studio project")
+            raise ProjectError(f"{shown_folder(p)} holds no studio project")
         if not FM.same(doc.get("format"), FORMAT):
             what = "a project of the current studio (open it there, or start a new project from it)" \
                 if doc.get("format") == OLD_FORMAT else f"no project of this studio (format {doc.get('format')!r})"
-            raise ProjectError(f"{p} holds {what}")
+            raise ProjectError(f"{shown_folder(p)} holds {what}")
     return p
 
 
 def load(p) -> dict:
     doc = read_json(Path(p) / PROJECT_FILE)
     if doc is None or not FM.same(doc.get("format"), FORMAT):
-        raise ProjectError(f"{p} holds no studio project")
+        raise ProjectError(f"{shown_folder(p)} holds no studio project")
     return doc
 
 
@@ -386,9 +392,9 @@ def new(name: str, folder=None, from_studio=None) -> dict:
     pf = p / PROJECT_FILE
     if pf.is_file():
         doc = read_json(pf) or {}
-        raise ProjectError(f"{p} already holds a project ({doc.get('name')!r}); open it, or choose a new or empty folder")
+        raise ProjectError(f"{shown_folder(p)} already holds a project ({doc.get('name')!r}); open it, or choose a new or empty folder")
     if p.is_dir() and any(p.iterdir()):
-        raise ProjectError(f"{p} is not empty and holds no project; choose a new or empty folder")
+        raise ProjectError(f"{shown_folder(p)} is not empty and holds no project; choose a new or empty folder")
     old = _read_old_project(from_studio) if from_studio else None
     p.mkdir(parents=True, exist_ok=True)
     doc = {"format": FORMAT, "version": 1, "id": f"p-{uuid.uuid4().hex[:12]}", "name": name.strip(), "created": now(),
@@ -425,7 +431,7 @@ def _read_old_project(folder) -> dict:
     q = base(folder)
     doc = read_json(q / PROJECT_FILE)
     if doc is None or doc.get("format") != OLD_FORMAT:
-        raise ProjectError(f"{q} holds no project of the current studio")
+        raise ProjectError(f"{shown_folder(q)} holds no project of the current studio")
     briefs = {}
     bd = q / "briefs"
     for a in doc.get("apartments") or []:
@@ -610,7 +616,7 @@ def _derive_for_supports(p: Path, doc: dict, v_now: dict, sid: str, building: di
     new = f"S{n}"
     src, dst = subdivision_dir(p, sid), subdivision_dir(p, new)
     if dst.exists():
-        raise ProjectError(f"{dst} exists already; the project file and the folder disagree")
+        raise ProjectError(f"{shown_folder(dst)} exists already; the project file and the folder disagree")
     sub = subdivision(p, sid)
     keep = list(sub.get("apartments") or [])
     for a in keep:
@@ -760,7 +766,7 @@ def _write_subdivision(p: Path, sub: dict, apts: list, briefs: dict, unassigned:
         sid = f"S{n}"
         sd = subdivision_dir(p, sid)
         if sd.exists():
-            raise ProjectError(f"{sd} exists already; the project file and the folder disagree")
+            raise ProjectError(f"{shown_folder(sd)} exists already; the project file and the folder disagree")
         keep = [a for a in apts if a["id"] in briefs]
         for a in keep:
             b = dict(briefs[a["id"]], id=f"{sid}-{a['id']}", project=doc["id"])
@@ -912,7 +918,7 @@ def save_edited(p, frm: str, r: dict, ops: list, by: dict | None = None, keep_de
         sid = f"S{n}"
         sd = subdivision_dir(p, sid)
         if sd.exists():
-            raise ProjectError(f"{sd} exists already; the project file and the folder disagree")
+            raise ProjectError(f"{shown_folder(sd)} exists already; the project file and the folder disagree")
         k = 1 + sum(1 for s in doc.get("subdivisions") or [] if s.get("from") == frm)
         key = f"{ref.get('key')}~{k}"
         keep = [a for a in sub_new.get("apartments") or [] if a["id"] in d["briefs"]]

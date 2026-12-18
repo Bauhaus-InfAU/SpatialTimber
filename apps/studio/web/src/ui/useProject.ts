@@ -10,6 +10,7 @@ import type { Apartment, ChosenSubdivision } from "../building/subdivision";
 import type { Info, SubdivisionDoc, SubdivisionRef } from "../studio/contract";
 import { draftOf, parseProjectAnswer, parseSubdivision, parseVersions, refix, versionOf, withBuilding } from "../studio/project";
 import type { OpenedProject } from "../studio/project";
+import { shownFolder } from "../studio/folderShown";
 import type { SaveTarget, Shown } from "../studio/stages";
 import { LAST_PROJECT_KEY, readKey } from "../studio/storage";
 import { afterBuildingChange, supportsOnly } from "../studio/chain";
@@ -54,6 +55,7 @@ export type Toast = { msg: string; err?: boolean; at: number };
 
 export function useProject() {
   const [info, setInfo] = useState<Info | null>(null);
+  const rootRef = useRef<string | null>(null);   // the projects folder, for a folder as shown (studio/folderShown.ts)
   const [infoError, setInfoError] = useState<string | null>(null);
   const [opened, setOpenedState] = useState<OpenedProject | null>(null);
   const [booting, setBooting] = useState(true);
@@ -110,7 +112,7 @@ export function useProject() {
         await api.projectBuilding(o.folder, building, d.id);
         take({ ...o, buildings: withBuilding(o.buildings, d.id, building) });
       } else take(o);
-      say(tx().projectStarted(o.project.name, o.folder));
+      say(tx().projectStarted(o.project.name, shownFolder(o.folder, rootRef.current)));
       return o;
     },
     [say, take],
@@ -126,6 +128,7 @@ export function useProject() {
       .info()
       .then((i) => {
         precheck.on = precheckOf(i);   // Q2 (T032): the switch of the pre-check, before the state change renders
+        rootRef.current = i.projects_root ?? null;
         setInfo(i);
         setInfoError(null);
       })

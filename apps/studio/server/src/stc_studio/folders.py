@@ -25,5 +25,18 @@ def check_folder(folder) -> Path:
     p = p.resolve()
     root = config.repository_root_of(p)
     if root is not None:
-        raise ValueError(f"{p} lies inside the repository {root}; a project folder must be outside it")
+        raise ValueError(f"{shown_folder(p)} lies inside the repository {Path(root).name}; a project folder must be outside it")
     return p
+
+
+def shown_folder(folder) -> str:
+    """A project folder (or a folder in one) as a sentence for the page names it: from the projects folder on, led by
+    that folder's own name ("projects\\my project"); elsewhere its last name only. Never the machine's full path, which
+    carries a user name (the page follows the same rule: web/src/studio/folderShown.ts)."""
+    p = Path(str(folder))
+    try:
+        root = projects_root()
+        rel = p.resolve().relative_to(root.resolve())
+    except (ValueError, OSError, RuntimeError):
+        return p.name or str(p)
+    return str(Path(root.name) / rel) if rel.parts else root.name

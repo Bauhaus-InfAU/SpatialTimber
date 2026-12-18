@@ -118,7 +118,7 @@ def search(q: str, limit: int = 10, db: Path | None = None) -> list[dict]:
         return []
     path = db or index_path()
     if not path.exists():
-        raise FileNotFoundError(f"the address index is missing: {path} (tools/site_addresses.py --index)")
+        raise FileNotFoundError(f"the address index is missing: {path.name} (tools/site_addresses.py --index)")
     con = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
     try:
         sql = "SELECT label, street, number, e, n, uuid FROM addr WHERE skey >= ? AND skey < ?"

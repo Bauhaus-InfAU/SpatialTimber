@@ -1,9 +1,11 @@
+/** @jsxRuntime automatic */
 // New project (a name; the folder defaults to the projects folder, never the repository) or open one (copied from
 // studio/src/ui/ProjectDialog.tsx and changed here: no save; the name is set once, when the project is made).
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { ProjectListItem } from "../studio/contract";
 import { slug } from "../studio/project";
+import { defaultShown, typedFolder } from "../studio/folderShown";
 import { useSettings } from "./useSettings";
 import { useTexts } from "@spatialtimber/ui";
 import { COMMON } from "../texts/common";
@@ -36,8 +38,10 @@ export function ProjectDialog({
   const [list, setList] = useState<ProjectListItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const sep = root && root.includes("/") && !root.includes("\\") ? "/" : "\\";
-  const defaultFolder = (n: string) => (root ? `${root.replace(/[\\/]+$/, "")}${sep}${slug(n || "project")}` : "");
+  // the field shows the folder from the projects folder on ("projects\\my project"), never the machine's path
+  // (studio/folderShown.ts); a name typed there is sent as a name, which the server reads under its projects folder
+  const defaultFolder = (n: string) => defaultShown(slug(n || "project"), root);
+  const start = () => onNew(name.trim(), touched && folder.trim() ? typedFolder(folder, root) : undefined, from?.trim() || undefined);
 
   useEffect(() => {
     api.projects().then((r) => setList(r.projects ?? [])).catch(() => setList([]));
@@ -80,7 +84,7 @@ export function ProjectDialog({
                 className="st-input"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && name.trim() && void go(() => onNew(name.trim(), touched ? folder : undefined, from?.trim() || undefined))}
+                onKeyDown={(e) => e.key === "Enter" && name.trim() && void go(start)}
                 placeholder={t.projectNameExample}
                 autoFocus
               />
@@ -105,7 +109,7 @@ export function ProjectDialog({
         )}
         {tab === "open" && (
           <div className="sd-projects">
-            {list.length === 0 && <p className="sd-railsub">{t.noProjectIn(root)}</p>}
+            {list.length === 0 && <p className="sd-railsub">{t.noProjectYet}</p>}
             {list.map((p) => (
               <button key={p.folder} className="sd-proj" disabled={busy} onClick={() => void go(() => onOpen(p.folder))}>
                 <span>{p.name}</span>
@@ -121,7 +125,7 @@ export function ProjectDialog({
         <div className="sd-dialog-actions">
           {canClose && <button className="st-btn st-btn--secondary" onClick={onClose}>{c.cancel}</button>}
           {tab === "new" && (
-            <button className="st-btn st-btn--primary" disabled={busy || !name.trim()} onClick={() => void go(() => onNew(name.trim(), touched ? folder : undefined, from?.trim() || undefined))}>
+            <button className="st-btn st-btn--primary" disabled={busy || !name.trim()} onClick={() => void go(start)}>
               {busy ? c.working : t.startProject}
             </button>
           )}

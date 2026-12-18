@@ -19,6 +19,7 @@ import { buildContext, chips as makeChips, removeChip } from "../studio/context"
 import type { Chip } from "../studio/context";
 import type { JobView, WallsLetter } from "../studio/contract";
 import { versionOf, withEditedBy } from "../studio/project";
+import { shownFolder } from "../studio/folderShown";
 import { keepsToday, optionOf, proposalSub, viewDrawn } from "../studio/wallsProposal";
 import type { ViewChoice, WallsCardModel } from "../studio/wallsProposal";
 import { withoutEdits, workingByApartment } from "../studio/jobs";
@@ -1791,7 +1792,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     <SettingsContext.Provider value={settings}>
     <DocSheetContext.Provider value={setDocOpen}>
     <div className="sd-app sn-r2">
-      <Header name={opened?.project.name ?? null} folder={folder} onNew={openNew} onOpen={openOpen} theme={theme} onStartOver={onRestart ? startOver : undefined} startOverAsk={opened ? startOverAsk() : undefined} />
+      <Header name={opened?.project.name ?? null} folder={folder ? shownFolder(folder, p.info?.projects_root ?? null) : null} onNew={openNew} onOpen={openOpen} theme={theme} onStartOver={onRestart ? startOver : undefined} startOverAsk={opened ? startOverAsk() : undefined} />
       {opened && (
         <PipelineBar
           brief={{ ready: bState.ready, missing: bState.count, changed, line: bWords.line, title: bWords.title, onClick: onBrief }}

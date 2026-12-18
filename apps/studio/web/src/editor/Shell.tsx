@@ -30,6 +30,7 @@ import type { AptDesigns, ProjectListItem, SelectionItem, SubdivisionDoc } from 
 import { normDesigns } from "../studio/normalize";
 import { parseProjectAnswer, versionOf } from "../studio/project";
 import type { OpenedProject } from "../studio/project";
+import { shownFolder } from "../studio/folderShown";
 import { fitBox } from "../studio/editor/gestures";
 import { editorLayer, useEditorApartment } from "../ui/editor/EditorLayer";
 import type { EditorView, SaveAnswer, WallsSaveAnswer } from "../ui/editor/EditorLayer";
@@ -66,9 +67,10 @@ export function Shell() {
 function Projects() {
   const t = useTexts(EDITOR);
   const [list, setList] = useState<ProjectListItem[] | null>(null);
+  const [root, setRoot] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    api.projects().then((r) => setList(r.projects ?? []), (e) => setError(errText(e)));
+    api.projects().then((r) => { setRoot(r.root ?? null); setList(r.projects ?? []); }, (e) => setError(errText(e)));
   }, []);
   return (
     <main className="ex-page ex-pick">
@@ -81,7 +83,7 @@ function Projects() {
         <ul>
           {list.map((p) => (
             <li key={p.folder}>
-              <a href={`?folder=${encodeURIComponent(p.folder)}`}>{p.name}</a> <span className="num">{p.folder}</span>
+              <a href={`?folder=${encodeURIComponent(p.folder)}`}>{p.name}</a> <span className="num">{shownFolder(p.folder, root)}</span>
             </li>
           ))}
         </ul>
@@ -118,7 +120,7 @@ function Project({ folder }: { folder: string }) {
     void open();
   }, [open]);
   if (error) return <main className="ex-page ex-pick"><h1>{t.tryOut}</h1><p className="ex-err">{error}</p><p><a href="?">{t.otherProjects}</a></p></main>;
-  if (!loaded) return <main className="ex-page ex-pick"><p>{t.openingFolder(folder)}</p></main>;
+  if (!loaded) return <main className="ex-page ex-pick"><p>{t.openingFolder(shownFolder(folder, null))}</p></main>;
   // a walls save made S<n+1> current: the project is opened again and the new subdivision shown (EDITOR.md 3.7)
   const onWallsSaved = (r: WallsSaveAnswer, words: string) => {
     setAfter({ note: words, jobs: (r.carried ?? []).map((c) => c.job) });
