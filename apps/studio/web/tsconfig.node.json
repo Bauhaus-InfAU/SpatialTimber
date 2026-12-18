@@ -22,6 +22,7 @@
       "polygon-clipping": ["./node_modules/polygon-clipping", "../../../node_modules/polygon-clipping"],
       "@spatialtimber/ui": ["../../../ui/src/index.ts"],
       "@spatialtimber/ui/lang": ["../../../ui/src/langEntry.ts"],
+      "@spatialtimber/ui/building/cores": ["../../../ui/src/building/cores.ts"],
       "@spatialtimber/ui/src/*": ["../../../ui/src/*"]
     }
   },
