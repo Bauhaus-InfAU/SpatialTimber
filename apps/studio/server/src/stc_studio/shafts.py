@@ -32,7 +32,7 @@ TITLE = "Shafts"
 ZERO_RUN = 0.05             # a run shorter than this (m) is drawn as words: the shaft touches the region
 TEXT = ("Shafts. The vertical shafts the drained appliances (WC, washbasin, shower, bathtub, kitchen) need: a small box "
         "at any wall, on the 0.625 m grid along it, at one position through every storey, serving only the apartments "
-        "it touches (a shaft on a party wall serves both sides). Every pipe stays within its fixture's comfortable (soft) reach, the kitchen measured to its counter (IN114), and a shaft stands at a wall on every storey, never in the middle of a room (IN135). Two "
+        "it touches (a shaft on a party wall serves both sides). Every pipe stays within its fixture's comfortable (soft) reach, the kitchen measured to its counter, and a shaft stands at a wall on every storey, never in the middle of a room. Two "
         "numbers: the fewest shafts the building needs when apartments share them, and the sum of each apartment's own "
         "fewest shafts without sharing; the difference is what sharing saves.")
 

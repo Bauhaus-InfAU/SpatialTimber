@@ -282,7 +282,7 @@ test("the brief's lists: titles and group names in German, the sentence as the f
     const de = briefFile("criteria", ["min-room-area", "window-habitable"]);
     assert.deepEqual(rowTitles(de), ["Mindestflächen der Räume.", "Narrow halls only.", "A pantry beside the kitchen.", "Fenster in jedem Aufenthaltsraum."]);
     assert.deepEqual(groupTitles(de), ["Raumprogramm und Größen", "Our own rules"]);
-    assert.match(de, /aria-label="Mindestflächen der Räume\.: ein"/, "the switch names the title shown");
+    assert.match(de, /aria-label="Mindestflächen der Räume\.: aktiviert"/, "the switch names the title shown");
     assert.ok(de.includes(AREA), "the sentence stays English");
     assert.match(de, /data-entry="min-room-area"/, "the id is the file's");
     assert.deepEqual(rowTitles(briefFile("goals")), ["Wenig unbelichtete Fläche.", "Quiet bedrooms."]);
@@ -508,4 +508,23 @@ test("the long texts elsewhere: behind a measure's info button, a criterion's on
   });
   assert.equal(lineOf(poolOf("floor", "shape")), poolOf("floor", "shape").line);
   handTables();                                            // the tables of the tests above, without long texts
+});
+
+test("the German long texts use the words the page shows: the measure a goal names by its German title, the table's column and its ja / nein, a wall jog, a switched line", () => {
+  const long = JSON.parse(readFileSync(new URL("../../../../stc/src/stc/text/long_de.json", import.meta.url), "utf8")).texts as Record<string, string>;
+  assert.ok(long["goals/little-hall-area"].includes(`des Kennwerts ${fileLineName("hall-share", "Circulation share", "de")} `), "the goal names the measure as its row is titled");
+  // the room types paragraph speaks of the column as the table draws it: its head, and a tick box as ja / nein
+  german(() => {
+    const table = renderToStaticMarkup(createElement(Para, { file: "criteria", text: "| Type | Allowed |\n|---|---|\n| Living room | [x] |\n| WC | [ ] |" }));
+    assert.match(table, /<td>ja<\/td>/);
+    assert.match(table, /<td>nein<\/td>/);
+  });
+  assert.ok(long["paras/criteria/0"].includes(`Ein Typ mit „ja“ in der Spalte ${long["cell/Allowed"]} darf gezeichnet werden, ein Typ mit „nein“ nicht.`));
+  assert.ok(long["paras/criteria/0"].includes("„Min. area, 4-5 rooms“"), "a column a project adds is written, read and shown in English");
+  assert.equal(cellSaid("Min. area, 4-5 rooms", "de"), "Min. area, 4-5 rooms");
+  assert.equal(DE.names.criterion["no-wall-jog"], "Keine Wandversprünge");
+  assert.equal(DE.names.rule.JOG, "Kein Wandversprung");
+  const all = Object.values(long).join(" ") + JSON.stringify(DE);
+  assert.ok(!/Wandvers[aä]tz|eingeschaltet|ausgeschaltet|IN114|IN135|T025/.test(all));
+  assert.ok(long["pool/how/structure"].startsWith("das trainierte Tragwerksmodell "));
 });
