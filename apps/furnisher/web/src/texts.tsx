@@ -240,6 +240,7 @@ export const T = texts({
   chipXY: [(x: string, y: string) => `${x}, ${y} m`, (x: string, y: string) => `${x}; ${y} m`],
   lvDetail: ["detail", "Detail"],
   lvFurniture: ["furniture", "Möbel"],
+  minCorners: ["A room keeps at least three corners", "Ein Raum behält mindestens drei Ecken"],
   hintPoly: ["Click to add corners · click the first corner, double-click or Enter to close · Shift for a free angle · Esc to cancel", "Klicken setzt Ecken · erste Ecke anklicken, Doppelklick oder Enter schließt · Umschalt für einen freien Winkel · Esc bricht ab"],
   hintWalls: ["Click a centre line, drag its handle to move the wall · drag a point · double-click a centre line to add a point · Delete removes the selected point", "Wandachse anklicken, am Griff ziehen verschiebt die Wand · Punkt ziehen · Doppelklick auf eine Wandachse fügt einen Punkt ein · Entf löscht den gewählten Punkt"],
   hintPiece: ["Drag the piece to place it by hand · R turns it · the engine checks its rules", "Möbelstück ziehen, um es von Hand zu stellen · R dreht es · die Engine prüft ihre Regeln"],

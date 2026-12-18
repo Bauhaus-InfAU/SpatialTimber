@@ -337,7 +337,7 @@ export function Canvas(p: Props) {
   // ---- the selection's menu (ui ContextMenu, look "icons"), beside what is selected, not over it ---------------------------
   const closeMenu = useCallback(() => setMenuOn(false), []);
   const addPointAt = (s: Seg, at: Pt) => { const next = addPoint(plan, net, s, at); if (next !== plan) { p.apply({ ...p.doc, plan: next }); p.onSel({ kind: "node", at }); } };
-  const removeNode = (kk: number) => { const next = removePoint(plan, net, kk); if (next) { p.apply({ ...p.doc, plan: next }); p.onSel(null); } else setNote("A room keeps at least three corners"); };
+  const removeNode = (kk: number) => { const next = removePoint(plan, net, kk); if (next) { p.apply({ ...p.doc, plan: next }); p.onSel(null); } else setNote(tx().minCorners); };
   const turnPiece = () => {
     if (!selPiece || p.sel?.kind !== "piece") return;
     if (isFitted(selPiece.step.furnitureName)) { setNote(cap(tx().vFitted)); return; }
