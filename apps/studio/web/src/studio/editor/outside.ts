@@ -4,7 +4,7 @@
 // dropped with their reasons. While it holds steps the subdivision has unsaved wall changes: entering an apartment is
 // refused (the plans inside would no longer match their outlines). A drag of an apartment wall asks the server about
 // each step it reaches; releasing on a step the server refused snaps back to the last one it allowed.
-import { ENTER_REFUSED } from "./check";
+import { enterRefused } from "./check";
 import { dropRefused, replayFloor } from "./floor";
 import type { FloorOp, FloorOutcome, FloorState, FloorStep } from "./floor";
 import { applyFloor } from "./floor";
@@ -36,7 +36,7 @@ export function pushFloor(h: FloorHistory, step: FloorStep, words: string, t: st
 export const wallsUnsaved = (h: FloorHistory | null | undefined): boolean => !!h && h.at > 0;
 
 /** Why entering an apartment is refused now (null: it is not). */
-export const enterRefusal = (h: FloorHistory | null | undefined): string | null => (wallsUnsaved(h) ? ENTER_REFUSED : null);
+export const enterRefusal = (h: FloorHistory | null | undefined): string | null => (wallsUnsaved(h) ? enterRefused() : null);
 
 /** The history without the steps whose ops the server refused (indices into `h.ops`) and without the steps that then no
  *  longer apply, each named with its reason; the redo tail goes. */

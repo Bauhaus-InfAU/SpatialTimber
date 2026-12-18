@@ -42,6 +42,10 @@ import type { RuleOut } from "../doorRule";
 import { roomLoops } from "../editDraw";
 import { DOOR_DRAWN_M } from "../look";
 import type { DoorWidths } from "../settings";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR_OPS } from "../../texts/editorOps";
+
+const tx = () => textsIn(EDITOR_OPS);
 
 export const ENTRANCE = "entrance";
 export const isEntranceFrom = (from: string) => from === ENTRANCE || from === "?entrance";
@@ -200,7 +204,7 @@ const lower = (s: string) => s.toLowerCase();
 export function doorWords(plan: EditPlan, g: { room: string; from: string }): string {
   const names = roomNames(plan);
   const n = (ch: string) => lower(names[ch] ?? plan.legend[ch] ?? ch);
-  return `the door between the ${n(g.from)} and the ${n(g.room)}`;
+  return tx().doorBetween(tx().theRoom(n(g.from)), tx().theRoom(n(g.room)));
 }
 
 /** The entrance's direction as drawn (AP30, AP60): that of its first door group (the one the canvas draws the entrance
@@ -292,7 +296,7 @@ export function settleDoors(plan: EditPlan, before: EditPlan, brief: EditBrief, 
     } else {
       g.idx.forEach((i) => drop.add(i));
       dropped.push(door);
-      notes.push(`${doorWords(before, g)} dropped: no room left for it`);
+      notes.push(tx().droppedNoRoom(doorWords(before, g)));
     }
   }
   p = { ...p, doors: p.doors.map((d, i) => ({ ...d, at: at[i] })).filter((_, i) => !drop.has(i)) };
@@ -315,7 +319,7 @@ export function settleDoors(plan: EditPlan, before: EditPlan, brief: EditBrief, 
         // moved along its wall: automatic again (AP60)
         p = { ...p, doors: [...p.doors.filter((d) => !isEntranceFrom(d.from)), ...near.sides.map((s) => ({ room: near.room, from: first.from, at: [s[0], s[1]] as XYg }))] };
         entrance = "moved";
-        notes.push(`the entrance moved along the entrance wall into ${roomWordsOf(p, near.room)}`);
+        notes.push(tx().entranceMovedInto(roomWordsOf(p, near.room), null));
       } else {
         p = { ...p, doors: p.doors.map((d) => {
           if (!isEntranceFrom(d.from)) return d;
@@ -325,10 +329,10 @@ export function settleDoors(plan: EditPlan, before: EditPlan, brief: EditBrief, 
         if (wasOne && opts.entrance === "stay") {
           entrance = "stuck";
           const into = [...new Set(entranceOf(p).rooms.filter((r): r is string => !!r))].map((r) => roomWordsOf(p, r));
-          notes.push(`the entrance now opens into ${into.join(" and ")}: drag it along its wall`);
+          notes.push(tx().entranceOpensInto(into));
         } else if (wasOne) {
           entrance = "stuck";
-          notes.push("the entrance now opens into two rooms: no place on the entrance wall inside one room");
+          notes.push(tx().entranceTwoRooms);
         }
       }
     }
@@ -336,7 +340,7 @@ export function settleDoors(plan: EditPlan, before: EditPlan, brief: EditBrief, 
   return { plan: p, notes, dropped, slid, entrance };
 }
 
-const roomWordsOf = (plan: EditPlan, ch: string) => `the ${lower(roomNames(plan)[ch] ?? plan.legend[ch] ?? ch)}`;
+const roomWordsOf = (plan: EditPlan, ch: string) => tx().theRoom(lower(roomNames(plan)[ch] ?? plan.legend[ch] ?? ch));
 
 /** The door group with a side at `s` (a side midpoint), or null. */
 export function groupAt(plan: EditPlan, s: XYg): DoorGroup | null {
@@ -395,27 +399,25 @@ function putDoor(plan: EditPlan, sides: readonly XYg[], room: string, from: stri
 export function addDoor(plan: EditPlan, at: XY): DoorResult {
   const s = sideNear(at);
   const hit = groupAt(plan, s);
-  if (hit) return refuse(plan, isEntranceFrom(hit.from) ? "the entrance is here" : "there is a door here already");
+  if (hit) return refuse(plan, isEntranceFrom(hit.from) ? tx().entranceHere : tx().doorHereAlready);
   const c = sideCells(s)!;
   const a = charAt(plan, ...c[0]);
   const b = charAt(plan, ...c[1]);
-  if (isRoom(a) && a === b && freeWallAt(plan, s)) return refuse(plan, FREE_DOOR);
-  if (!isRoom(a) || !isRoom(b) || a === b) return refuse(plan, "a door goes on a wall between two rooms");
+  if (isRoom(a) && a === b && freeWallAt(plan, s)) return refuse(plan, tx().freeDoor);
+  if (!isRoom(a) || !isRoom(b) || a === b) return refuse(plan, tx().doorOnWallBetween);
   const axis = sideAxis(s);
   const along = axis === "v" ? at[1] - Math.floor(at[1]) : at[0] - Math.floor(at[0]);
   const step = along >= 0.5 ? 1 : -1;
   const taken = new Set(plan.doors.map((d) => skey(d.at)));
   const fits = (x: XYg) => !taken.has(skey(x)) && holdsBetween(plan, [x], a, b);
   const other = fits(shift(s, step)) ? shift(s, step) : fits(shift(s, -step)) ? shift(s, -step) : null;
-  if (!other) return refuse(plan, "the wall between these rooms is too short here for a door of 2 sides");
+  if (!other) return refuse(plan, tx().wallTooShortForDoor);
   const line = axis === "v" ? s[0] : s[1];
   const from = fromOf(plan, a, b, axis, line, at);
   const room = from === a ? b : a;
   const pair = [s, other].sort((u, v) => (axis === "v" ? u[1] - v[1] : u[0] - v[0]));
   return { plan: putDoor(plan, pair, room, from), changed: true, refused: null, note: null };
 }
-
-const FREE_DOOR = "a door goes in a wall between two rooms; this wall stands free";
 
 /** A run of cell sides on one grid line: `axis` v (x = line, along y) or h (y = line, along x), from `from` to `to`
  *  (grid units, whole numbers). */
@@ -446,25 +448,25 @@ export const doorsOnSpan = (plan: EditPlan, sp: Span): DoorGroup[] => {
  */
 export function doorSpan(plan: EditPlan, sp: Span): DoorResult & { was: DoorGroup[] } {
   const no = (why: string) => ({ ...refuse(plan, why), was: [] as DoorGroup[] });
-  if (!(sp.to > sp.from) || !Number.isInteger(sp.from) || !Number.isInteger(sp.to) || !Number.isInteger(sp.line)) return no("a door spans whole cell sides");
+  if (!(sp.to > sp.from) || !Number.isInteger(sp.from) || !Number.isInteger(sp.to) || !Number.isInteger(sp.line)) return no(tx().doorWholeSides);
   const sides = spanSides(sp);
   const c = sideCells(sides[0]);
-  if (!c) return no("a door goes on a wall between two rooms");
+  if (!c) return no(tx().doorOnWallBetween);
   const a = charAt(plan, ...c[0]);
   const b = charAt(plan, ...c[1]);
-  if (isRoom(a) && a === b) return no(freeWallAt(plan, sides[0]) ? FREE_DOOR : "a door goes on a wall between two rooms");
-  if (!isRoom(a) || !isRoom(b)) return no("a door goes on a wall between two rooms");
-  if (!holdsBetween(plan, sides, a, b)) return no(`a door lies on the wall between two rooms: this piece runs past the wall between ${roomWordsOf(plan, a)} and ${roomWordsOf(plan, b)}`);
+  if (isRoom(a) && a === b) return no(freeWallAt(plan, sides[0]) ? tx().freeDoor : tx().doorOnWallBetween);
+  if (!isRoom(a) || !isRoom(b)) return no(tx().doorOnWallBetween);
+  if (!holdsBetween(plan, sides, a, b)) return no(tx().doorRunsPast(roomWordsOf(plan, a), roomWordsOf(plan, b)));
   const was = doorsOnSpan(plan, sp);
   const before: XYg = sp.axis === "v" ? [sp.line, sp.from - 0.5] : [sp.from - 0.5, sp.line];
   const after: XYg = sp.axis === "v" ? [sp.line, sp.to + 0.5] : [sp.to + 0.5, sp.line];
   for (const x of [before, after]) {
     const g = groupAt(plan, x);
     if (g && !was.some((x) => x.idx[0] === g.idx[0]) && !isEntranceFrom(g.from) && ((g.room === a && g.from === b) || (g.room === b && g.from === a)))
-      return no(`the door would touch ${doorWords(plan, g)}: the two would be one door (drag that door's end to widen it)`);
+      return no(tx().doorWouldTouch(doorWords(plan, g)));
   }
   if (was.length === 1 && was[0].sides.length === sides.length && sides.every((x) => was[0].sides.some((y) => sameSide(x, y))))
-    return { plan, changed: false, refused: "this piece is a door already", note: null, was };
+    return { plan, changed: false, refused: tx().pieceIsDoor, note: null, was };
   const first = [...was].sort((g, h) => spanOf(g).lo - spanOf(h).lo)[0] ?? null;
   const from = first ? first.from : fromOf(plan, a, b, sp.axis, sp.line, null);
   const room = first ? first.room : from === a ? b : a;
@@ -507,11 +509,11 @@ export function doorEndRange(plan: EditPlan, side: XYg, end: "lo" | "hi"): { min
   };
   const why = (t: number, dir: 1 | -1): string => {
     const s = sideAtT(dir > 0 ? t : t - 1);
-    if (!holdsBetween(plan, [s], a, b)) return `the wall between ${roomWordsOf(plan, a)} and ${roomWordsOf(plan, b)} ends here`;
-    if (doors.has(skey(s))) return "another door is here";
-    if (open.has(skey(s))) return "the wall is open here";
-    if (meets(t)) return "a wall meets the door's line here";
-    return `one more side and it touches the next door between ${roomWordsOf(plan, a)} and ${roomWordsOf(plan, b)}`;
+    if (!holdsBetween(plan, [s], a, b)) return tx().wallEndsHere(roomWordsOf(plan, a), roomWordsOf(plan, b));
+    if (doors.has(skey(s))) return tx().anotherDoor;
+    if (open.has(skey(s))) return tx().wallOpenHere;
+    if (meets(t)) return tx().wallMeetsDoorLine;
+    return tx().touchesNextDoor(roomWordsOf(plan, a), roomWordsOf(plan, b));
   };
   if (end === "hi") {
     let t = span.to;
@@ -526,8 +528,8 @@ export function doorEndRange(plan: EditPlan, side: XYg, end: "lo" | "hi"): { min
 /** The door with a side at `side` removed; the entrance is not removed. */
 export function removeDoor(plan: EditPlan, side: XYg): DoorResult {
   const g = groupAt(plan, side);
-  if (!g) return refuse(plan, "no door here");
-  if (isEntranceFrom(g.from)) return refuse(plan, "the entrance stays: drag it along the entrance wall");
+  if (!g) return refuse(plan, tx().noDoorHere);
+  if (isEntranceFrom(g.from)) return refuse(plan, tx().entranceStays);
   const drop = new Set(g.idx);
   return { plan: { ...plan, doors: plan.doors.filter((_, i) => !drop.has(i)) }, changed: true, refused: null, note: `${doorWords(plan, g)} removed` };
 }
@@ -566,8 +568,8 @@ export function doorSpots(plan: EditPlan, n: number, ignore: readonly number[] =
  *  one on the side the door came from; its direction automatic (AP60). The entrance moves with `moveEntrance` instead. */
 export function moveDoor(plan: EditPlan, side: XYg, to: XY): DoorResult {
   const g = groupAt(plan, side);
-  if (!g) return refuse(plan, "no door here");
-  if (isEntranceFrom(g.from)) return refuse(plan, "drag the entrance along the entrance wall");
+  if (!g) return refuse(plan, tx().noDoorHere);
+  if (isEntranceFrom(g.from)) return refuse(plan, tx().dragEntrance);
   const n = g.sides.length;
   let best: { spot: ReturnType<typeof doorSpots>[number]; d: number } | null = null;
   for (const spot of doorSpots(plan, n, g.idx)) {
@@ -575,7 +577,7 @@ export function moveDoor(plan: EditPlan, side: XYg, to: XY): DoorResult {
     const d = Math.hypot(m[0] - to[0], m[1] - to[1]);
     if (!best || d < best.d - 1e-9) best = { spot, d };
   }
-  if (!best) return refuse(plan, `no wall between two rooms takes a door of ${n} side${n === 1 ? "" : "s"}`);
+  if (!best) return refuse(plan, tx().noWallForDoor(n));
   const spot = best.spot;
   if (spot.sides.every((s) => g.sides.some((x) => sameSide(x, s)))) return { plan, changed: false, refused: null, note: null };
   const drop = new Set(g.idx);
@@ -592,7 +594,7 @@ export function moveDoor(plan: EditPlan, side: XYg, to: XY): DoorResult {
  *  every entry of the entrance). Unchanged when every entry holds that direction by hand already. */
 export function setDoorDetail(plan: EditPlan, side: XYg, key: "hinge" | "opens", value: string): DoorResult {
   const g = groupAt(plan, side);
-  if (!g) return refuse(plan, "no door here");
+  if (!g) return refuse(plan, tx().noDoorHere);
   const values = key === "hinge" ? ["low", "high"] : ["room", "from"];
   if (!values.includes(value)) return refuse(plan, `a door's ${key} is ${values.join(" or ")}`);
   const ent = isEntranceFrom(g.from);
@@ -618,7 +620,7 @@ export function isHandSet(plan: EditPlan, g: DoorGroup): boolean {
  *  every entry (on the entrance on every entry of the entrance). Unchanged when none is set by hand. */
 export function setDoorAuto(plan: EditPlan, side: XYg): DoorResult {
   const g = groupAt(plan, side);
-  if (!g) return refuse(plan, "no door here");
+  if (!g) return refuse(plan, tx().noDoorHere);
   const idx = new Set(isEntranceFrom(g.from) ? entranceOf(plan).idx : g.idx);
   if (![...idx].some((i) => handOf(plan.doors[i]))) return { plan, changed: false, refused: null, note: null };
   return { plan: { ...plan, doors: plan.doors.map((d, i) => (idx.has(i) ? withDetails(d, null) : d)) }, changed: true, refused: null, note: null };
@@ -734,7 +736,7 @@ export function doorOnWall(plan: EditPlan, seg: { axis: "v" | "h"; line: number;
 }
 
 /** The door a detail is set on, in words ("the door between the hall and the bedroom", "the entrance"). */
-export const detailDoorWords = (plan: EditPlan, g: { room: string; from: string }) => (isEntranceFrom(g.from) ? "the entrance" : doorWords(plan, g));
+export const detailDoorWords = (plan: EditPlan, g: { room: string; from: string }) => (isEntranceFrom(g.from) ? tx().theEntrance : doorWords(plan, g));
 
 /** The quarter circle a door sweeps as it is drawn (plan metres; H084, `canvasDraw.drawnDoor`): the door at its drawn
  *  width (`widths`, the settings of the studio, H087: 0.90 m, the entrance 1.00 m by default; an opening narrower than

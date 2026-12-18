@@ -6,7 +6,12 @@
 // (`variant_open`), two ticked are compared in the list on the right (`compare`), a click on a name changes it
 // (`variant_name`). No React here.
 
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { TREE } from "../texts/tree";
+import type { Code } from "../texts/server";
 import type { Recorded } from "./variantRecord";
+
+const tx = () => textsIn(TREE);
 
 export type TreeKind = "building" | "subdivision" | "interiors" | "structure";
 export type PlanUnit = { apartment: string | null; type: string | null; rings: [number, number][][] };
@@ -22,6 +27,8 @@ export type TreeNode = {
   by?: Record<string, unknown> | null;
   /** the name made from what made it, the name shown (the user's own when they gave one) */
   auto: string;
+  /** the code of `auto`, so the page says it in the language shown (a name the architect gave has none) */
+  auto_code?: Code;
   name: string;
   named: boolean;
   in_use: boolean;
@@ -35,6 +42,7 @@ export type TreeNode = {
   brief?: { stamp?: string | null; older?: boolean };
   /** who made it, in words (H294: the fill, an agent, the architect) */
   words?: string | null;
+  words_code?: Code;
   /** the numbers recorded when it was made (H294; studio/variantRecord.ts), absent on a variant made before */
   recorded?: Recorded;
   fixed?: boolean;
@@ -42,13 +50,8 @@ export type TreeNode = {
 export type Tree = { nodes: TreeNode[]; current: string | null; path: string[]; brief: string | null };
 
 /** The columns of the tree: the steps that have variants of their own (step 0, the building's site, has one). */
-export const TREE_STEPS: readonly { step: number; name: string }[] = [
-  { step: 1, name: "Building" },
-  { step: 2, name: "Floor" },
-  { step: 3, name: "Apartments" },
-  { step: 4, name: "Walls" },
-  { step: 5, name: "Edits" },
-];
+const column = (step: number) => ({ step, get name() { return tx().column(step); } });      // the name in the language shown when it is read
+export const TREE_STEPS: readonly { step: number; name: string }[] = [column(1), column(2), column(3), column(4), column(5)];
 /** The column a step's arrow opens the tree at: step 0 has no column of its own and opens at the first. */
 export const columnOf = (step: number): number => Math.max(0, TREE_STEPS.findIndex((s) => s.step === Math.max(1, step)));
 
@@ -114,7 +117,7 @@ export function factsOf(t: Tree, id: string): Facts {
   return out;
 }
 
-const pc = (x: number | null): string | null => (x === null ? null : `${Math.round(x * 100)} %`);
+const pc = (x: number | null): string | null => (x === null ? null : tx().share(x));
 
 export type CompareRow = { label: string; a: string; b: string; differs: boolean };
 /** Two variants side by side: their facts row by row, those that differ marked, and the apartments whose design
@@ -130,13 +133,14 @@ export function compare(t: Tree, a: string, b: string): { a: TreeNode | null; b:
     const sy = y === null ? "-" : String(y);
     rows.push({ label, a: sx, b: sy, differs: sx !== sy });
   };
-  add("Building", fa.building, fb.building);
-  add("Subdivision", fa.subdivision, fb.subdivision);
-  add("Option", fa.key, fb.key);
-  add("Apartments", fa.apartments, fb.apartments);
-  add("With a design", fa.designed, fb.designed);
-  add("Highest load", pc(fa.peak), pc(fb.peak));
-  add("Walls that need not carry", pc(fa.share), pc(fb.share));
+  const w = tx();
+  add(w.rowBuilding, fa.building, fb.building);
+  add(w.rowSubdivision, fa.subdivision, fb.subdivision);
+  add(w.rowOption, fa.key, fb.key);
+  add(w.rowApartments, fa.apartments, fb.apartments);
+  add(w.rowDesigned, fa.designed, fb.designed);
+  add(w.rowPeak, pc(fa.peak), pc(fb.peak));
+  add(w.rowShare, pc(fa.share), pc(fb.share));
   let differ: string[] | null = null;
   if (fa.designs && fb.designs && fa.subdivision === fb.subdivision) {
     const da = fa.designs;
@@ -186,13 +190,14 @@ export function planBox(p: SmallPlan): [number, number, number, number] | null {
 /** The one line of numbers under a variant's name. */
 export function numbersLine(t: Tree, n: TreeNode): string {
   const f = factsOf(t, n.id);
-  if (n.kind === "building") return `${n.numbers?.subdivisions ?? 0} subdivision${n.numbers?.subdivisions === 1 ? "" : "s"}${n.fixed === false ? ", being changed" : ""}`;
+  const w = tx();
+  if (n.kind === "building") return w.subdivisions(n.numbers?.subdivisions ?? 0, n.fixed === false);
   const bits: string[] = [];
-  if (n.kind !== "structure" && f.apartments !== null) bits.push(`${f.designed ?? 0} of ${f.apartments} designed`);
-  if (n.kind === "structure" && f.peak !== null) bits.push(`highest ${pc(f.peak)}`);
-  if (n.kind === "structure" && f.share !== null) bits.push(`${pc(f.share)} need not carry`);
-  if (n.brief?.older) bits.push("brief changed since");
+  if (n.kind !== "structure" && f.apartments !== null) bits.push(w.designed(f.designed ?? 0, f.apartments));
+  if (n.kind === "structure" && f.peak !== null) bits.push(w.highest(pc(f.peak)));
+  if (n.kind === "structure" && f.share !== null) bits.push(w.needNotCarry(pc(f.share)));
+  if (n.brief?.older) bits.push(w.briefChanged);
   // H341 (IN104): a variant the Run button made says so
-  if (n.by && (n.by as { run?: unknown }).run === true) bits.push("by Run");
+  if (n.by && (n.by as { run?: unknown }).run === true) bits.push(w.byRun);
   return bits.join(" · ");
 }

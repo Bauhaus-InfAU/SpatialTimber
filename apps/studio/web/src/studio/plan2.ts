@@ -23,11 +23,11 @@ export type WallEntry = { room: string; at: number[]; [key: string]: unknown };
 export type Plan2 = { grid: string[]; legend: Record<string, unknown>; doors?: DoorEntry[]; open?: OpenEntry[]; walls?: WallEntry[]; [key: string]: unknown };
 export type State = "none" | "wall" | "open" | "door" | "outside";
 
-export const TYPES9 = ["Living room", "Studio", "Bedroom", "Children", "Kitchen", "Open kitchen", "Bathroom", "WC", "Corridor"];
-export const OPEN_KITCHEN = "Open kitchen";
-export const HOSTS = ["Living room", "Studio"];
+export const TYPES9 = ["Living room", "Studio", "Bedroom", "Children", "Kitchen", "Open kitchen", "Bathroom", "WC", "Corridor"];   // not-text: the room types by their ids
+export const OPEN_KITCHEN = "Open kitchen";   // not-text: the room types by their ids
+export const HOSTS = ["Living room", "Studio"];   // not-text: the room types by their ids
 export const LIFT = "lift@1";
-const MNEMONIC = new Map<string, string>([["Living room", "l"], ["Studio", "s"], ["Bedroom", "b"], ["Children", "c"], ["Kitchen", "k"], ["Open kitchen", "o"], ["Bathroom", "t"], ["WC", "w"], ["Corridor", "h"]]);
+const MNEMONIC = new Map<string, string>([["Living room", "l"], ["Studio", "s"], ["Bedroom", "b"], ["Children", "c"], ["Kitchen", "k"], ["Open kitchen", "o"], ["Bathroom", "t"], ["WC", "w"], ["Corridor", "h"]]);   // not-text: the room types by their ids
 export const CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 const ENTRANCE = "entrance";
 const OUT = "#";
@@ -488,33 +488,33 @@ const numPair = (at: unknown) => Array.isArray(at) && at.length === 2 && at.ever
 
 /** The form of protocol 4 (`tools.plan_problems`, word for word) and of the two lists of format 2. */
 export function formProblems(plan: unknown): string[] {
-  if (!isObj(plan)) return ["the plan is not a JSON object"];
-  if (plan.form === "polygons_m" || ("rooms" in plan && !("grid" in plan))) return ["the plan is in the polygon form (room polygons in metres); no tool reads it yet, so draw the plan in grid cells"];
+  if (!isObj(plan)) return ["the plan is not a JSON object"];   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
+  if (plan.form === "polygons_m" || ("rooms" in plan && !("grid" in plan))) return ["the plan is in the polygon form (room polygons in metres); no tool reads it yet, so draw the plan in grid cells"];   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
   const out: string[] = [];
   const grid = plan.grid;
   const gridOrNone = Array.isArray(grid) && grid.length ? grid : [null];
-  if (!Array.isArray(grid) || !gridOrNone.every((r) => typeof r === "string")) out.push("the plan needs `grid` (a list of strings)");
-  if (!isObj(plan.legend)) out.push("the plan needs `legend` (an object)");
+  if (!Array.isArray(grid) || !gridOrNone.every((r) => typeof r === "string")) out.push("the plan needs `grid` (a list of strings)");   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
+  if (!isObj(plan.legend)) out.push("the plan needs `legend` (an object)");   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
   const doors = "doors" in plan ? plan.doors : [];
-  if (!Array.isArray(doors)) out.push("`doors` must be a list");
+  if (!Array.isArray(doors)) out.push("`doors` must be a list");   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
   else
     doors.forEach((d, k) => {
       if (!(isObj(d) && typeof d.room === "string" && typeof d.from === "string" && numPair(d.at)))
-        out.push(`doors[${k}] must be {"room": <char>, "from": <char or "entrance">, "at": [x, y]}, got ${pyDumps(d).slice(0, 80)}`);
+        out.push(`doors[${k}] must be {"room": <char>, "from": <char or "entrance">, "at": [x, y]}, got ${pyDumps(d).slice(0, 80)}`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
     });
   const open = "open" in plan ? plan.open : [];
-  if (!Array.isArray(open)) out.push("`open` must be a list");
+  if (!Array.isArray(open)) out.push("`open` must be a list");   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
   else
     open.forEach((e, k) => {
       const rs = isObj(e) ? e.rooms : undefined;
       if (!(isObj(e) && Array.isArray(rs) && rs.length === 2 && rs.every((r) => typeof r === "string") && numPair(e.at)))
-        out.push(`open[${k}] must be {"rooms": [<char>, <char>], "at": [x, y]}, got ${pyDumps(e).slice(0, 80)}`);
+        out.push(`open[${k}] must be {"rooms": [<char>, <char>], "at": [x, y]}, got ${pyDumps(e).slice(0, 80)}`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
     });
   const walls = "walls" in plan ? plan.walls : [];
-  if (!Array.isArray(walls)) out.push("`walls` must be a list");
+  if (!Array.isArray(walls)) out.push("`walls` must be a list");   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
   else
     walls.forEach((e, k) => {
-      if (!(isObj(e) && typeof e.room === "string" && numPair(e.at))) out.push(`walls[${k}] must be {"room": <char>, "at": [x, y]}, got ${pyDumps(e).slice(0, 80)}`);
+      if (!(isObj(e) && typeof e.room === "string" && numPair(e.at))) out.push(`walls[${k}] must be {"room": <char>, "at": [x, y]}, got ${pyDumps(e).slice(0, 80)}`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
     });
   return out;
 }
@@ -523,11 +523,11 @@ const finite = (v: unknown) => typeof v === "number" && Number.isFinite(v);
 
 function pieceProblem(pc: unknown): string | null {
   const ls = isObj(pc) ? pc.lines : undefined;
-  if (!Array.isArray(ls) || !ls.length) return "has no lines";
+  if (!Array.isArray(ls) || !ls.length) return "has no lines";   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
   for (const ln of ls) {
     const pts = isObj(ln) ? ln.points : undefined;
-    if (!Array.isArray(pts) || pts.length < 2) return "has a line of fewer than two points";
-    if (!pts.every((q) => Array.isArray(q) && q.length === 2 && q.every(finite))) return "has a point that is not two numbers";
+    if (!Array.isArray(pts) || pts.length < 2) return "has a line of fewer than two points";   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
+    if (!pts.every((q) => Array.isArray(q) && q.length === 2 && q.every(finite))) return "has a point that is not two numbers";   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
   }
   return null;
 }
@@ -535,22 +535,22 @@ function pieceProblem(pc: unknown): string | null {
 /** `edits.furniture_problems`, word for word. */
 export function furnitureProblems(f: unknown, legend: Record<string, unknown>): string[] {
   if (f === undefined || f === null) return [];
-  if (!isObj(f) || f.format !== FURNITURE_FORMAT) return [`the furniture is not in the form ${FURNITURE_FORMAT}`];
-  if (!isObj(f.rooms)) return ["the furniture has no rooms (an object by room character)"];
+  if (!isObj(f) || f.format !== FURNITURE_FORMAT) return [`the furniture is not in the form ${FURNITURE_FORMAT}`];   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
+  if (!isObj(f.rooms)) return ["the furniture has no rooms (an object by room character)"];   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
   const out: string[] = [];
   let n = 0;
   for (const [ch, pieces] of Object.entries(f.rooms)) {
-    if (!has(legend, ch)) out.push(`the furniture names the room ${pyRepr(ch)}, which the legend lacks`);
-    else if (!Array.isArray(pieces)) out.push(`the furniture of room ${pyRepr(ch)} is not a list of pieces`);
+    if (!has(legend, ch)) out.push(`the furniture names the room ${pyRepr(ch)}, which the legend lacks`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
+    else if (!Array.isArray(pieces)) out.push(`the furniture of room ${pyRepr(ch)} is not a list of pieces`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
     else {
       n += pieces.length;
       pieces.forEach((pc, k) => {
         const why = pieceProblem(pc);
-        if (why) out.push(`piece ${k + 1} of the furniture of room ${pyRepr(ch)} ${why}`);
+        if (why) out.push(`piece ${k + 1} of the furniture of room ${pyRepr(ch)} ${why}`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
       });
     }
   }
-  if (n > MAX_PIECES) out.push(`the furniture has ${n} pieces, more than ${MAX_PIECES}`);
+  if (n > MAX_PIECES) out.push(`the furniture has ${n} pieces, more than ${MAX_PIECES}`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
   return out;
 }
 
@@ -559,8 +559,8 @@ export function doorDetailProblems(d: Record<string, unknown>, k: number): strin
   const out: string[] = [];
   const h = d.hinge;
   const o = d.opens;
-  if (h !== undefined && h !== null && !(typeof h === "string" && DOOR_DETAILS.hinge.includes(h))) out.push(`door ${k + 1} has the hinge ${pyRepr(h)}: "low" or "high"`);
-  if (o !== undefined && o !== null && !(typeof o === "string" && DOOR_DETAILS.opens.includes(o))) out.push(`door ${k + 1} opens to ${pyRepr(o)}: "room" or "from"`);
+  if (h !== undefined && h !== null && !(typeof h === "string" && DOOR_DETAILS.hinge.includes(h))) out.push(`door ${k + 1} has the hinge ${pyRepr(h)}: "low" or "high"`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
+  if (o !== undefined && o !== null && !(typeof o === "string" && DOOR_DETAILS.opens.includes(o))) out.push(`door ${k + 1} opens to ${pyRepr(o)}: "room" or "from"`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
   return out;
 }
 
@@ -587,11 +587,11 @@ export function malformed(rows: readonly string[], plan: unknown, zones: readonl
   const legend = p.legend;
   const zoneNames = new Set(zones.map((z) => z.toLowerCase()));
   for (const [ch, t] of Object.entries(legend)) {
-    if (chars(ch).length !== 1 || "#. ".includes(ch)) probs.push(`the legend key ${pyRepr(ch)} is not one character for a room`);
-    else if (typeof t !== "string" || (!TYPES9.includes(t) && !zoneNames.has(t.toLowerCase()))) probs.push(`the room ${pyRepr(ch)} has the unknown type ${pyRepr(t)}`);
+    if (chars(ch).length !== 1 || "#. ".includes(ch)) probs.push(`the legend key ${pyRepr(ch)} is not one character for a room`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
+    else if (typeof t !== "string" || (!TYPES9.includes(t) && !zoneNames.has(t.toLowerCase()))) probs.push(`the room ${pyRepr(ch)} has the unknown type ${pyRepr(t)}`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
   }
   if (grid.length !== rows.length || grid.some((g, i) => chars(g).length !== chars(rows[i]).length)) {
-    probs.push(`the grid is not the outline's size (${rows.length} rows of ${rows.length ? chars(rows[0]).length : 0} cells)`);
+    probs.push(`the grid is not the outline's size (${rows.length} rows of ${rows.length ? chars(rows[0]).length : 0} cells)`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
     return probs;
   }
   let changed = 0;
@@ -605,11 +605,11 @@ export function malformed(rows: readonly string[], plan: unknown, zones: readonl
       else if (c !== "#" && !has(legend, c)) unknown.add(c);
     });
   });
-  if (changed) probs.push(`${changed} cell(s) changed against the outline (a # added or removed)`);
-  if (empty) probs.push(`${empty} cell(s) of the apartment belong to no room`);
-  if (unknown.size) probs.push(`unknown character(s) ${[...unknown].sort().join(", ")} in the grid (not in the legend)`);
+  if (changed) probs.push(`${changed} cell(s) changed against the outline (a # added or removed)`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
+  if (empty) probs.push(`${empty} cell(s) of the apartment belong to no room`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
+  if (unknown.size) probs.push(`unknown character(s) ${[...unknown].sort().join(", ")} in the grid (not in the legend)`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
   const present = grid.some((g) => chars(g).some((c) => c !== "#" && c !== "."));
-  if (!present) probs.push("the plan has no room");
+  if (!present) probs.push("the plan has no room");   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
   const cellsOk = !(changed || empty || unknown.size || !present); // where a piece lies is judged on a sound room map
   const m = model(p, grid, legend, [], [], []);
   const listed = new Map<string, string>();
@@ -622,13 +622,13 @@ export function malformed(rows: readonly string[], plan: unknown, zones: readonl
   };
   (p.doors ?? []).forEach((d, k) => {
     const s = sideAt(d.at);
-    if (!has(legend, d.room) || (d.from !== "entrance" && !has(legend, d.from))) probs.push(`door ${k + 1} names a room the legend lacks`);
-    else if (!s) probs.push(`door ${k + 1} is not on a cell side (${pyRepr(d.at)})`);
+    if (!has(legend, d.room) || (d.from !== "entrance" && !has(legend, d.from))) probs.push(`door ${k + 1} names a room the legend lacks`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
+    else if (!s) probs.push(`door ${k + 1} is not on a cell side (${pyRepr(d.at)})`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
     else if (cellsOk) {
       const [w, la] = where(m, s);
-      if (w === "outside") probs.push(`door ${k + 1} lies outside the apartment`);
-      else if (w === "outline" && d.from !== "entrance") probs.push(`door ${k + 1} lies on the apartment's outline, where only the entrance may be`);
-      else if (w === "one") probs.push(`door ${k + 1} lies inside room ${pyRepr(la)}: a door joins two rooms`);
+      if (w === "outside") probs.push(`door ${k + 1} lies outside the apartment`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
+      else if (w === "outline" && d.from !== "entrance") probs.push(`door ${k + 1} lies on the apartment's outline, where only the entrance may be`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
+      else if (w === "one") probs.push(`door ${k + 1} lies inside room ${pyRepr(la)}: a door joins two rooms`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
     }
     note(s, `door ${k + 1}`, true);
     probs.push(...doorDetailProblems(d, k));
@@ -636,31 +636,31 @@ export function malformed(rows: readonly string[], plan: unknown, zones: readonl
   (p.open ?? []).forEach((e, k) => {
     const s = sideAt(e.at);
     const [r0, r1] = e.rooms;
-    if (!has(legend, r0) || !has(legend, r1)) probs.push(`open ${k + 1} names a room the legend lacks`);
-    else if (!s) probs.push(`open ${k + 1} is not on a cell side (${pyRepr(e.at)})`);
+    if (!has(legend, r0) || !has(legend, r1)) probs.push(`open ${k + 1} names a room the legend lacks`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
+    else if (!s) probs.push(`open ${k + 1} is not on a cell side (${pyRepr(e.at)})`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
     else if (cellsOk) {
       const [w, la, lb] = where(m, s);
-      if (w === "outside" || w === "outline") probs.push(`open ${k + 1} lies on the apartment's outline: a room line lies between two rooms`);
-      else if (w === "one") probs.push(`open ${k + 1} lies inside room ${pyRepr(la)}: a room line lies between two rooms`);
+      if (w === "outside" || w === "outline") probs.push(`open ${k + 1} lies on the apartment's outline: a room line lies between two rooms`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
+      else if (w === "one") probs.push(`open ${k + 1} lies inside room ${pyRepr(la)}: a room line lies between two rooms`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
       else if (w === "two" && [r0, r1].sort().join("|") !== [la, lb].sort().join("|"))
-        probs.push(`open ${k + 1} names the rooms ${pyRepr(r0)} and ${pyRepr(r1)}, but its side lies between ${pyRepr(la)} and ${pyRepr(lb)}`);
+        probs.push(`open ${k + 1} names the rooms ${pyRepr(r0)} and ${pyRepr(r1)}, but its side lies between ${pyRepr(la)} and ${pyRepr(lb)}`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
     }
     note(s, `open ${k + 1}`, false);
   });
   (p.walls ?? []).forEach((e, k) => {
     const s = sideAt(e.at);
     const r = e.room;
-    if (!has(legend, r)) probs.push(`free wall ${k + 1} names a room the legend lacks`);
-    else if (!s) probs.push(`free wall ${k + 1} is not on a cell side (${pyRepr(e.at)})`);
+    if (!has(legend, r)) probs.push(`free wall ${k + 1} names a room the legend lacks`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
+    else if (!s) probs.push(`free wall ${k + 1} is not on a cell side (${pyRepr(e.at)})`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
     else if (cellsOk) {
       const [w, la, lb] = where(m, s);
-      if (w === "outside" || w === "outline") probs.push(`free wall ${k + 1} lies on the apartment's outline: a free-standing wall stands inside one room`);
-      else if (w === "two") probs.push(`free wall ${k + 1} lies between the rooms ${pyRepr(la)} and ${pyRepr(lb)}: a free-standing wall stands inside one room`);
-      else if (w === "one" && r !== la) probs.push(`free wall ${k + 1} names the room ${pyRepr(r)}, but its side lies inside ${pyRepr(la)}`);
+      if (w === "outside" || w === "outline") probs.push(`free wall ${k + 1} lies on the apartment's outline: a free-standing wall stands inside one room`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
+      else if (w === "two") probs.push(`free wall ${k + 1} lies between the rooms ${pyRepr(la)} and ${pyRepr(lb)}: a free-standing wall stands inside one room`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
+      else if (w === "one" && r !== la) probs.push(`free wall ${k + 1} names the room ${pyRepr(r)}, but its side lies inside ${pyRepr(la)}`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
     }
-    note(s, `free wall ${k + 1}`, false);
+    note(s, `free wall ${k + 1}`, false);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
   });
-  for (const [s, first, second] of twice) probs.push(`the side at ${pyRepr(atOf(s))} is listed twice: ${first} and ${second}`);
+  for (const [s, first, second] of twice) probs.push(`the side at ${pyRepr(atOf(s))} is listed twice: ${first} and ${second}`);   // not-text: the words of the plan protocol, the twin of the server's (agents and tests read them, no page shows them)
   probs.push(...furnitureProblems(p.furniture, legend));
   return probs;
 }

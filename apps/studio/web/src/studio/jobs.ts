@@ -5,6 +5,20 @@ import { fmtCost, fmtSecs, fmtTokens } from "../design/model";
 import type { AgentInfo, JobQuestion, JobState, JobView, WindowsOption } from "./contract";
 import { settingsNow } from "./settings";
 import type { Names } from "./settings";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { JOBS } from "../texts/jobs";
+import { said } from "../texts/server";
+import type { Code } from "../texts/server";
+
+const tx = () => textsIn(JOBS);
+const EN = textsIn(JOBS, "en");
+/** The codes the server sends beside a job's sentences (texts.py): the page says them in the language shown. */
+export type JobCodes = { title_code?: Code; summary_codes?: readonly Code[] | null; error_code?: Code; activity_code?: Code };
+/** A job's title, its summary, its error and what it does now, in the language shown. */
+export const jobTitle = (j: { title?: string | null } & JobCodes): string => said(j.title, j.title_code);
+export const jobSummary = (j: { summary?: string | null } & JobCodes): string => said(j.summary, j.summary_codes ?? undefined);
+export const jobError = (j: { error?: string | null } & JobCodes): string | null => (j.error == null ? null : said(j.error, j.error_code));
+export const jobActivity = (j: { activity?: string | null } & JobCodes): string | null => (j.activity == null ? null : said(j.activity, j.activity_code));
 
 export const ACTIVE: JobState[] = ["waiting", "working", "reviewing", "measuring"];
 export const ENDED: JobState[] = ["done", "failed", "stopped"];
@@ -20,31 +34,28 @@ export const isAsking = (s: JobState) => s === "asking";
 /** Stop applies to a job that waits in the queue, works, or waits for the architect's answer. */
 export const canStop = (s: JobState) => isActive(s) || isAsking(s);
 
-export const STATE_LABEL: Record<JobState, string> = {
-  proposed: "proposed",
-  dismissed: "dismissed",
-  waiting: "waiting",
-  working: "working",
-  reviewing: "reviewing",
-  measuring: "measuring",
-  asking: "waiting for you",
-  done: "done",
-  failed: "failed",
-  stopped: "stopped",
+/** A table of words by id that reads each word in the language shown at the moment it is read. */
+const worded = <K extends string>(ids: readonly K[], word: (id: K) => string): Record<K, string> => {
+  const out = {} as Record<K, string>;
+  for (const id of ids) Object.defineProperty(out, id, { enumerable: true, get: () => word(id) });
+  return out;
 };
 
-export const KIND_LABEL: Record<string, string> = { design: "design", archive: "archive", brief: "brief", analytics: "analytics", research: "research", archive_check: "archive check", studio: "studio change" };
+export const STATE_LABEL: Record<JobState, string> = worded<JobState>(["proposed", "dismissed", "waiting", "working", "reviewing", "measuring", "asking", "done", "failed", "stopped"], (s) => tx().state(s));
 
-/** The direct placement (no AI, AP22): an archive job placed by the tools alone. */
-export const PLACER_LABEL = "Direct placement (no AI)";
+export const KIND_LABEL: Record<string, string> = worded(["design", "archive", "brief", "analytics", "research", "archive_check", "studio"], (k) => tx().kind(k));
+
+/** The direct placement (no AI, AP22): an archive job placed by the tools alone (its English name; `agentLabel` says
+ *  it in the language shown). */
+export const PLACER_LABEL = EN.placer;
 
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 /** The page's names of the agents (DESIGN.md section 3): Claude Opus, Fable, Sonnet, Haiku; Codex Astra. */
 export function agentLabel(agent: string | null | undefined, model: string | null | undefined): string {
   if (!agent) return "-";
-  if (agent === "codex") return "Codex Astra";
-  if (agent === "placer") return PLACER_LABEL;
+  if (agent === "codex") return "Codex Astra";      // not-text: an agent's name
+  if (agent === "placer") return tx().placer;
   if (agent === "claude-code" || agent === "claude") return model ? `Claude ${cap(model)}` : "Claude";
   return model ? `${agent} · ${model}` : agent;
 }
@@ -52,7 +63,7 @@ export function agentLabel(agent: string | null | undefined, model: string | nul
 /** The agent with its effort (AP25), as the sheet says it: "Claude Opus, effort high"; the name alone without a level. */
 export function agentLine(agent: string | null | undefined, model: string | null | undefined, effort: string | null | undefined): string {
   const l = agentLabel(agent, model);
-  return effort && agent ? `${l}, effort ${effort}` : l;
+  return effort && agent ? tx().withEffort(l, effort) : l;
 }
 
 /** A choice of agent and model on a job card; `efforts` the levels the agent takes (none for the direct placement),
@@ -109,7 +120,7 @@ export function withEffort(job: Pick<JobView, "suggested">, choice: AgentChoice 
 export function effortOptions(job: Pick<JobView, "suggested">, choice: AgentChoice | null): { value: string; label: string }[] {
   if (!choice) return [];
   const s = job.suggested?.effort ?? null;
-  return choice.efforts.map((e) => ({ value: e, label: `effort ${e}${e === s ? " (proposed)" : ""}` }));
+  return choice.efforts.map((e) => ({ value: e, label: tx().effortOption(e, e === s) }));
 }
 
 /** Whether the card differs from the proposal: another agent, model or level. */
@@ -131,8 +142,8 @@ export function presetChoice(job: Pick<JobView, "suggested">, choices: AgentChoi
 }
 
 /** The second question before a Codex job (DP11): its credits are limited and shared. */
-export function secondQuestion(choice: AgentChoice, job: Pick<JobView, "id" | "title">): string {
-  return `${choice.label} uses credits that are limited and shared with other work. Start ${job.id} "${job.title}" with it?`;
+export function secondQuestion(choice: AgentChoice, job: Pick<JobView, "id" | "title"> & JobCodes): string {
+  return tx().secondQuestion(choice.label, job.id, jobTitle(job));
 }
 
 /** Confirm, as the page sends it: a Codex job asks first and carries `confirm` only after the second yes; the level
@@ -182,11 +193,10 @@ export type JobRow = {
   stateClass?: string;
 };
 
-const ord = (n: number) => (n === 1 ? "next" : `${n}${n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : n % 10 === 1 && n % 100 !== 11 ? "st" : "th"}`);
-
 /** One row of the jobs panel. While a step works there is no cost yet (it comes with the step's end), so the row shows
  *  that step's tokens, after the cost of the ended steps if any. */
-export function jobRow(job: JobView, now: number): JobRow {
+export function jobRow(job: JobView & JobCodes, now: number): JobRow {
+  const w = tx();
   const active = isActive(job.state);
   const asking = isAsking(job.state);
   let money = "";
@@ -197,21 +207,21 @@ export function jobRow(job: JobView, now: number): JobRow {
   return {
     id: job.id,
     kind: KIND_LABEL[job.kind] ?? job.kind,
-    title: job.title,
+    title: jobTitle(job),
     apartments: apartmentsText(job.apartments ?? []),
     agent: agentLabel(job.agent?.name ?? job.suggested?.agent, job.agent ? job.agent.model : job.suggested?.model),
     state: job.state,
     stateLabel: STATE_LABEL[job.state] ?? job.state,
     time: (job.state === "waiting" && !job.started) || t === null ? "" : fmtSecs(t),
     money,
-    moneyTitle: active ? "Tokens of the step that works now; the cost as API calls comes when the step ends." : `What this ${settingsNow().names.task} would cost as API calls.`,
+    moneyTitle: active ? w.moneyActive : w.moneyTask(settingsNow().names.task),
     activity: asking
-      ? `asks: ${job.question?.question ?? "a question"}`
-      : active && job.state !== "waiting" ? job.activity ?? null : job.state === "failed" ? job.error ?? null : null,
-    queue: job.state === "waiting" && typeof job.position === "number" ? `${ord(job.position)} in the queue` : null,
+      ? w.asks(job.question?.question ?? null)
+      : active && job.state !== "waiting" ? jobActivity(job) : job.state === "failed" ? jobError(job) : null,
+    queue: job.state === "waiting" && typeof job.position === "number" ? w.inQueue(job.position) : null,
     canStop: canStop(job.state),
-    error: job.error ?? null,
-    waited: typeof job.asking_s === "number" ? `waited ${fmtSecs(job.asking_s)}` : null,
+    error: jobError(job),
+    waited: typeof job.asking_s === "number" ? w.waited(fmtSecs(job.asking_s)) : null,
   };
 }
 
@@ -246,8 +256,8 @@ export const openQuestion = (job: Pick<JobView, "state" | "question" | "question
  *  given or the key is not an option of the question. */
 export function answerRequest(q: Pick<JobQuestion, "options">, key: string | null, text: string): { body: { key: string | null; text: string | null } } | { error: string } {
   const words = text.trim();
-  if (key && !q.options.some((o) => o.key === key)) return { error: `There is no option ${key}.` };
-  if (!key && !words) return { error: q.options.length ? "Choose an option or write your answer." : "Write your answer." };
+  if (key && !q.options.some((o) => o.key === key)) return { error: tx().noOption(key) };
+  if (!key && !words) return { error: q.options.length ? tx().chooseOrWrite : tx().writeAnswer };
   return { body: { key: key || null, text: words || null } };
 }
 
@@ -256,9 +266,7 @@ export function answerText(q: Pick<JobQuestion, "answer">): string | null {
   const a = q.answer;
   if (!a) return null;
   const choice = a.key ? `${a.key}${a.title ? ` (${a.title})` : ""}` : "";
-  const words = a.text ? `"${a.text}"` : "";
-  const where = a.via === "chat" ? `in the chat${a.turn ? ` (turn ${a.turn})` : ""}` : "on the card";
-  return `You answered ${[choice, words].filter(Boolean).join(": ")} ${where}.`;
+  return tx().answered(choice, a.text || null, a.via === "chat", a.turn);
 }
 
 /** The permission line of a design job that may move apartment walls (AP14; STEP3.md section 1), under its summary on
@@ -267,24 +275,19 @@ export function answerText(q: Pick<JobQuestion, "answer">): string | null {
  *  F2-06)". A line, not a control: the architect's Confirm covers it. */
 export function wallsPermission(apts: { id: string }[], names: Names = settingsNow().names): string {
   const ids = apts.map((a) => a.id);
-  const rest = "; their types, the building outline and the cores stay.";
   if (ids.length > 3) {
     const s = [...ids].sort();
-    return `May move the walls between the apartments of this ${names.task} (${s[0]} to ${s[s.length - 1]})${rest}`;
+    return tx().wallsMayMany(names.task, s[0], s[s.length - 1]);
   }
-  const list = ids.length > 1 ? `${ids.slice(0, -1).join(", ")} and ${ids[ids.length - 1]}` : ids[0] ?? "its apartments";
-  return `May move the walls between ${list}${rest}`;
+  return tx().wallsMay(ids);
 }
 
 // ---------------------------------------------------------------------------------------- the windows option --
 
 /** The windows option of a design or archive job (AP61, WINDOWS.md 3, step W3), one line on its card: ignored by
  *  default (the agent designs as before), or the architect's windows respected, or respected with windows suggested. */
-export const WINDOWS_CHOICES: { value: WindowsOption; label: string; title: string }[] = [
-  { value: "ignore", label: "Windows: ignored, as now", title: "The agent designs as before; your windows are shown with their flags on its plans" },
-  { value: "respect", label: "Windows: respect yours", title: "Each apartment's brief gets the windows you drew on its facade; the agent keeps its walls out of them" },
-  { value: "place", label: "Windows: respect and suggest", title: "As respect, and the agent suggests windows; they come back on a card for you to apply or not" },
-];
+const windowsChoice = (value: WindowsOption) => ({ value, get label() { return tx().windowsLabel(value); }, get title() { return tx().windowsTitle(value); } });
+export const WINDOWS_CHOICES: { readonly value: WindowsOption; readonly label: string; readonly title: string }[] = [windowsChoice("ignore"), windowsChoice("respect"), windowsChoice("place")];
 
 /** Whether a job's card shows the windows line: design and archive jobs. */
 export const takesWindows = (job: Pick<JobView, "kind">): boolean => job.kind === "design" || job.kind === "archive";
@@ -295,9 +298,9 @@ export const windowsOf = (job: Pick<JobView, "windows">): WindowsOption =>
 
 /** The small words under the windows line: whose choice it is. */
 export function windowsNote(job: Pick<JobView, "windows" | "windows_because" | "windows_dropped" | "windows_by">): string | null {
-  if (job.windows_by === "martin") return "your choice";
-  if (job.windows_because && windowsOf(job) !== "ignore") return `you said: "${job.windows_because}"`;
-  if (job.windows_dropped) return "the studio agent asked for windows without your words: ignored";
+  if (job.windows_by === "martin") return tx().windowsYours;
+  if (job.windows_because && windowsOf(job) !== "ignore") return tx().windowsSaid(job.windows_because);
+  if (job.windows_dropped) return tx().windowsDropped;
   return null;
 }
 
@@ -309,6 +312,7 @@ export const offerWaits = (job: Pick<JobView, "state" | "offer">): boolean =>
 /** The line the job card shows about the archive's offer, or null. */
 export function offerNote(job: Pick<JobView, "state" | "offer">): string | null {
   if (job.state !== "proposed" || !job.offer) return null;
-  if (job.offer.state === "asking") return "Looking in the archive first.";
-  return job.offer.words ?? null;
+  if (job.offer.state === "asking") return tx().offerAsking;
+  const o = job.offer as { words?: string | null; words_code?: Code };
+  return o.words == null ? null : said(o.words, o.words_code);
 }

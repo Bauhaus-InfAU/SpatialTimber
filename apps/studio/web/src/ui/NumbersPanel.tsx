@@ -14,7 +14,11 @@
 // overlay shows on the canvas; the eye pins it (ui/usePerfOverlay.ts, one at a time; the legend chip's cross closes both,
 // and the row folds). The words are made in studio/perfView.ts and studio/perfHist.ts.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, call } from "../api";
+import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { DESIGNS } from "../texts/designs";
+import { saidError, useSaid } from "../texts/server";
+import type { Code } from "../texts/server";
+import { call } from "../api";
 import { ChangedDot, FoldRow, Icon, PerformanceCard, Section, Tag } from "@spatialtimber/ui";
 import type { RangeSpec } from "@spatialtimber/ui";
 import { entries, itemView, plain } from "../brief/model";
@@ -136,7 +140,7 @@ export const litUnitsOf = (units: readonly PerfUnitValue[]): LitUnit[] => units.
 /** How a line is worked out, for the info section of its opened card: its text, whole; its target in words (null
  *  without one); whether no tool computes it. */
 export function howOf(r: RowModel, knowledge: Ctx["knowledge"]): { text: string | null; target: string | null; noTool: boolean } {
-  if (!r.row) return { text: "The tools' check of each design against the criteria, in the edit card's words.", target: null, noTool: false };
+  if (!r.row) return { text: textsIn(DESIGNS).howCheck, target: null, noTool: false };
   const raw = r.row.text;
   return {
     text: typeof raw === "string" && raw.trim() ? plain(raw) : null,
@@ -153,6 +157,8 @@ export function howOf(r: RowModel, knowledge: Ctx["knowledge"]): { text: string 
  *  ui's range). A second click on its head lets it go; Shift and a click adds it as a second measure beside the first,
  *  drawn with the hatch the other way (IN79 3B, H294). `goal`: the goal of the brief that aims at it, as a tag. */
 function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null }: { r: RowModel; c: Ctx; on: boolean; second?: boolean; onPoint: (on: boolean) => void; onSelect: (add: boolean) => void; goal?: string | null }) {
+  const t = useTexts(DESIGNS);
+  const say = useSaid();
   const [info, setInfo] = useState(false);
   const name = QUALITY_NAMES[r.id] ?? MAIN_NAMES[r.id] ?? r.title.replace(/[.\s]+$/, "");
   const kept = on || second;
@@ -168,7 +174,7 @@ function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null 
     ? { ...scale, ramp: "measure", marker, markerLabel: c.apartment ?? undefined, value: range, onChange: (v) => c.rangeTo?.(r.id, u, v) }
     : undefined;
   return (
-    <li className={`ms st-ar-perf-item${kept ? " on" : ""}${r.quiet ? " quiet" : ""}`} data-measure={r.id} title={kept ? undefined : `${name}: pointing previews it on the plan, a click keeps it and opens its histogram; Shift and click to add it beside the one shown. ${r.why}`} onPointerEnter={() => onPoint(true)} onPointerLeave={() => onPoint(false)} onClickCapture={(e) => { shift.current = e.shiftKey; }}>
+    <li className={`ms st-ar-perf-item${kept ? " on" : ""}${r.quiet ? " quiet" : ""}`} data-measure={r.id} title={kept ? undefined : t.measureTitle(name, r.why)} onPointerEnter={() => onPoint(true)} onPointerLeave={() => onPoint(false)} onClickCapture={(e) => { shift.current = e.shiftKey; }}>
       <PerformanceCard
         look="row"
         bar="range"
@@ -178,7 +184,7 @@ function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null 
           <>
             {name}
             {c.two && kept && <HatchMark way={second ? "b" : "a"} />}
-            {goal && <> <Tag title={`A goal of the brief aims at this measure: ${goal}`}>goal</Tag></>}
+            {goal && <> <Tag title={t.goalAims(goal)}>{t.goal}</Tag></>}
           </>
         }
         {...figureAndWords(shortValue(r.headline))}
@@ -192,9 +198,9 @@ function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null 
         <InfoSection text={how.text} target={how.target}>
           {how.noTool && r.row && (
             <div className="nm-notool">
-              {r.row.no_tool && <span className="nm-help">{r.row.no_tool}</span>}
+              {r.row.no_tool && <span className="nm-help">{say(r.row.no_tool, (r.row as { no_tool_code?: Code }).no_tool_code)}</span>}
               <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={() => c.ask(r.title)}><Icon name="send" /> 
-                Ask for an analytics task
+                {t.askAnalytics}
               </button>
             </div>
           )}
@@ -207,6 +213,7 @@ function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null 
 /** The Design performance tab under the Tasks list (closed by default; N opens and closes it). */
 export function PerformanceTab(props: PerformanceTabProps) {
   const S = useSettings();
+  const t = useTexts(DESIGNS);
   const { folder, subdivision, selection, preview, draft = null, briefStamp, designsStamp, onSelect } = props;
   const [own, setOwn] = useState(false);
   const r2 = !!props.main;
@@ -252,7 +259,7 @@ export function PerformanceTab(props: PerformanceTabProps) {
       return a;
     } catch (e) {
       if (n !== asked.current) return null;
-      setError(e instanceof ApiError || e instanceof Error ? e.message : String(e));
+      setError(saidError(e));
       return null;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -382,11 +389,11 @@ export function PerformanceTab(props: PerformanceTabProps) {
   const words = scopeWords(choice, selection);
   const ask = (title: string) => {
     const text = analyticsRequest(title, words);
-    setSaid(fillChat(text) ? null : `The chat waits for an answer; ask later: ${text}`);   // the chat's own way in (studio/fill.ts)
+    setSaid(fillChat(text) ? null : textsIn(DESIGNS).chatWaits(text));   // the chat's own way in (studio/fill.ts)
   };
   const askDesign = () => {
     const text = designRequest(words, view?.without ?? []);
-    setSaid(fillChat(text) ? null : `The chat waits for an answer; ask later: ${text}`);
+    setSaid(fillChat(text) ? null : textsIn(DESIGNS).chatWaits(text));
   };
   const select = onSelect
     ? (items: SelectionItem[]) => {
@@ -469,28 +476,28 @@ export function PerformanceTab(props: PerformanceTabProps) {
     const keptName = ol.pinned ? QUALITY_NAMES[ol.pinned] ?? MAIN_NAMES[ol.pinned] ?? allRows.find((x) => x.id === ol.pinned)?.title.replace(/[.\s]+$/, "") ?? null : null;
     return (
       <Section
-        title="Architectural quality"
+        title={t.quality}
         fold
         defaultOpen
-        tag={one ?? (n ? `all ${n}` : undefined)}
+        tag={one ?? (n ? t.allN(n) : undefined)}
         summary={view ? qualitySummary(view.rows, view.status) : undefined}
       >
         {/* no hint line under the title (the project lead, 2026-12-16: it made the measures jump on every click): the
             words stand as the list's tooltip, so keeping or letting go of a measure moves no row above it */}
-        <div className="st-rows pf-r2" aria-label="Architectural quality" title={view && !view.nothing ? (keptName ? `${keptName} is shown on the plan. Drag on its ramp for a range; click its name again to let go.` : MEASURES_HINT) : undefined}>
+        <div className="st-rows pf-r2" aria-label={t.quality} title={view && !view.nothing ? (keptName ? t.keptShown(keptName) : MEASURES_HINT) : undefined}>
           {error && <div className="st-alert st-alert--warning nm-alert">{error}</div>}
           {said && <div className="st-alert st-alert--warning nm-alert">{said}</div>}
           {view?.nothing && (
             <div className="pf-ask">
-              <p>Nothing designed yet in the building: Apartments fills the analyses.</p>
-              <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={askDesign}><Icon name="send" /> Ask for design tasks for the building</button>
+              <p>{t.nothingDesigned}</p>
+              <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={askDesign}><Icon name="send" /> {t.askDesign}</button>
             </div>
           )}
           {view && !view.nothing && (
             <>
               {gRows(view.rows)}
               {more.length > 0 && (
-                <FoldRow title={`More measures (${more.length})`} summary={beyond ? `${beyond} beyond their threshold` : ""} open={moreOpen} onOpen={setMoreOpen}>
+                <FoldRow title={t.moreMeasures(more.length)} summary={beyond ? t.beyondThreshold(beyond) : ""} open={moreOpen} onOpen={setMoreOpen}>
                   {gRows(more)}
                 </FoldRow>
               )}
@@ -499,13 +506,13 @@ export function PerformanceTab(props: PerformanceTabProps) {
           )}
           {props.brief && props.touched && (
             <FoldRow
-              title={<>{filesChanged && <ChangedDot title="changed by the studio agent" />}{filesChanged ? " " : ""}Goals and measures</>}
+              title={<>{filesChanged && <ChangedDot title={t.changedByAgent} />}{filesChanged ? " " : ""}{t.goalsAndMeasures}</>}
               summary={files ? `${entries("goals", files.goals?.counts.ticked ?? 0)} · ${entries("measures", files.measures?.counts.ticked ?? 0)}` : ""}
-              summaryOpen="from the brief"
+              summaryOpen={t.fromBrief}
             >
-              <h4 className="st-sec pk-sub"><span>Goals</span></h4>
-              <BriefFile b={props.brief} file="goals" touched={props.touched} tagOf={(it) => { const m = goalMeasure(itemView(it).title); return m ? <Tag title="The measure this goal aims at">{(QUALITY_NAMES[m] ?? MAIN_NAMES[m] ?? m).replace(/ \(.*$/, "")}</Tag> : undefined; }} />
-              <h4 className="st-sec pk-sub"><span>Measures</span></h4>
+              <h4 className="st-sec pk-sub"><span>{t.goals}</span></h4>
+              <BriefFile b={props.brief} file="goals" touched={props.touched} tagOf={(it) => { const m = goalMeasure(itemView(it).title); return m ? <Tag title={t.goalMeasureTitle}>{(QUALITY_NAMES[m] ?? MAIN_NAMES[m] ?? m).replace(/ \(.*$/, "")}</Tag> : undefined; }} />
+              <h4 className="st-sec pk-sub"><span>{t.measures}</span></h4>
               <BriefFile b={props.brief} file="measures" touched={props.touched} />
             </FoldRow>
           )}
