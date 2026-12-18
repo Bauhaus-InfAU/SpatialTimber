@@ -147,7 +147,7 @@ def test_try_a_malformed_plan_a_file_that_is_no_json_wrong_calls_and_the_check_l
     assert checks(root) == []
     # wrong calls: no apartment of the job, no plan, a path outside the folder, too many plans
     for args, words in (([], "Give the apartment first"), (["F9-99", "x.json"], "The apartments of this job: F1-01"),
-                        ([APT], "Give one or more plans"), ([APT, "../../job.json"], "is not inside this job's folder"),
+                        ([APT], "Give one or more plans"), ([APT, "../../job.json"], "names a place outside this folder"),
                         ([APT] + [f"attempts/{APT}/1.layout.json"] * 1 + [f"p{k}.json" for k in range(12)], "At most 12 plans per call")):
         r = tool(root, "tools/try.py", *args)
         assert r.returncode == 2 and words in r.stdout, (args, r.stdout)
@@ -252,7 +252,7 @@ def test_report_check_ok_and_each_problem_in_words(job):
     r = tool(root, "tools/report_check.py", f"plans/{APT}/A.layout.json")
     assert r.returncode == 0 and "OK: plans/F1-01/A.layout.json is valid JSON and follows the protocol's form of a plan" in r.stdout
     r = tool(root, "tools/report_check.py", "../job.json")
-    assert r.returncode == 2 and "is not inside this job's folder" in r.stdout
+    assert r.returncode == 2 and "names a place outside this folder" in r.stdout
 
 
 # ---------------------------------------------------------------------------------------------------- py.py --
