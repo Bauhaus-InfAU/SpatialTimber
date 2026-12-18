@@ -71,5 +71,5 @@ export { Tabs, Tag, ChangedDot, IconButton, ShareBars, SplitBar } from "./parts"
 export type { ShareRow } from "./parts";
 export { PIECES, pieceName, pieceNames } from "./pieces";
 export type { Piece } from "./pieces";
-export { LockButton } from "./lock";
-export type { LockButtonProps, LockState } from "./lock";
+export { LockButton, lockKey } from "./lock";
+export type { LockButtonProps, LockState, LockKey } from "./lock";
