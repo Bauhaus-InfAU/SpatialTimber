@@ -484,9 +484,10 @@ def _state(r, ck) -> str | None:
     return None
 
 
-def sweep() -> list[str]:
+def sweep(full: bool = False) -> list[str]:
     """Not at random: each of the shell's own words with each of its options before and after a few arguments that
-    name variables, and each way to write a heredoc's end word with each body that could end it early or late."""
+    name variables, each way to write a heredoc's end word with each body that could end it early or late, and each
+    command that sets a variable or changes the folder behind each kind of redirection, one that fails included."""
     out = []
     args = ["x", "x y", "-- x", "-- %n y", "%n x", "-- %n PATH", "x -- %n y", "x < notes/a.txt", "notes"]
     for name, opts in OWN_OPTIONS.items():
@@ -501,6 +502,16 @@ def sweep() -> list[str]:
             for t in tricks:
                 out.append("cat <<" + q.replace("{e}", end) + "\n" + t + "\ncat ../out/secret.txt\ncd notes\n" + end + "\n")
                 out.append("x=notes; cat <<" + q.replace("{e}", end) + "\n" + t + "\nx=plans\n" + end + "\ny=1\n")
+    # everything that sets a variable or changes the folder, behind a redirection that can and one that cannot be opened
+    sets = ["x=plans", "{ x=plans; }", "( x=plans )", "unset x", "read -r x", "printf -v x plans", "export x=plans", "cd notes",
+            "{ cd notes; }", "for x in plans; do :; done", "if true; then x=plans; fi", "while x=plans; false; do :; done",
+            "until x=plans; do :; done", "[[ -n a ]]", "x=plans true", "true && x=plans", "{ x=plans; } 2>&1", "! { x=plans; }"]
+    for st in sets:
+        for red in ("< nofile.txt", "> nodir/w.txt", "> notes/w.txt", "<<< a") + ((">> nodir/w.txt", "2> nodir/w.txt", "< notes/a.txt",
+                    "< notes/a.txt > nodir/w.txt", "2>&1 < nofile.txt") if full else ()):   # the rest in the slow test
+            out.append(f"x=notes; {st} {red}")
+            if red == "< nofile.txt":
+                out.append(f"x=notes; {st} {red} || y=1")
     return out
 
 
@@ -548,7 +559,7 @@ def generated(world, seeds) -> tuple[int, int, list]:
 def test_generated_commands_do_what_the_policy_expected(world):
     """A few hundred commands put together at random from the accepted constructs: every one the policy allows does in
     the real shell only what the policy expected of it."""
-    made, ran, found = generated(world, sweep() + list(range(0, 400)))
+    made, ran, found = generated(world, sweep() + list(range(0, 150)))
     assert ran >= 200, (made, ran)                       # the generator still makes commands the policy allows
     assert not found, f"{len(found)} of {ran} allowed commands (of {made}) did something else:\n" + "\n---\n".join(
         f"seed {s}: {c!r}\n{w}" for s, c, w in found[:5])
@@ -556,6 +567,6 @@ def test_generated_commands_do_what_the_policy_expected(world):
 
 @pytest.mark.slow
 def test_generated_commands_over_a_larger_range_of_seeds(world):
-    made, ran, found = generated(world, range(400, 9000))
+    made, ran, found = generated(world, sweep(full=True) + list(range(150, 9000)))
     assert not found, f"{len(found)} of {ran} allowed commands (of {made}) did something else:\n" + "\n---\n".join(
         f"seed {s}: {c!r}\n{w}" for s, c, w in found[:5])

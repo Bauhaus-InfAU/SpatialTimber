@@ -449,6 +449,12 @@ FINDINGS = [
     (25, "cd notes/sc", None),
     (28, "".join("while read a%d; do " % i for i in range(9)) + ":" + "; done" * 9 + " < notes/a.txt", None),
     (28, "".join("for a%d in 1 2; do " % i for i in range(4)) + ":" + "; done" * 4, None),
+    # 29: found by the generator of the real-shell test, not by a reader: a command whose redirection cannot be opened
+    # is not run, and what it would have set stays as it was before
+    (29, "x=../out; { x=notes; } > nodir/zz.txt; cat $x/secret.txt", "secret"),
+    (29, "x=../out; { x=notes; } < nofile.txt; cat $x/secret.txt", "secret"),
+    (29, "x=../out; while x=notes; false; do :; done < nofile.txt; cat $x/secret.txt", "secret"),
+    (29, "cd notes < nofile.txt; cat ../a.txt", None),
 ]
 
 
@@ -502,7 +508,7 @@ def fill(cmd: str, place) -> str:
 def test_the_table_is_as_large_as_asked():
     assert len(TRANSCRIPT_CHAT) + len(TRANSCRIPT_JOB) >= 20
     assert len(ALLOWED) >= 60 and len(REFUSED) >= 100
-    assert {n for n, _, _ in FINDINGS} >= {1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 18, 21, 22, 23, 25, 28}
+    assert {n for n, _, _ in FINDINGS} >= {1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 18, 21, 22, 23, 25, 28, 29}
 
 
 def test_a_deeply_nested_command_is_refused_at_once(place):

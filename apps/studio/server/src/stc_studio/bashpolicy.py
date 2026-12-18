@@ -917,6 +917,23 @@ class Checker:
         self.work += 1
         if self.work > MAX_WORK:
             raise Deny("the command", "it is too long or too deeply nested for the studio's command policy; split it into several commands")
+        reds = node[-1] if kind in ("group", "for", "loop", "if", "simple") else ()
+        if any(self.may_fail(r) for r in reds):
+            # a redirection that cannot be opened (no such file, no such folder) and the command it belongs to is not
+            # run at all: what held before it holds after it too
+            before = self.snap()
+            self.walk_one(node)
+            self.put(self.merge(before, self.snap()))
+            return
+        self.walk_one(node)
+
+    @staticmethod
+    def may_fail(red) -> bool:
+        _, fd, op, w, body = red
+        return w is not None and op not in ("<<", "<<<") and w.literal() != "/dev/null"
+
+    def walk_one(self, node) -> None:
+        kind = node[0]
         if kind == "list":
             before = None
             for sep, child in node[1]:
