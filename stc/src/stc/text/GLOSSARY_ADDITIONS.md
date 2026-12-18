@@ -63,7 +63,7 @@ Proposals for review, in the same form. The lines above are in `ui/GLOSSARY.md` 
 - to comply, complying interior (valid, target met, every checked line met), die Kriterien erfüllen, fill.reason.*, fill.stretched.enough, fill.warn.structure_skipped, check.fails.other. No single adjective is used ("regelkonform" was not taken).
 - fill (the run of the step Apartments that gives the apartments their interiors), Durchlauf, fill.busy, fill.error.*; the action is "Wohnungen berechnen" (Run is Berechnen in the glossary).
 - structure run, Tragwerksdurchlauf, structure.busy, structure.error.busy.*, fill.error.busy.structure.
-- structure engine (the program that chooses by the structure model), Tragwerks-Engine, structure.error.engine. Elsewhere "the engine" is die Engine and "the structural engine" of fill.reason.not_laid reads Tragwerksmodell.
+- structure engine (the program that chooses by the structure model), Tragwerksverfahren, structure.error.engine (the orchestrator's review of 2026-12-18, after the glossary's "Regelbasiertes Verfahren"). Elsewhere "the engine" alone is das Verfahren; "Engine" stays only inside a proper name; and "the structural engine" of fill.reason.not_laid reads Tragwerksmodell.
 - candidate (an interior an apartment can take), Kandidat, fill.reason.not_candidate, generator.why.not_needed. The glossary has Geschosskandidat.
 - source (archive, stretched, layout generator), Quelle, fill.stretched.off, generator.why.not_a_source.
 - appliances (the pieces of a plan that need a shaft), Sanitär- und Küchenobjekte, fill.msg.appliances*.
