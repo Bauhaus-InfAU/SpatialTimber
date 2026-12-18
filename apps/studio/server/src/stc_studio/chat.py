@@ -644,9 +644,13 @@ def _effort_argv(ad: dict, text: str, auto) -> list[str]:
     return [a.replace("{effort}", lv) for a in ad["effort_argv"]]
 
 
-def send(p, text, context=None, auto: dict | None = None) -> dict:
+LANG_DE = "The page is shown in German: answer in German."      # the one line a German page adds to a turn's prompt
+
+
+def send(p, text, context=None, auto: dict | None = None, lang: str | None = None) -> dict:
     """Start one turn: the architect's `text` with the canvas `context`. `auto` marks an automatic turn (the architect's choice on an
-    option card): its text is the sentence of the choice. Returns the turn as recorded."""
+    option card): its text is the sentence of the choice. `lang` is the language the page is shown in: "de" adds one line to the
+    prompt, English adds none. Returns the turn as recorded."""
     p = Path(p)
     if not isinstance(text, str) or not text.strip():
         raise ChatError("the message is empty")
@@ -677,7 +681,7 @@ def send(p, text, context=None, auto: dict | None = None) -> dict:
         canvas = canvas_text(p, ctx)
         asks = questions_text(p)
         prompt = "\n".join([studio_line(p, n, ctx["subdivision"], resume, "subdivision" in (ctx.get("left_out") or [])), since_text(p, st)] + ([asks] if asks else [])
-                           + [canvas] + UC.screen_lines(ctx.get("ui"))
+                           + [canvas] + UC.screen_lines(ctx.get("ui")) + ([LANG_DE] if lang == "de" else [])
                            + [text.strip() if auto else f"The architect writes: {text.strip()}"])
         rules = rules_text()
         log = cdir / "logs" / f"turn-{n}.log"
@@ -1469,7 +1473,7 @@ def _chat_state(query, body):
 
 def _chat_send(query, body):
     body = body or {}
-    turn = send(PJ.body_project(body), body.get("text"), body.get("context"))
+    turn = send(PJ.body_project(body), body.get("text"), body.get("context"), lang=body.get("lang"))
     return 200, {"turn": _turn_head(turn)}
 
 

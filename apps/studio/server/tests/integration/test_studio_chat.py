@@ -277,6 +277,26 @@ def test_turns_prompt_reply_undo_and_resume(proj, orch, jobs_mod, monkeypatch):
     assert last["prompt"].startswith("[studio] turn 5 (a new conversation: read log.md first)")
 
 
+def test_a_german_page_adds_one_line_to_the_prompt(proj, orch):
+    """The page sends the language it is shown in (`lang`): German adds one line before the architect's words, English and a
+    body without it add none, so the English prompt reads as it always did."""
+    line = "The page is shown in German: answer in German."
+    assert CH.LANG_DE == line
+    orch("reply")
+    ok("chat_send", {"folder": str(proj), "text": "Hallo.", "lang": "de"})
+    assert wait_done(proj)["turns"][-1]["state"] == "done"
+    lines = orch.calls()[-1]["prompt"].splitlines()
+    assert lines[2:] == ["Canvas: nothing selected.", line, "The architect writes: Hallo."], lines
+    for body in ({"lang": "en"}, {}, {"lang": "fr"}):
+        orch("reply")
+        ok("chat_send", {"folder": str(proj), "text": "Hello.", **body})
+        assert wait_done(proj)["turns"][-1]["state"] == "done"
+        lines = orch.calls()[-1]["prompt"].splitlines()
+        assert line not in lines and lines[-2:] == ["Canvas: nothing selected.", "The architect writes: Hello."], lines
+    rules = CH.rules_text()
+    assert "Answer in the language the page is shown in" in rules and "cards you propose follow the same language" in rules
+
+
 def test_proposals_option_cards_and_the_automatic_turn(proj, orch):
     o = proj / "orchestrator"
     os.environ["FAKE_ORCH_APT"] = "F1-02"
