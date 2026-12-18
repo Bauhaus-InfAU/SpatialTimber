@@ -20,6 +20,10 @@ import { inRings } from "../studio/anchor";
 import type { XY } from "../design/model";
 import { MEASURE_RAMP, MeasureLegend, UTIL_OVER, UTIL_OVER_HATCH, UTIL_OVER_SWATCH } from "@spatialtimber/ui";
 import { MATERIAL_LEGEND } from "../studio/perfPanel";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CANVAS } from "../texts/canvas";
+
+const tx = () => textsIn(CANVAS);
 
 export const CELL_M = 0.625;
 
@@ -221,7 +225,7 @@ export function utilDrawing(read: StructureRead, floors: readonly number[], offs
 }
 
 /** The words of the legend of the utilisation (the canvas, while the switch is on). */
-export const LEGEND = { low: "little used", high: "nearly full", over: "over the limit", excluded: "left out next to a support", ticks: ["0", "50", "100 %"] } as const;
+export const LEGEND = { get low() { return tx().utilLow; }, get high() { return tx().utilHigh; }, get over() { return tx().utilOver; }, get excluded() { return tx().utilExcluded; }, ticks: ["0", "50", "100 %"] } as const;      // the words in the language shown when read
 /** Half the widest note's width in screen pixels ("carries, used 100 %"), its margin from the canvas edge. */
 export const NOTE_HALF = 70;
 export const LIGHT_LINE = { carries: "#1A1917", not: "#8A867E" } as const;
@@ -232,7 +236,7 @@ export function utilLegend(): ReactNode {
   const stops = RAMP.map(([v, c]) => `${c} ${Math.round((v / 0.95) * 100)}%`).join(", ");
   return h(
     "div",
-    { className: "st-util-legend", key: "legend", "aria-label": "Utilisation legend" },
+    { className: "st-util-legend", key: "legend", "aria-label": tx().utilLegendAria },
     h(
       "div",
       { className: "st-ul-scale" },
@@ -288,7 +292,7 @@ export function materialShown(s: StructureView, subdivision: string | null): boo
  *  which way is good. The canvas puts it in its foot's one centred pill (ui/DesignCanvas.tsx), where every plan legend
  *  stands. */
 export function materialLegend(): ReactNode {
-  return h("div", { className: "sn-fr-legend", key: "material-legend", "aria-label": "Material legend" }, h("b", null, "Material"), h(MeasureLegend, { items: [{ mark: "through", label: MATERIAL_LEGEND.out }, { mark: "window", label: MATERIAL_LEGEND.kept }] }));
+  return h("div", { className: "sn-fr-legend", key: "material-legend", "aria-label": tx().materialLegendAria }, h("b", null, tx().material), h(MeasureLegend, { items: [{ mark: "through", label: MATERIAL_LEGEND.out }, { mark: "window", label: MATERIAL_LEGEND.kept }] }));
 }
 
 /** At the outline level (no interior walls are drawn there): the interior walls of the run as thin lines, the carrying
@@ -333,7 +337,7 @@ export function wallAt(read: StructureRead, floors: readonly number[], offset: n
       const cy = ay + t * (by - ay);
       const d = Math.hypot(q.x - cx, q.y - cy);
       if (d <= tol && (!best || d < best.d)) {
-        const words = !w.load_bearing ? "does not carry" : typeof w.util === "number" ? `carries, used ${Math.round(w.util * 100)}\u202f%` : "carries";
+        const words = !w.load_bearing ? tx().wallNot : typeof w.util === "number" ? tx().wallCarriesUsed(Math.round(w.util * 100)) : tx().wallCarries;
         best = { d, at: [(ax + bx) / 2, (ay + by) / 2 + dy], words };
       }
     }
@@ -344,8 +348,8 @@ export function wallAt(read: StructureRead, floors: readonly number[], offset: n
 export const structureLayer: CanvasLayer = {
   tool: "part:structure",
   key: "",
-  label: "Structure",
-  title: "The utilisation of the slab and the carrying walls (comparison between designs, not a structural proof)",
+  get label() { return tx().structureTool; },
+  get title() { return tx().structureToolTitle; },
   enabled: true,
   inSelect: true,
   // a click on an interior wall while the Structure step is open shows its note; the click goes on to the canvas

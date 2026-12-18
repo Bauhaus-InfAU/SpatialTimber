@@ -15,6 +15,14 @@ import type { OptionScore } from "../building/ranking";
 import type { FillState, StructureState } from "./steps";
 import { liveWords } from "./scoringLive";
 import type { LiveFold } from "./scoringLive";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { FRAME } from "../texts/frame";
+import { STEPS as T } from "../texts/steps";
+import { said } from "../texts/server";
+
+const tx = () => textsIn(T);
+/** A line begins with (or holds) these words in either language: the played run's words follow the language shown. */
+const both = (pick: (t: ReturnType<typeof tx>) => string): string[] => [pick(textsIn(T, "en")), pick(textsIn(T, "de"))];
 
 export type StageId =
   | "floor-place"
@@ -68,10 +76,11 @@ export const STAGE_CLASSES: Readonly<Record<StageId, readonly string[]>> = {
 export type Stage = { id: StageId; words: string; fraction: number | null };
 
 const pct = (f: number) => `${Math.round(Math.max(0, Math.min(1, f)) * 100)} %`;
-const n0 = (n: number) => n.toLocaleString("en-GB");
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // ── Floor ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The first stage the page itself gives the generator (ui/useBuilding.ts). */
+const GEN_STARTING = textsIn(T, "en").genStarting;
 
 export type FloorFacts = {
   /** her worker works (`useBuilding` `solving`), with her own stage and fraction */
@@ -111,21 +120,23 @@ export function scoreCount(keys: readonly string[], scores: ReadonlyMap<string, 
 export function floorStage(f: FloorFacts): Stage | null {
   if (f.solving) {
     const fr = f.progress?.fraction ?? 0;
-    return { id: "floor-place", words: `generating the floor plans: ${f.progress?.stage ?? "Starting"} ${pct(fr)}`, fraction: fr };
+    // the generator's own stage words come as its worker writes them (English); only its first is the page's
+    const stage = f.progress?.stage ?? null;
+    return { id: "floor-place", words: tx().generating(stage === null || stage === GEN_STARTING ? tx().genStarting : stage, pct(fr)), fraction: fr };
   }
-  if (f.resting) return { id: "floor-rank", words: `${f.resting.over ? "taking the best" : "selecting the best"}: ${f.resting.why}`, fraction: 1 };
+  if (f.resting) return { id: "floor-rank", words: f.resting.over ? tx().takingBest(f.resting.why) : tx().selectingBest(f.resting.why), fraction: 1 };
   if (f.ranking === "scoring") {
     const lw = liveWords(f.live ?? null);
     if (lw) return { id: "floor-rank", words: lw.words, fraction: lw.fraction };
-    return { id: "floor-rank", words: `scoring the ${plural(f.options, "floor plan")}: furnishable and shape`, fraction: null };
+    return { id: "floor-rank", words: tx().scoringQuick(f.options), fraction: null };
   }
   if (f.ranking === "structure" || f.ranking === "best") {
     const all = f.scored.structure + f.scored.pending;
     const of = all || f.options;
-    return { id: "floor-rank", words: `structure scores: ${n0(f.scored.structure)} of ${n0(of)}${f.ranking === "best" ? ", the first is certain" : ""}`, fraction: of ? f.scored.structure / of : null };
+    return { id: "floor-rank", words: tx().structureScores(f.scored.structure, of, f.ranking === "best"), fraction: of ? f.scored.structure / of : null };
   }
   // every score in and the run still in Floor: it takes the first (a few seconds); the first stays drawn
-  if (f.ranking === "ranked") return { id: "floor-rank", words: `all ${n0(f.options)} scored: taking the first`, fraction: 1 };
+  if (f.ranking === "ranked") return { id: "floor-rank", words: tx().allScored(f.options), fraction: 1 };
   return null;
 }
 
@@ -166,41 +177,25 @@ export type SearchProgress = {
   gain?: { shafts?: number | null; stability?: number | null; total?: number | null } | null;
 };
 
-const pctOf = (x: number) => `${x < 0 ? "-" : "+"}${Math.round(Math.abs(x) * 100)} %`;
-
 /** The words of the weighted search, or null when the run sends none. */
 export function searchWords(s: SearchProgress | null | undefined): string | null {
   if (!s || typeof s !== "object" || !s.stage) return null;
-  const st = String(s.stage);
-  const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
-  const shafts = num(s.shafts) ? plural(s.shafts, "shaft") : null;
-  if (st === "build") return `build${shafts ? `: ${shafts} in the building` : ""}`;
-  if (st === "improve") {
-    const first0 = shafts && num(s.shafts_first) ? ` (${shafts}, ${s.shafts_first} at the start)` : shafts ? ` (${shafts})` : "";
-    if (num(s.start) && s.start > 1) return `improve: another start, ${s.start}${num(s.starts) ? ` of ${s.starts}` : ""}, tried quietly${first0}`;
-    const round = num(s.round) ? ` round ${s.round}${num(s.rounds) ? ` of ${s.rounds}` : ""}` : "";
-    const g = s.gain ?? null;
-    const bits = [
-      g && num(g.shafts) && g.shafts !== 0 ? `${plural(Math.abs(g.shafts), "shaft")} ${g.shafts < 0 ? "fewer" : "more"}` : null,
-      g && num(g.stability) && Math.round(g.stability * 100) !== 0 ? `stability ${pctOf(g.stability)}` : null,
-      g && num(g.total) && Math.round(g.total * 100) !== 0 ? `weighted total ${pctOf(g.total)}` : null,
-    ].filter(Boolean);
-    return `improve,${round}${bits.length ? `: the last swap ${bits.join(", ")}` : ""}${first0}`;
-  }
-  if (st === "done") return `search done${shafts ? `: ${shafts}${num(s.shafts_first) ? ` (${s.shafts_first} at the start)` : ""}` : ""}`;
-  return st;
+  return tx().search(s);      // each language says the search whole (texts/steps.ts)
 }
 
 /** The archive's readiness for this brief in words: stored and read, or checked now and kept. */
 export function readyWords(r: ArchiveReady | null): string | null {
   if (!r) return null;
-  if (!r.ready) return "no stored check of the archive: the fill measures every interior";
-  const how = r.computed ? `checked now in ${(r.seconds ?? 0).toFixed(1)} s, kept for the next run` : `stored, read in ${(r.seconds ?? 0).toFixed(1)} s`;
-  return `archive ready for this brief: ${n0(r.comply ?? 0)} of ${n0(r.total ?? 0)} comply (${how})`;
+  const t = tx();
+  if (!r.ready) return t.archiveNoCheck;
+  return t.archiveReady(r.comply ?? 0, r.total ?? 0, r.computed ? t.readyComputed(r.seconds ?? 0) : t.readyStored(r.seconds ?? 0));
 }
 
 const MODEL = /loading the structural model/;
-const WALLS_LIVE = /^(pieces out|walls out|walls taken out)/;
+/** The played run's words of walls taken out (studio/live.ts `stepWords`), in either language. */
+const wallsLive = (live: string): boolean => [...both((t) => t.piecesOutHead), ...both((t) => t.wallsOutHead), ...both((t) => t.wallsTakenOut)].some((w) => live.startsWith(w));
+/** The second pass, in the server's words or the played run's. */
+const secondPass = (words: string): boolean => /second pass/.test(words) || both((t) => t.secondPass).some((w) => words.includes(w));
 const READING_OWN = /reading which archive interiors comply/;
 
 /** Apartments' stage from the fill's state: the readiness, the check of each apartment's interiors (the waiting ones
@@ -209,22 +204,25 @@ const READING_OWN = /reading which archive interiors comply/;
  *  played on the plan (studio/live.ts), `shafts` the building's shaft count beside the build when the run sends it. */
 export function apartmentsStage(s: FillProgress, ready: ArchiveReady | null, live: string | null): Stage | null {
   if (s.state !== "collecting" && s.state !== "choosing" && s.state !== "placing") return null;
+  // the stage is told by the server's English; the words shown are its sentence by its codes (texts/server.ts)
   const msg = (s.message ?? "").trim();
+  const shown = msg ? said(msg, s.message_codes) : "";
+  const t = tx();
   const frac = s.total ? Math.max(0, Math.min(1, (s.done ?? 0) / s.total)) : null;
   if (s.state === "collecting") {
-    if (READING_OWN.test(msg) || msg === "starting" || /^collecting the interiors/.test(msg)) return { id: "apt-ready", words: readyWords(ready) ?? (msg || "reading the archive's readiness"), fraction: null };
-    return { id: "apt-check", words: msg || "checking interiors", fraction: frac };
+    if (READING_OWN.test(msg) || msg === "starting" || /^collecting the interiors/.test(msg)) return { id: "apt-ready", words: readyWords(ready) ?? (shown || t.readingReadiness), fraction: null };
+    return { id: "apt-check", words: shown || t.checkingInteriors, fraction: frac };
   }
   if (s.state === "choosing") {
-    if (MODEL.test(msg)) return { id: "apt-model", words: "loading the structural model", fraction: null };
+    if (MODEL.test(msg)) return { id: "apt-model", words: t.loadingModel, fraction: null };
     const sw = searchWords(s.search);
     const stage = s.search?.stage;
     if (stage === "improve" && sw) return { id: "apt-improve", words: sw, fraction: frac };
-    const shafts = typeof s.search?.shafts === "number" ? ` · ${plural(s.search.shafts, "shaft")} in the building` : "";
-    return { id: /second pass/.test(live ?? msg) ? "apt-improve" : "apt-build", words: `${live ?? msg ?? "the engine chooses the interiors"}${shafts}`, fraction: frac };
+    const shafts = typeof s.search?.shafts === "number" ? t.shaftsInBuilding(s.search.shafts) : "";
+    return { id: secondPass(live ?? msg) ? "apt-improve" : "apt-build", words: `${live ?? shown ?? t.engineChooses}${shafts}`, fraction: frac };
   }
   // the server's own words: "placing 41 apartment layouts into 18 apartment outlines", then "5 of 41 apartment layouts measured"
-  return { id: "apt-place", words: msg || "placing the apartment layouts", fraction: frac };
+  return { id: "apt-place", words: shown || t.placingLayouts, fraction: frac };
 }
 
 /** What the plan shows of each apartment while Apartments checks the archive: hatched and waiting (in scope, not judged
@@ -245,10 +243,10 @@ export function aptWait(s: FillProgress, stage: Stage | null): AptWait | null {
 export function wallsStage(s: StructureState, live: string | null): Stage | null {
   if (s.state !== "running") return null;
   const msg = (s.message ?? "").trim();
-  if (s.stage === "load" || MODEL.test(msg)) return { id: "walls-model", words: "loading the structural model", fraction: null };
+  if (s.stage === "load" || MODEL.test(msg)) return { id: "walls-model", words: tx().loadingModel, fraction: null };
   const frac = s.total ? Math.max(0, Math.min(1, (s.done ?? 0) / s.total)) : null;
-  if (live && WALLS_LIVE.test(live)) return { id: "walls-out", words: live, fraction: frac };
-  return { id: "walls-load", words: live ?? (msg || "the load of every spot with every wall in place"), fraction: frac };
+  if (live && wallsLive(live)) return { id: "walls-out", words: live, fraction: frac };
+  return { id: "walls-load", words: live ?? (msg ? said(msg, s.message_code) : tx().loadEverySpot), fraction: frac };
 }
 
 // ── words that move ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -271,8 +269,7 @@ export const TICK_MS = 1000;
  *  and its title says that a press after the design is put in use runs what it changed. */
 export function withDesigning<B extends { kind: string; sub: string; title: string }>(button: B, designing: readonly string[]): B {
   if (!designing.length || button.kind === "running" || button.kind === "reading") return button;
-  const names = designing.length <= 3 ? designing.join(", ") : `${designing.length} apartments`;
-  const tail = `${names} ${designing.length === 1 ? "is" : "are"} being designed by an agent; once a design is put in use, the steps after it are out of date and run on your press`;
-  if (button.kind === "idle" || button.kind === "done") return { ...button, sub: `${names} being designed`, title: `${button.title}. ${tail}` };
-  return { ...button, title: `${button.title}. ${tail}` };
+  const title = tx().withTail(button.title, tx().designingTail(designing));
+  if (button.kind === "idle" || button.kind === "done") return { ...button, sub: textsIn(FRAME).designing(designing), title };
+  return { ...button, title };
 }

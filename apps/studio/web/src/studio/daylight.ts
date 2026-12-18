@@ -40,6 +40,8 @@ import { GRID_M, inRings, planWalls } from "./canvasDraw";
 import type { DrawnLists } from "./canvasDraw";
 import { DEFAULT_SETTINGS } from "./settings";
 import { rampBlend, rampCssAll } from "./perfBrush";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CANVAS } from "../texts/canvas";
 
 /** The Design performance line whose turning on shows the gradient (the measure's id, unchanged: AP62), and the name it
  *  is shown by (it was "Dark area"; the server's `perfunits.SHOWN_TITLES`). */
@@ -50,7 +52,7 @@ export const DAYLIGHT_TITLE = "Daylight";
 const DAYLIGHT = DEFAULT_SETTINGS.daylight;
 
 /** The rooms whose space is hatched past the threshold (metrics.py DAYLIGHT_ROOMS; a separate kitchen is one). */
-export const DAYLIGHT_ROOMS: ReadonlySet<string> = new Set(["Living room", "Studio", "Bedroom", "Children", "Kitchen"]);
+export const DAYLIGHT_ROOMS: ReadonlySet<string> = new Set(["Living room", "Studio", "Bedroom", "Children", "Kitchen"]);      // not-text: room type ids
 /** The hall (metrics.py HALL_ROOMS): lit by every facade run, never hatched. */
 export const HALL_ROOMS: ReadonlySet<string> = new Set(["Corridor"]);
 /** Outdoor zones: no light of their own; a room's side to one is facade (zones.py WALL_KIND, walls.ts OUTDOOR). */
@@ -169,7 +171,7 @@ export function facadeRuns(cells: readonly Cell[], facade: ReadonlySet<string>, 
 }
 
 /** The rooms an open kitchen zone can open onto (the tools' rule, canvasDraw OPEN_ONTO). */
-const OPEN_ONTO: ReadonlySet<string> = new Set(["Living room", "Studio"]);
+const OPEN_ONTO: ReadonlySet<string> = new Set(["Living room", "Studio"]);      // not-text: room type ids
 const mid3 = (x: number, y: number) => `${Math.round(x * 1000) / 1000},${Math.round(y * 1000) / 1000}`;
 
 /**
@@ -200,8 +202,8 @@ export function kitchenHosts(d: Placed & DrawnLists, gr: Grid = gridOf(d)): Reco
   }
   const out: Record<string, string | null> = {};
   for (const k of [...d.rooms].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))) {
-    if (k.type !== "Open kitchen" && k.type !== "Kitchen") continue;
-    if (k.type === "Open kitchen" && openTo[k.key]) {
+    if (k.type !== "Open kitchen" && k.type !== "Kitchen") continue;      // not-text: room type ids
+    if (k.type === "Open kitchen" && openTo[k.key]) {      // not-text: a room type id
       out[k.key] = openTo[k.key];
       continue;
     }
@@ -217,7 +219,7 @@ export function kitchenHosts(d: Placed & DrawnLists, gr: Grid = gridOf(d)): Reco
         }
     let best: string | null = null;
     for (const [o, c] of [...n].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))) if (best === null || c > n.get(best)!) best = o;
-    if (best !== null || k.type === "Open kitchen") out[k.key] = best;
+    if (best !== null || k.type === "Open kitchen") out[k.key] = best;      // not-text: a room type id
   }
   return out;
 }
@@ -239,7 +241,7 @@ export function daylightSpaces(d: Placed & DrawnLists, facade: ReadonlySet<strin
     const t = r.type;
     if (OUTDOOR_ROOMS.has(t) || hosts[r.key]) continue;
     const cells = [...(cellsOf.get(r.key) ?? [])];
-    const part: Part = DAYLIGHT_ROOMS.has(t) || t === "Open kitchen" ? "dark" : HALL_ROOMS.has(t) ? "hall" : "other";
+    const part: Part = DAYLIGHT_ROOMS.has(t) || t === "Open kitchen" ? "dark" : HALL_ROOMS.has(t) ? "hall" : "other";      // not-text: a room type id
     const windows = part === "hall" ? facadeRuns(cells, facade, gr).map((x) => x.seg) : wm1(cells);
     const rooms = [r.key];
     if (DAYLIGHT_ROOMS.has(t))
@@ -814,8 +816,8 @@ export const loopsPathOf = (loops: readonly XY[][], dy = 0): string =>
 
 /** The legend's line (WINDOWS.md 5): the ramp, then what the hatch means at the threshold depth. */
 export const legendWords = (depth: number = DAYLIGHT.depth): { ramp: string; hatch: string } => ({
-  ramp: "bright to dim",
-  hatch: `less light than ${depthText(depth)} m from a full window`,
+  ramp: textsIn(CANVAS).daylightRampShort,
+  hatch: textsIn(CANVAS).daylightHatch(depthText(depth)),
 });
 
 /** A depth as the legend writes it: 3.75, 4.4, 5 (no trailing zeros). */

@@ -18,7 +18,10 @@ import type { MixStep } from "../studio/criteria";
 import type { ArchiveReady } from "../api";
 import { LOCK_ICON } from "./PipelineBar";
 import { CriteriaMix } from "./CriteriaMix";
-import { keptWords } from "../studio/floorKept";
+import { num, textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { COMMON } from "../texts/common";
+import { FRAME } from "../texts/frame";
+import { STEPS as T } from "../texts/steps";
 
 export type FloorCardFacts = {
   /** the floor plans kept of the last Generate (0: none in this page) */
@@ -47,18 +50,21 @@ export type StepCardProps = {
   apartments: AptCardFacts;
 };
 
-const n0 = (x: number) => x.toLocaleString("en-GB");
-
 export function StepCard(p: StepCardProps) {
   const { step } = p;
-  const head = step === "floor" ? ["Step 1", "Floor", p.floor.kept ? `takes the best of ${keptWords(p.floor.kept)}` : "takes the best floor plan it generates"] : step === "apartments" ? ["Step 2", "Apartments", "places interiors and every shaft they need"] : ["Step 3", "Walls", "takes out the walls that need not carry"];
+  // no hook here and in FloorBody (tests/pipeline.test.ts calls both as plain functions): the page draws the card again
+  // on a change of the language (ui/App.tsx reads it), so the texts of the language now are the ones shown
+  const t = textsIn(T);
+  const c = textsIn(COMMON);
+  const name = textsIn(FRAME).stepName(step);
+  const head = step === "floor" ? [t.stepKick(1), name, p.floor.kept ? t.floorTakesKept(p.floor.kept) : t.floorTakesBest] : step === "apartments" ? [t.stepKick(2), name, t.apartmentsDoes] : [t.stepKick(3), name, t.wallsDoes];
   return (
-    <section className={`sn-card sn-card-${step}`} aria-label={`${head[1]} settings`}>
+    <section className={`sn-card sn-card-${step}`} aria-label={t.cardAria(head[1])}>
       <header className="c4h">
         <span className="kick">{head[0]}</span>
         <b>{head[1]}</b>
         <span className="c4s" title={step === "floor" ? p.floor.tip ?? undefined : undefined}>{head[2]}</span>
-        <button type="button" className="x" aria-label="Close" title="Close (Esc)" onClick={p.onClose}>
+        <button type="button" className="x" aria-label={c.close} title={t.closeEsc} onClick={p.onClose}>
           ×
         </button>
       </header>
@@ -71,14 +77,15 @@ export function StepCard(p: StepCardProps) {
 
 /** The lock line, then "How it is measured" folded: the end of every card. */
 function Measured({ children }: { children: ReactNode }) {
+  const t = useTexts(T);
   return (
     <>
-      <div className="c4l" title="IN105: one lock rule in every step; the locks by hand come with package H342">
+      <div className="c4l" title={t.lockTitle}>
         {LOCK_ICON}
-        <span>Locked apartments and rooms stay as they are.</span>
+        <span>{t.lockLine}</span>
       </div>
       <details className="adv">
-        <summary>How it is measured</summary>
+        <summary>{t.howMeasured}</summary>
         {children}
       </details>
     </>
@@ -87,6 +94,7 @@ function Measured({ children }: { children: ReactNode }) {
 
 /** "How it is measured" of a mix's criteria, each in the registry's words, and the ones not built yet named. */
 function Hows({ step, ids }: { step: MixStep; ids: readonly string[] }) {
+  const t = useTexts(T);
   const later = notBuilt(step);
   return (
     <>
@@ -98,7 +106,7 @@ function Hows({ step, ids }: { step: MixStep; ids: readonly string[] }) {
           </p>
         ) : null;
       })}
-      {later.length > 0 && <p className="mute">Not built yet: {later.map((c) => `${c.name} (${c.how.split(";")[1]?.trim() ?? c.line})`).join("; ")}.</p>}
+      {later.length > 0 && <p className="mute">{t.notBuilt(later.map((c) => `${c.name} (${c.how.split(";")[1]?.trim() ?? c.line})`))}</p>}
     </>
   );
 }
@@ -106,6 +114,7 @@ function Hows({ step, ids }: { step: MixStep; ids: readonly string[] }) {
 // ── Floor ──
 
 function FloorBody({ settings: s, set, floor }: StepCardProps) {
+  const t = textsIn(T);
   const mix = s.floor.mix;
   const first = floor.first;
   return (
@@ -116,16 +125,16 @@ function FloorBody({ settings: s, set, floor }: StepCardProps) {
         onChange={(m) => set({ ...s, floor: { ...s.floor, mix: m } })}
         points={(id) => {
           const pts = first?.points.parts[id];
-          return pts === null || pts === undefined ? null : { text: `${pts.toFixed(1)} pts`, title: `${criterionOf("floor", id)?.name ?? id} gives ${first!.name} this many of its points` };
+          return pts === null || pts === undefined ? null : { text: t.points(pts), title: t.pointsTitle(criterionOf("floor", id)?.name ?? id, first!.name) };
         }}
       />
       <p className="c4i">
         {first && first.points.total !== null ? (
           <>
-            <b>{first.name}</b> first with {first.points.total.toFixed(1)} points{floor.decided ? `, ${floor.decided}` : ""}. A change re-sorts the {floor.kept} kept floor plans at once.
+            <b>{first.name}</b>{t.firstWith(first.points.total, floor.decided, floor.kept)}
           </>
         ) : (
-          "No floor plans kept in this page yet: the next Run generates them and takes the one with the most points."
+          t.noneKept
         )}
       </p>
       {/* the shared switch (`st-toggle`), as the sources of Apartments; a change generates the floor plans again */}
@@ -134,12 +143,12 @@ function FloorBody({ settings: s, set, floor }: StepCardProps) {
           <input type="checkbox" checked={s.floor.sameFloors} onChange={(e) => set({ ...s, floor: { ...s.floor, sameFloors: e.target.checked } })} />
           <span className="track" />
           <span>
-            <b>Same plan on every floor</b> <span className="mute">One plan repeated on every storey. The mix is then matched by one floor alone, so less closely.</span>
+            <b>{t.samePlan}</b> <span className="mute">{t.samePlanLine}</span>
           </span>
         </label>
       </div>
       <Measured>
-        <p>Each floor plan gets a total from 0 to 100 points: each share times that criterion's score (0 worst, 1 best), added. A floor plan that cuts through a locked apartment, then one with an apartment no interior can satisfy, comes last whatever its points.</p>
+        <p>{t.floorMeasured}</p>
         <Hows step="floor" ids={mix.map((x) => x.id)} />
       </Measured>
     </>
@@ -149,6 +158,7 @@ function FloorBody({ settings: s, set, floor }: StepCardProps) {
 // ── Apartments ──
 
 function AptBody({ settings: s, set, apartments: a }: StepCardProps) {
+  const t = useTexts(T);
   const ap = s.apartments;
   const setAp = (x: Partial<PipelineSettings["apartments"]>) => set({ ...s, apartments: { ...ap, ...x } });
   const r = a.ready;
@@ -159,6 +169,7 @@ function AptBody({ settings: s, set, apartments: a }: StepCardProps) {
     setAp({ sources: SOURCES.filter((x) => (x === k ? !on : ap.sources.includes(x))) });
   };
   const line = a.placeLines?.[ap.place] ?? null;
+  const cand = a.candidates ? t.candidates(a.candidates.name, a.candidates.exact, a.candidates.of, a.candidates.near) : null;
   const setGen = (k: "tries" | "collect", v: string, hi: number) => {
     const n = Math.round(Number(v));
     if (!Number.isFinite(n) || v.trim() === "") return;
@@ -168,12 +179,12 @@ function AptBody({ settings: s, set, apartments: a }: StepCardProps) {
     <>
       <CriteriaMix step="apartments" mix={ap.mix} onChange={(m) => setAp({ mix: m })} barStep={APT_MIX_STEP} big={25} nameAt={25} />
       <fieldset className="c4src">
-        <legend className="mute">Interiors from</legend>
+        <legend className="mute">{t.interiorsFrom}</legend>
         {SOURCES.map((k) => {
           const on = ap.sources.includes(k);
           const last = on && ap.sources.length === 1;
           return (
-            <label key={k} className={`ck st-toggle${last ? " last" : ""}`} title={last ? "At least one source stays on" : undefined}>
+            <label key={k} className={`ck st-toggle${last ? " last" : ""}`} title={last ? t.oneSourceStays : undefined}>
               <input type="checkbox" checked={on} aria-disabled={last || undefined} onChange={() => toggle(k)} />
               <span className="track" />
               <span>
@@ -187,12 +198,12 @@ function AptBody({ settings: s, set, apartments: a }: StepCardProps) {
       {ap.sources.includes("generated") && (
         <div className="c4gen">
           <div className="c4gen-r">
-            <span>Most tries per apartment</span>
-            <LayerStepper label="Most tries per apartment" value={ap.generator.tries} min={1} max={TRIES_MAX} step={1} onChange={(v) => setGen("tries", String(v), TRIES_MAX)} />
+            <span>{t.mostTries}</span>
+            <LayerStepper label={t.mostTries} value={ap.generator.tries} min={1} max={TRIES_MAX} step={1} onChange={(v) => setGen("tries", String(v), TRIES_MAX)} />
           </div>
           <div className="c4gen-r">
-            <span>Layouts to collect</span>
-            <LayerStepper label="Layouts to collect" value={ap.generator.collect} min={1} max={COLLECT_MAX} step={1} onChange={(v) => setGen("collect", String(v), COLLECT_MAX)} />
+            <span>{t.layoutsToCollect}</span>
+            <LayerStepper label={t.layoutsToCollect} value={ap.generator.collect} min={1} max={COLLECT_MAX} step={1} onChange={(v) => setGen("collect", String(v), COLLECT_MAX)} />
           </div>
         </div>
       )}
@@ -200,29 +211,29 @@ function AptBody({ settings: s, set, apartments: a }: StepCardProps) {
         <label className="ck st-toggle">
           <input type="checkbox" checked={ap.place === "unlocked"} onChange={(e) => setAp({ place: e.target.checked ? "unlocked" : "missing" })} />
           <span className="track" />
-          <b>Also redo apartments that are not locked</b>
+          <b>{t.alsoRedo}</b>
         </label>
-        <p className="c4n" aria-live="polite">{line ? `A run ${line}.` : ap.place === "unlocked" ? "A run redoes every apartment that is not locked." : "A run places only the empty apartments."}</p>
+        <p className="c4n" aria-live="polite">{line ? t.aRun(line) : ap.place === "unlocked" ? t.aRunRedoes : t.aRunPlacesEmpty}</p>
       </div>
       <div className="c4i">
         <span className={`ready${r?.ready ? " ok" : a.checking ? " busy" : " no"}`}>
-          {a.checking && !r ? "checking the archive against this brief" : r?.ready ? `archive ready for this brief: ${n0(r.comply ?? 0)} of ${n0(r.total ?? 0)} interiors comply` : r ? "no stored check of the archive: the fill measures every interior" : "readiness not known"}
+          {a.checking && !r ? t.archiveChecking : r?.ready ? t.archiveReadyCard(r.comply ?? 0, r.total ?? 0) : r ? t.archiveNoCheck : t.readinessUnknown}
         </span>
-        {unchecked > 0 && <span className="warn">{unchecked} criteria lines not checked yet</span>}
+        {unchecked > 0 && <span className="warn">{t.uncheckedLines(unchecked)}</span>}
         <span>
           {a.candidates ? (
             <>
-              Candidates on {a.candidates.name}: <b>{a.candidates.exact} of {a.candidates.of}</b> apartments from the archive{a.candidates.near ? `, ${a.candidates.near} more near (same outline and type)` : ""}
+              {cand![0]}<b>{cand![1]}</b>{cand![2]}
             </>
           ) : (
-            "Candidates: known once the floor plan in use is ranked in this page (after a Generate)."
+            t.candidatesLater
           )}
         </span>
       </div>
       <Measured>
         <Hows step="apartments" ids={ap.mix.map((x) => x.id)} />
         <p>
-          <b>Weighted score:</b> each value divided by the value of the run's first complete layout, times its share, added; the lowest total wins (IN107). A criterion of the interiors is the mean of the apartments' values. Only interiors that comply with the brief are candidates.
+          <b>{t.weightedScore}</b>{t.weightedScoreHow}
         </p>
       </Measured>
     </>
@@ -232,21 +243,23 @@ function AptBody({ settings: s, set, apartments: a }: StepCardProps) {
 // ── Walls ──
 
 function WallsBody({ settings: s, set }: StepCardProps) {
-  const t = s.walls.tolerance;
+  const t = useTexts(T);
+  const tol = s.walls.tolerance;
   const setT = (v: number) => set({ ...s, walls: { tolerance: v } });
+  const words = t.tolerance(tol);
   return (
     <>
       <div className="c4m">
         <div className="rng">
           <div className="rl">
             <span>
-              No spot may carry more than <b>{t} %</b> more
+              {words[0]}<b>{words[1]}</b>{words[2]}
             </span>
           </div>
-          <input type="range" min={0} max={TOLERANCE_MAX} step={1} value={t} aria-label="Tolerance: how much more a spot may carry, in per cent" aria-valuetext={`${t} %`} onChange={(e) => setT(Number(e.target.value))} />
+          <input type="range" min={0} max={TOLERANCE_MAX} step={1} value={tol} aria-label={t.toleranceAria} aria-valuetext={`${tol} %`} onChange={(e) => setT(Number(e.target.value))} />
           <div className="ticks" aria-hidden="true">
             {[0, 5, 10, 15, 20].map((x) => (
-              <span key={x}>{x === 0 || x === 20 ? `${x} %` : x}</span>
+              <span key={x}>{x === 0 || x === 20 ? `${num(x)} %` : x}</span>
             ))}
           </div>
         </div>
@@ -254,16 +267,14 @@ function WallsBody({ settings: s, set }: StepCardProps) {
       <div className="c4g">
         <div className="gl">
           <span className="dot g3" />
-          <b>Fewer load-bearing walls</b>
-          <span className="gv">{t} %</span>
-          <span className="gt">takes out every interior wall the slabs can do without</span>
+          <b>{t.fewerWalls}</b>
+          <span className="gv">{tol} %</span>
+          <span className="gt">{t.fewerWallsLine}</span>
         </div>
       </div>
       <Measured>
-        <p>
-          The interior walls are taken in pieces (a straight run between two wall joints; never apartment, corridor, core or facade walls). A piece becomes non-load-bearing when no spot then carries more than the tolerance above its load with every wall in place (Patrick's rule).
-        </p>
-        <p>Measured at 5 % only; higher values take more walls out and make the slabs work harder, not measured yet.</p>
+        <p>{t.wallsMeasured}</p>
+        <p>{t.wallsMeasuredAt}</p>
       </Measured>
     </>
   );

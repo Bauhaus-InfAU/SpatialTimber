@@ -12,11 +12,15 @@ import { CORE_TYPES, GRID_STEP, coreFrame, resizeCoreToType, toWorld } from "../
 import type { CoreTypeId, Point2D, Shape } from "../building/her";
 import type { BuildingInputs } from "../building/model";
 import { CORE_SIZE_MAX, CORE_SIZE_MIN } from "../site/chain";
-import { coreFree } from "./buildingLayers";
+import { coreBar } from "./buildingLayers";
 import { dimText } from "./dims";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CANVAS, coreName } from "../texts/canvas";
+
+const tx = () => textsIn(CANVAS);
 
 /** Her labels shortened ("Type 1 · L-stair round one lift" to "Type 1 · L-stair"). */
-export const CORE_TYPE_SHORT: Record<CoreTypeId, string> = { "stair-wrap": "Type 1 · L-stair", "twin-lift": "Type 2 · flat" };
+export const CORE_TYPE_SHORT: Record<CoreTypeId, string> = { get "stair-wrap"() { return tx().coreType("stair-wrap"); }, get "twin-lift"() { return tx().coreType("twin-lift"); } };      // in the language shown when read
 
 /** A type's size in the plan's numbers ("5.00 x 6.25 m"). */
 export function typeSizeWords(id: CoreTypeId): string {
@@ -27,7 +31,7 @@ export function typeSizeWords(id: CoreTypeId): string {
 /** A type's full words for a tooltip: her label and her note. */
 export function typeTitle(id: CoreTypeId): string {
   const t = CORE_TYPES.find((x) => x.id === id) ?? CORE_TYPES[0];
-  return `${t.label}, ${dimText(t.width)} x ${dimText(t.depth)} m. ${t.note}`;
+  return tx().coreTypeTitle(t.id, t.label, `${dimText(t.width)} x ${dimText(t.depth)} m`, t.note);
 }
 
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
@@ -36,7 +40,7 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 export function sizeDiffers(type: CoreTypeId, size: { width: number; depth: number }): string | null {
   const t = CORE_TYPES.find((x) => x.id === type) ?? CORE_TYPES[0];
   if (near(t.width, size.width) && near(t.depth, size.depth)) return null;
-  return `Not the type's size (${typeSizeWords(type)}): set by hand.`;
+  return tx().sizeDiffers(typeSizeWords(type));
 }
 
 /** A core's width along its facade and depth into the building (her frame), or its box when it is no rectangle. */
@@ -61,11 +65,9 @@ function ctx(b: BuildingInputs, id: string) {
 }
 
 /** Where a core may stand (IN102 `coreFree`), as the end of a refusal when it may not (null: it may). */
-function freeFor(points: readonly Point2D[], c: ReturnType<typeof ctx>): string | null {
-  if (!c.outline) return "has no outline to stand in";
-  const why = coreFree(points, c.outline.points, c.others);
-  if (!why) return null;
-  return /overlap/.test(why) ? "would overlap another core: not changed" : "would reach outside the outline: not changed";
+function freeFor(points: readonly Point2D[], c: ReturnType<typeof ctx>): "none" | "overlap" | "outside" | null {
+  if (!c.outline) return "none";
+  return coreBar(points, c.outline.points, c.others);
 }
 
 /** The core `id` as type `type`, resized to the type's size as her app does (`resizeCoreToType`: the facade edge kept,
@@ -73,11 +75,11 @@ function freeFor(points: readonly Point2D[], c: ReturnType<typeof ctx>): string 
 export function coreTypeEdit(b: BuildingInputs, id: string, type: CoreTypeId): CoreEdit {
   const c = ctx(b, id);
   const t = CORE_TYPES.find((x) => x.id === type);
-  if (!c.core || !t) return { refuse: "No such core" };
-  if ((c.core.coreType ?? "stair-wrap") === type) return { refuse: `${c.core.name} is ${CORE_TYPE_SHORT[type]} already` };
+  if (!c.core || !t) return { refuse: tx().noSuchCore };
+  if ((c.core.coreType ?? "stair-wrap") === type) return { refuse: tx().coreIsAlready(coreName(c.core.name), type) };
   const points = resizeCoreToType(c.core, c.contours, t).map(pt);
   const why = freeFor(points, c);
-  if (why) return { refuse: `${c.core.name} as ${CORE_TYPE_SHORT[type]} (${typeSizeWords(type)}) ${why}` };
+  if (why) return { refuse: tx().coreAsRefused(coreName(c.core.name), type, typeSizeWords(type), why) };
   return { points, coreType: type };
 }
 
@@ -87,23 +89,23 @@ export function coreTypeEdit(b: BuildingInputs, id: string, type: CoreTypeId): C
  *  facade, else at the near end; refused, with the reason, when neither fits. */
 export function coreSizeEdit(b: BuildingInputs, id: string, which: "width" | "depth", steps: number): CoreEdit {
   const c = ctx(b, id);
-  if (!c.core) return { refuse: "No such core" };
+  if (!c.core) return { refuse: tx().noSuchCore };
   const f = coreFrame(c.core, c.contours);
-  if (!f) return { refuse: `${c.core.name} is not a rectangle: drag its edges instead` };
+  if (!f) return { refuse: tx().coreNotRect(coreName(c.core.name)) };
   const w = which === "width" ? f.width + steps * GRID_STEP : f.width;
   const d = which === "depth" ? f.depth + steps * GRID_STEP : f.depth;
   const v = which === "width" ? w : d;
-  if (v < CORE_SIZE_MIN - 1e-6) return { refuse: `A core is at least ${dimText(CORE_SIZE_MIN)} m ${which === "width" ? "wide" : "deep"}` };
-  if (v > CORE_SIZE_MAX + 1e-6) return { refuse: `A core is at most ${dimText(CORE_SIZE_MAX)} m ${which === "width" ? "wide" : "deep"}` };
+  if (v < CORE_SIZE_MIN - 1e-6) return { refuse: tx().coreAtLeast(dimText(CORE_SIZE_MIN), which === "width") };
+  if (v > CORE_SIZE_MAX + 1e-6) return { refuse: tx().coreAtMost(dimText(CORE_SIZE_MAX), which === "width") };
   // her frame: u along the entry edge (0 to width), v from the entry edge (0) to the facade (depth)
   const rect = (u0: number, u1: number): Point2D[] => [toWorld(f, u0, f.depth - d), toWorld(f, u1, f.depth - d), toWorld(f, u1, f.depth), toWorld(f, u0, f.depth)].map(pt);
   const tries = which === "width" ? [rect(0, w), rect(f.width - w, f.width)] : [rect(0, w)];
-  let why: string | null = null;
+  let why: ReturnType<typeof freeFor> = null;
   for (const points of tries) {
     why = freeFor(points, c);
     if (!why) return { points };
   }
-  return { refuse: `${c.core.name} ${dimText(v)} m ${which === "width" ? "wide" : "deep"} ${why}` };
+  return { refuse: tx().coreSizeRefused(coreName(c.core.name), dimText(v), which === "width", why ?? "outside") };
 }
 
 // ── turning a core by hand (the project lead, 2026-12-14) ──
@@ -113,19 +115,18 @@ export function coreSizeEdit(b: BuildingInputs, id: string, which: "width" | "de
  *  to two grid steps, never out of the outline or into another core), or refused with the reason in the menu's words. */
 export function coreRotateEdit(b: BuildingInputs, id: string): CoreEdit {
   const c = ctx(b, id);
-  if (!c.core) return { refuse: "No such core" };
-  if (!c.outline) return { refuse: `${c.core.name} has no outline to stand in` };
+  if (!c.core) return { refuse: tx().noSuchCore };
+  if (!c.outline) return { refuse: tx().coreNoOutline(coreName(c.core.name)) };
   const k = c.core.points;
   const xs = k.map((p) => p.x), ys = k.map((p) => p.y);
   const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
   // her cores are upright rectangles; the rule turns a core's box
-  if (k.length !== 4 || !k.every((p, i) => { const q = k[(i + 1) % 4]; return near(p.x, q.x) || near(p.y, q.y); })) return { refuse: `${c.core.name} is not an upright rectangle: it cannot be turned` };
-  if (near(w, h)) return { refuse: `${c.core.name} is square: turning it changes nothing` };
+  if (k.length !== 4 || !k.every((p, i) => { const q = k[(i + 1) % 4]; return near(p.x, q.x) || near(p.y, q.y); })) return { refuse: tx().coreNotUpright(coreName(c.core.name)) };
+  if (near(w, h)) return { refuse: tx().coreSquare(coreName(c.core.name)) };
   const cores = b.shapes.filter((s) => s.kind === "core");
   const r = coreRotated(c.outline.points.map((p) => [p.x, p.y] as [number, number]), cores, cores.findIndex((s) => s.id === id));
   if ("points" in r) return { points: r.points.map(pt) };
-  const why = /leave the outline/.test(r.why) ? "would reach outside the outline" : /^it would /.test(r.why) ? r.why.replace(/^it /, "") : `has ${r.why} to turn`;
-  return { refuse: `${c.core.name} turned by 90° ${why}: not changed` };
+  return { refuse: tx().coreTurnRefused(coreName(c.core.name), r.why) };
 }
 
 // ── where the menu stands ──

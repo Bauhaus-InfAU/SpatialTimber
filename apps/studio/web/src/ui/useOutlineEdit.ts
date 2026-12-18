@@ -123,7 +123,7 @@ export function useOutlineEdit(o: {
       pt.y = e.clientY;
       const w = pt.matrixTransform(m.inverse());
       if (!apartmentAt(o.sub, o.types, o.points, { x: w.x, y: w.y })) {
-        o.say(notAnApartment);
+        o.say(notAnApartment());
         return;
       }
     }

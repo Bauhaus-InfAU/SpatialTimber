@@ -8,6 +8,8 @@
 import type { Drawing, Placed } from "../design/model";
 import { isPlaced } from "../design/model";
 import type { ResultSlab, ResultWall, StructureRead } from "./steps";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { STEPS as T } from "../texts/steps";
 
 export type LiveCell = [number, number, boolean];
 export type LiveUnit = { storey: number; unit: string; apartment: string | null; fixed?: string | null; moved?: [number, number] | null };
@@ -122,17 +124,18 @@ export type LiveFrame = {
 
 /** The words of a step for the chat line and the step bar. */
 export function stepWords(s: LiveStep): string {
-  if (s.kind === "start") return s.stage === "thin" ? "the load of every spot with every wall in place" : "the engine starts placing interiors";
-  if (s.kind === "place") return `placing ${s.n} of ${s.of}${s.apartment ? ` (${s.apartment})` : ""}`;
+  const t = textsIn(T);
+  if (s.kind === "start") return s.stage === "thin" ? t.loadEverySpot : t.engineStarts;
+  if (s.kind === "place") return t.placingOf(s.n, s.of, s.apartment);
   if (s.kind === "swap") {
     const m = /apartment (\d+) of (\d+)/.exec(s.words ?? "");
-    return `second pass${m ? `, apartment ${m[1]} of ${m[2]}` : ""}: ${s.apartment ?? s.unit} gets another interior`;
+    return t.secondPassLine(m ? [m[1], m[2]] : null, s.apartment ?? s.unit);
   }
   // H352: "pieces out: 20 of 52" (the proposal's words), with the checks done so far
-  const checked = typeof s.checked === "number" && typeof s.total === "number" ? ` (${s.checked} of ${s.total} checked)` : "";
-  if (typeof s.out === "number") return `pieces out: ${s.out}${typeof s.pieces === "number" ? ` of ${s.pieces}` : ""}${checked}`;
-  if (s.metres) return `walls out: ${s.metres[0].toFixed(1)} of ${s.metres[1].toFixed(1)} m${checked}`;
-  return `walls taken out${checked}`;
+  const checked = typeof s.checked === "number" && typeof s.total === "number" ? t.checkedOf(s.checked, s.total) : "";
+  if (typeof s.out === "number") return t.piecesOut(s.out, typeof s.pieces === "number" ? s.pieces : null, checked);
+  if (s.metres) return t.wallsOut(s.metres[0], s.metres[1], checked);
+  return t.wallsTakenOutLine(checked);
 }
 
 export function liveFrame(feed: LiveFeed, at: number, designsInUse: Readonly<Record<string, string>> = {}): LiveFrame {

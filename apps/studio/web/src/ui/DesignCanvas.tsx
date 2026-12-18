@@ -59,6 +59,9 @@
 // the others forget it and the click select nothing.
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { aptType } from "@spatialtimber/ui";
+import { useLang, useTexts } from "@spatialtimber/ui/src/lang";
+import { CANVAS, roomWord } from "../texts/canvas";
 import { bandOf, clipOf, floorsShown, shiftView, unshiftView } from "../studio/floorView";
 import type { FloorShown } from "../studio/floorView";
 import { useHerFloors } from "./herFloors";
@@ -69,8 +72,8 @@ import { Canvas } from "../building/herCanvas";
 import type { ViewerTransform } from "../building/herCanvas";
 import type { BuildingInputs } from "../building/model";
 import { exportDocOf, floorLayoutsOf } from "../building/subdivision";
-import { isPlaced, ringsPath, roomColour, roomFill, roomShort } from "../design/model";
-import { MID_WORDS, supportsMidFacade } from "../studio/supportsMid";
+import { isPlaced, ringsPath, roomColour, roomFill } from "../design/model";
+import { supportsMidFacade } from "../studio/supportsMid";
 import type { Placed, XY } from "../design/model";
 import { LABEL, aptLook, areaText, cellPx, detailOf, drawnDoors, drawnEntrance, floorWalls, furnitureOf, furniturePath, furniturePaths, planWalls, ringSegs, roomLabels, segsPath } from "../studio/canvasDraw";
 import type { Detail, DoorMark, RoomLabel } from "../studio/canvasDraw";
@@ -104,7 +107,7 @@ import type { ColumnUse } from "../studio/frame";
 import { DimsSvg } from "./CanvasMarks";
 import { CanvasFoot, PlanColumns, PlanDefs } from "@spatialtimber/ui";
 import { FOOT_PX, footDrawn, setCanvasHost } from "./canvasHost";
-import { LEVEL_NAME, ZOOM_STEP, pxPerM, zoomAt } from "../studio/canvasNav";
+import { ZOOM_STEP, pxPerM, zoomAt } from "../studio/canvasNav";
 import { navPress } from "./useCanvasNav";
 import { FullScreenButton } from "./FullScreen";
 import { PlanGrid, outerOffOf, overallDimLines, placedOverall, planDimOff } from "./PlanMarks";
@@ -134,7 +137,7 @@ import { SketchMark } from "./SketchLayer";
 import { WallsProposalHtml, WallsProposalSvg } from "./WallsProposalLayer";
 import { legendLines, usePerfCanvas, usePerfLit } from "./PerfLayer";
 import { LookLegend } from "./MeasureMarks";
-import { RAMP_WORDS } from "./DaylightLayer";
+import { rampWords } from "./DaylightLayer";
 import { legendWords } from "../studio/daylight";
 import { HatchMark } from "./HatchMark";
 import { litByApartment } from "../studio/perfOverlay";
@@ -321,6 +324,8 @@ function DesignCanvasDrawn({
   const wrap = useRef<HTMLDivElement>(null);
   // the settings of the studio (H087): the zoom levels, the doors' drawn widths, the type colours, the names
   const S = useSettings();
+  const tc = useTexts(CANVAS);
+  const lang = useLang();
   const [size, setSize] = useState({ w: 1000, h: 700 });
   const [tool, setTool] = useState<Tool>("select");
   // the new comment: its place, its text and its sketch (strokes in the floor's own frame, `dy` that floor's offset)
@@ -534,14 +539,14 @@ function DesignCanvasDrawn({
   // it takes the apartment's place, as if Replace had been pressed (IN126, instead of AP64's wait for Accept); the design
   // it replaces stays in the apartment's list, so a click there switches back (AP20)
   const onSaved = async (apt: string, r: SaveAnswer) => {
-    say?.(`${r.variant} saved: ${r.summary}`);
+    say?.(tc.saved(r.variant, r.summary));
     const [state] = r.state === "done" ? [r.state] : await jobsEnded([r.job]);
     await reloadDesigns.current?.();
     if (state === "done") {
       onAccept(r.design);
-      say?.(`${r.variant} is now in use for ${apt}; the earlier design stays in its list`);
+      say?.(tc.nowInUse(r.variant, apt));
     }
-    else say?.(`${r.variant} could not be measured${state === "failed" ? "" : " yet"}: see its task`, true);
+    else say?.(tc.notMeasured(r.variant, state === "failed"), true);
   };
   // apartment walls saved as a new subdivision: it opens; the designs carried there (the rooms that followed, EDITOR.md
   // 2.8) are measured and accepted by the server, and read again once their jobs have ended
@@ -552,7 +557,7 @@ function DesignCanvasDrawn({
     const states = await jobsEnded(jobs);
     await reloadDesigns.current?.();
     const failed = states.filter((x) => x !== "done").length;
-    if (failed) say?.(`${failed} of the designs carried to ${r.id} could not be measured: see their tasks`, true);
+    if (failed) say?.(tc.carriedNotMeasured(failed, r.id), true);
   };
   // changes whenever an apartment's accepted design, or whether it fits, changes: the plan editor builds the floors' rooms
   // again from them
@@ -600,7 +605,7 @@ function DesignCanvasDrawn({
     // the designs button beside it (AP64): the apartment's list of designs on demand
     designsFor: designsToggle,
     // IN94 (H328): the chip of an apartment with a support moved into the middle of its facade says so, in amber
-    noteFor: (apt) => (midApts.has(apt) ? MID_WORDS : null),
+    noteFor: (apt) => (midApts.has(apt) ? tc.midWords : null),
     // H342: the lock and the bin of a selected apartment's chip
     // D3 round 3 (GL-P, GL-A): the chip's source, variant n of N (previous and next show a variant as its list row
     // would, AP20) and the criteria not met
@@ -780,7 +785,7 @@ function DesignCanvasDrawn({
     const hidden = new Set(hiddenKey ? hiddenKey.split(",") : []);
     const rooms: Record<string, RoomLabel[]> = {};
     const ids: Record<string, AptLabel | null> = {};
-    for (const [apt, x] of Object.entries(shown)) if (detail > 0 && x.drawing && !hidden.has(apt)) rooms[apt] = roomLabels(x.drawing, uu, roomShort, look.panel / 2);
+    for (const [apt, x] of Object.entries(shown)) if (detail > 0 && x.drawing && !hidden.has(apt)) rooms[apt] = roomLabels(x.drawing, uu, (n) => roomWord(n, lang), look.panel / 2);
     // her labels (type over area) are switched off on this canvas; ours: the id tag, the type beside it, the area below
     // (studio/aptLabel.ts, H085), so they never overlap at any zoom
     const hers = new Map(layouts.flatMap((fl) => fl.units.map((x) => [`${fl.floor}|${x.id}`, x] as const)));
@@ -788,12 +793,12 @@ function DesignCanvasDrawn({
       const p = placed[a.id];
       if (!p || hidden.has(a.id) || !aptLook(detail, !!shown[a.id]?.drawing).tag) continue;
       const her = hers.get(`${a.floor}|${a.unitId}`) as { typeName?: string; area?: number; violations?: string[]; retypedFrom?: string } | undefined;
-      const type = her?.typeName ? `${her.typeName}${her.retypedFrom ? "*" : ""}` : a.typeName || null;
+      const type = her?.typeName ? `${aptType(her.typeName, lang)}${her.retypedFrom ? "*" : ""}` : a.typeName ? aptType(a.typeName, lang) : null;
       const area = typeof her?.area === "number" ? areaWords(her.area, her.violations ?? []) : typeof a.area === "number" ? areaWords(a.area) : null;
       ids[a.id] = aptLabelAt(a.id, type, area, xyRings(p.rings, p.dy), [p.c.x, p.c.y], uu);
     }
     return { rooms, ids };
-  }, [detail, hiddenKey, layouts, look.panel, perPx, placed, shown, sub.apartments]);
+  }, [detail, hiddenKey, lang, layouts, look.panel, perPx, placed, shown, sub.apartments]);
   // the facade's outer face beyond the grid line (half a panel, the insulation, the cladding); the dimensions outside the
   // building stand past the frame's columns (H146: their outer edge, at the outline level the dot's, and a pixel)
   const outerOff = outerOffOf(look);
@@ -884,7 +889,7 @@ function DesignCanvasDrawn({
   function onDoubleClick(e: React.MouseEvent) {
     if (tool !== "select" || (e.target as HTMLElement).closest(".sn-hit-ignore, .sd-toolbar")) return;
     if (outlines) {
-      say?.("In Floor the walls between apartments move; the rooms are drawn in Apartments");
+      say?.(tc.floorNoRooms);
       return;
     }
     selectDoubleClick(layers, e, view);
@@ -934,7 +939,7 @@ function DesignCanvasDrawn({
     if (floor === null) {
       const a = anchorAt(pts[0], model);
       if (a.floor === null) {
-        setSketchNote("Start the sketch on a floor of the building.");
+        setSketchNote(tc.sketchStart);
         return;
       }
       floor = a.floor;
@@ -945,7 +950,7 @@ function DesignCanvasDrawn({
     if (!r.strokes.length) return;
     setDraft({ world: draft?.world ?? pts[0], text: draft?.text ?? "", strokes: r.strokes, floor, dy });
     // H308: a stroke is a step of the studio's one undo (Ctrl+Z takes it back, Ctrl+Y draws it again)
-    if (r.strokes.length > (draft?.strokes.length ?? 0)) studioUndo.record("sketch", null, "a stroke of the sketch", { stroke: r.strokes[r.strokes.length - 1] });
+    if (r.strokes.length > (draft?.strokes.length ?? 0)) studioUndo.record("sketch", null, tc.undoStroke, { stroke: r.strokes[r.strokes.length - 1] });
   }
 
   function onClickCapture(e: React.MouseEvent) {
@@ -1041,7 +1046,7 @@ function DesignCanvasDrawn({
         : null;
     const r = await comments.store(text, draftAnchor, sketch);
     if ("error" in r) {
-      setSketchNote(`Not stored: ${r.error}`);
+      setSketchNote(tc.notStored(r.error));
       return { kind: "failed", error: r.error };
     }
     setDraft(null);
@@ -1273,7 +1278,7 @@ function DesignCanvasDrawn({
                 strokeWidth={u(3.2)}
                 fillRule="evenodd"
               >
-                <title>{MID_WORDS}</title>
+                <title>{tc.midWords}</title>
               </path>
             )}
             {/* the outside frame on every floor, over the walls (H146; ui/FrameSvg.tsx): its column lines and braced
@@ -1407,7 +1412,7 @@ function DesignCanvasDrawn({
   // the legend chip of Design performance's overlay: the row and its count (two measures: each with its hatch); the
   // cross closes the overlay. And the frame's legend (H372). One of them is the foot's centred pill (D3 round 3).
   const perfLegendEl = (
-    <div className={`pf-legend sn-hit-ignore${perf?.error ? " err" : ""}${perfLegend.length > 1 ? " two" : ""}`} role="status" aria-label={`${S.names.performance} on the canvas`}>
+    <div className={`pf-legend sn-hit-ignore${perf?.error ? " err" : ""}${perfLegend.length > 1 ? " two" : ""}`} role="status" aria-label={tc.perfOnCanvas(S.names.performance)}>
       {perfLegend.map((l) => (
         <span key={l.hatch} className="pf-legend-t">
           {perfLegend.length > 1 && <HatchMark way={l.hatch} />}
@@ -1417,28 +1422,28 @@ function DesignCanvasDrawn({
       {/* what the plan's colours and marks mean, in ui's marks as under the Archive's plan (one measure shown) */}
       {perfLegend.length === 1 && perfPaint && perf && perfPaint.line === perf.line && (
         <span className="pf-legend-marks">
-          <LookLegend paint={perfPaint} daylight={{ ramp: RAMP_WORDS, hatch: legendWords(S.daylight?.depth ?? DEFAULT_SETTINGS.daylight.depth).hatch }} />
+          <LookLegend paint={perfPaint} daylight={{ ramp: rampWords(), hatch: legendWords(S.daylight?.depth ?? DEFAULT_SETTINGS.daylight.depth).hatch }} />
         </span>
       )}
-      <button type="button" className="pf-legend-x" aria-label="Close the overlay" title="Close the overlay" onClick={closeOverlay}>
+      <button type="button" className="pf-legend-x" aria-label={tc.closeOverlay} title={tc.closeOverlay} onClick={closeOverlay}>
         <Icon name="x" />
       </button>
     </div>
   );
   const complyLegendEl = complyOn && (
-    <div className="pf-legend cy-legend sn-hit-ignore" role="status" aria-label="Compliance on the canvas">
+    <div className="pf-legend cy-legend sn-hit-ignore" role="status" aria-label={tc.complyOnCanvas}>
       <span className="pf-legend-t">{complyLegend(complyOn)}</span>
-      <button type="button" className="pf-legend-x" aria-label="Close the compliance marks" title="Close the compliance marks" onClick={hideCompliance}>
+      <button type="button" className="pf-legend-x" aria-label={tc.closeComply} title={tc.closeComply} onClick={hideCompliance}>
         <Icon name="x" />
       </button>
     </div>
   );
   const frameLegendEl = (
-    <div className={`sn-fr-legend d${detail}`} aria-label="The frame">
-      <b>frame</b>
-      <span><i className="used" /> support, carries a wall</span>
-      <span><i className="free" /> support, no wall on it</span>
-      <span><i className="bay" /> braced bay</span>
+    <div className={`sn-fr-legend d${detail}`} aria-label={tc.frameAria}>
+      <b>{tc.frame}</b>
+      <span><i className="used" /> {tc.frameUsed}</span>
+      <span><i className="free" /> {tc.frameFree}</span>
+      <span><i className="bay" /> {tc.frameBay}</span>
     </div>
   );
 
@@ -1563,7 +1568,7 @@ function DesignCanvasDrawn({
               // name tag (H084) is drawn over the canvas instead
               if (!p || hiddenApts.has(x.apartment) || (!x.room && selectLayers(layers).length > 0) || roomTag) return null;
               const mid = !x.room && midApts.has(x.apartment);
-              const label = x.room ? `${x.apartment} · ${roomShort(x.room.name)}` : mid ? `${x.apartment} · support mid-facade` : x.apartment;
+              const label = x.room ? `${x.apartment} · ${roomWord(x.room.name, lang)}` : mid ? tc.midFacade(x.apartment) : x.apartment;
               const w = u(8 + label.length * 6.6);
               // above the outline of the room or the apartment, or at the top of the canvas (AP51, H135), not over its middle
               const room = x.room ? shown[x.apartment]?.drawing?.rooms.find((q) => q.key === x.room?.key) : null;
@@ -1575,7 +1580,7 @@ function DesignCanvasDrawn({
               const cy = vb[1] + ((pl.top + 9) / size.h) * vb[3];
               return (
                 <g className={`sd-sel-tag${mid ? " amber" : ""}`} transform={`translate(${cx} ${cy})`}>
-                  {mid && <title>{MID_WORDS}</title>}
+                  {mid && <title>{tc.midWords}</title>}
                   <rect x={-w / 2} y={-u(9)} width={w} height={u(18)} rx={u(9)} />
                   <text fontSize={u(10.5)} y={u(3.6)}>{label}</text>
                 </g>
@@ -1627,7 +1632,7 @@ function DesignCanvasDrawn({
                     <div className="sn-pop-head">
                       <b>{c.id}</b>
                       <span>{anchorPlace(c.anchor)}</span>
-                      <span className={`sn-cstate s-${c.status}`}>{comments.isArchived(c) ? (c.status === "used" ? `used${c.used_by ? ` by ${c.used_by}` : ""}` : c.status === "outdated" ? "outdated" : "archived") : c.sent_in?.length ? `sent in turn ${c.sent_in.join(", ")}` : "open"}</span>
+                      <span className={`sn-cstate s-${c.status}`}>{comments.isArchived(c) ? (c.status === "used" ? tc.commentUsed(c.used_by) : c.status === "outdated" ? tc.commentOutdated : tc.commentArchived) : c.sent_in?.length ? tc.commentSent(c.sent_in) : tc.commentOpen}</span>
                     </div>
                     {editing === c.id ? (
                       <textarea
@@ -1650,22 +1655,22 @@ function DesignCanvasDrawn({
                     ) : null}
                     {c.sketch && (
                       <p className="sn-pop-sketch">
-                        <SketchMark /> sketch{sketchApartments(c.sketch).length ? ` across ${sketchApartments(c.sketch).join(", ")}` : ""}
+                        <SketchMark /> {tc.sketchAcross(sketchApartments(c.sketch))}
                       </p>
                     )}
                     {confirmDelete === c.id ? (
                       <div className="sn-pop-act">
-                        <span className="sn-pop-note">Delete {c.id}{c.sketch ? " and its sketch" : ""}?</span>
-                        <button type="button" onClick={() => { void comments.remove(c.id); setOpenPin(null); setConfirmDelete(null); }}>delete</button>
-                        <button type="button" onClick={() => setConfirmDelete(null)}>keep</button>
+                        <span className="sn-pop-note">{tc.deleteAsk(c.id, !!c.sketch)}</span>
+                        <button type="button" onClick={() => { void comments.remove(c.id); setOpenPin(null); setConfirmDelete(null); }}>{tc.deleteLow}</button>
+                        <button type="button" onClick={() => setConfirmDelete(null)}>{tc.keep}</button>
                       </div>
                     ) : (
                       editing !== c.id && (
                         <div className="sn-pop-act">
-                          <span className="sn-pop-note">{inContext.has(c.id) ? "goes with your next message" : ""}</span>
-                          {!comments.isArchived(c) && <button type="button" onClick={() => { setEditing(c.id); setEditText(c.text ?? ""); }}>edit</button>}
-                          {!comments.isArchived(c) && <button type="button" onClick={() => { void comments.archive(c.id); setOpenPin(null); }}>archive</button>}
-                          <button type="button" onClick={() => setConfirmDelete(c.id)} title="Delete this comment for good">delete</button>
+                          <span className="sn-pop-note">{inContext.has(c.id) ? tc.goesWithNext : ""}</span>
+                          {!comments.isArchived(c) && <button type="button" onClick={() => { setEditing(c.id); setEditText(c.text ?? ""); }}>{tc.edit}</button>}
+                          {!comments.isArchived(c) && <button type="button" onClick={() => { void comments.archive(c.id); setOpenPin(null); }}>{tc.archive}</button>}
+                          <button type="button" onClick={() => setConfirmDelete(c.id)} title={tc.deleteForGood}>{tc.deleteLow}</button>
                         </div>
                       )
                     )}
@@ -1686,7 +1691,7 @@ function DesignCanvasDrawn({
                   <span className="sn-pin draft" style={{ left: at.x, top: at.y }}><span>+</span></span>
                   <div className="sn-pop sn-new sn-hit-ignore" style={{ left: box.x + 16, top: box.y - 10 }}>
                     <div className="sn-pop-head">
-                      <b>{draft.strokes.length ? "New sketch" : "New comment"}</b>
+                      <b>{draft.strokes.length ? tc.newSketch : tc.newComment}</b>
                       <span>{anchorPlace(draftAnchor)}{draftAnchor.design ? ` · ${draftAnchor.design}` : ""}</span>
                     </div>
                     <textarea
@@ -1694,7 +1699,7 @@ function DesignCanvasDrawn({
                       autoFocus={!draft.strokes.length}
                       rows={2}
                       value={draft.text}
-                      placeholder={draft.strokes.length ? "Words to the sketch (optional). Enter keeps it." : "What should change here? Enter pins it; or drag to sketch."}
+                      placeholder={draft.strokes.length ? tc.sketchPlaceholder : tc.commentPlaceholder}
                       onChange={(e) => setDraft({ ...draft, text: e.target.value })}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && !e.shiftKey) {
@@ -1709,16 +1714,16 @@ function DesignCanvasDrawn({
                     />
                     <div className="sn-pop-act">
                       <span className="sn-pop-note">
-                        {sketchNote ?? (draft.strokes.length ? `${draft.strokes.length} stroke${draft.strokes.length === 1 ? "" : "s"}` : "")}
+                        {sketchNote ?? (draft.strokes.length ? tc.strokes(draft.strokes.length) : "")}
                       </span>
                       {draft.strokes.length > 0 && (
-                        <button type="button" onClick={() => setDraft({ ...draft, strokes: undoStroke(draft.strokes) })} title="Take the last stroke back (Ctrl+Z)">
-                          undo
+                        <button type="button" onClick={() => setDraft({ ...draft, strokes: undoStroke(draft.strokes) })} title={tc.strokeBack}>
+                          {tc.undoLow}
                         </button>
                       )}
-                      <button type="button" onClick={() => { setDraft(null); setSketchNote(null); }}>cancel</button>
+                      <button type="button" onClick={() => { setDraft(null); setSketchNote(null); }}>{tc.cancelLow}</button>
                       <button type="button" className="sn-pop-done" disabled={!draft.text.trim() && !draft.strokes.length} onClick={() => void addComment()}>
-                        Done
+                        {tc.done}
                       </button>
                     </div>
                   </div>
@@ -1742,16 +1747,16 @@ function DesignCanvasDrawn({
                     others.map((q) => {
                       const qk = q.proposal.split("/").pop()!;
                       return (
-                        <button key={q.proposal} type="button" className={`sn-cand${q.proposal === x.plan!.proposal ? " on" : ""}`} onClick={() => onShowCandidate?.(apt, q.proposal)} title={`Show ${q.proposal}`}>
+                        <button key={q.proposal} type="button" className={`sn-cand${q.proposal === x.plan!.proposal ? " on" : ""}`} onClick={() => onShowCandidate?.(apt, q.proposal)} title={tc.showProposal(q.proposal)}>
                           {qk}
                         </button>
                       );
                     })}
                   {x.accepted ? (
-                    <span className="sn-accepted"><Icon name="check" /> {others.length > 1 ? k : "accepted"}</span>
+                    <span className="sn-accepted"><Icon name="check" /> {others.length > 1 ? k : tc.accepted}</span>
                   ) : (
-                    <button type="button" className="sn-accept" disabled={sheet?.state !== "done" || !!x.plan!.why} onClick={() => onAccept(x.plan!.proposal)} title={x.plan!.why ?? `Accept ${x.plan!.proposal} for ${apt}`}>
-                      Accept{others.length > 1 ? ` ${k}` : ""}
+                    <button type="button" className="sn-accept" disabled={sheet?.state !== "done" || !!x.plan!.why} onClick={() => onAccept(x.plan!.proposal)} title={x.plan!.why ?? tc.acceptFor(x.plan!.proposal, apt)}>
+                      {tc.acceptOne(others.length > 1 ? k : null)}
                     </button>
                   )}
                 </div>
@@ -1766,7 +1771,7 @@ function DesignCanvasDrawn({
               const at = toScreen(p.top);
               return (
                 <span key={`pv${apt}`} className="sn-preview-tag" style={{ left: at.x, top: at.y }}>
-                  preview {rows.find((r) => r.id === x.design)?.variant ?? x.design}
+                  {tc.previewTag(rows.find((r) => r.id === x.design)?.variant ?? x.design ?? "")}
                 </span>
               );
             })}
@@ -1804,8 +1809,8 @@ function DesignCanvasDrawn({
               if (!p || hiddenApts.has(apt)) return null;
               const c = toScreen(p.c);
               return (
-                <span key={`ct${apt}`} className={`sn-aptcount sn-hit-ignore${n === 0 ? " gap" : ""}`} style={{ left: c.x, top: c.y - 8 }} title={n === 0 ? `${apt}: no complying interior in the archive` : `${apt}: ${n} complying interiors so far`}>
-                  {n === 0 ? "none comply" : `${n} comply`}
+                <span key={`ct${apt}`} className={`sn-aptcount sn-hit-ignore${n === 0 ? " gap" : ""}`} style={{ left: c.x, top: c.y - 8 }} title={n === 0 ? tc.noComplying(apt) : tc.complyingSoFar(apt, n)}>
+                  {n === 0 ? tc.noneComply : tc.nComply(n)}
                 </span>
               );
             })}
@@ -1823,7 +1828,7 @@ function DesignCanvasDrawn({
                   const b = ringsBox(r.rings, p.dy);
                   if (!b) return null;
                   const at = toScreen({ x: b.minX, y: b.minY });   // screen y runs down: minY is the top
-                  const t = roomLockTitle(a.id, roomShort(r.name), true);
+                  const t = roomLockTitle(a.id, roomWord(r.name, lang), true);
                   return (
                     <span key={`rl${a.id}${r.key}`} className="sn-aptlock sn-roomlock sn-hit-ignore hand" style={{ left: at.x + 3, top: at.y + 3 }} title={t} aria-label={t}>
                       <Icon name="lock" />
@@ -1837,8 +1842,8 @@ function DesignCanvasDrawn({
             .map((a) => {
               const at = toScreen(placed[a].top);
               return (
-                <span key={`dt${a}`} className="ex-tag sn-hit-ignore" style={{ left: at.x, top: at.y }} title="Your edit of this apartment is kept as a draft: double-click it to go on">
-                  draft
+                <span key={`dt${a}`} className="ex-tag sn-hit-ignore" style={{ left: at.x, top: at.y }} title={tc.draftTitle}>
+                  {tc.draft}
                 </span>
               );
             })}
@@ -1847,7 +1852,7 @@ function DesignCanvasDrawn({
             <RoomNameTag
               box={roomTag.box}
               size={size}
-              name={roomShort(roomTag.r.name)}
+              name={roomWord(roomTag.r.name, lang)}
               area={areaText(roomTag.r.area_m2)}
               type={roomTag.r.type}
               open={tagOpen}
@@ -1865,7 +1870,7 @@ function DesignCanvasDrawn({
                 onToggleRoomLock && marks[roomTag.apt] && !marks[roomTag.apt].empty && roomTag.sh.accepted
                   ? (() => {
                       const on = marks[roomTag.apt].rooms.includes(roomTag.r.key);
-                      return { locked: on, title: roomLockTitle(roomTag.apt, roomShort(roomTag.r.name), on), onLock: () => onToggleRoomLock(selection) };
+                      return { locked: on, title: roomLockTitle(roomTag.apt, roomWord(roomTag.r.name, lang), on), onLock: () => onToggleRoomLock(selection) };
                     })()
                   : null
               }
@@ -1880,15 +1885,15 @@ function DesignCanvasDrawn({
             if (apts.length < 2) return null;
             const w = selectionWords(apts, marks);
             return (
-              <div className="sn-selbar sn-hit-ignore" role="toolbar" aria-label="The selected apartments">
+              <div className="sn-selbar sn-hit-ignore" role="toolbar" aria-label={tc.selectedAria}>
                 <span className="n">{w.head}</span>
                 {onToggleLock && (
-                  <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={() => onToggleLock(apts)} title="L: lock or unlock the selected apartments; every step keeps a locked apartment as it is">
+                  <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={() => onToggleLock(apts)} title={tc.lockBarTitle}>
                     <Icon name="lock" /> {w.lock}
                   </button>
                 )}
                 {onTakeOut && w.takeOut && (
-                  <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={() => onTakeOut(apts)} title="Delete: take the interiors out; the apartments stay, empty, and the next run of Apartments places them again">
+                  <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={() => onTakeOut(apts)} title={tc.takeOutBarTitle}>
                     <Icon name="bin" /> {w.takeOut}
                   </button>
                 )}
@@ -1899,16 +1904,16 @@ function DesignCanvasDrawn({
         </>
 
         {listShown && listApt && (
-          <div className="sn-designs sn-hit-ignore" aria-label={`Designs of ${listApt}`}>
+          <div className="sn-designs sn-hit-ignore" aria-label={tc.designsOf(listApt)}>
             <div className="sn-designs-head">
               <b>{listApt}</b>
-              <span>{rows.length === 1 ? "1 design" : `${rows.length} designs`}{preview ? " · previewing" : ""}</span>
+              <span>{tc.designsCount(rows.length, !!preview)}</span>
               {preview && (
-                <button type="button" className="sn-linkbtn" onClick={() => setPreview(null)} title="Show the accepted design again">
-                  {designs[listApt]?.accepted ? "show accepted" : "end preview"}
+                <button type="button" className="sn-linkbtn" onClick={() => setPreview(null)} title={tc.showAcceptedTitle}>
+                  {designs[listApt]?.accepted ? tc.showAccepted : tc.endPreview}
                 </button>
               )}
-              <button type="button" className="sd-iconbtn sn-designs-x" aria-label="Close the list" title="Close the list (Esc); the selection stays" onClick={closeList}>
+              <button type="button" className="sd-iconbtn sn-designs-x" aria-label={tc.closeList} title={tc.closeListTitle} onClick={closeList}>
                 <Icon name="x" />
               </button>
             </div>
@@ -1923,28 +1928,28 @@ function DesignCanvasDrawn({
                       setPreview(c.preview);
                       if (c.sheet) onOpenDesign?.(c.sheet.job, c.sheet.proposal);
                     }}
-                    title={r.drawable ? (r.accepted ? `${r.variant} is accepted` : `Show ${r.variant} on the canvas`) : `${r.why ?? "It has no drawing"}: opens its ${S.names.sheet}`}
+                    title={r.drawable ? (r.accepted ? tc.rowAccepted(r.variant) : tc.rowShow(r.variant)) : tc.rowOpens(r.why, S.names.sheet)}
                   >
                     <span className="sn-drow-v num">{r.variant}</span>
                     <span className="sn-drow-t">{r.title}</span>
                     <span className="sn-drow-meta">
                       {r.agent}
                       {r.verdict && <span className={`ds-verd v-${r.verdict.replace(/\s+/g, "-")}`}>{r.verdict}</span>}
-                      {!r.verdict && r.check && <span className="ds-verd" title="checked by the tools; no review">{r.check}</span>}
+                      {!r.verdict && r.check && <span className="ds-verd" title={tc.checkedByTools}>{r.check}</span>}
                       {r.source && <span className="sn-source" title={r.source.title}>{r.source.text}</span>}
                     </span>
                     {r.why && <span className="sn-drow-why">{r.why}</span>}
                   </button>
                   <PlanFlags flags={r.flags} where="list" />
                   <span className="sn-drow-act">
-                    {r.accepted && <span className="sn-accepted"><Icon name="check" /> accepted</span>}
-                    {!r.accepted && r.before && <span className="sn-drow-before" title="accepted before">earlier</span>}
+                    {r.accepted && <span className="sn-accepted"><Icon name="check" /> {tc.accepted}</span>}
+                    {!r.accepted && r.before && <span className="sn-drow-before" title={tc.acceptedBefore}>{tc.earlier}</span>}
                     {r.action && (
-                      <button type="button" className="st-btn st-btn--sm st-btn--primary" onClick={() => onAccept(r.id)} title={r.action === "replace" ? `Replace the accepted design of ${listApt} with ${r.variant}` : `Accept ${r.variant} for ${listApt}`}>
-                        {r.action === "replace" ? "Replace" : "Accept"}
+                      <button type="button" className="st-btn st-btn--sm st-btn--primary" onClick={() => onAccept(r.id)} title={r.action === "replace" ? tc.replaceTitle(listApt, r.variant) : tc.acceptFor(r.variant, listApt)}>
+                        {r.action === "replace" ? tc.replace : tc.accept}
                       </button>
                     )}
-                    <button type="button" className="sn-linkbtn" onClick={() => onOpenDesign?.(r.job, r.id)} title={`Open the ${S.names.sheet} of ${r.job} at ${r.variant}`}>{S.names.sheet}</button>
+                    <button type="button" className="sn-linkbtn" onClick={() => onOpenDesign?.(r.job, r.id)} title={tc.openSheetAt(S.names.sheet, r.job, r.variant)}>{tc.sheetName(S.names.sheet)}</button>
                   </span>
                 </li>
               ))}
@@ -1954,28 +1959,28 @@ function DesignCanvasDrawn({
 
         {outlines && (
           <div className="sd-meta sn-outline-meta" role="status">
-            <span className="e">Floor: moving the outlines</span>
+            <span className="e">{tc.outlinesHead}</span>
             <span className="t">{outlines.line}</span>
           </div>
         )}
         {/* D3 round 3: the map's attribution one small line under the chat bar */}
         {building.site && <div className="sn-credit"><GroundCredit site={building.site} /></div>}
         {outlines ? (
-          <div className="sd-toolbar sn-hit-ignore" role="toolbar" aria-label="Moving the outlines">
-            <button type="button" className="st-btn st-btn--sm st-btn--primary" onClick={() => void finishOutlines()} title="Save the moved walls as a new subdivision and leave (Esc)">
-              Done
+          <div className="sd-toolbar sn-hit-ignore" role="toolbar" aria-label={tc.outlinesAria}>
+            <button type="button" className="st-btn st-btn--sm st-btn--primary" onClick={() => void finishOutlines()} title={tc.outlinesDoneTitle}>
+              {tc.done}
             </button>
             <span className="sd-csep" />
             <FullScreenButton />
           </div>
         ) : (
-        <div className="sd-toolbar sn-hit-ignore" role="toolbar" aria-label="Canvas tools">
+        <div className="sd-toolbar sn-hit-ignore" role="toolbar" aria-label={tc.toolsAria}>
           <div className="st-seg">
-            <button className={tool === "select" ? "active" : ""} onClick={() => setTool("select")} title="Select an apartment; click it again for the room; Shift adds. Drag the walls between apartments; double-click an apartment to edit its plan (V)">
-              <Icon name="select" /> Select
+            <button className={tool === "select" ? "active" : ""} onClick={() => setTool("select")} title={tc.selectTitle}>
+              <Icon name="select" /> {tc.select}
             </button>
-            <button className={tool === "comment" ? "active" : ""} onClick={() => setTool("comment")} title="Pin a comment anywhere, or press and drag to sketch (C)">
-              <Icon name="pin" /> Comment
+            <button className={tool === "comment" ? "active" : ""} onClick={() => setTool("comment")} title={tc.commentTitle}>
+              <Icon name="pin" /> {tc.comment}
             </button>
             {barTools(layers).map((t) => (
               <button key={t.tool} className={tool === t.tool ? "active" : ""} onClick={() => setTool(t.tool)} title={t.title}>
@@ -1984,9 +1989,9 @@ function DesignCanvasDrawn({
             ))}
           </div>
           {comments.archivedCount > 0 && (
-            <label className="sd-switch st-toggle" title="Show the comments a task has used or that no longer fit">
+            <label className="sd-switch st-toggle" title={tc.archivedTitle}>
               <input type="checkbox" checked={comments.showArchived} onChange={(e) => comments.setShowArchived(e.target.checked)} />
-              <span className="track" /> archived {comments.archivedCount}
+              <span className="track" /> {tc.archivedCount(comments.archivedCount)}
             </label>
           )}
           {toolbarExtra}
@@ -2002,7 +2007,7 @@ function DesignCanvasDrawn({
           <CanvasFoot
             legend={perfLegend.length > 0 ? perfLegendEl : complyLegendEl ? complyLegendEl : materialShown(structure, sid) ? materialLegend() : frame ? frameLegendEl : null}
             pxPerM={pxPerM(transform, size.w)}
-            level={LEVEL_NAME[detail]}
+            level={tc.levelName(detail)}
             onOut={() => { onTouch?.(); setTransform(zoomAt(transform, size, { x: size.w / 2, y: size.h / 2 }, 1 / ZOOM_STEP)); }}
             onIn={() => { onTouch?.(); setTransform(zoomAt(transform, size, { x: size.w / 2, y: size.h / 2 }, ZOOM_STEP)); }}
             onFit={fitView}
@@ -2010,7 +2015,7 @@ function DesignCanvasDrawn({
           />
         )}
         {!outlines && selected.size === 0 && tool === "select" && Object.keys(shown).length === 0 && (
-          <p className="sn-canvas-hint">Click an apartment to talk about it, double-click it to draw its plan yourself, or pin a comment or a sketch anywhere. Ask in the chat for designs.</p>
+          <p className="sn-canvas-hint">{tc.canvasHint}</p>
         )}
       </div>
     </section>

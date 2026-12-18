@@ -160,6 +160,6 @@ test("a click on the plan lets a picked floor plan go; a drag and the plan's con
   const fn = app.slice(app.indexOf("const planClick"), app.indexOf("const planClick") + 600);
   assert.match(fn, /if \(!optPicked \|\| optPicked\.kind === "design" \|\| !d \|\| Math\.hypot\(e\.clientX - d\.x, e\.clientY - d\.y\) > 4\) return;/, "only a picked floor plan, and a drag is not a click");
   assert.match(fn, /closest\?\.\("button, input, \[data-ui\]"\)\) return;/, "the controls over the plan keep the pick");
-  assert.match(fn, /setOptNote\(`The pick of \$\{optPicked\.label\} was let go\.`\);\s*letGoOption\(\);/);
+  assert.match(fn, /setOptNote\(tOpt\.letGoNote\(optPicked\.label\)\);\s*letGoOption\(\);/);
   assert.ok(!/panelsAfter\(x, "options", false\)/.test(app), "the page never folds the Options by a click on the plan");
 });

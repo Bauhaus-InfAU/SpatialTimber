@@ -9,6 +9,8 @@ import { typeItems } from "./editor/check";
 import { TYPES9 } from "./editor/plan";
 import { settingsNow } from "./settings";
 import type { Names } from "./settings";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CANVAS } from "../texts/canvas";
 
 /** A design sheet to open: the task (`J<n>`) at one of its designs, and its words on the icon. */
 export type SheetLink = { job: string; design: string; title: string };
@@ -25,7 +27,7 @@ export function sheetOf(d: AptDesigns | undefined, design: string | null | undef
   const job = row?.job || JOB_OF.exec(design)?.[1] || null;
   if (!job) return null;
   const variant = row?.variant ?? `${job}-${design.split("/").pop()}`;
-  return { job, design, title: `Open the ${names.sheet} of ${variant} (${names.task} ${job})` };
+  return { job, design, title: textsIn(CANVAS).openSheetOf(names.sheet, variant, names.task, job) };
 }
 
 /** The design sheet a selected apartment's tag offers: that of its accepted design. */

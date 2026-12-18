@@ -6,6 +6,8 @@
 // points. The server resolves it to apartments and rooms and draws the picture the agents read.
 import type { XY } from "../design/model";
 import type { Comment, CommentSketch } from "./contract";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CANVAS, roomFull } from "../texts/canvas";
 
 export const SIMPLIFY_M = 0.05;
 export const MAX_STROKES = 20;
@@ -62,9 +64,9 @@ export const pointCount = (strokes: readonly XY[][]) => strokes.reduce((n, s) =>
 /** A finished stroke added to a sketch: simplified; refused (with the reason) when it is a dot or a limit is reached. */
 export function addStroke(strokes: readonly XY[][], raw: readonly XY[]): { strokes: XY[][]; refused: string | null } {
   const s = simplify(raw);
-  if (s.length < 2) return { strokes: [...strokes], refused: "too short to be a stroke" };
-  if (strokes.length >= MAX_STROKES) return { strokes: [...strokes], refused: `a sketch has at most ${MAX_STROKES} strokes` };
-  if (pointCount(strokes) + s.length > MAX_POINTS) return { strokes: [...strokes], refused: `a sketch has at most ${MAX_POINTS} points` };
+  if (s.length < 2) return { strokes: [...strokes], refused: textsIn(CANVAS).strokeShort };
+  if (strokes.length >= MAX_STROKES) return { strokes: [...strokes], refused: textsIn(CANVAS).strokesMost(MAX_STROKES) };
+  if (pointCount(strokes) + s.length > MAX_POINTS) return { strokes: [...strokes], refused: textsIn(CANVAS).pointsMost(MAX_POINTS) };
   return { strokes: [...strokes, s], refused: null };
 }
 
@@ -100,7 +102,7 @@ export function commentLabel(c: Comment): string {
   const t = (c.text ?? "").trim();
   if (t) return `${c.id} ${short(t)}`;
   const apts = sketchApartments(c.sketch);
-  return `${c.id} sketch${apts.length ? ` ${short(apts.join(", "), 20)}` : ""}`;
+  return textsIn(CANVAS).sketchLabel(c.id, apts.length ? short(apts.join(", "), 20) : "");
 }
 
 /** The tooltip of a comment: its text and, for a sketch, the places. */
@@ -108,7 +110,7 @@ export function commentTitle(c: Comment): string {
   const t = (c.text ?? "").trim();
   if (!c.sketch) return t;
   const where = (c.sketch.resolved?.apartments ?? [])
-    .map((a) => (a.rooms?.length ? `${a.id} (${a.rooms.map((r) => r.name ?? r.key).join(", ")})` : a.id))
+    .map((a) => (a.rooms?.length ? `${a.id} (${a.rooms.map((r) => (r.name ? roomFull(r.name) : r.key)).join(", ")})` : a.id))
     .join(", ");
-  return [t, `Sketch across ${where || "no apartment"}`].filter(Boolean).join("\n");
+  return [t, textsIn(CANVAS).sketchWhere(where)].filter(Boolean).join("\n");
 }

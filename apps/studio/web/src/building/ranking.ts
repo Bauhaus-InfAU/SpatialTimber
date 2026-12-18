@@ -4,6 +4,10 @@
 import type { OptionRef } from "./subdivision";
 import { DEFAULT_PIPELINE, rankFloor, sameMix } from "../studio/pipeline";
 import type { FloorRow, Mix } from "../studio/pipeline";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { OPTIONS } from "../texts/options";
+import { said } from "../texts/server";
+import type { Code } from "../texts/server";
 
 export type Furnishable =
   | { available: true; apartments: number; yes: number; maybe: number; none: number; share: number; not_yes: { storey: number; unit: string; type: string; verdict: string }[]; impossible?: { count?: number } | null }
@@ -71,50 +75,33 @@ const pct = (v: number) => `${Math.round(v * 100)}`;
 /** The three scores as short words with a longer title each (why), for the score component. */
 export function scoreWords(s: OptionScore | undefined): { key: "furnishable" | "shape" | "structure"; label: string; value: string; title: string; weak: boolean }[] {
   if (!s) return [];
+  const t = textsIn(OPTIONS);
   const f = s.furnishable;
   const fur = f.available
-    ? {
-        value: `${f.yes}/${f.apartments}`,
-        title:
-          `${f.yes} of ${f.apartments} apartments have an interior in the archive for exactly their arrangement` +
-          (f.maybe ? `, ${f.maybe} only for their outline (maybe)` : "") +
-          (f.none ? `, ${f.none} none` : "") +
-          (f.not_yes.length ? `: ${f.not_yes.map((x) => `${x.unit} (${x.type}, ${x.verdict})`).join(", ")}` : ""),
-        weak: f.yes < f.apartments,
-      }
-    : { value: "n/a", title: f.why, weak: false };
+    ? { value: `${f.yes}/${f.apartments}`, title: t.furnTitle(f.yes, f.apartments, f.maybe, f.none, f.not_yes), weak: f.yes < f.apartments }
+    : { value: t.notAvailable, title: said(f.why, (f as { why_code?: Code }).why_code), weak: false };
   const sh = s.shape;
   const shp =
     sh.value != null && sh.parts
-      ? {
-          value: pct(sh.value),
-          title:
-            `shape ${pct(sh.value)} of 100: compact ${pct(sh.parts.compact)}, corners ${pct(sh.parts.corners)}, facade per room ${pct(sh.parts.facade)}, depth ${pct(sh.parts.depth)}` +
-            (sh.weakest ? `; weakest ${sh.weakest.unit} (${sh.weakest.type}) ${pct(sh.weakest.value)}` : ""),
-          weak: sh.value < 0.9,
-        }
-      : { value: "n/a", title: "no apartments", weak: false };
+      ? { value: pct(sh.value), title: t.shapeTitle(sh.value, sh.parts, sh.weakest), weak: sh.value < 0.9 }
+      : { value: t.notAvailable, title: t.noApartments, weak: false };
   const st = s.structure;
   const str =
     st.state === "done" && st.value != null
-      ? {
-          value: pct(st.value),
-          title: `structure ${pct(st.value)} of 100 from the surrogate on the bare subdivision${st.outline ? `: highest load ${st.outline.max_util.toFixed(2)}, typical (99 %) ${st.outline.p99_util.toFixed(2)}` : ""}${st.engine === "standin" ? " (stand-in engine, not the surrogate)" : ""}`,
-          weak: false,
-        }
+      ? { value: pct(st.value), title: t.structureTitle(st.value, st.outline, st.engine === "standin"), weak: false }
       : st.state === "pending"
-        ? { value: "...", title: `structure: computing (${st.queue} ahead)`, weak: false }
-        : { value: "n/a", title: `structure not available${"why" in st && st.why ? `: ${st.why}` : "error" in st && st.error ? `: ${st.error}` : ""}`, weak: false };
+        ? { value: "...", title: t.structurePending(st.queue), weak: false }
+        : { value: t.notAvailable, title: t.structureOff("why" in st && st.why ? st.why : "error" in st && st.error ? st.error : ""), weak: false };
   return [
-    { key: "furnishable", label: "furnishable", ...fur },
-    { key: "shape", label: "shape", ...shp },
-    { key: "structure", label: "structure", ...str },
+    { key: "furnishable", label: t.partName("furnishable"), ...fur },
+    { key: "shape", label: t.partName("shape"), ...shp },
+    { key: "structure", label: t.partName("structure"), ...str },
   ];
 }
 
 /** Her own place of the option (floor group and rank, her score): the small label beside our rank. */
 export function herLabel(o: OptionRef): string {
-  return `her ${o.key} · group ${o.combo + 1}, rank ${o.rank + 1} · score ${o.score.toFixed(1)}`;
+  return `her ${o.key} · group ${o.combo + 1}, rank ${o.rank + 1} · score ${o.score.toFixed(1)}`;      // not-text: no part of the page shows it (only its test reads it)
 }
 
 /** The kept floor plans as the pipeline's Floor ranks them (H341, studio/pipeline.ts `rankFloor`): the server's three

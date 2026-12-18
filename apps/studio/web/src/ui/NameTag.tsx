@@ -14,6 +14,8 @@ import { ChipSvg } from "./editor/Chips";
 import { boxAbove } from "../studio/boxPlace";
 import { designsButtonTitle } from "../studio/apartment";
 import type { ScreenBox } from "../studio/boxPlace";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { CANVAS } from "../texts/canvas";
 
 /** The small design sheet icon beside a name tag: a page with lines; opens the task's design sheet at the design. */
 export function SheetIcon({ link, onOpen }: { link: SheetLink; onOpen: (link: SheetLink) => void }) {
@@ -68,16 +70,17 @@ export function RoomNameTag({ box, size, name, area, type, open, onToggle, onRet
 }) {
   const width = Math.max(120, (name.length + area.length) * 7.2 + 64) + (sheet ? 36 : 0) + designsButtonWidth(designs) + (lock ? 30 : 0);
   const place = boxAbove(box, size, width);
+  const t = useTexts(CANVAS);
   return (
     <div className={`ex-chips ex-roomchip sn-nametag sn-hit-ignore${place.top > size.h - 360 ? " up" : ""}`} style={{ left: place.left, top: place.top }}>
       {editable ? (
-        <button type="button" className={`ex-label-chip${open ? " on" : ""}`} title="Change the type of this room: the apartment opens with the change" aria-expanded={open} onPointerDown={(e) => e.stopPropagation()} onClick={onToggle}>
+        <button type="button" className={`ex-label-chip${open ? " on" : ""}`} title={t.retypeTitle} aria-expanded={open} onPointerDown={(e) => e.stopPropagation()} onClick={onToggle}>
           <span className="n">{name}</span>
           <ChipSvg name="chevron" />
           <span className="a">· {area}</span>
         </button>
       ) : (
-        <span className="ex-label-chip" title="This design no longer fits its outline">
+        <span className="ex-label-chip" title={t.noLongerFits}>
           <span className="n">{name}</span>
           <span className="a">· {area}</span>
         </span>
@@ -92,8 +95,8 @@ export function RoomNameTag({ box, size, name, area, type, open, onToggle, onRet
         </button>
       )}
       {open && editable && (
-        <div className="ex-list" role="menu" aria-label="Room type" onPointerDown={(e) => e.stopPropagation()}>
-          <div className="ex-list-head">Room type</div>
+        <div className="ex-list" role="menu" aria-label={t.roomType} onPointerDown={(e) => e.stopPropagation()}>
+          <div className="ex-list-head">{t.roomType}</div>
           {roomTypeItems(type).map(({ value, label, tag, on }) => (
             <button key={value} type="button" role="menuitem" className={`ex-list-item${on ? " on" : ""}`} disabled={on} onClick={() => onRetype(value)}>
               <i style={{ background: roomFill(value) }} />

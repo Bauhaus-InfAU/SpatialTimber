@@ -16,22 +16,20 @@ import { scoreWords } from "../building/ranking";
 import { selectedApartment } from "./apartment";
 import { versionOf } from "./project";
 import type { Tree, TreeNode } from "./tree";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { OPTIONS } from "../texts/options";
+import { said } from "../texts/server";
+import type { Code } from "../texts/server";
+
+const tx = () => textsIn(OPTIONS);      // the panel's texts in the language shown when a line is worded
 
 export type Subject = { kind: "floor" } | { kind: "apartment"; apartment: string };
 export type FloorSection = "generated" | "project" | "history";
 export type AptSection = "archive" | "generated" | "project" | "history";
 /** The sections of each list, in their order in the one scroll. */
-export const FLOOR_SECTIONS: readonly { id: FloorSection; name: string }[] = [
-  { id: "generated", name: "Generated" },
-  { id: "project", name: "This project" },
-  { id: "history", name: "History" },
-];
-export const APT_SECTIONS: readonly { id: AptSection; name: string }[] = [
-  { id: "archive", name: "Archive" },
-  { id: "generated", name: "Generated" },
-  { id: "project", name: "This project" },
-  { id: "history", name: "History" },
-];
+const sectionOf = <T extends AptSection>(id: T) => ({ id, get name() { return tx().sectionName(id); } });      // the name in the language shown when it is read
+export const FLOOR_SECTIONS: readonly { id: FloorSection; name: string }[] = [sectionOf("generated"), sectionOf("project"), sectionOf("history")];
+export const APT_SECTIONS: readonly { id: AptSection; name: string }[] = [sectionOf("archive"), sectionOf("generated"), sectionOf("project"), sectionOf("history")];
 
 /** What Options lists: the selected apartment's interiors while one apartment is selected on a plan with interiors,
  *  else the floor plans. */
@@ -77,20 +75,24 @@ export function generatedRows(options: readonly OptionRef[], scores: ReadonlyMap
     const made = mine.filter((s) => s.key === o.key);
     const inUse = made.some((s) => s.id === current);
     const filled = made.find((s) => s.id !== current && (s.accepted ?? 0) > 0) ?? null;
-    const tags = [...(inUse ? ["in use"] : []), ...(filled ? ["filled before"] : [])];
+    const tags = [...(inUse ? ["in use"] : []), ...(filled ? ["filled before"] : [])];      // not-text: a tag's id, said through OPTIONS.tag
     const sub = made.find((s) => s.id === current) ?? filled ?? made[0] ?? null;
-    return { id: o.key, label: o.key, line: `option ${i + 1} of ${options.length}`, tags, index: i, score: scores.get(o.key), subdivision: sub?.id ?? null, inUse, at: null };
+    return { id: o.key, label: o.key, line: tx().optionOf(i + 1, options.length), tags, index: i, score: scores.get(o.key), subdivision: sub?.id ?? null, inUse, at: null };
   });
 }
 
 /** Who made a subdivision node of the tree, in words. */
 function madeBy(n: TreeNode): string {
   const k = typeof n.by?.kind === "string" ? n.by.kind : "";
-  if (k === "generate") return "generated";
-  if (k === "walls") return "agent: walls moved";
-  if (k === "edit" || k === "outline" || k === "outlines") return "your edit of the outlines";
-  return n.words || k || "made";
+  const t = tx();
+  if (k === "generate") return t.madeGenerated;
+  if (k === "walls") return t.madeWalls;
+  if (k === "edit" || k === "outline" || k === "outlines") return t.madeEdit;
+  return wordsOf(n) || k || t.made;
 }
+
+/** Who made a node as the server says it, in the language shown (its `words_code` beside `words`). */
+const wordsOf = (n: TreeNode): string => said(n.words, (n as { words_code?: Code }).words_code);
 
 const isOwn = (n: TreeNode): boolean => (typeof n.by?.kind === "string" ? n.by.kind : "generate") !== "generate";
 
@@ -102,9 +104,9 @@ export function treeFloorRows(tree: Tree | null, building: string | null, curren
   const row = (n: TreeNode): FloorRow => ({
     id: n.id,
     label: n.named ? `${n.id} · ${n.name}` : n.id,
-    line: [madeBy(n), typeof n.numbers?.key === "string" ? n.numbers.key : null, typeof n.numbers?.designed === "number" && typeof n.numbers?.apartments === "number" ? `${n.numbers.designed} of ${n.numbers.apartments} with an interior` : null].filter(Boolean).join(" · "),
+    line: [madeBy(n), typeof n.numbers?.key === "string" ? n.numbers.key : null, typeof n.numbers?.designed === "number" && typeof n.numbers?.apartments === "number" ? tx().withInterior(n.numbers.designed, n.numbers.apartments) : null].filter(Boolean).join(" · "),
     // the tree marks every variant on the way to the one in use; in use here is only the subdivision in use
-    tags: n.id === current ? ["in use"] : (typeof n.numbers?.designed === "number" && n.numbers.designed > 0 ? ["filled before"] : []),
+    tags: n.id === current ? ["in use"] : (typeof n.numbers?.designed === "number" && n.numbers.designed > 0 ? ["filled before"] : []),      // not-text: a tag's id, said through OPTIONS.tag
     subdivision: n.id,
     inUse: n.id === current,
     at: n.at ?? null,
@@ -117,36 +119,32 @@ export function treeFloorRows(tree: Tree | null, building: string | null, curren
 
 /** The measures a floor plan's row shows and the list sorts by: the rank's total and its three parts. */
 export type FloorSort = "rank" | "furnishable" | "shape" | "structure";
-export const FLOOR_MEASURES: readonly { key: FloorSort; label: string; title: string }[] = [
-  { key: "rank", label: "all", title: "The rank's total: furnishable, shape and structure weighted. Click for the ranked order." },
-  { key: "furnishable", label: "furn.", title: "Sort by furnishable: the apartments with an interior in the archive" },
-  { key: "shape", label: "shape", title: "Sort by shape" },
-  { key: "structure", label: "struct.", title: "Sort by structure" },
-];
+const floorMeasureOf = (key: FloorSort) => ({ key, get label() { return tx().floorHead(key); }, get title() { return tx().floorSortTitle(key); } });
+export const FLOOR_MEASURES: readonly { key: FloorSort; label: string; title: string }[] = [floorMeasureOf("rank"), floorMeasureOf("furnishable"), floorMeasureOf("shape"), floorMeasureOf("structure")];
 export type Measure = { key: string; label: string; value: number | null; text: string; title?: string };
-const pct100 = (v: number) => String(Math.round(v * 100));
 
 /** A floor plan's measures, each 0 to 1 with the words read beside it: a generated option's scores as the server
  *  ranked them (a structure score still to come has no value yet), a plan of the project's as recorded when it was
  *  taken. A row with neither has none: [] (its row then says how many apartments are filled). */
 export function floorMeasures(r: FloorRow): Measure[] {
   const sc = r.score;
+  const t = tx();
   if (sc) {
     const by = Object.fromEntries(scoreWords(sc).map((x) => [x.key, x]));
     return [
-      { key: "rank", label: "all", value: sc.total ?? null, text: sc.total != null ? sc.total.toFixed(2) : "-", title: "the rank's total: furnishable, shape and structure weighted" },
-      { key: "furnishable", label: "furn.", value: sc.furnishable.available ? sc.furnishable.share : null, text: by.furnishable?.value ?? "-", title: by.furnishable?.title },
-      { key: "shape", label: "shape", value: sc.shape.value ?? null, text: by.shape?.value ?? "-", title: by.shape?.title },
-      { key: "structure", label: "struct.", value: sc.structure.state === "done" ? sc.structure.value : null, text: by.structure?.value ?? "-", title: by.structure?.title },
+      { key: "rank", label: t.floorHead("rank"), value: sc.total ?? null, text: sc.total != null ? t.total(sc.total) : "-", title: t.rankTotalTitle },
+      { key: "furnishable", label: t.floorHead("furnishable"), value: sc.furnishable.available ? sc.furnishable.share : null, text: by.furnishable?.value ?? "-", title: by.furnishable?.title },
+      { key: "shape", label: t.floorHead("shape"), value: sc.shape.value ?? null, text: by.shape?.value ?? "-", title: by.shape?.title },
+      { key: "structure", label: t.floorHead("structure"), value: sc.structure.state === "done" ? sc.structure.value : null, text: by.structure?.value ?? "-", title: by.structure?.title },
     ];
   }
   const rec = r.recorded;
   if (rec && [rec.total, rec.furnishable, rec.shape, rec.structure].some((v) => typeof v === "number"))
     return [
-      { key: "rank", label: "all", value: rec.total, text: rec.total != null ? rec.total.toFixed(2) : "-", title: "the rank's total when this floor plan was taken" },
-      { key: "furnishable", label: "furn.", value: rec.furnishable, text: rec.furnishable != null ? pct100(rec.furnishable) : "-", title: "furnishable when it was taken, of 100" },
-      { key: "shape", label: "shape", value: rec.shape, text: rec.shape != null ? pct100(rec.shape) : "-", title: "shape when it was taken, of 100" },
-      { key: "structure", label: "struct.", value: rec.structure, text: rec.structure != null ? pct100(rec.structure) : "-", title: "structure when it was taken, of 100" },
+      { key: "rank", label: t.floorHead("rank"), value: rec.total, text: rec.total != null ? t.total(rec.total) : "-", title: t.rankTotalTaken },
+      { key: "furnishable", label: t.floorHead("furnishable"), value: rec.furnishable, text: rec.furnishable != null ? t.of100(rec.furnishable) : "-", title: t.partTaken("furnishable") },
+      { key: "shape", label: t.floorHead("shape"), value: rec.shape, text: rec.shape != null ? t.of100(rec.shape) : "-", title: t.partTaken("shape") },
+      { key: "structure", label: t.floorHead("structure"), value: rec.structure, text: rec.structure != null ? t.of100(rec.structure) : "-", title: t.partTaken("structure") },
     ];
   return [];
 }
@@ -198,11 +196,13 @@ function aptRow(d: AptDesigns | undefined, r: DesignRow): AptRow {
   // where it comes from, in the words of its source: an archive interior as drawn (own shape, similar shape), one
   // stretched to this outline, a layout of the Layout Generator, a design of this project
   const generated = src?.kind === "generated";
-  const fit = generated ? "generated" : src?.fit === "shape" ? "own shape" : src?.fit === "stretched" ? "stretched" : src?.fit ? "similar shape" : null;
-  const where = generated ? "Layout Generator" : src?.kind === "archive" || src?.kind === "stretched" ? "archive" : src?.kind === "project" ? `this project${src.subdivision ? `, ${src.subdivision}` : ""}` : null;
-  const who = r.kind === "edit" ? "your edit" : r.kind === "archive" ? (r.title ?? "the fill") : r.agent?.name ? `agent ${r.agent.name}` : r.title ?? r.job;
+  const t = tx();
+  const title = r.title ? said(r.title, (r as { title_code?: Code }).title_code) : null;
+  const fit = generated ? t.fit("generated") : src?.fit === "shape" ? t.fit("shape") : src?.fit === "stretched" ? t.fit("stretched") : src?.fit ? t.fit("similar") : null;
+  const where = generated ? t.whereGenerator : src?.kind === "archive" || src?.kind === "stretched" ? t.whereArchive : src?.kind === "project" ? t.whereProject(src.subdivision ?? null) : null;
+  const who = r.kind === "edit" ? t.yourEdit : r.kind === "archive" ? (title ?? t.theFill) : r.agent?.name ? t.agentNamed(r.agent.name) : title ?? r.job;
   const inUse = !!r.accepted || d?.accepted === r.id;
-  const tags = [...(inUse ? ["in use"] : []), ...((r.accepted_before?.length ?? 0) > 0 && !inUse ? ["used before"] : []), ...(mirrored ? ["mirrored"] : [])];
+  const tags = [...(inUse ? ["in use"] : []), ...((r.accepted_before?.length ?? 0) > 0 && !inUse ? ["used before"] : []), ...(mirrored ? ["mirrored"] : [])];      // not-text: a tag's id, said through OPTIONS.tag
   return {
     id: r.id,
     label: r.variant || r.id,
@@ -210,7 +210,7 @@ function aptRow(d: AptDesigns | undefined, r: DesignRow): AptRow {
     tags,
     inUse,
     drawable: drawable(d, r),
-    why: r.fits === false ? r.why ?? "drawn for another outline" : r.why ?? null,
+    why: r.fits === false ? r.why ?? t.otherOutline : r.why ?? null,
     mirrored,
     score: typeof r.furniture_score === "number" ? r.furniture_score : null,
     ...measured(r),
@@ -224,19 +224,16 @@ const measured = (r: DesignRow | undefined): Pick<AptRow, "daylight" | "efficien
 
 /** The measures an interior's card shows and its section sorts by, as the Archive names them. */
 export type AptSort = "furnishability" | "daylight" | "efficiency";
-export const APT_MEASURES: readonly { key: AptSort; label: string; short: string; title: string }[] = [
-  { key: "furnishability", label: "Furnishability", short: "furn.", title: "Sort by furnishability: the furniture score, 0 to 100" },
-  { key: "daylight", label: "Daylight", short: "daylight", title: "Sort by daylight: the share of the floor in daylight" },
-  { key: "efficiency", label: "Efficiency", short: "effic.", title: "Sort by efficiency: the share of the floor that is rooms, not hall" },
-];
-const pc = (v: number) => `${Math.round(v * 100)} %`;
+const aptMeasureOf = (key: AptSort) => ({ key, get label() { return tx().aptName(key); }, get short() { return tx().aptShort(key); }, get title() { return tx().aptSortTitle(key); } });
+export const APT_MEASURES: readonly { key: AptSort; label: string; short: string; title: string }[] = [aptMeasureOf("furnishability"), aptMeasureOf("daylight"), aptMeasureOf("efficiency")];
 
 /** An interior's measures, each 0 to 1 (longer is better on every line) with the words read beside it. */
 export function aptMeasures(r: AptRow): Measure[] {
+  const t = tx();
   return [
-    { key: "furnishability", label: "Furnishability", value: r.score !== null ? Math.max(0, Math.min(1, r.score / 100)) : null, text: r.score !== null ? `${Math.round(r.score)} / 100` : "-", title: "the furniture score of its rooms, 0 to 100" },
-    { key: "daylight", label: "Daylight", value: r.daylight, text: r.daylight !== null ? `${pc(r.daylight)} daylit` : "-", title: "the share of its floor within reach of daylight" },
-    { key: "efficiency", label: "Efficiency", value: r.efficiency, text: r.efficiency !== null ? `${pc(r.efficiency)} rooms` : "-", title: "the share of its floor that is rooms, not hall" },
+    { key: "furnishability", label: t.aptName("furnishability"), value: r.score !== null ? Math.max(0, Math.min(1, r.score / 100)) : null, text: r.score !== null ? t.scoreOf100(r.score) : "-", title: t.aptTitle("furnishability") },
+    { key: "daylight", label: t.aptName("daylight"), value: r.daylight, text: r.daylight !== null ? t.daylit(r.daylight) : "-", title: t.aptTitle("daylight") },
+    { key: "efficiency", label: t.aptName("efficiency"), value: r.efficiency, text: r.efficiency !== null ? t.roomsShare(r.efficiency) : "-", title: t.aptTitle("efficiency") },
   ];
 }
 
@@ -271,19 +268,20 @@ export function aptHistory(tree: Tree | null, d: AptDesigns | undefined, apartme
     if (!steps.length || steps[steps.length - 1].design !== design) steps.push({ n, design });
   }
   const inUse = d?.accepted ?? null;
+  const t = tx();
   const rows = steps.reverse().map(({ n, design }, i): AptRow => {
     const r = d?.designs?.find((x) => x.id === design);
     const byKind = typeof n.by?.kind === "string" ? n.by.kind : "";
-    const who = byKind === "fill" ? `fill ${typeof n.by?.ref === "string" ? n.by.ref : ""}`.trim() : byKind === "accept" && n.by?.job_kind === "edit" ? "your edit" : byKind === "carried" ? `carried from ${String(n.by?.from ?? "")}` : n.words || byKind || "change";
+    const who = byKind === "fill" ? t.fillOf(typeof n.by?.ref === "string" ? n.by.ref : "") : byKind === "accept" && n.by?.job_kind === "edit" ? t.yourEdit : byKind === "carried" ? t.carriedFrom(String(n.by?.from ?? "")) : wordsOf(n) || byKind || t.change;
     const now = i === 0 && design === inUse;
     return {
       id: design,
-      label: now ? "Now" : design,
+      label: now ? t.now : design,
       line: `${who} · ${design}`,
-      tags: now ? ["in use"] : [],
+      tags: now ? ["in use"] : [],      // not-text: a tag's id, said through OPTIONS.tag
       inUse: design === inUse,
       drawable: r ? drawable(d, r) : false,
-      why: r ? (r.fits === false ? r.why ?? "drawn for another outline" : r.why ?? null) : "not listed for this outline",
+      why: r ? (r.fits === false ? r.why ?? t.otherOutline : r.why ?? null) : t.notListed,
       mirrored: !!r?.source?.mirrored,
       score: typeof r?.furniture_score === "number" ? r.furniture_score : null,
       ...measured(r),
@@ -314,9 +312,15 @@ export type OptionChip = { key: string; kind: "part"; label: string; title: stri
  *  (`context.parts`). A cross leaves one out of that message, as any part's chip. */
 export function optionChips(open: boolean, subject: Subject, pick: { label: string } | null, picked = false): OptionChip[] {
   if (!open) return [];
-  const what = subject.kind === "floor" ? "Floor plans" : `Options ${subject.apartment}`;
-  const list = subject.kind === "floor" ? "the floor plan options of the building in use" : `the interior options of apartment ${subject.apartment}`;
-  const out: OptionChip[] = [{ key: "part:options:list", kind: "part", label: what, title: `Options is open on ${list}`, part: "options", partKey: "list", words: `The architect has Options open on ${list}.` }];
-  if (pick) out.push({ key: "part:options:pick", kind: "part", label: pick.label.replace(/^floor plan /, "plan "), title: `${picked ? "Picked" : "Previewed"} in Options, not applied: ${pick.label}`, part: "options", partKey: "pick", words: `They ${picked ? "picked" : "preview"} ${pick.label} in Options; it is shown on the canvas as a preview and is not the design in use.` });
+  const t = tx();
+  const what = subject.kind === "floor" ? t.chipFloor : t.chipApartment(subject.apartment);
+  // `words` is what the studio agent reads with the next message, never shown on the page: it stays English
+  const list = subject.kind === "floor" ? "the floor plan options of the building in use" : `the interior options of apartment ${subject.apartment}`;      // not-text: for the studio agent
+  const words = `The architect has Options open on ${list}.`;      // not-text: for the studio agent
+  const out: OptionChip[] = [{ key: "part:options:list", kind: "part", label: what, title: subject.kind === "floor" ? t.chipFloorTitle : t.chipApartmentTitle(subject.apartment), part: "options", partKey: "list", words }];
+  if (pick) {
+    const pickWords = `They ${picked ? "picked" : "preview"} ${pick.label} in Options; it is shown on the canvas as a preview and is not the design in use.`;      // not-text: for the studio agent
+    out.push({ key: "part:options:pick", kind: "part", label: t.chipPick(pick.label), title: t.chipPickTitle(picked, pick.label), part: "options", partKey: "pick", words: pickWords });
+  }
   return out;
 }

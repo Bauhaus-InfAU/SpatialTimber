@@ -257,7 +257,7 @@ test("the rule of the panels: opening one right panel folds the other; with the 
   }
   const app = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
   assert.match(app, /panelsAtStart\(\{ brief: panelOpenStored\("left"\), options: panelOpenStored\("right2", false\), performance: panelOpenStored\("right"\) \}\)/);
-  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" slot="right2" title="Options" defaultOpen=\{false\} width=\{panelW\.options\} open=\{panels\.options\} onOpen=\{\(open\) => setPanels\(\(x\) => panelsAfter\(x, "options", open\)\)\}/);
+  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" slot="right2" title=\{tOpt\.panel\} defaultOpen=\{false\} width=\{panelW\.options\} open=\{panels\.options\} onOpen=\{\(open\) => setPanels\(\(x\) => panelsAfter\(x, "options", open\)\)\}/);
   assert.ok(app.indexOf('slot="right2"') < app.indexOf('title="Performance"'), "the Options stand left of the Performance");
   assert.ok(!/setPanels\(\(x\) => panelsAfter\(x, "options", true\)\)/.test(app) && !/options: true/.test(app), "the page never opens the Options by itself (not after a Generate either)");
 });
@@ -359,14 +359,14 @@ test("only Apply makes a pick the design: the foot is ui's PanelFoot with Apply 
   const app = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
   assert.match(app, /const optPick = optHover \?\? optPicked;/, "the canvas previews the one pointed at, else the pick");
   assert.match(app, /const optFoot = optPicked \? \(\s*<PanelFoot/);
-  assert.match(app, /primary=\{\{ label: "Apply", onClick: \(\) => void useOption\(optPicked\), disabled: optBusy \|\| choosing,/);
-  assert.match(app, /quiet=\{\{ label: "Let go", onClick: letGoOption,/);
+  assert.match(app, /primary=\{\{ label: tOpt\.apply, onClick: \(\) => void useOption\(optPicked\), disabled: optBusy \|\| choosing,/);
+  assert.match(app, /quiet=\{\{ label: tOpt\.letGo, onClick: letGoOption,/);
   assert.match(app, /const optFeet = archFoot \|\| optFoot \? \(/, "the foot: the archive part, then Apply and Let go");
   assert.match(app, /foot=\{optFeet\}/);
   assert.match(app, /const id = await chooseOption\(opt, "Options: Apply"\);/, "a generated floor plan is chosen as a new subdivision, as before");
   assert.match(app, /if \(x\.id !== opened\?\.current && \(await openSubdivision\(x\.id\)\)\)/, "one made before is opened again");
   assert.match(app, /await accept\(\[x\.id\]\);/, "an interior is accepted for its apartment");
-  assert.match(app, /const selKey = ws\.selection\.map\(\(x\) => x\.apartment\)\.join\("\|"\);\s*useEffect\(\(\) => \{\s*const was = optLive\.current\.picked;\s*setOptNote\(was && !optLive\.current\.applying \? `The pick of \$\{was\.label\} was let go\.` : null\);\s*letGoOption\(\);\s*\}, \[selKey\]\);/, "another selection drops the pick without asking and says so once");
+  assert.match(app, /const selKey = ws\.selection\.map\(\(x\) => x\.apartment\)\.join\("\|"\);\s*useEffect\(\(\) => \{\s*const was = optLive\.current\.picked;\s*setOptNote\(was && !optLive\.current\.applying \? tOpt\.letGoNote\(was\.label\) : null\);\s*letGoOption\(\);\s*\}, \[selKey\]\);/, "another selection drops the pick without asking and says so once");
   assert.match(app, /if \(!panels\.options \|\| !optVisible\) letGoOption\(\);/);
   assert.match(app, /optBase\.current = b\.optionIndex;[\s\S]{0,200}b\.setOptionIndex\(optBase\.current\);/, "a preview that ends gives the canvas back the option it showed");
   const panel = readFileSync(new URL("../src/ui/OptionsPanel.tsx", import.meta.url), "utf8");

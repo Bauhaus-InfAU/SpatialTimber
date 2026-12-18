@@ -5,13 +5,16 @@
 // styles (styles/planflags.css) are imported by JobSheet.tsx: this module is imported by the node tests too (hence the
 // automatic JSX runtime above).
 import type { PlanFlag } from "../studio/planFlags";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { CANVAS } from "../texts/canvas";
 
 export function PlanFlags({ flags, where }: { flags: readonly PlanFlag[]; where: "sheet" | "list" | "bar" }) {
+  const t = useTexts(CANVAS);
   if (!flags.length) return null;
   return (
-    <ul className={`pf-flags pf-${where}`} aria-label="What the studio's parts say of this plan">
+    <ul className={`pf-flags pf-${where}`} aria-label={t.planFlagsAria}>
       {flags.map((f, i) => (
-        <li key={`${f.part}-${i}`} className={`pf-flag t-${f.tone}`} title={f.part ? `from the studio's part ${f.part}` : undefined}>
+        <li key={`${f.part}-${i}`} className={`pf-flag t-${f.tone}`} title={f.part ? t.planFlagFrom(f.part) : undefined}>
           {f.words}
         </li>
       ))}

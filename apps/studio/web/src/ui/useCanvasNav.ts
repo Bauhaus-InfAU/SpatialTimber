@@ -12,7 +12,7 @@ import { canvasHost, onFootChange } from "./canvasHost";
 import type { Box } from "../studio/canvasNav";
 
 /** What keeps its own wheel and clicks over the plan: the floating controls, lists, popups and fields. */
-export const NAV_IGNORE = "[data-ui], .sn-hit-ignore, .sd-toolbar, .fl-pick, .sn-designs, .sn-pop, .sn-talk, .op-panel, .sn-opt, input, textarea, select, button";
+export const NAV_IGNORE = "[data-ui], .sn-hit-ignore, .sd-toolbar, .fl-pick, .sn-designs, .sn-pop, .sn-talk, .op-panel, .sn-opt, input, textarea, select, button";      // not-text: a selector
 
 /** The press that pans now (the design canvas reads it, so the same press draws no box). */
 export const navPress = { panning: false };
