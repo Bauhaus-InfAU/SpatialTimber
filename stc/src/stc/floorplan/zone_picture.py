@@ -73,8 +73,10 @@ def _with_zones(brief: dict, plan: dict, path: Path, r: dict, title: str, judged
     rooms = [dict(fr, cells=cells.get(ch, []), entered_from=by[ch].get("entered_from"), L=(by[ch].get("corners") or 4) > 4)
              for ch, fr in fres["rooms"].items()]
     fa = TL.furniture_of(meas["m"] or {})[0] or {}
-    lines = [title, f"furniture score {fa.get('score')}",
-             "zones (pale green): " + ", ".join(f"{z['char']} {z['type']} {z['area_m2']:g} m2" for z in judged)]
+    # a line of its own for each part of the title (split at a line break) and for each zone: a narrow plan cuts a long
+    # caption line at the picture's edge (the review of 2026-12-18)
+    lines = [*str(title).split("\n"), f"furniture score {fa.get('score')}", "zones (pale green):",
+             *(f"{z['char']} {z['type']} {round(float(z['area_m2']), 2):g} m2" for z in judged)]
     svg = T.C.render.render_svg(D.shape_ctx(shape), {"rooms": rooms}, lines,
                                 furn=meas["raw"] if meas.get("raw") and "rooms" in meas["raw"] else None)
     marks = zone_marks(plan, judged, H)
