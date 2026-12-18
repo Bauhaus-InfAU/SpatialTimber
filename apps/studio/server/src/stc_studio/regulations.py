@@ -167,7 +167,7 @@ def comply_of(d: dict) -> dict:
             rules.append({"rule": r["rule"], "source": src, "criterion": None, "why": r["why"]})
             continue
         x = {"rule": r["rule"], "source": src, "criterion": r["criterion"]}
-        for k in ("value", "values", "cells"):
+        for k in ("value", "values", "cells", "zone", "also_on"):
             if r.get(k) is not None:
                 x[k] = json.loads(json.dumps(r[k]))
         rules.append(x)

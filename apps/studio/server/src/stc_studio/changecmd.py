@@ -22,9 +22,10 @@ and its state live with the turn in chat/chat.json (`chat._take_change`, `chat.c
         change comes from a document (the file may name the `document` once for all its changes); an id of
         `stc.floorplan.extra_checks` (apartment-living-area, no-walk-through-bedroom) the project does not hold yet is
         added to its criteria by the card (the command then carries `add`)
-    {"do": "room_type", "row": "type-bedroom" | "Bedroom", "column": "count" | "min_area" | "min_width" | "max_area",
-     "apartment": "all" | "1r".."5r", "value": "14"}       one cell of the Criteria's table Room types (`criteria_text`);
-        a count names one apartment size; with "source" as a criterion
+    {"do": "room_type", "row": "type-bedroom" | "Bedroom", "column": "count" | "min_area" | "min_width" | "max_area" | "allowed",
+     "apartment": "all" | "1r".."5r", "value": "14"}       one cell of the Criteria's table Room types (`criteria_text`;
+                                                            a count with "all" sets the five sizes, "allowed" the type's tick);
+        with "source" as a criterion
     {"do": "mix_area", "type": "1r", "min": 35, "target": 38, "max": 40}    the areas of one apartment type of the
         Programme's mix, whole m² (any of the three; min <= target <= max); with "source" as a criterion
     {"do": "lock", "apartments": [ids], "locked": bool}
@@ -66,6 +67,7 @@ SOURCES = ("archive", "stretched", "project", "generated")
 STATES = ("open", "applying", "applied", "dismissed", "failed")
 ACTS = ("start", "applied", "failed", "dismiss")
 MAX_CHANGES = 8
+MAX_HELD = 16           # a card group the studio builds from a regulation it holds (`regulations.expand_change`)
 MAX_LOCK = 60
 STOREYS_MAX = 5              # the structure model's most storeys (the page's MixTab.MAX_STOREYS)
 PER_CORE_MAX = 12            # the Programme's steppers (the page's MixTab.LIMITS)
@@ -593,13 +595,13 @@ def _context(p) -> tuple[str | None, set]:
     return sid, ({a["id"] for a in PJ.apartments(p, sid)} if sid else set())
 
 
-def check(p, doc, screen: dict | None = None) -> tuple[list[dict], list[str]]:
+def check(p, doc, screen: dict | None = None, most: int = MAX_CHANGES) -> tuple[list[dict], list[str]]:
     """A `change` file checked: (the cards' fields, one per change; the problems). Nothing is taken when one change is
     refused. `screen`: what the page showed with the turn's message (`uicmd.screen_of`; its `plans`)."""
     if not isinstance(doc, dict) or not isinstance(doc.get("changes"), list) or not doc["changes"]:
         return [], ["a change file must be {\"changes\": [...]} with at least one change"]
-    if len(doc["changes"]) > MAX_CHANGES:
-        return [], [f"at most {MAX_CHANGES} changes in one file (each is a card the architect presses)"]
+    if len(doc["changes"]) > most:
+        return [], [f"at most {most} changes in one file (each is a card the architect presses)"]
     sid, known = _context(p)
     plans = clean_plans((screen or {}).get("plans"))
     out, probs = [], []
@@ -637,13 +639,13 @@ def _edit_of(c: dict) -> dict:
     return {"id": c["id"], "on": c["on"], **more} if "on" in c else {"id": c["id"], "value": c["value"], "index": c["index"], **more}
 
 
-def offer(p, doc, screen: dict | None = None) -> tuple[list[dict], list[dict], list[str]]:
+def offer(p, doc, screen: dict | None = None, most: int = MAX_CHANGES) -> tuple[list[dict], list[dict], list[str]]:
     """A `change` file checked and counted: (the cards' fields as `check` gives them, every criteria card with its
     `count`; the groups [{title (the document), members [places in the cards], count}], one per document that criteria
     cards name as their source; the problems). The counts read the stored facts of the interiors in use and, per group,
     of the archive (`comply.count`); a count that cannot be made is said in its words."""
     from . import comply as CP
-    cards, probs = check(p, doc, screen)
+    cards, probs = check(p, doc, screen, most)
     crit = [(i, c) for i, c in enumerate(cards) if c["do"] in CRITERIA]
     mixes: dict = {}
     for i, c in enumerate(cards):

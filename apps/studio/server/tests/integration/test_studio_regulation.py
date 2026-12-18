@@ -137,9 +137,20 @@ def test_a_cell_of_the_table_is_edited_in_memory(env):
     assert done["added"] and done["old"] == "9.04"
     assert len(row_of(t3, "type-bedroom")) == len(row_of(text, "type-bedroom")) + 1
     assert CP.check_state(CP.line_of(CP.files_of(env["p"], t3), "min-room-area")) == (True, None)
+    # the five counts of a row at once, and a type's tick (the zone rows Loggia and Storage room)
+    t4, done = CT.cell_edited(text, "Loggia", "count", "all", "1")
+    assert done["old"] == "any" and done["heading"] == "1 room to 5 rooms" and row_of(t4, "loggia")[2:7] == ["1"] * 5
+    assert CT.cell_words(done["name"], "count", "all") == "Loggia, number in every apartment"
+    t5, done = CT.cell_edited(text, "WC", "count", "all", "1")
+    assert done["old"] == "-, 0-1" and row_of(t5, "type-wc")[2:7] == ["1"] * 5
+    t6, done = CT.cell_edited(text, "storage-room", "allowed", "all", True)
+    assert (done["old"], done["new"]) == ("[ ]", "[x]") and row_of(t6, "storage-room")[1] == "[x]" and row_of(text, "storage-room")[1] == "[ ]"
+    assert CT.shown("[x]", "") == "yes" and CT.shown("[ ]", "") == "no" and CT.cell_words("Storage room", "allowed", "all") == "Storage room, may be drawn"
+    assert len(t6) == len(text) and CT.cell_edited(t6, "Storage room", "allowed", "all", False)[0] == text
     for row, column, apartment, value, why in (
             ("Sauna", "min_area", "all", 3, "has no row 'Sauna'"), ("Bedroom", "facade", "all", 3, "column must be one of"),
-            ("WC", "count", "all", "1", "a count names one apartment size"), ("Bedroom", "min_area", "7r", 3, "apartment must be one of"),
+            ("Loggia", "allowed", "4r", True, "allowed is the type's tick"), ("Loggia", "allowed", "all", "maybe", "allowed takes true or false"),
+            ("Loggia", "allowed", "all", True, r"holds \[x\] already"), ("Bedroom", "min_area", "7r", 3, "apartment must be one of"),
             ("Bedroom", "min_area", "all", "9.04", "holds 9.04 already"), ("Bedroom", "min_area", "all", "large", "value"),
             ("Bedroom", "min_area", "all", "", "value"), (None, "min_area", "all", 3, "give the room type")):
         with pytest.raises(CT.CellError, match=why):
@@ -195,7 +206,13 @@ def test_a_room_type_card(env):
     stored = CC.card_of(w, 3)
     assert stored["command"] == {"do": "room_type", "row": "type-wc", "column": "count", "apartment": "5r", "value": "1"} and stored["name"] == w["card"]["name"]
     assert "has no row 'Sauna'" in bad(p, {"do": "room_type", "row": "Sauna", "column": "min_area", "value": 3})
-    assert "a count names one apartment size" in bad(p, {"do": "room_type", "row": "WC", "column": "count", "value": "1"})
+    # the zone rows: a loggia for every apartment size in one card, the storage room's tick
+    lg = one(p, {"do": "room_type", "row": "Loggia", "column": "count", "value": "1"})
+    assert lg["card"] == {"name": "Loggia, number in every apartment", "before": "any", "after": "1"} and lg["apartment"] == "all"
+    sr = one(p, {"do": "room_type", "row": "Storage room", "column": "allowed", "value": True})
+    assert sr["card"] == {"name": "Storage room, may be drawn", "before": "no", "after": "yes"} and sr["value"] == "[x]"
+    assert sr["title"] == "Storage room, may be drawn: no to yes"
+    assert "allowed is the type's tick" in bad(p, {"do": "room_type", "row": "Storage room", "column": "allowed", "apartment": "2r", "value": True})
     assert "holds 9.04 already" in bad(p, {"do": "room_type", "row": "Bedroom", "column": "min_area", "value": "9.04"})
     assert "source" in bad(p, {"do": "room_type", "row": "Bedroom", "column": "min_area", "value": "14", "source": {"rule": "1"}})
     # the same cell twice in one file is one change too many
@@ -280,8 +297,8 @@ def test_the_registry_is_complete_and_names_only_what_the_studio_has(env):
         # every card is taken by a project on the standard criteria and mix
         for part in RG.PARTS:
             doc = RG.changes_of(d, part)
-            assert len(doc["changes"]) <= CC.MAX_CHANGES
-            cards, probs = CC.check(p, doc)
+            assert len(doc["changes"]) <= CC.MAX_HELD
+            cards, probs = CC.check(p, doc, None, CC.MAX_HELD)
             assert probs == [] and len(cards) == len(d["cards"][part]), (d["id"], part, probs)
             assert all(c["card"]["source"]["rule"] in {r["rule"] for r in d["rules"]} for c in cards)
         # the comply file of the document is taken too
@@ -294,9 +311,16 @@ def test_the_registry_is_complete_and_names_only_what_the_studio_has(env):
     # the rules decided for the demonstration: applied, a check that is off, not checked yet, not available
     st = {r["rule"]: (r["force"], r["status"]) for r in bav["rules"]}
     assert st == {"7.1": ("binding", "check_off"), "12.2": ("binding", "check_off"), "12.3 (1)": ("should", "applied"),
-                  "12.3 (3)": ("should", "applied"), "12.3 (4)": ("should", "not_checked"), "12.4": ("binding", "not_checked"),
-                  "12.5": ("should", "applied"), "12.6": ("should", "not_available"), "12.8": ("should", "applied"),
-                  "12.9": ("should", "not_checked")}
+                  "12.3 (3), bedrooms": ("should", "applied"), "12.3 (3), bathrooms": ("should", "check_off"),
+                  "12.3 (4)": ("should", "not_checked"), "12.4": ("binding", "not_checked"),
+                  "12.5": ("should", "applied"), "12.6": ("should", "applied"), "12.8": ("should", "applied"),
+                  "12.9": ("should", "applied")}
+    # the full set (2026-12-18): the loggia and the storage room are rows of the table, each with a rule of its own on
+    # the programme line; only what truly has no check stays unchecked
+    by = {r["rule"]: r for r in bav["rules"]}
+    assert by["12.6"]["zone"] == "Loggia" and by["12.9"]["zone"] == "Storage room" and by["12.9"]["also_on"] == ["storage-room-entry"]
+    assert [r["rule"] for r in bav["rules"] if r["criterion"] is None] == ["12.3 (4)", "12.4"]
+    assert len(bav["cards"]["criteria"]) == 13 and [m["type"] for m in bav["cards"]["mix"]] == ["1r", "2r", "3r", "4r", "5r"]
     assert bav["validity"]["until"] == "2025-12-31" and bav["validity"]["extension"] == {
         "until": "2026-12-31", "notice": "2025-12-01", "gazette": "BayMBl. 2025 Nr. 566", "held": False}
     assert bav["validity"]["words"] == ("The held gazette text names 31 December 2025; an extension notice of 1 December 2025 "

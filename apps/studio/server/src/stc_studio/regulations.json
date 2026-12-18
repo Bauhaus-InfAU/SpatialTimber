@@ -88,13 +88,21 @@
      "note": "The bedroom is read as the room for two persons, a children's room as a room for one. The 10 % less the rule tolerates in single cases is not applied."
     },
     {
-     "rule": "12.3 (3)",
+     "rule": "12.3 (3), bedrooms",
      "force": "should",
      "status": "applied",
      "criterion": "sleeping-rooms-off-the-hall",
      "value": "0",
-     "words": "Bedrooms and sanitary rooms are reached from a hall",
-     "note": "Checked for bedrooms and children's rooms. A bathroom entered from the living room passes the studio's check; the rule asks a hall."
+     "words": "Bedrooms and children's rooms are reached from a hall"
+    },
+    {
+     "rule": "12.3 (3), bathrooms",
+     "force": "should",
+     "status": "check_off",
+     "criterion": "sanitary-rooms-off-the-hall",
+     "value": "2",
+     "words": "Bathrooms and WCs are reached from a hall",
+     "note": "Held from two rooms on: a one-room apartment may have no hall, which the table Room types allows."
     },
     {
      "rule": "12.3 (4)",
@@ -123,10 +131,29 @@
     {
      "rule": "12.6",
      "force": "should",
-     "status": "not_available",
-     "criterion": null,
-     "words": "Every apartment has a balcony, loggia or terrace; up to 6 m² of it may be added to the area ceiling",
-     "why": "not available: no interior of the Apartment Archive has a loggia or balcony yet, so the studio cannot place one"
+     "status": "applied",
+     "criterion": "programme-rooms",
+     "zone": "Loggia",
+     "cells": [
+      {
+       "row": "Loggia",
+       "column": "count",
+       "apartment": "all",
+       "value": "1"
+      },
+      {
+       "row": "Loggia",
+       "column": "min_area",
+       "apartment": "all",
+       "value": "3.75"
+      }
+     ],
+     "also_on": [
+      "loggia-on-facade",
+      "loggia-entry"
+     ],
+     "words": "Every apartment has its own balcony, loggia or terrace of adequate size; the area ceiling may be exceeded by its area",
+     "note": "The studio draws it as a loggia inside the outline, on a facade, entered from the living room. The regulation names no minimum size: 3.75 m² and 1.5 m deep are the studio's values (on the 0.625 m grid a loggia of 3 by 4 cells, 4.7 m²). Its area does not count toward the living area of rule 12.2, which is what the allowance asks."
     },
     {
      "rule": "12.8",
@@ -152,10 +179,34 @@
     {
      "rule": "12.9",
      "force": "should",
-     "status": "not_checked",
-     "criterion": null,
-     "words": "Every apartment has a storage room of at least 1 m² inside the apartment",
-     "why": "not checked yet: the Storage room type exists in the table but is switched off, and no interior of the Apartment Archive has one"
+     "status": "applied",
+     "criterion": "programme-rooms",
+     "zone": "Storage room",
+     "cells": [
+      {
+       "row": "Storage room",
+       "column": "allowed",
+       "apartment": "all",
+       "value": true
+      },
+      {
+       "row": "Storage room",
+       "column": "count",
+       "apartment": "all",
+       "value": "1"
+      },
+      {
+       "row": "Storage room",
+       "column": "min_area",
+       "apartment": "all",
+       "value": "1"
+      }
+     ],
+     "also_on": [
+      "storage-room-entry"
+     ],
+     "words": "Every apartment has storage space of at least 1 m² inside the apartment",
+     "note": "The studio draws it as a storage room entered from the hall, at least 1.1 m wide: on the 0.625 m grid the smallest is 2 by 2 cells, 1.6 m². It counts toward the living area."
     }
    ],
    "cards": {
@@ -205,6 +256,70 @@
       }
      },
      {
+      "do": "room_type",
+      "row": "Loggia",
+      "column": "count",
+      "apartment": "all",
+      "value": "1",
+      "source": {
+       "rule": "12.6",
+       "words": "Every apartment has its own balcony, loggia or terrace"
+      }
+     },
+     {
+      "do": "room_type",
+      "row": "Loggia",
+      "column": "min_area",
+      "apartment": "all",
+      "value": "3.75",
+      "source": {
+       "rule": "12.6",
+       "words": "Of adequate size and usable; the regulation names no number, 3.75 m² is the studio's value"
+      }
+     },
+     {
+      "do": "room_type",
+      "row": "Storage room",
+      "column": "allowed",
+      "apartment": "all",
+      "value": true,
+      "source": {
+       "rule": "12.9",
+       "words": "Storage space inside the apartment"
+      }
+     },
+     {
+      "do": "room_type",
+      "row": "Storage room",
+      "column": "count",
+      "apartment": "all",
+      "value": "1",
+      "source": {
+       "rule": "12.9",
+       "words": "Every apartment has storage space inside the apartment"
+      }
+     },
+     {
+      "do": "room_type",
+      "row": "Storage room",
+      "column": "min_area",
+      "apartment": "all",
+      "value": "1",
+      "source": {
+       "rule": "12.9",
+       "words": "Storage space of at least 1 m²"
+      }
+     },
+     {
+      "do": "criterion",
+      "id": "storage-room-entry",
+      "on": true,
+      "source": {
+       "rule": "12.9",
+       "words": "Storage space inside the apartment; the studio enters it from the hall"
+      }
+     },
+     {
       "do": "criterion",
       "id": "apartment-living-area",
       "on": true,
@@ -221,67 +336,76 @@
        "rule": "7.1",
        "words": "Bedrooms and children's rooms are not walk-through rooms"
       }
+     },
+     {
+      "do": "criterion",
+      "id": "sanitary-rooms-off-the-hall",
+      "on": true,
+      "source": {
+       "rule": "12.3 (3)",
+       "words": "Bathrooms and WCs are reached from a hall"
+      }
      }
     ],
     "mix": [
      {
       "do": "mix_area",
       "type": "1r",
-      "min": 38,
-      "target": 40,
-      "max": 42,
+      "min": 42,
+      "target": 44,
+      "max": 46,
       "source": {
-       "rule": "12.2",
-       "words": "One room: living area 35 to 40 m²"
+       "rule": "12.2, 12.6",
+       "words": "One room: living area 35 to 40 m²; the outline is larger by the walls and by the loggia, which may come on top"
       }
      },
      {
       "do": "mix_area",
       "type": "2r",
-      "min": 40,
-      "target": 50,
-      "max": 55,
+      "min": 52,
+      "target": 57,
+      "max": 61,
       "source": {
-       "rule": "12.2",
-       "words": "Two rooms: living area at most 50 m² for one person, 55 m² for two"
+       "rule": "12.2, 12.6",
+       "words": "Two rooms: living area at most 55 m²; the outline is larger by the walls and by the loggia, which may come on top"
       }
      },
      {
       "do": "mix_area",
       "type": "3r",
-      "min": 60,
-      "target": 70,
-      "max": 75,
+      "min": 70,
+      "target": 76,
+      "max": 81,
       "source": {
-       "rule": "12.2",
-       "words": "Three rooms: living area at most 65 m² for two persons, 75 m² for three or four"
+       "rule": "12.2, 12.6",
+       "words": "Three rooms: living area at most 75 m²; the outline is larger by the walls and by the loggia, which may come on top"
       }
      },
      {
       "do": "mix_area",
       "type": "4r",
-      "min": 85,
-      "target": 88,
-      "max": 90,
+      "min": 88,
+      "target": 93,
+      "max": 97,
       "source": {
-       "rule": "12.2",
-       "words": "Four rooms: living area at most 90 m²"
+       "rule": "12.2, 12.6",
+       "words": "Four rooms: living area at most 90 m²; the outline is larger by the walls and by the loggia, which may come on top"
       }
      },
      {
       "do": "mix_area",
       "type": "5r",
-      "min": 95,
-      "target": 100,
-      "max": 105,
+      "min": 103,
+      "target": 108,
+      "max": 112,
       "source": {
-       "rule": "12.2",
-       "words": "Five rooms: 90 m² plus 15 m² for a further person"
+       "rule": "12.2, 12.6",
+       "words": "Five rooms: living area at most 105 m²; the outline is larger by the walls and by the loggia, which may come on top"
       }
      }
     ]
    },
-   "mix_note": "The mix's areas are outline areas on the wall centre lines, about 7 to 8 % more than the living area the rule limits; they are the studio's proposal inside the rule's band, not the rule's own numbers. One room stands at 38 to 42 m² so that its living area reaches the 35 m² minimum."
+   "mix_note": "The mix's areas are outline areas on the wall centre lines: the living area the rule limits, plus the walls (about 7 to 8 %), plus the loggia, which rule 12.6 lets come on top of the ceiling. They are the studio's proposal for apartments that hold the rule's rooms, a storage room and a loggia, not the rule's own numbers."
   },
   {
    "id": "berlin-wfb-2026",

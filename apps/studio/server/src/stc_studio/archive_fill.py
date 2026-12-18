@@ -60,7 +60,7 @@ QUOTED = re.compile(r" '[^'\s]'")
 DEFAULTS = {"agents": 3, "side_by_side": 1, "max_attempts": 2, "max_usd": 10.0, "max_min": 60.0, "est_usd": 2.0,
             "first_effort": "low", "first_min": 8.0, "retry_effort": "medium", "retry_min": 15.0, "model": None,
             "adapt_effort": "medium", "adapt_min": 8.0, "adapt_repairs": 1, "adapt_checks": 9, "place": False, "limit": None,
-            "only": []}
+            "only": [], "variants": 1}
 
 
 class FillError(ValueError):
@@ -165,17 +165,41 @@ def wanted(row: dict, only) -> bool:
     return row["apartment"] in only or f"{row['project_name']}:{row['apartment']}" in only
 
 
-def worklist(mode: str, surveys: list[dict], only=None, limit: int | None = None) -> list[dict]:
+def worklist(mode: str, surveys: list[dict], only=None, limit: int | None = None, variants: int = 1) -> list[dict]:
     """The items of a run from the projects' surveys (`Studio.survey`), one per `shape_key`, in the order of the
     projects and their apartments; the further apartments of a shape are listed under `also`.
 
     fill: an apartment whose interior in use does not comply (or that has none) and that has no complying candidate.
+    fill with `variants` above 1: every shape with fewer than `variants` complying interiors in the archive alone
+    (the survey's `in_archive`), one item per missing design; the item of a later variant waits for the one before it
+    (`after`), so its designer sees what exists and a look-alike is not taken (`Run.settle`).
     adapt: an apartment whose interior in use does not comply; the item starts from that interior."""
     if mode not in MODES:
         raise FillError(f"the mode must be one of {', '.join(MODES)}")
     items: dict = {}
+    many = mode == "fill" and int(variants or 1) > 1
     for s in surveys:
         for r in s["apartments"]:
+            if many:
+                if not wanted(r, only):
+                    continue
+                have = int(r.get("in_archive") or 0)
+                first = shape_key(r["group"], s["criteria"], f"variant {have + 1}")
+                if first in items:
+                    for k in range(have + 1, int(variants) + 1):
+                        items[shape_key(r["group"], s["criteria"], f"variant {k}")]["also"].append({"project": s["project"], "apartment": r["apartment"]})
+                    continue
+                before = None
+                for k in range(have + 1, int(variants) + 1):
+                    key = shape_key(r["group"], s["criteria"], f"variant {k}")
+                    why = (f"variant {k} of {variants}: the archive has {have} complying interior{'s' if have != 1 else ''} of this shape"
+                           if k == have + 1 else f"variant {k} of {variants}, after variant {k - 1}")
+                    items[key] = {"key": key, "project": s["project"], "subdivision": s["subdivision"], "apartment": r["apartment"],
+                                  "also": [], "type": r.get("type"), "area": r.get("area"), "why": why, "base": None, "failing": [],
+                                  "status": "pending", "tries": [], "verdict": None, "reason": None, "archive": None, "found": None,
+                                  "variant": k, "after": before}
+                    before = key
+                continue
             if not wanted(r, only) or r.get("complies") is True:
                 continue
             if mode == "fill":
@@ -267,7 +291,7 @@ class Studio:
             return {"valid": None, "target": None, "complies": False, "outcome": "unreadable", "failed": [], "furniture_score": None}
         return self.verdict(p, brief, plan)
 
-    def survey(self, p, log=None) -> dict:
+    def survey(self, p, log=None, variants: int = 1) -> dict:
         """One project's floor plan in use: per apartment its type, area, shape (`group`), the interior in use with the
         check's verdict under the criteria now, and for every apartment without a complying interior in use the number
         of complying candidates the Run's collecting finds (`fill.collect`: the archive, the stretched and the
@@ -309,6 +333,14 @@ class Studio:
                 if c is not None:
                     r["candidates"] = sum(1 for x in c["complying"] if x.get("complies") is not False)
                     r["fitting"] = c.get("fitting")
+        if int(variants or 1) > 1:              # how many complying interiors the archive alone holds per shape
+            seen: dict = {}
+            with C.fill_pool() as pool:
+                for r in rows:
+                    if r["group"] not in seen:
+                        res = C.for_apartment(p, sid, r["apartment"], project_designs=[], pool=pool, source="archive")
+                        seen[r["group"]] = sum(1 for x in res["complying"] if x.get("complies") is not False)
+                    r["in_archive"] = seen[r["group"]]
         return {"project": str(p), "name": p.name, "subdivision": sid, "criteria": self.criteria_key(p), "at": now(), "apartments": rows}
 
     # jobs
@@ -381,16 +413,18 @@ class Studio:
                 "design": pid if st.get("state") == "done" and has else None}
 
     # the archive
-    def add(self, p, pid: str, home: Path) -> dict:
+    def add(self, p, pid: str, home: Path, near_ok: bool = True) -> dict:
         """The design appended to the archive home as "Add to archive" appends it (a look-alike is added with its
-        lineage line), then the facts of the new interior built so the next look judges it: {status, hash, occ_id,
-        shape_id, shape_new, near, problems, facts}."""
+        lineage line; with `near_ok` False a look-alike is left out: status `left_out`, `near` and `agreement` say of
+        what), then the facts of the new interior built so the next look judges it: {status, hash, occ_id, shape_id,
+        shape_new, near, agreement, problems, facts}."""
         from . import archive_add as AA
         from . import jobs as J
         it = AA.item(p, pid, current=True)
-        res = (AA.studio_api().add_designs(home, [it], [pid], J.now()) or [{}])[0]
+        res = (AA.studio_api().add_designs(home, [it], [pid] if near_ok else [], J.now()) or [{}])[0]
         out = {k: res.get(k) for k in ("status", "hash", "occ_id", "shape_id", "shape_new", "problems")}
-        out["near"] = (res.get("lineage") or {}).get("parent")
+        out["near"] = (res.get("lineage") or {}).get("parent") or (res.get("near") or {}).get("hash")
+        out["agreement"] = (res.get("lineage") or {}).get("agreement") or (res.get("near") or {}).get("agreement")
         if out.get("status") in ("new", "near", "exact") and not out.get("problems"):
             out["facts"] = AA.facts_after_add(home)
         return out
@@ -433,6 +467,14 @@ def words_for(item: dict, mode: str, last: dict | None) -> dict:
                    "shape; a good design is added to the archive and reused for every apartment of this shape.")
         ins = ("Design the apartment so that the plan is valid, reaches the target and meets every ticked criterion of the "
                "design files. Hand in one plan.")
+        k = int(item.get("variant") or 1)
+        if k > 1:
+            summary = (f"Design another interior for apartment {apt}, a {typ}{area}: variant {k}. The archive holds {k - 1} complying "
+                       f"interior{'s' if k > 2 else ''} of this shape already; the architect wants a clearly different one to choose from.")
+            ins += (" It must differ clearly from the interiors of this shape that exist (your brief lists the existing designs of "
+                    "this apartment): another place for the living room and its loggia, another order of the rooms along the "
+                    "facades, another hall. A mirrored copy, or the same plan with a wall moved, is not taken: a design with 85 % "
+                    "or more of its floor in the same room type as an existing one is refused.")
         if last and last.get("failed"):
             ins += " An earlier design of this run failed these checks: " + "; ".join(plain_why(f.get("why")) or str(f.get("id")) for f in last["failed"]) + "."
         return {"title": f"Archive fill: {apt} ({typ})", "summary": summary, "instructions": ins}
@@ -490,8 +532,8 @@ class Run:
         surveys = []
         for p in projects:
             self.log(f"reading {Path(p).name}")
-            surveys.append(self.studio.survey(p, None))
-        items = worklist(mode, surveys, opts["only"], opts["limit"])
+            surveys.append(self.studio.survey(p, None, opts["variants"]) if int(opts["variants"] or 1) > 1 else self.studio.survey(p, None))
+        items = worklist(mode, surveys, opts["only"], opts["limit"], opts["variants"])
         self.state = {"format": FORMAT, "mode": mode, "created": now(), "archive_home": str(home), "projects": projects,
                       "options": opts, "starts": [], "elapsed_s": 0.0, "halt": None,
                       "before": {s["project"]: s for s in surveys}, "after": None, "placed": None, "items": items, "finished": None}
@@ -528,6 +570,12 @@ class Run:
         side = int(o["side_by_side"]) if self.state["mode"] == "fill" else 1
         if self.state.get("halt"):
             return False, self.state["halt"]
+        if it.get("after"):                 # a later variant: when the one before it is in the archive
+            prev = next((x for x in self.state["items"] if x["key"] == it["after"]), None)
+            if prev is not None and prev["status"] != "done":
+                return False, None
+            if prev is not None and prev.get("verdict") not in ("added", "in the archive already"):
+                return False, f"variant {int(it.get('variant') or 2) - 1} of this shape was not made"
         if self.runs_used(it) + side > int(o["max_attempts"]):
             return False, f"tried {self.runs_used(it)} of at most {o['max_attempts']} times"
         if self.left_min() < MIN_LEFT_MIN:
@@ -615,9 +663,19 @@ class Run:
                      furniture_score=v.get("furniture_score"))
             if v.get("complies"):
                 try:
-                    a = self.studio.add(it["project"], res["design"], self.home())
+                    a = (self.studio.add(it["project"], res["design"], self.home(), near_ok=False) if int(it.get("variant") or 1) > 1
+                         else self.studio.add(it["project"], res["design"], self.home()))
                 except Exception as e:   # noqa: BLE001
                     a = {"status": "failed", "problems": [f"{type(e).__name__}: {e}"]}
+                if a.get("status") == "left_out":           # a later variant that looks like an existing interior: not taken
+                    pc = f"{float(a['agreement']) * 100:.0f} % of its floor" if isinstance(a.get("agreement"), (int, float)) else "most of its floor"
+                    t["failed"] = [{"id": "variant", "why": f"the design looks like an existing interior of this shape ({pc} has the same "
+                                                           "room type); a variant must differ clearly"}]
+                    t["why"] = f"complies, but is no new variant: it looks like the archive's {str(a.get('near'))[:12]} ({pc} alike)"
+                    it["status"] = "pending"
+                    self.log(f"  {name}: {t['job']} {t['why'][:160]}")
+                    self.save()
+                    return
                 it["archive"] = dict(a, design=res["design"])
                 if a.get("status") in ("new", "near") and not a.get("problems"):
                     it.update(status="done", verdict="added", reason=None if a["status"] == "new" else f"looks like the archive's {str(a.get('near'))[:12]}, added with that link")
@@ -758,7 +816,7 @@ class Run:
             rows.append({"project": Path(it["project"]).name, "apartment": it["apartment"],
                          "also": [f"{Path(x['project']).name} {x['apartment']}" if x["project"] != it["project"] else x["apartment"] for x in it["also"]],
                          "type": it.get("type"), "area": it.get("area"), "why": it.get("why"), "base": it.get("base"),
-                         "tasks": [t["job"] for t in it["tries"]], "attempts": len(runs) if st["mode"] == "fill" else len(it["tries"]),
+                         "variant": it.get("variant"), "tasks": [t["job"] for t in it["tries"]], "attempts": len(runs) if st["mode"] == "fill" else len(it["tries"]),
                          "agent_runs": len(runs), "seconds": round(sum(float(t.get("seconds") or 0) for t in it["tries"]), 1),
                          "cost_usd": round(sum(costs), 4) if costs else None, "cost_unrecorded_runs": len(runs) - len(costs),
                          "verdict": it.get("verdict") or it["status"], "reason": it.get("reason"),
@@ -854,6 +912,8 @@ def add_arguments(sp) -> None:
     sp.add_argument("--run", help="the run's own folder (state, report); a second start with the same folder goes on")
     sp.add_argument("--only", action="append", default=[], help="only these apartments: F2-03, or <project folder name>:F2-03 (several times)")
     sp.add_argument("--limit", type=int, help="at most this many shapes")
+    sp.add_argument("--variants", type=int, help="fill: this many complying interiors per shape in the archive; the missing ones are designed "
+                                                 "one after the other, each clearly different from the ones before (default 1)")
     sp.add_argument("--agents", type=int, help=f"designer processes at once (default {DEFAULTS['agents']})")
     sp.add_argument("--max-attempts", type=int, help="per shape: designer runs (fill) or tasks (adapt) at most "
                                                      f"(default {DEFAULTS['max_attempts']})")
@@ -881,8 +941,10 @@ def add_arguments(sp) -> None:
 def options_of(a) -> dict:
     o = {k: getattr(a, k, None) for k in ("agents", "max_attempts", "max_usd", "max_min", "est_usd", "side_by_side", "first_effort",
                                           "first_min", "retry_effort", "retry_min", "adapt_effort", "adapt_min", "adapt_repairs", "model",
-                                          "place", "limit")}
+                                          "place", "limit", "variants")}
     o["only"] = list(a.only) or None
+    if o["variants"] is not None and not 1 <= o["variants"] <= 6:
+        raise FillError("--variants must be between 1 and 6")
     for k in ("agents", "max_attempts", "side_by_side"):
         if o[k] is not None and not 1 <= o[k] <= 12:
             raise FillError(f"--{k.replace('_', '-')} must be between 1 and 12")

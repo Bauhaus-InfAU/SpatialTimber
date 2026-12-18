@@ -439,6 +439,31 @@ def rule_verdict(cid: str, v: dict | None, plan: dict | None = None, limit=None)
     return out
 
 
+ZONES_ONLY = re.compile(r"R1: pass\b")       # the programme line's words when only its zone rows fail (`tools._zone_count_words`)
+
+
+def zone_verdict(cid: str, zone: dict, v: dict | None) -> dict:
+    """One zone row of the table Room types (`zone`: {id, name}) for one interior, from the check's verdict under files
+    that ask for it: fails when the line `cid` (the room programme) counts the wrong number of that zone, or when a zone
+    of that type fails its own row (size, facade, entry: the verdict's entry with the row's id)."""
+    if v is None:
+        return {"state": "unknown", "words": "not measured (no stored facts for this interior)", "rooms": []}
+    if v.get("outcome") == "unreadable":
+        return {"state": "unknown", "words": f"the check cannot read this interior: {v.get('reason') or ''}"[:MAX_FAILING_WORDS], "rooms": []}
+    low = str(zone.get("name") or "").casefold()
+    bits = []
+    for x in v.get("failed") or []:
+        why = " ".join(str(x.get("why") or "").split())
+        if x.get("id") == zone.get("id"):
+            bad = re.findall(r"(\w+): not met \(((?:[^()]|\([^()]*\))*)\)", why)
+            bits.append("; ".join(f"{k}: {w}" for k, w in bad) or why)
+        elif x.get("id") == cid:
+            bits += re.findall(rf"\d+ {re.escape(low)} zone\(s\) where the table asks for [^;]*", why)
+    if not bits:
+        return {"state": "pass", "words": None, "rooms": []}
+    return {"state": "fail", "words": "; ".join(bits)[:MAX_FAILING_WORDS], "rooms": []}
+
+
 # --------------------------------------------------------------------------------------------------- the report --
 
 def _limit_number(x: dict, index: int) -> float | None:
@@ -489,6 +514,21 @@ def _rule(p, k: int, raw, lines: dict, document: str) -> tuple[dict | None, str 
     edit = {"id": cid, "on": True, **({"add": True} if add else {})}
     index = None
     more: list = []               # further edits of the rule: the line's other numbers, cells of the table
+    also, off = [], False         # further lines the rule switches on (`also_on`: the requirement lines of a zone)
+    if raw.get("also_on") is not None:
+        ids = raw["also_on"]
+        if not isinstance(ids, list) or len(ids) > 6 or not all(isinstance(i, str) and i in lines and i != cid for i in ids):
+            return None, f"{w}: also_on must list other lines of brief/criteria.md by their ids (at most 6)"
+        also = [{"id": i, "on": True} for i in ids]
+        off = any(not lines[i].get("ticked") for i in ids)
+    if raw.get("zone") is not None:     # the rule is about one zone row of the table (Loggia, Storage room)
+        from stc.floorplan import roomtypes as RT
+        tbl = x.get("room_types")
+        row = next((r for r in RT.zone_rows(tbl) if RT._fold(r["name"]) == RT._fold(str(raw["zone"])) or r.get("id") == raw["zone"]), None) if tbl else None
+        if row is None:
+            return None, f"{w}: zone must name a zone row of the table Room types that the line reads (Loggia, Storage room), got {raw['zone']!r}"
+        out["zone"] = {"id": row.get("id") or RT._fold(row["name"]).replace(" ", "-"), "name": row["name"]}
+        out["name"] = row["name"]
     if raw.get("values") is not None or raw.get("cells") is not None:
         if raw.get("value") is not None:
             return None, f"{w}: give value (one number), values (every number of the line) or cells, not several of them"
@@ -496,8 +536,8 @@ def _rule(p, k: int, raw, lines: dict, document: str) -> tuple[dict | None, str 
         if why:
             return None, f"{w}: {why}"
         more, out["limit"], out["project"]["value"], changed = got
-        out["differs"] = not x.get("ticked") or changed
-        return dict(out, _edits=[edit] + more, _index=None), None
+        out["differs"] = not x.get("ticked") or changed or off
+        return dict(out, _edits=[edit] + more + also, _index=None), None
     if raw.get("value") is not None:
         got, why = value_of(x, raw["value"], raw.get("number", 1))
         if why:
@@ -510,8 +550,8 @@ def _rule(p, k: int, raw, lines: dict, document: str) -> tuple[dict | None, str 
     elif x.get("bold"):
         out["limit"] = ", ".join(x["bold"]) if len(x["bold"]) > 1 else x["bold"][0]
         out["project"]["value"] = out["limit"]
-    out["differs"] = not x.get("ticked") or "value" in edit
-    return dict(out, _edits=[edit], _index=index), None
+    out["differs"] = not x.get("ticked") or "value" in edit or off
+    return dict(out, _edits=[edit] + also, _index=index), None
 
 
 def _many(p, x: dict, raw: dict, add: bool) -> tuple[tuple | None, str | None]:
@@ -577,10 +617,11 @@ def report(p, doc) -> tuple[dict | None, list[str]]:
         else:
             rules.append(r)
     seen = set()
-    for r in rules:
-        if r["criterion"] and r["criterion"] in seen:
+    for r in rules:             # one rule per line; a line that reads the table may serve one rule per zone row beside its own
+        key = (r["criterion"], (r.get("zone") or {}).get("id"))
+        if r["criterion"] and key in seen:
             probs.append(f"rule {r['rule']}: the line {r['criterion']!r} is named by two rules; one rule per line (name the stricter one)")
-        seen.add(r["criterion"])
+        seen.add(key)
     if probs:
         return None, probs
     use = in_use(p)
@@ -612,7 +653,10 @@ def report(p, doc) -> tuple[dict | None, list[str]]:
         lim = _limit_number(x, index if index is not None else 0) if len(x.get("bold") or []) == 1 or index is not None else None
         vs = verdicts(p, rows, files)
         for a in [q["apartment"] for q in rows]:
-            rv = rule_verdict(r["criterion"], vs[a], plans[a]["plan"], lim)
+            rv = (zone_verdict(r["criterion"], r["zone"], vs[a]) if r.get("zone")
+                  else rule_verdict(r["criterion"], vs[a], plans[a]["plan"], lim))
+            if not r.get("zone") and rv["state"] == "fail" and ZONES_ONLY.match(rv["words"] or ""):
+                rv = {"state": "pass", "words": None, "rooms": []}      # the line fails for a zone row only: that row's own rule says so
             key = {"pass": "pass", "fail": "fail"}.get(rv["state"], "unknown")
             r[key] += 1
             if rv["state"] == "fail":

@@ -7,13 +7,16 @@ brief's routes) and edits a copy in memory to count what a change would mean (`c
 A cell is named as a card names it (`changecmd._room_type`):
 
     row        the row's id (`type-bedroom`) or its name ("Bedroom", "Children's room", "WC")
-    column     "count" (how many of the type an apartment has), "min_area", "min_width" or "max_area"
-    apartment  "1r" to "5r", or "all": a count always names one size (its column "4 rooms"); a size with "all" is the
-               plain column ("Min. area (m²)"), with one size the column of that size ("Min. area, 4 rooms (m²)"),
-               which is added to the table, empty in every other row, when the table has none yet
-    value      a count as the table writes it (a number, 0-1, 1+, any, -) or a size as a number (14, 2.35)
+    column     "count" (how many of the type an apartment has), "min_area", "min_width", "max_area", or "allowed"
+               (the type's tick: whether a plan may draw it)
+    apartment  "1r" to "5r", or "all": a count with one size is its column ("4 rooms"), with "all" the five count
+               cells of the row at once (a loggia for every apartment); a size with "all" is the plain column
+               ("Min. area (m²)"), with one size the column of that size ("Min. area, 4 rooms (m²)"), which is added
+               to the table, empty in every other row, when the table has none yet; "allowed" takes "all" only
+    value      a count as the table writes it (a number, 0-1, 1+, any, -), a size as a number (14, 2.35), or for
+               "allowed" true or false
 
-Only the one cell changes; every other byte of the file stays. A value the table's reader cannot read is refused with
+Only the named cells change; every other byte of the file stays. A value the table's reader cannot read is refused with
 the reader's own words (`stc.floorplan.roomtypes`).
 """
 from __future__ import annotations
@@ -23,9 +26,11 @@ import re
 from stc.floorplan import extra_checks as EX
 from stc.floorplan import roomtypes as RT
 
-COLUMNS = ("count", "min_area", "min_width", "max_area")
+COLUMNS = ("count", "min_area", "min_width", "max_area", "allowed")
+TICKS = {True: "[x]", False: "[ ]"}
 APTS = RT.APTS
-COLUMN_WORDS = {"count": "number", "min_area": "minimum area", "min_width": "minimum width", "max_area": "maximum area"}
+COLUMN_WORDS = {"count": "number", "min_area": "minimum area", "min_width": "minimum width", "max_area": "maximum area",
+                "allowed": "may be drawn"}
 APT_WORDS = {"1r": "1 room", "2r": "2 rooms", "3r": "3 rooms", "4r": "4 rooms", "5r": "5 rooms"}
 
 
@@ -71,6 +76,12 @@ def value_text(column: str, value) -> str:
     """The cell's new text, checked by the table's own reader; refused in its words."""
     if column not in COLUMNS:
         raise CellError(f"column must be one of {', '.join(COLUMNS)}, got {column!r}")
+    if column == "allowed":
+        v = value if isinstance(value, bool) else {"[x]": True, "[ ]": False, "yes": True, "no": False}.get(
+            " ".join(value.split()).casefold() if isinstance(value, str) else None)
+        if v is None:
+            raise CellError("value: allowed takes true or false")
+        return TICKS[v]
     ok = isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and abs(value) != float("inf")
     s = _n(float(value)) if ok else " ".join(value.split()) if isinstance(value, str) else ""
     if not s or len(s) > 12 or "|" in s or "<" in s:
@@ -96,14 +107,29 @@ def locate(text: str, row, column, apartment) -> dict:
         raise CellError(f"column must be one of {', '.join(COLUMNS)}, got {column!r}")
     if apartment != "all" and apartment not in APTS:
         raise CellError(f"apartment must be one of {', '.join(APTS)} or \"all\", got {apartment!r}")
-    if column == "count" and apartment == "all":
-        raise CellError("a count names one apartment size (apartment: \"1r\" to \"5r\"); one change per size")
+    if column == "allowed" and apartment != "all":
+        raise CellError("allowed is the type's tick for every apartment size (apartment: \"all\")")
     tbl = RT.parse(text)
     if tbl is None:
         raise CellError("criteria.md has no table Room types")
     r = _row_of(tbl, row)
     lines, rows = _rows(text)
     heads = [RT._heading(h) for h in RT._cells(rows[0][1])]
+    if column == "count" and apartment == "all":     # the five count cells of the row: `index` their places
+        raw = next(raw for i, raw in rows if i == r["line"] - 1)
+        cells = RT._cells(raw)
+        idx = [next((k for k, h in enumerate(heads) if h["kind"] == "count" and h["apts"] == [a]), None) for a in APTS]
+        if any(k is None or k >= len(cells) for k in idx):
+            raise CellError("the table Room types has no count column for every apartment size (1 room to 5 rooms)")
+        olds = list(dict.fromkeys(" ".join(cells[k].split()) for k in idx))
+        return {"row": r, "heading": "1 room to 5 rooms", "index": idx, "old": olds[0] if len(olds) == 1 else ", ".join(olds), "unit": ""}
+    if column == "allowed":
+        raw = next(raw for i, raw in rows if i == r["line"] - 1)
+        cells = RT._cells(raw)
+        k = next((k for k, h in enumerate(heads) if h["kind"] == "allowed"), None)
+        if k is None or k >= len(cells):
+            raise CellError("the table Room types has no column Allowed")
+        return {"row": r, "heading": heads[k]["text"], "index": k, "old": TICKS[bool(r["allowed"])], "unit": ""}
     unit = "" if column == "count" else RT.SIZE_UNIT[column]
     want = [apartment] if apartment != "all" else None
     idx = None
@@ -152,9 +178,10 @@ def cell_edited(text: str, row, column, apartment, value) -> tuple[str, dict]:
     else:
         i = r["line"] - 1
         parts, eol = _split(lines[i])
-        if at["index"] + 1 >= len(parts):
-            raise CellError(f"the table row {r['name']} is shorter than its heading")
-        parts[at["index"] + 1] = f" {new} "
+        for k in at["index"] if isinstance(at["index"], list) else [at["index"]]:
+            if k + 1 >= len(parts):
+                raise CellError(f"the table row {r['name']} is shorter than its heading")
+            parts[k + 1] = f" {new} "
         lines[i] = "|".join(parts) + eol
     out = "".join(lines)
     before, after = RT.parse(text), RT.parse(out)
@@ -166,14 +193,19 @@ def cell_edited(text: str, row, column, apartment, value) -> tuple[str, dict]:
 
 
 def cell_words(row_name: str, column: str, apartment: str) -> str:
-    """"Bedroom, minimum area", "WC, number in 4 room apartments": the cell's name on a card."""
+    """"Bedroom, minimum area", "WC, number in 4 room apartments", "Loggia, number in every apartment", "Storage room,
+    may be drawn": the cell's name on a card."""
     apt = "" if apartment == "all" else f" in {APT_WORDS[apartment].replace(' rooms', ' room')} apartments"
+    if column == "count" and apartment == "all":
+        apt = " in every apartment"
     return f"{row_name}, {COLUMN_WORDS[column]}{apt}"
 
 
 def shown(value: str, unit: str) -> str:
     """A cell's text as a card shows it: with its unit, "none" for an empty count."""
     v = " ".join(str(value or "").split())
+    if v in TICKS.values():
+        return "yes" if v == TICKS[True] else "no"
     if not v:
         return "not set"
     if not unit:

@@ -18,6 +18,10 @@ until then, and off again when unticked.
 - `no-walk-through-bedroom` (D): no room is reached only through a bedroom or children's room. Read from the access
   graph of the measured plan (`plan2`: the doors, the openings, the room behind the entrance): a bedroom or children's
   room fails when leaving it out cuts another room off from the entrance.
+- `sanitary-rooms-off-the-hall` (E, the full regulation set): in an apartment of the line's number of rooms or more,
+  every bathroom and WC has a door from the hall and no door or opening from any other room. Read from the same
+  access graph. The standard line `sleeping-rooms-off-the-hall` asks this of bedrooms only, so a plan whose only
+  bathroom opens off the living room passes it.
 
 A verdict is `{met: True | False | None, why}`; None (the facts lack what the check reads) never counts as met.
 """
@@ -28,6 +32,8 @@ import re
 M2 = "m²"
 AREA = "apartment-living-area"
 WALK = "no-walk-through-bedroom"
+SANI = "sanitary-rooms-off-the-hall"
+SANITARY = ("Bathroom", "WC")
 INDIVIDUAL = ("Bedroom", "Children")
 SHOWN = {"Children": "Children's room", "Corridor": "Hall", "Kitchen": "Separate kitchen", "Open kitchen": "Open kitchen zone"}
 
@@ -45,6 +51,13 @@ CHECKS: dict[str, dict] = {
         "title": "No walk-through bedrooms",
         "text": "**No walk-through bedrooms.** No room is reached only through a bedroom or children's room.",
         "numbers": 0,
+    },
+    SANI: {
+        "section": "Access and doors",
+        "title": "Bathrooms off the hall",
+        "text": ("**Bathrooms off the hall.** In an apartment of **2** or more rooms every bathroom and WC is entered from the "
+                 "hall and from no other room."),
+        "numbers": 1,
     },
 }
 _NUM = re.compile(r"^\s*(?P<n>\d+(?:[.,]\d+)?)\s*(?P<u>.*?)\s*$")
@@ -107,6 +120,11 @@ def state(x: dict) -> dict:
                 "why": "the line's words differ from the check's line, so the check for it no longer holds"}
     if lid == AREA:
         _v, why = _areas(x)
+        if why:
+            return {"state": "none", "kind": "unread",
+                    "why": f"the check cannot read the changed number ({why}); it is no longer checked at the old number"}
+    if lid == SANI:
+        _v, why = _from_rooms(x)
         if why:
             return {"state": "none", "kind": "unread",
                     "why": f"the check cannot read the changed number ({why}); it is no longer checked at the old number"}
@@ -231,7 +249,43 @@ def judge_walk(x: dict, facts: dict) -> dict:
     return {"met": False, "why": "; ".join(bits)}
 
 
-_JUDGES = {AREA: judge_area, WALK: judge_walk}
+def _from_rooms(x: dict) -> tuple[int | None, str | None]:
+    """(the number of rooms from which the line holds, None), or (None, why)."""
+    bold = [b for b in (x.get("bold") or []) if any(ch.isdigit() for ch in b)]
+    if len(bold) != 1 or not re.fullmatch(r"\s*[1-9]\s*", bold[0]):
+        return None, "the line needs one whole number of rooms from 1 to 9 in bold"
+    return int(bold[0]), None
+
+
+def judge_sanitary(x: dict, facts: dict) -> dict:
+    n0, why = _from_rooms(x)
+    if why:
+        return {"met": None, "why": why}
+    n = rooms_of(facts)
+    if n is None:
+        return {"met": None, "why": "the apartment's number of rooms is not known"}
+    if n < n0:
+        return {"met": True, "why": f"an apartment of {n} room{'s' if n > 1 else ''}: the line holds from {n0} rooms on"}
+    g, why = _graph(facts)
+    if why:
+        return {"met": None, "why": why}
+    letters = facts.get("letters") or {}
+    name = lambda c: f"{SHOWN.get(g['rooms'].get(c), g['rooms'].get(c) or 'room')} '{letters.get(c, c)}'"   # noqa: E731
+    bits = []
+    for c, t in sorted(g["rooms"].items()):
+        if t not in SANITARY:
+            continue
+        others = sorted(o for o in g["edges"][c] if g["rooms"].get(o) != "Corridor")
+        if others:
+            bits.append(f"{name(c)} is entered from {', '.join(name(o) for o in others)}")
+        elif not g["edges"][c] and g["entrance"] != c:
+            bits.append(f"{name(c)} has no door")
+    if bits:
+        return {"met": False, "why": "; ".join(bits)}
+    return {"met": True, "why": "every bathroom and WC is entered from the hall only"}
+
+
+_JUDGES = {AREA: judge_area, WALK: judge_walk, SANI: judge_sanitary}
 
 
 def judge(x: dict, facts: dict) -> dict:

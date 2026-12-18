@@ -1726,7 +1726,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       const t0 = Date.now();
       const ok = await knowledge.edit({ op: "cell", file: "criteria", row: c.row, column: c.column, apartment: c.apartment, value: c.value });
       if (!ok) return notApplied(p.lastError(t0) ?? "the Design Brief did not take the change");
-      return applied(`The table Room types has ${c.value} in this cell.`);
+      return applied(c.column === "allowed" ? `The table Room types ${c.value === "[x]" ? "allows" : "no longer allows"} this type.` : `The table Room types has ${c.value} in this cell.`);
     },
     // the Programme's apartment mix: the areas of one apartment type
     mix_area: async (c) => {

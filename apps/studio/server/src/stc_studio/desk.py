@@ -663,7 +663,7 @@ def regulation(p, rid: str | None, act: str | None) -> int:
             except RG.RegulationError as e:
                 print(f"NO CARDS ({part}): {e}")
                 continue
-            cards, groups, probs = CC.offer(p, doc, UC.screen_of(p))
+            cards, groups, probs = CC.offer(p, doc, UC.screen_of(p), CC.MAX_HELD)
             if probs:
                 for x in probs:
                     print(f"REFUSED ({part}): {x}")

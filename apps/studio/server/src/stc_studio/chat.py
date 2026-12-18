@@ -959,7 +959,7 @@ def _take_change(p, doc, t: dict, st: dict) -> list[str]:
         if why:
             return [why]
         doc = held or doc
-        cards, groups, probs = CC.offer(Path(p), doc, (t.get("context") or {}).get("ui"))
+        cards, groups, probs = CC.offer(Path(p), doc, (t.get("context") or {}).get("ui"), CC.MAX_HELD if held is not None else CC.MAX_CHANGES)
     except Exception as e:   # noqa: BLE001  (must not stop the ingest)
         return [f"the changes could not be read: {e}"]
     if probs:
