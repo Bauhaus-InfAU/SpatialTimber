@@ -120,7 +120,7 @@ test("the editor's logic words follow the language shown at the moment they are 
     assert.equal(noteOf("redo", e), "Wiederholt: storeys 3 to 4");
     assert.equal(outlineBlock({ ...ok, plan: false }), "nicht im Schritt Geschoss");
     assert.match(outlineLine("S1", "G2-7", "G1-3"), /^Die Umrisse von S1, der verwendeten Aufteilung, werden verschoben \(Variante G2-7 wird bearbeitet, sobald sie gewählt ist\): .+ Strg\+Z .+ als neue Aufteilung\.$/);
-    assert.equal(sheetOf(D, "J7/F2-03/A", NAMES)!.title, "Öffnen: design sheet von J7-A (task J7)");
+    assert.equal(sheetOf(D, "J7/F2-03/A", NAMES)!.title, "Auftragsblatt von J7-A öffnen (Auftrag J7)");
     assert.deepEqual(buildingStep("undo", edit, opened, null), { kind: "refused", why: "die Änderung entstand an Gebäude B1, verwendet wird jetzt Gebäude B2" });
     await studioUndo.undo();
     assert.equal(notes[notes.length - 1], "Nichts rückgängig zu machen");
