@@ -1148,6 +1148,57 @@
    "judge": "zu beurteilen",
    "computing": "wird berechnet",
    "failed": "fehlgeschlagen"
+  },
+  "goal": {
+   "little-dark-area": "Wenig unbelichtete Fläche",
+   "little-hall-area": "Wenig Flurfläche"
+  },
+  "strategy": {
+   "furniture-room-widths": "Räume breit genug für ihre Möbel",
+   "open-hall-to-living": "Flur zum Wohnzimmer öffnen",
+   "deliberate-doors": "Türen bewusst setzen",
+   "alternative-new-idea": "Die Ordnungsidee wechseln"
+  },
+  "briefgroup": {
+   "Room types": "Raumtypen",
+   "Programme and sizes": "Raumprogramm und Größen",
+   "Shape of rooms": "Form der Räume",
+   "Light": "Belichtung",
+   "Open kitchen": "Offene Küche",
+   "Access and doors": "Zugang und Türen",
+   "Openings and free-standing walls": "Öffnungen und frei stehende Wände",
+   "Furniture": "Möblierung",
+   "A good layout": "Ein guter Grundriss",
+   "Rooms": "Räume",
+   "Alternatives": "Varianten",
+   "Basic measures": "Grundkennwerte",
+   "Quality measures": "Qualitätskennwerte"
+  },
+  "pool": {
+   "furnishable": "Möblierbarkeit",
+   "shape": "Zuschnitt",
+   "structure": "Tragwerk",
+   "program": "Programmerfüllung",
+   "facade": "Fassade je Wohnung",
+   "two_sided": "Zweiseitig orientierte Wohnungen",
+   "circulation": "Sparsame Erschließung",
+   "shafts": "Weniger Schächte",
+   "stability": "Standsicherheit",
+   "furnish": "Möblierbarkeit",
+   "dark": "Wenig unbelichtete Fläche",
+   "wet": "Bäder mit Tageslicht",
+   "vent": "Querlüftung",
+   "hall": "Kleine Flure",
+   "zones": "Tag- und Schlafbereich getrennt",
+   "corners": "Einfache Raumformen",
+   "north": "Keine nur nach Norden orientierten Räume"
+  },
+  "poolgroup": {
+   "Fit": "Passung",
+   "Structure": "Tragwerk",
+   "Daylight": "Belichtung",
+   "Circulation": "Erschließung",
+   "Living quality": "Wohnqualität"
   }
  }
 }

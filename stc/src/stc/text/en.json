@@ -1148,6 +1148,57 @@
    "judge": "judge",
    "computing": "computing",
    "failed": "failed"
+  },
+  "goal": {
+   "little-dark-area": "Little dark area",
+   "little-hall-area": "Little hall area"
+  },
+  "strategy": {
+   "furniture-room-widths": "Rooms wide enough for their furniture",
+   "open-hall-to-living": "Open the hall to the living room",
+   "deliberate-doors": "Place doors deliberately",
+   "alternative-new-idea": "Change the organising idea"
+  },
+  "briefgroup": {
+   "Room types": "Room types",
+   "Programme and sizes": "Programme and sizes",
+   "Shape of rooms": "Shape of rooms",
+   "Light": "Light",
+   "Open kitchen": "Open kitchen",
+   "Access and doors": "Access and doors",
+   "Openings and free-standing walls": "Openings and free-standing walls",
+   "Furniture": "Furniture",
+   "A good layout": "A good layout",
+   "Rooms": "Rooms",
+   "Alternatives": "Alternatives",
+   "Basic measures": "Basic measures",
+   "Quality measures": "Quality measures"
+  },
+  "pool": {
+   "furnishable": "Furnishable",
+   "shape": "Shape",
+   "structure": "Structure",
+   "program": "Program fit",
+   "facade": "Facade per apartment",
+   "two_sided": "Two-sided apartments",
+   "circulation": "Lean circulation",
+   "shafts": "Fewer shafts",
+   "stability": "Structural stability",
+   "furnish": "Furnishability",
+   "dark": "Little dark area",
+   "wet": "Daylit bathrooms",
+   "vent": "Cross-ventilation",
+   "hall": "Small halls",
+   "zones": "Day and night apart",
+   "corners": "Simple room shapes",
+   "north": "No north-only rooms"
+  },
+  "poolgroup": {
+   "Fit": "Fit",
+   "Structure": "Structure",
+   "Daylight": "Daylight",
+   "Circulation": "Circulation",
+   "Living quality": "Living quality"
   }
  }
 }
