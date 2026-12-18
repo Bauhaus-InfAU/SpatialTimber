@@ -54,7 +54,7 @@ import time
 from pathlib import Path
 
 from stc.floorplan import option_scores as OS
-from stc.floorplan import stretched_count as SC
+from stc.floorplan import stretched_count as SCT        # (SC is the structure client's name here)
 from stc.floorplan.option_scores import (DEPTH_OK_M, G, INDEX_KEPT, MAYBE, ROOM_SQUARES, WEIGHTS,  # noqa: F401  (moved to stc)
                                          WINDOW_SQUARES, _INDEX, _INDEX_LOCK, _SHAPE_MEMO, _SHAPES, Index, _Owners,
                                          _cells_of, _ctx, _floor, _floor_key, _mods, _shape_reader, brief_key, corners_of,
@@ -391,10 +391,10 @@ def scores(p, doc: dict, *, home=None, structure: bool = True, progress=None) ->
         # the one call of the library (2026-12-18, the Apartment Mix's too): the archive's answer per option, and the
         # stretched count (IN116, H346) from the studio's own source (its index, the project's limits, the fill's pool),
         # started beside the archive lookups and waited for `STRETCH_WAIT_S` at most; the Mix's route (Q9) asks none
-        got = SC.furnishable_options(briefs, home=home, files=files_, lookup=ix, stretched=not mix,
-                                     source=None if mix else (lambda: PM.count_source(p, files=files_, home=home)),
-                                     wait_s=STRETCH_WAIT_S, proof=CC._proof, progress=note if progress is not None else None,
-                                     meanwhile=shapes)
+        got = SCT.furnishable_options(briefs, home=home, files=files_, lookup=ix, stretched=not mix,
+                                      source=None if mix else (lambda: PM.count_source(p, files=files_, home=home)),
+                                      wait_s=STRETCH_WAIT_S, proof=CC._proof, progress=note if progress is not None else None,
+                                      meanwhile=shapes)
         furn = got["options"]
         t2, t3 = clock["t2"], clock["t3"]
         with _DOCS_LOCK:

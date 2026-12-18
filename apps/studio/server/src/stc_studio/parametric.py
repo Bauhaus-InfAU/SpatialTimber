@@ -52,7 +52,7 @@ import threading
 import time
 from pathlib import Path
 
-from stc.floorplan import stretched_count as SC
+from stc.floorplan import stretched_count as SCT        # (SC is the structure client's name in the studio)
 
 from . import candidates as C
 
@@ -73,8 +73,8 @@ _LOCK = threading.RLock()
 _IX: dict = {"key": None, "ix": None, "loader": None, "error": None, "seconds": None, "path": None}
 _LISTS: dict = {}                        # (own key, index key, target sig, type, stop) -> (matches, why)
 _PREFETCH: dict = {}                     # (project, sid, own key) -> thread
-_COUNTS = SC.COUNTS                      # Floor's verdicts, kept by the library's count (`stretched_count`)
-_SIGS = SC.SIGS
+_COUNTS = SCT.COUNTS                      # Floor's verdicts, kept by the library's count (`stretched_count`)
+_SIGS = SCT.SIGS
 _RUNCLOCK: dict = {}                     # (project, sid) -> {run, t0, spent, last}
 
 
@@ -135,7 +135,7 @@ def index_key(home=None, files=None, zones=None) -> str:
     (`stretched_count.index_key`, with the fill's kept judge)."""
     home = _home(home)
     J = C._judge_of(files if files is not None else _master_files())
-    return SC.index_key(home, files, state=C.archive_state(home), judge=J)
+    return SCT.index_key(home, files, state=C.archive_state(home), judge=J)
 
 
 def _master_files() -> dict:
@@ -213,11 +213,7 @@ def limits_of(p, files, zones, *, home=None, own: dict | None = None) -> dict:
     project's own-shape judgement, with the fill's kept judge."""
     home = _home(home)
     own = C.own_shape(p, files, zones, home=home) if own is None else own
-    key = own.get("key")
-    with SC._LOCK:
-        if key and key in SC._LIM:
-            return SC._LIM[key]
-    return SC.limits_of(files, own, judge=C._judge_of(files))
+    return SCT.limits_of(files, own, judge_of=C._judge_of)
 
 
 def after_criteria(p, own: dict | None = None) -> dict:
@@ -388,7 +384,7 @@ def _wload(job):
     return len(gks)
 
 
-_plim = SC.pool_limits
+_plim = SCT.pool_limits
 
 
 def prefetch(p, sid: str, *, files=None, zones=None, home=None, own=None, apts=None, chunk: int = 2):
@@ -898,7 +894,7 @@ def count(p, apartments: list, *, files=None, zones=None, home=None, own=None, c
                 v = _COUNTS.get(ck)
             if v is None and compute:
                 ms, _w, _t = _match_one(ix, ixkey, lim, a["brief"], stop=1)
-                v = SC.verdict(ms)
+                v = SCT.verdict(ms)
                 with _LOCK:
                     _COUNTS[ck] = v
             per.append(v or "not ready")
@@ -924,7 +920,7 @@ def count_source(p, *, files=None, zones=None, home=None, own=None, chunk: int =
     src = {"ready": True, "lim": lim, "ixkey": _IX["key"], "groups": gd}
     if C._KEPT.get("on"):
         plim = _plim(lim)
-        src["submit"] = lambda items, on_result: _submit_targets(gd, plim, items, chunk, on_result, fn=SC.count_targets)
+        src["submit"] = lambda items, on_result: _submit_targets(gd, plim, items, chunk, on_result, fn=SCT.count_targets)
     return src
 
 
@@ -936,5 +932,5 @@ def count_options(p, option_briefs: dict, *, files=None, zones=None, home=None, 
     the verdicts is kept. {ready, per {option index: {per [verdict per apartment], certain, pending, none,
     stretched}}, distinct, seconds}. `timeout`: answer "not ready" for the options whose targets are not done by then
     (Floor then ranks on the archive alone)."""
-    return SC.count_options(option_briefs, count_source(p, files=files, zones=zones, home=home, own=own, chunk=chunk, force=force),
+    return SCT.count_options(option_briefs, count_source(p, files=files, zones=zones, home=home, own=own, chunk=chunk, force=force),
                             timeout=timeout)
