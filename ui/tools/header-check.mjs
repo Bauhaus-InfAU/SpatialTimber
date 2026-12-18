@@ -2,7 +2,7 @@
 //
 //   node ui/tools/header-check.mjs <page address>      a tool's page, in English and German at each width
 //   node ui/tools/header-check.mjs --gallery           every state of the header, in the gallery on 8790
-//   options: --widths 1280,1366,...   --dpr 1.5   --wait 12000 (ms the page gets)   --browser <path to chrome.exe or msedge.exe>
+//   options: --widths 1280,1366,...   --dpr 1.5   --wait 30000 (ms a page gets to report)   --browser <path to chrome.exe or msedge.exe>
 //
 // It needs a Chrome or Edge on the machine and nothing else. The page is opened with ?lang=..&st-check=header; AppHeader
 // then measures itself (ui/src/headerCheck.ts) and writes the result into the page, which the browser hands back.
@@ -53,7 +53,7 @@ function quit(code) {
   try { rmSync(dir, { recursive: true, force: true }); } catch { /* the browser may still hold it */ }
   process.exit(code);
 }
-const wait = Number(opt("--wait", "20000"));
+const wait = Number(opt("--wait", "30000"));
 /** Opens \`url\` in a fresh tab at \`width\` CSS px and waits for the page to write its result. */
 async function open(url, width) {
   const { result: { targetId } } = await send("Target.createTarget", { url: "about:blank" });
