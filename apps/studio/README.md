@@ -113,3 +113,5 @@ The Apartment Mix engine is used unchanged from `engines/apartment-mix` (its own
 ## Licence
 
 Apache License 2.0, as the hub. The engines keep their own terms: see the hub's `NOTICE`.
+
+What the lock does not do. It guards the page and the server, not the disk: four digits have only 10,000 combinations, so anyone who can read `chat_pin.json` in the studio's own state can find the PIN from the hash within seconds, and that includes the chat's agent once the chat is open. Wrong PINs are counted for the whole server, not for each visitor, and the wait stays at 30 seconds however often it is reached. The person showing the studio types the PIN in themselves; it belongs in no file, no test and no message.
