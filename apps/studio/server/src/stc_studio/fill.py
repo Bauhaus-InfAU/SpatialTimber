@@ -1033,8 +1033,12 @@ def files_today(p) -> dict:
     from stc.floorplan import zones as Z
     snap = J._brief().snapshot(p)
     zsrc = Path(Z.master_path())
-    return {"design": {(n if n.endswith(".md") else f"{n}.md"): t for n, t in snap.items()},
-            "zones": zsrc.read_bytes().decode("utf-8", errors="replace") if zsrc.is_file() else None}
+    zt = zsrc.read_bytes().decode("utf-8", errors="replace") if zsrc.is_file() else None
+    if zt is not None:                  # as `place` writes it: the project's zone rows where they differ from the master's
+        from stc.floorplan import designfiles as DF
+        from . import zonefile as ZF
+        zt = ZF.text_for(DF.load(J._brief().brief_dir(p)), zt) or zt
+    return {"design": {(n if n.endswith(".md") else f"{n}.md"): t for n, t in snap.items()}, "zones": zt}
 
 
 def measured_as_today(p, jid: str, today: dict) -> bool:
@@ -1200,6 +1204,13 @@ def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, z
         zsrc = Z.master_path()          # the zone list the candidates were judged under (`candidates.zones_of`)
         if Path(zsrc).is_file():
             ED._write_text(a / "zones.md", Path(zsrc).read_bytes().decode("utf-8", errors="replace"))
+            # 2026-12-18: where the project's table Room types asks for other zones than the master's list (a storage
+            # room, another loggia size), the job keeps and is measured under the project's list, as a design job is
+            # (`jobfolder`, `zonefile`); else a placed plan with such a zone would be stored as a plan that does not parse
+            from stc.floorplan import designfiles as DF
+            from . import zonefile as ZF
+            if ZF.write(a / "zones.md", DF.load(a / "design")):
+                zones = Z.load(a / "zones.md")
         apts, todo = [], []             # todo: (apartment, letter, brief, layout, candidate), the A plans first
         extra: list = []
         for apt, cid, cand, more_ in picks:
