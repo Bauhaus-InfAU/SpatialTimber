@@ -199,3 +199,18 @@ def test_the_workers_progress_words_are_the_ones_the_codes_say():
     assert T.say("engine.msg.outlines", {"done": 2, "total": 125}, "en") == WK.WORDS["outlines"].format(done=2, total=125)
     assert T.say("engine.msg.reloop", {"a": 3, "n": 10, "r": 1, "rounds": 2}, "en") == WK.reloop_words(3, 10, 1, 2)
     assert set(WK.WORDS) == {"load", "fill", "thin", "outlines"}        # a new stage needs its code
+
+
+def test_the_piece_table_is_uis():
+    """The furniture pieces are one table in ui (`ui/src/pieces.ts`, `PIECES`): stc's `piece` table has the same ids and
+    the same German names. The English side holds the engine's own ids, because today's English sentences show them
+    ("no place for Toilet and Sinc") and an English sentence stays byte for byte."""
+    import re
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[3] / "ui" / "src" / "pieces.ts"
+    if not src.exists():
+        pytest.skip(f"ui's pieces are not here ({src})")
+    ui = {m.group(1): m.group(2) for m in re.finditer(r'^\s+(\w+): \{ en: "[^"]*", de: "([^"]*)", g: "[mfn]" \},$', src.read_text(encoding="utf-8"), re.M)}
+    assert len(ui) >= 16
+    assert T.names("de")["piece"] == ui
+    assert T.names("en")["piece"] == {k: k for k in ui}

@@ -71,6 +71,7 @@ from . import designs as DS
 from . import jobs as J
 from . import queue as Q
 from . import texts as T
+from . import words as WD
 from . import worker as W
 
 PREFIX = J.PREFIX
@@ -171,7 +172,7 @@ def source(p, sid: str, apt: str, frm) -> dict | None:
         raise EditError(f"{frm} is not drawn in cells, so it cannot be edited by hand; adapt it through a job")
     job = J.load_job(p, jid)
     return {"design": frm, "job": jid, "variant": f"{jid}-{_k}", "kind": job.get("kind"), "title": job.get("title"),
-            "plan": plan, "concept": plan.get("concept"), "zones": _z().find(J.job_dir(p, jid) / "agent")}
+            "plan": plan, "concept": plan.get("concept"), "concept_codes": WD.codes_of(WD.concept(plan.get("concept"))), "zones": _z().find(J.job_dir(p, jid) / "agent")}
 
 
 def zones_path(src: dict | None) -> Path:
@@ -359,7 +360,7 @@ def malformed(brief: dict, plan, zl: dict | None = None) -> list[str]:
     names, every free-standing wall inside the one room it names and no side listed twice (`tools.list_problems`, the
     words of `stc.plan2.malformed`, the first app check `parse` 2), after the problems of the cells and doors."""
     TL = _tl()
-    probs = list(TL.plan_problems(plan))
+    probs = [WD.plan_problem(x) for x in TL.plan_problems(plan)]      # (stc's words, named by their pattern: merge 3)
     if probs:
         return probs
     if TL.polygon_form(plan):
