@@ -30,13 +30,14 @@ import "./styles/briefui.css";   // the Design Brief in one visual language: the
 import "./styles/stepbar.css";   // D3 round 1: the project button, the step bar in clay with the Run block, the switches
 import "./styles/panels.css";   // D3 round 2: the Design Brief and Performance panels, the generator's steppers
 import "./styles/caution.css";   // 2026-12-15: the studio's lines in ui's caution colour (an outline too large, storeys over 5)
-import { applyTheme as uiApplyTheme } from "@spatialtimber/ui";
+import { applyTheme as uiApplyTheme, fixLang } from "@spatialtimber/ui";
 import { applyTheme, readTheme } from "./studio/theme";
 import { Root } from "./ui/Root";
 
 applyTheme(readTheme());
 uiApplyTheme(readTheme());   // the shared header's own key holds the studio's theme too (request Q4)
 
+fixLang("en");   // English only, the switch hidden, until the studio's German is in (2026-12-18)
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Root />
