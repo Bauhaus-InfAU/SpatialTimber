@@ -111,3 +111,8 @@ def room2(label, key: str, nr: str) -> dict:
     """`room` for a second room of a sentence: its values under `key` and `nr` ("b", "bnr")."""
     from stc.text import reasons as RS
     return RS._rp(label, key, nr)
+
+
+def why_of(words) -> dict:
+    """{"why": the words, "why_code": their message}: a reason with its code beside it, for a dict's `update`."""
+    return {"why": words, "why_code": message_of(words)}

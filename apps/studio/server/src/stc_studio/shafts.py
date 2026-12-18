@@ -25,6 +25,7 @@ from pathlib import Path
 
 from stc.evals import shafts as SH
 from . import jobs as J
+from . import texts as T
 
 LINE = "shafts"
 TITLE = "Shafts"
@@ -108,7 +109,8 @@ def _apartment_in(p, sid: str, a: dict, acc: dict | None, queue: bool = True) ->
     except Exception:   # noqa: BLE001
         key_now = None
     if acc.get("outline_key") and key_now and acc["outline_key"] != key_now:
-        info.update(state="not fitting", why=f"the outline of {a['id']} has changed since {pid.split('/')[0]} drew it")
+        info.update(state="not fitting", **T.why_of(T.coded(f"the outline of {a['id']} has changed since {pid.split('/')[0]} drew it",
+                                                            "perf.why.outline_changed", apt=a["id"], job=pid.split("/")[0])))
         return out, info
     try:
         d = DS.proposal_drawing(p, pid) if queue else _kept_drawing(p, pid)
@@ -116,13 +118,14 @@ def _apartment_in(p, sid: str, a: dict, acc: dict | None, queue: bool = True) ->
         info.update(state="failed", why=str(e))
         return out, info
     if not d.get("placed"):
-        info.update(state="failed", why="the design could not be placed")
+        info.update(state="failed", **T.why_of(T.coded("the design could not be placed", "shafts.why.not_placed")))
         return out, info
     if d.get("furniture") is None:
-        info.update(state="computing", why="the furniture is being placed" if queue else "the furniture is not placed yet")
+        info.update(state="computing", **T.why_of(T.coded("the furniture is being placed", "shafts.why.placing") if queue
+                                                      else T.coded("the furniture is not placed yet", "shafts.why.not_yet")))
         return out, info
     if not d["furniture"]:
-        info.update(state="failed", why="the furniture program placed nothing in this design")
+        info.update(state="failed", **T.why_of(T.coded("the furniture program placed nothing in this design", "shafts.why.nothing_placed")))
         return out, info
     out["rooms"] = [{"key": r.get("key"), "type": r.get("type"), "name": r.get("name"), "rings": r.get("rings") or []}
                     for r in d.get("rooms") or []]

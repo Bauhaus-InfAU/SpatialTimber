@@ -22,7 +22,7 @@ import re
 import stc.text as TX
 
 # slots that read one id or number (no blank, no punctuation that ends a clause); every other slot reads any words
-ONE_WORD = {"run", "sid", "apt", "jid", "pid", "id", "k", "n", "seed", "design", "job", "uid", "version", "min", "code", "tool", "state", "a", "b"}
+ONE_WORD = {"run", "sid", "apt", "jid", "pid", "id", "k", "n", "seed", "design", "job", "uid", "version", "min", "code", "tool", "state", "a", "b", "frm", "variant", "have", "total", "kept", "pct", "ref"}
 _SLOT = re.compile(r"\{(\w+)(?::[^{}|]*)?\}|\{\w+\|([^{}|]*)\|([^{}|]*)\}")
 
 
@@ -85,6 +85,22 @@ def title(words):
 def asked(words):
     """What a job's report says was asked, with its code where the studio wrote it."""
     return TX.matched(words, _table("asked", "job.asked.")) if isinstance(words, str) else words
+
+
+def variant_name(words):
+    """A node's own name in the tree of variants (`variants`' names), with its code, or as it is."""
+    return TX.matched(words, _table("variant", "variant.name.")) if isinstance(words, str) else words
+
+
+def variant_by(words):
+    """Who made an interior node (`variants.by_words`), with its code, or as it is."""
+    return TX.matched(words, _table("by", "variant.by.")) if isinstance(words, str) else words
+
+
+def plan_problem(words):
+    """A problem of a plan's form as stc's own check words it (`stc.plan2.malformed` through the tools' list), with
+    its code, or as it is."""
+    return TX.matched(words, _table("plan", "plan.problem.")) if isinstance(words, str) else words
 
 
 _SENTENCE = re.compile(r"(?<=[.!?]) (?=[A-Z0-9])")

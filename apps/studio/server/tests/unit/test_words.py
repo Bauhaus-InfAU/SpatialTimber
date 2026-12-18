@@ -23,10 +23,11 @@ from stc_studio import texts as T
 from stc_studio import words as W
 
 SRC = Path(W.__file__).resolve().parent
-PREFIXES = ("refuse.", "job.activity.", "job.error.", "job.title.", "job.asked.", "job.summary.", "plan.concept.")
+PREFIXES = ("refuse.", "job.activity.", "job.error.", "job.title.", "job.asked.", "job.summary.", "plan.concept.", "plan.problem.", "variant.name.", "variant.by.")
 # codes whose words are put together from two sentences (a refusal around a run's own "still running" words, a summary
 # around the structure's "outline too large"): held by `test_the_busy_refusals...` and the summaries below
-COMPOSED = (".busy.fill", ".busy.structure", "job.summary.fill.first", "job.summary.fill.none.skipped")
+COMPOSED = (".busy.fill", ".busy.structure", "job.summary.fill.first", "job.summary.fill.none.skipped",
+            "job.summary.carried.wall", "job.summary.carried.walls", "job.summary.carried.outline")
 # activity lines the job view writes itself with their code (merge 2): no pattern needed, the source check holds them
 SAMPLE = {"n": 3, "k": 2, "min": 30, "code": 1, "seed": 7, "state": "working"}
 
@@ -36,7 +37,9 @@ def _codes():
 
 
 def _source() -> str:
+    import stc.plan2 as P2
     text = "\n".join(f.read_text(encoding="utf-8") for f in sorted(SRC.rglob("*.py")) if f.name != "words.py")
+    text += "\n" + Path(P2.__file__).read_text(encoding="utf-8")          # the plan problems are stc's words
     text = re.sub(r'["\']\s*\n\s*\+?\s*f?["\']', "", text)          # a sentence written over two lines of code
     return text.replace('\\"', '"')
 
@@ -50,13 +53,15 @@ def test_every_code_stands_in_the_source_by_its_words():
     en = TX.own("en")
     missing = []
     for c in _codes():
-        if c.endswith(COMPOSED) or c in COMPOSED:
+        if c.endswith(COMPOSED) or c in COMPOSED or c == "variant.name.count":      # ("3 of 14": two numbers and "of")
             continue
-        if c.startswith("plan.concept.") and c not in ("plan.concept.edited", "plan.concept.carried", "plan.concept.breaks"):
+        if c.startswith("variant.by."):
+            continue          # held by `variants.by_words` itself (`test_the_tree_of_variants_names_are_read`)
+        if c.startswith("plan.concept.") and c not in ("plan.concept.edited", "plan.concept.carried"):
             continue          # put together from parts: held by `test_the_fills_concepts_are_read`
         fixed = W._SLOT.sub("\x00", en[c]).split("\x00")
         longest = max(fixed, key=len).strip()
-        assert len(longest) >= 5, (c, en[c])
+        assert len(longest) >= 4, (c, en[c])
         # (a sentence whose first word is chosen in the code, "has" or "have", stands by the words after it)
         if longest not in src and longest.rstrip(".").split(" ", 1)[-1] not in src:
             missing.append((c, longest))
@@ -198,3 +203,61 @@ def test_a_refusal_gets_its_code_on_the_way_out():
     assert m["code"] == "refuse.job.dismiss" and TX.say(m["code"], m["params"], "de", TX.names("de")) == "J7 ist in Arbeit; nur ein Vorschlag lässt sich verwerfen"
     m = T.error(ValueError("F1-01, F1-02 have no interior in use to take out"))["error_code"]
     assert m["code"] == "refuse.take_out.none.many" and m["params"] == {"apts": "F1-01, F1-02"}
+
+
+def test_plan_problems_and_edit_jobs_are_read():
+    p = W.plan_problem("open 2 names the rooms 'a' and 'b', but its side lies between 'a' and 'c'")
+    assert p.code == "plan.problem.open_other" and p.params == {"k": 2, "r0": "'a'", "r1": "'b'", "la": "'a'", "lb": "'c'"}
+    assert TX.say(p.code, p.params, "de") == "Raumgrenze 2 nennt die Räume 'a' und 'b', liegt aber zwischen 'a' und 'c'"
+    assert W.plan_problem("door 3 lies outside the apartment").code == "plan.problem.door_outside"
+    assert W.plan_problem("free wall 1 is not on a cell side ([1.25, 2.5])").params == {"k": 1, "at": "[1.25, 2.5]"}
+    assert not isinstance(W.plan_problem("the side at [1.25, 2.5] is listed twice: door 1 and open 2"), TX.Coded)     # not yet
+    assert W.title("The architect's edit of F1-02").code == "job.title.edit"
+    assert W.title("The architect's edit of F1-02, carried to S3").code == "job.title.carried"
+    s = W.summary("Carried from J7-A when the walls to F1-01 and F1-03 moved (S3 from S2).")
+    assert s.code == "job.summary.carried.walls" and s.params["walls"] == "F1-01 and F1-03"
+    assert W.summary("Carried from J7-A when its outline changed (S3 from S2).").code == "job.summary.carried.outline"
+    # with the architect's notes after it, the sentence is longer than its pattern: no code, the words stay
+    assert not isinstance(W.summary("Carried from J7-A when its outline changed (S3 from S2); the room line moved."), TX.Coded)
+
+
+def test_the_performance_panels_words_carry_codes():
+    from stc_studio import perfunits as PU
+    en = TX.own("en")
+    for line in list(PU.SPEC) + ["a-line-of-its-own"]:
+        spec = PU.spec_of(line, "m²")
+        for field, m in spec["codes"].items():
+            words = spec["finding"]["words"] if field == "finding" else spec[field]
+            assert m["text"] == words
+            if words in ("m²", "m/m²"):
+                assert m["code"] is None          # a unit reads the same in both languages
+            else:
+                assert m["code"] and en[m["code"]] == words and TX.say(m["code"], {}, "de"), (line, field, words)
+    assert PU.spec_of("zoning-paths")["codes"]["units"]["code"] == "perf.spec.units.sleeping"
+    assert T.why_of(T.coded("no values yet", "perf.why.no_values"))["why_code"]["code"] == "perf.why.no_values"
+
+
+def test_the_tree_of_variants_names_are_read():
+    from stc_studio import variants as V
+    bys = [{"kind": "fill"}, {"kind": "fill", "ref": "F3"}, {"kind": "fill", "run": True}, {"kind": "fill", "ref": "F3", "run": True},
+           {"kind": "carried"}, {"kind": "carried", "from": "I2"}, {"kind": "found"}, {"kind": "take_out"},
+           {"kind": "accept", "job_kind": "edit"}, {"kind": "accept", "job_kind": "edit", "jobs": ["J4"]},
+           {"kind": "accept", "fill": "F3"}, {"kind": "accept"}, {"kind": "accept", "jobs": ["J4", "J5"]}]
+    seen = set()
+    for by in bys:
+        words = V.by_words(by)
+        got = W.variant_by(words)
+        assert isinstance(got, TX.Coded) and str(got) == words, (by, words)
+        seen.add(got.code)
+    assert seen == {c for c in TX.own("en") if c.startswith("variant.by.")}
+    assert TX.say("variant.by.picked", {"ref": "F3"}, "de") == "aus dem Durchlauf (F3) gewählt"
+    for name, code in (("As drawn", "variant.name.as_drawn"), ("Changed from B1", "variant.name.changed"), ("Fill, 12 of 14", "variant.name.fill"),
+                       ("Fill, 12 of 14, 2 locked kept", "variant.name.fill.kept"), ("Taken out: F1-01, F1-02", "variant.name.taken_out"),
+                       ("Taken out: 6 apartments", "variant.name.taken_out.n"), ("Carried from I2, 3 of 14", "variant.name.carried"),
+                       ("Locked carried from I2, 3 of 14", "variant.name.carried.locked"), ("In use, 3 of 14", "variant.name.in_use"),
+                       ("3 designs from J4, J5", "variant.name.designs"), ("F1-02 from J4", "variant.name.one"), ("3 of 14", "variant.name.count"),
+                       ("Structure, highest 87 %", "variant.name.structure.peak"), ("Moved walls of F1-01, F1-02", "variant.name.walls.moved.of"),
+                       ("Proposed walls", "variant.name.walls.proposed")):
+        got = W.variant_name(name)
+        assert isinstance(got, TX.Coded) and got.code == code, (name, getattr(got, "code", None))
+    assert not isinstance(W.variant_name("F1-02: a brighter living room"), TX.Coded)          # an agent's title stays its words

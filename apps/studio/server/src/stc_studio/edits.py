@@ -360,7 +360,7 @@ def malformed(brief: dict, plan, zl: dict | None = None) -> list[str]:
     names, every free-standing wall inside the one room it names and no side listed twice (`tools.list_problems`, the
     words of `stc.plan2.malformed`, the first app check `parse` 2), after the problems of the cells and doors."""
     TL = _tl()
-    probs = list(TL.plan_problems(plan))
+    probs = [WD.plan_problem(x) for x in TL.plan_problems(plan)]      # (stc's words, named by their pattern: merge 3)
     if probs:
         return probs
     if TL.polygon_form(plan):
