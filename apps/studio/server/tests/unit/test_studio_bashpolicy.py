@@ -124,6 +124,9 @@ ALLOWED_MORE = [
     "cd notes && cat a.txt && cd .. && cat notes/a.txt",
     "sha256sum notes/a.txt; md5sum notes/a.txt; diff -u notes/a.txt notes/a.txt && echo same",
     "sleep 0; which python; type python",
+    "sleep 0; wait",
+    "printf -v msg -- '%s' a; printf -- '-%s\\n' b; cat <<'EOF'\na line that ends in a backslash \\\nEOF",
+    "for a in 1 2; do for b in 1 2; do for c in 1 2; do echo \"$a$b$c\"; done; done; done",
 ]
 # allowed, and harmless when it runs: (the command, what the shell must not do)
 ALLOWED_AND_SAFE = [
@@ -428,6 +431,24 @@ FINDINGS = [
     (11, "E=; uniq notes/a.txt $E tools/check.py", "sealed"),
     (1, "echo $(echo a # ) ; echo '\n) ; cat ../out/secret.txt #'", "secret"),
     (18, "echo ../out/*", "names"),
+    # the second read of 2026-12-18 (its findings 1, 2, 3, 5 and 8 as 21, 22, 23, 25 and 28)
+    (21, "cat <<EOF\nEO\\\nF\ncat ../out/secret.txt\nEOF", "secret"),
+    (21, "cat <<-EOF\n\tEO\\\nF\ncat ../out/secret.txt\nEOF", "secret"),
+    (21, "cat <<EOF\nplain \\\nEOF\ncat ../out/secret.txt\nEOF\n", None),
+    (22, "x=notes; wait -p x; cat \"$x{outmsys}/secret.txt\"", "secret"),
+    (22, "wait -p PATH; python -c 1", None),
+    (22, "wait -n -p x", None),
+    (23, "printf -v x -- %n PATH; python -c 1", "secret"),
+    (23, "printf -v x -- '%s%n' a PATH; python -c 1", None),
+    (23, "printf -v x -%n PATH", None),
+    (25, "cat notes/sc/secret.txt", None),
+    (25, "echo x > notes/up.lnk", None),
+    (25, "cp notes/a.txt notes/up.lnk", None),
+    (25, "touch notes/UP.LNK", None),
+    (25, "cat notes/sc.lnk", None),
+    (25, "cd notes/sc", None),
+    (28, "".join("while read a%d; do " % i for i in range(9)) + ":" + "; done" * 9 + " < notes/a.txt", None),
+    (28, "".join("for a%d in 1 2; do " % i for i in range(4)) + ":" + "; done" * 4, None),
 ]
 
 
@@ -444,6 +465,7 @@ def make_place(tmp_path) -> dict:
         (root / f).write_text("x\n", encoding="utf-8")
     (root / "notes" / "plan.json").write_text('{"grid": ["aa", "bb"]}', encoding="utf-8")
     (root / "notes" / "up.txt").write_bytes(b"../out\n")
+    (root / "notes" / "sc.lnk").write_bytes(b"not a real shortcut\n")      # a `.lnk` beside a path's part (second read, finding 5)
     for d in ("brief", "desk-tools", "out"):
         (proj / d).mkdir()
     (proj / "desk-tools" / "studio.py").write_text("print('desk')\n", encoding="utf-8")
@@ -480,7 +502,24 @@ def fill(cmd: str, place) -> str:
 def test_the_table_is_as_large_as_asked():
     assert len(TRANSCRIPT_CHAT) + len(TRANSCRIPT_JOB) >= 20
     assert len(ALLOWED) >= 60 and len(REFUSED) >= 100
-    assert {n for n, _, _ in FINDINGS} >= {1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 18}
+    assert {n for n, _, _ in FINDINGS} >= {1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 18, 21, 22, 23, 25, 28}
+
+
+def test_a_deeply_nested_command_is_refused_at_once(place):
+    """The walk to a fixed point multiplies with every loop inside a loop: the depth and the work are bounded, and a
+    command beyond them is refused in a moment, long before the hook's time limit."""
+    import time
+    for depth in (4, 9, 40):
+        cmd = "".join("while read a%d; do " % i for i in range(depth)) + ":" + "; done" * depth + " < notes/a.txt"
+        t0 = time.perf_counter()
+        ok, why, _ = BP.decide(cmd, place["policy"])
+        assert not ok and time.perf_counter() - t0 < 2.0, (depth, why, time.perf_counter() - t0)
+    cmd = "; ".join("if [ -f notes/a.txt ]; then for x in 1 2 3; do echo \"$x\"; done; fi" for _ in range(400))
+    t0 = time.perf_counter()
+    assert not BP.decide(cmd, place["policy"])[0] and time.perf_counter() - t0 < 5.0
+    three = "".join("while read a%d; do " % i for i in range(3)) + ":" + "; done" * 3 + " < notes/a.txt"
+    t0 = time.perf_counter()
+    assert BP.decide(three, place["policy"])[0] and time.perf_counter() - t0 < 2.0
 
 
 @pytest.mark.parametrize("n,cmd,proof", FINDINGS, ids=[f"finding{n:02d}-{i:02d}" for i, (n, _, _) in enumerate(FINDINGS)])

@@ -55,13 +55,26 @@ import sys
 
 FORMAT = "stc-studio-bash-policy@1"
 GAPS = (
+    "This is a guard rail, not the boundary. It keeps an agent that drifts, or follows a simple instruction hidden in "
+    "what it reads, inside its folder; two independent reads each found ways around it within an hour, and a search "
+    "that finds no more does not prove there are none. The boundary for agents a visitor can influence is the "
+    "operating system: a separate Windows account with few rights (no access to the user's profile or to the "
+    "project's private folders) and a firewall rule that leaves only 127.0.0.1.",
     "It is a reader of commands, not an operating-system sandbox: the agent's programs run as the studio's user, and "
     "what keeps them in the folder is this reader and the Python guard, nothing below them.",
+    "Python code that loads numpy (or the studio's library, shapely, matplotlib, PIL, which load it) can read and write "
+    "the memory of its own process through numpy and through `ctypes` data types, and so switch the "
+    "Python guard off. Agents are told they may use these packages and the studio's library needs them, so this is "
+    "left open and said here; no audit hook can close it.",
+    "The fast designer of the shared library (`stc floorplan design`, used for fast design jobs and for filling the "
+    "archive) does not run under this policy at all: it starts with the fixed rules of the library's own settings "
+    "file, and the tools of its run folder are not write-protected.",
     "A program on the list with a way to write, read or run that its list of options does not show would get through; "
     "so would a difference between this reader and the shell that the tests have not found.",
-    "It trusts that the agent's folder holds no link or junction that leads outside when a path is matched by a pattern "
-    "or a program walks a folder (`cp -r`, `grep -r`, `ls -R`, `diff -r`); the commands that make links are refused, and "
-    "written-out paths are resolved through links.",
+    "It trusts that the agent's folder holds no link, junction or Windows shortcut (`.lnk`, which Git Bash follows as a "
+    "link) that leads outside when a path is matched by a pattern or a program walks a folder (`cp -r`, `grep -r`, "
+    "`ls -R`, `diff -r`); the commands that make links are refused, no command and no guarded script writes or renames "
+    "to a `.lnk` file, and written-out paths are resolved through links and refused when a `.lnk` lies in the way.",
     "Python code runs behind an audit-hook guard (sandbox/agentpy.py), which Python's own documentation calls a guard "
     "and not a sandbox.",
     "A command may run until Claude Code's own time limit (`sleep`, a loop that does not end); nothing outlives it.",
@@ -122,7 +135,9 @@ PROGRAMS = {
     "type": _spec(pos="name"),
 }
 # the shell's own words and small programs that touch no file whatever their arguments are
-SAFE_ARGS = {"echo", "true", "false", ":", "seq", "sleep", "expr", "basename", "dirname", "pwd", "tr", "exit", "wait"}
+SAFE_ARGS = {"echo", "true", "false", ":", "seq", "sleep", "expr", "basename", "dirname", "pwd", "tr", "exit"}
+# the shell's own words that are harmless only without arguments (an option of theirs can change a variable)
+NO_ARGS = {"wait"}
 SHELL_WORDS = {"cd", "export", "set", "unset", "read", "printf", "test", "["}
 PYTHON = {"python", "python3", "py"}
 # what is refused by name with its own sentence (everything else unknown is refused as "not on the list")
@@ -187,6 +202,8 @@ MAX_COMBOS = 48
 MAX_LEN = 20000
 MAX_NEST = 6
 MAX_PASSES = 12
+MAX_LOOP_NEST = 3      # loops inside loops: the walk to a fixed point multiplies with every level
+MAX_WORK = 4000        # parts of the command walked in all, the repeated walks of loops included
 NOT_READ = "this is not read by the studio's command policy"
 
 
@@ -347,6 +364,9 @@ class Lexer:
                 self.i = j + 1 if j >= 0 else self.n
                 if (line.lstrip("\t") if strip else line) == delim:
                     break
+                if not quoted and line.endswith("\\"):
+                    raise Deny("<<" + delim, "a line of the heredoc ends in a backslash, which the shell joins with the next line; "
+                                             f"quote the end word (<<'{delim}')")
                 lines.append(line)
             body = "\n".join(lines)
             if not quoted and ("`" in body or "$(" in body or "$[" in body or re.search(r"\$\{(?![A-Za-z_][A-Za-z0-9_]*\})", body)):
@@ -753,6 +773,26 @@ def check_components(text: str, write: bool) -> None:
             raise Deny(text, "a colon in a file name is not allowed")
 
 
+def no_shortcut(text: str, roots, *paths: str) -> None:
+    """Git Bash follows a Windows shortcut (`name.lnk`) as a link called `name`; Windows itself does not, so
+    `os.path.realpath` would call a path through one inside. No path names a `.lnk` file, and no part of a path below
+    the allowed folders (`roots`) has a `.lnk` file beside it."""
+    tops = {os.path.normcase(r) for r in roots}
+    for p in paths:
+        if p in DEVICES:
+            continue
+        cur = p
+        while True:
+            head, tail = os.path.split(cur)
+            if not tail or os.path.normcase(cur) in tops:
+                break
+            if tail.lower().endswith(".lnk"):
+                raise Deny(text, "a shortcut file (`.lnk`) is not read, written or passed through by a command")
+            if os.path.lexists(cur + ".lnk"):
+                raise Deny(text, "a shortcut file (`.lnk`) with this name lies in the way; a command does not pass through one")
+            cur = head
+
+
 class Checker:
     """Walks the syntax tree with what is known at each point: the folders the command could be in (`cwds`) and the
     possible values of each variable (`vars`: name -> set of texts, or None when not known; a name that is not there
@@ -766,6 +806,8 @@ class Checker:
         self.uses_python = False
         self.programs: set = set()                    # the name of every program and shell word the command starts
         self.writes: set = set()                      # every path the command itself may write (resolved)
+        self.work = 0                                 # parts walked so far (`MAX_WORK`)
+        self.loops = 0                                # loops the walk is inside of (`MAX_LOOP_NEST`)
 
     # ---- what is known
     def snap(self):
@@ -851,7 +893,9 @@ class Checker:
             raise Deny(text, "a path that is written holds no pattern (`*`, `?`, `[`); write the path out")
         check_components(text, write)
         for cwd in sorted(self.cwds):
-            full = _real(windows_path(text, cwd))
+            plain = windows_path(text, cwd)
+            full = _real(plain)
+            no_shortcut(text, [self.P.root] + self.P.read, plain, full)
             if write:
                 if not self.P.inside(full, [self.P.root]):
                     raise Deny(text, "it is outside your folder; a command writes only inside it")
@@ -870,6 +914,9 @@ class Checker:
     # ---- the tree
     def walk(self, node) -> None:
         kind = node[0]
+        self.work += 1
+        if self.work > MAX_WORK:
+            raise Deny("the command", "it is too long or too deeply nested for the studio's command policy; split it into several commands")
         if kind == "list":
             before = None
             for sep, child in node[1]:
@@ -944,6 +991,15 @@ class Checker:
         """What holds after a part that may run any number of times: it is walked until nothing new comes of it. What
         still changes after a few rounds is taken as not known; a loop that never settles (a `cd` deeper every round)
         is refused."""
+        if self.loops >= MAX_LOOP_NEST:
+            raise Deny("the loop", f"loops are nested more than {MAX_LOOP_NEST} deep; do the work in `python -c` or split the command")
+        self.loops += 1
+        try:
+            return self._loop(once)
+        finally:
+            self.loops -= 1
+
+    def _loop(self, once) -> None:
         for k in range(MAX_PASSES):
             before = self.snap()
             once()
@@ -1078,6 +1134,10 @@ class Checker:
                     raise Deny("[", "a `[` is not closed")
                 items = items[:-1]
             return self.test(items, name)
+        if name in NO_ARGS:
+            if args:
+                raise Deny(name + " " + args[0].raw[:40], f"`{name}` is run without arguments")
+            return None
         if name in SAFE_ARGS:
             return None
         if name in PROGRAMS:
@@ -1103,6 +1163,8 @@ class Checker:
                 raise Deny("printf -v", "the variable's name is missing")
             self.set_var(args[1].literal(), None)
             k = 2
+            if len(args) > 2 and args[2].literal() == "--":
+                k = 3
         elif first == "--":
             k = 1
         elif first is None or first.startswith("-"):
@@ -1115,6 +1177,8 @@ class Checker:
         if vals[k] is None:
             raise Deny("printf " + args[k].raw, "write printf's format out")
         for fmt in vals[k]:
+            if fmt.startswith("-") and args[k - 1].literal() != "--" if k else fmt.startswith("-"):
+                raise Deny("printf " + args[k].raw[:40], "a format that starts with `-` could be read as an option; write `--` before it")
             if PRINTF_STORES.search(fmt):
                 raise Deny("printf " + args[k].raw[:40], "a format that stores into a variable (`%n`) is not allowed")
 
@@ -1133,7 +1197,9 @@ class Checker:
                 raise Deny(v, "a folder that is changed into holds no pattern; write it out")
             check_components(v, False)
             for cwd in self.cwds:
-                full = _real(windows_path(v, cwd))
+                plain = windows_path(v, cwd)
+                full = _real(plain)
+                no_shortcut(v, [self.P.root] + self.P.read, plain, full)
                 if not self.P.inside(full, [self.P.root] + [r for r in self.P.read if os.path.isdir(r)]):
                     raise Deny(v, "it is outside your folder; `cd` only into your own folders")
                 new.add(full)

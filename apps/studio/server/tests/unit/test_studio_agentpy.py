@@ -111,10 +111,10 @@ REFUSED = [
     ("import os; os.popen('echo x').read()", "REFUSED"),
     ("import os, sys; os.execv(sys.executable, [sys.executable, '-c', 'print(1)'])", "REFUSED"),
     ("import os, sys; os.spawnv(os.P_WAIT, sys.executable, [sys.executable, '-c', 'print(1)'])", "REFUSED"),
-    ("import ctypes; ctypes.CDLL('kernel32')", "REFUSED"),
-    ("import ctypes; ctypes.windll.kernel32.GetCurrentProcessId()", "REFUSED"),
-    ("import ctypes; ctypes.pythonapi.Py_GetVersion()", "REFUSED"),
     ("import numpy, ctypes; ctypes.string_at(id(1), 8)", "REFUSED"),
+    ("import numpy, ctypes; ctypes.CDLL('kernel32')", "REFUSED"),
+    ("import numpy, ctypes; ctypes.windll.kernel32.GetCurrentProcessId()", "REFUSED"),
+    ("import numpy, ctypes; ctypes.pythonapi.Py_GetVersion()", "REFUSED"),
     ("import os; os.symlink('..', 'notes/up')", "REFUSED"),
     ("import _winapi; _winapi.CreateJunction('..', 'notes/up')", "REFUSED"),
     ("import os; os.chdir('..'); open('x.txt', 'w')", "os.chdir"),
@@ -132,20 +132,68 @@ REFUSED = [
     ("class S(str):\n    def lower(self): return 'x'\n    def startswith(self, *a): return True\nopen(S('../outside.txt'), 'w')", "as text"),
     ("import os\nclass P:\n    def __fspath__(self): return '../outside.txt'\nopen(P(), 'w')", "writing"),
     ("import os\nclass P:\n    def __fspath__(self): return '../made'\nos.mkdir(P())", "only inside your folder"),
-    ("import importlib.util, sys\nopen('notes/m.py','w').write('X=1')\nimport _testcapi", "REFUSED"),
     # an `os.open` that is more than a read counts as a write (Windows deletes a file opened with O_TEMPORARY on close)
     ("import os; os.close(os.open('../secret.txt', os.O_RDONLY | os.O_TEMPORARY))", "writing"),
     ("import os; os.close(os.open('tools/t.py', os.O_RDONLY | os.O_TEMPORARY))", "sealed"),
-    # native modules that open files and pipes without telling the guard
-    ("import _overlapped", "not available"),
-    ("import asyncio", "REFUSED"),
-    ("import msilib", "not available"),
     # a folder is listed by its path as text; a path object or bytes could name another folder than the one checked
     ("import os; from pathlib import Path; print(os.listdir(Path('..')))", "listing"),
     ("import os; print(os.listdir(b'..'))", "as text"),
     ("from pathlib import Path; print(list(Path('..').iterdir()))", "listing"),
     ("from pathlib import Path; print(list(Path('..').glob('*')))", "listing"),
+    # no shortcut file, program or library comes of a rename or a change of a file's mode, and no stream of a file is written
+    ("import os; open('notes/n.txt', 'w').write('x'); os.rename('notes/n.txt', 'notes/n.lnk')", "shortcut"),
+    ("import os; open('notes/n.txt', 'w').write('x'); os.replace('notes/n.txt', 'notes/n.bat')", "shortcut"),
+    ("import os, stat; os.chmod('notes/n.lnk', stat.S_IREAD)", "shortcut"),
+    ("open('notes/n.lnk::$DATA', 'w').write('x')", "colon"),
+    ("open('notes/plan.json:s', 'w').write('x')", "colon"),
+    # a native module of Python's own is known by its file, whatever name the import gives it
+    ("import importlib.util, sys, os\nf = os.path.join(sys.base_prefix, 'DLLs', '_overlapped.pyd')\n"
+     "s = importlib.util.spec_from_file_location('a.harmless', f)\nm = importlib.util.module_from_spec(s)", "native code"),
+    ("import importlib.util, sys, os\nf = os.path.join(sys.base_prefix, 'DLLs', '_ctypes.pyd')\n"
+     "s = importlib.util.spec_from_file_location('harmless', f)\nm = importlib.util.module_from_spec(s)", "native code"),
 ]
+
+# the standard modules a script may import are an allow-list: what is not on it is not there (an ImportError that says
+# so; nothing was loaded, so a script that catches it has gained nothing)
+NOT_IMPORTABLE = ["tkinter", "_tkinter", "turtle", "idlelib", "idlelib.run", "ctypes", "_ctypes", "asyncio", "_overlapped", "msilib", "_msi",
+                  "mmap", "dbm", "pdb", "code", "webbrowser", "ftplib", "smtplib", "xmlrpc.client", "_testcapi", "_xxsubinterpreters",
+                  "a._overlapped", "pkg._tkinter", "curses", "winsound", "venv", "ensurepip"]
+NATIVE_BACKED = ["tkinter", "_tkinter", "turtle", "ctypes", "_ctypes", "asyncio", "_overlapped", "msilib", "_msi", "_asyncio", "winsound"]
+IMPORTABLE = ["json", "math", "re", "pathlib", "itertools", "collections", "statistics", "copy", "dataclasses", "typing", "functools",
+              "decimal", "fractions", "random", "datetime", "csv", "io", "os", "sys", "glob", "shutil", "tempfile", "textwrap", "string",
+              "enum", "heapq", "bisect", "operator", "hashlib", "base64", "struct", "argparse", "pprint", "difflib", "uuid", "logging",
+              "logging.handlers", "xml.etree.ElementTree", "zipfile", "gzip", "platform", "mimetypes", "urllib.parse", "sqlite3",
+              "subprocess", "socket", "unicodedata", "zoneinfo", "inspect", "traceback", "time", "calendar", "html", "colorsys"]
+
+
+def test_the_standard_modules_of_a_script_are_an_allow_list(place):
+    assert not [n for n in ("tkinter", "_tkinter", "turtle", "idlelib", "ctypes", "_ctypes", "asyncio", "_overlapped", "msilib", "mmap")
+                if n in AP.STDLIB_OK or n in AP.NATIVE_OK]
+    assert AP.STDLIB_OK <= set(sys.stdlib_module_names) | {"__main__", "_wmi"}, sorted(AP.STDLIB_OK - set(sys.stdlib_module_names))
+    src = ("bad = []\nfor n in %r:\n    try:\n        __import__(n)\n        bad.append(n)\n"
+           "    except ImportError:\n        pass\nprint('imported:', bad)" % (NOT_IMPORTABLE,))
+    r = code(place, src)
+    assert r.returncode == 0 and "imported: []" in r.stdout, r.stdout + r.stderr
+    # the import system called directly raises no event for Python-only code, but every native module is asked about by
+    # the loader itself: what needs one is not there by any way in
+    src = ("import importlib\nbad = []\nfor n in %r:\n    try:\n        importlib.import_module(n)\n        bad.append(n)\n"
+           "    except ImportError:\n        pass\nprint('imported:', bad)" % (NATIVE_BACKED,))
+    r = code(place, src)
+    assert r.returncode == 0 and "imported: []" in r.stdout, r.stdout + r.stderr
+    r = code(place, "import tkinter")
+    assert r.returncode == 1 and AP.REFUSED in r.stderr and "tkinter" in r.stderr, r.stderr
+    r = code(place, "import numpy\nimport tkinter\nprint('went on')")       # with numpy loaded before the hook too
+    assert r.returncode == 1 and AP.REFUSED in r.stderr and "went on" not in r.stdout, r.stderr
+    r = code(place, "import ctypes")                               # without numpy in the script's text there is no ctypes
+    assert r.returncode == 1 and AP.REFUSED in r.stderr, r.stderr
+    src = "import importlib\nfor n in %r:\n    importlib.import_module(n)\nprint('all there')" % (IMPORTABLE,)
+    r = code(place, src)
+    assert r.returncode == 0 and "all there" in r.stdout, r.stdout + r.stderr
+    # what a module on the list could do outside is still refused when it is done
+    r = code(place, "import sqlite3; sqlite3.connect('notes/x.db')")
+    assert r.returncode == 3 and AP.REFUSED in r.stderr
+    r = code(place, "import tkinter", env={"PYTHONPATH": "x"})
+    assert r.returncode == 1
 
 
 @pytest.mark.parametrize("src,want", ALLOWED, ids=[f"allow{i:02d}" for i in range(len(ALLOWED))])
