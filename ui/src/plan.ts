@@ -123,6 +123,8 @@ export const ROOM_NAME_DE: Record<string, string> = {
   "Living room": "Wohnzimmer", Living: "Wohnzimmer", Studio: "Wohn- und Schlafraum", Bedroom: "Schlafzimmer", Children: "Kinderzimmer",
   "Children's room": "Kinderzimmer", Kitchen: "Küche", "Open kitchen": "Offene Küche", Bathroom: "Bad", Bath: "Bad", WC: "WC",
   Corridor: "Flur", Hall: "Flur", Core: "Kern",
+  // the zones of the Bavarian set (the studio's regulation flow), labelled like rooms (glossary version 9)
+  Loggia: "Loggia", "Storage room": "Abstellraum", Storage: "Abstellraum",
 };
 /** A room type's name in language `l`: German from ROOM_NAME_DE (an unknown type keeps its own name), English as given. */
 export function roomName(type: string, l: Lang = getLang()): string { return l === "de" ? ROOM_NAME_DE[type] ?? type : type; }

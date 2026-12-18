@@ -11,7 +11,7 @@ How German is written:
 - No em dashes.
 - The tools' public names stay English in German: Design Studio, Apartment Archive, Apartment Mix, Layout Generator, Furnisher, Structure Check. So does SpatialTimber.
 
-The project lead's decisions (2026-12-17): English is the default on a first visit, German once picked; the apartment types read "1 Zi." to "5 Zi."; the glossary is reviewed by the orchestrator (version 2, 2026-12-17; version 3 adds the tools' terms of the same day, version 4 stc's terms, version 5 the studio server's sentences of 2026-12-18, version 6 its merge 3 of the same day, version 7 the header's labels after the project lead's review of the German pages, reviewed by the orchestrator; version 8 undo, redo and side panel).
+The project lead's decisions (2026-12-17): English is the default on a first visit, German once picked; the apartment types read "1 Zi." to "5 Zi."; the glossary is reviewed by the orchestrator (version 2, 2026-12-17; version 3 adds the tools' terms of the same day, version 4 stc's terms, version 5 the studio server's sentences of 2026-12-18, version 6 its merge 3 of the same day, version 7 the header's labels after the project lead's review of the German pages, reviewed by the orchestrator; version 8 undo, redo and side panel; version 9 the studio's words of 2026-12-18, agreed by the studio and the orchestrator, and the zone names on a plan).
 
 ## Apartments and rooms
 
@@ -34,6 +34,8 @@ The project lead's decisions (2026-12-17): English is the default on a first vis
 | Bathroom | Bad | |
 | WC | WC | |
 | Corridor, Hall | Flur | |
+| Loggia | Loggia | a zone of the Bavarian set, labelled on a plan like a room (version 9) |
+| Storage room | Abstellraum | a zone of the Bavarian set; "Abst." where the plan has no room for the name (version 9) |
 | entrance | Eingang; Wohnungseingang where the apartment's door is meant | |
 | window | Fenster | |
 | door | Tür | |
@@ -48,7 +50,7 @@ The project lead's decisions (2026-12-17): English is the default on a first vis
 | outline step, notch | Versprung, Einschnitt | |
 | same plan on every floor | gleicher Grundriss in allen Geschossen | |
 | dark floor | unbelichtete Fläche | |
-| daylight | Tageslicht; Belichtung for the measure | |
+| daylight | Tageslicht; Belichtung for the measure | Tageslicht on the canvas, where the light is drawn (version 9) |
 | efficiency (circulation share) | Flächeneffizienz | |
 | getting around (the measure, its share of area) | Erschließung | |
 | the ways (the drawn paths) | Wege | |
@@ -76,7 +78,7 @@ The project lead's decisions (2026-12-17): English is the default on a first vis
 | apartment boundary (wall between apartments) | Wohnungstrennwand | |
 | slab | Decke; Geschossdecke in prose | |
 | roof | Dach | |
-| column | Stütze | "18 Stützen" |
+| column | Stütze | "18 Stützen"; in the Design Studio only in How it works' building figure, which draws columns (version 9) |
 | support | Auflager | where a wall or slab rests; Stütze is the column |
 | span | Spannweite | |
 | load | Last | |
@@ -93,7 +95,7 @@ The project lead's decisions (2026-12-17): English is the default on a first vis
 | slab spot (one 0.625 m cell of a slab) | Deckenfeld | |
 | slab area | Deckenfläche | |
 | 3D modes Compact, Exploded | Kompakt, Explodiert | |
-| take a wall out, add a wall | herausnehmen, hinzufügen | |
+| take a wall out, add a wall | herausnehmen, hinzufügen | the measure "walls out": Wände entfallen; the action: herausnehmen (version 9) |
 | the structure model, the structure service | Tragwerksmodell, Tragwerksdienst | |
 | Structure Check's modes Draw and check, Ask the model | Zeichnen und prüfen, Das Modell fragen | |
 | panel (timber element) | Holzelement on first mention, Element after | |
@@ -125,7 +127,7 @@ The project lead's decisions (2026-12-17): English is the default on a first vis
 | in use | verwendet | |
 | valid, not valid | gültig, nicht gültig | |
 | preview | Vorschau | |
-| Apply | Übernehmen | |
+| Apply | Übernehmen | for every Apply; "übernehmen" in prose (version 9) |
 | Let go | Auswahl aufheben | |
 | Search | Suchen | |
 | Sort | Sortieren | |
@@ -336,6 +338,26 @@ From the studio's German merge 3 (reviewed by the orchestrator 2026-12-18).
 | furniture program | Möblierungsprogramm | |
 | lowest rooms | niedrigste Räume | |
 | corridor (of the building) | Flur | Erschließungsflur where the apartment's Flur stands in the same sentence |
+
+## The studio's words (version 9)
+
+Agreed by the studio and the orchestrator, 2026-12-18.
+
+| English | German | Note |
+|---|---|---|
+| job sheet | Auftragsblatt | |
+| studio building block | Studio-Baustein | |
+| placed | platziert | "14 von 14 platziert" |
+| pause (a running thing) | anhalten | the state: angehalten |
+| started over | Zurückgesetzt | as the header's note (version 7) |
+| add, added | hinzufügen, hinzugefügt | for every "add" |
+| walls out (the measure) | Wände entfallen | |
+| take out (the action) | herausnehmen | |
+| n/a | entfällt | |
+| bar buildings (row-shaped) | zeilenförmige Gebäude | |
+| structural safety | Standsicherheit | |
+| structural estimate (where a tool estimates) | statische Vorabschätzung | |
+| column | Stütze | only in How it works' building figure; a support stays Auflager |
 
 ## About and the project
 

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { num, pct, texts, textsIn, missingGerman, withLang, plural, when, getLang, list, unit, duration, money, fixLang, fixedLang, setLang } from "../src/lang";
 import { fillTemplate, serverText, missingCodes } from "../src/codes";
 import type { CodeParam, NameTables } from "../src/codes";
-import { aptType, roomName } from "../src/plan";
+import { aptType, roomLabel, roomName } from "../src/plan";
 
 test("numbers: decimal comma in German; thousands in English from 1,000 on, in German from 10 000 on", () => {
   assert.equal(num(2136, 0, "en"), "2,136");
@@ -50,6 +50,9 @@ test("names: rooms and apartment types", () => {
   assert.equal(roomName("Living room", "de"), "Wohnzimmer");
   assert.equal(roomName("Living room", "en"), "Living room");
   assert.equal(roomName("Sauna", "de"), "Sauna");
+  assert.equal(roomLabel("Storage room", "Storage room", "de"), "Abstellraum");
+  assert.equal(roomLabel("Storage room 2", "Storage room", "de"), "Abstellraum 2");
+  assert.equal(roomLabel("Loggia", "Loggia", "de"), "Loggia");
   assert.equal(aptType("2r", "de"), "2 Zi.");
   assert.equal(aptType("2r", "de", true), "2-Zimmer-Wohnung");
   assert.equal(aptType("2r", "en"), "2r");
