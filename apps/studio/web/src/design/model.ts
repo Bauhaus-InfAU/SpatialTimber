@@ -4,6 +4,7 @@ import { ROOM_COLOUR_DARK, roomGroup } from "@spatialtimber/ui";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { settingsNow } from "../studio/settings";
 import { DESIGNS } from "../texts/designs";
+import { lineSaid } from "../texts/titles";
 
 export type XY = [number, number];
 
@@ -93,7 +94,7 @@ export function reviewRows(sheet: Pick<PlanDetails, "review" | "design" | "compa
     return {
       file: x.file,
       id: x.id,
-      name: sheet.lines?.[k] ?? x.id,
+      name: lineSaid(x.file, x.id, sheet.lines?.[k] ?? x.id),
       review: x.verdict ?? null,
       how: x.how === "tool" && x.tool ? textsIn(DESIGNS).byTool(x.tool) : x.how ?? null,
       evidence: x.evidence ?? (x.value !== undefined ? String(x.value) : null),
@@ -104,7 +105,7 @@ export function reviewRows(sheet: Pick<PlanDetails, "review" | "design" | "compa
   for (const d of sheet.compare?.differ ?? []) {
     const k = `${d.file}:${d.id}`;
     if (!rows.some((r) => `${r.file}:${r.id}` === k))
-      rows.push({ file: d.file, id: d.id, name: sheet.lines?.[k] ?? d.id, review: d.review, how: d.review_how, evidence: null, design: d.design, disagree: true });
+      rows.push({ file: d.file, id: d.id, name: lineSaid(d.file, d.id, sheet.lines?.[k] ?? d.id), review: d.review, how: d.review_how, evidence: null, design: d.design, disagree: true });
   }
   return rows;
 }

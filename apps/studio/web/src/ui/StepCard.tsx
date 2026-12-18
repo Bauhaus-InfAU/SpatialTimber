@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { LayerStepper } from "@spatialtimber/ui";
 import { APT_MIX_STEP, COLLECT_MAX, SOURCES, SOURCE_WORDS, TOLERANCE_MAX, TRIES_MAX } from "../studio/pipeline";
 import type { FloorPoints, Place, PipelineSettings, Source, StepId } from "../studio/pipeline";
-import { criterionOf, notBuilt } from "../studio/criteria";
+import { criterionOf, nameOf, notBuilt } from "../studio/criteria";
 import type { MixStep } from "../studio/criteria";
 import type { ArchiveReady } from "../api";
 import { LOCK_ICON } from "./PipelineBar";
@@ -22,6 +22,7 @@ import { num, textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { COMMON } from "../texts/common";
 import { FRAME } from "../texts/frame";
 import { STEPS as T } from "../texts/steps";
+import { useServerTexts } from "../texts/server";
 
 export type FloorCardFacts = {
   /** the floor plans kept of the last Generate (0: none in this page) */
@@ -95,6 +96,7 @@ function Measured({ children }: { children: ReactNode }) {
 /** "How it is measured" of a mix's criteria, each in the registry's words, and the ones not built yet named. */
 function Hows({ step, ids }: { step: MixStep; ids: readonly string[] }) {
   const t = useTexts(T);
+  useServerTexts();      // a criterion's German name comes with the server's tables; how it is measured stays as the registry words it
   const later = notBuilt(step);
   return (
     <>
@@ -102,11 +104,11 @@ function Hows({ step, ids }: { step: MixStep; ids: readonly string[] }) {
         const c = criterionOf(step, id);
         return c ? (
           <p key={id}>
-            <b>{c.name}:</b> {c.how}
+            <b>{nameOf(step, c.id)}:</b> {c.how}
           </p>
         ) : null;
       })}
-      {later.length > 0 && <p className="mute">{t.notBuilt(later.map((c) => `${c.name} (${c.how.split(";")[1]?.trim() ?? c.line})`))}</p>}
+      {later.length > 0 && <p className="mute">{t.notBuilt(later.map((c) => `${nameOf(step, c.id)} (${c.how.split(";")[1]?.trim() ?? c.line})`))}</p>}
     </>
   );
 }
@@ -125,7 +127,7 @@ function FloorBody({ settings: s, set, floor }: StepCardProps) {
         onChange={(m) => set({ ...s, floor: { ...s.floor, mix: m } })}
         points={(id) => {
           const pts = first?.points.parts[id];
-          return pts === null || pts === undefined ? null : { text: t.points(pts), title: t.pointsTitle(criterionOf("floor", id)?.name ?? id, first!.name) };
+          return pts === null || pts === undefined ? null : { text: t.points(pts), title: t.pointsTitle(nameOf("floor", id), first!.name) };
         }}
       />
       <p className="c4i">

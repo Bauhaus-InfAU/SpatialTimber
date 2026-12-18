@@ -80,9 +80,24 @@ def names(lang: str = "en") -> dict:
     (the criteria lines' titles), `rule` (the checker's rules), `measure`, `piece` (the furniture engine's pieces: the
     English sentences show the engine's own ids, the German the names of ui's `PIECES`), `jobstate` (a job's states,
     English by their ids), `roomlow` and `roomthe` (a room inside a sentence, by its name in small letters: "living
-    room", and the same with its article, "the living room"; German has the room's name for both)."""
+    room", and the same with its article, "the living room"; German has the room's name for both). The titles a page shows by id: `goal` and `strategy` (the
+    standard's goals and strategies, as `criterion`), `briefgroup` (the headings of the standard's four files, by the
+    English heading), `pool` and `poolgroup` (the studio's pool of criteria of the Floor and Apartments steps, by a
+    criterion's id and by a group's English name)."""
     en, lo = _doc("en")["names"], _doc(lang)["names"]
     return {k: dict(t, **(lo.get(k) or {})) for k, t in en.items()}
+
+
+# the kinds whose names are the titles of lines a project may reword (the standard's criteria, goals and strategies)
+TITLE_KINDS = ("criterion", "goal", "strategy")
+
+
+def titles_en() -> dict:
+    """{kind: {id: English title}} of `TITLE_KINDS`: what a page compares a line's title with before it shows the
+    title in another language. A title that is the table's English (the standard's, unchanged) is shown by its id; a
+    title a project reworded, or a line of its own, stays as written."""
+    en = _doc("en")["names"]
+    return {k: dict(en[k]) for k in TITLE_KINDS}
 
 
 def codes() -> list:

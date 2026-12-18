@@ -130,6 +130,33 @@ def test_names_carry_the_ids_of_stcs_own_data():
     assert sorted(en["measure"]) == sorted(ids) and len(ids) == len(set(ids)) == 91
 
 
+def test_title_tables_carry_the_standards_goals_strategies_and_headings():
+    """The titles a page shows in German by id: every goal and strategy of the standard's files with its English title
+    (so a title that is the standard's is known as such), the headings of the four files by their English, and the
+    English a page compares a title with (`titles_en`)."""
+    en, de = T.names("en"), T.names("de")
+    design = STC / "floorplan-designer" / "design"
+    heads = []
+    for kind, f in (("goal", "goals"), ("strategy", "strategies"), ("criterion", "criteria"), (None, "measures")):
+        md = (design / f"{f}.md").read_text(encoding="utf-8")
+        heads += re.findall(r"^## (.+?)\s*$", md, re.M)
+        lines = dict((i, t) for t, i in re.findall(r"^- \[[ x]\] \*\*(.+?)\.\*\* .*<!-- id: ([\w.-]+) -->\s*$", md, re.M))
+        assert lines and len(lines) == len(re.findall(r"^- \[", md, re.M)), f
+        if kind == "criterion":
+            assert all(en[kind][i] == t for i, t in lines.items())
+        elif kind:
+            assert en[kind] == lines and list(de[kind]) == list(lines), kind
+            assert all(de[kind][i] != t and de[kind][i].strip() == de[kind][i] for i, t in lines.items()), kind
+    assert sorted(en["briefgroup"]) == sorted(heads) and len(heads) == len(set(heads)) == 13
+    assert all(en["briefgroup"][h] == h and de["briefgroup"][h] != h for h in heads)
+    assert T.titles_en() == {k: en[k] for k in ("criterion", "goal", "strategy")} == {k: T._doc("en")["names"][k] for k in T.TITLE_KINDS}
+    # the studio's pool of criteria (its ids are held to the pool by the studio server's own test): a German name each
+    assert len(en["pool"]) == 17 and all(de["pool"][i] and en["pool"][i] for i in en["pool"])
+    assert all(en["poolgroup"][g] == g and de["poolgroup"][g] != g for g in en["poolgroup"]) and len(en["poolgroup"]) == 5
+    for k in ("goal", "strategy", "briefgroup", "pool", "poolgroup"):
+        assert all("\u2014" not in v for v in de[k].values())
+
+
 def test_rule_names_cover_every_rule_the_judge_can_fail():
     from stc.floorplan import tools as TL
     rules = {r for table in (TL.CRITERIA_RULES, TL.CRITERIA_RULES_BEFORE) for (rs, _needs, _note) in table.values() for r in rs}

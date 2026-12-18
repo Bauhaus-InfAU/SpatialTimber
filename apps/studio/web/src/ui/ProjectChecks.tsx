@@ -9,14 +9,17 @@ import { useTexts } from "@spatialtimber/ui/lang";
 import { projectTone } from "../studio/ptools";
 import type { ProjectCheck } from "../studio/ptools";
 import { BRIEF2 } from "../texts/brief2";
+import { useServerTexts } from "../texts/server";
+import { titleSaid } from "../texts/titles";
 
 export function ProjectChecks({ checks, checking = false, error = null, where }: { checks: ProjectCheck[]; checking?: boolean; error?: string | null; where: "sheet" | "bar" }) {
   const t = useTexts(BRIEF2);
+  useServerTexts();      // the line's German title comes with the server's tables
   if (!checks.length && !checking && !error) return null;
   return (
     <ul className={`pt-checks pt-${where}${checking ? " checking" : ""}`} aria-label={t.checksAria}>
       {checks.map((c, i) => (
-        <li key={`${c.tool ?? "tool"}-${i}`} className={`pt-check t-${projectTone(c)}`} title={c.line.title ? t.criteriaLine(c.line.title) : undefined}>
+        <li key={`${c.tool ?? "tool"}-${i}`} className={`pt-check t-${projectTone(c)}`} title={c.line.title ? t.criteriaLine(titleSaid("criterion", c.line.id, c.line.title)) : undefined}>
           {c.words}
         </li>
       ))}

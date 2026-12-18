@@ -8,7 +8,8 @@
 // How the tables reach the page: the server hands them out at GET /api/texts?lang=de (stc's own sentences of that
 // language and its name tables: rooms, criteria, furniture pieces, ...), read once, the first time German is shown.
 // So the page always fills the codes of the server it talks to, an English page asks for nothing, and until the answer
-// is in (or on a server without the route) a sentence shows in English, as sent.
+// is in (or on a server without the route) a sentence shows in English, as sent. The name tables also hold the titles
+// the page shows by id (criteria, goals, strategies, their groups, the pool's criteria): texts/titles.ts.
 import { useEffect, useState } from "react";
 import { serverText, getLang, useLang } from "@spatialtimber/ui/lang";
 import type { CodeParam, CodeTable, NameTables } from "@spatialtimber/ui/lang";
@@ -17,7 +18,9 @@ import type { Lang } from "@spatialtimber/ui/lang";
 /** A sentence's code as the server sends it beside the English (`X_code`, an item of `X_codes`). */
 export type Code = { text?: string | null; code?: string | null; params?: Record<string, CodeParam> | null } | null | undefined;
 /** What GET /api/texts answers for one language. */
-export type ServerTables = { lang: Lang; sentences: CodeTable; names: NameTables };
+export type ServerTables = { lang: Lang; sentences: CodeTable; names: NameTables;
+  /** the English titles of the lines a project may reword, by kind and id (texts/titles.ts) */
+  english?: NameTables };
 
 const SEP = "; ";      // how stc and the studio join whole sentences (`stc.text.joined`)
 const tables: Partial<Record<Lang, ServerTables>> = {};
@@ -37,7 +40,7 @@ export function loadServerTexts(l: Lang = getLang()): Promise<void> {
   if (l === "en" || tables[l]) return Promise.resolve();
   return (asking[l] ??= fetch(`/api/texts?lang=${l}`)
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-    .then((j: ServerTables) => setServerTables({ lang: l, sentences: j.sentences ?? {}, names: j.names ?? {} }))
+    .then((j: ServerTables) => setServerTables({ lang: l, sentences: j.sentences ?? {}, names: j.names ?? {}, english: j.english ?? {} }))
     .catch(() => { delete asking[l]; }));
 }
 
@@ -70,6 +73,13 @@ export function saidError(e: unknown, l: Lang = getLang()): string {
 /** In a component: `const say = useSaid()`, then `say(x.note, x.note_code)`. It asks for the tables when German is
  *  shown and draws again once they are in. */
 export function useSaid(): (text: string | null | undefined, code?: Code | readonly Code[]) => string {
+  const l = useServerTexts();
+  return (text, code) => said(text, code, l);
+}
+
+/** In a component that shows a name of the server's tables (a title: texts/titles.ts): asks for the tables when
+ *  German is shown and draws again once they are in. Gives the language shown. */
+export function useServerTexts(): Lang {
   const l = useLang();
   const [, bump] = useState(0);
   useEffect(() => {
@@ -78,5 +88,5 @@ export function useSaid(): (text: string | null | undefined, code?: Code | reado
     void loadServerTexts(l);
     return () => { waiting.delete(f); };
   }, [l]);
-  return (text, code) => said(text, code, l);
+  return l;
 }

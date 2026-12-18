@@ -70,6 +70,10 @@ def test_texts_hands_the_page_stc_tables_of_a_language(fake_apps):
     assert d["lang"] == "de" and d["sentences"] == stc_text.own("de") and d["names"] == stc_text.names("de")
     assert len(d["sentences"]) > 100 and set(d["sentences"]) <= set(stc_text.codes())
     assert d["names"]["room"] and d["names"]["piece"] and d["names"]["criterion"]
+    # the titles the page shows by id: the English it compares a line's title with, and the pool's names
+    assert d["english"] == stc_text.titles_en() and set(d["english"]) == {"criterion", "goal", "strategy"}
+    assert d["english"]["criterion"]["min-room-area"] == "Minimum room areas" and d["names"]["criterion"]["min-room-area"] == "Mindestflächen der Räume"
+    assert d["names"]["goal"]["little-hall-area"] == "Wenig Flurfläche" and d["english"]["goal"]["little-hall-area"] == "Little hall area"
     assert json.loads(app.call_route("GET", "/api/texts", {}, None)[2])["lang"] == "de"
     en = json.loads(app.call_route("GET", "/api/texts", {"lang": "en"}, None)[2])
     assert en["lang"] == "en" and en["sentences"] == stc_text.own("en")
@@ -342,3 +346,19 @@ def test_root_without_a_built_page_names_the_build(fake_apps, monkeypatch, tmp_p
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_the_pools_criteria_and_groups_have_their_names_in_stc_text():
+    """Every criterion of the pool (the Floor and Apartments step cards) has its name in stc.text's table `pool` by its
+    id, the English there the pool's own `name`; every group its name in `poolgroup` by the pool's English. The pool's
+    file itself stays English."""
+    from stc import text as stc_text
+    from stc_studio import criteria_pool as CP
+    en, de = stc_text.names("en"), stc_text.names("de")
+    every = [c for step in CP.STEPS for c in CP.criteria(step, listed_only=False)]
+    assert len({c["id"] for c in every}) == len(every) == 17                 # an id names one criterion over both steps
+    assert en["pool"] == {c["id"]: c["name"] for c in every}
+    assert sorted(de["pool"]) == sorted(en["pool"]) and all(v.strip() for v in de["pool"].values())
+    assert de["pool"]["shape"] == "Zuschnitt" and de["pool"]["stability"] == "Standsicherheit" and de["pool"]["program"] == "Programmerfüllung"
+    groups = {c["group"] for c in every}
+    assert set(en["poolgroup"]) == groups == set(de["poolgroup"]) and all(en["poolgroup"][g] == g for g in groups)

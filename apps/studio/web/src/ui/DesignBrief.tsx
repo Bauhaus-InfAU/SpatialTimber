@@ -14,6 +14,7 @@ import { ChangedDot, Icon, Section, SplitBar, useTexts } from "@spatialtimber/ui
 import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 import { useSaid } from "../texts/server";
+import { titleSaid } from "../texts/titles";
 import type { BriefTab } from "../studio/briefButton";
 import type { BuildingVersion } from "../studio/contract";
 import { versionNote } from "../studio/stages";
@@ -153,7 +154,7 @@ function CriteriaState({ b, metBy }: { b: BriefCtl; metBy: MetBy | null }) {
     <span className="sn-crit-state" data-crit-stamp={st?.stamp ?? ""}>
       {say(st?.words, st?.words_code)}
       {st?.words && un.length > 0 ? ". " : ""}
-      {un.length > 0 ? t.notCheckedYetList(un.length, un.map((x) => x.title ?? x.id).join(", ")) : ""}
+      {un.length > 0 ? t.notCheckedYetList(un.length, un.map((x) => (x.title ? titleSaid("criterion", x.id, x.title) : x.id)).join(", ")) : ""}
       {counted && (st?.words || un.length) ? ". " : ""}
       {counted}
     </span>
