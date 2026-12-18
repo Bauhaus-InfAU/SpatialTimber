@@ -9,7 +9,7 @@
 // again). Only the newest table can be shown, and only while it is of the state that stands on the plan: a table made
 // before the last change of the criteria or the interiors says so, its switch off and disabled. A failing apartment's
 // line lights its tags on the plan while the pointer is on it, and a click selects the apartment.
-import { complianceNotes, complianceSummary, failWords } from "../studio/compliance";
+import { RULES_READ, RULES_VERIFIED, complianceNotes, complianceSummary, failWords } from "../studio/compliance";
 import type { ComplianceCard, ComplianceRule } from "../studio/compliance";
 import { hideCompliance, hoverCompliance, offReason, pickRule, selectFailing, showCompliance, useComplyOverlay } from "./useComplyOverlay";
 
@@ -108,7 +108,7 @@ export function ComplianceCardView({ card }: { card: ComplianceCard }) {
           {s}
         </p>
       ))}
-      <p className="sn-archive-note">Checked by the Design Studio's own checks on the interiors in use. Nothing was changed.</p>
+      <p className="sn-archive-note">{card.verified ? RULES_VERIFIED : RULES_READ} Checked by the Design Studio's own checks on the interiors in use. Nothing was changed.</p>
     </div>
   );
 }

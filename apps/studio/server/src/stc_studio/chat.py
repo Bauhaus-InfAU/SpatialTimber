@@ -731,7 +731,7 @@ def _finalize(p: Path, n: int, state: str, note: str | None = None, exit_code=No
             ad = {"output": "claude-stream-json"}
         out = AG.read_output(ad, t["log"], Path(t["log"]).with_suffix(".last.md"))
         prog = _stream_progress(Path(t["log"]))
-        reply = out.get("final") or ("\n\n".join(prog["texts"]) if prog["texts"] else None)
+        reply = whole_reply(out.get("final"), prog["texts"]) or ("\n\n".join(prog["texts"]) if prog["texts"] else None)
         if prog["session"]:   # the id the agent reports is the one to resume next time
             st["session"], st["session_started"] = prog["session"], True
         error = note or out.get("error")
@@ -954,11 +954,18 @@ def _take_change(p, doc, t: dict, st: dict) -> list[str]:
         how = {"stopped": "was stopped", "failed": "failed"}.get(t.get("state"), "did not end")
         return [f"the turn {how} before the change cards were posted; nothing was offered and nothing was changed"]
     try:
+        from . import regulations as RG
+        held, why = RG.expand_change(doc, Path(p))      # a card group of a held regulation: built from the registry
+        if why:
+            return [why]
+        doc = held or doc
         cards, groups, probs = CC.offer(Path(p), doc, (t.get("context") or {}).get("ui"))
     except Exception as e:   # noqa: BLE001  (must not stop the ingest)
         return [f"the changes could not be read: {e}"]
     if probs:
         return probs
+    for g in groups:                 # the rules of a group are the studio's own (checked) or the agent's reading
+        g["verified"] = held is not None
     first = int(st.get("change_seq") or 0) + 1
     st["change_seq"] = first + len(cards) - 1
     member = {i: g for g in groups for i in g["members"]}
@@ -981,11 +988,16 @@ def _take_comply(p, doc, t: dict, st: dict) -> list[str]:
         return [f"the turn {how} before the compliance table was posted"]
     try:
         from . import comply as CP
-        rep, probs = CP.report(Path(p), doc)
+        from . import regulations as RG
+        held, why = RG.expand_comply(doc)               # the rules of a held regulation: the registry's, not the file's
+        if why:
+            return [why]
+        rep, probs = CP.report(Path(p), held or doc)
     except Exception as e:   # noqa: BLE001  (must not stop the ingest)
         return [f"the design could not be judged: {e}"]
     if probs:
         return probs
+    rep["verified"] = held is not None
     st["comply_seq"] = int(st.get("comply_seq") or 0) + 1
     f = doc.get("file") if isinstance(doc, dict) else None
     t["cards"].append(dict(rep, type="compliance", id=st["comply_seq"], at=PJ.now(),
@@ -1100,6 +1112,18 @@ def _add_card(p, doc: dict, n: int) -> str:
 
 
 # ------------------------------------------------------------------------------------------------- the state --
+
+def whole_reply(final, texts) -> str | None:
+    """The agent's last message in full. `agents.read_output` keeps the last 2,000 characters of it (enough for a job's
+    last words); a longer reply of the chat would lose its beginning, so the stream's own last text is taken when the
+    kept piece is its end."""
+    if not isinstance(final, str) or not final:
+        return final or None
+    last = texts[-1] if texts else None
+    if isinstance(last, str) and len(last) > len(final) and last.endswith(final.strip()):
+        return last
+    return final
+
 
 def _stream_progress(log: Path) -> dict:
     """What the orchestrator has said and done so far: its text pieces and its tool uses (stream-json)."""

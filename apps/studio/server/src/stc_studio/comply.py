@@ -13,6 +13,11 @@ one line switched on and, when the rule names a number, set to it. The edit is m
         {"rule": "2.1", "source": "...", "criterion": "min-room-area"},
         {"rule": "5.1", "source": "...", "criterion": null, "why": "<what the studio has no check for>"}]}
 
+A rule may also set several numbers of its line at once (`"values": ["35", "42.5", ...]`, the line's numbers in bold in
+their order) or cells of the table Room types the line reads (`"cells": [{row, column, apartment, value}]`, as a room
+type card names them): the regulation documents the studio holds use both (`regulations.py`). A line of
+`stc.floorplan.extra_checks` the project does not hold yet is judged as it would stand once added.
+
 `report` answers the card stored with the turn (`type: "compliance"`, `chat._take_comply`): per rule {rule, source,
 criterion, name, limit, project {on, value}, differs, checkable, why, pass, fail, unknown, failing [{apartment, design,
 floor, words, rooms [{room (the plan's letter), name, measured, limit, unit, words}]}]}, the apartments checked and left
@@ -107,10 +112,28 @@ def criteria_text(p) -> str:
 
 def edited(text: str, edits: list[dict]) -> str:
     """`text` (a criteria.md) with the edits made in memory, as the brief's own switches write them (`brieffiles.set_tick`,
-    `set_bold`): [{id, on: bool} | {id, value: "<the bold piece>", index: k from 0}], a line may carry both."""
+    `set_bold`): [{id, on: bool} | {id, value: "<the bold piece>", index: k from 0}], a line may carry both; also
+    [{cell: {row, column, apartment, value}}] (one cell of the table Room types) and [{id, on, add: True}] (the line of
+    a check the project can add, `criteria_text`)."""
     from stc.floorplan import designfiles as DF
     from . import brieffiles as BF
+    from . import criteria_text as CT
     for e in edits:
+        if e.get("cell") is not None:           # one cell of the table Room types: {cell: {row, column, apartment, value}}
+            c = e["cell"]
+            try:
+                text = CT.cell_edited(text, c.get("row"), c.get("column"), c.get("apartment"), c.get("value"))[0]
+            except CT.CellError as err:
+                raise ComplyError(str(err)) from None
+            continue
+        if e.get("add") and not CT.has_line(text, e.get("id")):     # a check's line the project does not hold yet
+            try:
+                text = CT.check_added(text, e.get("id"), e.get("on") is True)
+            except CT.CellError as err:
+                raise ComplyError(str(err)) from None
+            if e.get("value") is None:
+                continue
+            e = {k: v for k, v in e.items() if k != "on"}
         lines = BF._lines(text)
         try:
             i, lm = BF._find(lines, e["id"])
@@ -208,13 +231,13 @@ def stale_line(p, card: dict | None) -> str | None:
             "judges the design as it is now")
 
 
-def in_use(p) -> dict:
-    """The floor plan in use and its apartments with the interior in use of each: {subdivision, building, apartments
-    [{apartment, floor, design | None, brief, plan, why (no interior, or it cannot be read)}]}."""
+def in_use(p, sid: str | None = None) -> dict:
+    """The floor plan in use (or floor plan `sid`) and its apartments with the interior in use of each: {subdivision,
+    building, apartments [{apartment, floor, design | None, brief, plan, why (no interior, or it cannot be read)}]}."""
     from . import jobs as J
     from . import queue as Q
     p = Path(p)
-    sid = PJ.current(p)
+    sid = sid or PJ.current(p)
     out = {"subdivision": sid, "building": None, "apartments": []}
     if not sid:
         return out
@@ -398,6 +421,9 @@ def rule_verdict(cid: str, v: dict | None, plan: dict | None = None, limit=None)
     if hit is None or (furn and not v.get("furniture_fails")):
         return {"state": "pass", "words": None, "rooms": []}
     why = " ".join(str(hit.get("why") or "").split())
+    own = re.fullmatch(r"[^:(]{1,60}: not met \((.*)\)", why)      # a check of `extra_checks`: its own words say what fails
+    if own:
+        why = own.group(1)
     out = {"state": "fail", "words": why[:MAX_FAILING_WORDS],
            "rooms": rooms_of(cid, why, v.get("failures") or [], plan, letters=v.get("letters"))}
     if (re.fullmatch(r"[^:]{1,40}: fail", why) or "MAXAREA" in _rules_of(cid)) and out["rooms"]:     # the line's words name only its rule: the rooms say what fails
@@ -449,12 +475,29 @@ def _rule(p, k: int, raw, lines: dict, document: str) -> tuple[dict | None, str 
             return None, f"{w}: a rule without a criterion has no value"
         return dict(out, why=why), None
     x = lines.get(cid) if isinstance(cid, str) else None
+    add = False
+    if x is None and isinstance(cid, str):       # a check the project can add: judged as its line would stand
+        from stc.floorplan import extra_checks as EX
+        if EX.known(cid):
+            from . import criteria_text as CT
+            x = line_of(files_of(p, CT.check_added(criteria_text(p), cid, False)), cid)
+            add = x is not None
     if x is None:
         return None, (f"{w}: no line {cid!r} in brief/criteria.md (the id stands at the end of each line); map the rule to a "
                       "line that exists, or give criterion: null and why")
     out.update(criterion=cid, name=name_of(x), project={"on": bool(x.get("ticked")), "value": None})
-    edit = {"id": cid, "on": True}
+    edit = {"id": cid, "on": True, **({"add": True} if add else {})}
     index = None
+    more: list = []               # further edits of the rule: the line's other numbers, cells of the table
+    if raw.get("values") is not None or raw.get("cells") is not None:
+        if raw.get("value") is not None:
+            return None, f"{w}: give value (one number), values (every number of the line) or cells, not several of them"
+        got, why = _many(p, x, raw, add)
+        if why:
+            return None, f"{w}: {why}"
+        more, out["limit"], out["project"]["value"], changed = got
+        out["differs"] = not x.get("ticked") or changed
+        return dict(out, _edits=[edit] + more, _index=None), None
     if raw.get("value") is not None:
         got, why = value_of(x, raw["value"], raw.get("number", 1))
         if why:
@@ -468,7 +511,49 @@ def _rule(p, k: int, raw, lines: dict, document: str) -> tuple[dict | None, str 
         out["limit"] = ", ".join(x["bold"]) if len(x["bold"]) > 1 else x["bold"][0]
         out["project"]["value"] = out["limit"]
     out["differs"] = not x.get("ticked") or "value" in edit
-    return dict(out, _edit=edit, _index=index), None
+    return dict(out, _edits=[edit], _index=index), None
+
+
+def _many(p, x: dict, raw: dict, add: bool) -> tuple[tuple | None, str | None]:
+    """The edits of a rule that sets several numbers of its line (`values`) or cells of the table (`cells`): ((edits,
+    the limit in words, the project's values in words, whether anything differs), None) or (None, the problem)."""
+    from . import criteria_text as CT
+    cid = x["id"]
+    if raw.get("values") is not None:
+        bold, vals = list(x.get("bold") or []), raw["values"]
+        if raw.get("cells") is not None:
+            return None, "give values or cells, not both"
+        if not isinstance(vals, list) or len(vals) != len(bold) or not bold:
+            return None, f"values must give the line's {len(bold)} number(s) in bold, in their order"
+        edits, shown = [], []
+        for k, v in enumerate(vals, 1):
+            got, why = value_of(x, v, k)
+            if why:
+                return None, why
+            shown.append(got["value"])
+            if got["value"] != got["old"]:
+                edits.append({"id": cid, "value": got["value"], "index": got["index"], **({"add": True} if add else {})})
+        return (edits, ", ".join(shown), ", ".join(bold), bool(edits)), None
+    cells = raw["cells"]
+    if x.get("room_types") is None:
+        return None, f"\"{name_of(x)}\" does not read the table Room types, so it takes no cells"
+    if not isinstance(cells, list) or not cells or len(cells) > 12 or not all(isinstance(c, dict) for c in cells):
+        return None, "cells must be a list of {row, column, apartment, value}, at most 12"
+    text = criteria_text(p)
+    edits, lim, now = [], [], []
+    for c in cells:
+        cell = {"row": c.get("row"), "column": c.get("column"), "apartment": c.get("apartment", "all"), "value": c.get("value")}
+        try:
+            new = CT.value_text(cell["column"], cell["value"]) if cell["column"] in CT.COLUMNS else None
+            at = CT.locate(text, cell["row"], cell["column"], cell["apartment"])
+        except CT.CellError as e:
+            return None, str(e)
+        name = CT.cell_words(at["row"]["name"], cell["column"], cell["apartment"])
+        lim.append(f"{name} {CT.shown(new, at['unit'])}")
+        now.append(f"{name} {CT.shown(at['old'], at['unit'])}")
+        if at["index"] is None or " ".join(at["old"].split()).casefold() != str(new).casefold():
+            edits.append({"cell": dict(cell, value=new)})
+    return (edits, "; ".join(lim), "; ".join(now), bool(edits)), None
 
 
 def report(p, doc) -> tuple[dict | None, list[str]]:
@@ -502,19 +587,28 @@ def report(p, doc) -> tuple[dict | None, list[str]]:
     rows = [r for r in use["apartments"] if r.get("design")]
     plans = {r["apartment"]: r for r in rows}
     left = [{"apartment": r["apartment"], "why": r["why"]} for r in use["apartments"] if not r.get("design")]
+    said = empty_reasons(p, use["subdivision"])
+    for x in left:                  # an apartment the last run of Apartments left empty says why, in the run's words
+        if said.get(x["apartment"]):
+            x["why"] = f"{x['why']}: {said[x['apartment']]}"[:MAX_FAILING_WORDS]
     edits = []
     for r in rules:
-        edit, index = r.pop("_edit", None), r.pop("_index", None)
-        if edit is None:
+        own, index = r.pop("_edits", None), r.pop("_index", None)
+        if own is None:
             continue
-        files = files_of(p, edited(text, [edit]))
+        edit = own[0]
+        try:
+            files = files_of(p, edited(text, own))
+        except ComplyError as e:
+            r.update(checkable=False, why=f"the rule's numbers could not be set: {e}"[:MAX_WHY])
+            continue
         x = line_of(files, r["criterion"])
         ok, why = check_state(x)
         if not ok:
             r.update(checkable=False, why=f"the studio has no check that reads this line: {why}"[:MAX_WHY])
             continue
         r["checkable"] = True
-        edits.append(edit)
+        edits += own
         lim = _limit_number(x, index if index is not None else 0) if len(x.get("bold") or []) == 1 or index is not None else None
         vs = verdicts(p, rows, files)
         for a in [q["apartment"] for q in rows]:
@@ -538,11 +632,35 @@ def report(p, doc) -> tuple[dict | None, list[str]]:
                 alls["not_measured"].append(a)
             else:
                 alls["pass"] += 1
+    # a locked apartment is kept by every run: one that fails is said so, the run will not replace it
+    lk = locked_of(p, use["subdivision"])
+    alls["locked"] = [f["apartment"] for f in alls["failing"] if f["apartment"] in lk]
     measured = sum(1 for a in plans) - (alls["unknown"] if checked else 0)
     return {"format": FORMAT, "document": document, "stamp": stamp(p), "subdivision": use["subdivision"], "building": use["building"],
             "apartments": {"total": len(use["apartments"]), "checked": len(rows), "measured": measured if checked else None,
                            "ids": [r["apartment"] for r in rows], "left_out": left, "kept": kept_of(p, use["subdivision"], rows)},
             "rules": rules, "all": alls, "unmapped": sum(1 for r in rules if r["criterion"] is None)}, []
+
+
+def locked_of(p, sid) -> set:
+    """The locked apartments of floor plan `sid` (by hand, or the automatic lock of a design that came from no run); an
+    empty set when the locks cannot be read."""
+    try:
+        from . import locks as LK
+        return set(LK.locked(p, sid)) if sid else set()
+    except Exception:   # noqa: BLE001  (a note beside the counts, never a reason to give no report)
+        return set()
+
+
+def empty_reasons(p, sid) -> dict:
+    """{apartment: why the last run of Apartments left it empty} from the run's log (`fill.read`); {} without one."""
+    try:
+        from . import fill as FL
+        log = FL.read(p, sid) if sid else {}
+        return {a["apartment"]: str(a["reason"]) for a in log.get("apartments") or []
+                if isinstance(a, dict) and a.get("apartment") and a.get("reason") and not a.get("chosen")}
+    except Exception:   # noqa: BLE001
+        return {}
 
 
 def kept_of(p, sid, rows) -> list[dict]:
@@ -611,6 +729,9 @@ def text_of(c: dict) -> str:
     if a["rules"]:
         out.append(f"All {a['rules']} checked rules together: {a['pass']} of {ap['checked']} interiors pass every one, {a['fail']} fail at least one"
                    + (f", {a['unknown']} not measured" if a["unknown"] else "") + ".")
+    if a.get("locked"):
+        out.append("Locked, does not comply: " + ", ".join(a["locked"]) + ". A run keeps a locked apartment as it is; it is replaced only "
+                   "after it is unlocked (a lock card, or L on the plan). Say so.")
     kept = ap.get("kept") or []
     if kept:
         out.append(f"Not made anew: the last run of Apartments ({kept[0]['run']}) placed no interior for these, so each keeps its "

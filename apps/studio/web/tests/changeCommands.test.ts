@@ -44,10 +44,12 @@ test("the page's lists are the server's", () => {
     option: { do: "option", apartment: "F1-02", design: "J7/F1-02/B" },
     step_setting: { do: "step_setting", step: "walls", tolerance: 10 },
     criterion: { do: "criterion", id: "max-corners", on: false },
+    room_type: { do: "room_type", row: "type-bedroom", column: "min_area", apartment: "all", value: "14" },
+    mix_area: { do: "mix_area", type: "1r", min: 38, target: 40, max: 42 },
     lock: { do: "lock", apartments: ["F1-02"], locked: true },
   };
   for (const c of list("COMMANDS")) assert.equal(changeCommandOf(examples[c])?.do, c, c);
-  assert.equal(list("COMMANDS").length, 7);
+  assert.equal(list("COMMANDS").length, 9);
 });
 
 test("a change is read again against the closed list", () => {
@@ -102,6 +104,8 @@ const actions = (log: string[], over: Partial<ChangeActions> = {}): ChangeAction
   option: () => (log.push("option"), applied("In use.")),
   step_setting: async (c) => (log.push(`setting:${c.step}`), applied("Set.")),
   criterion: () => (log.push("criterion"), notApplied("the studio agent is answering")),
+  room_type: (c) => (log.push(`cell:${c.row}:${c.column}:${c.apartment}:${c.value}`), applied("Set.")),
+  mix_area: (c) => (log.push(`mix:${c.type}:${c.min}/${c.target}/${c.max}`), applied("Set.")),
   lock: () => {
     throw new Error("the server said no");
   },
@@ -325,4 +329,25 @@ test("a result is applied with its line, or not applied with the reason", () => 
   const a: ChangeResult = applied("Done.");
   const b: ChangeResult = notApplied("why");
   assert.deepEqual([a, b], [{ ok: true, words: "Done." }, { ok: false, why: "why" }]);
+});
+
+test("a cell of the table Room types and the areas of an apartment type: read against the closed list, run by the page", async () => {
+  const cell = { do: "room_type", row: "type-wc", column: "count", apartment: "4r", value: "1" };
+  assert.deepEqual(changeCommandOf(cell), cell);
+  for (const bad of [{ ...cell, column: "facade" }, { ...cell, value: 1 }, { ...cell, row: "" }, { do: "room_type", row: "type-wc", column: "count", value: "1" }]) assert.equal(changeCommandOf(bad), null, JSON.stringify(bad));
+  const mix = { do: "mix_area", type: "4r", min: 85, target: 88, max: 90 };
+  assert.deepEqual(changeCommandOf(mix), mix);
+  for (const bad of [{ ...mix, min: 89 }, { ...mix, target: 88.5 }, { ...mix, max: undefined }, { ...mix, type: 4 }]) assert.equal(changeCommandOf(bad), null, JSON.stringify(bad));
+  // a line the project does not hold yet is added by its card: the command says so
+  assert.deepEqual(changeCommandOf({ do: "criterion", id: "apartment-living-area", on: true, add: true }), { do: "criterion", id: "apartment-living-area", on: true, add: true });
+  assert.deepEqual(changeCommandOf({ do: "criterion", id: "apartment-living-area", value: "42.5 m²", index: 1, add: true }), { do: "criterion", id: "apartment-living-area", value: "42.5 m²", index: 1, add: true });
+  assert.deepEqual(changeCommandOf({ do: "criterion", id: "max-corners", on: true, add: false }), { do: "criterion", id: "max-corners", on: true });
+  const log: string[] = [];
+  const a = actions(log);
+  assert.deepEqual(await runChange(changeCommandOf(cell)!, a), applied("Set."));
+  assert.deepEqual(await runChange(changeCommandOf(mix)!, a), applied("Set."));
+  assert.deepEqual(log, ["cell:type-wc:count:4r:1", "mix:4r:85/88/90"]);
+  // such a card draws its name, before and after and its source as a criteria card does
+  const c = changeCardOf({ type: "change", id: 7, title: "t", words: "w", effect: "e", state: "open", command: mix, name: "4 room apartments, area (min / target / max)", before: "80 / 93 / 100 m²", after: "85 / 88 / 90 m²", source: { document: "WFB 2023 (Bavaria)", rule: "12.2", words: "Four rooms: living area at most 90 m²" }, group: 7 });
+  assert.deepEqual([c?.name, c?.before, c?.after, c?.source?.rule, c?.group], ["4 room apartments, area (min / target / max)", "80 / 93 / 100 m²", "85 / 88 / 90 m²", "12.2", 7]);
 });

@@ -13,6 +13,7 @@ import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { anyChangeBusy, applyCards, canApply, changeBusy, changeHostRev, changeWait, onChangeHost, ruleWords } from "../studio/changeCommands";
 import type { ApplyDeps, ChangeCard, ChangeGroup } from "../studio/changeCommands";
+import { RULES_READ, RULES_VERIFIED } from "../studio/compliance";
 import { Icon } from "./Header";
 
 const KIND: Record<ChangeCard["command"]["do"], string> = {
@@ -22,11 +23,14 @@ const KIND: Record<ChangeCard["command"]["do"], string> = {
   option: "Interior",
   step_setting: "Step setting",
   criterion: "Criteria",
+  room_type: "Room types",
+  mix_area: "Apartment mix",
   lock: "Lock",
 };
 
-/** Why a run waits for the criteria cards before it. */
-export const RUN_WAITS = "Apply the criteria cards above first, or put them aside.";
+/** Why a run waits for the cards of a document before it. */
+export const RUN_WAITS = "Apply the cards above first, or put them aside.";
+
 
 export function ChangeCardView({ card, wait, busy, onApply, onNotNow, grouped, counted }: { card: ChangeCard; wait: string | null; busy: boolean; onApply: () => void; onNotNow: () => void; grouped?: boolean; counted?: boolean }) {
   const state = busy && canApply(card) ? "applying" : card.state;
@@ -135,9 +139,10 @@ export function ChangeCards({ cards, groups, folder, deps, say }: { cards: reado
     out.push(
       <div key={`g${g.id}`} className="sn-archive sn-chgroup" data-change-group={g.id}>
         <span className="sn-options-from">
-          Criteria from a document · {members.length} {members.length === 1 ? "change" : "changes"}
+          {g.kind === "mix" ? "Apartment mix from a document" : "Criteria from a document"} · {members.length} {members.length === 1 ? "change" : "changes"}
         </span>
         <p className="sn-options-q">{g.title}</p>
+        <p className="sn-archive-note">{g.verified ? RULES_VERIFIED : RULES_READ}</p>
         {g.count && fresh && <p className="sn-chcount">{g.count.words}</p>}
         {members.map(([x, k]) => view(x, k, true, fresh))}
         {todo.length > 1 && (

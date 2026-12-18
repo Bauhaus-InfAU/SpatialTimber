@@ -1,0 +1,247 @@
+"""The regulation documents the studio holds (2026-12-18, the regulation flow of the chat).
+
+`regulations.json` beside this file is the registry: per document its id, title, issuer, gazette, dates, validity, the
+source address as text (never fetched), the held file's name, size and SHA-256, and its RULES on the plan of an
+apartment, each with its number in the document, our own short English words, whether it binds (`force`: binding |
+should), the criteria line it maps to with the numbers or table cells it sets, and its status:
+
+    applied        a line of criteria.md that is on in the standard reads it (its numbers set by a card where they differ)
+    check_off      the studio has a check for it that a project does not hold or has off: a card switches it on
+    not_checked    the studio has no check for it yet
+    not_available  the studio cannot build what it asks (said with the reason)
+
+The registry also holds the two card groups of a document (`cards.criteria`, `cards.mix`): commands of
+`changecmd.py`, so each is a card the architect presses, never a change made here.
+
+The PDF files are not part of the code. They lie in `<hub>/local/demo/regulations/<folder>/<name>` or in the folder the
+environment name `STC_STUDIO_REGULATIONS` gives; nothing is fetched from the internet, at no time. The rules were read
+from those files by hand and checked; a file sent to the chat that is one of them (the same bytes, or its title and
+dates in its text) gets these rules, any other document is read by the agent and not verified.
+
+The agent's desk verb `regulation` (`desk.py`) prints the list, one document's rules with the project's state, and
+writes the outbox files `{regulation: <id>, part: criteria | mix}` (kind `change`) and `{regulation: <id>}` (kind
+`comply`). The server builds the cards and the table from the registry when the turn has ended (`expand_change`,
+`expand_comply`), so what is marked as verified is the registry's content, whatever the file says beside it.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+
+from . import formats as FM
+from . import paths as PA
+
+FORMAT = "stc-studio-regulations@1"
+ENV = "STC_STUDIO_REGULATIONS"
+PARTS = ("criteria", "mix")
+FORCE_WORDS = {"binding": "Binding", "should": "Should"}
+STATUS_WORDS = {"applied": "applied", "check_off": "check exists but off", "not_checked": "not checked yet",
+                "not_available": "not available"}
+HERE = Path(__file__).resolve().parent
+
+
+class RegulationError(ValueError):
+    pass
+
+
+def folder() -> Path:
+    """Where the held PDF files lie."""
+    return Path(os.environ.get(ENV) or (PA.HUB_DIR / "local" / "demo" / "regulations")).resolve()
+
+
+def registry() -> list[dict]:
+    doc = json.loads((HERE / "regulations.json").read_text(encoding="utf-8"))
+    if not FM.same(doc.get("format"), FORMAT):
+        raise RegulationError(f"regulations.json is not {FORMAT}")
+    return doc["documents"]
+
+
+def get(rid) -> dict:
+    """The document with id `rid`, or the one a plain word names ("bavaria", "berlin")."""
+    key = " ".join(str(rid or "").casefold().split())
+    docs = registry()
+    for d in docs:
+        if key == d["id"]:
+            return d
+    hits = [d for d in docs if key and any(w in key or key in w for w in d.get("ask") or [])]
+    if len(hits) == 1:
+        return hits[0]
+    raise RegulationError(f"no regulation {rid!r} is held; held: {', '.join(d['id'] for d in docs)}")
+
+
+def held_file(d: dict) -> dict:
+    """The held PDF of document `d`: {path, there, same} (same: its bytes are the registry's, by SHA-256)."""
+    f = folder() / d["file"]["folder"] / d["file"]["name"]
+    if not f.is_file():
+        return {"path": f, "there": False, "same": False}
+    h = hashlib.sha256(f.read_bytes()).hexdigest()
+    return {"path": f, "there": True, "same": h == d["file"]["sha256"]}
+
+
+def _day(iso: str | None) -> str:
+    if not iso:
+        return ""
+    y, m, dd = iso.split("-")
+    months = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+    return f"{int(dd)} {months[int(m) - 1]} {y}"
+
+
+def held_words(d: dict) -> str:
+    """The one sentence on where the rules come from, to be said to the architect as it stands."""
+    h = held_file(d)
+    if h["there"] and h["same"]:
+        copy = f"I use the copy the studio holds: {d['title']}, {d['gazette']}, gazette of {_day(d['date'])}"
+    elif h["there"]:
+        copy = (f"I use the rules the studio holds for {d['title']} ({d['gazette']}, gazette of {_day(d['date'])}); the PDF in the "
+                "studio's folder is not the file they were read from")
+    else:
+        copy = (f"I use the rules the studio holds for {d['title']} ({d['gazette']}, gazette of {_day(d['date'])}); the PDF itself "
+                "is not on this machine")
+    return f"{copy}. Nothing was fetched from the internet."
+
+
+def match_upload(u: dict, text: str | None = None) -> tuple[dict | None, str | None]:
+    """The held document an upload is: (document, how it was told: "the same file" | "its title and dates") or (None,
+    None). `u`: the upload's record (`sha256`); `text`: its text as converted."""
+    sha = str(u.get("sha256") or "").lower()
+    for d in registry():
+        if sha and sha == d["file"]["sha256"]:
+            return d, "the same file, byte for byte"
+    flat = " ".join((text or "").split())
+    if flat:
+        for d in registry():
+            marks = d["file"].get("marks") or []
+            if marks and all(" ".join(m.split()) in flat for m in marks):
+                return d, "its title, gazette and date stand in its text; the file itself differs from the held one"
+    return None, None
+
+
+def upload_of(p, uid: str) -> tuple[dict, dict | None, str | None]:
+    """Upload `uid` of project `p` and the held document it is: (the upload, document | None, how)."""
+    from . import uploads as UP
+    if not UP.ID_RE.match(str(uid)):
+        raise RegulationError(f"{uid!r} is no upload id (U1, U2, ...)")
+    try:
+        u = UP.get(p, uid)
+    except Exception as e:   # noqa: BLE001
+        raise RegulationError(f"no upload {uid}: {e}")
+    text = None
+    f = UP.upload_dir(p, uid) / "text.md"
+    if f.is_file():
+        text = f.read_text(encoding="utf-8", errors="replace")[:400_000]
+    d, how = match_upload(u, text)
+    return u, d, how
+
+
+# ------------------------------------------------------------------------------------------ cards and the table --
+
+def document_name(d: dict) -> str:
+    return f"{d['short']}, {d['gazette']}"
+
+
+def changes_of(d: dict, part: str, p=None) -> dict:
+    """The change file of one card group of document `d` (`changecmd.offer` reads it). With project `p` the changes
+    the project holds already are left out (a card that changes nothing is refused by `changecmd`); when none is left
+    that is the problem."""
+    if part not in PARTS:
+        raise RegulationError(f"part must be one of {', '.join(PARTS)}")
+    name = document_name(d)
+    changes = [json.loads(json.dumps(c)) for c in d["cards"][part]]
+    if p is not None:
+        from . import changecmd as CC
+        changes = [c for c in changes if not CC.check(p, {"document": name, "changes": [c]})[1]]
+        if not changes:
+            what = "criteria" if part == "criteria" else "apartment mix"
+            raise RegulationError(f"the project holds every {what} value of {d['short']} already: there is no card to offer")
+    return {"document": name, "changes": changes}
+
+
+def comply_of(d: dict) -> dict:
+    """The comply file of document `d` (`comply.report` reads it): every rule, the ones without a check with why."""
+    rules = []
+    for r in d["rules"]:
+        src = f"{FORCE_WORDS[r['force']]}: {r['words']}"
+        if r.get("criterion") is None:
+            rules.append({"rule": r["rule"], "source": src, "criterion": None, "why": r["why"]})
+            continue
+        x = {"rule": r["rule"], "source": src, "criterion": r["criterion"]}
+        for k in ("value", "values", "cells"):
+            if r.get(k) is not None:
+                x[k] = json.loads(json.dumps(r[k]))
+        rules.append(x)
+    return {"document": document_name(d), "rules": rules}
+
+
+def expand_change(doc, p=None) -> tuple[dict | None, str | None]:
+    """An outbox file `{regulation, part}` as the change file the registry gives: (file, None), (None, problem), or
+    (None, None) when `doc` names no regulation."""
+    if not isinstance(doc, dict) or doc.get("regulation") is None:
+        return None, None
+    try:
+        return dict(changes_of(get(doc["regulation"]), doc.get("part"), p), verified=True), None
+    except RegulationError as e:
+        return None, str(e)
+
+
+def expand_comply(doc) -> tuple[dict | None, str | None]:
+    if not isinstance(doc, dict) or doc.get("regulation") is None:
+        return None, None
+    try:
+        return dict(comply_of(get(doc["regulation"])), verified=True), None
+    except RegulationError as e:
+        return None, str(e)
+
+
+# ---------------------------------------------------------------------------------------------------- in words --
+
+def list_text() -> str:
+    out = ["The regulation documents the studio holds (rules on the plan of an apartment, read from the gazette files and checked):"]
+    for d in registry():
+        h = held_file(d)
+        pdf = "PDF held" if h["there"] and h["same"] else ("another PDF in the folder" if h["there"] else "PDF not on this machine")
+        until = f", in force until {_day(d['validity']['until'])}" if d["validity"].get("until") else ""
+        out.append(f"- {d['id']}: {d['title']}, {d['issuer']}, {d['gazette']} of {_day(d['date'])}{until}; {len(d['rules'])} rules; {pdf}")
+    out.append("One document: regulation <id>. Nothing is fetched from the internet.")
+    return "\n".join(out)
+
+
+def state_of(p, d: dict) -> list[dict]:
+    """Each rule of `d` with what the project holds now: {rule, force, words, status, now, note}."""
+    from . import comply as CP
+    lines = {}
+    if p is not None:
+        try:
+            lines = {x["id"]: x for x in CP.files_of(p).get("criteria") or [] if x.get("id")}
+        except Exception:   # noqa: BLE001  (the rules are still told)
+            lines = {}
+    out = []
+    for r in d["rules"]:
+        now = None
+        cid = r.get("criterion")
+        if cid is not None and p is not None:
+            x = lines.get(cid)
+            now = "the project does not hold this line yet" if x is None else ("on in the project" if x.get("ticked") else "off in the project")
+        out.append({"rule": r["rule"], "force": r["force"], "words": r["words"], "status": r["status"], "criterion": cid, "now": now,
+                    "note": r.get("note") or r.get("why")})
+    return out
+
+
+def show_text(p, d: dict) -> str:
+    out = [f"{d['title']} ({d['short']}), {d['issuer']}; {d['gazette']}, gazette of {_day(d['date'])}, notice of {_day(d['notice'])}.",
+           f"Validity: {d['validity']['words']}",
+           f"Scope: {d['scope']}",
+           f"SAY TO THE ARCHITECT: \"{held_words(d)}\"",
+           f"Rules ({len(d['rules'])}):"]
+    for r in state_of(p, d):
+        line = f"- {r['rule']} [{r['force']}; {STATUS_WORDS[r['status']]}] {r['words']}."
+        if r["criterion"]:
+            line += f" Line {r['criterion']}" + (f" ({r['now']})" if r["now"] else "") + "."
+        if r["note"]:
+            line += f" {r['note']}"
+        out.append(line)
+    out.append(f"Cards the studio proposes: {len(d['cards']['criteria'])} criteria cards and {len(d['cards']['mix'])} apartment mix "
+               f"cards (regulation {d['id']} propose). {d['mix_note']}")
+    out.append(f"After a run: regulation {d['id']} comply puts the compliance table under your reply.")
+    return "\n".join(out)
