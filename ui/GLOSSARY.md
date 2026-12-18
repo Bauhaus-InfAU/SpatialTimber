@@ -11,7 +11,7 @@ How German is written:
 - No em dashes.
 - The tools' public names stay English in German: Design Studio, Apartment Archive, Apartment Mix, Layout Generator, Furnisher, Structure Check. So does SpatialTimber.
 
-The project lead's decisions (2026-12-17): English is the default on a first visit, German once picked; the apartment types read "1 Zi." to "5 Zi."; the glossary is reviewed by the orchestrator (version 2, 2026-12-17; version 3 adds the tools' terms of the same day, version 4 stc's terms, version 5 the studio server's sentences of 2026-12-18, version 6 its merge 3 of the same day, version 7 the header's labels after the project lead's review of the German pages, reviewed by the orchestrator; version 8 undo, redo and side panel; version 9 the studio's words of 2026-12-18, agreed by the studio and the orchestrator, and the zone names on a plan).
+The project lead's decisions (2026-12-17): English is the default on a first visit, German once picked; the apartment types read "1 Zi." to "5 Zi."; the glossary is reviewed by the orchestrator (version 2, 2026-12-17; version 3 adds the tools' terms of the same day, version 4 stc's terms, version 5 the studio server's sentences of 2026-12-18, version 6 its merge 3 of the same day, version 7 the header's labels after the project lead's review of the German pages, reviewed by the orchestrator; version 8 undo, redo and side panel; version 9 the studio's words of 2026-12-18, agreed by the studio and the orchestrator, and the zone names on a plan; version 10 wall jog).
 
 ## Apartments and rooms
 
@@ -229,7 +229,7 @@ Taken over from stc's list (stc/src/stc/text/GLOSSARY_ADDITIONS.md, reviewed by 
 | habitable room, habitable area | Aufenthaltsraum, Aufenthaltsfläche | |
 | elongated | lang gestreckt | |
 | room proportion | Raumproportion | |
-| wall jog | Wandversatz | |
+| wall jog | Wandversprung, Wandversprünge | as the studio's texts; not "Wandversatz" (version 10) |
 | interior door | Innentür | |
 | opening (between two rooms, no door) | Öffnung | |
 | loggia | Loggia | |
