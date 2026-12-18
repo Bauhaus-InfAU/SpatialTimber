@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setLang, textsIn } from "@spatialtimber/ui/lang";
-import { PERF as T, dative, dot, lineName, nw, pw, roomSaid, specWord, targetSaid, typeSaid, unitSaid } from "../src/texts/performance";
+import { PERF as T, dative, dot, lineName, nw, pw, roomSaid, specWord, targetSaid, typeSaid, unitSaid, unitsBound } from "../src/texts/performance";
 import { setServerTables } from "../src/texts/server";
 import { MAIN_NAMES, MATERIAL_HOW, MEASURES_HINT, QUALITY_NAMES, materialHow } from "../src/studio/perfPanel";
 import { FIT_HOW, STRUCTURE_HOW } from "../src/ui/PerfPanel";
@@ -96,7 +96,15 @@ test("the table: English as it was written in the files, German whole", () => {
   assert.equal(en.unitsMiss(1, 4, "rooms", { kind: "above", words: "2.5" }, ""), "1 of 4 rooms above 2.5");
   assert.equal(de.unitsMiss(1, 4, "Räume", { kind: "above", words: "2,5" }, ""), "1 von 4 Räumen über 2,5");
   assert.equal(en.namedTail("worst", "F1-04 Living room 50"), " · worst F1-04 Living room 50");
-  assert.equal(de.namedTail("highest", "F1-04 Wohnzimmer 50"), " · am höchsten F1-04 Wohnzimmer 50");
+  assert.equal(de.namedTail("highest", "F1-04 Wohnzimmer 50"), " · max. F1-04 Wohnzimmer 50");
+  assert.equal(de.unitsEnd("lowest", "F1-01 Schlafzimmer 2 Türen", "21 Schlafräume"), "min. F1-01 Schlafzimmer 2 Türen · 21 Schlafräume");
+  // a number and its unit stay together in German (a no-break space); English as it is
+  assert.equal(unitsBound("max. F1-01 0,32 m/m²", "de"), "max. F1-01 0,32\u00a0m/m²");
+  assert.equal(unitsBound("14 von 14 Fluren mit Fläche jenseits von 3,75 m", "de"), "14 von 14 Fluren mit Fläche jenseits von 3,75\u00a0m");
+  assert.equal(unitsBound("min. F1-01 Schlafzimmer 2 Türen", "de"), "min. F1-01 Schlafzimmer 2\u00a0Türen");
+  assert.equal(unitsBound("81 %", "de"), "81\u00a0%");
+  assert.equal(unitsBound("9 von 35 Räumen mit unbelichteter Fläche", "de"), "9 von 35 Räumen mit unbelichteter Fläche");
+  assert.equal(unitsBound("highest F1-01 0.32 m/m²", "en"), "highest F1-01 0.32 m/m²");
   assert.equal(en.dotAgainst("good", "at most 12 %"), "good against the target: at most 12 %");
   assert.equal(de.dotAgainst("ok", "höchstens 12 %"), "in Ordnung gegenüber dem Ziel: höchstens 12 %");
   assert.equal(en.dotNotJudged(false, null), "not judged: the measures line states no threshold");

@@ -318,7 +318,7 @@ export const DESIGNS = texts({
   nothingDesigned: ["Nothing designed yet in the building: Apartments fills the analyses.", "Im Gebäude ist noch nichts entworfen: Der Schritt Wohnungen füllt die Analysen."],
   askDesign: ["Ask for design tasks for the building", "Entwurfsaufträge für das Gebäude anfragen"],
   moreMeasures: [(n: number) => `More measures (${n})`, (n: number) => `Weitere Kennwerte (${n})`],
-  beyondThreshold: [(n: number) => `${n} beyond their threshold`, (n: number) => `${n} jenseits ${plural(n, "seines Schwellenwerts", "ihrer Schwellenwerte")}`],
+  beyondThreshold: [(n: number) => `${n} beyond their threshold`, (n: number) => `${n} nicht eingehalten`],
   changedByAgent: ["changed by the studio agent", "vom Studio-Agenten geändert"],
   goalsAndMeasures: ["Goals and measures", "Ziele und Kennwerte"],
   fromBrief: ["from the brief", "aus den Vorgaben"],

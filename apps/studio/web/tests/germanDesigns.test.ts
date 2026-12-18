@@ -160,6 +160,7 @@ test("the helpers of a drawing and a sheet, and a part's card", () => {
   assert.deepEqual([en.newOfPlan(1), en.newOfPlan(3), en.addAllNew(3)], ["1 interior of this floor plan is new.", "3 interiors of this floor plan are new.", "Add all new (3)"]);
   assert.deepEqual([en.lookAlike("opus", "B1"), en.lookAlike(null, null), en.cardFixFrom(null), en.cardFixFrom("J4")], ["the look-alike by opus for B1", "the look-alike", "fixes from the archive check", "fixes from J4"]);
   assert.deepEqual([en.moreMeasures(4), en.beyondThreshold(2), en.allN(21)], ["More measures (4)", "2 beyond their threshold", "all 21"]);
+  assert.deepEqual([de.beyondThreshold(1), de.beyondThreshold(3)], ["1 nicht eingehalten", "3 nicht eingehalten"]);
   assert.deepEqual([de.newOfPlan(1), de.newOfPlan(3)], ["1 Grundriss dieses Geschossgrundrisses ist neu.", "3 Grundrisse dieses Geschossgrundrisses sind neu."]);
   assert.deepEqual([de.colReview, de.colDesigner, de.tagInArchive, de.add, de.dismiss], ["Begutachtung", "Entwurfsagent", "im Archiv", "Hinzufügen", "Verwerfen"]);
   german(() => {

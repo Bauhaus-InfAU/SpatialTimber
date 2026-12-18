@@ -301,6 +301,8 @@ export const BRIEF = texts({
   entryMany: [(f: FileId) => MANY_EN[f], (f: FileId) => MANY_DE[f]],
   entriesCount: [(f: FileId, n: number) => `${n} ${n === 1 ? ONE_EN[f] : MANY_EN[f]}`, (f: FileId, n: number) => `${n} ${n === 1 ? ONE_DE[f] : MANY_DE[f]}`],
   onOf: [(on: number, all: number) => `${on} of ${all} on`, (on: number, all: number) => `${on} von ${all} aktiv`],
+  /** the same on a group's row, beside its name (a narrow place): German in its short form */
+  onOfShort: [(on: number, all: number) => `${on} of ${all} on`, (on: number, all: number) => `${on}/${all} aktiv`],
   reading: [(f: FileId) => `Reading the ${MANY_EN[f]} ...`, (f: FileId) => `${MANY_DE[f]} werden gelesen ...`],
   hide: ["hide", "ausblenden"],
   aboutFile: ["about this file", "über diese Datei"],

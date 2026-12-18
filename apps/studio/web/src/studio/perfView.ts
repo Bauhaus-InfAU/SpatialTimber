@@ -474,7 +474,7 @@ function measureRow(r: PerfRow, one: boolean, sel: readonly SelectionItem[]): Ro
     ring: d.mark !== "none" && isPartial(r.counts),
     dot: d.dot,
     why: d.why,
-    headline: r.headline ? r.headline : one ? oneValue(r, spec, t) : unitsLine(r, units, t) ?? headline(r, entries, spec, t),
+    headline: r.headline ? said(r.headline, r.headline_codes ?? undefined, undefined, " · ") : one ? oneValue(r, spec, t) : unitsLine(r, units, t) ?? headline(r, entries, spec, t),
     quiet: d.dot === "none" || d.dot === "open",
     overlay: !!r.overlay,
     spec,

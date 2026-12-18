@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { textsIn, useTexts, useLang } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../texts/designs";
 import { saidError, serverTables, useSaid } from "../texts/server";
-import { PERF } from "../texts/performance";
+import { PERF, unitsBound } from "../texts/performance";
 import { call } from "../api";
 import { ChangedDot, FoldRow, Icon, PerformanceCard, Section, Tag } from "@spatialtimber/ui";
 import type { RangeSpec } from "@spatialtimber/ui";
@@ -187,7 +187,7 @@ function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null 
             {goal && <> <Tag title={t.goalAims(goal)}>{t.goal}</Tag></>}
           </>
         }
-        {...figureAndWords(shortValue(r.headline))}
+        {...figureAndWords(unitsBound(shortValue(r.headline)))}
         range={spec}
         compare={kept ? undefined : r.quiet ? r.why || undefined : undefined}
         action={kept ? <InfoButton open={info} onToggle={toggleInfo} /> : undefined}

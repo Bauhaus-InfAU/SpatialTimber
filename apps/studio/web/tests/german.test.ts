@@ -18,6 +18,7 @@ import { SRC, readsAsWords, scanFile, scanSource } from "../tools/germanScan";
 import { COMMON } from "../src/texts/common";
 import { FRAME } from "../src/texts/frame";
 import { said, saidError, setServerTables } from "../src/texts/server";
+import type { Code } from "../src/texts/server";
 import { briefState, briefWords, needsOf, needsTitle } from "../src/studio/briefButton";
 import { PIPE_NAME, SOURCE_WORDS, decidedBy, timeOf } from "../src/studio/pipeline";
 import { VIEWS } from "../src/studio/steps";
@@ -340,6 +341,7 @@ test("the Design Brief: its English constants stay English, its words follow the
   const en = textsIn(BRIEF, "en"), de = textsIn(BRIEF, "de");
   assert.deepEqual([en.panelTitle, en.programme, en.onOf(2, 5), en.coresNoRoom(1)], ["Design Brief", "Programme", "2 of 5 on", "1 core found no room"]);
   assert.deepEqual([de.panelTitle, de.programme, de.onOf(2, 5), de.coresNoRoom(2)], ["Entwurfsvorgaben", "Programm", "2 von 5 aktiv", "2 Kerne fanden keinen Platz"]);
+  assert.deepEqual([en.onOfShort(3, 4), de.onOfShort(3, 4)], ["3 of 4 on", "3/4 aktiv"]);
   assert.equal(limitWords(), LIMIT_WORDS);
   assert.equal(tooLargeNeeds(), TOO_LARGE_NEEDS);
   try {
@@ -374,6 +376,15 @@ test("a sentence of the server is said from stc's tables by its code, and stays 
   assert.equal(said(joined, two, "de"), two.map((x) => de.sentences[code].replace("{sid}", String(x.params.sid))).join("; "));
   assert.equal(said(joined, [c, { text: "something else", code: null }], "de"), joined);
   assert.equal(said(joined, [], "de"), joined);
+  // a headline's parts (the Shafts line of the panel) are joined with " · "
+  const head: Code[] = [
+    { text: "10 shafts for 14 apartments", code: "shafts.head.building", params: { n: 10, a: 14 } },
+    { text: "22 if every apartment had its own", code: "shafts.head.own_all", params: { n: 22 } },
+    { text: "optimal", code: "shafts.head.optimal", params: {} },
+  ];
+  const headline = head.map((x) => x?.text).join(" · ");
+  assert.equal(said(headline, head, "de", " · "), "10 Schächte für 14 Wohnungen · 22, wenn jede Wohnung eigene Schächte hätte · optimal");
+  assert.equal(said(headline, head, "en", " · "), headline);
   // a refused call: the answer's error_code beside its error
   const refused = Object.assign(new Error(text), { status: 400, data: { error: text, error_code: c } });
   assert.equal(saidError(refused, "de"), de.sentences[code].replace("{sid}", "S3"));

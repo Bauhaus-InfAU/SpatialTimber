@@ -49,14 +49,15 @@ const one = (text: string, c: Code, l: Lang): string | null => {
 
 /** The server's sentence `text` in language `l`: given the English field and what stood beside it, `X_code` (one
  *  code) or `X_codes` (the codes of a sentence joined with "; "). English, no code, a code without German, or the
- *  tables not in yet: the English as sent. A joined sentence is German only when every part is. */
-export function said(text: string | null | undefined, code?: Code | readonly Code[], l: Lang = getLang()): string {
+ *  tables not in yet: the English as sent. A joined sentence is German only when every part is. `sep`: what the
+ *  server joined the parts with, when not "; " (a headline's " · "). */
+export function said(text: string | null | undefined, code?: Code | readonly Code[], l: Lang = getLang(), sep: string = SEP): string {
   if (text == null) return "";
   if (l === "en" || code == null) return text;
   if (!Array.isArray(code)) return one(text, code as Code, l) ?? text;
   if (!code.length) return text;
   const parts = (code as readonly Code[]).map((c) => (c?.text == null ? null : one(c.text, c, l)));
-  return parts.every((x): x is string => x !== null) ? parts.join(SEP) : text;
+  return parts.every((x): x is string => x !== null) ? parts.join(sep) : text;
 }
 
 /** The words of a failed call in language `l`: the server's refusal by its `error_code` (an ApiError carries the
