@@ -251,6 +251,7 @@ export const FRAME = texts({
   ],
 
   // ---- the frame's notes ------------------------------------------------------------------------------------------
+  projectOpened: [(name: string) => `Opened ${name}`, (name: string) => `${name} geöffnet`],
   projectStarted: [(name: string, folder: string) => `Project ${name} started in ${folder}`, (name: string, folder: string) => `Projekt ${name} in ${folder} begonnen`],
   buildingAgain: [
     (version: string, sid: string) => `Building ${version} again: its supports are the ones you set, with ${sid} and its interiors`,

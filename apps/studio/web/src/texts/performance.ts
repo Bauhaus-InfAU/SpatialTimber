@@ -297,6 +297,8 @@ export const PERF = texts({
   fromBrief: ["from the brief", "aus den Vorgaben"],
   goals: ["Goals", "Ziele"],
   measures: ["Measures", "Kennwerte"],
+  // the side panel's name (ui/App.tsx); as a noun in a sentence it is "Seitenleiste Kennwerte" (glossary, version 8)
+  panel: ["Performance", "Kennwerte"],
   goalAimsAt: ["The measure this goal aims at", "Der Kennwert, auf den sich dieses Ziel bezieht"],
   qualitySummary: [
     (status: string, n: number) => [status.replace(/^(\d+)\/(\d+) designed/, "$1 of $2 designed"), `${n} analyses`].filter(Boolean).join(" · "),

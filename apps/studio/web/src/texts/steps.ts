@@ -324,6 +324,14 @@ export const STEPS = texts({
     (done: number, of: number, certain: boolean) => `structure scores: ${n0(done, "en")} of ${n0(of, "en")}${certain ? ", the first is certain" : ""}`,
     (done: number, of: number, certain: boolean) => `Tragwerksbewertungen: ${n0(done, "de")} von ${n0(of, "de")}${certain ? ", der erste steht fest" : ""}`,
   ],
+  // the words of Floor running now, as the run reads them from the page's state (ui/App.tsx `genWords`): the
+  // generator's own stage words come as its worker writes them (English)
+  genNow: [(stage: string | null | undefined, percent: number) => `${stage ?? "Generating"} ${percent} %`, (stage: string | null | undefined, percent: number) => `${stage ?? "Wird generiert"} ${percent} %`],
+  rankingNow: [
+    (n: number, structure: boolean) => `ranking the ${n} options${structure ? " (the structure scores)" : ""}`,
+    (n: number, structure: boolean) => `${n} Varianten werden nach Rang geordnet${structure ? " (die Tragwerksbewertungen)" : ""}`,
+  ],
+  takingFirstOption: ["taking the first option", "die erste Variante wird übernommen"],
   allScored: [(n: number) => `all ${n0(n, "en")} scored: taking the first`, (n: number) => `alle ${n0(n, "de")} bewertet: der erste wird übernommen`],
   search: [searchEn, searchDe],
   readyStored: [(seconds: number) => `stored, read in ${num(seconds, 1, "en")} s`, (seconds: number) => `gespeichert, in ${num(seconds, 1, "de")} s gelesen`],

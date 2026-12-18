@@ -94,7 +94,7 @@ export function useProject() {
       docs.current = {};
       created.current = null;
       take(o);
-      say(`Opened ${o.project.name}`);
+      say(tx().projectOpened(o.project.name));
       return o;
     },
     [say, take],

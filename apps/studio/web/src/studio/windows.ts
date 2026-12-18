@@ -17,6 +17,11 @@
 // - What the drawing and the daylight take: a window's opening in world metres (`segOf`) and as the daylight's lit
 //   window (`litOf`: a, b, sill, head; D2 passes them through `DaylightLight.windows`).
 import type { XY } from "../design/model";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { SHARED } from "../texts/shared";
+
+/** the words of a place and of a refusal, in the language shown at the moment they are said (texts/shared.ts) */
+const tx = () => textsIn(SHARED);
 
 export const WIN_G = 0.625;
 export type Side = "N" | "S" | "E" | "W";
@@ -173,20 +178,19 @@ const fmt = (v: number) => String(v);
 
 function where(w: { floor: number; side: Side; line: number; from: number; to: number; apartment?: string | null }): string {
   const [a, b] = w.side === "N" || w.side === "S" ? ["y", "x"] : ["x", "y"];
-  if (w.apartment) return `floor ${w.floor}, the wall at ${a} ${mOf(w.line)} m from ${b} ${mOf(w.from)} to ${mOf(w.to)} m`;
-  return `floor ${w.floor}, the facade at ${a} ${mOf(w.line)} m from ${b} ${mOf(w.from)} to ${mOf(w.to)} m`;
+  return (w.apartment ? tx().winAtWall : tx().winAtFacade)(w.floor, a, mOf(w.line), b, mOf(w.from), mOf(w.to));
 }
 
 function intOf(v: unknown, what: string): number {
-  if (typeof v !== "number" || !Number.isInteger(v)) throw new WindowError(`${what} must be a whole number of grid steps (0.625 m)`);
+  if (typeof v !== "number" || !Number.isInteger(v)) throw new WindowError(tx().winWhole(what));
   return v;
 }
 
 function heightOf(v: unknown, what: string, top: number): number | null {
   if (v === null || v === undefined) return null;
-  if (typeof v !== "number" || Number.isNaN(v)) throw new WindowError(`${what} must be a number of metres or null (the setting)`);
+  if (typeof v !== "number" || Number.isNaN(v)) throw new WindowError(tx().winMetres(what));
   const r = Math.round(v * 1e4) / 1e4;
-  if (r < 0 || r > top) throw new WindowError(`${what} must lie between 0 and ${fmt(top)} m`);
+  if (r < 0 || r > top) throw new WindowError(tx().winBetween(what, fmt(top)));
   return r;
 }
 
@@ -194,34 +198,34 @@ function heightOf(v: unknown, what: string, top: number): number | null {
  *  wall (`apartment`, AP67, AP68) lies on that apartment's loggia's sides of `loggias` (per floor, `loggiaSides` of the
  *  plans shown; null: not checked), never across its door; it overlaps only windows of the same loggia's apartment. */
 export function check(w: Win, facade: ReadonlySet<string>, cores: ReadonlySet<string>, floors: number, others: readonly Win[], loggias: LoggiaFloors | null = null): void {
-  if (!SIDES.includes(w.side)) throw new WindowError(`side must be one of ${SIDES.join(", ")} (the way the facade faces out)`);
-  if (!(w.floor >= 1 && w.floor <= Math.max(1, floors))) throw new WindowError(`floor must be 1 to ${floors} (the floors of the building)`);
-  if (w.to <= w.from) throw new WindowError("a window is at least one module (0.625 m) wide: `to` must be past `from`");
+  if (!SIDES.includes(w.side)) throw new WindowError(tx().winSide(SIDES.join(", ")));
+  if (!(w.floor >= 1 && w.floor <= Math.max(1, floors))) throw new WindowError(tx().winFloor(floors));
+  if (w.to <= w.from) throw new WindowError(tx().winOneModule);
   const apt = w.apartment ?? null;
   if (apt === null) {
     const off: number[] = [];
     for (let k = w.from; k < w.to; k++) if (!facade.has(sideKey(w.side, w.line, k))) off.push(k);
     if (off.length) {
       const onCore = off.some((k) => cores.has(sideKey(w.side, w.line, k)));
-      throw new WindowError(`windows go on the facade only: ${where(w)} ` + (onCore ? "runs onto a core" : "is not all on one straight facade stretch of the building's outline"));
+      throw new WindowError(tx().winFacadeOnly(where(w), onCore));
     }
   } else if (loggias) {
     const ls = loggias.get(w.floor);
     const mods: (LoggiaSide | undefined)[] = [];
     for (let k = w.from; k < w.to; k++) mods.push(ls?.get(sideKey(w.side, w.line, k)));
-    if (mods.some((m) => !m || m.apartment !== apt)) throw new WindowError(`a window on a loggia's wall goes on a wall of the loggia of ${apt} in the plan shown: ${where(w)} is not all on one`);
-    if (mods.some((m) => m!.kind === "door")) throw new WindowError(`${where(w)} runs across the door to the loggia of ${apt}`);
+    if (mods.some((m) => !m || m.apartment !== apt)) throw new WindowError(tx().winLoggiaWall(apt, where(w)));
+    if (mods.some((m) => m!.kind === "door")) throw new WindowError(tx().winLoggiaDoor(where(w), apt));
   }
-  if (w.sill_m !== null && w.head_m !== null && w.sill_m >= w.head_m) throw new WindowError(`the sill (${fmt(w.sill_m)} m) must lie below the head (${fmt(w.head_m)} m)`);
+  if (w.sill_m !== null && w.head_m !== null && w.sill_m >= w.head_m) throw new WindowError(tx().winSillHead(fmt(w.sill_m), fmt(w.head_m)));
   for (const o of others)
     if (o.id !== w.id && o.floor === w.floor && o.side === w.side && o.line === w.line && (o.apartment ?? null) === apt && o.from < w.to && w.from < o.to)
-      throw new WindowError(`${where(w)} overlaps window ${o.id}`);
+      throw new WindowError(tx().winOverlaps(where(w), o.id));
 }
 
 export type Applied = { windows: Win[]; next: number; done: string[] };
 
 const isBool = (v: unknown, what: string): boolean => {
-  if (typeof v !== "boolean") throw new WindowError(`${what} must be true or false`);
+  if (typeof v !== "boolean") throw new WindowError(tx().winBool(what));
   return v;
 };
 
@@ -231,8 +235,8 @@ const isBool = (v: unknown, what: string): boolean => {
  *  heights of `set` make an automatic window the caller's (`by`); `set {auto}` makes it automatic again or the
  *  caller's; `remove` with `auto`; `switch` and `deleted` change no window (the server keeps them). */
 export function applyOps(b: BuildingLike, wd: WinDoc, ops: unknown, at = "", by: unknown = "martin", loggias: LoggiaFloors | null = null): Applied {
-  if (!Array.isArray(ops) || !ops.length) throw new WindowError("ops must be a list of steps (add, move, set, remove)");
-  if (ops.length > MAX_OPS) throw new WindowError(`at most ${MAX_OPS} steps at once`);
+  if (!Array.isArray(ops) || !ops.length) throw new WindowError(tx().winOpsList);
+  if (ops.length > MAX_OPS) throw new WindowError(tx().winOpsMost(MAX_OPS));
   const { facade, cores } = facadeOf(b);
   const floors = floorsOf(b);
   let wins: Win[] = (wd.windows ?? []).map((w) => ({ ...w }));
@@ -241,11 +245,11 @@ export function applyOps(b: BuildingLike, wd: WinDoc, ops: unknown, at = "", by:
   ops.forEach((raw, k) => {
     const op = raw as Record<string, unknown>;
     if (!op || typeof op !== "object" || Array.isArray(op) || !["add", "move", "set", "remove", "switch", "deleted"].includes(op.op as string))
-      throw new WindowError(`step ${k + 1}: op must be add, move, set or remove`);
+      throw new WindowError(tx().winStepOp(k + 1));
     const kind = op.op as WinOp["op"];
     if (kind === "switch" || kind === "deleted") {
       const f = intOf(op.floor, "floor");
-      if (!(f >= 1 && f <= Math.max(1, floors))) throw new WindowError(`step ${k + 1}: floor must be 1 to ${floors} (the floors of the building)`);
+      if (!(f >= 1 && f <= Math.max(1, floors))) throw new WindowError(tx().winStepFloor(k + 1, floors));
       isBool(op.on, "on");
       return;
     }
@@ -253,8 +257,8 @@ export function applyOps(b: BuildingLike, wd: WinDoc, ops: unknown, at = "", by:
     if (kind === "add") {
       const given = op.id;
       if (given !== undefined && given !== null) {
-        if (typeof given !== "string" || !ID_RE.test(given)) throw new WindowError(`step ${k + 1}: a window's id is W and a number`);
-        if (wins.some((w) => w.id === given)) throw new WindowError(`step ${k + 1}: window ${given} exists already`);
+        if (typeof given !== "string" || !ID_RE.test(given)) throw new WindowError(tx().winStepId(k + 1));
+        if (wins.some((w) => w.id === given)) throw new WindowError(tx().winStepExists(k + 1, given));
         nxt = Math.max(nxt, Number(given.slice(1)) + 1);
         wid = given;
       } else {
@@ -281,7 +285,7 @@ export function applyOps(b: BuildingLike, wd: WinDoc, ops: unknown, at = "", by:
     } else {
       const id = op.id;
       const w = wins.find((x) => x.id === id);
-      if (!w) throw new WindowError(typeof id === "string" ? `step ${k + 1}: there is no window ${id}` : `step ${k + 1}: a step on a window names its id`);
+      if (!w) throw new WindowError(typeof id === "string" ? tx().winStepNone(k + 1, id) : tx().winStepNamesId(k + 1));
       wid = w.id;
       if (kind === "remove") wins = wins.filter((x) => x.id !== wid);
       else {
