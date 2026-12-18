@@ -11,7 +11,7 @@ How German is written:
 - No em dashes.
 - The tools' public names stay English in German: Design Studio, Apartment Archive, Apartment Mix, Layout Generator, Furnisher, Structure Check. So does SpatialTimber.
 
-The project lead's decisions (2026-12-17): English is the default on a first visit, German once picked; the apartment types read "1 Zi." to "5 Zi."; the glossary is reviewed by the orchestrator (version 2, 2026-12-17; version 3 adds the tools' terms of the same day, version 4 stc's terms).
+The project lead's decisions (2026-12-17): English is the default on a first visit, German once picked; the apartment types read "1 Zi." to "5 Zi."; the glossary is reviewed by the orchestrator (version 2, 2026-12-17; version 3 adds the tools' terms of the same day, version 4 stc's terms, version 5 the studio server's sentences of 2026-12-18).
 
 ## Apartments and rooms
 
@@ -248,6 +248,45 @@ Taken over from stc's list (stc/src/stc/text/GLOSSARY_ADDITIONS.md, reviewed by 
 | deficit against the rules | Regelabweichung | orchestrator review |
 | net, gross (area efficiency) | netto, brutto | |
 | model's grid, model's result | Raster des Modells, Ergebnis des Modells | |
+
+## The studio server's sentences (stc merge 2)
+
+Taken over from stc's list, section "Merge 2" (reviewed by the orchestrator 2026-12-18). The furniture pieces are in ui's table `PIECES` (src/pieces.ts).
+
+| English | German | Note |
+|---|---|---|
+| shape (of an apartment: outline, side kinds, entrance wall) | Zuschnitt | as the measure Shape |
+| to comply, complying interior | die Kriterien erfüllen | no adjective; not "regelkonform" |
+| fill (the run of the step Apartments) | Durchlauf; the action "Wohnungen berechnen" | |
+| structure run | Tragwerksdurchlauf | |
+| structure engine | Tragwerksverfahren | "the engine" alone is "das Verfahren"; "Engine" only inside a proper name |
+| the structural engine (fill.reason.not_laid) | Tragwerksmodell | |
+| candidate (an interior an apartment can take) | Kandidat | |
+| source (archive, stretched, layout generator) | Quelle | |
+| appliances (pieces that need a shaft) | Sanitär- und Küchenobjekte | |
+| second pass, round | zweiter Durchlauf, Runde | |
+| walls that can be left out | Wände, die entfallen können | |
+| to place (an interior into an apartment outline) | einsetzen | |
+| apartment outline | Wohnungsumriss | |
+| a layout already listed | schon aufgeführter Grundriss | |
+| export (the Apartment Mix's file) | Export | |
+| design in use | verwendeter Entwurf | |
+| design rule | Entwurfsregel | |
+| the checker | die Prüfung | |
+| maximum (of a room's area) | Höchstwert | |
+| wall allowance | Wandanteil | |
+| room type | Raumtyp | |
+| legend | Legende | |
+| polygon form | als Polygon gezeichnet | |
+| issue (a measure's note on the canvas) | Hinweis | |
+| doors deep | Türen ab Eingang | |
+| faces only north | nur nach Norden orientiert | |
+| briefed as | vorgegeben als | |
+| try (one sample of the layout generator) | Versuch | |
+| to review (a job's plans) | begutachten | |
+| queue (of jobs) | Warteschlange | |
+| no place for | kein Platz für | |
+| wall to (a bedroom's wall shared with a day room) | Wand zu | |
 
 ## About and the project
 

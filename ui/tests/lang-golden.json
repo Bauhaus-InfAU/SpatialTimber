@@ -25,6 +25,8 @@
     { "tpl": "Fläche {a:m2:~1}", "params": {"a": 9.46 }, "lang": "de", "out": "Fläche 9,5 m²" },
     { "tpl": "Area {a:m2:~1}", "params": {"a": 12 }, "lang": "en", "out": "Area 12 m²" },
     { "tpl": "{n:num} plans", "params": {"n": 2136 }, "lang": "en", "out": "2,136 plans" },
-    { "tpl": "{n:num} Grundrisse", "params": {"n": 2136 }, "lang": "de", "out": "2136 Grundrisse" }
+    { "tpl": "{n:num} Grundrisse", "params": {"n": 2136 }, "lang": "de", "out": "2136 Grundrisse" },
+    { "tpl": "Zu viele Räume: {r:list:room}", "params": {"r": ["Living room", "Bedroom 2", "Hall"] }, "lang": "de", "out": "Zu viele Räume: Wohnzimmer, Schlafzimmer 2 und Flur" },
+    { "tpl": "Kein Platz für {p:list:piece}", "params": {"p": ["sofa 2", "unknown 3"] }, "lang": "de", "out": "Kein Platz für Sofa 2 und unknown 3" }
   ]
 }

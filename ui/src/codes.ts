@@ -9,10 +9,11 @@
 //   {name:kind:2}       the same with 2 digits (num, m, m2, pct)
 //   {name:kind:~1}      at most 1 digit, none when the value is whole at that precision: "9 m²", "9,5 m²"
 //   {name:list:kind}    a list of ids, each named through kind (room, apt or a name table's kind), then joined
+//   a numbered id without a name of its own ("Bedroom 2") takes its base's name and keeps the number
 //   {name|one|other}    the word for one or for many, by the number in `name`
 import { duration, getLang, list, missing, num, pct, unit } from "./lang";
 import type { Lang } from "./lang";
-import { aptType, roomName } from "./plan";
+import { ROOM_NAME_DE, aptType, roomName } from "./plan";
 
 /** A slot's value as a server sends it: a string, a number, or a list of strings (for `:list`). */
 export type CodeParam = string | number | string[];
@@ -36,10 +37,18 @@ function digitsOf(dg: string | undefined, v: number): number | undefined {
   const n = Number(dg.slice(1)), r = Number(v.toFixed(n));
   return Number.isInteger(r) ? 0 : n;
 }
-function named(kind: string, v: string, l: Lang, names?: NameTables): string {
-  if (kind === "room") return roomName(v, l);
+function named1(kind: string, v: string, l: Lang, names?: NameTables): string | undefined {
+  if (kind === "room") { const n = roomName(v, l); return n === v && l === "de" && !(v in ROOM_NAME_DE) ? undefined : n; }
   if (kind === "apt") return aptType(v, l);
-  return names?.[kind]?.[v] ?? v;
+  return names?.[kind]?.[v];
+}
+/** an id by its kind; a numbered id without its own name ("Bedroom 2") is its base's name and the number */
+function named(kind: string, v: string, l: Lang, names?: NameTables): string {
+  const n = named1(kind, v, l, names);
+  if (n !== undefined) return n;
+  const m = /^(.*\S)\s+(\d+)$/.exec(v);
+  const b = m ? named1(kind, m[1], l, names) : undefined;
+  return b !== undefined && m ? `${b} ${m[2]}` : v;
 }
 
 /** A template filled with `params` in language `l` (the syntax above). A slot without a value stays as written. */
