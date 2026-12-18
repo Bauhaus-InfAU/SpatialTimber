@@ -185,6 +185,11 @@ def test_a_room_type_card(env):
     assert c["title"] == "Bedroom, minimum area: 9.04 m² to 14 m²"
     assert c["card"] == {"name": "Bedroom, minimum area", "before": "9.04 m²", "after": "14 m²", "source": dict(src, document="WFB 2023 (Bavaria)")}
     assert "No interior changes until a run" in c["effect"]
+    # the card that adds the living-area check says in one line what the check measures
+    a = one(p, {"do": "criterion", "id": "apartment-living-area", "on": True})
+    assert a["words"] == ("Adds the criterion \"Apartment living area\" to the Design Brief, switched on. It measures the living "
+                          "area inside the walls; the areas of the apartment mix are outline areas, about 7 to 8 % larger.")
+    assert "inside the walls" not in one(p, {"do": "criterion", "id": "no-walk-through-bedroom", "on": True})["words"]
     w = one(p, {"do": "room_type", "row": "WC", "column": "count", "apartment": "5r", "value": "1"})
     assert w["card"] == {"name": "WC, number in 5 room apartments", "before": "0-1", "after": "1"}
     stored = CC.card_of(w, 3)
@@ -292,7 +297,10 @@ def test_the_registry_is_complete_and_names_only_what_the_studio_has(env):
                   "12.3 (3)": ("should", "applied"), "12.3 (4)": ("should", "not_checked"), "12.4": ("binding", "not_checked"),
                   "12.5": ("should", "applied"), "12.6": ("should", "not_available"), "12.8": ("should", "applied"),
                   "12.9": ("should", "not_checked")}
-    assert bav["validity"]["until"] == "2026-12-31" and "31 December 2025" in bav["validity"]["words"]
+    assert bav["validity"]["until"] == "2025-12-31" and bav["validity"]["extension"] == {
+        "until": "2026-12-31", "notice": "2025-12-01", "gazette": "BayMBl. 2025 Nr. 566", "held": False}
+    assert bav["validity"]["words"] == ("The held gazette text names 31 December 2025; an extension notice of 1 December 2025 "
+                                        "(BayMBl. 2025 Nr. 566) names 31 December 2026; the studio does not hold that notice.")
     # our own words, not the gazette's, and nothing of a machine
     raw = Path(RG.__file__).with_name("regulations.json").read_text(encoding="utf-8")
     for german in ("mindestens", "höchstens", "sollen", "Wohnfläche"):
@@ -358,7 +366,7 @@ def test_the_desk_verb(design, capsys):
     assert "SAY TO THE ARCHITECT: \"I use the rules the studio holds for Wohnraumförderungsbestimmungen 2023" in out and "Nothing was fetched from the internet." in out
     assert "- 12.4 [binding; not checked yet]" in out and "- 12.6 [should; not available]" in out and "- 12.9 [should; not checked yet]" in out
     assert "- 7.1 [binding; check exists but off]" in out and "Line no-walk-through-bedroom (the project does not hold this line yet)." in out
-    assert "- 12.8 [should; applied]" in out and "extended it to 31 December 2026" in out
+    assert "- 12.8 [should; applied]" in out and "names 31 December 2026; the studio does not hold that notice." in out
     assert not list(DK.outbox_dir(p).glob("*.json"))            # looking writes nothing
     assert DK.regulation(p, "hamburg", None) == 2 and "REFUSED: no regulation 'hamburg' is held" in capsys.readouterr().out
     # propose: two outbox files that only name the document and the part

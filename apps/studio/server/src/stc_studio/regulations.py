@@ -201,7 +201,7 @@ def list_text() -> str:
     for d in registry():
         h = held_file(d)
         pdf = "PDF held" if h["there"] and h["same"] else ("another PDF in the folder" if h["there"] else "PDF not on this machine")
-        until = f", in force until {_day(d['validity']['until'])}" if d["validity"].get("until") else ""
+        until = f", its text names {_day(d['validity']['until'])} as its end" if d["validity"].get("until") else ""
         out.append(f"- {d['id']}: {d['title']}, {d['issuer']}, {d['gazette']} of {_day(d['date'])}{until}; {len(d['rules'])} rules; {pdf}")
     out.append("One document: regulation <id>. Nothing is fetched from the internet.")
     return "\n".join(out)

@@ -18,8 +18,14 @@
    "date": "2023-05-03",
    "notice": "2023-04-13",
    "validity": {
-    "until": "2026-12-31",
-    "words": "The held gazette text ends on 31 December 2025 (its number 65.1). A notice of 1 December 2025 (BayMBl. 2025 Nr. 566) extended it to 31 December 2026; that notice and the earlier amendments are not in the held file. The sections on apartments used here (7.1 and 12) read the same in the consolidated text."
+    "until": "2025-12-31",
+    "extension": {
+     "until": "2026-12-31",
+     "notice": "2025-12-01",
+     "gazette": "BayMBl. 2025 Nr. 566",
+     "held": false
+    },
+    "words": "The held gazette text names 31 December 2025; an extension notice of 1 December 2025 (BayMBl. 2025 Nr. 566) names 31 December 2026; the studio does not hold that notice."
    },
    "source": "https://www.verkuendung-bayern.de/baymbl/2023-206/",
    "file": {

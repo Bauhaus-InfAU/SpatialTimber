@@ -418,6 +418,8 @@ def _criterion(p, c, document=None) -> tuple[dict | None, str | None]:
                               "instead of offering a card for it")
         words = (f"Adds the criterion \"{name}\" to the Design Brief, switched on." if add else
                  f"Switches the criterion \"{name}\" {_on(on)} in the Design Brief.")
+        if on and cid in CHECK_NOTES:       # what the check measures, in one line on its card
+            words += " " + CHECK_NOTES[cid]
         return {"do": "criterion", "id": cid, "on": on, **more, "title": f"Switch {_on(on)}: {name}", "words": words, "effect": effect,
                 "card": dict(extra, before=_on(not on), after=_on(on))}, None
     bold = [s["b"] for s in it.get("segments") or [] if isinstance(s, dict) and "b" in s]
@@ -455,6 +457,11 @@ def _criterion(p, c, document=None) -> tuple[dict | None, str | None]:
         words += " The Design Brief gets the criterion with it, switched off until its own card is applied."
     return {"do": "criterion", "id": cid, "value": new, "index": k - 1, **more, "title": f"{name}: {old} to {new}", "words": words,
             "effect": effect, "card": dict(extra, before=old, after=new)}, None
+
+
+# one line on the card that switches such a check on: what it measures
+CHECK_NOTES = {"apartment-living-area": "It measures the living area inside the walls; the areas of the apartment mix are outline "
+                                        "areas, about 7 to 8 % larger."}
 
 
 def _source(p, c, document, what: str) -> tuple[dict | None, str | None]:
