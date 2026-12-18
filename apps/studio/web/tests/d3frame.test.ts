@@ -21,9 +21,9 @@ test("the header: one project button with the project's name (its menu opens on 
   const none = renderToStaticMarkup(createElement(Header, { name: null, folder: null, onNew: () => {}, onOpen: () => {} }));
   assert.match(none, /<b class="sn-project-name">no project open<\/b>/);
   const hdr = readFileSync(path.join(src, "ui", "Header.tsx"), "utf8");
-  assert.match(hdr, />\s*New project\s*</);
-  assert.match(hdr, />\s*Open a project…\s*</);
-  assert.match(hdr, /This project&apos;s folder[\s\S]*?<code className="sd-project-folder"[^>]*>\{folder\}<\/code>/);
+  assert.match(hdr, />\s*\{t\.newProject\}\s*</);      // the words are in the frame's text table (texts/frame.ts)
+  assert.match(hdr, />\s*\{t\.openProjectItem\}\s*</);
+  assert.match(hdr, /\{t\.projectFolderOf\}[\s\S]*?<code className="sd-project-folder"[^>]*>\{folder\}<\/code>/);
 });
 
 test("while a run goes its status is in the step bar only: no stage pill over the plan, no run chip in the chat bar", () => {

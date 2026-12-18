@@ -14,6 +14,12 @@ import type { SaveTarget, Shown } from "../studio/stages";
 import { LAST_PROJECT_KEY, readKey } from "../studio/storage";
 import { afterBuildingChange, supportsOnly } from "../studio/chain";
 import { precheck, precheckOf } from "../site/precheck";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { FRAME } from "../texts/frame";
+import { saidError } from "../texts/server";
+
+/** the frame's texts in the language shown when a note is worded */
+const tx = () => textsIn(FRAME);
 
 const LAST = LAST_PROJECT_KEY;   // studio/storage.ts: the last project kept under the old name is taken over
 const SAVE_DELAY_MS = 700;
@@ -33,7 +39,7 @@ function recalled(): string | null {
     return null;
   }
 }
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const message = (e: unknown) => saidError(e);      // a refusal of the server in the language shown (texts/server.ts)
 
 /** The project once a change of the building is saved into `version` (H300, studio/chain.ts): that version in use, the
  *  subdivision in use only when it lies on it. */
@@ -104,7 +110,7 @@ export function useProject() {
         await api.projectBuilding(o.folder, building, d.id);
         take({ ...o, buildings: withBuilding(o.buildings, d.id, building) });
       } else take(o);
-      say(`Project ${o.project.name} started in ${o.folder}`);
+      say(tx().projectStarted(o.project.name, o.folder));
       return o;
     },
     [say, take],
@@ -179,14 +185,14 @@ export function useProject() {
               const vs = parseVersions(r.buildings, ss);
               return { ...cur, subdivisions: ss, project: { ...cur.project, subdivisions: ss, current: sid }, buildings: vs, buildingInUse: r.version, current: sid, subdivision: doc ?? docs.current[sid] ?? cur.subdivision };
             });
-            if (r.returned) say(`Building ${r.version} again: its supports are the ones you set, with ${sid} and its interiors`);
-            else if (!r.merged && !r.unchanged) say(`Building ${r.version} from ${r.from}: the supports changed; the floor plan, the interiors and the walls stay (${sid})`);
-            if (r.structure?.run) say(`The structure runs again on ${sid} with the new supports (${r.structure.run})`);
-            else if (r.structure?.error) say(`The structure did not run again: ${r.structure.error}`, true);
+            if (r.returned) say(tx().buildingAgain(r.version, sid));
+            else if (!r.merged && !r.unchanged) say(tx().buildingSupports(r.version, r.from, sid));
+            if (r.structure?.run) say(tx().structureAgain(sid, r.structure.run));
+            else if (r.structure?.error) say(tx().structureNotAgain(r.structure.error), true);
           } else {
             created.current = { id: r.version, from: r.from ?? from };
             setOpened((cur) => (cur && cur.folder === o.folder ? inUseAfter({ ...cur, buildings: withBuilding(parseVersions(r.buildings, cur.subdivisions), r.version, b) }, r.version) : cur));
-            say(`Building ${r.version} started from ${r.from ?? from}: the subdivisions and designs of ${r.from ?? from} stay as they are; Floor, Apartments and Walls are made again on it`);
+            say(tx().buildingStarted(r.version, r.from ?? from));
           }
         }
         return true;
@@ -195,7 +201,7 @@ export function useProject() {
           pending.current.building = b;
           pending.current.target = target;
         }
-        say(`The building was not saved: ${message(e)}`, true);
+        say(tx().buildingNotSaved(message(e)), true);
         return false;
       }
     });
@@ -252,7 +258,7 @@ export function useProject() {
           buildingInUse: vid,
         };
       });
-      say(r.again ? `Subdivision ${r.id} (${ch.key}) of building ${vid} opened again` : `Subdivision ${r.id} (${ch.key}) chosen on building ${vid}: ${apartments.length} apartments; ${vid} is fixed now`);
+      say(r.again ? tx().subdivisionAgain(r.id, ch.key, vid) : tx().subdivisionChosen(r.id, ch.key, vid, apartments.length));
       return r.id;
     },
     [flushBuilding, say, setOpened],
@@ -268,7 +274,7 @@ export function useProject() {
       if (doc) docs.current[id] = doc;
       const vid = r.building ?? versionOf(o.subdivisions.find((s) => s.id === id));
       setOpened((cur) => (cur ? { ...cur, current: r.current ?? id, project: { ...cur.project, current: r.current ?? id }, subdivision: doc, buildingInUse: vid } : cur));
-      if (!doc) say(`The server sent no drawing of ${id}.`, true);
+      if (!doc) say(tx().noDrawing(id), true);
     },
     [flushBuilding, say, setOpened],
   );
