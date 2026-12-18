@@ -25,10 +25,10 @@ export const EDITOR = texts({
 
   // ── the edit card (inside an apartment) ──
   editing: [(apartment: string) => `Editing ${apartment}`, (apartment: string) => `${apartment} wird bearbeitet`],
-  showNotes: ["Show the notes", "Hinweise zeigen"],
+  showNotes: ["Show the notes", "Hinweise anzeigen"],
   foldLine: ["Fold to one line", "Auf eine Zeile einklappen"],
   hideProblems: ["Hide the problems", "Probleme ausblenden"],
-  showProblems: ["Show the problems to fix", "Zu behebende Probleme zeigen"],
+  showProblems: ["Show the problems to fix", "Zu behebende Probleme anzeigen"],
   discardEdit: ["Throw this edit away and start again from the design", "Diese Bearbeitung verwerfen und wieder vom Entwurf ausgehen"],
   saveVariantTitle: ["Save the edit as one more design of this apartment (Ctrl+S)", "Bearbeitung als weiteren Entwurf dieser Wohnung speichern (Strg+S)"],
   saveVariant: ["Save as variant", "Als Variante speichern"],

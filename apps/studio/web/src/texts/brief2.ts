@@ -78,7 +78,7 @@ export const BRIEF2 = texts({
   ],
   noTools: [
     (task: string, knowledge: string) => `None yet. When a ${task}'s agent proposes a tool that computes a line of the ${knowledge}, its card in the chat offers "Add to toolbox"; the tools you add are listed here.`,
-    (_task: string, _knowledge: string) => "Noch keine. Wenn der Agent eines Auftrags ein Werkzeug vorschlägt, das eine Zeile der Entwurfsvorgaben berechnet, bietet seine Karte im Chat „In den Werkzeugkasten“ an; die aufgenommenen Werkzeuge stehen hier.",
+    (_task: string, _knowledge: string) => "Noch keine. Wenn der Agent eines Auftrags ein Werkzeug vorschlägt, das eine Zeile der Entwurfsvorgaben berechnet, bietet seine Karte im Chat „Zum Werkzeugkasten hinzufügen“ an; die hinzugefügten Werkzeuge stehen hier.",
   ],
 
   // ---- a project tool's verdict beside a check ------------------------------------------------------------------------

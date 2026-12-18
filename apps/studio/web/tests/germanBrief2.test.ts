@@ -103,7 +103,7 @@ test("brief2: the logic's words follow the language shown", () => {
     assert.equal(buildContext(null, stepChips()).step, "Floor");
     assert.match(servesWords(tool, NAMES), /: Every bedroom has at least 8 m²\. \(nicht aktiviert, daher nicht verwendet\)$/);
     assert.equal(versionWords(version), "hinzugefügt 2026-10-19 10:00 aus J3 (Karte T1)");
-    assert.match(noTools(NAMES), /^Noch keine\. .+„In den Werkzeugkasten“/);
+    assert.match(noTools(NAMES), /^Noch keine\. .+„Zum Werkzeugkasten hinzufügen“ an; die hinzugefügten Werkzeuge stehen hier\.$/);
     assert.equal(normProjectChecks(raw)[0].words, "Werkzeug des Projekts bedroom_size@1: nicht erfüllt");
     assert.equal(normProjectChecks(raw)[0].state, "not met");
     assert.equal(barProject(null, { seq: 4, state: "failed", checks: [], error: null }, 4).error, "die Messung wurde abgebrochen");

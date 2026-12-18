@@ -113,7 +113,7 @@ export const OPTIONS = texts({
   of100: [(v: number) => num(Math.round(v * 100), 0, "en"), (v: number) => num(Math.round(v * 100), 0, "de")],
 
   // ---- the three scores of a generated floor plan (building/ranking.ts) ---------------------------------------------------
-  notAvailable: ["n/a", "k. A."],
+  notAvailable: ["n/a", "entfällt"],
   furnTitle: [
     (yes: number, apartments: number, maybe: number, none: number, notYes: readonly NotYes[]) =>
       `${yes} of ${apartments} apartments have an interior in the archive for exactly their arrangement` +

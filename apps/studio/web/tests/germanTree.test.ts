@@ -40,7 +40,7 @@ test("the tree's table: English as it read, German whole", () => {
   assert.deepEqual([1, 2, 3, 4, 5].map(de.column), ["Gebäude", "Geschoss", "Wohnungen", "Wände", "Bearbeitungen"]);
   assert.equal(en.showTitle("I2", "the fill"), "Show I2 beside the tree, with its numbers against the variant in use (the fill)");
   assert.equal(en.showTitle("I2", null), "Show I2 beside the tree, with its numbers against the variant in use");
-  assert.equal(de.showTitle("I2", "der Durchlauf"), "I2 neben dem Baum zeigen, mit den Werten im Vergleich zur verwendeten Variante (der Durchlauf)");
+  assert.equal(de.showTitle("I2", "der Durchlauf"), "I2 neben dem Baum anzeigen, mit den Werten im Vergleich zur verwendeten Variante (der Durchlauf)");
   assert.equal(en.yourName("Fill, 2 of 2"), "Your name; its own: Fill, 2 of 2. Double-click to change it");
   assert.equal(en.differs(1, ["A"]), "The design differs in 1 apartment: A.");
   assert.equal(en.differs(2, ["A", "B"]), "The design differs in 2 apartments: A, B.");
@@ -122,5 +122,5 @@ test("the tree drawn: English as it read; in German a variant's own name by its 
   const t = textsIn(TREE, "de"), i1 = byId("I1"), i2 = byId("I2");
   assert.equal(t.yourName(sayDe(i2.auto, i2.auto_code)), "Ihr Name; der eigene: Durchlauf, 2 von 2. Doppelklick zum Ändern");
   assert.equal(t.madeBy(sayDe(i1.words, i1.words_code)), "Herkunft: der Durchlauf");
-  assert.equal(t.showTitle("I1", sayDe(i1.words, i1.words_code)), "I1 neben dem Baum zeigen, mit den Werten im Vergleich zur verwendeten Variante (der Durchlauf)");
+  assert.equal(t.showTitle("I1", sayDe(i1.words, i1.words_code)), "I1 neben dem Baum anzeigen, mit den Werten im Vergleich zur verwendeten Variante (der Durchlauf)");
 });

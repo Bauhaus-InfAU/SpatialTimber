@@ -87,12 +87,12 @@ test("conditions, rows and the card's state", () => {
   german(() => {
     assert.equal(conditionsText(conds), "aus diesem Projekt und dem Archiv; genau derselbe Umriss; beliebiger Wohnungstyp; nicht gespiegelt; erfüllt die Vorgaben; area mindestens 40,5 höchstens 60; „bright kitchen“ (vom Agenten beurteilt); 3 je Wohnung");
     assert.deepEqual(conditionRows(rows).map((r) => r.state), ["erfüllt", "vom Agenten beurteilt: nicht erfüllt", "dem Agenten überlassen", "nicht ausgewertet"]);
-    assert.deepEqual([rowWords(row({})), rowWords(near), rowWords(refused)], ["neuer Entwurf", "ähnelt einem vorhandenen Entwurf (93 % gleich)", "kann nicht ergänzt werden: no measures"]);
-    assert.equal(addSummary(c, new Set()), "1 Entwurf ergänzen, 1 weitere Verwendung vermerken, 1 auslassen");
-    assert.equal(checkCounts(c), "1 neu, 1 bereits im Archiv, 1 einem gespeicherten ähnlich, 1 nicht ergänzbar");
-    assert.equal(checkHeading(c), "4 Grundrisse im Archiv ergänzen?");
-    assert.equal(checkSentence(near), "Er ähnelt einem gespeicherten Grundriss (93 % gleich): wird als nahezu gleicher Entwurf ergänzt.");
-    assert.equal(cardStateText(card([], { state: "done", results: [{ status: "new" }, { status: "exact" }] })), "Fertig: 1 ergänzt, 1 weitere Verwendung vermerkt.");
+    assert.deepEqual([rowWords(row({})), rowWords(near), rowWords(refused)], ["neuer Entwurf", "ähnelt einem vorhandenen Entwurf (93 % gleich)", "kann nicht hinzugefügt werden: no measures"]);
+    assert.equal(addSummary(c, new Set()), "1 Entwurf hinzufügen, 1 weitere Verwendung vermerken, 1 auslassen");
+    assert.equal(checkCounts(c), "1 neu, 1 bereits im Archiv, 1 einem gespeicherten ähnlich, 1 nicht hinzufügbar");
+    assert.equal(checkHeading(c), "4 Grundrisse zum Archiv hinzufügen?");
+    assert.equal(checkSentence(near), "Er ähnelt einem gespeicherten Grundriss (93 % gleich): wird als nahezu gleicher Entwurf hinzugefügt.");
+    assert.equal(cardStateText(card([], { state: "done", results: [{ status: "new" }, { status: "exact" }] })), "Fertig: 1 hinzugefügt, 1 weitere Verwendung vermerkt.");
     assert.deepEqual([archiveTag(st({})), archiveTag(st({ in_archive: true }))], ["neu", "im Archiv"]);
     assert.equal(inArchiveText(st({ in_archive: true, added_at: "2026-12-17T10:00:00" })), "Im Archiv, 17. Dez.");
     assert.equal(footLine("J8-A", st({}), true)?.text, "J8-A ist nicht im Archiv: Der nächste Durchlauf würde erneut generieren.");
@@ -132,7 +132,7 @@ test("the designs list, locks and take out", () => {
   assert.equal(de.roomOfApt("Bedroom 2", "F1-05"), "Schlafzimmer 2 (F1-05)");
   german(() => {
     assert.equal(designsButtonTitle("F1-04", 3, true), "Entwürfe von F1-04 (3): Liste schließen (Esc)");
-    assert.equal(editLabel("J7/F1-04/A"), "Ihre Bearbeitung von J7-A");
+    assert.equal(editLabel("J7/F1-04/A"), "J7-A, von Hand bearbeitet");
     assert.equal(emptyWord(mark({ empty: true, takenOut: true })), "herausgenommen");
     assert.equal(lockTitle("F1-05", mark({ locked: true, by: "hand" })), "F1-05 ist von Ihnen gesperrt: Jeder Schritt behält sie, wie sie ist (L entsperrt)");
     assert.equal(aptList(["a", "b", "c", "d", "e"]), "5 Wohnungen");
@@ -161,7 +161,7 @@ test("the helpers of a drawing and a sheet, and a part's card", () => {
   assert.deepEqual([en.lookAlike("opus", "B1"), en.lookAlike(null, null), en.cardFixFrom(null), en.cardFixFrom("J4")], ["the look-alike by opus for B1", "the look-alike", "fixes from the archive check", "fixes from J4"]);
   assert.deepEqual([en.moreMeasures(4), en.beyondThreshold(2), en.allN(21)], ["More measures (4)", "2 beyond their threshold", "all 21"]);
   assert.deepEqual([de.newOfPlan(1), de.newOfPlan(3)], ["1 Grundriss dieses Geschossgrundrisses ist neu.", "3 Grundrisse dieses Geschossgrundrisses sind neu."]);
-  assert.deepEqual([de.colReview, de.colDesigner, de.tagInArchive, de.add, de.dismiss], ["Begutachtung", "Entwurfsagent", "im Archiv", "Ergänzen", "Verwerfen"]);
+  assert.deepEqual([de.colReview, de.colDesigner, de.tagInArchive, de.add, de.dismiss], ["Begutachtung", "Entwurfsagent", "im Archiv", "Hinzufügen", "Verwerfen"]);
   german(() => {
     assert.deepEqual(["Living room", "Open kitchen", "Corridor", "Bedroom 2"].map(roomShort), ["Wohnzimmer", "Offene Küche", "Flur", "Schlafzimmer 2"]);
     assert.deepEqual([fmtCost(1.234), fmtTokens(1234), fmtTokens(950)], ["API ≈ 1,23 $", "1,2k Tokens", "950 Tokens"]);

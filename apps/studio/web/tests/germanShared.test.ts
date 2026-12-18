@@ -10,7 +10,7 @@ import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { SHARED } from "../src/texts/shared";
 import { FRAME } from "../src/texts/frame";
 import { OPTIONS } from "../src/texts/options";
-import { PERF } from "../src/texts/performance";
+import { PERF, lineName } from "../src/texts/performance";
 import { STEPS } from "../src/texts/steps";
 import { anchorPlace } from "../src/studio/anchor";
 import { keyLabel, subLabel } from "../src/studio/project";
@@ -128,7 +128,7 @@ test("the glossary review of merges 7 to 9: one word for each thing in every tab
   assert.equal(de(PERF).fit, "Programmerfüllung");
   assert.deepEqual([de(dD).notJudged, de(PERF).notJudged, de(dO).notJudged], ["nicht bewertet", "nicht bewertet", "Nicht bewertet"]);
   assert.deepEqual([de(dY).layer, de(dC).complianceHead("MBO")], ["Regelprüfung", "Regelprüfung · MBO"]);
-  assert.equal(de(dD).addAnyway, "trotzdem ergänzen, als nahezu gleicher Entwurf verknüpft");
+  assert.equal(de(dD).addAnyway, "trotzdem hinzufügen, als nahezu gleicher Entwurf verknüpft");
   assert.equal(de(dT).oneTicked("S3"), "S3 ist ausgewählt: Wählen Sie eine zweite aus, um beide zu vergleichen.");
   assert.equal(de(dT).untick("S3"), "Auswahl von S3 aufheben");
   assert.equal(de(dE).hinge("die Tür", "links"), "Bandseite wechseln: die Tür (F; jetzt links)");
@@ -147,6 +147,10 @@ test("the wording review of merge 10b: the words it replaced are gone from every
   const gone = [
     // A: How it works
     "riegelförmig",
+    // B: one wording each. A wall that is out "entfällt" (the action is "herausnehmen"), Apply is "übernehmen", add is
+    // "hinzufügen", n/a is "entfällt", a control that shows something says "anzeigen"
+    "Wandabschnitten heraus", "Wandabschnitte heraus", "Wände heraus:", "m Wand heraus", "angewendet", "anwenden", "Ergänzen", "im Archiv ergänz", "ergänzt werden", "ergänzbar",
+    "aufgenommen", "k. A.", "keine Auswahl ${", "eine Auswahl oder", "Ihre Bearbeitung von", "Ihre Bearbeitung,", "Baum zeigen", "Grundriss zeigen", "Zeichenfläche zeigen",
   ];
   for (const w of gone) assert.deepEqual(german.filter((g) => g.includes(w)).map((g) => g.slice(0, 140)), [], w);
   const de = <T extends Parameters<typeof textsIn>[0]>(t: T) => textsIn(t, "de");
@@ -155,4 +159,20 @@ test("the wording review of merge 10b: the words it replaced are gone from every
   assert.equal(de(dH).limSlab, "Nur zeilenförmige Gebäude");
   assert.match(de(dH).s5Step6, /Schächten \(50 %\) und Standsicherheit \(50 %\)/);
   assert.deepEqual([de(dH).pipeline, de(dH).limProof], ["Entwurfsablauf", "Kein Standsicherheitsnachweis"]);
+  // B: the word pairs
+  const dD = (await import("../src/texts/designs")).DESIGNS, dC = (await import("../src/texts/chat")).CHAT, dJ = (await import("../src/texts/jobs")).JOBS, dE = (await import("../src/texts/editor")).EDITOR;
+  const dK = (await import("../src/texts/canvas")).CANVAS, dB = (await import("../src/texts/brief")).BRIEF, dT = (await import("../src/texts/tree")).TREE;
+  assert.deepEqual([de(STEPS).piecesOutLine(30, 74), de(STEPS).piecesOutHead, de(STEPS).wallsOutHead, de(STEPS).wallsTakenOut], ["30 von 74 Wandabschnitten entfallen", "Wandabschnitte entfallen", "Wände entfallen", "Wände herausgenommen"]);
+  assert.deepEqual([de(PERF).wallsOutUnit, de(STEPS).wallsDoes], ["Wände entfallen", "nimmt die Wände heraus, die nicht tragen müssen"]);
+  assert.deepEqual([lineName("daylight-depth", "x", "de"), lineName("hall-daylight", "x", "de"), lineName("wet-rooms-outside-wall", "x", "de")], ["Belichtung", "Belichtung des Flurs", "Belichtung von Bädern und WCs"]);
+  assert.deepEqual([de(dK).daylight, de(dK).daylightTool], ["Tageslicht", "Tageslicht"]);      // on the canvas it is daylight
+  assert.deepEqual([de(dD).apply, de(dD).applyingFixes, de(dD).fixesApplied, de(dD).askFix], ["Übernehmen", "Korrekturen werden übernommen ...", "Die Korrekturen sind übernommen.", "Diese Korrekturen in das Archiv übernehmen?"]);
+  assert.deepEqual([de(dD).add, de(dD).addToArchive, de(dD).addAnyway, de(dB).add, de(dC).addToToolbox], ["Hinzufügen", "Zum Archiv hinzufügen", "trotzdem hinzufügen, als nahezu gleicher Entwurf verknüpft", "Hinzufügen", "Zum Werkzeugkasten hinzufügen"]);
+  assert.deepEqual([de(OPTIONS).notAvailable, de(PERF).notApplicableShort], ["entfällt", "entfällt"]);
+  assert.deepEqual([de(dJ).noOption("D"), de(dJ).chooseOrWrite], ["Es gibt keine Variante D.", "Wählen Sie eine Variante oder schreiben Sie Ihre Antwort."]);
+  assert.deepEqual([de(dC).showOnPlan, de(dC).scriptToggle(false), de(dE).showNotes, de(dJ).showOnCanvas, de(dK).showAccepted, de(dT).show("S3")], ["Im Grundriss anzeigen", "Skript anzeigen", "Hinweise anzeigen", "Auf der Zeichenfläche anzeigen", "übernommenen anzeigen", "S3 neben dem Baum anzeigen"]);
+  assert.deepEqual([de(dJ).yourEdit, de(OPTIONS).yourEdit, de(dD).editFromRoom, de(dD).editOf("J7-A")], ["Von Hand bearbeitet", "von Hand bearbeitet", "Von Hand bearbeitet, aus einem Raum", "J7-A, von Hand bearbeitet"]);
+  assert.deepEqual([de(dB).differs, de(dD).differs, de(dJ).nDiffer(2)], ["abweichend", "abweichend", "2 abweichend"]);
+  // the two that stay as they are: the button stops, a tool mode ends
+  assert.equal(textsIn((await import("../src/texts/common")).COMMON, "de").stop, "Stopp");
 });

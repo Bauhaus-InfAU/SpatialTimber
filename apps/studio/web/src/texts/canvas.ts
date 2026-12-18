@@ -330,7 +330,7 @@ export const CANVAS = texts({
     (n: number, previewing: boolean) => `${n} ${plural(n, "Entwurf", "Entwürfe")}${previewing ? " · Vorschau" : ""}`,
   ],
   showAcceptedTitle: ["Show the accepted design again", "Den übernommenen Entwurf wieder anzeigen"],
-  showAccepted: ["show accepted", "übernommenen zeigen"],
+  showAccepted: ["show accepted", "übernommenen anzeigen"],
   endPreview: ["end preview", "Vorschau beenden"],
   closeList: ["Close the list", "Liste schließen"],
   closeListTitle: ["Close the list (Esc); the selection stays", "Liste schließen (Esc); die Auswahl bleibt"],

@@ -40,7 +40,7 @@ const KIND_EN: Record<string, string> = {
   "no tool": "no check of the tools reads it",
 };
 const KIND_DE: Record<string, string> = {
-  added: "ein vom Projekt ergänztes Kriterium",
+  added: "ein vom Projekt hinzugefügtes Kriterium",
   reworded: "umformuliert: Die Prüfung des Standards gilt nicht mehr",
   unread: "eine Zahl, die die Prüfungen nicht lesen können",
   "no tool": "keine Prüfung der Werkzeuge liest es",
@@ -323,7 +323,7 @@ export const BRIEF = texts({
   changed: ["changed", "geändert"],
   changedTitle: ["Changed by the studio agent in its last answer", "Vom Studio-Agenten in seiner letzten Antwort geändert"],
   own: ["own", "eigen"],
-  ownTitle: [(f: FileId) => `A ${ONE_EN[f]} added in this project, not in the standard`, (_f: FileId) => "In diesem Projekt ergänzt, im Standard nicht enthalten"],
+  ownTitle: [(f: FileId) => `A ${ONE_EN[f]} added in this project, not in the standard`, (_f: FileId) => "In diesem Projekt hinzugefügt, im Standard nicht enthalten"],
   differs: ["differs", "abweichend"],
   differsTitle: [(standard: string) => `The standard: ${standard}`, (standard: string) => `Der Standard: ${standard}`],
   editText: ["Edit text", "Text bearbeiten"],

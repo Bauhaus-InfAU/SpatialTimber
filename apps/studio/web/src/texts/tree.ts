@@ -29,9 +29,9 @@ export const TREE = texts({
   ],
   showTitle: [
     (id: string, by: string | null | undefined) => `Show ${id} beside the tree, with its numbers against the variant in use${by ? ` (${by})` : ""}`,
-    (id: string, by: string | null | undefined) => `${id} neben dem Baum zeigen, mit den Werten im Vergleich zur verwendeten Variante${by ? ` (${by})` : ""}`,
+    (id: string, by: string | null | undefined) => `${id} neben dem Baum anzeigen, mit den Werten im Vergleich zur verwendeten Variante${by ? ` (${by})` : ""}`,
   ],
-  show: [(id: string) => `Show ${id} beside the tree`, (id: string) => `${id} neben dem Baum zeigen`],
+  show: [(id: string) => `Show ${id} beside the tree`, (id: string) => `${id} neben dem Baum anzeigen`],
   yourName: [(auto: string) => `Your name; its own: ${auto}. Double-click to change it`, (auto: string) => `Ihr Name; der eigene: ${auto}. Doppelklick zum Ändern`],
   renameHint: ["Double-click to change the name", "Doppelklick, um den Namen zu ändern"],
   renameOf: [(id: string) => `Change the name of ${id}`, (id: string) => `Namen von ${id} ändern`],
