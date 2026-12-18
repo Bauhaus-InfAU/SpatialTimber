@@ -234,6 +234,18 @@ def test_variants_one_item_per_missing_design_of_a_shape():
     assert "It must differ clearly from the interiors of this shape that exist (your brief lists the existing designs of this apartment): another place" in w["instructions"]
     assert "is refused." in w["instructions"] and "your brief lists" not in AF.words_for(items[1], "fill", None, "new")["instructions"]
     assert "differ clearly" not in AF.words_for(items[0], "fill", None)["instructions"]
+    # the sizes of the criteria in numbers (2026-12-18): the rooms alone under the maximum, the loggia up to its largest size
+    plain = AF.words_for(items[0], "fill", None)["instructions"]
+    assert "only the rooms and the storage room press on the maximum" in plain and "make the loggia larger" not in plain
+    assert "In numbers" not in plain and AF.limit_words(None) == "" and AF.limit_words({}) == ""
+    four = AF.words_for(items[0], "fill", None, "new", {"rooms": 4, "area_min": 35.0, "area_max": 90.0, "loggia_max": 6.25})["instructions"]
+    assert "In numbers, for this apartment of 4 rooms: the floor inside the walls of all rooms and the storage room together, without the loggia, is at most 90 m²" in four
+    assert "With half the loggia the sum is at least 35 m²." in four
+    assert "The loggia of this apartment has at most 6.25 m² (the line Largest loggia; 16 squares of the 0.625 m grid): draw it 3 by 4 squares (4.69 m²), or 4 by 4 (6.25 m²)" in four
+    two = AF.limit_words({"rooms": 2, "loggia_max": 5.0})
+    assert two == (" The loggia of this apartment has at most 5 m² (the line Largest loggia; 12 squares of the 0.625 m grid): draw it 3 by 4 "
+                   "squares (4.69 m²), never larger.")
+    assert "at most 40 m²" in AF.limit_words({"rooms": 1, "area_max": 40.0}) and "apartment of 1 room:" in AF.limit_words({"rooms": 1, "area_max": 40.0})
 
 
 def test_a_later_variant_waits_for_the_one_before_and_a_look_alike_is_not_taken(tmp_path):

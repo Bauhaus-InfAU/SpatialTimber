@@ -277,6 +277,27 @@ class Studio:
                 "failed": [{"id": f.get("id"), "why": f.get("why")} for f in v.get("failed") or [] if isinstance(f, dict)],
                 "furniture_score": (v.get("furniture") or {}).get("score")}
 
+    def limits(self, p, typ) -> dict:
+        """The numbers a designer of an apartment of type `typ` ("3r") must hold under the project's criteria now, from
+        the ticked lines of `stc.floorplan.extra_checks`: {rooms, area_min, area_max} of the line Apartment living area
+        and {loggia_max} of the line Largest loggia; a key is absent where the line is off, not held or not readable."""
+        from stc.floorplan import extra_checks as EX
+        from . import candidates as C
+        m = re.fullmatch(r"([1-9])r", str(typ or ""))
+        if not m:
+            return {}
+        n, out = int(m.group(1)), {}
+        lines = {x.get("id"): x for x in C.files_of(p).get("criteria") or [] if isinstance(x, dict) and x.get("ticked")}
+        if EX.AREA in lines and n <= 5:
+            lim, why = EX._areas(lines[EX.AREA])
+            if not why:
+                out.update(rooms=n, area_min=lim[0], area_max=lim[n])
+        if EX.LOGGIA_MAX in lines:
+            lim, why = EX._sizes(lines[EX.LOGGIA_MAX], EX.LOGGIA_MAX)
+            if not why:
+                out.update(rooms=n, loggia_max=lim[0] if n <= EX.LOGGIA_MAX_SMALL else lim[1])
+        return out
+
     def design(self, p, pid: str) -> tuple[dict | None, dict | None]:
         """(brief, plan) of design `pid` of the project, or (None, None)."""
         from . import jobs as J
@@ -462,8 +483,31 @@ class Studio:
 
 # ------------------------------------------------------------------------------------------------------ the run --
 
-def words_for(item: dict, mode: str, last: dict | None, start: str = "new") -> dict:
-    """The task's title, summary and instructions (the designer reads summary and instructions as its message)."""
+def limit_words(limits: dict | None) -> str:
+    """The sizes of the project's criteria in numbers, for the designer of one apartment (`Studio.limits`): the rooms
+    alone under the maximum of the living area, the loggia up to its largest size. "" without them."""
+    lim = limits or {}
+    n = lim.get("rooms")
+    rooms = f"{n} room{'s' if n != 1 else ''}"
+    out = ""
+    if isinstance(lim.get("area_max"), (int, float)):
+        out += (f" In numbers, for this apartment of {rooms}: the floor inside the walls of all rooms and the storage room together, "
+                f"without the loggia, is at most {lim['area_max']:g} m²; the loggia's half never makes room for more. Add these "
+                f"areas up from the check's output before you hand in; at {lim['area_max']:g} m² or a little above, give a wall "
+                "another square of thickness or move a square from a room to the loggia, as far as the loggia's largest size allows.")
+        if isinstance(lim.get("area_min"), (int, float)):
+            out += f" With half the loggia the sum is at least {lim['area_min']:g} m²."
+    if isinstance(lim.get("loggia_max"), (int, float)):
+        cells = int((float(lim["loggia_max"]) + 0.01) / 0.390625)
+        out += (f" The loggia of this apartment has at most {lim['loggia_max']:g} m² (the line Largest loggia; {cells} squares of the "
+                "0.625 m grid): draw it 3 by 4 squares (4.69 m²)" + (", or 4 by 4 (6.25 m²) where the rooms need that square "
+                "to stay under their maximum" if cells >= 16 else "") + ", never larger.")
+    return out
+
+
+def words_for(item: dict, mode: str, last: dict | None, start: str = "new", limits: dict | None = None) -> dict:
+    """The task's title, summary and instructions (the designer reads summary and instructions as its message).
+    `limits`: the sizes of the project's criteria for this apartment (`Studio.limits`), said in numbers."""
     apt, typ = item["apartment"], item.get("type") or "apartment"
     area = f" of {item['area']:.1f} m²" if isinstance(item.get("area"), (int, float)) else ""
     if mode == "fill":
@@ -471,8 +515,9 @@ def words_for(item: dict, mode: str, last: dict | None, start: str = "new") -> d
                    "shape; a good design is added to the archive and reused for every apartment of this shape.")
         ins = ("Design the apartment so that the plan is valid, reaches the target and meets every ticked criterion of the "
                "design files. Hand in one plan. Where the criteria hold the line Apartment living area: the loggia counts with "
-               "half its area and that half comes on top of the maximum, so with too much living area make the loggia larger, "
-               "with too little make it its minimum size.")
+               "half its area and that half comes on top of the maximum, so only the rooms and the storage room press on the "
+               "maximum: with too much living area take floor from the rooms, with too little keep the loggia at its minimum size."
+               + limit_words(limits))
         k = int(item.get("variant") or 1)
         if k > 1:
             summary = (f"Design another interior for apartment {apt}, a {typ}{area}: variant {k}. The archive holds {k - 1} complying "
@@ -626,14 +671,20 @@ class Run:
             good = next((t for t in reversed(it["tries"]) if t.get("design") and t.get("valid")), None)
             start = good["design"] if good else "accepted"       # go on from a valid step of this run, else from the interior in use
         settings = self.settings_for(it)
+        limits = None
+        if mode == "fill":              # the criteria's sizes in numbers (a studio of the tests may have none)
+            try:
+                limits = self.studio.limits(it["project"], it.get("type"))
+            except Exception:   # noqa: BLE001  (the task is given without the numbers; the criteria file holds them)
+                limits = None
         try:
             try:
-                jid = self.studio.propose(it["project"], it, mode, start, words_for(it, mode, last, start))
+                jid = self.studio.propose(it["project"], it, mode, start, words_for(it, mode, last, start, limits))
             except Exception:   # noqa: BLE001
                 if start != "differ":
                     raise
                 start = "new"           # the project holds no design of this apartment to show (the archive's came from elsewhere)
-                jid = self.studio.propose(it["project"], it, mode, start, words_for(it, mode, last, start))
+                jid = self.studio.propose(it["project"], it, mode, start, words_for(it, mode, last, start, limits))
         except Exception as e:   # noqa: BLE001  (the studio refused the task: said, not tried again)
             it.update(status="done", verdict="open", reason=f"the task could not be made: {e}")
             self.save()
