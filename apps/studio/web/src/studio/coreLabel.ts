@@ -10,7 +10,7 @@ import type { Shape } from "../building/her";
 import type { Box4 } from "./dims";
 import { APT_LABEL, tagPx } from "./aptLabel";
 import type { AptLabel } from "./aptLabel";
-import { LABEL, furnitureOf } from "./canvasDraw";
+import { LABEL, furnitureOf, roomLabelPx } from "./canvasDraw";
 import type { RoomLabel } from "./canvasDraw";
 import type { Placed } from "../design/model";
 
@@ -57,8 +57,9 @@ export function aptLabelBox(id: string, l: AptLabel, u: (px: number) => number):
 
 /** The box of a room's label (its name, the area under it) as the design canvas draws it, moved down by `dy`. */
 export function roomLabelBox(l: RoomLabel, u: (px: number) => number, dy = 0): Box4 {
-  const w = Math.max(l.name.length * LABEL.name * LABEL.charSans, l.area ? l.area.length * LABEL.area * LABEL.charMono : 0) / 2 + MARGIN;
-  const h = (l.area ? LABEL.name + LABEL.area + LABEL.gap : LABEL.name) / 2 + MARGIN;
+  const px = roomLabelPx(l);
+  const w = px.w / 2 + MARGIN;
+  const h = px.h / 2 + MARGIN;
   return [l.at[0] - u(w), l.at[1] + dy - u(h), l.at[0] + u(w), l.at[1] + dy + u(h)];
 }
 

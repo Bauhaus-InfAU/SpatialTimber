@@ -19,11 +19,12 @@
 // and a loggia is a plain wall (AP62); where no floor is handed down (the design sheet's pictures) or `walls` is "thin"
 // (a design drawn faded), thin walls on the grid lines as before; "none" where the canvas draws the floor's walls
 // itself (`WallsSvg`, the try-out page).
-import { Fragment, createContext, useContext, useId, useMemo } from "react";
+import { createContext, useContext, useId, useMemo } from "react";
 import type { ReactNode } from "react";
 import { ringsPath, roomColour, roomFill, roomShort } from "../../design/model";
 import type { Placed, XY } from "../../design/model";
-import { LABEL, drawnDoors, planWalls, roomLabels, segsPath } from "../../studio/canvasDraw";
+import { LABEL, drawnDoors, planWalls, roomLabelPx, roomLabels, segsPath } from "../../studio/canvasDraw";
+import type { RoomLabel } from "../../studio/canvasDraw";
 import type { Detail, DoorMark, DrawnLists } from "../../studio/canvasDraw";
 import { WAVE, linesPath, loopsPath, ownShapesOf, planWeights, rectsPath, solidPath, structureOf, wavePath, windowParts } from "../../studio/walls";
 import type { FloorInput, FloorShapes, Opening, Rect, WallsLook } from "../../studio/walls";
@@ -277,18 +278,27 @@ export function PlanLabels({ d, dy, u, skip = null, className = "" }: { d: Place
   const ctx = useContext(WallsContext);
   const inset = ctx && floorAt(ctx, dy) ? ctx.look.panel / 2 : 0;
   const labels = useMemo(() => roomLabels(d, u, roomShort, inset), [d, u, inset]);
-  const two = u((LABEL.name + LABEL.area + LABEL.gap) / 2);
   return (
     <g className={`dz-labels ${className}`}>
       {labels
         .filter((l) => l.key !== skip)
-        .map((l) => (
-          <Fragment key={l.key}>
-            <text x={l.at[0]} y={l.at[1] + dy + (l.area ? -two + u(LABEL.name / 2) : 0)} fontSize={u(LABEL.name)} className="dz-label">{l.name}</text>
-            {l.area && <text x={l.at[0]} y={l.at[1] + dy + two - u(LABEL.area / 2)} fontSize={u(LABEL.area)} className="dz-label dz-area">{l.area}</text>}
-          </Fragment>
-        ))}
+        .map((l) => <RoomLabelSvg key={l.key} l={l} dy={dy} u={u} />)}
     </g>
+  );
+}
+
+/** One room's label as `roomLabels` set it: its name on one line or two, at its size (a long name in a narrow room is
+ *  made smaller), the area under it; the block centred on the label point (`canvasDraw.roomLabelPx`). */
+export function RoomLabelSvg({ l, dy, u }: { l: RoomLabel; dy: number; u: (px: number) => number }) {
+  const px = roomLabelPx(l);
+  const [x, y] = [l.at[0], l.at[1] + dy];
+  return (
+    <>
+      <text x={x} y={y + u(px.nameY)} fontSize={u(px.size)} className="dz-label">
+        {l.lines.length === 1 ? l.name : l.lines.map((s, i) => <tspan key={i} x={x} dy={i ? u(px.step) : 0}>{s}</tspan>)}
+      </text>
+      {l.area && <text x={x} y={y + u(px.areaY)} fontSize={u(LABEL.area)} className="dz-label dz-area">{l.area}</text>}
+    </>
   );
 }
 
