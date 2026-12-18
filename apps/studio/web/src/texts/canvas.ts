@@ -261,7 +261,7 @@ export const CANVAS = texts({
   daylightTool: ["Daylight", "Tageslicht"],
   daylightToolTitle: [
     "Daylight while its line in the numbers is turned on: lit clay at the window to dim oat, hatched past the threshold",
-    "Tageslicht, solange seine Zeile in den Kennwerten eingeschaltet ist: Tonrot am Fenster bis Hell in der Raumtiefe, schraffiert jenseits des Schwellenwerts",
+    "Tageslicht, solange seine Zeile in den Kennwerten aktiviert ist: Tonrot am Fenster bis Hell in der Raumtiefe, schraffiert jenseits des Schwellenwerts",
   ],
   hatchFirst: ["the first measure's hatch", "Schraffur des ersten Kennwerts"],
   hatchSecond: ["the second measure's hatch", "Schraffur des zweiten Kennwerts"],
