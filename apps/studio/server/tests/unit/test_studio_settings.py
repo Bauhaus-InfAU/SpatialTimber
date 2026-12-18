@@ -61,7 +61,7 @@ def test_schema_is_sound_and_its_defaults_are_those_of_the_page():
     look = LOOK.read_text(encoding="utf-8")
     zoom = re.search(r"ZOOM_PX = \{ rooms: (\d+), furniture: (\d+) \}", look)
     doors = re.search(r"DOOR_DRAWN_M = \{ door: ([\d.]+), entrance: ([\d.]+) \}", look)
-    names = dict(re.findall(r'^\s+(\w+): "([^"]+)",$', look, re.M))
+    names = dict(re.findall(r'^\s+(\w+): "([^"]+)",(?:\s*//.*)?$', look, re.M))
     assert zoom and doors and names, "look.ts no longer holds ZOOM_PX, DOOR_DRAWN_M and NAMES as H084 left them"
     assert (D["zoom.rooms_from_px"]["default"], D["zoom.furniture_from_px"]["default"]) == (int(zoom[1]), int(zoom[2])) == (14, 40)
     assert (D["doors.inside_drawn_m"]["default"], D["doors.entrance_drawn_m"]["default"]) == (float(doors[1]), float(doors[2])) == (0.9, 1.0)
