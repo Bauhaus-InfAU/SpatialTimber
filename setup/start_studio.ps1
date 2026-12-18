@@ -52,6 +52,7 @@ $env:STC_STUDIO_HOME = $StudioHome
 $env:STC_STUDIO_VERSION = "53"
 $env:STC_SCRATCH = Join-Path $hub "local\scratch\stc"
 $env:STC_BERLIN_DATA = Join-Path $hub "local\data\berlin"
+$env:STC_STUDIO_REGULATIONS = Join-Path $hub "local\demo\regulations"    # the documents of the chat's regulation flow; not in git
 $env:STC_STRUCTURE_PYTHON = Join-Path $hub "local\envs\structure\Scripts\python.exe"    # setup\requirements-structure.txt
 $env:STC_SURROGATE_WEIGHTS = Join-Path $hub "local\models\fem_surrogate\best_model.pth"
 # TEMPORARY: the structure engine's source beside the hub, until engines\structure exists:
