@@ -29,6 +29,12 @@ export function LayersDemo() {
         <LayerRow label="Columns">14</LayerRow>
       </LayerSection>
       <LayerSection name="Walls" off />
+      <LayerSection name="General (long labels wrap, never cut)">
+        <LayerRow label="Gross floor area, 3 storeys">1,195 m²</LayerRow>
+        <LayerRow label="For apartments (less cores, corridor)">≈ 893 m²</LayerRow>
+        <LayerRow label="Supports over 6.25 m apart">3 of 16</LayerRow>
+        <LayerRow label="Bruttogrundfläche, 3 Geschosse">1.195 m²</LayerRow>
+      </LayerSection>
     </div>
   );
 }
