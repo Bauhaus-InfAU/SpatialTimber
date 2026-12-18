@@ -18,6 +18,8 @@
 // the two small stores the cards read (why they wait, which ones are being applied).
 import { COLLECT_MAX, SOURCES, TOLERANCE_MAX, TRIES_MAX } from "./pipeline";
 import type { PipelineSettings, Source, StepId } from "./pipeline";
+import { CHAT } from "../texts/chat";
+import { textsIn } from "@spatialtimber/ui/lang";
 
 export const CHANGE_COMMANDS = ["run", "building", "floor_plan", "option", "step_setting", "criterion", "room_type", "mix_area", "lock"] as const;
 /** The columns of the table Room types a `room_type` card sets (server `criteria_text.COLUMNS`). */
@@ -250,7 +252,7 @@ const RUN: { [K in ChangeCommand["do"]]: (a: ChangeActions, c: Cmd<K>) => R } = 
 
 /** One change run with the page's actions of this moment; a function that throws did not apply, with the error's words. */
 export async function runChange(c: ChangeCommand, actions: ChangeActions | null): Promise<ChangeResult> {
-  if (!actions) return notApplied("the project is no longer open");
+  if (!actions) return notApplied(textsIn(CHAT).projectGone);
   try {
     return await (RUN[c.do] as (a: ChangeActions, c: ChangeCommand) => R)(actions, c);
   } catch (e) {
@@ -285,7 +287,7 @@ export function onChangeHost(f: () => void): () => void {
 export const changeHostRev = (): number => hostRev;
 /** Why the cards of `folder` cannot be pressed now, or null. */
 export function changeWait(folder: string | null): string | null {
-  if (!host || !folder || host.folder !== folder) return "The project is not open in this page.";
+  if (!host || !folder || host.folder !== folder) return textsIn(CHAT).projectNotHere;
   return host.wait;
 }
 /** Whether card `id` of `folder` is being applied by this page now. */
@@ -311,7 +313,7 @@ export async function applyCards(folder: string, cards: readonly ChangeCard[], d
   for (const card of cards) {
     if (!canApply(card)) continue;
     const h = hostNow();
-    if (!h || h.folder !== folder) return { applied: n, stopped: "The project is not open in this page." };
+    if (!h || h.folder !== folder) return { applied: n, stopped: textsIn(CHAT).projectNotHere };
     if (h.wait) return { applied: n, stopped: h.wait };
     const key = `${folder}|${card.id}`;
     if (busy.has(key)) continue;
@@ -320,10 +322,10 @@ export async function applyCards(folder: string, cards: readonly ChangeCard[], d
     let stopped: string | null = null;
     try {
       const start = await deps.act(folder, card.id, "start");
-      if (start.started === false) stopped = "the project no longer takes this change";
+      if (start.started === false) stopped = textsIn(CHAT).projectRefuses;
       else {
         const hh = hostNow();
-        const r = hh && hh.folder === folder ? await hh.run(card.command).catch((e) => notApplied(e instanceof Error ? e.message : String(e))) : notApplied("the project is no longer open");
+        const r = hh && hh.folder === folder ? await hh.run(card.command).catch((e) => notApplied(e instanceof Error ? e.message : String(e))) : notApplied(textsIn(CHAT).projectGone);
         try {
           await deps.act(folder, card.id, r.ok ? "applied" : "failed", r.ok ? r.words : r.why);
         } catch {
@@ -361,7 +363,7 @@ export function settingsAfter(now: PipelineSettings, c: Cmd<"step_setting">): Pi
   const ap = { ...now.apartments, generator: { ...now.apartments.generator } };
   if (c.sources) {
     const on = SOURCES.filter((s) => c.sources![s] ?? ap.sources.includes(s));
-    if (!on.length) return "at least one source must stay on";
+    if (!on.length) return textsIn(CHAT).oneSourceStays;
     ap.sources = on;
   }
   if (c.tries !== undefined) ap.generator.tries = c.tries;

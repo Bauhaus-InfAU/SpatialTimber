@@ -401,6 +401,9 @@ export const CHAT = texts({
 
   // ---- what the page answers when the studio agent's commands run (ui/App.tsx; the line "not done: ...") --------------
   projectGone: ["the project is no longer open", "das Projekt ist nicht mehr geöffnet"],
+  projectNotHere: ["The project is not open in this page.", "Das Projekt ist auf dieser Seite nicht geöffnet."],
+  projectRefuses: ["the project no longer takes this change", "das Projekt nimmt diese Änderung nicht mehr an"],
+  oneSourceStays: ["at least one source must stay on", "mindestens eine Quelle muss aktiv bleiben"],
   uiNoVariants: ["there are no variants to show yet", "es gibt noch keine Varianten zu zeigen"],
   uiFloorNotPlan: ["a floor is picked in the plan, and the plan is not shown", "ein Geschoss wird im Grundriss gewählt, und der Grundriss wird nicht gezeigt"],
   uiNoPicker: ["the plan shows no floor picker now", "der Grundriss zeigt gerade keine Geschosswahl"],
