@@ -67,7 +67,6 @@ export const EDITOR_OPS = texts({
   metres2: [(v: number) => `${Math.round(v * 100) / 100} m`, (v: number) => `${comma(String(Math.round(v * 100) / 100))} m`],
   area: [(m2: number) => `${m2.toFixed(1)} m²`, (m2: number) => `${comma(m2.toFixed(1))} m²`],
   areaOrDash: [(v: number | null | undefined) => `${typeof v === "number" ? v.toFixed(1) : "–"} m²`, (v: number | null | undefined) => `${typeof v === "number" ? comma(v.toFixed(1)) : "–"} m²`],
-  and: [(xs: readonly string[]) => xs.join(" and "), (xs: readonly string[]) => xs.join(" und ")],
   andList: [(xs: readonly string[]) => andEn(xs), (xs: readonly string[]) => undDe(xs)],
   nameArea: [(name: string, area: string) => `${name} (${area})`, (name: string, area: string) => `${name} (${area})`],
   parts: [(n: number) => `${NUMBER_WORDS[n] ?? String(n)} parts`, (n: number) => `${n} Teile`],
@@ -281,7 +280,6 @@ export const EDITOR_OPS = texts({
     "Eingang liegt jetzt teilweise außerhalb der Wohnung: kein Platz an der Eingangswand innerhalb eines Raums",
   ],
   // what every note about the entrance starts with, and the moved entrance said ahead ("moved" becomes "moves")
-  entranceLead: ["the entrance", "Eingang"],
   entranceMovesLead: ["the entrance moves", "Eingang verschiebt sich"],
   entranceBack: ["the entrance goes back to where it was", "Eingang kehrt an seine Stelle zurück"],
   entranceHere: ["the entrance is here", "hier liegt der Eingang"],

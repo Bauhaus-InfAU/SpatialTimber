@@ -8,7 +8,7 @@
 // a subdivision "Aufteilung", a job "Auftrag", research "Recherche". The note of an undo is a short phrase without a
 // verb's subject ("moved Core 1", "Kern 1 verschoben"): another part writes what stands before it. A line another part
 // words (a server's sentence, an address, a tool's name) comes in as a value and stays as it was written.
-import { list, plural, texts } from "@spatialtimber/ui/lang";
+import { plural, texts } from "@spatialtimber/ui/lang";
 
 type CoreTypeId = "stair-wrap" | "twin-lift";
 type Cost = "stored" | "run" | "build";
@@ -18,9 +18,6 @@ type CheckState = "met" | "not met" | "no verdict" | "could not run" | "computin
 const de = (v: number | string): string => String(v).replace(".", ",");
 /** a core's name as the building holds it ("Core 2"), in German */
 const kern = (name: string): string => name.replace(/^Core (\d+)$/, "Kern $1");
-const lowerFirst = (s: string): string => `${s.charAt(0).toLowerCase()}${s.slice(1)}`;
-const upperFirst = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
-const listEn = (xs: readonly string[]): string => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 const CORE_TYPE_DE: Record<CoreTypeId, string> = { "stair-wrap": "L-Treppe", "twin-lift": "gerade Treppe" };
 const COST_EN: Record<Cost, string> = { stored: "stored", run: "per run", build: "to build" };
@@ -121,55 +118,6 @@ export const BRIEF2 = texts({
   bwStoreyHeight: ["changed the storey height", "Geschosshöhe geändert"],
   bwFloorsMix: ["changed the floors' mix", "Wohnungsmix der Geschosse geändert"],
   bwBuilding: ["changed the building", "Gebäude geändert"],
-
-  // ---- picking another building in the city ---------------------------------------------------------------------------
-  /** what a change of building would redo of the work on the one in use: "The outline, 2 cores and 12 supports" */
-  workOn: [
-    (hand: boolean, cores: number, supports: number) => {
-      const parts = [hand ? "the outline" : "", cores ? `${cores} ${cores === 1 ? "core" : "cores"}` : "", supports ? `${supports} ${supports === 1 ? "support" : "supports"}` : ""].filter(Boolean);
-      return upperFirst(listEn(parts));
-    },
-    (hand: boolean, cores: number, supports: number) => {
-      const parts = [hand ? "der Umriss" : "", cores ? `${cores} ${plural(cores, "Kern", "Kerne")}` : "", supports ? `${supports} Auflager` : ""].filter(Boolean);
-      return upperFirst(list(parts, "de"));
-    },
-  ],
-  coresDropped: [(n: number) => `${n} core(s) outside the new outline removed`, (n: number) => `${n} ${plural(n, "Kern", "Kerne")} außerhalb des neuen Umrisses entfernt`],
-  supportsDropped: ["the support points removed (+ Add, Supports places them again)", "die Auflager entfernt (Auflager, „Nach Einstellungen platzieren“ setzt sie neu)"],
-  /** the plan's message line after a pick: what was placed, what Ctrl+Z brings back, what stays in Variants */
-  picked: [
-    (o: { address: string | null | undefined; proposed: boolean; dropped: string; large: string | null; old: boolean; oldAddress: string | null | undefined; work: string | null; design: string | null }) => {
-      const name = o.address ? `${o.address} picked` : "Building picked";
-      const first = o.proposed
-        ? `${name}: the outline starts on the first full grid line inside the roof${o.dropped ? `; ${o.dropped}` : ""}${o.large ? `; the outline is ${o.large}, so its structure is not checked` : ""}`
-        : `${name}: no grid cell fits inside its roof, so the outline stays as it was`;
-      if (!o.old) return first;
-      const back = `Ctrl+Z brings back ${o.oldAddress ?? "the building before"}${o.work ? ` (${lowerFirst(o.work)})` : ""}`;
-      const variants = o.design ? `; Floor, Apartments and Walls start over, ${o.design} stays in Variants` : "";
-      return `${first}${variants}. ${back}.`;
-    },
-    (o: { address: string | null | undefined; proposed: boolean; dropped: string; large: string | null; old: boolean; oldAddress: string | null | undefined; work: string | null; design: string | null }) => {
-      const name = o.address ? `${o.address} gewählt` : "Gebäude gewählt";
-      const first = o.proposed
-        ? `${name}: Der Umriss beginnt auf der ersten vollen Rasterlinie innerhalb des Dachs${o.dropped ? `; ${o.dropped}` : ""}${o.large ? `; der Umriss ist ${o.large}, daher wird sein Tragwerk nicht geprüft` : ""}`
-        : `${name}: In sein Dach passt kein Rasterfeld, daher bleibt der Umriss unverändert`;
-      if (!o.old) return first;
-      const back = `Strg+Z holt ${o.oldAddress ?? "das vorherige Gebäude"} zurück${o.work ? ` (${lowerFirst(o.work)})` : ""}`;
-      const variants = o.design ? `; Geschoss, Wohnungen und Wände beginnen neu, ${o.design} bleibt im Variantenbaum` : "";
-      return `${first}${variants}. ${back}.`;
-    },
-  ],
-
-  // ---- the 3D view: the menu line of a building, the storey picker ------------------------------------------------------
-  menuDims: [(a: number, b: number) => `${a.toFixed(2)} x ${b.toFixed(2)} m`, (a: number, b: number) => `${de(a.toFixed(2))} x ${de(b.toFixed(2))} m`],
-  menuHigh: [(h: number) => `${h.toFixed(1)} m high`, (h: number) => `${de(h.toFixed(1))} m hoch`],
-  menuWhat: [
-    (inUse: boolean, count: number) => (inUse ? "the building in use" : count > 1 ? `${count} buildings selected` : "Shift-click adds roofs"),
-    (inUse: boolean, count: number) => (inUse ? "das verwendete Gebäude" : count > 1 ? `${count} Gebäude gewählt` : "Umschalt-Klick fügt Dächer hinzu"),
-  ],
-  menuCadastre: ["no 3D model here: its footprint raised by its storeys (cadastre)", "hier kein 3D-Modell: die Grundfläche um ihre Geschosse angehoben (Kataster)"],
-  closedBuilding: ["The closed building", "Das geschlossene Gebäude"],
-  storeyTitle: [(n: number) => `Storey ${n}: in full, the ones above lifted away`, (n: number) => `Geschoss ${n}: vollständig, die Geschosse darüber abgehoben`],
 
   // ---- a criterion of a mix: what it costs ----------------------------------------------------------------------------
   costWord: [(cost: Cost) => COST_EN[cost], (cost: Cost) => COST_DE[cost]],

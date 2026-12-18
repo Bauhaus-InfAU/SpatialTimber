@@ -27,7 +27,6 @@ export const COMMON = texts({
   close: ["Close", "Schließen"],
   save: ["Save", "Speichern"],
   delete: ["Delete", "Löschen"],
-  retry: ["Retry", "Erneut versuchen"],
   open: ["Open", "Öffnen"],
   undo: ["Undo", "Rückgängig"],
   stop: ["Stop", "Stopp"],

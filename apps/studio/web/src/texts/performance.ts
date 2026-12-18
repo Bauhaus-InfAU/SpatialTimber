@@ -272,25 +272,12 @@ export const PERF = texts({
 
   // ---- Architectural quality: the section and a measure's card ------------------------------------------------------------
   howMeasured: ["How it is measured", "So wird gemessen"],
-  checkHow: ["The tools' check of each design against the criteria, in the edit card's words.", "Die Prüfung jedes Entwurfs gegen die Kriterien durch die Werkzeuge, in den Worten der Bearbeitungskarte."],
-  cardTitle: [
-    (name: string, why: string) => `${name}: pointing previews it on the plan, a click keeps it and opens its histogram; Shift and click to add it beside the one shown. ${why}`,
-    (name: string, why: string) => `${name}: Zeigen blendet den Kennwert im Grundriss ein, ein Klick behält ihn und öffnet sein Histogramm; Umschalt und Klick fügt ihn neben dem angezeigten hinzu. ${why}`,
-  ],
-  goalTagTitle: [(goal: string) => `A goal of the brief aims at this measure: ${goal}`, (goal: string) => `Ein Ziel der Vorgaben bezieht sich auf diesen Kennwert: ${goal}`],
-  goalTag: ["goal", "Ziel"],
   askAnalytics: ["Ask for an analytics task", "Analyseauftrag anfragen"],
   chatWaits: [(text: string) => `The chat waits for an answer; ask later: ${text}`, (text: string) => `Der Chat wartet auf eine Antwort; später anfragen: ${text}`],
   allN: [(n: number) => `all ${n}`, (n: number) => `alle ${n}`],
-  keptTitle: [
-    (name: string) => `${name} is shown on the plan. Drag on its ramp for a range; click its name again to let go.`,
-    (name: string) => `${name} wird im Grundriss angezeigt. Auf der Farbskala ziehen, um einen Bereich zu wählen; erneut auf den Namen klicken, um die Auswahl aufzuheben.`,
-  ],
   measuresHint: ["Point at a measure to preview it on the plan, click to keep it.", "Auf einen Kennwert zeigen, um ihn im Grundriss einzublenden, klicken, um ihn zu behalten."],
   nothingDesigned: ["Nothing designed yet in the building: Apartments fills the analyses.", "Im Gebäude ist noch nichts entworfen: Der Schritt Wohnungen füllt die Analysen."],
-  askDesigns: ["Ask for design tasks for the building", "Entwurfsaufträge für das Gebäude anfragen"],
   moreMeasures: [(n: number) => `More measures (${n})`, (n: number) => `Weitere Kennwerte (${n})`],
-  beyond: [(n: number) => `${n} beyond their threshold`, (n: number) => `${n} über dem Schwellenwert`],
   changedByAgent: ["changed by the studio agent", "vom Studio-Agenten geändert"],
   goalsAndMeasures: ["Goals and measures", "Ziele und Kennwerte"],
   fromBrief: ["from the brief", "aus den Vorgaben"],
@@ -298,7 +285,6 @@ export const PERF = texts({
   measures: ["Measures", "Kennwerte"],
   // the side panel's name (ui/App.tsx); as a noun in a sentence it is "Seitenleiste Kennwerte" (glossary, version 8)
   panel: ["Performance", "Kennwerte"],
-  goalAimsAt: ["The measure this goal aims at", "Der Kennwert, auf den sich dieses Ziel bezieht"],
   qualitySummary: [
     (status: string, n: number) => [status.replace(/^(\d+)\/(\d+) designed/, "$1 of $2 designed"), `${n} analyses`].filter(Boolean).join(" · "),
     (status: string, n: number) => [status.replace(/^(\d+)\/(\d+) entworfen/, "$1 von $2 entworfen"), `${n} ${plural(n, "Analyse", "Analysen")}`].filter(Boolean).join(" · "),

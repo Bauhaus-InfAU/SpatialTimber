@@ -9,7 +9,6 @@ import type { ReactNode } from "react";
 import { useTexts } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../texts/designs";
 import { useSaid } from "../texts/server";
-import type { Code } from "../texts/server";
 import { measureSections, reviewRows } from "../design/model";
 import type { PlanDetails } from "../design/model";
 import type { SheetPlan } from "../studio/contract";
@@ -55,7 +54,7 @@ function PlanTab({ plan, d }: { plan: SheetPlan; d: PlanDetails | undefined }) {
       ) : !isPlaced(plan.drawing ?? null) ? (
         <p className="ds-none">{t.noPicture}</p>
       ) : null}
-      {!!(plan.concept || d?.design?.concept) && <p className="ds-concept">{typeof concept === "string" && concept === plan.concept ? say(concept, (plan as SheetPlan & { concept_codes?: Code[] | null }).concept_codes ?? undefined) : str(concept)}</p>}
+      {!!(plan.concept || d?.design?.concept) && <p className="ds-concept">{typeof concept === "string" && concept === plan.concept ? say(concept, plan.concept_codes ?? undefined) : str(concept)}</p>}
       {(d?.problems?.length ?? 0) > 0 && (
         <div className="st-alert st-alert--warning">
           {d!.problems!.map((p, i) => (

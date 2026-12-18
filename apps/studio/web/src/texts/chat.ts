@@ -229,8 +229,6 @@ export const CHAT = texts({
   notDone: [(why: string) => ` not done: ${why}`, (why: string) => ` nicht ausgeführt: ${why}`],
   notNow: ["Not now", "Nicht jetzt"],
   notNowDot: ["Not now.", "Nicht jetzt."],
-  doneDot: ["Done.", "Erledigt."],
-  partDone: [(label: string, words: string | null | undefined) => (words ? `${label}: ${words}` : `${label}: done.`), (label: string, words: string | null | undefined) => (words ? `${label}: ${words}` : `${label}: erledigt.`)],
 
   // ---- the change cards -----------------------------------------------------------------------------------------------
   changeKind: [(kind: ChangeKind) => KIND_EN[kind], (kind: ChangeKind) => KIND_DE[kind]],
@@ -329,13 +327,6 @@ export const CHAT = texts({
     (measured: string, limit: string, unit: string | null) => `${de(measured)} gegenüber ${de(limit)}${unit ? ` ${unit}` : ""}`,
   ],
   roomWord: ["room", "Raum"],
-  offStale: [
-    "Made before the last change of the criteria or the interiors in use. Ask to check again.",
-    "Erstellt vor der letzten Änderung der Kriterien oder der verwendeten Grundrisse. Bitte erneut prüfen lassen.",
-  ],
-  offNewer: ["A newer check stands below: that one can be shown.", "Weiter unten steht eine neuere Prüfung: Diese kann gezeigt werden."],
-  offNone: ["None of the rules was checked, so there is nothing to show.", "Keine der Regeln wurde geprüft, daher gibt es nichts zu zeigen."],
-  tableGone: ["the compliance table is no longer in the chat", "die Tabelle der Regelprüfung steht nicht mehr im Chat"],
 
   // ---- the card of a tool an agent proposed ---------------------------------------------------------------------------
   toolFrom: [(id: string, job: string, title: string | null | undefined) => `${id} from ${job}${title ? ` · ${title}` : ""}`, (id: string, job: string, title: string | null | undefined) => `${id} von ${job}${title ? ` · ${title}` : ""}`],
@@ -388,34 +379,6 @@ export const CHAT = texts({
     (name: string, run: number | undefined, problem: string | undefined) => `als Skript des Agenten gekennzeichnet: ${name} (Durchlauf ${run}), aber ${problem ?? "dieser Durchlauf wurde nicht gefunden"}: als Einschätzung des Agenten gezeigt`,
   ],
 
-  // ---- the archive card ---------------------------------------------------------------------------------------------
-  archiveHead: [
-    (id: string, fix: boolean, job: string | null | undefined) => `${id} · ${fix ? `fixes from ${job ?? "the archive check"}` : "add to the archive"}`,
-    (id: string, fix: boolean, job: string | null | undefined) => `${id} · ${fix ? `Korrekturen aus ${job ?? "der Archivprüfung"}` : "zum Archiv hinzufügen"}`,
-  ],
-  archiveAsk: [(fix: boolean) => (fix ? "Apply these fixes to the archive?" : "Add these designs to the archive?"), (fix: boolean) => (fix ? "Diese Korrekturen in das Archiv übernehmen?" : "Diese Entwürfe zum Archiv hinzufügen?")],
-  lookAlikeAlt: ["the look-alike in the archive", "der ähnliche Entwurf im Archiv"],
-  lookAlike: [
-    (model: string | null | undefined, brief: string | null | undefined) => `the look-alike${model ? ` by ${model}` : ""}${brief ? ` for ${brief}` : ""}`,
-    (model: string | null | undefined, brief: string | null | undefined) => `der ähnliche Grundriss${model ? ` von ${model}` : ""}${brief ? ` für ${brief}` : ""}`,
-  ],
-  addAnyway: ["add anyway, linked as a near duplicate", "trotzdem ergänzen, als nahezu gleicher Entwurf verknüpft"],
-  archiveAct: [(fix: boolean) => (fix ? "Apply" : "Add"), (fix: boolean) => (fix ? "Übernehmen" : "Hinzufügen")],
-
-  // ---- the frame of the task list -------------------------------------------------------------------------------------
-  tasksToggleTitle: [
-    (open: boolean, tasks: string) => (open ? `Fold the ${tasks.toLowerCase()} to their header` : `Open the ${tasks.toLowerCase()}`),
-    (open: boolean, _tasks: string) => (open ? "Aufträge auf ihre Kopfzeile einklappen" : "Aufträge öffnen"),
-  ],
-  countAsking: [(n: number) => `${n} waiting for you`, (n: number) => `${n} ${plural(n, "wartet", "warten")} auf Sie`],
-  countWorking: [(n: number) => `${n} working`, (n: number) => `${n} in Arbeit`],
-  countWaiting: [(n: number) => `${n} waiting`, (n: number) => `${n} wartend`],
-  countEnded: [(n: number) => `${n} ended`, (n: number) => `${n} beendet`],
-  agentsAtOnceTitle: ["How many agents work at once, over every project of this server", "Wie viele Agenten gleichzeitig arbeiten, über alle Projekte dieses Servers"],
-  agentsAtOnce: ["agents at once", "Agenten gleichzeitig"],
-  fewerAgents: ["fewer agents at once", "weniger Agenten gleichzeitig"],
-  moreAgents: ["more agents at once", "mehr Agenten gleichzeitig"],
-
   // ---- the documents of a message: uploads and research ---------------------------------------------------------------
   refused: ["This kind of file cannot be read by the agents yet; save it as PDF or as a picture", "Diese Art von Datei können die Agenten noch nicht lesen; bitte als PDF oder als Bild speichern"],
   fileRefused: [(name: string, why: string) => `${name}: ${why}`, (name: string, why: string) => `${name}: ${why}`],
@@ -433,22 +396,8 @@ export const CHAT = texts({
   researchBy: [(task: string, job: string | null | undefined) => (job ? `${task} ${job}` : "saved by the studio agent"), (_task: string, job: string | null | undefined) => (job ? `${NAMES_DE.task} ${job}` : "vom Studio-Agenten gespeichert")],
 
   // ---- the research sheet -------------------------------------------------------------------------------------------
-  sourcesHead: [(n: number) => `Sources (${n})`, (n: number) => `Quellen (${n})`],
-  docAria: [(research: boolean, id: string) => `${research ? "Research" : "File"} ${id}`, (research: boolean, id: string) => `${research ? "Recherche" : "Datei"} ${id}`],
   research: ["Research", "Recherche"],
-  /** the eyebrow of an upload in two parts, the second bold: "Your file", "Ihre Datei" */
-  yourHead: ["Your", "Ihre"],
-  fileBold: ["file", "Datei"],
-  docKind: [(research: boolean, job: boolean) => (research ? (job ? "research task" : "studio agent") : "file"), (research: boolean, job: boolean) => (research ? (job ? "Rechercheauftrag" : "Studio-Agent") : "Datei")],
-  closeDoc: [(id: string) => `Close ${id}`, (id: string) => `${id} schließen`],
-  closeEsc: ["Close (Esc)", "Schließen (Esc)"],
-  madeBy: [(research: boolean) => (research ? "Made by" : "Added"), (research: boolean) => (research ? "Erstellt von" : "Hinzugefügt")],
-  you: ["you", "von Ihnen"],
-  date: ["Date", "Datum"],
-  sourcesOrSize: [(research: boolean) => (research ? "Sources" : "Size"), (research: boolean) => (research ? "Quellen" : "Größe")],
-  readingDoc: [(id: string) => `Reading ${id} ...`, (id: string) => `${id} wird gelesen ...`],
   asked: ["Asked", "Gefragt"],
-  textUnreadable: [(id: string, status: number) => `the text of ${id} could not be read (${status})`, (id: string, status: number) => `der Text von ${id} konnte nicht gelesen werden (${status})`],
 
   // ---- what the page answers when the studio agent's commands run (ui/App.tsx; the line "not done: ...") --------------
   projectGone: ["the project is no longer open", "das Projekt ist nicht mehr geöffnet"],

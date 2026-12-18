@@ -31,7 +31,6 @@ import { fmtCost, fmtSecs, usageNote } from "../design/model";
 import type { AptDesigns, JobView, SheetPlan } from "../studio/contract";
 import { aptOrigin, criteriaWords, sourceWord, unmetTitle } from "../studio/layoutSource";
 import { agentLine, canStop, isActive, isAsking, jobActivity, jobError, jobTitle, KIND_LABEL, STATE_LABEL, wallsPermission } from "../studio/jobs";
-import type { JobCodes } from "../studio/jobs";
 import { QuestionCard } from "./Chat";
 import { attemptGroups, briefAsUsed, planArea, canAcceptAll, checkChip, checkedNote, detailKey, inputsModel, lineRows, plansByApartment, reportRows } from "../studio/sheet";
 import type { CheckFields } from "../studio/sheet";
@@ -208,7 +207,7 @@ export function JobSheet({
   designs = null,
   typeOf = null,
 }: {
-  job: (JobView & JobCodes) | null;
+  job: JobView | null;
   sh: SheetCtl;
   onClose: () => void;
   onStop: (id: string) => void;
@@ -432,9 +431,8 @@ export function JobSheet({
   const steps = head?.steps ?? {};
   const agent = head?.agent ?? job?.agent ?? null;
   const sheetTitle = titleParts(t.sheetName(S.names.sheet));
-  const headCodes = (head ?? {}) as JobCodes;
-  const title = head?.title != null ? say(head.title, headCodes.title_code ?? (head.title === job?.title ? job?.title_code : undefined)) : job ? jobTitle(job) : undefined;
-  const failed = head?.error != null ? say(head.error, headCodes.error_code ?? (head.error === job?.error ? job?.error_code : undefined)) : job ? jobError(job) : null;
+  const title = head?.title != null ? say(head.title, head.title_code ?? (head.title === job?.title ? job?.title_code : undefined)) : job ? jobTitle(job) : undefined;
+  const failed = head?.error != null ? say(head.error, head.error_code ?? (head.error === job?.error ? job?.error_code : undefined)) : job ? jobError(job) : null;
   return (
     <aside className="bp-drawer ds-drawer st-reveal" aria-label={cap(t.sheetName(S.names.sheet))}>
       <header className="ds-head">

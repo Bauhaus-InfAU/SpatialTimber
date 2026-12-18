@@ -66,11 +66,8 @@ test("the table: English as it was written in the files, German whole", () => {
   assert.equal(en.materialLine({ outM: null, interiorM: null, timberM3: 41.6, wallM: 67.66 }, null), "42 m³ of timber in the 67.7 m of wall that stay.");
   assert.equal(en.runLater(true), "after Floor: the building changed since this subdivision was made; its structure run is shown again once Floor is made on the new building.");
   assert.equal(en.runLater(false), "after Floor: the building changed since this subdivision was made; its fill is shown again once Floor is made on the new building.");
-  assert.equal(en.cardTitle("Daylight", "good: 3 of 3"), "Daylight: pointing previews it on the plan, a click keeps it and opens its histogram; Shift and click to add it beside the one shown. good: 3 of 3");
-  assert.match(de.cardTitle("Belichtung", ""), /^Belichtung: Zeigen blendet den Kennwert im Grundriss ein/);
   assert.equal(en.moreMeasures(4), "More measures (4)");
   assert.equal(de.moreMeasures(4), "Weitere Kennwerte (4)");
-  assert.equal(en.beyond(2), "2 beyond their threshold");
   assert.equal(en.statusSeveral(9, 21, 2), "9/21 designed · measuring 2");
   assert.equal(de.statusSeveral(9, 21, 2), "9/21 entworfen · 2 werden gemessen");
   assert.equal(de.statusSeveral(9, 21, 1), "9/21 entworfen · 1 wird gemessen");

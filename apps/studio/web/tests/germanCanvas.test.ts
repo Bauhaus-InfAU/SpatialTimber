@@ -53,10 +53,6 @@ test("the canvas's English reads as before", () => {
   assert.equal(en.optionsOf(null), "Options of building");
   assert.equal(en.optionTag("G1-3", true, 2, 32, true), "G1-3 · rank 2 of 32 (ranking ...)");
   assert.equal(en.optionTag("G1-3", false, 2, 32, false), "G1-3 · option 2 of 32");
-  assert.equal(en.noInterior("F1-01, F1-02", 2), "F1-01, F1-02 have no interior to take out");
-  assert.equal(en.takenOutNote("F1-01", 1), "Taken out: F1-01. The next run of Apartments places it again; Ctrl+Z brings it back");
-  assert.equal(en.lockedNote("F1-01, F1-02", 2), "Locked: F1-01, F1-02. Every step keeps them as they are");
-  assert.equal(en.undoLocking(false, "F1-01"), "unlocking F1-01");
   assert.equal(en.layerOpened("cores"), "Cores layer open: drag a core, Delete removes it; Esc closes it");
   assert.equal(en.layerOpenAria("supports"), "Supports layer, open: Esc closes it");
   assert.equal(en.outlineValue("31.25", "11.87⁵", 2), "31.25 x 11.87⁵ m · offset 2 grid steps in");
@@ -102,7 +98,6 @@ test("the canvas's German says each sentence whole, in the glossary's words", ()
   assert.equal(de.complyingSoFar("F1-02", 1), "F1-02: bisher erfüllt 1 Grundriss die Kriterien");
   assert.equal(de.optionsOf("B2"), "Varianten von Gebäude B2");
   assert.equal(de.optionTag("G1-3", true, 2, 32, false), "G1-3 · Rang 2 von 32");
-  assert.equal(de.lockedNote("F1-01", 1), "Gesperrt: F1-01. Bleibt in jedem Schritt unverändert");
   assert.equal(de.layerOpened("supports"), "Ebene Auflager geöffnet: Auflager ziehen, auf eine Fassade klicken, um eines hinzuzufügen, Entf entfernt; Esc schließt sie");
   assert.equal(de.outlineValue("31,25", "11,87⁵", 1), "31,25 x 11,87⁵ m · Versatz 1 Rasterschritt nach innen");
   assert.equal(de.editInsideOut("move"), "Diese Verschiebung würde den Umriss umstülpen: der Umriss bleibt, wie er war");

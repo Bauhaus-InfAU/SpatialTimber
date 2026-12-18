@@ -19,7 +19,6 @@ import type { Tree, TreeNode } from "./tree";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { OPTIONS } from "../texts/options";
 import { said } from "../texts/server";
-import type { Code } from "../texts/server";
 
 const tx = () => textsIn(OPTIONS);      // the panel's texts in the language shown when a line is worded
 
@@ -92,7 +91,7 @@ function madeBy(n: TreeNode): string {
 }
 
 /** Who made a node as the server says it, in the language shown (its `words_code` beside `words`). */
-const wordsOf = (n: TreeNode): string => said(n.words, (n as { words_code?: Code }).words_code);
+const wordsOf = (n: TreeNode): string => said(n.words, n.words_code);
 
 const isOwn = (n: TreeNode): boolean => (typeof n.by?.kind === "string" ? n.by.kind : "generate") !== "generate";
 
@@ -197,7 +196,7 @@ function aptRow(d: AptDesigns | undefined, r: DesignRow): AptRow {
   // stretched to this outline, a layout of the Layout Generator, a design of this project
   const generated = src?.kind === "generated";
   const t = tx();
-  const title = r.title ? said(r.title, (r as { title_code?: Code }).title_code) : null;
+  const title = r.title ? said(r.title, r.title_code) : null;
   const fit = generated ? t.fit("generated") : src?.fit === "shape" ? t.fit("shape") : src?.fit === "stretched" ? t.fit("stretched") : src?.fit ? t.fit("similar") : null;
   const where = generated ? t.whereGenerator : src?.kind === "archive" || src?.kind === "stretched" ? t.whereArchive : src?.kind === "project" ? t.whereProject(src.subdivision ?? null) : null;
   const who = r.kind === "edit" ? t.yourEdit : r.kind === "archive" ? (title ?? t.theFill) : r.agent?.name ? t.agentNamed(r.agent.name) : title ?? r.job;

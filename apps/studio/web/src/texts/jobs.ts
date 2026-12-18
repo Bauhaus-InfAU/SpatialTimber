@@ -297,7 +297,6 @@ export const JOBS = texts({
 
   // ── the walls a job proposes ───────────────────────────────────────────────────────────────────────────────────────
   noDesigns: ["no designs", "keine Entwürfe"],
-  notCheckedYet: ["not checked yet", "noch nicht geprüft"],
   oneDesign: [(check: string | null) => `1 design, ${check ?? "not checked yet"}`, (check: string | null) => `1 Entwurf, ${check ? checkDe(check) : "noch nicht geprüft"}`],
   designsChecked: [
     (n: number, valid: number, met: number, open: number) => {
@@ -354,7 +353,6 @@ export const JOBS = texts({
   optionFloor: [(o: string) => `Option ${o}: the changed floor`, (o: string) => `Variante ${o}: das geänderte Geschoss`],
   wallsAsToday: ["walls as today", "Wände wie heute"],
   todaysWalls: ["today's walls", "aktuelle Wände"],
-  newWalls: ["new walls", "neue Wände"],
   madeFromWalls: [(sid: string) => `${sid} was made from these walls: open it`, (sid: string) => `${sid} wurde aus diesen Wänden erstellt: öffnen`],
   wallsProposedBy: [(job: string) => `Walls proposed by ${job}`, (job: string) => `Von ${job} vorgeschlagene Wände`],
   wallsFrom: [(job: string, from: string) => `${job} · walls · from ${from}`, (job: string, from: string) => `${job} · Wände · aus ${from}`],

@@ -44,7 +44,7 @@ export function loadServerTexts(l: Lang = getLang()): Promise<void> {
 const one = (text: string, c: Code, l: Lang): string | null => {
   const t = tables[l];
   if (!c?.code || !t || !(c.code in t.sentences)) return null;
-  return serverText({ text, code: c.code, params: c.params ?? {} }, t.sentences, l, t.names);
+  return serverText({ text, code: c.code, params: c.params }, t.sentences, l, t.names);
 };
 
 /** The server's sentence `text` in language `l`: given the English field and what stood beside it, `X_code` (one

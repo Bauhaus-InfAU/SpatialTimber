@@ -52,14 +52,6 @@ test("brief2: English reads as before, word for word", () => {
   assert.equal(en.bwSupportsAdded(12), "added 12 supports");
   assert.equal(en.bwSupportsMoved(1), "moved a support");
   assert.equal(en.bwStoreys(3, 4), "storeys 3 to 4");
-  assert.equal(en.workOn(true, 2, 12), "The outline, 2 cores and 12 supports");
-  assert.equal(en.workOn(false, 1, 0), "1 core");
-  assert.equal(en.workOn(false, 1, 1), "1 core and 1 support");
-  assert.equal(
-    en.picked({ address: "Prenzlauer Allee 1", proposed: true, dropped: "", large: null, old: true, oldAddress: null, work: "The outline and 2 cores", design: "v3" }),
-    "Prenzlauer Allee 1 picked: the outline starts on the first full grid line inside the roof; Floor, Apartments and Walls start over, v3 stays in Variants. Ctrl+Z brings back the building before (the outline and 2 cores).",
-  );
-  assert.equal(en.picked({ address: null, proposed: false, dropped: "", large: null, old: false, oldAddress: null, work: null, design: null }), "Building picked: no grid cell fits inside its roof, so the outline stays as it was");
   assert.equal(en.subdivisionsGenerated(12), "12 subdivisions generated");
   assert.equal(en.optionsCount(12), "12 options");
   assert.equal(en.generateFailed("x"), "Generate failed: x");
@@ -78,12 +70,6 @@ test("brief2: German says each sentence whole", () => {
   assert.equal(de.bwSupportsDeleted(1), "ein Auflager gelöscht");
   assert.equal(de.bwSupportsAdded(12), "12 Auflager hinzugefügt");
   assert.equal(de.bwStoreys(3, 4), "Geschosse: von 3 auf 4");
-  assert.equal(de.workOn(true, 2, 12), "Der Umriss, 2 Kerne und 12 Auflager");
-  assert.equal(de.workOn(false, 1, 0), "1 Kern");
-  assert.equal(
-    de.picked({ address: "Prenzlauer Allee 1", proposed: true, dropped: "", large: null, old: true, oldAddress: null, work: "Der Umriss und 2 Kerne", design: "v3" }),
-    "Prenzlauer Allee 1 gewählt: Der Umriss beginnt auf der ersten vollen Rasterlinie innerhalb des Dachs; Geschoss, Wohnungen und Wände beginnen neu, v3 bleibt im Variantenbaum. Strg+Z holt das vorherige Gebäude zurück (der Umriss und 2 Kerne).",
-  );
   assert.equal(de.subdivisionsGenerated(1), "1 Aufteilung generiert");
   assert.equal(de.optionsCount(12), "12 Varianten");
   assert.equal(de.projectCheckWords("bedroom_size@1", "not met"), "Werkzeug des Projekts bedroom_size@1: nicht erfüllt");

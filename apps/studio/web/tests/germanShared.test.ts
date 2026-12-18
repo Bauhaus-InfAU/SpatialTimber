@@ -124,7 +124,6 @@ test("the glossary review of merges 7 to 9: one word for each thing in every tab
   assert.deepEqual([de(dD).notJudged, de(PERF).notJudged, de(dO).notJudged], ["nicht bewertet", "nicht bewertet", "Nicht bewertet"]);
   assert.deepEqual([de(dY).layer, de(dC).complianceHead("MBO")], ["Regelprüfung", "Regelprüfung · MBO"]);
   assert.equal(de(dD).addAnyway, "trotzdem ergänzen, als nahezu gleicher Entwurf verknüpft");
-  assert.equal(de(dC).addAnyway, de(dD).addAnyway);
   assert.equal(de(dT).oneTicked("S3"), "S3 ist ausgewählt: Wählen Sie eine zweite aus, um beide zu vergleichen.");
   assert.equal(de(dT).untick("S3"), "Auswahl von S3 aufheben");
   assert.equal(de(dE).hinge("die Tür", "links"), "Bandseite wechseln: die Tür (F; jetzt links)");
@@ -134,7 +133,6 @@ test("the glossary review of merges 7 to 9: one word for each thing in every tab
   assert.equal(de(dO).chainNot("Türen"), "ein Wandzug zeichnet Wände oder Raumgrenzen, nicht Türen");
   assert.equal(de(dB).bwStoreys(3, 4), "Geschosse: von 3 auf 4");
   assert.equal(de(dC).uiNoAnswer, "die Seitenleiste Kennwerte hat nicht rechtzeitig geantwortet");
-  assert.equal(de(PERF).keptTitle("Belichtung"), "Belichtung wird im Grundriss angezeigt. Auf der Farbskala ziehen, um einen Bereich zu wählen; erneut auf den Namen klicken, um die Auswahl aufzuheben.");
   assert.equal(de(FRAME).startedOver, "Zurückgesetzt");
   assert.equal(de(dE).stops("zu schmal"), "Halt: zu schmal");      // why a drag ends there, not where it snaps
 });

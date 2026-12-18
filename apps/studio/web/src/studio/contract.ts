@@ -11,6 +11,7 @@ import type { BriefView, FileId } from "../brief/model";
 import type { ArchiveCard, ConditionRow, SourceView } from "./archive";
 import type { WallsFloor, WallsOp } from "./wallsProposal";
 import type { SettingsCard } from "./settings";
+import type { Code } from "../texts/server";
 
 export const PROJECT_FORMAT = "stc-studio-project@2";
 /** The project's format before rebuild R7, when the studio was called studio-next: read as the same (project.ts). */
@@ -295,9 +296,13 @@ export type JobView = {
   id: string;
   kind: JobKind | string;
   title: string;
+  /** the code of `title` (the server sends it beside the English; texts/server.ts says it in the language shown) */
+  title_code?: Code;
   subdivision?: string | null;
   apartments: { id: string; start: string }[];
   summary: string;
+  /** the codes of the sentences of `summary` */
+  summary_codes?: readonly Code[] | null;
   instructions?: string;
   comments?: string[];
   review?: boolean;
@@ -318,6 +323,7 @@ export type JobView = {
   dismissed?: { at: string; why?: string | null } | null;
   /** what the agent does now (activity.py) */
   activity?: string | null;
+  activity_code?: Code;
   /** tokens of the step that works now (no cost before a step ends) */
   tokens?: number | null;
   /** cost of the ended steps, as API calls */
@@ -328,6 +334,7 @@ export type JobView = {
   /** place in the queue while waiting (1 = next) */
   position?: number | null;
   error?: string | null;
+  error_code?: Code;
   /** number of plans of an ended design or archive job */
   plans?: number | null;
   /** the questions its agent asked the architect (AP19), and the one that waits for their answer while the job is `asking` */
@@ -341,7 +348,7 @@ export type JobView = {
    *  `offered` while its card waits for the architect's answer (the card carries the two answers; no Confirm meanwhile), `none`
    *  (nothing stored fits: Confirm starts the design), `skipped` (their words asked for a new design), `answered`;
    *  `words` is the line the card shows */
-  offer?: { state: "asking" | "offered" | "none" | "skipped" | "answered" | "failed"; words?: string | null } | null;
+  offer?: { state: "asking" | "offered" | "none" | "skipped" | "answered" | "failed"; words?: string | null; words_code?: Code } | null;
 };
 export type AgentInfo = {
   name: string;
@@ -369,6 +376,8 @@ export type SheetPlan = {
   picture?: string | null;
   drawing?: Drawing | null;
   concept?: string | null;
+  /** the codes of the sentences of `concept`, where the server wrote it (an agent's own words have none) */
+  concept_codes?: readonly Code[] | null;
   valid?: boolean | null;
   furniture_score?: number | null;
   verdict?: string | null;
@@ -395,6 +404,7 @@ export type JobSheet = {
     id: string;
     kind: string;
     title: string;
+    title_code?: Code;
     state: JobState;
     agent: AgentRef | null;
     /** the agent in words with its effort (AP25): "Claude Opus, effort high" */
@@ -406,6 +416,7 @@ export type JobSheet = {
     cost_usd?: number | null;
     steps?: Record<string, { cost_usd?: number | null; wall_s?: number | null }>;
     error?: string | null;
+    error_code?: Code;
     /** a candidate set (A, B, C per apartment): no Accept all */
     candidates?: boolean;
   };
@@ -493,6 +504,7 @@ export type DesignRow = {
   variant: string;
   /** the job's title */
   title?: string | null;
+  title_code?: Code;
   kind?: string | null;
   agent?: AgentRef | null;
   finished?: string | null;
