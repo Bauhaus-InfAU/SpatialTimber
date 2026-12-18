@@ -10,6 +10,8 @@ import {
   polygonArea,
   solveMix,
 } from "./her";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF } from "../texts/brief";
 import type { SiteRef } from "../site/plan";
 import type { ApartmentType, CatalogInputs, Combination, CoreTypeId, MixResult, Point2D, Program, Shape, SupportPoint } from "./her";
 
@@ -120,10 +122,11 @@ export function prepare(b: BuildingInputs, opts: { sameFloors?: boolean } = {}):
 /** Why Generate cannot run yet (empty when it can). */
 export function readiness(b: BuildingInputs, p: Prepared): string[] {
   const out: string[] = [];
-  if (p.contours.length === 0) out.push("Draw the outline.");
-  if (p.activeCores.length === 0) out.push("Draw at least one core inside the outline.");
-  const sum = b.types.reduce((s, t) => s + t.share, 0);
-  if (Math.abs(sum - 100) > 0.05) out.push(`The mix sums to ${sum.toFixed(1)} %, not 100 %.`);
-  if (p.contours.length > 0 && p.combos.length === 0) out.push("The mix gives no apartments for this outline.");
+  const t = textsIn(BRIEF);
+  if (p.contours.length === 0) out.push(t.drawOutline);
+  if (p.activeCores.length === 0) out.push(t.drawCore);
+  const sum = b.types.reduce((s, x) => s + x.share, 0);
+  if (Math.abs(sum - 100) > 0.05) out.push(t.mixSum(sum));
+  if (p.contours.length > 0 && p.combos.length === 0) out.push(t.mixNoApartments);
   return out;
 }

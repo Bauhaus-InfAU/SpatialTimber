@@ -12,6 +12,8 @@
 // nothing. `shownBuilding` says which version the page shows and how it may be changed.
 import type { BuildingVersion, SelectionItem, SubdivisionRef } from "./contract";
 import { draftOf, nextVersionId, versionOf } from "./project";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF } from "../texts/brief";
 
 export type Left = { selection: SelectionItem[]; sheet: string | null };
 export type Workspace = {
@@ -116,15 +118,15 @@ export function shownBuilding(w: Workspace, vs: BuildingVersion[], subs: Subdivi
 
 /** What the rail says about the version of the building shown (AP18), and whether it offers "Change the building". */
 export function versionNote(shown: Shown | null, buildings: BuildingVersion[]): { text: string; change: boolean } {
-  const plain = "Draw on the canvas or set here, then generate the subdivisions.";
+  const t = textsIn(BRIEF), plain = t.versionPlain;
   if (!shown) return { text: plain, change: false };
   const v = buildings.find((x) => x.id === shown.version);
   if (shown.edit === "new")
-    return { text: `Your first change starts building ${nextVersionId(buildings)}, a copy of ${shown.from} that you change, generate and choose on; the subdivisions and designs of ${shown.from} stay as they are. Leave without a change and nothing new is made.`, change: false };
+    return { text: t.versionFirstChange(nextVersionId(buildings), shown.from), change: false };
   if (shown.edit === "draft")
-    return { text: v?.from ? `Building ${shown.version}, a new version from ${v.from}: it is fixed once you choose a subdivision on it.` : plain, change: false };
+    return { text: v?.from ? t.versionDraft(shown.version, v.from) : plain, change: false };
   const subs = v?.subdivisions ?? [];
-  return { text: `Building ${shown.version} is fixed: ${subs.length > 1 ? `subdivisions ${subs.join(", ")} were` : `subdivision ${subs[0] ?? ""} was`} chosen on it. Generate again to choose another subdivision of it, or change the building, which starts a new version.`, change: true };
+  return { text: t.versionFixed(shown.version, subs), change: true };
 }
 
 /** Where a change of the building goes: into a version not fixed yet, or as the first change of a new version from

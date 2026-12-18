@@ -15,7 +15,9 @@
 // sections' mono headings) is the studio's stylesheet styles/panels.css.
 // 2026-12-15: storeys over the structure model's most are said in ui's caution colour, under the editor (its own
 // warnings box is the clay warning), as the outline too large is (building/outlineCheck.ts).
-import { MixEditor } from "@spatialtimber/ui";
+import { MixEditor, useTexts } from "@spatialtimber/ui";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF } from "../texts/brief";
 import type { MixProgram } from "@spatialtimber/ui";
 import { balanceShares, DEFAULT_TYPES, rebalanceShares } from "../building/her";
 import type { ApartmentType } from "../building/her";
@@ -48,6 +50,7 @@ export function countsOf(perType: readonly { type: { id: string }; count: number
  *  stands over the brief (ui/DesignBrief.tsx), not in the editor. */
 export function MixTab({ s, drawn, mixOpen, onMixOpen }: { s: Building; drawn?: Readonly<Record<string, readonly number[]>> | null; mixOpen?: boolean; onMixOpen?: (open: boolean) => void }) {
   const S = useSettings();
+  const t = useTexts(BRIEF);
   const b = s.building;
   const { mix, footprintArea, contours } = s.prepared;
   const locked = s.locked;
@@ -66,15 +69,15 @@ export function MixTab({ s, drawn, mixOpen, onMixOpen }: { s: Building; drawn?: 
         onProgram={(patch) => s.setProgram(patch)}
         limits={LIMITS}
         capacity={contours.length ? cap : null}
-        capacityEmpty="Draw the outline in Building: the capacity follows from its roof."
+        capacityEmpty={t.capacityEmpty}
         counts={countsOf(mix.perType)}
         drawn={drawn ?? null}
-        drawnWords="the apartments drawn in Floor"
+        drawnWords={t.drawnInFloor}
         warnings={mix.warnings}
         colour={(t) => typeColour(S, t)}
         disabled={locked}
         mixRow
-        mixTitle="Mix"
+        mixTitle={t.mix}
         mixOpen={mixOpen}
         onMixOpen={onMixOpen}
         // no "Add type" (the project lead, 2026-12-15): the standard types are the mix; a stored project with more
@@ -88,5 +91,5 @@ export function MixTab({ s, drawn, mixOpen, onMixOpen }: { s: Building; drawn?: 
 
 /** The Programme section while it is folded: the storeys and the apartments the mix gives ("3 storeys · 13"). */
 export function programmeSummary(floors: number, units: number): string {
-  return `${floors} ${floors === 1 ? "storey" : "storeys"} · ${units}`;
+  return textsIn(BRIEF).programmeSummary(floors, units);
 }

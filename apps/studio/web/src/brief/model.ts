@@ -4,6 +4,13 @@
 
 import { settingsNow } from "../studio/settings";
 import type { Names } from "../studio/settings";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF } from "../texts/brief";
+import type { Code } from "../texts/server";
+import { BOLD_RE, setNumber, splitTitle } from "./bold";
+
+/** the brief's texts in the language shown now (read where a sentence is worded, never kept) */
+const tx = () => textsIn(BRIEF);
 
 export const FILES = ["criteria", "goals", "strategies", "measures"] as const;
 export type FileId = (typeof FILES)[number];
@@ -11,36 +18,30 @@ export type FileId = (typeof FILES)[number];
 export const BRIEF_FILES: readonly FileId[] = ["criteria"];
 export const KNOWLEDGE_FILES: readonly FileId[] = ["goals", "strategies", "measures"];
 
-const FIXED_LABEL: Record<string, string> = { criteria: "Criteria", goals: "Goals", strategies: "Strategies" };
 /** The four files as the architect reads them; the measures carry the name of the Numbers panel (the setting `names.numbers`,
  *  "Design performance" by default; H084, H087). */
-export const fileLabel = (f: string, names: Pick<Names, "performance"> = settingsNow().names): string => (f === "measures" ? names.performance : FIXED_LABEL[f] ?? f);
-/** What an entry of each file is called (IN121, H355): the actions say "Add a goal", never "a line". */
-export const ENTRY: Record<FileId, { one: string; many: string }> = {
-  criteria: { one: "criterion", many: "criteria" },
-  goals: { one: "goal", many: "goals" },
-  strategies: { one: "strategy", many: "strategies" },
-  measures: { one: "measure", many: "measures" },
-};
+export const fileLabel = (f: string, names: Pick<Names, "performance"> = settingsNow().names): string => (f === "measures" ? names.performance : tx().fileLabel(f));
+const entryOf = (f: FileId) => ({ get one() { return tx().entryOne(f); }, get many() { return tx().entryMany(f); } });
+/** What an entry of each file is called (IN121, H355): the actions say "Add a goal", never "a line". In the language
+ *  shown when a word is read (texts/brief.ts); a sentence with the word in it is the table's own. */
+export const ENTRY: Record<FileId, { readonly one: string; readonly many: string }> = { criteria: entryOf("criteria"), goals: entryOf("goals"), strategies: entryOf("strategies"), measures: entryOf("measures") };
 /** "1 goal", "3 goals". */
-export const entries = (f: FileId, n: number): string => `${n} ${n === 1 ? ENTRY[f].one : ENTRY[f].many}`;
+export const entries = (f: FileId, n: number): string => tx().entriesCount(f, n);
 
 /** The one plain sentence over a file that differs from the standard (IN121, H355), or null when nothing needs saying
  *  (the file follows the standard). `use` says whether "Use the standard" follows it. */
 export function standardSentence(s: StandardFile | undefined, f: FileId): { text: string; use: boolean } | null {
   if (!s || s.state === "follows") return null;
-  const what = ENTRY[f].many;
-  if (s.state === "missing") return { text: `This project has no ${what} file.`, use: true };
-  const n = s.differs.length;
-  const since = s.standard_changed_since === true ? " The standard has changed since." : "";
-  return { text: `This project's ${what} differ from the standard${n ? ` (${n} ${n === 1 ? "change" : "changes"})` : ""}.${since}`, use: true };
+  if (s.state === "missing") return { text: tx().noFile(f), use: true };
+  return { text: tx().differFromStandard(f, s.differs.length, s.standard_changed_since === true), use: true };
 }
 
-export const FILE_HINT: Record<FileId, string> = {
-  criteria: "must hold, yes or no",
-  goals: "directions for a good layout",
-  strategies: "rules of thumb",
-  measures: "numbers reported for a plan",
+/** A file's one line, in the language shown when it is read. */
+export const FILE_HINT: Readonly<Record<FileId, string>> = {
+  get criteria() { return tx().fileHint("criteria"); },
+  get goals() { return tx().fileHint("goals"); },
+  get strategies() { return tx().fileHint("strategies"); },
+  get measures() { return tx().fileHint("measures"); },
 };
 
 export type Segment = { t: string } | { b: string };
@@ -83,6 +84,9 @@ export type BriefView = {
 export type CheckSummary = {
   ok: boolean;
   words: string;
+  /** the codes of the server's sentences here, once it sends them (texts/server.ts `said`) */
+  words_code?: Code;
+  words_brief_code?: Code;
   words_brief?: string;
   interiors?: number;
   meet?: number;
@@ -100,6 +104,7 @@ export type LineCheck = {
   state: "standard" | "project" | "none";
   kind: string;
   why: string | null;
+  why_code?: Code;
   check: string | null;
   pending: { id: string; state: "writing" | "ready" | "failed"; job: string | null; summary: CheckSummary | null } | null;
 };
@@ -110,11 +115,12 @@ export type CriteriaState = {
   archive: { state: string; complies?: number; interiors?: number } | null;
   unchecked: { id: string; title: string | null; kind: string }[];
   words?: string;
+  words_code?: Code;
 };
 export type ChecksView = { lines: Record<string, LineCheck>; state: CriteriaState };
 
 /** A line that differs between the project's file and the standard (`brief.diff_lines` with `words`). */
-export type StandardLine = { file: string; id: string; change: string; before: string | null; after: string | null; words: string };
+export type StandardLine = { file: string; id: string; change: string; before: string | null; after: string | null; words: string; words_code?: Code };
 export type StandardFile = {
   file: FileId;
   state: "follows" | "changed" | "missing";
@@ -124,19 +130,15 @@ export type StandardFile = {
   standard_changed_since: boolean | null;
   differs: StandardLine[];
 };
-export type StandardNotice = { at: string; kind: string; line: string; files?: string[]; kept?: string | null };
+export type StandardNotice = { at: string; kind: string; line: string; line_code?: Code; files?: string[]; kept?: string | null };
 export type StandardView = { files: Partial<Record<FileId, StandardFile>>; notices: StandardNotice[]; measuring: boolean };
 
 /** The line over a file: whether it follows the standard or was changed in the project, and since when. */
 export function standardLine(s: StandardFile | undefined): { text: string; changed: boolean } | null {
   if (!s) return null;
-  const date = s.standard_date ? ` of ${s.standard_date}` : "";
-  if (s.state === "missing") return { text: "The file is missing in the project.", changed: true };
-  if (s.state === "follows") return { text: `Follows the standard${date}: a change of the standard reaches this project by itself.`, changed: false };
-  const n = s.differs.length;
-  const diff = `${n} ${n === 1 ? "entry differs" : "entries differ"}`;
-  const since = s.standard_changed_since === true ? " The standard has changed since this project's version was made." : "";
-  return { text: `Changed in this project, so it keeps its own version; ${diff} from the standard${date}.${since}`, changed: true };
+  if (s.state === "missing") return { text: tx().fileMissing, changed: true };
+  if (s.state === "follows") return { text: tx().followsStandard(s.standard_date), changed: false };
+  return { text: tx().changedInProject(s.differs.length, s.standard_date, s.standard_changed_since === true), changed: true };
 }
 
 /** The project's notices of the standard that name the file, newest first. */
@@ -167,7 +169,7 @@ export function tableOf(text: string): { head: string[]; rows: string[][] } | nu
   if (lines.length < 2 || !lines.every((l) => l.startsWith("|")) || !/^\|?\s*:?-{2,}/.test(lines[1])) return null;
   const cells = (l: string) => l.replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => {
     const t = c.replace(/<!--[\s\S]*?-->/g, "").trim();
-    return /^\[(x|X)\]$/.test(t) ? "yes" : /^\[ \]$/.test(t) ? "no" : t;
+    return /^\[(x|X)\]$/.test(t) ? tx().yes : /^\[ \]$/.test(t) ? tx().no : t;
   });
   return { head: cells(lines[0]), rows: lines.slice(2).map(cells) };
 }
@@ -215,15 +217,8 @@ export const plain = (s: string | null | undefined) =>
 // part right after the tick box that holds a letter and ends with a full stop, a question mark or an exclamation mark;
 // it is never a number. A line without one (typed by hand, an older project) is titled by the start of its sentence.
 
-const TITLE_RE = /^\*\*((?=[^*]*[\p{L}\p{Nl}\p{No}])[^*]*[.?!])\*\*[ \t]*/u;
-const BOLD_RE = /\*\*([^*]+)\*\*/g;
+export { setNumber, splitTitle };      // the rule itself: brief/bold.ts
 export const SHORT_TITLE = 60;
-
-/** The title of a line's text (or null) and the sentence after it. */
-export function splitTitle(text: string): { title: string | null; sentence: string } {
-  const m = TITLE_RE.exec(text ?? "");
-  return m ? { title: m[1].trim(), sentence: text.slice(m[0].length) } : { title: null, sentence: text ?? "" };
-}
 
 /** The title of a line without one: the start of its sentence, bold marks removed, cut at a word. */
 export function shortTitle(sentence: string): string {
@@ -279,10 +274,10 @@ export function editSource(it: Pick<Item, "text"> & Partial<Item>): { title: str
 /** The title as it is written (a full stop added), or an error for a title the rule would not read back. */
 export function cleanTitle(title: string): { ok: string } | { error: string } {
   let t = (title ?? "").split(/\s+/).filter(Boolean).join(" ");
-  if (!t) return { error: "Give it a short title." };
-  if (t.includes("*") || t.includes("<!--") || t.includes("-->")) return { error: "A title cannot hold stars or comment marks." };
+  if (!t) return { error: tx().titleEmpty };
+  if (t.includes("*") || t.includes("<!--") || t.includes("-->")) return { error: tx().titleNoStars };
   if (!/[.?!]$/.test(t)) t += ".";
-  if (splitTitle(`**${t}** x`).title !== t) return { error: "A title needs at least one word." };
+  if (splitTitle(`**${t}** x`).title !== t) return { error: tx().titleNeedsWord };
   return { ok: t };
 }
 
@@ -292,22 +287,6 @@ export function composeText(title: string, sentence: string): string | null {
   const t = cleanTitle(title);
   if ("error" in t) return null;
   return `**${t.ok}** ${(sentence ?? "").trim()}`.trim();
-}
-
-/** The text after changing the `index`-th bold piece of the sentence (the title is never a number); null when there is
- * no such piece. The server's `set_bold` does the same on the file. */
-export function setNumber(text: string, index: number, value: string): string | null {
-  const { sentence } = splitTitle(text);
-  const head = text.slice(0, text.length - sentence.length);
-  let i = -1;
-  let hit = false;
-  const s = sentence.replace(BOLD_RE, (m) => {
-    i += 1;
-    if (i !== index) return m;
-    hit = true;
-    return `**${value}**`;
-  });
-  return hit ? head + s : null;
 }
 
 export type TitleRow = { id: string; title: string; titled: boolean; ticked: boolean; origin: Item["origin"] };

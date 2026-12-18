@@ -18,10 +18,17 @@ import type { BuildingInputs } from "../building/model";
 import { coreFits, placeCores } from "./cores";
 import { SPAN_MAX, SPAN_MIN, handSupportsThatFit, placeSupportsKeeping } from "./supportsSpaced";
 import { setbackProposal } from "./plan";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF } from "../texts/brief";
+import { FRAME } from "../texts/frame";
 
 export type Layer = "outline" | "cores" | "supports";
 export const LAYERS: readonly Layer[] = ["outline", "cores", "supports"];
-export const LAYER_NAME: Record<Layer, string> = { outline: "Outline", cores: "Cores", supports: "Supports" };
+export const LAYER_NAME: Readonly<Record<Layer, string>> = {      // in the language shown when a name is read (texts/frame.ts, the sections' names)
+  get outline() { return textsIn(FRAME).sectionName("outline"); },
+  get cores() { return textsIn(FRAME).sectionName("cores"); },
+  get supports() { return textsIn(FRAME).sectionName("supports"); },
+};
 export type By = "auto" | "hand";
 export type LayerParams = {
   /** grid steps further in than the first grid line inside the roof (0: that line) */
@@ -170,7 +177,7 @@ export function placeChain(b0: BuildingInputs, from: Layer, opts: { params?: Lay
       const old = b.shapes.find((s) => s.kind === "contour");
       const contour: Shape = { id: old?.id ?? nextId("contour"), kind: "contour", name: "Contour 1", points: ring.map(([x, y]) => ({ x, y })) };
       b = { ...b, shapes: [contour, ...b.shapes.filter((s) => s.kind !== "contour")] };
-    } else words.push("no grid cell fits that far inside the roof: the outline stays");
+    } else words.push(textsIn(BRIEF).noGridCell);
   }
   const outline = b.shapes.filter((s) => s.kind === "contour").sort((p, q) => q.points.length - p.points.length)[0] ?? null;
   if (!outline) return { building: b, words: words.join("; "), dropped };
@@ -190,8 +197,8 @@ export function placeChain(b0: BuildingInputs, from: Layer, opts: { params?: Lay
     dropped.cores = auto.length - mine.length;
     const others = b.shapes.filter((s) => s.kind !== "core");
     b = { ...b, shapes: [...others, ...kept, ...mine.map(autoShape)] };
-    if (dropped.cores) words.push(`${dropped.cores} ${dropped.cores === 1 ? "core" : "cores"} found no room`);
-    if (kept.length) words.push(`${kept.length} ${kept.length === 1 ? "core" : "cores"} adjusted by hand kept`);
+    if (dropped.cores) words.push(textsIn(BRIEF).coresNoRoom(dropped.cores));
+    if (kept.length) words.push(textsIn(BRIEF).coresKept(kept.length));
   }
   // 3. the supports: placed from the parameters; after a change of the outline or the cores the hand ones that still
   // fit (on the facade, outside every core) stay
@@ -201,8 +208,8 @@ export function placeChain(b0: BuildingInputs, from: Layer, opts: { params?: Lay
   if (b.shapes.some((s) => s.kind === "core")) b = { ...b, supportPoints: placeSupports(b, prm, keep, nextId) };
   else b = { ...b, supportPoints: keep.slice() };
   dropped.supports = lost;
-  if (keep.length) words.push(`${keep.length} ${keep.length === 1 ? "support" : "supports"} adjusted by hand kept`);
-  if (lost) words.push(`${lost} adjusted by hand no longer fit${lost === 1 ? "s" : ""} and ${lost === 1 ? "was" : "were"} placed again`);
+  if (keep.length) words.push(textsIn(BRIEF).supportsKept(keep.length));
+  if (lost) words.push(textsIn(BRIEF).supportsLost(lost));
   return { building: b, words: words.join("; "), dropped };
 }
 

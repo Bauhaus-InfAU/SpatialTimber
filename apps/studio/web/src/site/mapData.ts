@@ -2,20 +2,24 @@
 // the repository, the square around the site (apps/studio/server/data/berlin_preview). The server's `site_map_data`
 // says which, with the words the picker shows while on the preview (stc_studio/site.py `map_data`).
 import { useEffect, useState } from "react";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF } from "../texts/brief";
+import { said } from "../texts/server";
+import type { Code } from "../texts/server";
 
 export type MapData =
-  | { kind: "preview"; built: string | null; extent: [number, number, number, number] | null; words: string }
+  | { kind: "preview"; built: string | null; extent: [number, number, number, number] | null; words: string; /** the code of the server's sentence, once it sends one */ words_code?: Code }
   | { kind: "full" | "none" };
 
 /** The line the picker shows, or null with the full data (or when the server does not say). */
 export function previewLine(md: MapData | null): string | null {
-  return md && md.kind === "preview" ? md.words : null;
+  return md && md.kind === "preview" ? said(md.words, md.words_code) : null;
 }
 
 /** The words under the address search when nothing matches: the server's note on the preview (an address outside the
  *  preview area), else its error, else the plain words. */
 export function noMatchWords(note: string | null, error: string | null): string {
-  return note ?? error ?? "No address in Berlin matches";
+  return note ?? error ?? textsIn(BRIEF).noAddress;
 }
 
 let asked: Promise<MapData | null> | null = null;

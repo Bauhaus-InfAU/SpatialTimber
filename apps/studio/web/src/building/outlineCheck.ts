@@ -12,6 +12,12 @@
 //   then declines (a core missing in a leg) gives the engine's own warning as Floor's reason (`engineReason`).
 
 import { lCorner, wingsOf } from "./her";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF } from "../texts/brief";
+
+/** the brief's texts in the language shown now (read where a sentence is worded, never kept) */
+const tx = () => textsIn(BRIEF);
+const EN = textsIn(BRIEF, "en");
 
 /** The structure model's raster (encode.py H, W, GRID) and its most storeys (MAX_FLOORS). */
 export const MODEL = { rows: 32, cols: 96, step: 0.625, storeys: 5 } as const;
@@ -19,17 +25,21 @@ export const MODEL = { rows: 32, cols: 96, step: 0.625, storeys: 5 } as const;
 export const MAX_LONG = (MODEL.cols - 1) * MODEL.step;
 export const MAX_SHORT = (MODEL.rows - 1) * MODEL.step;
 
-const f2 = (v: number) => v.toFixed(2);
+// The words below as constants are the English (the source, texts/brief.ts), kept for the parts that still read them;
+// the functions beside them say the same in the language shown.
 /** "at most 59.38 x 19.38 m" */
-export const LIMIT_WORDS = `at most ${f2(MAX_LONG)} x ${f2(MAX_SHORT)} m`;
+export const LIMIT_WORDS = EN.limitWords(MAX_LONG, MAX_SHORT);
+export const limitWords = (): string => tx().limitWords(MAX_LONG, MAX_SHORT);
 /** The Building tab's Size row under an outline too large (the board's words). */
-export const SIZE_ROW_WORDS = `Too large for the structure model: ${LIMIT_WORDS}. The structure will not be checked.`;
+export const SIZE_ROW_WORDS = EN.sizeRow(MAX_LONG, MAX_SHORT);
+export const sizeRowWords = (): string => tx().sizeRow(MAX_LONG, MAX_SHORT);
 /** The Structure row of the Performance panel, and the Walls step's reason, while the outline is too large. */
-export const STRUCTURE_SKIPPED = "outline too large";
+export const STRUCTURE_SKIPPED = EN.structureSkipped;
+export const structureSkipped = (): string => tx().structureSkipped;
 /** Floor's reason on an outline the apartment mix engine cannot take (neither a rectangle nor an L). */
-export const ONLY_RECT_OR_L = "only rectangular and L-shaped outlines for now";
+export const ONLY_RECT_OR_L = EN.onlyRectOrL;
 /** Floor's reason on an L whose cores the engine at its pin cannot split into its two wings (2026-12-15). */
-export const L_NEEDS_CORES = "each leg of the L needs a core wholly inside it, or one core against the seam between the legs to serve both: move a core, or Place from the settings";
+export const L_NEEDS_CORES = EN.lNeedsCores;
 
 /** Python's round(): to the nearest whole number, a half to the even one (numpy's float64 rounds so too). */
 export function roundHalfEven(v: number): number {
@@ -85,14 +95,14 @@ export const tooLarge = (contours: readonly { points: readonly { x: number; y: n
 export function sizeLines(c: SizeCheck | null): string[] {
   if (!c || c.fits) return [];
   const out: string[] = [];
-  if (c.longOver) out.push(`${f2(c.long)} m long: the structure model takes at most ${f2(MAX_LONG)} m`);
-  if (c.shortOver) out.push(`${f2(c.short)} m deep: the structure model takes at most ${f2(MAX_SHORT)} m`);
+  if (c.longOver) out.push(tx().tooLong(c.long, MAX_LONG));
+  if (c.shortOver) out.push(tx().tooDeep(c.short, MAX_SHORT));
   return out;
 }
 
 /** The storeys over the structure model's most, in words, or null. */
 export function storeysOver(floors: number): string | null {
-  return floors > MODEL.storeys ? `${floors} storeys: the structure model takes at most ${MODEL.storeys}.` : null;
+  return floors > MODEL.storeys ? tx().storeysOver(floors, MODEL.storeys) : null;
 }
 
 // ── the apartment mix engine's slab ─────────────────────────────────────────────────────────────────────────────────
@@ -134,11 +144,11 @@ export function isLShape(contours: readonly Ring[]): boolean {
 export function mixDeclines(contours: readonly Ring[], cores: readonly Ring[] = []): string | null {
   if (!contours.length) return null;
   if (isRectangle(contours)) return null;
-  if (!isLShape(contours)) return ONLY_RECT_OR_L;
+  if (!isLShape(contours)) return tx().onlyRectOrL;
   if (!cores.length) return null;
   type S = Parameters<typeof wingsOf>[0];
   const w = wingsOf(contours as unknown as S, cores as unknown as S);
-  return w && "why" in w ? L_NEEDS_CORES : null;
+  return w && "why" in w ? tx().lNeedsCores : null;
 }
 
 /** The engine's own reason when Generate gave no floor plan (its warnings, per engine, as the worker hands them back:
@@ -156,5 +166,5 @@ export function engineReason(warnings: Readonly<Record<string, readonly string[]
  *  pre-check's switch, off as version 53). Never a block: every other step runs. */
 export function skipsOf(contours: readonly Ring[], cores: readonly Ring[] = [], on = true): { floor: string | null; walls: string | null } {
   if (!contours.length) return { floor: null, walls: null };
-  return { floor: mixDeclines(contours, cores), walls: on && tooLarge(contours) ? STRUCTURE_SKIPPED : null };
+  return { floor: mixDeclines(contours, cores), walls: on && tooLarge(contours) ? tx().structureSkipped : null };
 }
