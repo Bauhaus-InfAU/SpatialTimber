@@ -76,3 +76,17 @@ def test_a_german_sentence_keeps_the_numbers_of_its_english():
         assert g.strip() == g and "  " not in g and g != e, k
     if "pool/how/north" in de:
         assert de["pool/how/north"].count(";") == 1          # the card reads what a criterion waits for after the ";"
+
+
+def test_every_long_text_has_its_german():
+    """Complete: every text `english()` reads has its German, no German is without its English, and every word of the
+    standard's room types table has its German."""
+    en, de = L.english(), stc_text.long_texts("de")
+    assert sorted(k for k in de if not k.startswith("cell/")) == sorted(en) and len(en) == 110
+    assert set(stc_text.long_stamps("de")) == set(en)
+    t = L.table("de")
+    assert list(t["en"]) == list(en) and t["de"] == {k: de[k] for k in en}
+    table = [b["text"] for b in BF.parse_file(BF._read(BF.master_dir() / "criteria.md"), "criteria")["blocks"] if b["kind"] == "para" and b["text"].startswith("|")][0]
+    words = {re.sub(r"<!--.*?-->", "", c).strip() for row in table.splitlines() for c in row.strip().strip("|").split("|")}
+    words = {w for w in words if re.search(r"[A-Za-z]", w) and not re.fullmatch(r"\[[ x]\]", w)}
+    assert words <= set(t["cells"]) and len(words) == 26, sorted(words - set(t["cells"]))
