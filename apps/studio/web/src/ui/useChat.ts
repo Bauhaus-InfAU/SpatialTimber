@@ -80,7 +80,7 @@ export function useChat(folder: string | null, say: (m: string, err?: boolean) =
 
   // what the change cards under a reply need (ui/ChangeCards.tsx): the server's word on a card and the chat read again
   const changeDeps = useMemo<ApplyDeps>(
-    () => ({ act: (f, id, a, words) => api.changeCard(f, id, a, words), settle: () => new Promise((r) => setTimeout(r, 600)), changed: load }),
+    () => ({ act: (f, id, a, words, de) => api.changeCard(f, id, a, words, de), settle: () => new Promise((r) => setTimeout(r, 600)), changed: load }),
     [load],
   );
 

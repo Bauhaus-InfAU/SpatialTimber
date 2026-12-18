@@ -66,7 +66,7 @@ import { MdDoc, useOpenDoc } from "./ResearchSheet";
 const X = <Icon name="x" />;
 
 /** What an edit's sheet shows of its inputs (sheet.py `inputs.edit`). */
-type EditInputs = { from: string | null; variant: string | null; note: string; steps: { n: number; words: string | null; t: string | null }[] };
+type EditInputs = { from: string | null; variant: string | null; note: string; steps: { n: number; words: string | null; /** the step in German, when the page stamped one */ words_de?: string | null; t: string | null }[] };
 
 /** A design or archive job without the review option (DP25): the sheet's head says "no review". */
 const noReview = (kind: string | undefined, review: boolean | undefined) => (kind === "design" || kind === "archive") && !review;

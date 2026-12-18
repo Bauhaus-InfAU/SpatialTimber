@@ -30,7 +30,7 @@ import type { AptDesigns, ProjectListItem, SelectionItem, SubdivisionDoc } from 
 import { normDesigns } from "../studio/normalize";
 import { parseProjectAnswer, versionOf } from "../studio/project";
 import type { OpenedProject } from "../studio/project";
-import { shownFolder } from "../studio/folderShown";
+import { linkFolder, setProjectsRoot, shownFolder } from "../studio/folderShown";
 import { fitBox } from "../studio/editor/gestures";
 import { editorLayer, useEditorApartment } from "../ui/editor/EditorLayer";
 import type { EditorView, SaveAnswer, WallsSaveAnswer } from "../ui/editor/EditorLayer";
@@ -70,7 +70,7 @@ function Projects() {
   const [root, setRoot] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    api.projects().then((r) => { setRoot(r.root ?? null); setList(r.projects ?? []); }, (e) => setError(errText(e)));
+    api.projects().then((r) => { setRoot(r.root ?? null); setProjectsRoot(r.root ?? null); setList(r.projects ?? []); }, (e) => setError(errText(e)));
   }, []);
   return (
     <main className="ex-page ex-pick">
@@ -83,7 +83,7 @@ function Projects() {
         <ul>
           {list.map((p) => (
             <li key={p.folder}>
-              <a href={`?folder=${encodeURIComponent(p.folder)}`}>{p.name}</a> <span className="num">{shownFolder(p.folder, root)}</span>
+              <a href={`?folder=${encodeURIComponent(linkFolder(p.folder, root))}`}>{p.name}</a> <span className="num">{shownFolder(p.folder, root)}</span>
             </li>
           ))}
         </ul>

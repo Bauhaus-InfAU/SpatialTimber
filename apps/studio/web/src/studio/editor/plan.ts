@@ -9,8 +9,9 @@
 import { TYPES9 as TYPES9_, isFormat2, malformed } from "../plan2";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
+import { opsTexts } from "./opsTexts";
 
-const tx = () => textsIn(EDITOR_OPS);
+const tx = opsTexts;
 const EN = textsIn(EDITOR_OPS, "en");
 
 export const TYPES9 = TYPES9_;

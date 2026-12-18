@@ -26,10 +26,9 @@ import { deleteRoom, doorStretch, removeWall, retypeRoom, setSides } from "./roo
 import { roomMove, roomMoveWords } from "./roommove";
 import { metres, roomWords } from "./segments";
 import type { SegRef, Stop } from "./segments";
-import { textsIn } from "@spatialtimber/ui/lang";
-import { EDITOR_OPS } from "../../texts/editorOps";
+import { opsTexts } from "./opsTexts";
 
-const tx = () => textsIn(EDITOR_OPS);
+const tx = opsTexts;
 
 /** The editor's state inside an apartment: the plan in the cell form of protocol 4 and the splits the architect made. */
 export type EditorState = { plan: EditPlan; splits: XY[] };
@@ -42,7 +41,8 @@ export type Made = { room: string; from: string; cells: number };
  *  draw them crossed out during a drag). */
 export type Outcome = { state: EditorState; notes: string[]; changed: boolean; refused: string | null; stop?: Stop | null; dropped?: DoorChange[]; made?: Made[]; gone?: string[] };
 
-type Stamp = { t?: string; words?: string };
+/** `words`: the step in English (what the server keeps and the agents read); `words_de`: the same in German */
+type Stamp = { t?: string; words?: string; words_de?: string };
 export type Step = (
   | { op: "move"; wall: SegRef; k: number }
   | { op: "moves"; walls: SegRef[]; kv: number; kh: number }

@@ -10,7 +10,7 @@ import type { Apartment, ChosenSubdivision } from "../building/subdivision";
 import type { Info, SubdivisionDoc, SubdivisionRef } from "../studio/contract";
 import { draftOf, parseProjectAnswer, parseSubdivision, parseVersions, refix, versionOf, withBuilding } from "../studio/project";
 import type { OpenedProject } from "../studio/project";
-import { shownFolder } from "../studio/folderShown";
+import { setProjectsRoot, shownFolder } from "../studio/folderShown";
 import type { SaveTarget, Shown } from "../studio/stages";
 import { LAST_PROJECT_KEY, readKey } from "../studio/storage";
 import { afterBuildingChange, supportsOnly } from "../studio/chain";
@@ -129,6 +129,7 @@ export function useProject() {
       .then((i) => {
         precheck.on = precheckOf(i);   // Q2 (T032): the switch of the pre-check, before the state change renders
         rootRef.current = i.projects_root ?? null;
+        setProjectsRoot(i.projects_root ?? null);
         setInfo(i);
         setInfoError(null);
       })

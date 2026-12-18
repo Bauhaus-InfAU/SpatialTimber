@@ -31,11 +31,10 @@ import type { Ctx, EditorState, Made, Outcome } from "./ops";
 import { aptKindOf, bandOf, endsOf, findSegment, fixedWords, hasH, hasV, liveSplits, piecesOf, reachOf, roomOrder, roomWords, sameRef, segmentId, segmentsOf } from "./segments";
 import type { Axis, SegRef, Segment, Stop } from "./segments";
 import { attachedFree, closeRegions, freeReachOf, hasLists, normalise, shiftFree, stretchFree } from "./walls";
-import { textsIn } from "@spatialtimber/ui/lang";
-import { EDITOR_OPS } from "../../texts/editorOps";
+import { opsTexts } from "./opsTexts";
 import type { Touched } from "../../texts/editorOps";
 
-const tx = () => textsIn(EDITOR_OPS);
+const tx = opsTexts;
 const areaText = (m2: number) => tx().area(m2);
 
 export const unchanged = (state: EditorState, refused: string | null = null): Outcome => ({ state, notes: [], changed: false, refused });

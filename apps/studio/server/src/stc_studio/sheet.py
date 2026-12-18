@@ -219,11 +219,14 @@ def _plan_details(p, d: Path, pid: str) -> dict:
 
 
 def edit_inputs(d: Path) -> dict | None:
-    """What the architect's edit started from and its steps in words (`edits.json`, STEP2.md section 2)."""
+    """What the architect's edit started from and its steps in words (`edits.json`, STEP2.md section 2). A step's
+    `words` are English; `words_de` is its German when the page stamped one (since 2026-12-18), for a page that shows
+    German. A step stamped before holds the words of the language shown then in `words`."""
     e = Q.load(Path(d) / "edits.json")
     if not isinstance(e, dict):
         return None
-    steps = [{"n": i + 1, "op": o.get("op"), "words": o.get("words") or o.get("op"), "t": o.get("t")}
+    steps = [{"n": i + 1, "op": o.get("op"), "words": o.get("words") or o.get("op"), "t": o.get("t"),
+              **({"words_de": o["words_de"]} if isinstance(o.get("words_de"), str) and o["words_de"] else {})}
              for i, o in enumerate(e.get("steps") or []) if isinstance(o, dict)]
     return {"from": e.get("from"), "variant": e.get("from_variant"), "note": e.get("note") or "", "started": e.get("started"),
             "saved": e.get("saved"), "steps": steps}

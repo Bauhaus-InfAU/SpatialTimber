@@ -1,0 +1,113 @@
+{
+  "chat_send": {
+    "context.step": [
+      "Building",
+      "Floor",
+      "Apartments",
+      "Walls"
+    ],
+    "lang": [
+      "en",
+      "de"
+    ]
+  },
+  "change_card": {
+    "act": [
+      "start",
+      "applied",
+      "failed",
+      "dismiss"
+    ]
+  },
+  "pipeline_write": {
+    "settings.floor.mix.id": [
+      "furnishable",
+      "shape",
+      "structure",
+      "program"
+    ],
+    "settings.apartments.mix.id": [
+      "shafts",
+      "stability"
+    ],
+    "settings.apartments.place": [
+      "missing",
+      "unlocked"
+    ],
+    "settings.apartments.sources": [
+      "archive",
+      "stretched",
+      "project",
+      "generated"
+    ],
+    "made": [
+      "floor",
+      "apartments",
+      "walls"
+    ]
+  },
+  "fill_start": {
+    "scope": [
+      "empty",
+      "unlocked"
+    ],
+    "scope_of_place": {
+      "missing": "empty",
+      "unlocked": "unlocked"
+    }
+  },
+  "job_windows": {
+    "windows": [
+      "ignore",
+      "respect",
+      "place"
+    ]
+  },
+  "windows_auto": {
+    "action": [
+      "follow",
+      "place",
+      "on",
+      "off",
+      "clear",
+      "auto"
+    ]
+  },
+  "windows_edit": {
+    "ops.op": [
+      "add",
+      "move",
+      "set",
+      "remove",
+      "switch",
+      "deleted"
+    ],
+    "ops.side": [
+      "N",
+      "S",
+      "E",
+      "W"
+    ]
+  },
+  "variant_record": {
+    "numbers": [
+      "fit",
+      "structure_p99",
+      "timber_m3"
+    ],
+    "scores": [
+      "furnishable",
+      "shape",
+      "structure",
+      "total",
+      "rank",
+      "of"
+    ]
+  },
+  "criteria_check_decide": {
+    "decision": [
+      "approve",
+      "reject"
+    ]
+  }
+}

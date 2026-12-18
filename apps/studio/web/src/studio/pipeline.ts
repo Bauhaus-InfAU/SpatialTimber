@@ -11,6 +11,8 @@ import { canon } from "./chain";
 import { POOL, mixOf as checkMix, nameOf, sameMix } from "./criteria";
 import type { Mix, MixItem } from "./criteria";
 import { textsIn } from "@spatialtimber/ui/lang";
+import type { Lang } from "@spatialtimber/ui/lang";
+import { BRIEF2 } from "../texts/brief2";
 import { COMMON } from "../texts/common";
 import { FRAME } from "../texts/frame";
 import { nameSaid } from "../texts/titles";
@@ -338,6 +340,8 @@ export type StepId = "floor" | "apartments" | "walls";
 export const PIPE: readonly StepId[] = ["floor", "apartments", "walls"];
 /** The steps' names, in the language shown when they are read (texts/frame.ts). */
 export const PIPE_NAME: Readonly<Record<StepId, string>> = { get floor() { return tx().stepName("floor"); }, get apartments() { return tx().stepName("apartments"); }, get walls() { return tx().stepName("walls"); } };
+/** A step's name in one language (for a line kept in both: a change card's outcome). */
+export const pipeNameIn = (id: StepId, l: Lang): string => textsIn(FRAME, l).stepName(id);
 /** The ids the rest of the page uses for the same steps (studio/steps.ts). */
 export const STEP_OF: Readonly<Record<StepId, Step>> = { floor: "apartments", apartments: "interiors", walls: "structure" };
 export const PIPE_OF: Readonly<Partial<Record<Step, StepId>>> = { apartments: "floor", interiors: "apartments", structure: "walls" };
@@ -624,13 +628,18 @@ export const elapsedWords = (ms: number): string => {
   return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
 };
 
+// The count a Floor run's words start with, as the page words it in either language (texts/brief2.ts `optionsCount`:
+// "42 options", "42 Varianten", "1 Variante"): the run's words are made in the language shown, so both are read.
+const COUNT_UNITS = [...new Set((["en", "de"] as const).flatMap((l) => [1, 2].map((n) => textsIn(BRIEF2, l).optionsCount(n).replace(/^\d+\s*/, ""))))];
+const DONE_COUNT = new RegExp(`^(\\d[\\d.,]* (?:${COUNT_UNITS.join("|")}))(?:(?:; | · )([\\s\\S]+))?$`);
+
 /** D3 round 1 (the run block in the step bar): a Floor run's words "42 options; S2 (G4-2) in use, ..." say the number of
  *  options in the title ("Done in 28 s · 42 options") and the rest under it; other words stay whole under "Done in t". */
 export function doneWords(ms: number, words: string): { label: string; sub: string } {
-  const m = /^(\d[\d,]* options)(?:; | · )([\s\S]+)$/.exec(words);
+  const m = DONE_COUNT.exec(words);
   const t = tx();
-  if (m) return { label: t.doneInWith(tookWords(ms), m[1]), sub: m[2] };
-  if (/^\d[\d,]* options$/.test(words)) return { label: t.doneInWith(tookWords(ms), words), sub: t.everyStepCurrent };
+  if (m && m[2]) return { label: t.doneInWith(tookWords(ms), m[1]), sub: m[2] };
+  if (m) return { label: t.doneInWith(tookWords(ms), words), sub: t.everyStepCurrent };
   return { label: t.doneIn(tookWords(ms)), sub: words || t.everyStepCurrent };
 }
 

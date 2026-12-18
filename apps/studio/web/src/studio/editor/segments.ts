@@ -11,10 +11,9 @@ import { OPEN_KITCHEN, roomNames } from "./cells";
 import type { EditPlan } from "./cells";
 import { G_DEFAULT, OUT, aptMap, partsOf, regionAt, sideKeyOf, withRegions } from "./grid";
 import type { RegionMap, XY } from "./grid";
-import { textsIn } from "@spatialtimber/ui/lang";
-import { EDITOR_OPS } from "../../texts/editorOps";
+import { opsTexts } from "./opsTexts";
 
-const tx = () => textsIn(EDITOR_OPS);
+const tx = opsTexts;
 
 export type Axis = "v" | "h";
 /** room: two rooms (movable); open: a room line between two rooms, listed in the plan (N2) or an open kitchen's side

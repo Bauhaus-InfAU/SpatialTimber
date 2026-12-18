@@ -34,10 +34,9 @@ import type { XY } from "./grid";
 import { dragSteps } from "./move";
 import { fixedWords, hitSegment, metres } from "./segments";
 import type { Axis, Segment } from "./segments";
-import { textsIn } from "@spatialtimber/ui/lang";
-import { EDITOR_OPS } from "../../texts/editorOps";
+import { opsTexts } from "./opsTexts";
 
-const tx = () => textsIn(EDITOR_OPS);
+const tx = opsTexts;
 
 // ── pointers ──
 

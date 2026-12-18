@@ -42,10 +42,9 @@ import type { RuleOut } from "../doorRule";
 import { roomLoops } from "../editDraw";
 import { DOOR_DRAWN_M } from "../look";
 import type { DoorWidths } from "../settings";
-import { textsIn } from "@spatialtimber/ui/lang";
-import { EDITOR_OPS } from "../../texts/editorOps";
+import { opsTexts } from "./opsTexts";
 
-const tx = () => textsIn(EDITOR_OPS);
+const tx = opsTexts;
 
 export const ENTRANCE = "entrance";
 export const isEntranceFrom = (from: string) => from === ENTRANCE || from === "?entrance";

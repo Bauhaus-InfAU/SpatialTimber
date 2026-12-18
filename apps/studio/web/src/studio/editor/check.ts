@@ -13,10 +13,11 @@ import type { ProjectAnswer, ProjectCheck } from "../ptools";
 import type { EditorDraft } from "./history";
 import { getLang, textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
+import { opsTexts } from "./opsTexts";
 import { loadServerTexts, said, saidError } from "../../texts/server";
 import type { Code } from "../../texts/server";
 
-const tx = () => textsIn(EDITOR_OPS);
+const tx = opsTexts;
 const EN = textsIn(EDITOR_OPS, "en");
 
 /** A criteria line not met; `rules` the checker's rules it reads (`edits.check_summary`). */

@@ -4,6 +4,7 @@
 // (TXT, MD, CSV, JSON) up to 20 MB each, at most 10 per message; Word, Excel and PowerPoint are refused with "save it as
 // PDF". An upload chip shows "reading" until the server has made its readable forms; the message waits for it.
 import { BASE } from "./urls";
+import { linkFolder, projectsRoot } from "./folderShown";
 import type { CanvasContext, ResearchView, UploadView } from "./contract";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
@@ -102,14 +103,15 @@ export function sizeWords(n: number): string {
 
 const q = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
 
-/** What Open shows of an upload: its picture, else its text (never the original file). */
-export function uploadOpenUrl(folder: string, u: Pick<UploadView, "id" | "files">): string | null {
+/** What Open shows of an upload: its picture, else its text (never the original file). The link opens in a tab of
+ *  its own, so the folder stands in the address bar: from the projects folder on (folderShown.ts `linkFolder`). */
+export function uploadOpenUrl(folder: string, u: Pick<UploadView, "id" | "files">, root: string | null = projectsRoot()): string | null {
   const files = u.files ?? [];
   const path = files.includes("image.png") ? "image.png" : files.includes("text.md") ? "text.md" : files[0];
-  return path ? `${BASE}/upload_file?${q({ folder, id: u.id, path })}` : null;
+  return path ? `${BASE}/upload_file?${q({ folder: linkFolder(folder, root), id: u.id, path })}` : null;
 }
 
-export const researchOpenUrl = (folder: string, id: string) => `${BASE}/research_text?${q({ folder, id })}`;
+export const researchOpenUrl = (folder: string, id: string, root: string | null = projectsRoot()) => `${BASE}/research_text?${q({ folder: linkFolder(folder, root), id })}`;
 
 /** Read a file as base64 (without the data URL's head). */
 export function readBase64(f: Blob): Promise<string> {
@@ -138,7 +140,7 @@ export const uploadInSheet = (u: Pick<UploadView, "name" | "kind" | "status" | "
 
 /** Where the sheet reads a document's text. */
 export const docTextUrl = (folder: string, d: DocOpen) =>
-  d.kind === "research" ? researchOpenUrl(folder, d.id) : `${BASE}/upload_file?${q({ folder, id: d.id, path: "text.md" })}`;
+  d.kind === "research" ? researchOpenUrl(folder, d.id) : `${BASE}/upload_file?${q({ folder: linkFolder(folder), id: d.id, path: "text.md" })}`;
 
 /** The research sheet's key: Esc closes it, before the canvas sees the key (the selection stays). */
 export const sheetKey = (key: string): "close" | null => (key === "Escape" || key === "Esc" ? "close" : null);
