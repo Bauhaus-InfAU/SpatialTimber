@@ -22,6 +22,7 @@ import { InteriorDemo } from "./interior";
 import { PanelDemo } from "./panel";
 import { PartsDemo } from "./parts";
 import { LangDemo } from "./lang";
+import { LockDemo } from "./lock";
 
 applyTheme();
 const TOKENS = ["ink", "ink-2", "gray", "gray-2", "mute-2", "clay", "clay-dark", "paper", "card", "oat", "white", "peach", "olive", "sky", "ok", "warn"];
@@ -83,6 +84,7 @@ function Gallery() {
           </div>
         </Section>
         <LangDemo />
+        <LockDemo />
         <Section title="Header" tag="AppHeader">
           <p className="st-muted">Every app's top line: light in both themes, the universities under the wordmark, the tool in text, the app's own actions, engine, Home, About, theme, the funder's logos under Funded by.</p>
           <div style={{ display: "grid", gap: 10, overflowX: "auto", borderRadius: 10, gridTemplateColumns: "1280px" }}>
