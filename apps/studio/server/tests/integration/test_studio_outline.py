@@ -154,7 +154,9 @@ def test_three_shape_candidates_are_not_searched_wider(env, monkeypatch):
     asked = []
     _wide(monkeypatch, shape=shape3, asked=asked)
     by = _fill(p)
-    assert by["F1-02"]["complying"] == 3 and by["F1-02"]["outline"] == {"ran": False, "why": "3 complying interiors of the same shape"}
+    assert by["F1-02"]["complying"] == 3 and by["F1-02"]["outline"] == {
+        "ran": False, "why": "3 complying interiors of the same shape",
+        "why_code": {"text": "3 complying interiors of the same shape", "code": "fill.outline.enough", "params": {"n": 3}}}
     assert ("F1-02", C.WIDE) not in asked and ("F1-02", C.FIT) in asked
     assert (WIDE_APT, C.WIDE) in asked and by[WIDE_APT]["outline"]["ran"] is True    # one candidate: searched wider
 

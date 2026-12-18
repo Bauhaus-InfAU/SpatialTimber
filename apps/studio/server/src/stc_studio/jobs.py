@@ -83,6 +83,7 @@ from . import activity as AC
 from . import effort as EF
 from . import jobfolder as JF
 from . import queue as Q
+from . import texts as T
 
 PREFIX = "/api/studio/"
 JOBS = "jobs"
@@ -427,8 +428,8 @@ def check_words(valid, target) -> str | None:
     if valid is None:
         return None
     if not valid:
-        return "not valid"
-    return "valid, target met" if target else "valid, target not met"
+        return T.coded("not valid", "check.words.not_valid")
+    return T.coded("valid, target met", "check.words.target") if target else T.coded("valid, target not met", "check.words.no_target")
 
 
 def _measure_share(m, measure: str, key: str):
@@ -461,6 +462,7 @@ def plan_summary(p, pid: str) -> dict:
             "adapted_from": lay.get("adapted_from"), "valid": c.get("valid"), "target": c.get("target"), "furniture_score": fs,
             "dark_share": _measure_share(m, "daylight-depth", "dark_share"), "hall_share": _measure_share(m, "hall-share", "share"),
             "verdict": r.get("verdict"), "reviewed": bool(r), "check": check_words(c.get("valid"), c.get("target")),
+            "check_code": T.message_of(check_words(c.get("valid"), c.get("target"))),
             "outcome": des.get("outcome") if isinstance(des, dict) else None,
             "lines_differ": cmp_.get("n_differ"), "measured": m is not None,
             "picture": f"plans/{apt}/{k}.png" if (d / f"{k}.png").is_file() else None,
@@ -1379,16 +1381,18 @@ def job_view(p, jid: str, job: dict | None = None) -> dict:
         activity, tokens = a["activity"], a["tokens"]
     elif state == Q.ASKING:
         q = next((x for x in reversed(qs) if not x.get("answer")), None)
-        activity = f"waiting for your answer: {q['question']}" if q else "waiting for your answer"
+        activity = T.coded(f"waiting for your answer: {q['question']}", "job.activity.asking.question", q=str(q["question"])) if q else \
+            T.coded("waiting for your answer", "job.activity.asking")
     elif state == "reviewing":
         a = AC.read(d / "logs" / (child_log or "reviewer.log"), "claude-stream-json")
         activity, tokens = a["activity"], a["tokens"]
-        activity = f"review: {activity}" if activity else "reviewing the plans"
+        activity = f"review: {activity}" if activity else T.coded("reviewing the plans", "job.activity.reviewing")
     elif state == "measuring":
-        activity = "measuring the plans"
+        activity = T.coded("measuring the plans", "job.activity.measuring")
     pos = QUEUE.position(d) if state == "waiting" else None
     if state == "waiting":
-        activity = f"waiting for a free place (number {pos} in the queue)" if pos else "waiting"
+        activity = T.coded(f"waiting for a free place (number {pos} in the queue)", "job.activity.waiting.place", pos=pos) if pos else \
+            T.coded("waiting", "job.activity.waiting")
     label = None
     ag = job.get("agent") or job.get("suggested") or {}
     try:
@@ -1417,7 +1421,7 @@ def job_view(p, jid: str, job: dict | None = None) -> dict:
             "review": job.get("review"), "review_dropped": job.get("review_dropped") is True,
             "walls": job.get("walls") is True, "windows": windows_of(job), "windows_because": job.get("windows_because"),
             "windows_dropped": job.get("windows_dropped") is True, "windows_by": job.get("windows_by"),
-            "error": st.get("error"), "activity": activity, "tokens": tokens,
+            "error": st.get("error"), "activity": activity, "activity_code": T.message_of(activity), "tokens": tokens,
             "cost_usd": round(sum(costs), 4) if costs else None, "started": st.get("started"), "finished": st.get("finished"),
             "seconds": tm["working"], "asking_s": tm["asking"], "position": pos,
             "questions": qs, "question": next((x for x in reversed(qs) if not x.get("answer")), None) if state == Q.ASKING else None,

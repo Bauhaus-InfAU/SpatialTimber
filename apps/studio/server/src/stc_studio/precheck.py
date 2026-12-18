@@ -18,6 +18,8 @@ import json
 import os
 from pathlib import Path
 
+from . import texts as T
+
 ENV = "STC_STUDIO_PRECHECK"
 ROWS, COLS, GRID = 32, 96, 0.625
 MAX_WIDTH, MAX_LENGTH = (ROWS - 1) * GRID, (COLS - 1) * GRID
@@ -42,8 +44,8 @@ def raster_refusal(building: dict) -> str | None:
     a, b = round(w / GRID), round(h / GRID)
     if min(a, b) + 1 <= ROWS and max(a, b) + 1 <= COLS:
         return None
-    return (f"the building's outline is {w:.2f} x {h:.2f} m, larger than the structure model takes (at most {LIMIT}): "
-            f"the structure is not checked")
+    return T.coded(f"the building's outline is {w:.2f} x {h:.2f} m, larger than the structure model takes (at most {LIMIT}): "
+                   f"the structure is not checked", "structure.skipped.why", w=round(w, 2), h=round(h, 2), maxw=MAX_WIDTH, maxl=MAX_LENGTH)
 
 
 def refusal_of(subdivision_dir) -> str | None:
@@ -62,4 +64,6 @@ def refusal_of(subdivision_dir) -> str | None:
 def skip_of(subdivision_dir) -> dict | None:
     """{skipped: SKIPPED, why} when the structure is skipped for this subdivision (`refusal_of`), else None."""
     why = refusal_of(subdivision_dir)
-    return {"skipped": SKIPPED, "why": why} if why else None
+    if not why:
+        return None
+    return T.beside({"skipped": T.coded(SKIPPED, "structure.skipped"), "why": why}, "skipped", "why")

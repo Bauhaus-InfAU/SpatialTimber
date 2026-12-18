@@ -84,6 +84,7 @@ from . import fill_search as FS
 from . import generator as GE
 from . import jobs as J
 from . import queue as Q
+from . import texts as T
 
 PREFIX = J.PREFIX
 FORMAT = "stc-fill-run@1"
@@ -176,7 +177,7 @@ def busy(p) -> str | None:
     with _LOCK:
         for (pk, sid), r in _RUNS.items():
             if pk == k and _alive(r):
-                return f"the fill {r['run']} of {sid} is still running"
+                return T.coded(f"the fill {r['run']} of {sid} is still running", "fill.busy", run=r["run"], sid=sid)
     return None
 
 
@@ -240,12 +241,16 @@ def _state_file(p, sid: str, run: str) -> Path:
 # ones, let the judged one glow and show a gap before the run ends. `search`: the seam for the weighted search (H351),
 # passed on as the run sets it (its fields are named in DESIGN.md).
 STATE_KEYS = ("run", "state", "done", "total", "message", "error", "apartments", "judging", "counts", "search")
+# the German version, merge 2: beside `message` and `error` their codes (`texts`): `message_codes` the messages of the
+# line's sentences (joined with "; "), `error_code` the one of the error
+CODE_KEYS = ("message_codes", "error_code")
 
 
 def _set(p, sid: str, r: dict, **kw) -> None:
     with _LOCK:
         r.update(kw, at=J.now())
-        doc = {"format": STATE_FORMAT, **{k: r.get(k) for k in (*STATE_KEYS, "at")}, "pid": os.getpid()}
+        r.update(message_codes=T.messages_of(r.get("message")), error_code=T.message_of(r.get("error")))
+        doc = {"format": STATE_FORMAT, **{k: r.get(k) for k in (*STATE_KEYS, *CODE_KEYS, "at")}, "pid": os.getpid()}
     Q.dump(_state_file(p, sid, r["run"]), doc)
 
 
@@ -253,7 +258,7 @@ def state(p, sid: str) -> dict:
     """The newest fill run's state: {run, state, done, total, message, error}; state `none` without a run. A run whose
     state file says it works while no thread of this process runs it ended with the server: `failed`."""
     blank = {"run": None, "state": "none", "done": 0, "total": 0, "message": None, "error": None,
-             "apartments": [], "judging": [], "counts": {}, "search": None}
+             "apartments": [], "judging": [], "counts": {}, "search": None, "message_codes": [], "error_code": None}
     with _LOCK:
         r = _RUNS.get((_key(p), sid))
         if r is not None and (_alive(r) or r.get("state") in ("done", "failed")):
@@ -266,10 +271,11 @@ def state(p, sid: str) -> dict:
     if not isinstance(doc, dict):
         log = read_json(fill_dir(p, sid) / f"{run}.json")
         return dict(blank, run=run, state="done" if isinstance(log, dict) else "failed",
-                    error=None if isinstance(log, dict) else "the run left no state")
+                    **({} if isinstance(log, dict) else T.beside({"error": T.coded("the run left no state", "fill.error.no_state")}, "error")))
     out = dict(blank, **{k: doc.get(k) for k in blank if k in doc and k != "run" and doc.get(k) is not None}, run=run)
     if out["state"] in WORKING:
-        out.update(state="failed", error="the server stopped while this run worked; start the fill again")
+        out.update(state="failed", **T.beside({"error": T.coded("the server stopped while this run worked; start the fill again",
+                                                                 "fill.error.server_stopped")}, "error"))
     return out
 
 
@@ -307,18 +313,22 @@ def start(p, sid: str, scope: str = "empty", pipeline: dict | None = None, by_ru
         raise FillError(f"scope must be one of {', '.join(SCOPES)}")
     _pj().subdivision(p, sid)       # raises for a subdivision that does not exist
     if not (_pj().subdivision_dir(p, sid) / "export.json").is_file():
-        raise FillError(f"{sid} has no export of the apartment-mix app (export.json); open it in the app once, then fill")
+        raise FillError(T.coded(f"{sid} has no export of the apartment-mix app (export.json); open it in the app once, then fill",
+                                "fill.error.no_export", sid=sid))
     # 2026-12-15: a building too large for the structure model is no longer refused here: the fill runs without the
     # structure engine (`_run`, `precheck.skip_of`)
     from . import structure as ST
     with _LOCK:
         why = busy(p) or ST.busy(p)
         if why:
-            raise FillError(f"a fill cannot start now: {why}")
+            m = T.message_of(why)      # the reason's own code names the kind: fill.busy, structure.busy
+            raise FillError(T.coded(f"a fill cannot start now: {why}", "fill.error.busy." + (m["code"] or "other").split(".")[0],
+                                    dict(m["params"], why=str(why))))
         ids = run_ids(p, sid)
         run = f"F{int(ids[-1][1:]) + 1 if ids else 1}"
         r = {"run": run, "thread": None, "state": "collecting", "done": 0, "total": 0, "message": "starting", "error": None,
              "pipeline": pipeline, "by_run": bool(by_run), "since": J.now()}
+        r["message"] = T.coded("starting", "fill.msg.starting")
         _RUNS[(_key(p), sid)] = r
         _set(p, sid, r)
         t = threading.Thread(target=_run_safe, args=(p, sid, run, scope, r), name=f"fill {sid} {run}", daemon=True)
@@ -343,13 +353,15 @@ def _reason(c: dict | None) -> str | None:
     left = (c.get("own_shape") or {}).get("own_fails") or 0
     if not c["fitting"]:
         if left:
-            return f"{left} interiors of this shape in the archive, none complies on its own shape under the project's files"
-        return "no interior of this shape in the archive"
+            return T.coded(f"{left} interiors of this shape in the archive, none complies on its own shape under the project's files",
+                           "fill.reason.own_fails", left=left)
+        return T.coded("no interior of this shape in the archive", "fill.reason.none")
     n, nc = c["fitting"], c.get("not_checked") or 0
-    s = f"{n} interiors of this shape, none complies" if not nc else \
-        f"{n - nc} of {n} interiors of this shape checked, none complies; {nc} could not be checked"
+    s = T.coded(f"{n} interiors of this shape, none complies", "fill.reason.none_complies", n=n) if not nc else \
+        T.coded(f"{n - nc} of {n} interiors of this shape checked, none complies; {nc} could not be checked",
+                "fill.reason.none_complies.unchecked", k=n - nc, n=n, nc=nc)
     if left:
-        s += f"; {left} more do not comply on their own shape and were not tried"
+        s = T.joined("; ", [s, T.coded(f"{left} more do not comply on their own shape and were not tried", "fill.reason.left", left=left)])
     return s
 
 
@@ -416,20 +428,29 @@ def wait_engine(run_dir: Path, on_state=None, stop=None) -> dict:
 
 STAGE_WORDS = {"fill": "choosing interiors", "reloop": "second pass over the apartments",
                "thin": "checking which walls can be left out", "load": "starting the engine"}
+_MSG = "fill.msg."
+# the structure worker's own progress words (the WORDS and `reloop_words` of stc's structure engine; they come through a file
+# or the structure service, so they are named by their pattern)
+WORKER_WORDS = [(re.compile(r"loading the structural model"), "engine.msg.load"),
+                (re.compile(r"choosing interiors: (?P<done>\d+) of (?P<total>\d+) apartments"), _MSG + "engine.fill.count"),
+                (re.compile(r"checking which walls can be left out: (?P<done>\d+) of (?P<total>\d+)"), _MSG + "engine.thin.count"),
+                (re.compile(r"scoring the structure of the subdivisions: (?P<done>\d+) of (?P<total>\d+)"), "engine.msg.outlines"),
+                (re.compile(r"second pass: apartment (?P<a>\d+) of (?P<n>\d+), round (?P<r>\d+) of (?P<rounds>\d+)"), "engine.msg.reloop")]
 
 
 def engine_words(s: dict) -> str:
     """The words of the engine's progress for the page: the worker's own message as it is, else plain words of its
     stage with the count ("choosing interiors: 3 of 10 apartments")."""
     if s.get("message"):
-        return str(s["message"])
+        return T.matched(str(s["message"]), WORKER_WORDS)
     st, done, total = s.get("stage"), s.get("done") or 0, s.get("total") or 0
     words = STAGE_WORDS.get(st, "the engine works")
+    code = _MSG + "engine." + (st if st in STAGE_WORDS else "works")
     if st == "fill" and total:
-        return f"{words}: {done} of {total} apartments"
+        return T.coded(f"{words}: {done} of {total} apartments", code + ".count", done=done, total=total)
     if st == "thin" and total:
-        return f"{words}: {done} of {total}"
-    return words
+        return T.coded(f"{words}: {done} of {total}", code + ".count", done=done, total=total)
+    return T.coded(words, code)
 
 
 LATE_RE = re.compile(r"the fill reached its budget of .*?; \d+ apartments got their first candidate without the surrogate's choice: (?P<names>.*)$")
@@ -450,12 +471,15 @@ def plain_warnings(res: dict, req: dict | None = None) -> tuple[list[str], list[
         if m:
             late += [units.get(x.strip(), x.strip()) for x in m.group("names").split(",") if x.strip()]
     if "fill" in timed:
-        out.append(f"{len(late)} apartments got the first fitting interior because the time for choosing ran out" +
-                   (f": {', '.join(late)}" if late else ""))
+        out.append(T.coded(f"{len(late)} apartments got the first fitting interior because the time for choosing ran out" +
+                           (f": {', '.join(late)}" if late else ""), "fill.warn.late" + (".names" if late else ""),
+                           dict({"n": len(late)}, **({"names": ", ".join(late)} if late else {}))))
     if "reloop" in timed:
-        out.append("the second pass over the apartments was cut short because its time ran out; the choices made by then are kept")
+        out.append(T.coded("the second pass over the apartments was cut short because its time ran out; the choices made by then are kept",
+                           "fill.warn.reloop_cut"))
     if "thin" in timed:
-        out.append("the check of which walls can be left out was cut short because its time ran out; the walls found by then are shown")
+        out.append(T.coded("the check of which walls can be left out was cut short because its time ran out; the walls found by then are shown",
+                           "fill.warn.thin_cut"))
     return out, details
 
 
@@ -472,7 +496,7 @@ def collect(p: Path, sid: str, ins: list, pool, secs: dict, t0: float, say=None,
     pd = SR.project_designs(p)
     state = C.archive_state(AA.archive_home())
     cands: dict = {}
-    say(done=0, total=0, message="reading which archive interiors comply on their own shape")
+    say(done=0, total=0, message=T.coded("reading which archive interiors comply on their own shape", _MSG + "own_shape"))
     own = C.own_shape(p, files, zones, state=state)     # H239, way (a): kept per home and files
     secs["own_shape"] = own.get("seconds")
     from . import parametric as PM          # H346: the source setting (IN115) and the stretched lists, started now on the pool
@@ -484,7 +508,8 @@ def collect(p: Path, sid: str, ins: list, pool, secs: dict, t0: float, say=None,
     t_find = time.time()
     with C.archive_memo(AA.archive_home(), state) as memo:    # H231 memo, kept per home in the process (H239)
         for k, g in enumerate(groups):      # the cheap step first: every placement, so the judging has a total
-            say(done=0, total=0, message=f"finding the interiors that fit {g[0]} ({k + 1} of {len(groups)} shapes)")
+            say(done=0, total=0, message=T.coded(f"finding the interiors that fit {g[0]} ({k + 1} of {len(groups)} shapes)", _MSG + "finding",
+                                                 apt=g[0], k=k + 1, n=len(groups)))
             b = _pj().apartment_brief(p, sid, g[0])         # H239: what fails on its own shape is not placed
             pls[g[0]] = C.placements_of(p, b, project_designs=pd, state=state, memo=memo, skip=C.own_skip(own, b))
     secs["placements"] = round(time.time() - t_find, 1)
@@ -495,23 +520,28 @@ def collect(p: Path, sid: str, ins: list, pool, secs: dict, t0: float, say=None,
     for g in groups:
         rep, n = g[0], len(C.own_filter(pls[g[0]], own)[0])
         also = f" (also for {', '.join(g[1:])})" if g[1:] else ""
+        sfx, alsop = (".also", {"also": ", ".join(g[1:])}) if g[1:] else ("", {})      # the code's ending and value for `also`
 
-        def tell(k, n_, rep=rep, also=also, before=before, g=g):
-            say(done=before + k, total=total, message=f"checking interiors for {rep}: {k} of {n_}{also}", judging=list(g))
+        def tell(k, n_, rep=rep, also=also, before=before, g=g, sfx=sfx, alsop=alsop):
+            say(done=before + k, total=total, judging=list(g),
+                message=T.coded(f"checking interiors for {rep}: {k} of {n_}{also}", _MSG + "checking" + sfx, dict(alsop, apt=rep, k=k, n=n_)))
         tell(0, n)
         cands[rep] = C.for_apartment(p, sid, rep, files=files, zones=zones, project_designs=pd, pool=pool, placements=pls[rep],
                                      progress=tell, own=own, source=source)
         if len(cands[rep]["complying"]) < C.ENOUGH_SHAPE:      # H255: too few to choose from, the outline tier too
-            say(message=f"finding the interiors of the same outline for {rep}{also}")
+            say(message=T.coded(f"finding the interiors of the same outline for {rep}{also}", _MSG + "finding_outline" + sfx, dict(alsop, apt=rep)))
             t_w = time.time()
             with C.archive_memo(AA.archive_home(), state) as memo:
                 wide = C.placements_of(p, _pj().apartment_brief(p, sid, rep), project_designs=pd, state=state, memo=memo, fit=C.WIDE)
             C.widen(p, sid, rep, cands[rep], placements=wide, files=files, zones=zones, pool=pool, own=own,
                     seconds_find=time.time() - t_w, source=source,
-                    progress=lambda k, n_, rep=rep, also=also: say(message=f"checking interiors of the same outline for {rep}: {k} of {n_}{also}"))
+                    progress=lambda k, n_, rep=rep, also=also, sfx=sfx, alsop=alsop: say(message=T.coded(
+                        f"checking interiors of the same outline for {rep}: {k} of {n_}{also}", _MSG + "checking_outline" + sfx,
+                        dict(alsop, apt=rep, k=k, n=n_))))
             secs["outline"] = round((secs.get("outline") or 0) + cands[rep]["outline"]["seconds"], 1)
         else:
-            cands[rep]["outline"] = {"ran": False, "why": f"{len(cands[rep]['complying'])} complying interiors of the same shape"}
+            cands[rep]["outline"] = T.beside({"ran": False, "why": T.coded(f"{len(cands[rep]['complying'])} complying interiors of the same shape",
+                                                                         "fill.outline.enough", n=len(cands[rep]["complying"]))}, "why")
         for m in g[1:]:
             cands[m] = C.share(cands[rep], p, sid, m)
         for m in g:
@@ -530,7 +560,8 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
     ins, outs = scope_of(p, sid, scope)
     from . import variants as VA
     VA.ensure_safe(p, sid)          # H278: the variants as they stand, so this run is a variant of its own
-    _set(p, sid, r, state="collecting", done=0, total=len(ins), message=f"collecting the interiors of {len(ins)} apartments",
+    _set(p, sid, r, state="collecting", done=0, total=len(ins),
+         message=T.coded(f"collecting the interiors of {len(ins)} apartments", _MSG + "collecting", n=len(ins)),
          apartments=list(ins), judging=[], counts={})
     sset = FS.settings(p, r)            # H364: the run's mix and sources (IN132)
     with C.fill_pool() as pool:       # H250: the server's kept pool when it keeps one
@@ -557,7 +588,7 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
                 pick = next((x for x in c["complying"] if x.get("complies") is not False), None) or (c["complying"][0] if c["complying"] else None)
                 if pick is not None:
                     chosen[apt] = pick["id"]
-            warnings = [SKIP_WORDS]
+            warnings = [T.coded(SKIP_WORDS, "fill.warn.structure_skipped")]
             secs["choose"] = 0.0
         elif any(c["complying"] for c in cands.values()):
             t1 = time.time()
@@ -575,7 +606,7 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
                     secs["measures"] = mstats
                 req["search"] = FS.request_part(p, sid, sset["shafts"], inter, sset, meas)
                 t1 = time.time()
-            _set(p, sid, r, state="choosing", done=0, total=0, message="the engine chooses the interiors")
+            _set(p, sid, r, state="choosing", done=0, total=0, message=T.coded("the engine chooses the interiors", _MSG + "choosing"))
             SC = _client()
             info = SC.start(req, rd / "engine")
             engine = {k: info.get(k) for k in ("engine", "python", "pid")} if isinstance(info, dict) else None
@@ -586,7 +617,8 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
             s = wait_engine(rd / "engine", on_state)
             secs["choose"] = round(time.time() - t1, 1)
             if s.get("state") != "done":
-                raise FillError(f"the engine did not choose: {s.get('error') or s.get('state')}")
+                raise FillError(T.coded(f"the engine did not choose: {s.get('error') or s.get('state')}", "fill.error.engine",
+                                        why=str(s.get("error") or s.get("state"))))
             eng_res = SC.result(rd / "engine") or {}
             if engine is not None:
                 engine["result"] = eng_res.get("engine")
@@ -599,7 +631,7 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
         # placing
         t2 = time.time()
         # how many plans are placed is known once `place` has looked at what each apartment lists (`on_start`)
-        _set(p, sid, r, state="placing", done=0, total=0, message="placing the apartment layouts")
+        _set(p, sid, r, state="placing", done=0, total=0, message=T.coded("placing the apartment layouts", _MSG + "placing"))
         job, accepted, problems = None, [], {}
         offered: dict = {}              # {apartment: [{letter, candidate, fit}]}: the plans of the run's job, A first
         reused: dict = {}               # {apartment: the design it already listed, kept or put in use}
@@ -632,17 +664,19 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
         gone = {x["candidate"] for x in left.get(apt, [])}
         n = len(c["complying"])
         if reason is None and ch is None and n and {x["id"] for x in c["complying"]} <= gone:
-            reason = f"{n} complying interior{'s' if n > 1 else ''}, none could be laid onto the building for the structural engine"
+            reason = T.coded(f"{n} complying interior{'s' if n > 1 else ''}, none could be laid onto the building for the structural engine",
+                             "fill.reason.not_laid", n=n)
         if reason is None and ch is None:
-            reason = "the engine chose no interior"
+            reason = T.coded("the engine chose no interior", "fill.reason.not_chosen")
         if apt in problems:
             reason = problems[apt]
         if reason is not None and (c.get("generated") or {}).get("why"):       # G3: what the generator could not do
-            reason = f"{reason}; {c['generated']['why']}"
+            reason = T.joined("; ", [reason, c["generated"]["why"]])
         fits = {x["id"]: x.get("fit") or C.FIT for x in c["complying"]}
         row = {"apartment": apt, "unit": c["unit"], "fitting": c["fitting"], "judged": c.get("judged"), "shared_with": c.get("shared_with"),
                "complying": sum(1 for x in c["complying"] if x.get("complies") is not False),
                "chosen": ch if apt in accepted else None, "reason": None if apt in accepted else reason,
+               "reason_codes": [] if apt in accepted else T.messages_of(reason),
                "failing": C.failing_list(c["failing"], titles), "not_checked": c["not_checked"],
                "own_shape": c.get("own_shape"), "facts": c.get("facts"),
                "outline": c.get("outline"), "stretched": c.get("stretched"),
@@ -678,7 +712,8 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
            "job": job, "engine": engine, "seconds": secs,
            "apartments": apts, "filled": len(accepted), "empty": len(ins) - len(accepted),
            "options": sum(len(x["options"]) for x in apts), "reused": sum(1 for x in apts if x["reused"]),
-           "failing": C.failing_list(run_failing, titles), "warnings": warnings + rooms["kept"] + gen_warn, "details": details, "structure": None,
+           "failing": C.failing_list(run_failing, titles), "warnings": warnings + rooms["kept"] + gen_warn,
+           "warnings_codes": [T.message_of(w) for w in warnings + rooms["kept"] + gen_warn], "details": details, "structure": None,
            "structure_skipped": skip["skipped"] if skip else None,
            "pipeline": r.get("pipeline"), "by_run": bool(r.get("by_run")),
            "search": (dict(eng_res["search"]) if isinstance((eng_res or {}).get("search"), dict) else None)}
@@ -689,7 +724,8 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
     # no structure run follows the fill (R21, H284): step 4 starts its own (module docstring, point 4)
     Q.dump(fill_dir(p, sid) / f"{run}.json", doc)
     _set(p, sid, r, state="done", done=len(accepted), total=len(ins),
-         message=f"{len(accepted)} of {len(ins)} apartments filled" + "".join(f"; {w}" for w in warnings + rooms["kept"] + gen_warn), error=None)
+         message=T.joined("; ", [T.coded(f"{len(accepted)} of {len(ins)} apartments filled", _MSG + "done", a=len(accepted), n=len(ins)),
+                                 *warnings, *rooms["kept"], *gen_warn]), error=None)
 
 
 def _generator_step(p: Path, sid: str, ins: list, cands: dict, files, zones, sset: dict, r: dict) -> dict:
@@ -980,14 +1016,16 @@ def placing_words(plans: int, apartments: int, reused: int = 0) -> str:
     take a layout already listed". Kept short: the step bar shows the line as it is."""
     took = f"take{'s' if reused == 1 else ''} a layout already listed"
     if not plans:
-        return f"no new apartment layout to place: {reused} apartment outline{_s(reused)} {took}" if reused else "no apartment layout to place"
+        return T.coded(f"no new apartment layout to place: {reused} apartment outline{_s(reused)} {took}", _MSG + "place.none.reused", r=reused) \
+            if reused else T.coded("no apartment layout to place", _MSG + "place.none")
     words = f"placing {plans} apartment layout{_s(plans)} into {apartments} apartment outline{_s(apartments)}"
-    return f"{words}; {reused} {took}" if reused else words
+    return T.coded(f"{words}; {reused} {took}", _MSG + "place.reused", p=plans, a=apartments, r=reused) if reused else \
+        T.coded(words, _MSG + "place", p=plans, a=apartments)
 
 
 def measured_words(n: int, total: int) -> str:
     """The progress while the plans are measured: "5 of 41 apartment layouts measured"."""
-    return f"{n} of {total} apartment layout{_s(total)} measured"
+    return T.coded(f"{n} of {total} apartment layout{_s(total)} measured", _MSG + "measured", n=n, total=total)
 
 
 def more_of(cands_apt: dict, cid: str, listed: set, n: int = OFFERED) -> list:
@@ -1048,7 +1086,7 @@ def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, z
     for apt, cid in chosen.items():
         cand = next((x for x in cands[apt]["complying"] if x["id"] == cid), None)
         if cand is None:
-            problems[apt] = f"the engine chose {cid}, which is not among the apartment's candidates"
+            problems[apt] = T.coded(f"the engine chose {cid}, which is not among the apartment's candidates", "fill.reason.not_candidate", cid=str(cid))
             continue
         if reused is not None:
             pid = reuse_of(p, sid, apt, cand, same.get(apt) or {}, use.get(apt), rooms, today)
@@ -1135,7 +1173,7 @@ def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, z
         base = d / "result" / "plans" / apt
         if m is None:
             if k == LETTER:
-                problems[apt] = f"the chosen interior could not be measured: {err}"
+                problems[apt] = T.coded(f"the chosen interior could not be measured: {err}", "fill.reason.not_measured", err=str(err))
             for f in base.glob(f"{k}.*"):       # an option that cannot be measured is not offered
                 f.unlink(missing_ok=True)
         else:
@@ -1203,7 +1241,7 @@ def _put_in_use(p, sid: str, pairs: list, use: dict, problems: dict) -> list:
             try:
                 DS.accept(p, [pid], subdivision=sid, record=False)
             except Exception as e:   # noqa: BLE001  (the design stays done and listed; the architect can use it by hand)
-                problems[apt] = f"the placed interior could not be put in use: {e}"
+                problems[apt] = T.coded(f"the placed interior could not be put in use: {e}", "fill.reason.not_in_use", err=str(e))
                 bad.add(apt)
     return [apt for apt, _pid in pairs if apt not in bad]
 
@@ -1227,14 +1265,14 @@ def _fill_start(query, body):
         settings, by_run = PL.body_settings(b)
         return 200, start(p, sid, b.get("scope") or "empty", pipeline=settings, by_run=by_run)
     except (FillError, ValueError) as e:
-        return 400, {"error": str(e)}
+        return 400, T.error(e)
 
 
 def _fill_state(query, body):
     try:
         p, sid, _b = _body(body)
     except (FillError, ValueError) as e:
-        return 400, {"error": str(e)}
+        return 400, T.error(e)
     return 200, state(p, sid)
 
 
@@ -1242,7 +1280,7 @@ def _fill_read(query, body):
     try:
         p, sid, _b = _body(body)
     except (FillError, ValueError) as e:
-        return 400, {"error": str(e)}
+        return 400, T.error(e)
     return 200, read(p, sid)
 
 
@@ -1255,7 +1293,7 @@ def _fill_live(query, body):
     try:
         p, sid, b = _body(body)
     except (FillError, ValueError) as e:
-        return 400, {"error": str(e)}
+        return 400, T.error(e)
     return 200, live(p, sid, _since(b))
 
 

@@ -37,6 +37,7 @@ from pathlib import Path
 from . import candidates as C
 from . import jobs as J
 from . import queue as Q
+from . import texts as T
 
 PREFIX = J.PREFIX
 FORMAT = "stc-structure-run@1"
@@ -90,7 +91,7 @@ def busy(p) -> str | None:
     for sid in _subdivisions(p):
         ids = run_ids(p, sid)
         if ids and SC.state(structure_dir(p, sid) / ids[-1]).get("state") == "running":
-            return f"the structure run {ids[-1]} of {sid} is still running"
+            return T.coded(f"the structure run {ids[-1]} of {sid} is still running", "structure.busy", run=ids[-1], sid=sid)
     return None
 
 
@@ -111,7 +112,8 @@ def start(p, sid: str, after_fill: bool = False, tolerance: int | None = None, p
     p = Path(p)
     _pj().subdivision(p, sid)
     if not (_pj().subdivision_dir(p, sid) / "export.json").is_file():
-        raise StructureRunError(f"{sid} has no export of the apartment-mix app (export.json); open it in the app once, then run")
+        raise StructureRunError(T.coded(f"{sid} has no export of the apartment-mix app (export.json); open it in the app once, then run",
+                                        "structure.error.no_export", sid=sid))
     from . import precheck as PC
     skip = PC.skip_of(_pj().subdivision_dir(p, sid))     # 2026-12-15: a building too large for the structure model
     if skip:
@@ -120,11 +122,14 @@ def start(p, sid: str, after_fill: bool = False, tolerance: int | None = None, p
     with _LOCK:
         why = (None if after_fill else F.busy(p)) or busy(p)
         if why:
-            raise StructureRunError(f"a structure run cannot start now: {why}")
+            m = T.message_of(why)      # the reason's own code names the kind: fill.busy, structure.busy
+            raise StructureRunError(T.coded(f"a structure run cannot start now: {why}", "structure.error.busy." + (m["code"] or "other").split(".")[0],
+                                            dict(m["params"], why=str(why))))
         use = F.designs_in_use(p, sid)
         fixed = {apt: C.design_candidate(p, sid, apt, pid) for apt, pid in use.items()}
         if not any(fixed.values()):
-            raise StructureRunError(f"no apartment of {sid} has a design in use that fits its outline: fill the apartments first")
+            raise StructureRunError(T.coded(f"no apartment of {sid} has a design in use that fits its outline: fill the apartments first",
+                                            "structure.error.no_design", sid=sid))
         from . import pipeline as PL
         tol = PL.settings_of(p)["walls"]["tolerance"] if tolerance is None else PL._whole(tolerance, 0, PL.TOLERANCE_MAX, "tolerance")
         req = F.request_of(p, sid, STAGES, {}, fixed)
@@ -153,7 +158,7 @@ def start(p, sid: str, after_fill: bool = False, tolerance: int | None = None, p
             SC.start(req, rd)
         except Exception as e:
             Q.dump(rd / "failed.json", {"error": f"{type(e).__name__}: {e}", "at": J.now()})
-            raise StructureRunError(f"the structure engine could not start: {e}")
+            raise StructureRunError(T.coded(f"the structure engine could not start: {e}", "structure.error.engine", why=str(e)))
         t = threading.Thread(target=_watch, args=(p, sid, run), name=f"structure {sid} {run}", daemon=True)
         _WATCH[(_key(p), sid, run)] = t
         t.start()
@@ -262,17 +267,20 @@ def state(p, sid: str) -> dict:
         from . import precheck as PC
         skip = PC.skip_of(_pj().subdivision_dir(p, sid))      # 2026-12-15: skipped, with its reason, on a building too large
         if skip:
-            return dict({k: None for k in keys}, run=None, state="skipped", done=0, total=0, message=skip["skipped"], **skip)
-        return dict({k: None for k in keys}, run=None, state="none", done=0, total=0)
+            return dict({k: None for k in keys}, run=None, state="skipped", done=0, total=0, message=skip["skipped"],
+                        message_code=skip.get("skipped_code"), **skip)
+        return dict({k: None for k in keys}, run=None, state="none", done=0, total=0, message_code=None)
     run = ids[-1]
     rd = structure_dir(p, sid) / run
     fl = Q.load(rd / "failed.json")
     if isinstance(fl, dict):
-        return dict({k: None for k in keys}, run=run, state="failed", done=0, total=0, error=fl.get("error"))
+        return dict({k: None for k in keys}, run=run, state="failed", done=0, total=0, error=fl.get("error"), message_code=None)
     s = _client().state(rd)
     out = dict({k: s.get(k) for k in keys}, run=run)
     if out["state"] == "running":
         out["message"] = _fill().engine_words(s)       # the worker's own words as they are, else plain words of its stage
+    # the line's code beside it (the German version, merge 2): the worker's words are named by their pattern
+    out["message_code"] = T.message_of(T.matched(out["message"], _fill().WORKER_WORDS)) if out.get("message") else None
     if out["state"] == "done":
         finalize(p, sid, run)
     return out
@@ -362,14 +370,14 @@ def _structure_run(query, body):
             tol = settings["walls"]["tolerance"]
         return 200, start(p, sid, tolerance=tol, pipeline=settings, by_run=by_run)
     except ValueError as e:
-        return 400, {"error": str(e)}
+        return 400, T.error(e)
 
 
 def _structure_state(query, body):
     try:
         p, sid = _body(body)
     except ValueError as e:
-        return 400, {"error": str(e)}
+        return 400, T.error(e)
     return 200, state(p, sid)
 
 
@@ -377,7 +385,7 @@ def _structure_read(query, body):
     try:
         p, sid = _body(body)
     except ValueError as e:
-        return 400, {"error": str(e)}
+        return 400, T.error(e)
     return 200, read(p, sid)
 
 
@@ -385,7 +393,7 @@ def _structure_live(query, body):
     try:
         p, sid = _body(body)
     except ValueError as e:
-        return 400, {"error": str(e)}
+        return 400, T.error(e)
     v = (body or {}).get("since")
     return 200, live(p, sid, v if isinstance(v, int) and not isinstance(v, bool) else -1)
 

@@ -55,6 +55,7 @@ from pathlib import Path
 from stc.floorplan import stretched_count as SCT        # (SC is the structure client's name in the studio)
 
 from . import candidates as C
+from . import texts as T
 
 SOURCES = ("stretched", "archive")
 BUDGET = 0.10                            # the stretched step adds at most this share to a fill run (H346)
@@ -686,7 +687,7 @@ def step(p, sid: str, apt: str, res: dict, *, files, zones, home=None, pool=None
     apartment takes up every deferred one, after waiting at most `LIST_WAIT_S` for their lists (`_wait_lists`); one
     still without a list stays archive-only with a note. Nothing else waits."""
     if source_of(p, source) != "stretched":
-        res["stretched"] = {"ran": False, "why": "the source is archive only"}
+        res["stretched"] = T.beside({"ran": False, "why": T.coded("the source is archive only", "fill.stretched.off")}, "why")
         return res
     have = len(res.get("complying") or [])
     clock = _run_clock(p, sid)
@@ -696,9 +697,10 @@ def step(p, sid: str, apt: str, res: dict, *, files, zones, home=None, pool=None
     last = apt == _last_rep(p, sid, clock)
     lst = ready_list(p, brief, files=files, zones=zones, home=home, own=own) if have < TOP_UP else []
     if have >= TOP_UP:
-        res["stretched"] = {"ran": False, "why": f"{have} complying archive interiors"}
+        res["stretched"] = T.beside({"ran": False, "why": T.coded(f"{have} complying archive interiors", "fill.stretched.enough", n=have)}, "why")
     elif lst is None:
-        res["stretched"] = {"ran": False, "why": "the stretched list was not ready; filled from the archive only"}
+        res["stretched"] = T.beside({"ran": False, "why": T.coded("the stretched list was not ready; filled from the archive only",
+                                                                  "fill.stretched.not_ready")}, "why")
         defer.append((apt, res, brief))
     else:
         _step(p, sid, apt, res, brief, lst, clock, **kw)
@@ -793,7 +795,8 @@ def _step(p, sid, apt, res, brief, lst, clock, *, files, zones, home=None, pool=
     say = log or (lambda s: None)
     t0 = time.time()
     if not lst:
-        res["stretched"] = {"ran": False, "why": "no archive interior stretches onto this outline", "listed": 0}
+        res["stretched"] = T.beside({"ran": False, "why": T.coded("no archive interior stretches onto this outline", "fill.stretched.none"),
+                                     "listed": 0}, "why")
         return res
     elapsed = time.time() - clock["t0"]
     allowed = BUDGET * max(0.0, elapsed - clock["spent"]) - clock["spent"]

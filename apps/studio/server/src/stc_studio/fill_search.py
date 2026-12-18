@@ -37,6 +37,7 @@ from pathlib import Path
 from . import formats as FM
 from . import jobs as J
 from . import queue as Q
+from . import texts as T
 
 ENV = "STC_FILL_SEARCH"
 FURN_DIR = ("scratch", "candidate_furniture")
@@ -153,7 +154,8 @@ def interiors(p, sid: str, cands: dict, outs: dict, zones, pool, say=None, home=
             else:
                 todo.append((rep, x["id"], key, (brief, x["plan"], zones)))
     if todo:
-        say(message=f"finding the appliances of {len(todo)} interiors (for the shafts)", done=0, total=len(todo))
+        say(message=T.coded(f"finding the appliances of {len(todo)} interiors (for the shafts)", "fill.msg.appliances", n=len(todo)),
+            done=0, total=len(todo))
         for n, ((rep, cid, key, _job), (pcs, why)) in enumerate(zip(todo, pool.imap(_wpieces, [t[3] for t in todo]))):
             if why and str(why).startswith("error:"):
                 stats["failed"] += 1
@@ -165,7 +167,8 @@ def interiors(p, sid: str, cands: dict, outs: dict, zones, pool, say=None, home=
                     Q.dump(d / key[:2] / f"{key}.json", {"format": FURN_FORMAT, "key": key, "pieces": pcs or [], "why": why})
                 except OSError:
                     pass
-            say(message=f"finding the appliances of the interiors: {n + 1} of {len(todo)}", done=n + 1, total=len(todo))
+            say(message=T.coded(f"finding the appliances of the interiors: {n + 1} of {len(todo)}", "fill.msg.appliances.count",
+                                k=n + 1, n=len(todo)), done=n + 1, total=len(todo))
     out = {}
     for apt, c in cands.items():
         rep = c.get("shared_with") or apt

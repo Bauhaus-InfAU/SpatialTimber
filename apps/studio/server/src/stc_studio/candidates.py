@@ -64,6 +64,7 @@ from stc.floorplan.own_shape import (FIT, OWN_DIR, OWN_ERROR, OWN_FORMAT, OWN_JU
                                      OWN_NO_FACTS, OWN_NO_STORE, _OWN_LOCK, _own_fail, _own_judge, _own_rows, archive_state)
 from . import formats as FM
 from . import jobs as J
+from . import texts as T
 
 ENOUGH = 12                 # complying candidates with distinct walls after which an apartment's judging stops
 BATCH = 2                   # plans measured per process in one go
@@ -700,8 +701,22 @@ def titles_of(files) -> dict:
 def failing_list(counts: dict, titles: dict) -> list[dict]:
     """[{id, title, count}] of {id: count}, most frequent first (then by id); the title from the brief, or the plain
     sentence of `CHECK_WORDS` for a check that is no line of the brief."""
-    out = [{"id": k, "title": titles.get(k) or CHECK_WORDS.get(k) or k, "count": n} for k, n in counts.items()]
+    out = [T.beside({"id": k, "title": _title_coded(k, titles), "count": n}, "title") for k, n in counts.items()]
     return sorted(out, key=lambda x: (-x["count"], x["id"]))
+
+
+_CHECK_CODES = {"not valid": "check.fails.not_valid", "target not met": "check.fails.target", "unreadable": "check.fails.unreadable",
+                "does not comply": "check.fails.other"}
+
+
+def _title_coded(k: str, titles: dict) -> str:
+    """The title of a failing check with its code (`texts`): a criteria line by its id (`problem.line`, when the
+    project's title is the master's), a check that is no line by its sentence of `CHECK_WORDS`."""
+    if titles.get(k):
+        return T.matched_line(titles[k], k)
+    if k in CHECK_WORDS:
+        return T.coded(CHECK_WORDS[k], _CHECK_CODES[k])
+    return k
 
 
 def judge_facts(facts: dict, files) -> dict:
@@ -1118,7 +1133,8 @@ def _stretch_step(p, sid, apt, res, **kw) -> None:
     try:
         PM.step(p, sid, apt, res, **kw)
     except Exception as e:   # noqa: BLE001  (the stretched step never breaks a fill: the apartment stays archive-only)
-        res["stretched"] = {"ran": False, "why": f"the stretched step failed: {type(e).__name__}: {e}"[:300]}
+        res["stretched"] = T.beside({"ran": False, "why": T.coded(f"the stretched step failed: {type(e).__name__}: {e}"[:300], "fill.stretched.failed",
+                                                                  why=f"{type(e).__name__}: {e}"[:300 - len("the stretched step failed: ")])}, "why")
 
 
 def _judge(p, apt: str, brief: dict, pls: list, files, zones, home, pool, out: dict, seen_walls: set, enough: int, tell, say,
