@@ -36,7 +36,7 @@ stc says its sentences and names in English and German (`stc.text`). English is 
 - `fill(template, params, lang, names=None)`: the renderer. The template syntax is the contract with the pages' renderer and is written down in one place, `ui/README.md`, "Templates of a server's sentences"; `ui/tests/lang-golden.json` holds the examples both sides must give, and `tests/unit/test_text.py` runs them.
 - `table(lang)`: code to template, the English filled in where a language lacks a code. `own("de")`: the German alone. `names(lang)`: `{kind: {id: name}}` for the kinds `room`, `roomtype`, `roomtypeid`, `roomshort`, `apt`, `aptlong`, `fit`, `criterion`, `rule`, `measure`. `codes()`: every code. `missing("de")`: codes and names without German.
 - `stc.text.reasons`: the problems of a check as the edit card words them (`problem_lines`), and the same with `{code, params}` beside each (`problem_codes`). The checker's own words are not changed for this: `floorplan/tools.py`, `floorplan/zones.py` and `evals/lightspace.py` stamp every stored fact.
-- Helpers beside the functions whose words they name, none of which changes what those functions return: `stretch_match.why_codes(why)`, `generated_rank.why_codes(why)`, `reuse.why_code(why)` and `reuse.why_codes(whys)`, `option_scores.why_code(why)`.
+- Helpers beside the functions whose words they name, none of which changes what those functions return: `stretch_match.why_codes(why)`, `stretched_count.why_codes(row)`, `generated_rank.why_codes(why)`, `reuse.why_code(why)` and `reuse.why_codes(whys)`, `option_scores.why_code(why)`.
 
 A server hands the tables to its page once, and sends each sentence as its English `text` with `code` and `params` beside it:
 
@@ -67,7 +67,8 @@ src/stc/
   archive/      the archive of interiors: content-addressed blobs, tables, query, add, health
   briefs/       briefs: an apartment's outline, side kinds, entrance and type
   floorplan/    plans on the 0.625 m grid: the plan checker, compliance, measures, reuse of archive interiors,
-                floor option scores (option_scores.py), the Furnisher's interface
+                floor option scores (option_scores.py; furnishable with the stretched count, one call for the Design
+                Studio and the Apartment Mix: stretched_count.py), the Furnisher's interface
   evals/        the measures and their families (daylight, furniture, shafts, ...) and their runs
   structure/    the client of the structure model (the Structure Check service, port 8775), its formats, the search
                 that chooses interiors and the thinning of walls (vendor/stbridge: the model's own code, unchanged)
