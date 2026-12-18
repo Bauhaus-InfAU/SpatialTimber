@@ -9,6 +9,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { COST_TITLES, COST_WORDS, MAX_CRITERIA, addCriterion, addList, colourOf, criterionOf, dropCriterion } from "../studio/criteria";
 import type { Mix, MixItem, MixStep } from "../studio/criteria";
 import { MixBar } from "./MixBar";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { STEPS as T } from "../texts/steps";
 
 export function CriteriaMix({ step, mix, onChange, barStep = 1, big = 5, nameAt = 16, points }: {
   step: MixStep;
@@ -21,6 +23,7 @@ export function CriteriaMix({ step, mix, onChange, barStep = 1, big = 5, nameAt 
   /** a row's points on the first floor plan (Floor), or null */
   points?: (id: string) => { text: string; title: string } | null;
 }) {
+  const t = useTexts(T);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const addRef = useRef<HTMLButtonElement | null>(null);
@@ -67,7 +70,7 @@ export function CriteriaMix({ step, mix, onChange, barStep = 1, big = 5, nameAt 
               )}
               <span className="gt">{c?.line}</span>
               {mix.length > 1 ? (
-                <button type="button" className="gx" aria-label={`Take ${c?.name ?? x.id} out of the mix`} title="Take out (its share goes to the others)" onClick={() => onChange(dropCriterion(mix, x.id, barStep))}>
+                <button type="button" className="gx" aria-label={t.takeOutAria(c?.name ?? x.id)} title={t.takeOutTitle} onClick={() => onChange(dropCriterion(mix, x.id, barStep))}>
                   ×
                 </button>
               ) : (
@@ -79,9 +82,9 @@ export function CriteriaMix({ step, mix, onChange, barStep = 1, big = 5, nameAt 
       </div>
       <div className="c4add">
         <button ref={addRef} type="button" className="addbtn" aria-expanded={open} aria-controls={open ? listId : undefined} disabled={full && !open} onClick={() => (open ? close() : setOpen(true))}>
-          + Add criterion
+          {t.addCriterion}
         </button>
-        {full && <span className="note">{MAX_CRITERIA} in use: take one out first</span>}
+        {full && <span className="note">{t.criteriaFull(MAX_CRITERIA)}</span>}
       </div>
       {open && (
         <div
@@ -94,7 +97,7 @@ export function CriteriaMix({ step, mix, onChange, barStep = 1, big = 5, nameAt 
             }
           }}
         >
-          <input ref={searchRef} type="search" placeholder="Search measures" value={q} aria-label="Search measures" onChange={(e) => setQ(e.target.value)} />
+          <input ref={searchRef} type="search" placeholder={t.searchMeasures} value={q} aria-label={t.searchMeasures} onChange={(e) => setQ(e.target.value)} />
           {groups.length ? (
             groups.map((g) => (
               <div key={g.group} role="group" aria-label={g.group}>
@@ -111,7 +114,7 @@ export function CriteriaMix({ step, mix, onChange, barStep = 1, big = 5, nameAt 
               </div>
             ))
           ) : (
-            <div className="note">{q ? "No measure matches." : "Every criterion is in use."}</div>
+            <div className="note">{q ? t.noMeasureMatches : t.everyCriterionInUse}</div>
           )}
         </div>
       )}

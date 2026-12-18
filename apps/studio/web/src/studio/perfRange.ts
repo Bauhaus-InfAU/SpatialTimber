@@ -11,6 +11,8 @@
 import type { PerfUnits, PerfUnitValue } from "./contract";
 import { stripOf, unitKey } from "./perfBrush";
 import { unitValueWords } from "./perfHist";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { PERF, specWord } from "../texts/performance";
 
 /** A range of values, low to high; Infinity when the upper handle stands at the ramp's end (ui's MeasureRange). */
 export type Range = [number, number];
@@ -34,8 +36,12 @@ export const rangeValue = (x: PerfUnitValue, u: Pick<PerfUnits, "kind">): number
 export function rangeScale(u: PerfUnits): RangeScale | null {
   const values = u.values.map((x) => rangeValue(x, u)).filter(num);
   if (!values.length) return null;
+  const T = textsIn(PERF);
+  const units = specWord(u, "units") ?? u.units;
   if (u.kind === "yesno") {
-    return { domain: [1, 0], ticks: [{ v: 1, label: u.yes ?? "yes" }, { v: 0, label: u.no ?? "no" }], bins: 2, format: (v) => (v < 0.5 ? u.no ?? "no" : u.yes ?? "yes"), series: [{ label: u.units, values }] };
+    const yes = specWord(u, "yes") ?? T.yes;
+    const no = specWord(u, "no") ?? T.no;
+    return { domain: [1, 0], ticks: [{ v: 1, label: yes }, { v: 0, label: no }], bins: 2, format: (v) => (v < 0.5 ? no : yes), series: [{ label: units, values }] };
   }
   const s = stripOf(u);
   let lo = s.lo ?? Math.min(...values);
@@ -47,10 +53,10 @@ export function rangeScale(u: PerfUnits): RangeScale | null {
   const format = (v: number) => unitValueWords(Math.max(lo, Math.min(hi, v)), u);
   const t = u.target && u.target.better !== "range" && num(u.target.value) && u.target.value > lo && u.target.value < hi ? u.target.value : null;
   const bands = (u.bands ?? []).map((b) => b.upto).filter((v): v is number => num(v) && v > lo && v < hi);
-  const mid = t !== null ? [{ v: t, label: `${format(t)} limit`, strong: true }] : bands.length ? bands.map((v) => ({ v })) : [{ v: (lo + hi) / 2 }];
+  const mid = t !== null ? [{ v: t, label: T.limitTick(format(t)), strong: true }] : bands.length ? bands.map((v) => ({ v })) : [{ v: (lo + hi) / 2 }];
   const ticks = [{ v: domain[0] }, ...mid, { v: domain[1] }].sort((a, b) => (domain[0] < domain[1] ? a.v - b.v : b.v - a.v));
   const whole = u.whole && Number.isInteger(lo) && Number.isInteger(hi) && hi - lo <= 12;
-  return { domain, ticks, bins: whole ? hi - lo + 1 : 24, format, series: [{ label: u.units, values }] };
+  return { domain, ticks, bins: whole ? hi - lo + 1 : 24, format, series: [{ label: units, values }] };
 }
 
 /** Whether a value lies in a range (ui's `inRange`). */
@@ -81,5 +87,5 @@ export function figureShare(u: PerfUnits): number | null {
 
 /** The section Architectural quality while it is folded: how far the designs are and how many analyses it holds. */
 export function qualitySummary(rows: readonly unknown[], status: string): string {
-  return [status.replace(/^(\d+)\/(\d+) designed/, "$1 of $2 designed"), `${rows.length} analyses`].filter(Boolean).join(" · ");
+  return textsIn(PERF).qualitySummary(status, rows.length);
 }

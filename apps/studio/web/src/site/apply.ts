@@ -16,7 +16,8 @@ import { GRID_STEP } from "../building/her";
 import type { SiteRef } from "./plan";
 import { tooLargeWords } from "./precheck";
 import { textsIn } from "@spatialtimber/ui/src/lang";
-import { BRIEF2 } from "../texts/brief2";
+import { SITE } from "../texts/site";
+import type { Work } from "../texts/site";
 
 let counter = 0;
 const newId = (p: string) => `${p}-${Date.now().toString(36)}s${(++counter).toString(36)}`;
@@ -60,14 +61,18 @@ export function viewOfSite(b: BuildingInputs): ViewerTransform {
 /** What a change of building would redo of the work on the one in use (R29): an outline drawn or changed by hand,
  *  cores, supports; null when there is none (the card then does not ask). */
 export function workOn(b: BuildingInputs): string | null {
+  const w = workOf(b);
+  return w ? textsIn(SITE).work(w, true) : null;
+}
+/** The same as facts: whether the outline was drawn or changed by hand, how many cores and supports; null for none. */
+export function workOf(b: BuildingInputs): Work | null {
   const contours = b.shapes.filter((k) => k.kind === "contour");
   const cores = b.shapes.filter((k) => k.kind === "core").length;
   const sup = b.supportPoints.length;
   const proposal = b.site ? setbackProposal(b.site.roof) : null;
   const same = (c: (typeof contours)[number]) => !!proposal && c.points.length === proposal.length && c.points.every((p, i) => Math.abs(p.x - proposal[i][0]) < 1e-3 && Math.abs(p.y - proposal[i][1]) < 1e-3);
   const hand = contours.length > 0 && !(contours.length === 1 && same(contours[0]));
-  if (!hand && !cores && !sup) return null;
-  return textsIn(BRIEF2).workOn(hand, cores, sup);
+  return hand || cores || sup ? { outline: hand, cores, supports: sup } : null;
 }
 
 /** The project's site (R46, H302): that of the newest version of the building that has one, or null. A design made on a
@@ -84,11 +89,16 @@ export function citySiteOf(versions: readonly { building?: BuildingInputs | null
  *  no second question): what was placed on the new building, and that one Ctrl+Z brings back the building before with
  *  what was set on it (`workOn` of the building before); with a design in use, that it stays in Variants. */
 export function pickedWords(before: BuildingInputs, a: SiteApplied, r: SiteRef, design: string | null = null): string {
-  const t = textsIn(BRIEF2);
-  const dropped = [a.cores || (a.coresDropped ? t.coresDropped(a.coresDropped) : ""), a.supportsDropped ? t.supportsDropped : ""].filter(Boolean).join(", ");
+  const T = textsIn(SITE);
+  const dropped = [a.cores || (a.coresDropped ? T.coresRemoved(a.coresDropped) : ""), a.supportsDropped ? T.supportsRemoved : ""].filter(Boolean).join(", ");
+  const name = T.picked(r.address);
   // Q2 (T032, IN146): an outline the structure model cannot take is said at once (since 2026-12-15 nothing is refused:
   // the outline turns yellow in the plan and the structure is not checked)
   const large = a.proposed ? tooLargeWords(a.building.shapes.filter((x) => x.kind === "contour").flatMap((x) => x.points)) : null;
+  const first = a.proposed ? T.pickedProposed(name, dropped, large) : T.pickedKept(name);
   const old = before.site;
-  return t.picked({ address: r.address, proposed: a.proposed, dropped, large, old: !!old, oldAddress: old?.address, work: old ? workOn(before) : null, design: design ? design.split(":")[0] : null });
+  if (!old) return first;
+  const back = T.bringsBack(old.address, workOf(before));
+  const variants = design ? T.startOver(design.split(":")[0]) : "";
+  return T.pickedWhole(first, variants, back);
 }

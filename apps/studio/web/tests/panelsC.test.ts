@@ -352,7 +352,7 @@ test("the frame: ui's SidePanel in ui's st-frame row and ui's RunButton inline i
   assert.match(app, /className=\{`sd-body sn-work st-frame\$\{drawerOpen \? " brief-open" : ""\}`\}/);
   assert.match(app, /<SidePanel app=\{PANEL_APP\} side="left" title=\{briefPanelTitle\(\)\} width=\{panelW\.left\} open=\{briefOpen\} onOpen=\{setBriefOpen\} badge=\{briefCount\} mark=\{briefMark\} pulse=\{briefPulse\}>/, "the Brief button opens it, the strip carries the mark and the count, the agent's change pulses it");
   assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" title="Performance" width=\{panelW\.right\} open=\{panels\.performance\} onOpen=\{\(open\) => setPanels\(\(x\) => panelsAfter\(x, "performance", open\)\)\}>/, "its open state is the page's: opening the Options folds it");
-  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" slot="right2" title="Options" defaultOpen=\{false\}/, "the Options: ui's second panel on the right");
+  assert.match(app, /<SidePanel app=\{PANEL_APP\} side="right" slot="right2" title=\{tOpt\.panel\} defaultOpen=\{false\}/, "the Options: ui's second panel on the right");
   assert.match(app, /const expandBrief = \(\) => setBriefOpen\(true\);/);
   const bar = src("ui/PipelineBar.tsx");
   assert.match(bar, /<RunButton \{\.\.\.run\} \/>/, "every prop in one object");

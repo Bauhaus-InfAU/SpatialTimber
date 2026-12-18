@@ -12,6 +12,8 @@ import type { Placed, XY } from "../design/model";
 import { autoHinge } from "./doorRule";
 import { DOOR_DRAWN_M, ZOOM_PX } from "./look";
 import type { DoorWidths, Zoom } from "./settings";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CANVAS } from "../texts/canvas";
 
 export const GRID_M = 0.625;
 
@@ -193,14 +195,14 @@ export type PlanWalls = {
 /** The rooms an open kitchen can open onto, and the shortest straight run they must share (the tools' rule,
  *  stc.floorplan.tools `_opens_onto`: the living room or studio sharing the longest straight run of 2 cell sides or
  *  more). */
-const OPEN_ONTO = ["Living room", "Studio"];
+const OPEN_ONTO = ["Living room", "Studio"];      // not-text: room type ids
 
 export function planWalls(d: Placed & DrawnLists): PlanWalls {
   const G = d.grid_m || GRID_M;
   const pieces = piecesOf(d);
   const openTo: Record<string, string | null> = {};
   const open = new Set<Piece>();
-  for (const k of d.rooms.filter((r) => r.type === "Open kitchen")) {
+  for (const k of d.rooms.filter((r) => r.type === "Open kitchen")) {      // not-text: a room type id
     let best: { key: string; run: number; n: number; shared: Piece[] } | null = null;
     for (const o of d.rooms) {
       if (o.key === k.key || !OPEN_ONTO.includes(o.type)) continue;
@@ -438,7 +440,7 @@ export function floorWalls(f: { contours: XY[][]; cores: XY[][]; units: XY[][][]
 // D3 round 3 (board PlanLevels, ui PLAN_TEXT_PX): room names 12 px, areas 10 px
 export const LABEL = { name: 12, area: 10, id: 10.5, gap: 2, pad: 3, charSans: 0.58, charMono: 0.62 };
 
-export const areaText = (m2: number) => `${m2.toFixed(1)} m²`;
+export const areaText = (m2: number) => textsIn(CANVAS).area(m2);
 
 export type RoomLabel = { key: string; at: XY; name: string; area: string | null };
 

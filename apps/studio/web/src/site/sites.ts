@@ -17,7 +17,7 @@ export const SITES: readonly SiteDef[] = [
     id: "berlin-demonstrator",
     name: "Berlin-Pankow, the Demonstrator's block",
     model: "/sites/berlin-demonstrator/context.glb",   // the page's base (vite.config.ts) and public/
-    credit: "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0",   // not-text: the licence's own attribution line, the same in both languages
+    credit: "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0",      // not-text: the data's licence line, shown as its source words it
     addresses: "/sites/berlin-demonstrator/addresses.json",
   },
 ];

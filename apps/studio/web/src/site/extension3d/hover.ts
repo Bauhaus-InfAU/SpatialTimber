@@ -5,6 +5,8 @@
 // (`hitAlong`). Pure: no React, no three.
 import { hitAt } from "../../studio/anchor";
 import type { CanvasModel } from "../../studio/anchor";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { SITE } from "../../texts/site";
 
 export type Tip = { eyebrow?: string; label: string; value?: string; swatch?: string };
 export type TipApartment = { id: string; typeName: string; area: number };
@@ -12,12 +14,12 @@ export type TipRoom = { name: string; area: number };
 /** the analysis shown, and this unit's value in words and its colour */
 export type TipValue = { title: string; value: string; colour: string };
 
-const m2 = (a: number) => `${a.toFixed(1)} m²`;
+const m2 = (a: number) => textsIn(SITE).tipArea(a);
+const roomOf = (name: string) => textsIn(SITE).tipRoom(name);
 
 /** "4r" as "4-room apartment"; a type the mix names otherwise as it is. */
 export function typeWords(typeName: string): string {
-  const m = /^(\d+)\s*r(?:oom)?$/i.exec(typeName.trim());
-  return m ? `${m[1]}-room apartment` : typeName;
+  return textsIn(SITE).typeWords(typeName);
 }
 
 /** The label of what is under the cursor: an apartment, or a room of it. */
@@ -25,12 +27,12 @@ export function tipOf(apt: TipApartment, room: TipRoom | null, v: TipValue | nul
   if (v) {
     return {
       eyebrow: `${v.title} · ${apt.id}`,
-      label: room ? `${room.name} · ${m2(room.area)}` : `${typeWords(apt.typeName)} · ${m2(apt.area)}`,
+      label: room ? `${roomOf(room.name)} · ${m2(room.area)}` : `${typeWords(apt.typeName)} · ${m2(apt.area)}`,
       value: v.value,
       swatch: v.colour,
     };
   }
-  if (room) return { eyebrow: typeWords(apt.typeName), label: `${room.name} · ${m2(room.area)}` };
+  if (room) return { eyebrow: typeWords(apt.typeName), label: `${roomOf(room.name)} · ${m2(room.area)}` };
   return { eyebrow: typeWords(apt.typeName), label: `${apt.id} · ${m2(apt.area)}` };
 }
 

@@ -5,6 +5,11 @@ import { api, call } from "../api";
 import { normDesigns } from "../studio/normalize";
 import { answerOrder } from "../studio/answerOrder";
 import type { Anchor, AptDesigns, Comment, CommentSketch } from "../studio/contract";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CANVAS } from "../texts/canvas";
+import { saidError } from "../texts/server";
+
+const tx = () => textsIn(CANVAS);
 
 export function useDesigns(folder: string | null, sid: string | null, say: (m: string, err?: boolean) => void) {
   const [map, setMap] = useState<Record<string, AptDesigns>>({});
@@ -47,7 +52,7 @@ export function useDesigns(folder: string | null, sid: string | null, say: (m: s
         await fn();
         say(done);
       } catch (e) {
-        say(e instanceof Error ? e.message : String(e), true);
+        say(saidError(e), true);
       }
       await load();
     },
@@ -62,8 +67,8 @@ export function useDesigns(folder: string | null, sid: string | null, say: (m: s
     asked: () => asked.current,
     /** the highest read answered (H372: the run waits for the read asked at the fill's end before Walls starts) */
     settled,
-    accept: (ids: string[]) => folder && run(() => api.accept(folder, ids), ids.length === 1 ? `${ids[0]} accepted` : `${ids.length} plans accepted`),
-    acceptAll: (job: string) => folder && run(() => api.acceptAll(folder, job), `Every plan of ${job} accepted`),
+    accept: (ids: string[]) => folder && run(() => api.accept(folder, ids), ids.length === 1 ? tx().oneAccepted(ids[0]) : tx().plansAccepted(ids.length)),
+    acceptAll: (job: string) => folder && run(() => api.acceptAll(folder, job), tx().allAccepted(job)),
   };
 }
 
@@ -90,7 +95,7 @@ export function useComments(folder: string | null, sid: string | null, say: (m: 
       try {
         await fn();
       } catch (e) {
-        say(e instanceof Error ? e.message : String(e), true);
+        say(saidError(e), true);
       }
       await load();
     },
@@ -98,15 +103,15 @@ export function useComments(folder: string | null, sid: string | null, say: (m: 
   );
   /** a comment: text, a sketch (AP24) or both; the comment, or why it was not stored (nothing is said aloud) */
   const store = async (text: string, anchor: Anchor, sketch?: Pick<CommentSketch, "floor" | "strokes" | "shown"> | null): Promise<{ comment: Comment } | { error: string }> => {
-    if (!folder) return { error: "no project is open" };
+    if (!folder) return { error: tx().noProject };
     try {
       const r = sketch
         ? await call<{ comment: Comment }>("comment_add", { folder, subdivision: sid, text, anchor, sketch })
         : await api.commentAdd(folder, sid, text, anchor);
       await load();
-      return r.comment ? { comment: r.comment } : { error: "the server returned no comment" };
+      return r.comment ? { comment: r.comment } : { error: tx().noComment };
     } catch (e) {
-      return { error: e instanceof Error ? e.message : String(e) };
+      return { error: saidError(e) };
     }
   };
   const archived = (c: Comment) => !!c.archived || (c.status !== "open" && c.status !== undefined);

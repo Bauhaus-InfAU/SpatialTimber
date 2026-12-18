@@ -11,6 +11,13 @@ import { failingRooms } from "./compliance";
 import type { Paint } from "./perfBrush";
 import type { AptPlace, PlaceModel, XY } from "./perfOverlay";
 import { placeOf } from "./perfOverlay";
+import { getLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { COMPLY } from "../texts/comply";
+import type { Missed } from "../texts/comply";
+import { roomFull } from "../texts/canvas";
+
+/** A room's name as the check sent it, in the language shown (German: ui's name; its capital kept). */
+const roomSaid = (name: string): string => (getLang() === "de" ? roomFull(name) : name);
 
 /** What is shown: a table and one of its rules, or all of them (`rule` null). */
 export type ComplyShown = { card: ComplianceCard; rule: string | null };
@@ -39,8 +46,8 @@ export function complyUnits(s: ComplyShown): ComplyUnits {
   for (const f of failingRooms(s.card, rule ?? undefined)) by.set(f.apartment, [...(by.get(f.apartment) ?? []), f]);
   const fails = [...by.entries()].map(([apartment, reasons]) => ({ apartment, reasons }));
   const unchecked = [
-    ...s.card.apartments.leftOut.map((x) => ({ apartment: x.apartment, why: x.why || "no interior in use" })),
-    ...s.card.all.notMeasured.map((apartment) => ({ apartment, why: "not measured" })),
+    ...s.card.apartments.leftOut.map((x) => ({ apartment: x.apartment, why: x.why || textsIn(COMPLY).noInterior })),
+    ...s.card.all.notMeasured.map((apartment) => ({ apartment, why: textsIn(COMPLY).notMeasured })),
   ];
   const r = rule !== null ? s.card.rules.find((x) => x.rule === rule) : null;
   const measured = r ? r.pass + r.fail : s.card.all.pass + s.card.all.fail;
@@ -51,50 +58,48 @@ const lower = (s: string): string => (s ? s.charAt(0).toLowerCase() + s.slice(1)
 
 /** A number with its unit: "12.5 m²", "2.05 times", "9 corners". Two decimals, as the card's own rows write the same
  *  numbers (the Performance panel's one decimal would write 2.05 against a limit of 2 as "2.0"). */
-export const numberWords = (v: number, unit: string | null): string => `${Math.round(v * 100) / 100}${unit ? ` ${unit}` : ""}`;
+export const numberWords = (v: number, unit: string | null): string => textsIn(COMPLY).numberWords(v, unit);
 
 /** A reason in a tag: "Hall 12.5 m², at most 11" (the measured number, then its limit: at most when it lies above, at
  *  least when below); without numbers the room's name, else the check's words cut short. */
 export function reasonWords(f: FailingRoom, max = 46): string {
-  const name = f.name ?? (f.room === null ? "" : "Room");
+  const T = textsIn(COMPLY);
+  const name = f.name ? roomSaid(f.name) : f.room === null ? "" : T.room;
   if (f.measured !== null && f.limit !== null) {
-    const side = f.measured > f.limit ? "at most" : "at least";
     // the hall's floor per door is an area for each door, and its tag says so
-    const unit = f.unit === "m²" && /per door/.test(f.words ?? "") ? "m² per door" : f.unit;
-    return `${name ? `${name} ` : ""}${numberWords(f.measured, unit)}, ${side} ${numberWords(f.limit, null)}`;
+    const unit = f.unit === "m²" && /per door/.test(f.words ?? "") ? "m² per door" : f.unit;      // not-text: the unit as the table takes it (texts/comply.ts says it in German)
+    return T.reasonNumbers(name, f.measured, unit, f.measured > f.limit, f.limit);
   }
   const words = (f.words ?? "").replace(/\s+/g, " ").trim();
   const cut = words.length > max ? `${words.slice(0, max - 1).trimEnd()}…` : words;
-  if (!name) return cut || "fails";
-  return cut && cut.length <= 28 ? `${name}: ${lower(cut)}` : name;
+  if (!name) return cut || T.fails;
+  return cut && cut.length <= 28 ? `${name}: ${lower(cut)}` : name;      // not-text: the check's own words, as sent
 }
 
 /** A reason in a few words for the apartment's tag: "hall too large", "studio too long", "living room too small". */
 export function shortWords(f: FailingRoom): string {
-  const name = lower(f.name ?? (f.room === null ? "apartment" : "room"));
-  if (f.measured === null || f.limit === null) return f.room === null ? "fails" : name;
+  const T = textsIn(COMPLY), de = getLang() === "de";
+  // German keeps a noun's capital
+  const name = f.name ? (de ? roomSaid(f.name) : lower(f.name)) : f.room === null ? T.apartmentLower : T.roomLower;
+  if (f.measured === null || f.limit === null) return f.room === null ? T.fails : name;
   const over = f.measured > f.limit;
-  if (f.unit === "m²" && /per door/.test(f.words ?? "")) return `${name} too large for its doors`;
-  if (f.unit === "m²") return `${name} too ${over ? "large" : "small"}`;
-  if (f.unit === "m") return `${name} too ${over ? "wide" : "narrow"}`;
-  if (f.unit === "times") return `${name} too long`;
-  if (f.unit === "corners") return `${name}: too many corners`;
-  if (f.unit === "points") return "furniture score too low";
-  return `${name} ${over ? "above" : "below"} the limit`;
+  const how: Missed =
+    f.unit === "m²" && /per door/.test(f.words ?? "") ? "doors" : f.unit === "m²" ? (over ? "large" : "small") : f.unit === "m" ? (over ? "wide" : "narrow")
+    : f.unit === "times" ? "long" : f.unit === "corners" ? "corners" : f.unit === "points" ? "score" : over ? "above" : "below";
+  return T.missed(how, name);
 }
 
 /** The one tag of a failing apartment at the apartments' level: its id and the first reason, or how many. */
 export function aptTagWords(f: ComplyFail): string {
   const n = f.reasons.length;
-  return n === 1 ? `${f.apartment} · ${shortWords(f.reasons[0])}` : `${f.apartment} · ${n} fail`;
+  return n === 1 ? `${f.apartment} · ${shortWords(f.reasons[0])}` : textsIn(COMPLY).nFail(f.apartment, n);
 }
 
 /** The legend's words: "Compliance: <document> · rule 3.2 · 3 of 18 apartments fail". */
 export function complyLegend(s: ComplyShown): string {
   const u = complyUnits(s);
   const rule = ruleOf(s.card, s.rule);
-  const count = !u.measured ? "nothing measured" : `${u.failing} of ${u.measured} ${u.measured === 1 ? "apartment fails" : u.failing === 1 ? "apartments fails" : "apartments fail"}`;
-  return `Compliance: ${s.card.document} · ${rule !== null ? `rule ${rule}` : "all rules"} · ${count}`;
+  return textsIn(COMPLY).legend(s.card.document, rule, u.failing, u.measured);
 }
 
 // ── on the canvas ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -147,7 +152,7 @@ export function complyMarks(s: ComplyShown, model: MarksModel): ComplyMarks {
   }
   for (const x of u.unchecked) {
     const p = place(x.apartment);
-    if (p) out.apartments.push({ key: x.apartment, apartment: x.apartment, state: "unchecked", rings: p.rings, at: p.centre, top: p.top, words: "not checked", inside: [] });
+    if (p) out.apartments.push({ key: x.apartment, apartment: x.apartment, state: "unchecked", rings: p.rings, at: p.centre, top: p.top, words: textsIn(COMPLY).notChecked, inside: [] });
   }
   return out;
 }

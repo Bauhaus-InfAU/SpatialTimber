@@ -12,6 +12,10 @@
 import type { OptionScore } from "../building/ranking";
 import { decidedBy } from "./pipeline";
 import type { FloorPoints } from "./pipeline";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { STEPS as T } from "../texts/steps";
+
+const tx = () => textsIn(T);
 
 export const FLIP_MS = 200;        // a flip at most this often: five options a second, the pace of the Apartment Mix's candidates
 export const FLIP_LAG = 5;         // the canvas is at most this many scored options behind the newest (one second of flips)
@@ -93,7 +97,7 @@ export function foldLive(l: LiveFold, pr: LiveProgress): LiveFold {
   for (const e of pr.events) {
     const key = num(e.index) ? l.keys[e.index] : undefined;
     if (e.stage === "stretched") stretched = "waiting";
-    else if (e.stage === "stretched done") stretched = e.ready ? "ready" : "not ready";
+    else if (e.stage === "stretched done") stretched = e.ready ? "ready" : "not ready";      // not-text: the server's stage and the fold's state
     else if (e.stage === "kept") counts.briefs = counts.furnishable = counts.shape = l.total;
     if (!key) continue;
     const o = { ...(per[key] ?? {}) };
@@ -161,17 +165,18 @@ const pct = (v: number) => `${Math.round(v * 100)}`;
  *  scores in. */
 export function scoredWords(l: LiveFold | null, options: number, scored: { structure: number; pending: number }): string {
   if (!l) return "";
-  if (!l.answered) return l.counts.shape ? `shape ${l.counts.shape} of ${l.total}` : l.counts.furnishable ? `furnishable ${l.counts.furnishable} of ${l.total}` : `worked out ${l.counts.briefs} of ${l.total}`;
-  return scored.pending ? `structure ${scored.structure} of ${options}` : `scored ${options} of ${options}`;
+  const t = tx();
+  if (!l.answered) return l.counts.shape ? t.scoredShape(l.counts.shape, l.total) : l.counts.furnishable ? t.scoredFurnishable(l.counts.furnishable, l.total) : t.scoredWorkedOut(l.counts.briefs, l.total);
+  return scored.pending ? t.scoredStructure(scored.structure, options) : t.scoredAll(options, options);
 }
 
 /** The tag in the plan while Floor scores, one line: "G1-2 · furnishable 34 of 125" for the option shown now; on the rest
  *  "G1-2 · the best of 125 · 71.3 points, decided by ..." (`best`: the count of options and `bestWhy`'s words in
  *  their short form, the key they begin with not said twice; the step bar says them in full). */
 export function flipTag(key: string, count: string, best: { of: number; why: string } | null): string {
-  if (!best) return count ? `${key} · ${count}` : key;
+  if (!best) return count ? tx().tag(key, count) : key;
   const why = best.why.startsWith(`${key}: `) ? best.why.slice(key.length + 2) : best.why;
-  return `${key} · the best of ${best.of}${why ? ` · ${why}` : ""}`;
+  return tx().tagBest(key, best.of, why);
 }
 
 /** Why the best is first, in words, by the pipeline's own points (`rankFloor`: the mix of Floor's card): its points,
@@ -182,20 +187,21 @@ export function bestWhy(best: string, scores: ReadonlyMap<string, OptionScore>, 
   const pa = points.get(best)?.total ?? null;
   const second = order.find((k) => k !== best) ?? null;
   const pb = second ? points.get(second)?.total ?? null : null;
-  const head = pa != null ? `${best}: ${pa.toFixed(1)} points` : `${best}: the first of the rank`;
+  const t = tx();
+  const head = pa != null ? t.bestPoints(best, pa) : t.bestFirst(best);
   let lead = "";
   if (pa != null && pb != null && second) {
-    if (Math.abs(pa - pb) < 1e-9) lead = `, equal with ${second}: the generator's own score breaks the tie`;
+    if (Math.abs(pa - pb) < 1e-9) lead = t.bestEqual(second);
     else {
       const d = decidedBy(new Map(points), [best, second]);
-      lead = d ? `, ${d.words}` : `, next ${second} ${pb.toFixed(1)}`;
+      lead = d ? `, ${d.words}` : t.bestNext(second, pb);
     }
   }
   const bits = s && withScores
     ? [
-        s.furnishable.available ? `furnishable ${s.furnishable.yes} of ${s.furnishable.apartments}${s.furnishable.maybe ? ` and ${s.furnishable.maybe} maybe` : ""}` : null,
-        s.shape.value != null ? `shape ${pct(s.shape.value)}` : null,
-        s.structure.state === "done" && s.structure.value != null ? `structure ${pct(s.structure.value)}` : null,
+        s.furnishable.available ? t.bitFurnishable(s.furnishable.yes, s.furnishable.apartments, s.furnishable.maybe) : null,
+        s.shape.value != null ? t.bitShape(pct(s.shape.value)) : null,
+        s.structure.state === "done" && s.structure.value != null ? t.bitStructure(pct(s.structure.value)) : null,
       ].filter(Boolean)
     : [];
   return `${head}${lead}${bits.length ? ` (${bits.join(", ")})` : ""}`;
@@ -209,9 +215,10 @@ export function liveWords(l: LiveFold | null): { words: string; fraction: number
   const c = l.counts;
   if (!c.briefs && !c.furnishable && !c.shape && !l.stretched) return null;
   const frac = n ? (c.briefs + c.furnishable + c.shape) / (3 * n) : null;
-  if (l.stretched === "waiting") return { words: `scoring: ${n} of ${n} scored on the archive, waiting for the stretched layouts' count`, fraction: frac };
-  if (l.stretched) return { words: `scoring: ${n} of ${n} scored, queueing the structure runs`, fraction: frac };
-  if (c.shape) return { words: `scoring the shape: ${c.shape} of ${n}`, fraction: frac };
-  if (c.furnishable) return { words: `scoring furnishable on the archive: ${c.furnishable} of ${n}`, fraction: frac };
-  return { words: `scoring the floor plans: ${c.briefs} of ${n} worked out into apartments`, fraction: frac };
+  const t = tx();
+  if (l.stretched === "waiting") return { words: t.liveWaitStretched(n), fraction: frac };
+  if (l.stretched) return { words: t.liveQueueing(n), fraction: frac };
+  if (c.shape) return { words: t.liveShape(c.shape, n), fraction: frac };
+  if (c.furnishable) return { words: t.liveFurnishable(c.furnishable, n), fraction: frac };
+  return { words: t.liveBriefs(c.briefs, n), fraction: frac };
 }

@@ -121,7 +121,7 @@ test("brief2: the logic's words follow the language shown", () => {
     assert.equal(normProjectChecks(raw)[0].words, "Werkzeug des Projekts bedroom_size@1: nicht erfüllt");
     assert.equal(normProjectChecks(raw)[0].state, "not met");
     assert.equal(barProject(null, { seq: 4, state: "failed", checks: [], error: null }, 4).error, "die Messung wurde abgebrochen");
-    assert.equal(menuLine(line), "12,50 x 20,00 m · 19,2 m hoch · 2 Gebäude gewählt · hier kein 3D-Modell: die Grundfläche um ihre Geschosse angehoben (Kataster)");
+    assert.equal(menuLine(line), "12,50 x 20,00 m · 19,2 m hoch · 2 Gebäude ausgewählt · hier kein 3D-Modell: die Grundfläche um ihre Geschosse angehoben (Kataster)");
     assert.equal(storeyPicks([{ index: 0, floor: 0 }], null)[1].title, "Geschoss 1: vollständig, die Geschosse darüber abgehoben");
     assert.deepEqual([COST_WORDS.stored, COST_WORDS.run, COST_WORDS.build], ["gespeichert", "je Durchlauf", "noch zu erstellen"]);
   });

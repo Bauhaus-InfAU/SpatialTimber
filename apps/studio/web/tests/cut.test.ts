@@ -278,6 +278,6 @@ test("the scene: the building in use is blanked in the streamed city, saved with
   assert.match(s, /baseY: frameRef\.current\.roofHeight \+ 0\.02/, "the storeys on the cut");
   assert.match(s, /const planY = picked\?\.roofHeight \?\? 0;/, "the outline's lines on the cut");
   assert.match(s, /const slot = planeOn && selected\.includes\(mesh\.name\) \? "sel" : savedCut && inUse\.includes\(mesh\.name\) \? "use" : null;/, "the selection cut at the plane, the building in use at its base");
-  assert.match(s, /aria-label="Base height"/);
+  assert.match(s, /aria-label=\{t\.baseHeight\}/);
   assert.doesNotMatch(s, /SITE_3D\[[^\]]+\]\.unavailable|refused|pickChecks|pickRefusal/, "picking refuses nothing");
 });

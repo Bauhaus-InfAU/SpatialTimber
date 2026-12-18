@@ -13,11 +13,11 @@
 // reload or another project: the analysis is off until it is switched on again.
 // A plain module store (no React context), so the card, the canvas and the node tests share it.
 import { useSyncExternalStore } from "react";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { COMPLY } from "../texts/comply";
 import type { ComplianceCard } from "../studio/compliance";
 import { ruleOf } from "../studio/complyMarks";
 import type { ComplyShown } from "../studio/complyMarks";
-import { textsIn } from "@spatialtimber/ui/src/lang";
-import { CHAT } from "../texts/chat";
 import { closeOverlay, overlayLineNow, subscribeOverlayLine } from "./usePerfOverlay";
 
 export type ComplyState = {
@@ -55,10 +55,10 @@ export const newestCard = (s: ComplyState = state): ComplianceCard | null => s.c
 
 /** Why a table's switch is off and cannot be turned on, or null when it can be shown. */
 export function offReason(card: ComplianceCard, s: ComplyState = state): string | null {
-  if (card.stale) return textsIn(CHAT).offStale;
+  if (card.stale) return textsIn(COMPLY).offStale;
   const top = newestCard(s);
-  if (top && top.id !== card.id) return textsIn(CHAT).offNewer;
-  if (!card.rules.some((r) => r.checkable)) return textsIn(CHAT).offNone;
+  if (top && top.id !== card.id) return textsIn(COMPLY).offNewer;
+  if (!card.rules.some((r) => r.checkable)) return textsIn(COMPLY).offNoRule;
   return null;
 }
 
@@ -86,7 +86,7 @@ export function complianceSeen(folder: string, cards: readonly ComplianceCard[])
  *  one. Returns why not when it cannot be shown. The measure the Performance panel shows is closed. */
 export function showCompliance(id: number, rule: string | null = null): string | null {
   const card = state.cards.find((c) => c.id === id);
-  if (!card) return textsIn(CHAT).tableGone;
+  if (!card) return textsIn(COMPLY).tableGone;
   const why = offReason(card);
   if (why) return why;
   put({ ...state, on: id, rule: ruleOf(card, rule), hover: null });

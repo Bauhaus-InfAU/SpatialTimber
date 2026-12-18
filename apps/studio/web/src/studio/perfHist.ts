@@ -15,6 +15,9 @@
 import type { PerfUnitValue, PerfUnits } from "./contract";
 import { numWords, pctWords } from "./perfStrip";
 import type { Target } from "./perfMark";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { PERF, dot, roomSaid, specWord, targetSaid, unitSaid } from "../texts/performance";
+import type { End, Miss } from "../texts/performance";
 
 /** The sizes in px (mockup E): 10 bars of 10 px, 4 px apart, at most 34 px high in a box 36 px high. */
 export const HIST = { bars: 10, barW: 10, gap: 4, h: 36, maxH: 34, minH: 6, stubH: 3 } as const;
@@ -110,27 +113,27 @@ export function unitValueWords(v: number, u: Pick<PerfUnits, "percent" | "value_
   if (u.percent) return pctWords(v);
   const n = numWords(Math.round(v * 100) / 100);
   if (!u.value_unit) return n;
-  if (u.whole && v === 1) return `${n} ${u.value_unit.replace(/s$/, "")}`;
-  return `${n} ${u.value_unit}`;
+  const vu = specWord(u, "value_unit") ?? u.value_unit;
+  return `${n} ${u.whole ? unitSaid(vu, v) : vu}`;
 }
 
 /** A unit as the panel names it: "F1-04 · Living room 50", "F1-05 · Bathroom", "F1-04 13.7 %". */
 export function unitWords(x: PerfUnitValue, u: Pick<PerfUnits, "percent" | "value_unit" | "whole" | "kind">): string {
   const val = u.kind === "yesno" ? "" : unitValueWords(x.value, u);
   if (!x.room) return [x.apartment, val].filter(Boolean).join(" ");
-  return `${x.apartment} · ${x.room.name}${val ? ` ${val}` : ""}`;
+  return `${x.apartment} · ${roomSaid(x.room.name)}${val ? ` ${val}` : ""}`;
 }
 
 /** A number in a bar's words: as the panel writes numbers, a share in %. */
 function edgeWords(v: number, u: Pick<PerfUnits, "percent">): string {
-  return u.percent ? String(Math.round(v * 1000) / 10) : numWords(Math.round(v * 1e6) / 1e6);
+  return u.percent ? dot(String(Math.round(v * 1000) / 10)) : numWords(Math.round(v * 1e6) / 1e6);
 }
 
 /** A number line's bar in words: "50 to 60", "10 to 20 %", "2.5 to 5 m²"; a whole step of 1 its value ("6 corners"). */
 export function barWords(lo: number, hi: number, u: Pick<PerfUnits, "percent" | "value_unit" | "whole" | "kind">): string {
   if (u.whole && Math.abs(hi - lo - 1) < EPS) return unitValueWords(lo, u);
-  const tail = u.percent ? " %" : u.value_unit ? ` ${u.value_unit}` : "";
-  return `${edgeWords(lo, u)} to ${edgeWords(hi, u)}${tail}`;
+  const tail = u.percent ? " %" : u.value_unit ? ` ${specWord(u, "value_unit") ?? u.value_unit}` : "";
+  return `${textsIn(PERF).toRange(edgeWords(lo, u), edgeWords(hi, u))}${tail}`;
 }
 
 // ── the colour ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -199,7 +202,7 @@ export function histOf(u: PerfUnits, accent = ACCENT): Hist {
     let t = 0;
     if (miss) t = u.kind === "yesno" || !u.target || blo === null || bhi === null || top === null ? 1 : rampOf((blo + bhi) / 2, u.target, lo!, top);
     const words =
-      u.kind === "yesno" ? (index === 0 ? u.yes ?? "yes" : index === HIST.bars - 1 ? u.no ?? "no" : "") : barWords(blo!, bhi!, u);
+      u.kind === "yesno" ? (index === 0 ? specWord(u, "yes") ?? textsIn(PERF).yes : index === HIST.bars - 1 ? specWord(u, "no") ?? textsIn(PERF).no : "") : barWords(blo!, bhi!, u);
     const height = g.length === 0 ? HIST.stubH : Math.max(HIST.minH, Math.round((g.length / Math.max(1, max)) * HIST.maxH));
     return { index, units: g, lo: blo, hi: bhi, words, miss, t, colour: g.length === 0 ? STUB : mixColour(t, accent), height };
   });
@@ -210,12 +213,11 @@ export function histOf(u: PerfUnits, accent = ACCENT): Hist {
 /** The bar's words with its units for the line under the heading: "50 to 60: F1-04 · Living room 50"; "none" when
  *  empty; at most `limit` units named, then "and n more". */
 export function barTip(b: HistBar, u: PerfUnits, limit = 12): { head: string; units: PerfUnitValue[]; more: number } {
-  return { head: b.words || (u.kind === "yesno" ? "" : "no units"), units: b.units.slice(0, limit), more: Math.max(0, b.units.length - limit) };
+  return { head: b.words || (u.kind === "yesno" ? "" : textsIn(PERF).noUnits), units: b.units.slice(0, limit), more: Math.max(0, b.units.length - limit) };
 }
 
 // ── the headline ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const plural = (n: number, u: Pick<PerfUnits, "unit" | "units">) => `${n} ${n === 1 ? u.unit : u.units}`;
 
 /** The worst unit by the line's worse end (a number line), else null. */
 function worstUnit(u: PerfUnits): PerfUnitValue | null {
@@ -225,11 +227,10 @@ function worstUnit(u: PerfUnits): PerfUnitValue | null {
 }
 
 /** The words of a missed target on a number line: "below 90", "above 2.5", "outside 1 to 2". */
-function missVerb(t: Target): string {
+function missVerb(t: Target): Miss {
   const f = t.factor ?? 1;
-  if (t.better === "range" && t.range) return `outside ${numWords(t.range[0] * f)} to ${numWords(t.range[1] * f)}`;
-  const v = numWords((t.value ?? 0) * f);
-  return t.better === "higher" ? `below ${v}` : `above ${v}`;
+  if (t.better === "range" && t.range) return { kind: "outside", words: textsIn(PERF).toRange(numWords(t.range[0] * f), numWords(t.range[1] * f)) };
+  return { kind: t.better === "higher" ? "below" : "above", words: numWords((t.value ?? 0) * f) };
 }
 
 /** A line's headline for several apartments, counting units (PERFORMANCE.md 8.2): with a target the misses ("1 of 11
@@ -238,27 +239,28 @@ function missVerb(t: Target): string {
  *  floor · most F1-06 Studio 22.3 m²") or the worse end ("lowest F1-04 Bedroom 2 doors · 2 sleeping rooms"). Null
  *  when the line counts no unit. */
 export function unitHeadline(u: PerfUnits, t: Target | null): string | null {
+  const T = textsIn(PERF);
   const N = u.values.length;
   if (!N) return null;
   const misses = u.values.filter((x) => x.miss === true);
   const yes = u.values.filter((x) => x.yes);
   const worst = worstUnit(u);
-  const named = (x: PerfUnitValue | null, word: string) => (x ? ` · ${word} ${unitWords(x, u).replace(" · ", " ")}` : "");
+  const name = (N === 1 ? specWord(u, "unit") : specWord(u, "units")) ?? "";
+  const one = (x: PerfUnitValue) => unitWords(x, u).replace(" · ", " ");
+  const named = (x: PerfUnitValue | null, end: End) => (x ? T.namedTail(end, one(x)) : "");
   const marked = t && t.factor !== null && u.values.some((x) => x.miss !== null);
-  if (u.kind === "yesno") {
-    const k = marked ? misses.length : yes.length;
-    return `${k ? `${k} of ${N}` : `none of ${N}`} ${N === 1 ? u.unit : u.units} ${u.yes ?? ""}`.trim();
-  }
-  const hi = u.worse === "higher" ? "highest" : "lowest";
+  if (u.kind === "yesno") return T.unitsYes(marked ? misses.length : yes.length, N, name, specWord(u, "yes") ?? "");
+  const hi: End = u.worse === "higher" ? "highest" : "lowest";
   if (marked) {
-    if (!misses.length) return `all ${plural(N, u)} meet ${t!.words}${named(worst, hi)}`;
+    if (!misses.length) return T.unitsAllMeet(N, name, targetSaid(t!.words), named(worst, hi));
     const worstMiss = worstUnit({ ...u, values: misses }) ?? misses[0];
-    const verb = u.compare === "value" ? missVerb(t!) : u.finding?.words ?? "miss";
-    return `${misses.length} of ${N} ${N === 1 ? u.unit : u.units} ${verb}${named(worstMiss, "worst")}`;
+    const found = specWord(u, "finding");
+    const miss: Miss = u.compare === "value" ? missVerb(t!) : found ? { kind: "words", words: found } : { kind: "miss" };
+    return T.unitsMiss(misses.length, N, name, miss, named(worstMiss, "worst"));
   }
   if (u.finding) {
-    const most = u.worse === "lower" ? "least" : "most";
-    return `${yes.length ? `${yes.length} of ${N}` : `none of ${N}`} ${N === 1 ? u.unit : u.units} ${u.finding.words}${yes.length ? named(worstUnit({ ...u, values: yes }), most) : ""}`;
+    const most: End = u.worse === "lower" ? "least" : "most";
+    return `${T.unitsYes(yes.length, N, name, specWord(u, "finding") ?? "")}${yes.length ? named(worstUnit({ ...u, values: yes }), most) : ""}`;
   }
-  return `${worst ? `${hi} ${unitWords(worst, u).replace(" · ", " ")} · ` : ""}${plural(N, u)}`;
+  return T.unitsEnd(hi, worst ? one(worst) : "", `${N} ${name}`);
 }

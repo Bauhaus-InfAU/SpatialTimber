@@ -62,7 +62,7 @@ test("one address search in the page: in the Building tab, none on the 3D canvas
   const holders = files.filter((f) => /type="search"/.test(readFileSync(f, "utf8"))).map((f) => path.relative(SRC, f).replace(/\\/g, "/"));
   // H364: the search of "+ Add criterion" (ui/CriteriaMix.tsx) looks for measures, not addresses
   assert.deepEqual(holders.filter((h) => h !== "ui/CriteriaMix.tsx"), ["site/AddressSearch.tsx"]);
-  assert.match(read("ui/CriteriaMix.tsx"), /type="search" placeholder="Search measures"/);
+  assert.match(read("ui/CriteriaMix.tsx"), /type="search" placeholder=\{t\.searchMeasures\}/);
   const scene = read("site/SiteScene.tsx");
   assert.ok(!/<AddressSearch|<input/.test(scene), "the 3D scene draws no search box of its own");
   assert.match(scene, /takeAddress\(\)/, "the scene takes the address chosen in the tab (site/searchBus.ts)");

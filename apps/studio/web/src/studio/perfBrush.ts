@@ -15,6 +15,8 @@ import { MEASURE_RAMP, rampColour as uiRampColour } from "@spatialtimber/ui";
 import type { PerfUnitValue, PerfUnits } from "./contract";
 import { unitValueWords } from "./perfHist";
 import { numWords } from "./perfStrip";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { PERF, dot, roomSaid, specWord } from "../texts/performance";
 
 /** The strip's margins at both ends (a tick at the very edge would be cut), the rows ticks stack in, and the smallest
  *  distance (a share of the strip's width) of two ticks side by side in one row. */
@@ -166,7 +168,7 @@ export function indicesOf(u: Pick<PerfUnits, "values">, keys: readonly string[])
 
 // ── words ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const plural = (n: number, u: Pick<PerfUnits, "unit" | "units">) => `${n} ${n === 1 ? u.unit : u.units}`;
+const plural = (n: number, u: Pick<PerfUnits, "unit" | "units">) => `${n} ${(n === 1 ? specWord(u, "unit") : specWord(u, "units")) ?? ""}`;
 
 /** The band a value lies in (Shafts: "within reach", "with a long pipe", "beyond reach"), null without bands. */
 export function bandOf(u: Pick<PerfUnits, "bands">, v: number): string | null {
@@ -175,11 +177,14 @@ export function bandOf(u: Pick<PerfUnits, "bands">, v: number): string | null {
   return bs.length ? bs[bs.length - 1].words : null;
 }
 
+/** A yes/no line's answer in words: the server's own (by its code), else yes or no. */
+const answer = (u: Pick<PerfUnits, "yes" | "no">, yes: boolean): string => (yes ? specWord(u, "yes") ?? textsIn(PERF).yes : specWord(u, "no") ?? textsIn(PERF).no);
+
 /** One unit in words: "F1-04 · Bedroom 75", "F1-04 12.3 %", "F1-05 · Bathroom: WC 3.1 m to S2, with a long pipe",
  *  "F1-02 · Bedroom only through another room". */
 export function oneWords(x: PerfUnitValue, u: PerfUnits): string {
-  const name = x.room ? `${x.apartment} · ${x.room.name}` : x.apartment;
-  if (u.kind === "yesno") return `${name} ${x.yes ? u.yes ?? "yes" : u.no ?? "no"}`;
+  const name = x.room ? `${x.apartment} · ${roomSaid(x.room.name)}` : x.apartment;
+  if (u.kind === "yesno") return `${name} ${answer(u, !!x.yes)}`;
   const band = bandOf(u, x.value);
   if (x.words) return `${name}: ${x.words}${band ? `, ${band}` : ""}`;
   return `${name} ${band ?? unitValueWords(x.value, u)}`;
@@ -188,9 +193,9 @@ export function oneWords(x: PerfUnitValue, u: PerfUnits): string {
 /** The span of values in words: "61 to 74", "8.4 to 14.3 %", "3.6 to 7.2 m²", "100". */
 export function spanWords(a: number, b: number, u: Pick<PerfUnits, "percent" | "value_unit" | "whole" | "kind">): string {
   if (Math.abs(b - a) < 1e-9) return unitValueWords(a, u);
-  const e = (v: number) => (u.percent ? String(Math.round(v * 1000) / 10) : numWords(Math.round(v * 100) / 100));
-  const tail = u.percent ? " %" : u.value_unit ? ` ${u.value_unit}` : "";
-  return `${e(a)} to ${e(b)}${tail}`;
+  const e = (v: number) => (u.percent ? dot(String(Math.round(v * 1000) / 10)) : numWords(Math.round(v * 100) / 100));
+  const tail = u.percent ? " %" : u.value_unit ? ` ${specWord(u, "value_unit") ?? u.value_unit}` : "";
+  return `${textsIn(PERF).toRange(e(a), e(b))}${tail}`;
 }
 
 /** The selection in words under the strip: one unit by name; several counted with their span ("4 rooms, 61 to 74"), by
@@ -207,7 +212,7 @@ export function pickWords(u: PerfUnits, idx: readonly number[]): string {
     if (c.size === 1) return `${head} ${[...c.keys()][0]}`;
     return `${head}: ${[...c.entries()].map(([w, n]) => `${n} ${w}`).join(", ")}`;
   };
-  if (u.kind === "yesno") return counted((x) => (x.yes ? u.yes ?? "yes" : u.no ?? "no"));
+  if (u.kind === "yesno") return counted((x) => (answer(u, !!x.yes)));
   if (u.bands?.length) return counted((x) => bandOf(u, x.value) ?? "");
   const vals = xs.map((x) => x.value).filter(num);
   if (!vals.length) return head;
@@ -231,13 +236,14 @@ export type Paint = { line: string; title: string; units: PaintUnit[]; ends?: { 
  *  axis (Shafts: its last and first band); null without a unit. */
 export function endsOf(u: PerfUnits, s: Strip = stripOf(u)): { poor: string; good: string } | null {
   if (!s.ticks.length) return null;
-  if (u.kind === "yesno") return { poor: u.yes ?? "yes", good: u.no ?? "no" };
+  const T = textsIn(PERF);
+  if (u.kind === "yesno") return { poor: specWord(u, "yes") ?? T.yes, good: specWord(u, "no") ?? T.no };
   const bs = u.bands ?? [];
   if (bs.length > 1) return { poor: bs[bs.length - 1].words, good: bs[0].words };
   if (s.lo === null || s.hi === null) return null;
   const [poor, good] = s.worse === "higher" ? [s.hi, s.lo] : [s.lo, s.hi];
   // a range target is placed by its distance from the range: its good end is "in the range"
-  if (u.target?.better === "range") return { poor: "far from the target", good: "in the target's range" };
+  if (u.target?.better === "range") return { poor: T.farFromTarget, good: T.inTargetRange };
   return { poor: unitValueWords(poor, u), good: unitValueWords(good, u) };
 }
 
@@ -250,7 +256,7 @@ export function paintOf(line: string, title: string, u: PerfUnits, s: Strip = st
     ...(ends ? { ends } : {}),
     units: s.ticks.map((k) => {
       const x = u.values[k.i];
-      const words = u.kind === "yesno" ? (x.yes ? u.yes ?? "yes" : u.no ?? "no") : num(x.value) ? unitValueWords(x.value, u) : undefined;
+      const words = u.kind === "yesno" ? (answer(u, !!x.yes)) : num(x.value) ? unitValueWords(x.value, u) : undefined;
       const own = u.kind === "yesno" ? { yes: !!x.yes } : num(x.value) ? { value: x.value } : {};
       return { apartment: x.apartment, room: x.room?.key ?? null, t: Math.round(k.t * 1000) / 1000, miss: k.miss, ...(words !== undefined ? { words } : {}), ...own };
     }),

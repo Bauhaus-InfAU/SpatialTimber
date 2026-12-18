@@ -12,6 +12,7 @@
 // sizes are screen pixels, turned into metres by the caller's `u`. Nothing here changes a plan, a check, a measure or the
 // archive.
 import type { Placed, XY } from "../design/model";
+import { getLang } from "@spatialtimber/ui/src/lang";
 import { GRID_M, distToSeg, inRings, planWalls, ringSegs } from "./canvasDraw";
 import type { DrawnLists, Seg } from "./canvasDraw";
 
@@ -38,7 +39,8 @@ export function dimText(m: number): string {
   const hr = Math.round(halves);
   const two = (cm: number) => `${Math.floor(cm / 100)}.${String(cm % 100).padStart(2, "0")}`;
   const s = Math.abs(halves - hr) < 1e-6 && hr % 2 === 1 ? `${two((hr - 1) / 2)}⁵` : two(Math.round(a * 100 + 1e-9));
-  return m < 0 && s !== "0.00" ? `-${s}` : s;
+  const out = m < 0 && s !== "0.00" ? `-${s}` : s;
+  return getLang() === "de" ? out.replace(".", ",") : out;      // the decimal comma in German
 }
 
 /** One dimension line: `axis` "x" a horizontal line at y = `at` measuring along x (stops are x values), "y" a vertical

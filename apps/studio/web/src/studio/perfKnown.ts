@@ -9,6 +9,8 @@ import type { BuildingVersion, SubdivisionRef } from "./contract";
 import type { IndicatorFacts } from "./perfPanel";
 import { versionOf } from "./project";
 import type { Step } from "./steps";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { PERF } from "../texts/performance";
 
 /** Which steps' results are done and up to date: Floor (the subdivision), Apartments (the interiors), Walls (the
  *  structure run). A step out of date makes every later one out of date too (one chain). */
@@ -47,25 +49,25 @@ export function knownFacts(f: IndicatorFacts, u: UpToDate): IndicatorFacts {
 /** One row of what the building alone tells. */
 export type KnownRow = { key: "roof" | "gross" | "net" | "units" | "supports"; name: string; value: string; title: string };
 
-const m2 = (v: number) => `${String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} m²`;
-
 /** The building's rows (IN82 part 3): the roof (the footprint), the gross floor area of the storeys, the area for
  *  apartments (less cores and corridor: the mix's net area), the apartments the mix gives, the supports over 6.25 m
  *  apart. Without an outline only the supports' row says anything. */
 export function buildingRows(x: { footprintArea: number; floors: number; netArea: number; totalUnits: number; supports: number; overSpaced: number; outline: boolean }): KnownRow[] {
+  const T = textsIn(PERF);
   const none = "-";
+  const m2 = T.m2;
   return [
-    { key: "roof", name: "Roof (footprint)", value: x.outline ? m2(x.footprintArea) : none, title: "the area of the outline, the roof the storeys stand on" },
-    { key: "gross", name: `Gross floor area, ${x.floors} ${x.floors === 1 ? "storey" : "storeys"}`, value: x.outline ? m2(x.footprintArea * x.floors) : none, title: "the roof times the storeys" },
-    { key: "net", name: "For apartments (less cores, corridor)", value: x.outline ? `≈ ${m2(x.netArea)}` : none, title: "the gross floor area less the cores, their shadow and the corridor, as the mix reckons it" },
-    { key: "units", name: "Apartments the mix gives", value: x.outline ? `≈ ${x.totalUnits}` : none, title: "how many apartments of the brief's mix fit the area for apartments" },
-    { key: "supports", name: "Supports over 6.25 m apart", value: x.supports ? `${x.overSpaced} of ${x.supports}` : "none placed", title: "the support points on the facade further than 6.25 m from the next" },
+    { key: "roof", name: T.rowRoof, value: x.outline ? m2(x.footprintArea) : none, title: T.rowRoofTitle },
+    { key: "gross", name: T.rowGross(x.floors), value: x.outline ? m2(x.footprintArea * x.floors) : none, title: T.rowGrossTitle },
+    { key: "net", name: T.rowNet, value: x.outline ? `≈ ${m2(x.netArea)}` : none, title: T.rowNetTitle },
+    { key: "units", name: T.rowUnits, value: x.outline ? `≈ ${x.totalUnits}` : none, title: T.rowUnitsTitle },
+    { key: "supports", name: T.rowSupports, value: x.supports ? T.nOfM(x.overSpaced, x.supports) : T.nonePlaced, title: T.rowSupportsTitle },
   ];
 }
 
 /** The measures a step brings, greyed with the step's name while it is not done and up to date. */
 export const LATER: readonly { step: "Floor" | "Apartments" | "Walls"; names: string }[] = [
-  { step: "Floor", names: "Program fit" },
-  { step: "Apartments", names: "Daylight, Furnishability, Efficiency, Proportions" },
-  { step: "Walls", names: "Structure, Material" },
+  { step: "Floor", names: "Program fit" },      // not-text: no part of the page reads LATER
+  { step: "Apartments", names: "Daylight, Furnishability, Efficiency, Proportions" },      // not-text: as above
+  { step: "Walls", names: "Structure, Material" },      // not-text: as above
 ];

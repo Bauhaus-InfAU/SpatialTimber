@@ -82,7 +82,7 @@ import { useTalkRoom } from "./talkRoom";
 import { requestReveal } from "../studio/reveal";
 import { PipelineBar } from "./PipelineBar";
 import { StepCard } from "./StepCard";
-import { keptTip, keptWords } from "../studio/floorKept";
+import { keptTip } from "../studio/floorKept";
 import { usePipeline } from "./usePipeline";
 // the one-button pipeline (T028, H341): settings plus status, one Run button
 import { DEFAULT_PIPELINE, DONE_MS, PIPE, PIPE_NAME, PIPE_OF, PLACED_READING, floorFromKept, SCOPE_OF_PLACE, STEP_OF, changeKind, changedSince, decidedBy, planRun, previewWords, placeLine, rankFloor, runButton, sameMix, seamOf, stepStates, willLine } from "../studio/pipeline";
@@ -153,6 +153,10 @@ import { askStorey, storeyShown, storeysTaken } from "../site/storeyAsk";
 import { startOverAsk } from "../studio/startOver";
 import { textsIn, useTexts } from "@spatialtimber/ui";
 import { FRAME } from "../texts/frame";
+import { CANVAS } from "../texts/canvas";
+import { STEPS as STEPS_T } from "../texts/steps";
+import { textsIn as stepTextsIn } from "@spatialtimber/ui/src/lang";
+import { OPTIONS } from "../texts/options";
 import { CHAT } from "../texts/chat";
 import "../styles/canvas3.css";
 
@@ -163,6 +167,9 @@ const firstWords = (ranking: string): string => (ranking === "ranked" || ranking
 export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const p = useProject();
   const tFrame = useTexts(FRAME);      // the frame's texts (texts/frame.ts)
+  const tCanvas = useTexts(CANVAS);    // the canvas's texts (texts/canvas.ts)
+  const tSteps = useTexts(STEPS_T);    // the step cards' and the run's texts (texts/steps.ts)
+  const tOpt = useTexts(OPTIONS);      // the Options panel's texts (texts/options.ts)
   const tChat = useTexts(CHAT);        // what the studio agent's commands and change cards answer (texts/chat.ts)
   const opened = p.opened;
   // Start over (ui's template, 2026-12-13): the building's waiting change saved first, then the project closed (the
@@ -526,11 +533,12 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     chooseFirst: async () => {
       const x = latest.current.b;
       const opt = x.options[0];
-      if (!opt) return { ok: false, words: "the generator gave no option to take" };
+      const tRun = stepTextsIn(STEPS_T);      // the run's words in the language shown when the step ends
+      if (!opt) return { ok: false, words: tRun.noOption };
       // H342, the one lock rule: the ranking puts the floor plans that keep every locked apartment first; when the first
       // does not keep them, none of them does and Floor stops
       const lk = x.scores.get(opt.key)?.locks;
-      if (lk && !lk.kept) return { ok: false, words: `none of the ${x.options.length} floor plans keeps the locked apartments (${lk.missing.join(", ")} would be cut): unlock them, or keep the floor plan in use` };
+      if (lk && !lk.kept) return { ok: false, words: tRun.noneKeepsLocked(x.options.length, lk.missing) };
       x.setOptionIndex(0);
       const how = firstWords(x.ranking);
       const sh = pipeRef.current.settings.floor.mix;
@@ -541,7 +549,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
         setFloorDecided(dec?.words ?? null);
         void pipeRef.current.floorMade({ subdivision: id, building: latest.current.opened?.buildingInUse ?? undefined, mix: sh, sameFloors: isSameFloorsKey(opt.key), criteria: pipeRef.current.ready?.key ?? null, by: "run", of: x.options.length, decided: dec?.words ?? null });
       }
-      return id ? { ok: true, id, words: `${id} (${opt.key}) in use, the first of ${keptWords(x.options.length)}${dec ? `, ${dec.words}` : ""}` } : { ok: false, words: `${opt.key} could not be taken` };
+      return id ? { ok: true, id, words: tRun.takenFirst(id, opt.key, x.options.length, dec?.words ?? null) } : { ok: false, words: tRun.notTaken(opt.key) };
     },
     // H341: every start of the bar carries the pipeline's settings and "by Run"; Walls its tolerance
     fill: (scope) => ctlRef.current.fill(scope, { pipeline: pipeRef.current.settings, by_run: true }),
@@ -574,23 +582,23 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const stopRun = () => {
     if (run.run) run.stop();
     else if (b.solving) b.cancelGenerate();
-    else if (running) p.say(`The ${running.step === "interiors" ? "fill" : "structure run"} runs on the server, which cannot stop it; it ends by itself`);
+    else if (running) p.say(stepTextsIn(STEPS_T).runsOnServer(running.step === "interiors"));
   };
   // the chat line's words: the run's, else what runs on its own, else the last run's
-  const runningWords = running && !run.run ? `${stepName(running.step)}: ${nowWords(running.step, nowRef.current) ?? "running"}` : null;
+  const runningWords = running && !run.run ? tSteps.stepNow(stepName(running.step), nowWords(running.step, nowRef.current) ?? tSteps.runningWord) : null;
   // after a stop the run's line stays in front while the server goes on with its fill or structure run
-  const stoppedLine = !run.run && run.line?.startsWith("Stopped") ? run.line : null;
-  const status = run.run ? liveRunLine() : runningWords ? (stoppedLine ? `${stoppedLine} Still running on the server: ${runningWords}` : runningWords) : run.line;
+  const stoppedLine = !run.run && run.outcome?.kind === "stopped" ? run.line : null;      // the line of a run you stopped (ui/useRun.ts sets both together)
+  const status = run.run ? liveRunLine() : runningWords ? (stoppedLine ? tSteps.stillOnServer(stoppedLine, runningWords) : runningWords) : run.line;
   function liveRunLine(): string | null {
     if (!run.run) return null;
     const words = nowWords(run.run.steps[run.run.at], nowRef.current!);
     const parts = run.run.steps.map((s, i) => {
       const e = run.ended.find((x) => x.step === s);
       if (e) return endedWords(e);
-      if (i === run.run!.at) return `${stepName(s)}: ${words ?? "starting"}`;
-      return `${stepName(s)} waits`;
+      if (i === run.run!.at) return tSteps.stepNow(stepName(s), words ?? tSteps.starting);
+      return tSteps.stepWaits(stepName(s));
     });
-    return run.run.steps.length === 1 && run.run.arrive === run.run.steps[0] ? parts[0] : `To ${stepName(run.run.arrive)}. ${parts.join(" · ")}`;
+    return run.run.steps.length === 1 && run.run.arrive === run.run.steps[0] ? parts[0] : tSteps.runTo(stepName(run.run.arrive), parts.join(" · "));
   }
 
   // a turn ended: its proposals, the comments it was sent with, a changed brief
@@ -1085,9 +1093,9 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   };
   const tSn = d.structure.result?.thinning ?? null;
   const pLines = {
-    floor: opened?.current ? `${opened.current} · ${floorByRun ? `first of ${(mf?.of ?? keptHere) ? keptWords(mf?.of ?? keptHere) : "the kept"}` : "chosen by you"}` : null,
-    apartments: aptIds.length ? `${inUse.size} of ${aptIds.length} placed` : null,
-    walls: tSn && typeof tSn.pieces === "number" && typeof tSn.pieces_all === "number" ? `${tSn.pieces} of ${tSn.pieces_all} pieces out` : sn.removed !== null ? `${sn.removed.toFixed(2)} m of wall out` : null,
+    floor: opened?.current ? tSteps.floorLine(opened.current, floorByRun, mf?.of ?? keptHere) : null,
+    apartments: aptIds.length ? tSteps.placedLine(inUse.size, aptIds.length) : null,
+    walls: tSn && typeof tSn.pieces === "number" && typeof tSn.pieces_all === "number" ? tSteps.piecesOutLine(tSn.pieces, tSn.pieces_all) : sn.removed !== null ? tSteps.wallOutLine(sn.removed) : null,
   };
   // a server step (the fill, the structure run) shows "starting" until the server says it runs: before that its state is
   // still the last run's, whose last stage (e.g. "25 of 25", 100 %) is not this run's
@@ -1100,7 +1108,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   if (srvNow || srvRun !== srvRef.current.id) srvRef.current.seen = true;
   const serverLive = !runStep || srvRef.current.seen;
   const runPlan: RunView = run.run
-    ? { plan: run.run.steps.map((x) => PIPE_OF[x] ?? "floor"), at: run.run.at, words: serverLive ? barWords : withElapsed("starting", sinceStep), fraction: serverLive ? running?.fraction ?? null : null, ms: runMs }
+    ? { plan: run.run.steps.map((x) => PIPE_OF[x] ?? "floor"), at: run.run.at, words: serverLive ? barWords : withElapsed(tSteps.starting, sinceStep), fraction: serverLive ? running?.fraction ?? null : null, ms: runMs }
     : running
       ? { plan: [PIPE_OF[running.step] ?? "floor"], at: 0, words: barWords, fraction: running.fraction, ms: runMs }
       : null;
@@ -1230,10 +1238,10 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // Options lists, picks and applies on the plan and in 3D; the marks over the plan are the plan's alone
   const optVisible = !!opened && !treeOpen && (shownView === "plan" || shownView === "3d") && step !== "building";
   const optOnPlan = optVisible && shownView === "plan";
-  const optOff = !opened || optVisible ? null : treeOpen ? "The variants are shown. Go back to the plan to choose among the options of what is selected." : step === "building" ? "The options come with the Floor step: the floor plans of this building, then the interiors of an apartment." : "The options come with the plan or the 3D view.";
+  const optOff = !opened || optVisible ? null : treeOpen ? tOpt.offTree : step === "building" ? tOpt.offBuilding : tOpt.offView;
   const subject = subjectOf(ws.selection, !!inPlans.design?.on);
-  const genRows = useMemo(() => generatedRows(b.options, b.scores, opened?.subdivisions ?? [], shown?.version ?? null, opened?.current ?? null), [b.options, b.scores, opened?.subdivisions, shown?.version, opened?.current]);
-  const treeRows = useMemo(() => treeFloorRows(tr.tree, opened?.buildingInUse ?? null, opened?.current ?? null), [tr.tree, opened?.buildingInUse, opened?.current]);
+  const genRows = useMemo(() => generatedRows(b.options, b.scores, opened?.subdivisions ?? [], shown?.version ?? null, opened?.current ?? null), [b.options, b.scores, opened?.subdivisions, shown?.version, opened?.current, tOpt]);
+  const treeRows = useMemo(() => treeFloorRows(tr.tree, opened?.buildingInUse ?? null, opened?.current ?? null), [tr.tree, opened?.buildingInUse, opened?.current, tOpt]);
   // the option previewed: a generated one on her canvas (by its index), a project's floor plan drawn over the plan. The
   // canvas goes back to the option it showed before when the preview ends without an Apply
   const optBase = useRef<number | null>(null);
@@ -1260,7 +1268,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const selKey = ws.selection.map((x) => x.apartment).join("|");
   useEffect(() => {
     const was = optLive.current.picked;
-    setOptNote(was && !optLive.current.applying ? `The pick of ${was.label} was let go.` : null);
+    setOptNote(was && !optLive.current.applying ? tOpt.letGoNote(was.label) : null);
     letGoOption();
   }, [selKey]);
   const pickOption = (x: OptPick | null) => {
@@ -1275,7 +1283,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     downAt.current = null;
     if (!optPicked || optPicked.kind === "design" || !d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) return;
     if ((e.target as HTMLElement).closest?.("button, input, [data-ui]")) return;
-    setOptNote(`The pick of ${optPicked.label} was let go.`);
+    setOptNote(tOpt.letGoNote(optPicked.label));
     letGoOption();
   };
   // an apartment selected: its interiors (Archive, Generated, This project, History); the canvas previews one as its own list would
@@ -1291,15 +1299,15 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       generated: aptRows(d, "generated"),
       project: aptRows(d, "project"),
       history: aptHistory(tr.tree, d, a, lineageOf(opened.subdivisions, opened.current)),
-      line: info ? `${info.typeName} · ${info.area.toFixed(1)} m²` : "",
-      fillNote: typeof complying === "number" ? `The fill found ${complying} complying for this shape.` : null,
+      line: info ? tOpt.aptLine(info.typeName, info.area) : "",
+      fillNote: typeof complying === "number" ? tOpt.fillNote(complying) : null,
       // a design's drawing as the Archive's card draws it (studio/cardPlan.ts): the one in use, or a proposal's
       plan: (id: string) => {
         const dr = d?.accepted === id ? d.drawing : d?.proposals?.find((x) => x.id === id)?.drawing;
         return isPlaced(dr) ? cardPlanOf(dr, b.building.shapes) : undefined;
       },
     };
-  }, [aptSel, opened?.subdivision, opened?.subdivisions, opened?.current, designs.map, tr.tree, steps.ctl.data.fill, b.building.shapes]);
+  }, [aptSel, opened?.subdivision, opened?.subdivisions, opened?.current, designs.map, tr.tree, steps.ctl.data.fill, b.building.shapes, tOpt]);
   // which of the interiors listed are in the archive (the tags "new" and "in archive"), and the archive part of the
   // panel's foot (ui/ArchiveAdd.tsx): the tile picked, else the interior in use; nothing selected: the interiors in use
   // of the floor plan. Asked only while the panel is open
@@ -1383,7 +1391,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     if (optPick.kind === "design") {
       for (const fl of opened?.subdivision?.floors ?? []) {
         const i = fl.units.findIndex((_, k) => `F${fl.floor + 1}-${String(k + 1).padStart(2, "0")}` === optPick.apartment);
-        if (i >= 0) return { points: fl.units[i].rings.flat().map((q): [number, number] => [q.x, q.y + stackOffset * fl.floor]), tag: `Preview · ${optPick.label.split(", ").pop() ?? optPick.id}` };
+        if (i >= 0) return { points: fl.units[i].rings.flat().map((q): [number, number] => [q.x, q.y + stackOffset * fl.floor]), tag: tOpt.markDesign(optPick.label.split(", ").pop() ?? optPick.id) };
       }
       return null;
     }
@@ -1392,20 +1400,20 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     const z = floorShown ? Math.round(floorShown.pose.b) : 0;
     const points: [number, number][] = [];
     for (let f = Math.min(a, z); f <= Math.max(a, z); f++) for (const q of contour) points.push([q.x, q.y + stackOffset * f]);
-    return { points, tag: `Preview · ${optPick.id} · not applied` };
+    return { points, tag: tOpt.markFloor(optPick.id) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [optPick, optOnPlan, opened?.subdivision, b.building.shapes, stackOffset, floorShown?.pose.a, floorShown?.pose.b]);
+  }, [optPick, optOnPlan, opened?.subdivision, b.building.shapes, stackOffset, floorShown?.pose.a, floorShown?.pose.b, tOpt]);
   const optCount = optOff ? null : optionCount(subject, { generated: genRows, history: treeRows.history }, aptOpts);
   const optFoot = optPicked ? (
     <PanelFoot
       note={
         <>
-          <b>{optPicked.label.charAt(0).toUpperCase() + optPicked.label.slice(1)}</b> is picked, not applied.{" "}
-          {optPicked.kind === "design" ? "Apply puts it in the apartment: only Walls is out of date." : optPicked.kind === "subdivision" || optPicked.subdivision ? "Apply brings it back with what was made for it." : "Apply makes it the floor plan in use: Apartments and Walls run again for it."} The design in use stays in History.
+          <b>{optPicked.label.charAt(0).toUpperCase() + optPicked.label.slice(1)}</b> {tOpt.footPicked}{" "}
+          {optPicked.kind === "design" ? tOpt.footDesign : optPicked.kind === "subdivision" || optPicked.subdivision ? tOpt.footBack : tOpt.footFloor} {tOpt.footStays}
         </>
       }
-      primary={{ label: "Apply", onClick: () => void useOption(optPicked), disabled: optBusy || choosing, title: "Make it the design (Enter)" }}
-      quiet={{ label: "Let go", onClick: letGoOption, title: "Drop the pick: the plan shows the design in use again (Esc)" }}
+      primary={{ label: tOpt.apply, onClick: () => void useOption(optPicked), disabled: optBusy || choosing, title: tOpt.applyTitle }}
+      quiet={{ label: tOpt.letGo, onClick: letGoOption, title: tOpt.letGoTitle }}
     />
   ) : undefined;
   // the foot: the archive part (a line and Add to archive, or its check), then Apply and Let go while an option is picked
@@ -1679,11 +1687,11 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
         const r = "rank" in c ? genRows[c.rank - 1] : genRows.find((x) => x.id === c.id);
         if (!r) return notApplied(genRows.length ? tChat.chNotAmong(genRows.length) : tChat.chNoGenerated);
         if (r.inUse) return notApplied(tChat.chPlanInUse(r.label));
-        pick = { kind: "option", index: r.index ?? 0, id: r.id, label: `floor plan ${r.label}`, subdivision: r.subdivision ?? null, row: `generated:${r.id}` };
+        pick = { kind: "option", index: r.index ?? 0, id: r.id, label: tOpt.floorPlanOf(r.label), subdivision: r.subdivision ?? null, row: `generated:${r.id}` };
       } else {
         if (!opened?.subdivisions.some((s) => s.id === c.id)) return notApplied(tChat.chNoPlan(c.id));
         if (opened.current === c.id) return notApplied(tChat.chIsPlanInUse(c.id));
-        pick = { kind: "subdivision", id: c.id, label: `floor plan ${c.id}`, row: `project:${c.id}` };
+        pick = { kind: "subdivision", id: c.id, label: tOpt.floorPlanOf(c.id), row: `project:${c.id}` };
       }
       const was = opened?.current ?? null;
       const t0 = Date.now();
@@ -1896,8 +1904,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
             {/* IN93 (H328): the building's layers over both canvases; the apartment outlines' entry in Floor (H296) */}
             <LayerOverlay s={b} layer={layer} onOpen={(l) => { setLayer(l); setBriefTab("building"); }} onClose={() => setLayer(null)} floor={floorShown} off={!hasOutline || outline.on || !!optPick || shownView !== "plan"} say={p.say} />
             {outline.entry && !optPick && (
-              <button type="button" className="st-btn st-btn--sm st-btn--secondary ly-outline-entry" onClick={outline.start} title="Move the walls between the apartments of the floor plan in use (or double-click an apartment); saved as a new subdivision">
-                Edit apartment outlines
+              <button type="button" className="st-btn st-btn--sm st-btn--secondary ly-outline-entry" onClick={outline.start} title={tCanvas.editOutlinesTitle}>
+                {tCanvas.editOutlines}
               </button>
             )}
             {optPick?.kind === "subdivision" && optOnPlan && (
@@ -1972,7 +1980,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
           </div>
           {/* Options (the project lead, 2026-12-16): the second panel on the right, left of the Performance; folded at
               first, opened only by the architect. Its foot (Apply, Let go) is there while an option is picked */}
-          <SidePanel app={PANEL_APP} side="right" slot="right2" title="Options" defaultOpen={false} width={panelW.options} open={panels.options} onOpen={(open) => setPanels((x) => panelsAfter(x, "options", open))} badge={optCount} head={!optOff ? <DensitySwitch value={optDensity} onChange={setOptDensity} of={subject.kind === "apartment" ? "apartment" : "floor"} /> : undefined} foot={optFeet}>
+          <SidePanel app={PANEL_APP} side="right" slot="right2" title={tOpt.panel} defaultOpen={false} width={panelW.options} open={panels.options} onOpen={(open) => setPanels((x) => panelsAfter(x, "options", open))} badge={optCount} head={!optOff ? <DensitySwitch value={optDensity} onChange={setOptDensity} of={subject.kind === "apartment" ? "apartment" : "floor"} /> : undefined} foot={optFeet}>
             <OptionsPanel
               subject={subject}
               floor={{ generated: genRows, project: treeRows.project, history: treeRows.history, ranking: b.ranking, solving: b.solving, tree: tr.tree, thumbs: optThumbs }}

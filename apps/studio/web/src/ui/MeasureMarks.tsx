@@ -20,6 +20,8 @@ import { UI_MEASURE, detailOf, lookOf, planOf, rampLegend, reachWords, shaftNumb
 import type { ArchiveLook } from "../studio/measureLook";
 import type { Paint, PaintUnit } from "../studio/perfBrush";
 import type { DrawnItem } from "../studio/perfOverlay";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { PERF } from "../texts/performance";
 
 /** An apartment's place in the stack (its floor's copy); null when the canvas does not hold it. */
 export const dyOf = (view: Pick<LayerView, "model">, apt: string): number | null => {
@@ -101,7 +103,7 @@ export function LookLegend({ paint, daylight }: { paint: Paint | null; daylight?
   if (look === "daylight") return daylight ? <MeasureLegend items={[{ mark: "ramp", label: daylight.ramp }, { mark: "shade", label: daylight.hatch }]} /> : null;
   if (look === "shafts") {
     const reach = reachWords(paint);
-    return <MeasureLegend items={[{ mark: "shaft", label: "shaft" }, { mark: "pipe", label: "drain to its shaft" }, ...(reach ? [{ mark: "ramp" as const, label: reach }] : [])]} />;
+    return <MeasureLegend items={[{ mark: "shaft", label: textsIn(PERF).shaft }, { mark: "pipe", label: textsIn(PERF).drain }, ...(reach ? [{ mark: "ramp" as const, label: reach }] : [])]} />;
   }
   if (look === "efficiency" || look === "walk" || look === "wet") return measureLegend(UI_MEASURE[look]);
   const r = rampLegend(paint);

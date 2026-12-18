@@ -9,6 +9,8 @@
 // (`checked`). No React here.
 import type { PerfRow } from "./perf";
 import { settingsNow } from "./settings";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { PERF, specWord, targetSaid } from "../texts/performance";
 
 export type Mark = "good" | "ok" | "bad" | "none";
 /** A row's target as the server sends it: `value` for at most / at least, `range` [low, high]; `factor` turns it into
@@ -120,29 +122,31 @@ export function findingCount(u: UnitsIn): { with: number; of: number; words: str
   if (!u || u.kind !== "number" || !u.finding || !Array.isArray(u.values)) return null;
   const vals = u.values.filter((v) => num(v.value));
   if (!vals.length) return null;
+  const T = textsIn(PERF);
   const n = vals.length;
-  const name = n === 1 ? u.unit ?? "unit" : u.units ?? "units";
-  return { with: vals.filter((v) => v.yes === true).length, of: n, words: `${vals.filter((v) => v.yes === true).length} of ${n} ${name} ${u.finding.words ?? ""}`.trim() };
+  const k = vals.filter((v) => v.yes === true).length;
+  const name = (n === 1 ? specWord(u, "unit") : specWord(u, "units")) ?? T.unitFallback(n);
+  return { with: k, of: n, words: T.findingWords(k, n, name, specWord(u, "finding") ?? "") };
 }
 
 /** The one rule of the dot (and the mark the header counts): without data `none`; with a target of the measures line,
  *  its mark (`rowMark`); else with a finding of its units, good when no counted unit has it and bad when one does (a
  *  count of findings against at most 0, as `markOf` reads it); else `open`, data with no threshold. `why` says which. */
 export function lineDot(rm: RowMark, data: boolean, units: UnitsIn): { dot: Dot; mark: Mark; why: string } {
-  if (!data) return { dot: "none", mark: "none", why: "no data yet: nothing counted" };
+  const T = textsIn(PERF);
+  if (!data) return { dot: "none", mark: "none", why: T.dotNoData };
   const t = rm.target;
   if (t && t.factor !== null) {
-    if (rm.mark === "none") return { dot: "none", mark: "none", why: "no data yet: no value to check against the target" };
-    return { dot: rm.mark, mark: rm.mark, why: `${MARK_NAME[rm.mark]} against the target: ${t.words}` };
+    if (rm.mark === "none") return { dot: "none", mark: "none", why: T.dotNoValue };
+    return { dot: rm.mark, mark: rm.mark, why: T.dotAgainst(rm.mark, targetSaid(t.words)) };
   }
   const f = findingCount(units);
   if (f) {
-    const mark = markOf(f.with, { better: "lower", value: 0, range: null, unit: "", words: "at most 0", factor: 1 });
-    return { dot: mark, mark, why: `${MARK_NAME[mark]}: ${f.words}` };
+    const mark = markOf(f.with, { better: "lower", value: 0, range: null, unit: "", words: "at most 0", factor: 1 });      // not-text: a target to mark by, its words are not shown
+    return { dot: mark, mark, why: T.dotFinding(mark, f.words) };
   }
-  return { dot: "open", mark: "none", why: t ? `not judged: ${t.why ?? "the target's unit does not match the value"}` : "not judged: the measures line states no threshold" };
+  return { dot: "open", mark: "none", why: T.dotNotJudged(!!t, t?.why ?? null) };
 }
-const MARK_NAME: Record<Mark, string> = { good: "good", ok: "ok", bad: "bad", none: "not marked" };
 
 /** How many lines are good, ok and bad (none apart, not shown in the header). */
 export function markCounts(marks: Mark[]): Record<Mark, number> {
@@ -197,10 +201,10 @@ const fmt = (x: number) => String(Math.round(x * 10000) / 10000);
  *  is ok. Checked per apartment, the worst: F1-02 (0.16)." */
 export function targetWords(m: Pick<RowMark, "target" | "value" | "apartment" | "of" | "mark">, source = settingsNow().names.knowledge): string {
   const t = m.target;
-  if (!t) return `No target: the line in the ${source} states none, so it is not marked (write one into the line, for example "Target: at most 12 %.").`;
-  const head = `Target: ${t.words} (${source})`;
-  if (t.factor === null) return `${head}, but ${t.why ?? "its unit does not match the value"}; not marked.`;
-  if (m.mark === "none") return `${head}; no value to check yet.`;
-  const per = m.apartment ? ` Checked per apartment, the worst: ${m.apartment} (${fmt(m.value as number)}).` : "";
-  return `${head}; a miss of at most a tenth of it is ok.${per}`;
+  const T = textsIn(PERF);
+  if (!t) return T.targetNone(source);
+  const head = T.targetHead(targetSaid(t.words), source);
+  if (t.factor === null) return T.targetNoUnit(head, t.why ?? null);
+  if (m.mark === "none") return T.targetNoValue(head);
+  return T.targetOk(head, m.apartment ? { apartment: m.apartment, value: fmt(m.value as number) } : null);
 }

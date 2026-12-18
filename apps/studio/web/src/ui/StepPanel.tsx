@@ -12,12 +12,15 @@
 // A server without these routes (an older one), or a project without a run: a plain sentence, no error.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { call } from "../api";
-import { NOTHING, NO_PENDING, NOT_A_PROOF, fillEnded, outOfDateWords, peakPlace, pendingAfter, shouldPoll, POLL_MS, fillRunning, fillSummary, pct, progressWords, readSteps, structureNumbers, structureRunning, failureOf } from "../studio/steps";
+import { NOTHING, NO_PENDING, fillEnded, missingWords, notAProof, outOfDateWords, peakPlace, peakWords, pendingAfter, shouldPoll, POLL_MS, fillRunning, fillSummary, pct, progressWords, readSteps, structureNumbers, structureRunning, failureOf } from "../studio/steps";
 import type { Caller, Pending, StepsData } from "../studio/steps";
 import { answerOrder } from "../studio/answerOrder";
-import { PLACED_READING } from "../studio/pipeline";
+import { PLACED_READING, busyWords } from "../studio/pipeline";
 import { OVER, RAMP, onStructure, setStructure, structureNow } from "../parts/structureLayer";
 import { ValueRow } from "@spatialtimber/ui";
+import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { STEPS as T } from "../texts/steps";
+import { saidError, useSaid } from "../texts/server";
 
 // ── the data: read, polled while a run works, the runs started ──
 
@@ -105,7 +108,7 @@ export function useSteps(folder: string | null, sid: string | null, designsStamp
   }, [sid, data.structure]);
 
   const start = async (what: "fill" | "structure", name: string, extra: Record<string, unknown>): Promise<Started> => {
-    if (!folder || !sid) return { run: null, note: "no subdivision is open" };
+    if (!folder || !sid) return { run: null, note: textsIn(T).noSubdivisionOpen };
     setBusy(what);
     setNote(null);
     let out: Started = { run: null, note: null };
@@ -114,9 +117,9 @@ export function useSteps(folder: string | null, sid: string | null, designsStamp
       const run = r && typeof r.run === "string" ? r.run : null;
       const skipped = !run && r && typeof r.skipped === "string" ? r.skipped : null;
       if (run) setWaiting({ ...NO_PENDING, [what]: run, since: Date.now() });
-      out = { run, note: run || skipped ? null : "the server started no run", skipped };
+      out = { run, note: run || skipped ? null : textsIn(T).noRunStarted, skipped };
     } catch (e) {
-      const words = failureOf(e).missing ? data.note ?? "This server does not run steps 3 and 4 yet." : e instanceof Error ? e.message : String(e);
+      const words = failureOf(e).missing ? data.note ?? missingWords() : saidError(e);
       setNote(words);
       out = { run: null, note: words };
     } finally {
@@ -166,10 +169,13 @@ export type StepNumbersProps = {
 };
 
 export function StepNumbers(p: StepNumbersProps) {
-  return <section className="sn-steppanel" aria-label={p.step === "interiors" ? "Interiors" : "Structure"}>{p.step === "interiors" ? <Interiors {...p} /> : <Structure {...p} />}</section>;
+  const t = useTexts(T);
+  return <section className="sn-steppanel" aria-label={p.step === "interiors" ? t.interiorsAria : t.structureAria}>{p.step === "interiors" ? <Interiors {...p} /> : <Structure {...p} />}</section>;
 }
 
 function Interiors({ ctl, apartments, inUse, reading, onSelectApartment }: StepNumbersProps) {
+  const t = useTexts(T);
+  const say = useSaid();
   const { data, note } = ctl;
   const fs = data.fillState;
   const running = fillRunning(fs) || !!reading;
@@ -178,25 +184,25 @@ function Interiors({ ctl, apartments, inUse, reading, onSelectApartment }: StepN
     <>
       <div className="sn-sp-state">
         {running ? (
-          <p className="sn-sp-progress" role="status" title={fs.message ?? undefined}>
+          <p className="sn-sp-progress" role="status" title={fs.message ? say(fs.message, fs.message_codes) : undefined}>
             <span className="sn-sp-dot" />
-            {fillRunning(fs) ? progressWords(fs) : PLACED_READING}
+            {fillRunning(fs) ? progressWords(fs) : busyWords(PLACED_READING)}
           </p>
         ) : (
           <p className="sn-sp-sum">{sum.words}</p>
         )}
         {!running && sum.stretched && <p className="sn-sp-quiet sn-sp-stretched">{sum.stretched}</p>}
-        {fs.state === "failed" && <p className="sn-sp-note">The last fill stopped: {fs.error || fs.message || "no reason given"}</p>}
-        {!running && data.fill.structure_error && <p className="sn-sp-note">The structure run after the fill did not start: {data.fill.structure_error}</p>}
+        {fs.state === "failed" && <p className="sn-sp-note">{t.lastFillStopped(fs.error ? say(fs.error, fs.error_code) : fs.message ? say(fs.message, fs.message_codes) : t.noReason)}</p>}
+        {!running && data.fill.structure_error && <p className="sn-sp-note">{t.structureAfterFill(data.fill.structure_error)}</p>}
         {note && <p className="sn-sp-note">{note}</p>}
         {!note && data.note && <p className="sn-sp-note">{data.note}</p>}
-        {!note && !data.note && !running && data.fill.run === null && fs.state === "none" && <p className="sn-sp-quiet">No fill yet.</p>}
+        {!note && !data.note && !running && data.fill.run === null && fs.state === "none" && <p className="sn-sp-quiet">{t.noFillYet}</p>}
       </div>
       {!running && (sum.groups.length > 0 || sum.failing || sum.warnings.length > 0) && (
-        <div className="sn-sp-empty" aria-label="Apartments without an interior">
+        <div className="sn-sp-empty" aria-label={t.withoutInterior}>
           {sum.failing && (
             <p className="sn-sp-failing">
-              Rule lines failed most often: <b>{sum.failing}</b>
+              {t.failedMostOften}<b>{sum.failing}</b>
             </p>
           )}
           {sum.warnings.map((w, i) => (
@@ -206,7 +212,7 @@ function Interiors({ ctl, apartments, inUse, reading, onSelectApartment }: StepN
           ))}
           {sum.details.length > 0 && (
             <details className="sn-sp-details">
-              <summary>details</summary>
+              <summary>{t.details}</summary>
               {sum.details.map((w, i) => (
                 <p key={i}>{w}</p>
               ))}
@@ -221,7 +227,7 @@ function Interiors({ ctl, apartments, inUse, reading, onSelectApartment }: StepN
                 {g.apartments.map((e) => (
                   <button key={e.apartment} type="button" onClick={() => onSelectApartment(e.apartment)} title={e.title}>
                     {e.apartment}
-                    {e.n !== null && <i>{e.n} checked</i>}
+                    {e.n !== null && <i>{t.checkedCount(e.n)}</i>}
                   </button>
                 ))}
               </span>
@@ -234,6 +240,8 @@ function Interiors({ ctl, apartments, inUse, reading, onSelectApartment }: StepN
 }
 
 function Structure({ ctl, switches, onSwitch }: StepNumbersProps) {
+  const t = useTexts(T);
+  const say = useSaid();
   const { data, note } = ctl;
   const ss = data.structureState;
   const running = structureRunning(ss);
@@ -250,7 +258,7 @@ function Structure({ ctl, switches, onSwitch }: StepNumbersProps) {
     <>
       <div className="sn-sp-state">
         {running && (
-          <p className="sn-sp-progress" role="status" title={ss.message ?? undefined}>
+          <p className="sn-sp-progress" role="status" title={ss.message ? say(ss.message, ss.message_code) : undefined}>
             <span className="sn-sp-dot" />
             {progressWords(ss)}
           </p>
@@ -259,45 +267,41 @@ function Structure({ ctl, switches, onSwitch }: StepNumbersProps) {
           <p className="sn-sp-nums">
             {nums.p99 !== null && (
               <span>
-                in 99 of 100 places the load stays below <b>{pct(nums.p99)}</b>
+                {t.loadBelow()[0]}<b>{pct(nums.p99)}</b>{t.loadBelow()[1]}
               </span>
             )}
             {nums.peak !== null && (
               <span>
-                highest <b>{pct(nums.peak)}</b>
-                {place && (
-                  <>
-                    , {place.where}, floor {place.floor}
-                  </>
-                )}
+                {t.highest}<b>{pct(nums.peak)}</b>
+                {place && peakWords(place)}
               </span>
             )}
             {nums.share !== null && (
               <span>
-                <b>{pct(nums.share)}</b> of the interior wall length does not carry ({nums.removed!.toFixed(1)} of {nums.interior!.toFixed(1)} m)
+                <b>{pct(nums.share)}</b>{t.notCarrying(nums.removed!, nums.interior!)}
               </span>
             )}
           </p>
         )}
-        {has && <p className="sn-sp-proof">{NOT_A_PROOF}</p>}
+        {has && <p className="sn-sp-proof">{notAProof()}</p>}
         {has && !read.current && <p className="sn-sp-stale">{outOfDateWords(read.stale_since)}</p>}
-        {ss.state === "failed" && !running && <p className="sn-sp-note">The last run stopped: {ss.error || ss.message || "no reason given"}</p>}
-        {ss.state === "skipped" && !has && <p className="sn-sp-note sn-sp-skipped">Skipped: {ss.skipped || ss.message}. The structure model takes at most 59.38 x 19.38 m.</p>}
+        {ss.state === "failed" && !running && <p className="sn-sp-note">{t.lastRunStopped(ss.error || (ss.message ? say(ss.message, ss.message_code) : t.noReason))}</p>}
+        {ss.state === "skipped" && !has && <p className="sn-sp-note sn-sp-skipped">{t.skippedModel(ss.skipped ? say(ss.skipped, ss.skipped_code) : say(ss.message, ss.message_code))}</p>}
         {note && <p className="sn-sp-note">{note}</p>}
         {!note && data.note && <p className="sn-sp-note">{data.note}</p>}
-        {!note && !data.note && !running && !has && ss.state !== "failed" && ss.state !== "skipped" && <p className="sn-sp-quiet">No structure run yet.</p>}
+        {!note && !data.note && !running && !has && ss.state !== "failed" && ss.state !== "skipped" && <p className="sn-sp-quiet">{t.noStructureYet}</p>}
       </div>
       {/* the two layers of the plan, each a value row with its switch (the panels' proposal C) */}
       <div className="st-rows sn-sp-switches">
-        <ValueRow label={<><span className="sn-sp-swatch hollow" /> walls that do not carry</>}>
+        <ValueRow label={<><span className="sn-sp-swatch hollow" /> {t.wallsNotCarrying}</>}>
           <label className={`st-toggle${has && read.current ? "" : " off"}`}>
-            <input type="checkbox" checked={switches.light} aria-label="walls that do not carry" onChange={(e) => onSwitch("light", e.target.checked)} />
+            <input type="checkbox" checked={switches.light} aria-label={t.wallsNotCarrying} onChange={(e) => onSwitch("light", e.target.checked)} />
             <span className="track" />
           </label>
         </ValueRow>
-        <ValueRow label={<><span className="sn-sp-ramp" style={{ background: `linear-gradient(90deg, ${RAMP.map(([v, c]) => `${c} ${Math.round((v / 1.05) * 100)}%`).join(", ")}, ${RAMP[RAMP.length - 1][1]} 95%, ${OVER} 95%)` }} /> utilisation</>}>
+        <ValueRow label={<><span className="sn-sp-ramp" style={{ background: `linear-gradient(90deg, ${RAMP.map(([v, c]) => `${c} ${Math.round((v / 1.05) * 100)}%`).join(", ")}, ${RAMP[RAMP.length - 1][1]} 95%, ${OVER} 95%)` }} /> {t.utilisation}</>}>
           <label className={`st-toggle${has && read.current ? "" : " off"}`}>
-            <input type="checkbox" checked={switches.util} aria-label="utilisation" onChange={(e) => onSwitch("util", e.target.checked)} />
+            <input type="checkbox" checked={switches.util} aria-label={t.utilisation} onChange={(e) => onSwitch("util", e.target.checked)} />
             <span className="track" />
           </label>
         </ValueRow>

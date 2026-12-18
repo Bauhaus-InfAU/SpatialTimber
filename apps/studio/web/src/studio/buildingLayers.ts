@@ -12,6 +12,10 @@ import type { Layer } from "../site/chain";
 import { handCount, paramsOf } from "../site/chain";
 import { placementWord } from "../site/cores";
 import { dimText } from "./dims";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CANVAS } from "../texts/canvas";
+
+const tx = () => textsIn(CANVAS);
 
 export type { Layer } from "../site/chain";
 
@@ -71,32 +75,29 @@ const box = (pts: readonly Point2D[]) => ({ x0: Math.min(...pts.map((p) => p.x))
  *  Apartments and Walls to make again (today's rule, H300, until packages B and C). Nothing to say without a floor plan. */
 export function changeWords(layer: Layer, f: Pick<LayerFacts, "hasSubdivision" | "nextVersion">): { change: string; keeps: boolean } {
   if (!f.hasSubdivision) return { change: "", keeps: true };
-  if (layer === "supports") return { change: "A change keeps the floor plan, the apartments and their interiors; the numbers are computed again.", keeps: true };
-  const v = f.nextVersion ? `building ${f.nextVersion}` : "a new version of the building";
-  return { change: `A change here starts ${v}: Floor, Apartments and Walls are made again on it (the design in use stays in Variants).`, keeps: false };
+  if (layer === "supports") return { change: tx().layerChangeKeeps, keeps: true };
+  return { change: tx().layerChangeNew(f.nextVersion), keeps: false };
 }
 
 /** A layer's row in the Building tab: its value when closed, its hand adjustments, what a change does. */
 export function layerRow(layer: Layer, b: BuildingInputs, f: LayerFacts): LayerRow {
   const p = paramsOf(b);
   const n = handCount(b, layer);
-  const hand = n ? `${n} adjusted by hand` : "";
+  const hand = n ? tx().handAdjusted(n) : "";
   const ch = changeWords(layer, f);
   if (layer === "outline") {
     const pts = b.shapes.filter((s) => s.kind === "contour").flatMap((s) => s.points);
-    if (!pts.length) return { value: "not placed yet", hand, ...ch, set: false };
+    if (!pts.length) return { value: tx().notPlacedYet, hand, ...ch, set: false };
     const q = box(pts);
-    const off = p.offset === 0 ? "offset to the first grid line" : `offset ${p.offset} grid ${p.offset === 1 ? "step" : "steps"} in`;
-    return { value: `${dimText(q.x1 - q.x0)} x ${dimText(q.y1 - q.y0)} m · ${off}`, hand, ...ch, set: true };
+    return { value: tx().outlineValue(dimText(q.x1 - q.x0), dimText(q.y1 - q.y0), p.offset), hand, ...ch, set: true };
   }
   if (layer === "cores") {
     const k = b.shapes.filter((s) => s.kind === "core").length;
     // the number placed, and the number asked for when they differ (one found no room, or was removed by hand)
-    const of = k !== p.cores ? ` of ${p.cores}` : "";
-    return { value: k ? `${k}${of} · ${placementWord(b)}` : p.cores ? `none of ${p.cores} placed` : "none yet", hand, ...ch, set: k > 0 };
+    return { value: k ? tx().coresValue(k, k !== p.cores ? p.cores : null, placementWord(b) === "inner facades") : p.cores ? tx().coresNonePlaced(p.cores) : tx().noneYet, hand, ...ch, set: k > 0 };      // not-text: the placement's id
   }
   const k = b.supportPoints.length;
-  return { value: k ? `${k}${f.red ? ` · ${f.red} too far apart` : ""} · max. span ${dimText(p.supports.span)} m` : "none yet", hand, ...ch, set: k > 0 };
+  return { value: k ? tx().supportsValue(k, f.red ?? 0, dimText(p.supports.span)) : tx().noneYet, hand, ...ch, set: k > 0 };
 }
 
 // ── Esc ──
@@ -150,8 +151,7 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 export type OutlineEdit = { points: Point2D[]; why?: undefined } | { points?: undefined; why: string };
 
 /** The end of a refusal's words: nothing changed. A drag let go there keeps its last allowed outline instead and says so. */
-export const OUTLINE_KEPT = "the outline stays as it was";
-const keep = OUTLINE_KEPT;
+export const outlineKept = (): string => tx().outlineKept;
 const P = (x: number, y: number): Point2D => ({ x, y });
 const same = (a: Point2D, b: Point2D) => near(a.x, b.x) && near(a.y, b.y);
 const hor = (a: Point2D, b: Point2D) => near(a.y, b.y);
@@ -230,12 +230,12 @@ export function selfCrossing(pts: readonly Point2D[]): boolean {
 }
 
 /** The tidied result of an edit of `before`, or why it is refused. */
-function settle(before: readonly Point2D[], out: readonly Point2D[], touched: readonly boolean[], what: string): OutlineEdit {
+function settle(before: readonly Point2D[], out: readonly Point2D[], touched: readonly boolean[], what: "move" | "remove"): OutlineEdit {
   const pts = tidy(out, touched);
   const a = area2(pts);
-  if (pts.length < 3 || Math.abs(a) < 1e-6) return { why: `${what} leaves no floor: ${keep}` };
-  if (Math.sign(a) !== Math.sign(area2(before))) return { why: `${what} turns the outline inside out: ${keep}` };
-  if (selfCrossing(pts)) return { why: `${what} makes the outline cross itself: ${keep}` };
+  if (pts.length < 3 || Math.abs(a) < 1e-6) return { why: tx().editNoFloor(what) };
+  if (Math.sign(a) !== Math.sign(area2(before))) return { why: tx().editInsideOut(what) };
+  if (selfCrossing(pts)) return { why: tx().editCrosses(what) };
   return { points: pts };
 }
 
@@ -246,11 +246,11 @@ function settle(before: readonly Point2D[], out: readonly Point2D[], touched: re
  *  lined up with a parallel one takes the short edge between them away (the architect's B12). A sloping edge is not dragged. */
 export function edgeDrag(points: readonly Point2D[], i: number, to: Point2D): OutlineEdit {
   const n = points.length;
-  if (n < 3) return { why: `No outline to edit: ${keep}` };
+  if (n < 3) return { why: tx().noOutlineToEdit };
   const ia = i % n, ib = (i + 1) % n;
   const a = points[ia], b = points[ib];
   const horizontal = hor(a, b), vertical = ver(a, b);
-  if (!horizontal && !vertical) return { why: "A sloping edge is not dragged: drag one of its corners" };
+  if (!horizontal && !vertical) return { why: tx().slopingEdge };
   const moved = (p: Point2D): Point2D => (horizontal ? { ...p, y: snap(to.y) } : { ...p, x: snap(to.x) });
   // the neighbour edge p-q lies on the dragged edge's line
   const along = (p: Point2D, q: Point2D) => (horizontal ? hor(p, q) : ver(p, q));
@@ -269,7 +269,7 @@ export function edgeDrag(points: readonly Point2D[], i: number, to: Point2D): Ou
       if (along(b, points[(ib + 1) % n])) put(b, true);
     } else put(p, false);
   }
-  return settle(points, out, touched, "That move");
+  return settle(points, out, touched, "move");
 }
 
 /** The outline with its corner `i` moved to `to`, on the grid; the two edges at the corner keep their directions (a
@@ -278,7 +278,7 @@ export function edgeDrag(points: readonly Point2D[], i: number, to: Point2D): Ou
  *  with a double-click) slides along that line. Then tidied, as an edge's drag. */
 export function cornerDrag(points: readonly Point2D[], i: number, to: Point2D): OutlineEdit {
   const n = points.length;
-  if (n < 3) return { why: `No outline to edit: ${keep}` };
+  if (n < 3) return { why: tx().noOutlineToEdit };
   const ip = (i - 1 + n) % n, inx = (i + 1) % n;
   const p = points[i], prev = points[ip], next = points[inx];
   const x = snap(to.x), y = snap(to.y);
@@ -286,7 +286,7 @@ export function cornerDrag(points: readonly Point2D[], i: number, to: Point2D): 
   if (line === "straight") {
     const out = points.map((q) => ({ ...q }));
     out[i] = hor(prev, p) ? { ...p, x } : ver(prev, p) ? { ...p, y } : p;
-    return settle(points, out, points.map(() => false), "That move");
+    return settle(points, out, points.map(() => false), "move");
   }
   const np = P(x, y);
   // a neighbour q (joined to p by the edge p-q) moved to the new corner's line, or a step added beside it
@@ -312,7 +312,7 @@ export function cornerDrag(points: readonly Point2D[], i: number, to: Point2D): 
       put(fn.q, !same(fn.q, next));
     } else put(points[k], false);
   }
-  return settle(points, out, touched, "That move");
+  return settle(points, out, touched, "move");
 }
 
 /** A corner added on edge `i` (from point i to point i+1) where it was double-clicked: on an axis-parallel edge at the
@@ -320,7 +320,7 @@ export function cornerDrag(points: readonly Point2D[], i: number, to: Point2D): 
  *  straight line); dragging one of its two edges then makes a step there (`edgeDrag`). */
 export function addCorner(points: readonly Point2D[], i: number, at: Point2D): OutlineEdit {
   const n = points.length;
-  if (n < 3) return { why: `No outline to edit: ${keep}` };
+  if (n < 3) return { why: tx().noOutlineToEdit };
   const a = points[i % n], b = points[(i + 1) % n];
   let q: Point2D;
   if (hor(a, b)) q = P(snap(at.x), a.y);
@@ -333,7 +333,7 @@ export function addCorner(points: readonly Point2D[], i: number, at: Point2D): O
   // strictly inside the edge, not on one of its corners
   const len = Math.hypot(b.x - a.x, b.y - a.y);
   const s = ((q.x - a.x) * (b.x - a.x) + (q.y - a.y) * (b.y - a.y)) / (len * len);
-  if (!(s * len > 1e-6 && (1 - s) * len > 1e-6)) return { why: `Too close to a corner to add one (corners stand on the ${GRID_STEP} m grid): double-click further along the edge` };
+  if (!(s * len > 1e-6 && (1 - s) * len > 1e-6)) return { why: tx().tooCloseToCorner(GRID_STEP) };
   const out = points.map((p) => ({ ...p }));
   out.splice(i % n + 1, 0, q);
   return { points: out };
@@ -348,16 +348,16 @@ export function addCorner(points: readonly Point2D[], i: number, at: Point2D): O
  *  floor (a rectangle has no corner to spare), crosses the outline or turns it inside out. */
 export function removeCorner(points: readonly Point2D[], i: number): OutlineEdit {
   const n = points.length;
-  if (n <= 3) return { why: `An outline needs three corners at least: ${keep}` };
+  if (n <= 3) return { why: tx().threeCorners };
   const ip = (i - 1 + n) % n, inx = (i + 1) % n;
   const p = points[i], prev = points[ip], next = points[inx];
   const square = (hor(prev, p) && ver(p, next)) || (ver(prev, p) && hor(p, next));
   if (!square || onLine(prev, p, next)) {
     const out = points.filter((_, k) => k !== i);
-    return settle(points, out, out.map(() => false), "Removing that corner");
+    return settle(points, out, out.map(() => false), "remove");
   }
   const out = points.map((q, k) => (k === i ? P(prev.x + next.x - p.x, prev.y + next.y - p.y) : { ...q }));
-  return settle(points, out, points.map((_, k) => k === i || k === ip || k === inx), "Removing that corner");
+  return settle(points, out, points.map((_, k) => k === i || k === ip || k === inx), "remove");
 }
 
 /** `edgeDrag`'s corners, or null when refused (the drag keeps the last allowed outline). */
@@ -382,11 +382,11 @@ export function moveCore(points: readonly Point2D[], from: Point2D, to: Point2D)
 export function outlineEntry(f: { hasSubdivision: boolean; floorStep: boolean; layerOpen: boolean; editing: boolean; plan: boolean }): { show: boolean; refuse: string | null } {
   const show = f.hasSubdivision && f.floorStep && f.plan && !f.editing;
   if (!show) return { show: false, refuse: null };
-  return { show, refuse: f.layerOpen ? "Close the building layer first (Esc): the apartment outlines are edited with no layer open" : null };
+  return { show, refuse: f.layerOpen ? tx().closeLayerFirst : null };
 }
 
 /** The words of a double click on the plan in Floor that does not land inside an apartment. */
-export const notAnApartment = "Double-click inside an apartment to move the apartment outlines (that was a core, the corridor or outside the floor plan), or use Edit apartment outlines";
+export const notAnApartment = (): string => tx().notAnApartment;
 
 // ── IN100: picking another building in 3D ──
 
@@ -453,14 +453,20 @@ const inRing = (p: Point2D, ring: readonly Point2D[]): boolean => {
 /** Whether a core may stand there, as words when it may not (null: it may): wholly inside the outline, clear of the other
  *  cores. Tested on a fine raster of the core, so a notch of the outline counts. */
 export function coreFree(points: readonly Point2D[], outline: readonly Point2D[], others: readonly (readonly Point2D[])[]): string | null {
+  const bar = coreBar(points, outline, others);
+  return bar === "outside" ? tx().coreOutside : bar === "overlap" ? tx().coreOverlap : null;
+}
+
+/** The same without words: "outside" the outline, an "overlap" with another core, or null where it may stand. */
+export function coreBar(points: readonly Point2D[], outline: readonly Point2D[], others: readonly (readonly Point2D[])[]): "outside" | "overlap" | null {
   const q = box(points);
   const n = 8;
   const at: Point2D[] = [];
   for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) at.push({ x: q.x0 + ((q.x1 - q.x0) * (i + (i === 0 ? 0.01 : i === n ? -0.01 : 0))) / n, y: q.y0 + ((q.y1 - q.y0) * (j + (j === 0 ? 0.01 : j === n ? -0.01 : 0))) / n });
-  if (!at.every((p) => inRing(p, outline))) return "A core stands inside the outline: not placed there";
+  if (!at.every((p) => inRing(p, outline))) return "outside";
   const hit = others.some((o) => {
     const k = box(o);
     return q.x0 < k.x1 - 1e-6 && k.x0 < q.x1 - 1e-6 && q.y0 < k.y1 - 1e-6 && k.y0 < q.y1 - 1e-6;
   });
-  return hit ? "It would overlap another core: not placed there" : null;
+  return hit ? "overlap" : null;
 }

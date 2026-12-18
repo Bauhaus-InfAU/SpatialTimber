@@ -11,13 +11,19 @@ import type { RefObject } from "react";
 import { CORE_TYPES, GRID_STEP } from "../building/her";
 import type { CoreTypeId, Shape } from "../building/her";
 import { CORE_SIZE_MAX, CORE_SIZE_MIN } from "../site/chain";
-import { CORE_TYPE_SHORT, coreDims, coreRotateEdit, coreSizeEdit, coreTypeEdit, menuPlace, typeSizeWords, typeTitle } from "../studio/coreMenu";
+import { coreDims, coreRotateEdit, coreSizeEdit, coreTypeEdit, menuPlace, typeSizeWords, typeTitle } from "../studio/coreMenu";
 import type { CoreEdit } from "../studio/coreMenu";
 import { dimText } from "../studio/dims";
 import type { Building } from "./useBuilding";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { CANVAS, coreName } from "../texts/canvas";
+import { COMMON } from "../texts/common";
 
 export function CoreMenu({ s, core, svg, dy, onClose, say }: { s: Building; core: Shape; svg: RefObject<SVGSVGElement | null>; dy: number; onClose: () => void; say: (msg: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const tc = useTexts(CANVAS);
+  const common = useTexts(COMMON);
+  const name = coreName(core.name);
   const [why, setWhy] = useState<string | null>(null);
   const contours = s.building.shapes.filter((x) => x.kind === "contour");
   const dims = coreDims(core, contours);
@@ -64,60 +70,60 @@ export function CoreMenu({ s, core, svg, dy, onClose, say }: { s: Building; core
     }
     setWhy(null);
     s.editCore(core.id, r);
-    say(`${done} (Ctrl+Z takes it back)`);
+    say(tc.takesBack(done));
   };
   const setType = (t: CoreTypeId) => {
     if (t === type || locked) return;
-    apply(coreTypeEdit(s.building, core.id, t), `${core.name} is ${CORE_TYPE_SHORT[t]} now, ${typeSizeWords(t)}`);
+    apply(coreTypeEdit(s.building, core.id, t), tc.coreTypeNow(name, t, typeSizeWords(t)));
   };
   const step = (which: "width" | "depth", n: number) => {
     if (locked) return;
     const v = dims[which] + n * GRID_STEP;
-    apply(coreSizeEdit(s.building, core.id, which, n), `${core.name} ${dimText(v)} m ${which === "width" ? "wide" : "deep"}`);
+    apply(coreSizeEdit(s.building, core.id, which, n), tc.coreSizeNow(name, dimText(v), which === "width"));
   };
 
   const stepper = (which: "width" | "depth", label: string) => (
     <div className="ly-pr">
       <span className="ly-pl">{label}</span>
-      <span className="ly-stepper" role="group" aria-label={`${core.name} ${which}`}>
-        <button type="button" onClick={() => step(which, -1)} disabled={locked || dims[which] <= CORE_SIZE_MIN + 1e-6} aria-label={`${core.name} ${which}: less`}>−</button>
+      <span className="ly-stepper" role="group" aria-label={tc.coreStepAria(name, which === "width")}>
+        <button type="button" onClick={() => step(which, -1)} disabled={locked || dims[which] <= CORE_SIZE_MIN + 1e-6} aria-label={tc.coreStepLess(name, which === "width")}>−</button>
         <span className="v">{dimText(dims[which])} m</span>
-        <button type="button" onClick={() => step(which, 1)} disabled={locked || dims[which] >= CORE_SIZE_MAX - 1e-6} aria-label={`${core.name} ${which}: more`}>+</button>
+        <button type="button" onClick={() => step(which, 1)} disabled={locked || dims[which] >= CORE_SIZE_MAX - 1e-6} aria-label={tc.coreStepMore(name, which === "width")}>+</button>
       </span>
     </div>
   );
 
   // beside the overlay's <svg> (ui/LayerOverlay.tsx), fixed to the window, so it can stand beyond the plan's edges
   return (
-    <div ref={ref} className="ly-menu" role="dialog" aria-label={`${core.name}: type and size`} style={{ visibility: "hidden" }} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+    <div ref={ref} className="ly-menu" role="dialog" aria-label={tc.coreMenuAria(name)} style={{ visibility: "hidden" }} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
       <div className="ly-menu-h">
-        <b>{core.name}</b>
-        <button type="button" className="ly-menu-x" onClick={onClose} aria-label="Close the menu (Esc)" title="Close (Esc)">×</button>
+        <b>{name}</b>
+        <button type="button" className="ly-menu-x" onClick={onClose} aria-label={tc.closeMenu} title={tc.closeEsc}>×</button>
       </div>
       <div className="ly-pr">
-        <span className="ly-pl">Type</span>
-        <span className="bf-seg ly-types" role="group" aria-label={`${core.name} type`}>
+        <span className="ly-pl">{tc.type}</span>
+        <span className="bf-seg ly-types" role="group" aria-label={tc.coreTypeAria(name)}>
           {CORE_TYPES.map((t) => (
             <button key={t.id} type="button" className={type === t.id ? "on" : ""} aria-pressed={type === t.id} disabled={locked} onClick={() => setType(t.id)} title={typeTitle(t.id)}>
-              {CORE_TYPE_SHORT[t.id].replace(/^Type /, "")}
+              {tc.coreTypeBare(t.id)}
             </button>
           ))}
         </span>
       </div>
-      {stepper("width", "Width")}
-      {stepper("depth", "Depth")}
+      {stepper("width", tc.width)}
+      {stepper("depth", tc.depth)}
       {why && <p className="ly-menu-why" role="status">{why}</p>}
       <div className="ly-menu-f">
         <button
           type="button"
           className="st-btn st-btn--sm st-btn--secondary"
           disabled={locked}
-          title={"refuse" in turn ? turn.refuse : `Turn ${core.name} by 90°, a core on the outline keeping its face on its facade (Ctrl+Z turns it back)`}
+          title={"refuse" in turn ? turn.refuse : tc.coreTurnTitle(name)}
           onClick={() => {
-            if (!locked) apply(coreRotateEdit(s.building, core.id), `${core.name} turned by 90°`);
+            if (!locked) apply(coreRotateEdit(s.building, core.id), tc.coreTurned(name));
           }}
         >
-          Rotate 90°
+          {tc.rotate90}
         </button>
         <button
           type="button"
@@ -125,11 +131,11 @@ export function CoreMenu({ s, core, svg, dy, onClose, say }: { s: Building; core
           disabled={locked}
           onClick={() => {
             s.deleteShape(core.id);
-            say(`${core.name} deleted (Ctrl+Z brings it back)`);
+            say(tc.coreDeleted(name));
             onClose();
           }}
         >
-          Delete
+          {common.delete}
         </button>
       </div>
     </div>

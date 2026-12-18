@@ -7,12 +7,14 @@
 // No React here.
 import type { Point2D } from "../building/her";
 import type { BuildingInputs } from "../building/model";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CANVAS } from "../texts/canvas";
 
 const TOL = 0.05;
 type Unit = { id: string; rings: Point2D[][] };
 type Sub = { floors: { floor: number; units: Unit[] }[]; apartments: { id: string; floor: number; unitId: string }[]; chosen_supports?: { x: number; y: number }[] | null };
 
-export const MID_WORDS = "a support stands in the middle of its facade; Floor could place the walls on it again";
+export const midWords = (): string => textsIn(CANVAS).midWords;
 
 const key = (p: Point2D) => `${Math.round(p.x * 1000)}|${Math.round(p.y * 1000)}`;
 

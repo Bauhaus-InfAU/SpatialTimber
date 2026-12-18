@@ -14,6 +14,9 @@ import type {
   PerfRowOverlayFields,
   SelectionItem,
 } from "./contract";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { PERF, dot } from "../texts/performance";
+import type { Code } from "../texts/server";
 
 // ── the answer of `performance` ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -26,6 +29,7 @@ export type PerfPerApartment = {
   from: "tool" | "project tool" | "agent" | null;
   version: string | null;
   why: string | null;
+  why_code?: Code;
   preview: boolean;
   draft: boolean;
   stale: boolean;
@@ -57,6 +61,7 @@ export type PerfRow = {
   /** `tool`: a tool computes the line; `judge`: its numbers differ from the tools' own; `no_tool`: no tool knows it */
   status: "tool" | "judge" | "no_tool";
   why: string | null;
+  why_code?: Code;
   unit: string;
   rule: string | null;
   value: unknown;
@@ -68,6 +73,7 @@ export type PerfRow = {
   counts: PerfCounts;
   note: string;
   no_tool?: string;
+  no_tool_code?: Code;
   help?: { figures: PerfFigure[]; value: unknown; unit: string; label: string };
   /** the line's text in the Design Knowledge (markup), and its target as the server read it (`perfMark.Target`) */
   text?: string | null;
@@ -90,6 +96,7 @@ export type PerfApartment = {
   draft: boolean;
   stale: boolean;
   why: string | null;
+  why_code?: Code;
   area: number | null;
 };
 export type PerfAnswer = {
@@ -189,9 +196,9 @@ export function issueTouches(i: Pick<PerfIssue, "apartment" | "room" | "rooms">,
 /** The text "Ask for a design task" puts into the chat box (the architect sends or changes it): for one apartment, or for the
  *  apartments of a scope that have no design yet. */
 export function designRequest(words: string, without: readonly string[]): string {
-  if (without.length === 1 && words === without[0]) return `Please start a design task for ${words}.`;
-  const ids = without.length ? ` (${without.length === 1 ? without[0] : `${without.slice(0, -1).join(", ")} and ${without[without.length - 1]}`})` : "";
-  return `Please start design tasks for the apartments of ${words} that have no design yet${ids}.`;
+  const T = textsIn(PERF);
+  if (without.length === 1 && words === without[0]) return T.designRequestOne(words);
+  return T.designRequest(words, without);
 }
 
 /** The `scope` of the request, or null for an empty selection (nothing to ask). */
@@ -209,11 +216,12 @@ export function scopeKey(choice: ScopeChoice, sel: SelectionItem[]): string {
 /** The scope in words, for the analytics request: "the building", "floor 2", "F2-03", "F2-03 and F2-04",
  *  "F1-02, F1-03 and F2-01". */
 export function scopeWords(choice: ScopeChoice, sel: SelectionItem[]): string {
-  if (choice.kind === "building") return "the building";
-  if (choice.kind === "floor") return `floor ${choice.floor}`;
+  const T = textsIn(PERF);
+  if (choice.kind === "building") return T.theBuilding;
+  if (choice.kind === "floor") return T.floorN(choice.floor);
   const a = choiceApartments(choice, sel);
-  if (a.length <= 1) return a[0] ?? "the selection";
-  return `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`;
+  if (a.length <= 1) return a[0] ?? T.theSelection;
+  return T.idsAnd(a);
 }
 
 /** The options of the scope switch: Selection (when something is selected), Floor 1 to n, Building. */
@@ -222,9 +230,9 @@ export function scopeOptions(floors: { floor: number; label: string }[], sel: Se
   const apts = kept ? choiceApartments(kept, sel) : selectionApartments(sel);
   const n = apts.length;
   const out: { key: string; label: string; choice: ScopeChoice }[] = [];
-  if (n) out.push({ key: "selection", label: n === 1 ? `Selection (${apts[0]})` : `Selection (${n} apartments)`, choice: kept ?? { kind: "selection" } });
+  if (n) out.push({ key: "selection", label: n === 1 ? `Selection (${apts[0]})` : `Selection (${n} apartments)`, choice: kept ?? { kind: "selection" } });      // not-text: the scope switch is not drawn (no caller on the page)
   for (const f of floors) out.push({ key: `floor:${f.floor}`, label: f.label, choice: { kind: "floor", floor: f.floor } });
-  out.push({ key: "building", label: "Building", choice: { kind: "building" } });
+  out.push({ key: "building", label: "Building", choice: { kind: "building" } });      // not-text: not drawn, as above
   return out;
 }
 
@@ -235,7 +243,7 @@ export function choiceKey(c: ScopeChoice): string {
 /** The text "Ask for an analytics job" puts into the chat box; the architect sends or changes it. */
 export function analyticsRequest(title: string, words: string): string {
   const t = title.replace(/[.\s]+$/, "");
-  return `Please compute '${t}' for ${words} (an analytics task).`;
+  return textsIn(PERF).analyticsRequest(t, words);
 }
 
 // ── the row model ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -246,15 +254,16 @@ function num(x: number): string {
 
 /** A value of the answer in a few words: a number with its unit, the counts or sums per kind, yes or no. */
 export function formatValue(v: unknown, unit = ""): string {
+  const T = textsIn(PERF);
   const u = unit ? ` ${unit}` : "";
-  if (v === null || v === undefined) return "no value";
-  if (typeof v === "boolean") return v ? "yes" : "no";
-  if (typeof v === "number") return `${num(v)}${u}`;
+  if (v === null || v === undefined) return T.noValue;
+  if (typeof v === "boolean") return v ? T.yes : T.no;
+  if (typeof v === "number") return `${dot(num(v))}${u}`;
   if (typeof v === "string") return v;
-  if (Array.isArray(v)) return v.length ? v.map((x) => formatValue(x)).join(", ") : "none";
+  if (Array.isArray(v)) return v.length ? v.map((x) => formatValue(x)).join(", ") : T.none;
   if (typeof v === "object") {
     const e = Object.entries(v as Record<string, unknown>);
-    return e.length ? `${e.map(([k, x]) => `${k} ${formatValue(x)}`).join(", ")}${u}` : "none";
+    return e.length ? `${e.map(([k, x]) => `${k} ${formatValue(x)}`).join(", ")}${u}` : T.none;
   }
   return String(v);
 }
@@ -281,22 +290,24 @@ export type RowView = {
   perApartment: { apartment: string; value: string; design: string; from: string; state: string; why: string | null }[];
 };
 
-/** Where one apartment's number comes from, in words. */
+/** Where one apartment's number comes from, in words. (No part of the page reads the row view below, `sourceWords`,
+ *  `STATE_WORDS`, `rowView` and `statusLine`, since the panel shows one object per analysis: their words reach no
+ *  visitor and stay as they are.) */
 export function sourceWords(e: PerfPerApartment): string {
-  if (e.from === "agent") return `from ${e.job ?? e.version ?? "an analytics task"}, ${e.how === "script" ? "the agent's script" : "the agent's judgement"}`;
-  if (e.from === "tool") return `the tools${e.version ? ` (${e.version.slice(0, 8)})` : ""}${e.stale ? ", older tool version" : ""}`;
-  if (e.from === "project tool") return `a project tool${e.version ? ` (${e.version})` : ""}`;
+  if (e.from === "agent") return `from ${e.job ?? e.version ?? "an analytics task"}, ${e.how === "script" ? "the agent's script" : "the agent's judgement"}`;      // not-text: not drawn
+  if (e.from === "tool") return `the tools${e.version ? ` (${e.version.slice(0, 8)})` : ""}${e.stale ? ", older tool version" : ""}`;      // not-text: not drawn
+  if (e.from === "project tool") return `a project tool${e.version ? ` (${e.version})` : ""}`;      // not-text: not drawn
   return "";
 }
 
 const STATE_WORDS: Record<string, string> = {
-  "no design": "no design",
-  "not fitting": "design does not fit",
-  "not applicable": "does not apply",
-  "not computed": "not computed",
-  judge: "no tool computes it",
-  computing: "computing",
-  failed: "failed",
+  "no design": "no design",      // not-text: not drawn
+  "not fitting": "design does not fit",      // not-text: not drawn
+  "not applicable": "does not apply",      // not-text: not drawn
+  "not computed": "not computed",      // not-text: not drawn
+  judge: "no tool computes it",      // not-text: not drawn
+  computing: "computing",      // not-text: not drawn
+  failed: "failed",      // not-text: not drawn
 };
 
 export function rowView(r: PerfRow): RowView {
@@ -315,7 +326,7 @@ export function rowView(r: PerfRow): RowView {
     note: all ? null : r.note,
     noTool: r.status !== "tool",
     help: r.help && r.help.value !== null && r.help.value !== undefined ? `${r.help.label}: ${formatValue(r.help.value, r.help.unit)}` : null,
-    by: r.from === "agent" ? "computed by an agent" : null,
+    by: r.from === "agent" ? "computed by an agent" : null,      // not-text: not drawn
     stale: r.counts.stale > 0,
     perApartment: r.per_apartment.map((e) => ({
       apartment: e.apartment,
@@ -351,7 +362,7 @@ export function statusLine(a: PerfAnswer): string {
   const parts: string[] = [];
   const n = a.scope.apartments.length;
   parts.push(`${a.scope.label}: ${n} apartment${n === 1 ? "" : "s"}`);
-  if (a.computing > 0) parts.push(`computing the values of ${a.computing} design${a.computing === 1 ? "" : "s"}`);
-  if (a.stale > 0) parts.push(`${a.stale} with values of an older tool version, computed again`);
+  if (a.computing > 0) parts.push(`computing the values of ${a.computing} design${a.computing === 1 ? "" : "s"}`);      // not-text: not drawn
+  if (a.stale > 0) parts.push(`${a.stale} with values of an older tool version, computed again`);      // not-text: not drawn
   return parts.join(" · ");
 }

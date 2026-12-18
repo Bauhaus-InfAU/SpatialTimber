@@ -48,6 +48,8 @@ import { WallsContext } from "./editor/PlanSvg";
 import { overlayLineNow, secondLine, shownLine, usePerfOverlay } from "./usePerfOverlay";
 import type { OverlayLine } from "./usePerfOverlay";
 import { useWindowsForWalls, windowOpen, windowsNow } from "./WindowsLayer";
+import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { CANVAS } from "../texts/canvas";
 
 /** The hatch of the dim floor, as ui's DaylightUnder draws it in the Archive: 7 px apart at 45 degrees, lines of 1.8 px
  *  and the outline 1.5 px in a dark that is the same in both themes, so it holds on the ramp's oat end; the dark is ui's own (DAY_SHADE). */
@@ -307,13 +309,15 @@ const litNow = () => liveSnap;
 
 /** The legend's title: "daylight", or "daylight with your windows" while a room shown has a window (AP65: the rooms
  *  without one are lit as before, so "both" says the same). */
-export const legendTitle = (by: LitBy | null): string => (by === "windows" || by === "both" ? "daylight with your windows" : "daylight");
+export const legendTitle = (by: LitBy | null): string => (by === "windows" || by === "both" ? textsIn(CANVAS).daylightWindows : textsIn(CANVAS).daylight);
 
 /** The legend's plain line on the walls (AP65). */
-export const GLAZED_WORDS = "walls without a placed window count as fully glazed";
+/** The same line in English, the source (the tests read it). */
+export const GLAZED_WORDS: string = textsIn(CANVAS, "en").daylightGlazed;
+export const glazedWords = (): string => textsIn(CANVAS).daylightGlazed;
 
 /** What the legend says of the ramp, as ui's legend of the Archive's daylight: oat (left) the dim end, clay the bright. */
-export const RAMP_WORDS = "light from the windows: dim to bright";
+export const rampWords = (): string => textsIn(CANVAS).daylightRamp;
 
 /** The one-line legend (WINDOWS.md 5), in ui's marks as the Archive's (MeasureLegend: the ramp from dim to bright, the
  *  dark hatch): the hatch's meaning at the threshold, the walls without a window fully glazed; above the frame's
@@ -322,12 +326,13 @@ export const RAMP_WORDS = "light from the windows: dim to bright";
 export function DaylightLegend({ depth = DEFAULT_SETTINGS.daylight.depth, shown, by }: { depth?: number; shown?: boolean; by?: LitBy }) {
   const lit = useSyncExternalStore(subscribeLive, litNow, () => null);
   if (!(shown ?? !!lit)) return null;
+  const t = useTexts(CANVAS);
   const w = legendWords(depth);
   return (
-    <div className="dl-legend" aria-label="Daylight">
+    <div className="dl-legend" aria-label={t.daylightAria}>
       <b>{legendTitle(by ?? lit)}</b>
-      <MeasureLegend items={[{ mark: "ramp", label: RAMP_WORDS }, { mark: "shade", label: w.hatch }]} />
-      <span className="dl-glazed">{GLAZED_WORDS}</span>
+      <MeasureLegend items={[{ mark: "ramp", label: rampWords() }, { mark: "shade", label: w.hatch }]} />
+      <span className="dl-glazed">{glazedWords()}</span>
     </div>
   );
 }
@@ -399,7 +404,7 @@ export function DaylightRooms({ d, dy, rooms, u, depth = DEFAULT_SETTINGS.daylig
         const dark = (Math.round(dr.dark * 10) / 10).toFixed(1);
         return (
           <g key={sp.room} className={`dl-space ${sp.part}${dr.method === "sky" ? " windows" : ""}`} data-dark={sp.part === "dark" ? dark : undefined} data-quality={dr.quality}>
-            {sp.part === "dark" && <title>{`dark ${dark} m²${dr.method === "sky" ? " with your windows" : ""}`}</title>}
+            {sp.part === "dark" && <title>{textsIn(CANVAS).daylightDark(dark, dr.method === "sky")}</title>}
             <clipPath id={clip}>
               <path d={ringsPath(rings, 0)} />
             </clipPath>
@@ -447,8 +452,8 @@ const dyOf = (view: LayerView, apt: string): number | null => {
 export const daylightLayer: CanvasLayer = {
   tool: "daylight",
   key: "",
-  label: "Daylight",
-  title: "Daylight while its line in the numbers is turned on: lit clay at the window to dim oat, hatched past the threshold",
+  get label() { return textsIn(CANVAS).daylightTool; },
+  get title() { return textsIn(CANVAS).daylightToolTitle; },
   enabled: true,
   inSelect: true,
   render: (view) => {

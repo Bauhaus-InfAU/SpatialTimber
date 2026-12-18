@@ -16,8 +16,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
 import { DESIGNS } from "../texts/designs";
-import { saidError, useSaid } from "../texts/server";
-import type { Code } from "../texts/server";
+import { saidError, serverTables, useSaid } from "../texts/server";
+import { useLang } from "@spatialtimber/ui/src/lang";
+import { PERF } from "../texts/performance";
 import { call } from "../api";
 import { ChangedDot, FoldRow, Icon, PerformanceCard, Section, Tag } from "@spatialtimber/ui";
 import type { RangeSpec } from "@spatialtimber/ui";
@@ -43,7 +44,7 @@ import { ACCENT, histOf } from "../studio/perfHist";
 import type { HistBar } from "../studio/perfHist";
 import { panelView } from "../studio/perfView";
 import { goalMeasure, goalsByMeasure } from "../studio/goals";
-import { MAIN_NAMES, MEASURES_HINT, QUALITY_NAMES, figureAndWords, shortValue } from "../studio/perfPanel";
+import { MAIN_NAMES, QUALITY_NAMES, figureAndWords, shortValue } from "../studio/perfPanel";
 import { apartmentValue, figureShare, keysIn, qualitySummary, rangeScale } from "../studio/perfRange";
 import type { Range } from "../studio/perfRange";
 import { indicesOf, paintOf, unitKey } from "../studio/perfBrush";
@@ -198,7 +199,7 @@ function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null 
         <InfoSection text={how.text} target={how.target}>
           {how.noTool && r.row && (
             <div className="nm-notool">
-              {r.row.no_tool && <span className="nm-help">{say(r.row.no_tool, (r.row as { no_tool_code?: Code }).no_tool_code)}</span>}
+              {r.row.no_tool && <span className="nm-help">{say(r.row.no_tool, r.row.no_tool_code)}</span>}
               <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={() => c.ask(r.title)}><Icon name="send" /> 
                 {t.askAnalytics}
               </button>
@@ -283,7 +284,12 @@ export function PerformanceTab(props: PerformanceTabProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, load, briefStamp, designsStamp]);
 
-  const view = useMemo(() => (answer ? panelView(answer, { shown: S.performance.shown, selection, main: props.main ?? null }) : null), [answer, S.performance.shown, selection, props.main]);
+  // worded again when the language changes and when the server's tables of that language arrive
+  const lang = useLang();
+  useSaid();
+  const tables = serverTables(lang);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const view = useMemo(() => (answer ? panelView(answer, { shown: S.performance.shown, selection, main: props.main ?? null }) : null), [answer, S.performance.shown, selection, props.main, lang, tables]);
   const onAnswer = props.onAnswer;
   useEffect(() => {
     onAnswer?.(answer);
@@ -484,7 +490,7 @@ export function PerformanceTab(props: PerformanceTabProps) {
       >
         {/* no hint line under the title (the project lead, 2026-12-16: it made the measures jump on every click): the
             words stand as the list's tooltip, so keeping or letting go of a measure moves no row above it */}
-        <div className="st-rows pf-r2" aria-label={t.quality} title={view && !view.nothing ? (keptName ? t.keptShown(keptName) : MEASURES_HINT) : undefined}>
+        <div className="st-rows pf-r2" aria-label={t.quality} title={view && !view.nothing ? (keptName ? t.keptShown(keptName) : textsIn(PERF).measuresHint) : undefined}>
           {error && <div className="st-alert st-alert--warning nm-alert">{error}</div>}
           {said && <div className="st-alert st-alert--warning nm-alert">{said}</div>}
           {view?.nothing && (
