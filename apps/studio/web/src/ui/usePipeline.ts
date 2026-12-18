@@ -8,6 +8,9 @@ import { api } from "../api";
 import type { ArchiveReady } from "../api";
 import { DEFAULT_PIPELINE, pipelineOf } from "../studio/pipeline";
 import type { Made, PipelineSettings } from "../studio/pipeline";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { FRAME } from "../texts/frame";
+import { saidError } from "../texts/server";
 
 const SAVE_MS = 400;
 
@@ -84,7 +87,7 @@ export function usePipeline(folder: string | null, criteriaStamp: string, say: (
       timer.current = setTimeout(() => {
         api.pipelineWrite(folder, { settings: next }).then(
           (r) => key.current === folder && setMade((r.made ?? {}) as Made),
-          (e) => say(`The settings could not be stored: ${e instanceof Error ? e.message : String(e)}`, true),
+          (e) => say(textsIn(FRAME).settingsNotStored(saidError(e)), true),
         );
       }, SAVE_MS);
     },

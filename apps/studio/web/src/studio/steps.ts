@@ -11,6 +11,8 @@
 // structure (`fill_*`, `structure_*`, stc_studio.fill and .structure) read through a `call` handed in, so a
 // server without these routes (an older one) reads as "nothing yet" and the page goes on (`readSteps`), and the words of
 // the panels (`fillSummary`, `structureNumbers`).
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { FRAME } from "../texts/frame";
 
 export type Step = "building" | "apartments" | "interiors" | "structure";
 /** The steps in order; `n` from 0, shown from 1; `verb` the word of a step that makes something. */
@@ -113,11 +115,8 @@ export function pillsOf(made: number, shown: Step, running: { step: Step; fracti
 
 /** The view the canvas shows (IN79, 6B): the plan, the 3D scene (the Building step's, H286) or the tree of variants. */
 export type View = "plan" | "3d" | "variants";
-export const VIEWS: readonly { id: View; name: string }[] = [
-  { id: "plan", name: "Plan" },
-  { id: "3d", name: "3D" },
-  { id: "variants", name: "Variants" },
-];
+const viewOf = (id: View) => ({ id, get name() { return textsIn(FRAME).viewName(id); } });      // the name in the language shown when it is read
+export const VIEWS: readonly { id: View; name: string }[] = [viewOf("plan"), viewOf("3d"), viewOf("variants")];
 /** The page hides the 3D scene (mounted once opened, H286) whenever the view shown is not 3D (H294, the coordinator's
  *  finding A: Variants chosen after 3D left the city over the tree). In Plan the scene hands over to the 2D canvas by
  *  itself, with its short fade (site/SiteScene.tsx), so the page leaves it that turn; in any other view it is hidden at

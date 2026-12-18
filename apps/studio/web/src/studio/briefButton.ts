@@ -9,13 +9,23 @@
 import type { BuildingInputs, Prepared } from "../building/model";
 import type { BuildingVersion } from "./contract";
 import type { ToolItem, ToolItemId } from "../site/tools";
+import { list, textsIn } from "@spatialtimber/ui/src/lang";
+import { FRAME } from "../texts/frame";
+
+/** the frame's texts in the language shown now (read where a sentence is worded, never kept) */
+const tx = () => textsIn(FRAME);
 
 /** The tabs of the Design Brief: Building, Programme (`mix`), then the four files of the brief. */
 export type BriefTab = "building" | "mix" | "criteria" | "goals" | "strategies" | "measures";
 
 /** The five sections of the Building tab, by the ids of the tool list (`site/tools.ts`): the site is its "building". */
-export const SECTION_NAME: Readonly<Record<ToolItemId, string>> = { building: "Site", outline: "Outline", grid: "Grid", cores: "Cores", supports: "Supports" };
-const SECTION_WORDS: Readonly<Record<ToolItemId, string>> = { building: "the site", outline: "the outline", grid: "the grid", cores: "the cores", supports: "the supports" };
+export const SECTION_NAME: Readonly<Record<ToolItemId, string>> = {      // in the language shown when a name is read (texts/frame.ts)
+  get building() { return tx().sectionName("building"); },
+  get outline() { return tx().sectionName("outline"); },
+  get grid() { return tx().sectionName("grid"); },
+  get cores() { return tx().sectionName("cores"); },
+  get supports() { return tx().sectionName("supports"); },
+};
 
 /** The programme is valid when the mix sums to 100 % and, on an outline, gives apartments (the mix's lines of
  *  `building/model.ts` `readiness`). */
@@ -50,9 +60,9 @@ export function briefState(items: readonly ToolItem[], programme: boolean): Brie
 }
 
 /** "a", "a and b", "a, b and c". */
-export const joinAnd = (xs: readonly string[]): string => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+export const joinAnd = (xs: readonly string[]): string => list([...xs]);
 
-export type Needs = { words: string; tab: "building" | "mix"; label: "Building" | "Programme" };
+export type Needs = { words: string; tab: "building" | "mix"; /** the tab's name, in the language shown */ label: string };
 
 /** The sections a run needs: the outline and a core (the generator's own, `building/model.ts` `readiness`) and the
  *  supports (IN144, 2026-12-10: nothing runs without supports). The site and the grid make the brief ready (the
@@ -67,23 +77,22 @@ export function needsOf(s: BriefState): Needs | null {
   const refused = missing.filter((id) => s.refused?.[id]);
   const unset = missing.filter((id) => !s.refused?.[id]);
   if (missing.length) {
-    const words = [unset.length ? `needs ${joinAnd(unset.map((id) => SECTION_WORDS[id]))}` : "", ...refused.map((id) => s.refused![id]!)].filter(Boolean).join("; ");
-    return { words, tab: "building", label: "Building" };
+    const words = [unset.length ? tx().needsSections(unset) : "", ...refused.map((id) => s.refused![id]!)].filter(Boolean).join("; ");
+    return { words, tab: "building", label: tx().tabBuilding };
   }
-  if (!s.programme) return { words: "needs a valid programme", tab: "mix", label: "Programme" };
+  if (!s.programme) return { words: tx().needsProgramme, tab: "mix", label: tx().tabProgramme };
   return null;
 }
 
 /** The whole reason, as the run button's title says it. */
-export const needsTitle = (n: Needs): string => `${n.words}: Brief, ${n.label}`;
+export const needsTitle = (n: Needs): string => tx().needsTitle(n.words, n.label);
 
 /** The Brief button's state line and title. */
 export function briefWords(s: BriefState, changed: { version: string; from: string } | null): { line: string; title: string } {
-  const what = [...s.missing.map((id) => (s.refused?.[id] ? `a smaller ${SECTION_NAME[id].toLowerCase()} (${s.refused[id]!.replace(/^needs a smaller [a-z]+: /, "")})` : SECTION_WORDS[id])), ...(s.programme ? [] : ["a valid programme"])];
-  const line = s.ready ? "ready" : `${s.count} missing`;
-  const state = s.ready ? "The brief is ready: every Building section is set and the programme is valid." : `The brief is not ready: ${joinAnd(what)} ${s.count === 1 ? "is" : "are"} missing.`;
-  const ch = changed ? ` Building ${changed.version} is changed from ${changed.from}; the design does not use it until Floor runs again.` : "";
-  return { line, title: `${state}${ch} Click: open the brief on its Building tab.` };
+  const t = tx();
+  // a refused section's reason as the outline check words it ("needs a smaller outline: ..."), without its head
+  const what = [...s.missing.map((id) => (s.refused?.[id] ? t.sectionSmaller(id, s.refused[id]!.replace(/^needs a smaller [a-z]+: /, "")) : t.sectionMissing(id))), ...(s.programme ? [] : [t.programmeMissing])];
+  return { line: s.ready ? t.briefReady : t.briefMissing(s.count), title: t.briefTitle(s.ready, what, s.count, changed) };
 }
 
 /** A click on the Brief button: a folded panel opens on its Building tab; an open one switches to it and pulses. */

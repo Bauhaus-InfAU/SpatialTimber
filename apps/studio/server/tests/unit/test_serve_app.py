@@ -59,6 +59,27 @@ def test_health_answers_like_every_app(fake_apps):
     assert d["engine"]["apartment_mix"] and d["engine"]["furnisher"] == "furnisher-8130eaf"
 
 
+def test_texts_hands_the_page_stc_tables_of_a_language(fake_apps):
+    """GET /api/texts?lang=de: stc's own German sentences by code (never the English filled in, so the page shows the
+    English as sent for a code without German) and the name tables a template's slots read; German by default; a
+    language stc does not have is refused."""
+    from stc import text as stc_text
+    st, ct, data = app.call_route("GET", "/api/texts", {"lang": "de"}, None)
+    d = json.loads(data)
+    assert st == 200 and ct.startswith("application/json")
+    assert d["lang"] == "de" and d["sentences"] == stc_text.own("de") and d["names"] == stc_text.names("de")
+    assert len(d["sentences"]) > 100 and set(d["sentences"]) <= set(stc_text.codes())
+    assert d["names"]["room"] and d["names"]["piece"] and d["names"]["criterion"]
+    assert json.loads(app.call_route("GET", "/api/texts", {}, None)[2])["lang"] == "de"
+    en = json.loads(app.call_route("GET", "/api/texts", {"lang": "en"}, None)[2])
+    assert en["lang"] == "en" and en["sentences"] == stc_text.own("en")
+    for bad in ("fr", ["de", "en"]):
+        st, _ct, data = app.call_route("GET", "/api/texts", {"lang": bad}, None)
+        assert st == 400 and "lang" in json.loads(data)["error"]
+    st, _ct, _data = app.call_route("POST", "/api/texts", {}, {})
+    assert st == 404
+
+
 def test_health_says_what_runs_and_answers_while_a_run_holds_its_lock(fake_apps, monkeypatch):
     """`activity` while a fill runs (its count, progress and start), left out when idle; `workers` lists the warm
     structure worker; the answer does not wait for the fill's lock."""

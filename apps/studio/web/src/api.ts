@@ -25,6 +25,8 @@ import type {
 import type { ArchiveCard, ArchiveStatus } from "./studio/archive";
 
 import { BASE, cardPictureUrl, jobPictureUrl } from "./studio/urls";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { FRAME } from "./texts/frame";
 import type { Win, WinOp } from "./studio/windows";
 
 /** POST windows and windows_edit (`stc_studio.windows`): the version's windows, its floors, whether it takes
@@ -53,7 +55,7 @@ async function request<T>(method: "GET" | "POST", name: string, body?: unknown):
     headers: body === undefined ? {} : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const data = await r.json().catch(() => ({ error: r.status === 404 ? "the studio's routes are not on this server yet" : r.statusText }));
+  const data = await r.json().catch(() => ({ error: r.status === 404 ? textsIn(FRAME).noRoutes : r.statusText }));
   if (!r.ok) throw new ApiError((data as { error?: string }).error ?? r.statusText, r.status, data as Record<string, unknown>);
   return data as T;
 }
