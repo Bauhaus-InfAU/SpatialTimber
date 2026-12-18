@@ -17,6 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { textsIn, useTexts, useLang } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../texts/designs";
 import { saidError, serverTables, useSaid } from "../texts/server";
+import { sentenceSaid } from "../texts/long";
 import { PERF, unitsBound } from "../texts/performance";
 import { call } from "../api";
 import { ChangedDot, FoldRow, Icon, PerformanceCard, Section, Tag } from "@spatialtimber/ui";
@@ -143,7 +144,7 @@ export function howOf(r: RowModel, knowledge: Ctx["knowledge"]): { text: string 
   if (!r.row) return { text: textsIn(DESIGNS).howCheck, target: null, noTool: false };
   const raw = r.row.text;
   return {
-    text: typeof raw === "string" && raw.trim() ? plain(raw) : null,
+    text: typeof raw === "string" && raw.trim() ? plain(sentenceSaid("measures", r.id, raw)) : null,      // German while it is the standard's (texts/long.ts)
     target: r.target ? targetWords({ target: r.target, value: null, apartment: null, of: 0, mark: "good" }, knowledge) : null,
     noTool: r.row.status !== "tool",
   };

@@ -264,7 +264,7 @@ test("the step cards: the mixer's names, the list's groups and 'How it is measur
   const mixSrc = readFileSync(new URL("../src/ui/CriteriaMix.tsx", import.meta.url), "utf8");
   assert.match(mixSrc, /<div className="grp">\{groupName\(g\.group\)\}<\/div>/, "the list's groups by their shown name");
   assert.match(mixSrc, /<b>\{nameOf\(step, c\.id\)\}<\/b>/, "and its criteria");
-  assert.match(mixSrc, /<span className="d">\{c\.line\}<\/span>/);
+  assert.match(mixSrc, /<span className="d">\{lineOf\(c\)\}<\/span>/, "and what each measures, in the language shown (texts/long.ts)");
 });
 
 test("'decided by' names the criterion in German on a German page", () => {
@@ -387,4 +387,125 @@ test("what decided Floor's first floor plan is recorded without words: the crite
   assert.match(app, /setFloorDecided\(decidedRecord\(dec\)\)/);
   assert.match(app, /decided: decidedBy\(ranked\.points, ranked\.order\)\?\.words \?\? decidedWords\(floorDecided\)/);
   assert.ok(!/decided: dec\?\.words/.test(app), "no words go into the record");
+});
+
+// ------------------------------------------------------------------------------------------- the long texts --
+// German beside the English (stc.text's long_de.json, handed by GET /api/texts as `long`), shown while a text is the
+// English the German was written for (texts/long.ts). The tables here are made by hand, so these tests hold the rule
+// and the places, not the wording; the wording's completeness is the server's test (test_studio_longtexts.py).
+import { COST_TITLES, howOf, lineOf } from "../src/studio/criteria";
+import { cellSaid, longSaid, numberDe, paraSaid, poolSaid, sentenceSaid } from "../src/texts/long";
+import { Para } from "../src/ui/BriefPanel";
+
+const HALL = "A hall is at most **1.725 m** wide.";
+const NFA = "The sum of the floor areas of all rooms, in m².";
+const SHARE = "The floor area of the halls divided by the net floor area. Target: at most **15 %**.";
+const INTRO = "This file holds the criteria a plan must meet.";
+const ROOMS = "The types of room and zone a plan may hold.";
+const poolOf = (step: "floor" | "apartments", id: string) => POOL[step].find((c) => c.id === id)!;
+const LONG = {
+  en: {
+    "criteria/min-room-area": AREA, "criteria/max-hall-width": HALL, "measures/net-floor-area": NFA, "measures/hall-share": SHARE,
+    "intro/criteria/0": INTRO, "paras/criteria/0": ROOMS,
+    "pool/line/shape": poolOf("floor", "shape").line, "pool/how/shape": poolOf("floor", "shape").how, "pool/how/north": poolOf("apartments", "north").how,
+    "pool/cost/run": COST_TITLES.run,
+  },
+  de: {
+    "criteria/min-room-area": "Jeder Raum hat mindestens die Mindestfläche der Tabelle.", "criteria/max-hall-width": "Ein Flur ist höchstens **1,725\u00a0m** breit.",
+    "measures/net-floor-area": "Die Summe der Flächen aller Räume, in m².", "measures/hall-share": "Die Fläche der Flure geteilt durch die Nettoraumfläche. Ziel: höchstens **15\u00a0%**.",
+    "intro/criteria/0": "Diese Datei enthält die Kriterien.", "paras/criteria/0": "Die Raum- und Zonentypen eines Grundrisses.",
+    "pool/line/shape": "kompakt, wenige Ecken", "pool/how/shape": "je Wohnung der Mittelwert", "pool/how/north": "der Anteil der Wohnungen; wartet auf die Himmelsrichtung",
+    "pool/cost/run": "Wird beim Lauf gerechnet.",
+  },
+  cells: { Type: "Typ", Allowed: "Zulässig", "Min. area (m²)": "Mindestfläche (m²)", "Living room": "Wohnzimmer", yes: "ja", no: "nein", any: "beliebig" },
+};
+const handLong = () => { handTables(); setServerTables({ ...serverTablesNow(), long: LONG }); };
+import { serverTables as tablesOf } from "../src/texts/server";
+const serverTablesNow = () => tablesOf("de")!;
+
+test("the long texts' rule: German while the text is the standard's English, spaces aside; a number changed keeps the German with the line's number; reworded, own or without a table: as written; English untouched", () => {
+  handTables();
+  assert.equal(longSaid("criteria/max-hall-width", HALL, "de"), HALL, "tables without long texts: as written");
+  handLong();
+  assert.equal(longSaid("criteria/max-hall-width", HALL, "de"), "Ein Flur ist höchstens **1,725\u00a0m** breit.");
+  assert.equal(longSaid("criteria/max-hall-width", "A hall  is at most\n**1.725 m** wide. ", "de"), "Ein Flur ist höchstens **1,725\u00a0m** breit.", "spaces and line breaks do not count");
+  assert.equal(longSaid("criteria/max-hall-width", HALL, "en"), HALL, "an English page shows the file");
+  assert.equal(sentenceSaid("criteria", "max-hall-width", "A hall is at most **2.5 m** wide.", "de"), "Ein Flur ist höchstens **2,5\u00a0m** breit.", "the number is the line's own");
+  assert.equal(sentenceSaid("measures", "hall-share", SHARE.replace("15 %", "20 %"), "de"), "Die Fläche der Flure geteilt durch die Nettoraumfläche. Ziel: höchstens **20\u00a0%**.");
+  const reworded = "A hall is never wider than **1.725 m**.";
+  assert.equal(sentenceSaid("criteria", "max-hall-width", reworded, "de"), reworded, "a reworded sentence is shown as written");
+  assert.equal(sentenceSaid("criteria", "max-hall-width", "A hall is at most 1.725 m wide.", "de"), "A hall is at most 1.725 m wide.", "a number taken out of its bold is another sentence");
+  assert.equal(sentenceSaid("criteria", "pantry-near-kitchen", HALL, "de"), HALL, "a line of the project has no German");
+  assert.equal(sentenceSaid("criteria", null, HALL, "de"), HALL);
+  assert.equal(sentenceSaid("goals", "max-hall-width", HALL, "de"), HALL, "the key is the file's");
+  assert.equal(numberDe("3.75 m"), "3,75\u00a0m");
+  assert.equal(numberDe("90"), "90");
+  // a paragraph is found by its words among its file's
+  assert.equal(paraSaid("criteria", "intro", INTRO, "de"), "Diese Datei enthält die Kriterien.");
+  assert.equal(paraSaid("criteria", "paras", ROOMS, "de"), "Die Raum- und Zonentypen eines Grundrisses.");
+  assert.equal(paraSaid("criteria", "paras", INTRO, "de"), INTRO, "an intro is no paragraph between the lines");
+  assert.equal(paraSaid("goals", "intro", INTRO, "de"), INTRO, "nor another file's");
+  assert.equal(paraSaid("criteria", "intro", INTRO + " And more.", "de"), INTRO + " And more.");
+  assert.equal(paraSaid("criteria", "intro", INTRO, "en"), INTRO);
+  // the table's cells: a word by the table, a number with a decimal comma, anything else as written
+  assert.deepEqual(["Type", "Living room", "yes", "any", "8.5", "0-1", "1+", "Winter garden", "-"].map((c) => cellSaid(c, "de")), ["Typ", "Wohnzimmer", "ja", "beliebig", "8,5", "0-1", "1+", "Winter garden", "-"]);
+  assert.deepEqual(["Type", "yes", "8.5"].map((c) => cellSaid(c, "en")), ["Type", "yes", "8.5"]);
+  // the pool
+  const shape = poolOf("floor", "shape");
+  assert.equal(poolSaid("line", "shape", shape.line, "de"), "kompakt, wenige Ecken");
+  assert.equal(poolSaid("line", "shape", shape.line, "en"), shape.line);
+  assert.equal(poolSaid("how", "structure", poolOf("floor", "structure").how, "de"), poolOf("floor", "structure").how, "no German yet: English");
+});
+
+test("the long texts in the brief's lists: a standard sentence in German with its numbers as the chips, a reworded sentence and an own line as written, the table's words and its paragraph; the editor keeps the file's English", () => {
+  handLong();
+  const en = briefFile("criteria", ["min-room-area", "max-hall-width", "pantry-near-kitchen"]);
+  assert.ok(en.includes(AREA) && en.includes("A hall is at most ") && !en.includes("Jeder Raum"), "English as before");
+  german(() => {
+    const de = briefFile("criteria", ["min-room-area", "max-hall-width", "pantry-near-kitchen", "window-habitable"]);
+    assert.ok(de.includes("Jeder Raum hat mindestens die Mindestfläche der Tabelle.") && !de.includes(AREA));
+    assert.ok(de.includes("Ein Flur ist höchstens ") && de.includes(">1,725\u00a0m</button>"), "the number chip reads as the German sentence writes it");
+    assert.ok(de.includes("Every apartment of ") && de.includes("Every living room has a window."), "a project's own line, and a sentence that is not the standard's, as written");
+    const ms = briefFile("measures", ["net-floor-area", "hall-share"]);
+    assert.ok(ms.includes("Die Summe der Flächen aller Räume, in m²."));
+    assert.ok(ms.includes("The floor area of the halls divided by the net floor area, at most ") && ms.includes(">20 %</button>"), "reworded: as written, its number as the file has it");
+    const table = renderToStaticMarkup(createElement(Para, { file: "criteria", text: "| Type | Allowed | Min. area (m²) | Depth |\n|---|---|---|---|\n| Living room | [x] | 14.5 | any |\n| Winter garden | [ ] | 6 | - |" }));
+    assert.deepEqual([...table.matchAll(/<t[hd]>([^<]*)<\/t[hd]>/g)].map((m) => m[1]), ["Typ", "Zulässig", "Mindestfläche (m²)", "Depth", "Wohnzimmer", "ja", "14,5", "beliebig", "Winter garden", "nein", "6", "-"]);
+    assert.equal(renderToStaticMarkup(createElement(Para, { file: "criteria", text: ROOMS })), '<p class="bp-para">Die Raum- und Zonentypen eines Grundrisses.</p>');
+    assert.equal(renderToStaticMarkup(createElement(Para, { file: "criteria", text: "Our own note." })), '<p class="bp-para">Our own note.</p>');
+  });
+  const panel = readFileSync(new URL("../src/ui/BriefPanel.tsx", import.meta.url), "utf8");
+  assert.match(panel, /about && f\.intro\.map\(\(p, i\) => <p key=\{i\} className="bp-intro">\{paraSaid\(file, "intro", p\)\}<\/p>\)/, "'about this file' through the same rule");
+  assert.match(panel, /sentence0=\{editSource\(it\)\.sentence\}/, "the editor of a line shows and saves the file's English");
+  assert.match(panel, /value=\{own\[index\] \?\? sg\.b\} shown=\{sg\.b\}/, "a chip edits the file's number, shows the sentence's");
+});
+
+test("the long texts elsewhere: behind a measure's info button, a criterion's one line and 'How it is measured' on the step cards, what waits to be built, a cost's tooltip", () => {
+  handLong();
+  // the info section of a measure's card (NumbersPanel's howOf; the panel imports styles, so its line is read here)
+  const numbers = readFileSync(new URL("../src/ui/NumbersPanel.tsx", import.meta.url), "utf8");
+  assert.match(numbers, /text: typeof raw === "string" && raw\.trim\(\) \? plain\(sentenceSaid\("measures", r\.id, raw\)\) : null/);
+  const plainOf = (x: string) => x.replace(/\*\*([^*]+)\*\*/g, "$1");
+  const measureHow = (id: string, text: string) => plainOf(sentenceSaid("measures", id, text));
+  assert.equal(measureHow("net-floor-area", NFA), NFA);
+  assert.match(stepCard("floor"), /<b>Shape:<\/b> per apartment the mean of compactness/);
+  assert.equal(COST_TITLES.run, LONG.en["pool/cost/run"]);
+  german(() => {
+    assert.equal(measureHow("net-floor-area", NFA), "Die Summe der Flächen aller Räume, in m².");
+    assert.equal(measureHow("hall-share", SHARE.replace("15 %", "12.5 %")), "Die Fläche der Flure geteilt durch die Nettoraumfläche. Ziel: höchstens 12,5\u00a0%.");
+    assert.equal(measureHow("net-floor-area", "Our own way to count it."), "Our own way to count it.");
+    const de = stepCard("floor");
+    assert.match(de, /<b>Zuschnitt:<\/b> je Wohnung der Mittelwert/);
+    assert.match(de, /<span class="gt">kompakt, wenige Ecken<\/span>/);
+    assert.match(de, /<b>Tragwerk:<\/b> [a-z]/, "a text without German stays English");
+    assert.match(stepCard("apartments"), /Keine reinen Nordräume \(wartet auf die Himmelsrichtung\)/, "what a criterion waits for is the German's part after the semicolon");
+    assert.equal(COST_TITLES.run, "Wird beim Lauf gerechnet.");
+    assert.match(COST_TITLES.stored, /^[a-z ]*\b(the|is|a|of)\b/i, "a cost without German as the registry has it");
+    assert.equal(lineOf(poolOf("floor", "shape")), "kompakt, wenige Ecken");
+    assert.equal(howOf(poolOf("floor", "shape")), "je Wohnung der Mittelwert");
+    assert.equal(poolOf("floor", "shape").line, LONG.en["pool/line/shape"], "the registry itself stays English");
+    assert.ok(addList("floor", M({ structure: 100 }), "kompakt").some((g) => g.items.some((c) => c.id === "shape")), "the search finds a criterion by its German line");
+  });
+  assert.equal(lineOf(poolOf("floor", "shape")), poolOf("floor", "shape").line);
+  handTables();                                            // the tables of the tests above, without long texts
 });

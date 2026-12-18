@@ -11,7 +11,8 @@
   to load);
 - `/api/texts?lang=de`: stc's sentences by code and its name tables in one language (GET), for the page to say a
   sentence of this server in that language (`stc.text`; the page's helper is apps/studio/web/src/texts/server.ts),
-  and `english`, the English titles of the lines a project may reword (the page's texts/titles.ts);
+  and `english`, the English titles of the lines a project may reword (the page's texts/titles.ts); for German also
+  `long`, the long texts with the English each belongs to (`longtexts`; the page's texts/long.ts);
 - `/api/routes`: the mounted routes (GET), and every route of the app modules; a route under the old prefix
   `/api/studio-next/` is answered by the same handler as under `/api/studio/` (rebuild R7: a page still open from before).
 
@@ -193,6 +194,9 @@ def call_route(method: str, path: str, query: dict, body: dict | None):
         from . import brieffiles
         english = dict(stc_text.titles_en(), measureline=brieffiles.master_titles("measures"))
         payload = {"lang": lang, "sentences": stc_text.own(lang), "names": stc_text.names(lang), "english": english}
+        if lang != "en":    # the long texts (a line's sentence, a file's paragraphs, the pool's words) with their English
+            from . import longtexts
+            payload["long"] = longtexts.table(lang)
         return 200, "application/json; charset=utf-8", json.dumps(payload, ensure_ascii=False).encode("utf-8")
     if (method, path) == ("GET", "/api/routes"):
         payload = {"routes": sorted(f"{m} {p}" for m, p in _state["routes"]), "apps": _state["apps"],

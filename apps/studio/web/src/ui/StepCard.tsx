@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { LayerStepper } from "@spatialtimber/ui";
 import { APT_MIX_STEP, COLLECT_MAX, SOURCES, SOURCE_WORDS, TOLERANCE_MAX, TRIES_MAX } from "../studio/pipeline";
 import type { FloorPoints, Place, PipelineSettings, Source, StepId } from "../studio/pipeline";
-import { criterionOf, nameOf, notBuilt } from "../studio/criteria";
+import { criterionOf, howOf, lineOf, nameOf, notBuilt } from "../studio/criteria";
 import type { MixStep } from "../studio/criteria";
 import type { ArchiveReady } from "../api";
 import { LOCK_ICON } from "./PipelineBar";
@@ -104,11 +104,11 @@ function Hows({ step, ids }: { step: MixStep; ids: readonly string[] }) {
         const c = criterionOf(step, id);
         return c ? (
           <p key={id}>
-            <b>{nameOf(step, c.id)}:</b> {c.how}
+            <b>{nameOf(step, c.id)}:</b> {howOf(c)}
           </p>
         ) : null;
       })}
-      {later.length > 0 && <p className="mute">{t.notBuilt(later.map((c) => `${nameOf(step, c.id)} (${c.how.split(";")[1]?.trim() ?? c.line})`))}</p>}
+      {later.length > 0 && <p className="mute">{t.notBuilt(later.map((c) => `${nameOf(step, c.id)} (${howOf(c).split(";")[1]?.trim() ?? lineOf(c)})`))}</p>}
     </>
   );
 }
