@@ -433,6 +433,8 @@ class Judge:
 
     def judge(self, facts: dict | None) -> dict:
         from ..designer import check as CK
+        from . import designfiles as DF_
+        from . import extra_checks as EX
         from . import linestate as LS
         from . import tools as T
         from . import zones as Z
@@ -503,6 +505,12 @@ class Judge:
                 continue                    # not checked yet (IN108, IN110)
             if LS.project_check_of(x) is not None:
                 continue                    # judged by its approved project check below
+            if EX.known(x.get("id")):       # a check beside the tools' own, on the same facts; no verdict is never met
+                xv = EX.judge(x, facts)
+                if xv.get("met") is not True:
+                    failed.append({"id": DF_.label(x), "why": f"{str(x.get('title') or x.get('id')).rstrip('.')}: " + ("not met" if xv.get("met") is False else "no verdict")
+                                   + f" ({xv.get('why')})"})
+                continue
             ln = T._criterion_line(x, brief, r, res, on_grid, zb, plan, rd)
             if ln["covered"] and ln["verdict"] == "not met":
                 failed.append({"id": ln["id"], "why": ln["why"]})

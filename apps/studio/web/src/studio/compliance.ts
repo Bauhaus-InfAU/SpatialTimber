@@ -41,10 +41,17 @@ export type ComplianceCard = {
   apartments: { total: number; checked: number; ids: string[]; leftOut: { apartment: string; why: string }[]; kept: { apartment: string; why: string }[] };
   rules: ComplianceRule[];
   /** the checkable rules together: the interiors that pass every one, fail at least one, are not measured */
-  all: { rules: number; pass: number; fail: number; unknown: number; failing: { apartment: string; rules: string[] }[]; notMeasured: string[] };
+  all: { rules: number; pass: number; fail: number; unknown: number; failing: { apartment: string; rules: string[] }[]; notMeasured: string[]; locked: string[] };
+  /** the rules are the studio's own checked reading of a document it holds (false: the agent read them in a document) */
+  verified: boolean;
   /** the table was judged on criteria or interiors that have changed since (the server's stamp against the one now) */
   stale: boolean;
 };
+
+/** Whose reading the rules of a table or a card group are: the studio's own of a document it holds, or the agent's of
+ *  a document that was sent. */
+export const RULES_VERIFIED = "Rules from the copy the Design Studio holds, checked.";
+export const RULES_READ = "Rules as the studio agent read them in the document, not verified.";
 
 type Raw = Record<string, unknown>;
 const obj = (x: unknown): Raw | null => (x && typeof x === "object" && !Array.isArray(x) ? (x as Raw) : null);
@@ -137,7 +144,9 @@ export function complianceOf(raw: unknown): ComplianceCard | null {
         .filter((x): x is Raw => !!x && !!str(x.apartment))
         .map((x) => ({ apartment: str(x.apartment)!, rules: list(x.rules).filter((y): y is string => typeof y === "string") })),
       notMeasured: list(all.not_measured).filter((x): x is string => typeof x === "string"),
+      locked: list(all.locked).filter((x): x is string => typeof x === "string"),
     },
+    verified: c.verified === true,
     stale: c.stale === true,
   };
 }
@@ -161,10 +170,17 @@ export function complianceNotes(c: ComplianceCard): string[] {
   const none = c.rules.filter((r) => !r.checkable).length;
   if (none) out.push(`${none} ${plural(none, "rule has", "rules have")} no check in the Design Studio and ${plural(none, "is", "are")} not counted.`);
   if (c.all.unknown) out.push(`${c.all.unknown} ${plural(c.all.unknown, "interior is", "interiors are")} not measured.`);
-  if (c.apartments.leftOut.length) out.push(`Without an interior in use: ${c.apartments.leftOut.map((x) => x.apartment).join(", ")}.`);
+  if (c.all.locked.length) out.push(`Locked, ${plural(c.all.locked.length, "does", "do")} not comply: ${c.all.locked.join(", ")}. A run keeps a locked apartment as it is.`);
+  if (c.apartments.leftOut.length) out.push(`Without an interior in use: ${c.apartments.leftOut.map((x) => `${x.apartment}${leftWhy(x.why)}`).join(", ")}.`);
   if (c.apartments.kept.length) out.push(`Not made anew: the last run of Apartments placed no interior for ${c.apartments.kept.map((x) => x.apartment).join(", ")}, so ${plural(c.apartments.kept.length, "it keeps its", "they keep their")} earlier one.`);
   return out;
 }
+
+/** Why an apartment has no interior in use, in brackets after its name: the last run's reason when it gave one. */
+const leftWhy = (why: string): string => {
+  const w = why.replace(/^no interior in use:?\s*/i, "").replace(/\.$/, "");
+  return w ? ` (${w.length > 160 ? `${w.slice(0, 157)}...` : w})` : "";
+};
 
 /** One failing apartment in a line: its rooms with the measured number against the limit, or the check's words. */
 export function failWords(f: ComplianceFail): string {

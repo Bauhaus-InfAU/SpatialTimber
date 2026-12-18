@@ -71,8 +71,9 @@ export type ArchiveReady = { key: string | null; ready: boolean; comply: number 
 export const call = <T,>(name: string, body?: unknown) => request<T>(body === undefined ? "GET" : "POST", name, body);
 
 export type BriefOp =
-  | { op: "tick"; file: FileId; id: string; ticked: boolean }
-  | { op: "bold"; file: FileId; id: string; index: number; value: string }
+  | { op: "tick"; file: FileId; id: string; ticked: boolean; add?: boolean }
+  | { op: "bold"; file: FileId; id: string; index: number; value: string; add?: boolean }
+  | { op: "cell"; file: "criteria"; row: string; column: string; apartment: string; value: string }
   | { op: "text"; file: FileId; id: string; text: string; title?: string }
   | { op: "add"; file: FileId; text: string; section: string | null; title?: string }
   | { op: "remove"; file: FileId; id: string };

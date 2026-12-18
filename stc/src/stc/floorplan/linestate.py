@@ -9,6 +9,8 @@ A criteria line of a project is enforced by one of three, or by nothing:
   (`designfiles.read_line` status "tool").
 - `project`: an approved project check written for the line as it reads now (the studio's `criteria_checks`; the line
   then carries `check`, see `project_check_of`).
+  A line of `extra_checks` (a check beside the tools' own, which a project adds) counts the same way against its own
+  sentence there.
 - `none`: "not checked yet". A line the project added, a line whose words differ from every version of the standard's
   line (`reworded`: its old check no longer holds, IN108), a line whose numbers changed to numbers the checks cannot
   read (`unread`: no longer enforced at the old number, IN110), and a standard line no tool checks (`no tool`).
@@ -91,6 +93,9 @@ def standard_state(x: dict) -> dict:
     lid = x.get("id")
     if not lid:
         return {"state": "none", "kind": "added", "why": f"line {x.get('line')} has no id; no check of the tools reads it"}
+    from . import extra_checks as EX
+    if EX.known(lid):            # a check beside the tools' own (the lines a project can add)
+        return EX.state(x)
     texts = standard_texts().get(lid)
     if lid in no_tool:
         return {"state": "none", "kind": "no tool", "why": no_tool[lid]}

@@ -1,0 +1,465 @@
+{
+ "format": "stc-studio-regulations@1",
+ "about": "The regulation documents the studio holds: our own short wording of each rule with its number in the document, never copied passages. The PDF files are not part of the code; they lie in the folder regulations.py names.",
+ "documents": [
+  {
+   "id": "bavaria-wfb-2023",
+   "ask": [
+    "bavaria",
+    "bavarian",
+    "bayern",
+    "bayerisch",
+    "wfb 2023"
+   ],
+   "title": "Wohnraumförderungsbestimmungen 2023 (WFB 2023)",
+   "short": "WFB 2023 (Bavaria)",
+   "issuer": "Bayerisches Staatsministerium für Wohnen, Bau und Verkehr",
+   "gazette": "BayMBl. 2023 Nr. 206",
+   "date": "2023-05-03",
+   "notice": "2023-04-13",
+   "validity": {
+    "until": "2025-12-31",
+    "extension": {
+     "until": "2026-12-31",
+     "notice": "2025-12-01",
+     "gazette": "BayMBl. 2025 Nr. 566",
+     "held": false
+    },
+    "words": "The held gazette text names 31 December 2025; an extension notice of 1 December 2025 (BayMBl. 2025 Nr. 566) names 31 December 2026; the studio does not hold that notice."
+   },
+   "source": "https://www.verkuendung-bayern.de/baymbl/2023-206/",
+   "file": {
+    "folder": "bavaria_wfb_2023",
+    "name": "baymbl-2023-206.pdf",
+    "bytes": 762462,
+    "sha256": "4dbef08d20697085d7878aa4538ec7f551972e774cd079ca6b366bda6e52dbdb",
+    "marks": [
+     "Wohnraumförderungsbestimmungen 2023",
+     "BayMBl. 2023 Nr. 206",
+     "13. April 2023"
+    ]
+   },
+   "scope": "Subsidised rental housing in Bavaria. Only the rules on the plan of an apartment are held (numbers 7.1 and 12); the rules on grants, rents, tenants and procedure are not.",
+   "rules": [
+    {
+     "rule": "7.1",
+     "force": "binding",
+     "status": "check_off",
+     "criterion": "no-walk-through-bedroom",
+     "words": "Bedrooms and children's rooms are not walk-through rooms: no room is reached only through one of them"
+    },
+    {
+     "rule": "12.2",
+     "force": "binding",
+     "status": "check_off",
+     "criterion": "apartment-living-area",
+     "values": [
+      "35",
+      "40",
+      "55",
+      "75",
+      "90",
+      "105"
+     ],
+     "mix": true,
+     "words": "Living area at least 35 m²; at most 40 m² with one room, 55 m² with two, 75 m² with three, 90 m² with four, 15 m² more per further person",
+     "note": "For two and three rooms the table gives two ceilings by household size (50 and 55 m², 65 and 75 m²): the larger one is held. Five rooms: 90 m² plus 15 m² for a fifth person. The 15 m² more for a wheelchair apartment is not applied."
+    },
+    {
+     "rule": "12.3 (1)",
+     "force": "should",
+     "status": "applied",
+     "criterion": "min-room-area",
+     "cells": [
+      {
+       "row": "Bedroom",
+       "column": "min_area",
+       "apartment": "all",
+       "value": "14"
+      },
+      {
+       "row": "Children's room",
+       "column": "min_area",
+       "apartment": "all",
+       "value": "10"
+      }
+     ],
+     "words": "A bedroom or children's room for one person has at least 10 m², for two persons at least 14 m²",
+     "note": "The bedroom is read as the room for two persons, a children's room as a room for one. The 10 % less the rule tolerates in single cases is not applied."
+    },
+    {
+     "rule": "12.3 (3)",
+     "force": "should",
+     "status": "applied",
+     "criterion": "sleeping-rooms-off-the-hall",
+     "value": "0",
+     "words": "Bedrooms and sanitary rooms are reached from a hall",
+     "note": "Checked for bedrooms and children's rooms. A bathroom entered from the living room passes the studio's check; the rule asks a hall."
+    },
+    {
+     "rule": "12.3 (4)",
+     "force": "should",
+     "status": "not_checked",
+     "criterion": null,
+     "words": "Bedrooms and children's rooms do not lie on an access gallery",
+     "why": "not checked yet: the studio does not tell an access gallery from another facade"
+    },
+    {
+     "rule": "12.4",
+     "force": "binding",
+     "status": "not_checked",
+     "criterion": null,
+     "words": "New apartments are barrier-free to DIN 18040-2",
+     "why": "not checked yet: the studio has no check of DIN 18040-2 (movement areas, door widths, thresholds)"
+    },
+    {
+     "rule": "12.5",
+     "force": "should",
+     "status": "applied",
+     "criterion": "furniture-quality-threshold",
+     "words": "The rooms can be furnished with customary furniture",
+     "note": "Judged with the studio's furniture score and its own threshold; the regulation names no number."
+    },
+    {
+     "rule": "12.6",
+     "force": "should",
+     "status": "not_available",
+     "criterion": null,
+     "words": "Every apartment has a balcony, loggia or terrace; up to 6 m² of it may be added to the area ceiling",
+     "why": "not available: no interior of the Apartment Archive has a loggia or balcony yet, so the studio cannot place one"
+    },
+    {
+     "rule": "12.8",
+     "force": "should",
+     "status": "applied",
+     "criterion": "programme-rooms",
+     "cells": [
+      {
+       "row": "WC",
+       "column": "count",
+       "apartment": "4r",
+       "value": "1"
+      },
+      {
+       "row": "WC",
+       "column": "count",
+       "apartment": "5r",
+       "value": "1"
+      }
+     ],
+     "words": "An apartment with four or more rooms has a second WC, separate from the bathroom"
+    },
+    {
+     "rule": "12.9",
+     "force": "should",
+     "status": "not_checked",
+     "criterion": null,
+     "words": "Every apartment has a storage room of at least 1 m² inside the apartment",
+     "why": "not checked yet: the Storage room type exists in the table but is switched off, and no interior of the Apartment Archive has one"
+    }
+   ],
+   "cards": {
+    "criteria": [
+     {
+      "do": "room_type",
+      "row": "Bedroom",
+      "column": "min_area",
+      "apartment": "all",
+      "value": "14",
+      "source": {
+       "rule": "12.3 (1)",
+       "words": "A bedroom for two persons has at least 14 m²"
+      }
+     },
+     {
+      "do": "room_type",
+      "row": "Children's room",
+      "column": "min_area",
+      "apartment": "all",
+      "value": "10",
+      "source": {
+       "rule": "12.3 (1)",
+       "words": "A children's room for one person has at least 10 m²"
+      }
+     },
+     {
+      "do": "room_type",
+      "row": "WC",
+      "column": "count",
+      "apartment": "4r",
+      "value": "1",
+      "source": {
+       "rule": "12.8",
+       "words": "An apartment with four or more rooms has a second WC"
+      }
+     },
+     {
+      "do": "room_type",
+      "row": "WC",
+      "column": "count",
+      "apartment": "5r",
+      "value": "1",
+      "source": {
+       "rule": "12.8",
+       "words": "An apartment with four or more rooms has a second WC"
+      }
+     },
+     {
+      "do": "criterion",
+      "id": "apartment-living-area",
+      "on": true,
+      "source": {
+       "rule": "12.2",
+       "words": "Living area at least 35 m²; at most 40 m² with one room, 55 m² with two, 75 m² with three, 90 m² with four, 15 m² more per further person"
+      }
+     },
+     {
+      "do": "criterion",
+      "id": "no-walk-through-bedroom",
+      "on": true,
+      "source": {
+       "rule": "7.1",
+       "words": "Bedrooms and children's rooms are not walk-through rooms"
+      }
+     }
+    ],
+    "mix": [
+     {
+      "do": "mix_area",
+      "type": "1r",
+      "min": 38,
+      "target": 40,
+      "max": 42,
+      "source": {
+       "rule": "12.2",
+       "words": "One room: living area 35 to 40 m²"
+      }
+     },
+     {
+      "do": "mix_area",
+      "type": "2r",
+      "min": 40,
+      "target": 50,
+      "max": 55,
+      "source": {
+       "rule": "12.2",
+       "words": "Two rooms: living area at most 50 m² for one person, 55 m² for two"
+      }
+     },
+     {
+      "do": "mix_area",
+      "type": "3r",
+      "min": 60,
+      "target": 70,
+      "max": 75,
+      "source": {
+       "rule": "12.2",
+       "words": "Three rooms: living area at most 65 m² for two persons, 75 m² for three or four"
+      }
+     },
+     {
+      "do": "mix_area",
+      "type": "4r",
+      "min": 85,
+      "target": 88,
+      "max": 90,
+      "source": {
+       "rule": "12.2",
+       "words": "Four rooms: living area at most 90 m²"
+      }
+     },
+     {
+      "do": "mix_area",
+      "type": "5r",
+      "min": 95,
+      "target": 100,
+      "max": 105,
+      "source": {
+       "rule": "12.2",
+       "words": "Five rooms: 90 m² plus 15 m² for a further person"
+      }
+     }
+    ]
+   },
+   "mix_note": "The mix's areas are outline areas on the wall centre lines, about 7 to 8 % more than the living area the rule limits; they are the studio's proposal inside the rule's band, not the rule's own numbers. One room stands at 38 to 42 m² so that its living area reaches the 35 m² minimum."
+  },
+  {
+   "id": "berlin-wfb-2026",
+   "ask": [
+    "berlin",
+    "wfb 2026"
+   ],
+   "title": "Wohnungsbauförderungsbestimmungen 2026 (WFB 2026)",
+   "short": "WFB 2026 (Berlin)",
+   "issuer": "Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen",
+   "gazette": "Amtsblatt für Berlin Nr. 23",
+   "date": "2026-05-29",
+   "notice": "2026-02-09",
+   "validity": {
+    "until": null,
+    "words": "In force since its publication; it replaces the Berlin rules of 31 May 2023 and names no end date."
+   },
+   "source": "https://www.berlin.de/landesverwaltungsamt/logistikservice/amtsblatt-fuer-berlin/",
+   "file": {
+    "folder": "berlin_wfb_2026",
+    "name": "abl_2026_23_wfb.pdf",
+    "bytes": 744989,
+    "sha256": "04334ee2edf12d4b8a14ad8810a7cf0e7b3d673e810a194631dff0ab6f2e38d3",
+    "marks": [
+     "Amtsblatt für Berlin",
+     "29. Mai 2026",
+     "WFB 2026"
+    ]
+   },
+   "scope": "Subsidised rental housing in Berlin. The document has few rules on the plan of an apartment: only its number 2.4 is held. It gives no minimum area and no room sizes. Barrier-free building is a condition of a grant (number 4.6.3), not a plan rule, and is left out.",
+   "rules": [
+    {
+     "rule": "2.4 (1)",
+     "force": "binding",
+     "status": "applied",
+     "criterion": "programme-rooms",
+     "words": "A self-contained apartment: its own lockable entrance, a room, a kitchen or kitchenette, a bath or shower and a WC",
+     "note": "Judged with the studio's room programme; the lockable entrance is not checked."
+    },
+    {
+     "rule": "2.4 (2)",
+     "force": "binding",
+     "status": "check_off",
+     "criterion": "apartment-living-area",
+     "values": [
+      "35",
+      "42.5",
+      "56.5",
+      "72.5",
+      "84.5",
+      "95.5"
+     ],
+     "mix": true,
+     "words": "Subsidised living area at most 42.5 m² with one room, 56.5 m² with two, 72.5 m² with three, 84.5 m² with four, 95.5 m² with five",
+     "note": "The document gives no minimum: the line's 35 m² stays as the studio's own value. Its ceilings count balconies, loggias and terraces, which the studio does not place; one and a half rooms count as two; 11 m² more per room beyond five and the 4 m² allowed for planning reasons are not applied."
+    }
+   ],
+   "cards": {
+    "criteria": [
+     {
+      "do": "criterion",
+      "id": "apartment-living-area",
+      "on": true,
+      "source": {
+       "rule": "2.4 (2)",
+       "words": "Subsidised living area at most 42.5 m² with one room, 56.5 m² with two, 72.5 m² with three, 84.5 m² with four, 95.5 m² with five"
+      }
+     },
+     {
+      "do": "criterion",
+      "id": "apartment-living-area",
+      "value": "42.5",
+      "number": 2,
+      "source": {
+       "rule": "2.4 (2)",
+       "words": "One room: at most 42.5 m²"
+      }
+     },
+     {
+      "do": "criterion",
+      "id": "apartment-living-area",
+      "value": "56.5",
+      "number": 3,
+      "source": {
+       "rule": "2.4 (2)",
+       "words": "Two rooms: at most 56.5 m²"
+      }
+     },
+     {
+      "do": "criterion",
+      "id": "apartment-living-area",
+      "value": "72.5",
+      "number": 4,
+      "source": {
+       "rule": "2.4 (2)",
+       "words": "Three rooms: at most 72.5 m²"
+      }
+     },
+     {
+      "do": "criterion",
+      "id": "apartment-living-area",
+      "value": "84.5",
+      "number": 5,
+      "source": {
+       "rule": "2.4 (2)",
+       "words": "Four rooms: at most 84.5 m²"
+      }
+     },
+     {
+      "do": "criterion",
+      "id": "apartment-living-area",
+      "value": "95.5",
+      "number": 6,
+      "source": {
+       "rule": "2.4 (2)",
+       "words": "Five rooms: at most 95.5 m²"
+      }
+     }
+    ],
+    "mix": [
+     {
+      "do": "mix_area",
+      "type": "1r",
+      "min": 38,
+      "target": 40,
+      "max": 44,
+      "source": {
+       "rule": "2.4 (2)",
+       "words": "One room: at most 42.5 m²"
+      }
+     },
+     {
+      "do": "mix_area",
+      "type": "2r",
+      "min": 48,
+      "target": 55,
+      "max": 59,
+      "source": {
+       "rule": "2.4 (2)",
+       "words": "Two rooms: at most 56.5 m²"
+      }
+     },
+     {
+      "do": "mix_area",
+      "type": "3r",
+      "min": 64,
+      "target": 72,
+      "max": 76,
+      "source": {
+       "rule": "2.4 (2)",
+       "words": "Three rooms: at most 72.5 m²"
+      }
+     },
+     {
+      "do": "mix_area",
+      "type": "4r",
+      "min": 80,
+      "target": 86,
+      "max": 89,
+      "source": {
+       "rule": "2.4 (2)",
+       "words": "Four rooms: at most 84.5 m²"
+      }
+     },
+     {
+      "do": "mix_area",
+      "type": "5r",
+      "min": 92,
+      "target": 98,
+      "max": 101,
+      "source": {
+       "rule": "2.4 (2)",
+       "words": "Five rooms: at most 95.5 m²"
+      }
+     }
+    ]
+   },
+   "mix_note": "The mix's areas are outline areas on the wall centre lines, about 7 to 8 % more than the living area the rule limits; they are the studio's proposal below the rule's ceilings, not the rule's own numbers."
+  }
+ ]
+}

@@ -122,7 +122,7 @@ def refused(p, cid, what, words=None) -> str:
 
 def test_the_list_is_closed_and_a_file_is_taken_whole_or_not_at_all(env):
     p = env["p"]
-    assert CC.COMMANDS == ("run", "building", "floor_plan", "option", "step_setting", "criterion", "lock")
+    assert CC.COMMANDS == ("run", "building", "floor_plan", "option", "step_setting", "criterion", "room_type", "mix_area", "lock")
     assert "unknown change 'walls'" in bad(p, {"do": "walls", "move": 1}) and "unknown change 'view'" in bad(p, {"do": "view", "to": "3d"})
     assert "set up with ui" in bad(p, "run")
     assert CC.check(p, {"changes": []})[1] and CC.check(p, [])[1] and CC.check(p, {"commands": [{"do": "run", "steps": "due"}]})[1]

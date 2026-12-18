@@ -1,0 +1,112 @@
+"""The checks a project can add beside the tools' own (`stc.floorplan.extra_checks`): the apartment's living area
+against the line's own numbers, and no room reached only through a bedroom. Each with facts that pass and facts that
+fail, the line's state as the panel reads it, and no verdict (never a pass) when the facts lack what the check reads.
+
+The facts are written by hand in the shape the stored facts have (`meas.m.rooms[].plan2.clear_area_m2`,
+`meas.m.apartment.type`, `meas.m.apartment.plan2`: doors, openings, the room behind the entrance)."""
+from __future__ import annotations
+
+from stc.floorplan import designfiles as DF
+from stc.floorplan import extra_checks as EX
+from stc.floorplan import linestate as LS
+from stc.floorplan import tools as T
+
+
+def line(lid: str, text: str | None = None, ticked: bool = True) -> dict:
+    raw = EX.file_line(lid, ticked) if text is None else f"- [x] {text} <!-- id: {lid} -->\n"
+    return next(x for x in DF.parse("## Programme and sizes\n\n" + raw, "criteria") if x.get("id") == lid)
+
+
+def facts(rooms: dict, typ: str, links: list, entrance: str = "h", openings: list | None = None) -> dict:
+    """`rooms`: {letter: (type, area)}; `links`: pairs of letters joined by a door."""
+    return {"meas": {"m": {
+        "rooms": [{"char": c, "type": t, "plan2": {"clear_area_m2": a}} for c, (t, a) in rooms.items()],
+        "apartment": {"type": typ, "plan2": {"entrance_room": entrance, "doors": [{"rooms": list(p), "joins": True} for p in links],
+                                             "openings": [{"rooms": list(p)} for p in openings or []]}}}}}
+
+
+THREE = {"h": ("Corridor", 6.0), "l": ("Living room", 24.0), "b": ("Bedroom", 14.0), "c": ("Children", 10.0), "t": ("Bathroom", 5.0)}
+HALL = [("h", "l"), ("h", "b"), ("h", "c"), ("h", "t")]
+
+
+def test_the_lines_are_known_and_stand_outside_the_stamped_files():
+    assert EX.ids() == (EX.AREA, EX.WALK) and EX.known(EX.AREA) and not EX.known("min-room-area") and not EX.known(None)
+    for lid in EX.ids():
+        x = line(lid)
+        assert x["ticked"] and x["text"] == EX.text_of(lid) and EX.title_of(lid) in x["text"]
+        assert lid not in T.CRITERIA_RULES            # the tools' own table is not touched: the stamp does not move
+        assert LS.standard_state(x)["state"] == "standard"
+    assert line(EX.AREA)["bold"] == ["35 m²", "40 m²", "55 m²", "75 m²", "90 m²", "105 m²"]
+    assert not line(EX.WALK, ticked=False)["ticked"]
+
+
+def test_living_area_within_the_band_of_the_apartments_size():
+    x = line(EX.AREA)
+    f = facts(THREE, "3r", HALL)
+    assert EX.living_area(f) == (59.0, None) and EX.rooms_of(f) == 3
+    v = EX.judge(x, f)
+    assert v["met"] is True and "59 m² within 35 to 75 m²" in v["why"]
+    # too large for its size, too small for any
+    big = facts({**THREE, "l": ("Living room", 45.0)}, "3r", HALL)
+    v = EX.judge(x, big)
+    assert v["met"] is False and v["why"] == "living area 80 m² is above 75 m² for 3 rooms" and v["limit"] == 75
+    small = facts({"h": ("Studio", 28.0), "t": ("Bathroom", 4.5)}, "1r", [("h", "t")])
+    v = EX.judge(x, small)
+    assert v["met"] is False and v["why"] == "living area 32.5 m² is below 35 m²"
+    assert EX.judge(x, facts({"h": ("Studio", 33.0), "t": ("Bathroom", 4.5)}, "1r", [("h", "t")]))["met"] is True
+    # the same apartment under the same line with another number: the line's own numbers are read
+    other = line(EX.AREA, EX.text_of(EX.AREA).replace("**75 m²**", "**58,5 m²**"))
+    assert LS.standard_state(other)["state"] == "standard"
+    assert EX.judge(other, f) == {"met": False, "why": "living area 59 m² is above 58.5 m² for 3 rooms", "measured": 59.0, "limit": 58.5}
+    # a zone that counts toward the living area is added, one that does not is not
+    z = dict(f, zones={"list": {"types": [{"name": "Storage room", "counts": True}, {"name": "Loggia", "counts": False}]},
+                       "judged": [{"type": "Storage room", "area_m2": 2.0}, {"type": "Loggia", "area_m2": 6.0}]})
+    assert EX.living_area(z) == (61.0, None)
+
+
+def test_living_area_gives_no_verdict_rather_than_a_pass():
+    x = line(EX.AREA)
+    assert EX.judge(x, {})["met"] is None and EX.judge(x, facts(THREE, "loft", HALL))["met"] is None
+    unmeasured = facts(THREE, "3r", HALL)
+    unmeasured["meas"]["m"]["rooms"][0]["plan2"] = {}
+    assert EX.judge(x, unmeasured)["met"] is None
+    assert EX.judge(x, facts({**THREE, "l": ("Living room", 200.0)}, "6r", HALL))["met"] is None
+    # a line the check cannot read is not checked at the old number
+    for text in (EX.text_of(EX.AREA).replace("**75 m²**", "**many**"), EX.text_of(EX.AREA).replace("**75 m²**", "**20 m²**"),
+                 EX.text_of(EX.AREA).replace(" and **105 m²** with 5 rooms", "")):
+        bad = line(EX.AREA, text)
+        assert LS.standard_state(bad)["state"] == "none", text
+        assert EX.judge(bad, facts(THREE, "3r", HALL))["met"] is None
+    reworded = line(EX.AREA, "**Apartment living area.** Apartments are neither too small nor too large.")
+    assert LS.standard_state(reworded)["kind"] == "reworded"
+
+
+def test_no_room_is_reached_only_through_a_bedroom():
+    x = line(EX.WALK)
+    assert EX.judge(x, facts(THREE, "3r", HALL)) == {"met": True, "why": "no room is reached only through a bedroom or children's room"}
+    # the bathroom behind the bedroom (an en-suite as the only bath), the children's room behind the bedroom
+    ensuite = facts(THREE, "3r", [("h", "l"), ("h", "b"), ("h", "c"), ("b", "t")])
+    assert EX.through(ensuite) == ([{"room": "b", "type": "Bedroom", "cuts": ["t"]}], None)
+    v = EX.judge(x, ensuite)
+    assert v["met"] is False and v["why"] == "Bathroom 't' reached only through Bedroom 'b'"
+    chain = facts(THREE, "3r", [("h", "l"), ("h", "b"), ("b", "c"), ("c", "t")])
+    assert [h["room"] for h in EX.through(chain)[0]] == ["b", "c"]
+    assert "Children's room 'c', Bathroom 't' reached only through Bedroom 'b'" in EX.judge(x, chain)["why"]
+    # a second way round the bedroom: not a way through; an opening counts as a way, a door that joins nothing does not
+    assert EX.judge(x, facts(THREE, "3r", [("h", "l"), ("h", "b"), ("b", "t"), ("h", "t"), ("h", "c")]))["met"] is True
+    assert EX.judge(x, facts(THREE, "3r", [("h", "l"), ("h", "b"), ("h", "c"), ("b", "t")], openings=[("l", "t")]))["met"] is True
+    dead = facts(THREE, "3r", HALL + [("b", "t")])
+    dead["meas"]["m"]["apartment"]["plan2"]["doors"][3]["joins"] = False
+    assert EX.judge(x, dead)["met"] is False
+    # a room through the living room is another line's matter (Bedrooms off the hall), not this one's
+    assert EX.judge(x, facts(THREE, "3r", [("h", "l"), ("l", "b"), ("h", "c"), ("h", "t")]))["met"] is True
+    # the plan's letters as the architect sees them, when the facts carry them
+    lettered = dict(ensuite, letters={"b": "B", "t": "T"})
+    assert EX.judge(x, lettered)["why"] == "Bathroom 'T' reached only through Bedroom 'B'"
+
+
+def test_walk_through_gives_no_verdict_without_the_access_graph():
+    x = line(EX.WALK)
+    assert EX.judge(x, {})["met"] is None
+    assert EX.judge(x, facts(THREE, "3r", HALL, entrance="z"))["met"] is None
+    assert EX.judge({"id": EX.WALK}, {"meas": {"m": {"rooms": "x"}}})["met"] is None

@@ -201,8 +201,39 @@ def from_fill(p, pid: str) -> bool:
         return False
 
 
-def scope_of(p, sid: str, scope: str) -> tuple[list[str], dict]:
+def not_complying(p, sid: str) -> dict:
+    """{apartment: {design, lines [the titles of the criteria lines it fails], words}} for every apartment of `sid` whose
+    interior in use fails the project's criteria as they stand now: the stored facts of the interior judged by the
+    studio's check (`comply.verdicts`: nothing is measured). An interior without stored facts, or one the check cannot
+    read, is not listed: only a failure that is known makes a run place an apartment anew. {} when it cannot be told."""
+    try:
+        from . import comply as CP
+        rows = [r for r in CP.in_use(p, sid)["apartments"] if r.get("design") and r.get("plan") is not None]
+        if not rows:
+            return {}
+        files = C.files_of(p)
+        titles = C.titles_of(files)
+        out = {}
+        for apt, v in CP.verdicts(p, rows, files).items():
+            if v is None or v.get("outcome") != "fails":
+                continue
+            ids = list(dict.fromkeys(x.get("id") for x in v.get("failed") or [] if x.get("id")))
+            if not v.get("furniture_fails"):    # the furniture line is not met whenever another line fails: not a reason of its own
+                ids = [i for i in ids if "D1a" not in CP._rules_of(i)] or ids
+            lines = [str(titles.get(i) or C.CHECK_WORDS.get(i) or i).rstrip(".") for i in ids] or ["the plan rules"]
+            out[apt] = {"design": next(r["design"] for r in rows if r["apartment"] == apt), "lines": lines,
+                        "words": ", ".join(lines[:3]) + (f" and {len(lines) - 3} more" if len(lines) > 3 else "")}
+        return out
+    except Exception:   # noqa: BLE001  (a run then places what is empty, as before)
+        return {}
+
+
+def scope_of(p, sid: str, scope: str, fails: dict | None = None) -> tuple[list[str], dict]:
     """(the apartments in scope in the subdivision's order, {apartment out of scope: its design in use}).
+
+    2026-12-18: an unlocked apartment whose interior in use no longer complies with the criteria (`not_complying`; `fails`
+    when the caller has it) is in scope like an empty one, in both scopes: the run places a complying interior for it, or
+    leaves it empty with the reason (`_run`). A locked one stays, as every locked apartment does.
 
     The one lock rule (H342, `locks`): a locked apartment (IN20's automatic lock or the architect's by hand) is never in scope;
     with a design in use it enters as fixed, locked and empty it stays empty (in neither list). Scope `empty` ("only the
@@ -212,12 +243,13 @@ def scope_of(p, sid: str, scope: str) -> tuple[list[str], dict]:
     from . import locks as LK
     st = (DS.read_state(p, sid).get("apartments") or {})
     use = designs_in_use(p, sid)
+    fails = not_complying(p, sid) if fails is None else fails
     ins, outs = [], {}
     for a in _pj().apartments(p, sid):
         apt = a["id"]
         pid = use.get(apt)
         fits = None if pid is None else DS.fit_of(p, pid, sid, apt).get("fits")
-        empty = pid is None or fits is False
+        empty = pid is None or fits is False or (fails.get(apt) or {}).get("design") == pid
         if LK.lock_of(p, sid, apt, st.get(apt) or {}, fits=fits)["locked"]:
             if pid is not None:
                 outs[apt] = pid
@@ -557,7 +589,10 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
     t0 = time.time()
     secs = {}
     rd = fill_dir(p, sid) / run
-    ins, outs = scope_of(p, sid, scope)
+    fails = not_complying(p, sid)       # 2026-12-18: the interiors in use that no longer comply under the criteria now
+    ins, outs = scope_of(p, sid, scope, fails)
+    redo = {a: f for a, f in fails.items() if a in ins}                   # placed anew, or left empty with the reason
+    locked_failing = {a: f for a, f in fails.items() if a in outs}        # locked: kept as they are, and said so
     from . import variants as VA
     VA.ensure_safe(p, sid)          # H278: the variants as they stand, so this run is a variant of its own
     _set(p, sid, r, state="collecting", done=0, total=len(ins),
@@ -569,6 +604,8 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
                                            source="stretched" if "stretched" in sset["sources"] else "archive")
         secs["sources_out"] = FS.keep_sources(cands, sset["sources"])      # H364: the sources not chosen taken out
         rooms = _keep_locked_rooms(p, sid, ins, outs, cands)      # H350: locked rooms narrow the candidates, or keep the apartment
+        for a in [a for a in redo if a not in ins]:               # kept for its locked room: it stays, and is said so
+            locked_failing[a] = redo.pop(a)
         gen = _generator_step(p, sid, ins, cands, files, zones, sset, r)     # G3: the layout generator for the rest
         if gen.get("seconds") is not None:
             secs["generator"] = gen["seconds"]
@@ -643,6 +680,10 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
                                             rooms=rooms, skipped=skip["skipped"] if skip else None, offered=offered, reused=reused)
             _relock_rooms(p, sid, rooms, chosen, accepted)
         secs["place"] = round(time.time() - t2, 1)
+    # an interior that no longer complies and got no complying one leaves use: the apartment is empty, with the reason
+    emptied = _take_failing_out(p, sid, {a: f["design"] for a, f in redo.items() if a not in accepted})
+    # replaced: the run put another interior in use (the same one chosen again is no replacement)
+    replaced = {a for a, f in redo.items() if a in accepted and reused.get(a) != f["design"]}
     # the run's node right after its designs went in use (H352: before the log is written, so the designs in use and
     # the node in use differ for as short a time as can be; `variant_record` compares them)
     # H342: the apartments this run looked at are no longer "taken out" (placed, or empty with the run's reason)
@@ -672,6 +713,9 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
             reason = problems[apt]
         if reason is not None and (c.get("generated") or {}).get("why"):       # G3: what the generator could not do
             reason = T.joined("; ", [reason, c["generated"]["why"]])
+        if apt in redo and reason is not None:      # it had an interior: why that one left use, then why no other came
+            was = f"its interior {redo[apt]['design']} no longer complies with the criteria ({redo[apt]['words']})"
+            reason = T.joined("; ", [was if apt in emptied else f"{was}, and it could not be taken out of use", reason])
         fits = {x["id"]: x.get("fit") or C.FIT for x in c["complying"]}
         row = {"apartment": apt, "unit": c["unit"], "fitting": c["fitting"], "judged": c.get("judged"), "shared_with": c.get("shared_with"),
                "complying": sum(1 for x in c["complying"] if x.get("complies") is not False),
@@ -684,6 +728,8 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
                "chosen_fit": fits.get(ch) if apt in accepted else None, "left_out": list(left.get(apt, [])),
                "reused": reused.get(apt) if apt in accepted else None,
                "options": list(offered.get(apt) or []) if apt in accepted else []}
+        if apt in redo:                 # 2026-12-18: the interior it had failed the criteria: replaced, or taken out of use
+            row["redone"] = {"design": redo[apt]["design"], "lines": redo[apt]["lines"], "replaced": apt in replaced, "emptied": apt in emptied}
         if c.get("generated") is not None:          # G3: only when the generator ran for this apartment
             row["generated"] = c["generated"]
             pick = next((x for x in c["complying"] if x["id"] == ch), None) if apt in accepted else None
@@ -694,6 +740,11 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
                     gen_placed.append(f"{apt} has a generated layout that breaks " + (", ".join(pick.get("broken") or []) or "the criteria"))
         apts.append(row)
     gen_warn = list(gen.get("warnings") or []) + gen_placed
+    redo_warn = [f"{a} is locked and does not comply ({f['words']}): it stays as it is" for a, f in locked_failing.items()]
+    if redo:
+        n_new = len(replaced)
+        redo_warn.insert(0, f"{len(redo)} interior{'s' if len(redo) > 1 else ''} no longer complied with the criteria: {n_new} replaced, "
+                            f"{len(emptied)} left empty")
     run_failing: dict = {}
     run_facts: dict = {}
     for apt in ins:                     # an interior counted once per line: the apartments of one group share their judging
@@ -712,8 +763,11 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
            "job": job, "engine": engine, "seconds": secs,
            "apartments": apts, "filled": len(accepted), "empty": len(ins) - len(accepted),
            "options": sum(len(x["options"]) for x in apts), "reused": sum(1 for x in apts if x["reused"]),
-           "failing": C.failing_list(run_failing, titles), "warnings": warnings + rooms["kept"] + gen_warn,
-           "warnings_codes": [T.message_of(w) for w in warnings + rooms["kept"] + gen_warn], "details": details, "structure": None,
+           "failing": C.failing_list(run_failing, titles), "warnings": warnings + rooms["kept"] + gen_warn + redo_warn,
+           "warnings_codes": [T.message_of(w) for w in warnings + rooms["kept"] + gen_warn + redo_warn], "details": details,
+           "structure": None,
+           "redone": {"replaced": sorted(replaced), "emptied": sorted(emptied),
+                      "locked": [{"apartment": a, "design": f["design"], "lines": f["lines"]} for a, f in locked_failing.items()]},
            "structure_skipped": skip["skipped"] if skip else None,
            "pipeline": r.get("pipeline"), "by_run": bool(r.get("by_run")),
            "search": (dict(eng_res["search"]) if isinstance((eng_res or {}).get("search"), dict) else None)}
@@ -725,7 +779,7 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
     Q.dump(fill_dir(p, sid) / f"{run}.json", doc)
     _set(p, sid, r, state="done", done=len(accepted), total=len(ins),
          message=T.joined("; ", [T.coded(f"{len(accepted)} of {len(ins)} apartments filled", _MSG + "done", a=len(accepted), n=len(ins)),
-                                 *warnings, *rooms["kept"], *gen_warn]), error=None)
+                                 *warnings, *rooms["kept"], *gen_warn, *redo_warn]), error=None)
 
 
 def _generator_step(p: Path, sid: str, ins: list, cands: dict, files, zones, sset: dict, r: dict) -> dict:
@@ -789,6 +843,36 @@ def _relock_rooms(p, sid: str, rooms: dict, chosen: dict, accepted: list) -> Non
     from . import locks as LK
     LK.relock_rooms(p, sid, {apt: sorted(rooms["match"][apt][chosen[apt]].values()) for apt in accepted
                              if apt in rooms["match"] and chosen.get(apt) in rooms["match"][apt]})
+
+
+def _take_failing_out(p, sid: str, gone: dict) -> list:
+    """The interiors `gone` {apartment: design} leave use: each failed the criteria and the run placed no other for its
+    apartment. Only a design that is still the one in use is taken out (its entry goes to the apartment's history, as
+    `locks.take_out` writes it, without the taken-out mark: the run's log says why it is empty). Returns the apartments
+    emptied; never raises."""
+    if not gone:
+        return []
+    out = []
+    try:
+        from . import designs as DS
+        with DS._LOCK:
+            st = DS.read_state(p, sid)
+            rows = st.setdefault("apartments", {})
+            t = J.now()
+            for apt, pid in gone.items():
+                e = rows.get(apt)
+                acc = e.get("accepted") if isinstance(e, dict) else None
+                if not (isinstance(acc, dict) and acc.get("proposal") == pid):
+                    continue
+                e.setdefault("history", []).append(dict(acc, until=t))
+                e["accepted"] = None
+                e.pop("room_locks", None)
+                out.append(apt)
+            if out:
+                Q.dump(DS.state_path(p, sid), dict(st, format=DS.STATE_FORMAT))
+    except Exception:   # noqa: BLE001  (the log then says the interior could not be taken out)
+        return out
+    return out
 
 
 def _clear_taken_out(p, sid: str, apts) -> None:

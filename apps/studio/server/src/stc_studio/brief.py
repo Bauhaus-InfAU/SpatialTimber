@@ -212,6 +212,34 @@ def add_line(p, file: str, text: str, section: str | None = None, ticked: bool =
     return {"file": file, "id": nid, "text": text, "ticked": bool(ticked)}
 
 
+def set_cell(p, row, column, apartment, value) -> dict:
+    """Set one cell of the table "Room types" of criteria.md (`criteria_text.cell_edited`: the row, the column, the
+    apartment size or "all", the value); only that cell changes."""
+    from . import criteria_text as CT
+    with FILES_LOCK:
+        fp = _path(p, "criteria")
+        try:
+            text, done = CT.cell_edited(BF._read(fp), row, column, apartment, value)
+        except CT.CellError as e:
+            raise BriefError(str(e)) from None
+        BF._write(fp, text)
+    return dict(done, file="criteria", column=column, apartment=apartment)
+
+
+def add_check(p, iid, ticked: bool = True) -> dict:
+    """Add the line of a check a project can add (`stc.floorplan.extra_checks`: its own id and sentence) to criteria.md,
+    under its heading; refused when the file holds it."""
+    from . import criteria_text as CT
+    with FILES_LOCK:
+        fp = _path(p, "criteria")
+        try:
+            text = CT.check_added(BF._read(fp), iid, bool(ticked))
+        except CT.CellError as e:
+            raise BriefError(str(e)) from None
+        BF._write(fp, text)
+    return {"file": "criteria", "id": iid, "ticked": bool(ticked), "added": True}
+
+
 def remove_line(p, file: str, iid: str) -> dict:
     with FILES_LOCK:
         fp = _path(p, file)
@@ -424,7 +452,18 @@ def _brief_edit(query, body):
     p = body_project(body)
     _not_busy(p)
     op, f = body.get("op"), body.get("file")
-    if op == "tick":
+    added = False
+    if body.get("add") is True and op in ("tick", "bold") and f == "criteria":
+        # a card of the chat for a check the project can add: the line is added first when the file does not hold it
+        # (switched on by its own card, off under a card that sets its number)
+        from stc.floorplan import extra_checks as EX
+        from . import criteria_text as CT
+        if EX.known(body.get("id")) and not CT.has_line(BF._read(_path(p, f)), body["id"]):
+            add_check(p, body["id"], bool(body.get("ticked")) if op == "tick" else False)
+            added = True
+    if op == "tick" and added:
+        done = {"file": f, "id": body["id"], "ticked": bool(body.get("ticked")), "added": True}
+    elif op == "tick":
         done = set_tick(p, f, body.get("id"), bool(body.get("ticked")))
     elif op == "bold":
         done = set_bold(p, f, body.get("id"), body.get("index"), body.get("value"))
@@ -435,8 +474,12 @@ def _brief_edit(query, body):
                         title=body.get("title"))
     elif op == "remove":
         done = remove_line(p, f, body.get("id"))
+    elif op == "cell":          # one cell of the table Room types (a card of the chat sets it, `changecmd`)
+        done = set_cell(p, body.get("row"), body.get("column"), body.get("apartment"), body.get("value"))
+    elif op == "add_check":     # the line of a check a project can add, by its id
+        done = add_check(p, body.get("id"), body.get("ticked", True) is not False)
     else:
-        raise BriefError(f"unknown op {op!r} (tick, bold, text, add, remove)")
+        raise BriefError(f"unknown op {op!r} (tick, bold, text, add, remove, cell, add_check)")
     # IN109, IN112 (H343): a criteria change in any step stamps the brief, re-runs the archive check at once and starts
     # the check job of a line "not checked yet" (IN108); no step locks the criteria
     from . import criteria_checks as CC
