@@ -352,12 +352,14 @@ def test_the_screen_of_a_message_is_cleaned_and_named_in_the_prompt(env):
                      "panel is open."], lines
     t = turn(p, "Switch to 3D.", {"ui": SCREEN})
     prompt = (p / "chat" / "logs" / f"turn-{t['n']}.prompt.md").read_text(encoding="utf-8").splitlines()
-    assert prompt[2] == "Canvas: nothing selected." and prompt[3:5] == lines and prompt[5] == "The architect writes: Switch to 3D."
+    counts = prompt[5]      # the Design Brief's counts as its panel shows them (`brief.counts_line`), after the screen
+    assert prompt[2] == "Canvas: nothing selected." and prompt[3:5] == lines and counts.startswith("Design Brief, lines on as its panel counts them: ")
+    assert prompt[6] == "The architect writes: Switch to 3D." and len(prompt) == 7
     assert t["context"]["ui"] == UC.clean_screen(SCREEN)
     # without the page's `ui` the prompt is as before
     t = turn(p, "Hello.")
     prompt = (p / "chat" / "logs" / f"turn-{t['n']}.prompt.md").read_text(encoding="utf-8").splitlines()
-    assert len(prompt) == 4 and prompt[2] == "Canvas: nothing selected."
+    assert len(prompt) == 5 and prompt[2] == "Canvas: nothing selected." and prompt[3] == counts
 
 
 def test_a_message_sent_while_options_is_open_is_taken(env):

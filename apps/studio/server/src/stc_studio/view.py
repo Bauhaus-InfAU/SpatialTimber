@@ -49,6 +49,7 @@ Written by the studio before every turn; changes here are lost. Read, never edit
 - `similar/<apt>-<k>/`: the archive searches you ran with the desk tool (kept across turns).
 - `reuse/<apt>-<k>/`: the quick looks of the reuse search you ran with the desk tool (`reuse`), each candidate with its picture, source, check and conditions (kept across turns).
 - `archive.md`: this project's additions to the archive (cards and results) and what the archive checks found that the studio does not fix.
+- `names_de.md`: the page's German names (criteria, groups, goals, strategies, measures, rooms, steps, panels), only for a page shown in German: your prompt says when.
 - `settings.md`: the settings of the studio (how the page draws and names things, for every project): every setting with its value and default, the names the architect sees for the panels, the last 10 changes.
 - `windows.md`: the windows the architect drew on the facade of each building version (the facade stretches, the windows per floor, in their grid) and the windows cards (suggestions they apply or not).
 
@@ -494,6 +495,11 @@ def _write(p, context_text: str = "", context: dict | None = None) -> dict:
             _copy(Path(src), v / rel)
 
     text("README.md", README)
+    from . import chatnames as CN      # the page's German names, for a turn on a German page (`chat.LANG_DE` points here)
+    try:
+        text(CN.VIEW_FILE, CN.text())
+    except (OSError, ValueError, KeyError) as e:      # the view must not fail on the names
+        text(CN.VIEW_FILE, f"(the page's German names could not be read: {e})\n")
     text("project.md", project_md(p, doc, sid) + _steps_md(p))
     text("apartments.md", apartments_md(p, sid, apts, states))
     text("comments.md", comments_md(p, sid))
