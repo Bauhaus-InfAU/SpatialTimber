@@ -170,9 +170,10 @@ NO_WEB = ("## No web in this chat\n\nThe chat of this studio does not fetch from
 
 
 def with_web(ad: dict) -> dict:
-    """The adapter as the setting `chat.web` wants it (`agentset`; off by default): off, the web tools are neither
-    offered (`--tools`) nor allowed, and they are named among the refused tools. What the chat agent can read would
-    otherwise leave the machine in an address it fetches, and a fetched page would reach it as text."""
+    """The adapter as the setting `chat.web` wants it (`agentset`; on by default, the project lead's decision of
+    2026-12-18): off, the web tools are neither offered (`--tools`) nor allowed, and they are named among the refused
+    tools. On, what the chat agent can read can leave the machine in an address it fetches, and a fetched page reaches
+    it as text: its rules say how it treats both (`orchestrator_rules.md`, "Sketches, documents and research")."""
     if AGS.get("chat.web"):
         return ad
     argv, out, i = list(ad.get("argv") or []), [], 0
