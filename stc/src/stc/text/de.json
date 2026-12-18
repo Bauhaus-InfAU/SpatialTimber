@@ -920,7 +920,7 @@
    "min-room-width": "Mindestbreiten der Räume",
    "no-hall-on-facade": "Kein Flur an der Fassade",
    "no-hole-or-pinch": "Keine Löcher oder Punktberührungen",
-   "no-wall-jog": "Keine Wandversätze",
+   "no-wall-jog": "Keine Wandversprünge",
    "no-walk-through-bedroom": "Keine Durchgangsschlafzimmer",
    "one-door-per-room": "Türen je Raum",
    "open-kitchen-contact": "Offene Küche",
@@ -968,7 +968,7 @@
    "ENTH": "Eingang in einen Flur",
    "SLEEPH": "Schlafzimmer vom Flur aus",
    "ENCL": "Schlafzimmer und Bäder abgeschlossen",
-   "JOG": "Kein Wandversatz",
+   "JOG": "Kein Wandversprung",
    "HALLD": "Kurzer Flur",
    "BEDL": "Schlafzimmer am größten",
    "KOPEN": "Küche am Wohnzimmer ist offen"

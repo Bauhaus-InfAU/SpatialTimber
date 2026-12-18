@@ -317,7 +317,7 @@ export const BRIEF = texts({
     (f: FileId, on: boolean) => (on ? `On: click to switch this ${ONE_EN[f]} off` : `Off: click to switch this ${ONE_EN[f]} on`),
     (f: FileId, on: boolean) => (on ? `Ein: Ein Klick schaltet ${THIS_DE[f]} aus` : `Aus: Ein Klick schaltet ${THIS_DE[f]} ein`),
   ],
-  switchAria: [(title: string, on: boolean) => `${title}: ${on ? "on" : "off"}`, (title: string, on: boolean) => `${title}: ${on ? "ein" : "aus"}`],
+  switchAria: [(title: string, on: boolean) => `${title}: ${on ? "on" : "off"}`, (title: string, on: boolean) => `${title}: ${on ? "aktiviert" : "deaktiviert"}`],
   noOwnTitle: [" (no title of its own yet)", " (noch kein eigener Titel)"],
   /** how many interiors meet a criterion: the count (shown bold), then the rest of the line */
   metBy: [(met: number, of: number): [string, string] => [`${met} of ${of}`, " interiors meet it"], (met: number, of: number): [string, string] => [`${met} von ${of}`, of === 1 ? " Grundriss erfüllt es" : " Grundrissen erfüllen es"]],
