@@ -9,6 +9,8 @@
 - `/common/`: shared CSS tokens, components and JS helpers in `static/common/`;
 - `/api/health`: the hub's health answer `{ok, app, engine, gpu}` (GET; `ok` false and `error` naming a module that failed
   to load);
+- `/api/texts?lang=de`: stc's sentences by code and its name tables in one language (GET), for the page to say a
+  sentence of this server in that language (`stc.text`; the page's helper is apps/studio/web/src/texts/server.ts);
 - `/api/routes`: the mounted routes (GET), and every route of the app modules; a route under the old prefix
   `/api/studio-next/` is answered by the same handler as under `/api/studio/` (rebuild R7: a page still open from before).
 
@@ -177,6 +179,14 @@ def call_route(method: str, path: str, query: dict, body: dict | None):
             payload["workers"] = HE.workers()
         except Exception:  # noqa: BLE001  (health answers even when this part cannot be read)
             pass
+        return 200, "application/json; charset=utf-8", json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    if (method, path) == ("GET", "/api/texts"):    # the German version: the tables the page fills a sentence's code from
+        from stc import text as stc_text
+        lang = query.get("lang") or "de"
+        if not isinstance(lang, str) or lang not in stc_text.LANGS:
+            msg = {"error": f"lang is one of {', '.join(stc_text.LANGS)}"}
+            return 400, "application/json; charset=utf-8", json.dumps(msg).encode("utf-8")
+        payload = {"lang": lang, "sentences": stc_text.own(lang), "names": stc_text.names(lang)}
         return 200, "application/json; charset=utf-8", json.dumps(payload, ensure_ascii=False).encode("utf-8")
     if (method, path) == ("GET", "/api/routes"):
         payload = {"routes": sorted(f"{m} {p}" for m, p in _state["routes"]), "apps": _state["apps"],
