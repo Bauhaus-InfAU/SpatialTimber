@@ -11,7 +11,7 @@
 // the page tests render it without the chat's styles.
 import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { anyChangeBusy, applyCards, canApply, changeBusy, changeHostRev, changeWait, onChangeHost } from "../studio/changeCommands";
+import { anyChangeBusy, applyCards, canApply, changeBusy, changeHostRev, changeWait, onChangeHost, outcomeShown } from "../studio/changeCommands";
 import type { ApplyDeps, ChangeCard, ChangeGroup } from "../studio/changeCommands";
 import { Icon } from "./Header";
 import { textsIn, useTexts } from "@spatialtimber/ui/lang";
@@ -69,7 +69,7 @@ export function ChangeCardView({ card, wait, busy, onApply, onNotNow, grouped, c
       {state === "applied" && (
         <p className="sn-archive-state s-done sn-change-done">
           <Icon name="check" />
-          <span>{card.outcome ?? t.appliedDot}</span>
+          <span>{outcomeShown(card) ?? t.appliedDot}</span>
         </p>
       )}
       {state === "dismissed" && <p className="sn-archive-state">{t.notNowDot}</p>}

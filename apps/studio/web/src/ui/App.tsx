@@ -87,7 +87,7 @@ import { StepCard } from "./StepCard";
 import { keptTip } from "../studio/floorKept";
 import { usePipeline } from "./usePipeline";
 // the one-button pipeline (T028, H341): settings plus status, one Run button
-import { DEFAULT_PIPELINE, DONE_MS, PIPE, PIPE_NAME, PIPE_OF, PLACED_READING, floorFromKept, SCOPE_OF_PLACE, STEP_OF, changeKind, changedSince, decidedBy, decidedRecord, decidedWords, planRun, previewWords, placeLine, rankFloor, runButton, sameMix, seamOf, stepStates, willLine } from "../studio/pipeline";
+import { DEFAULT_PIPELINE, DONE_MS, PIPE, PIPE_NAME, PIPE_OF, PLACED_READING, pipeNameIn, floorFromKept, SCOPE_OF_PLACE, STEP_OF, changeKind, changedSince, decidedBy, decidedRecord, decidedWords, planRun, previewWords, placeLine, rankFloor, runButton, sameMix, seamOf, stepStates, willLine } from "../studio/pipeline";
 import type { Again, Decided, PipeFacts, RunAfter, RunView, StepId, StopAfter } from "../studio/pipeline";
 import { floorRows } from "../building/ranking";
 import { TaskPill } from "./TaskPill";
@@ -159,6 +159,7 @@ import { useServerTexts } from "../texts/server";
 import { CANVAS } from "../texts/canvas";
 import { STEPS as STEPS_T } from "../texts/steps";
 import { textsIn as stepTextsIn } from "@spatialtimber/ui/lang";
+import type { Lang, Texts } from "@spatialtimber/ui/lang";
 import { OPTIONS } from "../texts/options";
 import { PERF } from "../texts/performance";
 import { CHAT } from "../texts/chat";
@@ -1659,6 +1660,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const designsRef = useRef(designs);
   designsRef.current = designs;
   const pageDrawn = () => new Promise<void>((r) => setTimeout(r, 200));     // the page has drawn what a call changed
+  // what a card did is kept with the card and told to the agent: English, with the German beside it for a German page
+  const appliedSaid = (f: (t: Texts<typeof CHAT>, l: Lang) => string) => applied(f(stepTextsIn(CHAT, "en"), "en"), f(stepTextsIn(CHAT, "de"), "de"));
   const changeActions: ChangeActions = {
     // the Run button: "Run again from" a step, or as it stands (with "Stop after")
     run: (c) => {
@@ -1666,7 +1669,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       // a run again from a step is that step and the ones after it, as the card says: never more (a step due before it)
       const r = startRun("from" in c ? "end" : c.stop_after ?? "end", ag, ag ? CHANGE_STEPS.slice(CHANGE_STEPS.indexOf(ag)) : undefined);
       if (typeof r === "string") return notApplied(r);
-      return applied(tChat.chStarted(r.map((x) => PIPE_NAME[x])));
+      return appliedSaid((t, l) => t.chStarted(r.map((x) => pipeNameIn(x, l))));
     },
     // the Programme of the Design Brief: its steppers and the mix's shares
     building: async (c) => {
@@ -1686,7 +1689,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       await pageDrawn();
       const now = latest.current.opened?.buildingInUse ?? null;
       if (p.lastError(t0)) return notApplied(p.lastError(t0)!);
-      return applied(now && was && now !== was ? tChat.chBuildingStarted(now, was) : tChat.chBuildingHas(now ?? ""));
+      return appliedSaid((t) => now && was && now !== was ? t.chBuildingStarted(now, was) : t.chBuildingHas(now ?? ""));
     },
     // the Options panel's Apply on a floor plan: a generated one by its rank or key, one of the project by its id
     floor_plan: async (c) => {
@@ -1708,7 +1711,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       await pageDrawn();
       const now = latest.current.opened?.current ?? null;
       if (!now || now === was) return notApplied(p.lastError(t0) ?? tChat.chPlanNotTaken);
-      return applied(pick.kind === "option" && !pick.subdivision ? tChat.chPlanNow(now, pick.id) : tChat.chPlanAgain(now));
+      return appliedSaid((t) => pick.kind === "option" && !pick.subdivision ? t.chPlanNow(now, pick.id) : t.chPlanAgain(now));
     },
     // the Options panel's Apply on an interior of an apartment
     option: async (c) => {
@@ -1721,7 +1724,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       await designsRef.current.reload();
       await pageDrawn();
       if (designsRef.current.map[c.apartment]?.accepted !== c.design) return notApplied(p.lastError(t0) ?? tChat.chDesignNotUsed(c.design));
-      return applied(tChat.chDesignNow(c.design, c.apartment));
+      return appliedSaid((t) => t.chDesignNow(c.design, c.apartment));
     },
     // the step cards' settings (Apartments' sources and numbers, Walls' tolerance)
     step_setting: async (c) => {
@@ -1733,7 +1736,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       // the card stores a change a moment later; a refusal of the server is said then
       await new Promise((r) => setTimeout(r, 1100));
       if (p.lastError(t0)) return notApplied(p.lastError(t0)!);
-      return applied(c.step === "walls" ? tChat.chWallsTolerance(c.tolerance) : tChat.chApartmentsSettings);
+      return appliedSaid((t) => c.step === "walls" ? t.chWallsTolerance(c.tolerance) : t.chApartmentsSettings);
     },
     // the Criteria of the Design Brief: a line's switch, or its number
     criterion: async (c) => {
@@ -1741,14 +1744,14 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       const add = c.add ? { add: true } : {};
       const ok = await knowledge.edit("on" in c ? { op: "tick", file: "criteria", id: c.id, ticked: c.on, ...add } : { op: "bold", file: "criteria", id: c.id, index: c.index, value: c.value, ...add });
       if (!ok) return notApplied(p.lastError(t0) ?? tChat.chBriefRefused);
-      return applied("on" in c ? tChat.chCriterionOn(c.on) : tChat.chCriterionNumber(c.value));
+      return appliedSaid((t) => "on" in c ? t.chCriterionOn(c.on) : t.chCriterionNumber(c.value));
     },
     // one cell of the table Room types of the Design Brief
     room_type: async (c) => {
       const t0 = Date.now();
       const ok = await knowledge.edit({ op: "cell", file: "criteria", row: c.row, column: c.column, apartment: c.apartment, value: c.value });
       if (!ok) return notApplied(p.lastError(t0) ?? tChat.chBriefRefused);
-      return applied(c.column === "allowed" ? tChat.chRoomTypeAllowed(c.value === "[x]") : tChat.chRoomTypeCell(c.value));
+      return appliedSaid((t) => c.column === "allowed" ? t.chRoomTypeAllowed(c.value === "[x]") : t.chRoomTypeCell(c.value));
     },
     // the Programme's apartment mix: the areas of one apartment type
     mix_area: async (c) => {
@@ -1762,17 +1765,17 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       await pageDrawn();
       const now = latest.current.opened?.buildingInUse ?? null;
       if (p.lastError(t0)) return notApplied(p.lastError(t0)!);
-      return applied(now && was && now !== was ? tChat.chAreasStarted(c.type, c.min, c.target, c.max, now, was) : tChat.chAreasNext(c.type, c.min, c.target, c.max, now ?? ""));
+      return appliedSaid((t) => now && was && now !== was ? t.chAreasStarted(c.type, c.min, c.target, c.max, now, was) : t.chAreasNext(c.type, c.min, c.target, c.max, now ?? ""));
     },
     // L on the plan
     lock: async (c) => {
       const gone = c.apartments.filter((a) => !aptIds.includes(a));
       if (gone.length) return notApplied(tChat.chNotInPlan(gone));
       const todo = lockTargets(c.apartments, c.locked, marksOf(designs.map));
-      if (!todo.length) return applied(tChat.chLockedAlready(c.apartments, c.locked));
+      if (!todo.length) return appliedSaid((t) => t.chLockedAlready(c.apartments, c.locked));
       const t0 = Date.now();
       if (!(await aptActs.toggleLock(todo))) return notApplied(p.lastError(t0) ?? tChat.chLocksNotChanged);
-      return applied(tChat.chLocked(todo, c.locked));
+      return appliedSaid((t) => t.chLocked(todo, c.locked));
     },
   };
   const changeRef = useRef(changeActions);

@@ -3,6 +3,7 @@ old studio's `stc.serve.studio` (rebuild R1; the rest of that module stayed behi
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from stc import config
 
@@ -40,3 +41,53 @@ def shown_folder(folder) -> str:
     except (ValueError, OSError, RuntimeError):
         return p.name or str(p)
     return str(Path(root.name) / rel) if rel.parts else root.name
+
+
+# ------------------------------------------------------------------------------ a path inside an error's words --
+# An error the code did not word itself (an OSError, a library's message) names a file by its full path, and the
+# page shows the error. What goes to the page names the file by its last name only: the same rule as `shown_folder`
+# for a folder outside the projects folder. The full text is for the server's log (`app.call_route`).
+
+# where a path starts: a drive ("C:\", "c:/"), a share ("\\server\share\") or a root folder of a POSIX system
+_NAME = r"""[^\\/\s"'<>|*?:,;()\[\]{}]"""
+_DIRS = rf"(?:{_NAME}+(?: {_NAME}+)*[\\/]+)*"
+_POSIX_ROOTS = ("home", "Users", "usr", "var", "tmp", "etc", "opt", "mnt", "srv", "root", "private", "Volumes", "media",
+                "data", "run", "proc", "dev", "lib", "bin", "app", "workspace")
+_START = (r"(?:(?<![A-Za-z0-9])[A-Za-z]:[\\/]+"
+          r"|(?<![\\/\w.:-])[\\/]{2,}" + _NAME + r"+[\\/]+"
+          r"|(?<![\\/\w.:~-])/(?:" + "|".join(_POSIX_ROOTS) + r")/+)")
+# a path between quotes may hold spaces anywhere: all of it up to the closing quote
+_QUOTED = re.compile(r"""(?P<q>["'])(?P<path>""" + _START + r"""(?:(?!(?P=q)).)*)(?P=q)""")
+# without quotes: its folders (a folder's name may hold single spaces, it ends at a separator), then one last name
+_BARE = re.compile(r"(?P<path>" + _START + _DIRS + _NAME + r"*)")
+
+
+def _last_name(path: str) -> str:
+    parts = [x for x in re.split(r"[\\/]+", path) if x]
+    if len(parts) <= 1:
+        return path                      # a drive or a root alone names no user and no folder
+    return parts[-1]
+
+
+def page_text(text) -> str:
+    """`text` as it may go to the page: every absolute path in it (Windows or POSIX, with or without quotes, with
+    single or doubled backslashes as a `repr` writes them) cut to its last name. Other words are untouched."""
+    s = str(text)
+    s = _QUOTED.sub(lambda m: m.group("q") + _last_name(m.group("path")) + m.group("q"), s)
+
+    def bare(m):
+        path = m.group("path")
+        body = path.rstrip(".")          # a full stop after the path ends the sentence, not the name
+        return _last_name(body) + path[len(body):]
+    return _BARE.sub(bare, s)
+
+
+def page_safe(value):
+    """A payload of an error with `page_text` applied to every string in it (lists and dicts walked)."""
+    if isinstance(value, str):
+        return page_text(value)
+    if isinstance(value, dict):
+        return {k: page_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [page_safe(v) for v in value]
+    return value

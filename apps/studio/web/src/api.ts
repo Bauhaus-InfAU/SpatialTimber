@@ -125,8 +125,10 @@ export const api = {
   chatStop: (folder: string) => post<unknown>("chat_stop", { folder }),
   chatNew: (folder: string) => post<unknown>("chat_new", { folder }),
   optionChoose: (folder: string, card: string, key: string) => post<{ turn: Turn }>("option_choose", { folder, card, key }),
-  /** a step of a change card's life (desk verb `change`; server `chat.change_act`): start, applied, failed or dismiss */
-  changeCard: (folder: string, id: number, act: string, words?: string) => post<{ card: unknown; started?: boolean }>("change_card", { folder, id, act, ...(words === undefined ? {} : { words }) }),
+  /** a step of a change card's life (desk verb `change`; server `chat.change_act`): start, applied, failed or dismiss;
+   *  `words` what happened in English, `wordsDe` the same in German (the card keeps both) */
+  changeCard: (folder: string, id: number, act: string, words?: string, wordsDe?: string) =>
+    post<{ card: unknown; started?: boolean }>("change_card", { folder, id, act, ...(words === undefined ? {} : { words }), ...(wordsDe === undefined ? {} : { words_de: wordsDe }) }),
   cardPictureUrl,
   /** the chat's lock (stc_studio/chatlock.py): how it stands, a PIN for the server to look at, lock again */
   chatLockState: () => get<{ lock: LockInfo }>("chat_lock_state"),

@@ -21,10 +21,9 @@ import type { RegionMap, XY } from "./grid";
 import { unchanged } from "./move";
 import type { Ctx, EditorState, Outcome } from "./ops";
 import { roomWords } from "./segments";
-import { textsIn } from "@spatialtimber/ui/lang";
-import { EDITOR_OPS } from "../../texts/editorOps";
+import { opsTexts } from "./opsTexts";
 
-const tx = () => textsIn(EDITOR_OPS);
+const tx = opsTexts;
 
 export const FURNITURE_FORMAT = "stc-plan-furniture@1";
 export const SNAP_M = 0.05;

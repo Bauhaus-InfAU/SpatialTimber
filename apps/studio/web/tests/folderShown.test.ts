@@ -8,7 +8,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { defaultShown, isFullPath, rootName, shownFolder, typedFolder } from "../src/studio/folderShown";
+import { defaultShown, isFullPath, linkFolder, projectsRoot, rootName, setProjectsRoot, shownFolder, typedFolder } from "../src/studio/folderShown";
+import { docTextUrl, researchOpenUrl, uploadOpenUrl } from "../src/studio/documents";
 import { ProjectDialog } from "../src/ui/ProjectDialog";
 import { FRAME } from "../src/texts/frame";
 import { textsIn } from "@spatialtimber/ui/lang";
@@ -70,4 +71,46 @@ test("the other places that show a project's folder show it the same way", () =>
   const shell = readFileSync(path.join(src, "editor", "Shell.tsx"), "utf8");
   assert.match(shell, /<span className="num">\{shownFolder\(p\.folder, root\)\}<\/span>/);
   assert.match(shell, /t\.openingFolder\(shownFolder\(folder, null\)\)/);
+});
+
+test("a link carries a project's folder from the projects folder on; a project elsewhere keeps its full path", () => {
+  assert.equal(linkFolder(`${ROOT}\\my project`, ROOT), "my project");
+  assert.equal(linkFolder(`${ROOT}\\deep\\two\\`, ROOT), "deep\\two", "in the server's separator");
+  assert.equal(linkFolder("c:/users/SOMEONE/studio/projects/my project", ROOT), "my project", "a Windows path compares without case, either separator");
+  assert.equal(linkFolder("/home/someone/projects/a b/c", "/home/someone/projects"), "a b/c");
+  assert.equal(linkFolder("/home/Someone/projects/a", "/home/someone/projects"), "/home/Someone/projects/a", "another folder on a system that tells case");
+  assert.equal(linkFolder("D:\\work\\elsewhere\\house", ROOT), "D:\\work\\elsewhere\\house", "outside the projects folder: nothing shorter names it");
+  assert.equal(linkFolder(`${ROOT} old\\house`, ROOT), `${ROOT} old\\house`, "a folder beside the projects folder is not under it");
+  assert.equal(linkFolder(ROOT, ROOT), ROOT, "the projects folder itself has no name under itself");
+  assert.equal(linkFolder(`${ROOT}\\a`, null), `${ROOT}\\a`, "no projects folder known: as it is");
+  assert.equal(linkFolder("my project", ROOT), "my project", "a name that is relative already stays");
+  // what the server makes of it is the same folder: its projects folder joined with the name (folders.py check_folder)
+  for (const f of [`${ROOT}\\my project`, `${ROOT}\\deep\\two`]) assert.equal(`${ROOT}\\${linkFolder(f, ROOT)}`, f);
+});
+
+test("the links a visitor opens name the folder from the projects folder on, never the machine's path", () => {
+  const folder = `${ROOT}\\my project`;
+  const u = { id: "U3", files: ["text.md", "image.png"] };
+  try {
+    setProjectsRoot(null);
+    assert.equal(projectsRoot(), null);
+    assert.match(uploadOpenUrl(folder, u)!, /folder=C%3A%5CUsers%5Csomeone/, "before the projects folder is read the link still works, with the full path");
+    setProjectsRoot(ROOT);
+    assert.equal(projectsRoot(), ROOT);
+    assert.equal(uploadOpenUrl(folder, u), "/api/studio/upload_file?folder=my%20project&id=U3&path=image.png");
+    assert.equal(researchOpenUrl(folder, "R2"), "/api/studio/research_text?folder=my%20project&id=R2");
+    assert.equal(docTextUrl(folder, { kind: "upload", id: "U3" }), "/api/studio/upload_file?folder=my%20project&id=U3&path=text.md");
+    for (const url of [uploadOpenUrl(folder, u)!, researchOpenUrl(folder, "R2"), docTextUrl(folder, { kind: "research", id: "R2" })]) assert.doesNotMatch(decodeURIComponent(url), /someone|Users|C:/);
+    // a project outside the projects folder: the full path is the only name it has
+    assert.match(uploadOpenUrl("D:\\work\\house", u)!, /folder=D%3A%5Cwork%5Chouse&/);
+    assert.equal(uploadOpenUrl(folder, { id: "U4", files: [] }), null);
+  } finally {
+    setProjectsRoot(null);
+  }
+  // the try-out page's project links, and both pages tell the projects folder once it is read
+  const shell = readFileSync(path.join(src, "editor", "Shell.tsx"), "utf8");
+  assert.match(shell, /<a href=\{`\?folder=\$\{encodeURIComponent\(linkFolder\(p\.folder, root\)\)\}`\}>/);
+  assert.doesNotMatch(shell, /encodeURIComponent\(p\.folder\)/);
+  assert.match(shell, /setProjectsRoot\(r\.root \?\? null\)/);
+  assert.match(readFileSync(path.join(src, "ui", "useProject.ts"), "utf8"), /setProjectsRoot\(i\.projects_root \?\? null\)/);
 });

@@ -11,8 +11,10 @@ import { apply, startState, stepWords } from "./ops";
 import type { Ctx, EditorState, Outcome, Step } from "./ops";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
+import { inLang } from "./opsTexts";
+import { opsTexts } from "./opsTexts";
 
-const tx = () => textsIn(EDITOR_OPS);
+const tx = opsTexts;
 const EN = textsIn(EDITOR_OPS, "en");
 
 export const EDITOR = "stc-plan-editor@2";
@@ -51,12 +53,14 @@ export const canRedo = (h: History) => h.at < h.steps.length;
 export const undo = (h: History, ctx: Ctx): History => (canUndo(h) ? { ...h, at: h.at - 1, state: stateAt(h.base, h.steps, h.at - 1, ctx) } : h);
 export const redo = (h: History, ctx: Ctx): History => (canRedo(h) ? { ...h, at: h.at + 1, state: apply(h.state, h.steps[h.at], ctx).state } : h);
 
-/** A step taken on the current state: kept (stamped with its time and words, the redo tail dropped) only when it
+/** A step taken on the current state: kept (stamped with its time and its words in both languages, the redo tail dropped) only when it
  *  changed something. */
 export function push(h: History, step: Step, ctx: Ctx, t: string = new Date().toISOString()): { history: History; outcome: Outcome } {
   const outcome = apply(h.state, step, ctx);
   if (!outcome.changed) return { history: h, outcome };
-  const stamped = { ...step, t, words: stepWords(h.state, step, outcome, ctx) } as Step;
+  // the words are kept with the draft and the saved design: English in `words`, the German beside it (`stepShown`)
+  const said = (l: "en" | "de") => inLang(l, () => stepWords(h.state, step, outcome, ctx));
+  const stamped = { ...step, t, words: said("en"), words_de: said("de") } as Step;
   return { history: { base: h.base, steps: [...h.steps.slice(0, h.at), stamped], at: h.at + 1, state: outcome.state }, outcome };
 }
 

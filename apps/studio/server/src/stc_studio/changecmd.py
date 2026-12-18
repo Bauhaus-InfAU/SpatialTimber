@@ -730,10 +730,12 @@ def view(card: dict) -> dict:
     return dict({k: v for k, v in card.items() if k not in ("started", "told")}, state=state_of(card), outcome=outcome_of(card))
 
 
-def act_state(card: dict, act: str, words=None, now: float | None = None) -> str | None:
+def act_state(card: dict, act: str, words=None, now: float | None = None, words_de=None) -> str | None:
     """One step of a card's life, written into `card`; the problem in words when the step may not follow (the card
     stays as it was). `start` (the architect pressed Apply) only from open or failed: so nothing is applied twice.
-    `applied` and `failed` (the page says what happened) only from applying. `dismiss` (Not now) from open or failed."""
+    `applied` and `failed` (the page says what happened) only from applying. `dismiss` (Not now) from open or failed.
+    `words` is the line in English (the agent reads it, `event_of`); `words_de` the same in German, kept beside it as
+    `outcome_de` for a page that shows German (an applied card only)."""
     now = time.time() if now is None else now
     s = state_of(card, now)
     said = {"applying": "is being applied", "applied": "was applied already", "dismissed": "was put aside"}
@@ -744,14 +746,21 @@ def act_state(card: dict, act: str, words=None, now: float | None = None) -> str
             return f"this change {said[s]}"
         if act == "start":
             card.update(state="applying", started=now, outcome=None)
+            card.pop("outcome_de", None)
         else:
             card.update(state="dismissed", outcome=None, at=PJ.now())
+            card.pop("outcome_de", None)
             card.pop("told", None)
         return None
     if card.get("state") != "applying":
         return f"this change {said.get(s, 'is not being applied')}"
     text = " ".join(str(words or "").split())[:MAX_WORDS]
     card.update(state=act, outcome=text or ("Done." if act == "applied" else "It could not be applied."), at=PJ.now())
+    german = " ".join(str(words_de or "").split())[:MAX_WORDS] if isinstance(words_de, str) else ""
+    if act == "applied" and text and german:
+        card["outcome_de"] = german
+    else:
+        card.pop("outcome_de", None)
     card.pop("started", None)
     card.pop("told", None)   # the agent reads this click in its next turn (`chat._change_events`)
     return None

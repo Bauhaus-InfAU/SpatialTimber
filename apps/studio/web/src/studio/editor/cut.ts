@@ -25,8 +25,9 @@ import { arms, endsOf, liveSplits, roomWords } from "./segments";
 import { normalise } from "./walls";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
+import { opsTexts } from "./opsTexts";
 
-const tx = () => textsIn(EDITOR_OPS);
+const tx = opsTexts;
 const EN = textsIn(EDITOR_OPS, "en");
 
 export type Dir = "+x" | "-x" | "+y" | "-y";

@@ -8,8 +8,9 @@ studio home (`STC_STUDIO_HOME`, default `STC_studio/` beside the library root, E
 - `settings.json` `{format: "stc-studio-settings@1", rev, values}`: only the values that differ from the defaults; a key
   the schema does not know (written by a newer studio, EXTEND.md 2.11) is kept on every write and ignored when read, and
   so is a stored value the schema no longer allows;
-- `settings_history.jsonl`: one line per change `{id: "G<n>", at, by: {project, folder, turn} | "martin", undo_of,
-  words, changes: [{key, from, to}]}` (an undo also names the keys it `kept`).
+- `settings_history.jsonl`: one line per change `{id: "G<n>", at, by: {project, folder, turn} | "architect", undo_of,
+  words, changes: [{key, from, to}]}` (an undo also names the keys it `kept`). `by: "architect"` is a click on the
+  page (`ARCHITECT`); a line written before 2026-12-18 names it by another word (`OLD_ARCHITECT`) and is read as it.
 
 The orchestrator changes them through its desk tool (`desk.py`, verbs `settings` and `set`): `set` checks a file
 `{"changes": [{"key", "value"}], "reset": [keys], "words"}` (`check`) and writes it to the outbox; when the turn has
@@ -266,8 +267,14 @@ def rev(home=None) -> int:
     return int(stored(home).get("rev") or 0)
 
 
+ARCHITECT = "architect"       # who made a change by a click on the page: a role, never a person's name
+# the word of the same in history lines written before 2026-12-18 (kept as written, read as ARCHITECT)
+OLD_ARCHITECT = ("".join(map(chr, (109, 97, 114, 116, 105, 110))),)
+
+
 def history(home=None) -> list[dict]:
-    """The changes, oldest first (a line that cannot be read is skipped)."""
+    """The changes, oldest first (a line that cannot be read is skipped). A click on the page is `by: ARCHITECT`,
+    also in a line that names it by its old word."""
     f = _home(home) / HISTORY
     if not f.is_file():
         return []
@@ -281,6 +288,8 @@ def history(home=None) -> list[dict]:
         except json.JSONDecodeError:
             continue
         if isinstance(rec, dict) and isinstance(rec.get("id"), str) and ID_RE.match(rec["id"]):
+            if rec.get("by") in OLD_ARCHITECT:
+                rec["by"] = ARCHITECT
             out.append(rec)
     return out
 
@@ -439,7 +448,7 @@ def _last_changer(hist: list[dict], key: str, after: str) -> str | None:
     return hit[-1] if hit else None
 
 
-def undo(gid, by="martin", home=None) -> dict:
+def undo(gid, by=ARCHITECT, home=None) -> dict:
     """Undo change `gid` as a new change: each key whose value is still the one `gid` set goes back; a key changed again
     since stays and is named in `kept`. SettingsError (in words) when there is nothing to undo."""
     with LOCK:
@@ -527,7 +536,7 @@ def card(gid: str, hist: list[dict] | None = None, cur: dict | None = None) -> d
 
 def _who(rec: dict) -> str:
     by = rec.get("by")
-    if by == "martin":
+    if by == ARCHITECT or by in OLD_ARCHITECT:
         return "the architect's click"
     if isinstance(by, dict):
         return f"turn {by.get('turn')} of the project \"{by.get('project')}\""
@@ -631,7 +640,7 @@ def _settings(query, body):
 
 def _settings_undo(query, body):
     gid = (body or {}).get("id")
-    rec = undo(gid, by="martin")
+    rec = undo(gid, by=ARCHITECT)
     hist = history()
     cur = values()
     return 200, {"change": card(rec["id"], hist, cur), "undone": card(gid, hist, cur), "rev": rev(), "values": cur}

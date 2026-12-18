@@ -19,7 +19,8 @@
 import { COLLECT_MAX, SOURCES, TOLERANCE_MAX, TRIES_MAX } from "./pipeline";
 import type { PipelineSettings, Source, StepId } from "./pipeline";
 import { CHAT } from "../texts/chat";
-import { textsIn } from "@spatialtimber/ui/lang";
+import { getLang, textsIn } from "@spatialtimber/ui/lang";
+import type { Lang } from "@spatialtimber/ui/lang";
 
 export const CHANGE_COMMANDS = ["run", "building", "floor_plan", "option", "step_setting", "criterion", "room_type", "mix_area", "lock"] as const;
 /** The columns of the table Room types a `room_type` card sets (server `criteria_text.COLUMNS`). */
@@ -67,6 +68,8 @@ export type ChangeCard = {
   effect: string;
   state: ChangeState;
   outcome: string | null;
+  /** the outcome in German, when the page that applied the card said one (the server's `outcome_de`) */
+  outcomeDe?: string;
   command: ChangeCommand;
   name?: string;
   before?: string;
@@ -81,8 +84,11 @@ export type ChangeCard = {
 export type ChangeGroup = { id: number; title: string; cards: number[]; count: ChangeCount | null; kind: "criteria" | "mix"; verified: boolean };
 
 /** What a pressed card did: applied with one line of what happened, or not, with the reason. */
-export type ChangeResult = { ok: true; words: string } | { ok: false; why: string };
-export const applied = (words: string): ChangeResult => ({ ok: true, words });
+/** `words`: the line in English (kept with the card, read by the agent); `de`: the same in German, for a German page. */
+export type ChangeResult = { ok: true; words: string; de?: string } | { ok: false; why: string };
+export const applied = (words: string, de?: string): ChangeResult => (de && de !== words ? { ok: true, words, de } : { ok: true, words });
+/** A card's outcome line in the language shown: its German when the page shows German and the card holds one. */
+export const outcomeShown = (card: Pick<ChangeCard, "outcome" | "outcomeDe">, l: Lang = getLang()): string | null => (l === "de" && card.outcomeDe ? card.outcomeDe : card.outcome);
 export const notApplied = (why: string): ChangeResult => ({ ok: false, why });
 
 type Raw = Record<string, unknown>;
@@ -183,6 +189,7 @@ export function changeCardOf(raw: unknown): ChangeCard | null {
   const command = changeCommandOf(c.command);
   if (!command) return null;
   const out: ChangeCard = { id: c.id, title: c.title, words: c.words, effect: c.effect, state: among(CHANGE_STATES, c.state) ? c.state : "open", outcome: str(c.outcome) ? c.outcome : null, command };
+  if (str(c.outcome_de)) out.outcomeDe = c.outcome_de;
   if (command.do !== "criterion" && command.do !== "room_type" && command.do !== "mix_area") return out;
   if (str(c.name)) out.name = c.name;
   if (str(c.before) && str(c.after)) {
@@ -297,7 +304,7 @@ export const anyChangeBusy = (folder: string | null): boolean => [...busy].some(
 /** What an Apply needs from outside: the server's word (`change_card`), the page's side (`host`), a pause between two
  *  cards (the page draws and stores what the first changed), and the chat read again. */
 export type ApplyDeps = {
-  act: (folder: string, id: number, act: ChangeAct, words?: string) => Promise<{ started?: boolean }>;
+  act: (folder: string, id: number, act: ChangeAct, words?: string, wordsDe?: string) => Promise<{ started?: boolean }>;
   host?: () => ChangeHost | null;
   settle?: () => Promise<void>;
   changed?: () => void | Promise<void>;
@@ -327,7 +334,7 @@ export async function applyCards(folder: string, cards: readonly ChangeCard[], d
         const hh = hostNow();
         const r = hh && hh.folder === folder ? await hh.run(card.command).catch((e) => notApplied(e instanceof Error ? e.message : String(e))) : notApplied(textsIn(CHAT).projectGone);
         try {
-          await deps.act(folder, card.id, r.ok ? "applied" : "failed", r.ok ? r.words : r.why);
+          await deps.act(folder, card.id, r.ok ? "applied" : "failed", r.ok ? r.words : r.why, r.ok ? r.de : undefined);
         } catch {
           /* the server keeps it as applying; it reads as failed after a while and can be looked at again */
         }

@@ -1076,7 +1076,7 @@ def _take_comply(p, doc, t: dict, st: dict) -> list[str]:
     return []
 
 
-def change_act(p, cid, act, words=None) -> dict:
+def change_act(p, cid, act, words=None, words_de=None) -> dict:
     """One step of a change card's life, told by the page (`changecmd.act_state`): `start` when the architect pressed Apply
     (only an open or failed card starts, and only when the project still takes the change: checked again now), then
     `applied` or `failed` with the one line of what happened; `dismiss` for Not now. Returns {card, started}; a step
@@ -1089,7 +1089,7 @@ def change_act(p, cid, act, words=None) -> dict:
         if card is None:
             raise ChatError(f"no change card {cid!r}")
         started = None
-        why = CC.act_state(card, act, words)
+        why = CC.act_state(card, act, words, words_de=words_de)
         if why:
             raise ChatError(why)
         if act == "start":
@@ -1512,7 +1512,7 @@ def _option_choose(query, body):
 
 def _change_card(query, body):
     body = body or {}
-    return 200, change_act(PJ.body_project(body), body.get("id"), body.get("act"), body.get("words"))
+    return 200, change_act(PJ.body_project(body), body.get("id"), body.get("act"), body.get("words"), body.get("words_de"))
 
 
 def _card_picture(query, body):

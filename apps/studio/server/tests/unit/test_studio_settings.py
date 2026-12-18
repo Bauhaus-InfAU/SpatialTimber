@@ -263,9 +263,9 @@ def test_the_studio_home_lies_outside_the_clone_and_is_made_only_by_a_change(tmp
 
 def test_undo_puts_back_what_is_unchanged_and_names_a_key_changed_again(home):
     g1 = applied(doc(("doors.inside_drawn_m", 0.8), ("names.brief", "Knowledge")))
-    g2 = applied(doc(("names.brief", "Wissen")), by="martin")
+    g2 = applied(doc(("names.brief", "Wissen")), by=ST.ARCHITECT)
     g3 = ST.undo("G1")
-    assert g3["id"] == "G3" and g3["undo_of"] == "G1" and g3["by"] == "martin" and g3["words"] == "Undo of G1"
+    assert g3["id"] == "G3" and g3["undo_of"] == "G1" and g3["by"] == "architect" and g3["words"] == "Undo of G1"
     assert g3["changes"] == [{"key": "doors.inside_drawn_m", "from": 0.8, "to": 0.9}]
     assert g3["kept"] == [{"key": "names.brief", "by": "G2"}]
     assert ST.values()["doors.inside_drawn_m"] == 0.9 and ST.values()["names.brief"] == "Wissen"
@@ -421,3 +421,25 @@ def test_desk_main_knows_the_two_verbs():
     src = inspect.getsource(DK.main)
     assert '"settings"' in src and '"set"' in src
     assert "settings | set <file.json>" in DK.WRAPPER
+
+
+def test_a_click_on_the_page_is_named_by_its_role_and_an_old_line_is_read_as_it(home):
+    """2026-12-18: no person's name in the history, the code or what the page gets. A line written before names the
+    click by its old word: it is read as the role, and the file stays as it was written."""
+    applied(doc(("doors.inside_drawn_m", 0.8)))
+    old = ST.OLD_ARCHITECT[0]
+    f = home / "settings_history.jsonl"
+    line = {"id": "G2", "at": "2026-12-01T10:00:00", "by": old, "undo_of": None, "words": "Undo by click",
+            "changes": [{"key": "doors.inside_drawn_m", "from": 0.8, "to": 0.9}]}
+    with f.open("a", encoding="utf-8") as h:
+        h.write(json.dumps(line) + "\n")
+    before = f.read_bytes()
+    hist = ST.history()
+    assert [x["by"] for x in hist][-1] == "architect" == ST.ARCHITECT
+    assert ST.card("G2", hist)["by"] == "architect"
+    assert ST._who(hist[-1]) == "the architect's click" == ST._who({"by": old})
+    assert f.read_bytes() == before                                   # read, never rewritten
+    g = ST.undo("G1")
+    assert g["by"] == "architect" and json.loads(f.read_text(encoding="utf-8").splitlines()[-1])["by"] == "architect"
+    src = Path(ST.__file__).read_text(encoding="utf-8").lower()
+    assert old not in src and old not in json.dumps(ST.card(g["id"])).lower()

@@ -45,3 +45,28 @@ export function typedFolder(typed: string, root: string | null): string {
   if (!s || isFullPath(s)) return s;
   return stripRoot(parts(s), root).join(sepOf(root));
 }
+
+// ── a folder in a link ──
+// A link the visitor opens (an upload's Open, the try-out page's project links) stands in the browser's address bar:
+// a project under the projects folder is named there from that folder on ("my project", "deep/two"), which the
+// server reads under its projects folder (stc_studio/folders.py `check_folder`); only a project outside it keeps its
+// full path, since nothing shorter names it.
+
+let known: string | null = null;
+/** The server's projects folder, told once it is read (ui/useProject.ts from `info`, editor/Shell.tsx from `projects`). */
+export const setProjectsRoot = (root: string | null | undefined): void => {
+  known = root && root.trim() ? root : null;
+};
+/** The projects folder the page knows now (null: not read yet). */
+export const projectsRoot = (): string | null => known;
+
+/** `folder` as a link carries it: under the projects folder `root` its path from there, in the server's separator;
+ *  the projects folder itself, a folder elsewhere, or with no root known: as it is. A name that is already relative
+ *  stays. */
+export function linkFolder(folder: string, root: string | null = known): string {
+  if (!isFullPath(folder) || !root) return folder;
+  const f = parts(folder);
+  const r = parts(root);
+  const under = r.length > 0 && f.length > r.length && r.every((x, i) => same(x, f[i], root));
+  return under ? f.slice(r.length).join(sepOf(root)) : folder;
+}
