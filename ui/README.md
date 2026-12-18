@@ -340,6 +340,7 @@ The project lead asked for a DE/EN switch in every page and a German version of 
 - Call `useLang()` once in the app's root component: the whole page then draws again on a switch, also the parts that read words from ui's exported lists (measures, menu actions).
 - The switch: `LangSwitch` (EN DE) sits in `AppHeader` beside light or dark. Every page that uses `AppShell` or `AppHeader` has it.
 - Links to another page of the ensemble: `withLang(url)` (the launcher's tiles; the header's Home already does).
+- An app whose own texts are not translated yet shows English only: `fixLang("en")` once in its entry, before the first render (the project lead, 2026-12-18, for the Design Studio). The switch hides, the cookie stays as the visitor set it, so the other pages keep German; `visitorLang()` gives that choice for links (the header's Home uses it).
 - Texts: one table per tool, English and German side by side:
 
 ```tsx
@@ -365,7 +366,7 @@ const label = textsIn(T).empty;
 assert.deepEqual(missingGerman(T), []);
 ```
 
-- Numbers: `num(v, digits)` ("72,5"; thousands grouped from 10 000 on, "12.500"), `pct(share, digits)` ("42 %"), `when(date, "time" | "date" | "datetime")`; `useNumbers()` gives them bound to the language.
+- Numbers: `num(v, digits)` ("72,5"; German groups thousands from 10 000 on, "12.500", English from 1,000 on, "2,136"), `pct(share, digits)` ("42 %"), `when(date, "time" | "date" | "datetime")`; `useNumbers()` gives them bound to the language.
 - ui's exported lists that carry words (the measures, PLAN_ACTIONS and the other menu actions, OUTLINE_KINDS, UTIL_TICKS) read German while German is on (`withGerman`); a copy made with `{...x}` keeps the language of its moment.
 - Names: `roomName(type)` for a room type, `aptType("2r")` for an apartment type ("2r", in German "2 Zi."), `appLine(app)` for a tool's one line, `linkTitle(link)` with a `Link`'s optional `titleDe`.
 - How it works: write a second document in German and pass it while German is on: `how={useLang() === "de" ? HOW_DE : HOW}`.

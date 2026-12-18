@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Icon, Mark, Wordmark } from "./brand";
 import { APPS, LAUNCHER_URL, PROJECT, VERSION, toolCredits, appLine } from "./project";
-import { setLang, texts, useLang, useTexts, withLang, LANGS } from "./lang";
+import { fixedLang, setLang, texts, useLang, useTexts, visitorLang, withLang, LANGS } from "./lang";
 import type { Lang } from "./lang";
 import { LINK_KIND_DE, LINK_STATE_DE, linkTitle } from "./links";
 import type { AppName } from "./project";
@@ -52,6 +52,7 @@ const role = (r: string, l: Lang) => (l === "de" ? ROLE_DE[r] ?? r : r);
  *  ensemble (lang.ts carries it across the ports). */
 export function LangSwitch() {
   const l = useLang(), t = useTexts(T);
+  if (fixedLang()) return null; // an app with one language (fixLang) has no switch
   return (
     <span className="st-langswitch" role="group" aria-label={t.lang}>
       {LANGS.map((x) => <button key={x} type="button" lang={x} aria-pressed={l === x} onClick={() => setLang(x)} title={x === "de" ? "Deutsch" : "English"}>{x.toUpperCase()}</button>)}
@@ -293,7 +294,7 @@ export function AppHeader({ app, engine, credits, links, how, onStartOver, start
   return (
     <>
     <header className="st-header st-topline">
-      <a className="st-lockup" href={withLang(LAUNCHER_URL, lang)} title={t.homeTitle}>
+      <a className="st-lockup" href={withLang(LAUNCHER_URL, visitorLang())} title={t.homeTitle}>
         <span className="st-logo"><span className="st-mark"><Mark /></span><Wordmark /></span>
         <span className="st-topline-unis">Bauhaus-Universität Weimar &amp; TU Dresden</span>
       </a>
@@ -316,7 +317,7 @@ export function AppHeader({ app, engine, credits, links, how, onStartOver, start
           </span>
         ) : null}
         {onStartOver ? <span className="st-topline-div" /> : null}
-        {app !== "home" ? <a className="st-topbtn" href={withLang(LAUNCHER_URL, lang)}><Icon name="back" /><span>{t.home}</span></a> : null}
+        {app !== "home" ? <a className="st-topbtn" href={withLang(LAUNCHER_URL, visitorLang())}><Icon name="back" /><span>{t.home}</span></a> : null}
         {how && app !== "home" ? <button className="st-topbtn" aria-pressed={howOpen} onClick={() => { setHowAt(undefined); setHowOpen(true); }}><Icon name="book" /><span>{t.how}</span></button> : null}
         <button className="st-topbtn" onClick={() => setAbout(true)}><Icon name="info" /><span>{t.about}</span></button>
         <button className="st-topbtn st-topbtn--icon" onClick={flip} title={t.theme} aria-label={t.theme}><Icon name={theme === "dark" ? "sun" : "moon"} /></button>

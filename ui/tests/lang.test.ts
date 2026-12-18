@@ -4,12 +4,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { num, pct, texts, textsIn, missingGerman, withLang, plural, when, getLang, list, unit, duration, money } from "../src/lang";
+import { num, pct, texts, textsIn, missingGerman, withLang, plural, when, getLang, list, unit, duration, money, fixLang, fixedLang, setLang } from "../src/lang";
 import { fillTemplate, serverText, missingCodes } from "../src/codes";
 import type { CodeParam, NameTables } from "../src/codes";
 import { aptType, roomName } from "../src/plan";
 
-test("numbers: decimal comma in German, thousands from 10 000 on", () => {
+test("numbers: decimal comma in German; thousands in English from 1,000 on, in German from 10 000 on", () => {
+  assert.equal(num(2136, 0, "en"), "2,136");
+  assert.equal(num(999, 0, "en"), "999");
+  assert.equal(num(2136, 0, "de"), "2136");
   assert.equal(num(72.45, 1, "en"), "72.5");
   assert.equal(num(72.45, 1, "de"), "72,5");
   assert.equal(num(1250, 0, "de"), "1250");
@@ -84,4 +87,13 @@ test("a server's sentence: English as sent, German by code", () => {
 test("templates: the golden examples shared with stc", () => {
   const g = JSON.parse(readFileSync(join(import.meta.dirname, "lang-golden.json"), "utf8")) as { names: Record<"en" | "de", NameTables>; cases: { tpl: string; params: Record<string, CodeParam>; lang: "en" | "de"; out: string }[] };
   for (const c of g.cases) assert.equal(fillTemplate(c.tpl, c.params, c.lang, g.names[c.lang]), c.out, c.tpl);
+});
+
+// last in this file: it fixes the module's language for the rest of the run
+test("fixLang: one language whatever the switch says", () => {
+  assert.equal(fixedLang(), null);
+  fixLang("en");
+  setLang("de");
+  assert.equal(getLang(), "en");
+  assert.equal(fixedLang(), "en");
 });

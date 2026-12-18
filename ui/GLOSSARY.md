@@ -7,7 +7,7 @@ How German is written:
 - "Sie", or impersonal ("Grundriss wählen", "Wird berechnet"). Never "du".
 - The terms of German housing planning and timber construction as an architect or a structural engineer uses them.
 - No anglicism where a German term exists. Engine, Code, Website, Link, QR-Code stay as they are.
-- Numbers with a decimal comma and a dot for thousands from 10 000 on (`num`, `pct` in ui). Units keep their space: "40,00 m", "72,5 m²", "277 %".
+- Numbers with a decimal comma and a dot for thousands from 10 000 on (`num`, `pct` in ui); English groups from 1,000 on ("2,136", the project lead, 2026-12-18). Units keep their space: "40,00 m", "72,5 m²", "277 %".
 - No em dashes.
 - The tools' public names stay English in German: Design Studio, Apartment Archive, Apartment Mix, Layout Generator, Furnisher, Structure Check. So does SpatialTimber.
 

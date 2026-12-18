@@ -43,6 +43,8 @@ export function browserLang(): Lang {
 }
 
 let current: Lang = "en";
+/** set by `fixLang`: this app shows only that language */
+let fixed: Lang | null = null;
 const listeners = new Set<() => void>();
 function show(l: Lang): void { if (hasDom()) document.documentElement.lang = l; }
 
@@ -58,7 +60,7 @@ function init(): void {
   }
   show(current);
   // another page (another port, another tab) may have switched: read the cookie again when this page comes back
-  const again = () => { const c = readCookie(); if (c && c !== current) { current = c; show(c); listeners.forEach((f) => f()); } };
+  const again = () => { const c = readCookie(); if (!fixed && c && c !== current) { current = c; show(c); listeners.forEach((f) => f()); } };
   window.addEventListener("focus", again);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) again(); });
 }
@@ -70,10 +72,24 @@ export function getLang(): Lang { return current; }
 export function setLang(l: Lang): void {
   if (!isLang(l)) return;
   writeCookie(l);
-  if (l === current) return;
+  if (fixed || l === current) return;
   current = l; show(l);
   listeners.forEach((f) => f());
 }
+/** Fixes this app's language, whatever the cookie or `?lang=` say: for an app whose own texts are not translated yet
+ *  (the project lead, 2026-12-18: the Design Studio stays English until its German is in). Call it once in the app's
+ *  entry, before the first render: `fixLang("en")`. The header's switch hides; the cookie is left as the visitor set it,
+ *  so the other tools and the home page keep their German, and the header's home link carries the visitor's choice. */
+export function fixLang(l: Lang): void {
+  if (!isLang(l)) return;
+  fixed = l;
+  if (l !== current) { current = l; listeners.forEach((f) => f()); }
+  show(l);
+}
+/** The language fixed by `fixLang`, or null when the visitor's choice applies. */
+export function fixedLang(): Lang | null { return fixed; }
+/** The visitor's choice (the cookie), even in an app with a fixed language; for links to other pages. */
+export function visitorLang(): Lang { return fixed ? readCookie() ?? "en" : current; }
 /** Calls `f` on every switch; returns the call that stops it. */
 export function onLang(f: () => void): () => void { listeners.add(f); return () => { listeners.delete(f); }; }
 /** The language now; the component draws again on a switch. */
@@ -139,12 +155,12 @@ function format(l: Lang, digits: number, group: boolean): Intl.NumberFormat {
   if (!f) { f = new Intl.NumberFormat(l === "de" ? "de-DE" : "en-GB", { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: group }); nf.set(key, f); }
   return f;
 }
-/** A number in language `l`: `digits` after the point (decimal comma in German), thousands grouped from 10 000 on
- *  (1,250 and 1250 both read easily; 12.500 needs the mark). Units are written after it by the caller, as before:
+/** A number in language `l`: `digits` after the point (decimal comma in German). Thousands: English groups from
+ *  1,000 on ("2,136"; the project lead, 2026-12-18), German from 10 000 on ("2136", "12.500", as DIN 5008 allows). Units are written after it by the caller, as before:
  *  `${num(a, 1)} m²`. NaN and Infinity give "–". */
 export function num(v: number, digits = 0, l: Lang = current): string {
   if (!Number.isFinite(v)) return "–";
-  return format(l, digits, Math.abs(v) >= 10000).format(v);
+  return format(l, digits, Math.abs(v) >= (l === "en" ? 1000 : 10000)).format(v);
 }
 /** A share 0..1 as a percentage, `digits` after the point, a space before the sign as ui writes it in both languages:
  *  "42 %", "37,5 %". */

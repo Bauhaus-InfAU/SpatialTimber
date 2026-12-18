@@ -7,7 +7,7 @@ export { QrCode } from "./shell";
 export { FoldRow, ValueRow, Chevron } from "./rows";
 export { PROJECT_LINKS, linkAddress, linkTitle, LINK_KIND_DE, LINK_STATE_DE } from "./links";
 // the language (lang.ts): one state for the whole ensemble, texts in both languages, numbers and dates per language
-export { LANGS, getLang, setLang, onLang, useLang, withLang, browserLang, texts, textsIn, useTexts, missingGerman, say, num, pct, plural, when, useNumbers, list, unit, duration, money, withGerman } from "./lang";
+export { LANGS, getLang, setLang, onLang, useLang, withLang, browserLang, texts, textsIn, useTexts, missingGerman, say, num, pct, plural, when, useNumbers, list, unit, duration, money, withGerman, fixLang, fixedLang, visitorLang } from "./lang";
 export { serverText, fillTemplate, missingCodes } from "./codes";
 export type { ServerText, CodeTable, CodeParam, NameTables } from "./codes";
 export type { Lang, TextEntry, TextTable, Texts } from "./lang";

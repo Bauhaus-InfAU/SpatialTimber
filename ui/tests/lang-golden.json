@@ -23,6 +23,8 @@
     { "tpl": "Mehr Räume als der Typ hat: {r:list:room}", "params": {"r": ["Bedroom", "Hall", "WC"] }, "lang": "de", "out": "Mehr Räume als der Typ hat: Schlafzimmer, Flur und WC" },
     { "tpl": "Fläche {a:m2:~1}", "params": {"a": 9.02 }, "lang": "de", "out": "Fläche 9 m²" },
     { "tpl": "Fläche {a:m2:~1}", "params": {"a": 9.46 }, "lang": "de", "out": "Fläche 9,5 m²" },
-    { "tpl": "Area {a:m2:~1}", "params": {"a": 12 }, "lang": "en", "out": "Area 12 m²" }
+    { "tpl": "Area {a:m2:~1}", "params": {"a": 12 }, "lang": "en", "out": "Area 12 m²" },
+    { "tpl": "{n:num} plans", "params": {"n": 2136 }, "lang": "en", "out": "2,136 plans" },
+    { "tpl": "{n:num} Grundrisse", "params": {"n": 2136 }, "lang": "de", "out": "2136 Grundrisse" }
   ]
 }
