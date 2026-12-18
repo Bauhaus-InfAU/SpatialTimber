@@ -81,7 +81,10 @@ export const FRAME = texts({
   projectName: ["Project name", "Projektname"],
   projectNameExample: ["for example Haus A Weimar", "zum Beispiel Haus A Weimar"],
   projectFolder: ["Project folder", "Projektordner"],
-  projectFolderHelp: ["Outside this repository; a new or empty folder.", "Außerhalb dieses Repositorys; ein neuer oder leerer Ordner."],
+  projectFolderHelp: [
+    "A name in the projects folder, or a full path outside this repository; a new or empty folder.",
+    "Ein Name im Projektordner oder ein vollständiger Pfad außerhalb dieses Repositorys; ein neuer oder leerer Ordner.",
+  ],
   fromOld: ["start from a project of the current studio", "von einem Projekt des bisherigen Studios ausgehen"],
   fromOldLabel: ["Project of the current studio", "Projekt des bisherigen Studios"],
   fromOldPlaceholder: ["its folder", "dessen Ordner"],
@@ -89,7 +92,7 @@ export const FRAME = texts({
     (knowledge: string) => `Its building and chosen subdivision start this project; the ${knowledge} starts from the master copy. The old project is only read.`,
     (_knowledge: string) => "Sein Gebäude und die gewählte Aufteilung bilden den Anfang dieses Projekts; die Entwurfsvorgaben beginnen mit der Vorlage. Das alte Projekt wird nur gelesen.",
   ],
-  noProjectIn: [(root: string | null) => `No project in ${root ?? "the projects folder"} yet.`, (root: string | null) => (root ? `Noch kein Projekt in ${root}.` : "Noch kein Projekt im Projektordner.")],
+  noProjectYet: ["No project in the projects folder yet.", "Noch kein Projekt im Projektordner."],
   subdivisionsCount: [(n: number) => `${n} subdivision${n === 1 ? "" : "s"} · `, (n: number) => `${n} ${plural(n, "Aufteilung", "Aufteilungen")} · `],
   startProject: ["Start the project", "Projekt beginnen"],
 

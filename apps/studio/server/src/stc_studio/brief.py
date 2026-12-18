@@ -112,7 +112,7 @@ def _path(p, file: str) -> Path:
         raise BriefError(f"unknown design file {file!r} (one of {', '.join(FILES)})")
     fp = brief_dir(p) / f"{file}.md"
     if not fp.is_file():
-        raise BriefError(f"{fp} is missing; reset it from the master copy")
+        raise BriefError(f"{fp.name} is missing; reset it from the master copy")
     return fp
 
 
