@@ -57,6 +57,8 @@ export default defineConfig(({ mode }) => ({
     alias: [
       { find: "@stc-common", replacement: commonDir() },
       { find: /^@spatialtimber\/ui$/, replacement: path.join(uiDir, "src", "index.ts") },
+      { find: /^@spatialtimber\/ui\/lang$/, replacement: path.join(uiDir, "src", "langEntry.ts") },
+      { find: /^@spatialtimber\/ui\/building\/cores$/, replacement: path.join(uiDir, "src", "building", "cores.ts") },
       { find: /^@spatialtimber\/ui\/src\//, replacement: path.join(uiDir, "src") + "/" },
     ],
     // her bare imports resolve to the page's own node_modules, so one React runs (and studio/node_modules is not needed)

@@ -17,7 +17,7 @@ import type { DocOpen } from "../studio/documents";
 import { renderMarkdown, renderPlain, safeHref } from "../studio/markdown";
 import { Icon } from "./Header";
 import { useSettings } from "./useSettings";
-import { getLang, textsIn, useTexts, when } from "@spatialtimber/ui/src/lang";
+import { getLang, textsIn, useTexts, when } from "@spatialtimber/ui/lang";
 import { JOBS } from "../texts/jobs";
 import { saidError } from "../texts/server";
 

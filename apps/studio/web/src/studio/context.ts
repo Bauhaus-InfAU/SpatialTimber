@@ -13,7 +13,7 @@
 import type { CanvasContext, Comment, RoomRef, SelectionItem } from "./contract";
 import { commentLabel, commentTitle } from "./sketch";
 import { settingsNow } from "./settings";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 
 const sameItem = (a: SelectionItem, b: SelectionItem) => a.apartment === b.apartment && (a.room?.key ?? null) === (b.room?.key ?? null);

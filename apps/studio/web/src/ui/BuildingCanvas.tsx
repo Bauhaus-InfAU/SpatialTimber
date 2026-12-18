@@ -1,4 +1,4 @@
-// The plan of steps 0 to 2 (IN76, H272): Iuliia's canvas (unchanged) with the floating tool bar (copied from
+// The plan of steps 0 to 2 (IN76, H272): the Apartment Mix's canvas (unchanged) with the floating tool bar (copied from
 // studio/src/ui/CanvasPane.tsx and changed here only: no design overlay; on a fixed version of the building only Select
 // and Fit, AP18). It draws the option of the list on the right while one is browsed, else the subdivision in use
 // (`chosen`), else the building. Choosing an option is done in the list, generating by the step bar's pill, and the
@@ -38,7 +38,7 @@ import type { CSSProperties } from "react";
 import { CanvasFoot } from "@spatialtimber/ui";
 import { FOOT_PX, footDrawn, setCanvasHost } from "./canvasHost";
 import { ZOOM_STEP, pxPerM, zoomAt } from "../studio/canvasNav";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 import { FullScreenButton } from "./FullScreen";
 

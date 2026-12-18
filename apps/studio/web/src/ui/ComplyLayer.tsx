@@ -12,7 +12,7 @@
 // the Performance panel is on the plan (a measure pointed at there is previewed in the table's place). Its styles
 // (styles/perfoverlay.css) are imported by ui/DesignCanvas.tsx: this module is imported by the node tests too.
 import { PlanRoomMark } from "@spatialtimber/ui";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { COMPLY } from "../texts/comply";
 import { roomWord } from "../texts/canvas";
 import type { ReactNode } from "react";

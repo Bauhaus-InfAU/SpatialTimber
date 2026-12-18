@@ -12,7 +12,7 @@ import type { Layer } from "../site/chain";
 import { handCount, paramsOf } from "../site/chain";
 import { placementWord } from "../site/cores";
 import { dimText } from "./dims";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 
 const tx = () => textsIn(CANVAS);

@@ -11,7 +11,7 @@ import { failingRooms } from "./compliance";
 import type { Paint } from "./perfBrush";
 import type { AptPlace, PlaceModel, XY } from "./perfOverlay";
 import { placeOf } from "./perfOverlay";
-import { getLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { getLang, textsIn } from "@spatialtimber/ui/lang";
 import { COMPLY } from "../texts/comply";
 import type { Missed } from "../texts/comply";
 import { roomFull } from "../texts/canvas";

@@ -6,7 +6,7 @@ import type { JobSheet, JobState } from "../studio/contract";
 import { isActive } from "../studio/jobs";
 import { normSheet } from "../studio/normalize";
 import { settingsNow } from "../studio/settings";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { JOBS } from "../texts/jobs";
 import { saidError } from "../texts/server";
 

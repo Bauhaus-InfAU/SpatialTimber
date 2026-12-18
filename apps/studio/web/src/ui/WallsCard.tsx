@@ -9,7 +9,7 @@
 // (`WallsOptionsBlock`). `useWallsCards` reads `walls_proposal` for every done job with `walls`.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { call } from "../api";
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { JOBS } from "../texts/jobs";
 import { saidError } from "../texts/server";
 import type { JobView, WallsAcceptAnswer, WallsChoice, WallsLetter } from "../studio/contract";

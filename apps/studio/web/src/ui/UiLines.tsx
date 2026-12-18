@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 import { failOf, onUiResults, uiResultsRev } from "../studio/uiCommands";
 import type { UiCard } from "../studio/uiCommands";
 import { Icon } from "./Header";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 
 export function UiLines({ card, folder }: { card: UiCard; folder: string | null }) {

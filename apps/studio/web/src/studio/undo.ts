@@ -8,7 +8,7 @@
 // after a later step ran brings back the design in use before it (H300's rule, studio/chain.ts): nothing is deleted.
 // No React here: the journal (pure functions, tested), one store for the page, and the keys.
 
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR } from "../texts/editor";
 
 /** One edit as the history keeps it. `data` is the kind's own (the building's inputs before and after, a stroke). */

@@ -9,7 +9,7 @@
 // so the subdivision in use is the one edited, and the line on the plan says so when another option is shown.
 // No React here: the apartment under a point of her plan (`apartmentAt`), the line on the plan (`outlineLine`), whether
 // the edit may start (`outlineBlock`), and the steps an edit of the outlines makes outdated (`staleSteps`).
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { floorStackOffset } from "../building/her";
 import type { ApartmentType, Point2D } from "../building/her";
 import { floorLayoutsOf } from "../building/subdivision";

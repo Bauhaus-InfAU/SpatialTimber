@@ -6,7 +6,7 @@
 // IN95, H329). In Floor the ranked
 // options as dense rows with a gradient per column (`optionRows`). No React here.
 import { limitWords, sizeRowWords, structureSkipped } from "../building/outlineCheck";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { MAIN_IDS, PERF, QUALITY_IDS, namesBy } from "../texts/performance";
 
 /** The main measures, in their order (R19; Shafts the fifth since H329). */

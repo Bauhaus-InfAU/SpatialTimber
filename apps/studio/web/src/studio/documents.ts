@@ -5,7 +5,7 @@
 // PDF". An upload chip shows "reading" until the server has made its readable forms; the message waits for it.
 import { BASE } from "./urls";
 import type { CanvasContext, ResearchView, UploadView } from "./contract";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 
 export const MAX_MB = 20;

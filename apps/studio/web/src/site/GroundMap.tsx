@@ -13,7 +13,7 @@ import { GroundRenderer } from "./groundRender";
 import { NO_KEEP_OUT } from "./ground";
 import type { GroundData, GroundTheme, KeepOut } from "./ground";
 import { hexOf, look3d, onLook3d, over, parseCss } from "./look3d";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { SITE } from "../texts/site";
 import "../styles/site.css";
 

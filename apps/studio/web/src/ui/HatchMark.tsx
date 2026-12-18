@@ -1,5 +1,5 @@
 /** @jsxRuntime automatic */
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 // The small square of a measure's hatch (IN79 3B, H294): the first measure's hatch at 45 degrees ("a"), the second's
 // the other way ("b"), as the canvas draws them (ui/PerfLayer.tsx); in the legend chip and on the measure's row.

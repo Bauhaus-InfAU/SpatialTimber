@@ -4,7 +4,7 @@
 // change entering the apartment as the editor's first step), and a small design sheet icon opens the design sheet of
 // the task whose design the apartment shows when there is one. No React here; the tags are drawn by ui/NameTag.tsx and
 // the walls level (ui/editor/FloorLevel.tsx).
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import type { AptDesigns } from "./contract";
 import { typeItems } from "./editor/check";
 import { TYPES9 } from "./editor/plan";

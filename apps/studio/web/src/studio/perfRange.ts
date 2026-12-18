@@ -11,7 +11,7 @@
 import type { PerfUnits, PerfUnitValue } from "./contract";
 import { stripOf, unitKey } from "./perfBrush";
 import { unitValueWords } from "./perfHist";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { PERF, specWord } from "../texts/performance";
 
 /** A range of values, low to high; Infinity when the upper handle stands at the ramp's end (ui's MeasureRange). */

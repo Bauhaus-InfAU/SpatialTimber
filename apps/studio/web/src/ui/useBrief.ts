@@ -6,7 +6,7 @@ import { api } from "../api";
 import type { BriefOp } from "../api";
 import type { BriefView, FileId } from "../brief/model";
 import { settingsNow } from "../studio/settings";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 import { saidError } from "../texts/server";
 

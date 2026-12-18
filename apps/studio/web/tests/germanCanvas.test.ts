@@ -2,7 +2,7 @@
 // words follow the language shown at the moment they are read.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { CANVAS, coreName, roomFull, roomWord } from "../src/texts/canvas";
 import { emptyWord, lockTitle, roomLockTitle, selectionWords } from "../src/studio/aptMarks";
 import type { AptMark } from "../src/studio/aptMarks";
@@ -53,10 +53,6 @@ test("the canvas's English reads as before", () => {
   assert.equal(en.optionsOf(null), "Options of building");
   assert.equal(en.optionTag("G1-3", true, 2, 32, true), "G1-3 · rank 2 of 32 (ranking ...)");
   assert.equal(en.optionTag("G1-3", false, 2, 32, false), "G1-3 · option 2 of 32");
-  assert.equal(en.noInterior("F1-01, F1-02", 2), "F1-01, F1-02 have no interior to take out");
-  assert.equal(en.takenOutNote("F1-01", 1), "Taken out: F1-01. The next run of Apartments places it again; Ctrl+Z brings it back");
-  assert.equal(en.lockedNote("F1-01, F1-02", 2), "Locked: F1-01, F1-02. Every step keeps them as they are");
-  assert.equal(en.undoLocking(false, "F1-01"), "unlocking F1-01");
   assert.equal(en.layerOpened("cores"), "Cores layer open: drag a core, Delete removes it; Esc closes it");
   assert.equal(en.layerOpenAria("supports"), "Supports layer, open: Esc closes it");
   assert.equal(en.outlineValue("31.25", "11.87⁵", 2), "31.25 x 11.87⁵ m · offset 2 grid steps in");
@@ -98,11 +94,10 @@ test("the canvas's German says each sentence whole, in the glossary's words", ()
   assert.equal(de.strokes(1), "1 Strich");
   assert.equal(de.acceptOne("B"), "B übernehmen");
   assert.equal(de.designsCount(1, true), "1 Entwurf · Vorschau");
-  assert.equal(de.openSheetAt("design sheet", "J7", "J7-A"), "Entwurfsblatt von J7 bei J7-A öffnen");
+  assert.equal(de.openSheetAt("design sheet", "J7", "J7-A"), "Auftragsblatt von J7 bei J7-A öffnen");
   assert.equal(de.complyingSoFar("F1-02", 1), "F1-02: bisher erfüllt 1 Grundriss die Kriterien");
   assert.equal(de.optionsOf("B2"), "Varianten von Gebäude B2");
   assert.equal(de.optionTag("G1-3", true, 2, 32, false), "G1-3 · Rang 2 von 32");
-  assert.equal(de.lockedNote("F1-01", 1), "Gesperrt: F1-01. Bleibt in jedem Schritt unverändert");
   assert.equal(de.layerOpened("supports"), "Ebene Auflager geöffnet: Auflager ziehen, auf eine Fassade klicken, um eines hinzuzufügen, Entf entfernt; Esc schließt sie");
   assert.equal(de.outlineValue("31,25", "11,87⁵", 1), "31,25 x 11,87⁵ m · Versatz 1 Rasterschritt nach innen");
   assert.equal(de.editInsideOut("move"), "Diese Verschiebung würde den Umriss umstülpen: der Umriss bleibt, wie er war");
@@ -120,6 +115,11 @@ test("the canvas's German says each sentence whole, in the glossary's words", ()
   assert.equal(roomWord("Corridor", "de"), "Flur");
   assert.equal(roomFull("Living room", "en"), "Living room");
   assert.equal(roomFull("Children", "de"), "Kinderzimmer");
+  // a name the server wrote in lower case is the same room (the tables' one helper, `roomDe`); English stays as sent
+  assert.deepEqual(["living room", "bedroom 2", "open kitchen", "corridor", "wc", "Bedroom 2", "Nordzimmer"].map((n) => roomFull(n, "de")), ["Wohnzimmer", "Schlafzimmer 2", "Offene Küche", "Flur", "WC", "Schlafzimmer 2", "Nordzimmer"]);
+  assert.equal(roomFull("living room", "en"), "living room");
+  assert.equal(textsIn(CANVAS, "de").flagNoWindow("living room"), "Wohnzimmer hat kein Fenster");
+  assert.equal(textsIn(CANVAS, "de").flagRoomWall("bedroom 2", "corridor", "W3"), "die Wand zwischen Schlafzimmer 2 und Flur endet in W3");
   assert.equal(coreName("Core 2", "de"), "Kern 2");
   assert.equal(coreName("Core 2", "en"), "Core 2");
   assert.equal(coreName("Nordkern", "de"), "Nordkern");

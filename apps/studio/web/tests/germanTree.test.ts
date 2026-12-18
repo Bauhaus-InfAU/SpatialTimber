@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { TREE } from "../src/texts/tree";
 import { said, setServerTables } from "../src/texts/server";
 import { TREE_STEPS, compare, numbersLine } from "../src/studio/tree";
@@ -40,7 +40,7 @@ test("the tree's table: English as it read, German whole", () => {
   assert.deepEqual([1, 2, 3, 4, 5].map(de.column), ["Gebäude", "Geschoss", "Wohnungen", "Wände", "Bearbeitungen"]);
   assert.equal(en.showTitle("I2", "the fill"), "Show I2 beside the tree, with its numbers against the variant in use (the fill)");
   assert.equal(en.showTitle("I2", null), "Show I2 beside the tree, with its numbers against the variant in use");
-  assert.equal(de.showTitle("I2", "der Durchlauf"), "I2 neben dem Baum zeigen, mit den Werten im Vergleich zur verwendeten Variante (der Durchlauf)");
+  assert.equal(de.showTitle("I2", "der Durchlauf"), "I2 neben dem Baum anzeigen, mit den Werten im Vergleich zur verwendeten Variante (der Durchlauf)");
   assert.equal(en.yourName("Fill, 2 of 2"), "Your name; its own: Fill, 2 of 2. Double-click to change it");
   assert.equal(en.differs(1, ["A"]), "The design differs in 1 apartment: A.");
   assert.equal(en.differs(2, ["A", "B"]), "The design differs in 2 apartments: A, B.");
@@ -84,7 +84,7 @@ test("the tree's logic words follow the language shown at the moment they are re
     assert.equal(numbersLine(T, byId("S1/R1")), "höchste Ausnutzung 84 % · 30 % müssen nicht tragen · über „Berechnen“");
     assert.deepEqual(compare(T, "I2", "I3").rows.map((r) => r.label), ["Gebäude", "Aufteilung", "Variante", "Wohnungen", "Mit Entwurf", "Höchste Ausnutzung", "Wände, die nicht tragen müssen"]);
     assert.deepEqual(recordRows(byId("S1")), [{ label: "Rang in Geschoss", value: "2 von 12" }, { label: "Gesamtwert", value: "85 %" }, { label: "Möblierbarkeit", value: "90 %" }, { label: "Zuschnitt", value: "80 %" }, { label: "Punktzahl Tragwerk", value: "nicht erfasst" }]);
-    assert.deepEqual(recordRows(byId("I1")).slice(0, 3), [{ label: "Mixtreue", value: "80 %" }, { label: "Tragwerk, 99 %", value: "0,85" }, { label: "Holz", value: "12 m³" }]);
+    assert.deepEqual(recordRows(byId("I1")).slice(0, 3), [{ label: "Programmerfüllung", value: "80 %" }, { label: "Tragwerk, 99 %", value: "0,85" }, { label: "Holz", value: "12 m³" }]);
     assert.ok(recordRows(byId("I3")).every((r) => r.value === "nicht erfasst"));
   } finally {
     setLang("en");
@@ -122,5 +122,5 @@ test("the tree drawn: English as it read; in German a variant's own name by its 
   const t = textsIn(TREE, "de"), i1 = byId("I1"), i2 = byId("I2");
   assert.equal(t.yourName(sayDe(i2.auto, i2.auto_code)), "Ihr Name; der eigene: Durchlauf, 2 von 2. Doppelklick zum Ändern");
   assert.equal(t.madeBy(sayDe(i1.words, i1.words_code)), "Herkunft: der Durchlauf");
-  assert.equal(t.showTitle("I1", sayDe(i1.words, i1.words_code)), "I1 neben dem Baum zeigen, mit den Werten im Vergleich zur verwendeten Variante (der Durchlauf)");
+  assert.equal(t.showTitle("I1", sayDe(i1.words, i1.words_code)), "I1 neben dem Baum anzeigen, mit den Werten im Vergleich zur verwendeten Variante (der Durchlauf)");
 });

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { missingGerman, setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { missingGerman, setLang, textsIn } from "@spatialtimber/ui/lang";
 import { SRC, scanFile } from "../tools/germanScan";
 import { OPTIONS } from "../src/texts/options";
 import { scoreWords } from "../src/building/ranking";

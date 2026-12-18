@@ -7,14 +7,14 @@
 // its near end. The core must stay wholly inside the outline and clear of the other cores (IN102 `coreFree`), else the
 // change is refused with the reason. "Rotate 90°" (the project lead, 2026-12-14) turns the core by ui's rule
 // (`coreRotateEdit`). No React here.
-import { coreRotated } from "@spatialtimber/ui/src/building/cores";
+import { coreRotated } from "@spatialtimber/ui/building/cores";
 import { CORE_TYPES, GRID_STEP, coreFrame, resizeCoreToType, toWorld } from "../building/her";
 import type { CoreTypeId, Point2D, Shape } from "../building/her";
 import type { BuildingInputs } from "../building/model";
 import { CORE_SIZE_MAX, CORE_SIZE_MIN } from "../site/chain";
 import { coreBar } from "./buildingLayers";
 import { dimText } from "./dims";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CANVAS, coreName } from "../texts/canvas";
 
 const tx = () => textsIn(CANVAS);

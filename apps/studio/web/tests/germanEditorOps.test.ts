@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS, roomDe } from "../src/texts/editorOps";
 import { setServerTables } from "../src/texts/server";
 import type { EditPlan } from "../src/studio/editor/cells";
@@ -78,7 +78,7 @@ test("the table's English is the editor's English, sentence by sentence", () => 
   assert.equal(en.wouldBeInParts("the hall", 3), "the hall would be in 3 parts");
   assert.equal(en.entranceMovedInto("the hall", null), "the entrance moved along the entrance wall into the hall");
   assert.equal(en.entranceMovedInto("the hall", 3), "the entrance moved along the entrance wall into the hall, now 3 sides wide");
-  assert.ok(en.entranceMovedInto("the hall", null).startsWith(en.entranceMoved) && en.entranceMoved.startsWith(en.entranceLead));
+  assert.ok(en.entranceMovedInto("the hall", null).startsWith(en.entranceMoved));
   assert.equal(en.entranceMovedStaying("the hall").replace(en.entranceMoved, en.entranceMovesLead), "the entrance moves along the entrance wall, staying in the hall");
   assert.equal(en.noWallForDoor(1), "no wall between two rooms takes a door of 1 side");
   assert.equal(en.pushedReaches(["the kitchen"], null), "the kitchen would be cut in two, and pushed along it reaches the apartment's outline");
@@ -176,7 +176,7 @@ test("German names a room bare and says each sentence whole", () => {
   assert.equal(de.freeJoins({ kind: "between", a: "Flur", b: "Bad" }), "die frei stehende Wand trifft auf die Wand zwischen Flur und Bad");
   assert.equal(de.endComesAway({ kind: "outline" }), "das Ende der frei stehenden Wand löst sich von dem Wohnungsumriss");
   assert.equal(de.entranceMovedInto("Flur", 3), "Eingang verschoben entlang der Eingangswand, dahinter liegt Flur, jetzt 3 Rasterschritte breit");
-  assert.ok(de.entranceMovedInto("Flur", null).startsWith(de.entranceMoved) && de.entranceMoved.startsWith(de.entranceLead) && de.entranceTwoRooms.startsWith(de.entranceLead) && de.entrancePartlyOutside.startsWith(de.entranceLead));
+  assert.ok(de.entranceMovedInto("Flur", null).startsWith(de.entranceMoved));
   assert.equal(de.entranceMovedStaying("Flur").replace(de.entranceMoved, de.entranceMovesLead), "Eingang verschiebt sich entlang der Eingangswand, bleibt im Raum Flur");
   assert.equal(de.pushedReaches(["Küche"], null), "Küche würde geteilt und erreicht mitgeschoben den Wohnungsumriss");
   assert.equal(de.cellsNoRoom(1), "1 Rasterfeld des neuen Umrisses gehört zu keinem Raum");

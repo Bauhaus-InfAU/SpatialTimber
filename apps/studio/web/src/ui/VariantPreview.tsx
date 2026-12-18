@@ -10,8 +10,8 @@ import { compare, planOf } from "../studio/tree";
 import type { Tree } from "../studio/tree";
 import { recordRows } from "../studio/variantRecord";
 import { SmallPlanSvg, variantName } from "./TreeView";
-import { useLang, useTexts, when as whenIn } from "@spatialtimber/ui/src/lang";
-import type { Lang } from "@spatialtimber/ui/src/lang";
+import { useLang, useTexts, when as whenIn } from "@spatialtimber/ui/lang";
+import type { Lang } from "@spatialtimber/ui/lang";
 import { TREE } from "../texts/tree";
 import { useSaid } from "../texts/server";
 

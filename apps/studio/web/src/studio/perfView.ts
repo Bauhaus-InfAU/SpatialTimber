@@ -27,7 +27,7 @@ import type { ByType, StripEntry, StripSpec } from "./perfStrip";
 import { unitHeadline } from "./perfHist";
 import { lookUnits } from "./measureLook";
 import { PERF_SHOWN } from "./settings";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { PERF, dot, lineName, targetSaid, unitSaid } from "../texts/performance";
 import type { Miss } from "../texts/performance";
 import { said } from "../texts/server";

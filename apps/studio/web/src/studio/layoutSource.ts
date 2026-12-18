@@ -3,7 +3,7 @@
 // ("Variant 2 of 4", previous and next) and the criteria of the brief it does not meet (the server's `unmet`: the
 // check's lines not met, a generated layout's broken lines; heaviest first). The selection chip and the design sheet's
 // list of the task's apartments read these; pure.
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../texts/designs";
 import type { SourceView } from "./archive";
 import type { AptDesigns, Unmet } from "./contract";

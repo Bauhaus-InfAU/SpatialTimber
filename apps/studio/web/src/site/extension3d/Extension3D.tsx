@@ -33,7 +33,7 @@ import type { See } from "./hover";
 import { colours, dashColour, unitAt } from "./colours";
 import { buildDetail, detailedOf, previewColours, previewOf, wallsOf } from "./detail";
 import type { DetailStorey } from "./detail";
-import { textsIn, useLang } from "@spatialtimber/ui/src/lang";
+import { textsIn, useLang } from "@spatialtimber/ui/lang";
 import { SITE } from "../../texts/site";
 
 /** how often the missing hatch's drift is drawn (ms): slow, so a few frames a second more than suffice */

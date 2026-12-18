@@ -1,4 +1,4 @@
-// The one door to Iuliia Osintseva's apartment-mix-app (studio/vendor/apartment-mix-app, the one copy, AP7).
+// The one door to the Apartment Mix's app, apartment-mix-app (studio/vendor/apartment-mix-app, the one copy, AP7).
 // Every module of the studio imports her code through this file, so an update of the copy shows up in one place.
 export { boundingBox, floorStackOffset, pointInPolygon, polygonArea, polygonCentroid, rectanglePoints } from "../../../../../engines/apartment-mix/apartment-mix-app/src/geometry";
 export { balanceShares, rebalanceShares, removeTypeBalanced, solveMix } from "../../../../../engines/apartment-mix/apartment-mix-app/src/mix";

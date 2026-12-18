@@ -15,7 +15,7 @@ import { coreDims, coreRotateEdit, coreSizeEdit, coreTypeEdit, menuPlace, typeSi
 import type { CoreEdit } from "../studio/coreMenu";
 import { dimText } from "../studio/dims";
 import type { Building } from "./useBuilding";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { CANVAS, coreName } from "../texts/canvas";
 import { COMMON } from "../texts/common";
 

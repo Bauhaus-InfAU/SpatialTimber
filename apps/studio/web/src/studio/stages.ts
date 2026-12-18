@@ -12,7 +12,7 @@
 // nothing. `shownBuilding` says which version the page shows and how it may be changed.
 import type { BuildingVersion, SelectionItem, SubdivisionRef } from "./contract";
 import { draftOf, nextVersionId, versionOf } from "./project";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 
 export type Left = { selection: SelectionItem[]; sheet: string | null };

@@ -15,7 +15,7 @@ import { paramsOf, placeChain } from "./chain";
 import { GRID_STEP } from "../building/her";
 import type { SiteRef } from "./plan";
 import { tooLargeWords } from "./precheck";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { SITE } from "../texts/site";
 import type { Work } from "../texts/site";
 

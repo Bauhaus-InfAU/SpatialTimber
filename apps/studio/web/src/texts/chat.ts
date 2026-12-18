@@ -11,7 +11,7 @@
 // „Berechnen“. The names the settings give four parts of the page (`names`) are English words; German says the
 // glossary's. A line another part words (a job's kind and state, a step's name, a server's sentence) comes in as a
 // value and stays in the language that part wrote it in.
-import { list, num, plural, texts } from "@spatialtimber/ui/src/lang";
+import { list, num, plural, texts } from "@spatialtimber/ui/lang";
 
 type Names = { knowledge: string; task: string; tasks: string; sheet: string; performance: string; documents: string };
 type ChangeKind = "run" | "building" | "floor_plan" | "option" | "step_setting" | "criterion" | "room_type" | "mix_area" | "lock";
@@ -20,7 +20,7 @@ type ChangeKind = "run" | "building" | "floor_plan" | "option" | "step_setting" 
 const NAMES_DE: Names = { knowledge: "Entwurfsvorgaben", task: "Auftrag", tasks: "Aufträge", sheet: "Auftragsblatt", performance: "Kennwerte", documents: "Dokumente" };
 
 const MARK_EN: Record<string, string> = { ticked: "ticked", unticked: "unticked", number: "number", text: "reworded", added: "added", removed: "removed" };
-const MARK_DE: Record<string, string> = { ticked: "aktiviert", unticked: "deaktiviert", number: "Zahl", text: "umformuliert", added: "ergänzt", removed: "entfernt" };
+const MARK_DE: Record<string, string> = { ticked: "aktiviert", unticked: "deaktiviert", number: "Zahl", text: "umformuliert", added: "hinzugefügt", removed: "entfernt" };
 
 const KIND_EN: Record<ChangeKind, string> = { run: "Run", building: "Building", floor_plan: "Floor plan", option: "Interior", step_setting: "Step setting", criterion: "Criteria", room_type: "Room types", mix_area: "Apartment mix", lock: "Lock" };
 const KIND_DE: Record<ChangeKind, string> = { run: "Berechnen", building: "Gebäude", floor_plan: "Geschossgrundriss", option: "Grundriss", step_setting: "Einstellung eines Schritts", criterion: "Kriterien", room_type: "Raumtypen", mix_area: "Wohnungsmix", lock: "Sperre" };
@@ -161,7 +161,7 @@ export const CHAT = texts({
   ],
   example1: ['"Design the 3-room apartments of floor 2, bedrooms to the courtyard."', "„Die 3-Zimmer-Wohnungen in Geschoss 2 entwerfen, Schlafzimmer zum Hof.“"],
   example2: ['"Find similar apartments in the archive for F1-04 and show me three."', "„Ähnliche Wohnungen im Archiv für F1-04 suchen und drei zeigen.“"],
-  example3: ['"Add a rule: every bedroom at least 2.75 m wide."', "„Eine Regel ergänzen: jedes Schlafzimmer mindestens 2,75 m breit.“"],
+  example3: ['"Add a rule: every bedroom at least 2.75 m wide."', "„Eine Regel hinzufügen: jedes Schlafzimmer mindestens 2,75 m breit.“"],
   working: [(since: string) => `working · ${since}`, (since: string) => `arbeitet · ${since}`],
   agentError: [(error: string) => `Studio agent: ${error}`, (error: string) => `Studio-Agent: ${error}`],
 
@@ -206,7 +206,7 @@ export const CHAT = texts({
     (id: string, n: number, title: string) => `${id} fragt${n > 1 ? ` (Rückfrage ${n})` : ""} · ${title}`,
   ],
   then: [(what: string) => `Then: ${what}`, (what: string) => `Danach: ${what}`],
-  pickTitle: [(key: string) => `Pick ${key}, add words if you like, then Answer`, (key: string) => `${key} wählen, bei Bedarf Text ergänzen, dann „Antworten“`],
+  pickTitle: [(key: string) => `Pick ${key}, add words if you like, then Answer`, (key: string) => `${key} wählen, bei Bedarf Text hinzufügen, dann „Antworten“`],
   yourWords: ["Your words (optional with a choice)", "Ihr Text (bei einer Auswahl optional)"],
   yourAnswer: ["Your answer", "Ihre Antwort"],
   answer: ["Answer", "Antworten"],
@@ -229,8 +229,6 @@ export const CHAT = texts({
   notDone: [(why: string) => ` not done: ${why}`, (why: string) => ` nicht ausgeführt: ${why}`],
   notNow: ["Not now", "Nicht jetzt"],
   notNowDot: ["Not now.", "Nicht jetzt."],
-  doneDot: ["Done.", "Erledigt."],
-  partDone: [(label: string, words: string | null | undefined) => (words ? `${label}: ${words}` : `${label}: done.`), (label: string, words: string | null | undefined) => (words ? `${label}: ${words}` : `${label}: erledigt.`)],
 
   // ---- the change cards -----------------------------------------------------------------------------------------------
   changeKind: [(kind: ChangeKind) => KIND_EN[kind], (kind: ChangeKind) => KIND_DE[kind]],
@@ -276,7 +274,7 @@ export const CHAT = texts({
   notChecked: ["not checked", "nicht geprüft"],
   ruleAloneTitle: [
     (picked: boolean) => (picked ? "Shown alone on the plan: click for all rules again" : "Show only this rule on the plan"),
-    (picked: boolean) => (picked ? "Allein im Grundriss gezeigt: Ein Klick zeigt wieder alle Regeln" : "Nur diese Regel im Grundriss zeigen"),
+    (picked: boolean) => (picked ? "Allein im Grundriss gezeigt: Ein Klick zeigt wieder alle Regeln" : "Nur diese Regel im Grundriss anzeigen"),
   ],
   passTitle: [
     (pass: number, n: number, fail: number, unknown: number) => `${pass} of ${n} interiors in use pass, ${fail} fail${unknown ? `, ${unknown} not measured` : ""}`,
@@ -289,8 +287,8 @@ export const CHAT = texts({
     (on: boolean) => (on ? "On: the failing apartments and rooms are marked on the plan" : "Off: click to mark the failing apartments and rooms on the plan"),
     (on: boolean) => (on ? "Ein: Die Wohnungen und Räume, die nicht bestehen, sind im Grundriss markiert" : "Aus: Ein Klick markiert die Wohnungen und Räume, die nicht bestehen, im Grundriss"),
   ],
-  showSwitchAria: [(on: boolean) => `Show on the plan: ${on ? "on" : "off"}`, (on: boolean) => `Im Grundriss zeigen: ${on ? "ein" : "aus"}`],
-  showOnPlan: ["Show on the plan", "Im Grundriss zeigen"],
+  showSwitchAria: [(on: boolean) => `Show on the plan: ${on ? "on" : "off"}`, (on: boolean) => `Im Grundriss anzeigen: ${on ? "ein" : "aus"}`],
+  showOnPlan: ["Show on the plan", "Im Grundriss anzeigen"],
   staleNote: ["Made before the last change of the criteria or the interiors in use.", "Erstellt vor der letzten Änderung der Kriterien oder der verwendeten Grundrisse."],
   ruleAloneNote: [
     (rule: string | null) => (rule !== null ? `Rule ${rule} alone is on the plan: click it again for all rules.` : "A click on a rule shows only that rule on the plan."),
@@ -329,13 +327,6 @@ export const CHAT = texts({
     (measured: string, limit: string, unit: string | null) => `${de(measured)} gegenüber ${de(limit)}${unit ? ` ${unit}` : ""}`,
   ],
   roomWord: ["room", "Raum"],
-  offStale: [
-    "Made before the last change of the criteria or the interiors in use. Ask to check again.",
-    "Erstellt vor der letzten Änderung der Kriterien oder der verwendeten Grundrisse. Bitte erneut prüfen lassen.",
-  ],
-  offNewer: ["A newer check stands below: that one can be shown.", "Weiter unten steht eine neuere Prüfung: Diese kann gezeigt werden."],
-  offNone: ["None of the rules was checked, so there is nothing to show.", "Keine der Regeln wurde geprüft, daher gibt es nichts zu zeigen."],
-  tableGone: ["the compliance table is no longer in the chat", "die Tabelle der Regelprüfung ist nicht mehr im Chat"],
 
   // ---- the card of a tool an agent proposed ---------------------------------------------------------------------------
   toolFrom: [(id: string, job: string, title: string | null | undefined) => `${id} from ${job}${title ? ` · ${title}` : ""}`, (id: string, job: string, title: string | null | undefined) => `${id} von ${job}${title ? ` · ${title}` : ""}`],
@@ -346,21 +337,21 @@ export const CHAT = texts({
   notMet: ["not met", "nicht erfüllt"],
   checksLine: [
     (status: string, designs: number, open: boolean) => `${status}${designs ? ` · run on ${designs} designs` : ""} · ${open ? "hide" : "show"} the checks`,
-    (status: string, designs: number, open: boolean) => `${status}${designs ? ` · an ${designs} ${plural(designs, "Entwurf", "Entwürfen")} ausgeführt` : ""} · Prüfungen ${open ? "ausblenden" : "zeigen"}`,
+    (status: string, designs: number, open: boolean) => `${status}${designs ? ` · an ${designs} ${plural(designs, "Entwurf", "Entwürfen")} ausgeführt` : ""} · Prüfungen ${open ? "ausblenden" : "anzeigen"}`,
   ],
   checkOk: [(ok: boolean) => (ok ? "ok" : "failed"), (ok: boolean) => (ok ? "ok" : "fehlgeschlagen")],
-  scriptToggle: [(open: boolean) => `${open ? "hide" : "show"} the script`, (open: boolean) => `Skript ${open ? "ausblenden" : "zeigen"}`],
+  scriptToggle: [(open: boolean) => `${open ? "hide" : "show"} the script`, (open: boolean) => `Skript ${open ? "ausblenden" : "anzeigen"}`],
   scriptRunToggle: [(open: boolean) => (open ? "hide" : "script and output"), (open: boolean) => (open ? "ausblenden" : "Skript und Ausgabe")],
   addToolTitle: [
     (performance: string, tasks: string) => `Add it to this project's toolbox: it computes the line for every design, the ${performance} and later ${tasks.toLowerCase()} use it`,
-    (_performance: string, _tasks: string) => "In den Werkzeugkasten dieses Projekts aufnehmen: Es berechnet die Zeile für jeden Entwurf; die Kennwerte und spätere Aufträge verwenden es",
+    (_performance: string, _tasks: string) => "Zum Werkzeugkasten dieses Projekts hinzufügen: Es berechnet die Zeile für jeden Entwurf; die Kennwerte und spätere Aufträge verwenden es",
   ],
-  addToToolbox: ["Add to toolbox", "In den Werkzeugkasten"],
-  toolAdded: [(tag: string) => `Added to the toolbox as ${tag}`, (tag: string) => `Als ${tag} in den Werkzeugkasten aufgenommen`],
+  addToToolbox: ["Add to toolbox", "Zum Werkzeugkasten hinzufügen"],
+  toolAdded: [(tag: string) => `Added to the toolbox as ${tag}`, (tag: string) => `Als ${tag} zum Werkzeugkasten hinzugefügt`],
   toolBroken: [(error: string | undefined) => `This card could not be read${error ? `: ${error}` : ""}`, (error: string | undefined) => `Diese Karte konnte nicht gelesen werden${error ? `: ${error}` : ""}`],
   toolChecksFailed: [
     (failed: number, all: number) => `${failed} of ${all} checks failed, so it cannot be added`,
-    (failed: number, all: number) => `${failed} von ${all} Prüfungen fehlgeschlagen, daher kann es nicht aufgenommen werden`,
+    (failed: number, all: number) => `${failed} von ${all} Prüfungen fehlgeschlagen, daher kann es nicht hinzugefügt werden`,
   ],
   toolChecksPassed: [
     (replaces: number | null, version: number) => (replaces ? `All checks passed; it would replace version ${replaces} as version ${version}` : "All checks passed"),
@@ -388,34 +379,6 @@ export const CHAT = texts({
     (name: string, run: number | undefined, problem: string | undefined) => `als Skript des Agenten gekennzeichnet: ${name} (Durchlauf ${run}), aber ${problem ?? "dieser Durchlauf wurde nicht gefunden"}: als Einschätzung des Agenten gezeigt`,
   ],
 
-  // ---- the archive card ---------------------------------------------------------------------------------------------
-  archiveHead: [
-    (id: string, fix: boolean, job: string | null | undefined) => `${id} · ${fix ? `fixes from ${job ?? "the archive check"}` : "add to the archive"}`,
-    (id: string, fix: boolean, job: string | null | undefined) => `${id} · ${fix ? `Korrekturen aus ${job ?? "der Archivprüfung"}` : "zum Archiv hinzufügen"}`,
-  ],
-  archiveAsk: [(fix: boolean) => (fix ? "Apply these fixes to the archive?" : "Add these designs to the archive?"), (fix: boolean) => (fix ? "Diese Korrekturen in das Archiv übernehmen?" : "Diese Entwürfe zum Archiv hinzufügen?")],
-  lookAlikeAlt: ["the look-alike in the archive", "der ähnliche Grundriss im Archiv"],
-  lookAlike: [
-    (model: string | null | undefined, brief: string | null | undefined) => `the look-alike${model ? ` by ${model}` : ""}${brief ? ` for ${brief}` : ""}`,
-    (model: string | null | undefined, brief: string | null | undefined) => `der ähnliche Grundriss${model ? ` von ${model}` : ""}${brief ? ` für ${brief}` : ""}`,
-  ],
-  addAnyway: ["add anyway, linked as a near duplicate", "trotzdem hinzufügen, als nahezu gleicher Grundriss verknüpft"],
-  archiveAct: [(fix: boolean) => (fix ? "Apply" : "Add"), (fix: boolean) => (fix ? "Übernehmen" : "Hinzufügen")],
-
-  // ---- the frame of the task list -------------------------------------------------------------------------------------
-  tasksToggleTitle: [
-    (open: boolean, tasks: string) => (open ? `Fold the ${tasks.toLowerCase()} to their header` : `Open the ${tasks.toLowerCase()}`),
-    (open: boolean, _tasks: string) => (open ? "Aufträge auf ihre Kopfzeile einklappen" : "Aufträge öffnen"),
-  ],
-  countAsking: [(n: number) => `${n} waiting for you`, (n: number) => `${n} ${plural(n, "wartet", "warten")} auf Sie`],
-  countWorking: [(n: number) => `${n} working`, (n: number) => `${n} in Arbeit`],
-  countWaiting: [(n: number) => `${n} waiting`, (n: number) => `${n} wartend`],
-  countEnded: [(n: number) => `${n} ended`, (n: number) => `${n} beendet`],
-  agentsAtOnceTitle: ["How many agents work at once, over every project of this server", "Wie viele Agenten gleichzeitig arbeiten, über alle Projekte dieses Servers"],
-  agentsAtOnce: ["agents at once", "Agenten gleichzeitig"],
-  fewerAgents: ["fewer agents at once", "weniger Agenten gleichzeitig"],
-  moreAgents: ["more agents at once", "mehr Agenten gleichzeitig"],
-
   // ---- the documents of a message: uploads and research ---------------------------------------------------------------
   refused: ["This kind of file cannot be read by the agents yet; save it as PDF or as a picture", "Diese Art von Datei können die Agenten noch nicht lesen; bitte als PDF oder als Bild speichern"],
   fileRefused: [(name: string, why: string) => `${name}: ${why}`, (name: string, why: string) => `${name}: ${why}`],
@@ -433,22 +396,8 @@ export const CHAT = texts({
   researchBy: [(task: string, job: string | null | undefined) => (job ? `${task} ${job}` : "saved by the studio agent"), (_task: string, job: string | null | undefined) => (job ? `${NAMES_DE.task} ${job}` : "vom Studio-Agenten gespeichert")],
 
   // ---- the research sheet -------------------------------------------------------------------------------------------
-  sourcesHead: [(n: number) => `Sources (${n})`, (n: number) => `Quellen (${n})`],
-  docAria: [(research: boolean, id: string) => `${research ? "Research" : "File"} ${id}`, (research: boolean, id: string) => `${research ? "Recherche" : "Datei"} ${id}`],
   research: ["Research", "Recherche"],
-  /** the eyebrow of an upload in two parts, the second bold: "Your file", "Ihre Datei" */
-  yourHead: ["Your", "Ihre"],
-  fileBold: ["file", "Datei"],
-  docKind: [(research: boolean, job: boolean) => (research ? (job ? "research task" : "studio agent") : "file"), (research: boolean, job: boolean) => (research ? (job ? "Rechercheauftrag" : "Studio-Agent") : "Datei")],
-  closeDoc: [(id: string) => `Close ${id}`, (id: string) => `${id} schließen`],
-  closeEsc: ["Close (Esc)", "Schließen (Esc)"],
-  madeBy: [(research: boolean) => (research ? "Made by" : "Added"), (research: boolean) => (research ? "Erstellt von" : "Hinzugefügt")],
-  you: ["you", "von Ihnen"],
-  date: ["Date", "Datum"],
-  sourcesOrSize: [(research: boolean) => (research ? "Sources" : "Size"), (research: boolean) => (research ? "Quellen" : "Größe")],
-  readingDoc: [(id: string) => `Reading ${id} ...`, (id: string) => `${id} wird gelesen ...`],
   asked: ["Asked", "Gefragt"],
-  textUnreadable: [(id: string, status: number) => `the text of ${id} could not be read (${status})`, (id: string, status: number) => `der Text von ${id} konnte nicht gelesen werden (${status})`],
 
   // ---- what the page answers when the studio agent's commands run (ui/App.tsx; the line "not done: ...") --------------
   projectGone: ["the project is no longer open", "das Projekt ist nicht mehr geöffnet"],
@@ -464,8 +413,8 @@ export const CHAT = texts({
     (ids: readonly string[]) => `${ids.join(", ")} ${ids.length > 1 ? "sind" : "ist"} nicht im gezeigten Geschossgrundriss`,
   ],
   uiNothingToMeasure: ["there is no floor plan in use, so nothing to measure", "es wird kein Geschossgrundriss verwendet, daher gibt es nichts zu messen"],
-  uiNoMeasure: [(name: string) => `the Performance panel has no measure ${name} for what is shown`, (name: string) => `der Bereich Kennwerte hat für das Gezeigte keinen Kennwert ${name}`],
-  uiNoAnswer: ["the Performance panel gave no answer in time", "der Bereich Kennwerte hat nicht rechtzeitig geantwortet"],
+  uiNoMeasure: [(name: string) => `the Performance panel has no measure ${name} for what is shown`, (name: string) => `die Seitenleiste Kennwerte hat für das Gezeigte keinen Kennwert ${name}`],
+  uiNoAnswer: ["the Performance panel gave no answer in time", "die Seitenleiste Kennwerte hat nicht rechtzeitig geantwortet"],
   uiNoValues: [(name: string) => `${name} has no values to pick a range from yet`, (name: string) => `${name} hat noch keine Werte, aus denen ein Bereich gewählt werden kann`],
   uiNothingInRange: [(name: string) => `${name} is shown, but nothing lies in that range`, (name: string) => `${name} wird gezeigt, aber in diesem Bereich liegt nichts`],
   uiLookSetBut: [(why: string) => `the look is set, but ${lowerFirst(why)}`, (why: string) => `die Darstellung ist eingestellt, aber: ${why}`],
@@ -502,11 +451,11 @@ export const CHAT = texts({
   chOptionsOff: [(why: string) => lowerFirst(why), (why: string) => why],
   chNotAmong: [
     (n: number) => `the Options panel lists ${n} generated floor plans now, and this one is not among them`,
-    (n: number) => `der Bereich Varianten führt jetzt ${n} generierte ${plural(n, "Geschossgrundriss", "Geschossgrundrisse")} auf, und dieser ist nicht darunter`,
+    (n: number) => `die Seitenleiste Varianten führt jetzt ${n} generierte ${plural(n, "Geschossgrundriss", "Geschossgrundrisse")} auf, und dieser ist nicht darunter`,
   ],
   chNoGenerated: [
     "the Options panel lists no generated floor plan now: Floor has to run first",
-    "der Bereich Varianten führt jetzt keinen generierten Geschossgrundriss auf: Zuerst muss Geschoss berechnet werden",
+    "die Seitenleiste Varianten führt jetzt keinen generierten Geschossgrundriss auf: Zuerst muss Geschoss berechnet werden",
   ],
   chPlanInUse: [(label: string) => `floor plan ${label} is the one in use`, (label: string) => `Geschossgrundriss ${label} wird bereits verwendet`],
   chNoPlan: [(id: string) => `the project has no floor plan ${id}`, (id: string) => `das Projekt hat keinen Geschossgrundriss ${id}`],

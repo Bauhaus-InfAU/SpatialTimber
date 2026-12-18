@@ -15,7 +15,7 @@ import { MEASURE_RAMP, rampColour as uiRampColour } from "@spatialtimber/ui";
 import type { PerfUnitValue, PerfUnits } from "./contract";
 import { unitValueWords } from "./perfHist";
 import { numWords } from "./perfStrip";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { PERF, dot, roomSaid, specWord } from "../texts/performance";
 
 /** The strip's margins at both ends (a tick at the very edge would be cut), the rows ticks stack in, and the smallest

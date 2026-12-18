@@ -7,6 +7,8 @@ import type { FloorLayout, Point2D } from "../building/her";
 import type { Apartment } from "../building/subdivision";
 import type { Placed, XY } from "../design/model";
 import type { Anchor, RoomRef } from "./contract";
+import { textsIn } from "@spatialtimber/ui/lang";
+import { SHARED } from "../texts/shared";
 
 /** What the canvas draws per apartment now: the accepted design, or the open sheet's proposal instead. */
 export type Shown = { design: string | null; drawing: Placed | null };
@@ -94,9 +96,11 @@ export function anchorPoint(a: Anchor, m: Pick<CanvasModel, "layouts" | "offset"
   return { x: a.x, y: a.y + (f >= 0 ? m.offset * f : 0) };
 }
 
-/** A plain place of an anchor for the chips and pins: "F2-03, bedroom 2" or "floor 2" or "outside". */
+/** A plain place of an anchor for the chips and pins: "F2-03, bedroom 2" or "floor 2" or "outside the building", in
+ *  the language shown (texts/shared.ts). */
 export function anchorPlace(a: Anchor): string {
-  if (a.apartment) return a.room ? `${a.apartment}, ${a.room.name}` : a.apartment;
-  if (a.floor !== null && a.floor !== undefined) return `floor ${a.floor + 1}`;
-  return "outside the building";
+  const t = textsIn(SHARED);
+  if (a.apartment) return a.room ? t.placeRoom(a.apartment, a.room.name) : a.apartment;
+  if (a.floor !== null && a.floor !== undefined) return t.placeFloor(a.floor + 1);
+  return t.placeOutside;
 }

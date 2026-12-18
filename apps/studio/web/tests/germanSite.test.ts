@@ -2,7 +2,7 @@
 // whole, and the words made outside React follow the language shown at the moment they are read.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { SITE as T, fx } from "../src/texts/site";
 import { ADD_WORDS, SUPPORT_ACTIONS, addingWords } from "../src/site/SelectionBar";
 import { menuLine } from "../src/site/pickRule";
@@ -33,7 +33,7 @@ test("the table: English as it was written in the files, German whole", () => {
   assert.equal(de.gridGaps([0.31, 0.31], [0.1, 0.25]), "bis zu den Dachkanten: 0,31 m an beiden Enden längs, 0,10 m und 0,25 m quer");
   assert.equal(en.north(12), "north 12°");
   assert.equal(en.nSelected(3), "3 selected");
-  assert.equal(de.nSelected(3), "3 ausgewählt");
+  assert.equal(de.nSelected(3), "3 gewählt");
   assert.equal(en.parts({ outline: true, cores: 1, supports: 5 }), "the outline, 1 core, 5 supports");
   assert.equal(de.parts({ outline: true, cores: 2, supports: 5 }), "der Umriss, 2 Kerne, 5 Auflager");
   assert.equal(en.farApart(2), "2 over 6.25 m apart");
@@ -132,7 +132,7 @@ test("the words made outside React follow the language shown when they are read"
   assert.equal(storeyPicks([{ index: 0, floor: 0 }], null)[0].title, "The closed building");
   assert.equal(typeWords("4r"), "4-room apartment");
   german(() => {
-    assert.equal(menuLine({ ...s, dims: null, count: 3, cadastre: false }), "21,4 m hoch · 3 Gebäude ausgewählt");
+    assert.equal(menuLine({ ...s, dims: null, count: 3, cadastre: false }), "21,4 m hoch · 3 Gebäude gewählt");
     assert.equal(ADD_WORDS.supports.name, "Auflager: generieren");
     assert.equal(ADD_WORDS.outline.hint, "die Grundfläche der Aufstockung");
     assert.deepEqual(SUPPORT_ACTIONS.map((a) => a.name), ["Neu generieren", "Alle entfernen"]);

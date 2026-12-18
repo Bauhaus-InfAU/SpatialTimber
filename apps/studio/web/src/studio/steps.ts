@@ -11,7 +11,7 @@
 // structure (`fill_*`, `structure_*`, stc_studio.fill and .structure) read through a `call` handed in, so a
 // server without these routes (an older one) reads as "nothing yet" and the page goes on (`readSteps`), and the words of
 // the panels (`fillSummary`, `structureNumbers`).
-import { getLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { getLang, textsIn } from "@spatialtimber/ui/lang";
 import { FRAME } from "../texts/frame";
 import { STEPS as T } from "../texts/steps";
 import { said, serverTables } from "../texts/server";

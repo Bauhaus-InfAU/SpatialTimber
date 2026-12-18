@@ -8,7 +8,7 @@ import { roofDims } from "./plan";
 import type { SiteRef } from "./plan";
 import type { Box4 } from "../studio/dims";
 import { dimsShown } from "../studio/buildingLayers";
-import { textsIn, useLang } from "@spatialtimber/ui/src/lang";
+import { textsIn, useLang } from "@spatialtimber/ui/lang";
 import { SITE } from "../texts/site";
 
 /** 2026-12-04: the roof's depth on the left, the outline's own on the right (one set per side, studio/buildingLayers.ts). */

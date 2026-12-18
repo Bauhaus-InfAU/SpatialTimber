@@ -10,10 +10,8 @@
 //
 // The problems of a check (studio/editor/check.ts `problemLines`) are not here: the server sends them with their
 // codes (`check.problems`) and German says them from stc's table.
-import { getLang, plural, texts } from "@spatialtimber/ui/src/lang";
-import type { Lang } from "@spatialtimber/ui/src/lang";
-import { ROOM_NAME_DE, aptType } from "@spatialtimber/ui/src/plan";
-import { pieceName } from "@spatialtimber/ui/src/pieces";
+import { getLang, plural, texts, ROOM_NAME_DE, aptType, pieceName } from "@spatialtimber/ui/lang";
+import type { Lang } from "@spatialtimber/ui/lang";
 
 // the canvas's short words for the room types (design/model.ts `roomShort`)
 const SHORT: Record<string, string> = { living: "Living room", bath: "Bathroom", hall: "Corridor", child: "Children" };
@@ -69,7 +67,6 @@ export const EDITOR_OPS = texts({
   metres2: [(v: number) => `${Math.round(v * 100) / 100} m`, (v: number) => `${comma(String(Math.round(v * 100) / 100))} m`],
   area: [(m2: number) => `${m2.toFixed(1)} m²`, (m2: number) => `${comma(m2.toFixed(1))} m²`],
   areaOrDash: [(v: number | null | undefined) => `${typeof v === "number" ? v.toFixed(1) : "–"} m²`, (v: number | null | undefined) => `${typeof v === "number" ? comma(v.toFixed(1)) : "–"} m²`],
-  and: [(xs: readonly string[]) => xs.join(" and "), (xs: readonly string[]) => xs.join(" und ")],
   andList: [(xs: readonly string[]) => andEn(xs), (xs: readonly string[]) => undDe(xs)],
   nameArea: [(name: string, area: string) => `${name} (${area})`, (name: string, area: string) => `${name} (${area})`],
   parts: [(n: number) => `${NUMBER_WORDS[n] ?? String(n)} parts`, (n: number) => `${n} Teile`],
@@ -124,7 +121,7 @@ export const EDITOR_OPS = texts({
   thingMoved: [(what: string) => `${what} moved`, (what: string) => `${what} verschoben`],
   aDoorMoved: ["a door moved", "eine Tür verschoben"],
   aDoorRemoved: ["a door removed", "eine Tür entfernt"],
-  hingedOther: [(door: string) => `${door} hinged at its other end`, (door: string) => `${door} am anderen Ende angeschlagen`],
+  hingedOther: [(door: string) => `${door} hinged at its other end`, (door: string) => `Bandseite von ${door} gewechselt`],
   entranceOpensOut: ["the entrance opens out of the apartment", "der Eingang öffnet nach außen"],
   entranceOpensIn: ["the entrance opens into the apartment", "der Eingang öffnet in die Wohnung"],
   opensInto: [(door: string, into: string) => `${door} opens into ${into}`, (door: string, into: string) => `${door} öffnet in den Raum ${into}`],
@@ -207,7 +204,7 @@ export const EDITOR_OPS = texts({
   tooShort: ["a wall needs at least one step (0.625 m)", "eine Wand braucht mindestens einen Rasterschritt (0,625 m)"],
   nothingToDraw: ["the new wall runs only along walls, doors and the outline: nothing to draw", "die neue Wand verläuft nur auf Wänden, Türen und dem Umriss: nichts zu zeichnen"],
   lineClosesNothing: ["a room line divides a room into two: this one closes no part of a room", "eine Raumgrenze teilt einen Raum in zwei: diese schließt keinen Teil eines Raums ab"],
-  chainNot: [(kind: string) => `a chain draws walls or room lines, not ${kind}`, (kind: string) => `ein Linienzug zeichnet Wände oder Raumgrenzen, nicht ${kind}`],
+  chainNot: [(kind: string) => `a chain draws walls or room lines, not ${kind}`, (kind: string) => `ein Wandzug zeichnet Wände oder Raumgrenzen, nicht ${kind}`],
   newWallPartFree: [
     (m: string, n: number, rooms: readonly string[]) => `${m} of the new wall stand${n === 1 ? "s" : ""} free in ${rooms.join(" and ")}`,
     (m: string, _n: number, rooms: readonly string[]) => `${m} der neuen Wand stehen frei (${rooms.join(" und ")})`,
@@ -283,7 +280,6 @@ export const EDITOR_OPS = texts({
     "Eingang liegt jetzt teilweise außerhalb der Wohnung: kein Platz an der Eingangswand innerhalb eines Raums",
   ],
   // what every note about the entrance starts with, and the moved entrance said ahead ("moved" becomes "moves")
-  entranceLead: ["the entrance", "Eingang"],
   entranceMovesLead: ["the entrance moves", "Eingang verschiebt sich"],
   entranceBack: ["the entrance goes back to where it was", "Eingang kehrt an seine Stelle zurück"],
   entranceHere: ["the entrance is here", "hier liegt der Eingang"],
@@ -436,7 +432,7 @@ export const EDITOR_OPS = texts({
   notChecked: ["Not checked yet", "Noch nicht geprüft"],
   checking: ["Checking", "Wird geprüft"],
   checkFailed: ["The check failed", "Prüfung fehlgeschlagen"],
-  notJudged: ["Not judged", "Nicht geprüft"],
+  notJudged: ["Not judged", "Nicht bewertet"],
   notValid: [(n: number) => `Not valid: ${n} line${s(n)} not met`, (n: number) => `Nicht gültig: ${n} ${plural(n, "Kriterium", "Kriterien")} nicht erfüllt`],
   validTarget: ["Valid, target met", "Gültig, Ziel erreicht"],
   validNoTarget: ["Valid, target not met", "Gültig, Ziel nicht erreicht"],

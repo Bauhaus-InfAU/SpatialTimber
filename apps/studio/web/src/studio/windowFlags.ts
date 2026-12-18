@@ -37,7 +37,7 @@
 // Not flagged: a window into a bathroom, WC or hall; a window behind a frame column; an apartment without windows.
 import type { XY } from "../design/model";
 import type { Side } from "./windows";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 
 const tx = () => textsIn(CANVAS);

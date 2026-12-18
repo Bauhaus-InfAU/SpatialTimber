@@ -8,8 +8,8 @@
 // by their codes (texts/server.ts); what an agent wrote in its own words (a report, a reason, a question) stays as
 // written. The names the settings give the parts ("task", "Tasks", "design sheet", "Design Knowledge") are English
 // names: English uses them as before, German says Auftrag, Aufträge, Auftragsblatt, Entwurfsvorgaben.
-import { getLang, list, num, plural, texts } from "@spatialtimber/ui/src/lang";
-import type { Lang } from "@spatialtimber/ui/src/lang";
+import { getLang, list, num, plural, texts } from "@spatialtimber/ui/lang";
+import type { Lang } from "@spatialtimber/ui/lang";
 
 /** A number with fixed digits as the page always wrote it in English ("72.5"), with the decimal comma in German. */
 export const fix = (v: number, digits = 1, l: Lang = getLang()): string => (l === "de" ? num(v, digits, "de") : v.toFixed(digits));
@@ -47,8 +47,8 @@ export const JOBS = texts({
   asks: [(question: string | null) => `asks: ${question ?? "a question"}`, (question: string | null) => `fragt: ${question ?? "eine Rückfrage"}`],
   inQueue: [(n: number) => `${ordEn(n)} in the queue`, (n: number) => (n === 1 ? "als Nächster in der Warteschlange" : `Platz ${n} in der Warteschlange`)],
   waited: [(time: string) => `waited ${time}`, (time: string) => `${time} gewartet`],
-  noOption: [(key: string) => `There is no option ${key}.`, (key: string) => `Es gibt keine Auswahl ${key}.`],
-  chooseOrWrite: ["Choose an option or write your answer.", "Wählen Sie eine Auswahl oder schreiben Sie Ihre Antwort."],
+  noOption: [(key: string) => `There is no option ${key}.`, (key: string) => `Es gibt keine Variante ${key}.`],
+  chooseOrWrite: ["Choose an option or write your answer.", "Wählen Sie eine Variante oder schreiben Sie Ihre Antwort."],
   writeAnswer: ["Write your answer.", "Schreiben Sie Ihre Antwort."],
   answered: [
     (choice: string, words: string | null, chat: boolean, turn: number | string | null | undefined) =>
@@ -175,7 +175,7 @@ export const JOBS = texts({
   optionOutlineBig: [(apt: string, o: string) => `${apt}: option ${o}, the new outline over today's (dashed)`, (apt: string, o: string) => `${apt}: Variante ${o}, der neue Umriss über dem heutigen (gestrichelt)`],
   optionOutlineOf: [(o: string, apt: string) => `option ${o}, new outline of ${apt}`, (o: string, apt: string) => `Variante ${o}, neuer Umriss von ${apt}`],
   captionOf: [(apt: string, words: string) => `${apt}: ${words}`, (apt: string, words: string) => `${apt}: ${words}`],
-  yourEdit: ["Your edit", "Ihre Bearbeitung"],
+  yourEdit: ["Your edit", "Von Hand bearbeitet"],
   task: ["Task", "Aufgabe"],
   startedFrom: [(variant: string) => `Started from ${variant}`, (variant: string) => `Ausgehend von ${variant}`],
   startedFromRoom: ["Started from one room", "Ausgehend von einem Raum"],
@@ -209,8 +209,8 @@ export const JOBS = texts({
     "The tools' picture: drawn in the plan's own grid frame, it may be mirrored or turned against the building.",
     "Bild der Werkzeuge: im eigenen Raster des Grundrisses gezeichnet, es kann gegenüber dem Gebäude gespiegelt oder gedreht sein.",
   ],
-  showLargeCanvas: [(proposal: string) => `Show ${proposal} large, and on the canvas`, (proposal: string) => `${proposal} groß und auf der Zeichenfläche zeigen`],
-  showLarge: [(caption: string) => `Show large: ${caption}`, (caption: string) => `Groß zeigen: ${caption}`],
+  showLargeCanvas: [(proposal: string) => `Show ${proposal} large, and on the canvas`, (proposal: string) => `${proposal} groß und auf der Zeichenfläche anzeigen`],
+  showLarge: [(caption: string) => `Show large: ${caption}`, (caption: string) => `Groß anzeigen: ${caption}`],
   prevPicture: ["the previous picture", "das vorherige Bild"],
   prevPictureKey: ["the previous picture (left arrow)", "das vorherige Bild (Pfeil links)"],
   nextPicture: ["the next picture", "das nächste Bild"],
@@ -227,7 +227,7 @@ export const JOBS = texts({
   areaTitle: ["the area of its rooms", "die Fläche seiner Räume"],
   bestAttempt: ["best attempt", "bester Versuch"],
   bestAttemptTitle: ["the designer's report: no attempt met every criterion", "Bericht des Entwurfsagenten: kein Versuch erfüllte alle Kriterien"],
-  nDiffer: [(n: number) => `${n} differ`, (n: number) => `${n} ${plural(n, "weicht", "weichen")} ab`],
+  nDiffer: [(n: number) => `${n} differ`, (n: number) => `${n} abweichend`],
   accept: ["Accept", "Übernehmen"],
   details: ["details", "Details"],
   aptsOfTask: ["Apartments of the task", "Wohnungen des Auftrags"],
@@ -236,7 +236,7 @@ export const JOBS = texts({
   thSource: ["Source", "Quelle"],
   thVariant: ["Variant", "Variante"],
   thCriteria: ["Criteria", "Kriterien"],
-  showOnPlan: [(proposal: string) => `Show ${proposal} on the plan`, (proposal: string) => `${proposal} im Grundriss zeigen`],
+  showOnPlan: [(proposal: string) => `Show ${proposal} on the plan`, (proposal: string) => `${proposal} im Grundriss anzeigen`],
   ownScripts: ["Computed by the agent's own scripts", "Mit eigenen Skripten des Agenten berechnet"],
   readingSheet: [(sheet: string) => `Reading the ${sheet} ...`, (_sheet: string) => "Das Auftragsblatt wird gelesen ..."],
   allOf: [(id: string) => `all of ${id}`, (id: string) => `alles von ${id}`],
@@ -297,7 +297,6 @@ export const JOBS = texts({
 
   // ── the walls a job proposes ───────────────────────────────────────────────────────────────────────────────────────
   noDesigns: ["no designs", "keine Entwürfe"],
-  notCheckedYet: ["not checked yet", "noch nicht geprüft"],
   oneDesign: [(check: string | null) => `1 design, ${check ?? "not checked yet"}`, (check: string | null) => `1 Entwurf, ${check ? checkDe(check) : "noch nicht geprüft"}`],
   designsChecked: [
     (n: number, valid: number, met: number, open: number) => {
@@ -350,11 +349,10 @@ export const JOBS = texts({
   furnitureBit: [(score: number) => `furniture ${Math.round(score)}`, (score: number) => `Möblierbarkeit ${Math.round(score)}`],
   checkSaid: [(c: string) => c, (c: string) => checkDe(c)],
   notAccepted: [(why: string) => `Not accepted: ${why}`, (why: string) => `Nicht übernommen: ${why}`],
-  showOverPlan: [(line: string) => `${line}: show it over the plan`, (line: string) => `${line}: über dem Grundriss zeigen`],
+  showOverPlan: [(line: string) => `${line}: show it over the plan`, (line: string) => `${line}: über dem Grundriss anzeigen`],
   optionFloor: [(o: string) => `Option ${o}: the changed floor`, (o: string) => `Variante ${o}: das geänderte Geschoss`],
   wallsAsToday: ["walls as today", "Wände wie heute"],
   todaysWalls: ["today's walls", "aktuelle Wände"],
-  newWalls: ["new walls", "neue Wände"],
   madeFromWalls: [(sid: string) => `${sid} was made from these walls: open it`, (sid: string) => `${sid} wurde aus diesen Wänden erstellt: öffnen`],
   wallsProposedBy: [(job: string) => `Walls proposed by ${job}`, (job: string) => `Von ${job} vorgeschlagene Wände`],
   wallsFrom: [(job: string, from: string) => `${job} · walls · from ${from}`, (job: string, from: string) => `${job} · Wände · aus ${from}`],
@@ -370,7 +368,7 @@ export const JOBS = texts({
   optionTitle: [(today: boolean, check: string) => `${today ? "today's walls" : "new walls"} · ${check}`, (today: boolean, check: string) => `${today ? "aktuelle Wände" : "neue Wände"} · ${check}`],
   designAfter: [(after: string | null) => (after ? `design ${after}` : "no design"), (after: string | null) => (after ? `Entwurf ${after}` : "kein Entwurf")],
   todayBefore: [(before: string) => `; today ${before}`, (before: string) => `; heute ${before}`],
-  showOnCanvas: ["Show on the canvas", "Auf der Zeichenfläche zeigen"],
+  showOnCanvas: ["Show on the canvas", "Auf der Zeichenfläche anzeigen"],
   closeProposal: ["Close the proposal", "Vorschlag schließen"],
   closeAndOpen: [(came: string) => `Close and open ${came} again (Esc)`, (came: string) => `Schließen und ${came} wieder öffnen (Esc)`],
   optionsAndToday: ["Options and today's walls", "Varianten und aktuelle Wände"],

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { setLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { STEPS as T } from "../src/texts/steps";
 import { setServerTables } from "../src/texts/server";
 import { MISSING_WORDS, NONE_COMPLIES_GROUP, NOT_A_PROOF, OUT_OF_DATE, STEPS, endedWords, failureOf, fillSummary, fillWords, notAProof, outOfDateWords, peakWords, progressWords, runHeadline, runLine, stepName, stretchedWords, NOTHING } from "../src/studio/steps";
@@ -55,7 +55,7 @@ test("the table: English as it was written in the files, German whole", () => {
   assert.equal(en.floorLine("S5", false, 32), "S5 · chosen by you");
   assert.equal(de.floorLine("S5", false, 32), "S5 · von Ihnen gewählt");
   assert.equal(en.wallOutLine(12.5), "12.50 m of wall out");
-  assert.equal(de.wallOutLine(12.5), "12,50 m Wand heraus");
+  assert.equal(de.wallOutLine(12.5), "12,50 m Wand entfallen");
   assert.equal(en.goesOnServer(true), " The fill goes on to its end on the server, which cannot stop it; the step after it was not started.");
   assert.equal(en.runsOnServer(false), "The structure run runs on the server, which cannot stop it; it ends by itself");
   // the tools' public names and the ids stay as they are
@@ -148,9 +148,9 @@ test("a run's stages are told the same in both languages, their words follow the
     assert.equal(floorStage({ ...facts, ranking: "ranked" })!.words, "alle 12 bewertet: der erste wird übernommen");
     // the played run's words are German; the stage is still found
     const live = stepWords(thin);
-    assert.equal(live, "Wandabschnitte heraus: 20 von 52 (3 von 9 geprüft)");
+    assert.equal(live, "Wandabschnitte entfallen: 20 von 52 (3 von 9 geprüft)");
     assert.equal(wallsStage({ run: "r", state: "running", stage: "thin", done: 1, total: 2, message: "" }, live)!.id, "walls-out");
-    assert.equal(wallsStage({ run: "r", state: "running", stage: "thin", done: 1, total: 2, message: "" }, stepWords({ seq: 4, kind: "thin", stage: "thin", metres: [12.5, 40] } as never))!.words, "Wände heraus: 12,5 von 40,0 m");
+    assert.equal(wallsStage({ run: "r", state: "running", stage: "thin", done: 1, total: 2, message: "" }, stepWords({ seq: 4, kind: "thin", stage: "thin", metres: [12.5, 40] } as never))!.words, "Wände entfallen: 12,5 von 40,0 m");
     assert.equal(wallsStage({ run: "r", state: "running", stage: "thin", done: 1, total: 2, message: "" }, null)!.words, "die Last an jeder Stelle mit allen Wänden");
     const swap = stepWords({ seq: 5, kind: "swap", stage: "reloop", storey: 0, unit: "u1", apartment: "F1-02", from: "a", to: "b", words: "second pass: apartment 4 of 12, round 2 of 3", load: null } as never);
     assert.equal(swap, "zweiter Durchlauf, Wohnung 4 von 12: F1-02 erhält einen anderen Grundriss");

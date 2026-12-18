@@ -1,11 +1,11 @@
-// The building inputs edited on Iuliia's canvas, Generate in her worker and the subdivision browser (copied from
+// The building inputs edited on the Apartment Mix's canvas, Generate in her worker and the subdivision browser (copied from
 // studio/src/ui/useStudio.ts and changed here only: no project, no briefs; every change goes to `onChange`, which the
 // page sends to the server). While `locked` (the version shown is fixed: a subdivision was chosen on it, AP18; or a
 // choice is being made) every edit is ignored: the canvas, the rail, the support tools, Undo, the template and Clear all
 // go through `setBuilding`, which returns at once. `useVersionSync` keeps the drawing on the version the page shows.
 import { engineReason, mixDeclines } from "../building/outlineCheck";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF2 } from "../texts/brief2";
 import {
   assembleLayout,

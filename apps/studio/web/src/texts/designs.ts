@@ -4,11 +4,10 @@
 // section Architectural quality of the Performance panel. See common.ts for how the texts of the page are laid out.
 //
 // Words by ui's glossary: design "Entwurf", interior "Grundriss", floor plan "Geschossgrundriss", to add to the
-// archive "ergänzen" (addition "Ergänzung"), lock "Sperre", take out "herausnehmen", in use "verwendet", stretched
+// archive "hinzufügen", lock "Sperre", take out "herausnehmen", in use "verwendet", stretched
 // "angepasst (gestreckt)", fill "Durchlauf". A sentence the server words (a reason, a note, a problem) comes in as a
 // value and stays in the language the server said it in.
-import { num, plural, texts } from "@spatialtimber/ui/src/lang";
-import { roomLabel } from "@spatialtimber/ui/src/plan";
+import { num, plural, texts, roomLabel } from "@spatialtimber/ui/lang";
 
 const de = (v: unknown): string => (typeof v === "number" ? String(v).replace(".", ",") : String(v));
 
@@ -93,18 +92,18 @@ export const DESIGNS = texts({
     (same: number | null) => `looks like an existing design (${same !== null ? `${same} % the same` : "nearly the same"})`,
     (same: number | null) => `ähnelt einem vorhandenen Entwurf (${same !== null ? `${same} % gleich` : "nahezu gleich"})`,
   ],
-  rowRefused: [(why: string | null | undefined) => `cannot be added${why ? `: ${why}` : ""}`, (why: string | null | undefined) => `kann nicht ergänzt werden${why ? `: ${why}` : ""}`],
-  sumAdd: [(n: number) => `add ${n} design${n === 1 ? "" : "s"}`, (n: number) => `${n} ${plural(n, "Entwurf", "Entwürfe")} ergänzen`],
+  rowRefused: [(why: string | null | undefined) => `cannot be added${why ? `: ${why}` : ""}`, (why: string | null | undefined) => `kann nicht hinzugefügt werden${why ? `: ${why}` : ""}`],
+  sumAdd: [(n: number) => `add ${n} design${n === 1 ? "" : "s"}`, (n: number) => `${n} ${plural(n, "Entwurf", "Entwürfe")} hinzufügen`],
   sumUses: [(n: number) => `record ${n} more use${n === 1 ? "" : "s"}`, (n: number) => `${n} weitere ${plural(n, "Verwendung", "Verwendungen")} vermerken`],
   sumLeave: [(n: number) => `leave ${n} out`, (n: number) => `${n} auslassen`],
-  nothingToAdd: ["Nothing to add", "Nichts zu ergänzen"],
-  applyingFixes: ["Applying the fixes ...", "Korrekturen werden angewendet ..."],
-  addingToArchive: ["Adding to the archive ...", "Wird im Archiv ergänzt ..."],
-  dismissedNothing: ["Dismissed: nothing was added.", "Verworfen: Nichts wurde ergänzt."],
-  fixesApplied: ["The fixes are applied.", "Die Korrekturen sind angewendet."],
+  nothingToAdd: ["Nothing to add", "Nichts hinzuzufügen"],
+  applyingFixes: ["Applying the fixes ...", "Korrekturen werden übernommen ..."],
+  addingToArchive: ["Adding to the archive ...", "Wird zum Archiv hinzugefügt ..."],
+  dismissedNothing: ["Dismissed: nothing was added.", "Verworfen: Nichts wurde hinzugefügt."],
+  fixesApplied: ["The fixes are applied.", "Die Korrekturen sind übernommen."],
   cardDone: [
     (added: number, uses: number, out: number) => `Done: ${added} added${uses ? `, ${uses} more use${uses === 1 ? "" : "s"} recorded` : ""}${out ? `, ${out} left out` : ""}.`,
-    (added: number, uses: number, out: number) => `Fertig: ${added} ergänzt${uses ? `, ${uses} weitere ${plural(uses, "Verwendung", "Verwendungen")} vermerkt` : ""}${out ? `, ${out} ausgelassen` : ""}.`,
+    (added: number, uses: number, out: number) => `Fertig: ${added} hinzugefügt${uses ? `, ${uses} weitere ${plural(uses, "Verwendung", "Verwendungen")} vermerkt` : ""}${out ? `, ${out} ausgelassen` : ""}.`,
   ],
   cardFailed: [
     (why: string) => `Finished with problems${why ? `: ${why}` : ""}. What was written stays; the archive check offers the missing step.`,
@@ -115,28 +114,28 @@ export const DESIGNS = texts({
   inArchive: [(when: string) => `In the archive${when ? `, ${when}` : ""}`, (when: string) => `Im Archiv${when ? `, ${when}` : ""}`],
   footRefused: [
     (name: string, why: string | null | undefined) => `${name} cannot be added to the archive${why ? `: ${why}` : ""}.`,
-    (name: string, why: string | null | undefined) => `${name} kann im Archiv nicht ergänzt werden${why ? `: ${why}` : ""}.`,
+    (name: string, why: string | null | undefined) => `${name} kann nicht zum Archiv hinzugefügt werden${why ? `: ${why}` : ""}.`,
   ],
   footNotIn: [
     (name: string, generated: boolean) => `${name} is not in the archive${generated ? ": the next fill would generate again" : ""}.`,
     (name: string, generated: boolean) => `${name} ist nicht im Archiv${generated ? ": Der nächste Durchlauf würde erneut generieren" : ""}.`,
   ],
-  checkHeadingOne: [(variant: string) => `Add ${variant} to the archive?`, (variant: string) => `${variant} im Archiv ergänzen?`],
-  checkHeadingMany: [(n: number) => `Add ${n} interiors to the archive?`, (n: number) => `${n} Grundrisse im Archiv ergänzen?`],
+  checkHeadingOne: [(variant: string) => `Add ${variant} to the archive?`, (variant: string) => `${variant} zum Archiv hinzufügen?`],
+  checkHeadingMany: [(n: number) => `Add ${n} interiors to the archive?`, (n: number) => `${n} Grundrisse zum Archiv hinzufügen?`],
   checkNear: [
     (same: number | null) => `looks like a stored one${same !== null ? ` (${same} % the same)` : ""}: it is added as a near duplicate`,
-    (same: number | null) => `ähnelt einem gespeicherten Grundriss${same !== null ? ` (${same} % gleich)` : ""}: wird als nahezu gleicher Entwurf ergänzt`,
+    (same: number | null) => `ähnelt einem gespeicherten Grundriss${same !== null ? ` (${same} % gleich)` : ""}: wird als nahezu gleicher Entwurf hinzugefügt`,
   ],
   sentNew: ["It is a new design.", "Es ist ein neuer Entwurf."],
   sentRepeat: [(words: string) => `It is ${words}.`, (words: string) => `Er ist ${words}.`],
-  sentExact: ["It is already in the archive: Add records one more use.", "Er ist bereits im Archiv: „Ergänzen“ vermerkt eine weitere Verwendung."],
+  sentExact: ["It is already in the archive: Add records one more use.", "Er ist bereits im Archiv: „Hinzufügen“ vermerkt eine weitere Verwendung."],
   sentNear: [(words: string) => `It ${words}.`, (words: string) => `Er ${words}.`],
-  sentRefused: [(why: string | null | undefined) => `It cannot be added${why ? `: ${why}` : ""}.`, (why: string | null | undefined) => `Er kann nicht ergänzt werden${why ? `: ${why}` : ""}.`],
+  sentRefused: [(why: string | null | undefined) => `It cannot be added${why ? `: ${why}` : ""}.`, (why: string | null | undefined) => `Er kann nicht hinzugefügt werden${why ? `: ${why}` : ""}.`],
   cntNew: [(n: number) => `${n} new`, (n: number) => `${n} neu`],
   cntSame: [(n: number) => `${n} with the drawing of another of these`, (n: number) => `${n} mit der Zeichnung eines anderen dieser Entwürfe`],
   cntExact: [(n: number) => `${n} already in the archive`, (n: number) => `${n} bereits im Archiv`],
   cntNear: [(n: number) => `${n} looking like a stored one`, (n: number) => `${n} einem gespeicherten ähnlich`],
-  cntRefused: [(n: number) => `${n} that cannot be added`, (n: number) => `${n} nicht ergänzbar`],
+  cntRefused: [(n: number) => `${n} that cannot be added`, (n: number) => `${n} nicht hinzufügbar`],
   fromGenerated: ["generated by the Layout Generator", "vom Layout Generator generiert"],
   fromStretched: ["stretched from an interior of the archive", "aus einem Grundriss des Archivs angepasst (gestreckt)"],
   fromArchive: [(changed: boolean) => `placed from the archive${changed ? ", adapted" : ""}`, (changed: boolean) => `aus dem Archiv eingesetzt${changed ? ", geändert" : ""}`],
@@ -149,39 +148,39 @@ export const DESIGNS = texts({
   fromAgent: ["designed by an agent of the studio", "von einem Agenten des Studios entworfen"],
   fromThisProject: ["a design of this project", "ein Entwurf dieses Projekts"],
   cardFixFrom: [(job: string | null | undefined) => `fixes from ${job ?? "the archive check"}`, (job: string | null | undefined) => `Korrekturen aus ${job ?? "der Archivprüfung"}`],
-  cardAdd: ["add to the archive", "im Archiv ergänzen"],
-  askFix: ["Apply these fixes to the archive?", "Diese Korrekturen auf das Archiv anwenden?"],
-  askAdd: ["Add these designs to the archive?", "Diese Entwürfe im Archiv ergänzen?"],
+  cardAdd: ["add to the archive", "zum Archiv hinzufügen"],
+  askFix: ["Apply these fixes to the archive?", "Diese Korrekturen in das Archiv übernehmen?"],
+  askAdd: ["Add these designs to the archive?", "Diese Entwürfe zum Archiv hinzufügen?"],
   lookAlikeAlt: ["the look-alike in the archive", "der ähnliche Entwurf im Archiv"],
   lookAlike: [
     (model: string | null | undefined, brief: string | null | undefined) => `the look-alike${model ? ` by ${model}` : ""}${brief ? ` for ${brief}` : ""}`,
     (model: string | null | undefined, brief: string | null | undefined) => `der ähnliche Entwurf${model ? ` von ${model}` : ""}${brief ? ` für ${brief}` : ""}`,
   ],
-  addAnyway: ["add anyway, linked as a near duplicate", "trotzdem ergänzen, als nahezu gleicher Entwurf verknüpft"],
+  addAnyway: ["add anyway, linked as a near duplicate", "trotzdem hinzufügen, als nahezu gleicher Entwurf verknüpft"],
   apply: ["Apply", "Übernehmen"],
-  add: ["Add", "Ergänzen"],
+  add: ["Add", "Hinzufügen"],
   dismiss: ["Dismiss", "Verwerfen"],
   nInteriors: [(n: number) => `${n} interiors`, (n: number) => `${n} Grundrisse`],
   cameFromLine: [(words: string) => `Where it came from: ${words}.`, (words: string) => `Herkunft: ${words}.`],
   notNow: ["Not now", "Nicht jetzt"],
-  notNowTitle: ["Nothing is added; the check closes", "Nichts wird ergänzt; die Prüfung wird geschlossen"],
-  addTitle: ["Add to the archive what the check lists", "Im Archiv ergänzen, was die Prüfung aufführt"],
-  addToArchive: ["Add to archive", "Im Archiv ergänzen"],
+  notNowTitle: ["Nothing is added; the check closes", "Nichts wird hinzugefügt; die Prüfung wird geschlossen"],
+  addTitle: ["Add to the archive what the check lists", "Zum Archiv hinzufügen, was die Prüfung aufführt"],
+  addToArchive: ["Add to archive", "Zum Archiv hinzufügen"],
   newOfPlan: [
     (n: number) => `${n} interior${n === 1 ? "" : "s"} of this floor plan ${n === 1 ? "is" : "are"} new.`,
     (n: number) => `${n} ${plural(n, "Grundriss", "Grundrisse")} dieses Geschossgrundrisses ${plural(n, "ist", "sind")} neu.`,
   ],
-  addAllNew: [(n: number) => `Add all new (${n})`, (n: number) => `Alle neuen ergänzen (${n})`],
-  askTitle: ["Shows what adding would do; nothing is added before you say Add", "Zeigt, was das Ergänzen bewirken würde; ergänzt wird erst, wenn Sie „Ergänzen“ wählen"],
-  cannotAdd: ["cannot be added to the archive", "kann im Archiv nicht ergänzt werden"],
+  addAllNew: [(n: number) => `Add all new (${n})`, (n: number) => `Alle neuen hinzufügen (${n})`],
+  askTitle: ["Shows what adding would do; nothing is added before you say Add", "Zeigt, was das Hinzufügen bewirken würde; hinzugefügt wird erst, wenn Sie „Hinzufügen“ wählen"],
+  cannotAdd: ["cannot be added to the archive", "kann nicht zum Archiv hinzugefügt werden"],
 
   // ---- the designs of one apartment ------------------------------------------------------------------------------
   designsButton: [
     (apartment: string, count: number, open: boolean) => `Designs of ${apartment} (${count}): ${open ? "close the list (Esc)" : "browse and preview"}`,
-    (apartment: string, count: number, open: boolean) => `Entwürfe von ${apartment} (${count}): ${open ? "Liste schließen (Esc)" : "durchsehen und Vorschau zeigen"}`,
+    (apartment: string, count: number, open: boolean) => `Entwürfe von ${apartment} (${count}): ${open ? "Liste schließen (Esc)" : "durchsehen und Vorschau anzeigen"}`,
   ],
-  editFromRoom: ["Your edit, from one room", "Ihre Bearbeitung, aus einem Raum"],
-  editOf: [(what: string) => `Your edit of ${what}`, (what: string) => `Ihre Bearbeitung von ${what}`],
+  editFromRoom: ["Your edit, from one room", "Von Hand bearbeitet, aus einem Raum"],
+  editOf: [(what: string) => `Your edit of ${what}`, (what: string) => `${what}, von Hand bearbeitet`],
   you: ["you", "Sie"],
 
   // ---- taken out and locked on the plan ---------------------------------------------------------------------------
@@ -207,7 +206,7 @@ export const DESIGNS = texts({
   lockAll: ["lock all", "alle sperren"],
   takeOut: ["take out", "herausnehmen"],
   takeOutN: [(n: number) => `take out ${n}`, (n: number) => `${n} herausnehmen`],
-  noVariantBefore: ["the variant before it is not known", "die Variante davor ist nicht bekannt"],
+  noVariantBefore: ["the variant before it is not known", "die vorherige Variante ist nicht bekannt"],
   notMadeInUse: [(id: string) => `${id} could not be made the one in use`, (id: string) => `${id} konnte nicht zur verwendeten Variante gemacht werden`],
   nothingToTakeOut: [
     (names: string, n: number) => `${names} ${n === 1 ? "has" : "have"} no interior to take out`,
@@ -266,11 +265,11 @@ export const DESIGNS = texts({
   strategy: ["Strategy", "Strategie"],
   adaptedFrom: ["Adapted from", "Abgeleitet von"],
   whatWorked: ["What worked", "Was funktioniert hat"],
-  whatDidNot: ["What did not work, and why", "Was nicht funktioniert hat, und warum"],
+  whatDidNot: ["What did not work, and why", "Was nicht funktioniert hat und warum"],
   attempts: ["Attempts", "Versuche"],
   reportField: [(key: ReportKey) => REPORT_EN[key], (key: ReportKey) => REPORT_DE[key]],
   checkedByTools: ["Checked by the tools", "Von den Werkzeugen geprüft"],
-  notJudged: ["not judged", "nicht beurteilt"],
+  notJudged: ["not judged", "nicht bewertet"],
   linesToolsDiffer: [
     (n: number) => `${n} line${n > 1 ? "s" : ""} where the designer's report and the tools differ`,
     (n: number) => `${n} ${plural(n, "Zeile", "Zeilen")}, in ${plural(n, "der", "denen")} der Bericht des Entwurfsagenten und die Werkzeuge voneinander abweichen`,
@@ -284,7 +283,7 @@ export const DESIGNS = texts({
   colDesigner: ["Designer", "Entwurfsagent"],
   colReview: ["Review", "Begutachtung"],
   toolsDifferTitle: ["The designer's report and the tools differ on this line", "Der Bericht des Entwurfsagenten und die Werkzeuge weichen in dieser Zeile voneinander ab"],
-  differs: ["differs", "weicht ab"],
+  differs: ["differs", "abweichend"],
   noReview: ["No review of this plan.", "Keine Begutachtung dieses Grundrisses."],
   verdict: ["Verdict", "Urteil"],
   linesDisagree: [
@@ -294,14 +293,14 @@ export const DESIGNS = texts({
   disagreeTitle: ["Designer and reviewer disagree on this line", "Entwurfsagent und Begutachtung stimmen in dieser Zeile nicht überein"],
 
   // ---- the lines and cards of the studio's parts ------------------------------------------------------------------
-  flagsAria: ["What the studio's parts say of this plan", "Was die Teile des Studios zu diesem Grundriss sagen"],
-  fromPart: [(part: string) => `from the studio's part ${part}`, (part: string) => `vom Teil ${part} des Studios`],
+  flagsAria: ["What the studio's parts say of this plan", "Hinweise der Studio-Bausteine zu diesem Grundriss"],
+  fromPart: [(part: string) => `from the studio's part ${part}`, (part: string) => `vom Studio-Baustein ${part}`],
   notNowDot: ["Not now.", "Nicht jetzt."],
   doneDot: ["Done.", "Fertig."],
   actedDone: [(label: string) => `${label}: done.`, (label: string) => `${label}: erledigt.`],
 
   // ---- the section Architectural quality of the Performance panel ---------------------------------------------------
-  howCheck: ["The tools' check of each design against the criteria, in the edit card's words.", "Die Prüfung jedes Entwurfs durch die Werkzeuge anhand der Kriterien, in den Worten der Bearbeitungskarte."],
+  howCheck: ["The tools' check of each design against the criteria, in the edit card's words.", "Die Prüfung jedes Entwurfs gegen die Kriterien durch die Werkzeuge, in den Worten der Bearbeitungskarte."],
   measureTitle: [
     (name: string, why: string) => `${name}: pointing previews it on the plan, a click keeps it and opens its histogram; Shift and click to add it beside the one shown. ${why}`,
     (name: string, why: string) => `${name}: Zeigen gibt eine Vorschau im Grundriss, ein Klick behält den Kennwert und öffnet sein Histogramm; Umschalt und Klick fügt ihn neben dem gezeigten hinzu. ${why}`,
@@ -314,7 +313,7 @@ export const DESIGNS = texts({
   allN: [(n: number) => `all ${n}`, (n: number) => `alle ${n}`],
   keptShown: [
     (name: string) => `${name} is shown on the plan. Drag on its ramp for a range; click its name again to let go.`,
-    (name: string) => `${name} wird im Grundriss gezeigt. Auf der Skala ziehen wählt einen Bereich; ein erneuter Klick auf den Namen hebt die Auswahl auf.`,
+    (name: string) => `${name} wird im Grundriss angezeigt. Auf der Farbskala ziehen, um einen Bereich zu wählen; erneut auf den Namen klicken, um die Auswahl aufzuheben.`,
   ],
   nothingDesigned: ["Nothing designed yet in the building: Apartments fills the analyses.", "Im Gebäude ist noch nichts entworfen: Der Schritt Wohnungen füllt die Analysen."],
   askDesign: ["Ask for design tasks for the building", "Entwurfsaufträge für das Gebäude anfragen"],
@@ -324,6 +323,6 @@ export const DESIGNS = texts({
   goalsAndMeasures: ["Goals and measures", "Ziele und Kennwerte"],
   fromBrief: ["from the brief", "aus den Vorgaben"],
   goals: ["Goals", "Ziele"],
-  goalMeasureTitle: ["The measure this goal aims at", "Der Kennwert, auf den sich dieses Ziel richtet"],
+  goalMeasureTitle: ["The measure this goal aims at", "Der Kennwert, auf den sich dieses Ziel bezieht"],
   measures: ["Measures", "Kennwerte"],
 });

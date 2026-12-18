@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 import { anyChangeBusy, applyCards, canApply, changeBusy, changeHostRev, changeWait, onChangeHost } from "../studio/changeCommands";
 import type { ApplyDeps, ChangeCard, ChangeGroup } from "../studio/changeCommands";
 import { Icon } from "./Header";
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 
 /** Why a run waits for the cards of a document before it (the English; `runWaits` says it in the language shown). */

@@ -7,7 +7,7 @@
 // (AP64, `DesignsButton`): the number of the apartment's designs, which opens and closes its list. The tag sits above the room's outline, or at
 // the top of the canvas when there is no room above it (AP51, H135; studio/boxPlace.ts), never over the room's middle.
 // Screen pixels of the canvas. No other control.
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { roomFill } from "../design/model";
 import { roomTypeItems } from "../studio/nameTag";
 import type { SheetLink } from "../studio/nameTag";

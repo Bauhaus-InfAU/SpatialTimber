@@ -5,7 +5,7 @@
 // back the design in use before it: its subdivision is opened again, which makes its building the one in use. Nothing
 // is deleted: the new version stays, as a variant in the tree, and Ctrl+Y brings it back.
 import { useEffect, useRef } from "react";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import type { MutableRefObject } from "react";
 import type { BuildingInputs } from "../building/model";
 import { buildingChangeWords } from "../studio/buildingWords";

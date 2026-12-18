@@ -14,7 +14,7 @@ import type { GenEnd } from "./useBuilding";
 import type { Started } from "./StepPanel";
 import { scopeForRun } from "../studio/placeScope";
 import type { PlaceScope } from "../studio/placeScope";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { STEPS as T } from "../texts/steps";
 import { said } from "../texts/server";
 

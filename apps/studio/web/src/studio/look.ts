@@ -66,15 +66,15 @@ export const TYPE_COLOURS: { readonly [K in keyof typeof TYPE_COLOUR]: string } 
  *  `J<n>`, the brief stays `brief/`). Settings `names.*`. */
 export const NAMES = {
   /** the project's brief: the panel at the top of the chat (`names.brief`) */
-  knowledge: "Design Knowledge",
+  knowledge: "Design Knowledge",   // not-text: a setting's default (names.*); its German: NAMES_DE in texts/chat.ts
   /** a job, as the architect reads it (`names.job`) */
   task: "task",
   /** the panel of the jobs (`names.jobs`) */
   tasks: "Tasks",
   /** a job's sheet: its inputs, its task and its results (`names.sheet`) */
-  sheet: "design sheet",
+  sheet: "design sheet",   // not-text: a setting's default (names.*); its German: NAMES_DE in texts/chat.ts
   /** the Numbers panel, and the measures in the Design Knowledge (`names.numbers`) */
-  performance: "Design performance",
+  performance: "Design performance",   // not-text: a setting's default (names.*); its German: NAMES_DE in texts/chat.ts
   /** the panel of the project's documents (`names.documents`) */
   documents: "Documents",
 } as const;

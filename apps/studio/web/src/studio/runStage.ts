@@ -15,7 +15,7 @@ import type { OptionScore } from "../building/ranking";
 import type { FillState, StructureState } from "./steps";
 import { liveWords } from "./scoringLive";
 import type { LiveFold } from "./scoringLive";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { FRAME } from "../texts/frame";
 import { STEPS as T } from "../texts/steps";
 import { said } from "../texts/server";

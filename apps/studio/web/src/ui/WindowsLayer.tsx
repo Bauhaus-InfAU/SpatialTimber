@@ -62,7 +62,7 @@ import { OpeningsSvg } from "./editor/PlanSvg";
 import { dimOffOf } from "./FrameSvg";
 import { planStepsNow } from "./editor/EditorLayer";
 import { studioUndo } from "../studio/undo";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 import { saidError } from "../texts/server";
 

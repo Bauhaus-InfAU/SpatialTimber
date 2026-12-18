@@ -8,7 +8,7 @@
 // React's SettingsContext (ui/useSettings.ts); `settingsNow` is the same value for words made outside a render (a
 // message after a click).
 import { DAYLIGHT, DOOR_DRAWN_M, NAMES, TYPE_COLOURS, WALLS_LOOK, WINDOWS, ZOOM_PX } from "./look";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 
 export type TypeKey = keyof typeof TYPE_COLOURS;

@@ -3,7 +3,7 @@
 // (src/ui/usePerfOverlay.ts `pickMeasure`, `secondLine`; src/ui/PerfLayer.tsx `perfDrawn`, `legendLines`).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../src/texts/designs";
 import { createElement, Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

@@ -13,7 +13,7 @@ import { storeysStep } from "../studio/buildingLayers";
 import { siteById } from "./sites";
 import { useStoreys } from "./storeysData";
 import type { Step } from "../studio/steps";
-import { textsIn, useLang } from "@spatialtimber/ui/src/lang";
+import { textsIn, useLang } from "@spatialtimber/ui/lang";
 import { SITE } from "../texts/site";
 import "../styles/site.css";
 

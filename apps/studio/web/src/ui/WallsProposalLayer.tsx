@@ -16,7 +16,7 @@ import type { SubdivisionDoc, WallsLetter } from "../studio/contract";
 import { GRID, barRows, cameNote, cardActions, choiceForKey, optionOf, switchItems, viewMarks, viewTags, viewTitle } from "../studio/wallsProposal";
 import type { Cell, ViewChoice, ViewDrawn, WallsCardModel } from "../studio/wallsProposal";
 import { Icon } from "./Header";
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { COMMON } from "../texts/common";
 import { JOBS } from "../texts/jobs";
 import "../styles/wallsproposal.css";

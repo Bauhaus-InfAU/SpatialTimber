@@ -18,7 +18,7 @@
 // the order of a run (`runCommands`).
 import type { PerfUnits } from "./contract";
 import { rangeScale } from "./perfRange";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 
 export const UI_VIEWS = ["plan", "3d", "variants"] as const;

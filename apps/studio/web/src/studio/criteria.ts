@@ -4,7 +4,7 @@
 // proportion), take one out (its share goes back the same way), at most five, the search of "+ Add criterion" with its
 // groups. No React here.
 import POOL_JSON from "../../../server/src/stc_studio/criteria_pool.json";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF2 } from "../texts/brief2";
 
 export type Cost = "stored" | "run" | "build";

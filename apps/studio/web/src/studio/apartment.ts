@@ -10,10 +10,9 @@
 // designs button beside the design sheet icon (the apartment's chip, a selected room's tag) and closes with that button,
 // its close button or Esc, keeping the selection; once open it stays open while the architect selects other single apartments
 // (`listOpenNext`), and it is closed again when nothing (or more than one apartment) is selected or they enter one.
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../texts/designs";
 import { said } from "../texts/server";
-import type { Code } from "../texts/server";
 import { isPlaced } from "../design/model";
 import type { Placed } from "../design/model";
 import { sourceChip } from "./archive";
@@ -104,7 +103,7 @@ export function designRows(d: AptDesigns | undefined, preview: Preview, apartmen
       id: r.id,
       job: r.job,
       variant: r.variant || `${r.job}-${r.letter}`,
-      title: edit ? editLabel((r as DesignRow & { edited_from?: string | null }).edited_from) : said(r.title ?? "", (r as DesignRow & { title_code?: Code }).title_code).trim() || r.job,
+      title: edit ? editLabel((r as DesignRow & { edited_from?: string | null }).edited_from) : said(r.title ?? "", r.title_code).trim() || r.job,
       agent: edit ? textsIn(DESIGNS).you : r.agent ? agentLabel(r.agent.name, r.agent.model) : "-",
       verdict: r.verdict ?? null,
       check: chk?.text ?? null,

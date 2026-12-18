@@ -18,7 +18,7 @@ import type { BuildingInputs } from "../building/model";
 import { coreFits, placeCores } from "./cores";
 import { SPAN_MAX, SPAN_MIN, handSupportsThatFit, placeSupportsKeeping } from "./supportsSpaced";
 import { setbackProposal } from "./plan";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 import { FRAME } from "../texts/frame";
 

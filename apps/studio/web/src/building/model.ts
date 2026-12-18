@@ -1,4 +1,4 @@
-// The building inputs of the studio and how they become the input of Iuliia's generator.
+// The building inputs of the studio and how they become the input of the Apartment Mix's generator.
 // `prepare` follows the derived state of her App.tsx (footprint, cores inside the contour, core shadow, corridor
 // allowance, wall factor, solveMix, buildCombinations) without React, so the browser and the headless tools share it.
 import polygonClipping from "polygon-clipping";
@@ -10,7 +10,7 @@ import {
   polygonArea,
   solveMix,
 } from "./her";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 import type { SiteRef } from "../site/plan";
 import type { ApartmentType, CatalogInputs, Combination, CoreTypeId, MixResult, Point2D, Program, Shape, SupportPoint } from "./her";

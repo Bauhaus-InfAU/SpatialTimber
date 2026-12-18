@@ -5,7 +5,7 @@
 // line its target, if it has one. Closed by default; it opens below the card, so nothing above it moves.
 import type { ReactNode } from "react";
 import { IconButton } from "@spatialtimber/ui";
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { PERF } from "../texts/performance";
 
 export const INFO_LABEL = textsIn(PERF, "en").howMeasured;      // the English, the source; the page reads the table

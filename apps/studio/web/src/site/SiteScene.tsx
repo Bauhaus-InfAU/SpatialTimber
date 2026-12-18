@@ -42,7 +42,7 @@ import type { Rect } from "./pickRule";
 import { extStyle } from "./extension3d/style";
 import { setStoreyTaker, tellStorey } from "./storeyAsk";
 import type { StoreyTaker } from "./storeyAsk";
-import { textsIn, useLang, useTexts } from "@spatialtimber/ui/src/lang";
+import { textsIn, useLang, useTexts } from "@spatialtimber/ui/lang";
 import { SITE } from "../texts/site";
 /** The least room kept free at the foot of the view (the menu and the pill stood 86 px up before H370). */
 const FOOT_MIN = 86;

@@ -447,7 +447,7 @@ def test_the_desk_verb(design, capsys):
     assert "comply with the regulations" in part and "Apply all on both groups, then the run card" in part and '{"do": "run", "steps": "due"}' in part
     assert "change step 1 (Floor)" in part and "change step 2 (Apartments)" in part and "a loggia and a storage room in every apartment" in part
     assert "Never offer a part of the set" in part and "the loggia and the storage room among them" not in rules
-    assert len(rules.encode("utf-8")) < 39000           # the rules go into every prompt: additions stay short
+    assert len(rules.encode("utf-8")) < 39500           # the rules go into every prompt: additions stay short (raised from 39000 when the language line and the regulation paragraph met)
 
 
 def test_the_turn_marks_as_verified_only_what_the_registry_built(design):

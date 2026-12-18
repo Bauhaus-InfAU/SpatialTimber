@@ -6,7 +6,7 @@
 // with its words and the reason instead of a picture; a task before attempts had plans with its words only. A picture
 // opens large on a click (H099, ui/PictureZoom.tsx), the arrows step through the attempts.
 import type { AttemptGroup, SheetAttempt } from "../studio/sheet";
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { JOBS } from "../texts/jobs";
 import { FRAME, PlanThumb } from "./SheetPictures";
 import { Zoomable } from "./PictureZoom";

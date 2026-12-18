@@ -10,7 +10,7 @@ import type { PerfAnswer } from "./perf";
 import { panelView } from "./perfView";
 import type { OptionScore } from "../building/ranking";
 import type { TreeNode } from "./tree";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { TREE } from "../texts/tree";
 
 export type Recorded = {

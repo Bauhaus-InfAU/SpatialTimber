@@ -18,7 +18,7 @@
 // Pure functions: the layer (ui/PerfLayer.tsx) and the canvas (ui/DesignCanvas.tsx) draw what they return; tests in
 // tests/perfOverlay.test.ts on the golden answers (tests/fixtures/perf/overlay.json) and F1-04's (f1-04.json).
 import type { Detail } from "./canvasDraw";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { PERF } from "../texts/performance";
 import type { EditOverlay, PerfAccess, PerfFocus, PerfIssue, PerfIssueKind, PerfOverlayAnswer, PerfOverlayApartment, PerfOverlayItem, PerfPoint, RoomRef } from "./contract";
 

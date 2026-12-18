@@ -19,7 +19,7 @@ import type { InteriorMeasure, InteriorMeasures, InteriorPlan } from "@spatialti
 import type { PerfAccess, PerfUnits } from "./contract";
 import { goodness } from "./perfBrush";
 import type { Paint, PaintUnit } from "./perfBrush";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { PERF } from "../texts/performance";
 
 /** The analyses the Archive draws too, by the look they take from it. */

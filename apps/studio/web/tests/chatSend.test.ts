@@ -7,6 +7,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { sendFromField } from "../src/studio/sendDraft";
 import { pillOf, sendTitle } from "../src/studio/talkBar";
+import { setLang } from "@spatialtimber/ui/lang";
+import { api } from "../src/api";
 
 const field = (start: string) => {
   let v = start;
@@ -67,4 +69,25 @@ test("the frame's legend stands above the chat bar at the foot of the plan", () 
   assert.match(dc, /const frameLegendEl = \(\s*<div className=\{`sn-fr-legend d\$\{detail\}`\}/);
   const css = readFileSync(new URL("../src/styles/canvas3.css", import.meta.url), "utf8");
   assert.match(css, /\.st-zc > \.st-zc-legend > \.sn-fr-legend/);
+});
+
+test("a message carries the language the page is shown in, so the studio agent answers in it", async () => {
+  const sent: { url: string; body: unknown }[] = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init?: { body?: string }) => {
+    sent.push({ url: String(url), body: init?.body ? JSON.parse(init.body) : null });
+    return new Response(JSON.stringify({ turn: { n: 1 } }), { status: 200, headers: { "Content-Type": "application/json" } });
+  }) as typeof fetch;
+  const context = { selection: [] } as never;
+  try {
+    await api.chatSend("C:/p", "Hello.", context);
+    setLang("de");
+    await api.chatSend("C:/p", "Hallo.", context);
+  } finally {
+    setLang("en");
+    globalThis.fetch = real;
+  }
+  assert.deepEqual(sent.map((s) => s.url.split("/").pop()), ["chat_send", "chat_send"]);
+  assert.deepEqual(sent[0].body, { folder: "C:/p", text: "Hello.", context: { selection: [] }, lang: "en" });
+  assert.deepEqual(sent[1].body, { folder: "C:/p", text: "Hallo.", context: { selection: [] }, lang: "de" });
 });

@@ -1,7 +1,7 @@
 // Designs drawn and read (copied from studio/src/design/model.ts, changed here only): the drawing of a plan placed in
 // the building, the per-plan details of a sheet (today's design sheet answer), and the drawing and formatting helpers.
 import { ROOM_COLOUR_DARK, roomGroup } from "@spatialtimber/ui";
-import { textsIn } from "@spatialtimber/ui/src/lang";
+import { textsIn } from "@spatialtimber/ui/lang";
 import { settingsNow } from "../studio/settings";
 import { DESIGNS } from "../texts/designs";
 

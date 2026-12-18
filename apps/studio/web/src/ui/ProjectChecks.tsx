@@ -5,7 +5,7 @@
 // plain words in place of a verdict. The floorplan tools' check ("valid, target met") is never changed by them. Its
 // styles (styles/ptools.css) are imported by JobSheet.tsx: this module is imported by the node tests too (hence the
 // automatic JSX runtime above, which the node tests' loader needs).
-import { useTexts } from "@spatialtimber/ui/src/lang";
+import { useTexts } from "@spatialtimber/ui/lang";
 import { projectTone } from "../studio/ptools";
 import type { ProjectCheck } from "../studio/ptools";
 import { BRIEF2 } from "../texts/brief2";
