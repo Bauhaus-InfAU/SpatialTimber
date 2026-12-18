@@ -37,13 +37,17 @@ records once per node (`variant_record {folder, id, designs?, numbers?, measures
 numbers it showed for it (a number it could not show yet, the structure of a later run of the same designs, is filled
 in later; a number once kept is never changed): for an interior node, while its designs were the ones in use (`designs` must be the node's),
 the building's indicators (`numbers`: program fit, the structure's 99th percentile, the timber in m3) and the four main
-measures (`measures`: per line its value and words); for a subdivision, its step-2 scores (`scores`) as the Floor step
+measures (`measures`: per line its value, its headline as the page showed it (`words`, in the language of that
+moment) and what the headline is worded from (`source`: the page's own small record of codes and values, kept as sent
+when it is of a kind named in `SOURCE_KINDS` and small; the page words it again when it shows the record, in the
+language shown then, and shows `words` as they are for a record without it)); for a subdivision, its step-2 scores (`scores`) as the Floor step
 ranked it. They are kept in `variants.json` under `recorded` and answered with each node (`recorded`); a node made before
 has none, and the preview says "not recorded". Every subdivision and interior node also carries the data to draw each
 storey (`plan.floors`: per floor its units with their apartment, type and outline).
 """
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -61,6 +65,8 @@ FILL_KINDS = ("fill", "found", "carried")       # interior nodes drawn in step 3
 NUMBER_KEYS = ("fit", "structure_p99", "timber_m3")
 SCORE_KEYS = ("furnishable", "shape", "structure", "total", "rank", "of")
 MEASURES_MAX = 12
+SOURCE_KINDS = ("coded", "units")      # what a measure's headline is worded from (the page's `HeadlineSource`)
+SOURCE_MAX = 6000                      # bytes of one source as JSON; a larger one is not kept (the words stand)
 
 
 class VariantError(ValueError):
@@ -643,6 +649,17 @@ def _num(x) -> float | None:
     return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and x == x and abs(x) != float("inf") else None
 
 
+def _source(s) -> dict | None:
+    """A measure's `source` as kept: the page's dict when its kind is known and it is small, else None."""
+    if not isinstance(s, dict) or s.get("kind") not in SOURCE_KINDS:
+        return None
+    try:
+        size = len(json.dumps(s, ensure_ascii=False, allow_nan=False).encode("utf-8"))
+    except (TypeError, ValueError):
+        return None
+    return s if size <= SOURCE_MAX else None
+
+
 def record_numbers(p, nid: str, designs=None, numbers=None, measures=None, scores=None, subdivision=None) -> dict:
     """The numbers the page showed for node `nid` when it was made (module docstring); the first record stays.
     `nid` "current" with `subdivision`: the interiors node in use there. Returns {id, recorded: the record kept, new:
@@ -673,6 +690,9 @@ def record_numbers(p, nid: str, designs=None, numbers=None, measures=None, score
                 if isinstance(lid, str) and isinstance(m, dict):
                     w = m.get("words")
                     ms[lid] = {"value": _num(m.get("value")), "words": w[:120] if isinstance(w, str) else None}
+                    src = _source(m.get("source"))
+                    if src is not None:
+                        ms[lid]["source"] = src
             rec["measures"] = ms
     else:
         if not isinstance(scores, dict):

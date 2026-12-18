@@ -416,7 +416,7 @@ def test_answer_in_the_chat_passed_on_by_the_orchestrator(env, inproc, orch):
     wait_turn(p)
     prompt = [x for x in orch.records() if "behaviour" in x][-1]["prompt"].splitlines()
     assert prompt[2].startswith("Jobs waiting for the architect's answer") and f"{jid} (question 1): \"Which candidate" in prompt[2]
-    assert prompt[3].startswith("Canvas:") and prompt[4] == "The architect writes: What is going on?"
+    assert prompt[3].startswith("Canvas:") and prompt[4].startswith("Design Brief, lines on") and prompt[5] == "The architect writes: What is going on?"
     assert view(p, jid)["state"] == "asking"
     # The architect answers in the chat; the orchestrator passes it on with the desk tool (a second pass is refused)
     orch("answer", FAKE_ORCH_JOB=jid, FAKE_ORCH_KEY="B")

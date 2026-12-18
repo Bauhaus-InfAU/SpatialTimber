@@ -197,7 +197,8 @@ def test_turns_prompt_reply_undo_and_resume(proj, orch, jobs_mod, monkeypatch):
     lines = call1["prompt"].splitlines()
     assert lines[0] == f"[studio] turn 1 (a new conversation: read log.md first); subdivision S1 (G1-1), {N0} apartments."
     assert lines[1].startswith("Since your last turn: this is the first turn")
-    assert lines[2] == "Canvas: nothing selected." and lines[3] == "The architect writes: Hello." and len(lines) == 4
+    assert lines[2] == "Canvas: nothing selected." and lines[3] == CH.brief_line(proj) and lines[3].startswith("Design Brief, lines on as its panel counts them: criteria ")
+    assert lines[4] == "The architect writes: Hello." and len(lines) == 5
     assert (proj / "chat" / "logs" / "turn-1.prompt.md").read_text(encoding="utf-8").strip() == call1["prompt"]
 
     # between the turns: a hand edit of the brief, two job events, an accepted design
@@ -227,7 +228,7 @@ def test_turns_prompt_reply_undo_and_resume(proj, orch, jobs_mod, monkeypatch):
     assert lines[2] == (f"Canvas: selected F1-01 ({type_word}, {a['area']:.1f} m², accepted J7/F1-01/A); F1-02 room \"bedroom 2\" "
                         f"(design J7/F1-02/A). Comment {c1['id']} at F1-01 living room (design J7/F1-01/A): "
                         "\"too narrow at the entrance\". Open sheet: J7.")
-    assert lines[3] == "The architect writes: Bigger rooms, please."
+    assert lines[3].startswith("Design Brief, lines on") and lines[4] == "The architect writes: Bigger rooms, please." and len(lines) == 5
     # the brief changes listed from the files, the id given, the undo
     got = {(c["file"], c["id"], c["change"]) for c in t2["changes"]}
     added = next(c for c in t2["changes"] if c["change"] == "added")
@@ -317,22 +318,99 @@ def test_changed_rules_start_a_new_conversation(proj, orch, monkeypatch, tmp_pat
     assert orch.calls()[-1]["rest"][2] == "--session-id"
 
 
+def _panel_counts(proj) -> dict:
+    """What the Design Brief panel shows, worked out as the page does from the answer of `brief`: a file's
+    `counts.ticked` of `counts.total` (web BriefPanel `fileSummary`), a group's ticked lines of its lines (the lines
+    under one heading: web brief/model `sections`, BriefPanel's `onOfShort`)."""
+    out = {}
+    for f, d in ok("brief_read", {"folder": str(proj)})["files"].items():
+        groups, cur = [], None
+        for b in d["blocks"]:
+            if b["kind"] == "heading":
+                cur = [b["text"], 0, 0]
+                groups.append(cur)
+            elif b["kind"] == "item" and cur is not None:
+                cur[1] += 1 if b["ticked"] else 0
+                cur[2] += 1
+        out[f] = {"ticked": d["counts"]["ticked"], "total": d["counts"]["total"], "groups": [tuple(g) for g in groups if g[2]]}
+    return out
+
+
+def _line_counts(line: str) -> dict:
+    """The numbers the prompt's line gives the agent: {file: (on, total)} and the criteria's groups."""
+    import re
+    files = {f: (int(a), int(b)) for f, a, b in re.findall(r"(criteria|goals|strategies|measures) (\d+) of (\d+)", line)}
+    inner = re.search(r"criteria \d+ of \d+ \((.*?)\), goals", line)
+    groups = [(h, int(a), int(b)) for h, a, b in re.findall(r"(?:^|, )([^,]+?) (\d+)/(\d+)", inner.group(1))] if inner else []
+    return {"files": files, "groups": groups}
+
+
+def test_the_agent_is_given_the_counts_the_design_brief_panel_shows(proj, orch):
+    """The agent once said 23 criteria are on where the panel says 24: it read `criteria.md` and counted the ticked
+    lines itself. The prompt now carries the panel's own counts (a file's lines on, the criteria's groups), in either
+    language: the same numbers on the standard, and after one line is switched off and one is added."""
+    def agree(why):
+        page = _panel_counts(proj)
+        line = CH.brief_line(proj)
+        got = _line_counts(line)
+        assert got["files"] == {f: (v["ticked"], v["total"]) for f, v in page.items()}, (why, line, page)
+        assert got["groups"] == page["criteria"]["groups"], (why, line, page["criteria"]["groups"])
+        raw = (proj / "brief" / "criteria.md").read_text(encoding="utf-8").splitlines()
+        assert got["files"]["criteria"] == (sum(x.startswith(("- [x]", "- [X]")) for x in raw), sum(x.startswith("- [") for x in raw)), why
+        return page, line
+
+    page0, line0 = agree("the standard")
+    master = MASTER.joinpath("criteria.md").read_text(encoding="utf-8").splitlines()
+    on0, all0 = sum(x.startswith("- [x]") for x in master), sum(x.startswith("- [") for x in master)
+    assert (page0["criteria"]["ticked"], page0["criteria"]["total"]) == (on0, all0) and on0 < all0
+    assert f"criteria {on0} of {all0} (" in line0 and line0.endswith("Say these counts, never your own.")
+    assert sum(g[1] for g in page0["criteria"]["groups"]) == on0 and "Room types" not in line0, "the table of room types has no lines"
+    # the line stands in the prompt, after the canvas, in English and in German
+    for body in ({}, {"lang": "de"}):
+        orch("reply")
+        ok("chat_send", {"folder": str(proj), "text": "Which criteria are on?", **body})
+        assert wait_done(proj)["turns"][-1]["state"] == "done"
+        lines = orch.calls()[-1]["prompt"].splitlines()
+        assert lines[3] == line0 and lines[2].startswith("Canvas: "), lines
+    # one line switched off, one added (on): both sides count the same again, one line more, as many on
+    ok("brief_edit", {"folder": str(proj), "op": "tick", "file": "criteria", "id": "loggia-entry", "ticked": False})
+    page1, line1 = agree("one line switched off")
+    assert page1["criteria"]["ticked"] == on0 - 1 and page1["criteria"]["total"] == all0
+    ok("brief_edit", {"folder": str(proj), "op": "add", "file": "criteria", "section": "Light", "text": "**Two windows in the living room.** Every living room has two windows."})
+    page2, line2 = agree("and one line added")
+    assert (page2["criteria"]["ticked"], page2["criteria"]["total"]) == (on0, all0 + 1) and f"criteria {on0} of {all0 + 1} (" in line2
+    light = next(g for g in page2["criteria"]["groups"] if g[0] == "Light")
+    assert ("Light", 1, 1) in page0["criteria"]["groups"] and light == ("Light", 2, 2) and "Light 2/2" in line2
+    orch("reply")
+    ok("chat_send", {"folder": str(proj), "text": "And now?"})
+    assert wait_done(proj)["turns"][-1]["state"] == "done"
+    assert line2 in orch.calls()[-1]["prompt"].splitlines()
+
+
 def test_a_german_page_adds_one_line_to_the_prompt(proj, orch):
     """The page sends the language it is shown in (`lang`): German adds one line before the architect's words, English and a
-    body without it add none, so the English prompt reads as it always did."""
-    line = "The page is shown in German: answer in German."
-    assert CH.LANG_DE == line
+    body without it add none, so the English prompt reads as it always did. The German line also points to the page's
+    German names (`chatnames`), a file of the agent's working folder: the table itself is in no prompt."""
+    from stc_studio import chatnames as CN
+    line = CH.LANG_DE
+    assert line.startswith("The page is shown in German: answer in German.") and "view/names_de.md" in line
+    counts = CH.brief_line(proj)
     orch("reply")
     ok("chat_send", {"folder": str(proj), "text": "Hallo.", "lang": "de"})
     assert wait_done(proj)["turns"][-1]["state"] == "done"
-    lines = orch.calls()[-1]["prompt"].splitlines()
-    assert lines[2:] == ["Canvas: nothing selected.", line, "The architect writes: Hallo."], lines
+    prompt = orch.calls()[-1]["prompt"]
+    lines = prompt.splitlines()
+    assert lines[2:] == ["Canvas: nothing selected.", counts, line, "The architect writes: Hallo."], lines
+    names = proj / "orchestrator" / "view" / CN.VIEW_FILE
+    assert names.read_text(encoding="utf-8") == CN.text() and "Access and doors = Zugang und Türen" in CN.text()
+    assert "Zugang und Türen" not in prompt and len(prompt.encode("utf-8")) < 1500, "the table is read from the file, never sent with a turn"
     for body in ({"lang": "en"}, {}, {"lang": "fr"}):
         orch("reply")
         ok("chat_send", {"folder": str(proj), "text": "Hello.", **body})
         assert wait_done(proj)["turns"][-1]["state"] == "done"
         lines = orch.calls()[-1]["prompt"].splitlines()
-        assert line not in lines and lines[-2:] == ["Canvas: nothing selected.", "The architect writes: Hello."], lines
+        assert line not in lines and lines[-3:] == ["Canvas: nothing selected.", counts, "The architect writes: Hello."], lines
+        assert "names_de" not in orch.calls()[-1]["prompt"] and "German" not in orch.calls()[-1]["prompt"], "an English turn carries nothing of it"
     rules = CH.rules_text()
     assert "Answer in the language the page is shown in" in rules and "cards you propose follow the same language" in rules
 

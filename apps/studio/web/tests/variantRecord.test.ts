@@ -6,10 +6,11 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { interiorRecord, recordRows, subdivisionScores } from "../src/studio/variantRecord";
+import { setLang } from "@spatialtimber/ui/lang";
+import { interiorRecord, recordRows, recordedWords, subdivisionScores } from "../src/studio/variantRecord";
 import { RECORDED_MEASURES as MAIN_MEASURES } from "../src/studio/perfPanel";
 import type { IndicatorFacts } from "../src/studio/perfPanel";
-import { panelView } from "../src/studio/perfView";
+import { headlineSource, panelView, sourceWords } from "../src/studio/perfView";
 import type { PerfAnswer } from "../src/studio/perf";
 import type { OptionScore } from "../src/building/ranking";
 import type { Tree, TreeNode } from "../src/studio/tree";
@@ -76,4 +77,49 @@ test("the preview: the numbers recorded against the variant in use; a variant ma
   const withRun: Tree = { ...t, nodes: [...t.nodes, node({ id: "S1/R1", kind: "structure", step: 4, parent: "I1", in_use: true })], current: "S1/R1" };
   const vs = renderToStaticMarkup(createElement(VariantPreview, { tree: withRun, id: "I2", busy: null, onUse: () => {}, onClose: () => {} }));
   assert.ok(vs.includes("<td>Program fit</td><td>not recorded</td><td>97 %</td>"), "the run in use compared by its interiors' record");
+});
+
+test("a recorded measure's headline is worded when it is shown, in the language shown then; a record made before shows its sentence as it is", () => {
+  const v = (l: "en" | "de") => { setLang(l); const p = panelView(B, { main: MAIN_MEASURES }); return Object.fromEntries([...p.rows, ...p.more].map((x) => [x.id, x.headline])); };
+  try {
+    for (const [at, other] of [["de", "en"], ["en", "de"]] as const) {
+      setLang(at);
+      // recorded on a page in `at`, sent to the server and read back (JSON), shown on a page in `other`
+      const rec = JSON.parse(JSON.stringify(interiorRecord(facts, perf(), "S2")!)) as NonNullable<ReturnType<typeof interiorRecord>>;
+      const here = v(at);
+      const there = v(other);
+      const n = node({ id: "I1", kind: "interiors", parent: "S1", recorded: rec });
+      for (const id of MAIN_MEASURES) {
+        assert.ok(rec.measures![id].source, `${id}: the record keeps what the headline is worded from`);
+        assert.equal(rec.measures![id].words, here[id].slice(0, 120), `${id}: and the sentence as shown at the recording (${at})`);
+        assert.notEqual(here[id], there[id], `${id}: the two languages word it differently`);
+        setLang(other);
+        assert.equal(recordedWords(rec.measures![id]), there[id].slice(0, 120), `${id}: recorded in ${at}, shown in ${other}: the panel's own words of ${other}`);
+        setLang(at);
+        assert.equal(recordedWords(rec.measures![id]), here[id].slice(0, 120), `${id}: and in ${at} as it was`);
+      }
+      setLang(other);
+      const rows = recordRows(n).slice(3).map((r) => r.value);
+      assert.deepEqual(rows, MAIN_MEASURES.map((id) => there[id].slice(0, 120)), "the preview's rows say it in the language shown");
+    }
+    // a record made before: only the sentence, shown as it is in either language
+    const old = { value: 39, words: "39 of 61 rooms dark" };
+    for (const l of ["en", "de"] as const) {
+      setLang(l);
+      assert.equal(recordedWords(old), "39 of 61 rooms dark");
+      assert.equal(recordRows(node({ id: "I1", kind: "interiors", parent: "S1", recorded: { measures: { "daylight-depth": old } } }))[3].value, "39 of 61 rooms dark");
+    }
+    // a source of a form this page does not know, or none and no words
+    setLang("de");
+    assert.equal(recordedWords({ words: "as recorded", source: { kind: "later" } as never }), "as recorded");
+    assert.equal(recordedWords({ words: "as recorded", source: { kind: "units" } as never }), "as recorded", "a broken source: the sentence as recorded");
+    assert.equal(recordedWords({ words: null }), null);
+    // the server's own coded headline (the Shafts line) is kept by its codes
+    const codes = [{ text: "8 shafts for 20 apartments", code: "x.none", params: {} }];
+    const shafts = headlineSource({ headline: "8 shafts for 20 apartments", headline_codes: codes } as never, null, null);
+    assert.deepEqual(shafts, { kind: "coded", text: "8 shafts for 20 apartments", codes });
+    assert.equal(sourceWords(shafts!), "8 shafts for 20 apartments");
+  } finally {
+    setLang("en");
+  }
 });

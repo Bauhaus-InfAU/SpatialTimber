@@ -10,7 +10,9 @@
 // step's `words`), walls_save (the carried notes are English: see storedWords.test.ts).
 // Not covered: a component's own call that only a browser makes (the route names and bodies in ui/*.tsx are read from
 // the source here, not run); the words of a measure in a variant's record (`variant_record` `measures.*.words`), which
-// are still the panel's sentence in the language shown; the reason of a change card that did not apply (`change_card`
+// are the panel's sentence in the language shown at the recording: no list of the server checks them, and the record
+// keeps beside them what the sentence is worded from, so the page words it again when it shows it
+// (variantRecord.test.ts); the reason of a change card that did not apply (`change_card`
 // `failed`), which is the page's or the server's refusal in the language shown.
 import { test } from "node:test";
 import assert from "node:assert/strict";

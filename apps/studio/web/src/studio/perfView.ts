@@ -24,7 +24,9 @@ import { apartmentMark, checkMark, headerMarks, isPartial, lineDot, rowMark, tar
 import type { Dot, Mark, Target } from "./perfMark";
 import { numWords, pctWords, targetValues, valueWords, worstFirst } from "./perfStrip";
 import type { ByType, StripEntry, StripSpec } from "./perfStrip";
-import { unitHeadline } from "./perfHist";
+import { unitFacts, unitFactsWords } from "./perfHist";
+import type { UnitFacts } from "./perfHist";
+import type { Code } from "../texts/server";
 import { lookUnits } from "./measureLook";
 import { PERF_SHOWN } from "./settings";
 import { textsIn } from "@spatialtimber/ui/lang";
@@ -207,10 +209,37 @@ export function headline(r: PerfRow, entries: readonly StripEntry[], spec: Strip
 /** A row's headline for several apartments counted in its units (PERFORMANCE.md 8.2), with the apartments where the line
  *  does not apply ("· 3 do not apply"); null when the row has no unit (then `headline` speaks of apartments). */
 export function unitsLine(r: Pick<PerfRow, "counts">, units: PerfUnits | null, t: Target | null): string | null {
-  const w = units ? unitHeadline(units, t) : null;
-  if (!w) return null;
-  const n = r.counts.not_applicable;
-  return n > 0 ? textsIn(PERF).doNotApply(w, n) : w;
+  const s = unitsSource(r, units, t);
+  return s ? sourceWords(s) : null;
+}
+
+/** What a row's headline for several apartments is worded from, where that is a few values that can be kept: the
+ *  server's own headline with its codes (`coded`), or the facts of the line's units with the row's target and the
+ *  number of apartments the line does not apply to (`units`). A variant's record keeps it (studio/variantRecord.ts) and
+ *  `sourceWords` says it in the language shown at that moment; the panel's own headline is the same call. */
+export type HeadlineSource =
+  | { kind: "coded"; text: string; codes: readonly Code[] | null }
+  | { kind: "units"; facts: UnitFacts; target: Pick<Target, "better" | "value" | "range" | "unit" | "words" | "factor"> | null; na: number };
+
+function unitsSource(r: Pick<PerfRow, "counts">, units: PerfUnits | null, t: Target | null): HeadlineSource | null {
+  const facts = units ? unitFacts(units) : null;
+  if (!facts) return null;
+  const target = t ? { better: t.better, value: t.value, range: t.range, unit: t.unit, words: t.words, factor: t.factor } : null;
+  return { kind: "units", facts, target, na: r.counts.not_applicable };
+}
+
+/** The source of a row's headline for several apartments; null where the headline is built from the apartments' own
+ *  values (`headline`), which are not kept. */
+export function headlineSource(r: PerfRow, units: PerfUnits | null, t: Target | null): HeadlineSource | null {
+  if (r.headline) return { kind: "coded", text: r.headline, codes: r.headline_codes ?? null };
+  return unitsSource(r, units, t);
+}
+
+/** A headline's source in words, in the language shown. */
+export function sourceWords(s: HeadlineSource): string {
+  if (s.kind === "coded") return said(s.text, s.codes ?? undefined, undefined, " · ");
+  const w = unitFactsWords(s.facts, s.target);
+  return s.na > 0 ? textsIn(PERF).doNotApply(w, s.na) : w;
 }
 
 /** The Check's headline for several: "7 of 9 valid · F1-05, F1-07". */
@@ -396,6 +425,8 @@ export type RowModel = {
   why: string;
   /** several: the headline; one: the value with the target */
   headline: string;
+  /** several: what the headline is worded from, where it can be kept (`HeadlineSource`); else null */
+  source: HeadlineSource | null;
   /** grey: nothing counted, or a line without a target */
   quiet: boolean;
   /** the row draws on the canvas (its eye) */
@@ -445,6 +476,7 @@ function checkRow(c: PerfCheckRow, one: boolean, sel: readonly SelectionItem[]):
     why: c.counts.counted === 0 ? T.checkNoData : T.checkWhy(mark, c.counts.valid, c.counts.counted),
     ring: isPartial({ apartments: c.counts.apartments, counted: c.counts.counted }),
     headline: one ? checkOne(c) : checkHeadline(c),
+    source: null,
     quiet: c.counts.counted === 0,
     overlay: true,
     spec: null,
@@ -468,6 +500,7 @@ function measureRow(r: PerfRow, one: boolean, sel: readonly SelectionItem[]): Ro
   // R19 (H284): data is a counted apartment with a value on the strip or with counted units; the dot by `lineDot`
   const data = (r.counts?.counted ?? 0) > 0 && (entries.length > 0 || (units?.values.length ?? 0) > 0);
   const d = lineDot(entries.length ? rm : { ...rm, mark: "none" }, data, units);
+  const source = one ? null : headlineSource(r, units, t);
   return {
     id: r.id,
     title: shownTitle(r.id, r.title),
@@ -475,7 +508,8 @@ function measureRow(r: PerfRow, one: boolean, sel: readonly SelectionItem[]): Ro
     ring: d.mark !== "none" && isPartial(r.counts),
     dot: d.dot,
     why: d.why,
-    headline: r.headline ? said(r.headline, r.headline_codes ?? undefined, undefined, " · ") : one ? oneValue(r, spec, t) : unitsLine(r, units, t) ?? headline(r, entries, spec, t),
+    headline: r.headline ? said(r.headline, r.headline_codes ?? undefined, undefined, " · ") : one ? oneValue(r, spec, t) : source ? sourceWords(source) : headline(r, entries, spec, t),
+    source,
     quiet: d.dot === "none" || d.dot === "open",
     overlay: !!r.overlay,
     spec,

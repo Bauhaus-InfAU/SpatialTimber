@@ -70,6 +70,8 @@ const LINE_DE: Readonly<Record<string, string>> = {
   "size-relations": "Raumgrößen im Verhältnis",
   shafts: "Schächte",
 };
+/** The ids of the lines that have a German name here (the lines of the standard's measures file, the Check, Shafts). */
+export const LINE_IDS: readonly string[] = Object.keys(LINE_DE);
 /** A line's name as shown: German by its id, else (and in English) the name given. For a name that is the studio's
  *  own (the Check, a line's shown name: perfView.ts `SHOWN_TITLES`); a title of the measures file goes through
  *  `lineTitle`. */

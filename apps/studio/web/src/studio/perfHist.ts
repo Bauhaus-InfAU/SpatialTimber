@@ -233,34 +233,71 @@ function missVerb(t: Target): Miss {
   return { kind: t.better === "higher" ? "below" : "above", words: numWords((t.value ?? 0) * f) };
 }
 
+/** What a units headline is worded from (the numbers behind "1 of 11 rooms below 90 · worst F1-04 Living room 50"): the
+ *  line's unit spec without its values, how many units it counts, how many miss and how many have the finding, whether
+ *  any unit is judged against a target, and the three units a headline may name. A variant's record keeps this
+ *  (studio/variantRecord.ts), so its headline is worded when it is shown, in the language shown then. */
+export type UnitSpec = Omit<PerfUnits, "values" | "axis" | "bands">;
+export type UnitFacts = {
+  spec: UnitSpec;
+  n: number;
+  misses: number;
+  yes: number;
+  judged: boolean;
+  worst: PerfUnitValue | null;
+  worstMiss: PerfUnitValue | null;
+  worstYes: PerfUnitValue | null;
+};
+
+/** The facts of a line's units for its headline; null when the line counts no unit. */
+export function unitFacts(u: PerfUnits): UnitFacts | null {
+  const N = u.values.length;
+  if (!N) return null;
+  const misses = u.values.filter((x) => x.miss === true);
+  const yes = u.values.filter((x) => x.yes);
+  const { values: _values, axis: _axis, bands: _bands, ...spec } = u;
+  return {
+    spec,
+    n: N,
+    misses: misses.length,
+    yes: yes.length,
+    judged: u.values.some((x) => x.miss !== null),
+    worst: worstUnit(u),
+    worstMiss: misses.length ? worstUnit({ ...u, values: misses }) ?? misses[0] : null,
+    worstYes: yes.length ? worstUnit({ ...u, values: yes }) : null,
+  };
+}
+
+/** The headline of `unitFacts` in the language shown (the wording of `unitHeadline`, the one place it is written). */
+export function unitFactsWords(f: UnitFacts, t: Target | null): string {
+  const T = textsIn(PERF);
+  const u = f.spec;
+  const N = f.n;
+  const name = (N === 1 ? specWord(u, "unit") : specWord(u, "units")) ?? "";
+  const one = (x: PerfUnitValue) => unitWords(x, u).replace(" · ", " ");
+  const named = (x: PerfUnitValue | null, end: End) => (x ? T.namedTail(end, one(x)) : "");
+  const marked = t && t.factor !== null && f.judged;
+  if (u.kind === "yesno") return T.unitsYes(marked ? f.misses : f.yes, N, name, specWord(u, "yes") ?? "");
+  const hi: End = u.worse === "higher" ? "highest" : "lowest";
+  if (marked) {
+    if (!f.misses) return T.unitsAllMeet(N, name, targetSaid(t!.words), named(f.worst, hi));
+    const found = specWord(u, "finding");
+    const miss: Miss = u.compare === "value" ? missVerb(t!) : found ? { kind: "words", words: found } : { kind: "miss" };
+    return T.unitsMiss(f.misses, N, name, miss, named(f.worstMiss, "worst"));
+  }
+  if (u.finding) {
+    const most: End = u.worse === "lower" ? "least" : "most";
+    return `${T.unitsYes(f.yes, N, name, specWord(u, "finding") ?? "")}${f.yes ? named(f.worstYes, most) : ""}`;
+  }
+  return T.unitsEnd(hi, f.worst ? one(f.worst) : "", `${N} ${name}`);
+}
+
 /** A line's headline for several apartments, counting units (PERFORMANCE.md 8.2): with a target the misses ("1 of 11
  *  rooms below 90 · worst F1-04 Living room 50"; a yes/no line "3 of 12 rooms only through another room"; none missing
  *  "all 6 rooms meet at most 2.5 · highest F1-05 Studio 1.5"); without a target the finding ("5 of 6 rooms with dark
  *  floor · most F1-06 Studio 22.3 m²") or the worse end ("lowest F1-04 Bedroom 2 doors · 2 sleeping rooms"). Null
  *  when the line counts no unit. */
 export function unitHeadline(u: PerfUnits, t: Target | null): string | null {
-  const T = textsIn(PERF);
-  const N = u.values.length;
-  if (!N) return null;
-  const misses = u.values.filter((x) => x.miss === true);
-  const yes = u.values.filter((x) => x.yes);
-  const worst = worstUnit(u);
-  const name = (N === 1 ? specWord(u, "unit") : specWord(u, "units")) ?? "";
-  const one = (x: PerfUnitValue) => unitWords(x, u).replace(" · ", " ");
-  const named = (x: PerfUnitValue | null, end: End) => (x ? T.namedTail(end, one(x)) : "");
-  const marked = t && t.factor !== null && u.values.some((x) => x.miss !== null);
-  if (u.kind === "yesno") return T.unitsYes(marked ? misses.length : yes.length, N, name, specWord(u, "yes") ?? "");
-  const hi: End = u.worse === "higher" ? "highest" : "lowest";
-  if (marked) {
-    if (!misses.length) return T.unitsAllMeet(N, name, targetSaid(t!.words), named(worst, hi));
-    const worstMiss = worstUnit({ ...u, values: misses }) ?? misses[0];
-    const found = specWord(u, "finding");
-    const miss: Miss = u.compare === "value" ? missVerb(t!) : found ? { kind: "words", words: found } : { kind: "miss" };
-    return T.unitsMiss(misses.length, N, name, miss, named(worstMiss, "worst"));
-  }
-  if (u.finding) {
-    const most: End = u.worse === "lower" ? "least" : "most";
-    return `${T.unitsYes(yes.length, N, name, specWord(u, "finding") ?? "")}${yes.length ? named(worstUnit({ ...u, values: yes }), most) : ""}`;
-  }
-  return T.unitsEnd(hi, worst ? one(worst) : "", `${N} ${name}`);
+  const f = unitFacts(u);
+  return f ? unitFactsWords(f, t) : null;
 }

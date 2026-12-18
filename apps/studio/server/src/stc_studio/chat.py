@@ -639,6 +639,14 @@ def questions_text(p) -> str | None:
         return f"(the jobs' questions could not be read: {e})"
 
 
+def brief_line(p) -> str | None:
+    """The Design Brief's counts of lines that are on, as its panel shows them (`brief.counts_line`), or None."""
+    try:
+        return BR.counts_line(p)
+    except Exception:   # noqa: BLE001  (the turn must not fail on the counts)
+        return None
+
+
 def studio_line(p, n: int, sid: str | None, resumed: bool, left_out: bool = False) -> str:
     new = "" if resumed else " (a new conversation: read log.md first)"
     if left_out:
@@ -661,7 +669,11 @@ def _effort_argv(ad: dict, text: str, auto) -> list[str]:
     return [a.replace("{effort}", lv) for a in ad["effort_argv"]]
 
 
-LANG_DE = "The page is shown in German: answer in German."      # the one line a German page adds to a turn's prompt
+# the one line a German page adds to a turn's prompt: the language, and where the page's own German names are (the
+# file `chatnames` makes from the page's tables; `view._write` puts it into the agent's working folder)
+LANG_DE = ("The page is shown in German: answer in German. Name criteria, their groups, goals, strategies, measures, rooms, steps "
+           "and panels with the page's German names in view/names_de.md (read it once per conversation, before you name one); "
+           "ids, file contents and commands stay English.")
 
 
 def send(p, text, context=None, auto: dict | None = None, lang: str | None = None) -> dict:
@@ -700,8 +712,9 @@ def send(p, text, context=None, auto: dict | None = None, lang: str | None = Non
             st["session"], st["session_started"], st["rules"] = str(uuid.uuid4()), False, rkey
         canvas = canvas_text(p, ctx)
         asks = questions_text(p)
+        counts = brief_line(p)
         prompt = "\n".join([studio_line(p, n, ctx["subdivision"], resume, "subdivision" in (ctx.get("left_out") or [])), since_text(p, st)] + ([asks] if asks else [])
-                           + [canvas] + UC.screen_lines(ctx.get("ui")) + ([LANG_DE] if lang == "de" else [])
+                           + [canvas] + UC.screen_lines(ctx.get("ui")) + ([counts] if counts else []) + ([LANG_DE] if lang == "de" else [])
                            + [text.strip() if auto else f"The architect writes: {text.strip()}"])
         log = cdir / "logs" / f"turn-{n}.log"
         last = cdir / "logs" / f"turn-{n}.last.md"

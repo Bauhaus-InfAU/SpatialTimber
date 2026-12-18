@@ -249,7 +249,14 @@ def test_a_variant_keeps_who_made_it_its_storeys_and_the_numbers_shown_when_it_w
 
     cur = by_id(t)[t["current"]]
     nums = {"fit": 0.97, "structure_p99": 0.55, "timber_m3": 340.2, "extra": 5}
-    ms = {"daylight-depth": {"value": 39, "words": "39 of 61 rooms with dark areas"}, "hall-share": {"value": None, "words": "highest 18.9 %"}}
+    # a measure's headline: the sentence as shown, and what it is worded from (the page words it again in the language
+    # shown later); a source of an unknown kind or a large one is not kept, the words stand; a record without one as before
+    src = {"kind": "units", "facts": {"spec": {"unit": "room", "units": "rooms", "kind": "number"}, "n": 61, "misses": 0, "yes": 39, "judged": False,
+                                      "worst": {"apartment": "F1-02", "room": {"key": "a", "name": "Living room"}, "value": 15.6}, "worstMiss": None, "worstYes": None},
+           "target": None, "na": 0}
+    ms = {"daylight-depth": {"value": 39, "words": "39 of 61 rooms with dark areas"}, "hall-share": {"value": None, "words": "highest 18.9 %", "source": src},
+          "room-elongation": {"value": 1, "words": "w", "source": {"kind": "later", "x": 1}},
+          "apartment-furniture-score": {"value": 1, "words": "w", "source": {"kind": "coded", "text": "x" * 7000, "codes": None}}}
     # numbers of other designs than the node's are refused
     s, e = call("variant_record", {"folder": str(p), "id": cur["id"], "designs": {a: "J9/x/A"}, "numbers": nums})
     assert s == 400 and "not of" in e["error"]
@@ -259,12 +266,15 @@ def test_a_variant_keeps_who_made_it_its_storeys_and_the_numbers_shown_when_it_w
     later = ok("variant_record", {"folder": str(p), "id": cur["id"], "designs": cur["designs"], "numbers": dict(nums, fit=0.5)})
     assert later["new"] is False and later["recorded"]["numbers"] == {"fit": 0.97, "structure_p99": 0.55, "timber_m3": 340.2}, "filled in, never changed"
     assert r["recorded"]["measures"]["daylight-depth"] == {"value": 39.0, "words": "39 of 61 rooms with dark areas"}
+    assert r["recorded"]["measures"]["hall-share"] == {"value": None, "words": "highest 18.9 %", "source": src}
+    assert r["recorded"]["measures"]["room-elongation"] == {"value": 1.0, "words": "w"} and r["recorded"]["measures"]["apartment-furniture-score"] == {"value": 1.0, "words": "w"}
     # the first record stays
     again = ok("variant_record", {"folder": str(p), "id": cur["id"], "designs": cur["designs"], "numbers": {"fit": 0.1}})
     assert again["new"] is False and again["recorded"]["numbers"]["fit"] == 0.97
     sc = ok("variant_record", {"folder": str(p), "id": "S1", "scores": {"furnishable": 0.9, "shape": 0.8, "structure": None, "total": 0.85, "rank": 1, "of": 12}})
     assert sc["recorded"]["scores"] == {"furnishable": 0.9, "shape": 0.8, "structure": None, "total": 0.85, "rank": 1.0, "of": 12.0}
     t = tree(p)
+    assert by_id(t)[cur["id"]]["recorded"]["measures"]["hall-share"]["source"] == src, "answered with the node"
     assert by_id(t)[cur["id"]]["recorded"]["numbers"]["timber_m3"] == 340.2 and by_id(t)["S1"]["recorded"]["scores"]["rank"] == 1.0
     other = next(n for n in nodes(t, "interiors") if n["id"] != cur["id"])
     assert "recorded" not in other
