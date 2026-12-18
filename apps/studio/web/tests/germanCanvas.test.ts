@@ -115,6 +115,11 @@ test("the canvas's German says each sentence whole, in the glossary's words", ()
   assert.equal(roomWord("Corridor", "de"), "Flur");
   assert.equal(roomFull("Living room", "en"), "Living room");
   assert.equal(roomFull("Children", "de"), "Kinderzimmer");
+  // a name the server wrote in lower case is the same room (the tables' one helper, `roomDe`); English stays as sent
+  assert.deepEqual(["living room", "bedroom 2", "open kitchen", "corridor", "wc", "Bedroom 2", "Nordzimmer"].map((n) => roomFull(n, "de")), ["Wohnzimmer", "Schlafzimmer 2", "Offene Küche", "Flur", "WC", "Schlafzimmer 2", "Nordzimmer"]);
+  assert.equal(roomFull("living room", "en"), "living room");
+  assert.equal(textsIn(CANVAS, "de").flagNoWindow("living room"), "Wohnzimmer hat kein Fenster");
+  assert.equal(textsIn(CANVAS, "de").flagRoomWall("bedroom 2", "corridor", "W3"), "die Wand zwischen Schlafzimmer 2 und Flur endet in W3");
   assert.equal(coreName("Core 2", "de"), "Kern 2");
   assert.equal(coreName("Core 2", "en"), "Core 2");
   assert.equal(coreName("Nordkern", "de"), "Nordkern");

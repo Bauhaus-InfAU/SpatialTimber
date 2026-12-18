@@ -161,7 +161,7 @@ export const CHAT = texts({
   ],
   example1: ['"Design the 3-room apartments of floor 2, bedrooms to the courtyard."', "„Die 3-Zimmer-Wohnungen in Geschoss 2 entwerfen, Schlafzimmer zum Hof.“"],
   example2: ['"Find similar apartments in the archive for F1-04 and show me three."', "„Ähnliche Wohnungen im Archiv für F1-04 suchen und drei zeigen.“"],
-  example3: ['"Add a rule: every bedroom at least 2.75 m wide."', "„Eine Regel ergänzen: jedes Schlafzimmer mindestens 2,75 m breit.“"],
+  example3: ['"Add a rule: every bedroom at least 2.75 m wide."', "„Eine Regel hinzufügen: jedes Schlafzimmer mindestens 2,75 m breit.“"],
   working: [(since: string) => `working · ${since}`, (since: string) => `arbeitet · ${since}`],
   agentError: [(error: string) => `Studio agent: ${error}`, (error: string) => `Studio-Agent: ${error}`],
 
@@ -206,7 +206,7 @@ export const CHAT = texts({
     (id: string, n: number, title: string) => `${id} fragt${n > 1 ? ` (Rückfrage ${n})` : ""} · ${title}`,
   ],
   then: [(what: string) => `Then: ${what}`, (what: string) => `Danach: ${what}`],
-  pickTitle: [(key: string) => `Pick ${key}, add words if you like, then Answer`, (key: string) => `${key} wählen, bei Bedarf Text ergänzen, dann „Antworten“`],
+  pickTitle: [(key: string) => `Pick ${key}, add words if you like, then Answer`, (key: string) => `${key} wählen, bei Bedarf Text hinzufügen, dann „Antworten“`],
   yourWords: ["Your words (optional with a choice)", "Ihr Text (bei einer Auswahl optional)"],
   yourAnswer: ["Your answer", "Ihre Antwort"],
   answer: ["Answer", "Antworten"],
@@ -274,7 +274,7 @@ export const CHAT = texts({
   notChecked: ["not checked", "nicht geprüft"],
   ruleAloneTitle: [
     (picked: boolean) => (picked ? "Shown alone on the plan: click for all rules again" : "Show only this rule on the plan"),
-    (picked: boolean) => (picked ? "Allein im Grundriss gezeigt: Ein Klick zeigt wieder alle Regeln" : "Nur diese Regel im Grundriss zeigen"),
+    (picked: boolean) => (picked ? "Allein im Grundriss gezeigt: Ein Klick zeigt wieder alle Regeln" : "Nur diese Regel im Grundriss anzeigen"),
   ],
   passTitle: [
     (pass: number, n: number, fail: number, unknown: number) => `${pass} of ${n} interiors in use pass, ${fail} fail${unknown ? `, ${unknown} not measured` : ""}`,
@@ -287,8 +287,8 @@ export const CHAT = texts({
     (on: boolean) => (on ? "On: the failing apartments and rooms are marked on the plan" : "Off: click to mark the failing apartments and rooms on the plan"),
     (on: boolean) => (on ? "Ein: Die Wohnungen und Räume, die nicht bestehen, sind im Grundriss markiert" : "Aus: Ein Klick markiert die Wohnungen und Räume, die nicht bestehen, im Grundriss"),
   ],
-  showSwitchAria: [(on: boolean) => `Show on the plan: ${on ? "on" : "off"}`, (on: boolean) => `Im Grundriss zeigen: ${on ? "ein" : "aus"}`],
-  showOnPlan: ["Show on the plan", "Im Grundriss zeigen"],
+  showSwitchAria: [(on: boolean) => `Show on the plan: ${on ? "on" : "off"}`, (on: boolean) => `Im Grundriss anzeigen: ${on ? "ein" : "aus"}`],
+  showOnPlan: ["Show on the plan", "Im Grundriss anzeigen"],
   staleNote: ["Made before the last change of the criteria or the interiors in use.", "Erstellt vor der letzten Änderung der Kriterien oder der verwendeten Grundrisse."],
   ruleAloneNote: [
     (rule: string | null) => (rule !== null ? `Rule ${rule} alone is on the plan: click it again for all rules.` : "A click on a rule shows only that rule on the plan."),
@@ -337,21 +337,21 @@ export const CHAT = texts({
   notMet: ["not met", "nicht erfüllt"],
   checksLine: [
     (status: string, designs: number, open: boolean) => `${status}${designs ? ` · run on ${designs} designs` : ""} · ${open ? "hide" : "show"} the checks`,
-    (status: string, designs: number, open: boolean) => `${status}${designs ? ` · an ${designs} ${plural(designs, "Entwurf", "Entwürfen")} ausgeführt` : ""} · Prüfungen ${open ? "ausblenden" : "zeigen"}`,
+    (status: string, designs: number, open: boolean) => `${status}${designs ? ` · an ${designs} ${plural(designs, "Entwurf", "Entwürfen")} ausgeführt` : ""} · Prüfungen ${open ? "ausblenden" : "anzeigen"}`,
   ],
   checkOk: [(ok: boolean) => (ok ? "ok" : "failed"), (ok: boolean) => (ok ? "ok" : "fehlgeschlagen")],
-  scriptToggle: [(open: boolean) => `${open ? "hide" : "show"} the script`, (open: boolean) => `Skript ${open ? "ausblenden" : "zeigen"}`],
+  scriptToggle: [(open: boolean) => `${open ? "hide" : "show"} the script`, (open: boolean) => `Skript ${open ? "ausblenden" : "anzeigen"}`],
   scriptRunToggle: [(open: boolean) => (open ? "hide" : "script and output"), (open: boolean) => (open ? "ausblenden" : "Skript und Ausgabe")],
   addToolTitle: [
     (performance: string, tasks: string) => `Add it to this project's toolbox: it computes the line for every design, the ${performance} and later ${tasks.toLowerCase()} use it`,
-    (_performance: string, _tasks: string) => "In den Werkzeugkasten dieses Projekts aufnehmen: Es berechnet die Zeile für jeden Entwurf; die Kennwerte und spätere Aufträge verwenden es",
+    (_performance: string, _tasks: string) => "Zum Werkzeugkasten dieses Projekts hinzufügen: Es berechnet die Zeile für jeden Entwurf; die Kennwerte und spätere Aufträge verwenden es",
   ],
-  addToToolbox: ["Add to toolbox", "In den Werkzeugkasten"],
-  toolAdded: [(tag: string) => `Added to the toolbox as ${tag}`, (tag: string) => `Als ${tag} in den Werkzeugkasten aufgenommen`],
+  addToToolbox: ["Add to toolbox", "Zum Werkzeugkasten hinzufügen"],
+  toolAdded: [(tag: string) => `Added to the toolbox as ${tag}`, (tag: string) => `Als ${tag} zum Werkzeugkasten hinzugefügt`],
   toolBroken: [(error: string | undefined) => `This card could not be read${error ? `: ${error}` : ""}`, (error: string | undefined) => `Diese Karte konnte nicht gelesen werden${error ? `: ${error}` : ""}`],
   toolChecksFailed: [
     (failed: number, all: number) => `${failed} of ${all} checks failed, so it cannot be added`,
-    (failed: number, all: number) => `${failed} von ${all} Prüfungen fehlgeschlagen, daher kann es nicht aufgenommen werden`,
+    (failed: number, all: number) => `${failed} von ${all} Prüfungen fehlgeschlagen, daher kann es nicht hinzugefügt werden`,
   ],
   toolChecksPassed: [
     (replaces: number | null, version: number) => (replaces ? `All checks passed; it would replace version ${replaces} as version ${version}` : "All checks passed"),

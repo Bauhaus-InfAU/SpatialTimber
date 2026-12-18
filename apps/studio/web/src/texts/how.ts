@@ -138,7 +138,7 @@ export const HOW = texts({
   s5Step3: ["Stop at 12 that comply with different walls; with fewer than 3, try archive interiors stretched to fit as well.", "Bei 12, die die Kriterien mit verschiedenen Wänden erfüllen, aufhören; bei weniger als 3 auch angepasste (gestreckte)."],
   s5Step4: ["Only if allowed, ask the layout model for apartments still without one: 5 tries, each judged the same way.", "Nur wenn zugelassen: den Layout Generator für Wohnungen ohne Grundriss fragen, 5 Versuche, jeder ebenso geprüft."],
   s5Step5: ["Choose one interior at a time: the one the structure model says strains the building least; fewer shafts break ties.", "Je einen Grundriss wählen: den, der das Gebäude laut Tragwerksmodell am wenigsten beansprucht; sonst weniger Schächte."],
-  s5Step6: ["Then swap interiors while the total of shafts (50 %) and structural stability (50 %) falls, up to 3 rounds.", "Dann Grundrisse tauschen, solange die Summe aus Schächten (50 %) und Tragverhalten (50 %) sinkt, bis zu 3 Runden."],
+  s5Step6: ["Then swap interiors while the total of shafts (50 %) and structural stability (50 %) falls, up to 3 rounds.", "Dann Grundrisse tauschen, solange die Summe aus Schächten (50 %) und Standsicherheit (50 %) sinkt, bis zu 3 Runden."],
   inArchive: ["Interiors in the archive", "Grundrisse im Archiv"],
   inArchiveValue: ["1,762", "1762"],
   withInterior: ["Apartments with an interior", "Wohnungen mit Grundriss"],
@@ -244,7 +244,7 @@ export const HOW = texts({
 
   // ---- 6 limits ----------------------------------------------------------------------------------------------------
   limitsTitle: ["Limits", "Grenzen"],
-  limSlab: ["Only slab-like buildings", "Nur riegelförmige Gebäude"],
+  limSlab: ["Only slab-like buildings", "Nur zeilenförmige Gebäude"],
   limSlabText: [
     "One outline for every storey, a rectangle or an L, and at most 5 storeys. Over 19.4 × 59.4 m (the structure model's raster) the floors are planned but the structure is not checked.",
     "Ein Umriss für alle Geschosse, ein Rechteck oder ein Winkel, und höchstens 5 Geschosse. Über 19,4 × 59,4 m (das Raster des Tragwerksmodells) werden die Geschosse geplant, das Tragwerk aber nicht geprüft.",

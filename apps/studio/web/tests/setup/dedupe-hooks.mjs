@@ -11,6 +11,7 @@ export async function resolve(specifier, context, next) {
   if (NAMES.test(specifier)) return next(specifier, { ...context, parentURL: HERE });
   if (specifier === "@spatialtimber/ui") return next(UI + "index.ts", context);
   if (specifier === "@spatialtimber/ui/lang") return next(UI + "langEntry.ts", context);
+  if (specifier === "@spatialtimber/ui/building/cores") return next(UI + "building/cores.ts", context);
   if (specifier.startsWith("@spatialtimber/ui/src/")) return next(UI + specifier.slice("@spatialtimber/ui/src/".length), context);
   return next(specifier, context);
 }

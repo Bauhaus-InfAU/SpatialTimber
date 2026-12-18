@@ -9,8 +9,8 @@
 // narrowest apartment at a building's end, a full-depth unit 7 grid steps (4.375 m) wide (her layout.ts MIN_UNIT_SPAN).
 // This file applies the rule to the building: the cores keep their number, names, types and sizes; a core that cannot
 // be placed is left out (the words say how many); the supports follow the cores (her `syncCoreAnchors`). No React here.
-import { APARTMENT_CLEAR, coreFacade as uiCoreFacade, isL, placeCores as uiPlaceCores, sideEdges, sideOfCore } from "@spatialtimber/ui/src/building/cores";
-import type { CoreFacade, CoreSize } from "@spatialtimber/ui/src/building/cores";
+import { APARTMENT_CLEAR, coreFacade as uiCoreFacade, isL, placeCores as uiPlaceCores, sideEdges, sideOfCore } from "@spatialtimber/ui/building/cores";
+import type { CoreFacade, CoreSize } from "@spatialtimber/ui/building/cores";
 import { CORE_TYPES, GRID_STEP, SUPPORT_MAX_SPACING, polygonArea, syncCoreAnchors } from "../building/her";
 import type { Point2D, Shape, SupportPoint } from "../building/her";
 import { coreAreaInside } from "../building/model";
@@ -19,8 +19,8 @@ import { handSupportsThatFit, overSpacedAlong, placeSupportsKeeping, supportSpan
 import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
 
-export { facing, northVector, stations } from "@spatialtimber/ui/src/building/cores";
-export type { CoreFacade, Side } from "@spatialtimber/ui/src/building/cores";
+export { facing, northVector, stations } from "@spatialtimber/ui/building/cores";
+export type { CoreFacade, Side } from "@spatialtimber/ui/building/cores";
 
 /** One apartment clear of each end and between cores: her MIN_UNIT_SPAN (layout.ts), 7 grid steps (ui's APARTMENT_CLEAR). */
 export const END_CLEAR = APARTMENT_CLEAR;

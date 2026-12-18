@@ -307,8 +307,8 @@ export const STEPS = texts({
     (id: string, byRun: boolean, of: number) => `${id} · ${byRun ? (of ? `erster von ${n0(of, "de")} ${plural(of, "Geschossgrundriss", "Geschossgrundrissen")}` : "erster der behaltenen") : "von Ihnen gewählt"}`,
   ],
   placedLine: [(have: number, all: number) => `${have} of ${all} placed`, (have: number, all: number) => `${have} von ${all} eingesetzt`],
-  piecesOutLine: [(out: number, all: number) => `${out} of ${all} pieces out`, (out: number, all: number) => `${out} von ${all} Wandabschnitten heraus`],
-  wallOutLine: [(m: number) => `${num(m, 2, "en")} m of wall out`, (m: number) => `${num(m, 2, "de")} m Wand heraus`],
+  piecesOutLine: [(out: number, all: number) => `${out} of ${all} pieces out`, (out: number, all: number) => `${out} von ${all} Wandabschnitten entfallen`],
+  wallOutLine: [(m: number) => `${num(m, 2, "en")} m of wall out`, (m: number) => `${num(m, 2, "de")} m Wand entfallen`],
 
   // ---- the stages of a run ------------------------------------------------------------------------------------------
   generating: [(stage: string, pct: string) => `generating the floor plans: ${stage} ${pct}`, (stage: string, pct: string) => `Geschossgrundrisse werden generiert: ${stage} ${pct}`],
@@ -388,11 +388,11 @@ export const STEPS = texts({
   ],
   checkedOf: [(a: number, of: number) => ` (${a} of ${of} checked)`, (a: number, of: number) => ` (${a} von ${of} geprüft)`],
   /** the three lines of the walls taken out each begin with their own words, so the stage is told by them */
-  piecesOutHead: ["pieces out", "Wandabschnitte heraus"],
-  wallsOutHead: ["walls out", "Wände heraus"],
+  piecesOutHead: ["pieces out", "Wandabschnitte entfallen"],
+  wallsOutHead: ["walls out", "Wände entfallen"],
   wallsTakenOut: ["walls taken out", "Wände herausgenommen"],
-  piecesOut: [(out: number, pieces: number | null, checked: string) => `pieces out: ${out}${pieces !== null ? ` of ${pieces}` : ""}${checked}`, (out: number, pieces: number | null, checked: string) => `Wandabschnitte heraus: ${out}${pieces !== null ? ` von ${pieces}` : ""}${checked}`],
-  wallsOut: [(a: number, b: number, checked: string) => `walls out: ${num(a, 1, "en")} of ${num(b, 1, "en")} m${checked}`, (a: number, b: number, checked: string) => `Wände heraus: ${num(a, 1, "de")} von ${num(b, 1, "de")} m${checked}`],
+  piecesOut: [(out: number, pieces: number | null, checked: string) => `pieces out: ${out}${pieces !== null ? ` of ${pieces}` : ""}${checked}`, (out: number, pieces: number | null, checked: string) => `Wandabschnitte entfallen: ${out}${pieces !== null ? ` von ${pieces}` : ""}${checked}`],
+  wallsOut: [(a: number, b: number, checked: string) => `walls out: ${num(a, 1, "en")} of ${num(b, 1, "en")} m${checked}`, (a: number, b: number, checked: string) => `Wände entfallen: ${num(a, 1, "de")} von ${num(b, 1, "de")} m${checked}`],
   wallsTakenOutLine: [(checked: string) => `walls taken out${checked}`, (checked: string) => `Wände herausgenommen${checked}`],
 
   // ---- Floor's candidates -------------------------------------------------------------------------------------------

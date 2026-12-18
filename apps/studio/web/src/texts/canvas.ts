@@ -10,15 +10,17 @@
 import { num, plural, texts, getLang, roomLabel } from "@spatialtimber/ui/lang";
 import type { Lang } from "@spatialtimber/ui/lang";
 import { roomShort } from "../design/model";
+import { roomDe } from "./editorOps";
 
 /** A room's name as the plan writes it: English short as before ("Living", "Bath", "Bedroom 2"), German by ui's names,
  *  the number kept ("Wohnzimmer", "Bad", "Schlafzimmer 2"). */
 export function roomWord(name: string, l: Lang = getLang()): string {
   return l === "de" ? roomLabel(name, name, "de") : roomShort(name);
 }
-/** A room's full name in a sentence: English as the server names it, German by ui's names. */
+/** A room's full name in a sentence: English as the server names it, German by ui's names, whatever the case the
+ *  server wrote it in ("living room", "Bedroom 2"): the one helper of the tables, `roomDe` (editorOps.ts). */
 export function roomFull(name: string, l: Lang = getLang()): string {
-  return l === "de" ? roomLabel(name, name, "de") : name;
+  return l === "de" ? roomDe(name) : name;
 }
 
 /** A core's name as the building gives it ("Core 1"): German "Kern 1" (glossary); a name of the visitor's own stays. */
@@ -330,7 +332,7 @@ export const CANVAS = texts({
     (n: number, previewing: boolean) => `${n} ${plural(n, "Entwurf", "Entwürfe")}${previewing ? " · Vorschau" : ""}`,
   ],
   showAcceptedTitle: ["Show the accepted design again", "Den übernommenen Entwurf wieder anzeigen"],
-  showAccepted: ["show accepted", "übernommenen zeigen"],
+  showAccepted: ["show accepted", "übernommenen anzeigen"],
   endPreview: ["end preview", "Vorschau beenden"],
   closeList: ["Close the list", "Liste schließen"],
   closeListTitle: ["Close the list (Esc); the selection stays", "Liste schließen (Esc); die Auswahl bleibt"],
