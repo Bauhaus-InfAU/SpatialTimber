@@ -6,34 +6,44 @@ one plain line that names the refused part. The same file decides the Write and 
 
 The boundary it keeps: an agent's commands read and write only inside the agent's own folder (and the folders the
 policy file names as readable, the project's `brief/` for the chat agent), write nothing into the sealed `tools/`
-folders, start no program that reaches the network and no other interpreter or shell. Inside that boundary it lets the
-agent work the way agents work: pipes, `&&`, `;`, redirects, heredocs, `cd` into its own folders, loops over its own
-files, `python -c`, `python - <<'EOF'` and helper scripts of its own.
+folders, start no program that reaches the network and no other interpreter or shell, and see of the server's
+environment only the names of `ENV_KEEP`.
 
-How it decides (`decide`):
+The rule the reader is built on: it accepts only a shell language so small that it never has to predict what the shell
+would evaluate. What bash would compute, expand in a second pass or decide at run time is refused, not guessed.
 
-1. The command is parsed as shell (`Parser`): words with quotes and escapes, variables, command substitution, pipes,
-   lists, subshells and groups, `for`, `while`, `until`, `if`, redirections and heredocs. What the parser does not
-   know (`case`, functions, process substitution, `$'..'`, background `&`, `eval` and the like) is refused: the default
-   is deny.
-2. Every simple command is looked up in the table of allowed programs (`READERS`, `WRITERS`, `SAFE_ARGS`, the shell's
-   own harmless builtins, and `python`). A program that is not in the table is refused by name.
-3. Every path a command could touch (arguments, option values, redirect targets, `cd` targets) is resolved against
-   every directory the command could be in at that point (`cd` is followed), through links and junctions
-   (`os.path.realpath`), and must lie inside the allowed folders; a path whose value is not known before the command
-   runs (it comes from a command substitution or an unknown variable) is refused where a path is expected.
-4. `python` is not the interpreter itself: an allowed command is rewritten so that it starts in the agent's folder
-   with the policy's `shim` folder first on the path, where `python` is the guarded launcher
+The accepted language (`Lexer`, `Parser`):
+
+1. Words of plain text, '...' and "..." quotes, `\\` escapes; `$NAME` and `${NAME}` (nothing else in braces, `${#NAME}`
+   as a number), `$?`, `$#`, `$$`; `$( ... )`, read with the same reader as the command itself. Refused: backticks,
+   `$(( ))` and `$[ ]`, every `${...}` operator, `$'..'`, `~`, braces the shell expands, a carriage return or any other
+   control character, process substitution, `&`, `case`, functions, `eval` and the like.
+2. A variable is set only by a plain assignment, `for`, `read` or `printf -v`, always through `Checker.set_var`: a
+   plain name that is not one the shell or a program reads (`PROTECTED`). Its value is followed; used outside quotes it
+   must be known and hold only plain characters (no blank, no pattern), so the shell splits and expands nothing the
+   reader did not see. Handing a variable to a program (`NAME=x program`, `export`) is for the names of `EXPORT_OK`.
+3. Pipes, `&&`, `||`, `;`, `( )`, `{ }`, `for`, `while`, `until`, `if`, redirections and heredocs; `[[ ]]`, `test` and
+   `[` only with file tests and text comparisons.
+4. Every simple command is looked up in the table of programs (`PROGRAMS`, each with the exact options it may take,
+   the shell's own harmless words, and `python`). A program that is not in the table is refused by name; the programs
+   that carry a language or write and run by option (`sed`, `awk`, `jq`, `find`, `sort`, `tree`) are not in it: `python`
+   does their work behind the guard.
+5. Every path a command could touch (arguments, option values, redirect targets, `cd` targets, file tests, patterns)
+   is resolved against every folder the command could be in at that point, through links and junctions
+   (`os.path.realpath`), and must lie inside the allowed folders; a path that is written holds no pattern. What every
+   branch and loop could leave behind is followed to a fixed point (`Checker.loop`).
+6. `python` is not the interpreter itself: an allowed command is rewritten (`rewrite`) so that it starts in the
+   agent's folder, with the environment cut down to `ENV_KEEP`, the shell's options in a known state, a `cd` that ends
+   the command when it fails, and the policy's `shim` folder first on the path, where `python` is the guarded launcher
    (`sandbox/agentpy.py`): a sealed tool of the job (`python tools/<tool>.py`, known by its hash) runs as before, any
-   other Python code runs behind the launcher's guard (writes only inside the agent's folder, no network, no other
-   programs) and may `import stc` read only. Any other spelling of an interpreter (`python.exe`, `py`, a path) is
-   refused.
+   other Python code runs behind the launcher's guard.
 
 The policy file (JSON): {root, read: [...], deny_write: [...], shim, log}. `root` is the agent's folder (read and
 write); `read` further folders or files it may read; `deny_write` paths under the root no command may write (a `*`
 stands for one folder name); `shim` the folder put first on the path; `log` a file every decision is appended to.
 
-What it does not do is said in `GAPS`; the tests' table is `tests/unit/test_studio_bashpolicy.py`.
+What it does not do is said in `GAPS`; the tests' table is `tests/unit/test_studio_bashpolicy.py`, and
+`tests/unit/test_studio_policy_real_shell.py` runs the allowed rows in a real shell and compares what they touched.
 """
 from __future__ import annotations
 
@@ -45,22 +55,75 @@ import sys
 
 FORMAT = "stc-studio-bash-policy@1"
 GAPS = (
-    "It is a reader of commands, not an operating-system sandbox: a program on the allowed list with a way to write or "
-    "run that the table does not know would get through.",
-    "It trusts that the agent's folder holds no link or junction that leads outside when a path is matched by a glob "
-    "(the commands that make links are refused, and written-out paths are resolved through links).",
-    "Reading is confined like writing, but only for paths the command names: a program that reads a fixed place of its "
-    "own (a configuration file in the home folder) still does.",
+    "It is a reader of commands, not an operating-system sandbox: the agent's programs run as the studio's user, and "
+    "what keeps them in the folder is this reader and the Python guard, nothing below them.",
+    "A program on the list with a way to write, read or run that its list of options does not show would get through; "
+    "so would a difference between this reader and the shell that the tests have not found.",
+    "It trusts that the agent's folder holds no link or junction that leads outside when a path is matched by a pattern "
+    "or a program walks a folder (`cp -r`, `grep -r`, `ls -R`, `diff -r`); the commands that make links are refused, and "
+    "written-out paths are resolved through links.",
     "Python code runs behind an audit-hook guard (sandbox/agentpy.py), which Python's own documentation calls a guard "
     "and not a sandbox.",
+    "A command may run until Claude Code's own time limit (`sleep`, a loop that does not end); nothing outlives it.",
+    "The chat agent has the web tools: what it may read can leave the machine through them.",
 )
 
-READERS = {"cat", "head", "tail", "wc", "cut", "grep", "egrep", "fgrep", "diff", "cmp", "comm", "ls", "dir", "stat", "file",
-           "realpath", "readlink", "nl", "tac", "rev", "fold", "paste", "column", "md5sum", "sha256sum", "sha1sum", "cksum",
-           "od", "xxd", "hexdump", "strings", "jq", "find", "sed", "awk", "gawk", "sort", "uniq", "tree", "du", "which", "type"}
-WRITERS = {"tee", "touch", "mkdir", "cp"}
-SAFE_ARGS = {"echo", "printf", "true", "false", "test", "[", ":", "seq", "date", "sleep", "expr", "basename", "dirname", "pwd",
-             "tr", "exit", "wait", "unset", "read"}
+# ---- the programs: each with the exact options it may take ---------------------------------------------------------
+# flags: letters that take no value (they may be written together, `-la`); vals: letters that take a value (alone with
+# the value as the next word, or first with the value attached, `-n5`); long / longvals: long options by their full
+# name. A value's kind: "num" a number, "text" any text, "read" a path that is read, "text?" a value only with `=`.
+# pos: what the other arguments are ("read", "write", or a name handled in `Checker.program`).
+NUM = re.compile(r"[+-]?[0-9]+[A-Za-z]{0,2}", re.A)
+
+
+def _spec(flags="", vals=None, long=(), longvals=None, pos="read", digits=False):
+    return {"flags": flags, "vals": vals or {}, "long": frozenset(long), "longvals": longvals or {}, "pos": pos, "digits": digits}
+
+
+PROGRAMS = {
+    "cat": _spec("AbeEnstTvu", long=("--number", "--number-nonblank", "--show-all", "--show-ends", "--show-tabs", "--squeeze-blank",
+                                     "--show-nonprinting")),
+    "head": _spec("qvz", {"n": "num", "c": "num"}, ("--quiet", "--silent", "--verbose"), {"--lines": "num", "--bytes": "num"}, digits=True),
+    "tail": _spec("qvz", {"n": "num", "c": "num"}, ("--quiet", "--silent", "--verbose"), {"--lines": "num", "--bytes": "num"}, digits=True),
+    "wc": _spec("cmlwL", long=("--bytes", "--chars", "--lines", "--words", "--max-line-length")),
+    "cut": _spec("snz", {"d": "text", "f": "text", "c": "text", "b": "text"}, ("--complement", "--only-delimited"),
+                 {"--delimiter": "text", "--fields": "text", "--characters": "text", "--bytes": "text", "--output-delimiter": "text"}),
+    "grep": _spec("EFGPivwxclLnHhoqsrIabzUT", {"e": "text", "f": "read", "m": "num", "A": "num", "B": "num", "C": "num"},
+                  ("--ignore-case", "--invert-match", "--word-regexp", "--line-regexp", "--count", "--files-with-matches",
+                   "--files-without-match", "--line-number", "--with-filename", "--no-filename", "--only-matching", "--quiet",
+                   "--silent", "--no-messages", "--recursive", "--extended-regexp", "--fixed-strings", "--basic-regexp",
+                   "--perl-regexp", "--text", "--null-data", "--line-buffered"),
+                  {"--include": "text", "--exclude": "text", "--exclude-dir": "text", "--max-count": "num", "--regexp": "text",
+                   "--file": "read", "--color": "text?", "--colour": "text?", "--after-context": "num", "--before-context": "num",
+                   "--context": "num"}, pos="grep", digits=True),
+    "diff": _spec("qsucyiwbBarNEZtT", {"U": "num", "C": "num", "W": "num", "I": "text", "x": "text"},
+                  ("--brief", "--report-identical-files", "--ignore-case", "--ignore-all-space", "--ignore-space-change",
+                   "--ignore-blank-lines", "--recursive", "--new-file", "--side-by-side", "--text", "--strip-trailing-cr",
+                   "--suppress-common-lines", "--expand-tabs"),
+                  {"--unified": "text?", "--context": "text?", "--color": "text?", "--label": "text", "--width": "num", "--exclude": "text"}),
+    "ls": _spec("aAlhRrtS1FdpsingoGXUcuCmxkqQNBbvf", {"I": "text", "w": "num", "T": "num"},
+                ("--all", "--almost-all", "--human-readable", "--recursive", "--reverse", "--group-directories-first", "--full-time",
+                 "--si", "--size", "--classify", "--directory", "--no-group", "--numeric-uid-gid", "--literal", "--escape",
+                 "--file-type", "--inode", "--author"),
+                {"--color": "text?", "--sort": "text", "--time": "text", "--time-style": "text", "--ignore": "text", "--hide": "text",
+                 "--width": "num", "--indicator-style": "text", "--format": "text", "--block-size": "text", "--quoting-style": "text"}),
+    "uniq": _spec("cduiDz", {"f": "num", "s": "num", "w": "num"}, ("--count", "--repeated", "--unique", "--ignore-case"),
+                  {"--skip-fields": "num", "--skip-chars": "num", "--check-chars": "num", "--all-repeated": "text?", "--group": "text?"},
+                  pos="uniq"),
+    "md5sum": _spec("bt", long=("--binary", "--text", "--tag")),
+    "sha256sum": _spec("bt", long=("--binary", "--text", "--tag")),
+    "tee": _spec("ai", long=("--append", "--ignore-interrupts"), pos="write"),
+    "touch": _spec("acm", {"d": "text", "t": "num"}, ("--no-create",), {"--date": "text"}, pos="write"),
+    "mkdir": _spec("pv", long=("--parents", "--verbose"), pos="write"),
+    "cp": _spec("rRpvnuT", long=("--recursive", "--verbose", "--no-clobber", "--update", "--no-target-directory", "--preserve"), pos="cp"),
+    "date": _spec("uRI", {"d": "text"}, ("--utc", "--universal", "--rfc-email"), {"--date": "text", "--iso-8601": "text?"},
+                  pos="date"),
+    "which": _spec(pos="name"),
+    "type": _spec(pos="name"),
+}
+# the shell's own words and small programs that touch no file whatever their arguments are
+SAFE_ARGS = {"echo", "true", "false", ":", "seq", "sleep", "expr", "basename", "dirname", "pwd", "tr", "exit", "wait"}
+SHELL_WORDS = {"cd", "export", "set", "unset", "read", "printf", "test", "["}
 PYTHON = {"python", "python3", "py"}
 # what is refused by name with its own sentence (everything else unknown is refused as "not on the list")
 WHY_NOT = {
@@ -74,46 +137,57 @@ WHY_NOT = {
     "shell": ("eval", "exec", "source", ".", "trap", "alias", "unalias", "command", "builtin", "enable", "declare", "typeset",
               "local", "readonly", "shopt", "env", "printenv", "xargs", "nohup", "timeout", "sudo", "runas", "kill", "pkill",
               "taskkill", "bg", "fg", "jobs", "disown", "ulimit", "umask", "getopts", "mapfile", "readarray", "let", "return",
-              "shift", "history", "fc", "bind", "complete", "compgen", "pushd", "popd", "dirs", "exit_", "su", "reg", "sc", "net",
-              "schtasks", "wmic", "tasklist", "setx"),
+              "shift", "history", "fc", "bind", "complete", "compgen", "pushd", "popd", "dirs", "su", "reg", "sc", "net",
+              "schtasks", "wmic", "tasklist", "setx", "hash", "break", "continue", "caller", "times", "suspend", "logout"),
+    "python": ("sed", "awk", "gawk", "jq", "find", "sort", "tree", "xxd", "od", "hexdump", "strings", "stat", "file", "du", "nl",
+               "tac", "rev", "fold", "paste", "column", "comm", "cmp", "cksum", "sha1sum", "realpath", "readlink", "dir", "egrep",
+               "fgrep", "less", "more", "vi", "vim", "nano"),
 }
 WHY_TEXT = {
     "network": "it can reach the network or fetch programs, and an agent's commands stay on this machine",
     "interpreter": "it is another interpreter or shell; use `python` for code of your own",
     "delete": "it deletes, moves or changes files in a way the studio does not allow from a command; write files with the Write tool",
     "shell": "it changes how later commands run or runs text as a command",
+    "python": "it is not among the programs of an agent's command; read and search with the Read, Grep and Glob tools or `grep`, "
+              "`head`, `tail`, `cat`, change a file with the Edit tool, and compute, sort or list with `python -c \"<code>\"`",
 }
-# options whose next argument is a value, not a path (so `-n 5` or `-d :` are not read as paths)
-VALUE_OPTS = {
-    "head": {"-n", "-c", "--lines", "--bytes"}, "tail": {"-n", "-c", "--lines", "--bytes"},
-    "grep": {"-A", "-B", "-C", "-m", "-e", "--include", "--exclude", "--exclude-dir", "--max-count", "--regexp", "--color", "--colour"},
-    "egrep": {"-A", "-B", "-C", "-m", "-e"}, "fgrep": {"-A", "-B", "-C", "-m", "-e"},
-    "cut": {"-d", "-f", "-c", "-b", "--delimiter", "--fields", "--output-delimiter"}, "sort": {"-k", "-t", "--key", "--field-separator"},
-    "uniq": {"-f", "-s", "-w"}, "column": {"-s", "-c", "-o", "-N", "-R"}, "xxd": {"-l", "-s", "-c", "-g"},
-    "od": {"-A", "-t", "-N", "-j", "-w"}, "nl": {"-b", "-n", "-s", "-w", "-v", "-i"}, "fold": {"-w"}, "paste": {"-d"},
-    "diff": {"-U", "-C", "-I", "--label"}, "ls": {"-I", "-w", "--ignore", "--sort", "--color"}, "jq": {"--arg", "--argjson", "--indent"},
-    "sed": {"-e", "--expression"}, "awk": {"-F", "-v"}, "gawk": {"-F", "-v"}, "wc": set(), "tree": {"-L", "-I", "-P"}, "du": {"-d", "--max-depth"},
-    "find": set(), "stat": {"-c", "--format", "--printf"}, "strings": {"-n"}, "tee": set(), "touch": {"-d", "-t"}, "mkdir": {"-m"}, "cp": set(),
-    "comm": set(), "cmp": {"-n", "-i"},
-}
-TWO_VALUE = {("jq", "--arg"), ("jq", "--argjson")}
-PATTERN_FIRST = {"grep": ("-e", "-f", "--regexp", "--file"), "egrep": ("-e", "-f"), "fgrep": ("-e", "-f"),
-                 "sed": ("-e", "-f", "--expression", "--file"), "awk": ("-f", "--file"), "gawk": ("-f", "--file"), "jq": ("-f", "--from-file")}
-FIND_REFUSED = {"-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprint", "-fprint0", "-fprintf", "-fls"}
-FIND_PATH_OPTS = {"-newer", "-anewer", "-cnewer", "-samefile"}
-ENV_REFUSED = re.compile(r"^(PATH|.*PATH|PYTHON(?!IOENCODING$|UTF8$|UNBUFFERED$|DONTWRITEBYTECODE$).*|LD_.*|DYLD_.*|BASH.*|ENV|IFS|SHELL.*|PS[0-9]|"
-                         r"PROMPT_COMMAND|HOME|USERPROFILE|TMP|TEMP|TMPDIR|CDPATH|GLOBIGNORE|HIST.*|COMSPEC|SYSTEMROOT|WINDIR|MSYS.*|"
-                         r"CYGWIN|NODE_.*|GIT_.*|EDITOR|VISUAL|PAGER|LESSOPEN|LESSCLOSE)$", re.I)
-SED_OK = re.compile(r"^\s*(?:(?:\d+|\$|/(?:[^/\\]|\\.)*/)(?:\s*,\s*(?:\d+|\$|\+\d+|/(?:[^/\\]|\\.)*/))?\s*)?(?:[pdq=]|!d|!p)\s*$")
-SED_SUB = re.compile(r"^\s*(?:(?:\d+|\$|/(?:[^/\\]|\\.)*/)(?:\s*,\s*(?:\d+|\$|/(?:[^/\\]|\\.)*/))?\s*)?s([/|#,:@!])(?:(?!\1)[^\\\n]|\\.)*\1(?:(?!\1)[^\\\n]|\\.)*\1[gpiI0-9]*\s*$")
-AWK_REFUSED = re.compile(r"system\s*\(|getline|\||>|close\s*\(|fflush|@include|@load")
+# the environment an agent's command and the tools it starts see: these names and every `STC_` name, nothing else
+ENV_KEEP = ("PATH", "PWD", "SHLVL", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP", "OS", "NUMBER_OF_PROCESSORS",
+            "PROCESSOR_ARCHITECTURE", "PROCESSOR_IDENTIFIER", "PROCESSOR_LEVEL", "PROCESSOR_REVISION", "USERPROFILE", "HOMEDRIVE",
+            "HOMEPATH", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA", "PROGRAMFILES", "PROGRAMW6432", "COMMONPROGRAMFILES",
+            "COMMONPROGRAMW6432", "ALLUSERSPROFILE", "PUBLIC", "USERNAME", "USERDOMAIN", "COMPUTERNAME", "LANG", "LC_ALL", "LC_CTYPE",
+            "TZ", "TERM", "MSYSTEM", "PYTHONIOENCODING", "PYTHONUTF8", "PYTHONUNBUFFERED", "PYTHONDONTWRITEBYTECODE")
+ENV_KEEP_PREFIX = "STC_"
+# the variables a command may hand to a program (`NAME=x program`, `export NAME=x`)
+EXPORT_OK = ("PYTHONIOENCODING", "PYTHONUTF8", "PYTHONUNBUFFERED", "PYTHONDONTWRITEBYTECODE")
+# the names no command sets: what the shell reads or sets by itself, and what is in the environment of its programs
+# (`rewrite` makes every name it keeps upper case, so a lower-case `path` or `tmp` is a variable of the command's own)
+PROTECTED = re.compile(
+    r"^(_|cd|histchars|auto_resume|__stc.*|.*PATH|PATHEXT|PYTHON.*|LD_.*|DYLD_.*|BASH.*|ENV|IFS|SHELL.*|PS[0-9]|PROMPT.*|HOME.*|USER.*|TMP|TEMP|TMPDIR|GLOBIGNORE|"
+    r"HIST.*|COMSPEC|SYSTEM.*|WINDIR|MSYS.*|CYGWIN.*|MINGW.*|NODE_.*|GIT_.*|EDITOR|VISUAL|PAGER|LESS.*|REPLY|RANDOM|SRANDOM|SECONDS|"
+    r"LINENO|OPTIND|OPTARG|OPTERR|PWD|OLDPWD|PPID|E?UID|GROUPS|FUNCNAME|FUNCNEST|DIRSTACK|PIPESTATUS|HOST.*|MACHTYPE|OSTYPE|OS|"
+    r"POSIX.*|EXECIGNORE|FIGNORE|INPUTRC|INSIDE_EMACS|EMACS|MAIL.*|TIMEFORMAT|TMOUT|COLUMNS|LINES|EPOCH.*|COMP_.*|COMPREPLY|COPROC|"
+    r"FCEDIT|IGNOREEOF|SHLVL|TERM.*|CHILD_MAX|READLINE.*|MAPFILE|LANG.*|LC_.*|TZ|TEXTDOMAIN.*|STC_.*|CLAUDE.*|"
+    r"ANTHROPIC.*|LOGNAME|APPDATA|LOCALAPPDATA|PROGRAM.*|COMMONPROGRAM.*|PROCESSOR_.*|NUMBER_OF_PROCESSORS|COMPUTERNAME|"
+    r"ALLUSERSPROFILE|PUBLIC|MPL.*)$", re.A)
+NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*", re.A)
+SAFE_UNQUOTED = re.compile(r"[A-Za-z0-9_./:@%+=,-]+", re.A)
+GLOB_CHARS = "*?["
+FILE_TESTS = {"-e", "-f", "-d", "-s", "-r", "-w", "-x", "-L", "-h"}
+TEXT_TESTS = {"-n", "-z"}
+TEXT_COMPARE = {"=", "==", "!="}
+PRINTF_STORES = re.compile(r"%[^%A-Za-z]*[hlLjztq]*n")
 DEVICES = {"/dev/null", "/dev/stdin", "/dev/stdout", "/dev/stderr", "/dev/tty", "/dev/zero"}
 WIN_DEVICE = re.compile(r"^(nul|con|prn|aux|com[0-9]|lpt[0-9]|conin\$|conout\$)(\..*)?$", re.I)
 OPERATOR_CHARS = "|&;()<>\n"
 RESERVED = {"for", "while", "until", "if", "then", "else", "elif", "fi", "do", "done", "{", "}", "!", "time", "case", "esac",
             "function", "select", "[[", "]]", "in", "coproc"}
+REDIRECTION = re.compile(r"([0-9]*)(<<<|<<-?|<&|>&|>>|>\||<>|&>>|&>|<|>)")
 MAX_COMBOS = 48
 MAX_LEN = 20000
+MAX_NEST = 6
+MAX_PASSES = 12
+NOT_READ = "this is not read by the studio's command policy"
 
 
 class Deny(Exception):
@@ -127,11 +201,13 @@ class Deny(Exception):
 # ----------------------------------------------------------------------------------------------------- the lexer --
 
 class Word:
-    """One shell word: `segs` is a list of ("lit", text, quoted) | ("var", name) | ("unknown", what); `raw` its text."""
-    __slots__ = ("segs", "raw", "subs")
+    """One shell word: `segs` is a list of ("lit", text, quoted) | ("var", name, quoted) | ("num", what, quoted) |
+    ("unknown", what, quoted); `raw` its text; `subs` the tokens of each `$( )` in it; `seen` whether the checker has
+    read it."""
+    __slots__ = ("segs", "raw", "subs", "seen")
 
     def __init__(self, segs, raw, subs=()):
-        self.segs, self.raw, self.subs = segs, raw, list(subs)
+        self.segs, self.raw, self.subs, self.seen = segs, raw, list(subs), False
 
     def literal(self) -> str | None:
         """The word's text when it is wholly literal, else None."""
@@ -140,38 +216,54 @@ class Word:
     def unquoted_literal(self) -> str | None:
         return "".join(s[1] for s in self.segs) if all(s[0] == "lit" and not s[2] for s in self.segs) else None
 
+    def has_pattern(self) -> bool:
+        """An unquoted `*`, `?` or `[` that the shell would match against file names."""
+        return any(s[0] == "lit" and not s[2] and any(c in s[1] for c in GLOB_CHARS) for s in self.segs)
+
 
 class Lexer:
-    """Tokens of a shell command: ("word", Word) | ("op", text) | ("redir", fd, op, Word or None, heredoc body or None)."""
+    """Tokens of a shell command: ("word", Word) | ("op", text) | ("redir", fd, op, Word or None, heredoc body or None).
+    `depth` is 0 for the command and counts up inside `$( )`, which is read by a lexer of its own on the same text up to
+    the `)` that closes it: there is one reading of the text, the one that is then checked."""
 
-    def __init__(self, text: str):
-        self.s, self.i, self.n = text, 0, len(text)
+    def __init__(self, text: str, start: int = 0, depth: int = 0, registry: list | None = None):
+        self.s, self.i, self.n = text, start, len(text)
+        self.depth = depth
+        self.registry = registry if registry is not None else []
         self.pending_heredocs: list = []
-        self.sub_commands: list = []         # the texts of command substitutions, parsed by the caller
+        self.closed = False
 
     def peek(self, k=0):
         return self.s[self.i + k] if self.i + k < self.n else ""
 
     def tokens(self) -> list:
-        out = []
+        out, parens = [], 0
         while True:
             t = self.next()
             if t is None:
                 break
+            if self.depth and t[0] == "op":
+                if t[1] == "(":
+                    parens += 1
+                elif t[1] == ")":
+                    if parens == 0:
+                        self.closed = True
+                        break
+                    parens -= 1
             out.append(t)
         if self.pending_heredocs:
             raise Deny("<<", "the heredoc has no body")
+        if self.depth and not self.closed:
+            raise Deny("$(", "a `$(` is not closed")
         return out
 
     def skip_blank(self):
         while self.i < self.n:
             c = self.s[self.i]
-            if c in " \t\r":
+            if c in " \t":
                 self.i += 1
             elif c == "\\" and self.peek(1) == "\n":
                 self.i += 2
-            elif c == "\\" and self.peek(1) == "\r" and self.peek(2) == "\n":
-                self.i += 3
             else:
                 break
 
@@ -181,6 +273,8 @@ class Lexer:
             return None
         c = self.s[self.i]
         if c == "#":                                   # a comment to the end of the line
+            if self.depth:
+                raise Deny("#", "a comment inside `$( )` is not read by the studio's command policy")
             while self.i < self.n and self.s[self.i] != "\n":
                 self.i += 1
             return self.next()
@@ -189,7 +283,7 @@ class Lexer:
             self.read_heredocs()
             return ("op", "\n")
         two = self.s[self.i:self.i + 2]
-        if c.isdigit() or c in "<>&":
+        if c in "0123456789<>&":
             r = self.redirection()
             if r is not None:
                 return r
@@ -206,10 +300,8 @@ class Lexer:
         return ("word", self.word())
 
     def redirection(self):
-        m = re.compile(r"(\d*)(<<<|<<-?|<&|>&|>>|>\||<>|&>>|&>|<|>)").match(self.s, self.i)
+        m = REDIRECTION.match(self.s, self.i)
         if not m:
-            return None
-        if m.group(1) and m.start(2) != self.i + len(m.group(1)):
             return None
         fd, op = m.group(1), m.group(2)
         if self.s[self.i] == "&" and not op.startswith("&"):
@@ -221,7 +313,7 @@ class Lexer:
         self.i = m.end()
         if op in ("<&", ">&"):
             self.skip_blank()
-            m2 = re.compile(r"(\d+|-)(?=[\s;|&()<>]|$)").match(self.s, self.i)
+            m2 = re.compile(r"([0-9]+|-)(?=[ \t\n;|&()<>]|$)").match(self.s, self.i)
             if m2:
                 self.i = m2.end()
                 return ("redir", fd, op + m2.group(1), None, None)
@@ -229,12 +321,14 @@ class Lexer:
                 raise Deny("<&", "this redirection is not read by the studio's command policy")
             op = "&>"                                   # `>& file` is `&> file`
         self.skip_blank()
-        if self.i >= self.n or self.s[self.i] in OPERATOR_CHARS:
+        if self.i >= self.n or self.s[self.i] in OPERATOR_CHARS or self.s[self.i] == "#":
             raise Deny(op, "the redirection has no target")
         w = self.word()
         if op.startswith("<<") and op != "<<<":
+            if self.depth:
+                raise Deny("<<", "a heredoc inside `$( )` is not read by the studio's command policy")
             delim = w.literal()
-            if delim is None:
+            if delim is None or not delim or "\n" in delim:
                 raise Deny(w.raw, "the heredoc's end word must be plain text")
             quoted = any(s[2] for s in w.segs)
             entry = ["redir", fd, "<<", w, None]
@@ -251,14 +345,13 @@ class Lexer:
                 j = self.s.find("\n", self.i)
                 line = self.s[self.i:j if j >= 0 else self.n]
                 self.i = j + 1 if j >= 0 else self.n
-                probe = line.rstrip("\r")
-                if (probe.lstrip("\t") if strip else probe) == delim:
+                if (line.lstrip("\t") if strip else line) == delim:
                     break
                 lines.append(line)
             body = "\n".join(lines)
-            if not quoted and ("$(" in body or "`" in body):
-                raise Deny("<<" + delim, "the heredoc holds `$(` or a backtick, which the shell would run; quote the end word "
-                                         f"(<<'{delim}')")
+            if not quoted and ("`" in body or "$(" in body or "$[" in body or re.search(r"\$\{(?![A-Za-z_][A-Za-z0-9_]*\})", body)):
+                raise Deny("<<" + delim, "the heredoc holds `$(`, a backtick or a `${...}` the shell would work out; quote the "
+                                         f"end word (<<'{delim}')")
             entry[4] = body
         self.pending_heredocs = []
 
@@ -274,7 +367,7 @@ class Lexer:
                 segs.append(("lit", text, quoted))
         while self.i < self.n:
             c = self.s[self.i]
-            if c in " \t\r\n" or c in OPERATOR_CHARS:
+            if c in " \t\n" or c in OPERATOR_CHARS:
                 break
             if c == "'":
                 j = self.s.find("'", self.i + 1)
@@ -284,6 +377,7 @@ class Lexer:
                 self.i = j + 1
             elif c == '"':
                 self.i += 1
+                lit("", True)
                 while True:
                     if self.i >= self.n:
                         raise Deny(self.s[start:start + 40], "a quote is not closed")
@@ -298,12 +392,10 @@ class Lexer:
                     elif d == "$":
                         self.dollar(segs, subs, lit, True)
                     elif d == "`":
-                        self.backtick(segs, subs)
+                        raise Deny("`", "backticks are not read by the studio's command policy; write `$( )`")
                     else:
                         lit(d, True)
                         self.i += 1
-                if not segs:
-                    lit("", True)
             elif c == "\\":
                 if self.i + 1 >= self.n:
                     raise Deny("\\", "the command ends in a backslash")
@@ -311,81 +403,58 @@ class Lexer:
                     lit(self.peek(1), True)
                 self.i += 2
             elif c == "$":
-                if self.peek(1) in ("'", '"'):
-                    raise Deny(self.s[self.i:self.i + 12], "this kind of quoting is not read by the studio's command policy")
                 self.dollar(segs, subs, lit, False)
             elif c == "`":
-                self.backtick(segs, subs)
+                raise Deny("`", "backticks are not read by the studio's command policy; write `$( )`")
+            elif c == "~" and (self.i == start or (self.s[self.i - 1] in "=:" and re.match(r"[A-Za-z_][A-Za-z0-9_]*=", self.s[start:self.i]))):
+                raise Deny(self.s[start:start + 40], "it names the home folder, which is outside your folder")
             else:
                 lit(c, False)
                 self.i += 1
         if self.i == start:
-            raise Deny(self.s[start:start + 20], "this is not read by the studio's command policy")
-        return Word(segs, self.s[start:self.i], subs)
-
-    def backtick(self, segs, subs):
-        j = self.s.find("`", self.i + 1)
-        if j < 0:
-            raise Deny("`", "a backtick is not closed")
-        subs.append(self.s[self.i + 1:j])
-        segs.append(("unknown", "the output of `" + self.s[self.i + 1:j][:40] + "`"))
-        self.i = j + 1
+            raise Deny(self.s[start:start + 20], NOT_READ)
+        bare = "".join(s[1] for s in segs if s[0] == "lit" and not s[2])
+        whole = "".join(s[1] for s in segs) if all(s[0] == "lit" and not s[2] for s in segs) else None
+        if ("{" in bare or "}" in bare) and whole not in ("{", "}", "{}"):
+            raise Deny(self.s[start:self.i][:60], "braces that the shell expands are not allowed; write the words out or quote them")
+        w = Word(segs, self.s[start:self.i], subs)
+        self.registry.append(w)
+        return w
 
     def dollar(self, segs, subs, lit, quoted):
         s, i = self.s, self.i
         nxt = s[i + 1:i + 2]
-        if s[i:i + 3] == "$((":
-            j = s.find("))", i + 3)
-            body = s[i + 3:j] if j >= 0 else ""
-            if j < 0 or not re.fullmatch(r"[\w\s+\-*/%()<>=!&|^~?:,$]*", body) or "$(" in body:
-                raise Deny(s[i:i + 30], "this arithmetic is not read by the studio's command policy")
-            lit("1", True)
-            self.i = j + 2
-        elif nxt == "(":
-            depth, j, quote = 1, i + 2, ""
-            while j < self.n and depth:
-                ch = s[j]
-                if quote:
-                    if ch == "\\" and quote == '"':
-                        j += 1
-                    elif ch == quote:
-                        quote = ""
-                elif ch in "'\"":
-                    quote = ch
-                elif ch == "\\":
-                    j += 1
-                elif ch == "(":
-                    depth += 1
-                elif ch == ")":
-                    depth -= 1
-                j += 1
-            if depth:
-                raise Deny(s[i:i + 30], "a `$(` is not closed")
-            subs.append(s[i + 2:j - 1])
-            segs.append(("unknown", "the output of $(" + s[i + 2:j - 1][:40] + ")"))
-            self.i = j
+        if nxt == "(":
+            if s[i + 2:i + 3] == "(":
+                raise Deny(s[i:i + 30], "arithmetic is not read by the studio's command policy; compute in `python -c`")
+            if self.depth >= MAX_NEST:
+                raise Deny(s[i:i + 30], "`$( )` is nested too deeply")
+            sub = Lexer(s, i + 2, self.depth + 1, self.registry)
+            subs.append(sub.tokens())
+            self.i = sub.i
+            segs.append(("unknown", "the output of " + s[i:self.i][:44], quoted))
         elif nxt == "{":
-            j = s.find("}", i + 2)
-            body = s[i + 2:j] if j >= 0 else ""
-            if j < 0 or "$" in body or "`" in body or body.startswith("!"):
-                raise Deny(s[i:i + 30], "this expansion is not read by the studio's command policy")
-            if re.fullmatch(r"[A-Za-z_]\w*", body):
-                segs.append(("var", body))
-            elif re.fullmatch(r"#[A-Za-z_]\w*", body):
-                lit("1", True)
-            else:
-                segs.append(("unknown", "${" + body + "}"))
-            self.i = j + 1
+            m = re.compile(r"\{(#?)([A-Za-z_][A-Za-z0-9_]*)\}", re.A).match(s, i + 1)
+            if not m:
+                raise Deny(s[i:i + 30], "only `${NAME}` is read by the studio's command policy; work the value out in `python -c`")
+            segs.append(("num", m.group(0), quoted) if m.group(1) else ("var", m.group(2), quoted))
+            self.i = m.end()
+        elif nxt == "[":
+            raise Deny(s[i:i + 30], "arithmetic is not read by the studio's command policy; compute in `python -c`")
+        elif nxt in ("'", '"') and nxt and not quoted:
+            raise Deny(s[i:i + 12], "this kind of quoting is not read by the studio's command policy")
         else:
-            m = re.compile(r"[A-Za-z_]\w*").match(s, i + 1)
+            m = NAME.match(s, i + 1)
             if m:
-                segs.append(("var", m.group(0)))
+                segs.append(("var", m.group(0), quoted))
                 self.i = m.end()
-            elif nxt in ("?", "#", "$") and nxt:
-                lit("0", True)
+            elif nxt and nxt in "?#$":
+                segs.append(("num", "$" + nxt, quoted))
                 self.i += 2
-            elif nxt and (nxt.isdigit() or nxt in "@*!-"):
-                segs.append(("unknown", "$" + nxt))
+            elif nxt and nxt in "@*":
+                raise Deny("$" + nxt, "the shell's own arguments are not read by the studio's command policy")
+            elif nxt and nxt in "0123456789!-":
+                segs.append(("unknown", "$" + nxt, quoted))
                 self.i += 2
             else:
                 lit("$", quoted)
@@ -394,18 +463,25 @@ class Lexer:
 
 # ---------------------------------------------------------------------------------------------------- the parser --
 
-class Parser:
-    """A syntax tree of the command: ("list", [(sep, node)]) | ("pipe", negated, [nodes]) | ("sub", list, redirs) |
-    ("group", list, redirs) | ("for", name, words, body) | ("loop", cond, body) | ("if", [(cond, then)], else) |
-    ("test", words) | ("simple", assignments, words, redirs)."""
+def lex(text: str) -> tuple[list, list]:
+    """The command's tokens and every word in it (the words inside `$( )` too)."""
+    if len(text) > MAX_LEN:
+        raise Deny(text[:30] + "...", f"the command is longer than {MAX_LEN} characters")
+    for c in text:
+        if (c < " " and c not in "\n\t") or c == "\x7f":
+            raise Deny("\\r" if c == "\r" else "\\x%02x" % ord(c),
+                       "the command holds a carriage return or another control character; write it with plain line ends")
+    lx = Lexer(text)
+    return lx.tokens(), lx.registry
 
-    def __init__(self, text: str):
-        if len(text) > MAX_LEN:
-            raise Deny(text[:30] + "...", f"the command is longer than {MAX_LEN} characters")
-        if "\x00" in text:
-            raise Deny("\\0", "the command holds a zero byte")
-        self.lex = Lexer(text)
-        self.toks = self.lex.tokens()
+
+class Parser:
+    """A syntax tree of the tokens: ("list", [(sep, node)]) | ("pipe", negated, [nodes]) | ("sub", list, redirs) |
+    ("group", list, redirs) | ("for", name, words, body, redirs) | ("loop", cond, body, redirs) |
+    ("if", [(cond, then)], else, redirs) | ("test", items) | ("simple", assignments, words, redirs)."""
+
+    def __init__(self, toks: list):
+        self.toks = toks
         self.k = 0
 
     def peek(self):
@@ -427,11 +503,14 @@ class Parser:
         while self.is_op("\n", ";"):
             self.k += 1
 
+    @staticmethod
+    def show(t) -> str:
+        return "the end" if t is None else t[1] if t[0] == "op" else t[1].raw if t[0] == "word" else "a redirection"
+
     def parse(self):
         node = self.list_(())
         if self.peek() is not None:
-            t = self.peek()
-            raise Deny(t[1] if t[0] == "op" else t[1].raw if t[0] == "word" else "redirection", "this is not expected here")
+            raise Deny(self.show(self.peek()), "this is not expected here")
         return node
 
     def list_(self, stop: tuple):
@@ -456,8 +535,7 @@ class Parser:
             elif self.peek() is None or (self.is_op(")") and ")" in stop) or self.reserved() in stop:
                 break
             else:
-                t = self.peek()
-                raise Deny(t[1] if t[0] == "op" else getattr(t[1], "raw", "redirection"), "this is not expected here")
+                raise Deny(self.show(self.peek()), "this is not expected here")
         return ("list", items)
 
     def pipeline(self):
@@ -475,9 +553,7 @@ class Parser:
 
     def expect(self, word):
         if self.reserved() != word:
-            t = self.peek()
-            got = "the end" if t is None else t[1] if t[0] == "op" else getattr(t[1], "raw", "a redirection")
-            raise Deny(str(got), f"`{word}` was expected here")
+            raise Deny(str(self.show(self.peek())), f"`{word}` was expected here")
         self.k += 1
 
     def redirs(self):
@@ -507,8 +583,9 @@ class Parser:
             self.k += 1
             t = self.peek()
             name = t[1].unquoted_literal() if t is not None and t[0] == "word" else None
-            if not name or not re.fullmatch(r"[A-Za-z_]\w*", name):
+            if not name or not NAME.fullmatch(name):
                 raise Deny("for", "the loop's variable is not a plain name")
+            t[1].seen = True
             self.k += 1
             words = None
             if self.reserved() == "in":
@@ -549,21 +626,23 @@ class Parser:
             return ("if", arms, other, self.redirs())
         if r == "[[":
             self.k += 1
-            words = []
+            items = []
             while self.reserved() != "]]":
                 t = self.peek()
                 if t is None:
                     raise Deny("[[", "a `[[` is not closed")
                 if t[0] == "word":
-                    words.append(t[1])
-                elif not (t[0] == "op" and t[1] in ("&&", "||", "(", ")")) and not (t[0] == "redir" and t[2] in ("<", ">")):
-                    raise Deny("[[", "this test is not read by the studio's command policy")
+                    items.append(t[1])
+                elif t[0] == "op" and t[1] in ("&&", "||"):
+                    items.append(t[1])
+                else:
+                    raise Deny("[[", "only file tests (`-f`, `-d`, `-e`, `-s`), `-n`, `-z`, `=` and `!=` are read in a test; "
+                                     "compare anything else in `python -c`")
                 self.k += 1
             self.k += 1
-            return ("test", words)
+            return ("test", items)
         if r in ("case", "function", "select", "coproc", "esac", "then", "else", "elif", "fi", "do", "done", "}", "in", "]]"):
-            raise Deny(r, "this is not read by the studio's command policy" if r in ("case", "function", "select", "coproc")
-                       else "this is not expected here")
+            raise Deny(r, NOT_READ if r in ("case", "function", "select", "coproc") else "this is not expected here")
         assigns, words, reds = [], [], []
         while True:
             t = self.peek()
@@ -575,12 +654,15 @@ class Parser:
                 continue
             w = t[1]
             if not words:
-                m = re.match(r"^([A-Za-z_]\w*)(\+?)=", w.raw)
+                m = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)(\+?)=", w.raw, re.A)
                 first = w.segs[0] if w.segs else None
                 if m and first and first[0] == "lit" and not first[2] and first[1].startswith(m.group(0)):
+                    if m.group(2):
+                        raise Deny(m.group(0), "adding to a variable is not read by the studio's command policy; set it in one piece")
                     rest = [("lit", first[1][len(m.group(0)):], False)] + list(w.segs[1:])
-                    assigns.append((m.group(1), Word([s for s in rest if s[0] != "lit" or s[1] != "" or s[2]], w.raw, w.subs),
-                                    bool(m.group(2))))
+                    value = Word([s for s in rest if s[0] != "lit" or s[1] != "" or s[2]], w.raw, w.subs)
+                    w.seen = True                      # its parts are read through `value`
+                    assigns.append((m.group(1), value))
                     continue
             words.append(w)
         if not assigns and not words and not reds:
@@ -665,7 +747,7 @@ def check_components(text: str, write: bool) -> None:
             raise Deny(text, "a name that ends in a dot or a space is not allowed")
         if WIN_DEVICE.match(x):
             raise Deny(text, "it names a device")
-        if any(c in x for c in "*?[") and x.startswith("."):
+        if any(c in x for c in GLOB_CHARS) and x.startswith("."):
             raise Deny(text, "a pattern that starts with a dot could match `..`")
         if ":" in x and not (i == 0 and re.match(r"[A-Za-z]:", x)) and write:
             raise Deny(text, "a colon in a file name is not allowed")
@@ -673,48 +755,100 @@ def check_components(text: str, write: bool) -> None:
 
 class Checker:
     """Walks the syntax tree with what is known at each point: the folders the command could be in (`cwds`) and the
-    possible values of each variable (`vars`: name -> set of texts, or None when not known)."""
+    possible values of each variable (`vars`: name -> set of texts, or None when not known; a name that is not there
+    was never set by the command and is not known either). Where the command may or may not have run a part (`&&`,
+    `||`, `if`, a loop), what holds after it is the union of both (`merge`)."""
 
     def __init__(self, policy: Policy):
         self.P = policy
         self.cwds = {policy.root}
         self.vars: dict = {}
         self.uses_python = False
+        self.programs: set = set()                    # the name of every program and shell word the command starts
+        self.writes: set = set()                      # every path the command itself may write (resolved)
+
+    # ---- what is known
+    def snap(self):
+        return set(self.cwds), dict(self.vars)
+
+    def put(self, state) -> None:
+        self.cwds, self.vars = set(state[0]), dict(state[1])
+
+    @staticmethod
+    def merge(a, b):
+        """What holds when either `a` or `b` is the case."""
+        out = {}
+        for name in set(a[1]) | set(b[1]):
+            x, y = a[1].get(name), b[1].get(name)
+            out[name] = None if name not in a[1] or name not in b[1] or x is None or y is None else x | y
+            if out[name] is not None and len(out[name]) > MAX_COMBOS:
+                out[name] = None
+        return a[0] | b[0], out
 
     # ---- values
-    def values(self, w: Word, loop: bool = False):
-        """The texts the word can stand for (a set), or None when it is not known before the command runs."""
-        for sub in w.subs:
-            self.sub_command(sub)
+    def values(self, w: Word, split: bool = True):
+        """The texts the word can stand for (a set), or None when it is not known before the command runs. Every
+        `$( )` in the word is checked as a command of its own. `split`: the word is one the shell splits and matches
+        against file names after it has put the values in (an argument, a redirect target, a loop's list): a variable
+        outside quotes must then be known and plain, and a pattern must stay inside the readable folders."""
+        w.seen = True
+        for toks in w.subs:
+            self.sub_command(toks)
         out = [""]
+        known = True
         for s in w.segs:
             if s[0] == "lit":
                 out = [a + s[1] for a in out]
-            elif s[0] == "var":
-                v = self.vars.get(s[1], None) if s[1] in self.vars else None
+                continue
+            v = self.vars.get(s[1]) if s[0] == "var" else None
+            if split and not s[2] and s[0] != "num":
                 if v is None:
-                    return None
-                out = [a + b for a in out for b in v]
-                if len(out) > MAX_COMBOS:
-                    return None
-            else:
-                return None
-        return set(out)
+                    raise Deny(w.raw, "its value is not known before the command runs and it stands outside quotes; put it in "
+                                      "double quotes")
+                if not all(SAFE_UNQUOTED.fullmatch(x) for x in v):
+                    raise Deny(w.raw, "its value is empty or holds a blank or a pattern and it stands outside quotes; put it in "
+                                      "double quotes")
+            if v is None:
+                known = False
+                continue
+            out = [a + b for a in out for b in v]
+            if len(out) > MAX_COMBOS:
+                known = False
+        vals = set(out) if known else None
+        if split and w.has_pattern():
+            if vals is None:
+                raise Deny(w.raw, "a pattern next to a value that is not known before the command runs; write the path out")
+            for v in vals:
+                self.path(v, False, "a pattern")
+        return vals
 
-    def sub_command(self, text: str):
+    def sub_command(self, toks: list):
         """A command substitution runs like any command (in a subshell): it must be allowed itself."""
-        saved = (set(self.cwds), dict(self.vars))
-        self.walk(Parser(text).parse(), certain=True)
-        self.cwds, self.vars = saved                  # a subshell: its `cd` and its variables end with it
+        saved = self.snap()
+        self.walk(Parser(toks).parse())
+        self.put(saved)                               # a subshell: its `cd` and its variables end with it
+
+    def set_var(self, name: str, vals) -> None:
+        """The one place a variable is set (an assignment, `for`, `read`, `printf -v`, `unset`): a plain name that is
+        not one the shell or a program reads."""
+        if not isinstance(name, str) or not NAME.fullmatch(name):
+            raise Deny(str(name)[:40], "a variable needs a plain name (letters, digits, `_`)")
+        if PROTECTED.match(name):
+            raise Deny(name + "=", "this variable changes how programs are found or run and is not set by a command")
+        self.vars[name] = vals
 
     # ---- paths
     def path(self, text: str, write: bool, what: str = "") -> None:
         """`text` as a path from every folder the command could be in: inside the readable folders, and for a write
         inside the agent's folder and outside the sealed ones."""
-        if text == "" or text == "-":
+        if text == "":
+            raise Deny('""', "an empty path")
+        if text == "-" and not write:
             return
         if text in DEVICES:
             return
+        if write and any(c in text for c in GLOB_CHARS):
+            raise Deny(text, "a path that is written holds no pattern (`*`, `?`, `[`); write the path out")
         check_components(text, write)
         for cwd in sorted(self.cwds):
             full = _real(windows_path(text, cwd))
@@ -723,115 +857,185 @@ class Checker:
                     raise Deny(text, "it is outside your folder; a command writes only inside it")
                 if self.P.sealed(full):
                     raise Deny(text, "the job's sealed tools and their settings are not written")
+                self.writes.add(full)
             elif not self.P.inside(full, [self.P.root] + self.P.read):
                 raise Deny(text, "it is outside your folder; a command reads only inside it" + (f" ({what})" if what else ""))
 
-    def word_path(self, w: Word, write: bool, what: str = "") -> None:
-        vals = self.values(w)
+    def paths(self, w: Word, vals, write: bool, what: str = "") -> None:
         if vals is None:
             raise Deny(w.raw, "its value is not known before the command runs; write the path out")
         for v in vals:
             self.path(v, write, what)
 
     # ---- the tree
-    def walk(self, node, certain: bool = True) -> None:
+    def walk(self, node) -> None:
         kind = node[0]
         if kind == "list":
+            before = None
             for sep, child in node[1]:
-                self.walk(child, certain and sep == ";")
+                if sep == ";":
+                    self.walk(child)
+                else:                                 # after `&&` or `||` the part may or may not run
+                    before = self.snap()
+                    self.walk(child)
+                    self.put(self.merge(before, self.snap()))
         elif kind == "pipe":
             cmds = node[2]
             if len(cmds) == 1:
-                self.walk(cmds[0], certain)
+                self.walk(cmds[0])
             for c in cmds if len(cmds) > 1 else ():   # each part of a pipe is a subshell: what it sets ends with it
-                saved = (set(self.cwds), dict(self.vars))
-                self.walk(c, True)
-                self.cwds, self.vars = saved
+                saved = self.snap()
+                self.walk(c)
+                self.put(saved)
         elif kind == "sub":
-            saved = (set(self.cwds), dict(self.vars))
-            self.walk(node[1], True)
-            self.redirs(node[2])
-            self.cwds, self.vars = saved
+            saved = self.snap()
+            self.redirs(node[2])                      # a redirection is opened before the part it belongs to runs
+            self.walk(node[1])
+            self.put(saved)
         elif kind == "group":
-            self.walk(node[1], certain)
             self.redirs(node[2])
+            self.walk(node[1])
         elif kind == "for":
             _, name, words, body, reds = node
+            self.redirs(reds)
             vals: set | None = set()
             for w in words:
                 v = self.values(w)
-                if v is None:
-                    vals = None
-                    break
-                vals |= v
-            self.vars[name] = vals
-            for _ in range(2):                    # twice: what the body sets is known to its own start
-                self.walk(body, False)
-            self.redirs(reds)
+                vals = None if v is None or vals is None else vals | v
+            self.set_var(name, self.vars.get(name))
+            before = self.snap()
+
+            def once():
+                self.set_var(name, vals)
+                self.walk(body)
+            self.loop(once)
+            self.put(self.merge(before, self.snap()))
         elif kind == "loop":
-            for _ in range(2):
-                self.walk(node[1], False)
-                self.walk(node[2], False)
             self.redirs(node[3])
+
+            def once():
+                self.walk(node[1])
+                self.walk(node[2])
+            self.walk(node[1])
+            self.loop(once)
         elif kind == "if":
-            for cond, then in node[1]:
-                self.walk(cond, False)
-                self.walk(then, False)
-            if node[2] is not None:
-                self.walk(node[2], False)
             self.redirs(node[3])
+            ends = []
+            for cond, then in node[1]:
+                self.walk(cond)
+                after_cond = self.snap()
+                self.walk(then)
+                ends.append(self.snap())
+                self.put(after_cond)
+            if node[2] is not None:
+                self.walk(node[2])
+            state = self.snap()
+            for e in ends:
+                state = self.merge(state, e)
+            self.put(state)
         elif kind == "test":
-            for w in node[1]:
-                self.values(w)
+            self.test([(x, None if isinstance(x, str) else self.values(x, split=False)) for x in node[1]], "[[")
         elif kind == "simple":
-            self.simple(node, certain)
+            self.simple(node)
         else:   # pragma: no cover
-            raise Deny(kind, "this is not read by the studio's command policy")
+            raise Deny(kind, NOT_READ)
+
+    def loop(self, once) -> None:
+        """What holds after a part that may run any number of times: it is walked until nothing new comes of it. What
+        still changes after a few rounds is taken as not known; a loop that never settles (a `cd` deeper every round)
+        is refused."""
+        for k in range(MAX_PASSES):
+            before = self.snap()
+            once()
+            after = self.merge(before, self.snap())
+            if after == before:
+                self.put(after)
+                return
+            if k >= 3:
+                for name, v in after[1].items():
+                    if before[1].get(name, "absent") != v:
+                        after[1][name] = None
+            self.put(after)
+        raise Deny("the loop", "what it changes from round to round does not settle; change into a folder outside the loop")
 
     def redirs(self, reds) -> None:
         for r in reds:
             _, fd, op, w, body = r
-            if w is None or op == "<<":
+            if w is None:
+                continue
+            if op == "<<":
+                w.seen = True
                 continue
             if op == "<<<":
-                self.values(w)
+                self.values(w, split=False)
                 continue
-            self.word_path(w, write=op != "<", what="a redirection")
+            self.paths(w, self.values(w), write=op != "<", what="a redirection")
 
-    def assign(self, name: str, w: Word, append: bool, certain: bool, in_loop_guard: bool = True) -> None:
-        if ENV_REFUSED.match(name):
-            raise Deny(name + "=", "this variable changes how programs are found or run and is not set by a command")
-        vals = self.values(w)
-        if append or (not certain and any(s[0] != "lit" for s in w.segs)):
-            vals = None                            # appended to, or set from another value where it may run again: not known
-        if certain:
-            self.vars[name] = vals
-        elif name in self.vars:                    # it may or may not have run: either value
-            old = self.vars[name]
-            self.vars[name] = None if vals is None or old is None else old | vals
-        else:
-            self.vars[name] = None
+    def test(self, items: list, form: str) -> None:
+        """`[[ ... ]]`, `test ...`, `[ ... ]`: file tests on paths inside the readable folders and comparisons of text;
+        `items` is a list of (word or the text of `&&` / `||`, its values)."""
+        def op(k):
+            x = items[k][0]
+            return x if isinstance(x, str) else x.literal()
+        joins = ("&&", "||") if form == "[[" else ("-a", "-o")
+        why = ("only file tests (`-f`, `-d`, `-e`, `-s`), `-n`, `-z`, `=` and `!=` are read in a test; compare numbers and "
+               "anything else in `python -c`")
+        i, n = 0, len(items)
+        if n == 0:
+            raise Deny(form, why)
+        while i < n:
+            while i < n and op(i) == "!":
+                i += 1
+            if i >= n or isinstance(items[i][0], str):
+                raise Deny(form, why)
+            x = op(i)
+            if x in FILE_TESTS or x in TEXT_TESTS:
+                if i + 1 >= n or isinstance(items[i + 1][0], str):
+                    raise Deny(form + " " + x, why)
+                if x in FILE_TESTS:
+                    self.paths(items[i + 1][0], items[i + 1][1], False, "a file test")
+                i += 2
+            elif i + 1 < n and op(i + 1) in TEXT_COMPARE:
+                if i + 2 >= n or isinstance(items[i + 2][0], str):
+                    raise Deny(form, why)
+                i += 3
+            else:
+                if x is not None and x.startswith("-") and len(x) > 1:
+                    raise Deny(form + " " + x, why)
+                i += 1
+            if i < n:
+                if op(i) not in joins or i + 1 >= n:
+                    raise Deny(form + " " + str(op(i) or items[i][0].raw), why)
+                i += 1
 
-    def simple(self, node, certain: bool) -> None:
+    def simple(self, node) -> None:
         _, assigns, words, reds = node
         if not words:
-            for name, w, app in assigns:
-                self.assign(name, w, app, certain)
+            for name, w in assigns:
+                self.set_var(name, self.values(w, split=False))
             self.redirs(reds)
             return
-        for name, w, app in assigns:
-            if ENV_REFUSED.match(name):
-                raise Deny(name + "=", "this variable changes how programs are found or run and is not set by a command")
-            self.values(w)
-        cmd_vals = self.values(words[0])
+        cmd_vals = self.values(words[0], split=False)
         if cmd_vals is None or len(cmd_vals) != 1:
             raise Deny(words[0].raw, "the program's name must be written out")
         cmd = next(iter(cmd_vals))
         args = words[1:]
+        vals = [self.values(w) for w in args]          # every word of the command is read here, whatever the program is
+        name = cmd[:-4] if cmd.lower().endswith(".exe") else cmd      # only to say why not: a program is named without `.exe`
+        for var, w in assigns:
+            v = self.values(w, split=False)
+            if var == "IFS" and name == "read" and v == {""}:
+                continue                               # `IFS= read -r line`: for this one `read` only
+            if PROTECTED.match(var) and var not in EXPORT_OK:
+                raise Deny(var + "=", "this variable changes how programs are found or run and is not set by a command")
+            if var not in EXPORT_OK:
+                raise Deny(var + "=", "a variable is not handed to a program this way (only " + ", ".join(EXPORT_OK) + "); set it "
+                                      "on a line of its own and give its value as an argument")
         self.redirs(reds)
-        name = cmd[:-4] if cmd.lower().endswith(".exe") else cmd
         if "/" in cmd or "\\" in cmd:
             raise Deny(cmd, "a program is started by its name, not by a path; for a script of your own use `python <script>`")
+        if any(c in cmd for c in GLOB_CHARS) and cmd != "[":
+            raise Deny(cmd, "the program's name must be written out")
         if cmd.lower() != name.lower() and name.lower() in PYTHON:
             raise Deny(cmd, "start Python as `python`")
         low = name.lower()
@@ -840,282 +1044,250 @@ class Checker:
                 raise Deny(cmd, WHY_TEXT[group])
         if re.fullmatch(r"python[0-9.]+", low) and low not in PYTHON:
             raise Deny(cmd, "start Python as `python`")
+        if name != cmd:
+            raise Deny(cmd, "write the program's name without `.exe`")
+        self.programs.add(name)
         if name in PYTHON:
-            return self.python(args)
+            return self.python(args, vals)
         if name == "cd":
-            return self.cd(args, certain)
+            return self.cd(args, vals)
         if name == "export":
-            for w in args:
-                m = re.match(r"^([A-Za-z_]\w*)=", w.raw)
-                if m:
-                    lit0 = w.segs[0]
-                    rest = [("lit", lit0[1][len(m.group(0)):], lit0[2])] + list(w.segs[1:]) if lit0[0] == "lit" else list(w.segs)
-                    self.assign(m.group(1), Word(rest, w.raw, w.subs), False, certain)
-                elif w.literal() is None or ENV_REFUSED.match(w.literal() or "") or (w.literal() or "").startswith("-"):
-                    raise Deny(w.raw, "this is not exported by a command")
-            return None
+            return self.export(args)
         if name == "set":
             for w in args:
-                if not re.fullmatch(r"[-+][euxo]+|pipefail|errexit|nounset|xtrace", w.literal() or ""):
+                if not re.fullmatch(r"[-+][eux]+|[-+]o|[-+][eux]+o|pipefail|errexit|nounset|xtrace", w.literal() or ""):
                     raise Deny("set " + w.raw, "only `set -e`, `-u`, `-x` and `-o pipefail` are allowed")
             return None
         if name == "unset":
             for w in args:
-                if w.literal() in self.vars:
-                    self.vars[w.literal()] = None
-        if name == "read":
-            for w in args:
-                v = w.literal()
-                if v and re.fullmatch(r"[A-Za-z_]\w*", v):
-                    if ENV_REFUSED.match(v):
-                        raise Deny(v, "this variable changes how programs are found or run and is not set by a command")
-                    self.vars[v] = None
-        if name == "printf" and args and args[0].literal() == "-v":
-            v = args[1].literal() if len(args) > 1 else None
-            if not v or ENV_REFUSED.match(v):
-                raise Deny("printf -v", "this variable is not set by a command")
-            self.vars[v] = None
-        if name in SAFE_ARGS or name in ("set", "export"):
-            for w in args:
-                self.values(w)
+                self.set_var(w.literal(), {""})
             return None
-        if name in READERS or name in WRITERS:
-            return self.program(name, args)
+        if name == "read":
+            names = [w for w in args if w.literal() != "-r"]
+            if not names:
+                raise Deny("read", "`read` needs the name of the variable it fills (`read -r line`)")
+            for w in names:
+                self.set_var(w.literal(), None)
+            return None
+        if name == "printf":
+            return self.printf(args, vals)
+        if name in ("test", "["):
+            items = list(zip(args, vals))
+            if name == "[":
+                if not args or args[-1].literal() != "]":
+                    raise Deny("[", "a `[` is not closed")
+                items = items[:-1]
+            return self.test(items, name)
+        if name in SAFE_ARGS:
+            return None
+        if name in PROGRAMS:
+            return self.program(name, args, vals)
         raise Deny(cmd, "it is not on the list of programs an agent's command may start (" + allowed_words() + ")")
 
-    def cd(self, args, certain: bool) -> None:
-        args = [a for a in args if a.literal() != "--"]
-        if len(args) != 1:
+    def export(self, args) -> None:
+        for w in args:
+            m = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)(=|$)", w.raw, re.A)
+            first = w.segs[0] if w.segs else None
+            if not m or not first or first[0] != "lit" or first[2] or not first[1].startswith(m.group(1)):
+                raise Deny(w.raw, "this is not exported by a command")
+            if m.group(1) not in EXPORT_OK:
+                if PROTECTED.match(m.group(1)):
+                    raise Deny(m.group(1) + "=", "this variable changes how programs are found or run and is not set by a command")
+                raise Deny(w.raw, "this is not exported by a command (only " + ", ".join(EXPORT_OK) + ")")
+
+    def printf(self, args, vals) -> None:
+        k = 0
+        first = args[0].literal() if args else None
+        if first == "-v":
+            if len(args) < 2:
+                raise Deny("printf -v", "the variable's name is missing")
+            self.set_var(args[1].literal(), None)
+            k = 2
+        elif first == "--":
+            k = 1
+        elif first is None or first.startswith("-"):
+            if not args:
+                raise Deny("printf", "the format is missing")
+            if first is not None or (vals[0] is None or any(v.startswith("-") for v in vals[0])):
+                raise Deny("printf " + args[0].raw, "write printf's format out; of its options only `-v NAME` is read")
+        if k >= len(args):
+            raise Deny("printf", "the format is missing")
+        if vals[k] is None:
+            raise Deny("printf " + args[k].raw, "write printf's format out")
+        for fmt in vals[k]:
+            if PRINTF_STORES.search(fmt):
+                raise Deny("printf " + args[k].raw[:40], "a format that stores into a variable (`%n`) is not allowed")
+
+    def cd(self, args, vals) -> None:
+        pairs = [(a, v) for a, v in zip(args, vals) if a.literal() != "--"]
+        if len(pairs) != 1:
             raise Deny("cd", "`cd` needs one folder inside your folder")
-        vals = self.values(args[0])
-        if vals is None:
-            raise Deny(args[0].raw, "its value is not known before the command runs; write the folder out")
+        w, vs = pairs[0]
+        if vs is None:
+            raise Deny(w.raw, "its value is not known before the command runs; write the folder out")
         new = set()
-        for v in vals:
-            if v in ("-", ""):
+        for v in vs:
+            if v == "" or v.startswith("-"):
                 raise Deny("cd " + v, "`cd` needs one folder inside your folder")
+            if any(c in v for c in GLOB_CHARS):
+                raise Deny(v, "a folder that is changed into holds no pattern; write it out")
             check_components(v, False)
             for cwd in self.cwds:
                 full = _real(windows_path(v, cwd))
                 if not self.P.inside(full, [self.P.root] + [r for r in self.P.read if os.path.isdir(r)]):
                     raise Deny(v, "it is outside your folder; `cd` only into your own folders")
                 new.add(full)
-        self.cwds = new if certain else self.cwds | new
+        self.cwds = new                               # a `cd` that fails ends the command (`rewrite`)
 
-    def python(self, args) -> None:
+    def python(self, args, vals) -> None:
         """`python ...`: the launcher on the path decides at run time what the code may do; here only its form."""
         self.uses_python = True
-        i = 0
-        while i < len(args):
-            a = args[i].literal()
+        for i, w in enumerate(args):
+            a = w.literal()
             if a is None:
-                raise Deny(args[i].raw, "write Python's options and the script's path out")
+                raise Deny(w.raw, "write Python's options and the script's path out")
             if a == "-c":
                 if i + 1 >= len(args):
                     raise Deny("python -c", "the code is missing")
-                self.values(args[i + 1])
-                for w in args[i + 2:]:
-                    self.values(w)
                 return
             if a == "-m":
-                if i + 1 >= len(args) or not re.fullmatch(r"[A-Za-z_][\w.]*", args[i + 1].literal() or ""):
+                if i + 1 >= len(args) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", args[i + 1].literal() or "", re.A):
                     raise Deny("python -m", "the module's name must be written out")
-                for w in args[i + 2:]:
-                    self.values(w)
                 return
             if a == "-":
-                for w in args[i + 1:]:
-                    self.values(w)
                 return
-            if a in ("-X", "-W"):
-                i += 2
-                continue
             if a.startswith("-"):
-                if not re.fullmatch(r"-[uBqOsSEIPbdv]+|--version|-V|-h|--help", a):
+                if not re.fullmatch(r"-[uBqOsSEIPbdv]+|--version|-V", a):
                     raise Deny("python " + a, "this option of Python is not allowed")
-                i += 1
                 continue
-            self.path(a, write=False, what="the script")
-            for w in args[i + 1:]:
-                self.values(w)
+            self.paths(w, vals[i], write=False, what="the script")
             return
 
-    def program(self, name: str, args) -> None:
-        vals = [self.values(w) for w in args]
-        value_opts = VALUE_OPTS.get(name, set())
-        lits = [next(iter(v)) if v is not None and len(v) == 1 else None for v in vals]
-        sed_in_place = False
-        if name == "sed":
-            sed_in_place = self.sed(args, lits)
-        elif name in ("awk", "gawk"):
-            self.awk(args, lits)
-        elif name == "find":
-            return self.find(args, vals)
-        elif name == "sort":
-            for x in lits:
-                if x and x.startswith("--compress-program"):
-                    raise Deny(x, "this option starts another program")
-        elif name in ("grep", "egrep", "fgrep") and any(x and re.fullmatch(r"-[A-Za-z]*P[A-Za-z]*|--perl-regexp", x) for x in lits):
-            pass
-        elif name == "cp":
-            for x in lits:
-                if x and (re.fullmatch(r"-[A-Za-z]*f[A-Za-z]*", x) or x in ("--force", "--remove-destination")
-                          or re.fullmatch(r"-[A-Za-z]*[sl][A-Za-z]*", x) or x in ("--symbolic-link", "--link")):
-                    raise Deny("cp " + x, "copying with force or as a link is not allowed")
-        elif name == "jq" and any(x in ("-i", "--in-place") for x in lits if x):
-            raise Deny("jq -i", "this option is not allowed")
-        elif name == "tee" and not args:
-            return
-        positional = []
-        has_pattern_opt = any(x in PATTERN_FIRST.get(name, ()) for x in lits if x)
-        skip = 0
-        dashdash = False
-        for w, v, x in zip(args, vals, lits):
-            if skip:
-                skip -= 1
+    def kind(self, name: str, opt: str, kind: str, w: Word | None, vals) -> None:
+        """An option's value: a number, any text, or a path that is read."""
+        if kind.startswith("num"):
+            if vals is None or not all(NUM.fullmatch(v) for v in vals):
+                raise Deny(f"{name} {opt}", "this option takes a number; write it out")
+        elif kind == "read":
+            if vals is None:
+                raise Deny(f"{name} {opt}", "its value is not known before the command runs; write the path out")
+            for v in vals:
+                self.path(v, False)
+
+    def program(self, name: str, args, vals) -> None:
+        spec = PROGRAMS[name]
+        not_on_list = "this option is not on the list for `" + name + "` in the studio's command policy; do it in `python -c`"
+        positional, has_pattern_opt, dashdash = [], False, False
+        i, n = 0, len(args)
+        while i < n:
+            w, v = args[i], vals[i]
+            x = next(iter(v)) if v is not None and len(v) == 1 else None
+            i += 1
+            if not dashdash:
+                if v is None:
+                    first = w.segs[0] if w.segs else None
+                    if not (first and first[0] == "lit" and first[1] and not first[1].startswith("-")):
+                        raise Deny(w.raw, "its value is not known before the command runs and could be read as an option; give "
+                                          "it after `--`")
+                elif x is None and any(t.startswith("-") and t != "-" for t in v):
+                    raise Deny(w.raw, "it could be an option or a file; write it out")
+            if dashdash or x is None or not x.startswith("-") or x == "-":
+                positional.append((w, v))
                 continue
-            if x is not None and not dashdash and x == "--":
+            if x == "--":
                 dashdash = True
                 continue
-            if x is not None and not dashdash and x.startswith("-") and x != "-":
-                if x in value_opts:
-                    skip = 2 if (name, x) in TWO_VALUE else 1
+            if x.startswith("--"):
+                opt, eq, val = x.partition("=")
+                if opt in spec["long"] and not eq:
                     continue
-                self.option(name, w, x)
+                kind = spec["longvals"].get(opt)
+                if kind is None:
+                    raise Deny(f"{name} {opt}", not_on_list)
+                if eq:
+                    self.kind(name, opt, kind, w, {val})
+                elif not kind.endswith("?"):
+                    if i >= n:
+                        raise Deny(f"{name} {opt}", "its value is missing")
+                    self.kind(name, opt, kind, args[i], vals[i])
+                    i += 1
+                has_pattern_opt = has_pattern_opt or opt in ("--regexp", "--file")
                 continue
-            positional.append((w, v))
-        if name in PATTERN_FIRST and not has_pattern_opt and positional:
-            self.values(positional[0][0])
+            body = x[1:]
+            if spec["digits"] and body.isascii() and body.isdigit():
+                continue
+            if body[0] in spec["vals"]:
+                kind = spec["vals"][body[0]]
+                if len(body) > 1:
+                    self.kind(name, "-" + body[0], kind, w, {body[1:]})
+                else:
+                    if i >= n:
+                        raise Deny(f"{name} -{body[0]}", "its value is missing")
+                    self.kind(name, "-" + body[0], kind, args[i], vals[i])
+                    i += 1
+                has_pattern_opt = has_pattern_opt or (name == "grep" and body[0] in "ef")
+                continue
+            if all(c in spec["flags"] for c in body):
+                continue
+            raise Deny(f"{name} {x}", not_on_list)
+        pos = spec["pos"]
+        if pos == "grep" and not has_pattern_opt and positional:
             positional = positional[1:]
-        if name in ("which", "type"):
+        if pos == "name":
+            for w, v in positional:
+                if v is None or not all(re.fullmatch(r"[A-Za-z0-9_.+-]+", t, re.A) for t in v):
+                    raise Deny(w.raw, "write the program's name out")
             return
-        write_all = name in ("tee", "touch", "mkdir")
+        if pos == "date":
+            for w, v in positional:
+                if v is None or not all(t.startswith("+") for t in v):
+                    raise Deny("date " + w.raw, "`date` takes only a format (`date +%H:%M`)")
+            return
         for k, (w, v) in enumerate(positional):
             if v is None:
                 raise Deny(w.raw, "its value is not known before the command runs; write the path out")
-            write = write_all or sed_in_place or (name == "cp" and k == len(positional) - 1) or (name == "uniq" and k == 1) \
-                or (name == "xxd" and k == 1)
+            write = pos == "write" or (pos == "cp" and k == len(positional) - 1) or (pos == "uniq" and k == 1)
             for t in v:
+                if t[:1] in GLOB_CHARS and t[:1]:
+                    raise Deny(t, "a pattern at the start of a path could match a name that starts with `-`; write `./` before it")
                 self.path(t, write)
-                if name == "cp" and write:
+                if pos == "cp" and write:
                     for cwd in self.cwds:
                         if self.P.holds_sealed(_real(windows_path(t, cwd))):
                             raise Deny(t, "copying into a folder that holds the job's sealed tools is not allowed")
 
-    def option(self, name: str, w: Word, x: str) -> None:
-        """An option with its value attached (`--file=x`, `-ofile`): the value is a path when it looks like one."""
-        if name == "sort" and (x == "-o" or x.startswith("-o") or x.startswith("--output")):
-            val = x.split("=", 1)[1] if "=" in x else x[2:] if x.startswith("-o") and not x.startswith("--") else ""
-            if not val:
-                raise Deny("sort -o", "write the output with `>` inside your folder")
-            return self.path(val, True)
-        if name == "cp" and (x.startswith("-t") or x.startswith("--target-directory")):
-            raise Deny("cp " + x, "give the target as the last argument")
-        if "=" in x:
-            val = x.split("=", 1)[1]
-            if re.search(r"[\\/]|\.\.|^~", val):
-                self.path(val, name in WRITERS)
-            return None
-        val = x[2:] if not x.startswith("--") else ""
-        if re.search(r"[\\/]|\.\.|~", val):
-            self.path(val, name in WRITERS)
-        return None
-
-    def sed(self, args, lits) -> bool:
-        """sed's options and script; returns whether it changes its files in place (they are then checked as written)."""
-        scripts, i, first, in_place = [], 0, True, False
-        explicit = any(x in ("-e", "--expression", "-f", "--file") for x in lits if x)
-        while i < len(args):
-            x = lits[i]
-            if x is None:
-                raise Deny(args[i].raw, "write sed's script and files out")
-            if x in ("-e", "--expression"):
-                scripts.append(lits[i + 1] if i + 1 < len(lits) else None)
-                i += 2
-                continue
-            if x in ("-f", "--file") or x.startswith("--file="):
-                raise Deny("sed " + x, "a script file for sed is not allowed; give the script on the command")
-            if x.startswith("-") and x != "-":
-                if re.fullmatch(r"-[nEr]*i(\.\w+)?|--in-place(=\.\w+)?", x):
-                    in_place = True
-                elif not re.fullmatch(r"-[nEruzs]+|--quiet|--silent|--regexp-extended", x):
-                    raise Deny("sed " + x, "this option of sed is not allowed")
-            elif first and not explicit:
-                scripts.append(x)
-                first = False
-            i += 1
-        for s in scripts:
-            if s is None:
-                raise Deny("sed", "write sed's script out")
-            if SED_OK.match(s) or SED_SUB.match(s):
-                continue
-            for piece in [p for p in re.split(r";|\n", s) if p.strip()]:
-                if not (SED_OK.match(piece) or SED_SUB.match(piece)):
-                    raise Deny("sed '" + s[:40] + "'", "only printing or deleting line ranges and simple substitutions are read "
-                                                       "by the studio's command policy")
-        return in_place
-
-    def awk(self, args, lits) -> None:
-        prog = None
-        i = 0
-        while i < len(args):
-            x = lits[i]
-            if x is None:
-                raise Deny(args[i].raw, "write awk's program and files out")
-            if x in ("-F", "-v"):
-                i += 2
-                continue
-            if x.startswith("-") and x != "-":
-                if not re.fullmatch(r"-F.+|-v.+", x):
-                    raise Deny("awk " + x, "this option of awk is not allowed")
-            elif prog is None:
-                prog = x
-            i += 1
-        if prog is None or AWK_REFUSED.search(prog):
-            raise Deny("awk", "an awk program that writes files, reads other input or starts programs is not allowed "
-                              "(`>`, `|`, `getline`, `system`); use `python` for that")
-
-    def find(self, args, vals) -> None:
-        in_expr = False
-        skip_path = False
-        for w, v in zip(args, vals):
-            x = next(iter(v)) if v is not None and len(v) == 1 else None
-            if skip_path:
-                skip_path = False
-                if v is None:
-                    raise Deny(w.raw, "its value is not known before the command runs; write the path out")
-                for t in v:
-                    self.path(t, False)
-                continue
-            if x is not None and (x.startswith("-") or x in ("(", ")", "!")) and x != "-":
-                in_expr = True
-                if x in FIND_REFUSED:
-                    raise Deny("find " + x, "find may only list; it does not run, delete or write")
-                if x in FIND_PATH_OPTS:
-                    skip_path = True
-                continue
-            if in_expr:
-                continue
-            if v is None:
-                raise Deny(w.raw, "its value is not known before the command runs; write the path out")
-            for t in v:
-                self.path(t, False)
-
 
 def allowed_words() -> str:
-    return "python, " + ", ".join(sorted(x for x in (READERS | WRITERS | {"echo", "printf", "test", "cd"}) if x not in ("gawk", "egrep", "fgrep", "dir")))
+    return "python, " + ", ".join(sorted(set(PROGRAMS) | {"echo", "printf", "test", "cd", "tr"}))
 
 
 # -------------------------------------------------------------------------------------------------- the decision --
 
+def check(command: str, policy: Policy) -> Checker:
+    """The checker after it has read the whole command; raises `Deny` for a command that is refused."""
+    if not isinstance(command, str) or not command.strip():
+        raise Deny("(empty)", "there is no command")
+    toks, words = lex(command)
+    ck = Checker(policy)
+    ck.walk(Parser(toks).parse())
+    for w in words:                                   # nothing the shell would work out may have gone unread
+        if w.subs and not w.seen:
+            raise Deny(w.raw[:40], NOT_READ)
+    return ck
+
+
+def expected(command: str, policy: Policy) -> dict:
+    """What the policy expects an allowed command to do, for the test that runs it in a real shell and compares:
+    {programs: the names it starts, writes: the paths it may write itself, python: whether `python` runs (the guard
+    then bounds what is written)}. Raises `Deny` for a refused command."""
+    ck = check(command, policy)
+    return {"programs": sorted(ck.programs), "writes": sorted(ck.writes), "python": ck.uses_python}
+
+
 def decide(command: str, policy: Policy) -> tuple[bool, str, bool]:
     """(allowed, the one line why not, the command uses python). Anything the reader cannot follow is refused."""
     try:
-        if not isinstance(command, str) or not command.strip():
-            raise Deny("(empty)", "there is no command")
-        ck = Checker(policy)
-        ck.walk(Parser(command).parse())
-        return True, "", ck.uses_python
+        return True, "", check(command, policy).uses_python
     except Deny as e:
         return False, f"Not run: `{e.part}`: {e.why}.", False
     except RecursionError:
@@ -1136,12 +1308,26 @@ def msys_path(p: str) -> str:
 
 
 def rewrite(command: str, policy: Policy) -> str:
-    """The allowed command as it is run: from the agent's folder, with the policy's `shim` folder first on the path
-    (so `python` is the guarded launcher whatever the shell's own start files put there)."""
-    head = f"cd {sh_quote(msys_path(policy.root))} || exit 97\n"
+    """The allowed command as it is run. Before it, in this order: into the agent's folder; the environment cut down
+    to `ENV_KEEP` and the `STC_` names, each under its upper-case name (the shell ends if it cannot list its
+    environment); no function and no alias of
+    the user's shell start files; the shell's options that change how a command is read in their known state; the
+    policy's `shim` folder first on the path (so `python` is the guarded launcher); and a `cd` that ends the shell
+    when it fails, so a command after it never runs in another folder than the one the policy checked."""
+    keep = "|".join(ENV_KEEP) + "|" + ENV_KEEP_PREFIX + "*"
+    upper = "[ \"$__stc_v\" = \"${__stc_v^^}\" ] || { export \"${__stc_v^^}=${!__stc_v}\"; unset \"$__stc_v\"; }"
+    head = [
+        f"cd {sh_quote(msys_path(policy.root))} || exit 97",
+        "IFS=$' \\t\\n'; __stc_e=$(compgen -e) || exit 98",
+        f"for __stc_v in $__stc_e; do case \"${{__stc_v^^}}\" in {keep}) {upper} ;; *) unset \"$__stc_v\" 2>/dev/null ;; esac; done",
+        "for __stc_v in $(compgen -A function); do unset -f \"$__stc_v\" 2>/dev/null; done",
+        "unset __stc_e __stc_v; unalias -a 2>/dev/null; set +a +k +f +o posix; PS4='+ '",
+        "shopt -u lastpipe extglob nullglob failglob dotglob globstar nocaseglob nocasematch 2>/dev/null",
+    ]
     if policy.shim:
-        head += f"export PATH={sh_quote(msys_path(policy.shim))}:\"$PATH\"\n"
-    return head + command
+        head.append(f"export PATH={sh_quote(msys_path(policy.shim))}:\"$PATH\"")
+    head.append("cd() { builtin cd \"$@\" || exit 97; }; readonly -f cd")
+    return "\n".join(head) + "\n" + command
 
 
 def file_tool(tool: str, tool_input: dict, policy: Policy) -> tuple[bool, str]:

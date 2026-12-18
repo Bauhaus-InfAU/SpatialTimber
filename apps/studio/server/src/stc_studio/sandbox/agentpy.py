@@ -23,10 +23,19 @@ hook decides. Packages with native code that raise events while they load (`nump
 are loaded before the hook when the script's text imports them; imported only from a helper module they are refused
 with a line that says to import them in the main script.
 
+Nothing of the agent's runs before the hook is in: until then modules are found only in Python's own folders, the
+environment's packages and the studio's library (the path this file was started with, `-I`: no working folder, no
+script folder, no `PYTHONPATH`). The script's own folder goes on the path after the hook is installed, so a file of the
+agent's that carries a library's name is imported behind the guard like any other code of the agent's. `python -m` runs
+a module from those same folders only; a module of the agent's own is run as `python <file.py>`. A sealed tool is
+started with an environment cut down to the names of `TOOL_ENV` and the `STC_` names.
+
 Said plainly (as `guard.py` says of itself): an audit hook is a guard, not an operating-system sandbox. What it does
 not stop: native code inside an allowed package that writes files by itself; a flaw of the interpreter that lets
-Python code corrupt memory; names of files outside the folders listed through a path object (`os.listdir(Path(..))`
-lists, nothing is read). Python 3.12 is what it was written and tested for.
+Python code corrupt memory, and the two ways to it that are known and left open (`ctypes` data types once `numpy` has
+loaded `ctypes`, and code objects made from bytes through the import system's own loader); whether a file outside the
+folders exists, its size, its time and its full path (`os.stat` and its kin raise no audit event; no content is read); the settings file a package that is loaded before the hook reads from the working
+folder (`matplotlibrc`: values, not code). Python 3.12 is what it was written and tested for.
 
 Standard library only; run by its path, never imported by the server.
 """
@@ -34,6 +43,15 @@ import os
 import sys
 
 REFUSED = "REFUSED by the studio's Python guard"
+# the environment of a sealed tool: these names and every `STC_` name (the same list as `bashpolicy.ENV_KEEP`)
+TOOL_ENV = ("PATH", "PWD", "SHLVL", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP", "OS", "NUMBER_OF_PROCESSORS",
+            "PROCESSOR_ARCHITECTURE", "PROCESSOR_IDENTIFIER", "PROCESSOR_LEVEL", "PROCESSOR_REVISION", "USERPROFILE", "HOMEDRIVE",
+            "HOMEPATH", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA", "PROGRAMFILES", "PROGRAMW6432", "COMMONPROGRAMFILES",
+            "COMMONPROGRAMW6432", "ALLUSERSPROFILE", "PUBLIC", "USERNAME", "USERDOMAIN", "COMPUTERNAME", "LANG", "LC_ALL", "LC_CTYPE",
+            "TZ", "TERM", "MSYSTEM", "PYTHONIOENCODING", "PYTHONUTF8", "PYTHONUNBUFFERED", "PYTHONDONTWRITEBYTECODE")
+TOOL_ENV_MORE = ("PROGRAMFILES(X86)", "COMMONPROGRAMFILES(X86)")      # names the shell cannot take away; harmless folders
+TOOL_ENV_PREFIX = "STC_"
+# the environment of the agent's own code
 KEEP_ENV = ("SYSTEMROOT", "WINDIR", "SYSTEMDRIVE", "PATHEXT", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "OS", "LANG",
             "LC_ALL", "TZ", "PYTHONIOENCODING", "PYTHONUTF8", "PYTHONUNBUFFERED", "TERM", "COLUMNS", "LINES")
 PRELOAD = ("numpy", "shapely", "matplotlib", "PIL", "scipy", "stc")
@@ -48,7 +66,11 @@ LISTING = frozenset(("os.listdir", "os.scandir", "os.walk", "os.fwalk", "glob.gl
                      "pathlib.Path.rglob"))
 BLOCKED_MODULES = frozenset(("_testcapi", "_testinternalcapi", "_testbuffer", "_testmultiphase", "_testimportmultiple",
                              "_testconsole", "_testclinic", "_testsinglephase", "_ctypes_test", "xxlimited", "xxlimited_35",
-                             "_xxsubinterpreters", "_xxinterpchannels", "_xxinterpqueues", "_interpreters", "_wmi"))
+                             "_xxsubinterpreters", "_xxinterpchannels", "_xxinterpqueues", "_interpreters", "_wmi",
+                             "_overlapped", "_msi", "msilib", "asyncio.windows_events", "asyncio.windows_utils",
+                             "asyncio.proactor_events"))
+# native modules that open files or pipes without telling the hook: none may be loaded when the hook goes in
+NOT_BEFORE_HOOK = ("_overlapped", "_msi", "msilib", "asyncio", "asyncio.windows_events")
 
 
 def install(write_root, read_roots, sealed, native_roots):
@@ -89,10 +111,11 @@ def install(write_root, read_roots, sealed, native_roots):
     R = tuple(x for x in (norm(p) for p in list(read_roots) + [write_root]) if x)
     S = tuple(x for x in (norm(p) for p in sealed) if x)
     N = tuple(x for x in (norm(p) for p in native_roots) if x)
-    flags_w = os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_TRUNC
+    # the flags of an `os.open` that only reads; any other flag (writing, creating, or deleting on close) is a write
+    flags_r = os.O_RDONLY | os.O_BINARY | os.O_TEXT | os.O_NOINHERIT | os.O_SEQUENTIAL | os.O_RANDOM
 
     def hook(event, args, _type=type, _str=str, _int=int, _tuple=tuple, _len=len, _norm=norm, _write=os.write, _exit=os._exit,
-             _getframe=sys._getframe, _final=nt._getfinalpathname, _OSError=OSError, W=W, R=R, S=S, N=N, FW=flags_w, HARMLESS=HARMLESS, LISTING=LISTING, BLOCKED=BLOCKED_MODULES,
+             _getframe=sys._getframe, _final=nt._getfinalpathname, _OSError=OSError, W=W, R=R, S=S, N=N, FR=flags_r, HARMLESS=HARMLESS, LISTING=LISTING, BLOCKED=BLOCKED_MODULES,
              CB=_be._compile_bytecode.__code__, REFUSED=REFUSED, NUL="\\\\.\\nul",
              CHANGES=(("os.mkdir", (0,)), ("os.remove", (0,)), ("os.rmdir", (0,)), ("os.rename", (0, 1)), ("os.chmod", (0,)),
                       ("os.utime", (0,)), ("os.truncate", (0,))),
@@ -121,7 +144,7 @@ def install(write_root, read_roots, sealed, native_roots):
                     elif mode is not None:
                         w = True
                     if _type(fl) is _int:
-                        w = w or (fl & FW) != 0
+                        w = w or (fl & ~FR) != 0
                     else:
                         w = True
                 n = _norm(p)
@@ -163,9 +186,16 @@ def install(write_root, read_roots, sealed, native_roots):
                 return
         elif event in LISTING:
             p = args[0] if n_args else None
-            if _type(p) is not _str:
-                return                         # a path object, a number or nothing: names only, no file is read
-            if event == "glob.glob" or event == "glob.glob/2":
+            if p is None:
+                p = "."                        # no folder given: the working folder
+            elif _type(p) is not _str:
+                if event == "os.listdir" or event == "os.scandir" or event == "glob.glob" or event == "glob.glob/2":
+                    why = event + ": give the folder as text (str(path))"
+                else:
+                    return                     # os.walk, Path.glob: they list through os.scandir, which is asked again
+            if why is not None:
+                pass
+            elif event == "glob.glob" or event == "glob.glob/2":
                 cut = _len(p)
                 for ch in ("*", "?", "["):
                     i = p.find(ch)
@@ -177,16 +207,17 @@ def install(write_root, read_roots, sealed, native_roots):
                 if j > i:
                     i = j
                 p = p[:i] if i > 0 else (p[:1] if i == 0 else ".")
-            n = _norm(p if p != "" else ".")
-            ok = False
-            if n is not None:
-                for r in R:
-                    if n == r or n.startswith(r + "\\"):
-                        ok = True
-                        break
-            if ok:
-                return
-            why = "listing " + p + " (outside your folder and the studio's library)"
+            if why is None:
+                n = _norm(p if p != "" else ".")
+                ok = False
+                if n is not None:
+                    for r in R:
+                        if n == r or n.startswith(r + "\\"):
+                            ok = True
+                            break
+                if ok:
+                    return
+                why = "listing " + p + " (outside your folder and the studio's library)"
         elif event == "os.chdir":
             p = args[0] if n_args else None
             if _type(p) is _str:
@@ -368,7 +399,13 @@ def patch_pathlib() -> None:
             os.utime(str(self), None)
         else:
             open(str(self), "a").close()
+
+    def iterdir(self):
+        for name in os.listdir(str(self)):
+            yield self._make_child_relpath(name)
     P = pathlib.Path
+    P.iterdir = iterdir
+    P._scandir = lambda self: os.scandir(str(self))
     P.mkdir, P.unlink, P.rename, P.replace, P.touch = mkdir, unlink, rename, replace, touch
     P.rmdir = lambda self: os.rmdir(str(self))
     P.chmod = lambda self, mode, *, follow_symlinks=True: os.chmod(str(self), mode)
@@ -411,7 +448,9 @@ def main() -> int:
     root = policy["root"]
     if kind == "file" and trusted(policy, what):
         import subprocess
-        return subprocess.call([sys.executable, what] + rest)
+        env = {k: v for k, v in os.environ.items()
+               if k.upper() in TOOL_ENV or k.upper() in TOOL_ENV_MORE or k.upper().startswith(TOOL_ENV_PREFIX)}
+        return subprocess.call([sys.executable, what] + rest, env=env)
     read = [str(x) for x in policy.get("read") or []]
     if kind == "file":
         full = _real(what)
@@ -443,7 +482,14 @@ def main() -> int:
         pass
     sys.dont_write_bytecode = True
     py_path = [str(x) for x in policy.get("py_path") or []]
-    sys.path[:] = [first] + [p for p in sys.path if p not in ("", first)] + [p for p in py_path if p not in sys.path]
+    # until the hook is in, modules come only from Python's own folders, the environment's packages and the studio's
+    # library: no folder the agent writes is on the path (the script's own folder is added after `install`)
+    mine = [_real(root)] + [_real(x) for x in read]
+
+    def agents(p: str) -> bool:
+        full = _real(p or ".")
+        return any(full == r or full.startswith(r.rstrip(os.sep) + os.sep) for r in mine)
+    sys.path[:] = [p for p in sys.path + [x for x in py_path if x not in sys.path] if p and not agents(p)]
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(line_buffering=True)
@@ -456,8 +502,9 @@ def main() -> int:
             spec = importlib.util.find_spec(what)
         except Exception:   # noqa: BLE001
             spec = None
-        if spec is None or not spec.origin or not spec.origin.endswith(".py"):
-            _say(f"python: no module named {what} that can be run here")
+        if spec is None or not spec.origin or not spec.origin.endswith(".py") or agents(spec.origin):
+            _say(f"python: no module named {what} that can be run with -m here (-m runs Python's own modules and the studio's "
+                 f"library; run a file of your own as `python <file.py>`)")
             return 1
         with open(spec.origin, "rb") as fh:
             src = fh.read().decode("utf-8", "replace")
@@ -484,7 +531,12 @@ def main() -> int:
     for b in base:
         sp = os.path.join(b, "Lib", "site-packages")
         native += [os.path.join(sp, n) for n in policy.get("native") or PRELOAD if n != "stc"]
+    early = [m for m in NOT_BEFORE_HOOK if m in sys.modules]
+    if early:
+        _say(f"{REFUSED}: {', '.join(early)} was loaded before the guard (not available to a script)")
+        return 3
     install(root, read + base + py_path, sealed_paths(root, policy.get("deny_write")), native)
+    sys.path.insert(0, first)                  # the script's own folder (or the working folder), only now
     status = 0
     try:
         exec(code, main_mod.__dict__)
