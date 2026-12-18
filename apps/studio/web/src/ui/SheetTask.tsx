@@ -9,6 +9,9 @@
 // a click (H099, ui/PictureZoom.tsx).
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { aptType } from "@spatialtimber/ui/src/plan";
+import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { JOBS } from "../texts/jobs";
 import type { JobSheet } from "../studio/contract";
 import { fold, fromWords, inputPictures, startText } from "../studio/sheet";
 import type { Field as FieldRow, ReportRow, UsedLine } from "../studio/sheet";
@@ -24,12 +27,13 @@ import "../styles/sheet.css";
 export function Fold({ text, max = 240, className = "ds-quote" }: { text: string; max?: number; className?: string }) {
   const [open, setOpen] = useState(false);
   const f = fold(text, max);
+  const t = useTexts(JOBS);
   return (
     <p className={className}>
       {open || !f.cut ? text : f.head}
       {f.cut && (
         <button type="button" className="sn-linkbtn sn-more" onClick={() => setOpen((x) => !x)}>
-          {open ? "less" : "more"}
+          {open ? t.less : t.more}
         </button>
       )}
     </p>
@@ -47,11 +51,12 @@ function Pic({ caption, item, children }: { caption: string; item?: ZoomItem; ch
 }
 
 /** An outline's type and area in words, under its picture shown large. */
-const outlineLine = (o: { type: string | null; area_m2: number | null }) => [o.type, o.area_m2 !== null ? `${o.area_m2.toFixed(1)} m²` : null].filter(Boolean).join(" · ") || null;
+const outlineLine = (o: { type: string | null; area_m2: number | null }) => [o.type ? aptType(o.type) : null, o.area_m2 !== null ? textsIn(JOBS).m2(o.area_m2) : null].filter(Boolean).join(" · ") || null;
 
 /** The inputs of each apartment as pictures; each opens large on a click (H099). */
 export function InputsPictures({ sh }: { sh: JobSheet }) {
   const rows = inputPictures(sh);
+  const t = useTexts(JOBS);
   if (!rows.length) return null;
   return (
     <div className="sn-inputs">
@@ -62,27 +67,27 @@ export function InputsPictures({ sh }: { sh: JobSheet }) {
             {r.start && <span>{startText(r.start)}</span>}
             {r.outline && (
               <span className="sn-in-meta num">
-                {r.outline.type ?? ""}
-                {r.outline.area_m2 !== null ? ` · ${r.outline.area_m2.toFixed(1)} m²` : ""}
+                {r.outline.type ? aptType(r.outline.type) : ""}
+                {r.outline.area_m2 !== null ? ` · ${t.m2(r.outline.area_m2)}` : ""}
               </span>
             )}
           </div>
           <div className="sn-in-pics">
             {r.outline ? (
-              <Pic caption="outline and entrance wall" item={{ caption: `${r.apartment}: the outline and its entrance wall`, lines: [outlineLine(r.outline)], render: (f) => <OutlineThumb o={r.outline!} frame={f} exact title={`outline of ${r.apartment}`} /> }}>
-                <OutlineThumb o={r.outline} frame={FRAME.input} title={`outline of ${r.apartment}`} />
+              <Pic caption={t.outlineCaption} item={{ caption: t.outlineBig(r.apartment), lines: [outlineLine(r.outline)], render: (f) => <OutlineThumb o={r.outline!} frame={f} exact title={t.outlineOf(r.apartment)} /> }}>
+                <OutlineThumb o={r.outline} frame={FRAME.input} title={t.outlineOf(r.apartment)} />
               </Pic>
             ) : r.from.length === 0 ? (
-              <span className="ds-none">no picture of the outline</span>
+              <span className="ds-none">{t.noOutlinePicture}</span>
             ) : null}
             {r.from.map((f, i) => (
-              <Pic key={`f${i}`} caption={fromWords(f)} item={f.drawing ? { caption: `${r.apartment}: ${fromWords(f)}`, lines: [f.concept], render: (fr) => <PlanThumb d={f.drawing!} frame={fr} labels detail={2} exact title={fromWords(f)} /> } : undefined}>
-                {f.drawing ? <PlanThumb d={f.drawing} frame={FRAME.input} labels={false} title={fromWords(f)} /> : <span className="ds-none">no picture</span>}
+              <Pic key={`f${i}`} caption={fromWords(f)} item={f.drawing ? { caption: t.captionOf(r.apartment, fromWords(f)), lines: [f.concept], render: (fr) => <PlanThumb d={f.drawing!} frame={fr} labels detail={2} exact title={fromWords(f)} /> } : undefined}>
+                {f.drawing ? <PlanThumb d={f.drawing} frame={FRAME.input} labels={false} title={fromWords(f)} /> : <span className="ds-none">{t.noPicture}</span>}
               </Pic>
             ))}
             {r.options.map((o) => (
-              <Pic key={o.option} caption={`option ${o.option}: new outline`} item={{ caption: `${r.apartment}: option ${o.option}, the new outline over today's (dashed)`, lines: [outlineLine(o.outline)], render: (f) => <OutlineThumb o={o.outline} ghost={r.outline} frame={f} exact title={`option ${o.option}, new outline of ${r.apartment}`} /> }}>
-                <OutlineThumb o={o.outline} ghost={r.outline} frame={FRAME.input} title={`option ${o.option}, new outline of ${r.apartment}`} />
+              <Pic key={o.option} caption={t.optionOutline(o.option)} item={{ caption: t.optionOutlineBig(r.apartment, o.option), lines: [outlineLine(o.outline)], render: (f) => <OutlineThumb o={o.outline} ghost={r.outline} frame={f} exact title={t.optionOutlineOf(o.option, r.apartment)} /> }}>
+                <OutlineThumb o={o.outline} ghost={r.outline} frame={FRAME.input} title={t.optionOutlineOf(o.option, r.apartment)} />
               </Pic>
             ))}
           </div>
@@ -98,15 +103,17 @@ type Used = { file: FileId; label: string; lines: UsedLine[]; differ: number };
 /** The task: the architect's words, the agent, the inputs as pictures, then the conditions, comments and knowledge as used. */
 export function TaskBlock({ sh, summary, fields, edit, wallsLine, used }: { sh: JobSheet; summary: string; fields: FieldRow[]; edit: EditInputs | null; wallsLine: string | null; used: Used[] }) {
   const S = useSettings();
+  const t = useTexts(JOBS);
   const [usedOpen, setUsedOpen] = useState(false);
-  const instr = fields.find((f) => f.k === "Instructions as sent");
-  const agent = fields.filter((f) => f.k === "Agent" || f.k.startsWith("Suggested"));
-  const rest = fields.filter((f) => f !== instr && !agent.includes(f) && f.k !== "Apartments");
+  // the fields by their names (studio/sheet.ts `inputsModel` words them from the same table, in the same language)
+  const instr = fields.find((f) => f.k === t.fInstructions);
+  const agent = fields.filter((f) => f.k === t.fAgent || f.k === t.fSuggested || f.k === t.fSuggestedKept);
+  const rest = fields.filter((f) => f !== instr && !agent.includes(f) && f.k !== t.fApartments);
   const hasPictures = inputPictures(sh).length > 0;
-  const apartments = fields.find((f) => f.k === "Apartments");
+  const apartments = fields.find((f) => f.k === t.fApartments);
   return (
     <section className="sn-sec sn-task">
-      <h3 className="sn-h">{edit ? "Your edit" : "Task"}</h3>
+      <h3 className="sn-h">{edit ? t.yourEdit : t.task}</h3>
       {wallsLine && <p className="sn-job-walls">{wallsLine}</p>}
       {summary && <p className="sn-summary">{summary}</p>}
       {instr && instr.v.trim() !== summary.trim() && (
@@ -124,7 +131,7 @@ export function TaskBlock({ sh, summary, fields, edit, wallsLine, used }: { sh: 
         </p>
       )}
       {edit && (
-        <Field k={edit.variant ? `Started from ${edit.variant}` : "Started from one room"}>
+        <Field k={edit.variant ? t.startedFrom(edit.variant) : t.startedFromRoom}>
           <ol className="ds-ul sn-edit-steps">{edit.steps.map((x) => <li key={x.n}>{x.words}</li>)}</ol>
         </Field>
       )}
@@ -141,7 +148,7 @@ export function TaskBlock({ sh, summary, fields, edit, wallsLine, used }: { sh: 
       {used.length > 0 && (
         <div className="sn-used">
           <button type="button" className="sn-linkbtn" onClick={() => setUsedOpen((x) => !x)}>
-            {usedOpen ? "hide" : "show"} the {S.names.knowledge} as used{used.some((f) => f.differ) ? ` · ${used.reduce((n, f) => n + f.differ, 0)} lines differ from today's` : ""}
+            {t.usedToggle(usedOpen, S.names.knowledge, used.reduce((n, f) => n + f.differ, 0))}
           </button>
           {usedOpen &&
             used.map((f) => (
@@ -165,22 +172,23 @@ export function TaskBlock({ sh, summary, fields, edit, wallsLine, used }: { sh: 
 /** The agent's report, folded under its summary; opens on a click. */
 export function ReportFold({ rows, empty }: { rows: ReportRow[]; empty: string }) {
   const [open, setOpen] = useState(false);
-  const summary = rows.find((r) => r.k === "Summary")?.v ?? null;
+  const t = useTexts(JOBS);
+  const summary = rows.find((r) => r.k === t.rSummary)?.v ?? null;
   return (
     <section className="sn-sec sn-report">
-      <h3 className="sn-h">Report</h3>
+      <h3 className="sn-h">{t.report}</h3>
       {rows.length === 0 && <p className="ds-none">{empty}</p>}
       {summary && <Fold text={summary} max={200} className="sn-report-sum" />}
       {rows.length > 0 && (
         <button type="button" className="sn-linkbtn" aria-expanded={open} onClick={() => setOpen((x) => !x)}>
-          {open ? "hide the agent's report" : `show the agent's report (${rows.map((r) => r.k.toLowerCase()).join(", ")})`}
+          {open ? t.reportHide : t.reportShow(rows.map((r) => r.k))}
         </button>
       )}
       {open &&
         rows.map((r) => (
           <Field key={r.k} k={r.k}>
             {r.v && <p className="ds-quote">{r.v}</p>}
-            {r.items && <ul className={`ds-ul${r.k.startsWith("What did not") ? " no" : r.k === "What worked" ? " ok" : ""}`}>{r.items.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+            {r.items && <ul className={`ds-ul${r.k === t.rDidNot ? " no" : r.k === t.rWorked ? " ok" : ""}`}>{r.items.map((x, i) => <li key={i}>{x}</li>)}</ul>}
           </Field>
         ))}
     </section>

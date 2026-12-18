@@ -16,6 +16,9 @@ import type { SubdivisionDoc, WallsLetter } from "../studio/contract";
 import { GRID, barRows, cameNote, cardActions, choiceForKey, optionOf, switchItems, viewMarks, viewTags, viewTitle } from "../studio/wallsProposal";
 import type { Cell, ViewChoice, ViewDrawn, WallsCardModel } from "../studio/wallsProposal";
 import { Icon } from "./Header";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { COMMON } from "../texts/common";
+import { JOBS } from "../texts/jobs";
 import "../styles/wallsproposal.css";
 
 /** What the canvas is handed while it shows a job's walls proposal (App holds it). */
@@ -82,6 +85,8 @@ export function WallsProposalSvg({ view, offset, u, colourOf }: { view: WallsVie
 /** The tags of the changed apartments and the bar (screen pixels, over the canvas). */
 export function WallsProposalHtml({ view, offset, toScreen, size }: { view: WallsViewProps; offset: number; toScreen: (p: Point2D) => { x: number; y: number }; size: { w: number; h: number } }) {
   const { card, choice } = view;
+  const w = useTexts(JOBS);
+  const common = useTexts(COMMON);
   const o = optionOf(card, choice);
   const tags = useMemo(() => viewTags(view.base, o, offset), [view.base, o, offset]);
   const live = useRef(view);
@@ -121,38 +126,38 @@ export function WallsProposalHtml({ view, offset, toScreen, size }: { view: Wall
           </span>
         );
       })}
-      <div className="wp-bar sn-hit-ignore" role="region" aria-label={`Walls proposed by ${card.job}`}>
+      <div className="wp-bar sn-hit-ignore" role="region" aria-label={w.wallsProposedBy(card.job)}>
         <div className="wp-bar-head">
           <div className="wp-bar-title">
             <b>{viewTitle(card, choice)}</b>
             {came && <span className="wp-came">{came}</span>}
           </div>
-          <button type="button" className="sd-iconbtn wp-x" onClick={view.onClose} aria-label="Close the proposal" title={view.came && view.came !== card.from ? `Close and open ${view.came} again (Esc)` : "Close (Esc)"}>
+          <button type="button" className="sd-iconbtn wp-x" onClick={view.onClose} aria-label={w.closeProposal} title={view.came && view.came !== card.from ? w.closeAndOpen(view.came) : w.closeEsc}>
             <Icon name="x" />
           </button>
         </div>
-        <div className="st-seg wp-switch" role="tablist" aria-label="Options and today's walls">
+        <div className="st-seg wp-switch" role="tablist" aria-label={w.optionsAndToday}>
           {switchItems(card).map((s) => (
-            <button key={s.key} type="button" role="tab" aria-selected={choice === s.choice} className={choice === s.choice ? "active" : ""} onClick={() => view.onSwitch(s.choice)} title={s.choice === "today" ? "Today's walls and designs, to compare (0)" : `Option ${s.label} (${s.key})`}>
+            <button key={s.key} type="button" role="tab" aria-selected={choice === s.choice} className={choice === s.choice ? "active" : ""} onClick={() => view.onSwitch(s.choice)} title={s.choice === "today" ? w.todayCompare : w.optionKey(s.label, s.key)}>
               {s.label}
               <kbd>{s.key}</kbd>
             </button>
           ))}
         </div>
         <div className="wp-bar-body st-scroll">
-          {!o && <p className="wp-quiet">The walls and designs as they are today. Flip with 1, 2, 3 to compare.</p>}
+          {!o && <p className="wp-quiet">{w.asToday}</p>}
           {o?.why && <p className="wp-why-all">{o.why}</p>}
           {rows.length > 0 && (
             <ul className="wp-rows">
               {rows.map((r) => (
                 <li key={r.id} className={r.outside ? "out" : ""}>
                   <span className="num">{r.text}</span>
-                  {r.outside && <span className="wp-outside">outside the mix range</span>}
+                  {r.outside && <span className="wp-outside">{w.outsideMix}</span>}
                   {r.changed && <span className="w">{r.changed}</span>}
                   {(r.after || r.before) && (
                     <span className="w">
-                      {r.after ? <>design <b>{r.after}</b></> : "no design in this option"}
-                      {r.before ? ` · today ${r.before}` : ""}
+                      {r.after ? <>{w.designWord}<b>{r.after}</b></> : w.noDesignHere}
+                      {r.before ? w.todayAfterDot(r.before) : ""}
                     </span>
                   )}
                   {r.why && <span className="w wp-reason">{r.why}</span>}
@@ -165,11 +170,11 @@ export function WallsProposalHtml({ view, offset, toScreen, size }: { view: Wall
           {act.status && <span className="wp-status">{act.status}</span>}
           <span className="wp-sp" />
           {act.notNow && (
-            <button type="button" className="st-btn st-btn--sm st-btn--ghost" disabled={view.busy} onClick={view.onNotNow} title="Changes nothing; you can still accept an option on the card">
-              Not now
+            <button type="button" className="st-btn st-btn--sm st-btn--ghost" disabled={view.busy} onClick={view.onNotNow} title={w.notNowTitleCard}>
+              {w.notNow}
             </button>
           )}
-          <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={view.onClose}>Close</button>
+          <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={view.onClose}>{common.close}</button>
           {a &&
             (a.opens ? (
               <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={() => view.onOpen(a.opens!)}>{a.label}</button>

@@ -11,32 +11,39 @@ import type { Drawing, PlanDetails, Placed, XY } from "../design/model";
 import { conditionsText } from "./archive";
 import type { JobSheet, LineChange, SheetPlan } from "./contract";
 import { agentLine } from "./jobs";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { JOBS } from "../texts/jobs";
+import { said } from "../texts/server";
+import type { Code } from "../texts/server";
+
+const tx = () => textsIn(JOBS);
 
 export type Field = { k: string; v: string };
 
 /** The inputs, led by the summary; then the instructions as sent, the apartments, comments, agent and its suggestion. */
 export function inputsModel(sh: JobSheet): { summary: string; fields: Field[] } {
   const i = sh.inputs;
+  const t = tx();
   const fields: Field[] = [];
-  if (i.instructions) fields.push({ k: "Instructions as sent", v: i.instructions });
-  if (i.apartments?.length) fields.push({ k: "Apartments", v: i.apartments.map((a) => `${a.id} (${startText(a.start)})`).join(", ") });
+  if (i.instructions) fields.push({ k: t.fInstructions, v: i.instructions });
+  if (i.apartments?.length) fields.push({ k: t.fApartments, v: i.apartments.map((a) => t.aptStart(a.id, startText(a.start))).join(", ") });
   const cond = conditionsText(i.conditions);
-  if (cond) fields.push({ k: "Conditions", v: cond + (i.ask_first === false ? "; adapt the closest without asking" : "; asks you before adapting") });
-  for (const c of i.comments ?? []) fields.push({ k: `Comment ${c.id}${c.place ? `, ${c.place}` : ""}`, v: c.text });
+  if (cond) fields.push({ k: t.fConditions, v: cond + (i.ask_first === false ? t.condAdapt : t.condAsks) });
+  for (const c of i.comments ?? []) fields.push({ k: t.fComment(c.id, c.place), v: c.text });
   const used = i.agent ?? sh.head.agent;
-  if (used) fields.push({ k: "Agent", v: agentLine(used.name, used.model, used.effort) });
+  if (used) fields.push({ k: t.fAgent, v: agentLine(used.name, used.model, used.effort) });
   if (i.suggested) {
     const same = used && used.name === i.suggested.agent && (used.model ?? "") === (i.suggested.model ?? "") && (used.effort ?? null) === (i.suggested.effort ?? null);
-    fields.push({ k: same ? "Suggested, and kept" : "Suggested", v: `${agentLine(i.suggested.agent, i.suggested.model, i.suggested.effort)}${i.suggested.why ? `: ${i.suggested.why}` : ""}` });
+    fields.push({ k: same ? t.fSuggestedKept : t.fSuggested, v: `${agentLine(i.suggested.agent, i.suggested.model, i.suggested.effort)}${i.suggested.why ? `: ${i.suggested.why}` : ""}` });
   }
   return { summary: (i.summary ?? "").trim(), fields };
 }
 
 export function startText(start: string): string {
-  if (start === "new") return "new";
-  if (start === "differ") return "a different idea";
-  if (start === "accepted") return "adapt the accepted design";
-  return `adapt ${start}`;
+  if (start === "new") return tx().startNew;
+  if (start === "differ") return tx().startDiffer;
+  if (start === "accepted") return tx().startAccepted;
+  return tx().startAdapt(start);
 }
 
 export type ReportRow = { k: string; v?: string; items?: string[] };
@@ -44,12 +51,13 @@ export type ReportRow = { k: string; v?: string; items?: string[] };
 /** The general report: asked; done per apartment; what worked; what did not and why; summary. */
 export function reportRows(sh: JobSheet): ReportRow[] {
   const r = sh.report ?? {};
+  const t = tx();
   const rows: ReportRow[] = [];
-  if (r.asked) rows.push({ k: "Asked", v: r.asked });
-  if (r.done?.length) rows.push({ k: "Done", items: r.done.map((d) => `${d.apartment ? `${d.apartment}: ` : ""}${d.what}${d.plans?.length ? ` (plan ${d.plans.join(", ")})` : ""}`) });
-  if (r.worked?.length) rows.push({ k: "What worked", items: r.worked });
-  if (r.did_not_work?.length) rows.push({ k: "What did not work, and why", items: r.did_not_work.map((d) => `${d.what}: ${d.why}`) });
-  if (r.summary) rows.push({ k: "Summary", v: r.summary });
+  if (r.asked) rows.push({ k: t.rAsked, v: r.asked });
+  if (r.done?.length) rows.push({ k: t.rDone, items: r.done.map((d) => t.rDoneItem(d.apartment, d.what, d.plans)) });
+  if (r.worked?.length) rows.push({ k: t.rWorked, items: r.worked });
+  if (r.did_not_work?.length) rows.push({ k: t.rDidNot, items: r.did_not_work.map((d) => `${d.what}: ${d.why}`) });
+  if (r.summary) rows.push({ k: t.rSummary, v: r.summary });
   return rows;
 }
 
@@ -86,12 +94,13 @@ export type PlanTab = { id: "plan" | "measures" | "report" | "review"; label: st
  *  the reviewer disagrees (a plan with a review) or the lines the tools found not met ("Check", a plan without one). */
 export function planTabs(d: PlanDetails | null | undefined): PlanTab[] {
   const reviewed = !!d?.review;
-  const n = !d ? 0 : reviewed ? reviewRows(d).filter((r) => r.disagree).length : checkRows(d).filter((r) => r.tools === "not met").length;
+  const n = !d ? 0 : reviewed ? reviewRows(d).filter((r) => r.disagree).length : checkRows(d).filter((r) => r.tools === NOT_MET).length;
+  const t = tx();
   return [
-    { id: "plan", label: "Plan", count: null },
-    { id: "measures", label: "Measures", count: d?.measures?.length ? d.measures.length : null },
-    { id: "report", label: "Design report", count: null },
-    { id: "review", label: reviewed || !d ? "Review" : "Check", count: n || null },
+    { id: "plan", label: t.tabPlan, count: null },
+    { id: "measures", label: t.tabMeasures, count: d?.measures?.length ? d.measures.length : null },
+    { id: "report", label: t.tabReport, count: null },
+    { id: "review", label: reviewed || !d ? t.tabReview : t.tabCheck, count: n || null },
   ];
 }
 
@@ -101,6 +110,8 @@ export function planTabs(d: PlanDetails | null | undefined): PlanTab[] {
 export type CheckFields = {
   /** the tools' check in words: "valid, target met", "valid, target not met", "not valid"; null while not judged */
   check?: string | null;
+  /** the code of `check` (the server's `check_code`) */
+  check_code?: Code;
   valid?: boolean | null;
   target?: boolean | null;
   /** the plan has a review report (its job had the review option) */
@@ -111,7 +122,8 @@ export type CheckFields = {
 
 /** The tools' check of a plan as a chip: its words and a tone (ok: target met; warn: not valid), or null. */
 export function checkChip(p: CheckFields): { text: string; tone: "ok" | "warn" | "plain" } | null {
-  const text = p.check ?? (p.valid === false ? "not valid" : p.valid === true ? (p.target ? "valid, target met" : "valid, target not met") : null);
+  const t = tx();
+  const text = (p.check != null ? said(p.check, p.check_code) : null) ?? (p.valid === false ? t.notValid : p.valid === true ? (p.target ? t.validMet : t.validNotMet) : null);
   if (!text) return null;
   return { text, tone: p.valid === false ? "warn" : p.target ? "ok" : "plain" };
 }
@@ -119,14 +131,19 @@ export function checkChip(p: CheckFields): { text: string; tone: "ok" | "warn" |
 /** What the sheet says of how a job's plans were judged (the server's `checked`, or the same from the plans). */
 export function checkedNote(sh: JobSheet): string | null {
   const r = sh.result as JobSheet["result"] & { checked?: string | null; review?: boolean };
-  if (typeof r.checked === "string" && r.checked) return r.checked;
+  if (typeof r.checked === "string" && r.checked) return tx().checkedSaid(r.checked);
   const plans = (sh.result.plans ?? []) as (SheetPlan & CheckFields)[];
   if (!plans.length || plans.some((p) => p.verdict || p.reviewed)) return null;
-  return "Checked by the tools; no review. The studio's tools checked and measured every plan; no second agent reviewed them.";
+  return tx().checkedByTools;
 }
 
 type CheckLine = { file?: string; id?: string; covered?: boolean; verdict?: string | null; how?: string | null; why?: string | null };
 type CheckDoc = { valid?: boolean | null; target?: boolean | null; failures?: string[]; lines?: CheckLine[] };
+
+const NOT_MET = "not met";            // not-text: a verdict's value as the check file writes it; `verdictWord` says it
+const LEFT_TO_JUDGE = "left to judge";   // not-text: the value of a line no tool covers; `verdictWord` says it
+/** A verdict of a check row ("met", "not met", "left to judge": the values the rows carry) in the language shown. */
+export const verdictWord = (v: string): string => tx().verdict(v);
 
 export type CheckRow = { key: string; file: string; id: string; name: string; tools: string; why: string | null; design: string | null; differs: boolean };
 
@@ -136,12 +153,12 @@ export type CheckRow = { key: string; file: string; id: string; name: string; to
 export function checkRows(d: (PlanDetails & { check?: CheckDoc | null }) | null | undefined): CheckRow[] {
   const items = ((d?.design?.items as { file?: string; id?: string; status?: string }[] | undefined) ?? []).filter((x) => x && x.file && x.id);
   const status = new Map(items.map((x) => [`${x.file}:${x.id}`, x.status ?? null]));
-  const judged = (v: string | null) => v === "met" || v === "not met";
+  const judged = (v: string | null) => v === "met" || v === NOT_MET;
   return (d?.check?.lines ?? [])
     .filter((l) => l.file && l.id)
     .map((l) => {
       const key = `${l.file}:${l.id}`;
-      const tools = l.verdict ?? "left to judge";
+      const tools = l.verdict ?? LEFT_TO_JUDGE;
       const design = status.get(key) ?? null;
       return { key, file: l.file!, id: l.id!, name: d?.lines?.[key] ?? l.id!, tools, why: l.why ?? null, design, differs: judged(tools) && judged(design) && tools !== design };
     });
@@ -153,9 +170,8 @@ export function checkOf(d: PlanDetails | null | undefined): CheckDoc | null {
   return c && typeof c === "object" ? c : null;
 }
 
-const CHANGE_WORD: Record<string, string> = { ticked: "ticked", unticked: "unticked", number: "number", text: "reworded", added: "added", removed: "removed" };
-
-export type LineRow = { key: string; file: FileId; fileLabel: string; id: string; change: string; before: string; after: string; conflict: boolean; accepted: boolean };
+/** `change`: the change in words ("reworded"); `kind`: the change as the server names it ("text") */
+export type LineRow = { key: string; file: FileId; fileLabel: string; id: string; change: string; kind: string; before: string; after: string; conflict: boolean; accepted: boolean };
 
 /** A brief job's changed lines, with their conflicts (the current line no longer reads as the job's starting text). */
 export function lineRows(lines: LineChange[] | undefined): LineRow[] {
@@ -164,7 +180,8 @@ export function lineRows(lines: LineChange[] | undefined): LineRow[] {
     file: l.file,
     fileLabel: fileLabel(l.file),
     id: l.id,
-    change: CHANGE_WORD[l.change] ?? l.change,
+    change: tx().change(l.change),
+    kind: l.change,
     before: plain(l.before),
     after: plain(l.after),
     conflict: !!l.conflict,
@@ -283,9 +300,9 @@ export function normOutline(v: unknown): OutlineDrawing | null {
 
 /** What the "from" of an input says in words: "starts from i0", "a different idea from i0", "The architect started from J2/F1-02/A". */
 export function fromWords(f: Pick<InputFrom, "name" | "role">): string {
-  if (f.role === "adapt") return `starts from ${f.name}`;
-  if (f.role === "differ") return `a different idea from ${f.name}`;
-  if (f.role === "edit") return `you started from ${f.name}`;
+  if (f.role === "adapt") return tx().fromAdapt(f.name);
+  if (f.role === "differ") return tx().fromDiffer(f.name);
+  if (f.role === "edit") return tx().fromEdit(f.name);
   return f.name;
 }
 

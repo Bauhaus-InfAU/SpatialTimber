@@ -8,14 +8,17 @@
 // nothing but the recorded choice; nothing changes before the architect's click (AR35). The same options head the job's sheet
 // (`WallsOptionsBlock`). `useWallsCards` reads `walls_proposal` for every done job with `walls`.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, call } from "../api";
+import { call } from "../api";
+import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { JOBS } from "../texts/jobs";
+import { saidError } from "../texts/server";
 import type { JobView, WallsAcceptAnswer, WallsChoice, WallsLetter } from "../studio/contract";
 import { afterAccept, barRows, cardActions, cardHead, normChoice, normProposal, tile, wallsCard } from "../studio/wallsProposal";
 import type { ViewChoice, WallsCardModel } from "../studio/wallsProposal";
 import "../styles/wallsproposal.css";
 import { BigImg, Zoomable } from "./PictureZoom";
 
-const errText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
+const errText = (e: unknown) => saidError(e);
 
 /** The walls cards of the project's jobs and the architect's two clicks on them. */
 export type WallsCtl = {
@@ -104,7 +107,7 @@ export function useWallsCards(folder: string | null, jobs: JobView[]): WallsCtl 
       void load(job);
       return r;
     } catch (e) {
-      note(job, `Not accepted: ${errText(e)}`);
+      note(job, textsIn(JOBS).notAccepted(errText(e)));
       return null;
     } finally {
       setBusy(null);
@@ -145,18 +148,19 @@ function Tile({ card, letter, shown, busy, onShow, onAccept, onOpen }: {
   onOpen: (sid: string) => void;
 }) {
   const o = card.options.find((x) => x.option === letter)!;
+  const w = useTexts(JOBS);
   const t = tile(o);
   const act = cardActions(card).accept.find((a) => a.option === letter)!;
   return (
     <li className={`wp-tile${shown ? " on" : ""}${t.today ? " today" : ""}`}>
-      <button type="button" className="wp-tile-main" onClick={onShow} title={`${t.line}: show it over the plan`} aria-pressed={shown}>
+      <button type="button" className="wp-tile-main" onClick={onShow} title={w.showOverPlan(t.line)} aria-pressed={shown}>
         <span className="wp-pic">
-          {t.picture ? <img src={t.picture} alt={`Option ${letter}: the changed floor`} /> : <span className="wp-pic-none">{t.today ? "walls as today" : "no picture"}</span>}
+          {t.picture ? <img src={t.picture} alt={w.optionFloor(letter)} /> : <span className="wp-pic-none">{t.today ? w.wallsAsToday : w.noPicture}</span>}
           <span className="wp-letter">{letter}</span>
         </span>
         <span className="wp-tile-body">
           {t.today ? (
-            <span className="wp-today">today's walls</span>
+            <span className="wp-today">{w.todaysWalls}</span>
           ) : (
             <span className="wp-facts">
               {t.facts.map((f) => (
@@ -174,7 +178,7 @@ function Tile({ card, letter, shown, busy, onShow, onAccept, onOpen }: {
         </span>
       </button>
       {act.opens ? (
-        <button type="button" className="st-btn st-btn--sm st-btn--secondary wp-accept" onClick={() => onOpen(act.opens!)} title={`${act.opens} was made from these walls: open it`}>
+        <button type="button" className="st-btn st-btn--sm st-btn--secondary wp-accept" onClick={() => onOpen(act.opens!)} title={w.madeFromWalls(act.opens)}>
           {act.label}
         </button>
       ) : (
@@ -198,10 +202,11 @@ export function WallsCardView({ card, ctl, shown, onShow, onAccept, onNotNow, on
   onOpen: (sid: string) => void;
 }) {
   const act = cardActions(card);
+  const w = useTexts(JOBS);
   const busy = ctl.busy === card.job;
   return (
-    <div className={`wp-card s-${card.choice.state}`} aria-label={`Walls proposed by ${card.job}`}>
-      <span className="wp-from">{card.job} · walls · from {card.from}</span>
+    <div className={`wp-card s-${card.choice.state}`} aria-label={w.wallsProposedBy(card.job)}>
+      <span className="wp-from">{w.wallsFrom(card.job, card.from)}</span>
       <p className="wp-head">{cardHead(card)}</p>
       <ul className="wp-tiles">
         {card.options.map((o) => (
@@ -215,14 +220,14 @@ export function WallsCardView({ card, ctl, shown, onShow, onAccept, onNotNow, on
             {act.opens && (
               <>
                 {" · "}
-                <button type="button" className="sn-linkbtn" onClick={() => onOpen(act.opens!)}>open</button>
+                <button type="button" className="sn-linkbtn" onClick={() => onOpen(act.opens!)}>{w.open}</button>
               </>
             )}
           </span>
         )}
         {act.notNow && (
-          <button type="button" className="st-btn st-btn--sm st-btn--ghost" disabled={busy} onClick={onNotNow} title="Changes nothing; you can still accept an option here later">
-            Not now
+          <button type="button" className="st-btn st-btn--sm st-btn--ghost" disabled={busy} onClick={onNotNow} title={w.notNowTitle}>
+            {w.notNow}
           </button>
         )}
       </div>
@@ -243,25 +248,26 @@ export function WallsOptionsBlock({ card, ctl, shown, onShow, onAccept, onOpen }
   onOpen: (sid: string) => void;
 }) {
   const act = cardActions(card);
+  const w = useTexts(JOBS);
   const busy = ctl.busy === card.job;
   return (
     <div className="wp-sheet">
       <p className="wp-sheet-head">
-        {card.options.length === 1 ? "One option" : `${card.options.length} options`} for the walls between {card.apartments.join(", ")}; each is accepted as a whole, its walls with its designs.
+        {w.optionsFor(card.options.length, card.apartments)}
       </p>
       {act.status && <p className="wp-status">{act.status}</p>}
       {card.options.map((o) => {
         const t = tile(o);
         const a = act.accept.find((x) => x.option === o.option)!;
         return (
-          <section key={o.option} className={`wp-opt${shown === o.option ? " on" : ""}`} aria-label={`Option ${o.option}`}>
+          <section key={o.option} className={`wp-opt${shown === o.option ? " on" : ""}`} aria-label={w.optionLabel(o.option)}>
             <div className="wp-opt-head">
               <span className="wp-letter">{o.option}</span>
-              <span className="wp-opt-title">{t.today ? "today's walls" : "new walls"} · {t.check}</span>
+              <span className="wp-opt-title">{w.optionTitle(t.today, t.check)}</span>
             </div>
             {t.picture && (
-              <Zoomable block="walls" className="wp-opt-zoom" item={{ caption: `Option ${o.option}: the changed floor`, lines: [`${t.today ? "today's walls" : "new walls"} · ${t.check}`, o.why], render: (f) => <BigImg src={t.picture!} alt={`Option ${o.option}: the changed floor`} frame={f} /> }}>
-                <img className="wp-opt-pic" src={t.picture} alt={`Option ${o.option}: the changed floor`} />
+              <Zoomable block="walls" className="wp-opt-zoom" item={{ caption: w.optionFloor(o.option), lines: [w.optionTitle(t.today, t.check), o.why], render: (f) => <BigImg src={t.picture!} alt={w.optionFloor(o.option)} frame={f} /> }}>
+                <img className="wp-opt-pic" src={t.picture} alt={w.optionFloor(o.option)} />
               </Zoomable>
             )}
             {o.why && <p className="wp-opt-why">{o.why}</p>}
@@ -269,12 +275,12 @@ export function WallsOptionsBlock({ card, ctl, shown, onShow, onAccept, onOpen }
               {barRows(o).map((r) => (
                 <li key={r.id} className={r.outside ? "out" : ""}>
                   <span className="num">{r.text}</span>
-                  {r.outside && <span className="wp-outside">outside the mix range</span>}
+                  {r.outside && <span className="wp-outside">{w.outsideMix}</span>}
                   {r.changed && <span className="w">{r.changed}</span>}
                   {(r.before || r.after) && (
                     <span className="w">
-                      {r.after ? `design ${r.after}` : "no design"}
-                      {r.before ? `; today ${r.before}` : ""}
+                      {w.designAfter(r.after)}
+                      {r.before ? w.todayBefore(r.before) : ""}
                     </span>
                   )}
                   {r.why && <span className="w wp-reason">{r.why}</span>}
@@ -282,7 +288,7 @@ export function WallsOptionsBlock({ card, ctl, shown, onShow, onAccept, onOpen }
               ))}
             </ul>
             <div className="wp-opt-act">
-              <button type="button" className="sn-linkbtn" onClick={() => onShow(o.option)}>Show on the canvas</button>
+              <button type="button" className="sn-linkbtn" onClick={() => onShow(o.option)}>{w.showOnCanvas}</button>
               {a.opens ? (
                 <button type="button" className="st-btn st-btn--sm st-btn--secondary" onClick={() => onOpen(a.opens!)}>{a.label}</button>
               ) : (
