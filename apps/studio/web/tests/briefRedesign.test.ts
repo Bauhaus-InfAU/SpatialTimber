@@ -162,7 +162,7 @@ test("no band over a file that follows the standard; one plain sentence with 'Us
   assert.ok(!/sn-standard|bp-copy|Follows the standard|A line may name|back to the standard/i.test(follows), "nothing needs saying");
   const differs = renderToString(createElement(BriefFile, { b: ctl("goals", "changed"), file: "goals", touched: new Set<string>() }));
   assert.match(differs, /This project&#x27;s goals differ from the standard \(1 change\)\./);
-  assert.match(differs, /<button type="button" class="st-btn st-btn--secondary st-btn--sm"><svg[^>]*>.*?<\/svg>\s*Use the standard<\/button>/, "an action with ui's look and a leading icon");
+  assert.match(differs, /<button type="button" class="st-btn st-btn--secondary st-btn--sm"><svg[^>]*>.*?<\/svg>\s*(?:<!-- -->)?Use the standard<\/button>/, "an action with ui's look and a leading icon");
   assert.ok(!/text-transform|bp-copy-label/.test(differs));
   assert.ok(!/A line may name|bp-copy-label/.test(read("ui/DesignBrief.tsx") + read("ui/BriefPanel.tsx")), "the grey band is gone");
 });
