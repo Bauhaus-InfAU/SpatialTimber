@@ -462,8 +462,8 @@ def _criterion(p, c, document=None) -> tuple[dict | None, str | None]:
 
 
 # one line on the card that switches such a check on: what it measures (before the card's effect)
-CHECK_NOTES = {"apartment-living-area": "It measures the living area inside the walls; the areas of the apartment mix are outline "
-                                        "areas, about 7 to 8 % larger."}
+CHECK_NOTES = {"apartment-living-area": "It measures the living area inside the walls; a loggia counts with half its area. The areas "
+                                        "of the apartment mix are outline areas, about 7 to 8 % larger."}
 
 
 def _source(p, c, document, what: str) -> tuple[dict | None, str | None]:

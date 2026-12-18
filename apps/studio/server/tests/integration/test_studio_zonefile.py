@@ -69,15 +69,15 @@ def test_the_file_says_what_the_projects_table_says(project, tmp_path):
     assert CO.same_zone_list(got, want) and not CO.same_zone_list(Z.parse(master), want)
     by = {t["name"]: t for t in got["types"]}
     assert (by["Loggia"]["min_area_m2"], by["Loggia"]["min_depth_m"], by["Loggia"]["entry"], by["Loggia"]["outdoor"], by["Loggia"]["counts"]) == (
-        3.75, 1.5, ["Living room"], True, False)
+        3.75, 1.5, ["Living room", "Studio"], True, False)
     sr = by["Storage room"]
     assert sr["ticked"] and (sr["min_area_m2"], sr["min_depth_m"], sr["entry"], sr["outdoor"], sr["counts"], sr["facade"]) == (1.0, 1.1, ["Corridor"], False, True, False)
     assert not got.get("missing") and all(not t.get("unread") for t in got["types"])
     lines = [x for x in text.splitlines() if x.startswith("- [")]
     assert lines == [
         "- [x] **Loggia.** An outdoor space recessed into the apartment outline, open to the outside on its facade side and covered by the "
-        "storey above. It is outdoor and does not count toward the living area. It lies on a facade, is entered from the living room, and is "
-        "at least **1.5 m** deep and at least **3.75 m²** in area. <!-- id: loggia -->",
+        "storey above. It is outdoor and does not count toward the living area. It lies on a facade, is entered from the living room or the studio, and "
+        "is at least **1.5 m** deep and at least **3.75 m²** in area. <!-- id: loggia -->",
         "- [x] **Storage room.** A small room for storage inside the apartment, with a door. It is indoor and counts toward the living area. "
         "It needs no facade, is entered from the hall, and is at least **1.1 m** deep and at least **1 m²** in area. <!-- id: storage-room -->"]
     # everything above the zone lines is the master's, byte for byte

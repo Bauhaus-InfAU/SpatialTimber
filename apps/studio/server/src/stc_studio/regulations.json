@@ -9,6 +9,9 @@
     "bavarian",
     "bayern",
     "bayerisch",
+    "munich",
+    "münchen",
+    "muenchen",
     "wfb 2023"
    ],
    "title": "Wohnraumförderungsbestimmungen 2023 (WFB 2023)",
@@ -134,6 +137,7 @@
      "status": "applied",
      "criterion": "programme-rooms",
      "zone": "Loggia",
+     "loggia_share": 0.5,
      "cells": [
       {
        "row": "Loggia",
@@ -149,11 +153,10 @@
       }
      ],
      "also_on": [
-      "loggia-on-facade",
-      "loggia-entry"
+      "loggia-on-facade"
      ],
      "words": "Every apartment has its own balcony, loggia or terrace of adequate size; the area ceiling may be exceeded by its area",
-     "note": "The studio draws it as a loggia inside the outline, on a facade, entered from the living room. The regulation names no minimum size: 3.75 m² and 1.5 m deep are the studio's values (on the 0.625 m grid a loggia of 3 by 4 cells, 4.7 m²). Its area does not count toward the living area of rule 12.2, which is what the allowance asks."
+     "note": "The studio draws it as a loggia inside the outline, on a facade, entered from the living room, in a one-room apartment from the studio (the standard's line names the living room alone and is switched off for the line that names both). The regulation names no minimum size: 3.75 m² and 1.5 m deep are the studio's values (on the 0.625 m grid a loggia of 3 by 4 cells, 4.7 m²). A loggia counts with half its area toward the living area of rule 12.2 (the project lead's decision of 2026-12-18; the regulation itself lets the ceiling be exceeded by the outdoor space's area)."
     },
     {
      "rule": "12.8",
@@ -345,67 +348,85 @@
        "rule": "12.3 (3), bathrooms",
        "words": "Bathrooms and WCs are reached from a hall"
       }
+     },
+     {
+      "do": "criterion",
+      "id": "loggia-entry",
+      "on": false,
+      "source": {
+       "rule": "12.6",
+       "words": "A one-room apartment has a studio and no living room; the next line names both"
+      }
+     },
+     {
+      "do": "criterion",
+      "id": "loggia-off-living-room-or-studio",
+      "on": true,
+      "source": {
+       "rule": "12.6",
+       "words": "The outdoor space belongs to the apartment's main room: the living room, in a one-room apartment the studio"
+      }
      }
     ],
     "mix": [
      {
       "do": "mix_area",
       "type": "1r",
-      "min": 42,
-      "target": 44,
-      "max": 46,
+      "min": 38,
+      "target": 40,
+      "max": 42,
       "source": {
        "rule": "12.2",
-       "words": "One room: living area 35 to 40 m²; the outline is larger by the walls and by the loggia, which may come on top"
+       "words": "One room: living area 35 to 40 m²; the outline is larger by the walls and by the half of the loggia that does not count"
       }
      },
      {
       "do": "mix_area",
       "type": "2r",
-      "min": 52,
-      "target": 57,
-      "max": 61,
+      "min": 54,
+      "target": 56,
+      "max": 58,
       "source": {
        "rule": "12.2",
-       "words": "Two rooms: living area at most 55 m²; the outline is larger by the walls and by the loggia, which may come on top"
+       "words": "Two rooms: living area at most 55 m²; the outline is larger by the walls and by the half of the loggia that does not count"
       }
      },
      {
       "do": "mix_area",
       "type": "3r",
       "min": 70,
-      "target": 76,
-      "max": 81,
+      "target": 73,
+      "max": 75,
       "source": {
        "rule": "12.2",
-       "words": "Three rooms: living area at most 75 m²; the outline is larger by the walls and by the loggia, which may come on top"
+       "words": "Three rooms: living area at most 75 m²; the outline is larger by the walls and by the half of the loggia that does not count"
       }
      },
      {
       "do": "mix_area",
       "type": "4r",
-      "min": 88,
-      "target": 93,
-      "max": 97,
+      "min": 84,
+      "target": 87,
+      "max": 89,
       "source": {
        "rule": "12.2",
-       "words": "Four rooms: living area at most 90 m²; the outline is larger by the walls and by the loggia, which may come on top"
+       "words": "Four rooms: living area at most 90 m²; the outline is larger by the walls and by the half of the loggia that does not count"
       }
      },
      {
       "do": "mix_area",
       "type": "5r",
-      "min": 103,
-      "target": 108,
-      "max": 112,
+      "min": 98,
+      "target": 102,
+      "max": 105,
       "source": {
        "rule": "12.2",
-       "words": "Five rooms: living area at most 105 m²; the outline is larger by the walls and by the loggia, which may come on top"
+       "words": "Five rooms: living area at most 105 m²; the outline is larger by the walls and by the half of the loggia that does not count"
       }
      }
     ]
    },
-   "mix_note": "The mix's areas are outline areas on the wall centre lines: the living area the rule limits, plus the walls (about 7 to 8 %), plus the loggia, which rule 12.6 lets come on top of the ceiling. They are the studio's proposal for apartments that hold the rule's rooms, a storage room and a loggia, not the rule's own numbers."
+   "mix_note": "The mix's areas are outline areas on the wall centre lines: the living area the rule limits, plus the walls (about 7 to 8 %), plus the half of the loggia that does not count toward the living area. They are the studio's proposal for apartments that hold the rule's rooms, a storage room and a loggia, not the rule's own numbers."
   },
   {
    "id": "berlin-wfb-2026",

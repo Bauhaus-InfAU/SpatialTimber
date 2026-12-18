@@ -30,7 +30,7 @@ HALL = [("h", "l"), ("h", "b"), ("h", "c"), ("h", "t")]
 
 
 def test_the_lines_are_known_and_stand_outside_the_stamped_files():
-    assert EX.ids() == (EX.AREA, EX.WALK, EX.SANI) and EX.known(EX.AREA) and not EX.known("min-room-area") and not EX.known(None)
+    assert EX.ids() == (EX.AREA, EX.WALK, EX.SANI, EX.LOGGIA) and EX.known(EX.AREA) and not EX.known("min-room-area") and not EX.known(None)
     for lid in EX.ids():
         x = line(lid)
         assert x["ticked"] and x["text"] == EX.text_of(lid) and EX.title_of(lid) in x["text"]
@@ -59,10 +59,34 @@ def test_living_area_within_the_band_of_the_apartments_size():
     other = line(EX.AREA, EX.text_of(EX.AREA).replace("**75 m²**", "**58,5 m²**"))
     assert LS.standard_state(other)["state"] == "standard"
     assert EX.judge(other, f) == {"met": False, "why": "living area 59 m² is above 58.5 m² for 3 rooms", "measured": 59.0, "limit": 58.5}
-    # a zone that counts toward the living area is added, one that does not is not
-    z = dict(f, zones={"list": {"types": [{"name": "Storage room", "counts": True}, {"name": "Loggia", "counts": False}]},
-                       "judged": [{"type": "Storage room", "area_m2": 2.0}, {"type": "Loggia", "area_m2": 6.0}]})
-    assert EX.living_area(z) == (61.0, None)
+    # a zone that counts toward the living area is added in full; an indoor zone that does not count is not added
+    z = dict(f, zones={"list": {"types": [{"name": "Storage room", "counts": True, "outdoor": False},
+                                          {"name": "Winter garden", "counts": False, "outdoor": False}]},
+                       "judged": [{"type": "Storage room", "area_m2": 2.0}, {"type": "Winter garden", "area_m2": 6.0}]})
+    assert EX.living_area(z) == (61.0, None) and EX.outdoor_area(z) == 0
+
+
+def test_a_loggia_counts_with_half_its_area():
+    """The project lead's decision of 2026-12-18: half of a loggia's area counts toward the living area."""
+    x = line(EX.AREA)
+    f = facts(THREE, "3r", HALL)
+    zl = {"types": [{"name": "Storage room", "counts": True, "outdoor": False}, {"name": "Loggia", "counts": False, "outdoor": True}]}
+    z = dict(f, zones={"list": zl, "judged": [{"type": "Storage room", "area_m2": 2.0}, {"type": "Loggia", "area_m2": 6.0}]})
+    assert EX.OUTDOOR_SHARE == 0.5 and EX.outdoor_area(z) == 6.0
+    assert EX.living_area(z) == (64.0, None)            # 59 of the rooms, 2 of the storage room, 3 of the loggia's 6
+    v = EX.judge(x, z)
+    assert v["met"] is True and v["why"] == "living area 64 m² (the loggia's 6 m² counted with half) within 35 to 75 m²"
+    # the half can decide: 73 m² of rooms pass alone and fail with half of a loggia of 6 m²
+    big = facts({**THREE, "l": ("Living room", 38.0)}, "3r", HALL)
+    assert EX.judge(x, big)["met"] is True
+    v = EX.judge(x, dict(big, zones={"list": zl, "judged": [{"type": "Loggia", "area_m2": 6.0}]}))
+    assert v["met"] is False and v["why"] == "living area 76 m² (the loggia's 6 m² counted with half) is above 75 m² for 3 rooms"
+    # and lift a small apartment over the minimum
+    small = facts({"h": ("Studio", 28.0), "t": ("Bathroom", 4.5)}, "1r", [("h", "t")])
+    assert EX.judge(x, dict(small, zones={"list": zl, "judged": [{"type": "Loggia", "area_m2": 6.0}]}))["met"] is True
+    # the zone's own record says it where the list does not (facts of a zone list without the two fields)
+    own = dict(f, zones={"list": {"types": []}, "judged": [{"type": "Loggia", "area_m2": 6.0, "outdoor": True, "counts_toward_living_area": False}]})
+    assert EX.living_area(own) == (62.0, None)
 
 
 def test_living_area_gives_no_verdict_rather_than_a_pass():
@@ -150,3 +174,21 @@ def test_bathrooms_off_the_hall_holds_from_the_lines_number_of_rooms():
     # no verdict without the number of rooms or the access graph, never a pass
     assert EX.judge(x, {})["met"] is None and EX.judge(x, facts(THREE, "loft", HALL))["met"] is None
     assert EX.judge(x, facts(THREE, "3r", HALL, entrance="z"))["met"] is None
+
+
+def test_a_loggia_is_entered_from_the_living_room_or_the_studio():
+    """The line of the full regulation set: a one-room apartment has a studio and no living room, so the standard's
+    line (the living room alone) cannot be met there. The sentence is one the zone list reads."""
+    from stc.floorplan import zones as Z
+    x = line(EX.LOGGIA)
+    assert LS.standard_state(x)["state"] == "standard"
+    assert Z.requirement(EX.text_of(EX.LOGGIA), "entry") == (["Living room", "Studio"], None)
+    f = facts(THREE, "3r", HALL)
+    assert EX.judge(x, f)["met"] is None                                # zones not measured: no verdict, never a pass
+    z = lambda doors: dict(f, zones={"judged": [{"char": "g", "type": "Loggia", "area_m2": 4.7, "doors": doors}]})   # noqa: E731
+    assert EX.judge(x, dict(f, zones={"judged": []})) == {"met": True, "why": "the plan has no loggia"}
+    assert EX.judge(x, z([{"from": "l", "from_type": "Living room"}]))["met"] is True
+    assert EX.judge(x, z([{"from": "s", "from_type": "Studio"}]))["met"] is True
+    assert EX.judge(x, z([{"from": "b", "from_type": "Bedroom"}])) == {"met": False, "why": "Loggia 'g' is entered from Bedroom"}
+    assert EX.judge(x, z([{"from": "l", "from_type": "Living room"}, {"from": "h", "from_type": "Corridor"}]))["why"] == "Loggia 'g' is entered from Hall"
+    assert EX.judge(x, z([])) == {"met": False, "why": "Loggia 'g' has no door"}

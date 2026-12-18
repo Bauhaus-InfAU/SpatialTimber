@@ -203,8 +203,8 @@ def test_a_room_type_card(env):
     assert "No interior changes until a run" in c["effect"]
     # the card that adds the living-area check says in one line what the check measures
     a = one(p, {"do": "criterion", "id": "apartment-living-area", "on": True})
-    assert a["effect"].startswith("It measures the living area inside the walls; the areas of the apartment mix are outline areas, "
-                                  "about 7 to 8 % larger. The criteria change at once")
+    assert a["effect"].startswith("It measures the living area inside the walls; a loggia counts with half its area. The areas of the "
+                                  "apartment mix are outline areas, about 7 to 8 % larger. The criteria change at once")
     assert "inside the walls" not in one(p, {"do": "criterion", "id": "no-walk-through-bedroom", "on": True})["effect"]
     w = one(p, {"do": "room_type", "row": "WC", "column": "count", "apartment": "5r", "value": "1"})
     assert w["card"] == {"name": "WC, number in 5 room apartments", "before": "0-1", "after": "1"}
@@ -267,8 +267,8 @@ def test_the_groups_of_a_document_criteria_with_a_count_the_mix_without(design):
     # the full set is more cards than an agent's own file may hold: only the studio's own group is taken that long
     assert CC.offer(p, doc)[2] == ["at most 8 changes in one file (each is a card the architect presses)"]
     cards, groups, probs = CC.offer(p, doc, None, CC.MAX_HELD)
-    assert probs == [] and [c["do"] for c in cards] == ["room_type"] * 9 + ["criterion"] * 4
-    assert len(groups) == 1 and groups[0]["kind"] == "criteria" and groups[0]["members"] == list(range(13))
+    assert probs == [] and [c["do"] for c in cards] == ["room_type"] * 9 + ["criterion"] * 6
+    assert len(groups) == 1 and groups[0]["kind"] == "criteria" and groups[0]["members"] == list(range(15))
     by = {c["card"]["name"]: c["card"]["count"] for c in cards}
     assert by["Apartment living area"]["after"] == 1            # the three-room plan of 74.3 m² alone lies in its band
     assert by["No walk-through bedrooms"]["after"] == 4 and by["Bathrooms off the hall"]["after"] == 4
@@ -281,7 +281,7 @@ def test_the_groups_of_a_document_criteria_with_a_count_the_mix_without(design):
     assert by["Storage room, may be drawn"]["words"] == (
         "Interiors in use: 4 of 4 comply now. What they would after this change is counted by the next run: the change asks for "
         "a new measurement of every interior.")
-    assert groups[0]["count"]["words"].startswith("Interiors in use: 4 of 4 comply now. What they would after all 13 changes is counted by the next run")
+    assert groups[0]["count"]["words"].startswith("Interiors in use: 4 of 4 comply now. What they would after all 15 changes is counted by the next run")
     cards, groups, probs = CC.offer(p, RG.changes_of(RG.get(BAV), "mix"))
     assert probs == [] and [c["type"] for c in cards] == ["1r", "2r", "3r", "4r", "5r"]
     assert groups == [{"title": BAV_NAME, "kind": "mix", "members": [0, 1, 2, 3, 4], "count": None}]
@@ -321,7 +321,7 @@ def test_the_registry_is_complete_and_names_only_what_the_studio_has(env):
         rep, probs = CP.report(p, RG.comply_of(d))
         assert probs == [] and len(rep["rules"]) == len(d["rules"])
     bav = RG.get(BAV)
-    assert RG.get("Bavaria")["id"] == BAV and RG.get("bavarian social housing")["id"] == BAV and RG.get("berlin")["id"] == BER
+    assert RG.get("Munich")["id"] == BAV and RG.get("the Munich regulations")["id"] == BAV and RG.get("Bavaria")["id"] == BAV and RG.get("bavarian social housing")["id"] == BAV and RG.get("berlin")["id"] == BER
     with pytest.raises(RG.RegulationError, match="no regulation 'hamburg' is held; held: bavaria-wfb-2023, berlin-wfb-2026"):
         RG.get("hamburg")
     # the rules decided for the demonstration: applied, a check that is off, not checked yet, not available
@@ -336,7 +336,7 @@ def test_the_registry_is_complete_and_names_only_what_the_studio_has(env):
     by = {r["rule"]: r for r in bav["rules"]}
     assert by["12.6"]["zone"] == "Loggia" and by["12.9"]["zone"] == "Storage room" and by["12.9"]["also_on"] == ["storage-room-entry"]
     assert [r["rule"] for r in bav["rules"] if r["criterion"] is None] == ["12.3 (4)", "12.4"]
-    assert len(bav["cards"]["criteria"]) == 13 and [m["type"] for m in bav["cards"]["mix"]] == ["1r", "2r", "3r", "4r", "5r"]
+    assert len(bav["cards"]["criteria"]) == 15 and [m["type"] for m in bav["cards"]["mix"]] == ["1r", "2r", "3r", "4r", "5r"]
     assert bav["validity"]["until"] == "2025-12-31" and bav["validity"]["extension"] == {
         "until": "2026-12-31", "notice": "2025-12-01", "gazette": "BayMBl. 2025 Nr. 566", "held": False}
     assert bav["validity"]["words"] == ("The held gazette text names 31 December 2025; an extension notice of 1 December 2025 "
@@ -407,7 +407,7 @@ def test_the_desk_verb(design, capsys):
     assert "- 12.4 [binding; not checked yet]" in out and "- 12.3 (4) [should; not checked yet]" in out
     assert "- 12.6 [should; applied] Every apartment has its own balcony, loggia or terrace" in out and "- 12.9 [should; applied]" in out
     assert "- 12.3 (3), bathrooms [should; check exists but off]" in out and "Line sanitary-rooms-off-the-hall (the project does not hold this line yet)." in out
-    assert "Cards the studio proposes: 13 criteria cards and 5 apartment mix cards" in out
+    assert "Cards the studio proposes: 15 criteria cards and 5 apartment mix cards" in out
     assert "- 7.1 [binding; check exists but off]" in out and "Line no-walk-through-bedroom (the project does not hold this line yet)." in out
     assert "- 12.8 [should; applied]" in out and "names 31 December 2026; the studio does not hold that notice." in out
     assert not list(DK.outbox_dir(p).glob("*.json"))            # looking writes nothing
@@ -418,9 +418,10 @@ def test_the_desk_verb(design, capsys):
     assert "CARD: Bedroom, minimum area: 9.04 m² -> 14 m² (rule 12.3 (1))" in out and "CARD: Apartment living area: off -> on (rule 12.2)" in out
     assert "CARD: Loggia, number in every apartment: any -> 1 (rule 12.6)" in out and "CARD: Storage room, may be drawn: no -> yes (rule 12.9)" in out
     assert "CARD: Bathrooms off the hall: off -> on (rule 12.3 (3), bathrooms)" in out
-    assert "GROUP of 13 criteria cards with Apply all. Interiors in use: 4 of 4 comply now. What they would after all 13 changes is counted by the next run" in out
-    assert "CARD: 1 room apartments, area (min / target / max): 27 / 33 / 40 m² -> 42 / 44 / 46 m² (rule 12.2)" in out and "GROUP of 5 apartment mix cards" in out
-    assert "18 card(s) under your reply" in out and "NOTHING is changed until the architect presses Apply" in out
+    assert "GROUP of 15 criteria cards with Apply all. Interiors in use: 4 of 4 comply now. What they would after all 15 changes is counted by the next run" in out
+    assert "CARD: Loggia entered from the living room: on -> off (rule 12.6)" in out and "CARD: Loggia off the living room or studio: off -> on (rule 12.6)" in out
+    assert "CARD: 1 room apartments, area (min / target / max): 27 / 33 / 40 m² -> 38 / 40 / 42 m² (rule 12.2)" in out and "GROUP of 5 apartment mix cards" in out
+    assert "20 card(s) under your reply" in out and "NOTHING is changed until the architect presses Apply" in out
     files = sorted(DK.outbox_dir(p).glob("change-*.json"))
     assert [json.loads(f.read_text(encoding="utf-8")) for f in files] == [{"regulation": BAV, "part": "criteria"}, {"regulation": BAV, "part": "mix"}]
     # comply: the table printed, one file that names the document
@@ -456,9 +457,9 @@ def test_the_turn_marks_as_verified_only_what_the_registry_built(design):
     assert CH._take_change(p, {"regulation": BAV, "part": "mix"}, t, st) == []
     groups = [c for c in t["cards"] if c["type"] == "change_group"]
     cards = [c for c in t["cards"] if c["type"] == "change"]
-    assert [(g["kind"], g["verified"], len(g["cards"])) for g in groups] == [("criteria", True, 13), ("mix", True, 5)]
-    assert [c["command"]["do"] for c in cards] == ["room_type"] * 9 + ["criterion"] * 4 + ["mix_area"] * 5 and st["change_seq"] == 18
-    assert all(c["group"] == groups[0]["id"] for c in cards[:13]) and all(c["group"] == groups[1]["id"] for c in cards[13:])
+    assert [(g["kind"], g["verified"], len(g["cards"])) for g in groups] == [("criteria", True, 15), ("mix", True, 5)]
+    assert [c["command"]["do"] for c in cards] == ["room_type"] * 9 + ["criterion"] * 6 + ["mix_area"] * 5 and st["change_seq"] == 20
+    assert all(c["group"] == groups[0]["id"] for c in cards[:15]) and all(c["group"] == groups[1]["id"] for c in cards[15:])
     assert cards[6]["command"] == {"do": "room_type", "row": "storage-room", "column": "allowed", "apartment": "all", "value": "[x]"}
     assert cards[9]["command"] == {"do": "criterion", "id": "storage-room-entry", "on": True}
     assert cards[10]["command"] == {"do": "criterion", "id": EX.AREA, "on": True, "add": True}
@@ -480,15 +481,16 @@ def test_the_turn_marks_as_verified_only_what_the_registry_built(design):
     assert CH._take_comply(p, dict(RG.comply_of(RG.get(BAV)), verified=True), t2, st) == []
     assert t2["cards"][-1]["verified"] is False
     # once the cards are applied there is nothing left to offer for that part
-    for c in cards[:13]:
+    for c in cards[:15]:
         cmd = c["command"]
         if cmd["do"] == "room_type":
             assert cell(p, cmd)[0] == 200, cmd
         else:
-            ok("brief_edit", {"folder": str(p), "op": "tick", "file": "criteria", "id": cmd["id"], "ticked": True, "add": bool(cmd.get("add"))})
+            ok("brief_edit", {"folder": str(p), "op": "tick", "file": "criteria", "id": cmd["id"], "ticked": cmd["on"], "add": bool(cmd.get("add"))})
     # the project's zone list is now the regulation's: a loggia of 3.75 m², a storage room of 1 m² off the hall
     zl = {t["name"]: t for t in CO.project_zones(CP.files_of(p))["types"] if t["ticked"]}
     assert sorted(zl) == ["Loggia", "Storage room"] and zl["Loggia"]["min_area_m2"] == 3.75 and zl["Storage room"]["min_area_m2"] == 1.0
+    assert zl["Loggia"]["entry"] == ["Living room", "Studio"]       # the standard's line is off, the set's line names both
     assert row_of(criteria(p), "loggia")[2:7] == ["1"] * 5 and row_of(criteria(p), "storage-room")[1:7] == ["[x]"] + ["1"] * 5
     assert CH._take_change(p, {"regulation": BAV, "part": "criteria"}, {"state": "done", "cards": []}, st) == [
         "the project holds every criteria value of WFB 2023 (Bavaria) already: there is no card to offer"]
@@ -510,7 +512,7 @@ def test_the_measured_plans_under_the_bavarian_rules(design):
     assert (area["pass"], area["fail"]) == (1, 3) and area["limit"] == "35 m², 40 m², 55 m², 75 m², 90 m², 105 m²" and area["differs"]
     words = {f["apartment"]: f["words"] for f in area["failing"]}
     assert words == {"F1-05": "living area 34.92 m² is below 35 m²", "F1-06": "living area 34.92 m² is below 35 m²",
-                     "F1-07": "living area 99.39 m² is above 90 m² for 4 rooms"}
+                     "F1-07": "living area 102.9 m² (the loggia's 7.0312 m² counted with half) is above 90 m² for 4 rooms"}
     assert (by["7.1"]["pass"], by["7.1"]["fail"]) == (4, 0) and by["7.1"]["project"] == {"on": False, "value": None}
     assert by["12.3 (1)"]["limit"] == "Bedroom, minimum area 14 m²; Children's room, minimum area 10 m²"
     assert by["12.8"]["limit"] == "WC, number in 4 room apartments 1; WC, number in 5 room apartments 1"
@@ -672,3 +674,13 @@ def test_a_long_reply_keeps_its_beginning():
     assert CH.whole_reply("short", ["short"]) == "short" and CH.whole_reply("short", []) == "short"
     assert CH.whole_reply("the result", ["another text, longer, with another end"]) == "the result"
     assert CH.whole_reply(None, ["x"]) is None and CH.whole_reply("", ["x"]) is None
+
+
+def test_the_bavarian_set_says_that_a_loggia_counts_with_half_its_area(env):
+    """The project lead's decision of 2026-12-18. The value the regulation's data names is the one the check
+    `apartment-living-area` counts with, and the regulation's report and the criterion card's note say it."""
+    d = RG.get(BAV)
+    rule = next(r for r in d["rules"] if r["rule"] == "12.6")
+    assert rule["loggia_share"] == EX.OUTDOOR_SHARE == 0.5
+    assert "A loggia counts with half its area toward the living area" in RG.show_text(env["p"], d)
+    assert "a loggia counts with half its area" in CC.CHECK_NOTES[EX.AREA]
