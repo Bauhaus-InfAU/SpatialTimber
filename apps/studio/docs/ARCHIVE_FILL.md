@@ -30,6 +30,20 @@ What is here from the old archive-making workflow: the designer's command `stc f
 
 The criteria are always the project's own `brief/` files. To design for other criteria, change the brief of a copy of the project and run the command on the copy.
 
+### Several variants per shape
+
+`fill --variants N` (2 to 6) asks for N complying interiors of every shape in the archive, so that an architect has a choice. It counts per shape what the archive alone holds under the project's criteria (the stretched interiors and the project's own designs are not counted) and lists one piece of work per missing design. This includes shapes whose apartment already has a complying interior in use.
+
+The variants of a shape are designed one after the other. Variant 2 starts only when variant 1 is in the archive, variant 3 when variant 2 is. A later variant is started from the apartment's designs in the project (the page's "design a different one"): the designer is shown them and told to place the living room, the order of the rooms and the hall differently. When the project holds no design of that apartment, because the archive's interior came from another project, the task is a plain new design.
+
+A later variant is held to differ. The archive side decides: a design it calls a near duplicate of an existing interior (85 % of the cells or more in the same room type) is not added. It counts as a failed try, and the next task of that variant is told why. A first variant is still added with its link when it looks like an existing interior, as without `--variants`.
+
+When a variant is not made within its attempts, the later variants of that shape are not tried. The report says so (`not tried: variant 1 of this shape was not made`). `--max-attempts` holds per variant, `--max-usd` and `--max-min` for the whole run, so plan the ceilings for N times the shapes.
+
+```
+& $py -m stc_studio archive-fill fill --dry-run --variants 2 --project "<projects>\reg 1" --archive-home local\scratch\fill_archive_home --run local\scratch\fill_runs\try
+```
+
 ## Prerequisites
 
 - A machine set up as the hub's `setup/README.md` says, with the Python environment `local\envs\stc` and the agent's command line (Claude Code) signed in.
@@ -93,6 +107,7 @@ The report again, and a stop of the running tasks:
 | `--run <folder>` | | The run's own folder: `state.json`, `agent_settings.json`, `report.json`, `report.txt`. |
 | `--only <apartment>` | all | Only these apartments: `F2-03`, or `<project folder name>:F2-03`. Several times. |
 | `--limit <n>` | all | At most this many shapes. |
+| `--variants <n>` | 1 | Fill: this many complying interiors per shape in the archive (1 to 6). The missing ones are designed one after the other, each held to differ from the ones before. See "Several variants per shape". |
 | `--agents <n>` | 3 | Designer processes at once (1 to 12). |
 | `--max-attempts <n>` | 2 | Per shape. In fill: designer runs. In adapt: tasks, each with its own repair round. |
 | `--max-usd <x>` | 10 | The cost ceiling of the whole run. |

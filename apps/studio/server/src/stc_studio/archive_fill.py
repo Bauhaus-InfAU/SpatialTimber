@@ -17,6 +17,10 @@ runner process per job): a new design by the fast designer (`fastdesign.py`), a 
 - `fill`: the apartments of the projects' floor plans in use that have no complying interior (none in use that
   complies, and no complying one among the archive's, the stretched and the project's own), one per shape (`shape_key`:
   the same outline, sides, entrance and type under the same criteria is designed once, also across projects).
+  With `--variants N` (2 to 6) instead: every shape gets N complying interiors in the archive. The missing ones are
+  designed one after the other; a later variant is shown the apartment's designs in the project (start `differ`) and
+  is added only when the archive does not call it a look-alike of an existing interior (`add_designs` without a tick
+  for a near duplicate: `left_out`); a look-alike counts as a failed try.
 - `adapt`: the interiors in use that no longer comply with the project's criteria, one per shape and drawing; the task
   starts from the interior in use, with the failing checks as the request. The archive only grows: the changed design
   is a new entry, the one it started from stays as it is.
@@ -458,7 +462,7 @@ class Studio:
 
 # ------------------------------------------------------------------------------------------------------ the run --
 
-def words_for(item: dict, mode: str, last: dict | None) -> dict:
+def words_for(item: dict, mode: str, last: dict | None, start: str = "new") -> dict:
     """The task's title, summary and instructions (the designer reads summary and instructions as its message)."""
     apt, typ = item["apartment"], item.get("type") or "apartment"
     area = f" of {item['area']:.1f} m²" if isinstance(item.get("area"), (int, float)) else ""
@@ -471,10 +475,11 @@ def words_for(item: dict, mode: str, last: dict | None) -> dict:
         if k > 1:
             summary = (f"Design another interior for apartment {apt}, a {typ}{area}: variant {k}. The archive holds {k - 1} complying "
                        f"interior{'s' if k > 2 else ''} of this shape already; the architect wants a clearly different one to choose from.")
-            ins += (" It must differ clearly from the interiors of this shape that exist (your brief lists the existing designs of "
-                    "this apartment): another place for the living room and its loggia, another order of the rooms along the "
-                    "facades, another hall. A mirrored copy, or the same plan with a wall moved, is not taken: a design with 85 % "
-                    "or more of its floor in the same room type as an existing one is refused.")
+            ins += (" It must differ clearly from the interiors of this shape that exist"
+                    + (" (your brief lists the existing designs of this apartment)" if start == "differ" else "")
+                    + ": another place for the living room and its loggia, another order of the rooms along the facades, another "
+                    "hall. A mirrored copy, or the same plan with a wall moved, is not taken: a design that looks like an existing "
+                    "one (most of its floor in the same room type) is refused.")
         if last and last.get("failed"):
             ins += " An earlier design of this run failed these checks: " + "; ".join(plain_why(f.get("why")) or str(f.get("id")) for f in last["failed"]) + "."
         return {"title": f"Archive fill: {apt} ({typ})", "summary": summary, "instructions": ins}
@@ -614,13 +619,19 @@ class Run:
         mode = self.state["mode"]
         self.did += 1
         last = next((t for t in reversed(it["tries"]) if t.get("failed")), None)
-        start = "new"
+        start = "differ" if mode == "fill" and int(it.get("variant") or 1) > 1 else "new"   # a later variant is shown the apartment's designs
         if mode == "adapt":
             good = next((t for t in reversed(it["tries"]) if t.get("design") and t.get("valid")), None)
             start = good["design"] if good else "accepted"       # go on from a valid step of this run, else from the interior in use
         settings = self.settings_for(it)
         try:
-            jid = self.studio.propose(it["project"], it, mode, start, words_for(it, mode, last))
+            try:
+                jid = self.studio.propose(it["project"], it, mode, start, words_for(it, mode, last, start))
+            except Exception:   # noqa: BLE001
+                if start != "differ":
+                    raise
+                start = "new"           # the project holds no design of this apartment to show (the archive's came from elsewhere)
+                jid = self.studio.propose(it["project"], it, mode, start, words_for(it, mode, last, start))
         except Exception as e:   # noqa: BLE001  (the studio refused the task: said, not tried again)
             it.update(status="done", verdict="open", reason=f"the task could not be made: {e}")
             self.save()
@@ -882,6 +893,8 @@ def report_text(rep: dict) -> str:
         v = r["verdict"] + (f" as {r['archive_id'][:12]}" if r.get("archive_id") else "") + (", found again" if r.get("found_again") else "")
         if r.get("reason"):
             v += f": {r['reason']}"
+        if r.get("variant"):
+            v = f"variant {r['variant']}: {v}"
         L.append(f"{r['project'][:18]:<18} {r['apartment']:<9} {str(r.get('type') or '-'):<5} {area:>6} {r['attempts']:>5} {r['seconds']:>6.0f} {_money(r['cost_usd']):>6}  {v}")
         if r["also"]:
             L.append(f"{'':<18} also for {', '.join(r['also'])}")

@@ -342,7 +342,7 @@
       "id": "sanitary-rooms-off-the-hall",
       "on": true,
       "source": {
-       "rule": "12.3 (3)",
+       "rule": "12.3 (3), bathrooms",
        "words": "Bathrooms and WCs are reached from a hall"
       }
      }
@@ -355,7 +355,7 @@
       "target": 44,
       "max": 46,
       "source": {
-       "rule": "12.2, 12.6",
+       "rule": "12.2",
        "words": "One room: living area 35 to 40 m²; the outline is larger by the walls and by the loggia, which may come on top"
       }
      },
@@ -366,7 +366,7 @@
       "target": 57,
       "max": 61,
       "source": {
-       "rule": "12.2, 12.6",
+       "rule": "12.2",
        "words": "Two rooms: living area at most 55 m²; the outline is larger by the walls and by the loggia, which may come on top"
       }
      },
@@ -377,7 +377,7 @@
       "target": 76,
       "max": 81,
       "source": {
-       "rule": "12.2, 12.6",
+       "rule": "12.2",
        "words": "Three rooms: living area at most 75 m²; the outline is larger by the walls and by the loggia, which may come on top"
       }
      },
@@ -388,7 +388,7 @@
       "target": 93,
       "max": 97,
       "source": {
-       "rule": "12.2, 12.6",
+       "rule": "12.2",
        "words": "Four rooms: living area at most 90 m²; the outline is larger by the walls and by the loggia, which may come on top"
       }
      },
@@ -399,7 +399,7 @@
       "target": 108,
       "max": 112,
       "source": {
-       "rule": "12.2, 12.6",
+       "rule": "12.2",
        "words": "Five rooms: living area at most 105 m²; the outline is larger by the walls and by the loggia, which may come on top"
       }
      }

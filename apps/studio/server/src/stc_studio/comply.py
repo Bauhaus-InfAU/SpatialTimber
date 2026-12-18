@@ -309,7 +309,8 @@ def count(p, edits: list[dict], rows: list[dict] | None = None, archive: bool = 
     use), before, after (that comply now, and would after), unknown (not measured), no_longer [apartments], newly,
     archive {complies, interiors} | None, words (the card's line)}. `archive`: also count the archive after the edits.
     `group`: the number of changes counted together (the words then say so). Never raises: what cannot be counted is
-    said in `words`."""
+    said in `words`; `after` is None when the edits ask for a new measurement of every interior (a zone type newly
+    allowed), which only a run makes."""
     out = {"interiors": 0, "before": None, "after": None, "unknown": 0, "no_longer": [], "newly": [], "archive": None, "words": ""}
     what = f"all {group} changes" if group > 1 else "this change"
     try:
@@ -324,8 +325,17 @@ def count(p, edits: list[dict], rows: list[dict] | None = None, archive: bool = 
                    before=sum(1 for a in known if _complies(old[a])), after=sum(1 for a in known if _complies(new[a])),
                    no_longer=[a for a in known if _complies(old[a]) and not _complies(new[a])],
                    newly=[a for a in known if _complies(new[a]) and not _complies(old[a])])
+        was = [a for a in ids if _complies(old[a]) is not None]
         if not ids:
             words = "No interior is in use yet, so nothing is counted for the design."
+        elif not known and was and all(new[a] is None for a in was):
+            # measured under the criteria now, none under the changed ones: the change alters what a measurement reads
+            # (a zone type newly allowed), so the stored facts do not serve; the next run measures every interior anew
+            k = len(was)
+            out.update(before=sum(1 for a in was if _complies(old[a])), after=None)
+            words = (f"Interiors in use: {out['before']} of {k} comply now. What they would after {what} is counted by the next run: "
+                     "the change asks for a new measurement of every interior.")
+            archive = False             # the archive's stored facts do not serve either: nothing to count before a run
         elif not known:
             words = f"The {len(ids)} interiors in use have no stored measurements, so their compliance cannot be counted."
         else:
@@ -439,29 +449,47 @@ def rule_verdict(cid: str, v: dict | None, plan: dict | None = None, limit=None)
     return out
 
 
-ZONES_ONLY = re.compile(r"R1: pass\b")       # the programme line's words when only its zone rows fail (`tools._zone_count_words`)
+ZONE_WORDS = "; zones: "                      # where the programme line's words turn to its zone rows (`tools._criteria_line`)
+RULES_PASS = re.compile(r"[\w, ]+: pass(, pass)*")
 
 
-def zone_verdict(cid: str, zone: dict, v: dict | None) -> dict:
+def without_zones(rv: dict) -> dict:
+    """A verdict of the room programme's line for a rule that is not about a zone row: what the line says of the zone
+    rows is left out (each such row has a rule of its own, `zone_verdict`), and a line that fails for them alone passes."""
+    words = rv.get("words") or ""
+    if rv.get("state") != "fail" or ZONE_WORDS not in words:
+        return rv
+    head = words.split(ZONE_WORDS)[0].strip()
+    if RULES_PASS.fullmatch(head):
+        return {"state": "pass", "words": None, "rooms": []}
+    return dict(rv, words=head)
+
+
+def zone_verdict(cid: str, zone: dict, v: dict | None, plan: dict | None = None) -> dict:
     """One zone row of the table Room types (`zone`: {id, name}) for one interior, from the check's verdict under files
     that ask for it: fails when the line `cid` (the room programme) counts the wrong number of that zone, or when a zone
-    of that type fails its own row (size, facade, entry: the verdict's entry with the row's id)."""
+    of that type fails its own row (size, facade, entry: the verdict's entry with the row's id). An interior that is
+    not measured under those files (a zone type newly allowed asks for a new measurement) and whose plan draws no zone
+    of the type fails by its legend: `plan` (the plan in use)."""
+    low = str(zone.get("name") or "").casefold()
     if v is None:
+        legend = (plan or {}).get("legend")
+        if isinstance(legend, dict) and legend and low not in {str(t).casefold() for t in legend.values()}:
+            return {"state": "fail", "words": f"the plan has no {low}", "rooms": []}
         return {"state": "unknown", "words": "not measured (no stored facts for this interior)", "rooms": []}
     if v.get("outcome") == "unreadable":
         return {"state": "unknown", "words": f"the check cannot read this interior: {v.get('reason') or ''}"[:MAX_FAILING_WORDS], "rooms": []}
-    low = str(zone.get("name") or "").casefold()
     bits = []
     for x in v.get("failed") or []:
         why = " ".join(str(x.get("why") or "").split())
-        if x.get("id") == zone.get("id"):
-            bad = re.findall(r"(\w+): not met \(((?:[^()]|\([^()]*\))*)\)", why)
-            bits.append("; ".join(f"{k}: {w}" for k, w in bad) or why)
+        if x.get("id") in (zone.get("id"), zone.get("name")):       # "Loggia 'g': not met (its own words)"
+            m = re.fullmatch(r"(.*?): not met \((.*)\)", why)
+            bits.append(f"{m.group(1)}: {m.group(2)}" if m else why)
         elif x.get("id") == cid:
-            bits += re.findall(rf"\d+ {re.escape(low)} zone\(s\) where the table asks for [^;]*", why)
+            bits += re.findall(rf"\d+ {re.escape(low)} zone\(s\) where the table asks for [^;()]*", why)
     if not bits:
         return {"state": "pass", "words": None, "rooms": []}
-    return {"state": "fail", "words": "; ".join(bits)[:MAX_FAILING_WORDS], "rooms": []}
+    return {"state": "fail", "words": "; ".join(b.strip() for b in bits)[:MAX_FAILING_WORDS], "rooms": []}
 
 
 # --------------------------------------------------------------------------------------------------- the report --
@@ -653,10 +681,8 @@ def report(p, doc) -> tuple[dict | None, list[str]]:
         lim = _limit_number(x, index if index is not None else 0) if len(x.get("bold") or []) == 1 or index is not None else None
         vs = verdicts(p, rows, files)
         for a in [q["apartment"] for q in rows]:
-            rv = (zone_verdict(r["criterion"], r["zone"], vs[a]) if r.get("zone")
-                  else rule_verdict(r["criterion"], vs[a], plans[a]["plan"], lim))
-            if not r.get("zone") and rv["state"] == "fail" and ZONES_ONLY.match(rv["words"] or ""):
-                rv = {"state": "pass", "words": None, "rooms": []}      # the line fails for a zone row only: that row's own rule says so
+            rv = (zone_verdict(r["criterion"], r["zone"], vs[a], plans[a]["plan"]) if r.get("zone")
+                  else without_zones(rule_verdict(r["criterion"], vs[a], plans[a]["plan"], lim)))
             key = {"pass": "pass", "fail": "fail"}.get(rv["state"], "unknown")
             r[key] += 1
             if rv["state"] == "fail":
