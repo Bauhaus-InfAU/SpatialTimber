@@ -9,6 +9,8 @@ import { ApiError, api } from "../src/api";
 import { LOCK_START, NO_LOCK, afterOpen, afterState, afterTick, afterUnlock, chatShown, lockOf, onLockRefused, pinOpen, pinTyping, setPinTyping, waitLeft } from "../src/studio/chatLock";
 import type { LockView } from "../src/studio/chatLock";
 import { FRAME } from "../src/texts/frame";
+import { BRIEF2 } from "../src/texts/brief2";
+import { saidError, setServerTables } from "../src/texts/server";
 
 const T0 = 1_000_000;
 const LOCKED = { set: true, locked: true, wait: 0 };
@@ -107,17 +109,22 @@ test("a route that answers 423 locked: the words in the language shown, no serve
   let heard = 0;
   const off = onLockRefused(() => heard++);
   globalThis.fetch = (async () =>
-    new Response(JSON.stringify({ error: "the chat is locked", locked: true, lock: LOCKED }), { status: 423, headers: { "Content-Type": "application/json" } })) as typeof fetch;
+    new Response(JSON.stringify({ error: "The chat is locked.", error_code: { text: "The chat is locked.", code: "refuse.chat_locked", params: {} }, locked: true, lock: LOCKED }), { status: 423, headers: { "Content-Type": "application/json" } })) as typeof fetch;
   try {
     setLang("en");
     await assert.rejects(api.chatSend("p", "Hello.", {} as never), (e: unknown) => e instanceof ApiError && e.status === 423 && e.message === "The chat is locked.");
     setLang("de");
-    await assert.rejects(api.chatSend("p", "Hallo.", {} as never), (e: unknown) => e instanceof ApiError && e.message === "Chat gesperrt.");
+    await assert.rejects(api.chatSend("p", "Hallo.", {} as never), (e: unknown) => e instanceof ApiError && e.message === "Der Chat ist gesperrt.");
     assert.equal(heard, 2);
+    // with the server's tables in, the German is the table's (the usual path: the sentence's code)
+    setServerTables({ lang: "de", sentences: { "refuse.chat_locked": "Der Chat ist gesperrt. (Tabelle)" }, names: {} });
+    await assert.rejects(api.jobAnswer("p", "J1", "a", null), (e: unknown) => e instanceof ApiError && e.message === "Der Chat ist gesperrt. (Tabelle)" && saidError(e) === e.message);
+    setServerTables({ lang: "de", sentences: {}, names: {} });
+    assert.equal(heard, 3);
     // another 423 is not the lock's
     globalThis.fetch = (async () => new Response(JSON.stringify({ error: "something else" }), { status: 423 })) as typeof fetch;
     await assert.rejects(api.chatSend("p", "Hallo.", {} as never), (e: unknown) => e instanceof ApiError && e.message === "something else");
-    assert.equal(heard, 2);
+    assert.equal(heard, 3);
   } finally {
     globalThis.fetch = real;
     off();
@@ -152,7 +159,7 @@ test("the page's notes of the lock are in English and German", () => {
   setLang("de");
   const de = textsIn(FRAME);
   assert.deepEqual([de.chatLocked, de.lockNoAnswer, de.lockNotLocked],
-    ["Chat gesperrt.", "Der Server hat nicht geantwortet; der Chat bleibt gesperrt.", "Der Server hat nicht geantwortet; der Chat ist möglicherweise nicht gesperrt."]);
+    ["Der Chat ist gesperrt.", "Der Server hat nicht geantwortet; der Chat bleibt gesperrt.", "Der Server hat nicht geantwortet; der Chat ist möglicherweise nicht gesperrt."]);
   setLang("en");
 });
 
@@ -160,8 +167,11 @@ test("the studio's page: the lock is the header's (ui), the chat bar is not draw
   const app = src("ui/App.tsx");
   assert.match(app, /const chatLock = useChatLock\(p\.say\);/);
   assert.match(app, /<Header [^\n]*lock=\{chatLock\.lock\}/);
-  assert.match(app, /\{chatLock\.shown && <div\s+ref=\{talkRoom\}/);
-  assert.equal(app.split("<Chat\n").length + app.split("<Chat\r\n").length - 2, 1, "one chat on the page, the one the lock takes away");
+  // locked: the bar holds the Tasks and the pill alone, the chat itself is not drawn
+  assert.match(app, /className=\{chatLock\.shown \? `sn-talk[^\n]*: "sn-talk sn-talk-tasks"\}/);
+  assert.match(app, /\{!chatLock\.shown \? \(\s*<section className="sn-chat sn-bar2 sn-tasksbar"[^\n]*>\s*\{tasksList\}\s*<div className="sn-tbar-row">\{taskPill\}<\/div>\s*<\/section>\s*\) : <Chat\s+above=\{tasksList\}\s+pill=\{taskPill\}/);
+  assert.match(src("styles/talkbar.css"), /\.sn-talk-tasks:not\(:has\(\.sn-jobs, \.sn-pill\)\) \{ display: none; \}/);
+  assert.equal(app.split(/<Chat\r?\n/).length - 1, 1, "one chat on the page, the one the lock takes away");
   const header = src("ui/Header.tsx");
   assert.match(header, /<AppHeader [^\n]*lock=\{lock\}/);
   assert.doesNotMatch(header, /<LockButton\b|className="st-lock/, "the header draws no lock of its own");
@@ -171,4 +181,15 @@ test("the studio's page: the lock is the header's (ui), the chat bar is not draw
   const hook = src("ui/useChatLock.ts");
   assert.doesNotMatch(hook, /localStorage|sessionStorage/);
   assert.match(hook, /api\.chatUnlock\(pin\)/);
+});
+
+test("a Generate that was stopped ends with words of the tables, in both languages", () => {
+  setLang("en");
+  assert.equal(textsIn(BRIEF2).genCancelled, "stopped");
+  setLang("de");
+  assert.equal(textsIn(BRIEF2).genCancelled, "angehalten");
+  setLang("en");
+  const hook = src("ui/useBuilding.ts");
+  assert.doesNotMatch(hook, /words: "stopped"/);
+  assert.match(hook, /words: textsIn\(BRIEF2\)\.genCancelled/);
 });

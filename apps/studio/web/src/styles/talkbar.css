@@ -3,8 +3,14 @@
    it grows with the text, no scroll arrows), Send, the running task's pill, Open chat. Open, the history stands over the
    lower third of the plan above the bar. The edit card stands above the whole (R42, ui/talkRoom.ts). */
 .sn-work .sn-talk.sn-talk { width: min(900px, calc(100% - 32px)); border-radius: 14px; }
-/* the chat locked by its PIN (ui/useChatLock.ts): no bar on the canvas, so what stands above it comes down to the foot */
-.sn-work .sn-mid.sn-nochat { --sn-talk-h: 0px; }
+/* the chat locked by its PIN (ui/useChatLock.ts): nothing of the chat on the canvas. The bar keeps its place for the
+   Tasks and the running task's pill alone, as wide as they need; with neither of them there is no bar at all */
+.sn-work .sn-talk.sn-talk.sn-talk-tasks { width: auto; min-width: 0; max-width: min(620px, calc(100% - 32px)); }
+.sn-work .sn-talk.sn-talk-tasks:not(:has(.sn-jobs, .sn-pill)) { display: none; }
+.sn-work .sn-talk.sn-talk-tasks .sn-jobs { max-height: min(50vh, 420px); border-bottom: 0; }
+.sn-work .sn-talk.sn-talk-tasks .sn-jobs.open { min-width: min(520px, calc(100vw - 64px)); }
+.sn-talk-tasks .sn-tbar-row:empty { display: none; }
+.sn-talk-tasks .sn-tbar-row { justify-content: center; }
 .sn-work .sn-talk.sn-talk.open { height: min(calc(100% - 32px), max(300px, calc(33.4% + 64px))); }
 .sn-work .sn-talk .sn-chat.sn-bar2 { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .sn-work .sn-talk .sn-chat.sn-bar2.folded { flex: none; }

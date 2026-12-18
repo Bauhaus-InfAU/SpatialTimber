@@ -6,7 +6,8 @@
 import type { LockState } from "@spatialtimber/ui";
 
 /** What the server says of the lock (`lock` of chat_lock_state, chat_unlock, chat_lock and chat_state). */
-export type LockInfo = { set: boolean; locked: boolean; wait: number };
+/** `all_agents`: the server's switch `chat.lock_all_agents` (the locked chat also refuses the routes that start a job's agent). */
+export type LockInfo = { set: boolean; locked: boolean; wait: number; all_agents?: boolean };
 /** What the page shows: `known` false until the server has answered once (the chat stays off the canvas until then);
  *  `set` a PIN is set; `state` the control's; `until` when the wait ends (ms of the page's clock, 0 for none). */
 export type LockView = { known: boolean; set: boolean; state: LockState; until: number };

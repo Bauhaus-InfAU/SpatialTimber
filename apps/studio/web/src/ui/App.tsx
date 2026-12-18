@@ -163,6 +163,7 @@ import type { Lang, Texts } from "@spatialtimber/ui/lang";
 import { OPTIONS } from "../texts/options";
 import { PERF } from "../texts/performance";
 import { CHAT } from "../texts/chat";
+import { JOBS } from "../texts/jobs";
 import "../styles/canvas3.css";
 
 /** The words of the order a run to the end took its option from: the rank of H274, else the generator's order. They
@@ -178,6 +179,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const tSteps = useTexts(STEPS_T);    // the step cards' and the run's texts (texts/steps.ts)
   const tOpt = useTexts(OPTIONS);      // the Options panel's texts (texts/options.ts)
   const tPerf = useTexts(PERF);        // the Performance panel's name (texts/performance.ts)
+  const tJobs = useTexts(JOBS);        // the Tasks' name, for the bar that holds them alone while the chat is locked
   const tChat = useTexts(CHAT);        // what the studio agent's commands and change cards answer (texts/chat.ts)
   const opened = p.opened;
   // Start over (ui's template, 2026-12-13): the building's waiting change saved first, then the project closed (the
@@ -1794,6 +1796,21 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     const r = m.getBoundingClientRect();
     return r.width > 0 ? { left: r.left + r.width / 2, bottom: Math.max(22, window.innerHeight - r.bottom) + FOOT_PX + 54 } : undefined;
   })();
+  // the Tasks and the running task's pill: in the chat bar, and alone in its place while the chat is locked
+  /* D3 round 1 (Q5): no run chip in the chat bar; the run's status and Stop are the step bar's */
+  const tasksList = <JobsPanel j={jobs} sheet={ws.sheet} onOpenSheet={(id) => openSheet(ws.sheet === id ? null : id)} open={tasksOpen} onToggle={() => setTasksOpen((x) => !x)} />;
+  const taskPill = (
+    <TaskPill
+      run={null}
+      agent={chat.running || chat.sending ? { since: chat.running ? chat.chat?.live?.since ?? null : null } : null}
+      jobs={jobs.jobs}
+      furnishing={furnishing}
+      onOpen={() => {
+        if (chatLock.shown) setTalkOpen(true);
+        setTasksOpen(true);
+      }}
+    />
+  );
   return (
     <SettingsContext.Provider value={settings}>
     <DocSheetContext.Provider value={setDocOpen}>
@@ -1829,7 +1846,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
           <SidePanel app={PANEL_APP} side="left" title={briefPanelTitle()} width={panelW.left} open={briefOpen} onOpen={setBriefOpen} badge={briefCount} mark={briefMark} pulse={briefPulse}>
             <DesignBrief b={knowledge} building={b} shown={shown} buildings={opened.buildings} onChangeBuilding={openBuildingTab} touched={touched} drawn={drawnAreas} tab={briefTab} ask={briefAsk} bt={briefBt} metBy={metBy} />
           </SidePanel>
-          <div ref={midRef} className={`sn-mid${treeOpen ? " tree-open" : ""}${chatLock.shown ? "" : " sn-nochat"}`}>
+          <div ref={midRef} className={`sn-mid${treeOpen ? " tree-open" : ""}`}>
             {treeOpen && (
               <div className="sn-var">
               <TreeView
@@ -1938,29 +1955,20 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
             {/* D3 round 1 (Q5): while a run goes its status is in the step bar only; the plan keeps the hatch of a
                 design being made, without words over it */}
             {inDesign && !stageNow && <div className="sn-indesign" aria-hidden="true" />}
-            {chatLock.shown && <div
+            {/* the chat locked by its PIN: the bar keeps its place and holds the Tasks and the running task's pill alone
+                (a running job is not chat); with neither there is no bar (styles/talkbar.css) */}
+            <div
               ref={talkRoom}
-              className={`sn-talk${talkOpen ? " open" : ""}${running ? " running" : ""}`}
+              className={chatLock.shown ? `sn-talk${talkOpen ? " open" : ""}${running ? " running" : ""}` : "sn-talk sn-talk-tasks"}
             >
-              <Chat
-                above={
-                  <>
-                    {/* D3 round 1 (Q5): no run chip in the chat bar; the run's status and Stop are the step bar's */}
-                    <JobsPanel j={jobs} sheet={ws.sheet} onOpenSheet={(id) => openSheet(ws.sheet === id ? null : id)} open={tasksOpen} onToggle={() => setTasksOpen((x) => !x)} />
-                  </>
-                }
-                pill={
-                  <TaskPill
-                    run={null}
-                    agent={chat.running || chat.sending ? { since: chat.running ? chat.chat?.live?.since ?? null : null } : null}
-                    jobs={jobs.jobs}
-                    furnishing={furnishing}
-                    onOpen={() => {
-                      setTalkOpen(true);
-                      setTasksOpen(true);
-                    }}
-                  />
-                }
+              {!chatLock.shown ? (
+                <section className="sn-chat sn-bar2 sn-tasksbar" aria-label={tJobs.tasksName(settings.names.tasks)}>
+                  {tasksList}
+                  <div className="sn-tbar-row">{taskPill}</div>
+                </section>
+              ) : <Chat
+                above={tasksList}
+                pill={taskPill}
                 folder={opened.folder}
                 chat={chat}
                 jobs={jobs}
@@ -1987,8 +1995,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
                 open={talkOpen}
                 onToggle={() => setTalkOpen((x) => !x)}
                 onOpen={() => setTalkOpen(true)}
-              />
-            </div>}
+              />}
+            </div>
           </div>
           {/* Options (the project lead, 2026-12-16): the second panel on the right, left of the Performance; folded at
               first, opened only by the architect. Its foot (Apply, Let go) is there while an option is picked */}
