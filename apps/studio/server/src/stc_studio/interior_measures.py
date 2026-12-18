@@ -31,6 +31,7 @@ from pathlib import Path
 
 from . import formats as FM
 from . import queue as Q
+from . import texts as T
 
 DIR = ("scratch", "candidate_measures")
 FORMAT = "stc-studio-candidate-measures@1"
@@ -163,7 +164,7 @@ def for_candidates(p, sid: str, cands: dict, ids, zones, pool, say=None, home=No
             else:
                 todo.append((rep, x["id"], key, (brief, x["plan"], zones)))
     if todo:
-        say(message=f"measuring {len(todo)} interiors for the chosen criteria", done=0, total=len(todo))
+        say(message=T.coded(f"measuring {len(todo)} interiors for the chosen criteria", "fill.msg.measuring", n=len(todo)), done=0, total=len(todo))
         it = pool.imap(_wmeasure, [t[3] for t in todo]) if pool is not None else map(_wmeasure, [t[3] for t in todo])
         for n, ((rep, cid, key, _job), got) in enumerate(zip(todo, it)):
             if "error" in got:
@@ -176,7 +177,7 @@ def for_candidates(p, sid: str, cands: dict, ids, zones, pool, say=None, home=No
                     Q.dump(d / key[:2] / f"{key}.json", {"format": FORMAT, "key": key, "values": got})
                 except OSError:
                     pass
-            say(message=f"measuring the interiors for the chosen criteria: {n + 1} of {len(todo)}", done=n + 1, total=len(todo))
+            say(message=T.coded(f"measuring the interiors for the chosen criteria: {n + 1} of {len(todo)}", "fill.msg.measuring.count", k=n + 1, n=len(todo)), done=n + 1, total=len(todo))
     out = {}
     for apt, c in cands.items():
         rep = c.get("shared_with") or apt

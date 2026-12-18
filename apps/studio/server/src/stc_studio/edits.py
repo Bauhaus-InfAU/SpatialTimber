@@ -71,6 +71,7 @@ from . import designs as DS
 from . import jobs as J
 from . import queue as Q
 from . import texts as T
+from . import words as WD
 from . import worker as W
 
 PREFIX = J.PREFIX
@@ -171,7 +172,7 @@ def source(p, sid: str, apt: str, frm) -> dict | None:
         raise EditError(f"{frm} is not drawn in cells, so it cannot be edited by hand; adapt it through a job")
     job = J.load_job(p, jid)
     return {"design": frm, "job": jid, "variant": f"{jid}-{_k}", "kind": job.get("kind"), "title": job.get("title"),
-            "plan": plan, "concept": plan.get("concept"), "zones": _z().find(J.job_dir(p, jid) / "agent")}
+            "plan": plan, "concept": plan.get("concept"), "concept_codes": WD.codes_of(WD.concept(plan.get("concept"))), "zones": _z().find(J.job_dir(p, jid) / "agent")}
 
 
 def zones_path(src: dict | None) -> Path:

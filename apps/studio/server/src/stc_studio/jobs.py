@@ -84,6 +84,7 @@ from . import effort as EF
 from . import jobfolder as JF
 from . import queue as Q
 from . import texts as T
+from . import words as W
 
 PREFIX = "/api/studio/"
 JOBS = "jobs"
@@ -459,6 +460,7 @@ def plan_summary(p, pid: str) -> dict:
     except AttributeError:
         pass
     return {"proposal": pid, "job": jid, "apartment": apt, "letter": k, "concept": lay.get("concept"),
+            "concept_codes": W.codes_of(W.concept(lay.get("concept"))),
             "adapted_from": lay.get("adapted_from"), "valid": c.get("valid"), "target": c.get("target"), "furniture_score": fs,
             "dark_share": _measure_share(m, "daylight-depth", "dark_share"), "hall_share": _measure_share(m, "hall-share", "share"),
             "verdict": r.get("verdict"), "reviewed": bool(r), "check": check_words(c.get("valid"), c.get("target")),
@@ -1414,6 +1416,7 @@ def job_view(p, jid: str, job: dict | None = None) -> dict:
         from . import design_offer as DO
         offer = DO.view(p, jid)
     return {"offer": offer, "studio": studio, "id": jid, "kind": job.get("kind"), "title": job.get("title"), "subdivision": job.get("subdivision"),
+            "title_code": T.message_of(W.title(job.get("title"))), "summary_codes": W.codes_of(W.summary(job.get("summary"))),
             "apartments": job.get("apartments") or [], "summary": job.get("summary"), "state": state,
             "agent": job.get("agent"), "agent_label": label, "suggested": job.get("suggested"), "turn": (job.get("proposed") or {}).get("turn"),
             "proposed": job.get("proposed"), "confirmed": job.get("confirmed"), "dismissed": job.get("dismissed"),
@@ -1421,7 +1424,8 @@ def job_view(p, jid: str, job: dict | None = None) -> dict:
             "review": job.get("review"), "review_dropped": job.get("review_dropped") is True,
             "walls": job.get("walls") is True, "windows": windows_of(job), "windows_because": job.get("windows_because"),
             "windows_dropped": job.get("windows_dropped") is True, "windows_by": job.get("windows_by"),
-            "error": st.get("error"), "activity": activity, "activity_code": T.message_of(activity), "tokens": tokens,
+            "error": st.get("error"), "error_code": T.message_of(W.job_error(st.get("error"))),
+            "activity": activity, "activity_code": T.message_of(W.activity(activity)), "tokens": tokens,
             "cost_usd": round(sum(costs), 4) if costs else None, "started": st.get("started"), "finished": st.get("finished"),
             "seconds": tm["working"], "asking_s": tm["asking"], "position": pos,
             "questions": qs, "question": next((x for x in reversed(qs) if not x.get("answer")), None) if state == Q.ASKING else None,

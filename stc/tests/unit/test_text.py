@@ -352,9 +352,13 @@ def test_problem_codes_single_items():
     # a room the canvas names in its own words: the English is still the words, the German keeps the name
     p, = R.problem_codes(fail(rule="R3", room="b", value=3, param=4), {"b": "Atelier 2"}.get)
     assert T.say(p["code"], p["params"]) == p["text"] == "Atelier 2: 1.88 m wide, at least 2.5 m" and T.say(p["code"], p["params"], "de").startswith("Atelier 2: 1,88 m breit")
-    # words without a code: no code, no params, the words as they are
+    # several single room types too many: a list of names (merge 3)
     p, = R.problem_codes(fail(rule="R1", extra=["Bedroom", "WC"]), name)
-    assert p["text"] == "More rooms than the apartment type has: Bedroom and WC" and p["code"] is None and p["params"] == {}
+    assert p["text"] == "More rooms than the apartment type has: Bedroom and WC" == T.say(p["code"], p["params"]) and p["code"] == "problem.R1.extra.list"
+    assert T.say(p["code"], p["params"], "de") == "Mehr Räume als der Wohnungstyp vorsieht: Schlafzimmer und WC"
+    # words without a code: no code, no params, the words as they are
+    p, = R.problem_codes(fail(rule="R1", extra=["Bedroom", "WC", "WC"]), name)
+    assert p["text"] == "More rooms than the apartment type has: Bedroom and 2 WC" and p["code"] is None and p["params"] == {}
     p, = R.problem_codes(fail(rule="R1", extra=["WC", "WC"]), name)
     assert p["code"] == "problem.R1.extra.n" and T.say(p["code"], p["params"]) == p["text"] == "More rooms than the apartment type has: 2 WC"
     # a line without items: its title by the line's id, only where the title is the line's own

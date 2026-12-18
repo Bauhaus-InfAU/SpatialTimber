@@ -122,6 +122,9 @@ def _error_code(e: BaseException) -> dict:
     try:
         from stc.text import Coded, message_of
         a = e.args[0] if len(e.args) == 1 else None
+        if isinstance(a, str) and not isinstance(a, Coded) and a == str(e):      # named by its pattern (merge 3)
+            from stc_studio import words
+            a = words.refusal(a)
         return {"error_code": message_of(a)} if isinstance(a, Coded) and a.code else {}
     except Exception:  # noqa: BLE001  (an answer never fails on its code)
         return {}
