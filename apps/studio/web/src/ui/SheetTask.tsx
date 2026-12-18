@@ -18,6 +18,7 @@ import type { FileId } from "../brief/model";
 import { useSettings } from "./useSettings";
 import { Field } from "./PlanTabs";
 import { FRAME, OutlineThumb, PlanThumb } from "./SheetPictures";
+import { stepShown } from "../studio/editor/opsTexts";
 import { Zoomable } from "./PictureZoom";
 import type { ZoomItem } from "./PictureZoom";
 import "../styles/sheet.css";
@@ -96,7 +97,7 @@ export function InputsPictures({ sh }: { sh: JobSheet }) {
   );
 }
 
-type EditInputs = { from: string | null; variant: string | null; note: string; steps: { n: number; words: string | null; t: string | null }[] };
+type EditInputs = { from: string | null; variant: string | null; note: string; steps: { n: number; words: string | null; /** the step in German, when the page stamped one */ words_de?: string | null; t: string | null }[] };
 type Used = { file: FileId; label: string; lines: UsedLine[]; differ: number };
 
 /** The task: the architect's words, the agent, the inputs as pictures, then the conditions, comments and knowledge as used. */
@@ -131,7 +132,7 @@ export function TaskBlock({ sh, summary, fields, edit, wallsLine, used }: { sh: 
       )}
       {edit && (
         <Field k={edit.variant ? t.startedFrom(edit.variant) : t.startedFromRoom}>
-          <ol className="ds-ul sn-edit-steps">{edit.steps.map((x) => <li key={x.n}>{x.words}</li>)}</ol>
+          <ol className="ds-ul sn-edit-steps">{edit.steps.map((x) => <li key={x.n}>{stepShown(x) ?? x.words}</li>)}</ol>
         </Field>
       )}
       {hasPictures ? <InputsPictures sh={sh} /> : apartments && (

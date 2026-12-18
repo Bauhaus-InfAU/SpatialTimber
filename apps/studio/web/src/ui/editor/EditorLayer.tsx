@@ -62,6 +62,7 @@ import { editDrawing } from "../../studio/editDraw";
 import { anchorAt, hitAt } from "../../studio/anchor";
 import type { CanvasLayer, LayerHit, LayerKey, LayerPointer, LayerView } from "../../studio/layers";
 import type { EditOverlay, EditStateOverlayFields, SelectionItem } from "../../studio/contract";
+import { stepShown } from "../../studio/editor/opsTexts";
 import { Checker, asShown, cardNotes, flagWords, furnitureNotes } from "../../studio/editor/check";
 import type { CheckView, StateAnswer } from "../../studio/editor/check";
 import { detailDoorWords, doorEndRange, doorOnWall, entranceDetails, entranceOf, groupAt, groupDetails, isEntranceFrom, isHandSet, spanOf } from "../../studio/editor/doors";
@@ -663,7 +664,8 @@ export function leave(view: EditorView, keepSelected = true): void {
 
 // ── steps ──
 
-/** A step's words as the architect reads them in the job sheet: the rooms named as the canvas names them. */
+/** A step's words as the architect reads them in the job sheet: the rooms named as the canvas names them. `words` is
+ *  the step in English, `words_de` its German (history.ts `push`): the sheet shows the one of its language. */
 const shownStep = (o: Step): Step => (typeof o.words === "string" ? ({ ...o, words: asShown(o.words) } as Step) : o);
 /** The draft sent with a check: every step's words as shown. */
 const shownDraft = (h: History) => {
@@ -691,7 +693,7 @@ function doStep(step: Step, follow?: (st: EditorState, o: Outcome) => Sel | null
   patch({ history: r.history, last: { notes: r.outcome.notes, refused: null }, drag: null, sel, list: false, fresh: null, hover: null });
   ask();
   const made = r.history.steps[r.history.at - 1];
-  studioUndo.record("editor", scopeOf(s), stepNote(s, typeof made?.words === "string" ? made.words : undefined));
+  studioUndo.record("editor", scopeOf(s), stepNote(s, stepShown(made)));
   return r.outcome;
 }
 
@@ -700,7 +702,7 @@ const scopeOf = (s: Session) => `${s.folder}|${s.sid}|${s.apt}`;
 const stepNote = (s: Session, w: string | undefined) => `${s.apt}: ${w ? asShown(w) : TX().aStep}`;
 /** The one undo's entries for the apartment's steps now (entered with a draft, discarded). */
 function seedUndo(s: Session, h: History) {
-  studioUndo.seed("editor", scopeOf(s), stepsOf(h).map((x) => stepNote(s, typeof x.words === "string" ? x.words : undefined)));
+  studioUndo.seed("editor", scopeOf(s), stepsOf(h).map((x) => stepNote(s, stepShown(x))));
 }
 
 /** Back one step: from the studio's one undo (Ctrl+Z, `own` false) or the edit card's chip and the Esc after a chain

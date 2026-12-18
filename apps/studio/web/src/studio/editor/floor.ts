@@ -30,10 +30,10 @@ import { G_DEFAULT, OUT, gridToWorld, partsOf, planToWorld, regionAt, roundTo, w
 import type { RegionMap, XY } from "./grid";
 import { bandOf, findSegment, fixedWords, hitSegment, limitOf, liveSplits, partsWords, roomWords, segmentsOf } from "./segments";
 import type { Hit, Limit, SegRef, Segment, Stop, WallKind } from "./segments";
-import { textsIn } from "@spatialtimber/ui/lang";
-import { EDITOR_OPS, isEntranceNote } from "../../texts/editorOps";
+import { isEntranceNote } from "../../texts/editorOps";
+import { inLang, opsTexts } from "./opsTexts";
 
-const tx = () => textsIn(EDITOR_OPS);
+const tx = opsTexts;
 
 /** FIXED: cores, corridors and the outside (the same region as off the map). */
 export const FIXED = OUT;
@@ -730,7 +730,8 @@ export function carryOf(start: FloorState, now: FloorState, previewed?: readonly
       if (p.walls?.length) c.walls = p.walls.map((e) => ({ room: e.room, at: metres(e.at) }));
       const p0 = start.plans[apt];
       if (p0) {
-        const words = listWords(p0, p, localPlan(start, before, apt).plan);
+        // kept by the server with the carried design: English, whatever language the page shows
+        const words = inLang("en", () => listWords(p0, p, localPlan(start, before, apt).plan));
         if (words.length) c.notes = words;
       }
       if (p.furniture) {

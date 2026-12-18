@@ -69,6 +69,7 @@ FORMAT = "stc-studio-windows@1"
 PREFIX = "/api/studio/"
 G = 0.625
 SIDES = ("N", "S", "E", "W")
+OPS = ("add", "move", "set", "remove", "switch", "deleted")        # the steps `windows_edit` takes
 ID_RE = re.compile(r"^W[1-9][0-9]{0,5}$")
 MAX_HISTORY = 200
 MAX_OPS = 200
@@ -466,7 +467,7 @@ def apply_ops(building: dict, wd: dict, ops, at: str, by: str = "martin", loggia
     hist = []
     done = []
     for k, op in enumerate(ops):
-        if not isinstance(op, dict) or op.get("op") not in ("add", "move", "set", "remove", "switch", "deleted"):
+        if not isinstance(op, dict) or op.get("op") not in OPS:
             raise WindowError(f"step {k + 1}: op must be add, move, set or remove")
         kind = op["op"]
         if kind == "switch":

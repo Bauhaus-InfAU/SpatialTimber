@@ -33,12 +33,13 @@ import type { SegRef } from "./segments";
 import { listedSides, modelOf, normalise, recognise, sidesOfWall } from "./walls";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
+import { opsTexts } from "./opsTexts";
 
 export type ChainKind = "wall" | "open";
 /** A leg runs along x (a horizontal piece of wall) or along y (a vertical one). */
 export type LegAxis = "x" | "y";
 
-const tx = () => textsIn(EDITOR_OPS);
+const tx = opsTexts;
 const EN = textsIn(EDITOR_OPS, "en");
 /** The English of two refusals, for a test; the page reads them in the language shown. */
 export const NOTHING_TO_DRAW = EN.nothingToDraw;

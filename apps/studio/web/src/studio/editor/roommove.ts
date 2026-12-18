@@ -37,8 +37,9 @@ import { closeRegions, hasLists, listedSides, normalise } from "./walls";
 import { detentSteps } from "./gestures";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { EDITOR_OPS } from "../../texts/editorOps";
+import { opsTexts } from "./opsTexts";
 
-const tx = () => textsIn(EDITOR_OPS);
+const tx = opsTexts;
 const EN = textsIn(EDITOR_OPS, "en");
 
 /** A leg runs along x or along y. */

@@ -27,11 +27,10 @@ import { G_DEFAULT, OUT, aptMap, regionAt, sideKeyOf } from "./grid";
 import type { XY } from "./grid";
 import { openToOf, piecesOf, roomOrder, roomWords } from "./segments";
 import type { SegRef, Segment, Stop } from "./segments";
-import { textsIn } from "@spatialtimber/ui/lang";
-import { EDITOR_OPS } from "../../texts/editorOps";
+import { opsTexts } from "./opsTexts";
 import type { Touched } from "../../texts/editorOps";
 
-const tx = () => textsIn(EDITOR_OPS);
+const tx = opsTexts;
 
 const asPlan2 = (p: EditPlan) => p as unknown as Plan2;
 const asEdit = (p: Plan2) => p as unknown as EditPlan;

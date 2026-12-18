@@ -28,10 +28,9 @@ import type { Ctx, EditorState, Outcome } from "./ops";
 import { fixedWords, metres, piecesOf, roomOrder, roomWords } from "./segments";
 import type { SegRef, Segment, WallPiece } from "./segments";
 import { LISTS_SAVED } from "./plan";
-import { textsIn } from "@spatialtimber/ui/lang";
-import { EDITOR_OPS } from "../../texts/editorOps";
+import { opsTexts } from "./opsTexts";
 
-const tx = () => textsIn(EDITOR_OPS);
+const tx = opsTexts;
 import { listedSides, normalise, recognise, sidesOfWall } from "./walls";
 
 const CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";

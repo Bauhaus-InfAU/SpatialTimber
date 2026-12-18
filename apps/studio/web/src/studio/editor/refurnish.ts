@@ -6,10 +6,9 @@
 // apartment". The answer's pieces fade in; when the Furnisher placed nothing, the badge gives its reason. The architect's own
 // pieces (the plan's `furniture` part) are their, not the Furnisher's: a step that moves only them invalidates nothing.
 import type { CheckView, Furnisher } from "./check";
-import { textsIn } from "@spatialtimber/ui/lang";
-import { EDITOR_OPS } from "../../texts/editorOps";
+import { opsTexts } from "./opsTexts";
 
-const tx = () => textsIn(EDITOR_OPS);
+const tx = opsTexts;
 
 /** The furnishing of one apartment: `key` the plan the shown program furniture is for (`geomKey`), `asked` the plan
  *  of the newest check, `since` when the shown furniture became invalid (performance.now() ms; null: valid, or no
