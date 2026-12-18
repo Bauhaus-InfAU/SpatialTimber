@@ -30,10 +30,20 @@ agent's that carries a library's name is imported behind the guard like any othe
 a module from those same folders only; a module of the agent's own is run as `python <file.py>`. A sealed tool is
 started with an environment cut down to the names of `TOOL_ENV` and the `STC_` names.
 
-Said plainly (as `guard.py` says of itself): an audit hook is a guard, not an operating-system sandbox. What it does
-not stop: native code inside an allowed package that writes files by itself; a flaw of the interpreter that lets
-Python code corrupt memory, and the two ways to it that are known and left open (`ctypes` data types once `numpy` has
-loaded `ctypes`, and code objects made from bytes through the import system's own loader); whether a file outside the
+The standard modules a script may import are an allow-list (`STDLIB_OK`), and Python's own native modules are loaded
+only by the file names of `NATIVE_OK`: `tkinter` (an interpreter of its own with file, program and socket commands
+that raise no audit event), `ctypes`, `asyncio` and every module a later Python adds are not there.
+
+Said plainly (as `guard.py` says of itself): this is a guard rail, not the boundary. An audit hook is not an
+operating-system sandbox, and two independent reads each found ways around this one. The boundary for agents a
+visitor can influence is the operating system: a separate Windows account with few rights and a firewall rule that
+leaves only 127.0.0.1. What the hook does not stop: native code inside an allowed package that writes files by itself;
+reading and writing the process's own memory, which switches the hook off, through numpy's own ways to make an array of any
+memory and through `ctypes` data types once numpy has loaded `ctypes`: numpy
+stays available because the agents are told they may use it and the studio's library, shapely and matplotlib need it,
+so this way is left open and no hook can close it; code objects made from bytes through the import system's own
+loader; the built-in modules, which Python makes without an audit event (what they do is refused when it raises one);
+whether a file outside the
 folders exists, its size, its time and its full path (`os.stat` and its kin raise no audit event; no content is read); the settings file a package that is loaded before the hook reads from the working
 folder (`matplotlibrc`: values, not code). Python 3.12 is what it was written and tested for.
 
@@ -64,19 +74,49 @@ HARMLESS = frozenset((
     "os.times", "sys.set_asyncgen_hooks", "time.sleep_until"))
 LISTING = frozenset(("os.listdir", "os.scandir", "os.walk", "os.fwalk", "glob.glob", "glob.glob/2", "pathlib.Path.glob",
                      "pathlib.Path.rglob"))
-BLOCKED_MODULES = frozenset(("_testcapi", "_testinternalcapi", "_testbuffer", "_testmultiphase", "_testimportmultiple",
-                             "_testconsole", "_testclinic", "_testsinglephase", "_ctypes_test", "xxlimited", "xxlimited_35",
-                             "_xxsubinterpreters", "_xxinterpchannels", "_xxinterpqueues", "_interpreters", "_wmi",
-                             "_overlapped", "_msi", "msilib", "asyncio.windows_events", "asyncio.windows_utils",
-                             "asyncio.proactor_events"))
+# The modules of Python's standard library a script may import: an allow-list. On it are what an agent's script needs
+# (json, math, re, pathlib, itertools, collections, statistics, copy, dataclasses, typing and their kin), what the
+# studio's library, numpy, shapely, matplotlib and PIL import themselves, and the modules behind those (`_json`,
+# `_decimal`). A module that reaches the network, files or other programs is on it only when every such act of its
+# raises an audit event, which the hook refuses (`socket`, `subprocess`, `sqlite3`, `urllib`). Not on it, and so not
+# importable once the hook is in: everything that carries an interpreter or file, program and socket commands of its
+# own without audit events (`tkinter`, `_tkinter`, `turtle`, `idlelib`), native calls and memory (`ctypes`, `_ctypes`:
+# there only when numpy, shapely, matplotlib or PIL was loaded before the hook because the script's text imports it),
+# `asyncio` and `_overlapped`, `msilib`, `mmap`, `dbm`, the debuggers, the test modules, and every module a later Python
+# adds. A standard module is known by `sys.stdlib_module_names`; a name that is not one is a package of the
+# environment or a file of the agent's own, bounded by the hook's other rules (native code only from `NATIVE_OK` and
+# the named packages). What the list binds: the `import` statement, and every native module whatever loads it (Python
+# raises the event for those in the loader itself). Python-only code of a standard module can still be loaded through
+# `importlib` or read and run as text, as any code can; without its native part it has no power the hook does not see.
+STDLIB_OK = frozenset("""
+__future__ __main__ abc argparse array ast atexit base64 binascii bisect builtins bz2 calendar cmath codecs collections
+colorsys concurrent configparser contextlib contextvars copy copyreg csv dataclasses datetime decimal difflib dis email
+encodings enum errno fnmatch fractions functools gc genericpath getopt gettext glob graphlib gzip hashlib heapq hmac html
+http importlib inspect io itertools json keyword linecache locale logging lzma math mimetypes multiprocessing nt ntpath
+nturl2path numbers opcode operator os pathlib pickle pkgutil platform plistlib posixpath pprint queue quopri random re
+reprlib secrets select selectors shlex shutil signal socket sqlite3 sre_compile sre_constants sre_parse ssl stat
+statistics string stringprep struct subprocess sys sysconfig tempfile textwrap threading time timeit token tokenize
+tomllib traceback types typing unicodedata unittest urllib uuid warnings weakref xml zipfile zipimport zlib zoneinfo
+msvcrt winreg
+_abc _ast _bisect _blake2 _bz2 _codecs _codecs_cn _codecs_hk _codecs_iso2022 _codecs_jp _codecs_kr _codecs_tw
+_collections _collections_abc _compat_pickle _compression _contextvars _csv _datetime _decimal _elementtree _functools
+_hashlib _heapq _imp _io _json _locale _lzma _markupbase _md5 _multibytecodec _multiprocessing _opcode _operator
+_pickle _pydatetime _pydecimal _pylong _queue _random _sha1 _sha2 _sha3 _signal _sitebuiltins _socket _sqlite3 _sre
+_ssl _stat _statistics _string _strptime _struct _thread _threading_local _tokenize _typing _uuid _warnings _weakref
+_weakrefset _winapi _wmi _zoneinfo pyexpat
+""".split())
+# the native modules of Python's own folders that may be loaded, by the file's name (whatever name the import gives it)
+NATIVE_OK = frozenset(("_bz2", "_decimal", "_elementtree", "_hashlib", "_lzma", "_multiprocessing", "_queue", "_socket", "_sqlite3",
+                       "_ssl", "_uuid", "_wmi", "_zoneinfo", "pyexpat", "select", "unicodedata"))
 # native modules that open files or pipes without telling the hook: none may be loaded when the hook goes in
-NOT_BEFORE_HOOK = ("_overlapped", "_msi", "msilib", "asyncio", "asyncio.windows_events")
+NOT_BEFORE_HOOK = ("_overlapped", "_msi", "msilib", "asyncio", "asyncio.windows_events", "tkinter", "_tkinter", "turtle", "idlelib")
 
 
-def install(write_root, read_roots, sealed, native_roots):
+def install(write_root, read_roots, sealed, native_roots, own_native=()):
     """Install the audit hook (the module's text). `write_root`: the one folder written in; `read_roots`: the folders
-    read; `sealed`: paths under the write root that are never written; `native_roots`: the folders native modules may
-    be loaded from. All are resolved here once, the way the hook resolves the paths it is asked about."""
+    read; `sealed`: paths under the write root that are never written; `native_roots`: the folders of packages native
+    modules may be loaded from; `own_native`: Python's own folders of native modules, from which only the files of
+    `NATIVE_OK` are loaded. All are resolved here once, the way the hook resolves the paths it is asked about."""
     import importlib._bootstrap_external as _be
     import nt
 
@@ -111,11 +151,14 @@ def install(write_root, read_roots, sealed, native_roots):
     R = tuple(x for x in (norm(p) for p in list(read_roots) + [write_root]) if x)
     S = tuple(x for x in (norm(p) for p in sealed) if x)
     N = tuple(x for x in (norm(p) for p in native_roots) if x)
+    D = tuple(x for x in (norm(p) for p in own_native) if x)
+    STD = frozenset(sys.stdlib_module_names)
     # the flags of an `os.open` that only reads; any other flag (writing, creating, or deleting on close) is a write
     flags_r = os.O_RDONLY | os.O_BINARY | os.O_TEXT | os.O_NOINHERIT | os.O_SEQUENTIAL | os.O_RANDOM
 
     def hook(event, args, _type=type, _str=str, _int=int, _tuple=tuple, _len=len, _norm=norm, _write=os.write, _exit=os._exit,
-             _getframe=sys._getframe, _final=nt._getfinalpathname, _OSError=OSError, W=W, R=R, S=S, N=N, FR=flags_r, HARMLESS=HARMLESS, LISTING=LISTING, BLOCKED=BLOCKED_MODULES,
+             _getframe=sys._getframe, _final=nt._getfinalpathname, _OSError=OSError, W=W, R=R, S=S, N=N, D=D, FR=flags_r, HARMLESS=HARMLESS, LISTING=LISTING, STD=STD, STD_OK=STDLIB_OK, NAT_OK=NATIVE_OK,
+             _ImportError=ImportError,
              CB=_be._compile_bytecode.__code__, REFUSED=REFUSED, NUL="\\\\.\\nul",
              CHANGES=(("os.mkdir", (0,)), ("os.remove", (0,)), ("os.rmdir", (0,)), ("os.rename", (0, 1)), ("os.chmod", (0,)),
                       ("os.utime", (0,)), ("os.truncate", (0,))),
@@ -157,6 +200,9 @@ def install(write_root, read_roots, sealed, native_roots):
                     ok = n == W or n.startswith(W + "\\")
                     if not ok:
                         why = "writing " + p + " (a script writes only inside your folder)"
+                        break
+                    if n.find(":", 2) >= 0:
+                        why = "writing " + p + " (a colon in a file name is not allowed)"
                         break
                     for s in S:
                         if n == s or n.startswith(s + "\\"):
@@ -230,8 +276,19 @@ def install(write_root, read_roots, sealed, native_roots):
         elif event == "import":
             name = args[0] if n_args else None
             fname = args[1] if n_args > 1 else None
-            if _type(name) is _str and (name in BLOCKED or name[:5] == "_test"):
-                why = "import " + name + " (not available to a script)"
+            if _type(name) is not _str:
+                why = "import (the module's name is not text)"
+            else:
+                i = name.find(".")
+                top = name if i < 0 else name[:i]
+                j = name.rfind(".")
+                last = name if j < 0 else name[j + 1:]
+                if (top in STD and top not in STD_OK) or last[:5] == "_test" or last[:2] == "xx" or last[:3] == "_xx" or (last in STD and last not in STD_OK and last[:1] == "_"):
+                    # not on the list: the import fails as for a module that is not there (nothing was loaded, so a
+                    # script that catches this has gained nothing; Python's own `try: import x` goes on as it should)
+                    raise _ImportError(REFUSED + ": import " + name + " (not among the standard modules available to a script)")
+            if why is not None:
+                pass
             elif fname is not None:
                 ok = False
                 if _type(fname) is _str:
@@ -241,6 +298,14 @@ def install(write_root, read_roots, sealed, native_roots):
                             if n.startswith(r + "\\"):
                                 ok = True
                                 break
+                        if not ok:
+                            for r in D:
+                                if n.startswith(r + "\\"):
+                                    # the file's own name decides, not the name the import gives the module
+                                    b = n[_len(r) + 1:]
+                                    i = b.find(".")
+                                    ok = b.find("\\") < 0 and (b if i < 0 else b[:i]) in NAT_OK
+                                    break
                 if ok:
                     return
                 why = ("import " + (name if _type(name) is _str else "?") + " (native code from outside Python's own folders; if it is "
@@ -264,6 +329,12 @@ def install(write_root, read_roots, sealed, native_roots):
                         n = _norm(p)
                         if n is None or not (n == W or n.startswith(W + "\\")):
                             why = event + " " + p + " (a script changes files only inside your folder)"
+                            break
+                        if n.find(":", 2) >= 0:
+                            why = event + " " + p + " (a colon in a file name is not allowed)"
+                            break
+                        if n.endswith(BAD_END) and event != "os.remove":
+                            why = event + " " + p + " (a program, library or shortcut file is not made or changed by a script)"
                             break
                         for s in S:
                             if n == s or n.startswith(s + "\\") or s.startswith(n + "\\"):
@@ -527,7 +598,8 @@ def main() -> int:
     sys.modules["__main__"] = main_mod
     sys.argv = [what if kind == "file" else ("-c" if kind == "c" else name if kind == "m" else "-")] + list(rest)
     base = [sys.prefix, sys.base_prefix, sys.exec_prefix]
-    native = [os.path.join(b, "DLLs") for b in base] + [os.path.join(b, "Lib", "lib-dynload") for b in base]
+    own_native = [os.path.join(b, "DLLs") for b in base] + [os.path.join(b, "Lib", "lib-dynload") for b in base]
+    native = []
     for b in base:
         sp = os.path.join(b, "Lib", "site-packages")
         native += [os.path.join(sp, n) for n in policy.get("native") or PRELOAD if n != "stc"]
@@ -535,7 +607,9 @@ def main() -> int:
     if early:
         _say(f"{REFUSED}: {', '.join(early)} was loaded before the guard (not available to a script)")
         return 3
-    install(root, read + base + py_path, sealed_paths(root, policy.get("deny_write")), native)
+    import linecache
+    linecache.getlines(install.__code__.co_filename)      # this file's text, for the traceback of an import the hook refuses
+    install(root, read + base + py_path, sealed_paths(root, policy.get("deny_write")), native, own_native)
     sys.path.insert(0, first)                  # the script's own folder (or the working folder), only now
     status = 0
     try:
