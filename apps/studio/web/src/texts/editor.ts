@@ -74,7 +74,7 @@ export const EDITOR = texts({
   intoRoom: [(room: string) => `into ${room}`, (room: string) => `Richtung: ${room}`],
   setByHand: ["set by hand", "von Hand gesetzt"],
   automatic: ["automatic", "automatisch"],
-  hinge: [(who: string, how: string) => `Hinge ${who} at its other end (F; now ${how})`, (who: string, how: string) => `Anschlag ans andere Ende: ${who} (F; jetzt ${how})`],
+  hinge: [(who: string, how: string) => `Hinge ${who} at its other end (F; now ${how})`, (who: string, how: string) => `Bandseite ans andere Ende: ${who} (F; jetzt ${how})`],
   opens: [
     (who: string, where: string, how: string) => `Open ${who} ${where} (Shift+F; now ${how})`,
     (who: string, where: string, how: string) => `Aufschlag wechseln: ${who}, ${where} (Umschalt+F; jetzt ${how})`,
