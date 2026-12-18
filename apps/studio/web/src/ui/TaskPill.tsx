@@ -6,10 +6,13 @@ import type { PillInput } from "../studio/talkBar";
 import { pillOf, pillTicks } from "../studio/talkBar";
 import type { Furnishing } from "./editor/EditorLayer";
 import { useSecond } from "./useSecond";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
 export type TaskPillProps = Omit<PillInput, "furnishing"> & { furnishing: Furnishing | null; onOpen: () => void };
 
 export function TaskPill({ run, agent, jobs, furnishing, onOpen }: TaskPillProps) {
+  const t = useTexts(CHAT);
   const fu = furnishing ? { n: furnishing.apartments.length, secs: 0 } : null;
   const tick = useSecond(pillTicks({ run, agent, jobs, furnishing: fu }));
   const perfNow = tick || (typeof performance !== "undefined" ? performance.now() : 0);
@@ -17,7 +20,7 @@ export function TaskPill({ run, agent, jobs, furnishing, onOpen }: TaskPillProps
   const p = pillOf(input, Date.now());
   if (!p) return null;
   return (
-    <button type="button" className={`sn-pill${p.spin ? " busy" : ""}`} onClick={onOpen} title={`${p.title}\nClick to open the task list`} aria-label={`Running: ${p.text}${p.more ? `, ${p.more} more` : ""}. Open the task list`}>
+    <button type="button" className={`sn-pill${p.spin ? " busy" : ""}`} onClick={onOpen} title={t.pillClickTitle(p.title)} aria-label={t.pillAria(p.text, p.more)}>
       {p.spin ? <i className="spin" aria-hidden="true" /> : <i className="dot" aria-hidden="true" />}
       <span className="t">{p.text}</span>
       {p.more > 0 && <span className="more">+{p.more}</span>}

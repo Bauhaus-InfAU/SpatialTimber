@@ -127,6 +127,39 @@ export const DONE: readonly string[] = [
   "ui/editor/entranceArrow.ts",
   "ui/useOutlineEdit.ts",
   "ui/useStudioUndo.ts",
+  // merge 9: the chat (the talk bar, the history, the cards under a reply, the documents of a message)
+  "studio/chat.ts",
+  "studio/compliance.ts",
+  "studio/context.ts",
+  "studio/documents.ts",
+  "studio/panel.ts",
+  "studio/sendDraft.ts",
+  "studio/settings.ts",
+  "studio/talkBar.ts",
+  "studio/toolcard.ts",
+  "studio/uiCommands.ts",
+  "ui/ChangeCards.tsx",
+  "ui/Chat.tsx",
+  "ui/ComplianceCard.tsx",
+  "ui/SettingsLine.tsx",
+  "ui/TaskPill.tsx",
+  "ui/ToolCard.tsx",
+  "ui/UiLines.tsx",
+  "ui/useComplyOverlay.ts",
+  // merge 9, part B: the Design Brief's leftovers (the Documents panel, the project's tools, the undo note of the
+  // building, picking a building in the city, the 3D view's menu line and storey picker, what Generate says)
+  "site/apply.ts",
+  "site/pickRule.ts",
+  "site/sites.ts",
+  "site/storeys.ts",
+  "site/tools.ts",
+  "studio/buildingWords.ts",
+  "studio/criteria.ts",
+  "studio/ptools.ts",
+  "ui/DocumentsPanel.tsx",
+  "ui/ProjectChecks.tsx",
+  "ui/ToolsPart.tsx",
+  "ui/useBuilding.ts",
 ];
 
 const isTable = (v: unknown): v is TextTable =>
@@ -259,3 +292,7 @@ test("a sentence of the server is said from stc's tables by its code, and stays 
   assert.equal(saidError(refused, "en"), text);
   assert.equal(saidError(new Error("Failed to fetch"), "de"), "Failed to fetch");
 });
+
+// the chat's own tests of its German (run with this file, so the list of test files in package.json stays as it is)
+import "./germanChat.test";
+import "./germanBrief2.test";

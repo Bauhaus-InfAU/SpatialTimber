@@ -83,10 +83,11 @@ test("visibleTurns: the turns after the last clear marker, the marker itself nev
 
 test("the chat header button reads 'clear' with the AP70 title, same rule for disabled", () => {
   const src = readFileSync(new URL("../src/ui/Chat.tsx", import.meta.url), "utf8");
-  const btn = src.match(/className="bc-new"[^\n]*log\)">\s*([a-z]+)\s*<\/button>/);
-  assert.ok(btn, "the bc-new button is there");
-  assert.equal(btn![1], "clear");
-  assert.ok(src.includes('title="Clear the chat and start a new conversation (earlier messages stay saved in the project; the agent keeps its project log)"'));
+  // its words are in the chat's text table (texts/chat.ts), English as they were
+  assert.match(src, /className="bc-new"[^\n]*title=\{t\.clearTitle\}>\s*\{t\.clear\}\s*<\/button>/, "the bc-new button is there");
+  const table = readFileSync(new URL("../src/texts/chat.ts", import.meta.url), "utf8");
+  assert.ok(table.includes('clear: ["clear", '));
+  assert.ok(table.includes('"Clear the chat and start a new conversation (earlier messages stay saved in the project; the agent keeps its project log)"'));
   assert.ok(src.includes("disabled={running || !(state?.turns.length)}"));
   assert.ok(!src.includes("bc-divider"), "the marker is no longer drawn as a divider");
 });

@@ -36,9 +36,9 @@ import type { DocChip } from "../studio/documents";
 import { onFillChat } from "../studio/fill";
 import { SETTLE_MS, chatStatus, newsKey } from "../studio/panel";
 import { notStoredText, sendFromField, sendWithOpenComment, withComment } from "../studio/sendDraft";
-import { TALK_WORD, sendTitle } from "../studio/talkBar";
+import { sendTitle } from "../studio/talkBar";
 import type { StoreOpen } from "../studio/sendDraft";
-import { agentChoices, agentLine, jobsStamp, answerRequest, answerText, apartmentsText, isAsking, KIND_LABEL, offerNote, offerWaits, presetChoice, secondQuestion, STATE_LABEL, takesWindows, wallsPermission, WINDOWS_CHOICES, windowsNote, windowsOf, withEffort } from "../studio/jobs";
+import { agentChoices, agentLine, jobSummary, jobTitle, jobsStamp, answerRequest, answerText, apartmentsText, isAsking, KIND_LABEL, offerNote, offerWaits, presetChoice, secondQuestion, STATE_LABEL, takesWindows, wallsPermission, WINDOWS_CHOICES, windowsNote, windowsOf, withEffort } from "../studio/jobs";
 import { jobPictureUrl } from "../studio/urls";
 import type { AgentChoice } from "../studio/jobs";
 import { fmtCost } from "../design/model";
@@ -57,6 +57,9 @@ import { UiLines } from "./UiLines";
 import { ChangeCards } from "./ChangeCards";
 import { ComplianceCards } from "./ComplianceCard";
 import "../styles/talkbar.css";
+import { useTexts } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
+import { COMMON } from "../texts/common";
 
 function Clip() {
   return (
@@ -69,26 +72,27 @@ import type { ChatCtl } from "./useChat";
 import type { JobsCtl } from "./useJobs";
 
 function Changes({ list }: { list: LineChange[] }) {
+  const t = useTexts(CHAT);
   const [all, setAll] = useState(false);
   if (!list.length) return null;
   const shown = all ? list : list.slice(0, 6);
   return (
     <div className="bc-changes">
-      <span className="bc-changes-head">{list.length} {list.length === 1 ? "change" : "changes"} to the brief</span>
+      <span className="bc-changes-head">{t.changesHead(list.length)}</span>
       <ul>
         {shown.map((c, i) => {
           const d = describeChange(c);
           return (
             <li key={i} className="sn-change">
               <span className={`bc-mark m-${c.change}`}>{d.mark}</span>
-              <span className="bc-where">{d.where.toLowerCase()}</span>
+              <span className="bc-where">{t.changeWhere(d.where)}</span>
               <span className="bc-what" title={d.what}>{d.what}</span>
             </li>
           );
         })}
       </ul>
       {list.length > 6 && (
-        <button type="button" className="bc-more" onClick={() => setAll((x) => !x)}>{all ? "fewer" : `all ${list.length}`}</button>
+        <button type="button" className="bc-more" onClick={() => setAll((x) => !x)}>{all ? t.fewer : t.allCount(list.length)}</button>
       )}
     </div>
   );
@@ -117,6 +121,7 @@ export function JobCard({
   onOpenSheet: (id: string) => void;
 }) {
   const S = useSettings();
+  const t = useTexts(CHAT), tc = useTexts(COMMON);
   const proposed = job.state === "proposed";
   const asking = j.ask?.job === job.id ? j.ask : null;
   if (!proposed) {
@@ -124,10 +129,10 @@ export function JobCard({
       <div className={`sn-job done s-${job.state}`}>
         <span className="sn-kind">{KIND_LABEL[job.kind] ?? job.kind}</span>
         <span className="sn-job-id">{job.id}</span>
-        <span className="sn-job-title" title={job.title}>{job.title}</span>
+        <span className="sn-job-title" title={jobTitle(job)}>{jobTitle(job)}</span>
         <StateChip job={job} />
         {job.state !== "dismissed" && (
-          <button type="button" className="sn-linkbtn" onClick={() => onOpenSheet(job.id)}>{S.names.sheet}</button>
+          <button type="button" className="sn-linkbtn" onClick={() => onOpenSheet(job.id)}>{t.name(S.names, "sheet")}</button>
         )}
       </div>
     );
@@ -141,8 +146,8 @@ export function JobCard({
         <span className="sn-job-id">{job.id}</span>
         {job.apartments?.length > 0 && <span className="sn-job-apts" title={job.apartments.map((a) => a.id).join(", ")}>{apartmentsText(job.apartments, 4)}</span>}
       </div>
-      <p className="sn-job-title-l">{job.title}</p>
-      <p className="sn-job-summary">{job.summary}</p>
+      <p className="sn-job-title-l">{jobTitle(job)}</p>
+      <p className="sn-job-summary">{jobSummary(job)}</p>
       {job.walls && <p className="sn-job-walls">{wallsPermission(job.apartments ?? [])}</p>}
       {takesWindows(job) && (
         <div className="sn-job-windows">
@@ -150,7 +155,7 @@ export function JobCard({
             className="st-select"
             value={windowsOf(job)}
             onChange={(e) => void j.setWindows(job.id, e.target.value as WindowsOption)}
-            aria-label={`Windows of ${job.id}`}
+            aria-label={t.windowsOf(job.id)}
             title={WINDOWS_CHOICES.find((c) => c.value === windowsOf(job))?.title}
             disabled={!!asking || j.busy === job.id}
           >
@@ -165,30 +170,30 @@ export function JobCard({
       )}
       {/* R9 (H270): no choice of model or effort; the studio sets them (the design step: the archive batch's setting) */}
       <div className="sn-job-agent">
-        <span className="sn-why" title="Set by the studio: the design step runs as the archive batch does; every other task gets its effort by the size of the task">
+        <span className="sn-why" title={t.setByStudio}>
           {agentLine(suggested?.agent, suggested?.model, suggested?.effort)}
         </span>
       </div>
       {offerNote(job) && <p className="sn-why">{offerNote(job)}</p>}
       {asking ? (
-        <div className="dr-confirm" role="alertdialog" aria-label="Confirm the Codex task">
+        <div className="dr-confirm" role="alertdialog" aria-label={t.confirmCodex}>
           <p>{secondQuestion(asking.choice, job)}</p>
           <div className="dr-confirm-act">
             <button type="button" className="st-btn st-btn--sm st-btn--primary" onClick={() => void j.confirm(job, asking.choice, true)} disabled={j.busy === job.id}>
-              Start with {asking.choice.label}
+              {t.startWith(asking.choice.label)}
             </button>
-            <button type="button" className="st-btn st-btn--sm st-btn--ghost" onClick={j.cancelAsk}>Cancel</button>
+            <button type="button" className="st-btn st-btn--sm st-btn--ghost" onClick={j.cancelAsk}>{tc.cancel}</button>
           </div>
         </div>
       ) : (
         <div className="sn-job-act">
           {!waits && (
-            <button type="button" className="st-btn st-btn--sm st-btn--primary" disabled={!choice || j.busy === job.id} onClick={() => choice && void j.confirm(job, choice)} title="Your go for this task: it starts when an agent is free">
-              Confirm
+            <button type="button" className="st-btn st-btn--sm st-btn--primary" disabled={!choice || j.busy === job.id} onClick={() => choice && void j.confirm(job, choice)} title={t.confirmTitle}>
+              {t.confirm}
             </button>
           )}
           <button type="button" className="st-btn st-btn--sm st-btn--ghost" disabled={j.busy === job.id || running} onClick={() => void j.dismiss(job.id)}>
-            Dismiss
+            {t.dismiss}
           </button>
         </div>
       )}
@@ -197,9 +202,10 @@ export function JobCard({
 }
 
 function OptionCardView({ card, folder, chat, running, job }: { card: OptionCard; folder: string; chat: ChatCtl; running: boolean; job?: JobView | null }) {
+  const t = useTexts(CHAT);
   return (
     <div className="sn-options">
-      {job && <span className="sn-options-from">from {job.id} · {job.title}</span>}
+      {job && <span className="sn-options-from">{t.fromJob(job.id, jobTitle(job))}</span>}
       <p className="sn-options-q">{card.question}</p>
       <div className="sn-options-list">
         {card.options.map((o) => (
@@ -209,7 +215,7 @@ function OptionCardView({ card, folder, chat, running, job }: { card: OptionCard
             className={`sn-option${card.chosen === o.key ? " on" : ""}`}
             disabled={!!card.chosen || running}
             onClick={() => void chat.choose(card.id, o.key)}
-            title={running ? "Waits until the studio agent has answered" : card.chosen ? "Chosen" : `Choose ${o.key}`}
+            title={t.optionTitle(running, !!card.chosen, o.key)}
           >
             {typeof o.picture === "string" ? <img src={o.picture} alt="" /> : o.picture ? <img src={api.cardPictureUrl(folder, card.id, o.key)} alt="" /> : null}
             <span className="k">{o.key}</span>
@@ -225,6 +231,7 @@ function OptionCardView({ card, folder, chat, running, job }: { card: OptionCard
 /** A question the job's agent asked the architect while it worked (AP19): its options (pick one), their words, Answer. The card
  *  is the job's own; once answered it shows the answer. In the chat and in the job's sheet. */
 export function QuestionCard({ q, job, folder, busy, onAnswer, from = true }: { q: JobQuestion; job: JobView; folder: string; busy: boolean; onAnswer: (key: string | null, text: string | null) => void; from?: boolean }) {
+  const t = useTexts(CHAT);
   const [picked, setPicked] = useState<string | null>(null);
   const [words, setWords] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -240,11 +247,11 @@ export function QuestionCard({ q, job, folder, busy, onAnswer, from = true }: { 
     <div className={`sn-question${q.answer ? " answered" : ""}`}>
       {from && (
         <span className="sn-question-from">
-          {job.id} asks{q.n > 1 ? ` (question ${q.n})` : ""} · {job.title}
+          {t.asks(job.id, q.n, jobTitle(job))}
         </span>
       )}
       <p className="sn-question-q">{q.question}</p>
-      {q.then && <p className="sn-question-then">Then: {q.then}</p>}
+      {q.then && <p className="sn-question-then">{t.then(q.then)}</p>}
       {q.options.length > 0 && (
         <div className="sn-options-list">
           {q.options.map((o) => (
@@ -254,7 +261,7 @@ export function QuestionCard({ q, job, folder, busy, onAnswer, from = true }: { 
               className={`sn-option${picked === o.key ? " picked" : ""}${q.answer?.key === o.key ? " on" : ""}`}
               disabled={!open}
               onClick={() => setPicked((x) => (x === o.key ? null : o.key))}
-              title={open ? `Pick ${o.key}, add words if you like, then Answer` : o.title}
+              title={open ? t.pickTitle(o.key) : o.title}
             >
               {o.picture ? <img src={jobPictureUrl(folder, job.id, o.picture)} alt="" /> : null}
               <span className="k">{o.key}</span>
@@ -270,20 +277,20 @@ export function QuestionCard({ q, job, folder, busy, onAnswer, from = true }: { 
             className="sn-question-words"
             rows={2}
             value={words}
-            placeholder={q.options.length ? "Your words (optional with a choice)" : "Your answer"}
+            placeholder={q.options.length ? t.yourWords : t.yourAnswer}
             onChange={(e) => setWords(e.target.value)}
           />
           <div className="sn-question-act">
             <button type="button" className="st-btn st-btn--sm st-btn--primary" disabled={busy} onClick={send}>
-              Answer
+              {t.answer}
             </button>
-            <span className="sn-question-then">The same agent goes on with your answer. You can also answer in the chat.</span>
+            <span className="sn-question-then">{t.sameAgentGoesOn}</span>
           </div>
           {err && <p className="bc-error">{err}</p>}
         </>
       )}
       {said && <p className="sn-question-answer">{said}</p>}
-      {!q.answer && !open && <p className="sn-question-answer">{job.state === "stopped" ? "The task was stopped before you answered." : "Not answered."}</p>}
+      {!q.answer && !open && <p className="sn-question-answer">{job.state === "stopped" ? t.stoppedBeforeAnswer : t.notAnswered}</p>}
     </div>
   );
 }
@@ -302,6 +309,7 @@ function TurnView({
   setEffort: (id: string, level: string) => void;
 }) {
   const S = useSettings();
+  const tx = useTexts(CHAT);
   const { chat, jobs: j, folder, onOpenSheet } = props;
   const openDoc = useOpenDoc();
   const tj = turnJobs(t, j.jobs);
@@ -312,8 +320,8 @@ function TurnView({
       {t.user && <div className={`bc-user${t.auto ? " auto" : ""}`}>{t.user}</div>}
       {t.state !== "running" && (
         <div className={`bc-agent s-${t.state}`}>
-          {t.reply ? <p className="bc-reply">{t.reply}</p> : <p className="bc-reply muted">(no answer)</p>}
-          {t.error && t.state !== "done" && <p className="bc-error">{t.state === "stopped" ? "Stopped." : t.error}</p>}
+          {t.reply ? <p className="bc-reply">{t.reply}</p> : <p className="bc-reply muted">{tx.noAnswer}</p>}
+          {t.error && t.state !== "done" && <p className="bc-error">{t.state === "stopped" ? tx.stoppedDot : t.error}</p>}
           <Changes list={t.changes ?? []} />
           {(t.settings ?? []).map((c) => (
             <SettingsLine key={c.id} c={c} onUndo={props.onUndoSettings} />
@@ -345,7 +353,7 @@ function TurnView({
                 }
               }}
             >
-              Confirm all {open.length}
+              {tx.confirmAll(open.length)}
             </button>
           )}
           {cards.map((c) => <OptionCardView key={c.id} card={c} folder={folder} chat={chat} running={chat.running} />)}
@@ -358,37 +366,37 @@ function TurnView({
           <ComplianceCards cards={t.compliance ?? []} />
           <ChangeCards cards={t.changeCards ?? []} groups={t.changeGroups ?? []} folder={folder} deps={chat.changeDeps} say={chat.say} />
           {(t.windows ?? []).map((w, i) => (
-            <p key={`wa${i}`} className="bc-passed bc-windows" title="Ctrl+Z on the canvas undoes it">
+            <p key={`wa${i}`} className="bc-passed bc-windows" title={tx.ctrlZCanvas}>
               {w.words}
             </p>
           ))}
-          {(t.answers?.length ?? 0) > 0 && <p className="bc-passed">Your answer passed on to {(t.answers ?? []).join(", ")}; the task goes on.</p>}
+          {(t.answers?.length ?? 0) > 0 && <p className="bc-passed">{tx.answerPassed(t.answers ?? [])}</p>}
           {(t.research?.length ?? 0) > 0 && (
             <p className="bc-passed">
-              Saved as research of the project:{" "}
+              {tx.savedResearch}{" "}
               {(t.research ?? []).map((r, i) => (
                 <span key={r.id}>
                   {i > 0 && ", "}
-                  <button type="button" className="rs-link" title={`Open ${r.id} over the canvas`} onClick={() => openDoc({ kind: "research", id: r.id })}>
+                  <button type="button" className="rs-link" title={tx.openOverCanvas(r.id)} onClick={() => openDoc({ kind: "research", id: r.id })}>
                     {r.id}
                   </button>
                   {r.title ? ` "${r.title}"` : ""}
                 </span>
               ))}{" "}
-              ({S.names.documents}).
+              ({tx.name(S.names, "documents")}).
             </p>
           )}
           {(t.refused?.length ?? 0) > 0 && (
             <p className="bc-restored" title={(t.refused ?? []).map((r) => `${r.file}: ${r.problems.join("; ")}`).join("\n")}>
-              Not taken: {(t.refused ?? []).map((r) => r.problems[0] ?? r.file).join(" · ")}
+              {tx.notTaken((t.refused ?? []).map((r) => r.problems[0] ?? r.file).join(" · "))}
             </p>
           )}
           {(t.restored?.length ?? 0) > 0 && (
             <p className="bc-restored" title={(t.restored ?? []).map((r) => `${r.path}: ${r.what}`).join("\n")}>
-              Undone: {(t.restored ?? []).map((r) => r.path).join(", ")}
+              {tx.undoneList((t.restored ?? []).map((r) => r.path).join(", "))}
             </p>
           )}
-          <span className="bc-foot" title={t.cost_total_usd != null ? `This answer's own cost; the conversation so far: ${fmtCost(t.cost_total_usd)}` : undefined}>
+          <span className="bc-foot" title={t.cost_total_usd != null ? tx.costTitle(fmtCost(t.cost_total_usd)) : undefined}>
             {t.duration_s != null && `${Math.round(t.duration_s)} s`}
             {t.cost_usd != null && ` · ${fmtCost(t.cost_usd)}`}
           </span>
@@ -456,6 +464,7 @@ const fitField = (el: HTMLTextAreaElement | null) => {
 
 export function Chat(props: ChatProps) {
   const S = useSettings();
+  const t = useTexts(CHAT), tc = useTexts(COMMON);
   const { chat, jobs: j, chips, onRemoveChip, briefOpen, onToggleBrief, folder } = props;
   const open = props.open ?? true;
   const [text, setText] = useState("");
@@ -662,12 +671,12 @@ export function Chat(props: ChatProps) {
     }
   };
 
-  const headWords = props.status && !running ? props.status : running ? `answering · ${since(live?.since, now)}` : "talk, select, comment; it proposes, you confirm";
+  const headWords = props.status && !running ? props.status : running ? t.answering(since(live?.since, now)) : t.headIdle;
   const lastLine = chatStatus(state?.turns ?? [], false);
   return (
     <section
       className={`sn-chat sn-bar2${dropping ? " dropping" : ""}${open ? " open" : " folded"}`}
-      aria-label="Chat with the studio agent"
+      aria-label={t.chatAria}
       onDragOver={(e) => {
         if (Array.from(e.dataTransfer?.types ?? []).includes("Files")) {
           e.preventDefault();
@@ -690,21 +699,21 @@ export function Chat(props: ChatProps) {
           <header className="sn-chat-head">
             <span className="sn-chat-title">
               <span className="sd-eyebrow">
-                Studio <b>agent</b>
+                {t.agentHead}<b>{t.agentBold}</b>
               </span>
               <span className="bc-sub">{headWords}</span>
             </span>
             {onToggleBrief && (
-              <button type="button" className={`sn-brief-btn${briefOpen ? " on" : ""}`} onClick={onToggleBrief} title={`The project's ${S.names.knowledge}: goals, strategies, ${S.names.performance.toLowerCase()} (the criteria are in step 1)`}>
-                <Icon name="brief" /> {S.names.knowledge}
+              <button type="button" className={`sn-brief-btn${briefOpen ? " on" : ""}`} onClick={onToggleBrief} title={t.knowledgeTitle(S.names.knowledge, S.names.performance)}>
+                <Icon name="brief" /> {t.name(S.names, "knowledge")}
               </button>
             )}
             {/* the Documents button (STEP2.md section 7): hidden until the panel has something to show */}
             <DocumentsButton open={documentsOpen} onToggle={() => setDocumentsOpen((x) => !x)} />
-            <button type="button" className="bc-new" onClick={() => void chat.newConversation()} disabled={running || !(state?.turns.length)} title="Clear the chat and start a new conversation (earlier messages stay saved in the project; the agent keeps its project log)">
-              clear
+            <button type="button" className="bc-new" onClick={() => void chat.newConversation()} disabled={running || !(state?.turns.length)} title={t.clearTitle}>
+              {t.clear}
             </button>
-            <button type="button" className="sn-hist-close" onClick={props.onToggle} title="Close the chat (Esc)" aria-label="Close the chat">
+            <button type="button" className="sn-hist-close" onClick={props.onToggle} title={t.closeChatEsc} aria-label={t.closeChat}>
               <Icon name="x" />
             </button>
           </header>
@@ -720,10 +729,10 @@ export function Chat(props: ChatProps) {
         <div className="bc-log sn-log st-scroll" ref={logRef}>
           {!state?.turns.length && (
             <div className="sn-empty">
-              <p>Say what you want in plain words. Select apartments or rooms on the canvas, or pin comments, and they go with your message.</p>
-              <p className="ex">"Design the 3-room apartments of floor 2, bedrooms to the courtyard."</p>
-              <p className="ex">"Find similar apartments in the archive for F1-04 and show me three."</p>
-              <p className="ex">"Add a rule: every bedroom at least 2.75 m wide."</p>
+              <p>{t.emptyLead}</p>
+              <p className="ex">{t.example1}</p>
+              <p className="ex">{t.example2}</p>
+              <p className="ex">{t.example3}</p>
             </div>
           )}
           {items.map((it) =>
@@ -752,8 +761,8 @@ export function Chat(props: ChatProps) {
             <div className="bc-live">
               <div className="bc-live-head">
                 <span className="st-proc"><span className="slabs"><i /><i /><i /></span></span>
-                <span>working · {since(live?.since, now)}</span>
-                <button type="button" className="st-btn st-btn--sm st-btn--secondary bc-stop" onClick={() => void chat.stop()}>Stop</button>
+                <span>{t.working(since(live?.since, now))}</span>
+                <button type="button" className="st-btn st-btn--sm st-btn--secondary bc-stop" onClick={() => void chat.stop()}>{tc.stop}</button>
               </div>
               {live?.texts.slice(-2).map((x, i) => <p key={i} className="bc-reply muted">{x}</p>)}
               {(live?.tools.length ?? 0) > 0 && <p className="bc-steps">{live?.tools.slice(-4).join(" · ")}</p>}
@@ -761,7 +770,7 @@ export function Chat(props: ChatProps) {
             </div>
           )}
           {chat.error && <div className="st-alert st-alert--warning">{chat.error}</div>}
-          {state?.error && <div className="st-alert st-alert--warning">Studio agent: {state.error}</div>}
+          {state?.error && <div className="st-alert st-alert--warning">{t.agentError(state.error)}</div>}
         </div>
         </div>
       )}
@@ -770,15 +779,15 @@ export function Chat(props: ChatProps) {
         {sendNote && <p className="sn-doc-note" role="alert">{sendNote}</p>}
         <div className="sn-tbar-row">
           {(chips.length > 0 || docs.length > 0 || !!props.chipsExtra) && (
-            <div className="sn-chips" aria-label="Goes with your message">
+            <div className="sn-chips" aria-label={t.goesWith}>
               {chips.map((c) => (
                 <button
                   type="button"
                   key={c.key}
                   className={`sn-chip k-${c.kind}${c.kind === "comment" && c.sketch ? " has-sketch" : ""}`}
-                  title={`${c.title}\nClick to leave it out of this message`}
+                  title={t.chipTitle(c.title)}
                   onClick={() => onRemoveChip(c)}
-                  aria-label={`Leave out ${c.label}`}
+                  aria-label={t.leaveOut(c.label)}
                 >
                   {c.kind === "comment" && c.sketch && <SketchMark size={11} />}
                   <span className="l">{c.label}</span>
@@ -790,12 +799,12 @@ export function Chat(props: ChatProps) {
                   type="button"
                   key={c.key}
                   className={`sn-chip k-${c.kind}${c.kind === "upload" ? ` s-${c.status}` : ""}`}
-                  title={c.kind === "upload" && c.status === "failed" ? `${c.title}: ${(c.problems ?? []).join("; ") || "it could not be read"}; it stays out of the message` : `${c.title}\nClick to leave it out of this message`}
+                  title={c.kind === "upload" && c.status === "failed" ? t.uploadFailedTitle(c.title, (c.problems ?? []).join("; ")) : t.chipTitle(c.title)}
                   onClick={() => setDocs((d) => d.filter((x) => x.key !== c.key))}
-                  aria-label={`Leave out ${c.label}`}
+                  aria-label={t.leaveOut(c.label)}
                 >
                   <span className="l">{c.label}</span>
-                  {c.kind === "upload" && c.status !== "ready" && <span className="st">{c.status === "reading" ? "reading…" : c.status}</span>}
+                  {c.kind === "upload" && c.status !== "ready" && <span className="st">{t.uploadStatus(c.status)}</span>}
                   <Icon name="x" />
                 </button>
               ))}
@@ -819,8 +828,8 @@ export function Chat(props: ChatProps) {
               ref={box}
               rows={1}
               value={text}
-              placeholder={running ? "The studio agent is answering: wait for it, or Stop it." : chat.sending ? "Sent: the studio agent starts" : 'Ask the studio agent, e.g. "make the 2r on floor 2 a bit wider"'}
-              aria-label="Your message to the studio agent: Enter sends, Shift+Enter a new line, the up arrow opens the chat"
+              placeholder={t.placeholder(running, chat.sending)}
+              aria-label={t.fieldAria}
               onChange={(e) => setText(e.target.value)}
               onPaste={(e) => {
                 const files = Array.from(e.clipboardData?.files ?? []);
@@ -843,8 +852,8 @@ export function Chat(props: ChatProps) {
               type="button"
               className="bc-clip"
               onClick={() => fileInput.current?.click()}
-              title="Attach files: pictures, PDF or text, up to 20 MB each, 10 per message (or drop them here, or paste a picture)"
-              aria-label="Attach files"
+              title={t.attachTitle}
+              aria-label={t.attachFiles}
             >
               <Clip />
             </button>
@@ -855,14 +864,14 @@ export function Chat(props: ChatProps) {
             onClick={() => void submit()}
             disabled={!text.trim() || running || chat.sending || busyReading}
             title={sendTitle({ running, sending: chat.sending, reading: busyReading, empty: !text.trim() })}
-            aria-label="Send"
+            aria-label={t.send}
           >
             <Icon name="send" />
           </button>
           {props.pill}
           {!open && (running || chat.sending) && (
-            <button type="button" className="st-btn st-btn--sm st-btn--secondary bc-stop bc-stop-bar" onClick={() => void chat.stop()} disabled={!running} title={running ? "Stop the studio agent's answer" : "The message is being sent"}>
-              Stop
+            <button type="button" className="st-btn st-btn--sm st-btn--secondary bc-stop bc-stop-bar" onClick={() => void chat.stop()} disabled={!running} title={t.stopBarTitle(running)}>
+              {tc.stop}
             </button>
           )}
           <button
@@ -870,11 +879,11 @@ export function Chat(props: ChatProps) {
             className={`sn-openchat${open ? " on" : ""}`}
             onClick={props.onToggle}
             aria-expanded={open}
-            title={open ? "Close the chat (Esc)" : `Open the chat${lastLine ? `: ${lastLine}` : ""} (or the up arrow in the empty field)`}
-            aria-label={open ? "Close the chat" : "Open the chat"}
+            title={open ? t.closeChatEsc : t.openChatTitle(lastLine)}
+            aria-label={open ? t.closeChat : t.openChat}
           >
-            {TALK_WORD}
-            {dot && <span className="sn-news" role="status" aria-label="new in the chat" title="A reply or a card arrived" />}
+            {t.talkWord}
+            {dot && <span className="sn-news" role="status" aria-label={t.newInChat} title={t.newsTitle} />}
             <span className={`sn-fold${open ? "" : " on"}`}><Icon name="chevron" /></span>
           </button>
         </div>

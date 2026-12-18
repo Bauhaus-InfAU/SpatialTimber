@@ -5,20 +5,23 @@
 // plain words in place of a verdict. The floorplan tools' check ("valid, target met") is never changed by them. Its
 // styles (styles/ptools.css) are imported by JobSheet.tsx: this module is imported by the node tests too (hence the
 // automatic JSX runtime above, which the node tests' loader needs).
+import { useTexts } from "@spatialtimber/ui/src/lang";
 import { projectTone } from "../studio/ptools";
 import type { ProjectCheck } from "../studio/ptools";
+import { BRIEF2 } from "../texts/brief2";
 
 export function ProjectChecks({ checks, checking = false, error = null, where }: { checks: ProjectCheck[]; checking?: boolean; error?: string | null; where: "sheet" | "bar" }) {
+  const t = useTexts(BRIEF2);
   if (!checks.length && !checking && !error) return null;
   return (
-    <ul className={`pt-checks pt-${where}${checking ? " checking" : ""}`} aria-label="Checks by the project's tools">
+    <ul className={`pt-checks pt-${where}${checking ? " checking" : ""}`} aria-label={t.checksAria}>
       {checks.map((c, i) => (
-        <li key={`${c.tool ?? "tool"}-${i}`} className={`pt-check t-${projectTone(c)}`} title={c.line.title ? `the criteria line "${c.line.title}"` : undefined}>
+        <li key={`${c.tool ?? "tool"}-${i}`} className={`pt-check t-${projectTone(c)}`} title={c.line.title ? t.criteriaLine(c.line.title) : undefined}>
           {c.words}
         </li>
       ))}
-      {checking && !checks.length && <li className="pt-check t-wait">checking with the project's tools …</li>}
-      {error && <li className="pt-check t-off">the project's tools could not be run: {error}</li>}
+      {checking && !checks.length && <li className="pt-check t-wait">{t.checkingTools}</li>}
+      {error && <li className="pt-check t-off">{t.toolsFailed(error)}</li>}
     </ul>
   );
 }

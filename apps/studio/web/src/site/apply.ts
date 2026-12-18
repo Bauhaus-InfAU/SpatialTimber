@@ -15,6 +15,8 @@ import { paramsOf, placeChain } from "./chain";
 import { GRID_STEP } from "../building/her";
 import type { SiteRef } from "./plan";
 import { tooLargeWords } from "./precheck";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF2 } from "../texts/brief2";
 
 let counter = 0;
 const newId = (p: string) => `${p}-${Date.now().toString(36)}s${(++counter).toString(36)}`;
@@ -64,10 +66,8 @@ export function workOn(b: BuildingInputs): string | null {
   const proposal = b.site ? setbackProposal(b.site.roof) : null;
   const same = (c: (typeof contours)[number]) => !!proposal && c.points.length === proposal.length && c.points.every((p, i) => Math.abs(p.x - proposal[i][0]) < 1e-3 && Math.abs(p.y - proposal[i][1]) < 1e-3);
   const hand = contours.length > 0 && !(contours.length === 1 && same(contours[0]));
-  const parts = [hand ? "the outline" : "", cores ? `${cores} ${cores === 1 ? "core" : "cores"}` : "", sup ? `${sup} ${sup === 1 ? "support" : "supports"}` : ""].filter(Boolean);
-  if (!parts.length) return null;
-  const words = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  if (!hand && !cores && !sup) return null;
+  return textsIn(BRIEF2).workOn(hand, cores, sup);
 }
 
 /** The project's site (R46, H302): that of the newest version of the building that has one, or null. A design made on a
@@ -84,16 +84,11 @@ export function citySiteOf(versions: readonly { building?: BuildingInputs | null
  *  no second question): what was placed on the new building, and that one Ctrl+Z brings back the building before with
  *  what was set on it (`workOn` of the building before); with a design in use, that it stays in Variants. */
 export function pickedWords(before: BuildingInputs, a: SiteApplied, r: SiteRef, design: string | null = null): string {
-  const dropped = [a.cores || (a.coresDropped ? `${a.coresDropped} core(s) outside the new outline removed` : ""), a.supportsDropped ? "the support points removed (+ Add, Supports places them again)" : ""].filter(Boolean).join(", ");
-  const name = r.address ? `${r.address} picked` : "Building picked";
+  const t = textsIn(BRIEF2);
+  const dropped = [a.cores || (a.coresDropped ? t.coresDropped(a.coresDropped) : ""), a.supportsDropped ? t.supportsDropped : ""].filter(Boolean).join(", ");
   // Q2 (T032, IN146): an outline the structure model cannot take is said at once (since 2026-12-15 nothing is refused:
   // the outline turns yellow in the plan and the structure is not checked)
   const large = a.proposed ? tooLargeWords(a.building.shapes.filter((x) => x.kind === "contour").flatMap((x) => x.points)) : null;
-  const first = a.proposed ? `${name}: the outline starts on the first full grid line inside the roof${dropped ? `; ${dropped}` : ""}${large ? `; the outline is ${large}, so its structure is not checked` : ""}` : `${name}: no grid cell fits inside its roof, so the outline stays as it was`;
   const old = before.site;
-  if (!old) return first;
-  const work = workOn(before);
-  const back = `Ctrl+Z brings back ${old.address ?? "the building before"}${work ? ` (${work.charAt(0).toLowerCase()}${work.slice(1)})` : ""}`;
-  const variants = design ? `; Floor, Apartments and Walls start over, ${design.split(":")[0]} stays in Variants` : "";
-  return `${first}${variants}. ${back}.`;
+  return t.picked({ address: r.address, proposed: a.proposed, dropped, large, old: !!old, oldAddress: old?.address, work: old ? workOn(before) : null, design: design ? design.split(":")[0] : null });
 }

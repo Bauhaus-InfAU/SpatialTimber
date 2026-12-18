@@ -154,7 +154,8 @@ test("the actions name what they add, never 'a line' (IN121)", () => {
     assert.deepEqual(bad, [], `${f}: no user-facing "line"`);
   }
   assert.ok(!/brief \{list\.length === 1 \? "line" : "lines"\}/.test(read("ui/Chat.tsx")), "the chat's list of brief changes");
-  assert.match(read("ui/Chat.tsx"), /"change" : "changes"\} to the brief/);
+  assert.match(read("ui/Chat.tsx"), /t\.changesHead\(list\.length\)/);
+  assert.match(read("texts/chat.ts"), /"change" : "changes"\} to the brief/);
 });
 
 test("no band over a file that follows the standard; one plain sentence with 'Use the standard' where it differs (IN121)", () => {

@@ -11,28 +11,19 @@
 // the page tests render it without the chat's styles.
 import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { anyChangeBusy, applyCards, canApply, changeBusy, changeHostRev, changeWait, onChangeHost, ruleWords } from "../studio/changeCommands";
+import { anyChangeBusy, applyCards, canApply, changeBusy, changeHostRev, changeWait, onChangeHost } from "../studio/changeCommands";
 import type { ApplyDeps, ChangeCard, ChangeGroup } from "../studio/changeCommands";
-import { RULES_READ, RULES_VERIFIED } from "../studio/compliance";
 import { Icon } from "./Header";
+import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
-const KIND: Record<ChangeCard["command"]["do"], string> = {
-  run: "Run",
-  building: "Building",
-  floor_plan: "Floor plan",
-  option: "Interior",
-  step_setting: "Step setting",
-  criterion: "Criteria",
-  room_type: "Room types",
-  mix_area: "Apartment mix",
-  lock: "Lock",
-};
-
-/** Why a run waits for the cards of a document before it. */
-export const RUN_WAITS = "Apply the cards above first, or put them aside.";
+/** Why a run waits for the cards of a document before it (the English; `runWaits` says it in the language shown). */
+export const RUN_WAITS = textsIn(CHAT, "en").runWaits;
+export const runWaits = (): string => textsIn(CHAT).runWaits;
 
 
 export function ChangeCardView({ card, wait, busy, onApply, onNotNow, grouped, counted }: { card: ChangeCard; wait: string | null; busy: boolean; onApply: () => void; onNotNow: () => void; grouped?: boolean; counted?: boolean }) {
+  const t = useTexts(CHAT);
   const state = busy && canApply(card) ? "applying" : card.state;
   const open = state === "open" || state === "failed";
   // a criteria card with its name and its before and after: these stand for the title and the sentence of what it does
@@ -41,8 +32,7 @@ export function ChangeCardView({ card, wait, busy, onApply, onNotNow, grouped, c
   return (
     <div className={`sn-archive sn-change s-${state}`} data-change={card.id}>
       <span className="sn-options-from">
-        Change · {KIND[card.command.do]}
-        {src?.rule ? ` · ${ruleWords(src.rule)}` : ""}
+        {t.changeHead(t.changeKind(card.command.do), src?.rule ? t.ruleWords(src.rule) : null)}
       </span>
       <p className="sn-options-q">{delta ? card.name : card.title}</p>
       {delta ? (
@@ -63,32 +53,33 @@ export function ChangeCardView({ card, wait, busy, onApply, onNotNow, grouped, c
       {/* the count was made when the card was offered: it stands only until a card of its document is applied or put aside */}
       {card.count && counted !== false && state !== "applied" && state !== "dismissed" && <p className="sn-chcount">{card.count.words}</p>}
       <p className="sn-archive-note">{card.effect}</p>
-      {state === "failed" && <p className="sn-invalid">Not applied: {card.outcome ?? "it could not be applied."}</p>}
+      {state === "failed" && <p className="sn-invalid">{t.notApplied(card.outcome)}</p>}
       {open && (
         <div className="sn-archive-act">
-          <button type="button" className="st-btn st-btn--sm st-btn--primary" disabled={!!wait} onClick={onApply} title={wait ?? "Nothing changes before this click"}>
-            {state === "failed" ? "Try again" : "Apply"}
+          <button type="button" className="st-btn st-btn--sm st-btn--primary" disabled={!!wait} onClick={onApply} title={wait ?? t.nothingBefore}>
+            {state === "failed" ? t.tryAgain : t.apply}
           </button>
           <button type="button" className="st-btn st-btn--sm st-btn--ghost" onClick={onNotNow}>
-            Not now
+            {t.notNow}
           </button>
           {wait && <span className="sn-archive-sum">{wait}</span>}
         </div>
       )}
-      {state === "applying" && <p className="sn-archive-state">Applying ...</p>}
+      {state === "applying" && <p className="sn-archive-state">{t.applying}</p>}
       {state === "applied" && (
         <p className="sn-archive-state s-done sn-change-done">
           <Icon name="check" />
-          <span>{card.outcome ?? "Applied."}</span>
+          <span>{card.outcome ?? t.appliedDot}</span>
         </p>
       )}
-      {state === "dismissed" && <p className="sn-archive-state">Not now.</p>}
+      {state === "dismissed" && <p className="sn-archive-state">{t.notNowDot}</p>}
     </div>
   );
 }
 
 /** The cards of one turn. `deps`: the server's word and the chat read again (ui/useChat.ts gives them). */
 export function ChangeCards({ cards, groups, folder, deps, say }: { cards: readonly ChangeCard[]; groups?: readonly ChangeGroup[]; folder: string | null; deps: ApplyDeps; say?: (m: string, err?: boolean) => void }) {
+  const t = useTexts(CHAT);
   // why the cards wait and which are being applied are read again when the page says so
   useSyncExternalStore(onChangeHost, changeHostRev, changeHostRev);
   if (!cards.length || !folder) return null;
@@ -96,12 +87,12 @@ export function ChangeCards({ cards, groups, folder, deps, say }: { cards: reado
   const working = anyChangeBusy(folder);
   const groupOf = (c: ChangeCard): ChangeGroup | null => (c.group === undefined ? null : ((groups ?? []).find((g) => g.id === c.group && g.cards.includes(c.id)) ?? null));
   // a run after a group of criteria cards waits while one of them is still open
-  const waitsFor = (c: ChangeCard, i: number): string | null => (c.command.do === "run" && canApply(c) && cards.slice(0, i).some((x) => groupOf(x) && canApply(x)) ? RUN_WAITS : null);
+  const waitsFor = (c: ChangeCard, i: number): string | null => (c.command.do === "run" && canApply(c) && cards.slice(0, i).some((x) => groupOf(x) && canApply(x)) ? t.runWaits : null);
   // Apply all of the turn: the open cards that stand in no group and wait for none
   const open = cards.filter((c, i) => canApply(c) && !groupOf(c) && !waitsFor(c, i));
   const apply = (list: readonly ChangeCard[]) => {
     void applyCards(folder, list, deps).then((r) => {
-      if (r.stopped && list.length > 1) say?.(`Apply all stopped after ${r.applied} of ${list.length}: ${r.stopped}`, true);
+      if (r.stopped && list.length > 1) say?.(textsIn(CHAT).applyAllStopped(r.applied, list.length, r.stopped), true);
     });
   };
   const notNow = (c: ChangeCard) => {
@@ -116,7 +107,7 @@ export function ChangeCards({ cards, groups, folder, deps, say }: { cards: reado
       card={c}
       grouped={grouped}
       counted={counted}
-      wait={wait ?? (working && !changeBusy(folder, c.id) ? "Another change is being applied." : waitsFor(c, i))}
+      wait={wait ?? (working && !changeBusy(folder, c.id) ? t.anotherApplying : waitsFor(c, i))}
       busy={changeBusy(folder, c.id)}
       onApply={() => apply([c])}
       onNotNow={() => notNow(c)}
@@ -139,15 +130,15 @@ export function ChangeCards({ cards, groups, folder, deps, say }: { cards: reado
     out.push(
       <div key={`g${g.id}`} className="sn-archive sn-chgroup" data-change-group={g.id}>
         <span className="sn-options-from">
-          {g.kind === "mix" ? "Apartment mix from a document" : "Criteria from a document"} · {members.length} {members.length === 1 ? "change" : "changes"}
+          {t.groupHead(g.kind === "mix", members.length)}
         </span>
         <p className="sn-options-q">{g.title}</p>
-        <p className="sn-archive-note">{g.verified ? RULES_VERIFIED : RULES_READ}</p>
+        <p className="sn-archive-note">{g.verified ? t.rulesVerified : t.rulesRead}</p>
         {g.count && fresh && <p className="sn-chcount">{g.count.words}</p>}
         {members.map(([x, k]) => view(x, k, true, fresh))}
         {todo.length > 1 && (
-          <button type="button" className="st-btn st-btn--sm st-btn--secondary sn-confirm-all" disabled={!!wait || working} onClick={() => apply(todo)} title={wait ?? "Applies the open cards of this document in their order and stops at the first that does not apply"}>
-            Apply all {todo.length}
+          <button type="button" className="st-btn st-btn--sm st-btn--secondary sn-confirm-all" disabled={!!wait || working} onClick={() => apply(todo)} title={wait ?? t.applyAllDocTitle}>
+            {t.applyAll(todo.length)}
           </button>
         )}
       </div>,
@@ -157,8 +148,8 @@ export function ChangeCards({ cards, groups, folder, deps, say }: { cards: reado
     <>
       {out}
       {open.length > 1 && (
-        <button type="button" className="st-btn st-btn--sm st-btn--secondary sn-confirm-all" disabled={!!wait || working} onClick={() => apply(open)} title={wait ?? "Applies the open cards in their order and stops at the first that does not apply"}>
-          Apply all {open.length}
+        <button type="button" className="st-btn st-btn--sm st-btn--secondary sn-confirm-all" disabled={!!wait || working} onClick={() => apply(open)} title={wait ?? t.applyAllTitle}>
+          {t.applyAll(open.length)}
         </button>
       )}
     </>

@@ -5,6 +5,8 @@
 // go through `setBuilding`, which returns at once. `useVersionSync` keeps the drawing on the version the page shows.
 import { engineReason, mixDeclines } from "../building/outlineCheck";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF2 } from "../texts/brief2";
 import {
   assembleLayout,
   balanceShares,
@@ -251,7 +253,7 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
   useEffect(() => {
     if (sameWas.current === sameFloors) return;
     sameWas.current = sameFloors;
-    if (workerRef.current) setGenEnd((g) => ({ seq: g.seq + 1, ok: false, n: 0, words: "stopped: Same plan on every floor was switched" }));
+    if (workerRef.current) setGenEnd((g) => ({ seq: g.seq + 1, ok: false, n: 0, words: textsIn(BRIEF2).genStopped }));
     workerRef.current?.terminate();
     workerRef.current = null;
     rankRun.current++;
@@ -857,7 +859,7 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
       } catch (e) {
         if (run !== rankRun.current) return;
         setRanking("failed");
-        say(`Ranking the subdivisions failed: ${e instanceof Error ? e.message : String(e)}; they stay in the generator's order`, true);
+        say(textsIn(BRIEF2).rankingFailed(e instanceof Error ? e.message : String(e)), true);
       }
     },
     [say],
@@ -887,8 +889,8 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
     // places nothing sensible, so it is not asked (Floor is skipped with the reason, building/outlineCheck.ts)
     const declined = mixDeclines(prepared.contours, prepared.activeCores);
     if (declined) {
-      say(`Floor skipped: ${declined}`);
-      setGenEnd((g) => ({ seq: g.seq + 1, ok: false, n: 0, words: `skipped: ${declined}` }));
+      say(textsIn(BRIEF2).floorSkipped(declined));
+      setGenEnd((g) => ({ seq: g.seq + 1, ok: false, n: 0, words: textsIn(BRIEF2).skipped(declined) }));
       return;
     }
     const { inputs, combos, activeCores } = prepared;
@@ -917,22 +919,22 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
         setCatalog(cat);
         setOptions(opts);
         setOptionIndex(0);
-        say(`${opts.length} subdivisions generated`);
+        say(textsIn(BRIEF2).subdivisionsGenerated(opts.length));
         // 2026-12-15: no floor plan: the engine's own reason when it gives one (e.g. "An L-shaped floor needs a core in
         // each leg, each wholly inside its leg."), never an empty plan
         const why = opts.length ? null : engineReason(msg.snapshot.warnings);
-        if (why) say(`Floor: ${why}`, true);
-        setGenEnd((g) => ({ seq: g.seq + 1, ok: opts.length > 0, n: opts.length, words: opts.length ? `${opts.length} options` : why ?? "the generator found no subdivision for this brief" }));
+        if (why) say(textsIn(BRIEF2).floorSays(why), true);
+        setGenEnd((g) => ({ seq: g.seq + 1, ok: opts.length > 0, n: opts.length, words: opts.length ? textsIn(BRIEF2).optionsCount(opts.length) : why ?? textsIn(BRIEF2).noSubdivision }));
         void rankOptions(cat, opts, buildingRef.current);
       } else if (msg.type === "error") {
-        say(`Generate failed: ${msg.message}`, true);
-        setGenEnd((g) => ({ seq: g.seq + 1, ok: false, n: 0, words: `the generator failed: ${msg.message}` }));
+        say(textsIn(BRIEF2).generateFailed(msg.message), true);
+        setGenEnd((g) => ({ seq: g.seq + 1, ok: false, n: 0, words: textsIn(BRIEF2).generatorFailed(msg.message) }));
       }
       finish();
     };
     worker.onerror = (e) => {
-      say(`Generate failed: ${e.message || "the worker crashed"}`, true);
-      setGenEnd((g) => ({ seq: g.seq + 1, ok: false, n: 0, words: `the generator failed: ${e.message || "the worker crashed"}` }));
+      say(textsIn(BRIEF2).generateFailed(e.message || textsIn(BRIEF2).workerCrashed), true);
+      setGenEnd((g) => ({ seq: g.seq + 1, ok: false, n: 0, words: textsIn(BRIEF2).generatorFailed(e.message || textsIn(BRIEF2).workerCrashed) }));
       finish();
     };
     const req: GenerateRequest = { job: "generate", inputs, combos, coreCount: activeCores.length };

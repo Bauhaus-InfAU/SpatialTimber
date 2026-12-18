@@ -4,6 +4,8 @@
 // proportion), take one out (its share goes back the same way), at most five, the search of "+ Add criterion" with its
 // groups. No React here.
 import POOL_JSON from "../../../server/src/stc_studio/criteria_pool.json";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { BRIEF2 } from "../texts/brief2";
 
 export type Cost = "stored" | "run" | "build";
 export type Criterion = { id: string; group: string; name: string; line: string; how: string; cost: Cost; listed: boolean; kind?: "building" | "interior"; measure?: string; floor?: number };
@@ -17,7 +19,12 @@ const RAW = POOL_JSON as unknown as { max: number; add_at: number; costs: Record
 export const MAX_CRITERIA = RAW.max;
 /** An added criterion starts at this share (IN132). */
 export const ADD_AT = RAW.add_at;
-export const COST_WORDS: Readonly<Record<Cost, string>> = { stored: "stored", run: "per run", build: "to build" };
+/** What a criterion costs, in the language shown when a word is read (texts/brief2.ts). */
+export const COST_WORDS: Readonly<Record<Cost, string>> = {
+  get stored() { return textsIn(BRIEF2).costWord("stored"); },
+  get run() { return textsIn(BRIEF2).costWord("run"); },
+  get build() { return textsIn(BRIEF2).costWord("build"); },
+};
 export const COST_TITLES: Readonly<Record<Cost, string>> = RAW.costs;
 /** Each step's criteria in the registry's order (those not built yet included; `listed` false). */
 export const POOL: Readonly<Record<MixStep, readonly Criterion[]>> = { floor: RAW.floor, apartments: RAW.apartments };

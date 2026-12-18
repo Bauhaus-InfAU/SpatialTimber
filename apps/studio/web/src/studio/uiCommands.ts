@@ -18,6 +18,8 @@
 // the order of a run (`runCommands`).
 import type { PerfUnits } from "./contract";
 import { rangeScale } from "./perfRange";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { CHAT } from "../texts/chat";
 
 export const UI_VIEWS = ["plan", "3d", "variants"] as const;
 export const UI_ZOOMS = ["fit", "apartments", "rooms", "furniture"] as const;
@@ -259,7 +261,7 @@ export async function runCommands(commands: readonly UiCommand[], actions: () =>
     if (i > 0) await settle();
     const a = actions();
     if (!a) {
-      out.push(notDone("the project is no longer open"));
+      out.push(notDone(textsIn(CHAT).projectGone));
       continue;
     }
     try {
