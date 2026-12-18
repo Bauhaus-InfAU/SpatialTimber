@@ -255,12 +255,22 @@ def _digits(dg, v):
 
 
 def _named(kind: str, v: str, lang: str, names: dict | None) -> str:
-    """An id named through `kind`: room and apt by their own rules, any other kind from the name tables."""
-    if kind == "room":
-        return room_name(v, lang)
-    if kind == "apt":
-        return apt_type(v, lang)
-    return ((names or {}).get(kind) or {}).get(v, v)
+    """An id named through `kind`: room and apt by their own rules, any other kind from the name tables. As in ui, an
+    id without a name of its own that ends in a space and digits ("Bedroom 2") takes its base's name and keeps the
+    number; when the base has no name either, the id is shown."""
+    def one(x):
+        if kind == "room":
+            n = room_name(x, lang)
+            return None if n == x and lang != "en" else n
+        if kind == "apt":
+            return apt_type(x, lang)
+        return ((names or {}).get(kind) or {}).get(x)
+    n = one(v)
+    if n is not None:
+        return n
+    m = re.fullmatch(r"(.*\S) (\d+)", v)
+    base = one(m.group(1)) if m else None
+    return f"{base} {m.group(2)}" if base is not None else v
 
 
 def _text(v) -> str:
