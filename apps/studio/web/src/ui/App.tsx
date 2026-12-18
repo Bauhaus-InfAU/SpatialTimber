@@ -761,7 +761,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     await p.refresh();   // the new subdivision is listed with its `from`
     if (r.subdivision && r.subdivision !== ws.current) await openSubdivision(r.subdivision);
     else void designs.reload();
-    p.say(r.words || `Accepted option ${option} of ${job}`);
+    p.say(r.words || tChat.acceptedOption(option, job));
     void sh.reload();
     void comments.reload();
     void chat.reload();
@@ -862,7 +862,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     void designs.reload();
     void comments.reload();
     void steps.ctl.reload();
-    p.say(`${id} is in use again: the steps after it show what belongs to it`);
+    p.say(tChat.inUseAgainSteps(id));
   };
 
   const drawerOpen = !!opened && (!!ws.sheet || !!docOpen);
@@ -1342,7 +1342,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     try {
       if (x.kind === "option") {
         if (x.subdivision) {
-          if (x.subdivision !== opened?.current && (await openSubdivision(x.subdivision))) p.say(`${x.subdivision} is in use again, with what was made for it`);
+          if (x.subdivision !== opened?.current && (await openSubdivision(x.subdivision))) p.say(tChat.inUseAgainMade(x.subdivision));
         } else {
           const opt = b.options[x.index];
           if (opt) {
@@ -1352,7 +1352,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
           }
         }
       } else if (x.kind === "subdivision") {
-        if (x.id !== opened?.current && (await openSubdivision(x.id))) p.say(`${x.id} is in use again, with what was made for it`);
+        if (x.id !== opened?.current && (await openSubdivision(x.id))) p.say(tChat.inUseAgainMade(x.id));
       } else if (x.kind === "design") {
         await accept([x.id]);
         p.say(`${x.label} is in use for ${x.apartment}: Walls is out of date`);

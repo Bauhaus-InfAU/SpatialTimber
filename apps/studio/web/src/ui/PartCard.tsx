@@ -4,12 +4,12 @@
 // Not now. Only the architect's click runs an action (route `card_act`); after it the card says what was done, in the part's
 // words, or that it was put aside. A refusal of the server (the project changed since the card was posted) is shown in
 // the chat's alert line as every refusal is, and the card stays open with the reason.
-import type { PartCard } from "../studio/contract";
 import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
-import { CHAT } from "../texts/chat";
+import type { PartCard } from "../studio/contract";
+import { DESIGNS } from "../texts/designs";
 
 export function PartCardView({ card, busy, onAct }: { card: PartCard; busy: boolean; onAct: (action: string) => void }) {
-  const t = useTexts(CHAT);
+  const t = useTexts(DESIGNS);
   const open = card.state === "open";
   return (
     <div className={`sn-archive sn-partcard s-${card.state}`} data-part={card.part}>
@@ -38,9 +38,9 @@ export function PartCardView({ card, busy, onAct }: { card: PartCard; busy: bool
 
 /** What a closed card says: the action done with the part's words, or "Not now." */
 export function partCardDone(card: PartCard): string {
-  const t = textsIn(CHAT);
+  const t = textsIn(DESIGNS);
   if (card.state === "dismissed") return t.notNowDot;
   const a = card.acted;
   if (!a) return t.doneDot;
-  return t.partDone(a.label, a.words);
+  return a.words ? `${a.label}: ${a.words}` : t.actedDone(a.label);
 }

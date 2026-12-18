@@ -38,7 +38,7 @@ import { SETTLE_MS, chatStatus, newsKey } from "../studio/panel";
 import { notStoredText, sendFromField, sendWithOpenComment, withComment } from "../studio/sendDraft";
 import { sendTitle } from "../studio/talkBar";
 import type { StoreOpen } from "../studio/sendDraft";
-import { agentChoices, agentLine, jobsStamp, answerRequest, answerText, apartmentsText, isAsking, KIND_LABEL, offerNote, offerWaits, presetChoice, secondQuestion, STATE_LABEL, takesWindows, wallsPermission, WINDOWS_CHOICES, windowsNote, windowsOf, withEffort } from "../studio/jobs";
+import { agentChoices, agentLine, jobSummary, jobTitle, jobsStamp, answerRequest, answerText, apartmentsText, isAsking, KIND_LABEL, offerNote, offerWaits, presetChoice, secondQuestion, STATE_LABEL, takesWindows, wallsPermission, WINDOWS_CHOICES, windowsNote, windowsOf, withEffort } from "../studio/jobs";
 import { jobPictureUrl } from "../studio/urls";
 import type { AgentChoice } from "../studio/jobs";
 import { fmtCost } from "../design/model";
@@ -129,7 +129,7 @@ export function JobCard({
       <div className={`sn-job done s-${job.state}`}>
         <span className="sn-kind">{KIND_LABEL[job.kind] ?? job.kind}</span>
         <span className="sn-job-id">{job.id}</span>
-        <span className="sn-job-title" title={job.title}>{job.title}</span>
+        <span className="sn-job-title" title={jobTitle(job)}>{jobTitle(job)}</span>
         <StateChip job={job} />
         {job.state !== "dismissed" && (
           <button type="button" className="sn-linkbtn" onClick={() => onOpenSheet(job.id)}>{t.name(S.names, "sheet")}</button>
@@ -146,8 +146,8 @@ export function JobCard({
         <span className="sn-job-id">{job.id}</span>
         {job.apartments?.length > 0 && <span className="sn-job-apts" title={job.apartments.map((a) => a.id).join(", ")}>{apartmentsText(job.apartments, 4)}</span>}
       </div>
-      <p className="sn-job-title-l">{job.title}</p>
-      <p className="sn-job-summary">{job.summary}</p>
+      <p className="sn-job-title-l">{jobTitle(job)}</p>
+      <p className="sn-job-summary">{jobSummary(job)}</p>
       {job.walls && <p className="sn-job-walls">{wallsPermission(job.apartments ?? [])}</p>}
       {takesWindows(job) && (
         <div className="sn-job-windows">
@@ -205,7 +205,7 @@ function OptionCardView({ card, folder, chat, running, job }: { card: OptionCard
   const t = useTexts(CHAT);
   return (
     <div className="sn-options">
-      {job && <span className="sn-options-from">{t.fromJob(job.id, job.title)}</span>}
+      {job && <span className="sn-options-from">{t.fromJob(job.id, jobTitle(job))}</span>}
       <p className="sn-options-q">{card.question}</p>
       <div className="sn-options-list">
         {card.options.map((o) => (
@@ -247,7 +247,7 @@ export function QuestionCard({ q, job, folder, busy, onAnswer, from = true }: { 
     <div className={`sn-question${q.answer ? " answered" : ""}`}>
       {from && (
         <span className="sn-question-from">
-          {t.asks(job.id, q.n, job.title)}
+          {t.asks(job.id, q.n, jobTitle(job))}
         </span>
       )}
       <p className="sn-question-q">{q.question}</p>

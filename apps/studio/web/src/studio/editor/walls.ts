@@ -27,6 +27,11 @@ import { G_DEFAULT, OUT, aptMap, regionAt, sideKeyOf } from "./grid";
 import type { XY } from "./grid";
 import { openToOf, piecesOf, roomOrder, roomWords } from "./segments";
 import type { SegRef, Segment, Stop } from "./segments";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR_OPS } from "../../texts/editorOps";
+import type { Touched } from "../../texts/editorOps";
+
+const tx = () => textsIn(EDITOR_OPS);
 
 const asPlan2 = (p: EditPlan) => p as unknown as Plan2;
 const asEdit = (p: Plan2) => p as unknown as EditPlan;
@@ -145,13 +150,13 @@ export function recognise(plan: EditPlan, changes: Record<string, string[]> = {}
   const before = roomWords(plan);
   const after = roomWords(p);
   const out: string[] = [];
-  for (const [g, into] of notes.joined) out.push(`${before(g)} joins ${before(into)}`);
-  for (const g of notes.gone) out.push(`${before(g)} is gone`);
-  for (const [ch, from] of notes.created) out.push(`${before(from)} is divided: its part of ${areaWords(p, ch, G)} is now ${after(ch)}`);
+  for (const [g, into] of notes.joined) out.push(tx().roomJoins(before(g), before(into)));
+  for (const g of notes.gone) out.push(tx().isGone(before(g)));
+  for (const [ch, from] of notes.created) out.push(tx().dividedNow(before(from), areaWords(p, ch, G), after(ch)));
   return { plan: p, created: notes.created, joined: notes.joined, gone: notes.gone, dropped, notes: out };
 }
 
-const areaWords = (p: EditPlan, ch: string, G: number) => `${((cellsOf(p).get(ch)?.length ?? 0) * G * G).toFixed(1)} m²`;
+const areaWords = (p: EditPlan, ch: string, G: number) => tx().area((cellsOf(p).get(ch)?.length ?? 0) * G * G);
 
 /** The rooms recognised after a step that changed cells on a plan with free-standing walls (a wall move, N2): where the
  *  free walls now close a part of a room, it becomes a room of its own (the identity rule, `recognise`); `swept` the
@@ -179,24 +184,24 @@ export function invariantProblems(rows: readonly string[], plan: EditPlan, zones
   const ds = doorSides(m);
   for (const reg of regions(m)) {
     const letters = [...new Set(reg.map((c) => charAt2(m, c)))];
-    if (letters.length !== 1) probs.push(`the region at ${ckey(reg[0])} holds the rooms ${letters.sort().join(", ")}`);
+    if (letters.length !== 1) probs.push(tx().regionHolds(ckey(reg[0]), letters.sort().join(", ")));
   }
   for (const s of sidesIn(m)) {
     const [a, b] = cellsOfSide(s);
     const la = charAt2(m, a);
     const lb = charAt2(m, b);
     const st = stateOf2(m, s, ds);
-    if (la !== OUT && lb !== OUT && la !== lb && st === "none") probs.push(`the rooms ${la} and ${lb} meet across nothing at ${atOf(s)}`);
-    if (st === "open" && (la === OUT || lb === OUT || la === lb)) probs.push(`a room line at ${atOf(s)} lies where it may not`);
+    if (la !== OUT && lb !== OUT && la !== lb && st === "none") probs.push(tx().meetAcrossNothing(la, lb, String(atOf(s))));
+    if (st === "open" && (la === OUT || lb === OUT || la === lb)) probs.push(tx().lineMayNot(String(atOf(s))));
   }
   for (const k of m.open) {
     const [a, b] = cellsOfSide(keySide(k));
-    if (charAt2(m, a) === charAt2(m, b)) probs.push(`a room line at ${atOf(keySide(k))} lies inside one room`);
+    if (charAt2(m, a) === charAt2(m, b)) probs.push(tx().lineInside(String(atOf(keySide(k)))));
   }
-  if (JSON.stringify(normalise(plan)) !== JSON.stringify(plan)) probs.push("the plan is not in its stored form");
+  if (JSON.stringify(normalise(plan)) !== JSON.stringify(plan)) probs.push(tx().notStoredForm);
   if (before) {
     const out = (p: EditPlan) => p.grid.map((r) => r.replace(/[^#]/g, "."));
-    if (JSON.stringify(out(plan)) !== JSON.stringify(out(before))) probs.push("a cell outside the outline changed");
+    if (JSON.stringify(out(plan)) !== JSON.stringify(out(before))) probs.push(tx().cellOutsideChanged);
     const was = regionCount(before);
     for (const [ch, n] of regionCount(plan)) {
       const max = Math.max(1, was.get(ch) ?? 1);
@@ -291,11 +296,11 @@ export function freeReachOf(plan: EditPlan, s: SegRef, dir: 1 | -1, name: (r: st
       if (!best || d < best.k) best = { k: d, key };
       break;
     }
-  if (!best) return { k: 0, stop: { why: "outline", region: OUT, row: null, words: "the free-standing wall reaches the apartment's outline" } };
+  if (!best) return { k: 0, stop: { why: "outline", region: OUT, row: null, words: tx().freeReachesOutline } };
   const [a, b] = cellsOfSide(keySide(best.key));
   const la = charAt2(m, a);
   const lb = charAt2(m, b);
-  const what = la === OUT || lb === OUT ? "the apartment's outline" : la === lb ? `the free-standing wall in ${name(la)}` : `the wall between ${name(la)} and ${name(lb)}`;
+  const what: Touched = la === OUT || lb === OUT ? { kind: "outline" } : la === lb ? { kind: "free", room: name(la) } : { kind: "between", a: name(la), b: name(lb) };
   const at = keySide(best.key)[2];
-  return { k: best.k, stop: { why: "meets", region: la === OUT ? lb : la, row: at, words: `the free-standing wall joins ${what}` } };
+  return { k: best.k, stop: { why: "meets", region: la === OUT ? lb : la, row: at, words: tx().freeJoins(what) } };
 }

@@ -17,14 +17,20 @@ import type { DocOpen } from "../studio/documents";
 import { renderMarkdown, renderPlain, safeHref } from "../studio/markdown";
 import { Icon } from "./Header";
 import { useSettings } from "./useSettings";
-import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
-import { CHAT } from "../texts/chat";
+import { getLang, textsIn, useTexts, when } from "@spatialtimber/ui/src/lang";
+import { JOBS } from "../texts/jobs";
+import { saidError } from "../texts/server";
 
 /** Opens a document in the research sheet; the page's App provides it (a no-op outside the design stage). */
 export const DocSheetContext = createContext<(d: DocOpen) => void>(() => {});
 export const useOpenDoc = () => useContext(DocSheetContext);
 
-const day = (s: string | null | undefined) => (s ? s.replace("T", " ").slice(0, 16) : "");
+/** A stored moment: as the page always wrote it in English ("2026-11-09 14:05"), the German date and time in German. */
+const day = (s: string | null | undefined) => {
+  if (!s) return "";
+  const d = getLang() === "de" ? new Date(s) : null;
+  return d && Number.isFinite(d.getTime()) ? when(d, "datetime") : s.replace("T", " ").slice(0, 16);
+};
 const host = (u: string) => {
   try {
     return new URL(u).host.replace(/^www\./, "");
@@ -41,18 +47,18 @@ export function MdDoc({ text, plain = false, className = "" }: { text: string; p
 
 /** The sources of a research, each a link in a new tab (only http, https or mailto). */
 export function SourceList({ sources }: { sources: readonly string[] }) {
-  const t = useTexts(CHAT);
+  const t = useTexts(JOBS);
   if (!sources.length) return null;
   return (
     <section className="rs-sources">
-      <h3 className="sn-h">{t.sourcesHead(sources.length)}</h3>
+      <h3 className="sn-h">{t.sourcesN(sources.length)}</h3>
       <ol>
         {sources.map((u) => {
           const ok = safeHref(u);
           return (
             <li key={u}>
               {ok ? (
-                <a href={ok} target="_blank" rel="noopener noreferrer">{/* not-text: the link's relation */}
+                <a href={ok} target="_blank" rel="noopener noreferrer">{/* not-text: a link's rel */}
                   <b>{host(u)}</b> <span>{u}</span>
                 </a>
               ) : (
@@ -70,7 +76,7 @@ type Meta = { research: ResearchView } | { upload: UploadView };
 
 export function ResearchSheet({ folder, doc, onClose }: { folder: string; doc: DocOpen; onClose: () => void }) {
   const S = useSettings();
-  const t = useTexts(CHAT);
+  const t = useTexts(JOBS);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [text, setText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -94,7 +100,7 @@ export function ResearchSheet({ folder, doc, onClose }: { folder: string; doc: D
                 return x ? ({ upload: x } as Meta) : null;
               }),
           fetch(docTextUrl(folder, doc)).then(async (r) => {
-            if (!r.ok) throw new Error((await r.text().catch(() => "")) || textsIn(CHAT).textUnreadable(doc.id, r.status));
+            if (!r.ok) throw new Error((await r.text().catch(() => "")) || textsIn(JOBS).textNotRead(doc.id, r.status));
             return r.text();
           }),
         ]);
@@ -102,7 +108,7 @@ export function ResearchSheet({ folder, doc, onClose }: { folder: string; doc: D
         setMeta(m);
         setText(t);
       } catch (e) {
-        if (live) setError(e instanceof Error ? e.message : String(e));
+        if (live) setError(saidError(e));
       }
     })();
     return () => {
@@ -130,15 +136,15 @@ export function ResearchSheet({ folder, doc, onClose }: { folder: string; doc: D
   const plain = doc.kind === "upload" && !isMarkdownName(u?.name ?? "");
 
   return (
-    <aside className="bp-drawer ds-drawer st-reveal rs-drawer" aria-label={t.docAria(doc.kind === "research", doc.id)} data-doc={doc.id}>
+    <aside className="bp-drawer ds-drawer st-reveal rs-drawer" aria-label={t.docLabel(doc.kind === "research", doc.id)} data-doc={doc.id}>
       <header className="ds-head">
         <div className="ds-title">
           <span className="sd-eyebrow">
-            {doc.kind === "research" ? <b>{t.research}</b> : <>{t.yourHead} <b>{t.fileBold}</b></>}
+            {doc.kind === "research" ? <b>{t.research}</b> : <>{t.yourFileHead}<b>{t.yourFileRest}</b></>}
           </span>
           <div className="ds-id">
             <span className="apt">{doc.id}</span>
-            <span className="sn-kind">{doc.kind !== "research" && u ? kindWords(u) : t.docKind(doc.kind === "research", !!r?.job)}</span>
+            <span className="sn-kind">{doc.kind === "research" ? (r?.job ? t.researchTask : t.studioAgent) : u ? kindWords(u) : t.fileKind}</span>
           </div>
           <p className="sn-sheet-title">{title}</p>
         </div>
@@ -148,15 +154,15 @@ export function ResearchSheet({ folder, doc, onClose }: { folder: string; doc: D
       </header>
       <div className="ds-block rs-block">
         <div>
-          <span className="k">{t.madeBy(doc.kind === "research")}</span>
-          <span className="v">{r ? researchBy(r, S.names.task) : u ? t.you : ""}</span>
+          <span className="k">{doc.kind === "research" ? t.madeBy : t.added}</span>
+          <span className="v">{r ? researchBy(r, S.names.task) : u ? t.byYou : ""}</span>
         </div>
         <div>
           <span className="k">{t.date}</span>
           <span className="v num">{day(r?.created ?? u?.added)}</span>
         </div>
         <div>
-          <span className="k">{t.sourcesOrSize(doc.kind === "research")}</span>
+          <span className="k">{doc.kind === "research" ? t.sources : t.size}</span>
           <span className="v num">{r ? sources.length : u ? sizeWords(u.size) : ""}</span>
         </div>
       </div>

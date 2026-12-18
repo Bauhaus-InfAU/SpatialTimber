@@ -11,6 +11,10 @@ import { OPEN_KITCHEN, roomNames } from "./cells";
 import type { EditPlan } from "./cells";
 import { G_DEFAULT, OUT, aptMap, partsOf, regionAt, sideKeyOf, withRegions } from "./grid";
 import type { RegionMap, XY } from "./grid";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR_OPS } from "../../texts/editorOps";
+
+const tx = () => textsIn(EDITOR_OPS);
 
 export type Axis = "v" | "h";
 /** room: two rooms (movable); open: a room line between two rooms, listed in the plan (N2) or an open kitchen's side
@@ -230,14 +234,15 @@ export type Limit = { k: number; stop: Stop };
 export type LimitOpts = { G?: number; name?: (region: string) => string; fixedWords?: (s: Segment) => string; depthMap?: RegionMap };
 const BAND = "\u0000band";
 
-const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
-export const partsWords = (n: number) => `${NUMBER_WORDS[n] ?? String(n)} parts`;
-export const metres = (v: number) => `${+v.toFixed(3)} m`;
+/** "two parts", "12 parts", in the language shown. */
+export const partsWords = (n: number) => tx().parts(n);
+/** A length in metres, in the language shown: "0.625 m", "0,625 m". */
+export const metres = (v: number) => tx().metres(v);
 
 export function fixedWords(s: Segment): string {
-  if (s.kind === "outline") return "the apartment's outline: move it from outside";
-  if (s.kind === "fixed") return "fixed: the building's outline, a core or a corridor";
-  return "this wall does not move";
+  if (s.kind === "outline") return tx().outlineFromOutside;
+  if (s.kind === "fixed") return tx().fixedOutline;
+  return tx().wallFixed;
 }
 
 /** How far the segment can move in direction `dir` (+1 toward larger x or y): in every row the squeezed region keeps
@@ -270,18 +275,18 @@ export function limitOf(m: RegionMap, s: Segment, dir: 1 | -1, opts: LimitOpts =
     const moved = withRegions(dm, bandOf(s, dir * k).map(([x, y]) => [x, y, BAND] as [number, number, string]));
     for (let i = 0; i < squeezed.length; i++) {
       const p = partsOf(moved, squeezed[i]);
-      if (p > p0[i]) return { k: k - 1, stop: { why: "parts", region: squeezed[i], row: null, words: `${name(squeezed[i])} would fall into ${partsWords(p)}` } };
+      if (p > p0[i]) return { k: k - 1, stop: { why: "parts", region: squeezed[i], row: null, words: tx().fallInto(name(squeezed[i]), partsWords(p)) } };
     }
   }
   const sq = sqOf(row);
-  return { k: narrow, stop: { why: "narrow", region: sq, row, words: `${name(sq)} would be one grid step (${metres(G)}) wide` } };
+  return { k: narrow, stop: { why: "narrow", region: sq, row, words: tx().oneStepWide(name(sq), metres(G)) } };
 }
 
 /** How far a segment can move one way before its band would take a cell outside the outline (OUT never changes): in
  *  every row the cells from the line up to the first OUT one; the row nearest to the outline stops it (the first such
  *  row on a tie). Inside an apartment since N1 this is the only hard limit of a wall move; the old stop (`limitOf`)
  *  became a pause (EDITOR2.md 3.1, AP44). `grows`: the words of the region that grows ("the bathroom"). */
-export function reachOf(m: RegionMap, s: Segment, dir: 1 | -1, grows: string = "the wall"): Limit {
+export function reachOf(m: RegionMap, s: Segment, dir: 1 | -1, grows: string = tx().theWall): Limit {
   if (!s.movable) return { k: 0, stop: { why: "fixed", region: "", row: null, words: fixedWords(s) } };
   const at = (c: number, r: number) => (s.axis === "v" ? regionAt(m, c, r) : regionAt(m, r, c));
   let k = Infinity;
@@ -295,7 +300,7 @@ export function reachOf(m: RegionMap, s: Segment, dir: 1 | -1, grows: string = "
     }
   }
   if (!Number.isFinite(k)) k = 0;
-  return { k, stop: { why: "outline", region: OUT, row, words: `${grows} reaches the apartment's outline` } };
+  return { k, stop: { why: "outline", region: OUT, row, words: tx().reachesOutline(grows) } };
 }
 
 export function limitsOf(m: RegionMap, s: Segment, opts: LimitOpts = {}): { plus: Limit; minus: Limit } {
@@ -312,7 +317,7 @@ export function clampSteps(lim: { plus: Limit; minus: Limit }, k: number): { k: 
 
 // ── inside an apartment ──
 
-export const OPEN_ONTO = ["Living room", "Studio"];
+export const OPEN_ONTO = ["Living room", "Studio"];   // not-text: room type ids
 
 /** The rooms of the plan in the drawing's order (the legend's order, then the others by character). */
 export function roomOrder(plan: Pick<EditPlan, "legend">, present: Iterable<string>): string[] {
@@ -381,7 +386,7 @@ export function aptKindOf(plan: Pick<EditPlan, "legend">, m: RegionMap, pieces?:
 /** "the bathroom", "the bedroom 2": a room as the words of a step or a stop name it. */
 export function roomWords(plan: EditPlan): (region: string) => string {
   const names = roomNames(plan);
-  return (r) => (r === OUT ? "the outside" : `the ${(names[r] ?? plan.legend[r] ?? r).toLowerCase()}`);
+  return (r) => (r === OUT ? tx().outside : tx().theRoom((names[r] ?? plan.legend[r] ?? r).toLowerCase()));
 }
 
 /** The segments of a plan with its splits. */

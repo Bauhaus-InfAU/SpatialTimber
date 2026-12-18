@@ -6,6 +6,9 @@ import type { JobSheet, JobState } from "../studio/contract";
 import { isActive } from "../studio/jobs";
 import { normSheet } from "../studio/normalize";
 import { settingsNow } from "../studio/settings";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { JOBS } from "../texts/jobs";
+import { saidError } from "../texts/server";
 
 export function useSheet(folder: string | null, job: string | null, state: JobState | null, say: (m: string, err?: boolean) => void) {
   const [sheet, setSheet] = useState<JobSheet | null>(null);
@@ -22,7 +25,7 @@ export function useSheet(folder: string | null, job: string | null, state: JobSt
         setError(null);
       }
     } catch (e) {
-      if (cur.current === job) setError(e instanceof Error ? e.message : String(e));
+      if (cur.current === job) setError(saidError(e));
     }
   }, [folder, job]);
 
@@ -49,9 +52,9 @@ export function useSheet(folder: string | null, job: string | null, state: JobSt
         const r = await api.acceptBrief(folder, job, lines);
         const n = Array.isArray(r.applied) ? r.applied.length : 0;
         const c = Array.isArray(r.conflicts) ? r.conflicts.length : 0;
-        say(`${n} line${n === 1 ? "" : "s"} applied to the ${settingsNow().names.knowledge}${c ? `, ${c} not applied (changed since)` : ""}`, c > 0);
+        say(textsIn(JOBS).linesApplied(n, c, settingsNow().names.knowledge), c > 0);
       } catch (e) {
-        say(e instanceof Error ? e.message : String(e), true);
+        say(saidError(e), true);
       }
       await load();
     },
@@ -63,9 +66,9 @@ export function useSheet(folder: string | null, job: string | null, state: JobSt
       if (!folder || !job) return;
       try {
         await api.jobAnswer(folder, job, key, text);
-        say("Your answer is with the task; its agent goes on when a place is free");
+        say(textsIn(JOBS).answerSent);
       } catch (e) {
-        say(e instanceof Error ? e.message : String(e), true);
+        say(saidError(e), true);
       }
       await load();
     },

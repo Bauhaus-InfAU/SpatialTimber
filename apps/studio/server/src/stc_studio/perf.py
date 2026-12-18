@@ -509,7 +509,7 @@ def agent_aggregate(values: list) -> dict | None:
 # --------------------------------------------------------------------------------------------------------- scope --
 
 def floor_label(n: int) -> str:
-    return f"Floor {n}"
+    return T.coded(f"Floor {n}", "perf.scope.floor", n=n)
 
 
 def resolve_scope(scope, apts: list[dict]) -> dict:
@@ -525,7 +525,8 @@ def resolve_scope(scope, apts: list[dict]) -> dict:
         if unknown:
             raise PerfError(f"the subdivision has no apartment {', '.join(unknown)}")
         chosen = [x for x in ids if x in set(sel)]
-        return {"kind": "apartments", "label": chosen[0] if len(chosen) == 1 else f"{len(chosen)} apartments", "apartments": chosen}
+        label = chosen[0] if len(chosen) == 1 else T.coded(f"{len(chosen)} apartments", "perf.scope.apartments", n=len(chosen))
+        return T.beside({"kind": "apartments", "label": label, "apartments": chosen}, "label")
     if "floor" in scope:
         n = scope["floor"]
         if isinstance(n, bool) or not isinstance(n, int) or n < 1:
@@ -533,9 +534,9 @@ def resolve_scope(scope, apts: list[dict]) -> dict:
         chosen = [a["id"] for a in apts if a.get("floor") == n - 1]
         if not chosen:
             raise PerfError(f"the subdivision has no apartment on floor {n}")
-        return {"kind": "floor", "floor": n, "label": floor_label(n), "apartments": chosen}
+        return T.beside({"kind": "floor", "floor": n, "label": floor_label(n), "apartments": chosen}, "label")
     if scope.get("building") is True:
-        return {"kind": "building", "label": "Building", "apartments": ids}
+        return T.beside({"kind": "building", "label": T.coded("Building", "perf.scope.building"), "apartments": ids}, "label")
     raise PerfError("give the scope: {apartments: [ids]}, {floor: n} or {building: true}")
 
 
@@ -591,23 +592,55 @@ def headline_of(rule: dict | None, v, area) -> object:
     return _round(figure_of(figs[0], v, area)) if figs else None
 
 
-def _note(c: dict) -> str:
-    parts = [f"{c['counted']} of {c['apartments']} apartment{'s' if c['apartments'] != 1 else ''} counted"]
+def _note_parts(c: dict) -> list:
+    """The parts of a row's note, each with its code."""
+    parts = [T.coded(f"{c['counted']} of {c['apartments']} apartment{'s' if c['apartments'] != 1 else ''} counted", "perf.note.counted",
+                     k=c["counted"], n=c["apartments"])]
     if c["without_design"]:
-        parts.append(f"{c['without_design']} without a design")
+        parts.append(T.coded(f"{c['without_design']} without a design", "perf.note.without_design", n=c["without_design"]))
     if c["not_fitting"]:
-        parts.append(f"{c['not_fitting']} design{'s' if c['not_fitting'] != 1 else ''} do{'es' if c['not_fitting'] == 1 else ''} not fit")
+        parts.append(T.coded(f"{c['not_fitting']} design{'s' if c['not_fitting'] != 1 else ''} do{'es' if c['not_fitting'] == 1 else ''} not fit",
+                             "perf.note.not_fitting", n=c["not_fitting"]))
     if c["not_applicable"]:
-        parts.append(f"{c['not_applicable']} where the line does not apply")
+        parts.append(T.coded(f"{c['not_applicable']} where the line does not apply", "perf.note.not_applicable", n=c["not_applicable"]))
     if c["not_computed"]:
-        parts.append(f"{c['not_computed']} not computed")
+        parts.append(T.coded(f"{c['not_computed']} not computed", "perf.note.not_computed", n=c["not_computed"]))
     if c["judge"]:
-        parts.append(f"{c['judge']} to judge")
+        parts.append(T.coded(f"{c['judge']} to judge", "perf.note.judge", n=c["judge"]))
     if c["computing"]:
-        parts.append(f"{c['computing']} computing")
+        parts.append(T.coded(f"{c['computing']} computing", "perf.note.computing", n=c["computing"]))
     if c["failed"]:
-        parts.append(f"{c['failed']} failed")
-    return "; ".join(parts)
+        parts.append(T.coded(f"{c['failed']} failed", "perf.note.failed", n=c["failed"]))
+    return parts
+
+
+def _note(c: dict, more=()) -> str:
+    """A row's note: its parts joined with "; " (a sentence that keeps each part's code: `note_codes`)."""
+    return T.joined("; ", _note_parts(c) + list(more))
+
+
+def text_codes(ans: dict) -> dict:
+    """The answer of `performance` with the codes of its rows' own words beside them (the German version, merge 4): a
+    figure's `label_code` and `rule_code`, the label of `worst`, `strip` and `help`, the row's `rule_code`, its
+    `note_codes` (the note's parts, joined with "; ") and its target's `why_code`. The labels and the rules' words are
+    aggregate.json's and this module's: each is named by its whole words (`words.exact`). In place."""
+    from . import words as WD
+    lab = lambda d: d.update(label_code=T.message_of(WD.exact(d.get("label"), "perf.label.")))   # noqa: E731
+    for r in ans.get("rows") or []:
+        if not isinstance(r, dict):
+            continue
+        for f in list(r.get("figures") or []) + list((r.get("help") or {}).get("figures") or []):
+            if isinstance(f, dict):
+                lab(f)
+                f["rule_code"] = T.message_of(WD.exact(f.get("rule"), "perf.rule."))
+        for k in ("worst", "strip", "help"):
+            if isinstance(r.get(k), dict) and r[k].get("label") is not None:
+                lab(r[k])
+        r["rule_code"] = T.message_of(WD.exact(r.get("rule"), "perf.rule."))
+        r["note_codes"] = T.messages_of(r.get("note"))
+        if isinstance(r.get("target"), dict):
+            r["target"]["why_code"] = T.message_of(r["target"].get("why"))
+    return ans
 
 
 _PHYSICAL = {"m", "m2", "m/m2", "%", "°"}
@@ -634,11 +667,12 @@ def row_target(x: dict, unit: str | None) -> dict | None:
     out["factor"], out["why"] = 1, None
     if tu == "%" and ru != "%":
         if ru:
-            out["factor"], out["why"] = None, f"the target is in % but the line's value is in {unit}"
+            out["factor"], out["why"] = None, T.soft(f"the target is in % but the line's value is in {unit}", "perf.target.percent", unit=unit)
         else:
             out["factor"] = 0.01
     elif tu in _PHYSICAL and ru in _PHYSICAL and tu != ru:
-        out["factor"], out["why"] = None, f"the target is in {t['unit']} but the line's value is in {unit}"
+        out["factor"], out["why"] = None, T.soft(f"the target is in {t['unit']} but the line's value is in {unit}", "perf.target.unit",
+                                                 target=t["unit"], unit=unit)
     return out
 
 
@@ -721,7 +755,7 @@ def line_row(x: dict, aps: list[dict], rule_doc: dict, agents: dict, stamp_id) -
     if lid in MODEL_NOTE_LINES:
         n = sum(1 for ap in aps if ap["state"] == "ok" and isinstance(ap.get("values"), dict) and ap["values"].get("model_note"))
         if n:
-            row["note"] += f"; {n} design{'' if n == 1 else 's'} with {MODEL_NOTE}"
+            row["note"] = _note(c, [T.coded(f"{n} design{'' if n == 1 else 's'} with {MODEL_NOTE}", "perf.note.model", n=n)])
     row["target"] = row_target(x, row.get("unit"))
     return row
 
@@ -760,12 +794,12 @@ def rows(p, sid: str, scope, extra: dict | None = None, preview: dict | None = N
     ans = {"format": FORMAT, "subdivision": sid, "scope": sc, "rows": out_rows,
            "computing": sum(1 for ap in aps if ap["state"] == "computing" or ap.get("computing")) + (stamp_id is None and queue),
            "stale": sum(1 for ap in aps if ap["stale"]), "stamp": bstamp, "tools": stamp_id,
-           "floors": [{"floor": f + 1, "label": floor_label(f + 1), "apartments": n} for f, n in sorted(floors.items())],
+           "floors": [T.beside({"floor": f + 1, "label": floor_label(f + 1), "apartments": n}, "label") for f, n in sorted(floors.items())],
            "apartments": [{k: ap[k] for k in ("apartment", "floor", "design", "state", "fits", "preview", "draft", "stale", "why", "area")}
                           for ap in aps],
            "missing_measures": "measures.md" in (files.get("missing") or [])}
     from . import overlay as OV
-    out = OV.decorate(p, sid, ans, aps, files)
+    out = text_codes(OV.decorate(p, sid, ans, aps, files))
     out["rows"].append(_shafts_row(p, sid, sc, queue))
     return out
 

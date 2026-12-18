@@ -119,7 +119,7 @@ test("the chat's German says each sentence whole, with the glossary's words", ()
   assert.equal(de.dismiss, "Verwerfen");
   assert.equal(de.apply, "Übernehmen");
   assert.equal(de.asks("J3", 2, "F1-02"), "J3 fragt (Rückfrage 2) · F1-02");
-  assert.deepEqual((["knowledge", "task", "tasks", "sheet", "performance", "documents"] as const).map((k) => de.name(NAMES, k)), ["Entwurfsvorgaben", "Auftrag", "Aufträge", "Entwurfsblatt", "Kennwerte", "Dokumente"]);
+  assert.deepEqual((["knowledge", "task", "tasks", "sheet", "performance", "documents"] as const).map((k) => de.name(NAMES, k)), ["Entwurfsvorgaben", "Auftrag", "Aufträge", "Auftragsblatt", "Kennwerte", "Dokumente"]);
   assert.equal(de.changeHead(de.changeKind("lock"), de.ruleWords("3.2")), "Änderung · Sperre · Regel 3.2");
   assert.equal(de.chStarted(["Wohnungen", "Wände"]), "Gestartet: Wohnungen und Wände. Die Schrittleiste zeigt den Stand.");
   assert.equal(de.chCorridorRange(1.2, 2.4), "die Flurbreite reicht von 1,2 bis 2,4 m");
@@ -174,7 +174,7 @@ test("the chat's logic words follow the language shown; the English constants st
     assert.deepEqual(pill().map((x) => x.label), ["Apartments: placing 5 of 13", "Studio-Agent: arbeitet", "Möblierung 1"]);
     assert.equal(sendTitle({ running: false, sending: true, reading: false, empty: false }), "Ihre Nachricht wird an den Studio-Agenten gesendet");
     assert.equal(chatStatus([], true), "Agent arbeitet");
-    assert.equal(chips(sel, NAMES)[3].label, "Entwurfsblatt J3");
+    assert.equal(chips(sel, NAMES)[3].label, "Auftragsblatt J3");
     assert.equal(describeChange({ change: "text", file: "criteria", before: "a", after: "b" } as never).mark, "umformuliert");
     assert.equal(settingsLineEnd({ id: "X1", text: "", undone: "X2", can_undo: false, undo_of: null, changed_again: [] }).note, "rückgängig gemacht");
     assert.equal(cardStatus(tool()), "Alle Prüfungen bestanden; es würde Version 1 als Version 2 ersetzen");

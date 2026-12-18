@@ -28,10 +28,15 @@ import type { FPiece } from "./furniture";
 import { G_DEFAULT, OUT, aptMap, partsAll, regionAt, setCells, worldVecToPlan } from "./grid";
 import type { RegionMap, XY } from "./grid";
 import type { Ctx, EditorState, Made, Outcome } from "./ops";
-import { aptKindOf, bandOf, endsOf, findSegment, fixedWords, hasH, hasV, liveSplits, partsWords, piecesOf, reachOf, roomOrder, roomWords, sameRef, segmentId, segmentsOf } from "./segments";
+import { aptKindOf, bandOf, endsOf, findSegment, fixedWords, hasH, hasV, liveSplits, piecesOf, reachOf, roomOrder, roomWords, sameRef, segmentId, segmentsOf } from "./segments";
 import type { Axis, SegRef, Segment, Stop } from "./segments";
 import { attachedFree, closeRegions, freeReachOf, hasLists, normalise, shiftFree, stretchFree } from "./walls";
-import { areaText } from "../canvasDraw";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR_OPS } from "../../texts/editorOps";
+import type { Touched } from "../../texts/editorOps";
+
+const tx = () => textsIn(EDITOR_OPS);
+const areaText = (m2: number) => tx().area(m2);
 
 export const unchanged = (state: EditorState, refused: string | null = null): Outcome => ({ state, notes: [], changed: false, refused });
 
@@ -176,7 +181,7 @@ export function moveWalls(state: EditorState, refs: readonly SegRef[], kv: numbe
   const walls: { seg: Segment; stretch: boolean }[] = [];
   for (const ref of refs) {
     const w = resolveWall(segs0, ref);
-    if (!w) return unchanged(state, "this wall is no longer there");
+    if (!w) return unchanged(state, tx().wallGone);
     if (!w.seg.movable) return unchanged(state, fixedWords(w.seg));
     if (!walls.some((x) => sameRef(x.seg, w.seg))) walls.push(w);
   }
@@ -197,7 +202,7 @@ export function moveWalls(state: EditorState, refs: readonly SegRef[], kv: numbe
     if (p !== plan0) {
       m = aptMap(p);
       s = refind(segmentsOf(m, state.splits, aptKindOf(p, m, piecesOf(m))), w.seg, w.stretch);
-      if (!s) return unchanged(state, `${between(words0, w.seg)} has no place to go`);
+      if (!s) return unchanged(state, tx().noPlaceToGo(between(words0, w.seg)));
     }
     // the free-standing walls attached to this wall stretch with it (N3)
     const att = hasLists(p) ? attachedFree(segmentsOf(m, state.splits, aptKindOf(p, m, piecesOf(m))), s).filter((a) => !sameRef(a.seg, s)) : [];
@@ -271,20 +276,20 @@ export function moveWalls(state: EditorState, refs: readonly SegRef[], kv: numbe
     p = normalise(rec.plan);
   }
   const now = roomWords(p);
-  const notes: string[] = gone.map((r) => `${words0(r)} is gone`);
+  const notes: string[] = gone.map((r) => tx().isGone(words0(r)));
   for (const r of [...new Set(made.map((x) => x.from))]) {
     const mine = made.filter((x) => x.from === r);
-    if (mine.length === 1) notes.push(`${words0(r)} is cut in two: its part of ${areaText(mine[0].cells * G * G)} is now ${now(mine[0].room)}`);
-    else notes.push(`${words0(r)} is cut in ${partsWords(mine.length + 1)}: ${mine.map((x) => `${now(x.room)} (${areaText(x.cells * G * G)})`).join(" and ")} are new rooms`);
+    if (mine.length === 1) notes.push(tx().cutInTwoNow(words0(r), areaText(mine[0].cells * G * G), now(mine[0].room)));
+    else notes.push(tx().cutInParts(words0(r), mine.length + 1, mine.map((x) => tx().nameArea(now(x.room), areaText(x.cells * G * G)))));
   }
   return { state: { plan: p, splits: keptSplits(p, state.splits) }, notes: [...notes, ...st.notes], changed: true, refused: null, stop: null, dropped: st.dropped, made, gone };
 }
 
-const between = (w: (r: string) => string, s: Segment) => `the wall between ${w(s.low)} and ${w(s.high)}`;
+const between = (w: (r: string) => string, s: Segment) => tx().wallBetween(w(s.low), w(s.high));
 
 /** The wall the end `e` of free-standing wall `s`, moved `k` steps across itself, touches on map `m` (the plan before
  *  the move), in words, or null: a piece meeting the moved end other than the wall's own (EDITOR2.md 4.2). */
-function touching(m: RegionMap, s: Segment, e: XY, k: number, words: (r: string) => string): string | null {
+function touching(m: RegionMap, s: Segment, e: XY, k: number, words: (r: string) => string): Touched | null {
   const [X, Y] = s.axis === "v" ? [e[0] + k, e[1]] : [e[0], e[1] + k];
   const own = (axis: Axis, line: number, at: number) => k === 0 && axis === s.axis && line === s.line && at >= s.from && at < s.to;
   const cand: { axis: Axis; line: number; at: number; a: XY; b: XY }[] = [
@@ -299,7 +304,7 @@ function touching(m: RegionMap, s: Segment, e: XY, k: number, words: (r: string)
     if (!has) continue;
     const la = regionAt(m, c.a[0], c.a[1]);
     const lb = regionAt(m, c.b[0], c.b[1]);
-    return la === OUT || lb === OUT ? "the apartment's outline" : la === lb ? `the free-standing wall in ${words(la)}` : `the wall between ${words(la)} and ${words(lb)}`;
+    return la === OUT || lb === OUT ? { kind: "outline" } : la === lb ? { kind: "free", room: words(la) } : { kind: "between", a: words(la), b: words(lb) };
   }
   return null;
 }
@@ -327,7 +332,7 @@ export function moveRange(state: EditorState, refs: readonly SegRef[], axis: Axi
   const words0 = roomWords(plan0);
   const walls = refs.map((r) => resolveWall(segs0, r)?.seg ?? null).filter((s): s is Segment => !!s && s.axis === axis && s.movable);
   let hard = walls.length ? Infinity : 0;
-  let stop: Stop = { why: "fixed", region: "", row: null, words: "this wall does not move" };
+  let stop: Stop = { why: "fixed", region: "", row: null, words: tx().wallFixed };
   for (const s of walls) {
     const r = s.kind === "free" ? freeReachOf(plan0, s, dir, words0) : reachOf(m0, s, dir, words0(dir > 0 ? s.low : s.high));
     if (r.k < hard) {
@@ -345,7 +350,7 @@ export function moveRange(state: EditorState, refs: readonly SegRef[], axis: Axi
     const o = keepHand(plan0, moveWalls(state, walls, axis === "v" ? dir * k : 0, axis === "h" ? dir * k : 0, ctx));
     if (!o.changed) {
       hard = k - 1;
-      stop = o.stop ?? { why: "outline", region: OUT, row: null, words: o.refused ?? "the wall stops here" };
+      stop = o.stop ?? { why: "outline", region: OUT, row: null, words: o.refused ?? tx().wallStops };
       break;
     }
     outcomes.push(o);
@@ -371,18 +376,18 @@ export function moveRange(state: EditorState, refs: readonly SegRef[], axis: Axi
       }
     }
     for (const e of meets.values()) {
-      const to = e.beyond === OUT ? "the apartment's outline" : e.beyond === e.grow ? "itself" : now(e.beyond);
-      const strips = [...e.strips].map(([r, n]) => `${before(r)}'s strip (${areaText(n * G * G)})`);
-      events.push({ k, kind: "meets", what: `${words0(e.grow)} meets ${to}`, more: `${strips.join(" and ")} ${strips.length > 1 ? "go" : "goes"} to ${words0(e.grow)}` });
+      const what = e.beyond === OUT ? tx().meetsOutline(words0(e.grow)) : tx().meets(words0(e.grow), e.beyond === e.grow ? tx().itself : now(e.beyond));
+      const strips = [...e.strips].map(([r, n]) => [before(r), areaText(n * G * G)] as const);
+      events.push({ k, kind: "meets", what, more: tx().stripsGo(strips, words0(e.grow)) });
     }
     // a free-standing wall (N3, EDITOR2.md 4.2): it lands on a wall and joins it; an end comes away from the wall it
     // touched (from there it stands free)
     for (const s of walls) {
       if (s.kind !== "free") continue;
-      if (k === hard && stop.why === "meets") events.push({ k, kind: "meets", what: stop.words.replace("joins", "meets"), more: "it joins that wall" });
+      if (k === hard && stop.why === "meets") events.push({ k, kind: "meets", what: stop.words.replace(tx().joinsWord, tx().meetsWord), more: tx().joinsThatWall });
       for (const e of endsOf(s)) {
         const was = touching(m0, s, e, dir * (k - 1), words0);
-        if (was && !touching(m0, s, e, dir * k, words0)) events.push({ k, kind: "free", what: `the free-standing wall's end comes away from ${was}`, more: "it stands free there" });
+        if (was && !touching(m0, s, e, dir * k, words0)) events.push({ k, kind: "free", what: tx().endComesAway(was), more: tx().standsFreeThere });
       }
     }
     const made = o.made ?? [];
@@ -390,15 +395,15 @@ export function moveRange(state: EditorState, refs: readonly SegRef[], axis: Axi
       const n = made.filter((x) => x.from === r).length;
       if (n <= prev.made.filter((x) => x.from === r).length) continue;
       const last = made.filter((x) => x.from === r)[n - 1];
-      events.push({ k, kind: "cut", what: `${words0(r)} is cut in ${n === 1 ? "two" : partsWords(n + 1)}`, more: `its part of ${areaText(last.cells * G * G)} becomes ${now(last.room)}` });
+      events.push({ k, kind: "cut", what: tx().cutIn(words0(r), n + 1), more: tx().partBecomes(areaText(last.cells * G * G), now(last.room)) });
     }
-    for (const r of o.gone ?? []) if (!prev.gone.includes(r)) events.push({ k, kind: "gone", what: `${words0(r)} is gone`, more: null });
+    for (const r of o.gone ?? []) if (!prev.gone.includes(r)) events.push({ k, kind: "gone", what: tx().isGone(words0(r)), more: null });
     const was = new Set(prev.dropped.map(doorKey));
-    for (const d of o.dropped ?? []) if (!was.has(doorKey(d))) events.push({ k, kind: "door", what: `${doorWords(plan0, d)} is dropped`, more: null });
+    for (const d of o.dropped ?? []) if (!was.has(doorKey(d))) events.push({ k, kind: "door", what: tx().doorDropped(doorWords(plan0, d)), more: null });
     if (sidesKey(o.state.plan) !== sidesKey(prev.plan)) {
       const e = entranceOf(o.state.plan);
       const into = e.rooms[0];
-      events.push({ k, kind: "entrance", what: `the entrance moves along its wall${into ? ` into ${now(into)}` : ""}`, more: null });
+      events.push({ k, kind: "entrance", what: tx().entranceMovesAlong(into ? now(into) : null), more: null });
     }
     prev = { plan: o.state.plan, made, gone: o.gone ?? [], dropped: o.dropped ?? [] };
   }
@@ -428,11 +433,11 @@ export function splitPoints(plan: EditPlan, s: Segment): number[] {
 /** Split a wall at the allowed grid point nearest to `at` (along the segment; the lower one on a tie). */
 export function splitWall(state: EditorState, ref: SegRef, at: number): Outcome {
   const s = findSegment(segmentsOfState(state), ref);
-  if (!s) return unchanged(state, "this wall is no longer there");
+  if (!s) return unchanged(state, tx().wallGone);
   if (!s.movable) return unchanged(state, fixedWords(s));
   let best: number | null = null;
   for (const t of splitPoints(state.plan, s)) if (best === null || Math.abs(t - at) < Math.abs(best - at) - 1e-9) best = t;
-  if (best === null) return unchanged(state, "no place to split this wall (too short, or a door fills it)");
+  if (best === null) return unchanged(state, tx().noSplitDoor);
   const p: XY = s.axis === "v" ? [s.line, best] : [best, s.line];
   return { state: { plan: state.plan, splits: [...state.splits, p] }, notes: [], changed: true, refused: null };
 }

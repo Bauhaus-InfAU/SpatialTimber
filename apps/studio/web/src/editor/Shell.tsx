@@ -10,6 +10,7 @@
 // outside, no line inside it (AP51); the floors handed down to the editor through WallsContext.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
+import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
 import { api, call } from "../api";
 import { boundingBox, floorStackOffset, polygonCentroid } from "../building/her";
 import type { Point2D } from "../building/her";
@@ -40,9 +41,12 @@ import type { DoorMark } from "../studio/canvasDraw";
 import { fitTransform, viewBoxOf } from "../ui/fit";
 import { layoutsColoured } from "../studio/settings";
 import { SettingsContext, useSettings, useSettingsLoad } from "../ui/useSettings";
+import { EDITOR } from "../texts/editor";
+import { saidError, useSaid } from "../texts/server";
 
 const xyRings = (rings: Point2D[][]): XY[][] => rings.map((r) => r.map((q) => [q.x, q.y] as XY));
-const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** A failed call in words: the server's refusal in the language shown where it has a code, else the error's message. */
+const errText = (e: unknown) => saidError(e);
 
 /** The project folder in the address (`?folder=`), or null. */
 export function folderOfUrl(search: string): string | null {
@@ -54,10 +58,12 @@ export function Shell() {
   const folder = folderOfUrl(window.location.search);
   // the settings of the studio (H087): no chat polls here, so the route is asked every 4 s
   const { settings } = useSettingsLoad();
+  useSaid();   // the server's sentences in German are read once German is shown (texts/server.ts)
   return <SettingsContext.Provider value={settings}>{folder ? <Project folder={folder} /> : <Projects />}</SettingsContext.Provider>;
 }
 
 function Projects() {
+  const t = useTexts(EDITOR);
   const [list, setList] = useState<ProjectListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -65,11 +71,11 @@ function Projects() {
   }, []);
   return (
     <main className="ex-page ex-pick">
-      <h1>Plan editor try-out</h1>
-      <p>Open a project to try the new editing on it. Use a copy of your project: a saved variant is written into the project you open.</p>
+      <h1>{t.tryOut}</h1>
+      <p>{t.tryOutIntro}</p>
       {error && <p className="ex-err">{error}</p>}
-      {list === null && !error && <p>Reading the projects …</p>}
-      {list && !list.length && <p>No project yet.</p>}
+      {list === null && !error && <p>{t.readingProjects}</p>}
+      {list && !list.length && <p>{t.noProjectYet}</p>}
       {list && list.length > 0 && (
         <ul>
           {list.map((p) => (
@@ -90,6 +96,7 @@ type Loaded = { opened: OpenedProject; sid: string; sub: SubdivisionDoc; buildin
 type After = { note: string; jobs: string[] };
 
 function Project({ folder }: { folder: string }) {
+  const t = useTexts(EDITOR);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [after, setAfter] = useState<After | null>(null);
@@ -97,10 +104,10 @@ function Project({ folder }: { folder: string }) {
     try {
       const o = parseProjectAnswer(await api.projectOpen(folder));
       const sid = o.current;
-      if (!sid || !o.subdivision) throw new Error("the project has no subdivision chosen yet: choose one in the studio first");
+      if (!sid || !o.subdivision) throw new Error(textsIn(EDITOR).noSubdivisionChosen);
       const ref = o.subdivisions.find((x) => x.id === sid);
       const building = o.buildings.find((v) => v.id === versionOf(ref))?.building ?? null;
-      if (!building) throw new Error("the project has no building inputs");
+      if (!building) throw new Error(textsIn(EDITOR).noBuildingInputs);
       setLoaded({ opened: o, sid, sub: o.subdivision, building });
     } catch (e) {
       setError(errText(e));
@@ -109,8 +116,8 @@ function Project({ folder }: { folder: string }) {
   useEffect(() => {
     void open();
   }, [open]);
-  if (error) return <main className="ex-page ex-pick"><h1>Plan editor try-out</h1><p className="ex-err">{error}</p><p><a href="?">Other projects</a></p></main>;
-  if (!loaded) return <main className="ex-page ex-pick"><p>Opening {folder} …</p></main>;
+  if (error) return <main className="ex-page ex-pick"><h1>{t.tryOut}</h1><p className="ex-err">{error}</p><p><a href="?">{t.otherProjects}</a></p></main>;
+  if (!loaded) return <main className="ex-page ex-pick"><p>{t.openingFolder(folder)}</p></main>;
   // a walls save made S<n+1> current: the project is opened again and the new subdivision shown (EDITOR.md 3.7)
   const onWallsSaved = (r: WallsSaveAnswer, words: string) => {
     setAfter({ note: words, jobs: (r.carried ?? []).map((c) => c.job) });
@@ -126,6 +133,7 @@ function Stage({ loaded, after, onWallsSaved }: { loaded: Loaded; after: After |
   const folder = opened.folder;
   // the settings of the studio (H087): the zoom levels, the doors' drawn widths, the type colours
   const S = useSettings();
+  const t = useTexts(EDITOR);
   const wrap = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 1000, h: 700 });
   const [transform, setTransform] = useState<ViewerTransform>(() => fitTransform(building.shapes, building.program.floors));
@@ -166,7 +174,9 @@ function Stage({ loaded, after, onWallsSaved }: { loaded: Loaded; after: After |
           if (gone) return;
           await loadDesigns();
           const failed = jobs.filter((_, k) => states[k] === "failed").length;
-          setNote(`${(after?.note ?? "").replace(" (being measured)", "")}${failed ? `; ${failed} could not be measured: see their jobs` : "; measured and accepted"}`);
+          const tx = textsIn(EDITOR);
+          // the mark is the walls save's own (studio/editor/check.ts `savedWords`); taken off in either language
+          setNote(`${(after?.note ?? "").replace(textsIn(EDITOR, "en").beingMeasuredMark, "").replace(tx.beingMeasuredMark, "")}${failed ? tx.notMeasuredJobs(failed) : tx.measuredAccepted}`);
           return;
         }
       }
@@ -263,7 +273,7 @@ function Stage({ loaded, after, onWallsSaved }: { loaded: Loaded; after: After |
   const onSaved = useCallback(
     async (apt: string, r: SaveAnswer) => {
       setSaved({ apt, r, state: r.state });
-      setNote(`${r.variant} saved: ${r.summary}`);
+      setNote(textsIn(EDITOR).savedNote(r.variant, r.summary));
       let state = r.state;
       for (let i = 0; i < 240 && state !== "done" && state !== "failed"; i++) {
         await new Promise((ok) => setTimeout(ok, 500));
@@ -272,7 +282,7 @@ function Stage({ loaded, after, onWallsSaved }: { loaded: Loaded; after: After |
       }
       await loadDesigns();
       setSaved({ apt, r, state });
-      if (state === "failed") setNote(`${r.variant} could not be measured: see its job`);
+      if (state === "failed") setNote(textsIn(EDITOR).notMeasured(r.variant));
     },
     [folder, loadDesigns],
   );
@@ -281,7 +291,7 @@ function Stage({ loaded, after, onWallsSaved }: { loaded: Loaded; after: After |
     if (!saved) return;
     try {
       await api.accept(folder, [saved.r.design]);
-      setNote(`${saved.r.variant} accepted for ${saved.apt}`);
+      setNote(textsIn(EDITOR).acceptedFor(saved.r.variant, saved.apt));
       setSaved(null);
       await loadDesigns();
     } catch (e) {
@@ -419,13 +429,13 @@ function Stage({ loaded, after, onWallsSaved }: { loaded: Loaded; after: After |
   return (
     <main className="ex-page">
       <header className="ex-top">
-        <b>Plan editor try-out</b>
+        <b>{t.tryOut}</b>
         <span>{opened.project.name}</span>
         <span className="num">{sid}</span>
-        <span className="ex-top-hint">{inside ? `Inside ${inside}: click an object for what it offers, drag walls, doors and furniture, drag on the floor to draw walls (Shift: room lines; W: a click per corner); Esc leaves.` : "Drag the walls between apartments to move them; double-click an apartment (or select it and press Enter) to edit its plan."}</span>
+        <span className="ex-top-hint">{inside ? t.insideHint(inside) : t.outsideHint}</span>
         <span className="ex-sp" />
         {note && <span className="ex-note">{note}</span>}
-        <a href={`/`} title="The design studio">studio</a>
+        <a href={`/`} title={t.studioLinkTitle}>{t.studioLink}</a>
       </header>
       <div
         className="sd-viewer viewer-surface sn-canvas t-select ex-canvas"
@@ -531,21 +541,21 @@ function Stage({ loaded, after, onWallsSaved }: { loaded: Loaded; after: After |
                 <span key={`t${a.id}`} className="ex-tag sn-hit-ignore" style={{ left: at.x, top: at.y }}>
                   {sv ? (
                     <>
-                      <span>preview {sv.r.variant}</span>
-                      <button type="button" className="st-btn st-btn--sm st-btn--primary" onClick={() => void accept()} title={`Accept ${sv.r.variant} for ${a.id}`}>Accept</button>
-                      <button type="button" className="sn-linkbtn" onClick={() => setSaved(null)} title="Show the accepted design again">close</button>
+                      <span>{t.previewOf(sv.r.variant)}</span>
+                      <button type="button" className="st-btn st-btn--sm st-btn--primary" onClick={() => void accept()} title={t.acceptTitle(sv.r.variant, a.id)}>{t.accept}</button>
+                      <button type="button" className="sn-linkbtn" onClick={() => setSaved(null)} title={t.showAcceptedAgain}>{t.closeLink}</button>
                     </>
                   ) : (
-                    <span title="Your edit of this apartment is kept as a draft: enter it again to go on">draft</span>
+                    <span title={t.draftTitle}>{t.draft}</span>
                   )}
                 </span>
               );
             })}
           {drawing?.html}
         </div>
-        {!inside && !designsRead && <p className="sn-canvas-hint ex-quiet">Loading designs …</p>}
+        {!inside && !designsRead && <p className="sn-canvas-hint ex-quiet">{t.loadingDesigns}</p>}
         {!inside && designsRead && selection.length === 0 && Object.keys(shown).length === 0 && (
-          <p className="sn-canvas-hint">No apartment has a design yet: double-click one to start it as one room.</p>
+          <p className="sn-canvas-hint">{t.noDesignYet}</p>
         )}
       </div>
     </main>

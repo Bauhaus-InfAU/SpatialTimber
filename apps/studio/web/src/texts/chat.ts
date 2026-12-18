@@ -17,7 +17,7 @@ type Names = { knowledge: string; task: string; tasks: string; sheet: string; pe
 type ChangeKind = "run" | "building" | "floor_plan" | "option" | "step_setting" | "criterion" | "room_type" | "mix_area" | "lock";
 
 /** the settings' names in German: the glossary's words, whatever the English page is set to */
-const NAMES_DE: Names = { knowledge: "Entwurfsvorgaben", task: "Auftrag", tasks: "Aufträge", sheet: "Entwurfsblatt", performance: "Kennwerte", documents: "Dokumente" };
+const NAMES_DE: Names = { knowledge: "Entwurfsvorgaben", task: "Auftrag", tasks: "Aufträge", sheet: "Auftragsblatt", performance: "Kennwerte", documents: "Dokumente" };
 
 const MARK_EN: Record<string, string> = { ticked: "ticked", unticked: "unticked", number: "number", text: "reworded", added: "added", removed: "removed" };
 const MARK_DE: Record<string, string> = { ticked: "aktiviert", unticked: "deaktiviert", number: "Zahl", text: "umformuliert", added: "ergänzt", removed: "entfernt" };
@@ -516,6 +516,10 @@ export const CHAT = texts({
     (now: string, id: string) => `${now} (${id}) is the floor plan in use. Apartments and Walls are empty until they run for it.`,
     (now: string, id: string) => `${now} (${id}) ist der verwendete Geschossgrundriss. Wohnungen und Wände sind leer, bis sie dafür berechnet werden.`,
   ],
+  /** the message line after a walls proposal was accepted, and after an earlier floor plan was taken into use again */
+  acceptedOption: [(option: string, job: string) => `Accepted option ${option} of ${job}`, (option: string, job: string) => `Variante ${option} von ${job} übernommen`],
+  inUseAgainSteps: [(id: string) => `${id} is in use again: the steps after it show what belongs to it`, (id: string) => `${id} wird wieder verwendet: Die Schritte danach zeigen, was dazu gehört`],
+  inUseAgainMade: [(id: string) => `${id} is in use again, with what was made for it`, (id: string) => `${id} wird wieder verwendet, mit allem, was dafür erstellt wurde`],
   chPlanAgain: [(now: string) => `${now} is the floor plan in use again, with what was made for it.`, (now: string) => `${now} ist wieder der verwendete Geschossgrundriss, mit allem, was dafür erstellt wurde.`],
   chAptNotIn: [(apartment: string) => `${apartment} is not in the floor plan in use`, (apartment: string) => `${apartment} ist nicht im verwendeten Geschossgrundriss`],
   chDesignInUse: [(design: string, apartment: string) => `${design} is the interior in use of ${apartment}`, (design: string, apartment: string) => `${design} ist der verwendete Grundriss von ${apartment}`],

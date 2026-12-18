@@ -7,6 +7,11 @@
 // (`tests/fixtures/plan2/cases.json`). The page knows before a save what the server would refuse (EDITOR.md section 8:
 // the page judges, the server checks).
 import { TYPES9 as TYPES9_, isFormat2, malformed } from "../plan2";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { EDITOR_OPS } from "../../texts/editorOps";
+
+const tx = () => textsIn(EDITOR_OPS);
+const EN = textsIn(EDITOR_OPS, "en");
 
 export const TYPES9 = TYPES9_;
 export const MAX_FURNITURE_PIECES = 200;
@@ -26,13 +31,13 @@ export const LISTS_SAVED = true;
 
 /** The words the edit card shows for a plan with free-standing walls or room lines; with `LISTS_UNDO` when the plan
  *  the edit started from had none (a step made them). */
-export const LISTS_NOT_SAVED = "the studio cannot save a free-standing wall or an open piece of wall yet";
-export const LISTS_UNDO = `${LISTS_NOT_SAVED}: undo the step that made it to save`;
+export const LISTS_NOT_SAVED = EN.listsNotSaved;
+export const LISTS_UNDO = EN.listsUndo;
 
 /** Why the studio cannot save the plan as it is (empty: it can): with `listsSaved` false (before P3, `LISTS_SAVED`), a
  *  plan with room lines or free-standing walls; `base` the plan the edit started from. */
 export function saveProblems(plan: unknown, opts: { base?: unknown; listsSaved?: boolean } = {}): string[] {
   if (opts.listsSaved ?? LISTS_SAVED) return [];
   if (!isFormat2(plan)) return [];
-  return [opts.base !== undefined && opts.base !== null && !isFormat2(opts.base) ? LISTS_UNDO : LISTS_NOT_SAVED];
+  return [opts.base !== undefined && opts.base !== null && !isFormat2(opts.base) ? tx().listsUndo : tx().listsNotSaved];
 }

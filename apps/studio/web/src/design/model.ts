@@ -1,7 +1,9 @@
 // Designs drawn and read (copied from studio/src/design/model.ts, changed here only): the drawing of a plan placed in
 // the building, the per-plan details of a sheet (today's design sheet answer), and the drawing and formatting helpers.
 import { ROOM_COLOUR_DARK, roomGroup } from "@spatialtimber/ui";
+import { textsIn } from "@spatialtimber/ui/src/lang";
 import { settingsNow } from "../studio/settings";
+import { DESIGNS } from "../texts/designs";
 
 export type XY = [number, number];
 
@@ -48,7 +50,7 @@ export const roomFill = (type: string): string => `var(--st-plan-${roomGroup(typ
 
 /** A short room label for the canvas. */
 export function roomShort(name: string): string {
-  return name.replace("Living room", "Living").replace("Open kitchen", "Kitchen").replace("Bathroom", "Bath").replace("Corridor", "Hall").replace("Children", "Child");
+  return textsIn(DESIGNS).roomShort(name);
 }
 
 export function fmtSecs(s: number | null | undefined): string {
@@ -63,18 +65,16 @@ export function fmtSecs(s: number | null | undefined): string {
 /** The agent's reported cost is what the work would cost at API prices; on a subscription nothing is billed, it counts
  *  against the usage limits. It is shown as the API cost, marked as such. */
 /** What the cost of a job means (with the name of one job of the settings, H087). */
-export const usageNote = (task: string = settingsNow().names.task): string => `What this ${task} would cost as API calls. On a subscription nothing is billed; it counts against the usage limits.`;
+export const usageNote = (task: string = settingsNow().names.task): string => textsIn(DESIGNS).usageNote(task);
 
 export function fmtCost(c: number | null | undefined): string {
   if (c === null || c === undefined || !Number.isFinite(c)) return "-";
-  return `API ≈ $${c < 10 ? c.toFixed(2) : c.toFixed(1)}`;
+  return textsIn(DESIGNS).cost(c);
 }
 
 export function fmtTokens(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "-";
-  if (n < 1000) return `${Math.round(n)} tokens`;
-  if (n < 1e6) return `${(n / 1000).toFixed(n < 1e4 ? 1 : 0)}k tokens`;
-  return `${(n / 1e6).toFixed(1)}M tokens`;
+  return textsIn(DESIGNS).tokens(n);
 }
 
 /** SVG path data of a ring list (even-odd fill), shifted down by `dy` (the floor's place in the canvas's stack). */
@@ -95,7 +95,7 @@ export function reviewRows(sheet: Pick<PlanDetails, "review" | "design" | "compa
       id: x.id,
       name: sheet.lines?.[k] ?? x.id,
       review: x.verdict ?? null,
-      how: x.how === "tool" && x.tool ? `tool: ${x.tool}` : x.how ?? null,
+      how: x.how === "tool" && x.tool ? textsIn(DESIGNS).byTool(x.tool) : x.how ?? null,
       evidence: x.evidence ?? (x.value !== undefined ? String(x.value) : null),
       design: dItems.get(k) ?? null,
       disagree: differ.has(k),
@@ -113,7 +113,7 @@ export function reviewRows(sheet: Pick<PlanDetails, "review" | "design" | "compa
 export function measureSections(rows: MeasureRow[]): { section: string; rows: MeasureRow[] }[] {
   const out: { section: string; rows: MeasureRow[] }[] = [];
   for (const r of rows) {
-    const s = r.section ?? "Measures";
+    const s = r.section ?? textsIn(DESIGNS).measuresSection;
     const last = out[out.length - 1];
     if (last && last.section === s) last.rows.push(r);
     else out.push({ section: s, rows: [r] });

@@ -50,7 +50,8 @@
 import type { ChipOrigin } from "./OriginChip";
 import { useEffect, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { ApiError, call } from "../../api";
+import { textsIn, useTexts } from "@spatialtimber/ui/src/lang";
+import { call } from "../../api";
 import { ringsPath, roomFill, roomShort } from "../../design/model";
 import type { Placed, XY } from "../../design/model";
 import { LABEL, areaText, cellPx, detailOf, roomLabels } from "../../studio/canvasDraw";
@@ -104,6 +105,9 @@ import { ringsBox } from "../../studio/reveal";
 import { FloorHtml, FloorSvg, ensureFloor, floorCancel, floorDown, floorHidden, floorHistoryNow, floorKey, floorMove, floorRefuseEnter, floorUp, subscribeFloor } from "./FloorLevel";
 import { enterRefusal } from "../../studio/editor/outside";
 import { EditCard } from "./EditCard";
+import { EDITOR as EDITOR_TEXTS } from "../../texts/editor";
+import { isEntranceNote, isJoinNote } from "../../texts/editorOps";
+import { saidError } from "../../texts/server";
 import type { SheetLink } from "../../studio/nameTag";
 import type { DesignsToggle } from "../NameTag";
 import { Grip, PlanBody, PlanDoors, PlanLabels } from "./PlanSvg";
@@ -324,7 +328,9 @@ const useWaiting = () => useSyncExternalStore(subscribe, () => waiting, () => wa
 /** The apartment waiting for the designs to be read before it is entered, or null. */
 export const waitingApartment = () => waiting?.apt ?? null;
 
-const errText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
+/** The page parts' texts in the language shown now (texts/editor.ts; `EDITOR` here is the editor's version, studio/editor/history.ts). */
+const TX = () => textsIn(EDITOR_TEXTS);
+const errText = (e: unknown) => saidError(e);
 const GOF = (s: Session) => s.brief?.grid_m || G_DEFAULT;
 const frameOf = (s: Session): Frame => s.brief?.canonical_frame ?? { sx: 1, sy: 1, ox: 0, oy: 0 };
 const ready = (s: Session | null): s is Session & { brief: EditBrief; ctx: Ctx; history: History; source: EditPlan } =>
@@ -530,7 +536,7 @@ export async function enter(view: EditorView, apt: string): Promise<void> {
   const pl = placeOf(view, apt);
   view.select([{ apartment: apt, room: null, design: src.design }]);
   if (!src.fits) {
-    set({ ...blank(folder, sid, apt, src.design), status: "error", error: "This design no longer fits the apartment's outline: adapt it through a job." });
+    set({ ...blank(folder, sid, apt, src.design), status: "error", error: TX().noLongerFits });
     return;
   }
   set(blank(folder, sid, apt, src.design));
@@ -690,7 +696,7 @@ function doStep(step: Step, follow?: (st: EditorState, o: Outcome) => Sel | null
 
 /** H308: the one undo of the studio (studio/undo.ts) names the apartment's steps by subdivision and apartment. */
 const scopeOf = (s: Session) => `${s.folder}|${s.sid}|${s.apt}`;
-const stepNote = (s: Session, w: string | undefined) => `${s.apt}: ${w ? asShown(w) : "a step"}`;
+const stepNote = (s: Session, w: string | undefined) => `${s.apt}: ${w ? asShown(w) : TX().aStep}`;
 /** The one undo's entries for the apartment's steps now (entered with a draft, discarded). */
 function seedUndo(s: Session, h: History) {
   studioUndo.seed("editor", scopeOf(s), stepsOf(h).map((x) => stepNote(s, typeof x.words === "string" ? x.words : undefined)));
@@ -908,17 +914,18 @@ const swingChipCount = (plan: EditPlan, g: DoorGroup) => 2 + (isHandSet(plan, g)
  *  their icons turned with the door on the screen; while its direction is set by hand a third chip, an A, takes it back
  *  to the automatic one (AP60). */
 function swingChips(plan: EditPlan, g: DoorGroup, vertical: boolean, side?: XYg): ReactNode {
+  const tx = TX();
   const ent = isEntranceFrom(g.from);
-  const who = ent ? "the entrance" : detailDoorWords(plan, g);
+  const who = ent ? tx.theEntrance : detailDoorWords(plan, g);
   const det = ent ? entranceDetails(plan) : groupDetails(plan, g);
-  const other = ent ? (det.opens === "from" ? "into the apartment" : "out of the apartment") : `into ${roomWords(plan)(det.opens === "from" ? g.room : g.from)}`;
+  const other = ent ? (det.opens === "from" ? tx.intoApartment : tx.outOfApartment) : tx.intoRoom(roomWords(plan)(det.opens === "from" ? g.room : g.from));
   const hand = isHandSet(plan, g);
-  const how = hand ? "set by hand" : "automatic";
+  const how = hand ? tx.setByHand : tx.automatic;
   return (
     <>
-      <Chip icon={vertical ? "arrowsV" : "arrowsH"} title={asShown(`Hinge ${who} at its other end (F; now ${how})`)} onClick={() => swingStep("hinge", side)} />
-      <Chip icon={vertical ? "arrowsH" : "arrowsV"} title={asShown(`Open ${who} ${other} (Shift+F; now ${how})`)} onClick={() => swingStep("opens", side)} />
-      {hand && <Chip icon="auto" title={asShown(`${ent ? "The entrance" : "The door"} back to its automatic direction: into ${ent ? "the apartment" : roomWords(plan)(g.room)}, toward the larger part of the room`)} onClick={() => autoStep(side)} />}
+      <Chip icon={vertical ? "arrowsV" : "arrowsH"} title={asShown(tx.hinge(who, how))} onClick={() => swingStep("hinge", side)} />
+      <Chip icon={vertical ? "arrowsH" : "arrowsV"} title={asShown(tx.opens(who, other, how))} onClick={() => swingStep("opens", side)} />
+      {hand && <Chip icon="auto" title={asShown(tx.backToAutomatic(ent, roomWords(plan)(g.room)))} onClick={() => autoStep(side)} />}
     </>
   );
 }
@@ -966,7 +973,7 @@ function sidesSelected(to: "open" | "wall") {
   if (!ready(s)) return;
   const r = selRef(s);
   if (!r) {
-    patch({ last: { notes: [], refused: to === "open" ? "select a wall or mark a piece of one to open it (O)" : "select a room line or mark a piece of a wall to make it a wall (W)" } });
+    patch({ last: { notes: [], refused: to === "open" ? TX().selectToOpen : TX().selectToWall } });
     return;
   }
   doStep({ op: "sides", wall: r.ref, state: to }, (st) => followRef(st, r.ref, r.at));
@@ -1299,7 +1306,7 @@ function dragTo(s: Session, d: Drag, p: XY, w: XY, hold = 1): Drag {
       if (!one && (kv || kh)) {
         outcome = apply(st, { op: "moves", walls: d.walls.map(refOf), kv, kh }, ctx);
         // both axes at once and refused (a wall found nowhere after the others moved): the last allowed place stays
-        if (!outcome.changed) return { ...d, stop: outcome.stop ?? { why: "outline", region: OUT, row: null, words: outcome.refused ?? "the walls stop here" } };
+        if (!outcome.changed) return { ...d, stop: outcome.stop ?? { why: "outline", region: OUT, row: null, words: outcome.refused ?? TX().wallsStopHere } };
       }
       const k = d.seg.axis === "v" ? kv : kh;
       return { ...d, kv, kh, k, held, at, stop, outcome };
@@ -1731,7 +1738,7 @@ function onKey(e: LayerKey, view: LayerView): boolean {
       // a door of the marked stretch's width (N4), else a door at the pointer
       if (doorOnStretch()) break;
       if (s.pointer) addDoorAt(s.pointer);
-      else patch({ last: { notes: [], refused: "point at a wall between two rooms for a door (D)" } });
+      else patch({ last: { notes: [], refused: TX().pointForDoor } });
       break;
     case "open":
       sidesSelected("open");
@@ -1745,7 +1752,7 @@ function onKey(e: LayerKey, view: LayerView): boolean {
       if (s.pointer) {
         const at = gridPoint(s.pointer);
         patch({ drag: { kind: "chain", draft: chainBegin(at), open: e.shiftKey, w: true, points: [at], outcome: null }, sel: null, list: false, fresh: null, hover: null });
-      } else patch({ last: { notes: [], refused: "point inside the apartment to start a wall there (W)" } });
+      } else patch({ last: { notes: [], refused: TX().pointForWall } });
       break;
     case "enter":
       if (wd) chainNow(wd);
@@ -1757,9 +1764,9 @@ function onKey(e: LayerKey, view: LayerView): boolean {
 /** The remove chip's words for a selected wall (N2: a free-standing wall just goes; once the studio saves plans with
  *  lists, the rest of a wall between the two rooms stands free). */
 function removeTitle(seg: Segment): string {
-  if (seg.kind === "free") return "Remove the free-standing wall (Delete)";
-  if (seg.kind === "room" && LISTS_SAVED) return "Remove the wall: the two rooms become one, the rest of the wall between them stands free (Delete)";
-  return "Remove the wall: the two rooms become one (Delete)";
+  if (seg.kind === "free") return TX().removeFreeWall;
+  if (seg.kind === "room" && LISTS_SAVED) return TX().removeWallRest;
+  return TX().removeWall;
 }
 
 /** The number of chips beside a selected wall (EditorHtml): door, split and remove (a free-standing wall: split and
@@ -2117,6 +2124,7 @@ function EditorSvg({ view }: { view: EditorView }) {
 
 function EditorHtml({ view }: { view: EditorView }) {
   const s = useSession();
+  const tx = useTexts(EDITOR_TEXTS);
   if (!s) return null;
   const pl = placeOf(view, s.apt);
   if (!ready(s) || !pl) {
@@ -2124,9 +2132,9 @@ function EditorHtml({ view }: { view: EditorView }) {
       <div className="ex-card sn-hit-ignore ex-card-wait" role="status">
         <div className="ex-card-line">
           <b>{s.apt}</b>
-          <span className={s.status === "error" ? "ex-err" : ""}>{s.status === "error" ? s.error : "Opening …"}</span>
+          <span className={s.status === "error" ? "ex-err" : ""}>{s.status === "error" ? s.error : tx.opening}</span>
           {s.status === "error" && (
-            <button type="button" className="sn-linkbtn" onClick={() => leave(view)}>leave</button>
+            <button type="button" className="sn-linkbtn" onClick={() => leave(view)}>{tx.leave}</button>
           )}
         </div>
       </div>
@@ -2169,11 +2177,11 @@ function EditorHtml({ view }: { view: EditorView }) {
       chips = (
         <>
           <span className="ex-len num sn-hit-ignore" style={{ left: Math.max(4, lenAt.left), top: lenAt.top }}>{dimText((seg.to - seg.from) * G)}</span>
-          <ChipRow place={place} label={seg.kind === "free" ? "The selected free-standing wall" : "The selected wall"}>
-            {seg.kind !== "free" && <Chip icon="door" title="A door here (D)" onClick={() => addDoorAt(sel.at)} />}
-            {opens && <Chip icon="open" title={asShown(`Open the wall: no wall between ${words(seg.low)} and ${words(seg.high)}, still two rooms (O)`)} onClick={() => sidesSelected("open")} />}
-            {walls && <Chip icon="wall" title="Make it a wall again (W)" onClick={() => sidesSelected("wall")} />}
-            <Chip icon="split" title="Split the wall here: each part then moves alone" onClick={() => doStep({ op: "split", wall: refOf(seg), at: seg.axis === "v" ? sel.at[1] : sel.at[0] }, (n) => {
+          <ChipRow place={place} label={seg.kind === "free" ? tx.selectedFreeWall : tx.selectedWall}>
+            {seg.kind !== "free" && <Chip icon="door" title={tx.doorHere} onClick={() => addDoorAt(sel.at)} />}
+            {opens && <Chip icon="open" title={asShown(tx.openWall(words(seg.low), words(seg.high)))} onClick={() => sidesSelected("open")} />}
+            {walls && <Chip icon="wall" title={tx.wallAgain} onClick={() => sidesSelected("wall")} />}
+            <Chip icon="split" title={tx.splitWall} onClick={() => doStep({ op: "split", wall: refOf(seg), at: seg.axis === "v" ? sel.at[1] : sel.at[0] }, (n) => {
               const after = segsOf(n).find((x) => x.axis === seg.axis && x.line === seg.line && x.from <= (seg.axis === "v" ? sel.at[1] : sel.at[0]) && (seg.axis === "v" ? sel.at[1] : sel.at[0]) < x.to);
               return after ? { kind: "wall", seg: after, at: sel.at } : null;
             })} />
@@ -2198,11 +2206,11 @@ function EditorHtml({ view }: { view: EditorView }) {
     chips = (
       <>
         <span className="ex-len num sn-hit-ignore" style={{ left: Math.max(4, lenAt.left), top: lenAt.top }}>{dimText((sel.to - sel.from) * G)}</span>
-        <ChipRow place={chipPlace(m, n, side, 16, size)} label="The selected stretch of a wall">
-          {between && !isOpen && <Chip icon="open" title={asShown(`Open this piece: no wall between ${words(sel.seg.low)} and ${words(sel.seg.high)} over ${len}, still two rooms (O)`)} onClick={() => sidesSelected("open")} />}
-          {between && (isOpen || door) && <Chip icon="wall" title={isOpen ? "Make this piece a wall again (W)" : "Make this piece all wall: its door goes (W)"} onClick={() => sidesSelected("wall")} />}
-          {between && <Chip icon="door" title={`A door of ${len} here (D)`} onClick={() => doorOnStretch()} />}
-          <Chip icon="remove" title={sel.seg.kind === "free" ? "Remove this piece of the free-standing wall (Delete)" : asShown(`Remove: ${words(sel.seg.low)} and ${words(sel.seg.high)} become one room${LISTS_SAVED ? ", the rest of the wall stands free" : ""} (Delete)`)} onClick={() => removeSelected()} tone="warn" />
+        <ChipRow place={chipPlace(m, n, side, 16, size)} label={tx.selectedStretch}>
+          {between && !isOpen && <Chip icon="open" title={asShown(tx.openPiece(words(sel.seg.low), words(sel.seg.high), len))} onClick={() => sidesSelected("open")} />}
+          {between && (isOpen || door) && <Chip icon="wall" title={isOpen ? tx.pieceWallAgain : tx.pieceAllWall} onClick={() => sidesSelected("wall")} />}
+          {between && <Chip icon="door" title={tx.doorOfHere(len)} onClick={() => doorOnStretch()} />}
+          <Chip icon="remove" title={sel.seg.kind === "free" ? tx.removeFreePiece : asShown(tx.removePiece(words(sel.seg.low), words(sel.seg.high), LISTS_SAVED))} onClick={() => removeSelected()} tone="warn" />
         </ChipRow>
       </>
     );
@@ -2227,7 +2235,7 @@ function EditorHtml({ view }: { view: EditorView }) {
           onPick={(t) => doStep({ op: "retype", room: sel.room, type: t }, () => ({ kind: "room", room: sel.room }))}
           onRemove={() => removeSelected()}
           fresh={s.fresh === sel.room}
-          listTitle={s.fresh === sel.room ? `The new room is a … (a click elsewhere keeps ${roomShort(plan.legend[sel.room] ?? "")})` : undefined}
+          listTitle={s.fresh === sel.room ? tx.newRoomIs(roomShort(plan.legend[sel.room] ?? "")) : undefined}
         />
       );
     }
@@ -2245,9 +2253,9 @@ function EditorHtml({ view }: { view: EditorView }) {
       const eg = e ? groupAt(plan, e.sides[0]) : null;
       const n = (g ? 1 : 0) + ((g ?? eg) ? swingChipCount(plan, (g ?? eg)!) : 0);
       chips = (
-        <ChipRow place={chipPlace(end, n, vertical ? "below" : "right", 12, size)} label={g ? "The selected door" : "The entrance"}>
+        <ChipRow place={chipPlace(end, n, vertical ? "below" : "right", 12, size)} label={g ? tx.selectedDoor : tx.entranceLabel}>
           {(g ?? eg) && swingChips(plan, (g ?? eg)!, vertical)}
-          {g && <Chip icon="remove" title="Remove the door (Delete)" onClick={() => removeSelected()} tone="warn" />}
+          {g && <Chip icon="remove" title={tx.removeDoor} onClick={() => removeSelected()} tone="warn" />}
         </ChipRow>
       );
     }
@@ -2260,11 +2268,11 @@ function EditorHtml({ view }: { view: EditorView }) {
       const right = { x: Math.max(c1.x, c2.x), y: (c1.y + c2.y) / 2 };
       const n = p.mine ? 4 : 3;
       chips = (
-        <ChipRow place={chipPlace(right, n, "right", 12, size)} label="The selected piece of furniture">
-          <Chip icon="turn" title="Turn clockwise (R; Shift+R the other way)" onClick={(sh) => pieceStepOn(s, p, "piece_turn", { dir: sh ? -1 : 1 })} />
-          <Chip icon="flip" title="Flip left to right (F; Shift+F top to bottom)" onClick={(sh) => pieceStepOn(s, p, "piece_flip", { axis: sh ? "y" : "x" })} />
-          <Chip icon="remove" title="Remove the piece (Delete)" onClick={() => removeSelected()} tone="warn" />
-          {p.mine && <Chip icon="program" title={`Let the program place ${asShown(words(p.room))}`} onClick={() => doStep({ op: "furniture_back", room: p.room }, () => null)} />}
+        <ChipRow place={chipPlace(right, n, "right", 12, size)} label={tx.selectedPiece}>
+          <Chip icon="turn" title={tx.turnPiece} onClick={(sh) => pieceStepOn(s, p, "piece_turn", { dir: sh ? -1 : 1 })} />
+          <Chip icon="flip" title={tx.flipPiece} onClick={(sh) => pieceStepOn(s, p, "piece_flip", { axis: sh ? "y" : "x" })} />
+          <Chip icon="remove" title={tx.removeThePiece} onClick={() => removeSelected()} tone="warn" />
+          {p.mine && <Chip icon="program" title={tx.programPlaces(asShown(words(p.room)))} onClick={() => doStep({ op: "furniture_back", room: p.room }, () => null)} />}
         </ChipRow>
       );
     }
@@ -2274,35 +2282,35 @@ function EditorHtml({ view }: { view: EditorView }) {
   if (d?.kind === "wall") {
     // the words of EDITOR2.md 3.1 and 3.7: what the step made does, what one more step would do (amber), the outline
     const n = Math.max(Math.abs(d.kv), Math.abs(d.kh));
-    const parts = [...(n ? [`+${metres(n * G)}`] : []), ...(d.walls.length > 1 ? [`${d.walls.length} walls`] : [])];
+    const parts = [...(n ? [`+${metres(n * G)}`] : []), ...(d.walls.length > 1 ? [tx.wallsCount(d.walls.length)] : [])];
     const head = parts.length ? `${parts.join(" · ")} · ` : "";
-    if (d.stop) tip = { text: `${head}stops: ${asShown(d.stop.words)}`, tone: "stop" };
-    else if (d.held?.length) tip = { text: `${head}one more step and ${asShown(d.held.map((x) => x.what).join(" and "))}`, tone: "held" };
+    if (d.stop) tip = { text: `${head}${tx.stops(asShown(d.stop.words))}`, tone: "stop" };
+    else if (d.held?.length) tip = { text: `${head}${tx.oneMoreStep(asShown(tx.and(d.held.map((x) => x.what))))}`, tone: "held" };
     else if (d.at.length) tip = { text: `${head}${asShown(d.at.map((x) => (x.more ? `${x.what}: ${x.more}` : x.what)).join("; "))}`, tone: "" };
     else if (d.walls.length === 1 && d.k && d.seg.kind !== "free") {
       const left = beyondWidth(stateOf(s), d.seg, d.k);
-      tip = { text: left ? `${head}${asShown(words(left.room))} ${metres(left.cells * G)} wide` : head.slice(0, -3), tone: "" };
+      tip = { text: left ? `${head}${tx.wide(asShown(words(left.room)), metres(left.cells * G))}` : head.slice(0, -3), tone: "" };
     } else if (d.kv || d.kh) tip = { text: head.slice(0, -3), tone: "" };
   } else if (d?.kind === "room") {
     // the way the rooms went (each leg), what the step does, what one more step would do (amber), the limit (N5, 4.4)
-    const by = d.legs.map((l) => metres((Math.abs(l[0]) + Math.abs(l[1])) * G)).join(", then ");
-    const head = [...(d.legs.length ? [by] : []), ...(d.rooms.length > 1 ? [`${d.rooms.length} rooms`] : [])].join(" · ");
+    const by = tx.legs(d.legs.map((l) => metres((Math.abs(l[0]) + Math.abs(l[1])) * G)));
+    const head = [...(d.legs.length ? [by] : []), ...(d.rooms.length > 1 ? [tx.roomsCount(d.rooms.length)] : [])].join(" · ");
     const pre = head ? `${head} · ` : "";
     const pushed = d.outcome?.changed ? (d.outcome.pushed ?? []).filter((r) => !d.rooms.includes(r)) : [];
-    if (d.stop) tip = { text: `${pre}stops: ${asShown(d.stop.words)}`, tone: "stop" };
+    if (d.stop) tip = { text: `${pre}${tx.stops(asShown(d.stop.words))}`, tone: "stop" };
     else if (d.held?.length) tip = { text: `${pre}${asShown(d.held.map((x) => x.ahead).join("; "))}`, tone: "held" };
     else if (d.at.length) tip = { text: `${pre}${asShown(d.at.map((x) => x.now).join("; "))}`, tone: "" };
-    else if (pushed.length) tip = { text: `${pre}pushes ${asShown(pushed.map(words).join(" and "))} along`, tone: "" };
-    else tip = { text: head || "drag to move the room, the others make place", tone: "" };
+    else if (pushed.length) tip = { text: `${pre}${tx.pushesAlong(asShown(tx.and(pushed.map(words))))}`, tone: "" };
+    else tip = { text: head || tx.dragRoom, tone: "" };
   } else if (d?.kind === "stretch") {
-    tip = { text: `${metres((d.to - d.from) * G)} of the wall · drag it across to move it on its own, or open it (O), a door (D)`, tone: "why" };
+    tip = { text: tx.stretchTip(metres((d.to - d.from) * G)), tone: "why" };
   } else if (d?.kind === "door_end") {
     // the door's width; at the far end of its range why it stops there (N4, EDITOR2.md 3.6)
     const w = (d.end === "lo" ? d.hi - d.to : d.to - d.lo) * G;
     const far = d.end === "lo" ? d.to === d.min : d.to === d.max;
     const o = d.outcome;
     if (o && !o.changed && o.refused) tip = { text: asShown(o.refused), tone: "stop" };
-    else tip = { text: `door ${metres(w)}${far && d.why ? ` · ${asShown(d.why)}` : ""}`, tone: d.stop ? "stop" : far ? "held" : "" };
+    else tip = { text: `${tx.doorWidth(metres(w))}${far && d.why ? ` · ${asShown(d.why)}` : ""}`, tone: d.stop ? "stop" : far ? "held" : "" };
   } else if (d?.kind === "chain") {
     // the leg in progress, its length; what the chain closes, or that it ends free (EDITOR2.md 4.1)
     const pts = d.points;
@@ -2312,28 +2320,28 @@ function EditorHtml({ view }: { view: EditorView }) {
     const o = d.outcome;
     const made = o?.changed ? o.made ?? [] : [];
     const parts: string[] = [];
-    if (d.open) parts.push("room line");
+    if (d.open) parts.push(tx.roomLine);
     if (pts.length > 1) parts.push(metres(leg * G));
-    if (made.length === 1) parts.push(`closes a room of ${areaText(made[0].cells * G * G)}`);
-    else if (made.length > 1) parts.push(`closes ${made.length} rooms: ${made.map((x) => areaText(x.cells * G * G)).join(" and ")}`);
-    else if (pts.length > 1 && o?.changed && freeEnds(aptMap(stateOf(s).plan), pts).length) parts.push("ends free");
-    if (d.draft.held) parts.push("on the wall: drag on to cross it");
-    const entrance = o?.notes.find((x) => x.startsWith("the entrance"));
+    if (made.length === 1) parts.push(tx.closesRoom(areaText(made[0].cells * G * G)));
+    else if (made.length > 1) parts.push(tx.closesRooms(made.map((x) => areaText(x.cells * G * G))));
+    else if (pts.length > 1 && o?.changed && freeEnds(aptMap(stateOf(s).plan), pts).length) parts.push(tx.endsFree);
+    if (d.draft.held) parts.push(tx.onTheWall);
+    const entrance = o?.notes.find((x) => isEntranceNote(x));
     if (entrance) parts.push(asShown(entrance));
-    if (d.w) parts.push(pts.length > 1 ? "click a corner · Enter ends" : "move to draw · click a corner");
-    if (pts.length < 2 && !d.w) parts.push("drag to draw a wall (with Shift a room line)");
+    if (d.w) parts.push(pts.length > 1 ? tx.clickCornerEnter : tx.moveToDraw);
+    if (pts.length < 2 && !d.w) parts.push(tx.dragToDraw);
     if (o && !o.changed && o.refused) tip = { text: asShown(o.refused), tone: "stop" };
     else tip = { text: parts.join(" · "), tone: d.draft.held || entrance ? "held" : "" };
   } else if (d?.kind === "end") {
     const o = d.outcome;
     const len = Math.abs(d.to - (d.end === "from" ? d.seg.to : d.seg.from));
     const made = o?.changed ? o.made ?? [] : [];
-    const joins = o?.changed ? o.notes.filter((x) => x.includes(" joins ")) : [];
+    const joins = o?.changed ? o.notes.filter((x) => isJoinNote(x)) : [];
     const parts = [metres(len * G)];
-    if (made.length) parts.push(`closes a room of ${areaText(made[0].cells * G * G)}`);
+    if (made.length) parts.push(tx.closesRoom(areaText(made[0].cells * G * G)));
     if (joins.length) parts.push(asShown(joins.join("; ")));
-    if (!len) parts.push("the wall goes");
-    if (d.held) parts.push("on the wall: drag on to cross it");
+    if (!len) parts.push(tx.wallGoes);
+    if (d.held) parts.push(tx.onTheWall);
     if (o && !o.changed && o.refused) tip = { text: asShown(o.refused), tone: "stop" };
     else tip = { text: parts.join(" · "), tone: d.held ? "held" : "" };
   } else if (d && "outcome" in d && d.outcome && !d.outcome.changed && d.outcome.refused) {
@@ -2459,6 +2467,7 @@ function LayerSvg({ view }: { view: EditorView }) {
 
 function LayerHtml({ view }: { view: EditorView }) {
   const s = useSession();
+  const tx = useTexts(EDITOR_TEXTS);
   const w = useWaiting();
   useEffect(() => {
     if (!S) ensureFloor(view);
@@ -2472,8 +2481,8 @@ function LayerHtml({ view }: { view: EditorView }) {
         <div className="ex-card sn-hit-ignore ex-card-wait" role="status">
           <div className="ex-card-line">
             <b>{w.apt}</b>
-            <span>opens once the designs are read …</span>
-            <button type="button" className="sn-linkbtn" onClick={() => setWaiting(null)}>cancel</button>
+            <span>{tx.opensOnceRead}</span>
+            <button type="button" className="sn-linkbtn" onClick={() => setWaiting(null)}>{tx.cancel}</button>
           </div>
         </div>
       )}
@@ -2493,8 +2502,8 @@ export const editorLayer: CanvasLayer & {
 } = {
   tool: "plan",
   key: "",
-  label: "Plan editor",
-  title: "In Select: drag the walls between apartments; double-click an apartment to edit its plan",
+  get label() { return TX().layerName; },      // the name and the title in the language shown when they are read
+  get title() { return TX().layerTitle; },
   enabled: true,
   inSelect: true,
   onPointerDown,

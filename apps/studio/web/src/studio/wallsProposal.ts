@@ -13,6 +13,12 @@ import type { Apartment } from "../building/subdivision";
 import type { Placed } from "../design/model";
 import type { AptDesigns, JobView, SubdivisionDoc, WallsAcceptAnswer, WallsChoice, WallsDesignView, WallsFadedDesign, WallsLetter, WallsOptionPlan, WallsOptionView, WallsProposalAnswer, WallsAptRow } from "./contract";
 import { jobPictureUrl } from "./urls";
+import { getLang, textsIn } from "@spatialtimber/ui/src/lang";
+import { aptType } from "@spatialtimber/ui/src/plan";
+import { JOBS, fix } from "../texts/jobs";
+
+const tx = () => textsIn(JOBS);
+const EN = textsIn(JOBS, "en");
 
 // ── her grid, the ops of the walls routes and the floors (kept from the Walls tool's model, `studio/walls.ts`, when the
 // plan editor replaced that tool, EDITOR.md P6) ──────────────────────────────────────────────────────────────────────
@@ -203,13 +209,13 @@ export function normProposal(raw: unknown, folder: string): WallsProposalAnswer 
 
 // ── words ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export const m2 = (v: number | null | undefined) => (typeof v === "number" ? v.toFixed(1) : "–");
+export const m2 = (v: number | null | undefined) => (typeof v === "number" ? fix(v) : "–");
 
 /** An area's change in words: "+15.5", "−15.8" (a minus sign, not a hyphen), "±0.0". */
 export function signed(d: number | null): string {
   if (d === null || !Number.isFinite(d)) return "";
-  if (Math.abs(d) < 0.05) return "±0.0";
-  return d > 0 ? `+${d.toFixed(1)}` : `−${Math.abs(d).toFixed(1)}`;
+  if (Math.abs(d) < 0.05) return `±${fix(0)}`;
+  return d > 0 ? `+${fix(d)}` : `−${fix(Math.abs(d))}`;
 }
 
 export const delta = (r: Pick<WallsAptRow, "area_before" | "area_after">): number | null =>
@@ -232,21 +238,19 @@ export const changedRows = (o: Pick<WallsOptionView, "apartments">) => o.apartme
 /** The designs' check in words: "2 designs, both valid, 1 meets the target"; one design in the tools' own words. */
 export function checkWords(plans: { check: string | null }[]): string {
   const n = plans.length;
-  if (!n) return "no designs";
-  if (n === 1) return `1 design, ${plans[0].check ?? "not checked yet"}`;
+  if (!n) return tx().noDesigns;
+  if (n === 1) return tx().oneDesign(plans[0].check);
+  // the tools' check as the server words it in English (jobs.py `check_words`): read here, never shown as it is
   const valid = plans.filter((p) => !!p.check && p.check.startsWith("valid")).length;
-  const met = plans.filter((p) => p.check === "valid, target met").length;
+  const met = plans.filter((p) => p.check === EN.validMet).length;
   const open = plans.filter((p) => !p.check).length;
-  const v = valid === n ? (n === 2 ? "both valid" : "all valid") : valid === 0 ? (open === n ? "not checked yet" : "none valid") : `${valid} valid`;
-  const bits = [`${n} designs`, v];
-  if (valid > 0) bits.push(met === 0 ? "none meets the target" : met === valid && valid === n && n === 2 ? "both meet the target" : `${met} meet${met === 1 ? "s" : ""} the target`);
-  if (open > 0 && open < n) bits.push(`${open} not checked yet`);
-  return bits.join(", ");
+  return tx().designsChecked(n, valid, met, open);
 }
 
 /** The mix's range of a row: " (mix 60 to 80 m²)", or empty. */
-export const mixWords = (r: Pick<WallsAptRow, "range">) => (r.range.min !== null && r.range.max !== null ? ` (mix ${r.range.min} to ${r.range.max} m²)` : "");
-export const OUTSIDE_MIX = "outside the mix range";
+export const mixWords = (r: Pick<WallsAptRow, "range">) => (r.range.min !== null && r.range.max !== null ? tx().mixRange(r.range.min, r.range.max) : "");
+/** "outside the mix range", in English (the words in the language shown: the table's `outsideMix`) */
+export const OUTSIDE_MIX = EN.outsideMix;
 
 // ── the card in the chat ─────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -261,8 +265,11 @@ export function wallsCard(p: WallsProposalAnswer | null, job?: Pick<JobView, "fi
 }
 
 /** "J9 proposes new walls · F2-03, F2-04 · 2 options" (the server's title when it gives one in these words) */
-export const cardHead = (c: WallsCardModel) =>
-  c.title && c.title.startsWith(`${c.job} proposes new walls`) ? c.title : `${c.job} proposes new walls${c.apartments.length ? ` · ${c.apartments.join(", ")}` : ""} · ${c.options.length} option${c.options.length === 1 ? "" : "s"}`;
+export const cardHead = (c: WallsCardModel) => {
+  const own = tx().proposesWalls(c.job, c.apartments, c.options.length);
+  // the server's title is English: taken in English alone, where it starts with the same words
+  return getLang() === "en" && c.title && c.title.startsWith(own.split(" · ")[0]) ? c.title : own;
+};
 
 export type Tile = {
   option: WallsLetter;
@@ -284,7 +291,7 @@ export type Tile = {
 export function tile(o: WallsOptionView): Tile {
   const today = keepsToday(o);
   const rows = changedRows(o).length ? changedRows(o) : o.apartments;
-  const line = today ? `${o.option} · today's walls` : [o.option, ...rows.map((r) => `${r.id} ${m2(r.area_after)} m² (${signed(delta(r))})`)].join(" · ");
+  const line = today ? tx().todayLine(o.option) : [o.option, ...rows.map((r) => `${r.id} ${m2(r.area_after)} m² (${signed(delta(r))})`)].join(" · ");
   const out = today ? [] : o.apartments.filter((r) => r.range.inside === false).map((r) => r.id);
   return {
     option: o.option,
@@ -294,7 +301,7 @@ export function tile(o: WallsOptionView): Tile {
     why: firstSentence(o.why),
     whyAll: o.why,
     check: checkWords(o.plans),
-    outside: out.length ? `${out.join(", ")} ${OUTSIDE_MIX}` : null,
+    outside: out.length ? tx().idsOutsideMix(out) : null,
     picture: o.pictures[0] ?? null,
     designs: o.plans.length,
   };
@@ -315,12 +322,11 @@ export function cardActions(c: Pick<WallsCardModel, "options" | "choice" | "from
   const ch = c.choice;
   const accept = c.options.map((o) => {
     const n = o.plans.length;
-    const designs = `${o.option}'s ${n} design${n === 1 ? "" : "s"}`;
     const made = ch.state === "accepted" && ch.option === o.option && !keepsToday(o) ? ch.subdivision ?? null : null;
     return {
       option: o.option,
-      label: made && made !== c.from ? `Open ${made}` : `Accept ${o.option}`,
-      title: keepsToday(o) ? `Takes ${designs}` : `Makes a new subdivision from ${c.from} with these walls and takes ${designs}`,
+      label: made && made !== c.from ? tx().openSub(made) : tx().acceptOption(o.option),
+      title: keepsToday(o) ? tx().takesDesigns(o.option, n) : tx().makesSubdivision(c.from, o.option, n),
       opens: made && made !== c.from ? made : null,
     };
   });
@@ -330,10 +336,10 @@ export function cardActions(c: Pick<WallsCardModel, "options" | "choice" | "from
     const sub = ch.subdivision;
     const today = c.options.find((o) => o.option === ch.option);
     if (sub && sub !== c.from && !(today && keepsToday(today))) {
-      status = `Accepted ${ch.option}: ${sub} (from ${c.from})`;
+      status = tx().acceptedSub(ch.option, sub, c.from);
       opens = sub;
-    } else status = `Accepted ${ch.option}: its designs are taken`;
-  } else if (ch.state === "set_aside") status = "Set aside: you can still accept an option here";
+    } else status = tx().acceptedDesigns(ch.option);
+  } else if (ch.state === "set_aside") status = tx().setAside;
   return { accept, notNow: ch.state === "open", status, opens };
 }
 
@@ -370,7 +376,7 @@ export function placeWallsCards<T>(items: T[], cards: WallsCardModel[], timeOf: 
 
 /** The switch of the view: the options by their keys 1, 2, 3, then Today (key 0). */
 export function switchItems(c: Pick<WallsCardModel, "options">): { key: string; choice: ViewChoice; label: string }[] {
-  return [...c.options.map((o, i) => ({ key: String(i + 1), choice: o.option as ViewChoice, label: o.option })), { key: "0", choice: "today" as ViewChoice, label: "Today" }];
+  return [...c.options.map((o, i) => ({ key: String(i + 1), choice: o.option as ViewChoice, label: o.option })), { key: "0", choice: "today" as ViewChoice, label: tx().today }];
 }
 
 /** The choice a key picks (1, 2, 3 or 0), or null. */
@@ -384,13 +390,13 @@ export const optionOf = (c: Pick<WallsCardModel, "options">, v: ViewChoice | nul
 /** "J9 · new walls · option B of 2", or "J9 · new walls · today's walls and designs". */
 export function viewTitle(c: Pick<WallsCardModel, "job" | "options">, v: ViewChoice): string {
   const o = optionOf(c, v);
-  if (!o) return `${c.job} · new walls · today's walls and designs`;
-  return `${c.job} · new walls · option ${o.option} of ${c.options.length}${keepsToday(o) ? " (today's walls)" : ""}`;
+  if (!o) return tx().viewToday(c.job);
+  return tx().viewOption(c.job, o.option, c.options.length, keepsToday(o));
 }
 
 /** Where the view is shown, when the architect came from another subdivision: "shown on S2, where J9 worked; you came from S3". */
 export const cameNote = (c: Pick<WallsCardModel, "job" | "from">, came: string | null | undefined) =>
-  came && came !== c.from ? `shown on ${c.from}, where ${c.job} worked; you came from ${came}` : null;
+  came && came !== c.from ? tx().cameFrom(c.from, c.job, came) : null;
 
 type SubFloor = SubdivisionDoc["floors"][number];
 
@@ -476,7 +482,7 @@ export type BarRow = { id: string; text: string; outside: boolean; changed: stri
 /** A design in a few words for the bar: "valid, target met · furniture 93". */
 export function designWords(d: WallsDesignView | null): string | null {
   if (!d) return null;
-  const bits = [d.check, typeof d.furniture_score === "number" ? `furniture ${Math.round(d.furniture_score)}` : null].filter(Boolean);
+  const bits = [d.check ? tx().checkSaid(d.check) : null, typeof d.furniture_score === "number" ? tx().furnitureBit(d.furniture_score) : null].filter(Boolean);
   return bits.length ? bits.join(" · ") : d.proposal;
 }
 
@@ -487,8 +493,8 @@ export function barRows(o: WallsOptionView): BarRow[] {
   const today = keepsToday(o);
   const rows = today ? o.apartments : changedRows(o).length ? changedRows(o) : o.apartments;
   return rows.map((r) => {
-    const text = today ? `${r.id} ${r.type} · ${m2(r.area_after ?? r.area_before)} m²` : `${r.id} ${r.type} · ${m2(r.area_before)} → ${m2(r.area_after)} m²${mixWords(r)}`;
-    const bits = [r.entrance_moved ? "its entrance moves" : null].filter(Boolean) as string[];
+    const text = today ? `${r.id} ${aptType(r.type)} · ${m2(r.area_after ?? r.area_before)} m²` : `${r.id} ${aptType(r.type)} · ${m2(r.area_before)} → ${m2(r.area_after)} m²${mixWords(r)}`;
+    const bits = [r.entrance_moved ? tx().entranceMoves : null].filter(Boolean) as string[];
     return {
       id: r.id,
       text,

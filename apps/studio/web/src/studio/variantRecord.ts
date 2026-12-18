@@ -10,6 +10,8 @@ import type { PerfAnswer } from "./perf";
 import { panelView } from "./perfView";
 import type { OptionScore } from "../building/ranking";
 import type { TreeNode } from "./tree";
+import { textsIn } from "@spatialtimber/ui/src/lang";
+import { TREE } from "../texts/tree";
 
 export type Recorded = {
   at?: string;
@@ -50,31 +52,32 @@ export function subdivisionScores(o: OptionScore | null | undefined, of: number)
   return { furnishable: o.furnishable.available ? num(o.furnishable.share) : null, shape: num(o.shape.value), structure: num(o.structure.value), total: num(o.total), rank: num(o.rank), of };
 }
 
-const pct = (x: number | null | undefined) => (typeof x === "number" ? `${Math.round(x * 100)} %` : null);
-const fix2 = (x: number | null | undefined) => (typeof x === "number" ? x.toFixed(2) : null);
+const pct = (x: number | null | undefined) => (typeof x === "number" ? textsIn(TREE).pct(x) : null);
+const fix2 = (x: number | null | undefined) => (typeof x === "number" ? textsIn(TREE).two(x) : null);
 
 /** The preview's rows of a node's record (label, value); a value the record lacks, or a node without one, says so. */
 export function recordRows(n: TreeNode | null | undefined): { label: string; value: string }[] {
   const r = n?.recorded;
-  const nr = "not recorded";
+  const t = textsIn(TREE);
+  const nr = t.notRecorded;
   if (n?.kind === "subdivision") {
     const s = r?.scores;
     return [
-      { label: "Rank in Floor", value: s && s.rank !== null ? `${s.rank}${s.of ? ` of ${s.of}` : ""}` : nr },
-      { label: "Total score", value: pct(s?.total) ?? nr },
-      { label: "Furnishable", value: pct(s?.furnishable) ?? nr },
-      { label: "Shape", value: pct(s?.shape) ?? nr },
-      { label: "Structure score", value: pct(s?.structure) ?? nr },
+      { label: t.rankInFloor, value: s && s.rank !== null ? t.rankOf(s.rank, s.of) : nr },
+      { label: t.totalScore, value: pct(s?.total) ?? nr },
+      { label: t.furnishable, value: pct(s?.furnishable) ?? nr },
+      { label: t.shape, value: pct(s?.shape) ?? nr },
+      { label: t.structureScore, value: pct(s?.structure) ?? nr },
     ];
   }
   if (n?.kind !== "interiors") return [];
   const x = r?.numbers;
   const m = r?.measures;
-  const notRun = r ? "no run of these designs" : nr;
+  const notRun = r ? t.noRun : nr;
   return [
-    { label: "Program fit", value: r ? pct(x?.fit) ?? "-" : nr },
-    { label: "Structure, 99 %", value: r ? fix2(x?.structure_p99) ?? notRun : nr },
-    { label: "Timber", value: r ? (typeof x?.timber_m3 === "number" ? `${Math.round(x.timber_m3)} m³` : notRun) : nr },
+    { label: t.programFit, value: r ? pct(x?.fit) ?? "-" : nr },
+    { label: t.structure99, value: r ? fix2(x?.structure_p99) ?? notRun : nr },
+    { label: t.timber, value: r ? (typeof x?.timber_m3 === "number" ? t.timberM3(x.timber_m3) : notRun) : nr },
     ...RECORDED_MEASURES.map((id) => ({ label: MAIN_NAMES[id], value: r ? m?.[id]?.words ?? (typeof m?.[id]?.value === "number" ? String(m[id].value) : "-") : nr })),
   ];
 }

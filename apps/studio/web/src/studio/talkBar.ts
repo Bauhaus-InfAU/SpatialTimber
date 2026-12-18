@@ -4,7 +4,7 @@
 // the queue, then the Furnisher refurnishing an apartment after an edit. A click on the pill opens the task list.
 import { fmtSecs } from "../design/model";
 import type { JobView } from "./contract";
-import { KIND_LABEL, isActive, isAsking, withoutEdits } from "./jobs";
+import { KIND_LABEL, isActive, isAsking, jobActivity, jobTitle, withoutEdits } from "./jobs";
 import { textsIn } from "@spatialtimber/ui/src/lang";
 import { CHAT } from "../texts/chat";
 
@@ -41,10 +41,10 @@ export function runningItems(p: PillInput, now: number): PillItem[] {
   const t = textsIn(CHAT);
   if (p.run) out.push({ key: "run", label: p.run.words, secs: null, spin: true, title: t.pillRunTitle(p.run.words) });
   const jobs = withoutEdits(p.jobs.filter((j) => isActive(j.state) || isAsking(j.state)));
-  for (const j of jobs.filter((x) => isAsking(x.state))) out.push({ key: `job:${j.id}`, label: t.pillAsks(j.id), secs: null, spin: false, title: `${j.id} ${kindOf(j)}: ${j.question?.question ?? j.title}` });
+  for (const j of jobs.filter((x) => isAsking(x.state))) out.push({ key: `job:${j.id}`, label: t.pillAsks(j.id), secs: null, spin: false, title: `${j.id} ${kindOf(j)}: ${j.question?.question ?? jobTitle(j)}` });
   if (p.agent) out.push({ key: "agent", label: t.pillAgent, secs: secsSince(p.agent.since, now), spin: true, title: t.pillAgentTitle });
-  for (const j of jobs.filter((x) => !isAsking(x.state) && x.state !== "waiting")) out.push({ key: `job:${j.id}`, label: `${j.id} ${kindOf(j)}`, secs: jobSecs(j, now), spin: true, title: `${j.id} ${kindOf(j)}: ${j.title}${j.activity ? ` (${j.activity})` : ""}` });
-  for (const j of jobs.filter((x) => x.state === "waiting")) out.push({ key: `job:${j.id}`, label: t.pillWaits(j.id), secs: null, spin: false, title: t.pillWaitsTitle(`${j.id} ${kindOf(j)}: ${j.title}`) });
+  for (const j of jobs.filter((x) => !isAsking(x.state) && x.state !== "waiting")) out.push({ key: `job:${j.id}`, label: `${j.id} ${kindOf(j)}`, secs: jobSecs(j, now), spin: true, title: `${j.id} ${kindOf(j)}: ${jobTitle(j)}${j.activity ? ` (${jobActivity(j)})` : ""}` });
+  for (const j of jobs.filter((x) => x.state === "waiting")) out.push({ key: `job:${j.id}`, label: t.pillWaits(j.id), secs: null, spin: false, title: t.pillWaitsTitle(`${j.id} ${kindOf(j)}: ${jobTitle(j)}`) });
   if (p.furnishing && p.furnishing.n > 0) out.push({ key: "furnish", label: t.pillFurnishing(p.furnishing.n), secs: p.furnishing.secs, spin: true, title: t.pillFurnishingTitle(p.furnishing.n) });
   return out;
 }

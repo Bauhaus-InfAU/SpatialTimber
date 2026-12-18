@@ -31,6 +31,15 @@ export function axesIn(l: Lang): PlotAxis[] {
 export const AXES = axesIn("en");
 /** The axes the plot opens with. */
 export const DEFAULT_AXES = ["type", "area", "rooms", "furn", "eff", "win", "day"];
+/** The axes the plot opens with when it is `w` px wide: ui keeps 64 px each side and 36 for the + (explore.tsx), and a
+ *  head (title and unit, either language) needs about 80 px between axes, so a narrow plot opens with fewer: daylight
+ *  goes first, then rooms (no starting case sets a range on either, so the interiors in range stay the same). The
+ *  visitor still adds them with the +. */
+export function defaultAxes(w: number): string[] {
+  const n = w > 0 ? Math.max(5, Math.min(DEFAULT_AXES.length, 1 + Math.floor((w - 164) / 80))) : DEFAULT_AXES.length;
+  const drop = ["day", "rooms"].slice(0, DEFAULT_AXES.length - n);
+  return DEFAULT_AXES.filter((id) => !drop.includes(id));
+}
 const byIn = (l: Lang) => new Map(axesIn(l).map((a) => [a.id, a]));
 const BY = byIn("en");
 
