@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { ApiError, api } from "../src/api";
-import { LOCK_START, NO_LOCK, afterOpen, afterState, afterTick, afterUnlock, chatShown, lockOf, onLockRefused, pinOpen, pinTyping, setPinTyping, waitLeft } from "../src/studio/chatLock";
+import { LOCK_START, NO_LOCK, afterOpen, afterState, afterTick, afterUnlock, chatShown, lockOf, onLockRefused, pinOpen, waitLeft } from "../src/studio/chatLock";
 import type { LockView } from "../src/studio/chatLock";
 import { FRAME } from "../src/texts/frame";
 import { BRIEF2 } from "../src/texts/brief2";
@@ -96,12 +96,8 @@ test("an answer the page cannot read never shows the chat", () => {
   assert.equal(chatShown(v), false);
 });
 
-test("the PIN's keys: the flag the canvases' own keys stand back for", () => {
-  assert.equal(pinTyping(), false);
-  setPinTyping(true);
-  assert.equal(pinTyping(), true);
-  setPinTyping(false);
-  for (const f of ["ui/DesignCanvas.tsx", "ui/LayerOverlay.tsx", "ui/useBuilding.ts", "ui/WallsProposalLayer.tsx"]) assert.match(src(f), /pinTyping\(\)/, f);
+test("the PIN's keys are ui's (the control stops them while its slots are open): the studio keeps no guard of its own", () => {
+  for (const f of ["ui/DesignCanvas.tsx", "ui/LayerOverlay.tsx", "ui/useBuilding.ts", "ui/WallsProposalLayer.tsx", "studio/chatLock.ts", "ui/useChatLock.ts"]) assert.doesNotMatch(src(f), /pinTyping/, f);
 });
 
 test("a route that answers 423 locked: the words in the language shown, no server words, and the lock is read again", async () => {

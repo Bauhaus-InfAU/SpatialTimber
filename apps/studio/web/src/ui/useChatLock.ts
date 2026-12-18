@@ -6,7 +6,7 @@ import type { LockButtonProps } from "@spatialtimber/ui";
 import { ApiError, api } from "../api";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { FRAME } from "../texts/frame";
-import { LOCK_START, NO_LOCK, afterOpen, afterState, afterTick, afterUnlock, chatShown, lockOf, onLockRefused, pinOpen, setPinTyping, waitLeft } from "../studio/chatLock";
+import { LOCK_START, NO_LOCK, afterOpen, afterState, afterTick, afterUnlock, chatShown, lockOf, onLockRefused, pinOpen, waitLeft } from "../studio/chatLock";
 import type { LockView } from "../studio/chatLock";
 
 const LOOK_MS = 5000;
@@ -50,12 +50,6 @@ export function useChatLock(say: (m: string, err?: boolean) => void): { shown: b
     const t = setInterval(tick, 250);
     return () => clearInterval(t);
   }, [waiting]);
-
-  const typing = pinOpen(view);
-  useEffect(() => {
-    setPinTyping(typing);
-    return () => setPinTyping(false);
-  }, [typing]);
 
   const onOpen = useCallback(() => {
     setView((v) => afterOpen(v, Date.now()));

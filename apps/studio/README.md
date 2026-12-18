@@ -50,6 +50,8 @@ python -m stc_studio.chat_pin set
 
 The command asks for the PIN twice without showing it (or reads one line from its input); `clear` removes it, `status` says whether one is set. Only a salted hash is kept, in `chat_pin.json` in the studio's own state. With a PIN set the chat is locked whenever the server starts: the header shows a lock, nothing of the chat is on the canvas, and the server takes no message and no file for the chat. A click on the lock and the PIN open it; a click on the open lock locks it again. Three wrong PINs give a wait of 30 seconds. Without a PIN there is no lock.
 
+The Tasks and the running task stay on the canvas while the chat is locked, and a job's own buttons work. To have the lock also refuse everything outside the chat that starts an agent (a job's go, an answer to a job's question, a card's action, adding to the archive, writing a check), set `"chat.lock_all_agents": true` in `agent_settings.json` in the studio's own state; it is off by default.
+
 ## Test it
 
 Page (Node 20.11):

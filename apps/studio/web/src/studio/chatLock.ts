@@ -68,7 +68,7 @@ export function afterTick(v: LockView, now: number): LockView {
 /** The chat is on the canvas: the server has answered, and no PIN is set or the chat is open. */
 export const chatShown = (v: LockView): boolean => v.known && (!v.set || v.state === "unlocked");
 
-// ---- the page's two small hand-overs -----------------------------------------------------------------------------
+// ---- the page's hand-over ----------------------------------------------------------------------------------------
 
 const refusedListeners = new Set<() => void>();
 /** A route answered "the chat is locked" (HTTP 423; api.ts): whoever shows the lock reads it again. */
@@ -79,9 +79,3 @@ export function onLockRefused(f: () => void): () => void {
   refusedListeners.add(f);
   return () => void refusedListeners.delete(f);
 }
-
-const typing = { on: false };
-/** While the PIN's slots are open the digits and Backspace are the PIN's: the canvases' own keys (Backspace takes an
- *  apartment out, a digit flips a walls option) stand back. Set by ui/useChatLock.ts. */
-export const setPinTyping = (on: boolean): void => void (typing.on = on);
-export const pinTyping = (): boolean => typing.on;
