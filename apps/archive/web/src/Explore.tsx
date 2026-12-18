@@ -113,7 +113,7 @@ export function ExploreRight({ rows, x }: { rows: Row[]; x: ExploreState }) {
     <div className="st-ar-right">
       {p.made ? <p className="st-ar-note">{madeNote(p.made, lang)}</p> : null}
       <Section fold look="label" title={t.areaGoes} note={t.oneSquare} summary={`${num(p.area)} m²`}>
-        {plan ? <RoomWaffle key={lang} plan={plan} highlight={x.hl} onHighlight={x.setHl} /> : <p className="st-ar-note">{t.loadingPlan}</p>}
+        {plan ? <RoomWaffle plan={plan} highlight={x.hl} onHighlight={x.setHl} /> : <p className="st-ar-note">{t.loadingPlan}</p>}
       </Section>
       <div className="st-ar-rule" />
       <Section fold look="label" title={t.performance} note={t.against(rows.filter((r) => r.type === p.type).length, aptType(p.type, lang))} summary={perfSummary(x.pinned, p, lang)}>
@@ -224,8 +224,8 @@ export function LoadError({ error, retry }: { error: string; retry: () => void }
   return <div className="st-stage-fill st-ar-center"><ErrorNote title={t.loadError} text={error} onRetry={retry} /></div>;
 }
 
-/** The plot's hint in whole parts: the parts (split at " · ") that fit the room ui's plot bar leaves it, never one cut
- *  mid-word; the whole hint is its tooltip. Measured against the bar, whose width does not follow the hint. */
+/** The plot's hint in whole parts: the parts (split at " · ") that fit the room ui's plot bar leaves it (two lines), never
+ *  one cut mid-word; the whole hint is its tooltip. Measured against the bar, whose width does not follow the hint. */
 function PlotHint({ text }: { text: string }) {
   const el = useRef<HTMLSpanElement>(null);
   const parts = text.split(" · ");
@@ -239,8 +239,12 @@ function PlotHint({ text }: { text: string }) {
   useLayoutEffect(() => { setK(parts.length); }, [w, text]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const e = el.current; if (!e || k !== parts.length) return;
-    const right = e.getBoundingClientRect().right + 0.5;
-    const fit = [...e.children].filter((c) => c.getBoundingClientRect().right <= right).length;
+    // ui's hint box wraps to two lines and cuts past them (design system daf3eb3): a part fits when every line box of it
+    // lies inside the box
+    const box = e.getBoundingClientRect();
+    const inside = (c: Element) => [...c.getClientRects()].every((r) => r.right <= box.right + 0.5 && r.bottom <= box.bottom + 0.5);
+    let fit = 0;
+    while (fit < e.children.length && inside(e.children[fit])) fit++;
     if (fit !== k) setK(fit);
   });
   return <span className="st-ar-hint" ref={el} title={text}>{parts.slice(0, k).map((p, i) => <span key={i}>{i ? ` · ${p}` : p}</span>)}</span>;
