@@ -63,6 +63,7 @@ from stc.floorplan.option_scores import (DEPTH_OK_M, G, INDEX_KEPT, MAYBE, ROOM_
 from . import candidates as C
 from . import floor_criteria as FC
 from . import jobs as J
+from . import texts as T
 
 PREFIX = J.PREFIX
 FORMAT = "stc-studio-subdivision-scores@1"
@@ -249,16 +250,16 @@ def structure_scores(doc: dict, order: list, *, home=None, reqs: dict | None = N
     ok, eng = engine_available()
     opts = {o["index"]: o for o in doc["options"]}
     if not ok:
-        return {i: {"state": "not available", "why": eng, "value": None} for i in opts}
+        return {i: T.beside({"state": "not available", "why": eng, "value": None}, "why") for i in opts}
     from . import precheck as PC
     if PC.on() and PC.raster_refusal(doc.get("building")):     # 2026-12-15: the structure model cannot take the building
-        return {i: {"state": "not available", "why": PC.SKIPPED, "value": None} for i in opts}
+        return {i: T.beside({"state": "not available", "why": T.coded(PC.SKIPPED, "structure.skipped"), "value": None}, "why") for i in opts}
     home = Path(home) if home is not None else AA.archive_home()
     out, todo = {}, []
     for i in order:
         o = opts[i]
         if not o.get("floors"):
-            out[i] = {"state": "not available", "why": "the option has no floors", "value": None}
+            out[i] = T.beside({"state": "not available", "why": T.coded("the option has no floors", "floor.structure.no_floors"), "value": None}, "why")
             continue
         got_r = reqs.get((eng, i)) if reqs is not None else None
         if got_r is None:
@@ -408,7 +409,7 @@ def scores(p, doc: dict, *, home=None, structure: bool = True, progress=None) ->
         i = o["index"]
         rows.append({"index": i, "her": {"combo": o.get("combo"), "rank": o.get("rank"), "score": o.get("score")},
                      "apartments": len(briefs[i]["apartments"]), "unassigned": briefs[i]["unassigned"],
-                     "furnishable": furn[i], "shape": shp[i]})
+                     "furnishable": _furnishable_coded(furn[i]), "shape": shp[i]})
         if locks:     # H342, the one lock rule: Floor takes only floor plans that keep every locked apartment
             rows[-1]["locks"] = option_keeps(locks, briefs[i]["apartments"])
         rows[-1]["more"] = FC.more(doc, o, briefs[i]["apartments"])     # H364: the criteria from the outlines alone
@@ -467,6 +468,23 @@ def option_keeps(locks: list, apartments: list) -> dict:
 
 # ------------------------------------------------------------------------------------------------ routes --
 
+def _furnishable_coded(f: dict) -> dict:
+    """A row's `furnishable` with `why_code` beside its `why` and beside the `why` of its `stretched` part
+    (`option_scores.why_code`; the German version, merge 2). The answer of stc is not changed: a copy where it has words."""
+    if not isinstance(f, dict):
+        return f
+    out = f
+    if f.get("why") is not None:
+        out = dict(out, why_code=OS.why_code(f["why"]))
+    s = f.get("stretched")
+    if isinstance(s, dict) and s.get("why") is not None:
+        out = dict(out, stretched=dict(s, why_code=OS.why_code(s["why"])))
+    return out
+
+
+RESEND = "this server no longer holds these options: send doc again"
+
+
 def _subdivision_scores(query, body):
     body = body or {}
     try:
@@ -475,12 +493,12 @@ def _subdivision_scores(query, body):
         if doc is None and body.get("key") is not None:     # asking again (the structure runs): the kept Generate
             doc = kept_doc(body["key"])
             if doc is None:
-                return 409, {"error": "this server no longer holds these options: send doc again", "resend": True}
+                return 409, T.error(T.coded(RESEND, "floor.error.resend"), resend=True)
         if not isinstance(doc, dict) or not isinstance(doc.get("options"), list):
             raise RankingError("doc must be the options of a Generate as one export of her app (optionsDocOf)")
         return 200, scores(p, doc, structure=body.get("structure", True) is not False)
     except ValueError as e:
-        return 400, {"error": str(e)}
+        return 400, T.error(e)
 
 
 def _mix_scores(query, body):
@@ -492,14 +510,14 @@ def _mix_scores(query, body):
         if doc is None and body.get("key") is not None:
             doc = kept_doc(body["key"], mix=True)
             if doc is None:
-                return 409, {"error": "this server no longer holds these options: send doc again", "resend": True}
+                return 409, T.error(T.coded(RESEND, "floor.error.resend"), resend=True)
         if not isinstance(doc, dict) or not isinstance(doc.get("options"), list):
             raise RankingError("doc must be the options of the mix engine in the format of optionsDocOf")
         if len(doc["options"]) > MIX_OPTIONS_MAX:
             raise RankingError(f"at most {MIX_OPTIONS_MAX} options a call ({len(doc['options'])} sent)")
         return 200, scores(None, doc, structure=body.get("structure", True) is not False)
     except ValueError as e:
-        return 400, {"error": str(e)}
+        return 400, T.error(e)
 
 
 MIX_OPTIONS_MAX = 400       # Q9: the options of one call of the Mix (the studio sends a whole Generate, 125 on the test building)

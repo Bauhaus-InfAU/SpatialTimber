@@ -23,6 +23,12 @@ A slot without a value stays as written. A code without German says the English.
 The rule: an English string stc returns never changes without the template of its code in `en.json` changing with it
 (the tests hold each pair together), and `de.json` has the same codes with the same slots.
 
+How a sentence gets its code where it is worded (merge 2): the f-string stays and is wrapped, `coded(f"...", code,
+n=3)`, which gives the same string as a `Coded` (a `str` that knows its code and values, only if the template gives the
+string again); `joined` keeps the parts of a sentence made of several; `matched` names words made elsewhere by their
+pattern (`checkwords`: the checker's own words of the three stamped files). `message_of` and `messages_of` read the
+code where an answer is built: `{text, code, params}`, beside the English field as `<field>_code` or `<field>_codes`.
+
 This package imports nothing of stc: only the two files.
 """
 from __future__ import annotations
@@ -71,7 +77,9 @@ def names(lang: str = "en") -> dict:
     (`{c:criterion}`), in the shape the page's `serverText` takes. Kinds: `room` (a plan's room type, as ui's
     `roomName`), `roomtype` (the nine types as the room types table shows them), `roomtypeid` (the same by the table's
     row ids), `roomshort` (a room's label on the canvas), `apt` and `aptlong` (apartment types), `fit`, `criterion`
-    (the criteria lines' titles), `rule` (the checker's rules), `measure`."""
+    (the criteria lines' titles), `rule` (the checker's rules), `measure`, `piece` (the furniture engine's pieces: the
+    English sentences show the engine's own ids, the German the names of ui's `PIECES`), `jobstate` (a job's states,
+    English by their ids)."""
     en, lo = _doc("en")["names"], _doc(lang)["names"]
     return {k: dict(t, **(lo.get(k) or {})) for k, t in en.items()}
 
@@ -248,12 +256,22 @@ def _digits(dg, v):
 
 
 def _named(kind: str, v: str, lang: str, names: dict | None) -> str:
-    """An id named through `kind`: room and apt by their own rules, any other kind from the name tables."""
-    if kind == "room":
-        return room_name(v, lang)
-    if kind == "apt":
-        return apt_type(v, lang)
-    return ((names or {}).get(kind) or {}).get(v, v)
+    """An id named through `kind`: room and apt by their own rules, any other kind from the name tables. As in ui, an
+    id without a name of its own that ends in a space and digits ("Bedroom 2") takes its base's name and keeps the
+    number; when the base has no name either, the id is shown."""
+    def one(x):
+        if kind == "room":
+            n = room_name(x, lang)
+            return None if n == x and lang != "en" else n
+        if kind == "apt":
+            return apt_type(x, lang)
+        return ((names or {}).get(kind) or {}).get(x)
+    n = one(v)
+    if n is not None:
+        return n
+    m = re.fullmatch(r"(.*\S) (\d+)", v)
+    base = one(m.group(1)) if m else None
+    return f"{base} {m.group(2)}" if base is not None else v
 
 
 def _text(v) -> str:
@@ -294,3 +312,113 @@ def _names(lang: str) -> dict:
 def message(text: str, code: str | None = None, params: dict | None = None) -> dict:
     """{text, code, params}: a sentence as a server sends it (ui's `ServerText`), `code` None where it has none."""
     return {"text": text, "code": code, "params": dict(params or {})}
+
+
+# ------------------------------------------------------------------------------ a sentence that knows its code --
+
+class Coded(str):
+    """An English sentence that knows its code: a `str` (equal to, hashed as and written to JSON as its English
+    words), with `code` and `params` for `say`, and for a sentence joined from several (`joined`) its `parts`. Made by
+    `coded` where the sentence is worded, read by `message_of` where an answer is built: the words travel through the
+    code between the two as they always did. Any string operation on it (an f-string around it, a slice, `str()`)
+    gives a plain `str` again, so a sentence changed on its way loses its code and stays English, never a wrong German."""
+    code: str | None = None
+    params: dict
+    parts: list | None = None
+
+
+def strict() -> bool:
+    """Whether a `coded` sentence that its template does not give again raises (`STC_TEXT_STRICT=1`: the tests) or just
+    stays without its code (a server)."""
+    import os
+    return os.environ.get("STC_TEXT_STRICT") == "1"
+
+
+def coded(text: str, code: str, params: dict | None = None, **more) -> str:
+    """`text` as a `Coded` with `code` and `params` (also given as keywords), when the code's English template filled
+    with them gives `text` again, byte for byte; else `text` as it is, without a code (and an AssertionError where
+    `strict()`). The English is the caller's own string, never the template's: a template that drifts costs the code,
+    not the sentence."""
+    return _coded(text, code, dict(params or {}, **more), strict())
+
+
+def _coded(text: str, code: str, params: dict, raises: bool) -> str:
+    try:
+        ok = say(code, params, "en") == text
+        if not ok:
+            # a whole number from 1,000 on that the sentence writes without grouping ("1500 interiors") is sent as it
+            # is written, so the template gives the sentence again (the English of a server never changes for a code)
+            alt = {k: (str(v) if isinstance(v, int) and not isinstance(v, bool) and abs(v) >= 1000 else v) for k, v in params.items()}
+            if alt != params and say(code, alt, "en") == text:
+                params, ok = alt, True
+    except KeyError:
+        ok = False
+    if not ok:
+        if raises:
+            raise AssertionError(f"stc.text: the code {code!r} with {params!r} does not say {text!r}")
+        return text
+    out = Coded(text)
+    out.code, out.params = code, params
+    return out
+
+
+_INT = re.compile(r"-?\d+")
+_DEC = re.compile(r"-?\d+\.\d+")
+
+
+def _read_value(v: str):
+    """A matched group as the value a template writes the same again: a whole number, a decimal number, else the words."""
+    if _INT.fullmatch(v) and str(int(v)) == v:
+        return int(v)
+    if _DEC.fullmatch(v) and _js(float(v)) == v:
+        return float(v)
+    return v
+
+
+def matched(text: str, table) -> str:
+    """`text` with the code of the first row of `table` that reads it: for words made elsewhere (another process, a
+    file whose bytes must not change), named by their pattern. `table`: [(compiled pattern with named groups, code)];
+    a row reads `text` when its pattern matches all of it and the code's English, filled with the groups (a number as a
+    number), gives `text` again. No row: `text` as it is, without a code (never an error)."""
+    if not isinstance(text, str) or isinstance(text, Coded):
+        return text
+    for rx, code in table:
+        m = rx.fullmatch(text)
+        if m is None:
+            continue
+        out = _coded(text, code, {k: _read_value(v) for k, v in m.groupdict().items() if v is not None}, False)
+        if isinstance(out, Coded):
+            return out
+    return text
+
+
+def joined(sep: str, parts) -> str:
+    """The sentences `parts` joined by `sep`, as a `Coded` that keeps each part's own message (`messages_of`): for a
+    sentence made of whole sentences ("12 of 14 apartments filled; the second pass was cut short ..."). One part alone
+    comes back as it is."""
+    parts = [x for x in parts if x is not None]
+    if len(parts) == 1:
+        return parts[0]
+    out = Coded(sep.join(parts))
+    out.code, out.params, out.parts = None, {}, [message_of(x) for x in parts]
+    return out
+
+
+def message_of(text) -> dict | None:
+    """{text, code, params} of a sentence (ui's `ServerText`): its code where it is a `Coded`, else `code` None. None
+    for no sentence."""
+    if text is None:
+        return None
+    if isinstance(text, Coded) and text.code is not None:
+        return {"text": str(text), "code": text.code, "params": dict(text.params)}
+    return {"text": str(text), "code": None, "params": {}}
+
+
+def messages_of(text) -> list:
+    """[{text, code, params}] of a sentence: its parts where it was `joined` (the page joins them again with the same
+    separator, "; " throughout stc and the studio), else the one message. [] for no sentence."""
+    if text is None:
+        return []
+    if isinstance(text, Coded) and text.parts:
+        return [dict(x) for x in text.parts]
+    return [message_of(text)]

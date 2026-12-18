@@ -94,7 +94,23 @@ def spec_of(line: str, unit: str | None = None) -> dict:
     out["whole"] = bool(s.get("whole"))
     out["percent"] = bool(s.get("percent"))
     out["value_unit"] = s.get("value_unit", "")
+    out["codes"] = _codes(out)
     return out
+
+
+_BY_WORDS: dict = {}
+
+
+def _codes(spec: dict) -> dict:
+    """The spec's words by their codes (the German version, merge 3): {field: {text, code, params}} for `unit`, `units`,
+    `yes`, `no`, `value_unit` and the finding's `words`, beside the words themselves. The codes are `perf.spec.*` of
+    `stc.text`, found by their English; words without a code (m², an own unit of a line) keep `code` None."""
+    import stc.text as TX
+    if not _BY_WORDS:
+        _BY_WORDS.update({t: c for c, t in TX.own("en").items() if c.startswith("perf.spec.")})
+    words = {k: spec.get(k) for k in ("unit", "units", "yes", "no", "value_unit")}
+    words["finding"] = (spec.get("finding") or {}).get("words")
+    return {k: {"text": w, "code": _BY_WORDS.get(w), "params": {}} for k, w in words.items() if w}
 
 
 def _types(d) -> dict:

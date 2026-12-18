@@ -28,6 +28,7 @@ import time
 
 from . import jobs as J
 from . import ranking as R
+from . import texts as T
 
 PREFIX = J.PREFIX
 KEEP = 4                    # tickets kept in the process, newest last (each with its answer)
@@ -116,9 +117,10 @@ def result(ticket) -> tuple[int, dict]:
     with _LOCK:
         rec = _RUNS.get(t)
         if rec is None:
-            return 400, {"error": f"no scoring {t!r} on this server (it may have restarted): send the options again"}
+            return 400, T.error(T.coded(f"no scoring {t!r} on this server (it may have restarted): send the options again",
+                                        "floor.error.no_scoring", t=repr(t)))
         if not rec["done"]:
-            return 409, {"pending": True, "error": "the scoring still runs"}
+            return 409, T.error(T.coded("the scoring still runs", "floor.error.scoring_runs"), pending=True)
         if rec["error"]:
             return 400, {"error": rec["error"]}
         return 200, rec["answer"]
@@ -151,7 +153,7 @@ def _scores_live(query, body):
         if not isinstance(doc, dict) or not isinstance(doc.get("options"), list):
             raise R.RankingError("doc must be the options of a Generate as one export of her app (optionsDocOf)")
     except ValueError as e:
-        return 400, {"error": str(e)}
+        return 400, T.error(e)
     run(t, p, doc, structure=body.get("structure", True) is not False)
     return 200, {"ticket": t, "started": True}
 
@@ -161,7 +163,7 @@ def _progress(query, body):
     try:
         return 200, read(body.get("ticket"), body.get("since", 0))
     except ValueError as e:
-        return 400, {"error": str(e)}
+        return 400, T.error(e)
 
 
 def _result(query, body):
@@ -169,7 +171,7 @@ def _result(query, body):
     try:
         return result(body.get("ticket"))
     except ValueError as e:
-        return 400, {"error": str(e)}
+        return 400, T.error(e)
 
 
 ROUTES = {("POST", PREFIX + "subdivision_scores_live"): _scores_live,

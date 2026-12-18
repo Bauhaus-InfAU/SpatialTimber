@@ -2,26 +2,14 @@
 // reads as before. A sentence with a piece or a room in it takes the engine's code, and each language says it whole: German
 // needs the article and the case (das Bett, den Kleiderschrank), English lowercases inside a sentence.
 // How it works is its own document per language (how.tsx).
-import { getLang, list, num, plural, roomName, texts, textsIn } from "@spatialtimber/ui";
+import { PIECES, getLang, list, num, plural, roomName, texts, textsIn } from "@spatialtimber/ui";
 import type { Lang } from "@spatialtimber/ui";
 
-// ---- pieces: the engine's names (library at 8130eaf) ------------------------------------------------------------------
+// ---- pieces: the engine's names (library at 8130eaf), one table in ui (PIECES) shared with the studio's sentences -------
 type G = "m" | "f" | "n";
-const PIECE_EN: Record<string, string> = {
-  Bed: "Bed", Bed160: "Double bed 1.60 m", Bed295: "Bed, shorter free strip", Wardrobe: "Wardrobe", Sofa: "Sofa",
-  Dining: "Dining table", Kitchen: "Kitchen", Kitchen220: "Kitchen 2.20 m", Kitchen230: "L kitchen 2.30 m",
-  Bathtube: "Bathtub", Bathtube160: "Bathtub 1.60 m", Shower: "Shower", Toilet: "Toilet", Sinc: "Washbasin",
-  Sinc112: "Washbasin, smaller free area", Desk: "Desk",
-};
-const PIECE_DE: Record<string, [string, G]> = {
-  Bed: ["Bett", "n"], Bed160: ["Doppelbett 1,60 m", "n"], Bed295: ["Bett mit kürzerem Freistreifen", "n"], Wardrobe: ["Kleiderschrank", "m"], Sofa: ["Sofa", "n"],
-  Dining: ["Esstisch", "m"], Kitchen: ["Küchenzeile", "f"], Kitchen220: ["Küchenzeile 2,20 m", "f"], Kitchen230: ["L-Küche 2,30 m", "f"],
-  Bathtube: ["Badewanne", "f"], Bathtube160: ["Badewanne 1,60 m", "f"], Shower: ["Dusche", "f"], Toilet: ["WC-Becken", "n"], Sinc: ["Waschtisch", "m"],
-  Sinc112: ["Waschtisch mit kleinerer Bewegungsfläche", "m"], Desk: ["Schreibtisch", "m"],
-};
 const split = (n: string) => n.replace(/([a-z])([A-Z0-9])/g, "$1 $2");
-const pEn = (n: string) => PIECE_EN[n] ?? split(n);
-const pDe = (n: string): [string, G] => PIECE_DE[n] ?? [split(n), "n"];
+const pEn = (n: string) => PIECES[n]?.en ?? split(n);
+const pDe = (n: string): [string, G] => { const p = PIECES[n]; return p ? [p.de, p.g] : [split(n), "n"]; };
 const low = (n: string) => pEn(n).toLowerCase();
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const ART = { nom: { m: "der", f: "die", n: "das" }, acc: { m: "den", f: "die", n: "das" }, dat: { m: "dem", f: "der", n: "dem" } } as const;
@@ -56,7 +44,7 @@ const FALLBACK_DE: Record<string, string> = {
 export const fallbackLabel = (id: string | undefined, label: string, l: Lang = getLang()) => (l === "de" && id && FALLBACK_DE[id] ? FALLBACK_DE[id] : label);
 export const FALLBACK_IDS = Object.keys(FALLBACK_DE);
 /** The pieces with a German name of their own (a test). */
-export const hasGermanPiece = (n: string) => n in PIECE_DE;
+export const hasGermanPiece = (n: string) => n in PIECES;
 
 // numbers inside the table's sentences: the caller passes raw values
 const m2 = (v: number, l: Lang) => num(v, 2, l);

@@ -19,15 +19,25 @@ and its state live with the turn in chat/chat.json (`chat._take_change`, `chat.c
     {"do": "step_setting", "step": "walls", "tolerance": n}
     {"do": "criterion", "id": "<line id>", "on": bool} | {"do": "criterion", "id": "<line id>", "value": "9", "number": 1}
         either with "source": {"document": "U3" | "<name>", "rule": "3.2", "words": "<the rule in a few words>"} when the
-        change comes from a document (the file may name the `document` once for all its changes)
+        change comes from a document (the file may name the `document` once for all its changes); an id of
+        `stc.floorplan.extra_checks` (apartment-living-area, no-walk-through-bedroom) the project does not hold yet is
+        added to its criteria by the card (the command then carries `add`)
+    {"do": "room_type", "row": "type-bedroom" | "Bedroom", "column": "count" | "min_area" | "min_width" | "max_area",
+     "apartment": "all" | "1r".."5r", "value": "14"}       one cell of the Criteria's table Room types (`criteria_text`);
+        a count names one apartment size; with "source" as a criterion
+    {"do": "mix_area", "type": "1r", "min": 35, "target": 38, "max": 40}    the areas of one apartment type of the
+        Programme's mix, whole m² (any of the three; min <= target <= max); with "source" as a criterion
     {"do": "lock", "apartments": [ids], "locked": bool}
 
 A criteria card also carries what the page draws beside its three lines: `name` (the criterion's public name), `before`
 and `after` (on, off, or the number with its unit), `source` ({document, rule, words}) and `count` (what the change
 means for the interiors in use: `comply.count`, real numbers from the stored facts, or the words that it could not be
-counted). The criteria cards of one file that come from one document are a group (`offer`): the turn carries a record
-`{type: "change_group", id, title (the document), cards [ids], count}` before them, with the count of all its changes
-together and of the archive after them.
+counted). A room type card and a mix area card carry `name`, `before`, `after` and `source` the same way; a room type
+card is a criteria card (it has a count), a mix area card has none (the floor plan is made anew for other areas). The
+criteria cards (criterion, room_type) of one file that come from one document are a group (`offer`): the turn carries a
+record `{type: "change_group", id, kind: "criteria", title (the document), cards [ids], count}` before them, with the
+count of all its changes together and of the archive after them; its mix area cards are a group of their own (`kind:
+"mix"`, no count).
 
 A card's states: `open`, `applying` (the page is running it), `applied` (with the outcome in one line), `dismissed`
 (Not now), `failed` (with the reason; it can be tried again). `act_state` is the one place that says which step may
@@ -46,7 +56,9 @@ from pathlib import Path
 from . import pipeline as PL
 from . import project as PJ
 
-COMMANDS = ("run", "building", "floor_plan", "option", "step_setting", "criterion", "lock")
+COMMANDS = ("run", "building", "floor_plan", "option", "step_setting", "criterion", "room_type", "mix_area", "lock")
+CRITERIA = ("criterion", "room_type")        # the cards that change the criteria: counted, and one group a document
+AREA_MIN, AREA_MAX = 10, 400                 # a type's area in the mix, whole m²
 STEPS = ("floor", "apartments", "walls")
 STOPS = ("floor", "apartments")
 SETTING_STEPS = ("apartments", "walls")
@@ -70,7 +82,7 @@ SUB_RE = re.compile(r"^S[1-9][0-9]*$")
 # the fields of a card the page runs (beside do, title, words, effect); everything else of a file is dropped
 FIELDS = ("from", "steps", "stop_after", "storeys", "per_core", "corridor", "mix", "rank", "id", "kind", "apartment",
           "design", "step", "sources", "tries", "collect", "redo_unlocked", "tolerance", "on", "value", "index",
-          "apartments", "locked")
+          "apartments", "locked", "add", "row", "column", "type", "min", "target", "max")
 
 
 def _whole(v, lo: int, hi: int) -> bool:
@@ -106,7 +118,8 @@ def building_now(p) -> dict:
     b = v.get("building") or {}
     nxt = f"B{1 + max([int(x['id'][1:]) for x in vs if str(x.get('id', ''))[1:].isdigit()] + [0])}"
     return {"version": cur, "fixed": bool(v.get("fixed")), "next": nxt, "program": dict(b.get("program") or {}),
-            "types": [{"name": t.get("name"), "share": t.get("share")} for t in b.get("types") or []]}
+            "types": [{"name": t.get("name"), "share": t.get("share"), "min": t.get("minArea"), "target": t.get("targetArea"),
+                       "max": t.get("maxArea")} for t in b.get("types") or []]}
 
 
 def building_effect(bn: dict) -> str:
@@ -362,12 +375,21 @@ def _step_setting(p, c) -> tuple[dict | None, str | None]:
 
 def _criterion(p, c, document=None) -> tuple[dict | None, str | None]:
     """`document`: the document the file names for all its changes (a change's own `source` may name another)."""
+    from stc.floorplan import extra_checks as EX
     from . import comply as CP
     lines = _criteria(p)
     cid = c.get("id")
     it = lines.get(cid) if isinstance(cid, str) else None
+    add = False
+    if it is None and EX.known(cid):      # a check the project can add: read as the line would stand, switched off
+        from . import brieffiles as BF
+        from . import criteria_text as CT
+        it = next((b for b in BF.parse_file(CT.check_added(CP.criteria_text(p), cid, False), "criteria")["blocks"]
+                   if isinstance(b, dict) and b.get("kind") == "item" and b.get("id") == cid), None)
+        add = it is not None
     if it is None:
         return None, f"criterion: no line {cid!r} in brief/criteria.md (the id stands at the end of each line)"
+    more = {"add": True} if add else {}
     on, value = c.get("on"), c.get("value")
     if (on is None) == (value is None):
         return None, "criterion: give on (true or false) or value (the new number), not both"
@@ -387,15 +409,18 @@ def _criterion(p, c, document=None) -> tuple[dict | None, str | None]:
             return None, f"criterion: \"{name}\" is {_on(on)} already"
         if on and source:       # a rule of a document is never switched on as a line no check reads (no check is invented)
             try:
-                x = CP.line_of(CP.files_of(p, CP.edited(CP.criteria_text(p), [{"id": cid, "on": True}])), cid)
+                x = CP.line_of(CP.files_of(p, CP.edited(CP.criteria_text(p), [{"id": cid, "on": True, **more}])), cid)
                 ok, why = CP.check_state(x) if x else (True, None)
             except Exception:   # noqa: BLE001  (a line that cannot be read here is checked by the page's own switch)
                 ok, why = True, None
             if not ok:
                 return None, (f"criterion: the studio has no check for \"{name}\" ({why}); say that this rule cannot be checked "
                               "instead of offering a card for it")
-        return {"do": "criterion", "id": cid, "on": on, "title": f"Switch {_on(on)}: {name}",
-                "words": f"Switches the criterion \"{name}\" {_on(on)} in the Design Brief.", "effect": effect,
+        words = (f"Adds the criterion \"{name}\" to the Design Brief, switched on." if add else
+                 f"Switches the criterion \"{name}\" {_on(on)} in the Design Brief.")
+        if on and cid in CHECK_NOTES:       # what the check measures, in one line on its card (the page shows `effect`)
+            effect = f"{CHECK_NOTES[cid]} {effect}"
+        return {"do": "criterion", "id": cid, "on": on, **more, "title": f"Switch {_on(on)}: {name}", "words": words, "effect": effect,
                 "card": dict(extra, before=_on(not on), after=_on(on))}, None
     bold = [s["b"] for s in it.get("segments") or [] if isinstance(s, dict) and "b" in s]
     k = c.get("number", 1)
@@ -416,6 +441,9 @@ def _criterion(p, c, document=None) -> tuple[dict | None, str | None]:
     # line unchecked, so it is refused here with the check's own words
     try:
         text = CP.criteria_text(p)
+        if add:
+            from . import criteria_text as CT
+            text = CT.check_added(text, cid, False)
         was = CP.line_of(CP.files_of(p, text), cid)
         now = CP.line_of(CP.files_of(p, CP.edited(text, [{"id": cid, "value": new, "index": k - 1}])), cid)
         lost = was is not None and now is not None and CP.check_state(was)[0] and not CP.check_state(now)[0]
@@ -424,9 +452,90 @@ def _criterion(p, c, document=None) -> tuple[dict | None, str | None]:
         lost, why = False, None
     if lost:
         return None, f"criterion: \"{name}\" cannot stand at {new}: {why}"
-    return {"do": "criterion", "id": cid, "value": new, "index": k - 1, "title": f"{name}: {old} to {new}",
-            "words": f"Sets the number of the criterion \"{name}\" from {old} to {new} in the Design Brief.", "effect": effect,
-            "card": dict(extra, before=old, after=new)}, None
+    words = f"Sets the number of the criterion \"{name}\" from {old} to {new} in the Design Brief."
+    if add:
+        words += " The Design Brief gets the criterion with it, switched off until its own card is applied."
+    return {"do": "criterion", "id": cid, "value": new, "index": k - 1, **more, "title": f"{name}: {old} to {new}", "words": words,
+            "effect": effect, "card": dict(extra, before=old, after=new)}, None
+
+
+# one line on the card that switches such a check on: what it measures (before the card's effect)
+CHECK_NOTES = {"apartment-living-area": "It measures the living area inside the walls; the areas of the apartment mix are outline "
+                                        "areas, about 7 to 8 % larger."}
+
+
+def _source(p, c, document, what: str) -> tuple[dict | None, str | None]:
+    from . import comply as CP
+    if c.get("source") is None:
+        return None, None
+    return CP.source_of(p, c["source"], document, f"{what}: source")
+
+
+def _room_type(p, c, document=None) -> tuple[dict | None, str | None]:
+    """One cell of the table Room types (`criteria_text.cell_edited`, on the text in memory): refused in the table
+    reader's words, and when a line the table feeds would lose its check with the value."""
+    from stc.floorplan import roomtypes as RT
+    from . import comply as CP
+    from . import criteria_text as CT
+    column, apartment = c.get("column"), c.get("apartment", "all")
+    text = CP.criteria_text(p)
+    try:
+        after, done = CT.cell_edited(text, c.get("row"), column, apartment, c.get("value"))
+    except CT.CellError as e:
+        return None, f"room_type: {e}"
+    source, why = _source(p, c, document, "room_type")
+    if why:
+        return None, why
+    try:
+        f0, f1 = CP.files_of(p, text), CP.files_of(p, after)
+        for lid in RT.TABLE_LINES:
+            was, now = CP.line_of(f0, lid), CP.line_of(f1, lid)
+            if was is not None and now is not None and CP.check_state(was)[0] and not CP.check_state(now)[0]:
+                return None, f"room_type: the cell cannot stand at {done['new']}: {CP.check_state(now)[1]}"
+    except Exception:   # noqa: BLE001  (a table that cannot be judged here is checked by the brief's own route)
+        pass
+    name = CT.cell_words(done["name"], column, apartment)
+    before, new = CT.shown(done["old"], done["unit"]), CT.shown(done["new"], done["unit"])
+    return {"do": "room_type", "row": done["row"], "column": column, "apartment": apartment, "value": done["new"],
+            "title": f"{name}: {before} to {new}"[:120],
+            "words": f"Sets the cell {done['heading']} of {done['name']} in the table Room types of the Design Brief from {before} to {new}.",
+            "effect": ("The criteria change at once: the archive is checked against them again and Apartments may go out of date. "
+                       "No interior changes until a run."),
+            "card": {"name": name, "before": before, "after": new, **({"source": source} if source else {})}}, None
+
+
+def _mix_area(p, c, document=None) -> tuple[dict | None, str | None]:
+    """The areas of one apartment type of the mix: any of min, target, max in whole m², min <= target <= max."""
+    bn = building_now(p)
+    names = [t["name"] for t in bn["types"]]
+    t = next((x for x in bn["types"] if x["name"] == c.get("type")), None)
+    if t is None:
+        return None, f"mix_area: type must be one of the building's types ({', '.join(map(str, names))}), got {c.get('type')!r}"
+    if not any(c.get(k) is not None for k in ("min", "target", "max")):
+        return None, "mix_area: give at least one of min, target, max (whole m²)"
+    now = {k: t.get(k) for k in ("min", "target", "max")}
+    nxt = dict(now)
+    for k in ("min", "target", "max"):
+        if c.get(k) is None:
+            continue
+        if not _whole(c[k], AREA_MIN, AREA_MAX):
+            return None, f"mix_area: {k} must be a whole number of m² from {AREA_MIN} to {AREA_MAX} (the mix takes whole m²), got {c[k]!r}"
+        nxt[k] = c[k]
+    if not all(_num(v) for v in nxt.values()) or not nxt["min"] <= nxt["target"] <= nxt["max"]:
+        return None, (f"mix_area: the areas of {t['name']} would be min {_n(nxt['min'])}, target {_n(nxt['target'])}, max {_n(nxt['max'])} m²; "
+                      "they must run min <= target <= max (give the others too)")
+    if nxt == now:
+        return None, f"mix_area: {t['name']} has these areas already"
+    source, why = _source(p, c, document, "mix_area")
+    if why:
+        return None, why
+    three = lambda d: f"{_n(d['min'])} / {_n(d['target'])} / {_n(d['max'])} m²"   # noqa: E731
+    n = str(t["name"])
+    name = f"{n[0]} room apartments, area" if len(n) == 2 and n[0].isdigit() and n[1] == "r" else f"{n}, area"
+    return {"do": "mix_area", "type": t["name"], **nxt, "title": f"{name}: {three(now)} to {three(nxt)}"[:120],
+            "words": f"Sets the areas of {t['name']} in the Programme's apartment mix (minimum / target / maximum): {three(now)} to {three(nxt)}.",
+            "effect": building_effect(bn),
+            "card": {"name": f"{name} (min / target / max)", "before": three(now), "after": three(nxt), **({"source": source} if source else {})}}, None
 
 
 def _lock(p, c, sid, known) -> tuple[dict | None, str | None]:
@@ -472,6 +581,10 @@ def _one(p, c, sid, known, plans, steps_now=None, document=None) -> tuple[dict |
         return _step_setting(p, c)
     if do == "criterion":
         return _criterion(p, c, document)
+    if do == "room_type":
+        return _room_type(p, c, document)
+    if do == "mix_area":
+        return _mix_area(p, c, document)
     return _lock(p, c, sid, known)
 
 
@@ -503,12 +616,25 @@ def check(p, doc, screen: dict | None = None) -> tuple[list[dict], list[str]]:
             if k in seen:
                 probs.append(f"criterion: two changes set the same part of the line {c['id']!r}; one card per change")
             seen.add(k)
+        elif c["do"] == "room_type":
+            k = ("cell", c["row"], c["column"], c["apartment"])
+            if k in seen:
+                probs.append(f"room_type: two changes set the same cell of {c['row']}; one card per cell")
+            seen.add(k)
+        elif c["do"] == "mix_area":
+            k = ("mix", c["type"])
+            if k in seen:
+                probs.append(f"mix_area: two changes set the areas of {c['type']}; one card per type")
+            seen.add(k)
     return ([] if probs else out), probs
 
 
 def _edit_of(c: dict) -> dict:
-    """A checked criterion change as an edit of the criteria text (`comply.edited`)."""
-    return {"id": c["id"], "on": c["on"]} if "on" in c else {"id": c["id"], "value": c["value"], "index": c["index"]}
+    """A checked criteria change (criterion, room_type) as an edit of the criteria text (`comply.edited`)."""
+    if c["do"] == "room_type":
+        return {"cell": {k: c[k] for k in ("row", "column", "apartment", "value")}}
+    more = {"add": True} if c.get("add") else {}
+    return {"id": c["id"], "on": c["on"], **more} if "on" in c else {"id": c["id"], "value": c["value"], "index": c["index"], **more}
 
 
 def offer(p, doc, screen: dict | None = None) -> tuple[list[dict], list[dict], list[str]]:
@@ -518,9 +644,15 @@ def offer(p, doc, screen: dict | None = None) -> tuple[list[dict], list[dict], l
     of the archive (`comply.count`); a count that cannot be made is said in its words."""
     from . import comply as CP
     cards, probs = check(p, doc, screen)
-    crit = [(i, c) for i, c in enumerate(cards) if c["do"] == "criterion"]
+    crit = [(i, c) for i, c in enumerate(cards) if c["do"] in CRITERIA]
+    mixes: dict = {}
+    for i, c in enumerate(cards):
+        src = (c.get("card") or {}).get("source") if c["do"] == "mix_area" else None
+        if src:
+            mixes.setdefault(src["document"], []).append(i)
+    mix_groups = [{"title": title, "kind": "mix", "members": members, "count": None} for title, members in mixes.items()]
     if probs or not crit:
-        return cards, [], probs
+        return cards, ([] if probs else mix_groups), probs
     try:
         rows = CP.in_use(p)["apartments"]
     except Exception:   # noqa: BLE001  (each count then says that it could not be made)
@@ -538,8 +670,8 @@ def offer(p, doc, screen: dict | None = None) -> tuple[list[dict], list[dict], l
         one = len(members) == 1
         cnt = cards[members[0]]["card"]["count"] if one and alone else CP.count(
             p, [_edit_of(cards[i]) for i in members], rows, archive=True, group=len(members))
-        groups.append({"title": title, "members": members, "count": cnt})
-    return cards, groups, []
+        groups.append({"title": title, "kind": "criteria", "members": members, "count": cnt})
+    return cards, groups + mix_groups, []
 
 
 def card_of(c: dict, cid: int) -> dict:
@@ -553,7 +685,8 @@ def card_of(c: dict, cid: int) -> dict:
 
 def group_of(g: dict, ids: list[int]) -> dict:
     """The record of a group of criteria cards stored with the turn before them (`offer`'s group, the cards' ids)."""
-    return {"type": "change_group", "id": ids[0], "title": g["title"], "cards": list(ids), "count": g["count"]}
+    return {"type": "change_group", "id": ids[0], "kind": g.get("kind") or "criteria", "title": g["title"], "cards": list(ids),
+            "count": g["count"], "verified": bool(g.get("verified"))}
 
 
 def again_problem(p, card: dict) -> str | None:
@@ -567,6 +700,7 @@ def again_problem(p, card: dict) -> str | None:
         c["mix"] = {m.get("name"): m.get("share") for m in c["mix"] if isinstance(m, dict)}
     if c.get("do") == "floor_plan":
         c.pop("kind", None)
+    c.pop("add", None)          # whether the line must be added is read from the project of this moment
     sid, known = _context(p)
     return _one(p, c, sid, known, None)[1]
 

@@ -48,7 +48,7 @@ The orchestrator runs, from its folder `<project>/orchestrator/`, the one comman
                                                            them once when the turn has ended. Never changes the project
     python ../desk-tools/studio.py change <file.json>      a change of the project offered to the architect (`changecmd.py`):
                                                            {changes: [...]} of a closed list (run, building, floor_plan,
-                                                           option, step_setting, criterion, lock), checked against the
+                                                           option, step_setting, criterion, room_type, mix_area, lock), checked against the
                                                            project, written to outbox/change-<time>.json; each becomes a
                                                            card under the reply when the turn has ended. Nothing changes
                                                            before the architect presses Apply on a card
@@ -59,6 +59,14 @@ The orchestrator runs, from its folder `<project>/orchestrator/`, the one comman
                                                            stored facts of the interiors in use, with the rule's number;
                                                            printed, and written to outbox/comply-<time>.json: a table
                                                            under the reply when the turn has ended. Changes nothing
+    python ../desk-tools/studio.py regulation [<id> | U<n>] [propose | comply]
+                                                           the regulation documents the studio holds (`regulations.py`):
+                                                           alone the list; with an id (or "bavaria", "berlin") the document's
+                                                           rules, each binding or should, applied, check off or not checked
+                                                           yet; with an upload id whether the upload is a held document;
+                                                           `propose` puts its criteria cards and its apartment mix cards
+                                                           under the reply, `comply` the compliance table. Nothing is
+                                                           fetched from the internet; the rules were checked by the studio
 
 Calling it: one command per call, from the orchestrator's folder (every command starts there, no `cd` is needed), with the
 JSON file written by the Write tool first.
@@ -100,6 +108,7 @@ From the orchestrator's folder: python ../desk-tools/studio.py propose <file.jso
  | reuse <apt> ... [--floor <n>] [--conditions <file.json>] [--n 3] | archive-add <file.json> | archive-fix <job> <fix id> ...
  | research-save <file.md> --title "<title>" | settings | set <file.json> | card <part> <file.json>
  | windows auto place|on|off|clear [<floor>] | ui <file.json> | change <file.json> | comply <file.json>
+ | regulation [<id> | U<n>] [propose | comply]
 It runs stc_studio.desk of the studio's code (src of settings.json) with the interpreter of settings.json,
 isolated. Standard library only."""
 import json
@@ -118,6 +127,8 @@ for _a in sys.argv[1:]:
 BOOT = {boot}
 cmd = [S["python"], "-I", "-c", BOOT, S["src"], "stc_studio.desk", "--project", os.path.dirname(HERE)] + sys.argv[1:]
 {env}env = dict(_ENV, PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8")
+if S.get("regulations"):
+    env["STC_STUDIO_REGULATIONS"] = S["regulations"]
 p = subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL)
 try:
     sys.exit(p.wait(timeout=S["timeout_s"]))
@@ -134,11 +145,13 @@ MAX_OPTIONS = 6
 
 
 def install(p) -> None:
-    """Write (again) `settings.json` (the server's interpreter and its own `src` folder, H110) and `desk-tools/studio.py`,
+    """Write (again) `settings.json` (the server's interpreter, its own `src` folder, H110, and its regulations folder) and `desk-tools/studio.py`,
     in this order, so the wrapper never runs without the folder it reads."""
     d = Path(p) / "desk-tools"
     d.mkdir(parents=True, exist_ok=True)
-    settings = {"python": sys.executable, "src": OC.src(), "timeout_s": TIMEOUT_S}
+    from . import regulations as RG
+    settings = {"python": sys.executable, "src": OC.src(), "timeout_s": TIMEOUT_S,
+                "regulations": str(RG.folder())}     # the server's folder of held regulation files, whatever the agent's environment
     if PJ.read_json(d / "settings.json") != settings:
         PJ.write_json(d / "settings.json", settings)
     wrapper = d / "studio.py"
@@ -579,7 +592,8 @@ def change(p, name: str) -> int:
         cnt = ((c.get("card") or {}).get("count") or {}).get("words")
         print(f"RECORDED: a card \"{c['title']}\": {c['words']} {c['effect']}" + (f" {cnt}" if cnt else ""))
     for g in groups:
-        print(f"GROUP \"{g['title']}\": {len(g['members'])} criteria card(s) under one heading with Apply all. {g['count']['words']}")
+        what = "mix area" if g.get("kind") == "mix" else "criteria"
+        print(f"GROUP \"{g['title']}\": {len(g['members'])} {what} card(s) under one heading with Apply all. {(g.get('count') or {}).get('words') or ''}".rstrip())
     print(f"{len(cards)} card(s) under your reply when your turn has ended. NOTHING is changed until the architect presses Apply on a "
           "card: say that you have put the card(s) there, never that the change was made")
     return 0
@@ -608,6 +622,77 @@ def comply(p, name: str) -> int:
     print("RECORDED: this table stands under your reply when your turn has ended. These are the studio's own checks on the "
           "interiors in use; nothing was changed")
     return 0
+
+
+def regulation(p, rid: str | None, act: str | None) -> int:
+    """The regulation documents the studio holds (`regulations.py`): the list, one document's rules, whether an upload is a
+    held document, and the outbox files of a document's card groups (`propose`) and compliance table (`comply`), which
+    the server builds from the registry when the turn has ended."""
+    from . import changecmd as CC
+    from . import comply as CP
+    from . import regulations as RG
+    from . import uicmd as UC
+    try:
+        if not rid:
+            print(RG.list_text())
+            return 0
+        said = ""
+        from . import uploads as UP
+        if UP.ID_RE.match(rid):
+            u, d, how = RG.upload_of(p, rid)
+            if d is None:
+                print(f"{rid} ({u.get('name')}) is NOT a document the studio holds. Read it yourself and map its rules with change "
+                      "and comply as for any document; say to the architect that these rules are your reading of the document, "
+                      "not verified by the studio")
+                return 0
+            said = f"{rid} ({u.get('name')}) is a document the studio holds ({how}): its checked rules are used.\n"
+        else:
+            d = RG.get(rid)
+        if act is None:
+            print(said + RG.show_text(p, d))
+            return 0
+        if act == "comply":
+            rep, probs = CP.report(p, RG.comply_of(d))
+            if probs:
+                for x in probs:
+                    print(f"REFUSED: {x}")
+                return 2
+            PJ.write_json(_outbox_name(p, "comply"), {"regulation": d["id"]})
+            print(said + CP.text_of(rep))
+            print("RECORDED: this table stands under your reply when your turn has ended, marked as the studio's checked rules. "
+                  "Nothing was changed")
+            return 0
+        done = 0
+        for part in RG.PARTS:
+            try:
+                doc = RG.changes_of(d, part, p)
+            except RG.RegulationError as e:
+                print(f"NO CARDS ({part}): {e}")
+                continue
+            cards, groups, probs = CC.offer(p, doc, UC.screen_of(p))
+            if probs:
+                for x in probs:
+                    print(f"REFUSED ({part}): {x}")
+                continue
+            PJ.write_json(_outbox_name(p, "change"), {"regulation": d["id"], "part": part})
+            done += len(cards)
+            for c in cards:
+                card_ = c.get("card") or {}
+                print(f"CARD: {card_.get('name') or c['title']}: {card_.get('before')} -> {card_.get('after')}"
+                      + (f" (rule {(card_.get('source') or {}).get('rule')})" if card_.get("source") else ""))
+            for g in groups:
+                what = "apartment mix" if g.get("kind") == "mix" else "criteria"
+                print(f"GROUP of {len(g['members'])} {what} cards with Apply all. {(g.get('count') or {}).get('words') or ''}".rstrip())
+        if not done:
+            return 2
+        print(said + f"SAY TO THE ARCHITECT: \"{RG.held_words(d)}\"")
+        print(f"{d['mix_note']}")
+        print(f"{done} card(s) under your reply when your turn has ended. NOTHING is changed until the architect presses Apply: say "
+              "that the cards are there, never that the change was made")
+        return 0
+    except RG.RegulationError as e:
+        print(f"REFUSED: {e}")
+        return 2
 
 
 def main(argv=None) -> int:
@@ -658,6 +743,10 @@ def main(argv=None) -> int:
     a15 = sub.add_parser("comply", help="judge the design in use against rules read in a document, each mapped to a line of criteria.md: "
                                         "a JSON file {document, rules: [...]} in notes/; changes nothing")
     a15.add_argument("file")
+    a16 = sub.add_parser("regulation", help="the regulation documents the studio holds: alone the list; <id> or an upload id its rules; "
+                                            "<id> propose its cards; <id> comply the compliance table. Nothing is fetched")
+    a16.add_argument("id", nargs="?", default=None)
+    a16.add_argument("act", nargs="?", default=None, choices=["propose", "comply"])
     a = ap.parse_args(argv)
     try:
         p = PJ.check_folder(a.project)
@@ -692,6 +781,8 @@ def main(argv=None) -> int:
         return change(p, a.file)
     if a.verb == "comply":
         return comply(p, a.file)
+    if a.verb == "regulation":
+        return regulation(p, a.id, a.act)
     return similar(p, a.apartment, a.n)
 
 

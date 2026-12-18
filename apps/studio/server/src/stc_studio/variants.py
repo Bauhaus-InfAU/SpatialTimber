@@ -49,6 +49,7 @@ from pathlib import Path
 
 from . import formats as FM
 from . import project as PJ
+from . import words as WD
 
 FILE = "variants.json"
 FORMAT = "stc-studio-variants@1"
@@ -484,6 +485,10 @@ def tree(p) -> dict:
         own = names.get(n["id"])
         n["name"] = own if isinstance(own, str) and own.strip() else n["auto"]
         n["named"] = bool(isinstance(own, str) and own.strip())
+        # the node's own name and who made it, by their codes (the German version, merge 3); a name the architect gave has none
+        n["auto_code"] = WD.TX.message_of(WD.variant_name(n["auto"]))
+        if "words" in n:
+            n["words_code"] = WD.TX.message_of(WD.variant_by(n["words"]))
     use = PJ.in_use(proj)   # H300: the design in use as one chain; no subdivision in use: the path ends at the building
     cur_sub = use["subdivision"]
     current = deepest.get(cur_sub) if cur_sub else use["building"]

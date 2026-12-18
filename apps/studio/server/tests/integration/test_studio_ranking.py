@@ -270,6 +270,13 @@ def test_the_mix_runs_queue_behind_the_studios(monkeypatch):
     assert [s for s, _r in st["queue"][1:3]] == ["s1", "s2"] and [s for s, _r in st["queue"][3:]] == mixed
 
 
+def _no_why_code(f: dict) -> dict:
+    out = {k: v for k, v in f.items() if k != "why_code"}
+    if isinstance(out.get("stretched"), dict):
+        out["stretched"] = {k: v for k, v in out["stretched"].items() if k != "why_code"}
+    return out
+
+
 def test_option_scores_equal_the_studios(env, routes, monkeypatch):
     """2026-12-13: the library's `stc.floorplan.option_scores.scores` (the Mix's scores without the studio) answers what
     the studio's `mix_scores` route answers without its structure part, on the test building's two options: the same
@@ -290,7 +297,8 @@ def test_option_scores_equal_the_studios(env, routes, monkeypatch):
     assert [o["index"] for o in got["options"]] == [o["index"] for o in r["options"]] == [0, 1]
     for a, b in zip(got["options"], r["options"]):
         for k in ("her", "apartments", "unassigned", "furnishable", "shape", "more", "total", "rank"):
-            assert a[k] == b[k], (a["index"], k)
+            # (the studio's rows carry `why_code` beside a `why`, the German version, merge 2; the scores are the same)
+            assert a[k] == (_no_why_code(b[k]) if k == "furnishable" else b[k]), (a["index"], k)
         assert b["structure"]["state"] == "not asked" and "structure" not in a
         assert a["furnishable"]["available"] and a["furnishable"]["stretched"]["ready"] is False
         assert len(a["shape"]["by_unit"]) == 21

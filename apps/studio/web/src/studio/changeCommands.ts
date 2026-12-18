@@ -19,7 +19,9 @@
 import { COLLECT_MAX, SOURCES, TOLERANCE_MAX, TRIES_MAX } from "./pipeline";
 import type { PipelineSettings, Source, StepId } from "./pipeline";
 
-export const CHANGE_COMMANDS = ["run", "building", "floor_plan", "option", "step_setting", "criterion", "lock"] as const;
+export const CHANGE_COMMANDS = ["run", "building", "floor_plan", "option", "step_setting", "criterion", "room_type", "mix_area", "lock"] as const;
+/** The columns of the table Room types a `room_type` card sets (server `criteria_text.COLUMNS`). */
+export const CELL_COLUMNS = ["count", "min_area", "min_width", "max_area"] as const;
 export const CHANGE_STEPS = ["floor", "apartments", "walls"] as const;
 export const CHANGE_STOPS = ["floor", "apartments"] as const;
 export const CHANGE_SETTING_STEPS = ["apartments", "walls"] as const;
@@ -39,8 +41,10 @@ export type ChangeCommand =
   | { do: "option"; apartment: string; design: string }
   | { do: "step_setting"; step: "apartments"; sources?: Partial<Record<Source, boolean>>; tries?: number; collect?: number; redo_unlocked?: boolean }
   | { do: "step_setting"; step: "walls"; tolerance: number }
-  | { do: "criterion"; id: string; on: boolean }
-  | { do: "criterion"; id: string; value: string; index: number }
+  | { do: "criterion"; id: string; on: boolean; add?: boolean }
+  | { do: "criterion"; id: string; value: string; index: number; add?: boolean }
+  | { do: "room_type"; row: string; column: (typeof CELL_COLUMNS)[number]; apartment: string; value: string }
+  | { do: "mix_area"; type: string; min: number; target: number; max: number }
   | { do: "lock"; apartments: string[]; locked: boolean };
 
 /** What a change of the criteria means for the design (server `comply.count`): the line a card shows, and the numbers
@@ -70,8 +74,9 @@ export type ChangeCard = {
   group?: number;
 };
 /** The criteria cards of one document under one heading: its title (the document), its cards' ids in their order, and
- *  the count of all of them together. */
-export type ChangeGroup = { id: number; title: string; cards: number[]; count: ChangeCount | null };
+ *  the count of all of them together. `kind` "mix": the cards of the apartment mix's areas of one document (no count).
+ *  `verified`: the rules are the studio's own checked reading of a document it holds, not the agent's. */
+export type ChangeGroup = { id: number; title: string; cards: number[]; count: ChangeCount | null; kind: "criteria" | "mix"; verified: boolean };
 
 /** What a pressed card did: applied with one line of what happened, or not, with the reason. */
 export type ChangeResult = { ok: true; words: string } | { ok: false; why: string };
@@ -150,8 +155,16 @@ export function changeCommandOf(raw: unknown): ChangeCommand | null {
   }
   if (c.do === "criterion") {
     if (!str(c.id)) return null;
-    if (typeof c.on === "boolean") return c.value === undefined ? { do: "criterion", id: c.id, on: c.on } : null;
-    return str(c.value) && whole(c.index, 0, 100) ? { do: "criterion", id: c.id, value: c.value, index: c.index } : null;
+    const add = c.add === true ? { add: true } : {};
+    if (typeof c.on === "boolean") return c.value === undefined ? { do: "criterion", id: c.id, on: c.on, ...add } : null;
+    return str(c.value) && whole(c.index, 0, 100) ? { do: "criterion", id: c.id, value: c.value, index: c.index, ...add } : null;
+  }
+  if (c.do === "room_type") {
+    return str(c.row) && among(CELL_COLUMNS, c.column) && str(c.apartment) && str(c.value) ? { do: "room_type", row: c.row, column: c.column, apartment: c.apartment, value: c.value } : null;
+  }
+  if (c.do === "mix_area") {
+    const ok = str(c.type) && whole(c.min, 1, 10000) && whole(c.target, 1, 10000) && whole(c.max, 1, 10000) && c.min <= c.target && c.target <= c.max;
+    return ok ? { do: "mix_area", type: c.type as string, min: c.min as number, target: c.target as number, max: c.max as number } : null;
   }
   if (c.do === "lock") {
     if (typeof c.locked !== "boolean" || !Array.isArray(c.apartments) || !c.apartments.length || !c.apartments.every(str)) return null;
@@ -168,7 +181,7 @@ export function changeCardOf(raw: unknown): ChangeCard | null {
   const command = changeCommandOf(c.command);
   if (!command) return null;
   const out: ChangeCard = { id: c.id, title: c.title, words: c.words, effect: c.effect, state: among(CHANGE_STATES, c.state) ? c.state : "open", outcome: str(c.outcome) ? c.outcome : null, command };
-  if (command.do !== "criterion") return out;
+  if (command.do !== "criterion" && command.do !== "room_type" && command.do !== "mix_area") return out;
   if (str(c.name)) out.name = c.name;
   if (str(c.before) && str(c.after)) {
     out.before = c.before;
@@ -197,7 +210,7 @@ export function changeGroupOf(raw: unknown): ChangeGroup | null {
   const c = obj(raw);
   if (!c || c.type !== "change_group" || !whole(c.id, 1, Number.MAX_SAFE_INTEGER) || !str(c.title) || !Array.isArray(c.cards)) return null;
   const cards = c.cards.filter((x): x is number => whole(x, 1, Number.MAX_SAFE_INTEGER));
-  return cards.length ? { id: c.id, title: c.title, cards, count: changeCountOf(c.count) } : null;
+  return cards.length ? { id: c.id, title: c.title, cards, count: changeCountOf(c.count), kind: c.kind === "mix" ? "mix" : "criteria", verified: c.verified === true } : null;
 }
 
 /** "rule 3.2" for a rule given by its number, the passage as it was written otherwise ("Section 4"). */
@@ -218,6 +231,8 @@ export type ChangeActions = {
   option(c: Cmd<"option">): R;
   step_setting(c: Cmd<"step_setting">): R;
   criterion(c: Cmd<"criterion">): R;
+  room_type(c: Cmd<"room_type">): R;
+  mix_area(c: Cmd<"mix_area">): R;
   lock(c: Cmd<"lock">): R;
 };
 
@@ -228,6 +243,8 @@ const RUN: { [K in ChangeCommand["do"]]: (a: ChangeActions, c: Cmd<K>) => R } = 
   option: (a, c) => a.option(c),
   step_setting: (a, c) => a.step_setting(c),
   criterion: (a, c) => a.criterion(c),
+  room_type: (a, c) => a.room_type(c),
+  mix_area: (a, c) => a.mix_area(c),
   lock: (a, c) => a.lock(c),
 };
 

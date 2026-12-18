@@ -6,6 +6,8 @@ import { Icon, Mark, Wordmark } from "./brand";
 import { APPS, LAUNCHER_URL, PROJECT, VERSION, toolCredits, appLine } from "./project";
 import { fixedLang, setLang, texts, useLang, useTexts, visitorLang, withLang, LANGS } from "./lang";
 import type { Lang } from "./lang";
+import { LockButton } from "./lock";
+import type { LockButtonProps } from "./lock";
 import { LINK_KIND_DE, LINK_STATE_DE, linkTitle } from "./links";
 import type { AppName } from "./project";
 import { PROJECT_LINKS, linkAddress } from "./links";
@@ -254,7 +256,7 @@ export function PartnerLogos({ height = 26, heading = true }: { height?: number;
  *  dark frame starts under it). Left: the lockup (links Home) with the two universities named under the wordmark, a
  *  hairline, the tool's name in text and its one line in mono (the launcher shows the project's line). Right, in this
  *  order: `children` (the app's own actions), the engine's state, Start over, a hairline, Home, How it works, About,
- *  light or dark, the language (EN DE, LangSwitch), a hairline, and at the very right the funder's logos under "Funded by" (`PartnerLogos`).
+ *  the chat lock (`lock`, LockButton), light or dark, the language (EN DE, LangSwitch), a hairline, and at the very right the funder's logos under "Funded by" (`PartnerLogos`).
  *
  *  The template parts:
  *  - `onStartOver`: shows Start over. It takes the app back to its opening state, which the app defines and resets
@@ -265,9 +267,12 @@ export function PartnerLogos({ height = 26, heading = true }: { height?: number;
 /** When Start over last ran: module-level, so the "Started over" note survives an app that resets by remounting itself under a new key (archive, 2026-12-13). */
 let startedAt = 0;
 const START_NOTE_MS = 2600;
-export function AppHeader({ app, engine, credits, links, how, onStartOver, startOverAsk, children }: {
+export function AppHeader({ app, engine, credits, links, how, onStartOver, startOverAsk, lock, children }: {
   app: AppName | "home"; engine?: EngineState; credits?: ReactNode; links?: Link[]; how?: HowItWorks | HowPage;
-  onStartOver?: () => void; startOverAsk?: string; children?: ReactNode;
+  onStartOver?: () => void; startOverAsk?: string;
+  /** the chat lock (LockButton), shown after About, before light or dark */
+  lock?: LockButtonProps;
+  children?: ReactNode;
 }) {
   const [theme, setTheme] = useState<Theme>(readTheme());
   const lang = useLang(), t = useTexts(T);
@@ -320,6 +325,7 @@ export function AppHeader({ app, engine, credits, links, how, onStartOver, start
         {app !== "home" ? <a className="st-topbtn" href={withLang(LAUNCHER_URL, visitorLang())}><Icon name="back" /><span>{t.home}</span></a> : null}
         {how && app !== "home" ? <button className="st-topbtn" aria-pressed={howOpen} onClick={() => { setHowAt(undefined); setHowOpen(true); }}><Icon name="book" /><span>{t.how}</span></button> : null}
         <button className="st-topbtn" onClick={() => setAbout(true)}><Icon name="info" /><span>{t.about}</span></button>
+        {lock ? <LockButton {...lock} /> : null}
         <button className="st-topbtn st-topbtn--icon" onClick={flip} title={t.theme} aria-label={t.theme}><Icon name={theme === "dark" ? "sun" : "moon"} /></button>
         <LangSwitch />
         <span className="st-topline-div" />

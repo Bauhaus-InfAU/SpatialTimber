@@ -1384,3 +1384,25 @@ button.st-row.st-prow { display: grid; grid-template-columns: 18px 128px minmax(
 .st-langswitch button { appearance: none; border: 0; background: transparent; color: var(--st-gray); height: 24px; min-width: 30px; padding: 0 6px; border-radius: 6px; font: 600 11px/1 var(--st-mono); letter-spacing: .04em; cursor: pointer; transition: color .15s var(--st-ease), background .15s var(--st-ease); }
 .st-langswitch button:hover { color: var(--st-ink); }
 .st-langswitch button[aria-pressed="true"] { color: var(--st-ink); background: var(--st-hair); cursor: default; }
+
+/* ---- the chat lock in the header (LockButton, 2026-12-18) ---- */
+.st-lock { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 30px; min-width: 34px; padding: 0 9px; border-radius: var(--st-r-pill); border: 1px solid transparent; background: transparent; color: var(--st-gray); font: 500 13px var(--st-sans); white-space: nowrap; cursor: pointer; transition: color .15s var(--st-ease), background .15s var(--st-ease), border-color .15s var(--st-ease); }
+.st-lock:hover { color: var(--st-ink); background: var(--st-hair); }
+.st-lock:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 2px; }
+.st-lock svg { width: 15px; height: 15px; flex: none; }
+.st-lock[data-state="unlocked"] { color: var(--st-clay); border-color: color-mix(in srgb, var(--st-clay) 45%, transparent); }
+.st-lock:is([data-state="entering"], [data-state="checking"], [data-state="wrong"], [data-state="waiting"]) { color: var(--st-ink); border-color: var(--st-line); cursor: default; }
+.st-lock:is([data-state="entering"], [data-state="checking"], [data-state="wrong"], [data-state="waiting"]):hover { background: transparent; }
+.st-lock-slots { display: inline-flex; gap: 7px; align-items: center; }
+.st-lock-slots > span { width: 12px; height: 16px; box-sizing: border-box; border-bottom: 1.5px solid var(--st-line); display: inline-flex; align-items: center; justify-content: center; transition: border-color .12s var(--st-ease); }
+.st-lock-slots > span[data-at] { border-bottom-color: var(--st-clay); }
+.st-lock-slots > span i { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+.st-lock-slots > span[data-on] i { background: var(--st-ink); }
+.st-lock-hint { font: 400 12px var(--st-sans); color: var(--st-gray); }
+.st-lock[data-state="wrong"] .st-lock-slots > span { border-bottom-color: var(--st-error); }
+.st-lock[data-state="wrong"] .st-lock-hint { color: var(--st-error); }
+.st-lock[data-state="waiting"] .st-lock-slots { opacity: .4; }
+.st-lock[data-state="checking"] .st-lock-slots > span[data-on] i { animation: st-lock-pulse 1s var(--st-ease) infinite alternate; }
+@keyframes st-lock-pulse { to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .st-lock[data-state="checking"] .st-lock-slots > span[data-on] i { animation: none; } }
+@media (max-width: 900px) { .st-lock-hint { display: none; } }

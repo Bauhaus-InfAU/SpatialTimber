@@ -52,6 +52,9 @@ if not os.environ.get("STC_HOME") or _is_served(Path(os.environ["STC_HOME"])):
         raise RuntimeError("no test home: run `local/envs/stc/Scripts/python.exe stc/tests/make_test_home.py` in the hub "
                            "(a copy of the archive at local/test/stc_home), or set STC_TEST_HOME")
     os.environ["STC_HOME"] = _th
+# The German version, merge 2: a sentence wrapped with its code (`stc.text.coded`) must be what the code's English
+# template gives; in the tests a template that does not give its sentence raises (a server just leaves the code out).
+os.environ.setdefault("STC_TEXT_STRICT", "1")
 # G3: no test reaches the layout model service on the GPU (port 8773); a test of the generator points this at its own
 # stand-in (`integration/studio_fakes/layout_standin.py`). Port 9 (discard): nothing answers.
 os.environ["STC_LAYOUT_URL"] = "http://127.0.0.1:9"

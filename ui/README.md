@@ -309,6 +309,14 @@ How it works in detail: inputs and outputs drawn, algorithms step by step. Two w
 Diagram language E4 (technical line, curved and open): square boxes in one line weight, the key element outlined in clay, links curved where they change height, open line-drawn arrowheads, Inter only. `Diagram` draws any flowchart or structure from `DiagramNode` (shape box, pill, decision, part) and `DiagramEdge`.
 QR codes are made in `src/qr.ts` (byte mode, level M, versions 1 to 10, up to 213 bytes), tested in `tests/qr.test.ts`.
 
+## The chat lock in the header (2026-12-18)
+
+`AppHeader`'s `lock` shows a small lock, icon only, after About; without `lock` there is none (the other tools). A click opens four thin slots inside the same button; the PIN is typed on the keyboard, Backspace takes a digit back, Esc cancels. The piece never keeps or checks a PIN: the app's server answers.
+
+- `state`: "locked", "entering", "checking" (the four digits are with the server), "wrong" (slots cleared, typing goes on), "waiting" (no typing; `wait` = seconds left, counted by the server), "unlocked" (the lock shows open; a click locks again).
+- `onOpen()` from the closed lock, `onSubmit(pin)` at the fourth digit, `onCancel()` on Esc, `onLock()` from the open lock. The app sets the next state.
+- `LockButton` alone takes the same props. Texts in English and German. The gallery's "Chat lock" plays the server (demo PIN 2027).
+
 ## Storeys in 3D (`@spatialtimber/ui/storeys3d`)
 
 `Storeys3D` draws a building's storeys with their loads beside the 2D plans, from the same data as `PlanLoad` (`LoadStorey[]`, level 0 up; storey k's walls stand on slab k and reach slab k + 1), so 2D and 3D read alike: the load ramp, the over-capacity hatch, walls without a value as a white model.
@@ -390,6 +398,8 @@ The syntax, and nothing more:
   - `apt`: an apartment type, through `aptType`;
   - any other kind is a name by id from the name tables handed in beside the sentences (`{c:criterion}` with `{ criterion: { daylight: "Belichtung" } }`); an id without a name shows the id.
 - `{name:kind:~1}`: at most that many digits, none when the value is whole at that precision: "9 m²", "9,5 m²" (added 2026-12-17 for the studio).
+- A numbered id without a name of its own ("Bedroom 2") takes its base's name and keeps the number: "Schlafzimmer 2" (2026-12-18).
+- Furniture pieces: `PIECES`, `pieceName(id)`, and `pieceNames(lang)` as the name table `piece` (2026-12-18).
 - `{name:list:kind}`: a list of ids, each named through `room`, `apt` or a name table's kind, then joined: "Sofa und Esstisch" (added 2026-12-17 for the studio).
 - `{name|one|other}`: the word for one or for many, chosen by the number in `name`: "{n} {n|Wand|Wände} überlastet".
 - A slot without a value stays as written.

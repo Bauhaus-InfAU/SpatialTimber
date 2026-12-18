@@ -66,7 +66,7 @@ test("a criteria card is read with its name, before and after, source, count and
   assert.deepEqual(changeCountOf(GROUP_COUNT)?.archive, { complies: 546, interiors: 1762 });
   assert.equal(changeCountOf(null), null);
   // the group
-  assert.deepEqual(changeGroupOf(GROUP), { id: 2, title: "Funding rules.pdf", cards: [2, 3], count: changeCountOf(GROUP_COUNT) });
+  assert.deepEqual(changeGroupOf(GROUP), { id: 2, title: "Funding rules.pdf", cards: [2, 3], count: changeCountOf(GROUP_COUNT), kind: "criteria", verified: false });
   for (const bad of [null, { ...GROUP, type: "change" }, { ...GROUP, cards: [] }, { ...GROUP, title: "" }, { ...GROUP, id: 0 }]) assert.equal(changeGroupOf(bad), null);
   assert.equal(changeGroupOf({ ...GROUP, count: undefined })?.count, null);
   assert.equal(ruleWords("3.2"), "rule 3.2");
@@ -107,7 +107,7 @@ test("the cards of one document stand in a group with its count and its own Appl
   const html = renderToStaticMarkup(createElement(ChangeCards, { cards, groups, folder: "F", deps }));
   const group = /<div class="sn-archive sn-chgroup" data-change-group="2">(.*?)<\/div><div class="sn-archive sn-change s-open" data-change="4">/.exec(html);
   assert.ok(group, html);
-  assert.match(group[1], /^<span class="sn-options-from">Criteria from a document · 2 changes<\/span><p class="sn-options-q">Funding rules\.pdf<\/p><p class="sn-chcount">Interiors in use: 18 of 18 comply now, 11 of 18 would after all 2 changes\. Archive: 546 of 1,762 interiors would comply\.<\/p>/);
+  assert.match(group[1], /^<span class="sn-options-from">Criteria from a document · 2 changes<\/span><p class="sn-options-q">Funding rules\.pdf<\/p><p class="sn-archive-note">Rules as the studio agent read them in the document, not verified\.<\/p><p class="sn-chcount">Interiors in use: 18 of 18 comply now, 11 of 18 would after all 2 changes\. Archive: 546 of 1,762 interiors would comply\.<\/p>/);
   assert.equal((group[1].match(/data-change="/g) ?? []).length, 2);
   assert.match(group[1], /sn-confirm-all[^>]*>Apply all 2<\/button>$/);
   assert.doesNotMatch(group[1], /\(Funding rules\.pdf\)/);
@@ -187,7 +187,7 @@ test("the compliance table is read; a rule without a check is never read as met"
   assert.ok(c);
   assert.deepEqual([c.id, c.document, c.subdivision, c.rules.length], [1, "Funding rules.pdf", "S2", 5]);
   assert.deepEqual(c.apartments, { total: 19, checked: 18, ids: ["F1-01", "F1-02"], leftOut: [{ apartment: "F2-01", why: "no interior in use" }], kept: [{ apartment: "F1-02", why: "5 interiors of this shape, none complies" }] });
-  assert.deepEqual(c.all, { rules: 3, pass: 14, fail: 4, unknown: 0, failing: [{ apartment: "F1-02", rules: ["3.2"] }], notMeasured: [] });
+  assert.deepEqual(c.all, { rules: 3, pass: 14, fail: 4, unknown: 0, failing: [{ apartment: "F1-02", rules: ["3.2"] }], notMeasured: [], locked: [] });
   assert.equal(c.stale, false);
   assert.deepEqual(c.rules.map((r) => [r.rule, r.checkable, r.pass, r.fail]), [["2.1", true, 18, 0], ["3.2", true, 15, 3], ["3.4", true, 17, 1], ["4.2", false, 0, 0], ["5.1", false, 0, 0]]);
   assert.deepEqual(c.rules[1].project, { on: true, value: "2.5" });
@@ -233,7 +233,7 @@ test("the table: one row a rule, the failing apartments folded, the rules withou
   // not checked: said, with the reason, and no count that could read as a pass
   assert.match(html, /<li class="sn-comply-row t-none" data-rule="4\.2">.*?<small>Not checked: the studio has no check that reads this line<\/small><\/span><span class="sn-comply-n">not checked<\/span><\/li>/);
   assert.match(html, /<li class="sn-comply-row t-none" data-rule="5\.1"><span class="sn-comply-rule">5\.1<\/span><span class="sn-comply-what">Bicycle storage for every apartment<small>No check in the Design Studio: no check for bicycle storage<\/small><\/span><span class="sn-comply-n">not checked<\/span><\/li>/);
-  assert.match(html, /<p class="sn-archive-note">2 rules have no check in the Design Studio and are not counted\.<\/p><p class="sn-archive-note">Without an interior in use: F2-01\.<\/p><p class="sn-archive-note">Not made anew: the last run of Apartments placed no interior for F1-02, so it keeps its earlier one\.<\/p><p class="sn-archive-note">Checked by the Design Studio&#x27;s own checks on the interiors in use\. Nothing was changed\.<\/p><\/div>$/);
+  assert.match(html, /<p class="sn-archive-note">2 rules have no check in the Design Studio and are not counted\.<\/p><p class="sn-archive-note">Without an interior in use: F2-01\.<\/p><p class="sn-archive-note">Not made anew: the last run of Apartments placed no interior for F1-02, so it keeps its earlier one\.<\/p><p class="sn-archive-note">Rules as the studio agent read them in the document, not verified\. Checked by the Design Studio&#x27;s own checks on the interiors in use\. Nothing was changed\.<\/p><\/div>$/);
   assert.equal(renderToStaticMarkup(createElement(ComplianceCards, { cards: [] })), "");
   assert.equal((renderToStaticMarkup(createElement(ComplianceCards, { cards: [c, { ...c, id: 2 }] })).match(/data-compliance=/g) ?? []).length, 2);
   // the look is ui's: no colour and no font of its own, in the markup, the component and the rules of the stylesheet
@@ -255,4 +255,23 @@ test("the failing rooms as one list: what a drawing on the plan needs", () => {
   assert.deepEqual([all[2].measured, all[2].limit, all[2].unit, all[2].design], [96.25, 97, "points", "J6/F2-07/A"]);
   assert.deepEqual(failingRooms(c, "3.4").map((x) => x.apartment), ["F2-07"]);
   assert.deepEqual(failingRooms(c, "5.1"), []);
+});
+
+test("a held regulation: the group and the table say that the rules are the studio's checked ones; locked and empty apartments are said", () => {
+  setChangeHost({ folder: "F", wait: null, run: async () => applied("x") });
+  const mixCard = (id: number, type: string) => ({ type: "change", id, title: "t", words: "w", effect: "e", state: "open", command: { do: "mix_area", type, min: 38, target: 40, max: 42 }, name: `${type[0]} room apartments, area (min / target / max)`, before: "27 / 33 / 40 m²", after: "38 / 40 / 42 m²", source: { document: "WFB 2023 (Bavaria), BayMBl. 2023 Nr. 206", rule: "12.2", words: "One room: living area 35 to 40 m²" }, group: 5 });
+  const g = changeGroupOf({ type: "change_group", id: 5, kind: "mix", title: "WFB 2023 (Bavaria), BayMBl. 2023 Nr. 206", cards: [5, 6], count: null, verified: true })!;
+  assert.deepEqual([g.kind, g.verified, g.count], ["mix", true, null]);
+  assert.deepEqual([changeGroupOf(GROUP)!.kind, changeGroupOf(GROUP)!.verified], ["criteria", false]);
+  const html = renderToStaticMarkup(createElement(ChangeCards, { cards: [changeCardOf(mixCard(5, "1r"))!, changeCardOf(mixCard(6, "2r"))!], groups: [g], folder: "F", deps }));
+  assert.match(html, /<span class="sn-options-from">Apartment mix from a document · 2 changes<\/span><p class="sn-options-q">WFB 2023 \(Bavaria\), BayMBl\. 2023 Nr\. 206<\/p><p class="sn-archive-note">Rules from the copy the Design Studio holds, checked\.<\/p>/);
+  assert.match(html, /Change · Apartment mix · rule 12\.2<\/span><p class="sn-options-q">1 room apartments, area \(min \/ target \/ max\)<\/p><p class="sn-chdelta" title="w"><span>27 \/ 33 \/ 40 m²<\/span><span aria-hidden="true">→<\/span><strong>38 \/ 40 \/ 42 m²<\/strong><\/p>/);
+  assert.match(html, /Apply all 2<\/button>/);
+  const c = complianceOf({ ...TABLE, verified: true, all: { ...TABLE.all, locked: ["F1-02"] }, apartments: { ...TABLE.apartments, left_out: [{ apartment: "F2-01", why: "no interior in use: no interior of the archive meets the criteria." }] } })!;
+  assert.equal(c.verified, true);
+  const notes = complianceNotes(c);
+  assert.ok(notes.includes("Locked, does not comply: F1-02. A run keeps a locked apartment as it is."), notes.join("|"));
+  assert.ok(notes.includes("Without an interior in use: F2-01 (no interior of the archive meets the criteria)."), notes.join("|"));
+  assert.match(renderToStaticMarkup(createElement(ComplianceCardView, { card: c })), /<p class="sn-archive-note">Rules from the copy the Design Studio holds, checked\. Checked by the Design Studio&#x27;s own checks/);
+  assert.equal(complianceOf(TABLE)!.verified, false);
 });

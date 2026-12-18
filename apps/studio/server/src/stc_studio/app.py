@@ -116,6 +116,20 @@ def load_routes(home_path: Path | None) -> dict:
     return routes
 
 
+def _error_code(e: BaseException) -> dict:
+    """{"error_code": {text, code, params}} for a refusal whose words have a code (`stc.text.Coded`, the German version,
+    merge 2), else {}: beside `error`, which stays the English words."""
+    try:
+        from stc.text import Coded, message_of
+        a = e.args[0] if len(e.args) == 1 else None
+        if isinstance(a, str) and not isinstance(a, Coded) and a == str(e):      # named by its pattern (merge 3)
+            from stc_studio import words
+            a = words.refusal(a)
+        return {"error_code": message_of(a)} if isinstance(a, Coded) and a.code else {}
+    except Exception:  # noqa: BLE001  (an answer never fails on its code)
+        return {}
+
+
 def _query_dict(qs: str) -> dict:
     out = {}
     for k, vs in parse_qs(qs, keep_blank_values=True).items():
@@ -184,7 +198,7 @@ def call_route(method: str, path: str, query: dict, body: dict | None):
             with _state["locks"][app]:
                 res = fn(query, body)
     except (ValueError, KeyError) as e:
-        res = (400, {"error": str(e), "type": type(e).__name__, "trace": traceback.format_exc()})
+        res = (400, {"error": str(e), "type": type(e).__name__, "trace": traceback.format_exc(), **_error_code(e)})
     except Exception as e:
         res = (500, {"error": str(e), "type": type(e).__name__, "trace": traceback.format_exc()})
     if len(res) == 3:

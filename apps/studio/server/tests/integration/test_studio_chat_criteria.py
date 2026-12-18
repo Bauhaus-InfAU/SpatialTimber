@@ -372,7 +372,7 @@ def test_comply_judges_every_rule_with_the_studios_checks(design, measured):
     # all checked rules together
     assert rep["all"] == {"rules": 4, "pass": 0, "fail": 4, "unknown": 0, "failing": [
         {"apartment": "F1-04", "rules": ["3.1"]}, {"apartment": "F1-05", "rules": ["3.1"]}, {"apartment": "F1-06", "rules": ["3.1"]},
-        {"apartment": "F1-07", "rules": ["2.3", "3.1", "3.4"]}], "not_measured": []}
+        {"apartment": "F1-07", "rules": ["2.3", "3.1", "3.4"]}], "not_measured": [], "locked": []}
     # what the agent reads
     txt = CP.text_of(rep).splitlines()
     assert txt[0] == ("Compliance of the design in use (floor plan S1) with \"Funding rules.pdf\": 4 of 5 apartments have an interior in "
@@ -426,7 +426,7 @@ def test_comply_without_measurements_counts_nothing_as_met(env, measured):
         {"apartment": "F1-04", "floor": 0, "design": "J1/F1-04/A", "brief": b, "plan": pl, "why": None}]})
     rep, probs = CP.report(p, {"document": "D.pdf", "rules": [RULES["rules"][0]]})
     assert probs == [] and (rep["rules"][0]["pass"], rep["rules"][0]["fail"], rep["rules"][0]["unknown"]) == (0, 0, 1)
-    assert rep["all"] == {"rules": 1, "pass": 0, "fail": 0, "unknown": 1, "failing": [], "not_measured": ["F1-04"]}
+    assert rep["all"] == {"rules": 1, "pass": 0, "fail": 0, "unknown": 1, "failing": [], "not_measured": ["F1-04"], "locked": []}
     assert rep["apartments"]["measured"] == 0
     assert "0 pass, 0 fail, 1 not measured" in CP.text_of(rep)
 

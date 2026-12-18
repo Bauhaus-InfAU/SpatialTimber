@@ -32,6 +32,7 @@ from pathlib import Path
 
 from . import jobs as J
 from . import queue as Q
+from . import words as W
 
 PREFIX = J.PREFIX
 # the kinds of job whose plans are designs of an apartment: an agent's design and archive jobs, and the architect's own interior
@@ -377,6 +378,7 @@ def _entry(p, pid: str, sid: str, apt: str, key_now, jobs: dict, acc: dict | Non
     return {"id": pid, "job": jid, "letter": k, "variant": f"{jid}-{k}", "title": job.get("title"), "kind": job.get("kind"),
             "agent": {"name": ag.get("name"), "model": ag.get("model"), "effort": ag.get("effort")} if ag.get("name") else None,
             "finished": st.get("finished"), "concept": s.get("concept"), "adapted_from": s.get("adapted_from"),
+            "title_code": W.TX.message_of(W.title(job.get("title"))), "concept_codes": W.codes_of(W.concept(s.get("concept"))),
             "verdict": s.get("verdict"), "reviewed": bool(s.get("reviewed")), "valid": s.get("valid"), "target": s.get("target"),
             "check": s.get("check"), "outcome": s.get("outcome"), "furniture_score": s.get("furniture_score"),
             "dark_share": s.get("dark_share"), "hall_share": s.get("hall_share"),

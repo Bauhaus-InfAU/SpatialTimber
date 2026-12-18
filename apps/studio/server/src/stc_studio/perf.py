@@ -54,6 +54,7 @@ from pathlib import Path
 from stc.floorplan import designfiles as DF
 from . import jobs as J
 from . import queue as Q
+from . import texts as T
 from . import worker as W
 
 FORMAT = "stc-studio-performance@1"
@@ -566,7 +567,8 @@ def _apartment_state(p, sid: str, a: dict, st_apts: dict, stamp_id, extra: dict,
             out["design"] = pid
         out["fits"] = None if not key or not key_now else key == key_now
         if out["fits"] is False:
-            out.update(state="not fitting", why=f"the outline of {apt} has changed since {pid.split('/')[0]} drew it")
+            out.update(state="not fitting", **T.why_of(T.coded(f"the outline of {apt} has changed since {pid.split('/')[0]} drew it",
+                                                               "perf.why.outline_changed", apt=apt, job=pid.split("/")[0])))
             return out
         try:
             lk = lookup(p, pid, stamp_id, queue)
@@ -575,7 +577,7 @@ def _apartment_state(p, sid: str, a: dict, st_apts: dict, stamp_id, extra: dict,
             return out
         out.update(values=lk["values"], stale=lk["stale"], where=lk["where"])
         if lk["values"] is None:
-            out.update(state="computing" if lk["computing"] else "failed", why=lk["error"] or ("computing" if lk["computing"] else "no values yet"))
+            out.update(state="computing" if lk["computing"] else "failed", **T.why_of(lk["error"] or (T.coded("computing", "perf.why.computing") if lk["computing"] else T.coded("no values yet", "perf.why.no_values"))))
             return out
         out["state"] = "ok"
         out["computing"] = lk["computing"]
@@ -709,6 +711,7 @@ def line_row(x: dict, aps: list[dict], rule_doc: dict, agents: dict, stamp_id) -
         row.update(status="no_tool", why="aggregate.json has no rule for this line")
     if status != "tool":
         row["no_tool"] = "No tool computes this line"
+        row["no_tool_code"] = T.message_of(T.coded(row["no_tool"], "perf.no_tool"))
         if rule and helps:
             row["help"] = dict(aggregate(rule, helps), label="the tools' value with their own numbers")
         if c["agent"] and c["agent"] == c["apartments"]:     # every apartment of the scope has an agent's number

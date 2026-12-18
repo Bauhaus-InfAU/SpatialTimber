@@ -191,8 +191,17 @@ def test_a_plan_whose_letters_cannot_be_matched_keeps_the_checkers():
     assert ED.check_detail({"meas": None, "result": None}, {"lines": [], "furniture": None}) == {"failures": [], "furnisher": None}
 
 
+def without_codes(x):
+    """An answer without the codes of its sentences (the German version, merge 2: `X_code`, `X_codes`, and the check's
+    coded `problems`): the page's golden file holds the answers as the page reads them today, the English fields alone."""
+    if isinstance(x, dict):
+        return {k: without_codes(v) for k, v in x.items() if not k.endswith(("_code", "_codes")) and k != "problems"}
+    return [without_codes(v) for v in x] if isinstance(x, list) else x
+
+
 def test_the_golden_file_of_the_page_is_current(answers):
-    text = _text(answers)
+    assert all("problems" in a["check"] and "verdict_code" in a["check"] for a in answers.values())
+    text = _text(without_codes(answers))
     if not OUT.is_file():
         OUT.write_bytes(text.encode("utf-8"))
         pytest.skip(f"wrote {OUT.name}; run again to compare")

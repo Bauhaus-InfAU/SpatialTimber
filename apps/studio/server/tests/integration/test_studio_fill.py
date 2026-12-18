@@ -83,6 +83,11 @@ def test_world_cells_equal_the_units_cells(env):
 
 # ------------------------------------------------------------------------------------------------------- 2 ---
 
+def _plain(rows):
+    """A failing list without the codes beside its titles."""
+    return [{k: v for k, v in x.items() if k != "title_code"} for x in rows]
+
+
 def test_fill_places_the_chosen_interiors(env):
     p = env["p"]
     assert ok("fill_start", {"folder": str(p), "subdivision": "S1", "scope": "empty"}) == {"run": "F1"}
@@ -99,11 +104,13 @@ def test_fill_places_the_chosen_interiors(env):
     assert len(by) == n
     for apt in COMPLY:
         assert by[apt]["chosen"] and by[apt]["reason"] is None, by[apt]
-    assert by["F1-01"]["chosen"] == "dF1-011:id" and by["F1-01"]["complying"] == 1 and by["F1-01"]["failing"] == [{"id": "min-room-width", "title": "Minimum room widths.", "count": 1}]
+    assert by["F1-01"]["chosen"] == "dF1-011:id" and by["F1-01"]["complying"] == 1 and _plain(by["F1-01"]["failing"]) == [{"id": "min-room-width", "title": "Minimum room widths.", "count": 1}]
+    # (each title with its code beside it since the German version, merge 2)
+    assert by["F1-01"]["failing"][0]["title_code"] == {"text": "Minimum room widths.", "code": "problem.line.dot", "params": {"line": "min-room-width"}}
     assert by["F1-02"]["complying"] == 2
     assert by[FAILS]["chosen"] is None and by[FAILS]["reason"] == "2 interiors of this shape, none complies"
-    assert by[FAILS]["failing"] == [{"id": "min-room-width", "title": "Minimum room widths.", "count": 2}]
-    assert log["failing"] == [{"id": "min-room-width", "title": "Minimum room widths.", "count": 3}]          # the run: every interior once per line
+    assert _plain(by[FAILS]["failing"]) == [{"id": "min-room-width", "title": "Minimum room widths.", "count": 2}]
+    assert _plain(log["failing"]) == [{"id": "min-room-width", "title": "Minimum room widths.", "count": 3}]          # the run: every interior once per line
     assert log["details"] == [] or all(isinstance(x, str) for x in log["details"])
     assert by["F1-04"]["chosen"] is None and by["F1-04"]["reason"] == "no interior of this shape in the archive" and by["F1-04"]["fitting"] == 0
     # the designs in use: the job carries fill; measured; listed by the designs route
@@ -568,9 +575,12 @@ def test_failing_titles_and_counts():
     assert titles["min-room-width"] == "Minimum room widths."
     assert C._failing_keys({"outcome": "fails", "valid": False, "failed": [{"id": "a"}, {"id": "a"}, {"id": "b"}]}) == ["a", "b", "not valid"]
     out = C.failing_list({"min-room-width": 2, "not valid": 5, "zz-unknown": 2}, titles)
-    assert out == [{"id": "not valid", "title": "the plan is not valid (a design rule of the brief fails)", "count": 5},
-                   {"id": "min-room-width", "title": "Minimum room widths.", "count": 2},
-                   {"id": "zz-unknown", "title": "zz-unknown", "count": 2}]
+    # (each title with its code beside it since the German version, merge 2: `title_code`)
+    assert [{k: v for k, v in x.items() if k != "title_code"} for x in out] == [
+        {"id": "not valid", "title": "the plan is not valid (a design rule of the brief fails)", "count": 5},
+        {"id": "min-room-width", "title": "Minimum room widths.", "count": 2},
+        {"id": "zz-unknown", "title": "zz-unknown", "count": 2}]
+    assert [x["title_code"]["code"] for x in out] == ["check.fails.not_valid", "problem.line.dot", None]
 
 
 def test_engine_words():
@@ -1178,3 +1188,60 @@ def test_a_candidate_the_engine_cannot_use_is_left_out_and_the_rest_fills(env, m
     assert req["leave_out"] is True
     units = {u["apartment"]: u for u in req["units"]}
     assert b["left_out"][0]["candidate"] not in [c["id"] for c in units["F1-02"]["candidates"]]
+
+
+# --------------------------------------------------- 2026-12-18: interiors that no longer comply are placed anew ---
+
+def test_a_run_places_anew_what_no_longer_complies_and_keeps_what_is_locked(env, monkeypatch):
+    """After a change of the criteria an apartment whose interior in use fails them is treated like an empty one: another
+    interior that complies takes its place, or the apartment is left empty with the reason; a locked apartment stays
+    as it is and is named. The criteria change is the test's rule (the judge of the fixture and the verdicts of the
+    interiors in use follow it): F1-02 complies only with one room, F2-01 and F1-01 with nothing."""
+    from stc_studio import comply as CP
+    from stc_studio import locks as LK
+    p = env["p"]
+    ok("fill_start", {"folder": str(p), "subdivision": "S1"})
+    assert wait_fill(p)["state"] == "done"
+    use0 = F.designs_in_use(p, "S1")
+    assert set(use0) == set(COMPLY) and F.not_complying(p, "S1") == {}
+    ins, outs = F.scope_of(p, "S1", "empty")
+    assert set(outs) == set(COMPLY)
+
+    def rule(apt: str, rooms: int) -> dict:
+        good = {"F1-02": rooms == 1, "F2-01": False, "F1-01": False}.get(apt, apt != FAILS)
+        if good:
+            return {"outcome": "complies", "valid": True, "target": True, "failed": []}
+        return {"outcome": "fails", "valid": True, "target": True, "failed": [{"id": "min-room-width", "why": "test"}]}
+
+    monkeypatch.setattr(C, "judge_facts", lambda facts, files: rule(facts["apt"], facts["rooms"]))
+    monkeypatch.setattr(CP, "verdicts", lambda p_, rows, files: {r["apartment"]: rule(r["apartment"], len(r["plan"]["legend"])) for r in rows})
+    LK.set_locks(p, "S1", {"F1-01": True})
+    fails = F.not_complying(p, "S1")
+    assert set(fails) == {"F1-01", "F1-02", "F2-01"}
+    assert fails["F2-01"] == {"design": use0["F2-01"], "lines": ["Minimum room widths"], "words": "Minimum room widths"}
+    # the scope of a run of the missing ones: the two that fail and are not locked count as missing
+    ins, outs = F.scope_of(p, "S1", "empty")
+    assert "F1-02" in ins and "F2-01" in ins and set(outs) == {"F1-01"}
+    assert F.scope_of(p, "S1", "empty", {})[1].keys() == set(COMPLY)            # without a failure: as before
+    ok("fill_start", {"folder": str(p), "subdivision": "S1"})
+    assert wait_fill(p)["state"] == "done"
+    log = ok("fill_read", {"folder": str(p), "subdivision": "S1"})
+    assert log["run"] == "F2"
+    assert log["redone"] == {"replaced": ["F1-02"], "emptied": ["F2-01"],
+                             "locked": [{"apartment": "F1-01", "design": use0["F1-01"], "lines": ["Minimum room widths"]}]}
+    use = F.designs_in_use(p, "S1")
+    assert use["F1-01"] == use0["F1-01"]                         # locked: it stays
+    assert use["F1-02"] != use0["F1-02"] and "F2-01" not in use  # replaced; emptied
+    rows = {a["apartment"]: a for a in log["apartments"]}
+    assert rows["F1-02"]["redone"] == {"design": use0["F1-02"], "lines": ["Minimum room widths"], "replaced": True, "emptied": False}
+    assert rows["F2-01"]["redone"]["emptied"] is True and rows["F2-01"]["chosen"] is None
+    assert rows["F2-01"]["reason"].startswith(f"its interior {use0['F2-01']} no longer complies with the criteria (Minimum room widths); ")
+    assert "2 interiors no longer complied with the criteria: 1 replaced, 1 left empty" in log["warnings"]
+    assert "F1-01 is locked and does not comply (Minimum room widths): it stays as it is" in log["warnings"]
+    # the emptied apartment keeps its earlier interior in its history, and the next run finds nothing more to redo there
+    st = DS.read_state(p, "S1")["apartments"]["F2-01"]
+    assert st["accepted"] is None and st["history"][-1]["proposal"] == use0["F2-01"]
+    assert set(F.not_complying(p, "S1")) == {"F1-01"}
+    # the compliance table's reason for the empty apartment is the run's
+    assert CP.empty_reasons(p, "S1")["F2-01"].startswith(f"its interior {use0['F2-01']} no longer complies")
+    assert CP.locked_of(p, "S1") >= {"F1-01"}

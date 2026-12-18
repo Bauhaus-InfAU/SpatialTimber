@@ -1716,9 +1716,32 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     // the Criteria of the Design Brief: a line's switch, or its number
     criterion: async (c) => {
       const t0 = Date.now();
-      const ok = await knowledge.edit("on" in c ? { op: "tick", file: "criteria", id: c.id, ticked: c.on } : { op: "bold", file: "criteria", id: c.id, index: c.index, value: c.value });
+      const add = c.add ? { add: true } : {};
+      const ok = await knowledge.edit("on" in c ? { op: "tick", file: "criteria", id: c.id, ticked: c.on, ...add } : { op: "bold", file: "criteria", id: c.id, index: c.index, value: c.value, ...add });
       if (!ok) return notApplied(p.lastError(t0) ?? "the Design Brief did not take the change");
       return applied("on" in c ? `The criterion is ${c.on ? "on" : "off"} in the Design Brief.` : `The criterion's number is ${c.value} in the Design Brief.`);
+    },
+    // one cell of the table Room types of the Design Brief
+    room_type: async (c) => {
+      const t0 = Date.now();
+      const ok = await knowledge.edit({ op: "cell", file: "criteria", row: c.row, column: c.column, apartment: c.apartment, value: c.value });
+      if (!ok) return notApplied(p.lastError(t0) ?? "the Design Brief did not take the change");
+      return applied(`The table Room types has ${c.value} in this cell.`);
+    },
+    // the Programme's apartment mix: the areas of one apartment type
+    mix_area: async (c) => {
+      if (b.locked) return notApplied("the building cannot be changed now");
+      const types = b.building.types;
+      if (!types.some((t) => t.name === c.type)) return notApplied(`the mix of this building has the types ${listWords(types.map((t) => t.name))}`);
+      const was = opened?.buildingInUse ?? null;
+      const t0 = Date.now();
+      b.setTypes(types.map((t) => (t.name === c.type ? { ...t, minArea: c.min, targetArea: c.target, maxArea: c.max } : t)));
+      if (!(await p.flushBuilding())) return notApplied(p.lastError(t0) ?? "the building was not saved");
+      await pageDrawn();
+      const now = latest.current.opened?.buildingInUse ?? null;
+      if (p.lastError(t0)) return notApplied(p.lastError(t0)!);
+      const areas = `${c.type} has ${c.min} / ${c.target} / ${c.max} m².`;
+      return applied(now && was && now !== was ? `${areas} Building ${now} started, a copy of ${was}: Floor, Apartments and Walls are empty until they run for it.` : `${areas} Floor runs for building ${now ?? ""} with the next Run.`);
     },
     // L on the plan
     lock: async (c) => {
