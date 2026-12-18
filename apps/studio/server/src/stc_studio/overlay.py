@@ -46,6 +46,7 @@ from pathlib import Path
 from . import jobs as J
 from . import perfunits as PU
 from . import problem_words as PW
+from . import texts as T
 from . import queue as Q
 
 FORMAT = "stc-studio-perf-overlay@1"
@@ -349,7 +350,7 @@ class Geo:
 
 def _issue(line, d: Design, room, words, value=None, kind="note", rooms=None) -> dict:
     out = {"line": line, "apartment": d.apartment, "design": d.design, "room": d.ref(room), "words": words,
-           "value": _num(value), "kind": kind}
+           "words_code": T.message_of(words), "value": _num(value), "kind": kind}
     if rooms:
         out["rooms"] = [d.ref(r) for r in rooms]
     return out
@@ -465,10 +466,11 @@ def _check(d: Design, mark, t, files, g):
     if not summ:
         return issues, items
     kind = "bad" if valid is False else "warn"
+    coded = T.problem_codes(summ, PW.shown_names(d.plan))      # the same lines with their codes (`stc.text.reasons`)
     for pr in PW.problem_lines(summ, PW.shown_names(d.plan)):
         room = pr.get("room") if pr.get("room") in (g.cells if g else d.names) else None
         k = len(issues)
-        issues.append(_issue(CHECK, d, room, pr["text"], None, kind))
+        issues.append(_issue(CHECK, d, room, coded.get(pr["text"], pr["text"]), None, kind))
         if g:
             if room:
                 head = f"{d.short(room)}: "
@@ -506,10 +508,12 @@ def _furniture(d: Design, mark, t, files, g):
     for s, pl, miss in rows:
         k = len(issues)
         if miss:
-            issues.append(_issue("apartment-furniture-score", d, pl, f"{d.short(pl)}: no place for {PW.and_list(miss)} ({_a1(s)})", s, "bad"))
+            issues.append(_issue("apartment-furniture-score", d, pl, T.soft(f"{d.short(pl)}: no place for {PW.and_list(miss)} ({_a1(s)})",
+                                                                            "issue.furniture.no_place", T.room(d.short(pl)), pieces=list(miss), s=T.n1(s)), s, "bad"))
             txt = f"{_a1(s)} · no place for {PW.and_list(miss)}"
         else:
-            issues.append(_issue("apartment-furniture-score", d, pl, f"{d.short(pl)}: {_a1(s)} of 100", s, "warn"))
+            issues.append(_issue("apartment-furniture-score", d, pl, T.soft(f"{d.short(pl)}: {_a1(s)} of 100", "issue.furniture.score",
+                                                                            T.room(d.short(pl)), s=T.n1(s)), s, "warn"))
             txt = _a1(s)
         if g:
             _keep(items, _focus(d, pl, k), _label(d, g, pl, issues[-1]["kind"], k, txt))
@@ -528,7 +532,9 @@ def _dark(d: Design, mark, t, files, g, part="dark", line="daylight-depth"):
     for n, pl in rows:
         k = len(issues)
         a = _m2(n, G)
-        words = f"{d.short(pl)}: {_a1(a)} m² dark" if part == "dark" else f"{d.short(pl)}: {_a1(a)} m² more than {PW.js(depth)} m from an outside wall"
+        words = T.soft(f"{d.short(pl)}: {_a1(a)} m² dark", "issue.dark", T.room(d.short(pl)), a=T.n1(a)) if part == "dark" else \
+            T.soft(f"{d.short(pl)}: {_a1(a)} m² more than {PW.js(depth)} m from an outside wall", "issue.deep", T.room(d.short(pl)), a=T.n1(a),
+                   depth=depth)
         issues.append(_issue(line, d, pl, words, a, kind))
         if g:
             # the room keeps its colour with the rooms counted in its daylight space (an open kitchen with its room)
@@ -586,7 +592,7 @@ def _zoning(d: Design, mark, t, files, g):
         if pl in bad:
             k = len(issues)
             if unreachable:
-                words = f"{d.short(pl)}: not reachable from the entrance"
+                words = T.soft(f"{d.short(pl)}: not reachable from the entrance", "problem.R8.unreached", T.room(d.short(pl)))
             else:
                 words = (f"{d.short(pl)}: through {PW.and_list([d.short(x) for x in crossed])} "
                          f"({', '.join(['entrance'] + [d.short(x) for x in chain] + [d.short(pl)])})")
@@ -645,7 +651,8 @@ def _wet(d: Design, mark, t, files, g):
             continue
         pl = d.L(c)
         k = len(issues)
-        issues.append(_issue("wet-rooms-outside-wall", d, pl, f"{d.short(pl)}: no outside wall", None, kind))
+        issues.append(_issue("wet-rooms-outside-wall", d, pl, T.soft(f"{d.short(pl)}: no outside wall", "issue.wet.no_outside_wall",
+                                                                     T.room(d.short(pl))), None, kind))
         if g:
             _keep(items, _focus(d, pl, k), _label(d, g, pl, kind, k, "no outside wall"))
     if g and issues:
@@ -701,8 +708,10 @@ def _beside(d: Design, mark, t, files, g):
     idx = {}
     for pl, days in beside_pairs(d.plan).items():
         idx[pl] = len(issues)
-        issues.append(_issue("sleeping-beside-day-zone", d, pl, f"{d.short(pl)}: wall to {PW.and_list([d.short(o) for o in days])}",
-                             len(days), kind, rooms=days))
+        words = f"{d.short(pl)}: wall to {PW.and_list([d.short(o) for o in days])}"
+        if len(days) == 1:      # one room beside it has a code; a list of room labels has none yet
+            words = T.soft(words, "issue.beside_day.one", T.room(d.short(pl)), **T.room2(d.short(days[0]), "b", "bnr"))
+        issues.append(_issue("sleeping-beside-day-zone", d, pl, words, len(days), kind, rooms=days))
     if g:
         # the graph of shared walls and doors: a node on every room, an edge from each sleeping room to every room it
         # shares a cell side with (a wall, a door or an opening); an edge to a day room is the finding
@@ -760,7 +769,8 @@ def _depth(d: Design, mark, t, files, g):
         for pl in sorted(depth, key=lambda p: (depth[p], p)):
             if d.type_of(pl) in ("Bedroom", "Children") and depth[pl] <= living:
                 idx[pl] = len(issues)
-                issues.append(_issue("door-depth", d, pl, f"{d.short(pl)}: {depth[pl]} doors deep, the living room {PW.js(living)}",
+                issues.append(_issue("door-depth", d, pl, T.soft(f"{d.short(pl)}: {depth[pl]} doors deep, the living room {PW.js(living)}",
+                                                                 "issue.door_depth", T.room(d.short(pl)), n=depth[pl], living=living),
                                      depth[pl], kind_of(mark)))
     if g:
         # the access graph: a node on every room with its doors from the entrance, an edge through the middle of every
@@ -788,7 +798,7 @@ def _north(d: Design, mark, t, files, g):
     for c in v.get("rooms") or []:
         pl = d.L(c)
         k = len(issues)
-        issues.append(_issue("north-only-rooms", d, pl, f"{d.short(pl)}: faces only north", None, kind))
+        issues.append(_issue("north-only-rooms", d, pl, T.soft(f"{d.short(pl)}: faces only north", "issue.north_only", T.room(d.short(pl))), None, kind))
         if g:
             _keep(items, _focus(d, pl, k), _label(d, g, pl, kind, k, "only north"))
     return issues, items
@@ -798,7 +808,8 @@ def _type(d: Design, mark, t, files, g):
     v = d.V.get("apartment-type-drawn") or {}
     if v.get("same_as_briefed") is not False:
         return [], []
-    return [_issue("apartment-type-drawn", d, None, f"Drawn as {v.get('type')}, briefed as {v.get('briefed_type')}", None, "warn")], []
+    return [_issue("apartment-type-drawn", d, None, T.soft(f"Drawn as {v.get('type')}, briefed as {v.get('briefed_type')}", "issue.type_drawn",
+                                                           drawn=str(v.get("type")), briefed=str(v.get("briefed_type"))), None, "warn")], []
 
 
 RULES = {CHECK: _check, "apartment-furniture-score": _furniture, "daylight-depth": _dark, "zoning-paths": _zoning,
@@ -843,7 +854,8 @@ def issues_of(line: str, d: Design, target: dict | None = None, files: dict | No
     try:
         issues, items = fn(d, mark, target, files, g)
     except Exception as e:   # noqa: BLE001  (one design's odd values must not break the row)
-        return [_issue(line, d, None, f"the issues could not be read: {type(e).__name__}: {e}", None, "note")], []
+        return [_issue(line, d, None, T.soft(f"the issues could not be read: {type(e).__name__}: {e}", "issue.unreadable",
+                                             why=f"{type(e).__name__}: {e}"), None, "note")], []
     return issues, (items if g else [])
 
 

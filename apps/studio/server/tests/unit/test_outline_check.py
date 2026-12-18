@@ -77,4 +77,5 @@ def test_the_floor_ranking_asks_no_structure_value_of_a_building_too_large(monke
     big = {"building": {"contours": [{"points": [{"x": 0, "y": 0}, {"x": 64.375, "y": 0}, {"x": 64.375, "y": 12.5}, {"x": 0, "y": 12.5}]}]},
            "options": [{"index": 0, "floors": [{}]}, {"index": 1, "floors": [{}]}]}
     got = R.structure_scores(big, [0, 1])
-    assert got == {i: {"state": "not available", "why": "outline too large", "value": None} for i in (0, 1)}
+    assert got == {i: {"state": "not available", "why": "outline too large", "value": None,
+                       "why_code": {"text": "outline too large", "code": "structure.skipped", "params": {}}} for i in (0, 1)}

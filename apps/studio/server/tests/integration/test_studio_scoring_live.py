@@ -120,7 +120,8 @@ def test_the_live_routes(env, routes, monkeypatch):
 
 def test_a_result_still_running_is_pending():
     SL.recorder("t-run")({"stage": "start", "total": 1})
-    assert SL.result("t-run") == (409, {"pending": True, "error": "the scoring still runs"})
+    assert SL.result("t-run") == (409, {"pending": True, "error": "the scoring still runs",
+                                        "error_code": {"text": "the scoring still runs", "code": "floor.error.scoring_runs", "params": {}}})
     SL.finish("t-run", answer={"ok": 1})
     assert SL.result("t-run") == (200, {"ok": 1})
 

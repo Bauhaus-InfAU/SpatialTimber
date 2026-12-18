@@ -70,6 +70,7 @@ from pathlib import Path
 from . import designs as DS
 from . import jobs as J
 from . import queue as Q
+from . import texts as T
 from . import worker as W
 
 PREFIX = J.PREFIX
@@ -362,17 +363,18 @@ def malformed(brief: dict, plan, zl: dict | None = None) -> list[str]:
     if probs:
         return probs
     if TL.polygon_form(plan):
-        return ["the plan is in the polygon form; an edit is drawn in cells"]
+        return [T.coded("the plan is in the polygon form; an edit is drawn in cells", "plan.problem.polygon")]
     rows = list((brief.get("outline") or {}).get("rows") or [])
     grid, legend = plan["grid"], plan["legend"]
     zone_names = {t["name"].casefold() for t in _z().in_force(zl or {})}
     for ch, t in legend.items():
         if not isinstance(ch, str) or len(ch) != 1 or ch in "#. ":
-            probs.append(f"the legend key {ch!r} is not one character for a room")
+            probs.append(T.coded(f"the legend key {ch!r} is not one character for a room", "plan.problem.legend_key", key=repr(ch)))
         elif not isinstance(t, str) or (t not in TYPES9 and t.casefold() not in zone_names):
-            probs.append(f"the room {ch!r} has the unknown type {t!r}")
+            probs.append(T.coded(f"the room {ch!r} has the unknown type {t!r}", "plan.problem.unknown_type", room=repr(ch), type=repr(t)))
     if len(grid) != len(rows) or any(len(g) != len(r) for g, r in zip(grid, rows)):
-        probs.append(f"the grid is not the outline's size ({len(rows)} rows of {len(rows[0]) if rows else 0} cells)")
+        probs.append(T.coded(f"the grid is not the outline's size ({len(rows)} rows of {len(rows[0]) if rows else 0} cells)",
+                             "plan.problem.grid_size", rows=len(rows), cells=len(rows[0]) if rows else 0))
         return probs
     changed, unknown, empty = 0, set(), 0
     for g, r in zip(grid, rows):
@@ -384,19 +386,20 @@ def malformed(brief: dict, plan, zl: dict | None = None) -> list[str]:
             elif gc != "#" and gc not in legend:
                 unknown.add(gc)
     if changed:
-        probs.append(f"{changed} cell(s) changed against the outline (a # added or removed)")
+        probs.append(T.coded(f"{changed} cell(s) changed against the outline (a # added or removed)", "plan.problem.outline_changed", n=changed))
     if empty:
-        probs.append(f"{empty} cell(s) of the apartment belong to no room")
+        probs.append(T.coded(f"{empty} cell(s) of the apartment belong to no room", "plan.problem.empty_cells", n=empty))
     if unknown:
-        probs.append(f"unknown character(s) {', '.join(sorted(unknown))} in the grid (not in the legend)")
+        probs.append(T.coded(f"unknown character(s) {', '.join(sorted(unknown))} in the grid (not in the legend)", "plan.problem.unknown_chars",
+                             chars=", ".join(sorted(unknown))))
     present = {c for g in grid for c in g if c not in "#."}
     if not present:
-        probs.append("the plan has no room")
+        probs.append(T.coded("the plan has no room", "plan.problem.no_room"))
     for k, d in enumerate(plan.get("doors") or []):
         if d["room"] not in legend or (d["from"] != "entrance" and d["from"] not in legend):
-            probs.append(f"door {k + 1} names a room the legend lacks")
+            probs.append(T.coded(f"door {k + 1} names a room the legend lacks", "plan.problem.door_room", k=k + 1))
         elif side_cells(d["at"]) is None:
-            probs.append(f"door {k + 1} is not on a cell side ({d['at']})")
+            probs.append(T.coded(f"door {k + 1} is not on a cell side ({d['at']})", "plan.problem.door_side", k=k + 1, at=str(d["at"])))
         probs.extend(door_detail_problems(d, k))
     if not probs:
         probs.extend(TL.list_problems(brief, plan, zl or {}))
@@ -808,7 +811,7 @@ def check_detail(r: dict, chk: dict) -> dict:
     return out
 
 
-def check_summary(chk: dict, files: dict, detail: dict | None = None) -> dict:
+def check_summary(chk: dict, files: dict, detail: dict | None = None, plan: dict | None = None) -> dict:
     """The check in the bar's words: {valid, target_met, words, failed: [{id, title, why, rules}], judge: [titles]};
     `rules` the checker's rules a failed line reads (`floorplan.tools.CRITERIA_RULES`). With `detail` (`check_detail`)
     also its `failures` and `furnisher`, the problems the edit card names (H091)."""
@@ -823,6 +826,29 @@ def check_summary(chk: dict, files: dict, detail: dict | None = None) -> dict:
            "failed": failed, "judge": judge}
     if detail is not None:
         out.update(failures=detail.get("failures") or [], furnisher=detail.get("furnisher"))
+    return check_codes(out, [ln["id"] for ln in lines if not ln.get("covered") and ln.get("verdict") is None], plan)
+
+
+def check_codes(out: dict, judge_ids: list, plan: dict | None = None) -> dict:
+    """The check's summary with the codes of its sentences beside them (the German version, merge 2; `texts`):
+    `words_code`; per failed line `title_code` (the line's name by its id) and `why_code` (the checker's own words,
+    named by `stc.text.checkwords`); `judge_codes`, one per title of `judge`; `verdict_code`, the edit card's verdict
+    line ("Not valid: 2 lines not met"); and with the `plan` (for the rooms' names) `problems`, the card's problem
+    lines of `stc.text.reasons.problem_codes`, [{text, room, title, line, code, params}], most specific first. Nothing
+    the summary had is changed."""
+    from stc.text import checkwords as CW
+    from stc.text import reasons as RS
+    T.beside(out, "words")
+    for f in out["failed"]:
+        f["title_code"] = T.message_of(T.matched_line(f["title"], f["id"]))
+        f["why_code"] = CW.line_why_code(f.get("why"))
+    out["judge_codes"] = [T.message_of(T.matched_line(t, i)) for t, i in zip(out["judge"], judge_ids)]
+    out["verdict_code"] = RS.verdict_code(out)
+    if plan is not None:
+        try:
+            out["problems"] = RS.problem_codes(out, RS.shown_names(plan))
+        except Exception:   # noqa: BLE001  (the check stands without the coded lines)
+            out["problems"] = None
     return out
 
 
@@ -857,15 +883,15 @@ def _check_task(p: Path, sid: str, apt: str, frm, plan: dict, seq) -> dict:
     """On the worker: the draft checked and measured; the full documents kept in the cache for a save."""
     inp = _inputs(p, sid, apt, frm)
     probs = malformed(inp["brief"], plan, inp["zones"])
-    out = {"seq": seq, "plan_key": plan_key(plan), "check": None, "numbers": {}, "bar": {}, "plan_problems": probs, "error": None,
-           "furniture": None, "overlay": None}
+    out = {"seq": seq, "plan_key": plan_key(plan), "check": None, "numbers": {}, "bar": {}, "plan_problems": probs,
+           "plan_problems_codes": [T.message_of(x) for x in probs], "error": None, "furniture": None, "overlay": None}
     if probs:
         return out
     cd = cache_dir(p, sid, apt)
     m = measure(inp["brief"], plan, inp["files"], inp["zones"], cd / "check.png", f"{apt}, the architect's edit", furniture=True)
     Q.dump(cd / "check.json", {"format": CHECK_FORMAT, "seq": seq, "plan_key": out["plan_key"], "inputs_key": inp["key"], "at": J.now(),
                                "values": m["values"], "measures": m["measures"], "check": m["check"], "picture": m["picture"]})
-    out.update(check=check_summary(m["check"], inp["files"], m.get("detail")), numbers=numbers_of(m["values"], inp["files"]), bar=bar_of(m["values"]),
+    out.update(check=check_summary(m["check"], inp["files"], m.get("detail"), plan), numbers=numbers_of(m["values"], inp["files"]), bar=bar_of(m["values"]),
                furniture=m["furniture"], overlay=draft_overlay(apt, m, plan, inp, seq))
     return out
 
@@ -958,12 +984,14 @@ def check_state(p, sid: str, apt: str) -> dict:
     key = worker_key(p, sid, apt)
     s = W.state(key)
     if s is None:
-        return {"seq": None, "state": "none", "check": None, "numbers": {}, "bar": {}, "plan_problems": [], "error": None, "project": None,
+        return {"seq": None, "state": "none", "check": None, "numbers": {}, "bar": {}, "plan_problems": [], "plan_problems_codes": [],
+                "error": None, "project": None,
                 "furniture": None, "overlay": None, "plan_flags": draft_flags(p, sid, apt)}
     res = s.get("result") or {}
     return {"seq": res.get("seq", _PAGE_SEQ.get(key)) if s["state"] == W.DONE else _PAGE_SEQ.get(key), "state": s["state"],
             "check": res.get("check"), "numbers": res.get("numbers") or {}, "bar": res.get("bar") or {},
-            "plan_problems": res.get("plan_problems") or [], "error": s.get("error"), "project": project_state(p, sid, apt),
+            "plan_problems": res.get("plan_problems") or [], "plan_problems_codes": res.get("plan_problems_codes") or [],
+            "error": s.get("error"), "project": project_state(p, sid, apt),
             "furniture": res.get("furniture"), "overlay": res.get("overlay"), "plan_flags": draft_flags(p, sid, apt)}
 
 

@@ -54,6 +54,7 @@ import time
 from pathlib import Path
 
 from . import candidates as C
+from . import texts as T
 from . import formats as FM
 from . import layout_client as LC
 
@@ -238,7 +239,10 @@ def block_of(a: _Apt, chosen: list[dict]) -> dict:
         out["why"] = a.why
     if not chosen:
         n = len(a.all())
-        out["why"] = a.why or (f"the layout generator gave no layout with the right rooms in {n} tr{'y' if n == 1 else 'ies'}")
+        out["why"] = a.why or T.coded(f"the layout generator gave no layout with the right rooms in {n} tr{'y' if n == 1 else 'ies'}",
+                                      "generator.why.no_layout", n=n)
+    if out.get("why") is not None:
+        T.beside(out, "why")
     return out
 
 
@@ -267,10 +271,10 @@ def step(p, sid: str, ins: list, cands: dict, files, zones, sset: dict | None, *
     t0 = time.time()
     run = {"ran": False, "apartments": 0, "asked": 0, "received": 0, "warnings": [], "tries": cfg["tries"], "collect": cfg["collect"]}
     if not cfg["on"]:
-        return dict(run, why="the layout generator is not among the sources")
+        return T.beside(dict(run, why=T.coded("the layout generator is not among the sources", "generator.why.not_a_source")), "why")
     miss = missing(ins, cands)
     if not miss:
-        return dict(run, why="every apartment has a candidate")
+        return T.beside(dict(run, why=T.coded("every apartment has a candidate", "generator.why.not_needed")), "why")
     groups = C.groups_of(p, sid, miss)
     apts: dict[str, _Apt] = {}
     for g in groups.values():
@@ -283,23 +287,26 @@ def step(p, sid: str, ins: list, cands: dict, files, zones, sset: dict | None, *
         for a in apts.values():
             a.why = a.why or why
             _apply(p, sid, cands, a, [])
-        run["warnings"].append(f"{why}; {n} apartment{'s' if n != 1 else ''} without an interior stay empty")
+        run["warnings"].append(T.coded(f"{why}; {n} apartment{'s' if n != 1 else ''} without an interior stay empty",
+                                       (T.message_of(why)["code"] or "generator.why.other") + ".empty", dict(T.message_of(why)["params"], why=str(why), n=n)))
         run["seconds"] = {"wall": round(time.time() - t0, 1)}
-        return dict(run, ran=False, why=why)
+        return T.beside(dict(run, ran=False, why=why), "why")
 
-    say(message=f"Layout generator: asking for layouts for {n} apartment{'s' if n != 1 else ''}")
+    say(message=T.coded(f"Layout generator: asking for layouts for {n} apartment{'s' if n != 1 else ''}", "generator.msg.asking", n=n))
     h = LC.health()
     if h is None:
-        return out_all(f"the layout generator does not answer at {LC.base_url()}; the run went on without it")
+        return out_all(T.coded(f"the layout generator does not answer at {LC.base_url()}; the run went on without it",
+                               "generator.why.no_answer", url=LC.base_url()))
     if h.get("model") in ("failed", "stopping", "stopped") or h.get("ok") is False:
-        return out_all(f"the layout generator cannot generate now (model {h.get('model')}"
-                       f"{': ' + str(h.get('error')) if h.get('error') else ''}); the run went on without it")
+        return out_all(T.coded(f"the layout generator cannot generate now (model {h.get('model')}"
+                               f"{': ' + str(h.get('error')) if h.get('error') else ''}); the run went on without it",
+                               "generator.why.model", state=str(h.get("model")) + (": " + str(h.get("error")) if h.get("error") else "")))
     run["ran"] = True
     run["checkpoint_sha256"] = (h.get("engine") or {}).get("checkpoint_sha256")
     try:
         export = json.loads((_pj().subdivision_dir(p, sid) / "export.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return out_all(f"the export of {sid} cannot be read for the layout generator")
+        return out_all(T.coded(f"the export of {sid} cannot be read for the layout generator", "generator.why.no_export", sid=sid))
     inp = {"export": export}
     units = [a.unit for a in apts.values() if a.unit]
     try:
@@ -319,7 +326,7 @@ def step(p, sid: str, ins: list, cands: dict, files, zones, sset: dict | None, *
         by_unit[a.unit] = a
         kept = read_kept(p, a.input_sha) if a.input_sha else []
         if kept:
-            say(message=f"Layout generator: judging {len(kept)} layouts kept for {a.rep}")
+            say(message=T.coded(f"Layout generator: judging {len(kept)} layouts kept for {a.rep}", "generator.msg.judging_kept", n=len(kept), apt=a.rep))
         for res in kept:
             _add(a, res, judge, files, zones, lim, kept=True)
             if a.enough():
@@ -377,7 +384,7 @@ def _poll(p, job, ask, by_unit, judge, files, zones, lim, say, stop_, run, cfg) 
     try:
         while True:
             if stop_():
-                run["warnings"].append("the layout generator was stopped; the layouts that came are used")
+                run["warnings"].append(T.coded("the layout generator was stopped; the layouts that came are used", "generator.warn.stopped"))
                 break
             live = [a for a in ask if not a.done]
             if not live:
@@ -415,8 +422,9 @@ def _poll(p, job, ask, by_unit, judge, files, zones, lim, say, stop_, run, cfg) 
             if st in ("done", "stopped", "failed") and not res:
                 ended = True
                 if st == "failed":
-                    msg = f"the layout generator failed: {v.get('error') or 'no reason given'}"
-                    run["warnings"].append(f"{msg}; the layouts that came are used")
+                    msg = T.coded(f"the layout generator failed: {v.get('error') or 'no reason given'}", "generator.why.failed",
+                                  why=str(v.get("error") or "no reason given"))
+                    run["warnings"].append(T.coded(f"{msg}; the layouts that came are used", "generator.why.failed.used", why=str(v.get("error") or "no reason given")))
                     for a in ask:
                         if not a.done:
                             a.why = a.why or msg
@@ -425,8 +433,8 @@ def _poll(p, job, ask, by_unit, judge, files, zones, lim, say, stop_, run, cfg) 
                 break
             limit = IDLE_S if started else LOAD_WAIT_S
             if time.time() - last > limit:
-                msg = f"the layout generator gave no layout for {round(limit)} s"
-                run["warnings"].append(f"{msg}; the layouts that came are used")
+                msg = T.coded(f"the layout generator gave no layout for {round(limit)} s", "generator.why.idle", s=round(limit))
+                run["warnings"].append(T.coded(f"{msg}; the layouts that came are used", "generator.why.idle.used", s=round(limit)))
                 for a in ask:
                     if not a.done:
                         a.why = a.why or msg
@@ -443,7 +451,8 @@ def progress_words(ask: list) -> str:
     k = min(len(a.new) for a in live)
     tries = max(a.tries for a in live)
     n = len(live)
-    return f"Layout generator: {n} apartment{'s' if n != 1 else ''}, try {min(k + 1, tries)} of {tries}"
+    return T.coded(f"Layout generator: {n} apartment{'s' if n != 1 else ''}, try {min(k + 1, tries)} of {tries}", "generator.msg.try",
+                   n=n, k=min(k + 1, tries), tries=tries)
 
 
 def _stop_quiet(job, key) -> None:
