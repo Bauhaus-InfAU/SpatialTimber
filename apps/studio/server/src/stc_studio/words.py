@@ -94,6 +94,13 @@ def asked(words):
     return TX.matched(words, _table("asked", "job.asked.")) if isinstance(words, str) else words
 
 
+def note(words):
+    """A note of a job's run (the runner's `problems`: a file that was dropped, a step that failed), with its code, or
+    as it is. What a note carries after its colon (another module's reason, an error's own words) is passed on as it
+    is."""
+    return TX.matched(words, _table("note", "job.note.", "job.error.runner")) if isinstance(words, str) else words
+
+
 def variant_name(words):
     """A node's own name in the tree of variants (`variants`' names), with its code, or as it is."""
     return TX.matched(words, _table("variant", "variant.name.")) if isinstance(words, str) else words

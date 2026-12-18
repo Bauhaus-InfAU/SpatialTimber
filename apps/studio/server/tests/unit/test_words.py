@@ -23,7 +23,8 @@ from stc_studio import texts as T
 from stc_studio import words as W
 
 SRC = Path(W.__file__).resolve().parent
-PREFIXES = ("refuse.", "job.activity.", "job.error.", "job.title.", "job.asked.", "job.summary.", "plan.concept.", "plan.problem.", "variant.name.", "variant.by.")
+PREFIXES = ("refuse.", "job.activity.", "job.error.", "job.title.", "job.asked.", "job.summary.", "plan.concept.", "plan.problem.", "variant.name.", "variant.by.",
+            "job.note.")
 # codes whose words are put together from two sentences (a refusal around a run's own "still running" words, a summary
 # around the structure's "outline too large"): held by `test_the_busy_refusals...` and the summaries below
 COMPOSED = (".busy.fill", ".busy.structure", "job.summary.fill.first", "job.summary.fill.none.skipped",
@@ -31,7 +32,10 @@ COMPOSED = (".busy.fill", ".busy.structure", "job.summary.fill.first", "job.summ
             # an edit's summary: the head's mark and a door's verb are put on in the code (held by
             # `test_an_edits_summary_is_read_part_by_part` and tests/integration/test_studio_edits.py)
             "job.summary.edit.one_room.end", "job.summary.edit.door.moved.one", "job.summary.edit.door.added.one",
-            "job.summary.edit.door.removed.one")
+            "job.summary.edit.door.removed.one",
+            # a run's notes whose first words are a name handed in (`runner._read_json`) or whose reason is put in
+            # (`runner._script_number`): held by `test_the_runners_notes_are_read`
+            "job.note.json.options", "job.note.json.report", "job.note.json.review", "job.note.script.not_found", "job.note.script.exit")
 # activity lines the job view writes itself with their code (merge 2): no pattern needed, the source check holds them
 SAMPLE = {"n": 3, "k": 2, "min": 30, "code": 1, "seed": 7, "state": "working", "end": ","}
 
@@ -346,3 +350,125 @@ def test_a_walls_refusal_carries_its_code():
     assert TX.say("walls.note.cells_stay", {"n": 1}, "en") == "1 cell on a core, a corridor or outside stays as it is (the building outline and the cores are fixed)"
     assert TX.say("walls.note.cells_stay", {"n": 3}, "de") == ("3 Rasterfelder auf einem Kern, einem Flur oder außerhalb bleiben, wie sie sind "
                                                               "(Gebäudeumriss und Kerne sind fest)")
+
+
+def test_the_runners_notes_are_read():
+    """The notes of a job's run (`runner`'s `problems`, shown on the job's sheet), named by their pattern."""
+    cases = [("the options (options.json) is not valid JSON and was dropped: Expecting value: line 1 column 1 (char 0)", "job.note.json.options"),
+             ("the job report (report.json) is not valid JSON and was dropped: x", "job.note.json.report"),
+             ("the review (review.json) is not valid JSON and was dropped: x", "job.note.json.review"),
+             ("the effort 'max' is not a level of agent 'claude-opus'; it ran at its own default", "job.note.effort"),
+             ("the agent changed its tools or their settings (tools/check.py, tools/settings.json); no plan of this job keeps a source from the "
+              "archive or the project", "job.note.tools_changed"),
+             ("plans/F1-02/A.layout.json was dropped: a brief job draws no plans", "job.note.plans.no_plans"),
+             ("plans/x.json was dropped: a plan is written as plans/<apartment>/<A, B or C>.layout.json", "job.note.plans.path"),
+             ("plans/F9-01/A.layout.json was dropped: F9-01 is not an apartment of this job", "job.note.plans.apartment"),
+             ("plans/F1-02/B was dropped with option B", "job.note.plans.option"),
+             ("plans/F1-02/A.layout.json was dropped: not a JSON object", "job.note.dropped.not_object"),
+             ("plans/F1-02/A.layout.json: the source block was dropped (only plans of archive jobs come from a source)", "job.note.plans.source"),
+             ("option B has no plan of F1-02 (every apartment of the job gets a plan in every option)", "job.note.option.no_plan"),
+             ("options.json was dropped: option A has no label", "job.note.dropped"),
+             ("the picture options/A.png of option A is not a PNG in the job folder", "job.note.option.picture"),
+             ("report.md links the picture x.png, which is not a PNG in the job folder", "job.note.report.picture"),
+             ("attempts/F1-02/x.json was left out: an attempt is attempts/<apartment>/<n>.layout.json", "job.note.attempts.path"),
+             ("attempts/F9-01 was left out: F9-01 is not an apartment of this job", "job.note.attempts.apartment"),
+             ("attempts/F1-02@B was left out: option B was not kept", "job.note.attempts.option"),
+             ("attempts of F1-02: 14 attempts; the first 12 are kept", "job.note.attempts.many"),
+             ("plans/F1-02/A: its source names no candidate of this job's reuse runs; it is recorded as a new design", "job.note.plans.no_candidate"),
+             ("plans/F1-02/A: its candidate names J3/F1-02/A, which is no design of the project at confirm; it is recorded as a new design",
+              "job.note.plans.no_design"),
+             ("walls/ was ignored: only a design job the architect allowed to move walls may move them", "job.note.walls.not_allowed"),
+             ("walls/D.json was ignored: an option's walls are walls/A.json, walls/B.json or walls/C.json", "job.note.walls.name"),
+             ("the job's copy of its subdivision (frozen/walls/from/) is missing: every walls option was dropped", "job.note.walls.no_copy"),
+             ("walls/B.json was dropped: it could not be applied (KeyError('x'))", "job.note.dropped.not_applied"),
+             ("walls/B.json was dropped: step 1: F2-05 is not part of this job; walls move only between F2-03 and F2-04", "job.note.dropped"),
+             ("walls/B.json moves nothing; option B keeps today's walls", "job.note.walls.nothing"),
+             ("the picture of option B, floor 2 failed: ValueError('x')", "job.note.walls.picture"),
+             ("F1-02/B was drawn for other walls than walls/B.json gives (run try B again after changing it); it was measured on the walls of "
+              "walls/B.json", "job.note.walls.other_walls"),
+             ("report.json was dropped: not a JSON object", "job.note.dropped.not_object"),
+             ("the report has no design report of F1-02/A", "job.note.report.no_design"),
+             ("the reviewer: it reached its time limit (30 min)", "job.note.reviewer"),
+             ("the reviewer wrote no review (review.json)", "job.note.review.none"),
+             ("the review has no report on F1-02/A", "job.note.review.no_report"),
+             ("agent/x.py: a code file an online agent wrote could not be removed: PermissionError", "job.note.code.not_removed"),
+             ("agent/x.py was removed: agents that go online write no code (decision DP23)", "job.note.code.removed"),
+             ("F1-02/A hall-share: a number marked as computed by the agent's script 'hall' run 2: script run not found; it is shown as the "
+              "agent's judgement", "job.note.script.not_found"),
+             ("F1-02/A hall-share: a number marked as computed by the agent's script 'hall' run 2: the script run ended with exit code 1; it is "
+              "shown as the agent's judgement", "job.note.script.exit"),
+             ("the tool proposal could not be checked: ValueError('x')", "job.note.tool_proposal"),
+             ("the picture of F1-02/A failed: ValueError('x')", "job.note.picture"),
+             ("the measures of F1-02/A failed: ValueError('x')", "job.note.measures"),
+             ("the project's tools could not be run on the plans: ValueError('x')", "job.note.project_tools"),
+             ("brief/notes.md was dropped: only the four brief files are taken", "job.note.brief"),
+             ("question.json was dropped: not valid JSON (Expecting value: line 1 column 1 (char 0))", "job.note.question.json"),
+             ("question.json was dropped: a job asks the architect at most 3 questions, and this was question 4", "job.note.question.max"),
+             ("question.json was dropped: this agent's conversation cannot be resumed, so it cannot ask the architect during the job",
+              "job.note.question.no_resume"),
+             ("question.json was dropped: the question is empty", "job.note.dropped"),
+             ("question 2: the options were dropped (option A has no label); the architect answers in words", "job.note.question"),
+             ("the agent reached its time limit (30 min); the best checked drawing was kept", "job.note.kept_best"),
+             ("the repair round: the agent reached its time limit (30 min); the plan it had reached was kept", "job.note.repair"),
+             ("the archive's health check failed: boom", "job.note.health"),
+             ("runner error: KeyError('x')", "job.error.runner")]
+    seen = set()
+    for words, code in cases:
+        got = W.note(words)
+        assert isinstance(got, TX.Coded) and got.code == code and str(got) == words, (words, getattr(got, "code", None))
+        assert TX.say(code, got.params, "de") != words
+        seen.add(code)
+    assert seen >= {c for c in TX.own("en") if c.startswith("job.note.")} - {"job.note.sheet.walls", "job.note.sheet.pictures"}
+    m = W.note("plans/F1-02/B was dropped with option B")
+    assert m.params == {"apt": "F1-02", "k": "B"} and TX.say(m.code, m.params, "de") == "plans/F1-02/B wurde mit Variante B nicht übernommen"
+    assert W.note(None) is None and not isinstance(W.note("a note of a newer runner"), TX.Coded)
+    # the runner's own words, where the note takes them from a function: the frame around them is the table's
+    assert isinstance(W.note(f"the reviewer: {RN.failure({'timed_out': True}, {'limits': {'agent_min': 30}}).replace('the agent', 'it')}"), TX.Coded)
+
+
+def test_the_sheets_own_sentences_carry_codes():
+    from stc_studio import sheet as SH
+    de = lambda w: TX.say(T.message_of(w)["code"], T.message_of(w)["params"], "de")   # noqa: E731
+    for asked, ran in ((False, False), (True, True), (True, False)):
+        assert T.message_of(SH.checked_sentence(asked, ran))["code"].startswith("sheet.checked.")
+    line = SH.agent_line("Claude Opus", "high")
+    assert line == "Claude Opus, effort high" and de(line) == "Claude Opus, Aufwand high"
+    assert SH.agent_line("Direct placement", None) == "Direct placement" and SH.agent_line(None, "high") is None
+    cases = [({"kind": "new"}, "A new design.", "Ein neuer Entwurf."),
+             ({"kind": "new", "adapted_from": "J3/F1-02/A"}, "A new design, adapted from J3/F1-02/A.", "Ein neuer Entwurf, angepasst aus J3/F1-02/A."),
+             ({"kind": "stretched", "drawing": "abc123def4567890", "bands": {"x": [1, 2], "y": [3]}, "mirror": "mx"},
+              "Stretched from the archive: interior abc123def456, 3 bands of 0.625 m, mirrored, checked in full before placing.",
+              "Aus der Sammlung gestreckt: Grundriss abc123def456, 3 Streifen von 0,625 m, gespiegelt, vor dem Einsetzen vollständig geprüft."),
+             ({"kind": "stretched", "drawing": "abc123def4567890", "bands": {"x": [1]}, "mirror": "id"},
+              "Stretched from the archive: interior abc123def456, 1 band of 0.625 m, checked in full before placing.",
+              "Aus der Sammlung gestreckt: Grundriss abc123def456, 1 Streifen von 0,625 m, vor dem Einsetzen vollständig geprüft."),
+             ({"kind": "stretched", "drawing": "abc123def4567890"},
+              "Stretched from the archive: interior abc123def456, checked in full before placing.",
+              "Aus der Sammlung gestreckt: Grundriss abc123def456, vor dem Einsetzen vollständig geprüft."),
+             ({"kind": "generated", "seed": 7, "repair_mode": "bold", "complies": False},
+              "Generated by the layout generator: seed 7, repaired (bold); does not comply.",
+              "Vom Layout Generator generiert: Startwert 7, repariert (weitgehend); erfüllt die Kriterien nicht."),
+             ({"kind": "generated", "seed": 7, "repair_mode": "strict", "complies": True},
+              "Generated by the layout generator: seed 7, repaired; complies.", "Vom Layout Generator generiert: Startwert 7, repariert; erfüllt die Kriterien."),
+             ({"kind": "generated", "seed": 7, "repair_mode": "none", "complies": False, "broken": ["min-room-width", "max-corners"]},
+              "Generated by the layout generator: seed 7; breaks min-room-width, max-corners.",
+              "Vom Layout Generator generiert: Startwert 7; verletzt min-room-width, max-corners."),
+             ({"kind": "archive", "provenance": {"model": "gpt-6-astra", "brief": "A40-3S C057"}, "mirrored": True},
+              "From the archive: drawn by gpt-6-astra for A40-3S C057, unchanged, mirrored.",
+              "Aus der Sammlung: gezeichnet von gpt-6-astra für A40-3S C057, unverändert, gespiegelt."),
+             ({"kind": "archive", "provenance": {"model": "gpt-6-astra"}, "changed": True, "fit": "similar"},
+              "From the archive: drawn by gpt-6-astra, adapted, from a similar outline.",
+              "Aus der Sammlung: gezeichnet von gpt-6-astra, angepasst, von einem ähnlichen Umriss."),
+             ({"kind": "archive", "provenance": {"model": "m", "brief": "b", "record": "r1"}}, "From the archive: drawn by m for b r1, unchanged.",
+              "Aus der Sammlung: drawn by m for b r1, unverändert."),
+             ({"kind": "archive"}, "From the archive, unchanged.", "Aus der Sammlung, unverändert."),
+             ({"kind": "project", "design": "J3/F1-02/A", "subdivision": "S2", "changed": True}, "From this project: J3 F1-02 A in S2, adapted.",
+              "Aus diesem Projekt: J3 F1-02 A in S2, angepasst."),
+             ({"kind": "project", "design": "J3/F1-02/A"}, "From this project: J3 F1-02 A, unchanged.", "Aus diesem Projekt: J3 F1-02 A, unverändert.")]
+    for src, english, german in cases:
+        words = SH.source_line(src)
+        assert words == english and de(words) == german, (src, words)
+    assert SH.source_line(None) is None and SH.source_line({}) is None
+    assert W.asked("The architect's own edit of F1-02.").code == "job.asked.edit"
+    assert W.asked("The architect's design of F1-02 carried across their walls edit.").code == "job.asked.carried"
+    assert not isinstance(W.asked("A plan for F1-01."), TX.Coded)          # an agent's words stay as they are
