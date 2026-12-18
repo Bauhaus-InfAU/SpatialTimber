@@ -450,6 +450,10 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
 .st-mx-seg:last-of-type { box-shadow: none; }
 .st-mx-seg i { font: 500 11px var(--st-mono); font-style: normal; color: var(--st-ink-fixed); white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; pointer-events: none; }
 .st-mx-seg i svg { width: 11px; height: 11px; }
+/* a label gives way in a narrow segment (useBarFit in mixEditor.tsx): the share alone, then nothing; the tooltip keeps it all */
+.st-mx-seg-nm { margin-right: .5em; }
+.st-mx-seg[data-fit="num"] .st-mx-seg-nm { display: none; }
+.st-mx-seg[data-fit="none"] > i { visibility: hidden; }
 .st-mx-seg[data-locked] { background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, .16) 0 2px, transparent 2px 6px) !important; background-blend-mode: normal; }
 .st-mx-seg[data-on] { outline: 2px solid var(--st-ink); outline-offset: -2px; }
 .st-mx-seg[data-gap] { background: repeating-linear-gradient(135deg, var(--st-line) 0 2px, transparent 2px 6px); }

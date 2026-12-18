@@ -5,7 +5,7 @@
 // (drag the ends and the target; dots for apartments drawn), a click on a row opens its exact numbers. Every drag goes
 // through a frame queue: the app's change, and its mix, at most once per frame. The rules are in mixLogic.ts; the
 // shares' balancing is the apartment mix engine's and comes in as props (`balance`, `rebalance`).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as RKeyboardEvent, PointerEvent as RPointerEvent, ReactNode } from "react";
 import { Icon } from "./brand";
 import { FoldRow } from "./rows";
@@ -57,6 +57,40 @@ function Num({ value, onChange, step = 1, min, max, label, width = 52 }: { value
 }
 
 /** A value with − and +, its name on the left (one per line, the studio's Mix tab). */
+/** The share bar's labels fitted to their segments after every render and when the bar's width changes: the type and
+ *  the share ("3 Zi. 10"), else the share alone, else nothing (data-fit full, num, none); the full text is the segment's
+ *  tooltip. Measured, so it holds in every language. Returns the bar's ref. */
+function useBarFit() {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const seen = useRef<{ el: HTMLDivElement; ro: ResizeObserver } | null>(null);
+  useLayoutEffect(() => {
+    const bar = ref.current;
+    if (bar) fitBar(bar);
+    if (seen.current?.el !== bar) {
+      seen.current?.ro.disconnect();
+      seen.current = null;
+      if (bar && typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(() => fitBar(bar));
+        ro.observe(bar);
+        seen.current = { el: bar, ro };
+      }
+    }
+  });
+  useEffect(() => () => seen.current?.ro.disconnect(), []);
+  return ref;
+}
+function fitBar(bar: HTMLElement) {
+  for (const seg of Array.from(bar.querySelectorAll<HTMLElement>(".st-mx-seg"))) {
+    const label = seg.querySelector<HTMLElement>(":scope > i");
+    if (!label) continue;
+    const room = seg.clientWidth - 6;
+    seg.dataset.fit = "full";
+    if (label.offsetWidth <= room) continue;
+    seg.dataset.fit = "num";
+    if (label.offsetWidth > room) seg.dataset.fit = "none";
+  }
+}
+
 export function MixStepper({ name, value, shown, set, step = 1, min, max }: { name: string; value: number; shown?: string; set: (v: number) => void; step?: number; min: number; max: number }) {
   const t = textsIn(T, useLang());
   const to = (v: number) => set(Math.max(min, Math.min(max, Math.round(v * 1000) / 1000)));
@@ -119,6 +153,7 @@ export function MixEditor<T extends MixType>({ types, onTypes, onType, onShare, 
   const drag = useRef<Drag<T> | null>(null);
   const q = useMemo(() => frameQueue((cb) => requestAnimationFrame(cb), (id) => cancelAnimationFrame(id as number)), []);
   useEffect(() => () => q.drop(), [q]);
+  const barRef = useBarFit();
   const setType = (id: string, patch: Partial<MixType>) => (onType ? onType(id, patch) : onTypes(types.map((t) => (t.id === id ? { ...t, ...patch } : t))));
   const setShare = (id: string, v: number) => {
     if (onShare) return onShare(id, v);
@@ -217,13 +252,13 @@ export function MixEditor<T extends MixType>({ types, onTypes, onType, onShare, 
 
   function mixBody() {
     return <>
-        <div className="st-mx-bar" role="group" aria-label={tx.bar} onPointerDown={onBarDown} onPointerMove={onBarMove} onPointerUp={endDrag} onPointerCancel={endDrag}>
+        <div ref={barRef} className="st-mx-bar" role="group" aria-label={tx.bar} onPointerDown={onBarDown} onPointerMove={onBarMove} onPointerUp={endDrag} onPointerCancel={endDrag}>
           {types.map((t) => (
-            <span key={t.id} className="st-mx-seg" data-locked={t.locked ? "" : undefined} data-on={t.id === sel ? "" : undefined} style={{ flexGrow: Math.max(0, t.share), background: colour(t) }} title={`${nm(t)} ${fmt(t.share, t.share % 1 ? 1 : 0)} %${t.locked ? ", " + tx.locked : ""}`}>
-              {t.share >= 7 ? <i>{t.locked ? <Icon name="lock" /> : null}{nm(t)} {fmt(t.share, t.share % 1 ? 1 : 0)}</i> : null}
+            <span key={t.id} className="st-mx-seg" data-locked={t.locked ? "" : undefined} data-on={t.id === sel ? "" : undefined} style={{ flex: `${Math.max(0, t.share)} 1 0px`, background: colour(t) }} title={`${nm(t)} ${fmt(t.share, t.share % 1 ? 1 : 0)} %${t.locked ? ", " + tx.locked : ""}`}>
+              {t.share > 0 ? <i>{t.locked ? <Icon name="lock" /> : null}<span className="st-mx-seg-nm">{nm(t)}</span>{fmt(t.share, t.share % 1 ? 1 : 0)}</i> : null}
             </span>
           ))}
-          {shareSum < 99.95 ? <span className="st-mx-seg" data-gap="" style={{ flexGrow: 100 - shareSum }} title={tx.notGiven(fmt(100 - shareSum))} /> : null}
+          {shareSum < 99.95 ? <span className="st-mx-seg" data-gap="" style={{ flex: `${100 - shareSum} 1 0px` }} title={tx.notGiven(fmt(100 - shareSum))} /> : null}
           {places.map((p, k) => (
             <span key={k} className="st-mx-border" style={{ left: `${(p / Math.max(100, shareSum)) * 100}%` }} role="separator" aria-orientation="vertical"
               aria-label={tx.border(nm(types[k]), nm(types[k + 1]))} aria-valuenow={p} tabIndex={disabled ? -1 : 0} onKeyDown={borderKey(k)} />
