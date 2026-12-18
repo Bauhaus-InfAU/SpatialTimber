@@ -111,7 +111,7 @@ test("the logic's words follow the language shown at the moment they are read", 
     assert.equal(briefWords(state, null).line, "3 missing");
     assert.equal(briefWords(state, null).title, "The brief is not ready: the outline, the cores and the supports are missing. Click: open the brief on its Building tab.");
     setLang("de");
-    assert.deepEqual([PIPE_NAME.floor, VIEWS[2].name, SOURCE_WORDS.archive.name, timeOf(["walls"])], ["Geschoss", "Varianten", "Archiv wie gezeichnet", "etwa 2 bis 7 s"]);
+    assert.deepEqual([PIPE_NAME.floor, VIEWS[2].name, SOURCE_WORDS.archive.name, timeOf(["walls"])], ["Geschoss", "Variantenbaum", "Archiv wie gezeichnet", "etwa 2 bis 7 s"]);
     assert.equal(needsTitle(needsOf(state)!), "braucht den Umriss, die Kerne und die Auflager: Vorgaben, Gebäude");
     assert.equal(briefWords(state, null).line, "3 fehlen");
     assert.equal(briefWords(state, { version: "B2", from: "B1" }).title, "Die Vorgaben sind unvollständig: Es fehlen der Umriss, die Kerne und die Auflager. Gebäude B2 wurde gegenüber B1 geändert; der Entwurf verwendet es erst, wenn Geschoss erneut berechnet wird. Klick: Vorgaben im Reiter Gebäude öffnen.");
