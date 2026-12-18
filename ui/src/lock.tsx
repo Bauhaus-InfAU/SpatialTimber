@@ -24,6 +24,22 @@ export type LockButtonProps = {
   onLock: () => void;
 };
 
+/** What one key does to an armed lock (pure, for the test): `take` the key from the page (a digit, Backspace or Esc,
+ *  in every armed state), and then the new digits, a cancel, or the four digits to submit. Keys with Ctrl, Meta or Alt
+ *  and every other key are the page's. */
+export type LockKey = { take: boolean; entry?: string; cancel?: true; submit?: string };
+export function lockKey(e: { key: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean }, state: LockState, entry: string): LockKey {
+  const armed = state !== "locked" && state !== "unlocked";
+  const digit = /^[0-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey;
+  if (!armed || !(digit || e.key === "Escape" || e.key === "Backspace")) return { take: false };
+  if (e.key === "Escape") return { take: true, entry: "", cancel: true };
+  if (state !== "entering" && state !== "wrong") return { take: true };
+  if (e.key === "Backspace") return { take: true, entry: entry.slice(0, -1) };
+  if (entry.length >= 4) return { take: true };
+  const next = entry + e.key;
+  return next.length === 4 ? { take: true, entry: next, submit: next } : { take: true, entry: next };
+}
+
 const T = texts({
   unlock: ["Unlock the chat", "Chat entsperren"],
   lock: ["Lock the chat", "Chat sperren"],
@@ -46,23 +62,30 @@ export function LockButton({ state, wait = 0, onOpen, onSubmit, onCancel, onLock
 
   // a new state starts with empty slots (wrong clears them), except checking, which shows the four it sent
   useEffect(() => { if (state !== "checking") setEntry(""); }, [state]);
-  useEffect(() => { if (armed) ref.current?.focus(); }, [armed]);
+  // armed: the lock takes the focus; after it (unlocked, locked, cancelled) it gives the focus back to the page, so the
+  // open lock does not keep a focus ring it never asked for
+  useEffect(() => {
+    const el = ref.current;
+    if (armed) el?.focus();
+    else if (el && document.activeElement === el) el.blur();
+  }, [armed]);
+  // the PIN's keys are the lock's alone: caught on the way down (capture, on window, before the app's own handlers) and
+  // stopped there while the lock is armed, so a digit, Backspace or Esc never reaches the page (the studio: Backspace
+  // takes out an apartment)
   useEffect(() => {
     if (!armed) return;
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { e.preventDefault(); setEntry(""); onCancel(); return; }
-      if (!typing) return;
-      if (e.key === "Backspace") { e.preventDefault(); setEntry(now.current.slice(0, -1)); return; }
-      if (!/^[0-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = lockKey(e, state, now.current);
+      if (!k.take) return;
       e.preventDefault();
-      if (now.current.length >= 4) return;
-      const next = now.current + e.key;
-      setEntry(next);
-      if (next.length === 4) onSubmit(next);
+      e.stopImmediatePropagation();
+      if (k.entry !== undefined) setEntry(k.entry);
+      if (k.cancel) onCancel();
+      if (k.submit) onSubmit(k.submit);
     };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [armed, typing, onCancel, onSubmit]);
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, [armed, state, onCancel, onSubmit]);
 
   const hint = state === "wrong" ? t.wrong : state === "waiting" ? t.wait(Math.max(0, Math.ceil(wait))) : state === "checking" ? t.checking : t.esc;
   const filled = state === "checking" ? 4 : state === "waiting" ? 0 : entry.length;

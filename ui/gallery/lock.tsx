@@ -9,6 +9,14 @@ export function LockDemo() {
   const [wrong, setWrong] = useState(0);
   const [until, setUntil] = useState(0);
   const [now, setNow] = useState(Date.now());
+  // the page's own key handler, as an app has one (the studio: Backspace takes out an apartment): it shows what reached
+  // the page; while the lock is armed no digit, Backspace or Esc may arrive here
+  const [page, setPage] = useState<string[]>([]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => setPage((p) => [...p.slice(-7), e.key]);
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
   useEffect(() => {
     if (state !== "waiting") return;
     const id = window.setInterval(() => {
@@ -37,6 +45,7 @@ export function LockDemo() {
           }} />
         </div>
       </div>
+      <p className="st-ly-note" data-lock-page>The page's own key handler got: {page.length ? page.join(" ") : "nothing yet"} <button type="button" onClick={() => setPage([])}>Clear</button></p>
     </Section>
   );
 }
