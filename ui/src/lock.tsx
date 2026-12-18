@@ -24,14 +24,15 @@ export type LockButtonProps = {
   onLock: () => void;
 };
 
-/** What one key does to an armed lock (pure, for the test): `take` the key from the page (a digit, Backspace or Esc,
- *  in every armed state), and then the new digits, a cancel, or the four digits to submit. Keys with Ctrl, Meta or Alt
- *  and every other key are the page's. */
+/** What one key does to an armed lock (pure, for the test): `take` the key from the page, and then the new digits, a
+ *  cancel, or the four digits to submit. While armed the lock takes every key without Ctrl, Meta or Alt (the studio
+ *  treats Delete like Backspace), except Tab and the function keys; locked or unlocked, every key is the page's. */
 export type LockKey = { take: boolean; entry?: string; cancel?: true; submit?: string };
 export function lockKey(e: { key: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean }, state: LockState, entry: string): LockKey {
   const armed = state !== "locked" && state !== "unlocked";
-  const digit = /^[0-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey;
-  if (!armed || !(digit || e.key === "Escape" || e.key === "Backspace")) return { take: false };
+  const mod = !!(e.ctrlKey || e.metaKey || e.altKey), digit = /^[0-9]$/.test(e.key) && !mod;
+  if (!armed || mod || e.key === "Tab" || /^F\d{1,2}$/.test(e.key)) return { take: false };
+  if (!digit && e.key !== "Escape" && e.key !== "Backspace") return { take: true };
   if (e.key === "Escape") return { take: true, entry: "", cancel: true };
   if (state !== "entering" && state !== "wrong") return { take: true };
   if (e.key === "Backspace") return { take: true, entry: entry.slice(0, -1) };
@@ -69,9 +70,9 @@ export function LockButton({ state, wait = 0, onOpen, onSubmit, onCancel, onLock
     if (armed) el?.focus();
     else if (el && document.activeElement === el) el.blur();
   }, [armed]);
-  // the PIN's keys are the lock's alone: caught on the way down (capture, on window, before the app's own handlers) and
-  // stopped there while the lock is armed, so a digit, Backspace or Esc never reaches the page (the studio: Backspace
-  // takes out an apartment)
+  // the keys are the lock's alone while it is armed: caught on the way down (capture, on window, before the app's own
+  // handlers) and stopped there, so no key without Ctrl, Meta or Alt reaches the page (the studio: Backspace and Delete
+  // take out an apartment); Tab and the function keys pass
   useEffect(() => {
     if (!armed) return;
     const key = (e: KeyboardEvent) => {

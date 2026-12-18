@@ -1,13 +1,14 @@
-// The chat lock's keys (lock.tsx lockKey): while armed, a digit, Backspace and Esc are the lock's and never the page's;
-// before and after, every key is the page's.
+// The chat lock's keys (lock.tsx lockKey): while armed, every key without Ctrl, Meta or Alt is the lock's, except Tab
+// and the function keys; before and after, every key is the page's.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { lockKey } from "../src/lock";
 
-test("armed: digits, Backspace and Esc are taken from the page in every armed state", () => {
+test("armed: every plain key is taken from the page in every armed state, Tab and F-keys pass", () => {
   for (const s of ["entering", "checking", "wrong", "waiting"] as const) {
-    for (const key of ["0", "7", "Backspace", "Escape"]) assert.equal(lockKey({ key }, s, "").take, true, `${s} ${key}`);
-    for (const key of ["x", "Enter", "ArrowLeft", "Delete"]) assert.equal(lockKey({ key }, s, "").take, false, `${s} ${key}`);
+    for (const key of ["0", "7", "Backspace", "Escape", "Delete", "x", "Enter", "ArrowLeft", " "]) assert.equal(lockKey({ key }, s, "").take, true, `${s} ${key}`);
+    for (const key of ["Tab", "F5", "F12"]) assert.equal(lockKey({ key }, s, "").take, false, `${s} ${key}`);
+    assert.deepEqual(lockKey({ key: "Delete" }, s, "12"), { take: true });
     assert.equal(lockKey({ key: "1", ctrlKey: true }, s, "").take, false);
     assert.equal(lockKey({ key: "1", metaKey: true }, s, "").take, false);
   }
