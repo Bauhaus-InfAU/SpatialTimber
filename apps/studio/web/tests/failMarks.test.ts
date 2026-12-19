@@ -1,0 +1,158 @@
+// The always-on mark of an apartment whose interior in use does not comply (studio/failMarks.ts, ui/FailLayer.tsx;
+// 2026-12-20): which apartments of the designs read are marked (only where the reasons are of the design in use and of
+// the design shown), the reasons as a compliance table's failing rooms, the words of a tag and of its hover in English
+// and in German, the tags at each level of detail, that the layer gives way to a compliance table, and the counts of
+// the lines that say how many apartments are filled.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createElement, Fragment } from "react";
+import { setLang } from "@spatialtimber/ui/lang";
+import { complianceOf } from "../src/studio/compliance";
+import type { AptDesigns, FailReason } from "../src/studio/contract";
+import type { MarksModel } from "../src/studio/complyMarks";
+import { failMarks, failReasons, failTag, failTitle, failUnits, failsOf, notComplying } from "../src/studio/failMarks";
+import type { LayerView } from "../src/studio/layers";
+import { NOTHING, fillSummary, fillWords, runHeadline } from "../src/studio/steps";
+import { CANVAS_LAYERS } from "../src/ui/canvasLayers";
+import { failDrawn, failLayer, failTags } from "../src/ui/FailLayer";
+import { complianceSeen, resetCompliance, showCompliance } from "../src/ui/useComplyOverlay";
+
+const line = (criterion: string, title: string, over: Partial<FailReason> = {}): FailReason => ({ criterion, title, title_code: null, room: null, name: null, measured: null, limit: null, unit: null, words: null, ...over });
+const count = (name: string, measured = 0, limit = 1) => line("programme-rooms", "Rooms of the apartment type.", { name, measured, limit, unit: "count", words: "R1: fail" });
+const DESIGNS: Record<string, AptDesigns> = {
+  // the nearest interior, which lacks three rooms and is too large
+  "F1-01": { accepted: "J2/F1-01/A", fails: { design: "J2/F1-01/A", reasons: [count("WC"), count("Loggia"), count("Storage room"), line("apartment-living-area", "Apartment living area.", { measured: 111.87, limit: 105, unit: "m²", words: "living area 111.87 m² is above 105 m² for 5 rooms" })] } },
+  // one room too large
+  "F1-02": { accepted: "J2/F1-02/A", fails: { design: "J2/F1-02/A", reasons: [line("max-room-area", "Maximum room areas.", { room: "c", name: "Hall", measured: 12.5, limit: 11, unit: "m²", words: "Hall 12.5 m² against at most 11 m²" })] } },
+  // a line without numbers
+  "F2-01": { accepted: "J2/F2-01/A", fails: { design: "J2/F2-01/A", reasons: [line("entrance-into-hall", "The entrance opens into the hall.")] } },
+  // complies
+  "F2-02": { accepted: "J1/F2-02/A", fails: null },
+  // the reasons are of another design than the one in use (put in use since the read): not marked
+  "F1-03": { accepted: "J3/F1-03/A", fails: { design: "J2/F1-03/A", reasons: [count("Loggia")] } },
+};
+
+const box = (x0: number, y0: number, x1: number, y1: number): [number, number][] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+const unit = (id: string, x0: number) => ({ id, rings: [box(x0, 0, x0 + 10, 8).map(([x, y]) => ({ x, y }))] });
+const room = (key: string, name: string, r: [number, number][]) => ({ key, name, rings: [r], label: [(r[0][0] + r[2][0]) / 2, (r[0][1] + r[2][1]) / 2] as [number, number] });
+const MODEL: MarksModel = {
+  offset: 20,
+  layouts: [{ floor: 0, units: [unit("u1", 0), unit("u2", 10), unit("u3", 20)] }, { floor: 1, units: [unit("u4", 0), unit("u5", 10)] }],
+  apartments: [{ id: "F1-01", floor: 0, unitId: "u1" }, { id: "F1-02", floor: 0, unitId: "u2" }, { id: "F1-03", floor: 0, unitId: "u3" }, { id: "F2-01", floor: 1, unitId: "u4" }, { id: "F2-02", floor: 1, unitId: "u5" }],
+  shown: {
+    "F1-01": { design: "J2/F1-01/A", drawing: { rooms: [room("a", "Living room", box(0, 0, 10, 8))] } },
+    "F1-02": { design: "J2/F1-02/A", drawing: { rooms: [room("c", "Hall", box(10, 0, 13, 4))] } },
+    "F1-03": { design: "J3/F1-03/A", drawing: { rooms: [] } },
+    "F2-01": { design: "J2/F2-01/A", drawing: { rooms: [] } },
+    "F2-02": { design: "J1/F2-02/A", drawing: { rooms: [] } },
+  },
+};
+const viewOf = (detail: 0 | 1 | 2, model: MarksModel = MODEL, fails = failsOf(DESIGNS)): LayerView =>
+  ({ model, detail, fails, selection: [], size: { w: 800, h: 600 }, u: (px: number) => px / 10, toScreen: (p: { x: number; y: number }) => ({ x: p.x * 10 + 100, y: p.y * 10 + 50 }) }) as unknown as LayerView;
+const html = (d: { svg: unknown; html: unknown } | null) => renderToStaticMarkup(createElement(Fragment, null, createElement("svg", null, d?.svg as never), d?.html as never));
+
+test("the apartments marked: an interior in use with reasons of that design, nothing else", () => {
+  const f = failsOf(DESIGNS);
+  assert.deepEqual(Object.keys(f).sort(), ["F1-01", "F1-02", "F2-01"]);
+  assert.deepEqual([...notComplying(["F1-01", "F1-02", "F1-03", "F2-01", "F2-02", "F9-09"], DESIGNS)].sort(), ["F1-01", "F1-02", "F2-01"]);
+  assert.deepEqual(failsOf({ a: { accepted: null, fails: { design: "J1/a/A", reasons: [count("WC")] } }, b: { accepted: "J1/b/A", fails: { design: "J1/b/A", reasons: [] } } }), {});
+});
+
+test("the words of a tag and of its hover, English", () => {
+  setLang("en");
+  const by = new Map(failUnits(failsOf(DESIGNS)).map((u) => [u.apartment, u] as const));
+  assert.deepEqual(failReasons(by.get("F1-01")!), ["No WC", "No loggia", "No storage room", "Apartment living area 111.87 m², at most 105"]);
+  assert.equal(failTag(by.get("F1-01")!), "F1-01 · 4 fail");
+  assert.equal(failTitle(by.get("F1-01")!), "F1-01 does not comply: No WC; No loggia; No storage room; Apartment living area 111.87 m², at most 105");
+  assert.equal(failTag(by.get("F1-02")!), "F1-02 · hall too large");
+  assert.equal(failTitle(by.get("F1-02")!), "F1-02 does not comply: Hall 12.5 m², at most 11");
+  // a line without numbers: the line's name is the reason, in the tag too
+  assert.equal(failTag(by.get("F2-01")!), "F2-01 · The entrance opens into the hall");
+  // one counted room alone: said in a few words
+  assert.equal(failTag({ apartment: "F3-01", reasons: failUnits({ "F3-01": { design: "d", reasons: [count("Loggia")] } })[0].reasons }), "F3-01 · no loggia");
+  assert.equal(failTag({ apartment: "F3-01", reasons: failUnits({ "F3-01": { design: "d", reasons: [count("WC", 2, 1)] } })[0].reasons }), "F3-01 · too many: WC");
+});
+
+test("the same in German", () => {
+  setLang("de");
+  try {
+    const by = new Map(failUnits(failsOf(DESIGNS)).map((u) => [u.apartment, u] as const));
+    assert.deepEqual(failReasons(by.get("F1-01")!).slice(0, 3), ["WC fehlt", "Loggia fehlt", "Abstellraum fehlt"]);
+    assert.match(failReasons(by.get("F1-01")!)[3], /111,87 m², höchstens 105$/);
+    assert.equal(failTag(by.get("F1-01")!), "F1-01 · 4 nicht erfüllt");
+    assert.match(failTitle(by.get("F1-01")!), /^F1-01 erfüllt die Kriterien nicht: WC fehlt; Loggia fehlt; Abstellraum fehlt; /);
+    assert.equal(failTag(by.get("F1-02")!), "F1-02 · Flur zu groß");
+  } finally {
+    setLang("en");
+  }
+});
+
+test("the marks: every failing apartment that shows its interior in use, its rooms by their letter", () => {
+  const m = failMarks(failsOf(DESIGNS), MODEL);
+  assert.deepEqual(m.apartments.map((a) => [a.apartment, a.state]), [["F1-01", "fail"], ["F1-02", "fail"], ["F2-01", "fail"]]);
+  assert.deepEqual(m.rooms.map((r) => [r.apartment, r.room, r.words]), [["F1-02", "c", "Hall 12.5 m², at most 11"]]);
+  // an apartment that shows another design (a preview, a proposal of an open sheet) is not marked
+  const other: MarksModel = { ...MODEL, shown: { ...MODEL.shown, "F1-01": { design: "J9/F1-01/B", drawing: { rooms: [] } } } };
+  assert.deepEqual(failMarks(failsOf(DESIGNS), other).apartments.map((a) => a.apartment), ["F1-02", "F2-01"]);
+  // one floor of the stack shown
+  assert.deepEqual(failMarks(failsOf(DESIGNS), { ...MODEL, only: 1 }).apartments.map((a) => a.apartment), ["F2-01"]);
+});
+
+test("the tags: one an apartment at every level with every reason in its hover, one a failing room from the rooms' level on", () => {
+  const f = failsOf(DESIGNS);
+  const zoomedOut = failTags(f, viewOf(0));
+  assert.deepEqual(zoomedOut.map((t) => t.words), ["F1-01 · 4 fail", "F1-02 · hall too large", "F2-01 · The entrance opens into the hall"]);
+  assert.ok(zoomedOut.every((t) => t.room === null && t.kind === "fail" && /does not comply: /.test(t.title ?? "")));
+  const rooms = failTags(f, viewOf(1));
+  assert.deepEqual(rooms.map((t) => [t.apartment, t.room?.key ?? null, t.words]), [["F1-02", "c", "Hall 12.5 m², at most 11"], ["F1-01", null, "F1-01 · 4 fail"], ["F1-02", null, "F1-02 · hall too large"], ["F2-01", null, "F2-01 · The entrance opens into the hall"]]);
+});
+
+test("what the layer draws: the warning outline without the table's tint and hatch, and nothing while a table is shown", () => {
+  resetCompliance();
+  assert.ok(CANVAS_LAYERS.includes(failLayer));
+  assert.equal(failDrawn({}, viewOf(0)), null);
+  assert.equal(failDrawn(undefined, viewOf(0)), null);
+  const out = html(failDrawn(failsOf(DESIGNS), viewOf(0)));
+  assert.match(out, /class="cy-marks quiet"/);
+  assert.equal((out.match(/class="cy-apt"/g) ?? []).length, 3);
+  assert.doesNotMatch(out, /cy-apt-hatch|cy-hatch/);
+  assert.match(out, /title="F1-01 does not comply: No WC; No loggia; No storage room; Apartment living area 111.87 m², at most 105"/);
+  assert.match(out, />F1-02 · hall too large</);
+  // from the rooms' level on the failing room carries the table's room mark
+  assert.match(html(failDrawn(failsOf(DESIGNS), viewOf(1))), /class="cy-room"/);
+  assert.ok(failLayer.render?.(viewOf(0)));
+  // a compliance table on the plan says more about the same apartments: the always-on mark gives way
+  const card = complianceOf({ type: "compliance", id: 1, document: "Rules", stamp: "s", stale: false, subdivision: "S1", apartments: { total: 1, checked: 1, ids: ["F1-01"], left_out: [], kept: [] },
+    rules: [{ rule: "1", source: "x", criterion: "max-room-area", name: "Maximum room areas", limit: null, project: { on: true, value: null }, differs: false, checkable: true, why: null, pass: 1, fail: 0, unknown: 0, failing: [] }],
+    all: { rules: 1, pass: 1, fail: 0, unknown: 0, failing: [], not_measured: [] } });
+  assert.ok(card);
+  complianceSeen("p", [card]);
+  assert.equal(showCompliance(1), null);
+  assert.equal(failLayer.render?.(viewOf(0)), null);
+  resetCompliance();
+});
+
+test("the counts: an apartment filled with an interior that does not comply counts as filled and is named as not complying", () => {
+  setLang("en");
+  const apts = ["F1-01", "F1-02", "F1-03", "F2-01", "F2-02", "F2-03"];
+  const inUse = new Set(["F1-01", "F1-02", "F1-03", "F2-01", "F2-02"]);
+  const bad = notComplying(apts, DESIGNS);
+  const fill = { run: "F2", filled: 3, empty: 1, not_complying: ["F1-01", "F2-01"], apartments: [] };
+  assert.equal(fillSummary(fill, apts, inUse, bad).words, "5 of 6 apartments filled, 3 of them do not comply");
+  assert.equal(fillSummary(fill, apts, inUse).words, "5 of 6 apartments filled");
+  assert.equal(runHeadline("interiors", NOTHING, apts, inUse, bad), "5 of 6 filled, 3 do not comply");
+  assert.equal(runHeadline("interiors", NOTHING, apts, inUse, new Set(["F1-01"])), "5 of 6 filled, 1 does not comply");
+  assert.equal(fillWords(fill, 6), "3 filled (2 with an interior that does not comply), 1 left empty; 5 of 6 apartments have an interior");
+  assert.equal(fillWords({ run: "F2", filled: 3, empty: 1, apartments: [] }, 6), "3 filled, 1 left empty; 5 of 6 apartments have an interior");
+  // an older log without the list: the rows say it
+  assert.equal(fillWords({ run: "F2", filled: 1, empty: 0, apartments: [{ apartment: "F1-01", chosen: "x", chosen_complies: false }] }, 1), "1 filled (1 with an interior that does not comply); 1 of 1 apartments have an interior");
+  setLang("de");
+  try {
+    assert.equal(fillSummary(fill, apts, inUse, bad).words, "5 von 6 Wohnungen mit Grundriss, 3 davon erfüllen die Kriterien nicht");
+    assert.equal(runHeadline("interiors", NOTHING, apts, inUse, new Set(["F1-01"])), "5 von 6 mit Grundriss, 1 erfüllt die Kriterien nicht");
+    assert.equal(fillWords(fill, 6), "3 eingesetzt (2 mit einem Grundriss, der die Kriterien nicht erfüllt), 1 leer geblieben; 5 von 6 Wohnungen haben einen Grundriss");
+  } finally {
+    setLang("en");
+  }
+});

@@ -212,8 +212,8 @@ export type Failing = readonly { id: string; title?: string | null; count: numbe
 /** What the stretched step did for one apartment (H346, `parametric.step`): ran, or why not ("the stretched list was not
  *  ready; filled from the archive only", "the source is archive only", ...), and whether the run's time limit stopped it. */
 export type FillStretched = { ran?: boolean; why?: string | null; why_code?: Code; stopped?: string | null; complying?: number | null; deferred?: boolean };
-export type FillApartment = { apartment: string; unit?: string; fitting?: number; complying?: number; chosen?: string | null; reason?: string | null; reason_codes?: readonly Code[] | null; failing?: Failing | null; chosen_fit?: string | null; stretched?: FillStretched | null };
-export type FillRun = { format?: string; run: string | null; at?: string; scope?: string; job?: string | null; engine?: string; seconds?: number; apartments?: FillApartment[]; filled?: number; empty?: number; warnings?: string[] | null; warnings_codes?: readonly Code[] | null; details?: string[] | null; failing?: Failing | null; structure?: string | null; structure_error?: string | null };
+export type FillApartment = { apartment: string; unit?: string; fitting?: number; complying?: number; /** false: filled with an interior that does not comply (the nearest one, or a generated layout) */ chosen_complies?: boolean; chosen?: string | null; reason?: string | null; reason_codes?: readonly Code[] | null; failing?: Failing | null; chosen_fit?: string | null; stretched?: FillStretched | null };
+export type FillRun = { format?: string; run: string | null; at?: string; scope?: string; job?: string | null; engine?: string; seconds?: number; apartments?: FillApartment[]; filled?: number; empty?: number; /** 2026-12-20: the apartments the run filled with an interior that does not comply */ not_complying?: readonly string[] | null; warnings?: string[] | null; warnings_codes?: readonly Code[] | null; details?: string[] | null; failing?: Failing | null; structure?: string | null; structure_error?: string | null };
 
 /** `skipped` (2026-12-15): no run, the structure model cannot take the outline (`skipped` names why: "outline too large"). */
 export type StructurePhase = "none" | "running" | "done" | "failed" | "skipped";
@@ -410,7 +410,8 @@ export function fillWords(fill: FillRun, apartments: number): string {
   const empty = fill.empty ?? fill.apartments?.filter((a) => !a.chosen).length ?? 0;
   const t = tx();
   if (!filled && !empty) return apartments > 0 ? t.allHaveInterior(apartments) : t.noApartmentToFill;
-  return t.fillResult(filled, empty, apartments > 0 ? Math.max(0, apartments - empty) : null, apartments);
+  const bad = fill.not_complying?.length ?? fill.apartments?.filter((a) => a.chosen && a.chosen_complies === false).length ?? 0;
+  return t.fillResult(filled, empty, apartments > 0 ? Math.max(0, apartments - empty) : null, apartments, bad);
 }
 
 /** The fill's summary: "9 of 24 apartments filled", every apartment still without a design in use grouped by the reason
@@ -419,6 +420,7 @@ export function fillWords(fill: FillRun, apartments: number): string {
 /** The run's line about stretched layouts (H369, T027 open item): how many apartments it placed from a stretched layout,
  *  for how many the stretched list was not ready in time (those were filled from the archive only), and for how many the
  *  run's time limit for stretched layouts stopped the search. Null when the run says nothing of stretched layouts. */
+const NONE: ReadonlySet<string> = new Set();
 export function stretchedWords(fill: FillRun): string | null {
   const apts = fill.apartments ?? [];
   const placed = apts.filter((a) => a.chosen && a.chosen_fit === "stretched").length;
@@ -427,9 +429,9 @@ export function stretchedWords(fill: FillRun): string | null {
   return tx().stretched(placed, late, limit);
 }
 
-export function fillSummary(fill: FillRun, apartments: readonly string[], inUse: ReadonlySet<string>): { words: string; groups: EmptyGroup[]; failing: string | null; warnings: string[]; details: string[]; stretched: string | null } {
+export function fillSummary(fill: FillRun, apartments: readonly string[], inUse: ReadonlySet<string>, notComplying: ReadonlySet<string> = NONE): { words: string; groups: EmptyGroup[]; failing: string | null; warnings: string[]; details: string[]; stretched: string | null } {
   const t = tx();
-  const words = t.apartmentsFilled(apartments.filter((a) => inUse.has(a)).length, apartments.length);
+  const words = t.apartmentsFilled(apartments.filter((a) => inUse.has(a)).length, apartments.length, apartments.filter((a) => inUse.has(a) && notComplying.has(a)).length);
   const byApt = new Map((fill.apartments ?? []).map((a) => [a.apartment, a] as const));
   const groups = new Map<string, EmptyGroup>();
   const summed: Record<string, number> = {};
@@ -505,11 +507,11 @@ export const peakWords = (p: PeakPlace): string => tx().peakAt(p.where, p.floor)
 
 /** The headline of a step's run, the summary of the Performance panel's folded section "The run": for Walls where the
  *  load stays in 99 of 100 places, for Apartments how many apartments are filled; null without a run to speak of. */
-export function runHeadline(step: Step, d: StepsData, apartments: readonly string[], inUse: ReadonlySet<string>): string | null {
+export function runHeadline(step: Step, d: StepsData, apartments: readonly string[], inUse: ReadonlySet<string>, notComplying: ReadonlySet<string> = NONE): string | null {
   if (step === "structure") {
     const p99 = structureNumbers(d.structure.result).p99;
     return p99 === null ? tx().noRunYet : tx().loadBelowShort(pct(p99));
   }
-  if (step === "interiors") return apartments.length ? tx().filledShort(apartments.filter((a) => inUse.has(a)).length, apartments.length) : null;
+  if (step === "interiors") return apartments.length ? tx().filledShort(apartments.filter((a) => inUse.has(a)).length, apartments.length, apartments.filter((a) => inUse.has(a) && notComplying.has(a)).length) : null;
   return null;
 }

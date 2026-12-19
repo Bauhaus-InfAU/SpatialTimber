@@ -442,7 +442,8 @@ def apartment_states(p, sid: str) -> dict:
 
 
 def _apartment_states(p, sid: str) -> dict:
-    """Per apartment of subdivision `sid`: the accepted design (with its drawing and its summary), `fits` (the outline
+    """Per apartment of subdivision `sid`: the accepted design (with its drawing and its summary), `fails` (2026-12-20:
+    null, or {design, reasons} when the interior in use does not comply with the criteria now, `comply.failing_in_use`), `fits` (the outline
     key of the accepted design equals the one of the apartment's current brief; step 2 draws a design that no longer
     fits faded), the history, the proposals of the done jobs (with their drawings), the jobs working on it, and
     `designs`, the list of all its designs newest first (`design_list`, AP20). The jobs are those of `sid` and of the
@@ -468,6 +469,11 @@ def _apartment_states(p, sid: str) -> dict:
             for apt, ks in J.plan_letters(p, jid).items():
                 proposals.setdefault(apt, []).extend(f"{jid}/{apt}/{k}" for k in ks)
     out = {}
+    try:        # 2026-12-20: the interiors in use that do not comply, for the plan's always-on mark (stored facts only)
+        from . import comply as CP
+        fails = CP.failing_in_use(p, sid)
+    except Exception:   # noqa: BLE001  (the designs are read all the same; the mark then says nothing)
+        fails = {}
     for a in PJ.apartments(p, sid):
         apt = a["id"]
         e = (st["apartments"].get(apt) or {}) if isinstance(st["apartments"].get(apt), dict) else {}
@@ -491,6 +497,7 @@ def _apartment_states(p, sid: str) -> dict:
         # H342: the lock (IN20's automatic one or the architect's by hand) and whether the interior was taken out
         lock = LK.lock_of(p, sid, apt, e, fits=fits)
         out[apt] = {"accepted": acc_view, "drawing": drawing, "fits": fits, "outline_key": key_now, "history": list(e.get("history") or []),
+                    "fails": fails.get(apt) if isinstance(acc, dict) and (fails.get(apt) or {}).get("design") == acc.get("proposal") else None,
                     "lock": lock, "taken_out": LK.taken_out_of(e), "room_locks": LK.room_locks_of(e),
                     "proposals": props, "working": working.get(apt, []),
                     "designs": design_list(p, sid, apt, proposals.get(apt, []), e, key_now, jobs)}

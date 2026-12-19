@@ -145,6 +145,7 @@ import { litByApartment } from "../studio/perfOverlay";
 import { closeOverlay, usePerfOverlay } from "./usePerfOverlay";
 import { complyLegend } from "../studio/complyMarks";
 import { hideCompliance, useComplyOverlay } from "./useComplyOverlay";
+import { failsOf } from "../studio/failMarks";
 import "../styles/perfoverlay.css";
 import "../styles/apartments.css";
 import type { WallsViewProps } from "./WallsProposalLayer";
@@ -563,11 +564,14 @@ function DesignCanvasDrawn({
   // changes whenever an apartment's accepted design, or whether it fits, changes: the plan editor builds the floors' rooms
   // again from them
   const designsKey = useMemo(() => JSON.stringify(Object.entries(designs).map(([k, d]) => [k, d.accepted, d.fits !== false]).sort()), [designs]);
+  const fails = useMemo(() => failsOf(designs), [designs]);
 
   // the layers: what they are handed (the plan editor's seam, EDITOR.md section 6), the one whose tool is active, what
   // they draw and hide
   const view: EditorView = {
     model, settings: S, subdivision: sid, selection, tool, size, worldOf, toScreen, u, folder, detail,
+    // 2026-12-20: the apartments whose interior in use does not comply, for the always-on mark (ui/FailLayer.tsx)
+    fails,
     exportDoc: () => exportDocOf(building, sub),
     // H300: the outlines moved in Floor make a subdivision without interiors (the steps after Floor empty)
     fresh: !!outlines,

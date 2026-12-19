@@ -136,8 +136,8 @@ export const FRAME = texts({
   stateStale: [(reasons: string[]) => `out of date: ${reasons.join("; ")}`, (reasons: string[]) => `veraltet: ${reasons.join("; ")}`],
   stateNone: ["not made yet", "noch nicht erstellt"],
   stateGaps: [
-    (have: number, all: number, empty: number) => `${have} of ${all} placed · ${empty} ${plural(empty, "apartment", "apartments")} without an archive interior`,
-    (have: number, all: number, empty: number) => `${have} von ${all} eingesetzt · ${empty} ${plural(empty, "Wohnung", "Wohnungen")} ohne Grundriss aus dem Archiv`,
+    (have: number, all: number, empty: number, bad = 0) => `${have} of ${all} placed${bad ? `, ${bad} ${bad === 1 ? "does" : "do"} not comply · ${empty} empty` : ` · ${empty} ${plural(empty, "apartment", "apartments")} without an archive interior`}`,
+    (have: number, all: number, empty: number, bad = 0) => `${have} von ${all} eingesetzt${bad ? `, ${bad} ${plural(bad, "erfüllt", "erfüllen")} die Kriterien nicht · ${empty} leer` : ` · ${empty} ${plural(empty, "Wohnung", "Wohnungen")} ohne Grundriss aus dem Archiv`}`,
   ],
   stateDone: ["done", "fertig"],
   withNote: [(line: string, note: string) => `${line} · ${note}`, (line: string, note: string) => `${line} · ${note}`],

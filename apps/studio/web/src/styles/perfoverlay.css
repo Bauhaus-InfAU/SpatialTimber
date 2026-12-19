@@ -65,6 +65,7 @@ button.pf-label { margin: 0; appearance: none; }
 .sd-overlay .cy-apt { fill: none; stroke: var(--st-warn); stroke-linejoin: round; }
 .sd-overlay .cy-marks.l0 .cy-apt { fill: color-mix(in srgb, var(--st-warn) 18%, transparent); }
 .sd-overlay .cy-apt-hatch { stroke: none; opacity: .7; }
+.sd-overlay .cy-marks.quiet .cy-apt.lit { fill: color-mix(in srgb, var(--st-warn) 22%, transparent); }
 .sd-overlay .cy-apt.lit { fill: color-mix(in srgb, var(--st-warn) 38%, transparent); }
 .sd-overlay .cy-room .st-roommark path { fill-opacity: 1; }
 .sd-overlay .cy-room-line { fill: color-mix(in srgb, var(--st-warn) 22%, transparent); stroke: var(--st-warn); stroke-linejoin: round; }

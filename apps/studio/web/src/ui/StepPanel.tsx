@@ -161,6 +161,8 @@ export type StepNumbersProps = {
   /** the apartments of the subdivision, in order, and those with a design in use */
   apartments: readonly string[];
   inUse: ReadonlySet<string>;
+  /** 2026-12-20: those of them whose interior in use does not comply (studio/failMarks.ts `notComplying`) */
+  notComplying?: ReadonlySet<string>;
   /** H372: the designs a fill just put in use are being read (the ones held are from before it): no count, no groups */
   reading?: boolean;
   switches: { light: boolean; util: boolean };
@@ -173,13 +175,13 @@ export function StepNumbers(p: StepNumbersProps) {
   return <section className="sn-steppanel" aria-label={p.step === "interiors" ? t.interiorsAria : t.structureAria}>{p.step === "interiors" ? <Interiors {...p} /> : <Structure {...p} />}</section>;
 }
 
-function Interiors({ ctl, apartments, inUse, reading, onSelectApartment }: StepNumbersProps) {
+function Interiors({ ctl, apartments, inUse, notComplying, reading, onSelectApartment }: StepNumbersProps) {
   const t = useTexts(T);
   const say = useSaid();
   const { data, note } = ctl;
   const fs = data.fillState;
   const running = fillRunning(fs) || !!reading;
-  const sum = fillSummary(data.fill, apartments, inUse);
+  const sum = fillSummary(data.fill, apartments, inUse, notComplying);
   return (
     <>
       <div className="sn-sp-state">

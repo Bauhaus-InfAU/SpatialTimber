@@ -31,7 +31,7 @@ const TAG_H = 18;
 const ROOM_TAG_DY = 29;
 
 /** A tag over the canvas (screen pixels): what it says, where its shape's own point lies, what a click selects. */
-export type ComplyTag = { key: string; apartment: string; room: { key: string; name: string } | null; design: string | null; words: string; kind: "fail" | "unchecked"; at: XY; dy: number };
+export type ComplyTag = { key: string; apartment: string; room: { key: string; name: string } | null; design: string | null; words: string; kind: "fail" | "unchecked"; at: XY; dy: number; /** its own hover words (the always-on mark's reasons); else what a click does */ title?: string };
 
 /** The tags of the marks at a level of detail: zoomed out one a failing apartment (its id and the reason) and "not
  *  checked"; from the rooms' level on one a failing room, and one an apartment for the reasons no room carries. */
@@ -49,11 +49,12 @@ export function complyTags(m: ComplyMarks, detail: number): ComplyTag[] {
 
 const lit = (h: ComplyState["hover"], apartment: string, room: string | null): boolean => !!h && h.apartment === apartment && (h.room === null || room === null || h.room === room);
 
-function Shapes({ m, view, hover }: { m: ComplyMarks; view: LayerView; hover: ComplyState["hover"] }) {
+/** `quiet` (the always-on mark, ui/FailLayer.tsx): the outline alone, no tint and no hatch over the plan. */
+export function Shapes({ m, view, hover, quiet = false }: { m: ComplyMarks; view: LayerView; hover: ComplyState["hover"]; quiet?: boolean }) {
   const u = view.u;
-  const zoomedOut = (view.detail ?? 0) === 0;
+  const zoomedOut = (view.detail ?? 0) === 0 && !quiet;
   return (
-    <g className={`cy-marks${zoomedOut ? " l0" : ""}`} pointerEvents="none">
+    <g className={`cy-marks${zoomedOut ? " l0" : ""}${quiet ? " quiet" : ""}`} pointerEvents="none">
       {/* zoomed out a failing apartment carries the canvas's analysis hatch (the Performance overlay's, in its one ink)
           under the warning outline: a tint alone would read as one more type colour */}
       {zoomedOut && (
@@ -68,10 +69,10 @@ function Shapes({ m, view, hover }: { m: ComplyMarks; view: LayerView; hover: Co
         .map((a) => (
           <g key={a.key} className={`cy-apt-g${lit(hover, a.apartment, null) ? " lit" : ""}`}>
             {zoomedOut && <path d={ringsD(a.rings)} fillRule="evenodd" className="cy-apt-hatch" fill="url(#cy-hatch)" />}
-            <path d={ringsD(a.rings)} fillRule="evenodd" className={`cy-apt${lit(hover, a.apartment, null) ? " lit" : ""}`} strokeWidth={u(zoomedOut ? 2.6 : 1.6)} />
+            <path d={ringsD(a.rings)} fillRule="evenodd" className={`cy-apt${lit(hover, a.apartment, null) ? " lit" : ""}`} strokeWidth={u(zoomedOut || (quiet && (view.detail ?? 0) === 0) ? 2.6 : 1.6)} />
           </g>
         ))}
-      {!zoomedOut &&
+      {(view.detail ?? 0) !== 0 &&
         m.rooms.map((r: RoomMark) => (
           <g key={r.key} className={`cy-room${lit(hover, r.apartment, r.room) ? " lit" : ""}`}>
             <PlanRoomMark rings={r.rings as [number, number][][]} look="bad" k={u(1)} />
@@ -82,7 +83,7 @@ function Shapes({ m, view, hover }: { m: ComplyMarks; view: LayerView; hover: Co
   );
 }
 
-function Tags({ tags, view, hover }: { tags: ComplyTag[]; view: LayerView; hover: ComplyState["hover"] }) {
+export function Tags({ tags, view, hover }: { tags: ComplyTag[]; view: LayerView; hover: ComplyState["hover"] }) {
   const shown = tags
     .map((t) => {
       const p = view.toScreen({ x: t.at[0], y: t.at[1] });
@@ -100,7 +101,7 @@ function Tags({ tags, view, hover }: { tags: ComplyTag[]; view: LayerView; hover
           style={{ left: at[i].x, top: at[i].y }}
           data-apartment={t.apartment}
           data-room={t.room?.key}
-          title={textsIn(COMPLY).tagTitle(t.apartment, t.room ? roomWord(t.room.name) : null)}
+          title={t.title ?? textsIn(COMPLY).tagTitle(t.apartment, t.room ? roomWord(t.room.name) : null)}
           onMouseEnter={() => hoverCompliance({ apartment: t.apartment, room: t.room?.key ?? null })}
           onMouseLeave={() => hoverCompliance(null)}
           onClick={(e) => {

@@ -13,7 +13,7 @@ import type { Point2D } from "../building/her";
 import type { CanvasModel } from "./anchor";
 import type { Detail } from "./canvasDraw";
 import { pick } from "./context";
-import type { SelectionItem } from "./contract";
+import type { AptFails, SelectionItem } from "./contract";
 import type { Settings } from "./settings";
 import type { BuildingLike } from "./windows";
 
@@ -21,7 +21,7 @@ import type { BuildingLike } from "./windows";
  *  editor, Design performance's overlay (render only, ui/PerfLayer.tsx) and the daylight gradient (render only,
  *  ui/DaylightLayer.tsx) and the windows on the facade (ui/WindowsLayer.tsx, before the editor); a layer of a part of the studio (EXTEND.md 3.4, E0; studio/registries.ts) has the tool
  *  `part:<name>`. */
-export type LayerTool = "sketch" | "plan" | "perf" | "comply" | "measurepaint" | "daylight" | "windows" | `part:${string}`;
+export type LayerTool = "sketch" | "plan" | "perf" | "comply" | "fails" | "measurepaint" | "daylight" | "windows" | `part:${string}`;
 
 /** A world box of the stack's frame (an apartment's, for `zoomTo`). */
 export type LayerBox = { minX: number; minY: number; maxX: number; maxY: number };
@@ -49,6 +49,8 @@ export type LayerView = {
   toScreen: (p: Point2D) => { x: number; y: number };
   /** world units of a length in screen pixels (line widths, text sizes) */
   u: (px: number) => number;
+  /** the apartments whose interior in use does not comply, with the reasons (studio/failMarks.ts `failsOf`) */
+  fails?: Readonly<Record<string, AptFails>>;
   /** the open project's folder, for a layer that calls the server */
   folder?: string | null;
   /** her export of the open subdivision (`exportDocOf`), for a subdivision the server holds no export of */

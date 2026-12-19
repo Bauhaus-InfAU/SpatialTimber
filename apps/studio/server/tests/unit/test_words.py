@@ -144,7 +144,8 @@ def test_the_fills_concepts_are_read():
              {"plan": {}, "source": {"kind": "stretched", "drawing": "abc123def4567890", "mirror": "mx"}},
              {"plan": {}, "source": {"kind": F.GE.SOURCE, "seed": 7, "repair_mode": "none", "complies": True}},
              {"plan": {}, "source": {"kind": F.GE.SOURCE, "seed": 7, "repair_mode": "strict", "complies": True}},
-             {"plan": {}, "source": {"kind": F.GE.SOURCE, "seed": 7, "repair_mode": "bold", "complies": False, "broken": []}}]
+             {"plan": {}, "source": {"kind": F.GE.SOURCE, "seed": 7, "repair_mode": "bold", "complies": False, "broken": []}},
+             {"plan": {}, "source": {"kind": "archive", "sym": "id"}, "fallback": True}]      # 2026-12-20: the nearest one, not complying
     seen = set()
     for cand in cands:
         for letter in (F.LETTER, F.MORE_LETTERS[0]):
