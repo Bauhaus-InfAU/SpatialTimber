@@ -11,6 +11,9 @@
 // Under the project's checks, the lines of the studio's parts about the draft (EXTEND.md 3.4, E0; ui/PlanFlags.tsx).
 // Since N2 (walls as data): a plan the studio cannot save yet (one with a free-standing wall or an open piece of wall,
 // until P3; `editor/plan.ts` saveProblems) keeps `Save as variant` greyed with the reason on it and in the notes line.
+import { useLayoutEffect, useRef, useState } from "react";
+import type { HTMLAttributes } from "react";
+import { createPortal } from "react-dom";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { cardHead, cardTone, problemLines } from "../../studio/editor/check";
 import type { CheckView } from "../../studio/editor/check";
@@ -67,7 +70,7 @@ export function EditCard(p: CardProps) {
   const blocked = p.dirty && p.blocked ? p.blocked : null;
   const second = p.notes.length > 0 || !!p.error || !!blocked || flags.length > 0 || (!!project && (project.checks.length > 0 || project.checking || !!project.error));
   return (
-    <div className={`ex-card sn-hit-ignore${p.folded ? " folded" : ""}`} role="region" aria-label={t.editing(p.apartment)} onPointerDown={(e) => e.stopPropagation()}>
+    <FootCard className={`ex-card sn-hit-ignore${p.folded ? " folded" : ""}`} role="region" aria-label={t.editing(p.apartment)} onPointerDown={(e) => e.stopPropagation()}>
       <div className="ex-card-line">
         <button type="button" className="ex-card-head" onClick={p.onFold} title={p.folded ? t.showNotes : t.foldLine}>
           <b>{head[0]}</b>
@@ -127,6 +130,26 @@ export function EditCard(p: CardProps) {
           <PlanFlags flags={flags} where="bar" />
         </div>
       )}
-    </div>
+    </FootCard>
+  );
+}
+
+/** A card at the foot of the canvas (the edit card, the walls card, their waiting lines): a div drawn into the canvas
+ *  itself (`.sd-viewer`), not into the layer it is rendered in. That layer is cut to the band of the floor shown
+ *  (ui/DesignCanvas.tsx `layerClipStyle`, so the pins and chips of other floors do not show), and the cut took the card
+ *  at the foot away with it: with one floor shown the walls card could not be seen. Outside a canvas (a test that
+ *  renders the card alone) it is drawn in place. */
+export function FootCard(props: HTMLAttributes<HTMLDivElement>) {
+  const mark = useRef<HTMLSpanElement>(null);
+  const [host, setHost] = useState<Element | null>(null);
+  useLayoutEffect(() => {
+    setHost(mark.current?.closest(".sd-viewer") ?? null);
+  }, []);
+  const card = <div {...props} />;
+  return (
+    <>
+      <span ref={mark} hidden />
+      {host ? createPortal(card, host) : card}
+    </>
   );
 }

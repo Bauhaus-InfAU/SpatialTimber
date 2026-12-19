@@ -32,6 +32,12 @@ export function canvasHost(): { w: number; h: number; foot: number } | null {
 /** The foot was drawn: when its height changed, the listeners hear it (a fit while the view is untouched). */
 export function footDrawn(el: HTMLElement | null): void {
   if (!el || el !== host) return;
+  // what stands at the foot now (the zoom row, the legend where it has risen over it; no reserve), from the canvas's
+  // lower edge: kept as `--sn-foot-h` on the plan area, so the edit card and the designs list stand above the foot
+  // and never under the scale bar (styles/round2.css)
+  const mid = el.closest<HTMLElement>(".sn-mid");
+  const top = `${Math.ceil(measureFoot(el, 0))}px`;
+  if (mid && mid.style.getPropertyValue("--sn-foot-h") !== top) mid.style.setProperty("--sn-foot-h", top);
   const f = Math.round(measureFoot(el, LEGEND_RESERVE_PX));
   if (f === lastFoot) return;
   lastFoot = f;

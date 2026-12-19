@@ -15,6 +15,9 @@
 .sn-work > .st-side .st-row-body:has(> .st-rows), .sn-work > .st-side .st-row-body:has(> .bp-file), .sn-work > .st-side .st-row-body:has(> .ms-rows) { padding-left: 12px; }
 /* an open row shows its whole title */
 .sn-work > .st-side .st-row[data-open] > .st-row-top .st-row-title, .sn-work > .st-side .st-row[data-open] > .st-row-head .st-row-title { white-space: normal; }
+/* a row's summary (a count "3/4 on", a goal's measure as a tag) stays whole beside a long title: the title gives way
+   (an ellipsis folded, its lines open), the summary only where it is longer than most of the row */
+.sn-work > .st-side .st-row-head > .st-row-sum { flex: 0 0 auto; max-width: 70%; }
 .sn-work > .st-side .st-btn--sm { box-sizing: border-box; }
 
 /* ── the Design Brief ── */

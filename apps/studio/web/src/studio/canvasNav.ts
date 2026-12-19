@@ -15,8 +15,10 @@ export const PAN_PX = 4;
 export const ZOOM_STEP = 1.2;
 
 /** The places over the canvas (Canvas.dc.html), in px from its edges, that Fit leaves free: the Options pill and the
- *  Select pill at the top, the floor picker on the left. The foot is measured (ui `measureFoot`). */
-export const OVERLAY_PX = { top: 64, left: 64, right: 20 } as const;
+ *  Select pill at the top, the floor picker on the left. The foot is measured (ui `measureFoot`). The left is the
+ *  floor picker (14 + 42 px) and, beside it, the roof's depth number (site/RoofGuide.tsx: it ends 28 px left of the
+ *  roof and is some 50 px wide, of which FIT_PAD_PX holds 28): with 64 px the number stood under the picker. */
+export const OVERLAY_PX = { top: 64, left: 112, right: 20 } as const;
 /** What Fit adds round the plan (its dimensions and the roof's numbers stand outside the outline), px. */
 export const FIT_PAD_PX = 28;
 

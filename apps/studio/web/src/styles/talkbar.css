@@ -24,7 +24,12 @@
 .sn-bar2 .sn-hist .sn-chat-title { flex-direction: row; align-items: baseline; gap: 10px; }
 .sn-bar2 .sn-hist .sn-chat-title .sd-eyebrow { flex: none; white-space: nowrap; }   /* the name stays on one line (German "Studio-Agent" broke at its hyphen); the line beside it takes what is left */
 .sn-bar2 .sn-hist .sn-chat-title .bc-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* the line beside the name takes a second line where one is too short for it (German at 1366 px), then the ellipsis */
+.sn-bar2 .sn-hist .sn-chat-title .bc-sub { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; }
 .sn-bar2 .sn-hist .sn-log { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+/* the Documents part keeps its height in the history (it was squeezed to its padding by the log): up to half of it,
+   scrolling inside; the log takes the rest */
+.sn-bar2 .sn-hist .dc-panel { flex: none; max-height: 50%; }
 .sn-bar2 .sn-hist .sn-jobs { flex: none; max-height: 40%; }
 .sn-hist-close { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 7px; background: none; color: var(--st-gray); cursor: pointer; padding: 0; }
 .sn-hist-close:hover { background: var(--st-card); color: var(--st-ink); }

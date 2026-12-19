@@ -178,6 +178,8 @@ button.sn-row { width: 100%; cursor: pointer; font: inherit; font-size: 12.5px; 
 .sn-tnode-input { min-width: 0; flex: 1; font: 500 12px var(--st-sans); padding: 1px 4px; border: 1px solid var(--st-ink-2); border-radius: 4px; }
 .sn-tnode-text small { font: 10.5px var(--st-sans); color: var(--st-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sn-tree-foot { flex: none; margin: 0; padding: 7px 14px; border-top: 1px solid var(--st-hair); font-size: 11.5px; color: var(--st-gray); }
+/* in the plan's place the tree's foot stands above the chat bar (52 px, 22 px over the lower edge), not under it */
+.sn-mid.tree-open .sn-tree-foot { padding-bottom: 82px; }
 .sn-step-var.open { color: var(--st-clay); }
 .sn-step-var.open svg { transform: rotate(180deg); }
 /* the comparison in the list while the tree is open */

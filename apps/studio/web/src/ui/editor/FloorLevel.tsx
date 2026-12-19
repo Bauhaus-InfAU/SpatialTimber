@@ -37,6 +37,7 @@ import type { FloorHitInput, FloorTarget, PointerKind, WallHandle } from "../../
 import { dragSteps } from "../../studio/editor/move";
 import type { LayerKey, LayerPointer } from "../../studio/layers";
 import { Chip, ChipRow, ChipSvg, chipPlace } from "./Chips";
+import { FootCard } from "./EditCard";
 import { REQUEST_ON } from "../../studio/requests";
 import { boxAbove, screenBox } from "../../studio/boxPlace";
 import type { EditorView, WallsSaveAnswer } from "./EditorLayer";
@@ -849,12 +850,12 @@ export function FloorHtml({ view }: { view: EditorView }) {
   if (!s || floorFor(view) !== s) return null;
   if (!s.h) {
     return s.status === "error" ? (
-      <div className="ex-card ex-walls sn-hit-ignore" role="status">
+      <FootCard className="ex-card ex-walls sn-hit-ignore" role="status">
         <div className="ex-card-line">
           <b>{tx.wallsOf(s.sid)}</b>
           <span className="ex-err">{s.error}</span>
         </div>
-      </div>
+      </FootCard>
     ) : null;
   }
   const h = s.h;
@@ -982,7 +983,7 @@ export function FloorHtml({ view }: { view: EditorView }) {
         return <span className={`ex-tip sn-hit-ignore ${tip.tone}`} style={{ left, top: Math.max(6, s.screen.y - 30) }}>{tip.text}</span>;
       })()}
       {showCard && (
-        <div className="ex-card ex-walls sn-hit-ignore" role="region" aria-label={tx.movingApartmentWalls} onPointerDown={(e) => e.stopPropagation()}>
+        <FootCard className="ex-card ex-walls sn-hit-ignore" role="region" aria-label={tx.movingApartmentWalls} onPointerDown={(e) => e.stopPropagation()}>
           <div className="ex-card-line">
             <b className="ex-card-title">{head[0]}</b>
             <span className="ex-steps num">
@@ -1019,7 +1020,7 @@ export function FloorHtml({ view }: { view: EditorView }) {
             {s.enterRefused && <span className="ex-err">{tx.toEnter(enterRefused())}</span>}
             {s.error && <span className="ex-err">{s.error}</span>}
           </div>
-        </div>
+        </FootCard>
       )}
     </>
   );

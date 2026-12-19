@@ -124,7 +124,8 @@ export type CheckFields = {
 /** The tools' check of a plan as a chip: its words and a tone (ok: target met; warn: not valid), or null. */
 export function checkChip(p: CheckFields): { text: string; tone: "ok" | "warn" | "plain" } | null {
   const t = tx();
-  const text = (p.check != null ? said(p.check, p.check_code) : null) ?? (p.valid === false ? t.notValid : p.valid === true ? (p.target ? t.validMet : t.validNotMet) : null);
+  // a check that reaches the page as English words without a code (a design's row of the canvas's list) is said by its words
+  const text = (p.check != null ? t.checkSaid(said(p.check, p.check_code)) : null) ?? (p.valid === false ? t.notValid : p.valid === true ? (p.target ? t.validMet : t.validNotMet) : null);
   if (!text) return null;
   return { text, tone: p.valid === false ? "warn" : p.target ? "ok" : "plain" };
 }

@@ -105,7 +105,7 @@ import { screenBox } from "../../studio/boxPlace";
 import { ringsBox } from "../../studio/reveal";
 import { FloorHtml, FloorSvg, ensureFloor, floorCancel, floorDown, floorHidden, floorHistoryNow, floorKey, floorMove, floorRefuseEnter, floorUp, subscribeFloor } from "./FloorLevel";
 import { enterRefusal } from "../../studio/editor/outside";
-import { EditCard } from "./EditCard";
+import { EditCard, FootCard } from "./EditCard";
 import { EDITOR as EDITOR_TEXTS } from "../../texts/editor";
 import { isEntranceNote, isJoinNote } from "../../texts/editorOps";
 import { saidError } from "../../texts/server";
@@ -2133,7 +2133,7 @@ function EditorHtml({ view }: { view: EditorView }) {
   const pl = placeOf(view, s.apt);
   if (!ready(s) || !pl) {
     return (
-      <div className="ex-card sn-hit-ignore ex-card-wait" role="status">
+      <FootCard className="ex-card sn-hit-ignore ex-card-wait" role="status">
         <div className="ex-card-line">
           <b>{s.apt}</b>
           <span className={s.status === "error" ? "ex-err" : ""}>{s.status === "error" ? s.error : tx.opening}</span>
@@ -2141,7 +2141,7 @@ function EditorHtml({ view }: { view: EditorView }) {
             <button type="button" className="sn-linkbtn" onClick={() => leave(view)}>{tx.leave}</button>
           )}
         </div>
-      </div>
+      </FootCard>
     );
   }
   const G = GOF(s);
@@ -2482,13 +2482,13 @@ function LayerHtml({ view }: { view: EditorView }) {
   return (
     <>
       {w && (
-        <div className="ex-card sn-hit-ignore ex-card-wait" role="status">
+        <FootCard className="ex-card sn-hit-ignore ex-card-wait" role="status">
           <div className="ex-card-line">
             <b>{w.apt}</b>
             <span>{tx.opensOnceRead}</span>
             <button type="button" className="sn-linkbtn" onClick={() => setWaiting(null)}>{tx.cancel}</button>
           </div>
-        </div>
+        </FootCard>
       )}
       <FloorHtml view={view} />
     </>

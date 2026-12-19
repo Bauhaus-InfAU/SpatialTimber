@@ -18,6 +18,13 @@
 .st-scroll .st-scroll { overscroll-behavior: auto; }
 
 .sn-six .ds-block { grid-template-columns: 1.9fr .8fr 1fr auto; }
+/* the same on the frame as it is now (`.sn-work`; no `.sn-six` any more, so a sheet's facts stood in the five columns of
+   the old design sheet and the agent's line was cut): the job sheet's agent, time, cost, actions; the research sheet's
+   three (styles/research.css). A line longer than its column wraps. */
+.sn-work .ds-block { grid-template-columns: 1.9fr .8fr 1fr auto; }
+.sn-work .ds-block.rs-block { grid-template-columns: minmax(0, 1fr) auto minmax(64px, auto); }
+.sn-work .ds-block.rs-block > div:not(:first-child) { padding-right: 16px; }
+.sn-work .ds-block .v { white-space: normal; overflow-wrap: anywhere; }
 fieldset.sd-step-body { border: 0; margin: 0; min-width: 0; }
 fieldset.sd-step-body[disabled] { opacity: .62; }
 fieldset.sd-step-body[disabled] .st-input, fieldset.sd-step-body[disabled] .st-select { background: transparent; }
