@@ -16,7 +16,8 @@ its record at confirm; its runner then calls `run` in place of the one studio ag
   `reuse`, no session), run as its own process in `fast/<apt>/<n>/` of the job folder;
 - the first attempt has a soft limit of `SOFT_MIN` minutes (the batch's 90th percentile of a staged run is 3.43 min);
   one without a plan that reaches TARGET is tried once more at medium (`RETRY_MIN`; both limits and whether there is a
-  retry are settings, `agentset`: `design.first_min`, `design.retry_min`, `design.retries`); a usage stop is not retried, and a
+  retry are settings, `agentset`: `design.first_min`, `design.retry_min`, `design.retries`; so is the number of different
+  drawings one attempt may check, `design.max_checks`, 5 as the batch's command above); a usage stop is not retried, and a
   plan it handed in is kept and measured like any other (never thrown away); an attempt that ends at its limit without
   a plan gives its best checked drawing (`best_checked`) instead of nothing;
 - an apartment with stored interiors the offer showed (`differ_from`, `design_offer`) is an alternative run that must
@@ -46,7 +47,7 @@ from . import queue as Q
 
 SOFT_MIN = 4.0          # the first attempt's limit (DESIGNER_SETUP section 7 point 7); the setting `design.first_min`
 RETRY_MIN = 15.0        # the retry at medium (a medium run takes a median of 6 min); the setting `design.retry_min`
-MAX_CHECKS = 5
+MAX_CHECKS = 5          # different drawings one attempt may check; the setting `design.max_checks`
 TOOL_S = 90
 POLL_S = 0.5
 FAST_FILE = "fast"
@@ -59,7 +60,8 @@ def settings_of(at_once: int) -> dict:
     return {"at_once": max(1, int(at_once or 1)), "parallel": max(1, int(AGS.get("design.parallel") or 1)),
             "model": EF.design_model(), "effort": EF.level("design") or EF.DESIGN_EFFORT,
             "retry_effort": EF.level("design", retry=True) or EF.RETRY_EFFORT, "soft_min": float(AGS.get("design.first_min")),
-            "retry_min": float(AGS.get("design.retry_min")), "retries": int(AGS.get("design.retries")), "prompt": "fast"}
+            "retry_min": float(AGS.get("design.retry_min")), "retries": int(AGS.get("design.retries")),
+            "max_checks": int(AGS.get("design.max_checks")), "prompt": "fast"}
 
 
 def side_by_side(job: dict) -> int:
@@ -106,7 +108,7 @@ def command(d: Path, job: dict, apt: str, out: Path, effort: str, limit_min: flo
         msg.write_bytes((message_of(job) + "\n").encode("utf-8"))
     args = ["floorplan", "design", str(brief), "--out", str(out), "--design", str(design_dir(d)), "--message-file", str(msg),
             "--agent", "claude-code", "--model", (job.get("fast") or {}).get("model") or EF.DESIGN_MODEL,
-            "--max-checks", str(MAX_CHECKS), "--tool-timeout-s", str(TOOL_S), "--timeout-min", f"{limit_min:g}",
+            "--max-checks", str(int((job.get("fast") or {}).get("max_checks") or MAX_CHECKS)), "--tool-timeout-s", str(TOOL_S), "--timeout-min", f"{limit_min:g}",
             "--no-review", "--no-archive-lookup", "--prompt", "fast", "--effort", effort]
     own = json.loads(brief.read_text(encoding="utf-8")).get("existing_designs") or []
     if existing or any(e.get("role") == "differ" for e in own):     # the offer's interiors, or the project's own designs

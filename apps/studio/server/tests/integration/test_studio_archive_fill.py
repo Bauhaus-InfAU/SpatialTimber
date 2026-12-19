@@ -332,8 +332,16 @@ def test_a_run_designs_judges_adds_looks_again_and_reports(tmp_path):
     assert "a 4r of 94.2 m²" in st.jobs[(p1, "J1")]["words"]["summary"]
     # the settings of each task are the run's own file: a retry inside the task only while attempts are left
     assert st.jobs[(p1, "J1")]["settings"] == {"design.parallel": 1, "design.first_min": 8.0, "design.retry_min": 15.0, "design.retries": 1,
+                                               "design.max_checks": 5,
                                                "effort.design": "low", "effort.design_retry": "medium"}
     assert second["settings"]["design.retries"] == 0 and st.settings == tmp_path / "run" / AF.SETTINGS
+    # the check limit of a designer run is the run's option (`--design-checks`); a state of before the option keeps 5
+    assert run.opts["design_checks"] == 5
+    run.opts["design_checks"] = 15
+    assert run.settings_for(run.state["items"][0])["design.max_checks"] == 15
+    del run.opts["design_checks"]
+    assert run.settings_for(run.state["items"][0])["design.max_checks"] == 5
+    run.opts["design_checks"] = 5
     # only the archive home given is written, and the projects were read again after the studio's own fill
     assert {c[2] for c in st.calls if c[0] == "add"} == {str(tmp_path / "archive_home")}
     assert [c for c in st.calls if c[0] == "place"] == [("place", "one", "empty"), ("place", "two", "empty")]
@@ -590,6 +598,7 @@ def test_the_command_refuses_in_words_and_lists_in_a_dry_run(tmp_path, capsys):
                       (dict(project=str(p1), run=str(tmp_path / "r")), "give the archive home"),
                       (dict(project=str(p1), archive_home=str(plain), run=str(tmp_path / "r"), write_real_archive=True, agents=40), "between 1 and 12"),
                       (dict(project=str(p1), archive_home=str(plain), run=str(tmp_path / "r"), write_real_archive=True, variants=7), "--variants must be between 1 and 6"),
+                      (dict(project=str(p1), archive_home=str(plain), run=str(tmp_path / "r"), write_real_archive=True, design_checks=2), "--design-checks must be between 3 and 24"),
                       (dict(project=str(p1), archive_home=str(plain), run=str(tmp_path / "r"), write_real_archive=True, variants=0), "--variants must be between 1 and 6")):
         assert AF.main(args("fill", **bad), st, out.append) == 2
         assert word in capsys.readouterr().err

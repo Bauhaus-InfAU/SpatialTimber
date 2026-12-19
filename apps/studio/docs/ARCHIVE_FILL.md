@@ -116,13 +116,14 @@ The report again, and a stop of the running tasks:
 | `--side-by-side <n>` | 1 | Fill: designers started together for one shape; the first complying plan is taken, the others are stopped. |
 | `--first-effort`, `--first-min` | low, 8 | Fill: the effort and the time limit of the first attempt. |
 | `--retry-effort`, `--retry-min` | medium, 15 | Fill: the effort and the time limit of the retry. |
+| `--design-checks` | 5 | Fill: different drawings one designer run may check (3 to 24). |
 | `--adapt-effort`, `--adapt-min`, `--adapt-repairs` | medium, 8, 1 | Adapt: the effort, the time limit and the repair rounds of one task. |
 | `--model <name>` | the studio's | The designing model (the studio's default is Claude Opus). |
 | `--place` | off | After the tasks, run the studio's own fill on each project (scope "only the missing" after fill, "the missing and every unlocked one" after adapt). |
 | `--dry-run` | | Only list what would be designed. |
 | `--write-real-archive` | | Write an archive home that is not a marked copy. Only with the project lead's decision. |
 
-The limits and efforts of a run are its own. They go into `<run>/agent_settings.json`, which the run's jobs read in place of `<studio home>/agent_settings.json`. The interactive defaults of the studio stay as they are: a first attempt of 4 minutes, two designers side by side, an adapt task of 4 minutes at low effort. A batch run uses one designer per shape and 8 minutes for the first attempt, because nobody waits for a single result and a second designer for the same shape doubles its cost. Three settings were added for this, each with the old value as its default: `design.first_min`, `design.retry_min`, `design.retries`.
+The limits and efforts of a run are its own. They go into `<run>/agent_settings.json`, which the run's jobs read in place of `<studio home>/agent_settings.json`. The interactive defaults of the studio stay as they are: a first attempt of 4 minutes, two designers side by side, an adapt task of 4 minutes at low effort. A batch run uses one designer per shape and 8 minutes for the first attempt, because nobody waits for a single result and a second designer for the same shape doubles its cost. Three settings were added for this, each with the old value as its default: `design.first_min`, `design.retry_min`, `design.retries`. A fourth, `design.max_checks` (5), is the number of different drawings one designer run may check; `--design-checks` sets it for a run.
 
 ## How results are judged
 
@@ -199,6 +200,28 @@ Complying interiors in use, before and after both runs: 13 of 15 to 15 of 15, 6 
 Two shapes stayed open after two attempts each, both 4 room apartments at the lower end of their size (79.7 and 83.9 m²): with the larger rooms the living room no longer takes the sofa and the dining table. A third (a 3 room apartment of 64.4 m², bathroom too small for its furniture) stayed open in adapt and was served by a new design from the fill. Such shapes are a matter for the apartment sizes of the mix, not for more attempts.
 
 Against the pilot: under tightened criteria an interior costs two to three times as much, one in five shapes needs its second attempt or stays open, and single tasks run 7 to 8 minutes. Plan with about 1.2 USD and 3.5 minutes per interior added, with 3 agents.
+
+### What makes a designer draw early, measured on 2026-12-19
+
+On hard apartments (two of 3 rooms and one of 4 rooms under tightened criteria, where the living room's furniture decides) the designers of two rounds had reasoned until their time limit, most without one check. Seven variants were run on these three apartments, each twice per apartment, 15 minutes per run, one designer run per task, nothing added to an archive. Seconds and checks are medians of 6 runs; a check is one call of the check tool.
+
+| Variant | Seconds to the first drawing | Checks | Ended by itself | Runs without a check | Valid plans | Complying plans |
+|---|---|---|---|---|---|---|
+| Effort medium, 5 checks, the task text as it is | 229 | 4 | 2 of 6 | 0 | 5 | 0 |
+| Effort low, 5 checks | 110 | 5 | 5 of 6 | 0 | 5 | 0 |
+| Effort low, 15 checks | 83 | 10 | 3 of 6 | 0 | 5 | 1 |
+| Effort low, 15 checks, one more sentence in the task on the size and place of the living room | 395 | 2.5 | 0 of 6 | 2 | 2 | 0 |
+| Effort medium, 12 checks, a first step in the task (three rough drawings, each checked) | 209 | 10 | 1 of 6 | 0 | 6 | 0 |
+| Effort low, 15 checks, the same first step | 76 | 10.5 | 4 of 6 | 0 | 5 | 0 |
+| The fast adapt task at medium from the best failing plan of the round before | 68 | 8.5 | 5 of 6 | 0 | 5 | 0 |
+
+What this says, and what it does not:
+
+- Run the first attempt at low effort, the command's default. At medium the first drawing came after two to seven minutes and four of six runs ended at the limit. The two rounds before had been started with `--first-effort medium --retry-effort high`.
+- Put no advice on sizes or geometry into the task text. One sentence on the living room's rectangle moved the first drawing from about 80 seconds to about 400 and left two of six runs without any check. The check's own answer names these sizes when a drawing fails.
+- At low effort the limit of 5 checks ends the run: all five runs that ended by themselves had used their 5 checks and handed in a failing best attempt. `--design-checks 15` lets a run go on to its time limit (9 to 14 calls of the check in 15 minutes; one run gave up after 3).
+- None of this made the plans comply: 1 of 42 runs did. Early drawing and many checks are not enough for these apartments; every other valid plan still failed the furniture test or, twice after an adapt task, the depth of the loggia.
+- Not tried: a limit on the thinking of one turn, another model, and a second stage that adapts the plan of a low first attempt.
 
 ### The tests behind this document
 
