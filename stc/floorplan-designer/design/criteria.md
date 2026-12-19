@@ -38,7 +38,7 @@ The types of room and zone a plan may hold; a plan names each room or zone in it
 - [x] **Rooms in one piece.** The floor of every room is one connected area; parts that touch only at a corner are two rooms. <!-- id: room-one-piece -->
 - [x] **No holes or pinch points.** No room encloses another room, and no room's outline touches itself at a point. <!-- id: no-hole-or-pinch -->
 - [x] **Maximum corners per room.** Every room has at most **8** corners (a rectangle has 4, an L shape 6, a T, U or Z shape 8). <!-- id: max-corners -->
-- [x] **No elongated habitable rooms.** The longer side of the smallest rectangle around a living room, studio, bedroom, children's room or separate kitchen is at most **2.5** times its shorter side. Bathroom, WC, hall and open kitchen zone are exempt. <!-- id: max-elongation -->
+- [x] **No elongated habitable rooms.** The longer side of the smallest rectangle around a living room, studio, bedroom, children's room or separate kitchen is at most **2.5** times its shorter side. Bathrooms, WCs, halls and open kitchen zones are exempt. <!-- id: max-elongation -->
 - [ ] **No wall jogs.** No wall between rooms ends and continues on a parallel line only **0.625 m** away. <!-- id: no-wall-jog -->
 
 ## Light
@@ -55,7 +55,7 @@ The types of room and zone a plan may hold; a plan names each room or zone in it
 - [x] **Rooms reached through circulation.** Every room is reached from the entrance through the drawn doors and openings, and a room is entered only from the hall, the living room or the studio. An open kitchen is reached through its opening, which is at least **1.25 m** wide. <!-- id: reach-through-circulation -->
 - [x] **Room behind the entrance.** The entrance opens into the hall, the living room or the studio. <!-- id: entrance-into-hub -->
 - [x] **Entrance into a hall.** In an apartment of **2** or more rooms the entrance opens into a hall; the hall may be open to the living room. <!-- id: entrance-into-hall -->
-- [x] **No hall on the facade.** No hall has outside wall. <!-- id: no-hall-on-facade -->
+- [x] **No hall on the facade.** No hall has an outside wall. <!-- id: no-hall-on-facade -->
 - [x] **Bedrooms off the hall.** At most **0** bedrooms and children's rooms are reached only through the living room, studio or kitchen. <!-- id: sleeping-rooms-off-the-hall -->
 - [x] **Entrance position and width.** The entrance is one straight opening of exactly **1.25 m** on the entrance wall the brief gives, for a door leaf of **1.0 m**, and one room lies behind the whole opening. <!-- id: entrance-on-door-wall -->
 - [x] **Interior door width and position.** Every interior door is one straight opening of exactly **1.25 m** in the wall the two rooms share. An open kitchen zone has no door. <!-- id: interior-door-form -->
@@ -65,7 +65,7 @@ The types of room and zone a plan may hold; a plan names each room or zone in it
 
 - [x] **Opening width.** Every opening between two rooms (a stretch with no wall and no door) is at least **1.25 m** wide; its longest straight piece is its width. <!-- id: opening-width -->
 - [ ] **Wall beside an opening.** A wall left beside an opening is at least **0.625 m** long. <!-- id: wall-beside-opening -->
-- [x] **Bedrooms and bathrooms enclosed.** Every bedroom, children's room, bathroom and WC is enclosed by walls on all sides, with doors only. <!-- id: private-rooms-enclosed -->
+- [x] **Bedrooms and bathrooms enclosed.** Every bedroom, children's room, bathroom and WC is enclosed by walls on all sides and entered through doors only. <!-- id: private-rooms-enclosed -->
 - [x] **Passage beside a free-standing wall.** A wall that stands free inside a room leaves at least **1.1 m** of floor on both sides and ahead of each free end. <!-- id: free-wall-passage -->
 
 ## Furniture

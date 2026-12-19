@@ -1,6 +1,6 @@
 # Strategies
 
-This file lists rules of thumb from earlier design work that help reach the criteria and goals with fewer attempts. A ticked line is in force, an unticked line is not. To change it for a project, tick or untick a line, change a number in bold, or add a line. Widths are given in grid squares of 0.625 m, as a plan is drawn.
+This file lists rules of thumb from earlier design work that help reach the criteria and goals with fewer attempts. A ticked line is in force, an unticked line is not. To change it for a project, tick or untick a line, change a number in bold, or add a line. Widths are given in metres; a plan is drawn on a grid of 0.625 m.
 
 ## Rooms
 
