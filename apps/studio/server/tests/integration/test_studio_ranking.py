@@ -156,6 +156,33 @@ def test_rank_order():
     assert RK.structure_value({"max_util": 4.0, "p99_util": 1.25}) == round((0.25 + 0.8) / 2, 4)
 
 
+def test_fewer_apartments_outside_their_range_first():
+    """The regulation flow: the Apartment Mix engine holds a type's area range only within its own tolerance, so Floor
+    counts the apartments outside the mix's ranges and takes a floor plan with fewer of them first."""
+    types = [{"name": "1r", "minArea": 38, "maxArea": 42}, {"name": "2r", "minArea": 54, "maxArea": 58}, {"name": "odd", "minArea": "x"}]
+    unit = lambda i, t, a: {"id": f"u{i}", "typeName": t, "area": a}   # noqa: E731
+    doc = {"types": types, "options": [
+        {"index": 0, "floors": [{"floor": 0, "units": [unit(1, "1r", 43.467), unit(2, "2r", 56.0)]}, {"floor": 1, "units": [unit(3, "2r", 60.4)]}]},
+        {"index": 1, "floors": [{"floor": 0, "units": [unit(1, "1r", 42.004), unit(2, "2r", 54.0), unit(3, "6r", 300.0), unit(4, "odd", 1.0)]}]},
+        {"index": 2, "floors": []}]}
+    s0, s1, s2 = (RK.sizes_of(doc, o) for o in doc["options"])
+    assert s0["outside"] == 2 and s0["apartments"] == [
+        {"storey": 0, "unit": "u1", "type": "1r", "area": 43.467, "min": 38.0, "max": 42.0},
+        {"storey": 1, "unit": "u3", "type": "2r", "area": 60.4, "min": 54.0, "max": 58.0}]
+    assert s1 == {"outside": 0, "apartments": []} and s2 == {"outside": 0, "apartments": []}     # rounding, the range's ends, a type the mix does not name
+    # the order: `rank`'s first two groups stay, inside them the count, then `rank`'s own order
+    rows = [{"index": 0, "sizes": {"outside": 2}}, {"index": 1, "sizes": {"outside": 0}}, {"index": 2, "sizes": {"outside": 0}},
+            {"index": 3, "sizes": {"outside": 0}, "locks": {"kept": False}}, {"index": 4, "sizes": {"outside": 0}, "furnishable": {"impossible": {"count": 1}}},
+            {"index": 5}]
+    assert RK.by_sizes(rows, [0, 1, 2, 5, 4, 3]) == [1, 2, 5, 0, 4, 3]
+    assert RK.by_sizes(rows, [2, 0, 5, 1, 4, 3]) == [2, 5, 1, 0, 4, 3]
+    # only a project whose criteria hold the ticked living-area line is ranked so
+    from stc.floorplan import extra_checks as EX
+    assert RK.sizes_matter({"criteria": [{"id": EX.AREA, "ticked": True}]}) is True
+    assert RK.sizes_matter({"criteria": [{"id": EX.AREA, "ticked": False}, {"id": "min-room-area", "ticked": True}]}) is False
+    assert RK.sizes_matter({}) is False and RK.sizes_matter(None) is False
+
+
 def _two_options() -> dict:
     exp = _export()
     o = exp["options"][0]

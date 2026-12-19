@@ -30,7 +30,7 @@ HALL = [("h", "l"), ("h", "b"), ("h", "c"), ("h", "t")]
 
 
 def test_the_lines_are_known_and_stand_outside_the_stamped_files():
-    assert EX.ids() == (EX.AREA, EX.WALK, EX.SANI, EX.LOGGIA) and EX.known(EX.AREA) and not EX.known("min-room-area") and not EX.known(None)
+    assert EX.ids() == (EX.AREA, EX.WALK, EX.SANI, EX.LOGGIA, EX.LOGGIA_MAX) and EX.known(EX.AREA) and not EX.known("min-room-area") and not EX.known(None)
     for lid in EX.ids():
         x = line(lid)
         assert x["ticked"] and x["text"] == EX.text_of(lid) and EX.title_of(lid) in x["text"]
@@ -204,3 +204,36 @@ def test_a_loggia_is_entered_from_the_living_room_or_the_studio():
     assert EX.judge(x, z([{"from": "b", "from_type": "Bedroom"}])) == {"met": False, "why": "Loggia 'g' is entered from Bedroom"}
     assert EX.judge(x, z([{"from": "l", "from_type": "Living room"}, {"from": "h", "from_type": "Corridor"}]))["why"] == "Loggia 'g' is entered from Hall"
     assert EX.judge(x, z([])) == {"met": False, "why": "Loggia 'g' has no door"}
+
+
+def test_a_loggia_has_a_largest_size_by_the_number_of_rooms():
+    """The project lead on a four-room plan with a loggia of 9.4 m² (2026-12-18): "way too big". The line's own two
+    numbers: at most 5 m² with 1 or 2 rooms, 6.25 m² with 3 or more; sizes come in steps of the 0.625 m grid."""
+    x = line(EX.LOGGIA_MAX)
+    assert x["bold"] == ["5 m²", "6.25 m²"] and LS.standard_state(x)["state"] == "standard"
+    assert EX.CHECKS[EX.LOGGIA_MAX]["section"] == "Programme and sizes" and EX.title_of(EX.LOGGIA_MAX) == "Largest loggia"
+    f = facts(THREE, "3r", HALL)
+    z = lambda typ, *areas: dict(facts(THREE, typ, HALL), zones={"judged": [{"char": "g", "type": "Loggia", "area_m2": a} for a in areas]})   # noqa: E731
+    assert EX.judge(x, f)["met"] is None                                # zones not measured: no verdict, never a pass
+    assert EX.judge(x, dict(f, zones={"judged": [{"type": "Storage room", "area_m2": 9.0}]})) == {"met": True, "why": "the plan has no loggia"}
+    # two rooms: 4.6875 passes, the next grid sizes do not
+    assert EX.judge(x, z("2r", 4.6875)) == {"met": True, "why": "loggia of 4.69 m², at most 5 m² for 2 rooms", "measured": 4.69}
+    assert EX.judge(x, z("1r", 4.6875))["why"] == "loggia of 4.69 m², at most 5 m² for 1 room"
+    assert EX.judge(x, z("2r", 5.8594)) == {"met": False, "why": "Loggia 'g' has 5.86 m², above 5 m² for 2 rooms", "measured": 5.86, "limit": 5.0}
+    assert EX.judge(x, z("2r", 6.25))["met"] is False and EX.judge(x, z("1r", 5.0))["met"] is True and EX.judge(x, z("1r", 5.02))["met"] is False
+    # three rooms and more: up to 6.25, the project lead's 9.4 m² fails
+    assert EX.judge(x, z("3r", 5.8594))["met"] is True and EX.judge(x, z("4r", 6.25))["why"] == "loggia of 6.25 m², at most 6.25 m² for 4 rooms"
+    assert EX.judge(x, z("5r", 6.2500001))["met"] is True and EX.judge(x, z("3r", 7.0312))["met"] is False
+    assert EX.judge(x, z("4r", 9.375)) == {"met": False, "why": "Loggia 'g' has 9.38 m², above 6.25 m² for 4 rooms", "measured": 9.38, "limit": 6.25}
+    # each loggia alone is held to the size
+    assert EX.judge(x, z("4r", 4.6875, 7.0312))["why"] == "Loggia 'g' has 7.03 m², above 6.25 m² for 4 rooms"
+    # the line's own numbers are read
+    wide = line(EX.LOGGIA_MAX, EX.text_of(EX.LOGGIA_MAX).replace("**5 m²**", "**6,25 m²**").replace("**6.25 m²**", "**10 m²**"))
+    assert LS.standard_state(wide)["state"] == "standard"
+    assert EX.judge(wide, z("2r", 6.25))["met"] is True and EX.judge(wide, z("4r", 9.375))["met"] is True and EX.judge(wide, z("4r", 10.2))["met"] is False
+    # no verdict rather than a pass: the number of rooms, an area that was not measured, a number the check cannot read
+    assert EX.judge(x, z("loft", 4.6875))["met"] is None
+    assert EX.judge(x, dict(f, zones={"judged": [{"char": "g", "type": "Loggia"}]}))["met"] is None
+    for bad in (EX.text_of(EX.LOGGIA_MAX).replace("**5 m²**", "**small**"), EX.text_of(EX.LOGGIA_MAX).replace(" and at most **6.25 m²** in a larger one", "")):
+        y = line(EX.LOGGIA_MAX, bad)
+        assert LS.standard_state(y)["state"] == "none" and EX.judge(y, z("2r", 4.6875))["met"] is None, bad

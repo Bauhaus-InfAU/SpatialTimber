@@ -32,6 +32,11 @@ until then, and off again when unticked.
   line and holds this one. Its sentence is in the words the zone list reads (`zones.from_table`: "Every loggia is
   entered from ..."), so the zone itself is judged against the same two rooms; the check reads the zone's doors from
   the stored facts.
+- `loggia-largest-area` (the full regulation set, 2026-12-18): no loggia is larger than the line's maximum for the
+  apartment's number of rooms: the first number with 1 or 2 rooms, the second with 3 or more. The table Room types
+  gives a zone only a smallest size; without a largest one a designer may spend a fifth of a plan on the loggia. The
+  regulation names no size: the numbers are the studio's own (`regulations.json`, `loggia_largest_m2` of rule 12.6; a
+  test keeps the two equal). Areas come in steps of the grid, so a loggia is compared with `AREA_SLACK` to spare.
 
 A verdict is `{met: True | False | None, why}`; None (the facts lack what the check reads) never counts as met.
 """
@@ -44,6 +49,9 @@ AREA = "apartment-living-area"
 WALK = "no-walk-through-bedroom"
 SANI = "sanitary-rooms-off-the-hall"
 LOGGIA = "loggia-off-living-room-or-studio"
+LOGGIA_MAX = "loggia-largest-area"
+LOGGIA_MAX_SMALL = 2        # up to this number of rooms the line's first maximum holds, above it the second
+AREA_SLACK = 0.01           # m²: areas are sums of grid cells, read back as rounded numbers
 LOGGIA_FROM = ("Living room", "Studio")
 SANITARY = ("Bathroom", "WC")
 INDIVIDUAL = ("Bedroom", "Children")
@@ -87,6 +95,13 @@ CHECKS: dict[str, dict] = {
         "text": "**Loggia off the living room or studio.** Every loggia is entered from the living room or the studio.",
         "numbers": 0,
     },
+    LOGGIA_MAX: {
+        "section": "Programme and sizes",
+        "title": "Largest loggia",
+        "text": (f"**Largest loggia.** A loggia has at most **5 {M2}** in an apartment of 1 or 2 rooms and at most "
+                 f"**6.25 {M2}** in a larger one."),
+        "numbers": 2,
+    },
 }
 _NUM = re.compile(r"^\s*(?P<n>\d+(?:[.,]\d+)?)\s*(?P<u>.*?)\s*$")
 _UNITS = ("", "m²", "m2", "m^2", "qm", "sqm")
@@ -118,11 +133,11 @@ def file_line(lid: str, ticked: bool = True, eol: str = "\n") -> str:
     return f"- [{'x' if ticked else ' '}] {text_of(lid)} <!-- id: {lid} -->{eol}"
 
 
-def _areas(x: dict) -> tuple[list[float] | None, str | None]:
-    """([minimum, maximum with 1 room, ..., with 5 rooms], None) of the area line `x`, or (None, why)."""
+def _sizes(x: dict, lid: str) -> tuple[list[float] | None, str | None]:
+    """(the areas in bold of line `x` of the check `lid`, None), or (None, why they cannot be read)."""
     bold = [b for b in (x.get("bold") or []) if any(ch.isdigit() for ch in b)]
-    if len(bold) != CHECKS[AREA]["numbers"]:
-        return None, f"the line has {len(bold)} numbers in bold where the check reads {CHECKS[AREA]['numbers']}"
+    if len(bold) != CHECKS[lid]["numbers"]:
+        return None, f"the line has {len(bold)} numbers in bold where the check reads {CHECKS[lid]['numbers']}"
     out = []
     for b in bold:
         m = _NUM.match(b)
@@ -132,6 +147,14 @@ def _areas(x: dict) -> tuple[list[float] | None, str | None]:
         if not 0 < v <= 1000:
             return None, f"'{b}' is not an area between 0 and 1000 {M2}"
         out.append(v)
+    return out, None
+
+
+def _areas(x: dict) -> tuple[list[float] | None, str | None]:
+    """([minimum, maximum with 1 room, ..., with 5 rooms], None) of the area line `x`, or (None, why)."""
+    out, why = _sizes(x, AREA)
+    if why:
+        return None, why
     if any(mx < out[0] for mx in out[1:]):
         return None, f"a maximum lies below the minimum of {out[0]:g} {M2}"
     return out, None
@@ -148,6 +171,11 @@ def state(x: dict) -> dict:
                 "why": "the line's words differ from the check's line, so the check for it no longer holds"}
     if lid == AREA:
         _v, why = _areas(x)
+        if why:
+            return {"state": "none", "kind": "unread",
+                    "why": f"the check cannot read the changed number ({why}); it is no longer checked at the old number"}
+    if lid == LOGGIA_MAX:
+        _v, why = _sizes(x, LOGGIA_MAX)
         if why:
             return {"state": "none", "kind": "unread",
                     "why": f"the check cannot read the changed number ({why}); it is no longer checked at the old number"}
@@ -357,7 +385,35 @@ def judge_loggia(x: dict, facts: dict) -> dict:
     return {"met": True, "why": "every loggia is entered from the living room or the studio"}
 
 
-_JUDGES = {AREA: judge_area, WALK: judge_walk, SANI: judge_sanitary, LOGGIA: judge_loggia}
+def judge_loggia_max(x: dict, facts: dict) -> dict:
+    lim, why = _sizes(x, LOGGIA_MAX)
+    if why:
+        return {"met": None, "why": why}
+    zi = (facts or {}).get("zones")
+    if not isinstance(zi, dict) or not isinstance(zi.get("judged"), list):
+        return {"met": None, "why": "the plan's zones were not measured"}
+    mine = [z for z in zi["judged"] if isinstance(z, dict) and str(z.get("type") or "").casefold() == "loggia"]
+    if not mine:
+        return {"met": True, "why": "the plan has no loggia"}
+    n = rooms_of(facts)
+    if n is None:
+        return {"met": None, "why": "the apartment's number of rooms is not known"}
+    top = lim[0] if n <= LOGGIA_MAX_SMALL else lim[1]
+    rooms = f"{n} room{'s' if n > 1 else ''}"
+    bits, largest = [], 0.0
+    for z in mine:
+        a = z.get("area_m2")
+        if not isinstance(a, (int, float)) or isinstance(a, bool):
+            return {"met": None, "why": f"the area of loggia '{z.get('char')}' was not measured"}
+        largest = max(largest, float(a))
+        if a > top + AREA_SLACK:
+            bits.append(f"Loggia '{z.get('char')}' has {round(float(a), 2):g} {M2}, above {top:g} {M2} for {rooms}")
+    if bits:
+        return {"met": False, "why": "; ".join(bits), "measured": round(largest, 2), "limit": top}
+    return {"met": True, "why": f"loggia of {round(largest, 2):g} {M2}, at most {top:g} {M2} for {rooms}", "measured": round(largest, 2)}
+
+
+_JUDGES = {AREA: judge_area, WALK: judge_walk, SANI: judge_sanitary, LOGGIA: judge_loggia, LOGGIA_MAX: judge_loggia_max}
 
 
 def judge(x: dict, facts: dict) -> dict:
