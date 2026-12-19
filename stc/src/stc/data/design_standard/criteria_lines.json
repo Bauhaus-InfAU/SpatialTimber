@@ -87,7 +87,8 @@
    "Habitable rooms are not elongated. The longer side of the smallest rectangle around a living room, studio, bedroom, children's room or separate kitchen, set parallel to the room's walls, is at most **2.5** times its shorter side (a room 2.5 m wide may be at most 6.25 m long); the rectangle is used for L-shaped rooms too. Bathroom, WC, hall and open kitchen zone are exempt. Open question: the ratio of 2.5 is an own choice after a published planning study whose threshold is not published, not yet confirmed.",
    "**No elongated habitable rooms.** Habitable rooms are not elongated. The longer side of the smallest rectangle around a living room, studio, bedroom, children's room or separate kitchen, set parallel to the room's walls, is at most **2.5** times its shorter side (a room 2.5 m wide may be at most 6.25 m long); the rectangle is used for L-shaped rooms too. Bathroom, WC, hall and open kitchen zone are exempt. Open question: the ratio of 2.5 is an own choice after a published planning study whose threshold is not published, not yet confirmed.",
    "**No elongated habitable rooms.** Habitable rooms are not elongated. The longer side of the smallest rectangle around a living room, studio, bedroom, children's room or separate kitchen, set parallel to the room's walls, is at most **2.5** times its shorter side (a room 2.35 m wide inside the walls may be at most 5.875 m long); the rectangle is used for L-shaped rooms too. Bathroom, WC, hall and open kitchen zone are exempt. Open question: the ratio of 2.5 is an own choice after a published planning study whose threshold is not published, not yet confirmed.",
-   "**No elongated habitable rooms.** The longer side of the smallest rectangle around a living room, studio, bedroom, children's room or separate kitchen is at most **2.5** times its shorter side. Bathroom, WC, hall and open kitchen zone are exempt."
+   "**No elongated habitable rooms.** The longer side of the smallest rectangle around a living room, studio, bedroom, children's room or separate kitchen is at most **2.5** times its shorter side. Bathroom, WC, hall and open kitchen zone are exempt.",
+   "**No elongated habitable rooms.** The longer side of the smallest rectangle around a living room, studio, bedroom, children's room or separate kitchen is at most **2.5** times its shorter side. Bathrooms, WCs, halls and open kitchen zones are exempt."
   ],
   "max-hall-width": [
    "A hall is at most **1.875 m** wide; a wider hall counts as a room. Not in force today: the bound exists in older code and is no longer checked. Open question: drop it, or keep it as a goal?",
@@ -123,7 +124,8 @@
    "**Minimum room widths.** Every room is at least as wide as the table gives, everywhere: every point of it lies in a square of that side inside the room. This also catches a narrow arm of an L-shaped room."
   ],
   "no-hall-on-facade": [
-   "**No hall on the facade.** No hall has outside wall."
+   "**No hall on the facade.** No hall has outside wall.",
+   "**No hall on the facade.** No hall has an outside wall."
   ],
   "no-hole-or-pinch": [
    "No room has a hole or a pinch point. No room encloses another room, and no room's outline touches itself at a point.",
@@ -151,7 +153,8 @@
    "**Opening width.** Every opening between two rooms (a stretch with no wall and no door) is at least **1.25 m** wide; its longest straight piece is its width."
   ],
   "private-rooms-enclosed": [
-   "**Bedrooms and bathrooms enclosed.** Every bedroom, children's room, bathroom and WC is enclosed by walls on all sides, with doors only."
+   "**Bedrooms and bathrooms enclosed.** Every bedroom, children's room, bathroom and WC is enclosed by walls on all sides, with doors only.",
+   "**Bedrooms and bathrooms enclosed.** Every bedroom, children's room, bathroom and WC is enclosed by walls on all sides and entered through doors only."
   ],
   "programme-rooms": [
    "The apartment has the rooms its type promises. A **1**-room apartment has a studio and a bathroom; a **2**-room apartment a living room, a bedroom and a bathroom; **3**-, **4**- and **5**-room apartments add **1**, **2** or **3** children's rooms (one bedroom, the other sleeping rooms children's rooms). Every apartment has exactly **1** kitchen, either a separate kitchen or an open kitchen zone; a hall is optional in every type and a separate WC only in **4**- and **5**-room apartments, each at most **1** time, so a second hall or a second bathroom fails. This applies where the brief gives the apartment type. Open question: exactly one bathroom and at most one hall also in a 5-room apartment, with a WC as the only extra, is not confirmed as intended.",

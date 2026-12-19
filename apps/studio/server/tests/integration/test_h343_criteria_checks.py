@@ -110,7 +110,7 @@ def test_the_standard_lines_keep_their_check_and_the_list_of_texts_is_up_to_date
 
 def test_a_reworded_line_and_an_unread_number_are_not_checked_yet_a_read_number_stays_standard():
     t = master_text()
-    f = files_of(t.replace("No hall has outside wall.", "No bathroom has an outside wall.")
+    f = files_of(t.replace("No hall has an outside wall.", "No bathroom has an outside wall.")
                  .replace("opening of exactly **1.25 m** on the entrance wall", "opening of exactly **1.5 m** on the entrance wall")
                  .replace("at most **8** corners", "at most **6** corners"))
     s = LS.line_state(line(f, "no-hall-on-facade"))
