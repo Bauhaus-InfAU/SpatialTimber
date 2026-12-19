@@ -12,6 +12,7 @@ import {
 } from "./her";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF } from "../texts/brief";
+import { engineTypes } from "./mixRanges";
 import type { SiteRef } from "../site/plan";
 import type { ApartmentType, CatalogInputs, Combination, CoreTypeId, MixResult, Point2D, Program, Shape, SupportPoint } from "./her";
 
@@ -89,7 +90,10 @@ export function prepare(b: BuildingInputs, opts: { sameFloors?: boolean } = {}):
   // her App.tsx since e6c0f92 (middleCorridor.ts): 15 % of the long side times the corridor width, or with the middle
   // corridor of a deep building the stairs' span times its width
   const corridorAreaPerFloor = corridorAllowancePerFloor(contours, activeCores, b.program);
-  const wallFactor = effectiveWallFactor(b.types.map((t) => ({ area: t.targetArea, weight: t.share })));
+  // the types the engine gets: the building's own, or narrower ranges for a regulation's mix that asks for them
+  // (mixRanges.ts); everything below that goes to the engine reads these, the page keeps showing `b.types`
+  const types = engineTypes(b.types);
+  const wallFactor = effectiveWallFactor(types.map((t) => ({ area: t.targetArea, weight: t.share })));
   const mix = solveMix({
     footprintArea,
     coreFootprintArea,
@@ -97,7 +101,7 @@ export function prepare(b: BuildingInputs, opts: { sameFloors?: boolean } = {}):
     corridorAreaPerFloor,
     coreCount: activeCores.length,
     drawnCoreCount: cores.length,
-    types: b.types,
+    types,
     program: b.program,
     countOverrides: {},
     wallFactor,
@@ -115,7 +119,7 @@ export function prepare(b: BuildingInputs, opts: { sameFloors?: boolean } = {}):
           diversifyFloors: false,
           sameFloors: !!opts.sameFloors,
         });
-  const inputs: CatalogInputs = { contours, cores: activeCores, program: b.program, supportPoints: b.supportPoints, types: b.types };
+  const inputs: CatalogInputs = { contours, cores: activeCores, program: b.program, supportPoints: b.supportPoints, types };
   return { contours, cores, activeCores, footprintArea, coreFootprintArea, mix, combos, inputs };
 }
 

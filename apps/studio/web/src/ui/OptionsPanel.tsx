@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { PlanPreview, PlanPreviewMark, PlanRow, PlanTile, RankTable, Section, Tag } from "@spatialtimber/ui";
 import { textsIn, useTexts } from "@spatialtimber/ui";
 import type { InteriorPlan, RankColumn, RankRow } from "@spatialtimber/ui";
-import { assembleLayout } from "../building/her";
+import { assembleShown } from "../building/mixRanges";
 import type { Catalog } from "../building/her";
 import type { ViewerTransform } from "../building/herCanvas";
 import type { OptionRef } from "../building/subdivision";
@@ -451,7 +451,7 @@ function optionFloors(cat: Catalog, o: OptionRef): ThumbUnit[][] | null {
   let m = assembled.get(cat);
   if (!m) assembled.set(cat, (m = new Map()));
   if (!m.has(o.key)) {
-    const lay = assembleLayout(cat, o.selection);
+    const lay = assembleShown(cat, o.selection);
     m.set(o.key, lay ? lay.floors.map((fl) => fl.units.map((u) => ({ d: u.rings.map((r) => `M${r.map((q) => `${f2(q.x)} ${f2(q.y)}`).join("L")}Z`).join(""), type: { typeName: u.typeName, typeId: u.typeId, color: u.color } }))) : null);
   }
   return m.get(o.key) ?? null;
