@@ -196,7 +196,7 @@ def test_changed_committed_line_is_stop_and_appended_lines_need_a_commit(base, t
     home = AC.clone_copy(base, tmp_path / "home")
     v = home / "archive" / "tables" / "verdicts.jsonl"
     data = v.read_bytes()
-    v.write_bytes(data.replace(b'"who":"the architect"', b'"who":"martin"', 1))
+    v.write_bytes(data.replace(b'"who":"the architect"', b'"who":"somebody else"', 1))
     pl = home / "archive" / "tables" / "shape_links.jsonl"     # H267: was picks.jsonl, which the removal emptied
     lines = pl.read_bytes().splitlines(keepends=True)
     pl.write_bytes(b"".join(lines) + lines[0])               # a key twice

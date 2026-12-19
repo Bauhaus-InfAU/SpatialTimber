@@ -62,7 +62,7 @@ function view(): LayerView {
   };
 }
 const key = (k: string, over: Partial<LayerKey> = {}): LayerKey => ({ key: k, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: () => undefined, ...over });
-const W = (id: string, from: number, to: number, by: unknown = "martin"): Win => ({ id, floor: 1, side: "S", line: -16, from, to, sill_m: null, head_m: null, by });
+const W = (id: string, from: number, to: number, by: unknown = "architect"): Win => ({ id, floor: 1, side: "S", line: -16, from, to, sill_m: null, head_m: null, by });
 const ids = () => (windowsNow().loaded?.windows ?? []).map((w) => w.id);
 
 function fresh(onPage: Win[], onServer: Win[]): void {
@@ -132,7 +132,7 @@ test("the route's cards, malformed ones left out; placed at their job's end amon
   const placed = placeWindowCards(items, [jobCard({ id: "O5", floor: 2 }), jobCard(), jobCard({ id: "O8", at: null })], (x) => Date.parse(x.at));
   assert.deepEqual(placed.map((x) => (x.kind === "windows-card" ? x.card.id : x.at)), ["2026-10-28T10:00:00", "O3", "O5", "2026-10-28T13:00:00", "O8"]);
   assert.equal(cardOfWindow({ card: "O3" }), "O3");
-  assert.equal(cardOfWindow("martin"), null);
+  assert.equal(cardOfWindow("architect"), null);
   assert.equal(cardOfWindow(null), null);
 });
 

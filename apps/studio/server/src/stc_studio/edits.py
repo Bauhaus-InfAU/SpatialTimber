@@ -67,6 +67,7 @@ import re
 import threading
 from pathlib import Path
 
+from . import architect as AR
 from . import designs as DS
 from . import jobs as J
 from . import queue as Q
@@ -81,7 +82,7 @@ EDITS_FORMAT = "stc-studio-edits@1"
 CHECK_FORMAT = "stc-studio-edit-check@1"
 DESIGN_REPORT_FORMAT = "floorplan-designer-design-report@1"
 TOOL = "studio-next editor"
-AGENT = "martin"
+AGENT = AR.ARCHITECT        # the `agent.name` of an edit job; one written before 2026-12-20: `architect.read`
 LETTER = "A"
 TYPES9 = ("Living room", "Studio", "Bedroom", "Children", "Kitchen", "Open kitchen", "Bathroom", "WC", "Corridor")
 MNEMONIC = {"Living room": "l", "Studio": "s", "Bedroom": "b", "Children": "c", "Kitchen": "k", "Open kitchen": "o", "Bathroom": "t",

@@ -13,8 +13,6 @@
 .sn-brief, .sn-perf { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 /* rows inside an open row: set in from the row's chevron */
 .sn-work > .st-side .st-row-body:has(> .st-rows), .sn-work > .st-side .st-row-body:has(> .bp-file), .sn-work > .st-side .st-row-body:has(> .ms-rows) { padding-left: 12px; }
-/* an open row shows its whole title */
-.sn-work > .st-side .st-row[data-open] > .st-row-top .st-row-title, .sn-work > .st-side .st-row[data-open] > .st-row-head .st-row-title { white-space: normal; }
 .sn-work > .st-side .st-btn--sm { box-sizing: border-box; }
 
 /* ── the Design Brief ── */

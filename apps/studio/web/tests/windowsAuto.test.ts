@@ -60,7 +60,7 @@ test("every step on the loggias' walls is answered as the server answers it, the
     const next = 1 + Math.max(0, ...c.before.map((w) => Number(w.id.slice(1))));
     let got: unknown;
     try {
-      const r = applyOps(LF.building, { windows: c.before, next }, c.ops, "2026-10-28T10:00:00", "martin", LOGGIAS);
+      const r = applyOps(LF.building, { windows: c.before, next }, c.ops, "2026-10-28T10:00:00", "architect", LOGGIAS);
       got = { windows: r.windows.map(({ at: _at, ...w }) => w), next: r.next, done: r.done };
     } catch (e) {
       assert.ok(e instanceof WindowError, `${c.name}: ${String(e)}`);
@@ -92,7 +92,7 @@ test("The architect's steps on an automatic window and their undo: moved or set 
     [{ op: "set", id: "W1", auto: false }],
   ] as WinOp[][]) {
     const r = applyOps(LF.building, { windows: [AW], next: 2 }, ops);
-    if (ops[0].op !== "remove") assert.equal(r.windows[0].by, "martin", `${JSON.stringify(ops)}: their now`);
+    if (ops[0].op !== "remove") assert.equal(r.windows[0].by, "architect", `${JSON.stringify(ops)}: their now`);
     const inv = inverseOps([AW], ops, r.done);
     const back = applyOps(LF.building, { windows: r.windows, next: r.next }, inv);
     assert.deepEqual(strip(back.windows), strip([AW]), JSON.stringify(ops));
@@ -120,7 +120,7 @@ globalThis.fetch = (async (url: string, init?: { body?: string }) => {
   calls.push({ name, body });
   let extra: Record<string, unknown> = {};
   if (name === "windows_edit") {
-    const r = applyOps(LF.building, server, body.ops, "2026-10-28T10:00:00", "martin", LOGGIAS);
+    const r = applyOps(LF.building, server, body.ops, "2026-10-28T10:00:00", "architect", LOGGIAS);
     server = { windows: r.windows, next: r.next };
   } else if (name === "windows_auto") {
     const a = autoAnswer ? autoAnswer(body) : { run: null };
@@ -213,7 +213,7 @@ test("by hand on a loggia's back wall beside its door and on its side wall (flag
 });
 
 test("the selected window's chip: automatic, or their with the way back; the floor's switch line; a run is one step that Ctrl+Z and Ctrl+Y undo and redo", async () => {
-  fresh([AW, { ...AW, id: "W2", from: 5, to: 7, by: "martin", placed: { wall: [0, 8], span: [5, 7], room: "Living room" } }]);
+  fresh([AW, { ...AW, id: "W2", from: 5, to: 7, by: "architect", placed: { wall: [0, 8], span: [5, 7], room: "Living room" } }]);
   const v = view();
   autoAnswer = () => ({ run: null });
   svg(v);
@@ -237,7 +237,7 @@ test("the selected window's chip: automatic, or their with the way back; the flo
   assert.match(h, /Automatic again: the automatic placement takes W2 back/);
   // "Turn off": the server's run removes the automatic window; one step of the timeline
   autoAnswer = (b) => ({
-    run: b.action === "off" ? { id: "A1", at: "", by: "martin", action: "off", floors: [1], follow: false, words: "Automatic windows switched off for floor 1 of B1: 1 automatic window removed, yours kept.",
+    run: b.action === "off" ? { id: "A1", at: "", by: "architect", action: "off", floors: [1], follow: false, words: "Automatic windows switched off for floor 1 of B1: 1 automatic window removed, yours kept.",
       ops: [{ op: "switch", floor: 1, on: false }, { op: "remove", id: "W1", auto: true }],
       inv: [{ op: "add", id: "W1", floor: 1, side: "S", line: 0, from: 2, to: 4, sill_m: null, head_m: null, auto: true, placed: AW.placed }, { op: "switch", floor: 1, on: true }] } : null,
   });
@@ -264,7 +264,7 @@ test("the selected window's chip: automatic, or their with the way back; the flo
 test("the designs followed: asked once per change of the accepted designs shown, no step of the timeline; the chat's run taken once", async () => {
   fresh();
   autoAnswer = (b) => ({
-    run: b.action === "follow" ? { id: "A1", at: "", by: "martin", action: "follow", floors: [1], follow: true, words: "The automatic windows followed the designs on floor 1 of B1: 1 placed, 0 removed.",
+    run: b.action === "follow" ? { id: "A1", at: "", by: "architect", action: "follow", floors: [1], follow: true, words: "The automatic windows followed the designs on floor 1 of B1: 1 placed, 0 removed.",
       ops: [{ op: "add", id: "W1", floor: 1, side: "S", line: 0, from: 2, to: 4, sill_m: null, head_m: null, auto: true, placed: AW.placed }], inv: [{ op: "remove", id: "W1", auto: true }] } : null,
   });
   const v = view();

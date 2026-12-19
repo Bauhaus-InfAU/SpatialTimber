@@ -21,7 +21,7 @@ the grid index of its line (y for S and N, x for W and E); `from` < `to` the gri
     <project>/windows/B<n>.json   this module only, written atomically:
         {format: stc-studio-windows@1, building: "B<n>", next: <the next free window number>,
          windows: [{id: "W<n>", floor (1-based, as in F1), side, line, from, to, sill_m, head_m,
-                   by: "martin" | {card: "O<n>"} (the architect's Apply on a card, W4) | "auto" (the automatic placement, H164),
+                   by: "architect" | {card: "O<n>"} (the architect's Apply on a card, W4) | "auto" (the automatic placement, H164),
                    at, placed?: {wall, span, room} (the placement's memory of it), apartment? (on that apartment's
                    loggia's wall, AP67, AP68)}],
          history: [{at, by, op: "add" | "move" | "set" | "remove", id, floor}]   (the last 200 steps),
@@ -62,6 +62,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
 
+from . import architect as AR
 from . import formats as FM
 from . import project as PJ
 
@@ -351,6 +352,10 @@ def load(p, vid: str) -> dict:
         return _empty(vid)
     doc.setdefault("windows", [])
     doc.setdefault("history", [])
+    runs = (doc.get("auto") or {}).get("runs") if isinstance(doc.get("auto"), dict) else None
+    for x in (*doc["windows"], *doc["history"], *(runs or [])):     # a file of before 2026-12-20 names the architect by another word
+        if isinstance(x, dict) and "by" in x:
+            x["by"] = AR.read(x["by"])
     doc.setdefault("next", 1 + max([int(w["id"][1:]) for w in doc["windows"] if ID_RE.match(str(w.get("id")))] or [0]))
     return doc
 
@@ -440,7 +445,7 @@ def deletion_of(w: dict) -> dict:
             "wall": list(pl.get("wall") or []), "span": list(pl.get("span") or [])}
 
 
-def apply_ops(building: dict, wd: dict, ops, at: str, by: str = "martin", loggias: dict | None = None) -> dict:
+def apply_ops(building: dict, wd: dict, ops, at: str, by: str = AR.ARCHITECT, loggias: dict | None = None) -> dict:
     """The steps `ops` on the windows `wd` ({windows, next, auto}) of a building, all or none: `{windows, next, done,
     history, auto}` (the new list ordered by floor, side, line and start; the ids each step touched; the history's new
     entries; the automatic placement's state, `window_auto.py`), else a `WindowError` with the words of the first refused
@@ -541,7 +546,7 @@ def apply_ops(building: dict, wd: dict, ops, at: str, by: str = "martin", loggia
                             if mine:
                                 n["by"] = by
                     if "auto" in op:
-                        n["by"] = "auto" if _bool(op["auto"], "auto") else (by if by != "auto" else "martin")
+                        n["by"] = "auto" if _bool(op["auto"], "auto") else (by if by != "auto" else AR.ARCHITECT)
                 check(n, facade, cores, floors, wins, loggias)
                 wins = [n if x["id"] == wid else x for x in wins]
                 w = n
@@ -552,7 +557,7 @@ def apply_ops(building: dict, wd: dict, ops, at: str, by: str = "martin", loggia
     return {"windows": wins, "next": nxt, "done": done, "history": hist, "auto": au}
 
 
-def edit(p, vid: str, ops, by: str = "martin", loggias: dict | None = None, extra=None) -> dict:
+def edit(p, vid: str, ops, by: str = AR.ARCHITECT, loggias: dict | None = None, extra=None) -> dict:
     """Apply the steps `ops` to version `vid`'s windows, all or none, and save them (see the module's text). `extra(au)`
     gives keys to merge into the placement's state after the steps (`window_auto.py`: a run's record, the signatures)."""
     with LOCK:

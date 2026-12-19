@@ -47,6 +47,7 @@ import { frameOf } from "../studio/frame";
 import { clashesOf, flagsOfWindow, windowFlags } from "../studio/windowFlags";
 import { onCardActed, onWindowsRun } from "../studio/cardActs";
 import { cardOfWindow } from "../studio/windowCards";
+import { ARCHITECT } from "../studio/architect";
 import type { FlagApt, FlagPlan, FlagWin, WindowFlag } from "../studio/windowFlags";
 import { PANEL_M } from "../studio/walls";
 import type { FloorWindow, Opening } from "../studio/walls";
@@ -200,7 +201,7 @@ function commit(view: LayerView, ops: WinOp[], record: "do" | "undo" | "redo" = 
   const before = L.windows;
   let r;
   try {
-    r = applyOps(b, { windows: before, next: L.next }, sent, "", "martin", curLoggias);
+    r = applyOps(b, { windows: before, next: L.next }, sent, "", ARCHITECT, curLoggias);
   } catch (e) {
     say(e instanceof WindowError ? e.message : String(e));
     return false;
@@ -234,7 +235,7 @@ function commit(view: LayerView, ops: WinOp[], record: "do" | "undo" | "redo" = 
 function applies(view: LayerView, ops: WinOp[]): boolean {
   if (!L || !view.building) return false;
   try {
-    applyOps(view.building, { windows: L.windows, next: L.next }, ops, "", "martin", curLoggias);
+    applyOps(view.building, { windows: L.windows, next: L.next }, ops, "", ARCHITECT, curLoggias);
     return true;
   } catch {
     return false;

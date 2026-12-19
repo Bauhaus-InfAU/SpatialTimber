@@ -81,7 +81,7 @@ def snapshot(folder: Path) -> dict:
 def sentinel(tmp_path, monkeypatch):
     """A default studio home as the architect's is (`local\\STC_studio` serving version 53 from a copy in `live/`), with a
     change left `updating`; written before it becomes the default."""
-    home = tmp_path / "MARTINS_STC_studio"
+    home = tmp_path / "REAL_STC_studio"
     H.ensure(home, clone=tmp_path / "no_clone")
     H.write_json(home / "settings.json", {"format": "stc-studio-settings@1"})
     H.write_json(home / "current.json", {"version": 53, "commit": "c" * 40, "tree": "405309fc717c", "copy": "live/405309fc717c"})
@@ -111,18 +111,18 @@ def test_every_test_has_a_temporary_studio_home_and_projects_folder():
     assert H.under_test() and H.under_test({"PYTEST_CURRENT_TEST": "x"}) and not H.under_test({})
 
 
-def test_martins_studio_home_in_the_hub_is_a_real_home():
+def test_the_served_studio_home_in_the_hub_is_a_real_home():
     assert HUB is not None, "the tests run in the hub"
-    martin = (HUB / "local" / "STC_studio").resolve()
+    real = (HUB / "local" / "STC_studio").resolve()
     homes = [os.path.normcase(str(p)) for p in H.real_homes()]
-    assert os.path.normcase(str(martin)) in homes and os.path.normcase(str(H.default_path().resolve())) in homes
-    served = martin / "live" / "405309fc717c" / "src" / "stc" / "x.py"     # a file of the served version 53
-    assert H.is_real_home(served) == martin
+    assert os.path.normcase(str(real)) in homes and os.path.normcase(str(H.default_path().resolve())) in homes
+    served = real / "live" / "405309fc717c" / "src" / "stc" / "x.py"     # a file of the served version 53
+    assert H.is_real_home(served) == real
     with pytest.raises(H.RealHomeError, match=REFUSED):
         H.refuse_real(served)
     with pytest.raises(H.RealHomeError, match=REFUSED):
-        H.write_json(martin / "x.json", {})
-    assert not (martin / "x.json").exists()
+        H.write_json(real / "x.json", {})
+    assert not (real / "x.json").exists()
 
 
 def test_the_empty_call_test_leaves_a_sentinel_default_home_untouched(sentinel):

@@ -284,7 +284,7 @@ def test_two_options_give_two_subdivisions_from_S1_and_the_same_option_again_ope
         f"drawn for the walls of option A of {j2}, accepted as S2: open S2 to use it"
 
 
-def test_an_accept_after_martins_own_walls_save_starts_from_the_jobs_subdivision(env):
+def test_an_accept_after_the_architects_own_walls_save_starts_from_the_jobs_subdivision(env):
     p, f, j2 = env["p"], env["f"], env["j2"]
     mine = ok("walls_save", {"folder": f, "from": "S1", "ops": [{"op": "type", "floor": 2, "unit": "f2-42", "type": "1r"}]})
     assert mine["id"] == "S2" and PJ.current(p) == "S2"
@@ -294,7 +294,7 @@ def test_an_accept_after_martins_own_walls_save_starts_from_the_jobs_subdivision
     sub = PJ.subdivision(p, "S3")
     assert sub["from"] == "S1" and sub["edits"] == WF.TWO and sub["key"] == "G1-1~2"
     assert PJ.subdivision(p, "S3")["edited"]["by"]["job"] == j2
-    assert tree(p, "subdivisions/S2") == s2 and PJ.subdivision(p, "S2")["edited"]["by"] == {"kind": "martin"}
+    assert tree(p, "subdivisions/S2") == s2 and PJ.subdivision(p, "S2")["edited"]["by"] == {"kind": "architect"}
     # S3 has not the architect's own change: the apartment they retyped is as in S1
     units = {u["id"]: u for fl in sub["floors"] for u in fl["units"]}
     s1u = {u["id"]: u for fl in PJ.subdivision(p, "S1")["floors"] for u in fl["units"]}

@@ -266,7 +266,7 @@ def test_polygon_plan_refused(grown):
     assert r["status"] == "refused" and r["occ_id"] is None and r["problems"]
 
 
-def test_an_edit_by_martin_is_added_as_drawn_by_a_person(base, tmp_path):
+def test_an_edit_by_the_architect_is_added_as_drawn_by_a_person(base, tmp_path):
     """The architect's own interior edit (STEP2.md section 2, WP3, H064), added on its own copy: `who` a person
     (`designer_kind` human, no model, the studio-next editor), `lineage.derivation` edited, `parent_hash` the drawing
     hash of the design it started from, `human_edited` true."""
@@ -277,7 +277,7 @@ def test_an_edit_by_martin_is_added_as_drawn_by_a_person(base, tmp_path):
     parent = ST.drawing_hash(b04, p04)["hash"]
     it = AC.studio_item("J5/F1-04/A", b04, swap_types(p04, "Bedroom", "Children"), proj, job="J5")
     it["job"]["kind"] = "edit"
-    it["who"] = {"designer_kind": "human", "agent": "martin", "model": None, "model_from": None, "tool": "studio-next editor",
+    it["who"] = {"designer_kind": "human", "agent": "architect", "model": None, "model_from": None, "tool": "studio-next editor",
                  "reasoning_effort": None, "orchestration": "studio-next edit J5 by the architect, no agent", "session_id": None}
     it["edited_from"] = {"design": "J1/F1-04/A", "hash": parent}
     assert parent and ST.precheck(home, [it])[0]["status"] == "new"

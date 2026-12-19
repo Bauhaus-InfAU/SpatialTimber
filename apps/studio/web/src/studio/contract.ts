@@ -288,7 +288,7 @@ export type JobQuestion = {
   options: { key: string; title: string; text?: string | null; picture?: string | null; picture_url?: string | null }[];
   then?: string | null;
   about?: { apartments?: string[] } | null;
-  answer: { key: string | null; title?: string | null; text: string | null; at: string; via: "card" | "chat" | string; turn?: number | null; martin?: string | null } | null;
+  answer: { key: string | null; title?: string | null; text: string | null; at: string; via: "card" | "chat" | string; turn?: number | null; architect?: string | null } | null;
   resumed?: string | null;
 };
 export type WindowsOption = "ignore" | "respect" | "place";
@@ -310,7 +310,7 @@ export type JobView = {
   walls?: boolean;
   /** the job's windows option (AP61, WINDOWS.md 3, W3): `ignore` (the default, as before), `respect` The architect's windows, or
    *  `place` (respect, and the agent suggests windows); the quote of their words that set it, whether the studio dropped an
-   *  option without their words, and `martin` when they chose it on the card */
+   *  option without their words, and `architect` when they chose it on the card */
   windows?: WindowsOption;
   windows_because?: string | null;
   windows_dropped?: boolean;
@@ -461,8 +461,15 @@ export type JobSheet = {
 };
 
 // ── designs and accept ───────────────────────────────────────────────────────────────────────────────────────────────
+/** Why an interior in use does not comply (2026-12-20, the server's `comply.failing_in_use`): one entry for each room a
+ *  failed criteria line names, or for the line itself (`room` null); numbers where the check gives them. */
+export type FailReason = { criterion: string; title?: string | null; title_code?: Code; room?: string | null; name?: string | null; measured?: number | null; limit?: number | null; unit?: string | null; words?: string | null };
+export type AptFails = { design: string; reasons: FailReason[] };
 export type AptDesigns = {
   accepted: string | null;
+  /** the interior in use does not comply with the criteria now: its design and the reasons; null or absent: it complies,
+   *  it is not measured, or there is none */
+  fails?: AptFails | null;
   drawing?: Drawing | null;
   fits?: boolean;
   /** the apartment's current outline key (page needs: stored with a comment's anchor) */
@@ -601,7 +608,7 @@ export type WallsDismissAnswer = WallsChoice;
 /** POST subdivision_export {folder, id, doc}: her export of a subdivision chosen before step 2, stored once, never overwritten. */
 export type SubdivisionExportAnswer = { stored: boolean };
 /** Who edited a subdivision (`edited.by` of its subdivision.json): the architect by hand, or the walls a job proposed. */
-export type EditedBy = { kind: "martin" } | { kind: "job"; job: string; option: WallsLetter; agent?: AgentRef | null };
+export type EditedBy = { kind: "architect" } | { kind: "job"; job: string; option: WallsLetter; agent?: AgentRef | null };
 
 // ── studio changes (AP31 layer 2, AP34, AP39; EXTEND.md 2.1 to 2.10 and 10.2; H097) ─────────────────────────────────
 // A studio change is a job of kind `studio` with a record for the whole studio (`<studio home>/changes/X<n>/`). At
@@ -663,7 +670,7 @@ export type StudioChange = {
   title: string;
   state: StudioChangeState;
   words: string;
-  martin_words: StudioWords[];
+  architect_words: StudioWords[];
   agent?: AgentRef | null;
   time_min?: number | null;
   base: { version: number | null; commit: string | null };
@@ -686,7 +693,7 @@ export type StudioJobInfo = {
   state: StudioChangeState | "proposed" | null;
   words: string | null;
   time_min: number;
-  martin_words: StudioWords[];
+  architect_words: StudioWords[];
   preview_url?: string | null;
 };
 /** POST studio_change {change: "X4"} or {folder, job: "J14"} (or {} for the open one): the change, and the one open in

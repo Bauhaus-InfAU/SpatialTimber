@@ -1,5 +1,5 @@
-"""T025: the case of the architect's screenshot of 2026-12-04 (apartment F1-01, 1r, 31.8 m2, shaft S1 at its corner;
-`scratch/T025/martin_F1-01_shaft_2026-12-04.png`), rebuilt from the screenshot at about 131 px per metre (the drawn
+"""T025: the case of the architect's screenshot of 2026-12-04 (apartment F1-01, 1r, 31.8 m2, shaft S1 at its corner),
+rebuilt from the screenshot at about 131 px per metre (the drawn
 6.25 m and 5.00 m dimensions), with a neighbour F1-03 below whose bathroom sits at the shared corner.
 
 The rule in force (IN84) gives what the screenshot shows: one shaft at the corner, shared with the neighbour, the bathtub

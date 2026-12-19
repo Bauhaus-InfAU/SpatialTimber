@@ -57,6 +57,11 @@ export const CHAT = texts({
     (running: boolean, sending: boolean) => (running ? "The studio agent is answering: wait for it, or Stop it." : sending ? "Sent: the studio agent starts" : 'Ask the studio agent, e.g. "make the 2r on floor 2 a bit wider"'),
     (running: boolean, sending: boolean) => (running ? "Der Studio-Agent antwortet: bitte warten oder anhalten." : sending ? "Gesendet: Der Studio-Agent beginnt" : "Den Studio-Agenten fragen, z. B. „die 2-Zimmer-Wohnung in Geschoss 2 etwas breiter machen“"),
   ],
+  /** the same in few words, for a field too narrow to show the sentence whole (a placeholder cannot wrap) */
+  placeholderShort: [
+    (running: boolean, sending: boolean) => (running ? "The studio agent is answering" : sending ? "Sent" : "Ask the studio agent"),
+    (running: boolean, sending: boolean) => (running ? "Der Studio-Agent antwortet" : sending ? "Gesendet" : "Den Studio-Agenten fragen"),
+  ],
   fieldAria: [
     "Your message to the studio agent: Enter sends, Shift+Enter a new line, the up arrow opens the chat",
     "Ihre Nachricht an den Studio-Agenten: Die Eingabetaste sendet, Umschalt+Eingabetaste beginnt eine neue Zeile, die Pfeiltaste nach oben öffnet den Chat",

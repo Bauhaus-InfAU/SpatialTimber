@@ -30,6 +30,7 @@ import threading
 from collections import OrderedDict
 from pathlib import Path
 
+from . import architect as AR
 from . import jobs as J
 from . import queue as Q
 from . import texts as T
@@ -212,10 +213,10 @@ def _job_brief(p, jid: str, apt: str) -> dict | None:
     return Q.load(J.job_dir(p, jid) / "agent" / "apts" / apt / "brief.json")
 
 
-def with_martins_furniture(brief: dict, plan: dict, drawing: dict, program: list | None) -> list | None:
+def with_architects_furniture(brief: dict, plan: dict, drawing: dict, program: list | None) -> list | None:
     """The furniture of a plan that holds the architect's own placement (its `furniture` part, EDITOR.md 1.4): their
     pieces in the rooms they placed, taken from the plan's metres into the world through the brief's frame, each with
-    `room` (the room's name as the drawing names it), `char` and `by: "martin"`; and the program's pieces (`program`,
+    `room` (the room's name as the drawing names it), `char` and `by: "architect"`; and the program's pieces (`program`,
     world metres, None while they are made in the background) in the other rooms, a piece's room being the cell under
     the centre of its box (`furniture.room_of`). A malformed part (`edits.furniture_problems`) is left out: the
     program's pieces alone."""
@@ -233,7 +234,7 @@ def with_martins_furniture(brief: dict, plan: dict, drawing: dict, program: list
         for pc, local in zip(program, FU.to_plan(brief, program) or []):
             if FU.room_of(local, plan, G) not in rooms:
                 out.append(pc)
-    mine = [dict(pc, room=names.get(ch) or legend.get(ch), char=ch, by="martin") for ch, pcs in rooms.items() for pc in pcs]
+    mine = [dict(pc, room=names.get(ch) or legend.get(ch), char=ch, by=AR.ARCHITECT) for ch, pcs in rooms.items() for pc in pcs]
     return out + (FU.to_world(brief, mine) or [])
 
 
@@ -284,7 +285,7 @@ def proposal_drawing(p, pid: str) -> dict:
     computed once, lazily, and kept in the project's rebuildable cache `cache/furniture/<job>/<apt>/<k>.json` (never in
     `jobs/`: a job's folder is its record); None for a plan without measures, or while it is furnished in the
     background. A plan with the architect's own placement (its `furniture` part) has their pieces in their rooms and the
-    program's in the others (`with_martins_furniture`; their alone while the program's are made in the background). A
+    program's in the others (`with_architects_furniture`; their alone while the program's are made in the background). A
     door's optional details (AP30) are on its door of the drawing (`with_door_details`)."""
     jid, apt, k = J.parse_proposal(pid)
     brief = J.plan_brief(p, pid) or {}          # the brief the plan was measured on (a walls option's own, else the job's)
@@ -306,7 +307,7 @@ def proposal_drawing(p, pid: str) -> dict:
                 d["furniture"] = None
             if plan.get("furniture") is not None:
                 try:
-                    d["furniture"] = with_martins_furniture(brief, plan, d, d["furniture"])
+                    d["furniture"] = with_architects_furniture(brief, plan, d, d["furniture"])
                 except Exception:   # noqa: BLE001  (drawn with the program's furniture alone)
                     pass
     return d
@@ -377,7 +378,7 @@ def _entry(p, pid: str, sid: str, apt: str, key_now, jobs: dict, acc: dict | Non
     ag = job.get("agent") or {}
     f = fit_of(p, pid, sid, apt, key_now, job)
     return {"id": pid, "job": jid, "letter": k, "variant": f"{jid}-{k}", "title": job.get("title"), "kind": job.get("kind"),
-            "agent": {"name": ag.get("name"), "model": ag.get("model"), "effort": ag.get("effort")} if ag.get("name") else None,
+            "agent": {"name": AR.read(ag.get("name")), "model": ag.get("model"), "effort": ag.get("effort")} if ag.get("name") else None,
             "finished": st.get("finished"), "concept": s.get("concept"), "adapted_from": s.get("adapted_from"),
             "title_code": W.TX.message_of(W.title(job.get("title"))), "concept_codes": W.codes_of(W.concept(s.get("concept"))),
             "verdict": s.get("verdict"), "reviewed": bool(s.get("reviewed")), "valid": s.get("valid"), "target": s.get("target"),
@@ -441,7 +442,8 @@ def apartment_states(p, sid: str) -> dict:
 
 
 def _apartment_states(p, sid: str) -> dict:
-    """Per apartment of subdivision `sid`: the accepted design (with its drawing and its summary), `fits` (the outline
+    """Per apartment of subdivision `sid`: the accepted design (with its drawing and its summary), `fails` (2026-12-20:
+    null, or {design, reasons} when the interior in use does not comply with the criteria now, `comply.failing_in_use`), `fits` (the outline
     key of the accepted design equals the one of the apartment's current brief; step 2 draws a design that no longer
     fits faded), the history, the proposals of the done jobs (with their drawings), the jobs working on it, and
     `designs`, the list of all its designs newest first (`design_list`, AP20). The jobs are those of `sid` and of the
@@ -467,6 +469,11 @@ def _apartment_states(p, sid: str) -> dict:
             for apt, ks in J.plan_letters(p, jid).items():
                 proposals.setdefault(apt, []).extend(f"{jid}/{apt}/{k}" for k in ks)
     out = {}
+    try:        # 2026-12-20: the interiors in use that do not comply, for the plan's always-on mark (stored facts only)
+        from . import comply as CP
+        fails = CP.failing_in_use(p, sid)
+    except Exception:   # noqa: BLE001  (the designs are read all the same; the mark then says nothing)
+        fails = {}
     for a in PJ.apartments(p, sid):
         apt = a["id"]
         e = (st["apartments"].get(apt) or {}) if isinstance(st["apartments"].get(apt), dict) else {}
@@ -490,6 +497,7 @@ def _apartment_states(p, sid: str) -> dict:
         # H342: the lock (IN20's automatic one or the architect's by hand) and whether the interior was taken out
         lock = LK.lock_of(p, sid, apt, e, fits=fits)
         out[apt] = {"accepted": acc_view, "drawing": drawing, "fits": fits, "outline_key": key_now, "history": list(e.get("history") or []),
+                    "fails": fails.get(apt) if isinstance(acc, dict) and (fails.get(apt) or {}).get("design") == acc.get("proposal") else None,
                     "lock": lock, "taken_out": LK.taken_out_of(e), "room_locks": LK.room_locks_of(e),
                     "proposals": props, "working": working.get(apt, []),
                     "designs": design_list(p, sid, apt, proposals.get(apt, []), e, key_now, jobs)}

@@ -287,6 +287,80 @@ def verdicts(p, rows: list[dict], files: dict) -> dict:
     return out
 
 
+MISSING_ROOM = re.compile(r"a (?P<name>[^()]+?) is missing \(the table Room types")
+ZONE_COUNT = re.compile(r"(?P<v>\d+) (?P<name>.+?) zone\(s\) where the table asks for (?:at least )?(?P<lo>\d+)(?: to (?P<hi>\d+))?")
+AREA_LIMIT = re.compile(r"(?P<v>[\d.]+) m² (?:\([^()]*\) )?is (?:above|below) (?P<n>[\d.]+) m²")
+
+
+def line_counts(why: str) -> list[dict]:
+    """What a failed line says of the whole apartment, read from the check's own words where they carry numbers: a
+    room of the programme that is missing ("a WC is missing"), a zone type the plan has too few or too many of ("0
+    loggia zone(s) where the table asks for 1"), each as {name, measured, limit, unit: "count"}; an area of the whole
+    apartment against its limit ("living area 111.87 m² is above 105 m²") as {name: None, measured, limit, unit: "m²"}.
+    [] when the words name none."""
+    out = []
+    for part in re.split(r"; (?:zones: )?", str(why or "")):
+        m = MISSING_ROOM.search(part)
+        if m:
+            out.append({"name": m.group("name"), "measured": 0, "limit": 1, "unit": "count"})
+            continue
+        m = ZONE_COUNT.search(part)
+        if m:
+            n, lo, hi = int(m.group("v")), int(m.group("lo")), m.group("hi")
+            name = m.group("name")
+            out.append({"name": name[:1].upper() + name[1:], "measured": n, "limit": lo if n < lo else int(hi or lo), "unit": "count"})
+            continue
+        m = AREA_LIMIT.search(part)
+        if m:
+            out.append({"name": None, "measured": _num(m.group("v")), "limit": _num(m.group("n")), "unit": "m²"})
+    return out
+
+
+def failing_in_use(p, sid: str | None = None, only=None) -> dict:
+    """2026-12-20, the always-on mark: {apartment: {design, reasons}} for every apartment of floor plan `sid` (default:
+    the one in use; `only`: these apartments) whose interior in use fails the project's criteria as they stand now, by
+    the stored facts (`verdicts`: nothing is measured; an interior without stored facts is not listed, as in
+    `fill.not_complying`). `reasons`: one entry for each room a failed line names, or one for the line itself:
+    [{criterion (the line's id, or the sentence of a check that is no line), title, title_code, room (the plan's
+    letter, or None), name, measured, limit, unit, words}], in the shape of a compliance table's failing rooms
+    (`report`), so the page words them the same way; where a line names no room its own numbers are read from its
+    words (`line_counts`: a missing room or zone with the unit "count", an area of the whole apartment). The furniture line is left out where the furniture itself does not
+    fail (it is not met whenever another line fails)."""
+    from . import candidates as C
+    from . import texts as T
+    rows = [r for r in in_use(p, sid)["apartments"] if r.get("design") and r.get("plan") is not None and (only is None or r["apartment"] in only)]
+    if not rows:
+        return {}
+    files = C.files_of(p)
+    titles = C.titles_of(files)
+    out = {}
+    vs = verdicts(p, rows, files)
+    for r in rows:
+        v = vs.get(r["apartment"])
+        if v is None or v.get("outcome") != "fails":
+            continue
+        keys = C._failing_keys(v)
+        ids = C.near_lines(keys, v) or keys[:1]
+        reasons = []
+        for cid in ids:
+            head = T.beside({"criterion": cid, "title": C._title_coded(cid, titles)}, "title")
+            rv = rule_verdict(cid, v, r["plan"]) if cid not in C.CHECK_WORDS else {"state": "fail", "words": None, "rooms": []}
+            if rv.get("state") != "fail":
+                continue
+            if rv["rooms"]:
+                reasons += [dict(head, **{k: x.get(k) for k in ("room", "name", "measured", "limit", "unit", "words")}) for x in rv["rooms"]]
+            elif rv.get("measured") is None and line_counts(rv.get("words")):
+                reasons += [dict(head, room=None, words=rv.get("words"), **x) for x in line_counts(rv.get("words"))]
+            else:
+                reasons.append(dict(head, room=None, name=None, measured=rv.get("measured"), limit=rv.get("limit"), unit=rv.get("unit"),
+                                    words=rv.get("words")))
+        if not reasons:
+            reasons = [dict(T.beside({"criterion": "does not comply", "title": C._title_coded("does not comply", titles)}, "title"),
+                            room=None, name=None, measured=None, limit=None, unit=None, words=None)]
+        out[r["apartment"]] = {"design": r["design"], "reasons": reasons}
+    return out
+
+
 def _complies(v: dict | None) -> bool | None:
     if v is None or v.get("outcome") == "unreadable":
         return None

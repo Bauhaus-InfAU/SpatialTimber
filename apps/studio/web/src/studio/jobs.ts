@@ -3,6 +3,7 @@
 // job agent's question to the architect (the job waits for them: "waiting for you"; no agent runs meanwhile).
 import { fmtCost, fmtSecs, fmtTokens } from "../design/model";
 import type { AgentInfo, JobQuestion, JobState, JobView, WindowsOption } from "./contract";
+import { isArchitect } from "./architect";
 import { settingsNow } from "./settings";
 import type { Names } from "./settings";
 import { textsIn } from "@spatialtimber/ui/lang";
@@ -55,6 +56,7 @@ export function agentLabel(agent: string | null | undefined, model: string | nul
   if (!agent) return "-";
   if (agent === "codex") return "Codex Astra";      // not-text: an agent's name
   if (agent === "placer") return tx().placer;
+  if (isArchitect(agent)) return tx().byHand;      // an edit job: the architect drew it, no agent ran
   if (agent === "claude-code" || agent === "claude") return model ? `Claude ${cap(model)}` : "Claude";
   return model ? `${agent} · ${model}` : agent;
 }
@@ -297,7 +299,7 @@ export const windowsOf = (job: Pick<JobView, "windows">): WindowsOption =>
 
 /** The small words under the windows line: whose choice it is. */
 export function windowsNote(job: Pick<JobView, "windows" | "windows_because" | "windows_dropped" | "windows_by">): string | null {
-  if (job.windows_by === "martin") return tx().windowsYours;
+  if (isArchitect(job.windows_by)) return tx().windowsYours;
   if (job.windows_because && windowsOf(job) !== "ignore") return tx().windowsSaid(job.windows_because);
   if (job.windows_dropped) return tx().windowsDropped;
   return null;

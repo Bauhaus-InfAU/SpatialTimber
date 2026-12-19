@@ -1,5 +1,5 @@
 // IN134 (H367): the supports placed by spacing, not on every corner (site/supportsSpaced.ts). The architect's case is building
-// B12 of the project "test 26-12-04" (screenshot scratch/H367/martin_supports_corners_2026-12-09.png): an outline of 10
+// B12 of the project "test 26-12-04" (screenshot of 2026-12-09): an outline of 10
 // corners with a bump on the upper facade and a notch at the lower left, one core on the lower facade; her generator put
 // a support on each of the 10 corners, some 0.6 m apart.
 import { test } from "node:test";

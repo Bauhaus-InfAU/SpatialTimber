@@ -104,7 +104,7 @@ def build() -> dict:
         ("an automatic window moved becomes the architect's, keeping the script's memory",
          [dict(win("W1", "S", 0, 2, 4), by="auto", placed={"wall": [0, 8], "span": [2, 4], "room": "Living room"})],
          [{"op": "move", "id": "W1", "from": 3, "to": 5}]),
-        ("made automatic again", [dict(win("W1", "S", 0, 3, 5), by="martin", placed={"wall": [0, 8], "span": [2, 4], "room": "Living room"})],
+        ("made automatic again", [dict(win("W1", "S", 0, 3, 5), by="architect", placed={"wall": [0, 8], "span": [2, 4], "room": "Living room"})],
          [{"op": "set", "id": "W1", "auto": True}]),
         ("an automatic add, and the switch and a deletion steps", [],
          [{"op": "add", "floor": 1, "side": "S", "line": 0, "from": 2, "to": 4, "auto": True, "placed": {"wall": [0, 8], "span": [2, 4], "room": "Living room"}},
@@ -113,10 +113,10 @@ def build() -> dict:
     ]
     cases = []
     for name, before, ops in steps:
-        b = {"windows": [dict(w, by=w.get("by", "martin"), at="") for w in before],
+        b = {"windows": [dict(w, by=w.get("by", "architect"), at="") for w in before],
              "next": 1 + max([int(w["id"][1:]) for w in before] or [0])}
         try:
-            r = W.apply_ops(lf["building"], b, ops, "2026-10-28T10:00:00", "martin", {1: ls})
+            r = W.apply_ops(lf["building"], b, ops, "2026-10-28T10:00:00", "architect", {1: ls})
             ans = {"windows": [{k: v for k, v in w.items() if k != "at"} for w in r["windows"]], "next": r["next"], "done": r["done"]}
         except W.WindowError as e:
             ans = {"error": str(e)}

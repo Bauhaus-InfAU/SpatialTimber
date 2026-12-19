@@ -196,7 +196,7 @@ def test_save_makes_an_edit_job_with_every_file(env):
     job = json.loads((d / "job.json").read_text(encoding="utf-8"))
     assert job["kind"] == "edit" and job["title"] == f"The architect's edit of {APT}" and job["subdivision"] == "S1"
     assert job["apartments"] == [{"id": APT, "start": env["src"], "base": env["src"], "outline_key": DS.current_outline_key(p, "S1", APT)}]
-    assert job["agent"] == {"name": "martin", "model": None, "effort": None} and job["review"] is False and job["can_ask"] is False
+    assert job["agent"] == {"name": "architect", "model": None, "effort": None} and job["review"] is False and job["can_ask"] is False
     assert job["instructions"] == "Bigger living room." and job["comments"] == [] and job["proposed"]["turn"] is None
     st = Q.read_status(d)
     assert st["state"] == "done" and st["started"] == OPS[0]["t"] and st["finished"]
@@ -232,7 +232,7 @@ def test_the_designs_list_shows_it_on_top_fitting_and_accept_outdates_a_comment(
     d = designs(p)
     top = d["designs"][0]
     assert top["id"] == f"{jid}/{APT}/A" and top["kind"] == "edit" and top["fits"] is True and top["why"] is None
-    assert top["edited_from"] == env["src"] and top["accepted"] is False and top["agent"]["name"] == "martin"
+    assert top["edited_from"] == env["src"] and top["accepted"] is False and top["agent"]["name"] == "architect"
     assert top["check"] in ("not valid", "valid, target met", "valid, target not met")
     assert any(x["id"] == top["id"] and x["drawing"]["placed"] for x in d["proposals"]), "drawable for the preview"
     assert d["accepted"]["proposal"] == env["src"], "nothing changes before the architect accepts"
@@ -410,7 +410,7 @@ def furnished(plan: dict, rooms=("b",)) -> dict:
     return dict(plan, furniture={"format": ED.FURNITURE_FORMAT, "rooms": {ch: [bed(plan, ch)] for ch in rooms}})
 
 
-def test_a_saved_plan_keeps_martins_furniture_and_the_drawing_shows_his_pieces_in_his_rooms(env):
+def test_a_saved_plan_keeps_the_architects_furniture_and_the_drawing_shows_their_pieces_in_their_rooms(env):
     from stc.floorplan import furniture as FU
     p = env["p"]
     o = ok("edit_open", body(env))
@@ -428,12 +428,12 @@ def test_a_saved_plan_keeps_martins_furniture_and_the_drawing_shows_his_pieces_i
         dr = DS.proposal_drawing(p, r["design"])
         program = FU.for_plan(brief, lay, p / "cache" / "furniture" / "again.json")
     assert program and dr["furniture"]
-    mine = [x for x in dr["furniture"] if x.get("by") == "martin"]
+    mine = [x for x in dr["furniture"] if x.get("by") == "architect"]
     assert [{k: v for k, v in x.items() if k not in ("room", "char", "by")} for x in mine] == FU.to_world(brief, plan["furniture"]["rooms"]["b"])
     assert mine and all(x["char"] == "b" and x["room"] == "Bedroom" for x in mine)
     rooms_of = [FU.room_of(x, lay) for x in FU.to_plan(brief, program)]
     assert "b" in rooms_of and "l" in rooms_of, "the program furnishes both rooms"
-    others = [x for x in dr["furniture"] if x.get("by") != "martin"]
+    others = [x for x in dr["furniture"] if x.get("by") != "architect"]
     assert others == [x for x, ch in zip(program, rooms_of) if ch != "b"], "the program's pieces of the bedroom give way to the architect's"
     # the rooms and doors of the drawing are those of the plan without furniture
     plain = DS._drawing(brief, {k: v for k, v in lay.items() if k != "furniture"})

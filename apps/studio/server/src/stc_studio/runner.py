@@ -62,7 +62,7 @@ the problems, the summary, and the
 dependency `stamp` taken at the job's start (`stc.deps.check.stamp_cached`).
 `questions.json` (this runner adds a question and marks it resumed; the server records the answer while the job asks):
 `{format, job, questions: [{n, asked, question, options: [{key, title, text, picture}], then, about, session, step,
-answer: {key, title, text, at, via, turn, martin} | null, resumed}]}`; an option's picture is copied to
+answer: {key, title, text, at, via, turn, architect} | null, resumed}]}`; an option's picture is copied to
 `result/questions/Q<n>/<key>.png`.
 """
 from __future__ import annotations
@@ -81,6 +81,7 @@ from stc.floorplan import agents as AG
 from stc.floorplan import designfiles as DF
 from stc.floorplan import run as RN
 from . import adaptfast as AF
+from . import architect as AR
 from . import agentenv as AE
 from . import agentshell as ASH
 from . import jobfolder as JF
@@ -1118,8 +1119,8 @@ def answer_message(q: dict, n_asked: int) -> str:
         out.append(f"Their choice: {a['key']} (\"{a.get('title') or ''}\").")
     if a.get("text"):
         out.append(f"Their words: \"{a['text']}\"")
-    if a.get("via") == "chat" and a.get("martin"):
-        out.append(f"They answered in the studio's chat and the studio agent passed it on; the architect's own message there: \"{a['martin']}\"")
+    if a.get("via") == "chat" and AR.said(a):
+        out.append(f"They answered in the studio's chat and the studio agent passed it on; the architect's own message there: \"{AR.said(a)}\"")
     out.append("Go on with the job from where you stopped, as your question said you would, and finish as prompt.md says "
                "(the plans, report.json).")
     left = JF.MAX_QUESTIONS - n_asked

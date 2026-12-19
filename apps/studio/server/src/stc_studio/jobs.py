@@ -80,6 +80,7 @@ from pathlib import Path
 from stc.floorplan import agents as AG
 from stc.floorplan import run as RN
 from . import activity as AC
+from . import architect as AR
 from . import chatlock as CLK
 from . import effort as EF
 from . import jobfolder as JF
@@ -795,7 +796,7 @@ def set_windows(p, jid: str, windows) -> dict:
                 job.pop(k, None)
             if windows != WINDOWS_DEFAULT:
                 job["windows"] = windows
-            job["windows_by"] = "martin"
+            job["windows_by"] = AR.ARCHITECT
             save_job(p, job)
     return job_view(p, jid)
 
@@ -1298,7 +1299,7 @@ def answer(p, jid: str, key=None, text=None, via: dict | None = None) -> dict:
         opt = next((o for o in q.get("options") or [] if o.get("key") == key), None) if key else None
         via = dict(via or {})
         q["answer"] = {"key": key, "title": (opt or {}).get("title"), "text": text, "at": now(), "via": via.get("via") or "card",
-                       "turn": via.get("turn"), "martin": via.get("martin")}
+                       "turn": via.get("turn"), AR.KEY: AR.said(via)}
         R.save_questions(d, jid, qs)
         Q.set_status(d, "waiting", child=None, error=None)
     QUEUE.submit(d)
@@ -1421,12 +1422,12 @@ def job_view(p, jid: str, job: dict | None = None) -> dict:
     return {"offer": offer, "studio": studio, "id": jid, "kind": job.get("kind"), "title": job.get("title"), "subdivision": job.get("subdivision"),
             "title_code": T.message_of(W.title(job.get("title"))), "summary_codes": W.codes_of(W.summary(job.get("summary"))),
             "apartments": job.get("apartments") or [], "summary": job.get("summary"), "state": state,
-            "agent": job.get("agent"), "agent_label": label, "suggested": job.get("suggested"), "turn": (job.get("proposed") or {}).get("turn"),
+            "agent": AR.read_agent(job.get("agent")), "agent_label": label, "suggested": job.get("suggested"), "turn": (job.get("proposed") or {}).get("turn"),
             "proposed": job.get("proposed"), "confirmed": job.get("confirmed"), "dismissed": job.get("dismissed"),
             "comments": job.get("comments") or [], "uploads": job.get("uploads") or [], "research": job.get("research") or [],
             "review": job.get("review"), "review_dropped": job.get("review_dropped") is True,
             "walls": job.get("walls") is True, "windows": windows_of(job), "windows_because": job.get("windows_because"),
-            "windows_dropped": job.get("windows_dropped") is True, "windows_by": job.get("windows_by"),
+            "windows_dropped": job.get("windows_dropped") is True, "windows_by": AR.read(job.get("windows_by")),
             "error": st.get("error"), "error_code": T.message_of(W.job_error(st.get("error"))),
             "activity": activity, "activity_code": T.message_of(W.activity(activity)), "tokens": tokens,
             "cost_usd": round(sum(costs), 4) if costs else None, "started": st.get("started"), "finished": st.get("finished"),

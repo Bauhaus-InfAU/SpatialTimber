@@ -13,7 +13,12 @@ A fill run gives every apartment in scope an interior chosen by the structure en
    candidate (after the sources filter and the room locks) get layouts of the layout generator (`generator.step`: one
    job on the layout service for all of them, each sample judged as it comes, the best of the right room count taken,
    complying or not; the message "Layout generator: 3 apartments, try 2 of 5"); the service down is said in words and
-   the run goes on without it;
+   the run goes on without it; 2026-12-20, the fallback (`_fallback_step`): an apartment still without a candidate gets
+   the nearest of the interiors judged for it that do not comply (the fewest criteria lines not met, never one with
+   the wrong rooms for its type) as its one candidate, so it is filled and said not to comply (the log's row:
+   `chosen_complies` false, `chosen_broken`, `fallback {candidate, lines, reasons}`; the log's `fallback` and
+   `not_complying` list the apartments); an apartment stays empty only when no interior of its shape or outline with
+   the right rooms was there to judge;
 2. choosing: one request `stc-structure-request@1` with stages `["fill", "reloop"]` (an apartment out of scope that has
    a design in use enters with that design as its single `fixed` candidate; an apartment without a candidate stays
    empty) through `stc.structure.client`; no single candidate or apartment can make the engine refuse the request
@@ -54,7 +59,13 @@ locked, any other is). H342: a lock by hand (`locks`) counts the same: a locked 
                                             the one in use, then B and C; without A when a design was reused; []
                                             when it was not filled or nothing new was written for it),
                                             left_out [{candidate, reason}] (H276), and G3 when the generator ran for
-                                            it: generated (`generator.block_of`), chosen_complies, chosen_broken}],
+                                            it: generated (`generator.block_of`), chosen_complies, chosen_broken;
+                                            2026-12-20, for an apartment filled by the fallback: chosen_complies false,
+                                            chosen_broken, fallback {candidate, lines [{id, title}], reasons (what the
+                                            placed interior fails, `comply.failing_in_use`)}}],
+                                            fallback (the apartments filled by the fallback), not_complying (the
+                                            apartments filled with an interior that does not comply: those and the
+                                            generated layouts that break lines),
                                             generator (G3, when on: asked, received, seconds {gpu, cpu, wait, wall}),
                                             filled, empty, options (the plans of the run's job, A, B and C),
                                             reused (the apartments filled with a design they already listed),
@@ -96,6 +107,8 @@ WORKING = ("collecting", "choosing", "placing")
 # 2026-12-15: the fill's warning on a building too large for the structure model (`precheck.skip_of`)
 SKIP_WORDS = ("The structure was skipped: outline too large (the structure model takes at most 59.38 x 19.38 m); each "
               "apartment got the first of its complying interiors")
+# 2026-12-20: the sentence a fallback plan's concept ends with (`_layout_of`, code plan.concept.fallback)
+FALLBACK_CONCEPT = "No interior complies for this apartment: this is the nearest one, and it does not comply."
 RUN_RE = re.compile(r"^F(\d+)$")
 TOOL = "studio-next fill"
 LETTER = "A"                # the plan a fill puts in use
@@ -613,6 +626,10 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
         gen = _generator_step(p, sid, ins, cands, files, zones, sset, r)     # G3: the layout generator for the rest
         if gen.get("seconds") is not None:
             secs["generator"] = gen["seconds"]
+        t_fb = time.time()
+        fallback = _fallback_step(p, sid, ins, cands, files, zones, own, pool, sset["sources"])     # 2026-12-20: the nearest failing one
+        if fallback:
+            secs["fallback"] = round(time.time() - t_fb, 1)
         with _LOCK:
             r["cands"] = cands          # H280: the live route draws the interiors the engine places from them
         fixed = {apt: C.design_candidate(p, sid, apt, pid) for apt, pid in outs.items()}
@@ -702,10 +719,19 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
     titles = C.titles_of(files)
     apts = []
     gen_placed: list = []           # G3: an apartment placed with a generated layout that does not comply, in words
+    # 2026-12-20: the apartments that got the nearest interior, which does not comply, and what each fails as placed
+    fb_placed = [a for a in ins if a in accepted and a in fallback and chosen.get(a) == fallback[a]["candidate"]]
+    fb_fails: dict = {}
+    if fb_placed:
+        try:
+            from . import comply as CP
+            fb_fails = CP.failing_in_use(p, sid, only=fb_placed)
+        except Exception:   # noqa: BLE001  (the lines the judging found are in the log all the same)
+            fb_fails = {}
     for apt in ins:
         c = cands[apt]
         ch = chosen.get(apt)
-        reason = _reason(c)
+        reason = _reason(dict(c, complying=[]) if apt in fallback else c)     # a fallback that was not placed: why none complies
         gone = {x["candidate"] for x in left.get(apt, [])}
         n = len(c["complying"])
         if reason is None and ch is None and n and {x["id"] for x in c["complying"]} <= gone:
@@ -734,6 +760,12 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
                "options": list(offered.get(apt) or []) if apt in accepted else []}
         if apt in redo:                 # 2026-12-18: the interior it had failed the criteria: replaced, or taken out of use
             row["redone"] = {"design": redo[apt]["design"], "lines": redo[apt]["lines"], "replaced": apt in replaced, "emptied": apt in emptied}
+        if apt in fb_placed:            # 2026-12-20: filled, and it does not comply
+            row["chosen_complies"] = False
+            row["chosen_broken"] = list(fallback[apt]["lines"])
+            row["fallback"] = {"candidate": fallback[apt]["candidate"],
+                               "lines": [T.beside({"id": k, "title": C._title_coded(k, titles)}, "title") for k in fallback[apt]["lines"]],
+                               "reasons": (fb_fails.get(apt) or {}).get("reasons") or []}
         if c.get("generated") is not None:          # G3: only when the generator ran for this apartment
             row["generated"] = c["generated"]
             pick = next((x for x in c["complying"] if x["id"] == ch), None) if apt in accepted else None
@@ -744,11 +776,17 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
                     gen_placed.append(f"{apt} has a generated layout that breaks " + (", ".join(pick.get("broken") or []) or "the criteria"))
         apts.append(row)
     gen_warn = list(gen.get("warnings") or []) + gen_placed
+    if fb_placed:
+        gen_warn.append(T.coded(f"{len(fb_placed)} apartment{' has' if len(fb_placed) == 1 else 's have'} no complying interior and got "
+                                f"the nearest one, which does not comply: {', '.join(fb_placed)}", "fill.warn.fallback",
+                                n=len(fb_placed), names=", ".join(fb_placed)))
+    not_ok = sorted(x["apartment"] for x in apts if x.get("chosen") and x.get("chosen_complies") is False)
     redo_warn = [f"{a} is locked and does not comply ({f['words']}): it stays as it is" for a, f in locked_failing.items()]
     if redo:
         n_new = len(replaced)
+        n_kept = sum(1 for a in redo if a in accepted and a not in replaced)       # 2026-12-20: the nearest one again
         redo_warn.insert(0, f"{len(redo)} interior{'s' if len(redo) > 1 else ''} no longer complied with the criteria: {n_new} replaced, "
-                            f"{len(emptied)} left empty")
+                            f"{len(emptied)} left empty" + (f", {n_kept} kept as the nearest there is" if n_kept else ""))
     run_failing: dict = {}
     run_facts: dict = {}
     for apt in ins:                     # an interior counted once per line: the apartments of one group share their judging
@@ -766,6 +804,7 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
     doc = {"format": FORMAT, "run": run, "at": J.now(), "scope": scope, "fit": C.FIT, "own_shape": own_log, "facts": run_facts,
            "job": job, "engine": engine, "seconds": secs,
            "apartments": apts, "filled": len(accepted), "empty": len(ins) - len(accepted),
+           "fallback": list(fb_placed), "not_complying": not_ok,
            "options": sum(len(x["options"]) for x in apts), "reused": sum(1 for x in apts if x["reused"]),
            "failing": C.failing_list(run_failing, titles), "warnings": warnings + rooms["kept"] + gen_warn + redo_warn,
            "warnings_codes": [T.message_of(w) for w in warnings + rooms["kept"] + gen_warn + redo_warn], "details": details,
@@ -783,7 +822,57 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
     Q.dump(fill_dir(p, sid) / f"{run}.json", doc)
     _set(p, sid, r, state="done", done=len(accepted), total=len(ins),
          message=T.joined("; ", [T.coded(f"{len(accepted)} of {len(ins)} apartments filled", _MSG + "done", a=len(accepted), n=len(ins)),
+                                 *([T.coded(f"{len(not_ok)} of them with an interior that does not comply", _MSG + "done.not_complying",
+                                            k=len(not_ok))] if not_ok else []),
                                  *warnings, *rooms["kept"], *gen_warn, *redo_warn]), error=None)
+
+
+def _fallback_step(p: Path, sid: str, ins: list, cands: dict, files, zones, own: dict, pool, sources=None) -> dict:
+    """2026-12-20, the fallback: an apartment in scope for which no interior complies is not left empty. It gets the
+    nearest of the interiors judged for it that do not comply (`candidates.note_near`: the fewest criteria lines not
+    met, between equals the first in the search's order, never one with the wrong rooms for the type), as its one
+    candidate, marked `complies: False`, `broken` (the lines) and `fallback`; where nothing of its shape was judged
+    because every interior of the shape fails on its own shape (H239), those are placed and judged now
+    (`candidates.own_failing`), and one of them that complies here is a candidate like any other. An apartment that has
+    a complying candidate, or a layout of the layout generator, is not touched. The nearest plan gets full facts
+    (`candidates.near_measured`), so the checks of the interior in use can say what it fails. Changes `cands` in place;
+    returns {apartment: {candidate, lines}} of the apartments that got one. Never fails the run."""
+    out: dict = {}
+    keep = set(sources or ("archive", "stretched", "project"))
+    tried: dict = {}                    # {group's first apartment: the answer of the own-shape step}
+    for apt in ins:
+        c = cands.get(apt)
+        if c is None or c.get("complying"):
+            continue
+        try:
+            brief = _pj().apartment_brief(p, sid, apt)
+            near = C.nearest(c.get("near"), keep)
+            if near is None and "archive" in keep and ((c.get("own_shape") or {}).get("own_fails") or 0) > 0:
+                first = c.get("shared_with") or apt
+                if first not in tried:
+                    part = {"complying": [], "judged": 0, "failing": {}, "not_checked": 0,
+                            "facts": {"store": 0, "project": 0, "miss": 0, "project_unfurnished": 0, "home_unfurnished": 0,
+                                      "measured_full": 0, "measured_unfurnished": 0, "stored": 0}}
+                    pls = C.own_failing(p, brief, own)
+                    if pls:
+                        C._judge(p, apt, brief, pls, files, zones, None, pool, part, set(), C.ENOUGH, lambda k, n: None,
+                                 lambda s_: None, f"{len(pls)} interiors that fail on their own shape placed for the fallback")
+                    tried[first] = part
+                part = tried[first]
+                if part["complying"]:       # one complies here after all: candidates like any other
+                    c["complying"] = [C.on_brief(x, brief) for x in part["complying"]]
+                    continue
+                near = C.nearest(part.get("near"), keep)
+            if near is None:
+                continue
+            C.near_measured(p, brief, near, files, zones, pool)
+            cand = C.near_candidate(near, brief)
+            c["complying"] = [cand]
+            c["fallback"] = {"candidate": cand["id"], "lines": list(near["lines"])}
+            out[apt] = c["fallback"]
+        except Exception:   # noqa: BLE001  (the apartment stays empty with its reason, as before the fallback)
+            continue
+    return out
 
 
 def _generator_step(p: Path, sid: str, ins: list, cands: dict, files, zones, sset: dict, r: dict) -> dict:
@@ -975,8 +1064,9 @@ def _layout_of(cand: dict, brief: dict, jid: str, letter: str, run: str) -> dict
                             f"{'placed' if chosen else 'offered as an option'} by the fill {run}.{breaks}")
     how = "from the archive" if src.get("kind") == "archive" else f"from {src.get('design')}"
     mirror = "" if src.get("sym") == "id" else ", mirrored"
+    near = f" {FALLBACK_CONCEPT}" if cand.get("fallback") else ""      # 2026-12-20: the nearest one, which does not comply
     return dict(cand["plan"], shape_id=brief.get("id"), variant=f"{jid}-{letter}",
-                concept=f"Placed unchanged {how}{mirror} by the fill {run}." if chosen else
+                concept=f"Placed unchanged {how}{mirror} by the fill {run}.{near}" if chosen else
                         f"Unchanged {how}{mirror}, offered as an option by the fill {run}.")
 
 
@@ -1234,6 +1324,10 @@ def place(p: Path, sid: str, run: str, cands: dict, chosen: dict, files: dict, z
         summary = (f"The fill {run} placed {n_a} interiors, each the first of its complying ones; the structure "
                    f"was skipped: {skipped}.{more}" if skipped else
                    f"The fill {run} placed {n_a} interiors chosen by the structure engine among the complying ones.{more}")
+        n_fb = sum(1 for _apt, _k, _b, _lay, x in todo[:n_a] if x.get("fallback"))
+        if n_fb:                        # 2026-12-20: said in the job's own words too
+            summary += (f" Of these, {n_fb} apartment{' has' if n_fb == 1 else 's have'} no complying interior and got the "
+                        "nearest one, which does not comply.")
         if reuse:                       # said as it is: these apartments have no plan A here
             took = (f"{len(reuse)} apartment{_s(len(reuse))} took a design already listed for "
                     f"{'it' if len(reuse) == 1 else 'them'}, the same interior as the one chosen, and got no new plan")

@@ -5,7 +5,7 @@ unchanged, these tests cover only the new functions and hooks:
   has one, else `agent/apts/<apt>/brief.json`; `jobs.plan_brief_path`, `plan_brief` and `plan_run_dir` follow it, and the
   readers (the per-plan outline key and `fit_of`, the runner's `collect` and `measure`) use it;
 - `subedit.derive_briefs` is pure, equals what `project.save_edited` writes, and gives the words `save_edited` refuses with;
-- `project.save_edited(..., by=None)` stores `edited.by` (`{"kind": "martin"}` by default);
+- `project.save_edited(..., by=None)` stores `edited.by` (`{"kind": "architect"}` by default);
 - the hooks to the `walls_proposals` module (it does not exist yet): each is called only when the module imports, and a
   subdivision whose `edited.by` is a job gets no "The architect edited" sentence.
 
@@ -268,9 +268,9 @@ def test_save_edited_stores_who_edited(env):
     assert PJ.subdivision(p, res["id"])["edited"]["by"] == by
     r2 = SE.apply(PJ.subdivision(p, res["id"]), SE.export_of(p, res["id"]), [{"op": "type", "floor": 2, "unit": "f2-42", "type": "1r"}])
     res2 = PJ.save_edited(p, res["id"], r2, [{"op": "type", "floor": 2, "unit": "f2-42", "type": "1r"}])
-    assert PJ.subdivision(p, res2["id"])["edited"]["by"] == {"kind": "martin"}                # None: the architect
+    assert PJ.subdivision(p, res2["id"])["edited"]["by"] == {"kind": "architect"}                # None: the architect
     s3 = SE.save(p, "S1", [{"op": "type", "floor": 2, "unit": "f2-42", "type": "1r"}])        # the architect's route
-    assert PJ.subdivision(p, s3["id"])["edited"]["by"] == {"kind": "martin"}
+    assert PJ.subdivision(p, s3["id"])["edited"]["by"] == {"kind": "architect"}
 
 
 # ----------------------------------------------------------------------------------------------------- the hooks --
@@ -336,6 +336,6 @@ def test_a_subdivision_a_job_edited_is_left_to_the_walls_part(env, fake_walls):
     doc["edited"].pop("by")
     PJ.write_json(sdf, doc)
     assert any("The architect edited the subdivision: S2 from S1" in x for x in J.events_since(p, None))
-    doc["edited"]["by"] = {"kind": "martin"}
+    doc["edited"]["by"] = {"kind": "architect"}
     PJ.write_json(sdf, doc)
     assert any("The architect edited the subdivision: S2 from S1" in x for x in J.events_since(p, None))

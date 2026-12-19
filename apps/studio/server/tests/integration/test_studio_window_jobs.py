@@ -145,7 +145,7 @@ def test_every_facade_side_of_every_floor_lands_on_its_apartments_facade_mirrore
 
 # ---------------------------------------------------------------------------------------------- the option --
 
-def test_the_option_is_validated_with_martins_words(proj):
+def test_the_option_is_validated_with_the_architects_words(proj):
     p = proj
     ok = lambda **kw: J.validate_proposal(p, JP.proposal(apartments=["F1-02"], **kw))   # noqa: E731
     doc, probs = ok()
@@ -171,7 +171,7 @@ def test_the_option_is_validated_with_martins_words(proj):
     assert "windows belong to a design or archive job (a analytics job designs no apartment): leave windows out" in probs
 
 
-def test_the_record_the_card_and_martins_change(proj):
+def test_the_record_the_card_and_the_architects_change(proj):
     p = proj
     j1 = propose(p, ["F1-02"])
     rec = J.load_job(p, j1)
@@ -189,10 +189,10 @@ def test_the_record_the_card_and_martins_change(proj):
     assert st == 200 and {x["id"]: x["windows"] for x in r["jobs"]} == {j1: "ignore", j2: "respect", j3: "ignore"}
     # The architect's change on the card, before the confirm
     st, r = call("job_windows", {"folder": str(p), "job": j1, "windows": "place"})
-    assert st == 200 and (r["windows"], r["windows_by"], r["windows_because"]) == ("place", "martin", None)
+    assert st == 200 and (r["windows"], r["windows_by"], r["windows_because"]) == ("place", "architect", None)
     st, r = call("job_windows", {"folder": str(p), "job": j2, "windows": "ignore"})
-    assert st == 200 and (r["windows"], r["windows_by"], r["windows_because"]) == ("ignore", "martin", None)
-    assert "windows" not in J.load_job(p, j2) and J.load_job(p, j2)["windows_by"] == "martin"
+    assert st == 200 and (r["windows"], r["windows_by"], r["windows_because"]) == ("ignore", "architect", None)
+    assert "windows" not in J.load_job(p, j2) and J.load_job(p, j2)["windows_by"] == "architect"
     st, r = call("job_windows", {"folder": str(p), "job": j1, "windows": "all"})
     assert st == 400 and r["error"] == "windows must be one of ignore, respect, place, got 'all'"
     jr = J.add_proposal(p, J.validate_proposal(p, JP.proposal(kind="research"))[0], 1)

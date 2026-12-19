@@ -151,7 +151,7 @@ test("the answer: a choice, words, or both; never nothing, never a key the quest
   assert.equal(answerText(q), null);
   const onCard = question({ answer: { key: "B", title: "Candidate with an open kitchen", text: "keep it open", at: "2026-10-18T12:07:00", via: "card" } });
   assert.equal(answerText(onCard), 'You answered B (Candidate with an open kitchen): "keep it open" on the card.');
-  const inChat = question({ answer: { key: null, text: "the hall one", at: "2026-10-18T12:07:00", via: "chat", turn: 4, martin: "J8: the hall one" } });
+  const inChat = question({ answer: { key: null, text: "the hall one", at: "2026-10-18T12:07:00", via: "chat", turn: 4, architect: "J8: the hall one" } });
   assert.equal(answerText(inChat), 'You answered "the hall one" in the chat (turn 4).');
   // the open question of a job: only while it waits for the architect
   assert.equal(openQuestion(job({ state: "asking", questions: [onCard, question({ n: 2 })] }))?.n, 2);
@@ -250,8 +250,12 @@ test("the windows line of a job's card (AP61, WINDOWS.md 3, W3): three choices, 
   assert.equal(windowsNote(job()), null);
   assert.equal(windowsNote(job({ windows: "respect", windows_because: "respect my windows" })), 'you said: "respect my windows"');
   assert.equal(windowsNote(job({ windows_dropped: true })), "the studio agent asked for windows without your words: ignored");
-  assert.equal(windowsNote(job({ windows: "ignore", windows_by: "martin" })), "your choice");
-  assert.equal(windowsNote(job({ windows: "place", windows_because: "x", windows_by: "martin" })), "your choice");
+  assert.equal(windowsNote(job({ windows: "ignore", windows_by: "architect" })), "your choice");
+  // a job of before 2026-12-20 names the architect by another word (studio/architect.ts): read as the same
+  assert.equal(windowsNote(job({ windows: "ignore", windows_by: String.fromCharCode(109, 97, 114, 116, 105, 110) })), "your choice");
+  assert.equal(agentLabel(String.fromCharCode(109, 97, 114, 116, 105, 110), null), "By hand");
+  assert.equal(agentLabel("architect", null), "By hand");
+  assert.equal(windowsNote(job({ windows: "place", windows_because: "x", windows_by: "architect" })), "your choice");
 });
 
 test("R9 (H270): a design proposal waits for the archive's offer; no Confirm meanwhile", () => {

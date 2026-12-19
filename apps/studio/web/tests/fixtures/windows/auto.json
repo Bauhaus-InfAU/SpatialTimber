@@ -1535,7 +1535,7 @@
        "to": 15,
        "sill_m": null,
        "head_m": null,
-       "by": "martin",
+       "by": "architect",
        "apartment": "F1-01"
       }
      ],
@@ -1588,7 +1588,7 @@
        "to": 3,
        "sill_m": null,
        "head_m": null,
-       "by": "martin",
+       "by": "architect",
        "apartment": "F1-01"
       }
      ],
@@ -1623,7 +1623,7 @@
        "to": 3,
        "sill_m": null,
        "head_m": null,
-       "by": "martin",
+       "by": "architect",
        "apartment": "F1-01"
       }
      ],
@@ -1682,7 +1682,7 @@
       "sill_m": null,
       "head_m": null,
       "apartment": "F1-01",
-      "by": "martin",
+      "by": "architect",
       "at": ""
      }
     ],
@@ -1714,7 +1714,7 @@
       "sill_m": null,
       "head_m": null,
       "apartment": "F1-09",
-      "by": "martin",
+      "by": "architect",
       "at": ""
      }
     ],
@@ -1740,7 +1740,7 @@
        "to": 15,
        "sill_m": null,
        "head_m": null,
-       "by": "martin",
+       "by": "architect",
        "apartment": "F1-01"
       },
       {
@@ -1753,7 +1753,7 @@
        "sill_m": null,
        "head_m": null,
        "apartment": "F1-09",
-       "by": "martin"
+       "by": "architect"
       }
      ],
      "next": 3,
@@ -1775,7 +1775,7 @@
       "sill_m": null,
       "head_m": null,
       "apartment": "F1-01",
-      "by": "martin",
+      "by": "architect",
       "at": ""
      }
     ],
@@ -1837,7 +1837,7 @@
        "to": 5,
        "sill_m": null,
        "head_m": null,
-       "by": "martin",
+       "by": "architect",
        "placed": {
         "wall": [
          0,
@@ -1869,7 +1869,7 @@
       "to": 5,
       "sill_m": null,
       "head_m": null,
-      "by": "martin",
+      "by": "architect",
       "placed": {
        "wall": [
         0,

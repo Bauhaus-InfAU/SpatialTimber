@@ -176,7 +176,7 @@ def test_inverse_ops_undo_a_run_exactly():
     r = WN.apply_ops(b, wd, ops, "t", "auto")
     assert r["auto"]["off"] == [1] and r["auto"]["deleted"] == []
     inv = WA.inverse_ops(wd, ops)
-    back = WN.apply_ops(b, dict(wd, windows=r["windows"], next=r["next"], auto=r["auto"]), inv, "t", "martin")
+    back = WN.apply_ops(b, dict(wd, windows=r["windows"], next=r["next"], auto=r["auto"]), inv, "t", "architect")
     strip = lambda ws: [{k: v for k, v in w.items() if k != "at"} for w in ws]   # noqa: E731
     assert strip(back["windows"]) == strip(wd["windows"]) and back["auto"]["off"] == [] and back["auto"]["deleted"] == wd["auto"]["deleted"]
 
@@ -249,7 +249,7 @@ def test_follow_hand_edits_deletions_clear_off_on_place_undo_and_the_route(env):
     span = [w_move["from"], w_move["to"]]
     m = ok("windows_edit", dict(body, ops=[{"op": "move", "id": w_move["id"], "from": w_move["from"], "to": w_move["to"] + 1}]))
     moved = next(w for w in m["windows"] if w["id"] == w_move["id"])
-    assert moved["by"] == "martin" and moved["placed"]["span"] == span
+    assert moved["by"] == "architect" and moved["placed"]["span"] == span
     assert len(autos) >= 2, autos
     gone = autos[1]
     if gone:
@@ -261,7 +261,7 @@ def test_follow_hand_edits_deletions_clear_off_on_place_undo_and_the_route(env):
     r2 = ok("windows_auto", dict(body, action="follow"))
     assert r2["run"] and r2["run"]["follow"]
     now = {w["id"]: w for w in r2["windows"]}
-    assert now[w_move["id"]]["by"] == "martin" and now[w_move["id"]]["to"] == w_move["to"] + 1, "their window is kept"
+    assert now[w_move["id"]]["by"] == "architect" and now[w_move["id"]]["to"] == w_move["to"] + 1, "their window is kept"
     if gone:
         assert not any(w["by"] == "auto" and (w["side"], w["line"]) == (gone["side"], gone["line"]) and w["from"] < gone["to"] and gone["from"] < w["to"]
                        for w in r2["windows"]), "the deleted one does not come back"
@@ -298,7 +298,7 @@ def test_follow_hand_edits_deletions_clear_off_on_place_undo_and_the_route(env):
     hand = ok("windows_edit", dict(body, ops=[{"op": "add", "floor": 3, "side": "S", "line": -16, "from": -2, "to": 0}]))
     ro = ok("windows_auto", dict(body, action="off", floor=1))
     assert ro["auto"]["off"] == [1] and not any(w["by"] == "auto" and w["floor"] == 1 for w in ro["windows"])
-    assert any(w["by"] == "martin" for w in ro["windows"]), "their stay"
+    assert any(w["by"] == "architect" for w in ro["windows"]), "their stay"
     ok("accept", {"folder": str(p), "proposals": [f"{jid}/{a1}/A"]})
     WN.edit(p, "B1", [{"op": "switch", "floor": 1, "on": False}], extra=lambda au: {"sig": {}})   # forces a follow
     assert not any(w["by"] == "auto" and w["floor"] == 1 for w in ok("windows_auto", dict(body, action="follow"))["windows"])
@@ -323,7 +323,7 @@ def test_follow_hand_edits_deletions_clear_off_on_place_undo_and_the_route(env):
     assert any("(A" in words for _at, words in WN.events_since(p, "")), "the runs in the events"
 
 
-def test_martins_window_on_a_loggias_wall_cut_back_by_a_door(env, monkeypatch):
+def test_the_architects_window_on_a_loggias_wall_cut_back_by_a_door(env, monkeypatch):
     """AP68: a door placed where the architect's window on a loggia's wall is takes that stretch: the next run cuts it back to
     its longest part beside the door of at least 1.25 m, else removes it, and its words name it."""
     lf = WAF.loggia_floor()
@@ -331,8 +331,8 @@ def test_martins_window_on_a_loggias_wall_cut_back_by_a_door(env, monkeypatch):
     plan2 = json.loads(json.dumps(lf["apartments"][0]["plan"]))
     plan2["doors"][0] = {"room": "g", "from": "l", "a": [8.75, 1.875], "b": [10.0, 1.875]}   # the door moved right: modules 14, 15
     ls_after = WN.loggia_sides({"F1-01": plan2, "F1-02": lf["apartments"][1]["plan"]}, lf["contour"])
-    wd = {"windows": [{"id": "W1", "floor": 1, "side": "S", "line": 3, "from": 12, "to": 16, "sill_m": None, "head_m": None, "by": "martin", "apartment": "F1-01", "at": ""},
-                      {"id": "W2", "floor": 1, "side": "S", "line": 3, "from": 8, "to": 10, "sill_m": None, "head_m": None, "by": "martin", "apartment": "F1-01", "at": ""}],
+    wd = {"windows": [{"id": "W1", "floor": 1, "side": "S", "line": 3, "from": 12, "to": 16, "sill_m": None, "head_m": None, "by": "architect", "apartment": "F1-01", "at": ""},
+                      {"id": "W2", "floor": 1, "side": "S", "line": 3, "from": 8, "to": 10, "sill_m": None, "head_m": None, "by": "architect", "apartment": "F1-01", "at": ""}],
           "next": 3, "auto": {}}
     assert WN.active(wd["windows"][0], {1: ls_before}) and WN.active(wd["windows"][0], {1: ls_after})
     ops, words, _rooms, _n, _d = WA._floor_ops(lf["building"], wd, 1, "S1", {}, {1: ls_after}, 0.9, 2.25, False, False, 3)
@@ -344,7 +344,7 @@ def test_martins_window_on_a_loggias_wall_cut_back_by_a_door(env, monkeypatch):
     ops3, words3, *_ = WA._floor_ops(lf["building"], wd, 1, "S1", {}, {1: ls3}, 0.9, 2.25, False, False, 3)
     assert {"op": "remove", "id": "W2", "auto": True} in ops3 and "W2 removed: a door to the loggia of F1-01 takes its place" in words3
     r = WN.apply_ops(lf["building"], wd, ops, "t", "auto", {1: ls_after})
-    assert next(w for w in r["windows"] if w["id"] == "W1")["by"] == "martin", "still their"
+    assert next(w for w in r["windows"] if w["id"] == "W1")["by"] == "architect", "still their"
 
 
 def test_the_desk_verb_and_its_ingest_when_the_turn_has_ended(env, capsys):
@@ -423,11 +423,11 @@ def test_r20_a_support_is_a_windows_mullion_never_a_sliver():
     assert WA.pieces(-28, -22, WA._cuts([(-15.625, -10.0)], "S", -16)) == pytest.approx([1.8, 1.8]), "3.75 m of window, the support's 0.15 m out of it"
 
 
-def test_r20_martins_window_with_a_sliver_is_moved_beside_the_support_one_split_well_is_kept():
+def test_r20_the_architects_window_with_a_sliver_is_moved_beside_the_support_one_split_well_is_kept():
     tryout, _sup, _n = _test_supports()
     b = dict(tryout, supportPoints=[{"id": "s1", "x": -15.625, "y": -10}, {"id": "s2", "x": 0.3, "y": 3.75}])
     assert F.facade_supports(b) == [(-15.625, -10.0), (0.3, 3.75)]
-    win = lambda wid, side, line, f0, t0: {"id": wid, "floor": 1, "side": side, "line": line, "from": f0, "to": t0, "by": "martin"}   # noqa: E731
+    win = lambda wid, side, line, f0, t0: {"id": wid, "floor": 1, "side": side, "line": line, "from": f0, "to": t0, "by": "architect"}   # noqa: E731
     # W2: 0.85 and 0.875 m of glass either side of s2, kept with s2 as its mullion; W3: 0.55 m left of s1, a sliver:
     # moved one module so s1 stands outside it, its whole 1.875 m of glass kept
     wd = {"windows": [win("W2", "N", 6, -1, 2), win("W3", "S", -16, -26, -23)], "next": 4}

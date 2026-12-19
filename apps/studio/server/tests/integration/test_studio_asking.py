@@ -431,7 +431,7 @@ def test_answer_in_the_chat_passed_on_by_the_orchestrator(env, inproc, orch):
     assert desk[1]["rc"] == 2 and "REFUSED:" in desk[1]["out"]
     qs = json.loads((d / "questions.json").read_text(encoding="utf-8"))["questions"]
     an = qs[0]["answer"]
-    assert an["via"] == "chat" and an["key"] == "B" and an["turn"] == t["n"] and an["martin"] == words
+    assert an["via"] == "chat" and an["key"] == "B" and an["turn"] == t["n"] and an["architect"] == words
     assert an["text"] == "The architect: keep the kitchen open." and view(p, jid)["state"] == "waiting"
     assert R.run_job(d)["state"] == "done"
     got = next(x for x in report(p, jid)["worked"] if x.startswith("received: "))

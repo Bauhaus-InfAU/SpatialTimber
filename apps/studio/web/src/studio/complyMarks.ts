@@ -54,7 +54,11 @@ export function complyUnits(s: ComplyShown): ComplyUnits {
   return { fails, unchecked, failing: r ? r.fail : s.card.all.fail, measured };
 }
 
-const lower = (s: string): string => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+/** A name inside a sentence: its first letter small, an abbreviation ("WC") as it is. */
+const lower = (s: string): string => (s && !/^[A-Z]{2}/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+const upper = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+/** How a counted room or zone misses its number (the unit "count" of an interior that lacks a room of the programme). */
+const countMissed = (f: FailingRoom): Missed => (f.measured === 0 ? "none" : (f.measured ?? 0) > (f.limit ?? 0) ? "many" : "few");
 
 /** A number with its unit: "12.5 m²", "2.05 times", "9 corners". Two decimals, as the card's own rows write the same
  *  numbers (the Performance panel's one decimal would write 2.05 against a limit of 2 as "2.0"). */
@@ -66,6 +70,8 @@ export function reasonWords(f: FailingRoom, max = 46): string {
   const T = textsIn(COMPLY);
   const name = f.name ? roomSaid(f.name) : f.room === null ? "" : T.room;
   if (f.measured !== null && f.limit !== null) {
+    // a room or zone the programme counts: "No loggia", "WC 2, at most 1"
+    if (f.unit === "count") return f.measured === 0 ? upper(T.missed("none", getLang() === "de" ? name : lower(name))) : T.reasonNumbers(name, f.measured, null, f.measured > f.limit, f.limit);      // not-text: the unit as the check sends it
     // the hall's floor per door is an area for each door, and its tag says so
     const unit = f.unit === "m²" && /per door/.test(f.words ?? "") ? "m² per door" : f.unit;      // not-text: the unit as the table takes it (texts/comply.ts says it in German)
     return T.reasonNumbers(name, f.measured, unit, f.measured > f.limit, f.limit);
@@ -84,7 +90,7 @@ export function shortWords(f: FailingRoom): string {
   if (f.measured === null || f.limit === null) return f.room === null ? T.fails : name;
   const over = f.measured > f.limit;
   const how: Missed =
-    f.unit === "m²" && /per door/.test(f.words ?? "") ? "doors" : f.unit === "m²" ? (over ? "large" : "small") : f.unit === "m" ? (over ? "wide" : "narrow")
+    f.unit === "count" ? countMissed(f) : f.unit === "m²" && /per door/.test(f.words ?? "") ? "doors" : f.unit === "m²" ? (over ? "large" : "small") : f.unit === "m" ? (over ? "wide" : "narrow")
     : f.unit === "times" ? "long" : f.unit === "corners" ? "corners" : f.unit === "points" ? "score" : over ? "above" : "below";
   return T.missed(how, name);
 }
@@ -128,7 +134,11 @@ const onFloor = (m: MarksModel, apt: string): boolean => {
  *  the interior the table judged (the apartment shows that interior now); a reason whose room cannot be marked stays
  *  with its apartment. */
 export function complyMarks(s: ComplyShown, model: MarksModel): ComplyMarks {
-  const u = complyUnits(s);
+  return marksOf(complyUnits(s), model);
+}
+
+/** The marks of failing and unchecked apartments (a table's, or the always-on ones of studio/failMarks.ts). */
+export function marksOf(u: Pick<ComplyUnits, "fails" | "unchecked">, model: MarksModel): ComplyMarks {
   const out: ComplyMarks = { apartments: [], rooms: [] };
   const place = (apt: string): AptPlace | null => (onFloor(model, apt) ? placeOf(model, apt) : null);
   for (const f of u.fails) {

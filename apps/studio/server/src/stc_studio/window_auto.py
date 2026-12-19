@@ -61,6 +61,7 @@ import json
 import math
 from pathlib import Path
 
+from . import architect as AR
 from . import project as PJ
 from . import window_flags as WF
 from . import windows as W
@@ -535,7 +536,7 @@ def inverse_ops(wd: dict, ops: list) -> list:
         elif k == "add":
             inv.append({"op": "remove", "id": op["id"], "auto": True})
             w = {x: op.get(x) for x in ("id", "floor", "side", "line", "from", "to", "sill_m", "head_m", "apartment", "placed")}
-            w["by"] = "auto" if op.get("auto") else "martin"
+            w["by"] = "auto" if op.get("auto") else AR.ARCHITECT
             cur[op["id"]] = w
         elif k == "remove":
             w = cur.pop(op["id"])
@@ -558,7 +559,7 @@ def inverse_ops(wd: dict, ops: list) -> list:
                     w[x] = op[x]
             if "auto" in op:
                 back["auto"] = w.get("by") == "auto"
-                w["by"] = "auto" if op["auto"] else "martin"
+                w["by"] = "auto" if op["auto"] else AR.ARCHITECT
             inv.append(back)
     return list(reversed(inv))
 
@@ -687,7 +688,7 @@ def _floors_words(fs: list[int]) -> str:
     return "floors " + ", ".join(map(str, fs[:-1])) + f" and {fs[-1]}"
 
 
-def run(p, sid: str | None, action: str, floor: int | None = None, wid: str | None = None, who="martin") -> dict:
+def run(p, sid: str | None, action: str, floor: int | None = None, wid: str | None = None, who=AR.ARCHITECT) -> dict:
     """One run of the placement (see the module's text) on subdivision `sid` (None: the current one), on `floor` or
     every floor; saved at once. Answers the version's windows (`windows.view`) with `run` (its record, None when nothing
     changed) and `rooms` (per floor the spaces below one eighth)."""
@@ -834,7 +835,7 @@ def _windows_auto(query, body):
     body = body or {}
     p = PJ.body_project(body)
     fl = body.get("floor")
-    return 200, run(p, body.get("subdivision"), body.get("action"), fl, body.get("id"), "martin")
+    return 200, run(p, body.get("subdivision"), body.get("action"), fl, body.get("id"), AR.ARCHITECT)
 
 
 ROUTES = {("POST", PREFIX + "windows_auto"): _windows_auto}

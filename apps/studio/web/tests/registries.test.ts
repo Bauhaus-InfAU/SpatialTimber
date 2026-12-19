@@ -30,14 +30,14 @@ const view = (over: Partial<LayerView> = {}): LayerView =>
 const pointer: LayerPointer = { clientX: 5, clientY: 5, button: 0, shiftKey: false, preventDefault: () => undefined };
 const apt = (a: string): SelectionItem => ({ apartment: a, room: null, design: null });
 
-test("the studio ships one part, structure (T022 H226): the canvas has its own seven layers (the daylight gradient, H152; the windows, H153; the measure's colours, IN95 H329; a compliance table of the chat) and the part's one layer after them", () => {
+test("the studio ships one part, structure (T022 H226): the canvas has its own eight layers (the daylight gradient, H152; the windows, H153; the measure's colours, IN95 H329; a compliance table of the chat; the always-on mark of an interior that does not comply) and the part's one layer after them", () => {
   assert.deepEqual(PAGE_PARTS.map((p) => p.name), ["structure"]);
-  assert.equal(OWN.length, 7);
-  assert.equal(CANVAS_LAYERS.length, 8);
-  assert.deepEqual(CANVAS_LAYERS.slice(0, 7), OWN);
-  assert.deepEqual(OWN.map((l) => l.tool), ["sketch", "windows", "plan", "perf", "comply", "measurepaint", "daylight"]);
+  assert.equal(OWN.length, 8);
+  assert.equal(CANVAS_LAYERS.length, 9);
+  assert.deepEqual(CANVAS_LAYERS.slice(0, 8), OWN);
+  assert.deepEqual(OWN.map((l) => l.tool), ["sketch", "windows", "plan", "perf", "comply", "fails", "measurepaint", "daylight"]);
   assert.deepEqual(partLayers(PAGE_PARTS, OWN).map((l) => l.tool), ["part:structure"]);
-  assert.equal(CANVAS_LAYERS[7].tool, "part:structure");
+  assert.equal(CANVAS_LAYERS[8].tool, "part:structure");
   assert.deepEqual(partLayers([], OWN), []);
   assert.deepEqual(partProblems(PAGE_PARTS, OWN), []);
 });
@@ -50,7 +50,7 @@ test("the example part's layer comes after the studio's own, lives in Select, gu
   assert.equal(layers[0].tool, "part:example_part");
   assert.notEqual(layers[0], exampleLayer, "a guarded copy");
   const all = [...OWN, ...layers];
-  assert.deepEqual(selectLayers(all).map((l) => l.tool), ["windows", "plan", "perf", "comply", "measurepaint", "daylight", "part:example_part"], "the studio's layers get Select's events first");
+  assert.deepEqual(selectLayers(all).map((l) => l.tool), ["windows", "plan", "perf", "comply", "fails", "measurepaint", "daylight", "part:example_part"], "the studio's layers get Select's events first");
   assert.deepEqual(barTools(all), [], "no tool on the bar");
   // a click on a mark selects it and is used; elsewhere it is not
   exampleState.set([{ id: "M1", apartment: "F1-02", words: "quiet side", at: [1, 1] }]);

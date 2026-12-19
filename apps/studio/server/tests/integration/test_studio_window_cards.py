@@ -339,7 +339,7 @@ def test_view_windows_md_lists_the_facade_the_windows_and_the_cards(proj, capsys
     assert "`windows.md`" in (p / "orchestrator" / "view" / "README.md").read_text(encoding="utf-8")
 
 
-def test_events_say_what_martin_did_with_the_windows(proj, monkeypatch):
+def test_events_say_what_the_architect_did_with_the_windows(proj, monkeypatch):
     p = proj
     ev = J.events_since(p, None)
     assert "The architect placed 2 windows on floor 1 of B1." in ev and "The architect placed 1 window on floor 2 of B1." in ev

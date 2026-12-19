@@ -212,7 +212,7 @@ def test_the_example_part_reaches_every_seam(env, capsys):
     assert len(EX.marks_of(p, "F1-04")) == 1
 
 
-def test_a_card_acts_only_on_martins_click_and_says_why_not(env, capsys):
+def test_a_card_acts_only_on_the_architects_click_and_says_why_not(env, capsys):
     p, mp = env["p"], env["mp"]
     register(mp, "example_part", EX)
     notes = p / "orchestrator" / "notes"
@@ -236,7 +236,7 @@ def test_a_card_acts_only_on_martins_click_and_says_why_not(env, capsys):
         (notes / f"c{n}.json").write_text(json.dumps({"apartment": apt, "words": f"mark {n}"}), encoding="utf-8")
         assert desk("example_part", f"notes/c{n}.json")[0] == 0
     # a card file the part refuses at the ingest (the project changed between the verb and the ingest)
-    EX.add(p, "F1-03", "by hand", "martin")
+    EX.add(p, "F1-03", "by hand", "architect")
     t = ingest(p)
     assert [c["id"] for c in t["cards"]] == ["O1", "O2"]
     assert [x["problems"] for x in t["refused"]] == [["F1-03 is marked already"]]
@@ -250,7 +250,7 @@ def test_a_card_acts_only_on_martins_click_and_says_why_not(env, capsys):
     st, r = call("card_act", {"folder": str(p), "card": "O1", "action": "apply"}, method="GET")
     assert st in (404, 405) and all(not (m == "GET" and "card_act" in path) for m, path in A._state["routes"])
     # a card the part refuses now (marked by hand since it was posted): refused in words, the card stays open
-    EX.add(p, "F1-02", "by hand too", "martin")
+    EX.add(p, "F1-02", "by hand too", "architect")
     st, r = call("card_act", {"folder": str(p), "card": "O1", "action": "apply"})
     assert st == 400 and "O1 cannot be applied now: F1-02 is marked already" in r["error"]
     assert PC.load(p)["cards"]["O1"]["state"] == "open" and "marked already" in PC.load(p)["cards"]["O1"]["problem"]

@@ -27,6 +27,7 @@ import { storeThrough } from "../studio/sendDraft";
 import type { StoreOpen } from "../studio/sendDraft";
 import { initialWorkspace, saveTarget, stageReducer } from "../studio/stages";
 import { inUseOf, openKeyOf, shownInUse } from "../studio/chain";
+import { notComplying } from "../studio/failMarks";
 import { BuildingCanvas } from "./BuildingCanvas";
 import { Chat } from "./Chat";
 import { DesignCanvas } from "./DesignCanvas";
@@ -439,6 +440,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
 
   const aptIds = useMemo(() => (opened?.subdivision?.apartments ?? []).map((a) => a.id), [opened?.subdivision]);
   const inUse = useMemo(() => new Set(aptIds.filter((a) => !!designs.map[a]?.accepted)), [aptIds, designs.map]);
+  // 2026-12-20: those of them whose interior in use does not comply (the run places the nearest one where none complies)
+  const notOk = useMemo(() => notComplying(aptIds, designs.map), [aptIds, designs.map]);
   // H372: the read of the designs asked for when a fill ended; until it is in, the designs held are the ones from before
   // the fill (the architect's "0 of 12 placed" while Walls started): Apartments says it reads them, and a run waits for them
   const fillRead = useRef(0);
@@ -918,6 +921,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       ctl={steps.ctl}
       apartments={aptIds}
       inUse={inUse}
+      notComplying={notOk}
       reading={!designsIn}
       switches={steps.switches}
       onSwitch={steps.switches.set}
@@ -1083,6 +1087,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     kept: keptHere,
     apartments: aptIds.length,
     withDesign: inUse.size,
+    notComplying: notOk.size,
     filled: !!d.fill.run,
     outlinesMoved: !!staleSteps.interiors,
     takenOut: seam.takenOut,
@@ -1106,7 +1111,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const tSn = d.structure.result?.thinning ?? null;
   const pLines = {
     floor: opened?.current ? tSteps.floorLine(opened.current, floorByRun, mf?.of ?? keptHere) : null,
-    apartments: aptIds.length ? tSteps.placedLine(inUse.size, aptIds.length) : null,
+    apartments: aptIds.length ? tSteps.placedLine(inUse.size, aptIds.length, notOk.size) : null,
     walls: tSn && typeof tSn.pieces === "number" && typeof tSn.pieces_all === "number" ? tSteps.piecesOutLine(tSn.pieces, tSn.pieces_all) : sn.removed !== null ? tSteps.wallOutLine(sn.removed) : null,
   };
   // a server step (the fill, the structure run) shows "starting" until the server says it runs: before that its state is
@@ -2031,7 +2036,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
               onOpenSubdivision={(id) => void openSubdivision(id, !design)}
               measures={perf}
               typeApartments={typeApartments}
-              runSummary={step === "interiors" || step === "structure" ? runHeadline(step, steps.ctl.data, aptIds, inUse) : null}
+              runSummary={step === "interiors" || step === "structure" ? runHeadline(step, steps.ctl.data, aptIds, inUse, notOk) : null}
               run={step === "interiors" || step === "structure" ? numbersOf(step) : undefined}
             />
           </SidePanel>

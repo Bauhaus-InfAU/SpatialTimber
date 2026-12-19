@@ -1143,7 +1143,8 @@ def _judge(p, apt: str, brief: dict, pls: list, files, zones, home, pool, out: d
     `not_checked` and the counts `facts`), as `for_apartment` judges (the store first, facts without furniture of the
     project while the plan rules still reject the plan, the rest measured on `pool` in batches, the plan rules first);
     stops when `out["complying"]` holds `enough`. A complying plan whose walls are in `seen_walls` counts once (the set is
-    extended). Shared by the shape tier (`for_apartment`) and the outline tier (`widen`, H255)."""
+    extended). Shared by the shape tier (`for_apartment`) and the outline tier (`widen`, H255). `out["near"]` keeps the
+    nearest of the plans judged that do not comply (`note_near`), for the fill's fallback."""
     count = out["facts"]
     ik = dict(_inputs_key(files, zones, home), count=count)
     cached = [stored_facts(p, brief, x["plan"], ik) for x in pls]
@@ -1202,8 +1203,10 @@ def _judge(p, apt: str, brief: dict, pls: list, files, zones, home, pool, out: d
                     continue
             if not is_furnished(f):         # H230: rejected by the plan rules; no furniture line is claimed
                 out["judged"] += 1
-                for r in _failing_keys(known.get(k) or plan_verdict(f, files) or {"outcome": "unreadable"}):
+                keys = _failing_keys(known.get(k) or plan_verdict(f, files) or {"outcome": "unreadable"})
+                for r in keys:
                     out["failing"][r] = out["failing"].get(r, 0) + 1
+                note_near(out, brief, x, keys, None, files)
                 continue
             v = judge_facts(f, files)
             out["judged"] += 1
@@ -1211,8 +1214,10 @@ def _judge(p, apt: str, brief: dict, pls: list, files, zones, home, pool, out: d
                 out["not_checked"] += 1
                 continue
             if v.get("outcome") != "complies":
-                for r in _failing_keys(v):
+                keys = _failing_keys(v)
+                for r in keys:
                     out["failing"][r] = out["failing"].get(r, 0) + 1
+                note_near(out, brief, x, keys, v, files)
                 continue
             wk = walls_key(x["plan"])
             if wk in seen_walls:
@@ -1224,6 +1229,126 @@ def _judge(p, apt: str, brief: dict, pls: list, files, zones, home, pool, out: d
     finally:
         if own:
             pool.close()
+
+
+# ------------------------------------------------------------------ the nearest failing plan (2026-12-20) --
+# An apartment for which no interior complies is not left empty: the fill places the nearest of the plans it judged
+# (`fill._fallback_step`) and says that it does not comply and which lines it fails. "Nearest": the fewest criteria
+# lines not met (`near_lines`); between equals the one judged first, so the order of the search decides, the shape tier
+# before the outline tier. Never a plan the checker could not read, and never one with the wrong number of rooms for
+# the apartment's type (`rooms_fit`: one living room, a bedroom for each further room, a kitchen and a bathroom).
+
+def near_lines(keys, v: dict | None = None) -> list[str]:
+    """The criteria lines a failing plan is counted by: its failed lines (`_failing_keys`) without the sentences that
+    are no line (`CHECK_WORDS`), and without the furniture lines where the furniture itself does not fail (`v`, the full
+    verdict: the furniture line is not met whenever another line fails, which is no reason of its own)."""
+    from stc.floorplan import compliance as CO
+    lines = [k for k in keys if k not in CHECK_WORDS]
+    if v is not None and not v.get("furniture_fails"):
+        lines = [k for k in lines if k not in CO.FURNITURE_LINES] or lines
+    return lines
+
+
+def rooms_fit(brief: dict, plan: dict) -> bool:
+    """Whether `plan` has the number of rooms of the apartment's type: one living room (or studio), a bedroom for each
+    further room, a kitchen and a bathroom (`generated_rank.room_count` without the project's programme: a plan that
+    lacks the separate WC or the storage room the programme asks for is still a plan of the type, and says what it
+    lacks as a failed line)."""
+    from stc.floorplan import generated_rank as RK
+    try:
+        return bool(RK.room_count(plan, brief.get("apartment_type"))[0])
+    except Exception:   # noqa: BLE001  (a plan whose rooms cannot be counted is no fallback)
+        return False
+
+
+def source_kind(x: dict) -> str:
+    """The source of a placement or candidate, as `fill_search.kind_of` names it."""
+    k = (x.get("source") or {}).get("kind")
+    return k if k in ("stretched", "project", "generated") else "archive"
+
+
+def note_near(out: dict, brief: dict, x: dict, keys: list, v: dict | None, files) -> None:
+    """Keep placement `x`, judged as failing by `keys`, in `out["near"]` when it is nearer than the one kept of its
+    source: {source kind: {placement, n (the lines counted), lines (`near_lines`), keys, seq (its place in the order
+    judged), furnished (whether the verdict read the furniture)}}. One per source, so that the fill's source setting
+    can leave a source out and still have the nearest of the others."""
+    seq = out["near_seq"] = (out.get("near_seq") or 0) + 1
+    if "unreadable" in keys or drops_walls(x):
+        return
+    lines = near_lines(keys, v)
+    n = len(lines) or 1                 # a plan that fails by no line of its own ("not valid" alone) counts as one
+    kind = source_kind(x)
+    had = (out.get("near") or {}).get(kind)
+    if had is not None and had["n"] <= n:
+        return
+    if not rooms_fit(brief, x.get("plan") or {}):
+        return
+    out["near"] = dict(out.get("near") or {}, **{kind: {"placement": x, "n": n, "lines": lines, "keys": list(keys), "seq": seq,
+                                                         "furnished": v is not None}})
+
+
+def nearest(near: dict | None, sources=None) -> dict | None:
+    """The nearest failing plan of `near` (`note_near`) among the sources in `sources` (None: every source): the fewest
+    lines, then the first judged."""
+    recs = [r for k, r in (near or {}).items() if sources is None or k in sources]
+    return min(recs, key=lambda r: (r["n"], r["seq"])) if recs else None
+
+
+def on_brief(x: dict, brief: dict) -> dict:
+    """A placement or candidate `x` as a candidate on `brief` (an apartment's own place in the building, as `share`
+    gives a group's judging to each of its apartments)."""
+    plan = dict(x["plan"], shape_id=brief.get("id"))
+    cells, types = world_cells(brief, plan)
+    return {"id": x["id"], "plan": plan, "source": x["source"], "fit": x.get("fit") or FIT, "cells": cells, "types": types,
+            "walls": world_walls(brief, plan)}
+
+
+def _wfull(job):
+    """In a pool process (or inline): the full facts of a plan, the furniture program run whatever the plan rules say:
+    (facts, None) or (None, the error in words)."""
+    brief, plan, files, zones = job
+    try:
+        from stc.floorplan import tools as TL
+        return TL.facts_of(brief, plan, files, zones, furniture_set=_W.get("fset")), None
+    except Exception as e:   # noqa: BLE001
+        return None, f"{type(e).__name__}: {e}"[:300]
+
+
+def near_measured(p, brief: dict, near: dict, files, zones, pool: Pool, home=None) -> bool:
+    """Full facts for the nearest plan `near` (`nearest`) in the one store of facts, so that the checks of the interior in
+    use (`comply.verdicts`, `fill.not_complying`) can say what it fails once it is placed: a plan the plan rules reject
+    was measured without the furniture program (H230) and has none. Measured once on `pool`; True when the store has
+    them afterwards."""
+    ik = _inputs_key(files, zones, home)
+    plan = near["placement"]["plan"]
+    if stored_facts(p, brief, plan, ik) is not None:
+        return True
+    facts, _err = next(iter(pool.imap(_wfull, [(brief, plan, files, zones)])), (None, "not measured"))
+    if facts is None or not is_furnished(facts):
+        return False
+    try:
+        store_facts(p, brief, plan, ik, facts)
+    except Exception:   # noqa: BLE001  (the plan is placed all the same; its mark then waits for a measurement)
+        return False
+    return True
+
+
+def own_failing(p, brief: dict, own: dict | None, *, project_designs=None, home=None, state=None, limit: int | None = None) -> list:
+    """The placements on `brief` of the archive interiors of its shape that the fill leaves out because they do not
+    comply on their own shape (`own_filter`), those that fail the fewest lines there first, at most `limit`
+    (`OUTLINE_MAX`): what the fallback judges when an apartment has nothing else."""
+    pls = placements_of(p, brief, project_designs=project_designs, home=home, state=state)
+    kept = {id(x) for x in own_filter(pls, own)[0]}
+    ints = (own or {}).get("interiors") or {}
+    out = [x for x in pls if id(x) not in kept]
+    out.sort(key=lambda x: len((ints.get((x.get("design") or {}).get("id")) or {}).get("failed") or []))
+    return out[:OUTLINE_MAX if limit is None else limit]
+
+
+def near_candidate(rec: dict, brief: dict) -> dict:
+    """The nearest plan `rec` (`nearest`) as a candidate on `brief`, marked as one that does not comply: `complies`
+    False, `broken` the lines it fails, `fallback` True."""
+    return dict(on_brief(rec["placement"], brief), complies=False, broken=list(rec["lines"]), fallback=True)
 
 
 # ------------------------------------------------------------------------------- the outline tier (H255) --
@@ -1276,6 +1401,8 @@ def widen(p, sid: str, apt: str, res: dict, *, placements: list, files, zones, h
     take = wide[:OUTLINE_MAX]
     count = {"store": 0, "project": 0, "miss": 0, "project_unfurnished": 0, "home_unfurnished": 0, "measured_full": 0, "measured_unfurnished": 0, "stored": 0}
     part = {"complying": list(res.get("complying") or []), "judged": 0, "failing": {}, "not_checked": 0, "facts": count}
+    if res.get("near") is not None:     # the shape tier's nearest failing plans stay unless this tier has nearer ones
+        part.update(near=res["near"], near_seq=res.get("near_seq"))
     before = len(part["complying"])
     seen = {walls_key(c["plan"]) for c in part["complying"]}
     if take:
@@ -1283,6 +1410,8 @@ def widen(p, sid: str, apt: str, res: dict, *, placements: list, files, zones, h
                f"{len(wide)} interiors of the same outline in another arrangement placed, {len(take)} taken")
     new = part["complying"][before:]
     res["complying"] = part["complying"]
+    if part.get("near") is not None:
+        res.update(near=part["near"], near_seq=part.get("near_seq"))
     res["outline"] = {"ran": True, "searched": len(wide), "judged": part["judged"], "complying": len(new),
                       "not_checked": part["not_checked"], "beyond": len(wide) - len(take), "failing": part["failing"],
                       "facts": count, "seconds": round(time.time() - t0 + seconds_find, 2)}

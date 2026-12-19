@@ -41,7 +41,7 @@ export function placeWindowCards<T>(items: T[], cards: WindowJobCard[], timeOf: 
   return out;
 }
 
-/** The card that placed a window (`by: {card: "O7"}`, the architect's Apply on it), else null (`by: "martin"`). */
+/** The card that placed a window (`by: {card: "O7"}`, the architect's Apply on it), else null (`by: "architect"`). */
 export function cardOfWindow(by: unknown): string | null {
   const c = by && typeof by === "object" ? (by as { card?: unknown }).card : null;
   return typeof c === "string" ? c : null;

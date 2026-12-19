@@ -375,6 +375,8 @@ export type PipeFacts = {
   kept: number;
   apartments: number;
   withDesign: number;
+  /** 2026-12-20: those of them whose interior in use does not comply (studio/failMarks.ts `notComplying`) */
+  notComplying?: number;
   /** a fill was made on the subdivision in use */
   filled: boolean;
   /** the outlines were moved after the interiors were made (studio/outlines.ts `staleSteps`) */
@@ -540,7 +542,7 @@ function stepStatesBare(f: PipeFacts, lines: DoneLines, run: RunView, after: Run
     if (!made[id]) return { ...base, state: "none" as const, line: t.stateNone };
     if (id === "apartments" && f.empty.length) {
       const have = f.withDesign;
-      return { ...base, state: "gaps" as const, line: t.stateGaps(have, f.apartments, f.empty.length) };
+      return { ...base, state: "gaps" as const, line: t.stateGaps(have, f.apartments, f.empty.length, f.notComplying ?? 0) };
     }
     return { ...base, state: "done" as const, line: lines[id] || t.stateDone };
   });
