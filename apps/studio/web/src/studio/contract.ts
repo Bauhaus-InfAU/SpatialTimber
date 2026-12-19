@@ -461,8 +461,15 @@ export type JobSheet = {
 };
 
 // ── designs and accept ───────────────────────────────────────────────────────────────────────────────────────────────
+/** Why an interior in use does not comply (2026-12-20, the server's `comply.failing_in_use`): one entry for each room a
+ *  failed criteria line names, or for the line itself (`room` null); numbers where the check gives them. */
+export type FailReason = { criterion: string; title?: string | null; title_code?: Code; room?: string | null; name?: string | null; measured?: number | null; limit?: number | null; unit?: string | null; words?: string | null };
+export type AptFails = { design: string; reasons: FailReason[] };
 export type AptDesigns = {
   accepted: string | null;
+  /** the interior in use does not comply with the criteria now: its design and the reasons; null or absent: it complies,
+   *  it is not measured, or there is none */
+  fails?: AptFails | null;
   drawing?: Drawing | null;
   fits?: boolean;
   /** the apartment's current outline key (page needs: stored with a comment's anchor) */

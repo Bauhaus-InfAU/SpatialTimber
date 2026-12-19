@@ -15,6 +15,7 @@ import { editorLayer } from "./editor/EditorLayer";
 import { measurePaintLayer } from "./MeasurePaint";
 import { perfLayer } from "./PerfLayer";
 import { complyLayer } from "./ComplyLayer";
+import { failLayer } from "./FailLayer";
 import { sketchLayer } from "./SketchLayer";
 import { windowsLayer } from "./WindowsLayer";
 
@@ -22,5 +23,7 @@ import { windowsLayer } from "./WindowsLayer";
 // plans under the daylight gradient.
 // A compliance table of the chat shown on the plan (ui/ComplyLayer.tsx) lives in Select too, render only, beside the
 // Performance overlay: one of the two is on the plan at a time.
-const OWN: readonly CanvasLayer[] = [sketchLayer, windowsLayer, editorLayer, perfLayer, complyLayer, measurePaintLayer, daylightLayer];
+// The always-on mark of an apartment whose interior in use does not comply (ui/FailLayer.tsx, 2026-12-20) lives in
+// Select too, render only; it gives way to a compliance table and to a measure shown on the plan.
+const OWN: readonly CanvasLayer[] = [sketchLayer, windowsLayer, editorLayer, perfLayer, complyLayer, failLayer, measurePaintLayer, daylightLayer];
 export const CANVAS_LAYERS: readonly CanvasLayer[] = [...OWN, ...partLayers(PAGE_PARTS, OWN)];

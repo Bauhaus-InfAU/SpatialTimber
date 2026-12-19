@@ -15,14 +15,17 @@ const UNIT_DE: Readonly<Record<string, string>> = { times: "-fach", corners: "Ec
 const withUnit = (v: string, unit: string | null) => (unit ? `${v} ${unit}` : v);
 const withUnitDe = (v: string, unit: string | null) => (unit ? (unit === "times" ? `${v}${UNIT_DE.times}` : `${v} ${UNIT_DE[unit] ?? unit}`) : v);
 /** how a number misses its limit, by its unit */
-export type Missed = "doors" | "large" | "small" | "wide" | "narrow" | "long" | "corners" | "score" | "above" | "below";
+export type Missed = "doors" | "large" | "small" | "wide" | "narrow" | "long" | "corners" | "score" | "above" | "below" | "none" | "few" | "many";
 const MISSED_EN: Record<Missed, (name: string) => string> = {
   doors: (n) => `${n} too large for its doors`, large: (n) => `${n} too large`, small: (n) => `${n} too small`, wide: (n) => `${n} too wide`, narrow: (n) => `${n} too narrow`,
   long: (n) => `${n} too long`, corners: (n) => `${n}: too many corners`, score: () => "furniture score too low", above: (n) => `${n} above the limit`, below: (n) => `${n} below the limit`,
+  // a room or zone of the programme counted (the always-on mark of an interior that does not comply)
+  none: (n) => `no ${n}`, few: (n) => `too few: ${n}`, many: (n) => `too many: ${n}`,
 };
 const MISSED_DE: Record<Missed, (name: string) => string> = {
   doors: (n) => `${n} zu groß für die Türen`, large: (n) => `${n} zu groß`, small: (n) => `${n} zu klein`, wide: (n) => `${n} zu breit`, narrow: (n) => `${n} zu schmal`,
   long: (n) => `${n} zu lang`, corners: (n) => `${n}: zu viele Ecken`, score: () => "Möblierbarkeit zu gering", above: (n) => `${n} über dem Grenzwert`, below: (n) => `${n} unter dem Grenzwert`,
+  none: (n) => `${n} fehlt`, few: (n) => `zu wenige: ${n}`, many: (n) => `zu viele: ${n}`,
 };
 
 export const COMPLY = texts({
@@ -50,6 +53,14 @@ export const COMPLY = texts({
   tagTitle: [
     (apt: string, room: string | null) => `${apt}${room ? ` · ${room}` : ""}: click selects ${room ? "the room" : "the apartment"} for the chat, Shift adds`,
     (apt: string, room: string | null) => `${apt}${room ? ` · ${room}` : ""}: Klick wählt ${room ? "den Raum" : "die Wohnung"} für den Chat, Umschalt fügt hinzu`,
+  ],
+  // ---- the always-on mark of an apartment whose interior in use does not comply (studio/failMarks.ts) ----------------
+  /** the hover of its tag: "F3-01 does not comply: no WC; living area 111.87 m², at most 105" */
+  failTitle: [(apt: string, reasons: string) => `${apt} does not comply: ${reasons}`, (apt: string, reasons: string) => `${apt} erfüllt die Kriterien nicht: ${reasons}`],
+  failLayer: ["Does not comply", "Kriterien nicht erfüllt"],
+  failLayerTitle: [
+    "The apartments whose interior in use does not comply with the criteria, on the plan",
+    "Die Wohnungen, deren verwendeter Grundriss die Kriterien nicht erfüllt, im Grundriss",
   ],
   layer: ["Compliance", "Regelprüfung"],
   layerTitle: ["Where the design fails the rules of the compliance check shown, on the plan", "Wo der Entwurf die Regeln der angezeigten Regelprüfung nicht erfüllt, im Grundriss"],

@@ -1128,7 +1128,7 @@ def test_the_fill_skips_what_fails_on_its_own_shape_before_placing(tmp_path, mon
             if kw.get("conditions") == {"fit": "outline"}:    # H255: the outline tier, no own-shape shortcut
                 wide_skips.append(kw.get("skip"))
                 return FX.placements(p, brief)
-            skips[brief["id"]] = kw.get("skip")
+            skips.setdefault(brief["id"], kw.get("skip"))          # the search's call (2026-12-20: the fallback places them later, without the skip)
             sk = kw.get("skip") or set()
             return [x for x in FX.placements(p, brief) if x["design"]["id"] not in sk]     # reuse's skip: before placing
     monkeypatch.setattr(SR, "engine", lambda: Eng)
@@ -1145,6 +1145,51 @@ def test_the_fill_skips_what_fails_on_its_own_shape_before_placing(tmp_path, mon
     assert by[B_]["fitting"] == 0 and by[B_]["own_shape"]["own_fails"] == 2
     assert by[B_]["reason"] == "2 interiors of this shape in the archive, none complies on its own shape under the project's files"
     assert by["F1-01"]["fitting"] == 2 and by["F1-01"]["own_shape"]["own_fails"] == 0
+
+
+def test_the_fallback_places_the_nearest_failing_interior_where_none_complies(tmp_path, monkeypatch):
+    # 2026-12-20: B's two interiors fail on their own shape and are left out of the search; the fallback places them on B,
+    # judges them and puts the nearest in use, marked as not complying. A, which has a complying interior, is as before.
+    monkeypatch.setattr(C, "rooms_fit", lambda brief, plan: True)      # the fixture's plans carry no room programme
+    from stc_studio import reuse as SR
+    # two apartments of one shape tier, each judged on its own: none in option 0 of T2-core, so the first option that has
+    # them; A complies in part (as the fixture's F1-02), B fails (as its failing apartment), F1-01 has a shape of its own
+    i, A_, B_ = FX.shared_shape_option()
+    p = FX.setup(tmp_path, monkeypatch, option=i)["p"]
+    monkeypatch.setattr(FX, "COMPLY", ("F1-01", A_))
+    monkeypatch.setattr(FX, "FAILS", B_)
+    _tier_by_sig(monkeypatch)
+    monkeypatch.setattr(C, "placements_of", FX.REAL_PLACEMENTS_OF)
+    own = _own_of(p, {f"d{A_}0": "fails", f"d{A_}1": "complies", f"d{B_}0": "fails", f"d{B_}1": "unreadable", "dF1-010": "not_checked"})
+    monkeypatch.setattr(C, "own_shape", lambda p_, files, zones, **kw: own)
+    skips, wide_skips = {}, []
+
+    class Eng:
+        @staticmethod
+        def placements(brief, **kw):
+            if kw.get("conditions") == {"fit": "outline"}:    # H255: the outline tier, no own-shape shortcut
+                wide_skips.append(kw.get("skip"))
+                return FX.placements(p, brief)
+            skips.setdefault(brief["id"], kw.get("skip"))          # the search's call (2026-12-20: the fallback places them later, without the skip)
+            sk = kw.get("skip") or set()
+            return [x for x in FX.placements(p, brief) if x["design"]["id"] not in sk]     # reuse's skip: before placing
+    monkeypatch.setattr(SR, "engine", lambda: Eng)
+    ok("fill_start", {"folder": str(p), "subdivision": "S1"})
+    assert wait_fill(p)["state"] == "done"
+    log = ok("fill_read", {"folder": str(p), "subdivision": "S1"})
+    by = {a["apartment"]: a for a in log["apartments"]}
+    b = by[B_]
+    assert b["chosen"] == f"d{B_}1:id" and b["chosen_complies"] is False and b["chosen_broken"] == ["min-room-width"] and b["complying"] == 0
+    assert b["fallback"]["candidate"] == b["chosen"] and [x["id"] for x in b["fallback"]["lines"]] == ["min-room-width"]
+    assert b["fallback"]["lines"][0]["title"] == "Minimum room widths." and b["fallback"]["lines"][0]["title_code"]["code"]
+    assert log["fallback"] == [B_] and log["not_complying"] == [B_] and log["filled"] == 3
+    warn = f"1 apartment has no complying interior and got the nearest one, which does not comply: {B_}"
+    assert warn in log["warnings"] and {"text": warn, "code": "fill.warn.fallback", "params": {"n": 1, "names": B_}} in log["warnings_codes"]
+    assert wait_fill(p)["message"].startswith("3 of 19 apartments filled; 1 of them with an interior that does not comply; ")
+    assert DS.read_state(p, "S1")["apartments"][B_]["accepted"]                              # in use, like any placed interior
+    # an apartment with a complying interior is as before: the complying one, no mark
+    a = by[A_]
+    assert a["chosen"] == f"d{A_}1:id" and a["complying"] == 1 and a.get("fallback") is None and a.get("chosen_complies") is None
 
 
 def test_the_filter_is_part_of_the_placement_list_key(env):

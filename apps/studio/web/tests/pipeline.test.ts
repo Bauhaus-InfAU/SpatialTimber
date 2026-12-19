@@ -238,6 +238,8 @@ test("each state of a step: not made, done, done with gaps, out of date, needs, 
   const gaps = stepStates(base({ withDesign: 10, empty: ["F1-01", "F1-02", "F1-03"] }), {}, null, null)[1];
   assert.equal(gaps.state, "gaps");
   assert.equal(gaps.line, "10 of 13 placed · 3 apartments without an archive interior");
+  // 2026-12-20: with interiors in use that do not comply (the nearest one, placed where none complies), the line counts them
+  assert.equal(stepStates(base({ withDesign: 10, notComplying: 2, empty: ["F1-01", "F1-02", "F1-03"] }), {}, null, null)[1].line, "10 of 13 placed, 2 do not comply · 3 empty");
   const stale = stepStates(base({ structureCurrent: false, interiorsChanged: ["F1-03"] }), {}, null, null)[2];
   assert.deepEqual([stale.state, stale.line], ["stale", "out of date: F1-03 changed"]);
   const run = stepStates(base(), {}, { plan: ["apartments", "walls"], at: 0, words: "choosing interiors: 6 of 13", fraction: 0.46 }, null);

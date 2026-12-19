@@ -156,8 +156,8 @@ export const STEPS = texts({
   ],
   weightedScore: ["Weighted score:", "Gewichtete Bewertung:"],
   weightedScoreHow: [
-    " each value divided by the value of the run's first complete layout, times its share, added; the lowest total wins (IN107). A criterion of the interiors is the mean of the apartments' values. Only interiors that comply with the brief are candidates.",
-    " jeder Wert geteilt durch den Wert der ersten vollständigen Lösung des Durchlaufs, mal seinem Anteil, aufsummiert; der niedrigste Gesamtwert gewinnt. Ein Kriterium der Grundrisse ist der Mittelwert der Werte der Wohnungen. Kandidaten sind nur Grundrisse, die die Kriterien der Vorgaben erfüllen.",
+    " each value divided by the value of the run's first complete layout, times its share, added; the lowest total wins (IN107). A criterion of the interiors is the mean of the apartments' values. Interiors that comply with the brief are the candidates; an apartment for which none complies gets the nearest one, marked on the plan as not complying.",
+    " jeder Wert geteilt durch den Wert der ersten vollständigen Lösung des Durchlaufs, mal seinem Anteil, aufsummiert; der niedrigste Gesamtwert gewinnt. Ein Kriterium der Grundrisse ist der Mittelwert der Werte der Wohnungen. Kandidaten sind die Grundrisse, die die Kriterien der Vorgaben erfüllen; eine Wohnung, für die keiner sie erfüllt, erhält den nächstliegenden, im Grundriss als nicht erfüllt markiert.",
   ],
 
   // ---- the Walls card -----------------------------------------------------------------------------------------------
@@ -215,12 +215,22 @@ export const STEPS = texts({
   withCount: [(what: string, count: string) => `${what} ${count}`, (what: string, count: string) => `${what} ${count}`],
   allHaveInterior: [(n: number) => `all ${n} apartments have an interior; nothing to fill`, (n: number) => `alle ${n} Wohnungen haben einen Grundriss; nichts zu berechnen`],
   noApartmentToFill: ["no apartment to fill", "keine Wohnung zu berechnen"],
+  // `bad` (2026-12-20): the apartments filled with an interior that does not comply (where none complies the run places
+  // the nearest one): counted as filled, and named as not complying
   fillResult: [
-    (filled: number, empty: number, have: number | null, all: number) => `${filled} filled${empty ? `, ${empty} left empty` : ""}${have !== null ? `; ${have} of ${all} apartments have an interior` : ""}`,
-    (filled: number, empty: number, have: number | null, all: number) => `${filled} eingesetzt${empty ? `, ${empty} leer geblieben` : ""}${have !== null ? `; ${have} von ${all} Wohnungen haben einen Grundriss` : ""}`,
+    (filled: number, empty: number, have: number | null, all: number, bad = 0) =>
+      `${filled} filled${bad ? ` (${bad} with an interior that does not comply)` : ""}${empty ? `, ${empty} left empty` : ""}${have !== null ? `; ${have} of ${all} apartments have an interior` : ""}`,
+    (filled: number, empty: number, have: number | null, all: number, bad = 0) =>
+      `${filled} eingesetzt${bad ? ` (${bad} mit einem Grundriss, der die Kriterien nicht erfüllt)` : ""}${empty ? `, ${empty} leer geblieben` : ""}${have !== null ? `; ${have} von ${all} Wohnungen haben einen Grundriss` : ""}`,
   ],
-  apartmentsFilled: [(have: number, all: number) => `${have} of ${all} apartments filled`, (have: number, all: number) => `${have} von ${all} Wohnungen mit Grundriss`],
-  filledShort: [(have: number, all: number) => `${have} of ${all} filled`, (have: number, all: number) => `${have} von ${all} mit Grundriss`],
+  apartmentsFilled: [
+    (have: number, all: number, bad = 0) => `${have} of ${all} apartments filled${bad ? `, ${bad} of them ${bad === 1 ? "does" : "do"} not comply` : ""}`,
+    (have: number, all: number, bad = 0) => `${have} von ${all} Wohnungen mit Grundriss${bad ? `, ${bad} davon ${plural(bad, "erfüllt", "erfüllen")} die Kriterien nicht` : ""}`,
+  ],
+  filledShort: [
+    (have: number, all: number, bad = 0) => `${have} of ${all} filled${bad ? `, ${bad} ${bad === 1 ? "does" : "do"} not comply` : ""}`,
+    (have: number, all: number, bad = 0) => `${have} von ${all} mit Grundriss${bad ? `, ${bad} ${plural(bad, "erfüllt", "erfüllen")} die Kriterien nicht` : ""}`,
+  ],
   noInteriorChosen: ["no interior chosen", "kein Grundriss gewählt"],
   noneCompliesGroup: ["interiors of this shape exist, none complies", "Grundrisse dieses Zuschnitts vorhanden, keiner erfüllt die Kriterien"],
   placedNotInUse: ["placed by the fill, its design not in use now", "vom Durchlauf eingesetzt, der Entwurf wird derzeit nicht verwendet"],
@@ -306,7 +316,10 @@ export const STEPS = texts({
     (id: string, byRun: boolean, of: number) => `${id} · ${byRun ? `first of ${of ? floorPlansEn(of) : "the kept"}` : "chosen by you"}`,
     (id: string, byRun: boolean, of: number) => `${id} · ${byRun ? (of ? `erster von ${n0(of, "de")} ${plural(of, "Geschossgrundriss", "Geschossgrundrissen")}` : "erster der behaltenen") : "von Ihnen gewählt"}`,
   ],
-  placedLine: [(have: number, all: number) => `${have} of ${all} placed`, (have: number, all: number) => `${have} von ${all} eingesetzt`],
+  placedLine: [
+    (have: number, all: number, bad = 0) => `${have} of ${all} placed${bad ? `, ${bad} ${bad === 1 ? "does" : "do"} not comply` : ""}`,
+    (have: number, all: number, bad = 0) => `${have} von ${all} eingesetzt${bad ? `, ${bad} ${plural(bad, "erfüllt", "erfüllen")} die Kriterien nicht` : ""}`,
+  ],
   piecesOutLine: [(out: number, all: number) => `${out} of ${all} pieces out`, (out: number, all: number) => `${out} von ${all} Wandabschnitten entfallen`],
   wallOutLine: [(m: number) => `${num(m, 2, "en")} m of wall out`, (m: number) => `${num(m, 2, "de")} m Wand entfallen`],
 
