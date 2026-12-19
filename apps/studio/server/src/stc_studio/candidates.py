@@ -1234,8 +1234,10 @@ def _judge(p, apt: str, brief: dict, pls: list, files, zones, home, pool, out: d
 # ------------------------------------------------------------------ the nearest failing plan (2026-12-20) --
 # An apartment for which no interior complies is not left empty: the fill places the nearest of the plans it judged
 # (`fill._fallback_step`) and says that it does not comply and which lines it fails. "Nearest": the fewest criteria
-# lines not met (`near_lines`); between equals the one judged first, so the order of the search decides, the shape tier
-# before the outline tier. Never a plan the checker could not read, and never one with the wrong number of rooms for
+# lines not met (`near_lines`); between equals a plan that has every room and zone of the programme before one that
+# lacks some (`near_rank`: the line `programme-rooms` holds a missing loggia, storage room or WC in one line, and a
+# plan without them is farther from the criteria than one whose table fits nowhere); then the one judged first, so
+# the order of the search decides, the shape tier before the outline tier. Never a plan the checker could not read, and never one with the wrong number of rooms for
 # the apartment's type (`rooms_fit`: one living room, a bedroom for each further room, a kitchen and a bathroom).
 
 def near_lines(keys, v: dict | None = None) -> list[str]:
@@ -1247,6 +1249,14 @@ def near_lines(keys, v: dict | None = None) -> list[str]:
     if v is not None and not v.get("furniture_fails"):
         lines = [k for k in lines if k not in CO.FURNITURE_LINES] or lines
     return lines
+
+
+PROGRAMME_LINE = "programme-rooms"
+
+
+def near_rank(n: int, lines) -> tuple:
+    """How far a failing plan is: (the lines counted, whether the programme's line is among them)."""
+    return (n, PROGRAMME_LINE in (lines or []))
 
 
 def rooms_fit(brief: dict, plan: dict) -> bool:
@@ -1279,7 +1289,7 @@ def note_near(out: dict, brief: dict, x: dict, keys: list, v: dict | None, files
     n = len(lines) or 1                 # a plan that fails by no line of its own ("not valid" alone) counts as one
     kind = source_kind(x)
     had = (out.get("near") or {}).get(kind)
-    if had is not None and had["n"] <= n:
+    if had is not None and near_rank(had["n"], had["lines"]) <= near_rank(n, lines):
         return
     if not rooms_fit(brief, x.get("plan") or {}):
         return
@@ -1289,9 +1299,9 @@ def note_near(out: dict, brief: dict, x: dict, keys: list, v: dict | None, files
 
 def nearest(near: dict | None, sources=None) -> dict | None:
     """The nearest failing plan of `near` (`note_near`) among the sources in `sources` (None: every source): the fewest
-    lines, then the first judged."""
+    lines, then one that has the whole programme (`near_rank`), then the first judged."""
     recs = [r for k, r in (near or {}).items() if sources is None or k in sources]
-    return min(recs, key=lambda r: (r["n"], r["seq"])) if recs else None
+    return min(recs, key=lambda r: (*near_rank(r["n"], r["lines"]), r["seq"])) if recs else None
 
 
 def on_brief(x: dict, brief: dict) -> dict:

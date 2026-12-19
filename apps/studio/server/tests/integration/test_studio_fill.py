@@ -1147,6 +1147,29 @@ def test_the_fill_skips_what_fails_on_its_own_shape_before_placing(tmp_path, mon
     assert by["F1-01"]["fitting"] == 2 and by["F1-01"]["own_shape"]["own_fails"] == 0
 
 
+def test_of_two_failing_plans_with_as_many_lines_the_one_with_the_whole_programme_is_nearer(monkeypatch):
+    # a plan without its loggia and storage room fails one line (`programme-rooms`), a plan whose dining table fits
+    # nowhere fails one line too: the second is the nearer one, whichever was judged first; fewer lines still come first
+    monkeypatch.setattr(C, "rooms_fit", lambda brief, plan: True)
+    monkeypatch.setattr(C, "drops_walls", lambda x: False)
+    lacks = {"id": "lacks", "plan": {}, "source": {"kind": "archive"}}
+    table = {"id": "table", "plan": {}, "source": {"kind": "archive"}}
+    own = {"id": "own", "plan": {}, "source": {"kind": "project"}}
+    for first, second in ((lacks, table), (table, lacks)):
+        out: dict = {}
+        C.note_near(out, {}, first, ["programme-rooms" if first is lacks else "furniture-quality-threshold"], None, None)
+        C.note_near(out, {}, second, ["programme-rooms" if second is lacks else "furniture-quality-threshold"], None, None)
+        assert C.nearest(out["near"])["placement"]["id"] == "table"
+    out = {}
+    C.note_near(out, {}, own, ["programme-rooms"], None, None)                       # one source each: the rule holds across them
+    C.note_near(out, {}, table, ["furniture-quality-threshold"], None, None)
+    assert C.nearest(out["near"])["placement"]["id"] == "table" and C.nearest(out["near"], ("project",))["placement"]["id"] == "own"
+    out = {}
+    C.note_near(out, {}, lacks, ["programme-rooms"], None, None)
+    C.note_near(out, {}, table, ["furniture-quality-threshold", "apartment-living-area"], None, None)
+    assert C.nearest(out["near"])["placement"]["id"] == "lacks"
+
+
 def test_the_fallback_places_the_nearest_failing_interior_where_none_complies(tmp_path, monkeypatch):
     # 2026-12-20: B's two interiors fail on their own shape and are left out of the search; the fallback places them on B,
     # judges them and puts the nearest in use, marked as not complying. A, which has a complying interior, is as before.
