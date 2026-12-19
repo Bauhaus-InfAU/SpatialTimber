@@ -431,6 +431,16 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const knowledge = useBrief(folder, !!opened, chat.running, p.say, "criteria");
   // a change of the brief (the criteria) reads the archive's readiness again (H341, IN108)
   useEffect(() => setCritStamp(knowledge.view?.stamp ?? ""), [knowledge.view?.stamp]);
+  // and reads the designs again: the server judges every interior in use by the criteria as they stand (the marks of
+  // the apartments that do not comply), so a changed criterion shows on the plan at once, not only after the next run
+  const critSeen = useRef<string | null>(null);
+  useEffect(() => {
+    const s = knowledge.view?.stamp ?? "";
+    if (!s) return;
+    if (critSeen.current !== null && critSeen.current !== s) void designs.reload();
+    critSeen.current = s;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [knowledge.view?.stamp]);
   // changes whenever a design is accepted, added or replaced: the Numbers are computed again for it
   const designsStamp = useMemo(() => JSON.stringify(Object.entries(designs.map).map(([a, d]) => [a, d.accepted, d.proposals?.length ?? 0, d.designs?.length ?? 0, d.lock?.locked ?? null, d.taken_out ?? null])), [designs.map]);
   // The architect's plan in the editor (EDITOR.md 3.6): the Numbers count it for its apartment, marked draft, after each check
