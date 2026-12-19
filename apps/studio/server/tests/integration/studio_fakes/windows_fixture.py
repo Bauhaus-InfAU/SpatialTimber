@@ -82,7 +82,7 @@ def buildings() -> list[dict]:
 
 
 def _w(wid, floor, side, line, a, b, sill=None, head=None) -> dict:
-    return {"id": wid, "floor": floor, "side": side, "line": line, "from": a, "to": b, "sill_m": sill, "head_m": head, "by": "martin", "at": "2026-10-28T10:00:00"}
+    return {"id": wid, "floor": floor, "side": side, "line": line, "from": a, "to": b, "sill_m": sill, "head_m": head, "by": "architect", "at": "2026-10-28T10:00:00"}
 
 
 def _add(floor, side, line, a, b, **kw) -> dict:

@@ -4,7 +4,7 @@ This file lists the extra zone types of a floor plan: parts of the apartment's f
 
 ## How to add a zone type
 
-To add a zone type when the brief or Martin asks for one, add a line in the same form: a short title in bold that names the zone type, then plain sentences that say whether it is outdoor or indoor, whether it counts toward the living area or does not count toward the living area, whether it lies on a facade or needs no facade, which rooms it is entered from, and that it is at least so many metres deep and at least so many m² in area, with the numbers in bold, and a new id at the end. The tools read such a line without any change to them, and they hand every part they cannot read in these words, and every other wish of the line, back to the agent to judge.
+To add a zone type when the brief or the architect asks for one, add a line in the same form: a short title in bold that names the zone type, then plain sentences that say whether it is outdoor or indoor, whether it counts toward the living area or does not count toward the living area, whether it lies on a facade or needs no facade, which rooms it is entered from, and that it is at least so many metres deep and at least so many m² in area, with the numbers in bold, and a new id at the end. The tools read such a line without any change to them, and they hand every part they cannot read in these words, and every other wish of the line, back to the agent to judge.
 
 ## How the tools read a line
 

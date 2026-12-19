@@ -148,7 +148,7 @@ def _example_mark(query, body):
     probs = _problems(p, body)
     if probs:
         raise ValueError("; ".join(probs))
-    return 200, {"mark": add(p, body["apartment"], body["words"], "martin")}
+    return 200, {"mark": add(p, body["apartment"], body["words"], "architect")}
 
 
 ROUTES = {("POST", PREFIX + "example_mark"): _example_mark}

@@ -6,6 +6,7 @@ import { checkCut } from "../site/cut";
 import type { Apartment } from "../building/subdivision";
 import { OLD_PROJECT_FORMATS, PROJECT_FORMAT, PROJECT_VERSION } from "./contract";
 import { inUseOf } from "./chain";
+import { ARCHITECT, isArchitect } from "./architect";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { SHARED } from "../texts/shared";
 import type { BuildingVersion, EditedBy, NextProject, ProjectAnswer, SubdivisionDoc, SubdivisionRef } from "./contract";
@@ -156,7 +157,9 @@ export const aptCount = (s: SubdivisionRef) => (Array.isArray(s.apartments) ? s.
  *  hand, or a job whose walls the architect accepted (step 3); null when it is not said (older subdivisions: the architect). */
 export function editedBy(s: Pick<SubdivisionRef, "by" | "edited"> | null | undefined): EditedBy | null {
   const by = s?.by ?? s?.edited?.by ?? null;
-  return by && typeof by === "object" && (by.kind === "martin" || (by.kind === "job" && typeof by.job === "string")) ? by : null;
+  if (!by || typeof by !== "object") return null;
+  if (isArchitect(by.kind)) return { kind: ARCHITECT };
+  return by.kind === "job" && typeof by.job === "string" ? by : null;
 }
 
 /** The key as the strip shows it: `G1-3`; for a subdivision the architect edited (Walls, STEP2.md section 3; its key is

@@ -193,7 +193,7 @@ def test_the_review_option_brings_the_reviewer_back(env):
     assert "review must be true or false" in J.validate_proposal(p, JP.proposal(apartments=APTS[:1], review="yes"))[1]
 
 
-def test_review_true_without_martins_words_is_dropped_and_the_job_runs_without_the_reviewer(env):
+def test_review_true_without_the_architects_words_is_dropped_and_the_job_runs_without_the_reviewer(env):
     """DP25 enforced (H092): a proposal copied from an earlier one carries `review: true` and no words of the architect's asking
     for it; the proposal stands, the review is dropped and the job record says so."""
     p = env["p"]

@@ -91,6 +91,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from stc.floorplan import agents as AG
+from . import architect as AR
 from . import brieffiles as BF
 from . import brief as BR
 from . import canvas as CV
@@ -961,7 +962,7 @@ def _take_answer(p, doc, t: dict) -> list[str]:
     try:
         from . import jobs as J
         J.answer(Path(p), doc["job"], key=doc.get("key"), text=doc.get("text"),
-                 via={"via": "chat", "turn": t["n"], "martin": t.get("user")})
+                 via={"via": "chat", "turn": t["n"], AR.KEY: t.get("user")})
     except Exception as e:   # noqa: BLE001
         return [f"the answer could not be recorded: {e}"]
     t["cards"].append({"type": "answer", "id": doc["job"]})

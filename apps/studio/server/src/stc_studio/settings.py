@@ -10,7 +10,8 @@ studio home (`STC_STUDIO_HOME`, default `STC_studio/` beside the library root, E
   so is a stored value the schema no longer allows;
 - `settings_history.jsonl`: one line per change `{id: "G<n>", at, by: {project, folder, turn} | "architect", undo_of,
   words, changes: [{key, from, to}]}` (an undo also names the keys it `kept`). `by: "architect"` is a click on the
-  page (`ARCHITECT`); a line written before 2026-12-18 names it by another word (`OLD_ARCHITECT`) and is read as it.
+  page (`architect.ARCHITECT`); a line written before 2026-12-18 names it by another word (`architect.OLD`) and is
+  read as it.
 
 The orchestrator changes them through its desk tool (`desk.py`, verbs `settings` and `set`): `set` checks a file
 `{"changes": [{"key", "value"}], "reset": [keys], "words"}` (`check`) and writes it to the outbox; when the turn has
@@ -36,6 +37,7 @@ from pathlib import Path
 
 from stc import config
 from . import project as PJ
+from .architect import ARCHITECT, OLD as OLD_ARCHITECT       # the role and its one reader (architect.py)
 
 FORMAT = "stc-studio-settings@1"
 SCHEMA_FORMAT = "stc-studio-settings-schema@1"
@@ -265,11 +267,6 @@ def values(home=None, doc: dict | None = None) -> dict:
 
 def rev(home=None) -> int:
     return int(stored(home).get("rev") or 0)
-
-
-ARCHITECT = "architect"       # who made a change by a click on the page: a role, never a person's name
-# the word of the same in history lines written before 2026-12-18 (kept as written, read as ARCHITECT)
-OLD_ARCHITECT = ("".join(map(chr, (109, 97, 114, 116, 105, 110))),)
 
 
 def history(home=None) -> list[dict]:

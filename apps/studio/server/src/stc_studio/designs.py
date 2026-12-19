@@ -30,6 +30,7 @@ import threading
 from collections import OrderedDict
 from pathlib import Path
 
+from . import architect as AR
 from . import jobs as J
 from . import queue as Q
 from . import texts as T
@@ -212,10 +213,10 @@ def _job_brief(p, jid: str, apt: str) -> dict | None:
     return Q.load(J.job_dir(p, jid) / "agent" / "apts" / apt / "brief.json")
 
 
-def with_martins_furniture(brief: dict, plan: dict, drawing: dict, program: list | None) -> list | None:
+def with_architects_furniture(brief: dict, plan: dict, drawing: dict, program: list | None) -> list | None:
     """The furniture of a plan that holds the architect's own placement (its `furniture` part, EDITOR.md 1.4): their
     pieces in the rooms they placed, taken from the plan's metres into the world through the brief's frame, each with
-    `room` (the room's name as the drawing names it), `char` and `by: "martin"`; and the program's pieces (`program`,
+    `room` (the room's name as the drawing names it), `char` and `by: "architect"`; and the program's pieces (`program`,
     world metres, None while they are made in the background) in the other rooms, a piece's room being the cell under
     the centre of its box (`furniture.room_of`). A malformed part (`edits.furniture_problems`) is left out: the
     program's pieces alone."""
@@ -233,7 +234,7 @@ def with_martins_furniture(brief: dict, plan: dict, drawing: dict, program: list
         for pc, local in zip(program, FU.to_plan(brief, program) or []):
             if FU.room_of(local, plan, G) not in rooms:
                 out.append(pc)
-    mine = [dict(pc, room=names.get(ch) or legend.get(ch), char=ch, by="martin") for ch, pcs in rooms.items() for pc in pcs]
+    mine = [dict(pc, room=names.get(ch) or legend.get(ch), char=ch, by=AR.ARCHITECT) for ch, pcs in rooms.items() for pc in pcs]
     return out + (FU.to_world(brief, mine) or [])
 
 
@@ -284,7 +285,7 @@ def proposal_drawing(p, pid: str) -> dict:
     computed once, lazily, and kept in the project's rebuildable cache `cache/furniture/<job>/<apt>/<k>.json` (never in
     `jobs/`: a job's folder is its record); None for a plan without measures, or while it is furnished in the
     background. A plan with the architect's own placement (its `furniture` part) has their pieces in their rooms and the
-    program's in the others (`with_martins_furniture`; their alone while the program's are made in the background). A
+    program's in the others (`with_architects_furniture`; their alone while the program's are made in the background). A
     door's optional details (AP30) are on its door of the drawing (`with_door_details`)."""
     jid, apt, k = J.parse_proposal(pid)
     brief = J.plan_brief(p, pid) or {}          # the brief the plan was measured on (a walls option's own, else the job's)
@@ -306,7 +307,7 @@ def proposal_drawing(p, pid: str) -> dict:
                 d["furniture"] = None
             if plan.get("furniture") is not None:
                 try:
-                    d["furniture"] = with_martins_furniture(brief, plan, d, d["furniture"])
+                    d["furniture"] = with_architects_furniture(brief, plan, d, d["furniture"])
                 except Exception:   # noqa: BLE001  (drawn with the program's furniture alone)
                     pass
     return d
@@ -377,7 +378,7 @@ def _entry(p, pid: str, sid: str, apt: str, key_now, jobs: dict, acc: dict | Non
     ag = job.get("agent") or {}
     f = fit_of(p, pid, sid, apt, key_now, job)
     return {"id": pid, "job": jid, "letter": k, "variant": f"{jid}-{k}", "title": job.get("title"), "kind": job.get("kind"),
-            "agent": {"name": ag.get("name"), "model": ag.get("model"), "effort": ag.get("effort")} if ag.get("name") else None,
+            "agent": {"name": AR.read(ag.get("name")), "model": ag.get("model"), "effort": ag.get("effort")} if ag.get("name") else None,
             "finished": st.get("finished"), "concept": s.get("concept"), "adapted_from": s.get("adapted_from"),
             "title_code": W.TX.message_of(W.title(job.get("title"))), "concept_codes": W.codes_of(W.concept(s.get("concept"))),
             "verdict": s.get("verdict"), "reviewed": bool(s.get("reviewed")), "valid": s.get("valid"), "target": s.get("target"),

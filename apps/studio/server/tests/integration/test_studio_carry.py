@@ -348,7 +348,7 @@ def test_a_plan_with_one_wrong_cell_is_not_carried_and_its_design_shows_faded(en
     assert SE.carried_plan(brief, c)[1] is None
 
 
-def test_an_apartment_with_frame_sx_minus_1_is_carried_with_martins_furniture(env):
+def test_an_apartment_with_frame_sx_minus_1_is_carried_with_the_architects_furniture(env):
     p, f, j1 = env["p"], env["f"], env["j1"]
     b13 = PJ.apartment_brief(p, "S1", "F1-03")
     assert frame(b13)["sx"] == -1 and frame(PJ.apartment_brief(p, "S1", "F1-04"))["sx"] == 1

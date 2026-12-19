@@ -176,7 +176,7 @@ def _boundary_window(p, sid: str) -> tuple[dict, str, str]:
         if abs(a1 - b0) < 1e-6 and a1 - a0 > 1.3:
             k = round(a1 / F.G)
             return {"id": "W1", "floor": 1, "side": "S", "line": round(y0 / F.G), "from": k - 2, "to": k + 1, "sill_m": None,
-                    "head_m": None, "by": "martin", "at": "2026-10-28T10:00:00"}, left, right
+                    "head_m": None, "by": "architect", "at": "2026-10-28T10:00:00"}, left, right
     raise AssertionError("no two apartments side by side on the long facade")
 
 

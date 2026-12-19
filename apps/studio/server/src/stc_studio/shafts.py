@@ -88,7 +88,7 @@ def _kept_drawing(p, pid: str) -> dict:
         if doc is not None:
             d["furniture"] = FU.placed(brief, doc["pieces"])
             if plan.get("furniture") is not None and d["furniture"] is not None:
-                d["furniture"] = DS.with_martins_furniture(brief, plan, d, d["furniture"])
+                d["furniture"] = DS.with_architects_furniture(brief, plan, d, d["furniture"])
     return d
 
 

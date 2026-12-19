@@ -46,6 +46,7 @@ import shutil
 import threading
 from pathlib import Path
 
+from . import architect as AR
 from . import chatlock as CLK
 from . import jobs as J
 from . import queue as Q
@@ -256,7 +257,7 @@ def _stream_init(log: Path) -> dict:
 
 def _who(d: Path, job: dict, run: dict) -> dict:
     if job.get("kind") == "edit":       # the architect drew it themselves (STEP2.md section 2, AR34): a person, no model
-        return {"designer_kind": "human", "agent": "martin", "model": None, "model_alias": None, "model_from": None,
+        return {"designer_kind": "human", "agent": AR.ARCHITECT, "model": None, "model_alias": None, "model_from": None,
                 "tool": "studio-next editor", "reasoning_effort": None,
                 "orchestration": f"studio-next edit {job['id']} by the architect, no agent", "session_id": None}
     ag = job.get("agent") or {}

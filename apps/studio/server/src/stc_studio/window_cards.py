@@ -43,6 +43,7 @@ import re
 import threading
 from pathlib import Path
 
+from . import architect as AR
 from . import project as PJ
 
 G = 0.625
@@ -580,7 +581,7 @@ def _height(v, setting: float) -> str:
 
 
 def _by(b) -> str:
-    if b == "martin":
+    if AR.is_architect(b):
         return "the architect"
     if b == "auto":
         return "the automatic placement (AP66)"
@@ -679,7 +680,7 @@ def events(p, since: str | None) -> list[tuple[str, str]]:
         vid = f.stem
         groups: dict = {}
         for h in W.load(p, vid)["history"]:
-            if h.get("by") != "martin" or not (h.get("at") or "") > since:
+            if not AR.is_architect(h.get("by")) or not (h.get("at") or "") > since:
                 continue
             g = groups.setdefault((h.get("floor"), h.get("op")), {"ids": set(), "at": ""})
             g["ids"].add(h.get("id"))

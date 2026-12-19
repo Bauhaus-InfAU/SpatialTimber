@@ -114,6 +114,7 @@ import type { DesignsToggle } from "../NameTag";
 import { Grip, PlanBody, PlanDoors, PlanLabels } from "./PlanSvg";
 import { DaylightRooms, useDaylightCovers } from "../DaylightLayer";
 import { WindowsLivePlan } from "../WindowsLayer";
+import { isArchitect } from "../../studio/architect";
 
 // ── what the page hands the layer (LayerView and the three seams of EDITOR.md section 6) ──
 
@@ -560,7 +561,7 @@ export async function enter(view: EditorView, apt: string): Promise<void> {
     const G = o.brief.grid_m || G_DEFAULT;
     const fr = o.brief.canonical_frame;
     const world = ((src.drawing as (Placed & { furniture?: unknown }) | null)?.furniture ?? []) as { name?: string; by?: string; lines: FPiece["lines"] }[];
-    const program = fr && Array.isArray(world) ? programFromWorld(history.state.plan, fr, G, world.filter((p) => p && p.by !== "martin" && Array.isArray(p.lines))) : [];
+    const program = fr && Array.isArray(world) ? programFromWorld(history.state.plan, fr, G, world.filter((p) => p && !isArchitect(p.by) && Array.isArray(p.lines))) : [];
     const furnish = furnishOpened(geomKey(o.plan), geomKey(history.state.plan), performance.now());
     patch({ status: "ready", brief: o.brief, ctx, types: o.room_types, zones: o.zones.map((z) => z.title), source: o.plan, history, resumed, program, furnish, variant: o.source?.variant ?? null });
     if (S) seedUndo(S, history);   // H308: the draft's steps, undoable with Ctrl+Z as before

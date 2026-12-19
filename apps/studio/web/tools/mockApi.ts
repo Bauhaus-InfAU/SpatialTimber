@@ -139,7 +139,7 @@ function changeView(ch: J): J {
   const words: J = { preparing: "Making a copy of the studio", working: "The agent is building", checking: "Checking what it changed", checked: pv?.url ? `Checked quickly; preview ready: ${pv.url}` : "Checked quickly; the preview is ready", failed: "The change did not pass. Nothing changed in your studio.", updating: "Updating: recording the new version of the studio", updated: `Update recorded as version ${ch.version}; the studio switches at the next restart`, dropped: "Dropped. Nothing changed in your studio.", stopped: "Stopped. Nothing changed in your studio." };
   const busy = !!studio.busy;
   return {
-    id: ch.id, project: ch.projectName, folder: ch.folder, job: j.id, title: j.title, state: st, words: words[st] ?? st, martin_words: ch.words,
+    id: ch.id, project: ch.projectName, folder: ch.folder, job: j.id, title: j.title, state: st, words: words[st] ?? st, architect_words: ch.words,
     agent: j.agent ?? null, time_min: 120, base: { version: ch.baseVersion, commit: "4f1c2e9a" }, branch: `studio-change/${ch.id}`, head: ended ? "77aa88bb" : null,
     check, preview: pv,
     report: ended ? (pass
@@ -287,7 +287,7 @@ function studioJobView(j: J, st: string) {
     activity: stage === "working" ? "editing apps/studio/web/src/ui/editor/WindowTool.tsx" : stage === "preparing" ? "making a copy of the studio" : stage === "checking" ? "the quick check" : null,
     tokens: st === "working" ? Math.round((el ?? 0) * 2100) : null, cost_usd: st === "done" ? 3.42 : null, seconds: el,
     started: null, finished: j.endedAt ? iso(j.endedAt) : null, position: null, error: null, plans: null,
-    studio: { change: j.change ?? null, state: ch ? stage : "proposed", words: ch ? changeView(ch).words : STUDIO_LINE, time_min: 120, martin_words: j.martinWords, preview_url: null },
+    studio: { change: j.change ?? null, state: ch ? stage : "proposed", words: ch ? changeView(ch).words : STUDIO_LINE, time_min: 120, architect_words: j.architectWords, preview_url: null },
   };
 }
 
@@ -312,7 +312,7 @@ function propose(p: J, turn: J, ctx: J, text: string) {
       turn: turn.n,
       at: now(),
       fail: /bold|fail/i.test(text),
-      martinWords: [{ turn: turn.n, text }],
+      architectWords: [{ turn: turn.n, text }],
     });
     turn.jobs.push(id);
     return;
@@ -618,7 +618,7 @@ function route(name: string, b: J, q: URLSearchParams): [number, J | string, str
         const open = [...studio.changes.values()].find((c: J) => !["updated", "dropped", "stopped"].includes(studioStage(c.jobRef)));
         if (open) return [400, { error: `a studio change is open (${open.id}, ${open.jobRef.id} in ${open.projectName}): update or drop it first` }];
         const cid = `X${studio.next++}`;
-        studio.changes.set(cid, { id: cid, jobRef: j, folder: p.folder, projectName: p.project.name, words: j.martinWords, fail: j.fail, baseVersion: studio.served });
+        studio.changes.set(cid, { id: cid, jobRef: j, folder: p.folder, projectName: p.project.name, words: j.architectWords, fail: j.fail, baseVersion: studio.served });
         j.change = cid;
       }
       Object.assign(j, { confirmed: true, confirmedAt: Date.now() / 1000, agent: { name: b.agent, model: b.model, effort: b.effort ?? "high" } });

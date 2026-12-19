@@ -101,9 +101,9 @@ def test_read_edit_reload_and_the_file(proj):
     assert doc["format"] == W.FORMAT == "stc-studio-windows@1" and doc["building"] == "B1" and doc["next"] == 3
     w1, w2 = doc["windows"]
     assert {k: w1[k] for k in ("id", "floor", "side", "line", "from", "to", "sill_m", "head_m", "by")} == \
-        {"id": "W1", "floor": 1, "side": "S", "line": -16, "from": 0, "to": 2, "sill_m": None, "head_m": None, "by": "martin"}
+        {"id": "W1", "floor": 1, "side": "S", "line": -16, "from": 0, "to": 2, "sill_m": None, "head_m": None, "by": "architect"}
     assert (w2["sill_m"], w2["head_m"]) == (0.0, 2.4)
-    assert [h["op"] for h in doc["history"]] == ["add", "add"] and all(h["by"] == "martin" for h in doc["history"])
+    assert [h["op"] for h in doc["history"]] == ["add", "add"] and all(h["by"] == "architect" for h in doc["history"])
     assert not list(f.parent.glob("*.tmp")), "written atomically: no temporary file left"
     # a reload (the page opens the project again) reads the same
     again = ok("windows", {"folder": str(proj), "building": "B1"})

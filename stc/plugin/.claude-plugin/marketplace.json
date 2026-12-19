@@ -1,6 +1,6 @@
 {
   "name": "spatialtimber-local",
-  "owner": {"name": "Martin Bielik"},
+  "owner": {"name": "SpatialTimber project"},
   "metadata": {"description": "Local marketplace of the SpatialTimber Building Composer clone (one plugin, installed at user scope)."},
   "plugins": [
     {

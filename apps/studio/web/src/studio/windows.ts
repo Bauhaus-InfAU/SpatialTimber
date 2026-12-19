@@ -19,6 +19,7 @@
 import type { XY } from "../design/model";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { SHARED } from "../texts/shared";
+import { ARCHITECT } from "./architect";
 
 /** the words of a place and of a refusal, in the language shown at the moment they are said (texts/shared.ts) */
 const tx = () => textsIn(SHARED);
@@ -234,7 +235,7 @@ const isBool = (v: unknown, what: string): boolean => {
  *  placement's steps (AP66): `add` with `auto` (automatic, `by: "auto"`), `placed` and `apartment`; `move` and the
  *  heights of `set` make an automatic window the caller's (`by`); `set {auto}` makes it automatic again or the
  *  caller's; `remove` with `auto`; `switch` and `deleted` change no window (the server keeps them). */
-export function applyOps(b: BuildingLike, wd: WinDoc, ops: unknown, at = "", by: unknown = "martin", loggias: LoggiaFloors | null = null): Applied {
+export function applyOps(b: BuildingLike, wd: WinDoc, ops: unknown, at = "", by: unknown = ARCHITECT, loggias: LoggiaFloors | null = null): Applied {
   if (!Array.isArray(ops) || !ops.length) throw new WindowError(tx().winOpsList);
   if (ops.length > MAX_OPS) throw new WindowError(tx().winOpsMost(MAX_OPS));
   const { facade, cores } = facadeOf(b);
@@ -304,7 +305,7 @@ export function applyOps(b: BuildingLike, wd: WinDoc, ops: unknown, at = "", by:
             n.head_m = heightOf(op.head_m, "head_m", MAX_HEAD_M);
             if (mine) n.by = by;
           }
-          if ("auto" in op) n.by = isBool(op.auto, "auto") ? "auto" : by !== "auto" ? by : "martin";
+          if ("auto" in op) n.by = isBool(op.auto, "auto") ? "auto" : by !== "auto" ? by : ARCHITECT;
         }
         check(n, facade, cores, floors, wins, loggias);
         wins = wins.map((x) => (x.id === wid ? n : x));
@@ -331,7 +332,7 @@ export function inverseOps(before: readonly Win[], ops: readonly WinOp[], ids: r
     const id = ids[k];
     if (op.op === "add") {
       inv.push(op.auto ? { op: "remove", id, auto: true } : { op: "remove", id });
-      cur.push({ id, floor: op.floor, side: op.side, line: op.line, from: op.from, to: op.to, sill_m: op.sill_m ?? null, head_m: op.head_m ?? null, by: op.auto ? "auto" : "martin", ...(op.apartment ? { apartment: op.apartment } : {}), ...(op.placed ? { placed: op.placed } : {}) });
+      cur.push({ id, floor: op.floor, side: op.side, line: op.line, from: op.from, to: op.to, sill_m: op.sill_m ?? null, head_m: op.head_m ?? null, by: op.auto ? "auto" : ARCHITECT, ...(op.apartment ? { apartment: op.apartment } : {}), ...(op.placed ? { placed: op.placed } : {}) });
       return;
     }
     const w = cur.find((x) => x.id === id);
@@ -349,7 +350,7 @@ export function inverseOps(before: readonly Win[], ops: readonly WinOp[], ids: r
       inv.push({ op: "move", id, from: w.from, to: w.to });
       w.from = op.from;
       w.to = op.to;
-      if (wasAuto) w.by = "martin";
+      if (wasAuto) w.by = ARCHITECT;
     } else {
       const back: WinOp = { op: "set", id };
       if ("sill_m" in op || "head_m" in op) {
@@ -361,8 +362,8 @@ export function inverseOps(before: readonly Win[], ops: readonly WinOp[], ids: r
       inv.push(back);
       if ("sill_m" in op) w.sill_m = op.sill_m ?? null;
       if ("head_m" in op) w.head_m = op.head_m ?? null;
-      if ("auto" in op) w.by = op.auto ? "auto" : "martin";
-      else if (wasAuto) w.by = "martin";
+      if ("auto" in op) w.by = op.auto ? "auto" : ARCHITECT;
+      else if (wasAuto) w.by = ARCHITECT;
     }
   });
   return inv.reverse();

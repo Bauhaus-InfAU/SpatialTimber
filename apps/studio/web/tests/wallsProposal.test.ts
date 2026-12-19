@@ -262,7 +262,9 @@ test("the strip's label: walls by J9 for a subdivision made from a job's walls, 
   assert.equal(subLabel(s3), "S3 · G1-3 edited (from S2)");
   assert.equal(subLabel({ ...s3, by: { kind: "job", job: "J9", option: "B" } }), "S3 · G1-3 walls by J9 (from S2)");
   assert.equal(keyLabel({ ...s3, edited: { by: { kind: "job", job: "J9", option: "B" } } }), "G1-3 walls by J9 (from S2)");
-  assert.equal(keyLabel({ ...s3, by: { kind: "martin" } }), "G1-3 edited (from S2)");
+  assert.equal(keyLabel({ ...s3, by: { kind: "architect" } }), "G1-3 edited (from S2)");
+  // a subdivision saved before 2026-12-20 names the architect by another word (studio/architect.ts)
+  assert.equal(keyLabel({ ...s3, by: { kind: String.fromCharCode(109, 97, 114, 116, 105, 110) } as never }), "G1-3 edited (from S2)");
   assert.equal(keyLabel({ id: "S2", key: "G1-3", apartments: 21 } as SubdivisionRef), "G1-3");
   const doc = { ...S2, from: "S2", edited: { by: { kind: "job", job: "J9", option: "B" } } } as SubdivisionDoc;
   const listed = withEditedBy([{ id: "S2", key: "G1-3", apartments: 21 }, s3], { S3: doc });

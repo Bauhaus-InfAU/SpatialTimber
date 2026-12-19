@@ -45,7 +45,7 @@ from>~<k>` (the k-th edit of `from`), its briefs derived again from the edited e
 the accepted designs and histories of `from` (`state.json`; open point 1: those of a changed apartment stay, shown
 faded). `lineage(p, sid)` is `[sid, its from, that one's from, ...]`: the designs, comments and sketches of a
 subdivision are those of its lineage (`designs`, `jobs`, `canvas`). `edited.by` says who made the edit: `{"kind":
-"martin"}` (also none, in subdivisions saved before step 3) or `{"kind": "job", "job", "option", "agent"}` for walls a
+"architect"}` (also none, in subdivisions saved before step 3) or `{"kind": "job", "job", "option", "agent"}` for walls a
 job proposed and the architect accepted (STEP3.md section 4.4).
 """
 from __future__ import annotations
@@ -61,6 +61,7 @@ from pathlib import Path
 
 from stc import config
 
+from . import architect as AR
 from . import formats as FM
 
 FORMAT = FM.PROJECT                         # stc-studio-project@2 (before rebuild R7: stc-studio-project@2, read too)
@@ -873,7 +874,7 @@ def save_edited(p, frm: str, r: dict, ops: list, by: dict | None = None, keep_de
     outline changed are archived as outdated (`canvas.outdate_outline`); the new subdivision becomes current. The same
     floors as a subdivision of the same building already has make that one current instead (`again`). The briefs are
     derived by `subedit.derive_briefs` (pure). `by` says who made the edit and is stored as `edited.by`: `{"kind":
-    "martin"}` when None, else `{"kind": "job", "job", "option", "agent"}` for walls a job proposed and the architect accepted
+    "architect"}` when None, else `{"kind": "job", "job", "option", "agent"}` for walls a job proposed and the architect accepted
     (STEP3.md section 4.4). `keep_designs` False (the outlines moved in the Floor step, H300): `state.json` is not
     copied, so the new subdivision has no interior in use and Apartments and Walls are empty until they are made again.
     Returns `{id, from, key, apartments, changed, outline_changed, retyped, entrances_moved, not_fitting, outdated:
@@ -882,9 +883,9 @@ def save_edited(p, frm: str, r: dict, ops: list, by: dict | None = None, keep_de
     from . import subedit as SE
     p = Path(p)
     if by is None:
-        by = {"kind": "martin"}
+        by = {"kind": AR.ARCHITECT}
     elif not isinstance(by, dict) or not isinstance(by.get("kind"), str) or not by["kind"]:
-        raise ProjectError('by must say who edited: {"kind": "martin"} or {"kind": "job", "job", "option", "agent"}')
+        raise ProjectError('by must say who edited: {"kind": "architect"} or {"kind": "job", "job", "option", "agent"}')
     proj = load(p)
     ref = next((s for s in proj.get("subdivisions") or [] if s.get("id") == frm), None)
     if ref is None:
@@ -958,7 +959,8 @@ def open_subdivision(p, sid) -> dict:
 
 def _edited_by(p, sid: str) -> dict | None:
     """`edited.by` of a subdivision made by a walls save (the architect, or a job whose walls they accepted); None for one chosen
-    (and `{"kind": "martin"}` for one edited before step 3 recorded it)."""
+    (and `{"kind": "architect"}` for one edited before step 3 recorded it; a record of before 2026-12-20 is read as the
+    same, `architect.read_by`)."""
     try:
         sub = read_json(subdivision_dir(p, sid) / SUBDIVISION_FILE) or {}
     except (OSError, ValueError):
@@ -967,7 +969,7 @@ def _edited_by(p, sid: str) -> dict | None:
     if not isinstance(ed, dict):
         return None
     by = ed.get("by")
-    return by if isinstance(by, dict) else {"kind": "martin"}
+    return AR.read_by(by) if isinstance(by, dict) else {"kind": AR.ARCHITECT}
 
 
 def store_export(p, sid, doc) -> dict:

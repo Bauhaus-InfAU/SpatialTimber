@@ -3,7 +3,7 @@
   "version": "0.1.2",
   "description": "SpatialTimber Building Composer skills: generate-interiors (archive first, door wall, 2-cell doors, R12, R13, 5-try cap), compose-building, evaluate and archive, all through the stc command line.",
   "author": {
-    "name": "Martin Bielik"
+    "name": "SpatialTimber project"
   },
   "license": "Apache-2.0",
   "keywords": [
