@@ -76,7 +76,7 @@ def test_the_same_numbers_written_differently_give_todays_id():
     assert TL.effective_ruleset(f)["ruleset"] == TODAY_ID
 
 
-def test_the_master_differs_from_today_only_by_what_martin_removed():
+def test_the_master_differs_from_today_only_by_what_the_architect_removed():
     """IN28: complete-layout, layout-on-grid and legacy-point-door left the master; their rules (parse, the grid, DOOR)
     are app checks and stay. IN29: furniture-min-score left; its rule F60 is no longer added."""
     master = DF.load(DF.master_dir())

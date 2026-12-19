@@ -266,7 +266,7 @@ def test_polygon_plan_refused(grown):
     assert r["status"] == "refused" and r["occ_id"] is None and r["problems"]
 
 
-def test_an_edit_by_martin_is_added_as_drawn_by_a_person(base, tmp_path):
+def test_an_edit_by_the_architect_is_added_as_drawn_by_a_person(base, tmp_path):
     """The architect's own interior edit (STEP2.md section 2, WP3, H064), added on its own copy: `who` a person
     (`designer_kind` human, no model, the studio-next editor), `lineage.derivation` edited, `parent_hash` the drawing
     hash of the design it started from, `human_edited` true."""
