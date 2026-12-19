@@ -88,6 +88,11 @@
 /* R42 (H302): the edit card (the variants) stands above the chat line, never under it; the line's
    height comes from ui/talkRoom.ts */
 .sn-work .sn-mid .ex-card { bottom: calc(var(--sn-talk-h, 72px) + 26px); max-height: calc(100% - var(--sn-talk-h, 72px) - 40px); overflow-y: auto; }
+/* and above the canvas's foot (the zoom row with the scale bar, the legend where it has risen over it: `--sn-foot-h`,
+   ui/canvasHost.ts), never under it; so does the list of an apartment's designs at the lower left */
+.sn-work .sn-mid .ex-card, .sn-work .sn-mid .sn-designs { --sn-over-foot: max(calc(var(--sn-talk-h, 72px) + 26px), calc(var(--sn-foot-h, 0px) + 8px)); bottom: var(--sn-over-foot); }
+.sn-work .sn-mid .ex-card { max-height: calc(100% - var(--sn-over-foot) - 14px); }
+.sn-work .sn-mid .sn-designs { max-height: min(46%, calc(100% - var(--sn-over-foot) - 70px)); }
 .sn-work .sn-talk.running { border-color: var(--st-clay); }
 .sn-work .sn-talk .sn-chat { flex: 1; min-height: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
 .sn-work .sn-talk .sn-jobs { flex: none; max-height: 40%; margin: 0; border-radius: 0; box-shadow: none; border: 0; border-bottom: 1px solid var(--st-line-soft); }
@@ -162,6 +167,10 @@
 .sn-vpre-nums th { text-align: left; font: 560 11.5px var(--st-sans); color: var(--st-gray); padding: 3px 4px; border-bottom: 1px solid var(--st-line); }
 .sn-vpre-nums td { white-space: nowrap; padding: 4px; border-bottom: 1px solid var(--st-line-soft); font-family: var(--st-mono); font-size: 11.5px; color: var(--st-ink-2); }
 .sn-vpre-nums td:first-child { font-family: var(--st-sans); font-size: 12.5px; color: var(--st-gray); }
+/* the table stays inside the panel (260 px at 1366): a long label and, with the variant in use beside it, the values
+   wrap; before, the column of the variant in use stood outside the panel */
+.sn-vpre-nums td { white-space: normal; vertical-align: top; }
+.sn-vpre-nums td:first-child { hyphens: auto; }
 .sn-vpre-nums tr.differs td:not(:first-child) { color: var(--st-clay-dark); font-weight: 650; }
 .sn-vpre-nums tr.na td:not(:first-child) { color: var(--st-gray-2); font-style: italic; }
 :root[data-theme="dark"] .sn-tnode-go { background: var(--st-card); }

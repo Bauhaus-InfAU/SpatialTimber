@@ -485,6 +485,26 @@ export function Chat(props: ChatProps) {
   const pasted = useRef(0);
   const fileInput = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+  // the field's placeholder is the full sentence where the field shows it whole, else its short form: a placeholder
+  // cannot wrap, and beside the context chips at 1366 px the sentence was cut with an ellipsis
+  const placeholderFull = t.placeholder(chat.running, chat.sending);
+  const [placeholderFits, setPlaceholderFits] = useState(true);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const read = () => {
+      const cs = getComputedStyle(el);
+      const c = document.createElement("canvas").getContext("2d");
+      if (!c) return;
+      c.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      setPlaceholderFits(c.measureText(placeholderFull).width + 2 <= el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+    };
+    const o = new ResizeObserver(read);
+    o.observe(el);
+    read();
+    void document.fonts?.ready.then(read);
+    return () => o.disconnect();
+  }, [placeholderFull]);
   const logRef = useRef<HTMLDivElement>(null);
   const state = useMemo(() => (chat.chat ? { ...chat.chat, turns: visibleTurns(chat.chat.turns) } : null), [chat.chat]);
   const running = chat.running;
@@ -829,7 +849,8 @@ export function Chat(props: ChatProps) {
               ref={box}
               rows={1}
               value={text}
-              placeholder={t.placeholder(running, chat.sending)}
+              placeholder={placeholderFits ? placeholderFull : t.placeholderShort(running, chat.sending)}
+              title={placeholderFits ? undefined : placeholderFull}
               aria-label={t.fieldAria}
               onChange={(e) => setText(e.target.value)}
               onPaste={(e) => {

@@ -6,9 +6,13 @@
 // the canvas does; the tools' PNG (the plan in its own grid frame) follows as a second picture; both open large.
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { useTexts } from "@spatialtimber/ui/lang";
+import { useLang, useTexts } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../texts/designs";
 import { useSaid } from "../texts/server";
+import { lineName, lineTitle } from "../texts/performance";
+import { nameSaid } from "../texts/titles";
+import { SHOWN_TITLES } from "../studio/perfView";
+import { fileLabel } from "../brief/model";
 import { measureSections, reviewRows } from "../design/model";
 import type { PlanDetails } from "../design/model";
 import type { SheetPlan } from "../studio/contract";
@@ -68,20 +72,25 @@ function PlanTab({ plan, d }: { plan: SheetPlan; d: PlanDetails | undefined }) {
 
 export function MeasuresTab({ d }: { d: PlanDetails | undefined }) {
   const t = useTexts(DESIGNS);
+  const lang = useLang();
   if (!d?.measures?.length) return <p className="ds-none">{t.noMeasures}</p>;
+  // a row's name, its section and its state in the language shown: the name by the line's id while it is the standard's
+  // (or the name the studio shows the line by), the section by the brief's headings; the value and its detail are the
+  // server's words, sent without a code
+  const nameOf = (m: { id: string; name: string }) => (SHOWN_TITLES[m.id] === m.name ? lineName(m.id, m.name, lang) : lineTitle(m.id, m.name, lang));
   return (
     <div className="ds-measures">
       {d.measures_note?.words && <p className={`ds-mnote ${d.measures_note.state}`}>{d.measures_note.words}</p>}
       {measureSections(d.measures).map((sec) => (
         <section key={sec.section}>
-          <h3 className="ds-h">{sec.section}</h3>
+          <h3 className="ds-h">{nameSaid("briefgroup", sec.section, sec.section, lang)}</h3>
           <dl>
             {sec.rows.map((m) => (
               <div key={m.id} className={`ds-m st-${m.state.replace(/\s+/g, "-")}`}>
-                <dt>{m.name}</dt>
+                <dt>{nameOf(m)}</dt>
                 <dd>
                   <span className="val">{m.value ?? "-"}</span>
-                  {m.state !== "computed" && <span className="ds-mstate">{m.state}</span>}
+                  {m.state !== "computed" && <span className="ds-mstate">{t.measureState(m.state)}</span>}
                   {m.detail && <span className="det">{m.detail}</span>}
                 </dd>
               </div>
@@ -175,7 +184,7 @@ function CheckTab({ plan, d }: { plan: SheetPlan & CheckFields; d: PlanDetails |
             {rows.map((r) => (
               <tr key={r.key} className={r.differs ? "dis" : ""}>
                 <td>
-                  <span className="ds-file">{r.file}</span> {r.name}
+                  <span className="ds-file">{fileLabel(r.file)}</span> {r.name}
                   {r.why && <span className="ev">{r.why}</span>}
                 </td>
                 <td>
@@ -221,7 +230,7 @@ function ReviewTab({ plan, d }: { plan: SheetPlan; d: PlanDetails | undefined })
           {rows.map((r) => (
             <tr key={`${r.file}:${r.id}`} className={r.disagree ? "dis" : ""}>
               <td>
-                <span className="ds-file">{r.file}</span> {r.name}
+                <span className="ds-file">{fileLabel(r.file)}</span> {r.name}
                 {r.evidence && <span className="ev">{r.evidence}</span>}
               </td>
               <td>
