@@ -1,5 +1,6 @@
 // Subdivisions: the ranked options of a Generate, the one the user chooses, its apartments.
-import { assembleLayout, buildingIndexOf, clampSelection, exportCore, polygonCentroid } from "./her";
+import { buildingIndexOf, clampSelection, exportCore, polygonCentroid } from "./her";
+import { assembleShown } from "./mixRanges";
 import type { ApartmentType, Catalog, ExportDoc, ExportedUnit, FloorLayout, PlacedUnit, Point2D, Selection } from "./her";
 import type { BuildingInputs } from "./model";
 
@@ -68,7 +69,7 @@ export type ChosenSubdivision = {
 
 export function choose(cat: Catalog, opt: OptionRef, commit: string | null): ChosenSubdivision | null {
   const sel = clampSelection(cat.space, opt.selection);
-  const placed = assembleLayout(cat, sel);
+  const placed = assembleShown(cat, sel);
   if (!placed) return null;
   return {
     key: opt.key,
@@ -178,7 +179,7 @@ export function optionsDocOf(b: BuildingInputs, cat: Catalog, opts: OptionRef[])
     types: b.types.map((t) => ({ id: t.id, name: t.name, color: t.color, targetArea: t.targetArea, minArea: t.minArea, maxArea: t.maxArea })),
     plans: [],
     options: opts.map((o, i) => {
-      const placed = assembleLayout(cat, clampSelection(cat.space, o.selection));
+      const placed = assembleShown(cat, clampSelection(cat.space, o.selection));
       return {
         index: i,
         combo: o.combo,

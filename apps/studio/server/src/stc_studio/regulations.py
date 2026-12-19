@@ -13,6 +13,12 @@ should), the criteria line it maps to with the numbers or table cells it sets, a
 The registry also holds the two card groups of a document (`cards.criteria`, `cards.mix`): commands of
 `changecmd.py`, so each is a card the architect presses, never a change made here.
 
+A document may hold `mix_ranges` (2026-12-19): the areas its mix cards carry as named variants (`variants`, per type
+min, target, max) and the key `use` that names the one in use; the cards in the file then carry no areas and get them
+here (`_mix_cards`). A variant with `engine_inside` asks the page to hand the Apartment Mix engine narrower ranges, so
+that what the engine makes stays inside the ranges shown (web `building/mixRanges.ts`, which reads the same file); the
+server only ever sees the ranges shown (`ranking.sizes_of`).
+
 The PDF files are not part of the code. They lie in `<hub>/local/demo/regulations/<folder>/<name>` or in the folder the
 environment name `STC_STUDIO_REGULATIONS` gives; nothing is fetched from the internet, at no time. The rules were read
 from those files by hand and checked; a file sent to the chat that is one of them (the same bytes, or its title and
@@ -55,7 +61,37 @@ def registry() -> list[dict]:
     doc = json.loads((HERE / "regulations.json").read_text(encoding="utf-8"))
     if not FM.same(doc.get("format"), FORMAT):
         raise RegulationError(f"regulations.json is not {FORMAT}")
+    for d in doc["documents"]:
+        _mix_cards(d)
     return doc["documents"]
+
+
+def mix_variant(d: dict, name: str | None = None) -> tuple[str, dict] | None:
+    """(name, variant) of the areas document `d` puts into the apartment mix: the variant its `mix_ranges.use` names,
+    or the one asked for. None for a document whose mix cards carry their areas themselves."""
+    mr = d.get("mix_ranges")
+    if not isinstance(mr, dict):
+        return None
+    name = mr.get("use") if name is None else name
+    v = (mr.get("variants") or {}).get(name)
+    if not isinstance(v, dict) or not isinstance(v.get("ranges"), dict):
+        raise RegulationError(f"{d.get('id')}: mix_ranges names the variant {name!r}, which it does not hold "
+                              f"(held: {', '.join((mr.get('variants') or {}).keys())})")
+    return name, v
+
+
+def _mix_cards(d: dict) -> None:
+    """The mix cards of a document with `mix_ranges` get their areas from the variant in use (2026-12-19): one key
+    decides which ranges the set puts into the mix, both variants stay in the file as data."""
+    got = mix_variant(d)
+    if got is None:
+        return
+    name, v = got
+    for c in d["cards"]["mix"]:
+        r = v["ranges"].get(c.get("type"))
+        if not (isinstance(r, list) and len(r) == 3 and r[0] <= r[1] <= r[2]):
+            raise RegulationError(f"{d.get('id')}: the variant {name!r} of mix_ranges has no areas min <= target <= max for {c.get('type')!r}")
+        c["min"], c["target"], c["max"] = r
 
 
 def get(rid) -> dict:

@@ -8,7 +8,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { BRIEF2 } from "../texts/brief2";
 import {
-  assembleLayout,
   balanceShares,
   CORE_TYPES,
   DEFAULT_PROGRAM,
@@ -26,6 +25,7 @@ import type { ApartmentType, Catalog, CoreTypeId, Draft, DrawMode, GenerateMessa
 import { INITIAL_TRANSFORM } from "../building/herCanvas";
 import type { ViewerTransform } from "../building/herCanvas";
 import { coreAreaInside, prepare, readiness } from "../building/model";
+import { assembleShown } from "../building/mixRanges";
 import type { BuildingInputs } from "../building/model";
 import { ApiError, call } from "../api";
 import { floorRows, inShareOrder, scoresByKey } from "../building/ranking";
@@ -951,7 +951,7 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
   useEffect(() => () => workerRef.current?.terminate(), []);
 
   const browsing = catalog && options.length ? options[Math.min(optionIndex, options.length - 1)] : null;
-  const browseLayout = useMemo(() => (catalog && browsing ? assembleLayout(catalog, browsing.selection) : null), [catalog, browsing]);
+  const browseLayout = useMemo(() => (catalog && browsing ? assembleShown(catalog, browsing.selection) : null), [catalog, browsing]);
 
   // ── keyboard (her shortcuts), only while the building stage is shown ──
   useEffect(() => {

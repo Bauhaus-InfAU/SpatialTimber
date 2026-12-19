@@ -292,6 +292,53 @@ def test_the_groups_of_a_document_criteria_with_a_count_the_mix_without(design):
 
 # ---------------------------------------------------------------------------------------------- the registry --
 
+def test_the_ranges_a_set_puts_into_the_mix_are_one_key_with_both_variants_as_data(env, monkeypatch):
+    """2026-12-19: `mix_ranges` of the Bavarian set holds the ranges of today and the gapless ones; `use` decides which
+    the mix cards carry (today's, so nothing changes until the key is flipped); only the gapless one asks the page to
+    hand the engine narrower ranges (web `building/mixRanges.ts`, which reads this file)."""
+    p = env["p"]
+    today = {"1r": [38, 40, 42], "2r": [54, 56, 58], "3r": [70, 73, 75], "4r": [84, 87, 89], "5r": [98, 102, 105]}
+    gapless = {"1r": [35, 40, 42], "2r": [42, 56, 58], "3r": [58, 73, 75], "4r": [75, 87, 89], "5r": [89, 102, 105]}
+    areas = lambda d: {c["type"]: [c["min"], c["target"], c["max"]] for c in d["cards"]["mix"]}   # noqa: E731
+    bav = RG.get(BAV)
+    mr = bav["mix_ranges"]
+    assert mr["use"] == "as_today" and list(mr["variants"]) == ["as_today", "gapless"]
+    assert mr["variants"]["as_today"] == {"engine_inside": False, "ranges": today}
+    assert mr["variants"]["gapless"] == {"engine_inside": True, "ranges": gapless}
+    assert "only maxima of living area" in mr["note"] and "one minimum" in mr["note"] and "the studio's choice" in mr["note"]
+    assert RG.mix_variant(bav) == ("as_today", mr["variants"]["as_today"]) and RG.mix_variant(bav, "gapless")[1]["ranges"] == gapless
+    assert areas(bav) == today
+    # the file itself holds the areas once, in the variants: the cards get them when the registry is read
+    raw = json.loads(Path(RG.__file__).with_name("regulations.json").read_text(encoding="utf-8"))["documents"]
+    assert all("min" not in c and "max" not in c for c in raw[0]["cards"]["mix"])
+    assert RG.mix_variant(RG.get(BER)) is None and len(areas(RG.get(BER))) == 5      # a set without variants: as written
+    # each gapless range begins where the type below ends, and keeps the maximum and the target of today
+    names = list(gapless)
+    assert all(gapless[a][2] == gapless[b][0] for a, b in zip(names, names[1:]))
+    assert all(gapless[n][1:] == today[n][1:] for n in names)
+
+    # the key flipped: the same five cards carry the gapless areas, and a project on the standard mix takes them
+    read = Path.read_text
+
+    def flipped(self, *a, **k):
+        text = read(self, *a, **k)
+        if self.name != "regulations.json":
+            return text
+        doc = json.loads(text)
+        doc["documents"][0]["mix_ranges"]["use"] = USE[0]
+        return json.dumps(doc)
+    USE = ["gapless"]
+    monkeypatch.setattr(Path, "read_text", flipped)
+    bav2 = RG.get(BAV)
+    assert areas(bav2) == gapless and [c["source"] for c in bav2["cards"]["mix"]] == [c["source"] for c in bav["cards"]["mix"]]
+    cards, probs = CC.check(p, RG.changes_of(bav2, "mix"), None, CC.MAX_HELD)
+    assert probs == [] and [(c["type"], c["min"], c["target"], c["max"]) for c in cards] == [(n, *gapless[n]) for n in names]
+    assert len(bav2["cards"]["criteria"]) == len(bav["cards"]["criteria"])
+    USE[0] = "wide"
+    with pytest.raises(RG.RegulationError, match="names the variant 'wide', which it does not hold \\(held: as_today, gapless\\)"):
+        RG.registry()
+
+
 def test_the_registry_is_complete_and_names_only_what_the_studio_has(env):
     p = env["p"]
     docs = RG.registry()

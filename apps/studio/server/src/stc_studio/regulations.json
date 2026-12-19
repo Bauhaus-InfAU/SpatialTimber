@@ -386,9 +386,6 @@
      {
       "do": "mix_area",
       "type": "1r",
-      "min": 38,
-      "target": 40,
-      "max": 42,
       "source": {
        "rule": "12.2",
        "words": "One room: living area 35 to 40 m²; the outline is larger by the walls and by the loggia, whose counted half may come on top of the maximum"
@@ -397,9 +394,6 @@
      {
       "do": "mix_area",
       "type": "2r",
-      "min": 54,
-      "target": 56,
-      "max": 58,
       "source": {
        "rule": "12.2",
        "words": "Two rooms: living area at most 55 m²; the outline is larger by the walls and by the loggia, whose counted half may come on top of the maximum"
@@ -408,9 +402,6 @@
      {
       "do": "mix_area",
       "type": "3r",
-      "min": 70,
-      "target": 73,
-      "max": 75,
       "source": {
        "rule": "12.2",
        "words": "Three rooms: living area at most 75 m²; the outline is larger by the walls and by the loggia, whose counted half may come on top of the maximum"
@@ -419,9 +410,6 @@
      {
       "do": "mix_area",
       "type": "4r",
-      "min": 84,
-      "target": 87,
-      "max": 89,
       "source": {
        "rule": "12.2",
        "words": "Four rooms: living area at most 90 m²; the outline is larger by the walls and by the loggia, whose counted half may come on top of the maximum"
@@ -430,15 +418,78 @@
      {
       "do": "mix_area",
       "type": "5r",
-      "min": 98,
-      "target": 102,
-      "max": 105,
       "source": {
        "rule": "12.2",
        "words": "Five rooms: living area at most 105 m²; the outline is larger by the walls and by the loggia, whose counted half may come on top of the maximum"
       }
      }
     ]
+   },
+   "mix_ranges": {
+    "use": "as_today",
+    "note": "Which areas (min, target, max in m² per type) the set's apartment mix cards carry: the variant `use` names. The regulation names only maxima of living area per number of rooms and one minimum (35 m²), so the minima between the types are the studio's choice. `as_today` gives every type a narrow range of its own, with gaps between the types. `gapless` lets each type begin where the type below ends, so every size has a type. `engine_inside`: the Apartment Mix engine holds a range only within 5 % (at least 1 m²); with this flag the page hands the engine narrower ranges (min = max(min + 1, min / 0.95), max = min(max - 1, max / 1.05), the target between them) so that what it makes stays inside the ranges shown, and judges every plan against the ranges shown. A project converts while its mix holds exactly the areas of a variant with the flag.",
+    "variants": {
+     "as_today": {
+      "engine_inside": false,
+      "ranges": {
+       "1r": [
+        38,
+        40,
+        42
+       ],
+       "2r": [
+        54,
+        56,
+        58
+       ],
+       "3r": [
+        70,
+        73,
+        75
+       ],
+       "4r": [
+        84,
+        87,
+        89
+       ],
+       "5r": [
+        98,
+        102,
+        105
+       ]
+      }
+     },
+     "gapless": {
+      "engine_inside": true,
+      "ranges": {
+       "1r": [
+        35,
+        40,
+        42
+       ],
+       "2r": [
+        42,
+        56,
+        58
+       ],
+       "3r": [
+        58,
+        73,
+        75
+       ],
+       "4r": [
+        75,
+        87,
+        89
+       ],
+       "5r": [
+        89,
+        102,
+        105
+       ]
+      }
+     }
+    }
    },
    "mix_note": "The mix's areas are outline areas on the wall centre lines: the living area the rule limits, plus the walls (about 7 to 8 %), plus the loggia, whose counted half may come on top of the maximum (up to 6 m²). They are the studio's proposal for apartments that hold the rule's rooms, a storage room and a loggia, not the rule's own numbers."
   },
