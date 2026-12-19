@@ -942,7 +942,7 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
   }, [blockers, prepared, sameFloors, say, rankOptions]);
 
   const cancelGenerate = useCallback(() => {
-    if (workerRef.current) setGenEnd((g) => ({ seq: g.seq + 1, ok: false, n: 0, words: "stopped" }));
+    if (workerRef.current) setGenEnd((g) => ({ seq: g.seq + 1, ok: false, n: 0, words: textsIn(BRIEF2).genCancelled }));
     workerRef.current?.terminate();
     workerRef.current = null;
     setSolving(false);

@@ -123,6 +123,7 @@ export const BRIEF2 = texts({
   costWord: [(cost: Cost) => COST_EN[cost], (cost: Cost) => COST_DE[cost]],
 
   // ---- Generate: what it says when it ends ------------------------------------------------------------------------------
+  genCancelled: ["stopped", "angehalten"],
   genStopped: ["stopped: Same plan on every floor was switched", "angehalten: „Gleicher Grundriss in allen Geschossen“ wurde umgeschaltet"],
   rankingFailed: [
     (why: string) => `Ranking the subdivisions failed: ${why}; they stay in the generator's order`,

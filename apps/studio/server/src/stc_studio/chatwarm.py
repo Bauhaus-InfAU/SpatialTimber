@@ -31,6 +31,7 @@ from stc.floorplan import agents as AG
 
 from . import agentenv as AE
 from . import agentset as AGS
+from . import chatlock as CLK
 
 PROMPT = ("The studio: the architect has just opened this project and has not written yet. Get ready for their first message: read "
           "`log.md` and `view/README.md` now, as at the start of any conversation. Write and edit nothing, run no command, post no "
@@ -71,6 +72,11 @@ def maybe(p) -> bool:
     key = str(p)
     with _lock:
         if not _ON["on"] or key in _seen or key in _runs:
+            return False
+    if CLK.locked():        # the chat locked by its PIN: no agent process; looked at again once it is open
+        return False
+    with _lock:
+        if key in _seen or key in _runs:
             return False
         _seen.add(key)
     try:
@@ -194,6 +200,8 @@ def kick(p) -> None:
     with _lock:
         if not _ON["on"] or key in _seen or key in _runs:
             return
+    if CLK.locked():
+        return
     threading.Thread(target=maybe, args=(p,), daemon=True, name="studio-chat-warm-start").start()
 
 

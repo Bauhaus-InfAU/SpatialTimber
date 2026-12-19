@@ -105,6 +105,37 @@ def read(p, normalise: bool = True) -> dict:
         return {"exists": True, "files": files, "missing": missing, "ids_given": given, "stamp": stamp(p)}
 
 
+def counts(p) -> dict:
+    """{file: {"ticked", "total", "groups": [(heading, ticked, total)]}} as the Design Brief panel counts its lines: a
+    file's "24 of 31 on" (`read`'s `counts`, every checklist line of the file) and each group's "6/10 on" (the lines
+    under one heading; a heading without lines, as the table of room types, has no count). Nothing is written."""
+    out = {}
+    for f, parsed in read(p, normalise=False)["files"].items():
+        groups: list[list] = []
+        for b in parsed["blocks"]:
+            if b["kind"] == "heading":
+                groups.append([b["text"], 0, 0])
+            elif b["kind"] == "item" and groups:
+                groups[-1][1] += bool(b["ticked"])
+                groups[-1][2] += 1
+        out[f] = dict(parsed["counts"], groups=[tuple(g) for g in groups if g[2]])
+    return out
+
+
+def counts_line(p) -> str | None:
+    """The line of a turn's prompt that gives the studio agent the panel's counts, so the number it says is the number
+    the architect sees (an agent that counts the ticked lines of a file itself is off by one now and then): the
+    criteria with their groups, the other files by their totals. None for a brief without lines."""
+    c = counts(p)
+    if not any(v["total"] for v in c.values()):
+        return None
+    cr = c["criteria"]
+    groups = ", ".join(f"{h} {on}/{n}" for h, on, n in cr["groups"])
+    rest = ", ".join(f"{f} {c[f]['ticked']} of {c[f]['total']}" for f in FILES if f != "criteria")
+    return (f"Design Brief, lines on as its panel counts them: criteria {cr['ticked']} of {cr['total']}"
+            + (f" ({groups})" if groups else "") + f", {rest}. Say these counts, never your own.")
+
+
 # ------------------------------------------------------------------------------------------------- the panel edits --
 
 def _path(p, file: str) -> Path:

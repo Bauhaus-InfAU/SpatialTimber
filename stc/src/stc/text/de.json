@@ -322,6 +322,7 @@
   "problem.furniture.score.lowest.1": "Möblierbarkeit {s}, der Schwellenwert ist {t}: niedrigste Räume {r1:roomshort} {s1}",
   "problem.furniture.score.lowest.2": "Möblierbarkeit {s}, der Schwellenwert ist {t}: niedrigste Räume {r1:roomshort} {s1}, {r2:roomshort} {s2}",
   "problem.furniture.score.lowest.3": "Möblierbarkeit {s}, der Schwellenwert ist {t}: niedrigste Räume {r1:roomshort} {s1}, {r2:roomshort} {s2}, {r3:roomshort} {s3}",
+  "refuse.chat_locked": "Der Chat ist gesperrt.",
   "refuse.project.name": "das Projekt braucht einen Namen",
   "refuse.project.folder_has": "{dir} enthält bereits ein Projekt ({name}); dieses öffnen oder einen neuen oder leeren Ordner wählen",
   "refuse.project.folder_full": "{dir} ist nicht leer und enthält kein Projekt; einen neuen oder leeren Ordner wählen",

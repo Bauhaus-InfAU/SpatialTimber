@@ -102,6 +102,7 @@ from . import owncode as OC
 from . import agentenv as AE
 from . import agentset as AGS
 from . import agentshell as ASH
+from . import chatlock as CLK
 from . import chatwarm as CW
 from . import changecmd as CC
 from . import uicmd as UC
@@ -638,6 +639,14 @@ def questions_text(p) -> str | None:
         return f"(the jobs' questions could not be read: {e})"
 
 
+def brief_line(p) -> str | None:
+    """The Design Brief's counts of lines that are on, as its panel shows them (`brief.counts_line`), or None."""
+    try:
+        return BR.counts_line(p)
+    except Exception:   # noqa: BLE001  (the turn must not fail on the counts)
+        return None
+
+
 def studio_line(p, n: int, sid: str | None, resumed: bool, left_out: bool = False) -> str:
     new = "" if resumed else " (a new conversation: read log.md first)"
     if left_out:
@@ -660,7 +669,11 @@ def _effort_argv(ad: dict, text: str, auto) -> list[str]:
     return [a.replace("{effort}", lv) for a in ad["effort_argv"]]
 
 
-LANG_DE = "The page is shown in German: answer in German."      # the one line a German page adds to a turn's prompt
+# the one line a German page adds to a turn's prompt: the language, and where the page's own German names are (the
+# file `chatnames` makes from the page's tables; `view._write` puts it into the agent's working folder)
+LANG_DE = ("The page is shown in German: answer in German. Name criteria, their groups, goals, strategies, measures, rooms, steps "
+           "and panels with the page's German names in view/names_de.md (read it once per conversation, before you name one); "
+           "ids, file contents and commands stay English.")
 
 
 def send(p, text, context=None, auto: dict | None = None, lang: str | None = None) -> dict:
@@ -670,6 +683,7 @@ def send(p, text, context=None, auto: dict | None = None, lang: str | None = Non
     p = Path(p)
     if not isinstance(text, str) or not text.strip():
         raise ChatError("the message is empty")
+    CLK.refuse()          # the chat locked by its PIN (`chatlock`): no turn starts
     if IDLE.held():       # the supervisor is about to restart the studio (EXTEND.md 2.9): no new turn starts
         raise ChatError(IDLE.WORDS)
     try:
@@ -698,8 +712,9 @@ def send(p, text, context=None, auto: dict | None = None, lang: str | None = Non
             st["session"], st["session_started"], st["rules"] = str(uuid.uuid4()), False, rkey
         canvas = canvas_text(p, ctx)
         asks = questions_text(p)
+        counts = brief_line(p)
         prompt = "\n".join([studio_line(p, n, ctx["subdivision"], resume, "subdivision" in (ctx.get("left_out") or [])), since_text(p, st)] + ([asks] if asks else [])
-                           + [canvas] + UC.screen_lines(ctx.get("ui")) + ([LANG_DE] if lang == "de" else [])
+                           + [canvas] + UC.screen_lines(ctx.get("ui")) + ([counts] if counts else []) + ([LANG_DE] if lang == "de" else [])
                            + [text.strip() if auto else f"The architect writes: {text.strip()}"])
         log = cdir / "logs" / f"turn-{n}.log"
         last = cdir / "logs" / f"turn-{n}.last.md"
@@ -1483,8 +1498,9 @@ def _turn_head(t: dict) -> dict:
 
 def _chat_state(query, body):
     p = PJ.body_project(body)
-    out = state(p)
-    CW.kick(p)            # the served studio prepares the first turn of a conversation that has none yet (`chatwarm`)
+    out = dict(state(p), lock=CLK.state())      # the page hides the chat while `lock.locked`
+    if not out["lock"]["locked"]:
+        CW.kick(p)            # the served studio prepares the first turn of a conversation that has none yet (`chatwarm`)
     return 200, out
 
 
@@ -1519,9 +1535,9 @@ def _card_picture(query, body):
 
 
 ROUTES = {("POST", PREFIX + "chat_state"): _chat_state,
-          ("POST", PREFIX + "chat_send"): _chat_send,
+          ("POST", PREFIX + "chat_send"): CLK.guard(_chat_send),
           ("POST", PREFIX + "chat_stop"): _chat_stop,
-          ("POST", PREFIX + "chat_new"): _chat_new,
-          ("POST", PREFIX + "option_choose"): _option_choose,
-          ("POST", PREFIX + "change_card"): _change_card,
+          ("POST", PREFIX + "chat_new"): CLK.guard(_chat_new),
+          ("POST", PREFIX + "option_choose"): CLK.guard(_option_choose),
+          ("POST", PREFIX + "change_card"): CLK.guard(_change_card),
           ("GET", PREFIX + "card_picture"): _card_picture}

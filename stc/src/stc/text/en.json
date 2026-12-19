@@ -322,6 +322,7 @@
   "problem.furniture.score.lowest.1": "Furniture score {s}, the threshold is {t}: lowest rooms {r1:roomshort} {s1}",
   "problem.furniture.score.lowest.2": "Furniture score {s}, the threshold is {t}: lowest rooms {r1:roomshort} {s1}, {r2:roomshort} {s2}",
   "problem.furniture.score.lowest.3": "Furniture score {s}, the threshold is {t}: lowest rooms {r1:roomshort} {s1}, {r2:roomshort} {s2}, {r3:roomshort} {s3}",
+  "refuse.chat_locked": "The chat is locked.",
   "refuse.project.name": "the project needs a name",
   "refuse.project.folder_has": "{dir} already holds a project ({name}); open it, or choose a new or empty folder",
   "refuse.project.folder_full": "{dir} is not empty and holds no project; choose a new or empty folder",

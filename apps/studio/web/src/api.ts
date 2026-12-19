@@ -28,6 +28,9 @@ import { BASE, cardPictureUrl, jobPictureUrl } from "./studio/urls";
 import { getLang, textsIn } from "@spatialtimber/ui/lang";
 import { FRAME } from "./texts/frame";
 import type { Win, WinOp } from "./studio/windows";
+import { lockRefused } from "./studio/chatLock";
+import { saidError } from "./texts/server";
+import type { LockInfo } from "./studio/chatLock";
 
 /** POST windows and windows_edit (`stc_studio.windows`): the version's windows, its floors, whether it takes
  *  windows (fixed), the next free number, how many steps it keeps; `done` the ids the steps touched. */
@@ -56,6 +59,16 @@ async function request<T>(method: "GET" | "POST", name: string, body?: unknown):
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await r.json().catch(() => ({ error: r.status === 404 ? textsIn(FRAME).noRoutes : r.statusText }));
+  if (r.status === 423 && (data as { locked?: unknown }).locked === true) {
+    // the chat is locked by its PIN (stc_studio/chatlock.py): said in the language shown, and the lock is read again
+    // the server's sentence by its code (`refuse.chat_locked`, texts/server.ts), the page's own until the tables are in
+    lockRefused();
+    const sent = (data as { error?: unknown }).error;
+    const e = new ApiError(typeof sent === "string" ? sent : textsIn(FRAME).chatLocked, r.status, data as Record<string, unknown>);
+    const worded = saidError(e);
+    e.message = getLang() !== "en" && worded === e.message ? textsIn(FRAME).chatLocked : worded;
+    throw e;
+  }
   if (!r.ok) throw new ApiError((data as { error?: string }).error ?? r.statusText, r.status, data as Record<string, unknown>);
   return data as T;
 }
@@ -123,6 +136,10 @@ export const api = {
   changeCard: (folder: string, id: number, act: string, words?: string, wordsDe?: string) =>
     post<{ card: unknown; started?: boolean }>("change_card", { folder, id, act, ...(words === undefined ? {} : { words }), ...(wordsDe === undefined ? {} : { words_de: wordsDe }) }),
   cardPictureUrl,
+  /** the chat's lock (stc_studio/chatlock.py): how it stands, a PIN for the server to look at, lock again */
+  chatLockState: () => get<{ lock: LockInfo }>("chat_lock_state"),
+  chatUnlock: (pin: string) => post<{ ok: boolean; lock: LockInfo; tries_left?: number }>("chat_unlock", { pin }),
+  chatLock: () => post<{ lock: LockInfo }>("chat_lock", {}),
 
   comments: (folder: string, subdivision: string | null, archived: boolean) =>
     post<{ comments: Comment[] }>("comments", subdivision ? { folder, subdivision, archived } : { folder, archived }),

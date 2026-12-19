@@ -28,6 +28,7 @@ import re
 import threading
 from pathlib import Path
 
+from . import chatlock as CLK
 from . import seams as SM
 
 PREFIX = "/api/studio/"
@@ -217,4 +218,4 @@ def _card_act(query, body):
     return 200, act(_pj().check_folder(body.get("folder")), body.get("card"), body.get("action"))
 
 
-ROUTES = {("POST", PREFIX + "card_act"): _card_act}
+ROUTES = {("POST", PREFIX + "card_act"): CLK.guard_agents(_card_act)}

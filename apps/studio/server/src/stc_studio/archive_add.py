@@ -46,6 +46,7 @@ import shutil
 import threading
 from pathlib import Path
 
+from . import chatlock as CLK
 from . import jobs as J
 from . import queue as Q
 
@@ -918,8 +919,8 @@ def _archive_card(query, body):
     return 200, {"card": card_view(p, cid, c)}
 
 
-ROUTES = {("POST", PREFIX + "archive_confirm"): _archive_confirm,
+ROUTES = {("POST", PREFIX + "archive_confirm"): CLK.guard_agents(_archive_confirm),
           ("POST", PREFIX + "archive_dismiss"): _archive_dismiss,
-          ("POST", PREFIX + "archive_ask"): _archive_ask,
+          ("POST", PREFIX + "archive_ask"): CLK.guard_agents(_archive_ask),
           ("POST", PREFIX + "archive_status"): _archive_status,
           ("GET", PREFIX + "archive_card"): _archive_card}

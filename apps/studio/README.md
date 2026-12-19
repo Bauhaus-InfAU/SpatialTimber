@@ -40,6 +40,20 @@ powershell -File setup\start_studio.ps1 -Port 8766 -StcHome <copy of the archive
 The archive, the model weights and the full Berlin data are not in git: the hub's `setup/repos.lock.json` lists them under `data_outside_git`.
 A preview of the Berlin map data is in git: `server/data/berlin_preview/`, the 1 x 1 km square around the site, frozen and dated in its `PREVIEW.json` (made by `setup/fetch_berlin.py --preview`). Without the full data in `local/data/berlin` the studio reads it, and the site picker says so; `setup/README.md` says how to get all of Berlin.
 
+### The chat's lock
+
+The chat's agent can run commands, so the chat can be locked with a PIN of four digits while the person showing the studio is away. Set it with the studio's Python, with `STC_STUDIO_HOME` naming the studio's own state as the start script sets it:
+
+```
+python -m stc_studio.chat_pin set
+```
+
+The command asks for the PIN twice without showing it (or reads one line from its input); `clear` removes it, `status` says whether one is set. Only a salted hash is kept, in `chat_pin.json` in the studio's own state. With a PIN set the chat is locked whenever the server starts: the header shows a lock, nothing of the chat is on the canvas, and the server takes no message and no file for the chat. A click on the lock and the PIN open it; a click on the open lock locks it again. Three wrong PINs give a wait of 30 seconds. Without a PIN there is no lock.
+
+The Tasks and the running task stay on the canvas while the chat is locked, and a job's own buttons work. To have the lock also refuse everything outside the chat that starts an agent (a job's go, an answer to a job's question, a card's action, adding to the archive, writing a check), set `"chat.lock_all_agents": true` in `agent_settings.json` in the studio's own state; it is off by default.
+
+What the lock does not do. It guards the page and the server, not the disk: four digits have only 10,000 combinations, so anyone who can read `chat_pin.json` in the studio's own state can find the PIN from the hash within seconds, and that includes the chat's agent once the chat is open. Wrong PINs are counted for the whole server, not for each visitor, and the wait stays at 30 seconds however often it is reached. The person showing the studio types the PIN in themselves; it belongs in no file, no test and no message.
+
 ## Test it
 
 Page (Node 20.11):
