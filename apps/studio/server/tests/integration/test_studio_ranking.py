@@ -156,6 +156,24 @@ def test_rank_order():
     assert RK.structure_value({"max_util": 4.0, "p99_util": 1.25}) == round((0.25 + 0.8) / 2, 4)
 
 
+def test_the_sizes_are_judged_against_the_ranges_the_document_shows():
+    """2026-12-19: for a regulation's mix that asks for it the page hands the Apartment Mix engine narrower ranges than
+    the ones shown (web `building/mixRanges.ts`); the document it sends for ranking keeps the ranges shown, and those
+    are what `sizes_of` holds an apartment against, on either variant of the Bavarian set."""
+    from stc_studio import regulations as RG
+    mr = RG.get("bavaria-wfb-2023")["mix_ranges"]["variants"]
+    units = [{"id": "u1", "typeName": "2r", "area": 44.3}, {"id": "u2", "typeName": "2r", "area": 57.99},
+             {"id": "u3", "typeName": "5r", "area": 94.0}, {"id": "u4", "typeName": "4r", "area": 89.004},
+             {"id": "u5", "typeName": "1r", "area": 34.9}]
+    option = {"floors": [{"floor": 0, "units": units}]}
+    out = {}
+    for name, v in mr.items():
+        doc = {"types": [{"name": n, "minArea": r[0], "targetArea": r[1], "maxArea": r[2]} for n, r in v["ranges"].items()]}
+        out[name] = [a["unit"] for a in RK.sizes_of(doc, option)["apartments"]]
+    # the engine's own gapless ranges would be 44.21 to 55.24 for two rooms and 93.68 to 100 for five: not held here
+    assert out == {"as_today": ["u1", "u3", "u5"], "gapless": ["u5"]}
+
+
 def test_fewer_apartments_outside_their_range_first():
     """The regulation flow: the Apartment Mix engine holds a type's area range only within its own tolerance, so Floor
     counts the apartments outside the mix's ranges and takes a floor plan with fewer of them first."""
