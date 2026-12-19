@@ -368,11 +368,11 @@ def test_a_rows_target_is_the_one_its_line_states_now(env, monkeypatch):
     assert (fs["better"], fs["value"], fs["words"]) == ("higher", 90, "at least 90")
     # a line without a target has none (the master's hall-share line before H292, in its shortened words of T021
     # 2026-11-22, kept by IN35)
-    set_measures(p, lambda t: t.replace("from **0** (no hall) to **1**. Target: at most **15 %**. <!-- id: hall-share -->",
-                                        "from **0** (no hall) to **1**. <!-- id: hall-share -->"))
+    set_measures(p, lambda t: t.replace("from **0** (no hall) to **1**, shown in percent. Target: at most **15 %**. <!-- id: hall-share -->",
+                                        "from **0** (no hall) to **1**, shown in percent. <!-- id: hall-share -->"))
     assert row(perf(p, {"apartments": list(APTS)}), "hall-share")["target"] is None, "the hall-share line without a target"
-    set_measures(p, lambda t: t.replace("from **0** (no hall) to **1**. <!-- id: hall-share -->",
-                                        "from **0** (no hall) to **1**. Target: at most **12 %**. <!-- id: hall-share -->"))
+    set_measures(p, lambda t: t.replace("from **0** (no hall) to **1**, shown in percent. <!-- id: hall-share -->",
+                                        "from **0** (no hall) to **1**, shown in percent. Target: at most **12 %**. <!-- id: hall-share -->"))
     hs = row(perf(p, {"apartments": list(APTS)}), "hall-share")
     assert hs["status"] == "tool" and hs["value"] is not None
     t = hs["target"]
