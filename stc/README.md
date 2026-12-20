@@ -67,7 +67,9 @@ The tests run on fixtures in `tests/fixtures` (a small neutral archive, test bri
 
 ```
 src/stc/
-  archive/      the archive of interiors: content-addressed blobs, tables, query, add, health
+  archive/      the archive of interiors: content-addressed blobs, tables, query, add, health; the criteria sets an
+                interior is judged under and which of them it meets (criteria_sets.py: the standard and each
+                regulation set of the Design Studio, facts and judgement per set, `for_rows` for a page's rows)
   briefs/       briefs: an apartment's outline, side kinds, entrance and type
   floorplan/    plans on the 0.625 m grid: the plan checker, compliance, measures, reuse of archive interiors,
                 floor option scores (option_scores.py; furnishable with the stretched count, one call for the Design
@@ -80,7 +82,8 @@ src/stc/
   deps/         the pinned dependencies and the version stamp of every stored result
   serve/        a small local explorer of the archive
   text/         the sentences and names in English and German (en.json, de.json), the renderer, the reasons of a check
-  data/         rule sets, furniture sets, relabel maps
+  data/         rule sets, furniture sets, relabel maps, the criteria sets (criteria_sets/: the table and each
+                regulation set's criteria.md)
 floorplan-designer/   the design rules as plain text: criteria, goals, strategies, measures, and the protocol an agent
                       follows when it designs an interior
 plugin/               a Claude Code plugin: skills to query the archive, evaluate, compose a building, generate interiors
