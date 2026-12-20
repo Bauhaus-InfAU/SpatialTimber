@@ -177,13 +177,14 @@ export function App() {
   const pv = picked ? ver(picked, mode) : null;
   const pickedRun = picked ? runs.find((r) => r.id === picked.run) ?? null : null;
   const [rows, stale] = useArchive(picked?.type ?? running?.type ?? null);
-  // the Designs panel stays folded while there is nothing to list; it opens with the first design or a press of Generate
+  // the Designs and Selected design panels stay folded while there is nothing to show; they open with the first design or a press of Generate
   const hasList = designs.length > 0 || !!running;
   const [listOpen, setListOpen] = useState(false);
-  useEffect(() => { if (view) setListOpen(hasList); }, [hasList, !!view]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [selOpen, setSelOpen] = useState(false);
+  useEffect(() => { if (view) { setListOpen(hasList); setSelOpen(hasList); } }, [hasList, !!view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const generate = () => {
-    setErr(null); setFollow(true); setSel(null); setListOpen(true);
+    setErr(null); setFollow(true); setSel(null); setListOpen(true); setSelOpen(true);
     api.run({ outline, rooms: gen.rooms, designs: gen.designs, stop_after_valid: gen.stop }).then(apply).catch((e) => { setFollow(false); setErr(sayOf(e)); });
   };
   const stop = () => { api.stop().then(apply).catch(() => undefined); };
@@ -211,7 +212,7 @@ export function App() {
       startOverAsk={dirty ? (designs.length ? t.startOverBoth(designs.length) : t.startOverOutline) : undefined}
       left2Title={t.designsTitle} left2Badge={String(valid)} left2Width={400} left2Open={listOpen} onLeft2Open={setListOpen}
       left2={<DesignsPanel designs={designs} runs={runs} order={order} mode={mode} sort={sort} setSort={setSort} sel={follow ? null : sel} pick={pick} measure={measure} brush={brush} drawing={view?.drawing ?? null} />}
-      rightTitle={t.selectedTitle} rightBadge={picked && !follow ? `#${picked.n}` : undefined}
+      rightTitle={t.selectedTitle} rightOpen={selOpen} onRightOpen={setSelOpen} rightBadge={picked && !follow ? `#${picked.n}` : undefined}
       right={<PerfPanel d={follow ? null : picked} mode={mode} rows={rows} stale={stale} pinned={pinned} setPinned={setPinned} setPreview={setPreview} following={follow && !!running} hl={hl} setHl={setHl}
         range={range} setRange={setRange} extra={pinned && mode === "processed" ? sessionSeries(order, pinned, t.sessionSeries) : undefined} />}>
       <Stage outline={outline} setOutline={setOutline} gen={gen} setGen={setGen} view={view} running={running}
