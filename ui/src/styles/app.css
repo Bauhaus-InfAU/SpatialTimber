@@ -37,7 +37,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .st-error-text { color: var(--st-ink-2); font-size: 13px; white-space: pre-wrap; }
 
 /* the About sheet */
-.st-about-back { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: grid; place-items: center; z-index: 50; }
+.st-about-back { position: fixed; inset: 0; background: rgba(0, 0, 0, .5); backdrop-filter: blur(8px) saturate(.9); display: grid; place-items: center; z-index: 50; } /* over the app blurred and dimmed (the project lead, 2026-12-20) */
 .st-about { width: min(680px, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow: auto; background: var(--st-paper); border: 1px solid var(--st-line); border-radius: var(--st-r-card); box-shadow: var(--st-shadow-float); padding: 28px 30px; display: flex; flex-direction: column; gap: 16px; }
 .st-about h2 { margin: 0; font-size: var(--st-fs-h2); letter-spacing: var(--st-track-display); }
 .st-about p { margin: 0; color: var(--st-ink-2); }
