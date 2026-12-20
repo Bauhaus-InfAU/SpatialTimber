@@ -183,7 +183,7 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
   };
   return (
     <div className="st-ar-explore" ref={stage}>
-      <div className="st-ar-plot" ref={plotBox} onContextMenu={(e) => ctx.openAt(e, "plot", stage.current)}>
+      <div className="st-ar-plot" ref={plotBox} data-folded={plotOpen ? undefined : ""} onContextMenu={(e) => ctx.openAt(e, "plot", stage.current)}>
         {/* folded (Martin, 2026-12-20, variant A): the bar alone, its ranges still on; paddingBottom and the turned chevron
             stay inline until ui has them */}
         <div className="st-ar-plotbar" style={plotOpen ? undefined : { paddingBottom: 8 }}>
