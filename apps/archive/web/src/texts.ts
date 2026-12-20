@@ -20,6 +20,8 @@ export const T = texts({
   startOverAsk: ["Back to the opening view. Your ranges, picks and drawn outline are cleared.", "Zurück zur Ausgangsansicht. Ihre Bereiche, die gewählten Grundrisse und der gezeichnete Umriss werden gelöscht."],
   reading: ["Reading the archive", "Das Archiv wird gelesen"],
   readingSub: ["1,762 measured interiors", "1762 gemessene Grundrisse"],
+  measuring: ["Measuring the archive", "Das Archiv wird gemessen"],
+  measuringSub: [(done: string) => `again, with the current furniture set · ${done} · the page opens by itself`, (done: string) => `neu, mit dem aktuellen Möbelsatz · ${done} · die Seite öffnet sich von selbst`],
   archive: ["The archive", "Das Archiv"],
   selectedInterior: ["Selected interior", "Gewählter Grundriss"],
   selectedMatch: ["Selected match", "Gewählter Treffer"],

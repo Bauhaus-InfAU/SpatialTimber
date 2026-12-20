@@ -1,7 +1,7 @@
 // Apartment Archive: two screens in the shared frame (AppShell), switched in the header: Explore (the archive as a
 // design explorer) and Match an outline (the archive's interiors on an outline the visitor draws).
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AppShell, Busy, aptType, useEngine, useLang, useTexts } from "@spatialtimber/ui";
+import { AppShell, Busy, aptType, num, useEngine, useLang, useTexts } from "@spatialtimber/ui";
 import { api } from "./api";
 import type { Plan, Row } from "./api";
 import { ExploreLeft, ExploreRight, ExploreStage, LoadError, useExplore } from "./Explore";
@@ -29,16 +29,31 @@ function openingPanels() {
 export function App() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const load = useCallback(() => { setError(null); api.interiors().then((d) => setRows(d.rows)).catch((e) => setError(String(e.message ?? e))); }, []);
+  // while the server measures the archive anew (a new furniture set or tools stamp), the rows' measures are null: the
+  // page waits and shows how far it is, then opens on the measured rows (never "no interior in range" for a visitor)
+  const [measuring, setMeasuring] = useState<number | null>(null);
+  const load = useCallback(() => {
+    setError(null);
+    api.interiors().then((d) => {
+      const state = (d.meta as { measures?: string } | null)?.measures;
+      if (state && state !== "ready") {
+        fetch("/api/health").then((r) => r.json()).then((h) => setMeasuring(h?.activity?.progress ?? 0)).catch(() => setMeasuring(0));
+        setTimeout(load, 5000);
+        return;
+      }
+      setMeasuring(null);
+      setRows(d.rows);
+    }).catch((e) => setError(String(e.message ?? e)));
+  }, []);
   useEffect(load, [load]);
   // Start over (ui header): the screens are mounted afresh at the opening state (Explore, no ranges changed, nothing
   // picked, the start outline in Match, its undo history gone); the archive's rows and the server stay as they are
   const [gen, setGen] = useState(0);
   const startOver = useCallback(() => { openingPanels(); history.replaceState(null, "", "#explore"); setGen((g) => g + 1); }, []);
-  return <Screens key={gen} rows={rows} error={error} load={load} startOver={startOver} />;
+  return <Screens key={gen} rows={rows} error={error} load={load} startOver={startOver} measuring={measuring} />;
 }
 
-function Screens({ rows, error, load, startOver }: { rows: Row[] | null; error: string | null; load: () => void; startOver: () => void }) {
+function Screens({ rows, error, load, startOver, measuring }: { rows: Row[] | null; error: string | null; load: () => void; startOver: () => void; measuring: number | null }) {
   const [screen, setScreen] = useState<Screen>(() => (location.hash === "#match" ? "match" : "explore"));
   useEffect(() => { history.replaceState(null, "", screen === "match" ? "#match" : "#explore"); }, [screen]);
   const all = rows ?? [];
@@ -62,7 +77,7 @@ function Screens({ rows, error, load, startOver }: { rows: Row[] | null; error: 
   if (!rows) {
     return (
       <AppShell {...shell} grid={false}>
-        {error ? <LoadError error={error} retry={load} /> : <Busy title={t.reading} sub={t.readingSub} />}
+        {error ? <LoadError error={error} retry={load} /> : measuring !== null ? <Busy title={t.measuring} sub={t.measuringSub(`${num(measuring * 100, 0, lang)} %`)} /> : <Busy title={t.reading} sub={t.readingSub} />}
       </AppShell>
     );
   }
