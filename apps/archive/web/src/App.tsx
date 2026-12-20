@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell, Busy, aptType, num, useEngine, useLang, useTexts } from "@spatialtimber/ui";
 import { api } from "./api";
-import type { Plan, Row } from "./api";
+import type { CriteriaSet, Plan, Row } from "./api";
 import { ExploreLeft, ExploreRight, ExploreStage, LoadError, useExplore } from "./Explore";
 import { MatchLeft, MatchRight, MatchStage, useMatch } from "./Match";
 import type { PresetKind } from "./Match";
@@ -28,6 +28,7 @@ function openingPanels() {
 
 export function App() {
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [sets, setSets] = useState<CriteriaSet[]>([]);
   const [error, setError] = useState<string | null>(null);
   // while the server measures the archive anew (a new furniture set or tools stamp), the rows' measures are null: the
   // page waits and shows how far it is, then opens on the measured rows (never "no interior in range" for a visitor)
@@ -42,6 +43,7 @@ export function App() {
         return;
       }
       setMeasuring(null);
+      setSets((d.meta as { sets?: CriteriaSet[] } | null)?.sets ?? []);
       setRows(d.rows);
     }).catch((e) => setError(String(e.message ?? e)));
   }, []);
@@ -50,14 +52,14 @@ export function App() {
   // picked, the start outline in Match, its undo history gone); the archive's rows and the server stay as they are
   const [gen, setGen] = useState(0);
   const startOver = useCallback(() => { openingPanels(); history.replaceState(null, "", "#explore"); setGen((g) => g + 1); }, []);
-  return <Screens key={gen} rows={rows} error={error} load={load} startOver={startOver} measuring={measuring} />;
+  return <Screens key={gen} rows={rows} sets={sets} error={error} load={load} startOver={startOver} measuring={measuring} />;
 }
 
-function Screens({ rows, error, load, startOver, measuring }: { rows: Row[] | null; error: string | null; load: () => void; startOver: () => void; measuring: number | null }) {
+function Screens({ rows, sets, error, load, startOver, measuring }: { rows: Row[] | null; sets: CriteriaSet[]; error: string | null; load: () => void; startOver: () => void; measuring: number | null }) {
   const [screen, setScreen] = useState<Screen>(() => (location.hash === "#match" ? "match" : "explore"));
   useEffect(() => { history.replaceState(null, "", screen === "match" ? "#match" : "#explore"); }, [screen]);
   const all = rows ?? [];
-  const x = useExplore(all);
+  const x = useExplore(all, sets);
   const m = useMatch(all);
   const presets = usePresets(all);
   const searching = m.job?.state === "running" || m.job?.state === "queued";

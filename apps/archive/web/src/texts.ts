@@ -66,6 +66,12 @@ export const T = texts({
   plotSub: [(ranges: string, a: string, b: string) => `${ranges} · ${a} of ${b} in range`, (ranges: string, a: string, b: string) => `${ranges} · ${a} von ${b} im Bereich`],
   startFrom: ["Start from", "Ausgehend von"],
   show: ["Show", "Zeigen"],
+  meetsTitle: ["Meets the criteria of", "Erfüllt die Kriterien von"],
+  allPlans: ["All plans", "Alle Grundrisse"],
+  notJudged: [(n: string, set: string) => `${n} plans not yet judged under ${set}`, (n: string, set: string) => `${n} Grundrisse noch nicht geprüft: ${set}`],
+  meetsList: [(sets: string) => `Meets: ${sets}`, (sets: string) => `Erfüllt: ${sets}`],
+  meetsNone: ["Meets none of the archive's criteria sets", "Erfüllt keinen der Kriteriensätze des Archivs"],
+  measuredUnder: [(set: string) => `Measured as ${set} reads the plan: the project standard does not know one of its zones.`, (set: string) => `Gemessen, wie ${set} den Grundriss liest: Der Projektstandard kennt eine seiner Zonen nicht.`],
   archiveInteriors: ["Archive interiors", "Grundrisse des Archivs"],
   studioBuildings: ["Studio buildings", "Gebäude aus dem Design Studio"],
   clearRanges: ["Clear all ranges", "Alle Bereiche löschen"],
@@ -173,6 +179,11 @@ export function useSay(): (m: ServerText | string | null | undefined) => string 
 export function stcName(id: string, l: Lang): string | null {
   const n = serverNames?.[l];
   return n?.criterion?.[id] ?? n?.rule?.[id] ?? null;
+}
+/** A criteria set's name from stc (`criteriaset`, or `criteriaset_long` for sentences), in language `l`; the id while
+ *  the names load. */
+export function setName(id: string, l: Lang, long = false): string {
+  return serverNames?.[l]?.[long ? "criteriaset_long" : "criteriaset"]?.[id] ?? id;
 }
 /** Load the server's sentences and stc's names (once), and draw again when they arrive. */
 export function useServerTexts(): void {
