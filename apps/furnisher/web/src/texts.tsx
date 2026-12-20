@@ -190,8 +190,8 @@ export const T = texts({
   rNoPlace: [(ns: string[]) => `No place for ${ns.map(low).join(" and ")}`, (ns: string[]) => `Kein Platz für ${list(ns.map((n) => de(n, "acc")), "de")}`],
   rSmall: [(ns: string[]) => `${cap(ns.map(low).join(" and "))} ${ns.length > 1 ? "fit" : "fits"} only in a smaller variant`, (ns: string[]) => `${cap(list(ns.map((n) => de(n)), "de"))} ${ns.length > 1 ? "passen" : "passt"} nur in einer kleineren Variante`],
   rOne: [(ns: string[]) => `${cap(ns.map(low).join(" and "))} ${ns.length > 1 ? "fit" : "fits"} in one position only`, (ns: string[]) => `${cap(list(ns.map((n) => de(n)), "de"))} ${ns.length > 1 ? "haben" : "hat"} nur eine Position`],
-  // a stand-in from another apartment type (`from`) is named by it: "the sofa of a 2-room apartment", not "sofa instead of sofa"
-  rFallback: [(ps: FbPart[], p: number) => cap(ps.map((x) => (x.from ? `the ${low(x.a)} of a ${x.from}-room apartment${x.a === x.b ? "" : ` instead of the ${low(x.b)}`}` : `a smaller ${low(x.a)} instead of the ${low(x.b)}`)).join(" and ")) + `, ${p} points off`,
+  // the stand-in by its own name (it says what is smaller: "bathtub 1.60 m", "sofa, smaller free area"); one from another apartment type (`from`) is named by it: "the sofa of a 2-room apartment", not "sofa instead of sofa"
+  rFallback: [(ps: FbPart[], p: number) => cap(ps.map((x) => (x.from ? `the ${low(x.a)} of a ${x.from}-room apartment${x.a === x.b ? "" : ` instead of the ${low(x.b)}`}` : `${low(x.a)} instead of the ${low(x.b)}`)).join(" and ")) + `, ${p} points off`,
     (ps: FbPart[], p: number) => ps.map((x) => `${pDe(x.a)[0]}${x.from ? ` einer ${x.from}-Zimmer-Wohnung` : ""}${x.from && x.a === x.b ? "" : ` statt ${pDe(x.b)[0]}`}`).join(" und ") + `, ${p} Punkte Abzug`],
   rFallbackAny: [(p: number) => `A smaller piece, ${p} points off`, (p: number) => `Ein kleineres Möbelstück, ${p} Punkte Abzug`],
   // what does not fit, and why
