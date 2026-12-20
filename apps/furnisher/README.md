@@ -33,8 +33,8 @@ The server listens on 127.0.0.1 only. `FURNISHER_PORT` sets another port, `FURNI
 
 The Furnisher engine (github.com/Bauhaus-InfAU/SpatialTimber-Furnisher, TypeScript) is used unchanged, from the hub's runtime copy in `engines/furnisher/`:
 
-- `furnisher-cli.cjs`: the engine's command line tool at commit 8130eaf (furniture set `furnisher-8130eaf`), one JSON request on stdin, one JSON answer on stdout. The server checks its SHA-256 against `manifest.json` at start and refuses another file.
-- `furnisher-engine.browser.mjs`: the engine's own app interface (furnish, default rules, placement check, level weights) bundled for the browser by `tools/build_browser_engine.mjs`; `npm run test:engine --workspace @spatialtimber/app-furnisher` checks it against the command line tool.
+- `furnisher-cli.cjs`: the engine's command line tool at commit 8b81e91 (furniture set `furnisher-8b81e91`: 8130eaf with smaller fallback pieces for the living room), one JSON request on stdin, one JSON answer on stdout. The server checks its SHA-256 against `manifest.json` at start and refuses another file.
+- `furnisher-engine.browser.mjs`: the engine's own app interface (furnish, default rules, placement check, level weights) bundled for the browser by `tools/build_browser_engine.mjs`: the app interface of 0f0601a (`browser_pin`) with the set's own changes 8130eaf..8b81e91 merged on top in the extracted source (the clone is only read; give `FURNISHER_CLONE` from a worktree without `repos/`). `npm run test:engine --workspace @spatialtimber/app-furnisher` checks it against the studio's answers in `.state/export/studio.json`; `node tools/check_browser_engine.mjs --cli [requests.json]` against the command line tool on the same requests.
 - `manifest.json`: where both come from, their hashes, the Node version, the authors.
 
 ## API

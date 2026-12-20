@@ -27,8 +27,8 @@ test.after(() => { if (srv.exitCode === null) srv.kill(); });
 test("health answers the contract", async () => {
   const h = await (await fetch(`${BASE}/api/health`)).json();
   assert.equal(h.ok, true); assert.equal(h.app, "furnisher"); assert.equal(h.gpu, false);
-  assert.equal(h.engine.set, "furnisher-8130eaf");
-  assert.equal(h.engine.cli_sha256, "67ddb1e8b7b59d072576a06b0c5095eea2dea7df51e0f9df3b24d7a5b8019097");
+  assert.equal(h.engine.set, "furnisher-8b81e91");
+  assert.equal(h.engine.cli_sha256, "2093db09ad848c7b144753d84cc67d764523c50a619445eafb910b698c852f02");
 });
 
 test("the start apartment scores as the studio judged it (93.63, every room furnished)", async () => {

@@ -23,8 +23,8 @@
       "bytes": 887595
     },
     "furnisher-engine.browser.mjs": {
-      "sha256": "aed2f34ea8e89b83e2b9b6d82081582a846613b4b8c566db5a2e2928d8e7655b",
-      "bytes": 192345
+      "sha256": "29984a8ab642a2fd2867aa799cc67332acba10c7e04184cd2a6e0e4f2bf97071",
+      "bytes": 210358
     }
   },
   "runtime": {
@@ -42,8 +42,9 @@
     "types": "furnisher-engine.browser.d.mts",
     "exports": "furnish(request, rules?), defaults(), checkPlacement(input), levelWeights(roomName, stepCount)",
     "commit": "0f0601aa0dae4b907dfc37f61b2cd98227704c15",
-    "built_from": "git archive of 0f0601aa0dae4b907dfc37f61b2cd98227704c15 (furnisher-engine, furnisher-for-rhino/engine-cli/src), unedited, bundled with esbuild for the browser by apps/furnisher/tools/build_browser_engine.mjs",
-    "note": "not the same commit as the CLI: furnisher-cli.cjs is from 8b81e91 (furniture set furnisher-8b81e91, the studio's); this browser build is still from 0f0601a (setup/repos.lock.json browser_pin), which is 8130eaf with additions. It answers as the CLI wherever the regular pieces or the fallbacks of 8130eaf furnish a room; it does not have the living room fallbacks of 8b81e91 yet",
-    "checked": "apps/furnisher/tools/check_browser_engine.mjs: equal to the studio's answers on the 52 archive apartments under furnisher-8130eaf; to be run again when the browser build moves to the living room fallbacks"
+    "on_top": "8130eaf0f9c18831df6d4dfab9348dc6e5b5ba9c..8b81e91ccf675feb96aac00cf536dc12e805b4ea",
+    "built_from": "git archive of 0f0601aa0dae4b907dfc37f61b2cd98227704c15 (furnisher-engine, furnisher-for-rhino/engine-cli/src) with the set's changes 8130eaf..8b81e91 of the same paths on top (git diff applied; a file both changed, engine-cli/src/core.ts, merged three ways by git merge-file without conflict), otherwise unedited, bundled with esbuild for the browser by apps/furnisher/tools/build_browser_engine.mjs",
+    "note": "the CLI furnisher-cli.cjs is from 8b81e91 (furniture set furnisher-8b81e91, unchanged, the studio's); this browser build is the app interface of 0f0601a (setup/repos.lock.json browser_pin) with the set's own changes 8130eaf..8b81e91 on top: without rules it answers as the CLI",
+    "checked": "apps/furnisher/tools/check_browser_engine.mjs --cli: equal to the CLI's answers on the studio's requests of the 52 archive apartments and on the 25 plans of the living room proposal (20 of them furnished by a living room fallback)"
   }
 }
