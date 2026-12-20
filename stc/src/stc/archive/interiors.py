@@ -81,8 +81,12 @@ def _window_count(rooms: list) -> int:
 
 
 def summary_row(iid: str, rec: dict) -> dict | None:
-    """The Explore plot's row of one interior, from its stored measures (None: not a typed apartment with an area)."""
-    m = rec["meas"]
+    """The Explore plot's row of one interior, from its stored measures (None: not a typed apartment with an area, or no
+    stored measures at all, as for a zone the measure code does not know: that interior is left out of the rows, never
+    the whole rows file)."""
+    m = rec.get("meas")
+    if not isinstance(m, dict):
+        return None
     a = m.get("apartment") or {}
     area = _num(a.get("area_m2"))
     if not area or a.get("type") not in TYPES:
@@ -675,8 +679,13 @@ def build_rows(*, furniture=None, processes: int = 1, log=None, progress=None) -
             if log and k % 200 == 0:
                 log(f"{k}/{len(todo)} {time.time() - t:.0f}s")
     rows = sorted((r for r in out.values() if r is not None), key=lambda r: r["id"])
+    # an interior with no row (not a typed apartment, or no stored measures) is left out, named in the meta and the log
+    left = sorted(iid for iid, r in out.items() if r is None)
+    if left and log:
+        log(f"left out {len(left)}: no typed apartment or no stored measures ({', '.join(i[:12] for i in left[:5])})")
     doc = {"version": ROWS_VERSION, "store": sig, "tools": tools, "built": time.strftime("%Y-%m-%d %H:%M"),
-           "meta": {**meta, "measured_now": len(todo), "errors": sum(1 for r in rows if "error" in r)}, "rows": rows}
+           "meta": {**meta, "measured_now": len(todo), "errors": sum(1 for r in rows if "error" in r),
+                    "left_out": left}, "rows": rows}
     _write(rows_path(sig, tools), doc)
     # keep the two newest files (a reader may still be on the last one); the rest go
     old_files = sorted(rows_dir().glob("rows-v*.json"), key=lambda p: p.stat().st_mtime, reverse=True)[2:]

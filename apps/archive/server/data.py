@@ -114,7 +114,7 @@ class Archive:
             stamps = set()
             for iid, shape, stamp, fset, zones, blob in con.execute(q):
                 J = _dec(blob)
-                records[iid] = {"shape": shape, "brief": J["brief"], "plan": J["plan"], "meas": J["meas"]["m"]}
+                records[iid] = {"shape": shape, "brief": J["brief"], "plan": J["plan"], "meas": (J.get("meas") or {}).get("m")}  # None: left out of the rows (summary_row)
                 stamps.add((stamp, fset, zones))
         finally:
             con.close()
@@ -163,7 +163,7 @@ class Archive:
             except ValueError:
                 pass
         got = furniture_of(rec["brief"], rec["plan"])
-        stored = ((rec["meas"].get("apartment") or {}).get("furn2") or {}).get("score")
+        stored = (((rec["meas"] or {}).get("apartment") or {}).get("furn2") or {}).get("score")
         out = {"id": iid, "version": 2, **got, "stored_score": stored}
         f.parent.mkdir(parents=True, exist_ok=True)
         tmp = f.with_suffix(".tmp")
