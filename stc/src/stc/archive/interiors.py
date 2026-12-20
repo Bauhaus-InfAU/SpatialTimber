@@ -580,9 +580,29 @@ def _dec(blob):
     return json.loads(blob)
 
 
+_SIG: dict = {}
+
+
 def store_sig() -> str:
-    st = facts_path().stat()
-    return f"{st.st_size}:{int(st.st_mtime)}"
+    """The signature of what the rows read of the facts store (`read_store(ckeys_only=True)`): per interior its content
+    key and its criteria fields. A write to the store that the rows do not read (a studio Run's facts under another
+    rule set, a health check, another list) leaves it as it is, so the rows stay ready; a changed or added fact the
+    rows read, or a new judgement, changes it. Read again only when the file's size or time moves (0.1 to 0.3 s)."""
+    import hashlib
+    p = facts_path()
+    st = p.stat()
+    at = (str(p), st.st_size, st.st_mtime_ns)
+    got = _SIG.get(at)
+    if got is None:
+        records, _meta = read_store(ckeys_only=True)
+        h = hashlib.sha256()
+        for iid in sorted(records):
+            r = records[iid]
+            h.update(json.dumps([iid, r.get("ckey"), r.get("under"), r.get("meets"), r.get("judged")], separators=(",", ":")).encode())
+        got = f"c{len(records)}:{h.hexdigest()[:16]}"
+        _SIG.clear()
+        _SIG[at] = got
+    return got
 
 
 def read_store(ckeys_only: bool = False):
