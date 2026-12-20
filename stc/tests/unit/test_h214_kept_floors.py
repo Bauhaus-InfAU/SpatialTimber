@@ -21,7 +21,7 @@ sys.path.insert(0, str(config.library_root() / "tools" / "rounds"))
 import batch as BT  # noqa: E402
 import kept_floors as KF  # noqa: E402
 
-SET = "furnisher-8130eaf"
+SET = "furnisher-8b81e91"  # 2026-12-20: the set in force is furnisher-8b81e91 (the living room fallbacks); before: furnisher-8130eaf
 KEY = "0.0,0.0;1.0,0.0;1.0,1.0;0.0,1.0"
 A, Bs, C, D = "a" * 64, "b" * 64, "c" * 64, "d" * 64
 

@@ -64,7 +64,9 @@ RULESET_BEFORE = "base-2026-10-13"
 # id (`<base>+<overlay sha256>@<set>`) and its own furniture cache. Martin's decision of IN45 is this one line.
 # H206 (IN47, "use this new version immediately"): the Furnisher at 8130eaf (H205's fallback pieces and the shower of
 # 1- and 2-room bathrooms); "pinned" stays a switch (`--furniture-set pinned`, `STC_FURNITURE_SET=pinned`).
-FURNITURE_SET = "furnisher-8130eaf"
+# 2026-12-20: the Furnisher at 8b81e91, which is 8130eaf with smaller fallback pieces for the living room (nine rules,
+# each with its own deduction); a room the regular pieces furnish completely is answered as before.
+FURNITURE_SET = "furnisher-8b81e91"
 
 
 def furniture_set_in_use(name: str | None = None) -> str:

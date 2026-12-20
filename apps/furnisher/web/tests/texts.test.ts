@@ -21,7 +21,7 @@ test("English reads as before, German says it whole", () => {
   assert.equal(en.furnishedIn(5, 349), "5 rooms furnished in 349 ms");
   assert.equal(de.furnishedIn(1, 349), "1 Raum in 349 ms möbliert");
   // fallbacks: a smaller piece, a stand-in from another apartment type, two at once; the deduction as a range
-  assert.equal(en.rFallback([{ a: "Bathtube160", b: "Bathtube" }], 2), "A smaller bathtub 1.60 m instead of the bathtub, 2 points off");
+  assert.equal(en.rFallback([{ a: "Bathtube160", b: "Bathtube" }], 2), "Bathtub 1.60 m instead of the bathtub, 2 points off");
   assert.equal(de.rFallback([{ a: "Bathtube160", b: "Bathtube" }], 2), "Badewanne 1,60 m statt Badewanne, 2 Punkte Abzug");
   assert.equal(en.rFallback([{ a: "Sofa", b: "Sofa", from: 2 }], 5), "The sofa of a 2-room apartment, 5 points off");
   assert.equal(de.rFallback([{ a: "Sofa", b: "Sofa", from: 2 }, { a: "Dining", b: "Dining", from: 3 }], 10), "Sofa einer 2-Zimmer-Wohnung und Esstisch einer 3-Zimmer-Wohnung, 10 Punkte Abzug");
@@ -29,11 +29,13 @@ test("English reads as before, German says it whole", () => {
   assert.equal(de.howFallbackText(2, 2), "ein kleineres Möbelstück, wenn eines nirgends passt, 2 Punkte Abzug");
 });
 
-// The engine's piece names and fallback rules (furniture set furnisher-8130eaf) each have their German.
+// The engine's piece names and fallback rules (furniture set furnisher-8b81e91) each have their German.
 test("every piece and fallback rule of the engine has its German", () => {
-  for (const n of ["Bathtube", "Bathtube160", "Bed", "Bed160", "Bed295", "Dining", "Kitchen", "Kitchen220", "Kitchen230", "Shower", "Sinc", "Sinc112", "Sofa", "Toilet", "Wardrobe"])
+  for (const n of ["Bathtube", "Bathtube160", "Bed", "Bed160", "Bed295", "Dining", "Dining4", "DiningC", "Kitchen", "Kitchen220", "Kitchen230", "Shower", "Sinc", "Sinc112", "Sofa", "SofaC", "Toilet", "Wardrobe"])
     assert.ok(hasGermanPiece(n), n);
-  assert.deepEqual(FALLBACK_IDS.sort(), ["bathtub-160", "children-bed-end-80", "double-bed-160", "kitchen-220", "kitchen-L-230", "kitchen-of-3-rooms", "kitchen-of-3-rooms-L-230"].sort());
+  assert.deepEqual(FALLBACK_IDS.sort(), ["bathtub-160", "children-bed-end-80", "double-bed-160", "kitchen-220", "kitchen-L-230", "kitchen-of-3-rooms", "kitchen-of-3-rooms-L-230",
+    "living-sofa-compact", "living-compact", "living-sofa-alone", "living-sofa-no-armchair", "living-table-4-sofa-compact", "living-table-5-sofa-compact",
+    "living-table-4-sofa-no-armchair", "living-table-5-sofa-no-armchair", "living-smallest"].sort());
   assert.equal(fallbackLabel("kitchen-220", "kitchen counter 2.20 m (instead of 2.40 m)", "en"), "kitchen counter 2.20 m (instead of 2.40 m)");
   assert.equal(fallbackLabel("unknown", "as the engine says", "de"), "as the engine says");
 });

@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import batch as BT  # noqa: E402
 from test_refill_h201 import CURES, brief_key  # noqa: E402
 
-SET = "furnisher-8130eaf"
+SET = "furnisher-8b81e91"  # 2026-12-20: the set in force is furnisher-8b81e91 (the living room fallbacks); before: furnisher-8130eaf
 
 
 @pytest.fixture(scope="module")

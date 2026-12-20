@@ -7,7 +7,7 @@ A small Node server with no dependencies (`server.mjs`), on 127.0.0.1:8774 only.
 - `POST /api/furnish`: a Furnisher request (`rooms`, `doors`, `aptType`, as the studio sends it) to `{"answer", "ms"}`. The answer is the engine's own, unchanged.
 - `POST /api/shutdown` (from this machine only) ends the server and every engine process it started; so do Ctrl+C and the launcher's Stop.
 
-The engine is `engines/furnisher/furnisher-cli.cjs` (furniture set furnisher-8130eaf), checked against `engines/furnisher/manifest.json` at start; the server refuses to start on a different file. One engine process is started ahead and waits for its request, so a call does not pay for Node's start. Other folder: `FURNISHER_ENGINE_DIR`; other port (tests): `FURNISHER_PORT`.
+The engine is `engines/furnisher/furnisher-cli.cjs` (furniture set furnisher-8b81e91), checked against `engines/furnisher/manifest.json` at start; the server refuses to start on a different file. One engine process is started ahead and waits for its request, so a call does not pay for Node's start. Other folder: `FURNISHER_ENGINE_DIR`; other port (tests): `FURNISHER_PORT`.
 
 Start, from the hub root: `. setup\env.ps1; node apps/furnisher/server/server.mjs` (the launcher runs `node server/server.mjs` in `apps/furnisher`, see `../app.json`).
 

@@ -290,6 +290,8 @@ def configure(name: str, cp) -> None:
         cp.add_argument("--project", help="relabel this project folder's kept values instead of the home (refuses the studio's real projects)")
         cp.add_argument("--force-real", action="store_true", help="with --project: allow the studio's real projects (the switch-over, after a backup)")
         cp.add_argument("--scratch", help="relabel the Furnisher answer cache of this scratch folder instead of the home")
+        cp.add_argument("--set-change", dest="set_change", help="a change of the furniture set in force: a set change map in stc/data/relabel or a JSON file; "
+                                                                "the facts the map's rule carries go to the new set and stamp, the others are dropped to be measured again")
         from . import relabel as RL
         cp.set_defaults(func=RL.run_cli)
     elif name == "commit":

@@ -55,7 +55,7 @@ TYPES = [{"id": f"t{k}", "name": f"{k}r", "share": 20, "minArea": a, "targetArea
          for k, (a, b, c) in enumerate(((27, 33, 40), (40, 52, 60), (60, 70, 80), (80, 93, 100), (100, 100, 115)), 1)]
 BAV, BER = "bavaria-wfb-2023", "berlin-wfb-2026"
 BAV_NAME = "WFB 2023 (Bavaria), BayMBl. 2023 Nr. 206"
-STAMP = "0225216c2d679525"
+STAMP = "708aa994210702ae"
 
 
 @pytest.fixture(scope="module", autouse=True)

@@ -1,7 +1,7 @@
 """Furniture sets through the commands (H204): `stc floorplan check --furniture-set`, a run folder's settings, the
 archive judge and the screen. The plan r0003_q1 (H202, the 1-room apartment r0003 with a 3 x 4 bathroom) fails the
 furniture gate with the pinned set (the washbasin finds no place) and complies with loose-a (H203 proposal 1) and with the set in
-force since H206, furnisher-8130eaf (its bathtub 1.60 m fallback)."""
+force, furnisher-8b81e91 (the bathtub 1.60 m fallback it has from furnisher-8130eaf, in force since H206)."""
 from __future__ import annotations
 
 import json
@@ -22,9 +22,9 @@ FX = Path(__file__).resolve().parent / "floorplan_fakes" / "H204"
 BRIEF = FX / "r0003-1r.brief.json"
 PLAN = FX / "r0003_q1.layout.json"
 # H211 (IN48, IN49): the line furniture-dining-table-exception left the master again, the id is the one of before H206 (with it: fcccf5a2..);
-# the set in force is furnisher-8130eaf (before: pinned), so a check without the switch names it
+# the set in force is furnisher-8b81e91 (before: furnisher-8130eaf, before that pinned), so a check without the switch names it
 MASTER_ID = "base-2026-10-22+e6e9b922e29e64e79addadad37c353e4391df520142f75754593cc103c0684eb"
-IN_FORCE = "furnisher-8130eaf"
+IN_FORCE = "furnisher-8b81e91"
 
 
 @pytest.fixture(autouse=True)
