@@ -4,7 +4,7 @@
 // 52 of 52 archive apartments equal to the studio, tools/check_browser_engine.mjs). Latest request wins: an answer to
 // a request that was overtaken while the engine worked is dropped, and only the newest waiting request is sent next.
 // The Furnishing rules panel's own rules (a changed library, placement order, fallbacks or weights) always run in the
-// worker, through the engine's furnish(request, rules) (browser build: the app interface of 0f0601a, setup/repos.lock.json browser_pin, with the set's changes 8130eaf..8b81e91 on top):
+// worker, through the engine's furnish(request, rules) (browser build from 4ddf551, setup/repos.lock.json browser_pin: the app interface with the living room fallbacks merged in):
 // the server's CLI (8b81e91, the studio's set) takes only the pinned ones. Without rules both answer the same. The worker also gives the pinned rules to the panel (`defaults`).
 import type { Answer, Pt, Request, Rules, RunRules } from "./types";
 type Shape = { furnitureName: string; bbox: Pt[]; smallBbox: Pt[] };
