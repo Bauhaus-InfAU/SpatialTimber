@@ -53,6 +53,15 @@ def offline():
     says = GJ.why_codes("2 Bathroom where 1; unreadable")
     check(all(m["code"] in t["de"] for m in says) and text.say(says[0]["code"], says[0]["params"], "de") == "Bad: 2 statt 1",
           "a processed why has stc's German (Bad: 2 statt 1)")
+    AI = worker.tools().AI
+    keep = AI.rows
+    AI.rows = lambda ty, **kw: {"state": "ready", "rows": [{"id": "a"}, {"id": "b", "meets": ["standard", "munich"]},
+                                                           {"id": "c", "meets": ["munich"]}, {"id": "d", "meets": []}]}
+    try:
+        got = [r["id"] for r in worker.op_archive({"type": "3r"})["rows"]]
+    finally:
+        AI.rows = keep
+    check(got == ["a", "b"], f"the comparison keeps only standard interiors ({got})")
 
 
 def call(path, body=None):
