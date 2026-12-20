@@ -230,6 +230,60 @@ def expand_comply(doc) -> tuple[dict | None, str | None]:
         return None, str(e)
 
 
+# ------------------------------------------------------------------------------------ the set as criteria files --
+
+def criteria_edits(d: dict) -> list[dict]:
+    """The criteria cards of document `d` as edits of a criteria text (`comply.edited`), in the cards' order: a cell of
+    the table Room types, a line switched on or off (added when the text does not hold it), a line's number."""
+    out = []
+    for c in d["cards"]["criteria"]:
+        if c["do"] == "room_type":
+            out.append({"cell": {k: c[k] for k in ("row", "column", "apartment", "value")}})
+        elif "on" in c:
+            out.append({"id": c["id"], "on": c["on"], "add": True})
+        else:
+            out.append({"id": c["id"], "value": c["value"], "index": c.get("number", 1) - 1, "add": True})
+    return out
+
+
+def set_criteria_text(d: dict, text: str | None = None) -> str:
+    """The criteria.md of document `d` as a criteria set (2026-12-20): `text` (default the standard's criteria.md, the
+    master file) with every criteria card of the document applied, as the cards' Apply writes them (`comply.edited`).
+    stc keeps this text per set (`stc.archive.criteria_sets`, `stc/src/stc/data/criteria_sets/<id>.criteria.md`) and
+    judges the archive under it; `tests/unit/test_criteria_set_files.py` holds the kept file equal to this."""
+    from stc.floorplan import designfiles as DF
+    from . import comply as CP
+    if text is None:
+        text = (DF.master_dir() / "criteria.md").read_bytes().decode("utf-8")
+    return CP.edited(text.replace("\r\n", "\n"), criteria_edits(d))
+
+
+def applied_set(p) -> str | None:
+    """The id of the regulation document whose criteria the project has applied, or None: the document of the newest
+    group of criteria cards in the project's chat that the studio built from its registry (`verified`, the group's
+    title is the document's name) and whose cards were all applied. This is the project's own record of an applied
+    set (`chat/chat.json`; the cards' Apply writes nothing else). A project whose criteria were set by hand, or whose
+    chat is gone, has none. What the criteria read now is not asked here: the archive judges a plan under every set
+    itself (`stc.archive.criteria_sets`)."""
+    from . import chat as CH
+    try:
+        turns = CH.load_state(p).get("turns") or []
+    except Exception:   # noqa: BLE001  (no chat that can be read: no record)
+        return None
+    names = {document_name(d): d["id"] for d in registry()}
+    got = None
+    for t in turns:
+        cards = [c for c in t.get("cards") or [] if isinstance(c, dict)]
+        state = {c.get("id"): c.get("state") for c in cards if c.get("type") == "change"}
+        for g in cards:
+            if g.get("type") != "change_group" or g.get("kind") != "criteria" or not g.get("verified") or g.get("title") not in names:
+                continue
+            ids = g.get("cards") or []
+            if ids and all(state.get(i) == "applied" for i in ids):
+                got = names[g["title"]]
+    return got
+
+
 # ---------------------------------------------------------------------------------------------------- in words --
 
 def list_text() -> str:

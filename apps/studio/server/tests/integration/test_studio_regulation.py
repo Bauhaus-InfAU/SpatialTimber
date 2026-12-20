@@ -643,6 +643,24 @@ def test_a_zone_rows_verdict_is_read_from_the_checks_own_words():
     assert CP.without_zones({"state": "pass", "words": None, "rooms": []})["state"] == "pass"
 
 
+def test_the_criteria_set_stc_keeps_is_what_the_cards_apply_writes(design):
+    """2026-12-20: stc judges the archive under the Bavarian set (`stc.archive.criteria_sets`). Its criteria are the
+    cards of the registry applied to a criteria text (`regulations.set_criteria_text`): the same text the checked cards
+    of the chat write into a project, and, for a project that holds the standard's criteria, the file stc keeps."""
+    from stc.archive import criteria_sets as CS
+    p = design["p"]
+    cards, probs = CC.check(p, RG.changes_of(RG.get(BAV), "criteria"), None, CC.MAX_HELD)
+    assert probs == []
+    before = CP.criteria_text(p)
+    applied = CP.edited(before, [CC._edit_of(c) for c in cards])
+    assert applied == RG.set_criteria_text(RG.get(BAV), before) != before
+    assert before == (DF.master_dir() / "criteria.md").read_text(encoding="utf-8")       # a new project: the standard's criteria
+    assert applied.encode("utf-8") == CS.criteria_path(BAV).read_bytes()
+    files = CP.files_of(p, applied)
+    t = next(s for s in CS.table() if s["id"] == BAV)
+    assert CO.zones_key(CO.zones_in_force(files)) == t["zones_key"] and len(DF.ticked(files, "criteria")) == t["criteria"]
+
+
 def test_a_plan_with_loggia_and_storage_room_under_the_full_bavarian_set(design, measured):
     """A project that holds every criteria card of the regulation; in use the four fixture plans (measured under the
     standard zone list, none with a storage room) and the plan of a real design job under these criteria (a two-room
