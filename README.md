@@ -23,7 +23,7 @@ The demonstrator of the research project SpatialTimber (Zukunft Bau): a home pag
 | `setup/` | which repositories and versions belong together (`repos.lock.json`), bootstrap, check, start and stop scripts |
 | `docs/` | `ARCHITECTURE.md` (how the parts fit) and `APP_CONTRACT.md` (what every tool must provide) |
 
-Not in this repository: model weights, the archive of designed apartments, the Berlin map data. `setup/repos.lock.json` lists them under `data_outside_git`; `setup/README.md` says how to get them.
+Not in this repository: model weights, the archive of designed apartments, the Berlin map data. `setup/repos.lock.json` lists them under `data_outside_git`; `setup/README.md` says how to get them. The archive of designed apartments is published as data in its own repository, [SpatialTimber-Apartment-Archive](https://github.com/Bauhaus-InfAU/SpatialTimber-Apartment-Archive), under CC BY 4.0.
 
 ## Run it
 
