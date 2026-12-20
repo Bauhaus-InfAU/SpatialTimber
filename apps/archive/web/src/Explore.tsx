@@ -122,7 +122,7 @@ export function ExploreRight({ rows, x }: { rows: Row[]; x: ExploreState }) {
     <div className="st-ar-right">
       {p.made ? <p className="st-ar-note">{madeNote(p.made, lang)}</p> : null}
       {p.judged?.length ? <p className="st-ar-note">{p.meets?.length ? t.meetsList(p.meets.map((s) => setName(s, lang)).join(", ")) : t.meetsNone}</p> : null}
-      {p.under ? <p className="st-ar-note">{t.measuredUnder(setName(p.under, lang))}</p> : null}
+      {p.under ? <p className="st-ar-note">{t.measuredUnder(setName(p.under, lang), setName(OPEN_SET, lang))}</p> : null}
       <Section fold look="label" title={t.areaGoes} note={t.oneSquare} summary={`${num(p.area)} m²`}>
         {plan ? <RoomWaffle plan={plan} highlight={x.hl} onHighlight={x.setHl} /> : <p className="st-ar-note">{t.loadingPlan}</p>}
       </Section>

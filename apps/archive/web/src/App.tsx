@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell, Busy, aptType, num, useEngine, useLang, useTexts } from "@spatialtimber/ui";
 import { api } from "./api";
 import type { CriteriaSet, Plan, Row } from "./api";
-import { ExploreLeft, ExploreRight, ExploreStage, LoadError, useExplore } from "./Explore";
+import { ExploreLeft, ExploreRight, ExploreStage, LoadError, OPEN_SET, useExplore } from "./Explore";
 import { MatchLeft, MatchRight, MatchStage, useMatch } from "./Match";
 import type { PresetKind } from "./Match";
 import { ARCHIVE_HOW } from "./how";
@@ -33,17 +33,29 @@ export function App() {
   // while the server measures the archive anew (a new furniture set or tools stamp), the rows' measures are null: the
   // page waits and shows how far it is, then opens on the measured rows (never "no interior in range" for a visitor)
   const [measuring, setMeasuring] = useState<number | null>(null);
+  const [judging, setJudging] = useState<number | null>(null);
   const load = useCallback(() => {
     setError(null);
     api.interiors().then((d) => {
-      const state = (d.meta as { measures?: string } | null)?.measures;
+      const meta = d.meta as { measures?: string; sets?: CriteriaSet[] } | null;
+      const state = meta?.measures;
+      // no judgement kept for the opening set (after a tools or furniture change, until the criteria are built again):
+      // wait as while measuring, never open on 0 plans
+      const open = meta?.sets?.find((s) => s.id === OPEN_SET);
+      if (open && !open.judged) {
+        setMeasuring(null);
+        setJudging(d.rows.filter((r) => !r.judged?.includes(OPEN_SET)).length);
+        setTimeout(load, 5000);
+        return;
+      }
+      setJudging(null);
       if (state && state !== "ready") {
         fetch("/api/health").then((r) => r.json()).then((h) => setMeasuring(h?.activity?.progress ?? 0)).catch(() => setMeasuring(0));
         setTimeout(load, 5000);
         return;
       }
       setMeasuring(null);
-      setSets((d.meta as { sets?: CriteriaSet[] } | null)?.sets ?? []);
+      setSets(meta?.sets ?? []);
       setRows(d.rows);
     }).catch((e) => setError(String(e.message ?? e)));
   }, []);
@@ -52,16 +64,18 @@ export function App() {
   // picked, the start outline in Match, its undo history gone); the archive's rows and the server stay as they are
   const [gen, setGen] = useState(0);
   const startOver = useCallback(() => { openingPanels(); history.replaceState(null, "", "#explore"); setGen((g) => g + 1); }, []);
-  return <Screens key={gen} rows={rows} sets={sets} error={error} load={load} startOver={startOver} measuring={measuring} />;
+  return <Screens key={gen} rows={rows} sets={sets} error={error} load={load} startOver={startOver} measuring={measuring} judging={judging} />;
 }
 
-function Screens({ rows, sets, error, load, startOver, measuring }: { rows: Row[] | null; sets: CriteriaSet[]; error: string | null; load: () => void; startOver: () => void; measuring: number | null }) {
+function Screens({ rows, sets, error, load, startOver, measuring, judging }: { rows: Row[] | null; sets: CriteriaSet[]; error: string | null; load: () => void; startOver: () => void; measuring: number | null; judging: number | null }) {
   const [screen, setScreen] = useState<Screen>(() => (location.hash === "#match" ? "match" : "explore"));
   useEffect(() => { history.replaceState(null, "", screen === "match" ? "#match" : "#explore"); }, [screen]);
   const all = rows ?? [];
   const x = useExplore(all, sets);
-  const m = useMatch(all);
-  const presets = usePresets(all);
+  // Match places only plans that meet the project standard, as Layout and Mix (2026-12-20)
+  const std = useMemo(() => all.filter((r) => r.meets?.includes(OPEN_SET)), [all]);
+  const m = useMatch(std);
+  const presets = usePresets(std);
   const searching = m.job?.state === "running" || m.job?.state === "queued";
   const { state } = useEngine(searching);
   const t = useTexts(T), lang = useLang();
@@ -79,7 +93,7 @@ function Screens({ rows, sets, error, load, startOver, measuring }: { rows: Row[
   if (!rows) {
     return (
       <AppShell {...shell} grid={false}>
-        {error ? <LoadError error={error} retry={load} /> : measuring !== null ? <Busy title={t.measuring} sub={t.measuringSub(`${num(measuring * 100, 0, lang)} %`)} /> : <Busy title={t.reading} sub={t.readingSub} />}
+        {error ? <LoadError error={error} retry={load} /> : judging !== null ? <Busy title={t.judging} sub={t.judgingSub(num(judging, 0, lang))} /> : measuring !== null ? <Busy title={t.measuring} sub={t.measuringSub(`${num(measuring * 100, 0, lang)} %`)} /> : <Busy title={t.reading} sub={t.readingSub} />}
       </AppShell>
     );
   }

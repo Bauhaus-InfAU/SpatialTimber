@@ -130,6 +130,8 @@ class Archive:
                 r["made"] = made[r["id"]]
         rows.sort(key=lambda r: r["id"])
         self.rows = rows
+        # what Match places on an outline: only plans that meet the project standard, as Layout and Mix (2026-12-20)
+        self.match_rows = [r for r in rows if "standard" in (r.get("meets") or [])]
         self.by_id = {r["id"]: r for r in rows}
 
     # ------------------------------------------------------------------------------------------------ summary --
