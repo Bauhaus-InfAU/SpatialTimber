@@ -18,8 +18,8 @@ import threading
 import zlib
 from pathlib import Path
 
-from stc.archive.interiors import (G, PANEL_M, ROOM_NAME, TYPES, _num, furniture_of, outline_key, plan_of,  # noqa: F401
-                       summary_row, wall_runs)
+from stc.archive.interiors import (CRITERIA_KEYS, G, PANEL_M, ROOM_NAME, TYPES, _num, furniture_of, outline_key,  # noqa: F401
+                       plan_of, read_store, summary_row, wall_runs)
 
 
 def home() -> Path:
@@ -102,27 +102,18 @@ class Archive:
             try:
                 with open(cache, "rb") as f:
                     got = pickle.load(f)
-                if got.get("sig") == sig and got.get("version") == 3:
+                if got.get("sig") == sig and got.get("version") == 4:
                     self._set(got["records"], got["meta"])
                     return self
             except Exception:  # noqa: BLE001  (rebuilt below)
                 pass
-        con = sqlite3.connect(f"file:{src.as_posix()}?mode=ro", uri=True)
-        try:
-            q = "select f.interior, f.shape, f.stamp, f.fset, f.zones, ct.data from facts f join content ct on ct.ckey = f.ckey"
-            records = {}
-            stamps = set()
-            for iid, shape, stamp, fset, zones, blob in con.execute(q):
-                J = _dec(blob)
-                records[iid] = {"shape": shape, "brief": J["brief"], "plan": J["plan"], "meas": J["meas"]["m"]}
-                stamps.add((stamp, fset, zones))
-        finally:
-            con.close()
-        meta = {"interiors": len(records), "facts": [list(s) for s in sorted(stamps)]}
+        # the store as stc reads it for the shared rows: the standard's facts, or another criteria set's where only that
+        # set reads the plan, with the sets each interior meets and was judged under (`interiors.read_store`)
+        records, meta = read_store()
         self.state_dir.mkdir(parents=True, exist_ok=True)
         tmp = cache.with_suffix(".tmp")
         with open(tmp, "wb") as f:
-            pickle.dump({"sig": sig, "version": 3, "records": records, "meta": meta}, f, protocol=pickle.HIGHEST_PROTOCOL)
+            pickle.dump({"sig": sig, "version": 4, "records": records, "meta": meta}, f, protocol=pickle.HIGHEST_PROTOCOL)
         os.replace(tmp, cache)
         self._set(records, meta)
         return self
@@ -134,10 +125,13 @@ class Archive:
         rows = [summary_row(iid, r) for iid, r in records.items()]
         rows = [r for r in rows if r is not None]
         for r in rows:
+            r.update({k: records[r["id"]].get(k) for k in CRITERIA_KEYS})
             if r["id"] in made:
                 r["made"] = made[r["id"]]
         rows.sort(key=lambda r: r["id"])
         self.rows = rows
+        # what Match places on an outline: only plans that meet the project standard, as Layout and Mix (2026-12-20)
+        self.match_rows = [r for r in rows if "standard" in (r.get("meets") or [])]
         self.by_id = {r["id"]: r for r in rows}
 
     # ------------------------------------------------------------------------------------------------ summary --
@@ -162,8 +156,8 @@ class Archive:
                     return got
             except ValueError:
                 pass
-        got = furniture_of(rec["brief"], rec["plan"])
-        stored = ((rec["meas"].get("apartment") or {}).get("furn2") or {}).get("score")
+        got = furniture_of(rec["brief"], rec["plan"], rec.get("under"))
+        stored = (((rec["meas"] or {}).get("apartment") or {}).get("furn2") or {}).get("score")
         out = {"id": iid, "version": 2, **got, "stored_score": stored}
         f.parent.mkdir(parents=True, exist_ok=True)
         tmp = f.with_suffix(".tmp")

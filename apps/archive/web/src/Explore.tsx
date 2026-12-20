@@ -6,9 +6,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ContextMenu, ErrorNote, Icon, PlanPager, aptType, num, rampColour, textsIn, useContextMenu, useLang, useNumbers, useTexts } from "@spatialtimber/ui";
 import type { Lang } from "@spatialtimber/ui";
-import { T, caption, count, madeNote } from "./texts";
+import { T, caption, count, madeNote, setName, useServerTexts } from "./texts";
 import { api } from "./api";
-import type { Furniture, MeasureDetail, Plan, Row } from "./api";
+import type { CriteriaSet, Furniture, MeasureDetail, Plan, Row } from "./api";
 import { ParallelPlot, defaultAxes, inRange, measureRange } from "./ParallelPlot";
 import type { Measure, Ranges } from "./ParallelPlot";
 import type { RoomGroup } from "@spatialtimber/ui";
@@ -43,7 +43,10 @@ const usePlans = () => {
 };
 const pending = new Set<string>();
 
-export function useExplore(rows: Row[]) {
+/** The criteria set the page opens on: every claim of How it works holds for it (orchestrator, 2026-12-20). */
+export const OPEN_SET = "standard";
+
+export function useExplore(rows: Row[], sets: CriteriaSet[] = []) {
   const [ranges, setRanges] = useState<Ranges>(STARTS[0].ranges);
   const [pickedId, setPicked] = useState<string | null>(null);
   // none at first: the plans in their rooms' colours; `measure` is what the plans show: the one
@@ -53,12 +56,16 @@ export function useExplore(rows: Row[]) {
   const measure = preview ?? pinned;
   const [shown, setShown] = useState(48);
   const [pool, setPool] = useState({ archive: true, studio: true });
+  // the criteria set a plan must meet (null: all plans); a plan not judged under it is in neither side, and counted
+  const [crit, setCrit] = useState<string | null>(OPEN_SET);
   // the plot's axes in the visitor's order; until the visitor changes them, as many of the defaults as fit the plot's width
   const [chosen, setAxes] = useState<string[] | null>(null);
   const [plotW, setPlotW] = useState(0);
   const fit = useMemo(() => defaultAxes(plotW), [plotW]);
   const axes = chosen ?? fit;
-  const pooled = useMemo(() => rows.filter((r) => (r.studio ? pool.studio : pool.archive)), [rows, pool]);
+  const inPool = useMemo(() => rows.filter((r) => (r.studio ? pool.studio : pool.archive)), [rows, pool]);
+  const pooled = useMemo(() => (crit === null ? inPool : inPool.filter((r) => r.meets?.includes(crit))), [inPool, crit]);
+  const notJudged = useMemo(() => (crit === null ? 0 : inPool.filter((r) => !r.judged?.includes(crit)).length), [inPool, crit]);
   const inr = useMemo(() => pooled.filter((r) => inRange(r, ranges, axes)).sort((a, b) => (b.furn ?? 0) - (a.furn ?? 0) || a.area - b.area), [pooled, ranges, axes]);
   const picked = rows.find((r) => r.id === pickedId) ?? inr[0] ?? null;
   const { plans, want } = usePlans();
@@ -66,15 +73,15 @@ export function useExplore(rows: Row[]) {
   const [details, setDetails] = useState<Record<string, MeasureDetail | null>>({});
   const [hl, setHl] = useState<RoomGroup | null>(null);   // the room type pointed at in the waffle or the legend
   // anything a visitor changed since the opening state (Start over asks first then)
-  const dirty = ranges !== STARTS[0].ranges || pickedId !== null || pinned !== null || chosen !== null || !pool.archive || !pool.studio;
+  const dirty = ranges !== STARTS[0].ranges || pickedId !== null || pinned !== null || chosen !== null || !pool.archive || !pool.studio || crit !== OPEN_SET;
   useEffect(() => {
     const id = picked?.id;
     if (!id || id in details) return;
     api.measures(id).then((d) => setDetails((m) => ({ ...m, [id]: d }))).catch(() => setDetails((m) => ({ ...m, [id]: null })));
   }, [picked?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setShown(48); }, [ranges, pool]);
+  useEffect(() => { setShown(48); }, [ranges, pool, crit]);
   useEffect(() => { want(inr.slice(0, shown).map((r) => r.id)); if (picked) want([picked.id]); }, [inr, shown, picked]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { ranges, setRanges, picked, setPicked, measure, pinned, setMeasure, setPreview, inr, plans, shown, setShown, pool, setPool, pooled, axes, setAxes, setPlotW, details, hl, setHl, dirty };
+  return { ranges, setRanges, picked, setPicked, measure, pinned, setMeasure, setPreview, inr, plans, shown, setShown, pool, setPool, pooled, crit, setCrit, sets, notJudged, axes, setAxes, setPlotW, details, hl, setHl, dirty };
 }
 export type ExploreState = ReturnType<typeof useExplore>;
 
@@ -93,6 +100,7 @@ export function ExploreLeft({ x }: { x: ExploreState }) {
         {x.inr.length > x.shown ? <button className="st-btn st-btn--secondary st-btn--sm st-ar-more" onClick={() => x.setShown(x.shown + 48)}>{t.showMore(Math.min(48, x.inr.length - x.shown))}</button> : null}
       </div>
       {!x.inr.length ? <p className="st-ar-note">{t.noneInRanges}</p> : null}
+      {x.crit !== null && x.notJudged ? <p className="st-ar-note">{t.notJudged(count(x.notJudged, lang), setName(x.crit, lang, true))}</p> : null}
       <div className="st-ar-fill" />
       <p className="st-ar-note">{t.exploreNote}</p>
     </div>
@@ -108,10 +116,13 @@ export function perfSummary(kept: string | null | undefined, row: Row, l: Lang):
 export function ExploreRight({ rows, x }: { rows: Row[]; x: ExploreState }) {
   const p = x.picked, plan = p ? x.plans[p.id] : undefined;
   const t = useTexts(T), lang = useLang(), { num } = useNumbers();
+  useServerTexts();   // stc's names of the criteria sets
   if (!p) return <p className="st-ar-note">{t.noneInRange}</p>;
   return (
     <div className="st-ar-right">
       {p.made ? <p className="st-ar-note">{madeNote(p.made, lang)}</p> : null}
+      {p.judged?.length ? <p className="st-ar-note">{p.meets?.length ? t.meetsList(p.meets.map((s) => setName(s, lang)).join(", ")) : t.meetsNone}</p> : null}
+      {p.under ? <p className="st-ar-note">{t.measuredUnder(setName(p.under, lang), setName(OPEN_SET, lang))}</p> : null}
       <Section fold look="label" title={t.areaGoes} note={t.oneSquare} summary={`${num(p.area)} m²`}>
         {plan ? <RoomWaffle plan={plan} highlight={x.hl} onHighlight={x.setHl} /> : <p className="st-ar-note">{t.loadingPlan}</p>}
       </Section>
@@ -166,6 +177,7 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
   };
   const gripUp = () => { grip.current = null; };
   const ctx = useContextMenu<"plot">();
+  useServerTexts();   // stc's names of the criteria sets in the menu
   const t = useTexts(T);
   const plotBox = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -180,6 +192,8 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
     else if (id === "clear") x.setRanges({});
     else if (id === "pool:archive") x.setPool({ ...x.pool, archive: !x.pool.archive });
     else if (id === "pool:studio") x.setPool({ ...x.pool, studio: !x.pool.studio });
+    else if (id === "crit:all") x.setCrit(null);
+    else if (id.startsWith("crit:")) x.setCrit(id.slice(5));
   };
   return (
     <div className="st-ar-explore" ref={stage}>
@@ -198,6 +212,8 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
       </div>
       {ctx.menu ? <ContextMenu look="list" x={ctx.menu.x} y={ctx.menu.y} title={t.thePlot} sub={t.plotSub(t.ranges(n), count(x.inr.length, lang), count(x.pooled.length, lang))} onPick={pick} onClose={ctx.close}
         entries={[{ title: t.startFrom }, ...STARTS.map((q, i) => ({ id: `start:${i}`, label: t[q.label], checked: q === start })), "-",
+          ...(x.sets.length ? [{ title: t.meetsTitle }, ...x.sets.map((s) => ({ id: `crit:${s.id}`, label: setName(s.id, lang), checked: x.crit === s.id })),
+            { id: "crit:all", label: t.allPlans, checked: x.crit === null }, "-" as const] : []),
           { title: t.show }, { id: "pool:archive", label: t.archiveInteriors, checked: x.pool.archive, disabled: x.pool.archive && !x.pool.studio },
           { id: "pool:studio", label: t.studioBuildings, checked: x.pool.studio, disabled: x.pool.studio && !x.pool.archive }, "-",
           { id: "clear", label: t.clearRanges, danger: true, disabled: !n }]} /> : null}

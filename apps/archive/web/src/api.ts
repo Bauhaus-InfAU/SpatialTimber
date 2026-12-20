@@ -21,9 +21,16 @@ export interface Row {
   wet: number | null; wet_n?: number | null; wet_fac?: number | null; wet_rooms?: Record<string, boolean>;
   /** the fewest shafts the interior needs on its own */
   shafts: number | null;
+  /** the criteria sets the interior meets and those it was judged under (stc.archive.criteria_sets): a set absent from
+   *  `judged` was not judged, which never reads as "not met"; `under` names the set whose zone list its measures were
+   *  taken with when the project standard cannot read the plan (null: the standard) */
+  meets?: string[]; judged?: string[]; under?: string | null;
   /** set when the interior came into the archive from the Design Studio (its provenance event, server/data.py studio_made) */
   made?: Made;
 }
+
+/** One criteria set of the archive (GET /api/interiors meta.sets): its id names it in stc's names table `criteriaset`. */
+export interface CriteriaSet { id: string; criteria: number; judged: boolean }
 
 /** How an interior added from the Design Studio was made: by a design agent or drawn by a person, and when it was added. */
 export interface Made { designer: "agent" | "human"; model: string | null; time: string | null }

@@ -81,8 +81,12 @@ def _window_count(rooms: list) -> int:
 
 
 def summary_row(iid: str, rec: dict) -> dict | None:
-    """The Explore plot's row of one interior, from its stored measures (None: not a typed apartment with an area)."""
-    m = rec["meas"]
+    """The Explore plot's row of one interior, from its stored measures (None: not a typed apartment with an area, or no
+    stored measures at all, as for a zone the measure code does not know: that interior is left out of the rows, never
+    the whole rows file)."""
+    m = rec.get("meas")
+    if not isinstance(m, dict):
+        return None
     a = m.get("apartment") or {}
     area = _num(a.get("area_m2"))
     if not area or a.get("type") not in TYPES:
@@ -193,11 +197,22 @@ def _signed(lp) -> float:
     return s / 2
 
 
-def furniture_of(brief: dict, plan: dict) -> dict:
+def _measure_args(under: str | None):
+    """(zone list, files) for `run_measure` to read a plan as criteria set `under` does (`criteria_sets.measure_args`);
+    (None, None), the standard's list, for the standard or no set."""
+    if not under or under == "standard":
+        return None, None
+    from stc.archive import criteria_sets as CS
+    return CS.measure_args(under)
+
+
+def furniture_of(brief: dict, plan: dict, under: str | None = None) -> dict:
     """The Furnisher run on one plan by the archive's own code (`stc.floorplan.tools.run_measure`): {rooms, clear, score},
-    the pieces' linework and the clear rooms it was given, both in the plan's metres and under the plan's room letters."""
+    the pieces' linework and the clear rooms it was given, both in the plan's metres and under the plan's room letters.
+    `under`: the criteria set whose zone list reads the plan (a row's `under`; None: the standard)."""
     from stc.floorplan import tools as T
-    meas = T.run_measure(brief, plan).get("meas") or {}
+    zl, files = _measure_args(under)
+    meas = T.run_measure(brief, plan, zl, files=files).get("meas") or {}
     raw, fres = meas.get("raw") or {}, (meas.get("fres") or {}).get("rooms") or {}
     chars = [ch for ch, r in fres.items() if r.get("furnisher_name") is not None]
     rooms = []
@@ -225,9 +240,10 @@ def furniture_of(brief: dict, plan: dict) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ measuring --
-def _measured(brief: dict, plan: dict):
+def _measured(brief: dict, plan: dict, under: str | None = None):
     from stc.floorplan import tools as T
-    r = T.run_measure(brief, plan, furnish=False)
+    zl, files = _measure_args(under)
+    r = T.run_measure(brief, plan, zl, files=files, furnish=False)
     cm = T.compute_measures(brief, plan, r)
     return T, r, cm
 
@@ -290,7 +306,7 @@ def _day_spaces(T, r) -> list:
 
 def summary_of(iid: str, rec: dict, furniture=None, planj=None) -> dict:
     """The panel's and the plot's values of one interior (module docstring), with the rooms each concerns."""
-    T, r, cm = _measured(rec["brief"], rec["plan"])
+    T, r, cm = _measured(rec["brief"], rec["plan"], rec.get("under"))
     V, L = cm["values"], cm.get("letters") or {}
     types = {x["char"]: x["type"] for x in r["meas"]["g"]["rooms"]}
     from ..evals import lightspace as LS
@@ -489,7 +505,7 @@ def shared_side(plan: dict, a: str, b: str) -> list:
 
 def detail_of(iid: str, rec: dict, planj: dict, furniture: dict | None) -> dict:
     """What the selected plan draws for each measure (module docstring), in the plan's metres, y up."""
-    T, r, cm = _measured(rec["brief"], rec["plan"])
+    T, r, cm = _measured(rec["brief"], rec["plan"], rec.get("under"))
     V, L = cm["values"], cm.get("letters") or {}
     types = {x["char"]: x["type"] for x in r["meas"]["g"]["rooms"]}
     daylight = []
@@ -521,8 +537,11 @@ def detail_of(iid: str, rec: dict, planj: dict, furniture: dict | None) -> dict:
 # (`STC_ARCHIVE_ROWS` overrides), named by the archive store's and the tools' stamp; rebuilt when missing or stale, an
 # interior whose stored content (ckey) is unchanged keeps its row from the last file of the same tools. Two processes
 # building at once are safe: each writes a temp name and renames it in place (the last one wins, both are equal).
-ROWS_VERSION = 4   # 2: daylight with every open kitchen merged into the living room it opens onto; 3: windows joined across it;
-                   # 4: the shared light spaces, kitchens counted, dark floor inside the walls
+ROWS_VERSION = 5   # 2: daylight with every open kitchen merged into the living room it opens onto; 3: windows joined across it;
+                   # 4: the shared light spaces, kitchens counted, dark floor inside the walls; 5: the criteria sets
+                   # (`meets`, `judged`, `under` per row, `sets` in the meta), measures of version 4 unchanged
+KEEP_FROM = (4, 5)   # the versions whose rows are kept by content key when a file is built (their measures are equal)
+CRITERIA_KEYS = ("meets", "judged", "under")
 ROW_KEYS_EXTRA = ("eff", "day", "walk", "kitchen", "wet", "shafts")
 
 
@@ -561,30 +580,87 @@ def _dec(blob):
     return json.loads(blob)
 
 
+_SIG: dict = {}
+
+
 def store_sig() -> str:
-    st = facts_path().stat()
-    return f"{st.st_size}:{int(st.st_mtime)}"
+    """The signature of what the rows read of the facts store (`read_store(ckeys_only=True)`): per interior its content
+    key and its criteria fields. A write to the store that the rows do not read (a studio Run's facts under another
+    rule set, a health check, another list) leaves it as it is, so the rows stay ready; a changed or added fact the
+    rows read, or a new judgement, changes it. Read again only when the file's size or time moves (0.1 to 0.3 s)."""
+    import hashlib
+    p = facts_path()
+    st = p.stat()
+    at = (str(p), st.st_size, st.st_mtime_ns)
+    got = _SIG.get(at)
+    if got is None:
+        records, _meta = read_store(ckeys_only=True)
+        h = hashlib.sha256()
+        for iid in sorted(records):
+            r = records[iid]
+            h.update(json.dumps([iid, r.get("ckey"), r.get("under"), r.get("meets"), r.get("judged")], separators=(",", ":")).encode())
+        got = f"c{len(records)}:{h.hexdigest()[:16]}"
+        _SIG.clear()
+        _SIG[at] = got
+    return got
 
 
 def read_store(ckeys_only: bool = False):
-    """The facts store read-only: (records {id: {shape, brief, plan, meas, ckey}}, meta {interiors, facts}). With
-    `ckeys_only` the records hold only their ckey (fast: no content is read)."""
+    """The facts store read-only: (records {id: {shape, brief, plan, meas, ckey, under, meets, judged}}, meta
+    {interiors, facts, sets, archive_state}). With `ckeys_only` the records hold only ckey and the criteria fields (fast:
+    no content is read).
+
+    The store holds an interior's facts once per zone list (`criteria_sets`): the standard's are read here, by the
+    standard's zone key, those of the current tools and furniture set winning over older ones. An interior the
+    standard cannot read but another criteria set can (`criteria_sets.for_rows`, its `measured_under`) takes that set's
+    facts instead, and `under` names the set (None: the standard). `meets` and `judged` are the set ids it meets and
+    the set ids it was judged under: a set absent from `judged` is not judged, which is not "not met"."""
     import sqlite3
+    from stc.archive import criteria_sets as CS
+    from stc.floorplan import tools as T
+    fset = T.furniture_set_in_use()
+    stamp = T.tools_stamp(fset)["id"]
+    crit = CS.for_rows(archive_home(), cache=facts_path(), facts="none" if ckeys_only else "other")
+    zkey = crit["sets"][0]["zones_key"]
     src = facts_path()
     con = sqlite3.connect(f"file:{src.as_posix()}?mode=ro", uri=True)
     try:
+        # the current stamp and furniture set last, so their facts win where an interior has older ones too
         if ckeys_only:
-            return {iid: {"ckey": ck} for iid, ck in con.execute("select interior, ckey from facts")}, {}
-        q = ("select f.interior, f.shape, f.stamp, f.fset, f.zones, f.ckey, ct.data from facts f "
-             "join content ct on ct.ckey = f.ckey")
-        records, stamps = {}, set()
-        for iid, shape, stamp, fset, zones, ckey, blob in con.execute(q):
-            J = _dec(blob)
-            records[iid] = {"shape": shape, "brief": J["brief"], "plan": J["plan"], "meas": J["meas"]["m"], "ckey": ckey}
-            stamps.add((stamp, fset, zones))
+            q = "select interior, ckey from facts where zones = ? order by (stamp = ? and fset = ?)"
+            records = {iid: {"ckey": ck} for iid, ck in con.execute(q, (zkey, stamp, fset))}
+            stamps = set()
+        else:
+            q = ("select f.interior, f.shape, f.stamp, f.fset, f.zones, f.ckey, ct.data from facts f "
+                 "join content ct on ct.ckey = f.ckey where f.zones = ? order by (f.stamp = ? and f.fset = ?)")
+            records, stamps = {}, set()
+            for iid, shape, stamp_, fset_, zones, ckey, blob in con.execute(q, (zkey, stamp, fset)):
+                J = _dec(blob)
+                records[iid] = {"shape": shape, "brief": J["brief"], "plan": J["plan"], "meas": (J.get("meas") or {}).get("m"),
+                                "ckey": ckey}
+                stamps.add((stamp_, fset_, zones))
     finally:
         con.close()
-    return records, {"interiors": len(records), "facts": [list(s) for s in sorted(stamps)]}
+    for iid, x in crit["interiors"].items():
+        under = x["measured_under"]
+        if under and under != CS.STANDARD and x.get("ckey"):
+            if ckeys_only:
+                records[iid] = {"ckey": x["ckey"]}
+            elif x.get("facts"):
+                F = x["facts"]
+                records[iid] = {"shape": x["shape_id"], "brief": F["brief"], "plan": F["plan"],
+                                "meas": (F.get("meas") or {}).get("m"), "ckey": x["ckey"]}
+                stamps.add((F.get("stamp"), F.get("furniture_set"), F.get("zones_key")))
+        else:
+            under = None
+        if iid in records:
+            records[iid].update(under=under, meets=list(x["meets"]), judged=list(x["judged"]))
+    for rec in records.values():
+        rec.setdefault("under", None)
+        rec.setdefault("meets", [])
+        rec.setdefault("judged", [])
+    return records, {"interiors": len(records), "facts": [list(s) for s in sorted(stamps)], "sets": crit["sets"],
+                     "archive_state": crit["archive_state"]}
 
 
 def _tools_id() -> str:
@@ -600,12 +676,12 @@ def measured_row(iid: str, rec: dict, furniture=None) -> dict | None:
     if row is None:
         return None
     try:
-        fu = furniture if furniture is not None else furniture_of(rec["brief"], rec["plan"])
+        fu = furniture if furniture is not None else furniture_of(rec["brief"], rec["plan"], rec.get("under"))
         extra = summary_of(iid, rec, fu, plan_of(rec))
     except Exception as e:  # noqa: BLE001  (the interior's further measures stay empty)
         extra = {k: None for k in ROW_KEYS_EXTRA}
         extra["error"] = f"{type(e).__name__}: {e}"[:300]
-    return {**row, **extra, "ckey": rec.get("ckey")}
+    return {**row, **extra, "ckey": rec.get("ckey"), **{k: rec.get(k) for k in CRITERIA_KEYS}}
 
 
 def _write(path, obj) -> None:
@@ -620,7 +696,8 @@ def _write(path, obj) -> None:
 def _current(tools: str):
     """The newest rows file of these tools (any store stamp), or None."""
     d = rows_dir()
-    got = sorted(d.glob(f"rows-v{ROWS_VERSION}-{tools}-*.json"), key=lambda p: p.stat().st_mtime, reverse=True) if d.is_dir() else []
+    got = [p for v in KEEP_FROM for p in d.glob(f"rows-v{v}-{tools}-*.json")] if d.is_dir() else []
+    got.sort(key=lambda p: p.stat().st_mtime, reverse=True)
     for p in got:
         try:
             return json.loads(p.read_text(encoding="utf-8"))
@@ -675,8 +752,15 @@ def build_rows(*, furniture=None, processes: int = 1, log=None, progress=None) -
             if log and k % 200 == 0:
                 log(f"{k}/{len(todo)} {time.time() - t:.0f}s")
     rows = sorted((r for r in out.values() if r is not None), key=lambda r: r["id"])
+    for r in rows:   # a kept row takes the criteria as judged now (a judgement may change while the facts do not)
+        r.update({k: records[r["id"]].get(k) for k in CRITERIA_KEYS})
+    # an interior with no row (not a typed apartment, or no stored measures) is left out, named in the meta and the log
+    left = sorted(iid for iid, r in out.items() if r is None)
+    if left and log:
+        log(f"left out {len(left)}: no typed apartment or no stored measures ({', '.join(i[:12] for i in left[:5])})")
     doc = {"version": ROWS_VERSION, "store": sig, "tools": tools, "built": time.strftime("%Y-%m-%d %H:%M"),
-           "meta": {**meta, "measured_now": len(todo), "errors": sum(1 for r in rows if "error" in r)}, "rows": rows}
+           "meta": {**meta, "measured_now": len(todo), "errors": sum(1 for r in rows if "error" in r),
+                    "left_out": left}, "rows": rows}
     _write(rows_path(sig, tools), doc)
     # keep the two newest files (a reader may still be on the last one); the rest go
     old_files = sorted(rows_dir().glob("rows-v*.json"), key=lambda p: p.stat().st_mtime, reverse=True)[2:]

@@ -189,6 +189,7 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8771)
     args = ap.parse_args(argv)
+    measures.JUDGE = True         # the server itself may judge the archive under its criteria sets (measures.py)
     Handler.app = App()
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     srv.daemon_threads = True

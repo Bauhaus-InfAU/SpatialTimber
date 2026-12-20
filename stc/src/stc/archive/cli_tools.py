@@ -127,6 +127,21 @@ def _run_facts(a) -> int:
             for f in r["failed"][:20]:
                 print(f"failed: {f}")
             return 1 if r["failed"] else 0
+        if files is None and stage is None:
+            # every criteria set (`stc.archive.criteria_sets`): the standard first, as before and with the same line of
+            # JSON, then each further set's facts under its own zone list and every set's judgement
+            from . import criteria_sets as CS
+            ra = CS.build(home, cache=cache, procs=a.procs, limit=a.limit, stop_file=stop, progress=lambda s: print(s, flush=True))
+            r = ra["sets"][CS.STANDARD]["facts"]
+            print(json.dumps({k: v for k, v in r.items() if k != "failed"}, ensure_ascii=False))
+            for sid, x in ra["sets"].items():
+                b = x["facts"] or {}
+                print(json.dumps({"criteria_set": sid, "zones_key": x["zones_key"], "rule_set_id": x["rule_set_id"],
+                                  "facts": {k: b[k] for k in ("measured", "skipped", "stale", "seconds") if k in b} or "the standard's serve",
+                                  "failed": len(b.get("failed") or []), "judged": x.get("judged") or {"kept": x.get("kept")}}, ensure_ascii=False))
+            for f in ra["failed"][:20]:
+                print(f"failed: {f['id']} on {f['shape_id']} ({f['set']}): {f['error'][:200]}")
+            return 1 if ra["failed"] else 0
         r = CO.build_facts(files, None, home, stage=stage, cache=cache, procs=a.procs, limit=a.limit, stop_file=stop,
                            progress=lambda s: print(s, flush=True))
         print(json.dumps({k: v for k, v in r.items() if k != "failed"}, ensure_ascii=False))
@@ -155,8 +170,12 @@ def _run_facts(a) -> int:
         st.close()
     want = [r for r in rows if not r.get("left_out")]
     n = sum(1 for r in want if CO.facts_key(r["id"], r["shape_id"], stamp, fset, zk) in have)
+    sets = {}
+    if files is None and stage is None:     # per criteria set: facts stored of wanted, judged of wanted (`criteria_sets.status`)
+        from . import criteria_sets as CS
+        sets = {"criteria_sets": CS.status(home, cache=cache)}
     print(json.dumps({"cache": str(cache), "interiors": len(rows), "judged_interiors": len(want), "facts_stored": n, "missing": len(want) - n,
-                      "furniture_set": fset, "stamp": stamp, "zones_key": zk, **info}, indent=1, ensure_ascii=False))
+                      "furniture_set": fset, "stamp": stamp, "zones_key": zk, **info, **sets}, indent=1, ensure_ascii=False))
     return 0
 
 
@@ -248,8 +267,10 @@ def configure(name: str, cp) -> None:
         cp.add_argument("--no-recheck", action="store_true", help="do not run the plan checker again on the designs added from studio projects")
         cp.set_defaults(func=_run_health)
     elif name == "facts":
-        cp.add_argument("action", choices=("build", "judge", "status"), help="build: measure the interiors whose facts are missing; judge: "
-                        "every interior under the files from the facts (counts, lines, time); status: what is stored")
+        cp.add_argument("action", choices=("build", "judge", "status"), help="build: measure the interiors whose facts are missing, for every criteria set "
+                        "(stc.archive.criteria_sets; with --design or --stage: under those files only), and judge each set; judge: "
+                        "every interior under the files from the facts (counts, lines, time); status: what is stored, per criteria set "
+                        "the facts stored and the interiors judged of those wanted")
         cp.add_argument("--design", help="a project's design folder (criteria.md, ...); default the master's")
         cp.add_argument("--stage", action="append", default=[], help="a folder of staged interiors (stc.archive.refill layout; repeatable)")
         cp.add_argument("--cache", help="the facts file (default <home>/archive/facts.sqlite, beside index.sqlite)")

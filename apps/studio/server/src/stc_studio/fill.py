@@ -831,9 +831,10 @@ def _fallback_step(p: Path, sid: str, ins: list, cands: dict, files, zones, own:
     """2026-12-20, the fallback: an apartment in scope for which no interior complies is not left empty. It gets the
     nearest of the interiors judged for it that do not comply (`candidates.note_near`: the fewest criteria lines not
     met, between equals the first in the search's order, never one with the wrong rooms for the type), as its one
-    candidate, marked `complies: False`, `broken` (the lines) and `fallback`; where nothing of its shape was judged
-    because every interior of the shape fails on its own shape (H239), those are placed and judged now
-    (`candidates.own_failing`), and one of them that complies here is a candidate like any other. An apartment that has
+    candidate, marked `complies: False`, `broken` (the lines) and `fallback`; the interiors of its shape that the
+    search left out because they fail on their own shape (H239) are placed and judged now (`candidates.own_failing`),
+    where the search kept no nearest plan or one that can still be beaten: one of them that complies here is a
+    candidate like any other, and one that is nearer than the search's nearest (`candidates.near_rank`) takes its place. An apartment that has
     a complying candidate, or a layout of the layout generator, is not touched. The nearest plan gets full facts
     (`candidates.near_measured`), so the checks of the interior in use can say what it fails. Changes `cands` in place;
     returns {apartment: {candidate, lines}} of the apartments that got one. Never fails the run."""
@@ -847,7 +848,10 @@ def _fallback_step(p: Path, sid: str, ins: list, cands: dict, files, zones, own:
         try:
             brief = _pj().apartment_brief(p, sid, apt)
             near = C.nearest(c.get("near"), keep)
-            if near is None and "archive" in keep and ((c.get("own_shape") or {}).get("own_fails") or 0) > 0:
+            # 2026-12-21: also where the search kept a nearest plan that can still be beaten (anything farther than one
+            # line with the whole programme): an interior of the apartment's own shape that fails by less is nearer
+            beatable = near is None or C.near_rank(near["n"], near["lines"]) > (1, False)
+            if beatable and "archive" in keep and ((c.get("own_shape") or {}).get("own_fails") or 0) > 0:
                 first = c.get("shared_with") or apt
                 if first not in tried:
                     part = {"complying": [], "judged": 0, "failing": {}, "not_checked": 0,
@@ -862,7 +866,10 @@ def _fallback_step(p: Path, sid: str, ins: list, cands: dict, files, zones, own:
                 if part["complying"]:       # one complies here after all: candidates like any other
                     c["complying"] = [C.on_brief(x, brief) for x in part["complying"]]
                     continue
-                near = C.nearest(part.get("near"), keep)
+                own_near = C.nearest(part.get("near"), keep)
+                if own_near is not None and (near is None or C.near_rank(own_near["n"], own_near["lines"])
+                                             < C.near_rank(near["n"], near["lines"])):
+                    near = own_near
             if near is None:
                 continue
             C.near_measured(p, brief, near, files, zones, pool)

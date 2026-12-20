@@ -1208,6 +1208,14 @@
    "Daylight": "Daylight",
    "Circulation": "Circulation",
    "Living quality": "Living quality"
+  },
+  "criteriaset": {
+   "standard": "Project standard",
+   "bavaria-wfb-2023": "WFB 2023 (Bavaria)"
+  },
+  "criteriaset_long": {
+   "standard": "The project's standard criteria",
+   "bavaria-wfb-2023": "Bavarian housing subsidy rules 2023 (WFB 2023)"
   }
  }
 }

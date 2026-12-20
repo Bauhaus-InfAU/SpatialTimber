@@ -257,18 +257,42 @@ def test_resume_dismiss_and_refusals(env, four, capsys):
 
 
 def test_facts_after_add_runs_the_facts_build_and_never_raises(monkeypatch, tmp_path):
-    """H332: `facts_after_add` is `compliance.build_facts` on the archive home (the missing facts only; an interior added
-    to the archive is then judged, not `not_checked`); a failure of the build is reported, not raised."""
-    from stc.floorplan import compliance as CO
+    """H332: `facts_after_add` builds the missing facts on the archive home (an interior added to the archive is then
+    judged, not `not_checked`); a failure of the build is reported, not raised. Since 2026-12-20 the build is the one of
+    every criteria set (`stc.archive.criteria_sets.build`: `compliance.build_facts` per set, then each set's
+    judgement), with the bound that leaves a set never measured to `stc archive facts build`."""
+    from stc.archive import criteria_sets as CS
     seen = []
 
-    def fake(files, zones, home, **kw):
-        seen.append(home)
-        return {"measured": 9, "failed": [], "skipped": 1702, "seconds": 1.5}
-    monkeypatch.setattr(CO, "build_facts", fake)
-    assert AA.facts_after_add(tmp_path) == {"measured": 9, "failed": 0, "seconds": 1.5} and seen == [tmp_path]
+    def fake(home, **kw):
+        seen.append((home, kw.get("most")))
+        return {"sets": {}, "measured": 9, "failed": [], "seconds": 1.5}
+    monkeypatch.setattr(CS, "build", fake)
+    assert AA.facts_after_add(tmp_path) == {"measured": 9, "failed": 0, "seconds": 1.5} and seen == [(tmp_path, AA.MOST_AT_ONCE)]
 
     def boom(*a, **k):
         raise RuntimeError("no zone list")
-    monkeypatch.setattr(CO, "build_facts", boom)
+    monkeypatch.setattr(CS, "build", boom)
     assert "no zone list" in AA.facts_after_add(tmp_path)["error"]
+
+
+def test_the_item_names_the_regulation_set_the_project_applied(env):
+    """2026-12-20: the item of a design carries `criteria_set`, the id of the regulation set whose criteria cards the
+    project applied (`regulations.applied_set`, the chat's own record), None without one; the archive side writes it
+    into the occurrence as `inputs.studio.criteria_set` (stc: tests/integration/test_criteria_sets.py)."""
+    from stc_studio import regulations as RG
+    p = env["p"]
+    jid = run(p, apartments=["F1-02"])
+    design = f"{jid}/F1-02/A"
+    assert AA.item(p, design)["criteria_set"] is None
+    d = RG.get("bavaria-wfb-2023")
+    st = CH.load_state(p)
+    st["turns"].append({"n": 7, "at": "2026-12-18T10:00:00", "user": "apply the Bavarian rules", "state": "done", "auto": None, "cards": [
+        {"type": "change_group", "id": 1, "kind": "criteria", "title": RG.document_name(d), "cards": [1, 2], "count": None, "verified": True},
+        {"type": "change", "id": 1, "state": "applied", "command": {"do": "criterion"}},
+        {"type": "change", "id": 2, "state": "applied", "command": {"do": "room_type"}}]})
+    CH._save_state(p, st)
+    assert AA.item(p, design)["criteria_set"] == "bavaria-wfb-2023"
+    st["turns"][-1]["cards"][2]["state"] = "open"
+    CH._save_state(p, st)
+    assert AA.item(p, design)["criteria_set"] is None
