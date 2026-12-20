@@ -1208,6 +1208,14 @@
    "Daylight": "Belichtung",
    "Circulation": "Erschließung",
    "Living quality": "Wohnqualität"
+  },
+  "criteriaset": {
+   "standard": "Projektstandard",
+   "bavaria-wfb-2023": "WFB 2023 (Bayern)"
+  },
+  "criteriaset_long": {
+   "standard": "Standardkriterien des Projekts",
+   "bavaria-wfb-2023": "Wohnraumförderungsbestimmungen 2023 (WFB 2023, Bayern)"
   }
  }
 }
