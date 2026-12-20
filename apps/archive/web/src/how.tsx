@@ -104,7 +104,7 @@ const IO_MORE = (
 );
 
 // 3 How it works, step by step on the example
-const STEPS_MORE = (
+const STEPS_MORE = (n: SetNames) => (
   <>
     <HowSub>How one interior was made, step by step</HowSub>
     <Walkthrough stages={[
@@ -123,7 +123,7 @@ const STEPS_MORE = (
       { title: "Into the archive", by: "Procedure",
         text: "At import the plan is judged again under the rule set and furniture set in force, and only then written to the archive with everything about its making. Nothing in the archive is overwritten. Then the project's code measures it (below)." },
     ]} />
-    <HowSub>The 24 design criteria every interior meets</HowSub>
+    <HowSub>{`The 24 design criteria of the criteria set “${n.std}”: met by 1,762 of the 1,804 interiors`}</HowSub>
     <HowText>From the project's design files; the numbers are the project's own.</HowText>
     <FactsTable rows={[
       { label: "Rooms", value: "the type's rooms, 1 kitchen", note: "minimum areas: living room 14.7 m², bedroom 9.0, children's room 7.2, kitchen 5.3, bathroom 3.4, WC 2.5, hall 0.7; widths of 2.35 m for living and sleeping rooms; the bedroom is the largest sleeping room" },
@@ -135,6 +135,7 @@ const STEPS_MORE = (
       { label: "Doors and openings", value: "1.25 m wide", note: "every door and opening; the entrance on the given wall; bedrooms and bathrooms enclosed; 1.1 m beside a free-standing wall" },
       { label: "Furniture", value: "score ≥ 90", note: "the full standard set in every room except the hall" },
     ]} />
+    <HowText>{`The 42 interiors designed for a project with the criteria set “${n.bav}” were judged under the 29 criteria of this set as well: 38 meet it. None of the 1,762 meets it; each fails the criterion on the rooms of its apartment type.`}</HowText>
     <HowSub>How each measure is computed</HowSub>
     <HowText>All by the project's own code, the same code the Design Studio uses, read from the plan's grid squares. On the example:</HowText>
     <HowFigureRow items={[
@@ -151,12 +152,12 @@ const STEPS_MORE = (
 );
 
 // 4 Where it comes from, in detail
-const ORIGIN_MORE = (
+const ORIGIN_MORE = (n: SetNames) => (
   <>
-    <HowSub>Who designed the 1,762 interiors</HowSub>
+    <HowSub>Who designed the 1,804 interiors</HowSub>
     <HowText>Counted from the archive's own record of each design run. A cured or door-moved interior counts for the model that designed the plan it was made from.</HowText>
     <FactsTable rows={[
-      { label: "Claude Opus", value: "1,447", note: "Anthropic, in Claude Code" },
+      { label: "Claude Opus", value: "1,489", note: "Anthropic, in Claude Code; 42 of them in the Design Studio" },
       { label: "gpt-6-astra", value: "229", note: "OpenAI, in Codex CLI" },
       { label: "Claude Fable 5.1", value: "78", note: "Anthropic, in Claude Code as a subagent" },
       { label: "Claude Opus 5.5", value: "3", note: "Anthropic, in Claude Code" },
@@ -171,14 +172,15 @@ const ORIGIN_MORE = (
       { label: "Doors moved", value: "175", note: "an earlier plan whose doors a script moved to where the rules now ask for them" },
       { label: "Design Studio jobs", value: "9", note: "designed in a Design Studio project and confirmed there by a person" },
       { label: "Other", value: "3", note: "analysis runs" },
+      { label: "Added from the Design Studio", value: "42", note: `designed for a project with the criteria set “${n.bav}”, on 18 and 19 December 2026: 38 meet this set, 4 meet no criteria set and show only under All plans` },
     ]} />
     <HowText>The archive's design runs ran from 23 November to 8 December 2026: 1,403 runs, a median of 1.9 minutes and about 202,000 tokens each, 58 hours and US$ 774 of recorded cost in all. The cured and door-moved interiors come from the project's earlier design archives of October 2026, designed mostly by gpt-6-astra and Claude Fable 5.1. 291 interiors were designed for outlines from Design Studio projects (inferred from the project their brief names).</HowText>
     <HowSub>The counts</HowSub>
     <FactsTable rows={[
-      { label: "1 room (studio)", value: "224" }, { label: "2 rooms", value: "328" }, { label: "3 rooms", value: "468" }, { label: "4 rooms", value: "483" }, { label: "5 rooms", value: "259" },
-      { label: "Outlines", value: "596", note: "1 to 29 interiors share one; 228 outlines have a single interior" },
+      { label: "1 room (studio)", value: "235" }, { label: "2 rooms", value: "340" }, { label: "3 rooms", value: "475" }, { label: "4 rooms", value: "489" }, { label: "5 rooms", value: "265" },
+      { label: "Outlines", value: "604", note: "1 to 29 interiors share one; 229 outlines have a single interior" },
       { label: "Floor area", value: "27 to 146 m²", note: "median 84 m²" },
-      { label: "Furniture score", value: "90 to 100", note: "median 97" },
+      { label: "Furniture score", value: "78 to 100", note: `median 97; 90 or more for every interior that meets the criteria set “${n.std}”` },
     ]} />
   </>
 );
@@ -219,29 +221,32 @@ const LIMITS_MORE = (
     { title: "Windows are not designed", text: "Every straight piece of outside wall of at least 1.25 m counts as a window." },
     { title: "Walls follow the grid", text: "Wall thicknesses come from the grid (a 0.15 m panel), not a design; areas are the clear room areas." },
     { title: "Daylight is a distance", text: "The distance to a window in straight lines, not a lighting simulation: orientation and shading are not counted." },
-    { title: "An uneven pool", text: "Some outlines have up to 29 interiors, 228 have one; types and sizes follow the project's buildings." },
+    { title: "An uneven pool", text: "Some outlines have up to 29 interiors, 229 have one; types and sizes follow the project's buildings." },
   ]} />
 );
 
-export const ARCHIVE_HOW: HowItWorks = {
-  headline: "1,762 apartment interiors, designed by AI and checked",
+/** The criteria sets' names as stc names them (`criteriaset`, `criteriaset_long`), in the language of the document. */
+export interface SetNames { std: string; stdLong: string; bav: string; bavLong: string }
+
+export const archiveHow = (n: SetNames): HowItWorks => ({
+  headline: "1,804 apartment interiors: designed by AI, checked against criteria",
   kind: "Collection",
-  does: "A pool of 1,762 apartment interiors, each designed by an AI model inside a given outline, kept only if it meets all 24 of the project's design criteria, furniture test included, and measured by the project's own code. Narrow the plot to the interiors you want, or draw an outline and see which fit it.",
+  does: `A pool of 1,804 apartment interiors, each designed by an AI model inside a given outline, judged under the criteria sets the archive holds and measured by the project's own code. 1,762 meet all 24 criteria of the criteria set “${n.std}”, furniture test included: the page opens on these. 42, designed in the Design Studio for a project with the criteria set “${n.bavLong}”, are judged under this set as well. Narrow the plot to the interiors you want, or draw an outline and see which fit it.`,
   io: {
-    inputs: [{ title: "Ranges", detail: "on any measure in the plot" }, { title: "An outline", detail: "drawn on a 0.625 m grid" }],
-    engine: { kind: "Collection", title: "Interior archive", detail: "1,762 checked interiors" },
+    inputs: [{ title: "Ranges", detail: "on any measure in the plot" }, { title: "Criteria met", detail: "a criteria set, or all plans" }, { title: "An outline", detail: "drawn on a 0.625 m grid" }],
+    engine: { kind: "Collection", title: "Interior archive", detail: "1,804 checked interiors" },
     outputs: [{ title: "Interiors", detail: "ranked by furniture score" }, { title: "Measures", detail: "drawn on the plan" }],
   },
   steps: [
     { title: "Brief", text: "A script gives an AI model one apartment outline, its type and the project's design files." },
     { title: "Design", text: "The model draws the plan on a 0.625 m grid and checks it, at most 5 drawings, handing in the first that passes." },
-    { title: "Check", text: "The plan must meet all 24 design criteria, a furniture score of 90 or more included, or it is not taken." },
+    { title: "Check", text: `The archive's own runs keep a plan only if it meets all 24 criteria of the criteria set “${n.std}”, a furniture score of 90 or more included. Plans added from the Design Studio are judged under every criteria set the archive holds.` },
     { title: "Measure", text: "The project's code measures efficiency, daylight, windows, walk-through rooms, wet rooms and shafts." },
   ],
   origin: {
     kind: "collection",
-    facts: [{ value: "1,762", label: "interiors" }, { value: "596", label: "apartment outlines" }, { value: "24 of 24", label: "design criteria met by every interior" }, { value: "≥ 90", label: "furniture score of every interior" }],
-    text: "Designed by AI models, each in a run of its own: Claude Opus 1,447, gpt-6-astra 229, Claude Fable 5.1 78, others 8. Each was kept only after passing every criterion; who made it, and from which brief, is kept with it.",
+    facts: [{ value: "1,804", label: "interiors" }, { value: "604", label: "apartment outlines" }, { value: "1,762", label: `meet all 24 criteria: ${n.std}` }, { value: "≥ 90", label: `furniture score of every interior that meets the criteria set “${n.std}”` }],
+    text: `Designed by AI models, each in a run of its own: Claude Opus 1,489, gpt-6-astra 229, Claude Fable 5.1 78, others 8. The archive's own runs kept a plan only after it passed every criterion of the criteria set “${n.std}”; the 42 added from the Design Studio carry the criteria sets they meet. Who made each one, and from which brief, is kept with it.`,
   },
   reading: {
     figure: (
@@ -253,14 +258,15 @@ export const ARCHIVE_HOW: HowItWorks = {
       "Each line in the plot is one interior; drag along an axis to keep a range.",
       "Pick a measure in the panel: the plan shows where its value comes from.",
       "The bars compare with every interior of the same type: longer is better.",
+      `The plot's menu chooses the criteria set the plans must meet, or all plans; it opens on the criteria set “${n.std}”.`,
     ],
   },
   limits: [
-    "Every design was accepted by the checks; no architect reviewed each one.",
+    "Every design was judged by the checks; no architect reviewed each one.",
     "Interiors are drawn on a 0.625 m grid; walls and windows follow the grid.",
-    "The measures and criteria are the project's own, not a building code check.",
+    `The measures and criteria are the project's own, not a building code check. The criteria set “${n.bav}” is the project's interpretation of those rules, not an official check.`,
     "Most outlines have one interior, so a freely drawn outline often has none.",
   ],
   sources: [...ARCHIVE_LINKS, ARCHIVE_PAPER],
-  more: { 2: IO_MORE, 3: STEPS_MORE, 4: ORIGIN_MORE, 5: READ_MORE, 6: LIMITS_MORE },
-};
+  more: { 2: IO_MORE, 3: STEPS_MORE(n), 4: ORIGIN_MORE(n), 5: READ_MORE, 6: LIMITS_MORE },
+});

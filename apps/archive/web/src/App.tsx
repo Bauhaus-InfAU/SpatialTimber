@@ -7,9 +7,9 @@ import type { CriteriaSet, Plan, Row } from "./api";
 import { ExploreLeft, ExploreRight, ExploreStage, LoadError, OPEN_SET, useExplore } from "./Explore";
 import { MatchLeft, MatchRight, MatchStage, useMatch } from "./Match";
 import type { PresetKind } from "./Match";
-import { ARCHIVE_HOW } from "./how";
-import { ARCHIVE_HOW_DE } from "./howDe";
-import { T } from "./texts";
+import { archiveHow } from "./how";
+import { archiveHowDe } from "./howDe";
+import { T, setName, useServerTexts } from "./texts";
 import { ARCHIVE_LINKS } from "./links";
 
 type Screen = "explore" | "match";
@@ -79,6 +79,9 @@ function Screens({ rows, sets, error, load, startOver, measuring, judging }: { r
   const searching = m.job?.state === "running" || m.job?.state === "queued";
   const { state } = useEngine(searching);
   const t = useTexts(T), lang = useLang();
+  useServerTexts();   // stc's names of the criteria sets, for How it works
+  const names = { std: setName(OPEN_SET, lang), stdLong: setName(OPEN_SET, lang, true), bav: setName("bavaria-wfb-2023", lang), bavLong: setName("bavaria-wfb-2023", lang, true) };
+  const how = useMemo(() => (lang === "de" ? archiveHowDe : archiveHow)(names), [lang, ...Object.values(names)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const switcher = (
     <div className="st-seg st-ar-switch" role="tablist" aria-label={t.screen}>
@@ -87,7 +90,7 @@ function Screens({ rows, sets, error, load, startOver, measuring, judging }: { r
     </div>
   );
   const dirty = screen !== "explore" || x.dirty || m.dirty;
-  const shell = { app: "archive", engine: state, headerRight: switcher, links: ARCHIVE_LINKS, how: lang === "de" ? ARCHIVE_HOW_DE : ARCHIVE_HOW, onStartOver: startOver,
+  const shell = { app: "archive", engine: state, headerRight: switcher, links: ARCHIVE_LINKS, how, onStartOver: startOver,
     startOverAsk: dirty ? t.startOverAsk : undefined } as const;
 
   if (!rows) {

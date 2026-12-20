@@ -3,6 +3,7 @@
 import { CannotDo, FactsTable, HowFigure, HowFigureRow, HowList, HowSub, HowText, IoFigure, Walkthrough } from "@spatialtimber/ui";
 import type { HowItWorks } from "@spatialtimber/ui";
 import { Example } from "./how";
+import type { SetNames } from "./how";
 import { ARCHIVE_LINKS, ARCHIVE_PAPER } from "./links";
 
 type Show = Parameters<typeof Example>[0]["show"];
@@ -41,7 +42,7 @@ const IO_MORE = (
 );
 
 // 3 So funktioniert es, Schritt für Schritt am Beispiel
-const STEPS_MORE = (
+const STEPS_MORE = (n: SetNames) => (
   <>
     <HowSub>Wie ein Grundriss entstand, Schritt für Schritt</HowSub>
     <Walkthrough stages={[
@@ -60,7 +61,7 @@ const STEPS_MORE = (
       { title: "Ins Archiv", by: "Procedure",
         text: "Beim Import wird der Grundriss unter dem geltenden Regel- und Möbelsatz erneut geprüft und erst dann mit allem über seine Entstehung ins Archiv geschrieben. Nichts im Archiv wird überschrieben. Dann misst ihn der Code des Projekts (unten)." },
     ]} />
-    <HowSub>Die 24 Entwurfskriterien, die jeder Grundriss erfüllt</HowSub>
+    <HowSub>{`Die 24 Entwurfskriterien des Kriteriensatzes „${n.std}“: von 1762 der 1804 Grundrisse erfüllt`}</HowSub>
     <HowText>Aus den Entwurfsdateien des Projekts; die Zahlen sind die des Projekts.</HowText>
     <FactsTable rows={[
       { label: "Räume", value: "die Räume des Typs, 1 Küche", note: "Mindestflächen: Wohnzimmer 14,7 m², Schlafzimmer 9,0, Kinderzimmer 7,2, Küche 5,3, Bad 3,4, WC 2,5, Flur 0,7; Breiten von 2,35 m für Wohn- und Schlafräume; das Schlafzimmer ist der größte Schlafraum" },
@@ -72,6 +73,7 @@ const STEPS_MORE = (
       { label: "Türen und Öffnungen", value: "1,25 m breit", note: "jede Tür und Öffnung; der Wohnungseingang an der vorgegebenen Wand; Schlafzimmer und Bäder geschlossen; 1,1 m neben einer frei stehenden Wand" },
       { label: "Möbel", value: "Bewertung ≥ 90", note: "der volle Standardsatz in jedem Raum außer dem Flur" },
     ]} />
+    <HowText>{`Die 42 Grundrisse für ein Projekt mit dem Kriteriensatz „${n.bav}“ wurden zusätzlich nach den 29 Kriterien dieses Kriteriensatzes geprüft: 38 erfüllen ihn. Keiner der 1762 erfüllt ihn; jeder verfehlt das Kriterium zu den Räumen des Wohnungstyps.`}</HowText>
     <HowSub>Wie jeder Kennwert berechnet wird</HowSub>
     <HowText>Alle mit dem Code des Projekts, demselben Code, den das Design Studio verwendet, aus den Rasterquadraten des Grundrisses gelesen. Am Beispiel:</HowText>
     <HowFigureRow items={[
@@ -88,12 +90,12 @@ const STEPS_MORE = (
 );
 
 // 4 Woher es kommt, im Detail
-const ORIGIN_MORE = (
+const ORIGIN_MORE = (n: SetNames) => (
   <>
-    <HowSub>Wer die 1762 Grundrisse entwarf</HowSub>
+    <HowSub>Wer die 1804 Grundrisse entwarf</HowSub>
     <HowText>Gezählt aus der eigenen Aufzeichnung des Archivs zu jedem Entwurfslauf. Ein reparierter Grundriss oder einer mit verschobenen Türen zählt für das Modell, das den Ausgangsgrundriss entwarf.</HowText>
     <FactsTable rows={[
-      { label: "Claude Opus", value: "1447", note: "Anthropic, in Claude Code" },
+      { label: "Claude Opus", value: "1489", note: "Anthropic, in Claude Code; 42 davon im Design Studio" },
       { label: "gpt-6-astra", value: "229", note: "OpenAI, in Codex CLI" },
       { label: "Claude Fable 5.1", value: "78", note: "Anthropic, in Claude Code als Subagent" },
       { label: "Claude Opus 5.5", value: "3", note: "Anthropic, in Claude Code" },
@@ -108,14 +110,15 @@ const ORIGIN_MORE = (
       { label: "Türen verschoben", value: "175", note: "ein früherer Grundriss, dessen Türen ein Skript dorthin verschob, wo die Regeln sie jetzt verlangen" },
       { label: "Aufträge aus dem Design Studio", value: "9", note: "in einem Projekt des Design Studio entworfen und dort von einer Person bestätigt" },
       { label: "Sonstige", value: "3", note: "Analyseläufe" },
+      { label: "Aus dem Design Studio übernommen", value: "42", note: `für ein Projekt mit dem Kriteriensatz „${n.bav}“ entworfen, am 18. und 19. Dezember 2026: 38 erfüllen diesen Kriteriensatz, 4 keinen Kriteriensatz; diese erscheinen nur unter „Alle Grundrisse“` },
     ]} />
     <HowText>Die Entwurfsläufe des Archivs liefen vom 23. November bis 8. Dezember 2026: 1403 Läufe, im Median 1,9 Minuten und etwa 202.000 Tokens je Lauf, insgesamt 58 Stunden und 774 US$ erfasste Kosten. Die reparierten Grundrisse und die mit verschobenen Türen stammen aus den früheren Entwurfsarchiven des Projekts vom Oktober 2026, meist von gpt-6-astra und Claude Fable 5.1 entworfen. 291 Grundrisse wurden für Umrisse aus Projekten des Design Studio entworfen (erschlossen aus dem Projekt, das ihre Vorgaben nennen).</HowText>
     <HowSub>Die Zahlen</HowSub>
     <FactsTable rows={[
-      { label: "1 Zimmer (Wohn- und Schlafraum)", value: "224" }, { label: "2 Zimmer", value: "328" }, { label: "3 Zimmer", value: "468" }, { label: "4 Zimmer", value: "483" }, { label: "5 Zimmer", value: "259" },
-      { label: "Umrisse", value: "596", note: "1 bis 29 Grundrisse teilen sich einen; 228 Umrisse haben einen einzigen Grundriss" },
+      { label: "1 Zimmer (Wohn- und Schlafraum)", value: "235" }, { label: "2 Zimmer", value: "340" }, { label: "3 Zimmer", value: "475" }, { label: "4 Zimmer", value: "489" }, { label: "5 Zimmer", value: "265" },
+      { label: "Umrisse", value: "604", note: "1 bis 29 Grundrisse teilen sich einen; 229 Umrisse haben einen einzigen Grundriss" },
       { label: "Wohnfläche", value: "27 bis 146 m²", note: "Median 84 m²" },
-      { label: "Möblierbarkeit", value: "90 bis 100", note: "Median 97" },
+      { label: "Möblierbarkeit", value: "78 bis 100", note: `Median 97; 90 oder mehr bei jedem Grundriss, der den Kriteriensatz „${n.std}“ erfüllt` },
     ]} />
   </>
 );
@@ -156,29 +159,29 @@ const LIMITS_MORE = (
     { title: "Fenster sind nicht entworfen", text: "Jedes gerade Stück Außenwand von mindestens 1,25 m zählt als Fenster." },
     { title: "Wände folgen dem Raster", text: "Wanddicken ergeben sich aus dem Raster (ein Element von 0,15 m), nicht aus dem Entwurf; Flächen sind lichte Raumflächen." },
     { title: "Belichtung ist ein Abstand", text: "Der Abstand zum Fenster in gerader Linie, keine Lichtsimulation: Ausrichtung und Verschattung zählen nicht." },
-    { title: "Ein ungleicher Bestand", text: "Manche Umrisse haben bis zu 29 Grundrisse, 228 haben einen; Typen und Größen folgen den Gebäuden des Projekts." },
+    { title: "Ein ungleicher Bestand", text: "Manche Umrisse haben bis zu 29 Grundrisse, 229 haben einen; Typen und Größen folgen den Gebäuden des Projekts." },
   ]} />
 );
 
-export const ARCHIVE_HOW_DE: HowItWorks = {
-  headline: "1762 Wohnungsgrundrisse, von KI entworfen und geprüft",
+export const archiveHowDe = (n: SetNames): HowItWorks => ({
+  headline: "1804 Wohnungsgrundrisse: von KI entworfen, nach Kriterien geprüft",
   kind: "Collection",
-  does: "Ein Bestand von 1762 Wohnungsgrundrissen, jeder von einem KI-Modell in einem vorgegebenen Umriss entworfen, nur übernommen, wenn er alle 24 Entwurfskriterien des Projekts erfüllt, die Möblierungsprüfung eingeschlossen, und mit dem Code des Projekts gemessen. Grenzen Sie im Diagramm die gewünschten Grundrisse ein, oder zeichnen Sie einen Umriss und sehen Sie, welche hineinpassen.",
+  does: `Ein Bestand von 1804 Wohnungsgrundrissen, jeder von einem KI-Modell in einem vorgegebenen Umriss entworfen, nach den Kriteriensätzen des Archivs geprüft und mit dem Code des Projekts gemessen. 1762 erfüllen alle 24 Kriterien des Kriteriensatzes „${n.std}“, die Möblierungsprüfung eingeschlossen: Mit diesen öffnet die Seite. 42, im Design Studio für ein Projekt mit dem Kriteriensatz „${n.bavLong}“ entworfen, sind zusätzlich nach diesem Kriteriensatz geprüft. Grenzen Sie im Diagramm die gewünschten Grundrisse ein, oder zeichnen Sie einen Umriss und sehen Sie, welche hineinpassen.`,
   io: {
-    inputs: [{ title: "Bereiche", detail: "für jeden Kennwert im Diagramm" }, { title: "Ein Umriss", detail: "im Raster von 0,625 m gezeichnet" }],
-    engine: { kind: "Collection", title: "Grundrissarchiv", detail: "1762 geprüfte Grundrisse" },
+    inputs: [{ title: "Bereiche", detail: "für jeden Kennwert im Diagramm" }, { title: "Erfüllte Kriterien", detail: "ein Kriteriensatz oder alle Grundrisse" }, { title: "Ein Umriss", detail: "im Raster von 0,625 m gezeichnet" }],
+    engine: { kind: "Collection", title: "Grundrissarchiv", detail: "1804 geprüfte Grundrisse" },
     outputs: [{ title: "Grundrisse", detail: "nach Möblierbarkeit sortiert" }, { title: "Kennwerte", detail: "im Grundriss gezeichnet" }],
   },
   steps: [
     { title: "Vorgaben", text: "Ein Skript gibt einem KI-Modell einen Wohnungsumriss, seinen Typ und die Entwurfsdateien des Projekts." },
     { title: "Entwurf", text: "Das Modell zeichnet den Grundriss im Raster von 0,625 m und prüft ihn, höchstens 5 Zeichnungen, und gibt die erste ab, die besteht." },
-    { title: "Prüfung", text: "Der Grundriss muss alle 24 Entwurfskriterien erfüllen, eine Möblierbarkeit von 90 oder mehr eingeschlossen, sonst wird er nicht übernommen." },
+    { title: "Prüfung", text: `Die eigenen Läufe des Archivs übernehmen einen Grundriss nur, wenn er alle 24 Kriterien des Kriteriensatzes „${n.std}“ erfüllt, eine Möblierbarkeit von 90 oder mehr eingeschlossen. Grundrisse aus dem Design Studio werden nach jedem Kriteriensatz des Archivs geprüft.` },
     { title: "Messung", text: "Der Code des Projekts misst Flächeneffizienz, Belichtung, Fenster, Durchgangszimmer, Nassräume und Schächte." },
   ],
   origin: {
     kind: "collection",
-    facts: [{ value: "1762", label: "Grundrisse" }, { value: "596", label: "Wohnungsumrisse" }, { value: "24 von 24", label: "Entwurfskriterien von jedem Grundriss erfüllt" }, { value: "≥ 90", label: "Möblierbarkeit jedes Grundrisses" }],
-    text: "Von KI-Modellen entworfen, jeder in einem eigenen Lauf: Claude Opus 1447, gpt-6-astra 229, Claude Fable 5.1 78, andere 8. Jeder wurde erst übernommen, nachdem er jedes Kriterium bestanden hatte; wer ihn entwarf und nach welchen Vorgaben, wird mit ihm aufbewahrt.",
+    facts: [{ value: "1804", label: "Grundrisse" }, { value: "604", label: "Wohnungsumrisse" }, { value: "1762", label: `erfüllen alle 24 Kriterien: ${n.std}` }, { value: "≥ 90", label: `Möblierbarkeit jedes Grundrisses, der den Kriteriensatz „${n.std}“ erfüllt` }],
+    text: `Von KI-Modellen entworfen, jeder in einem eigenen Lauf: Claude Opus 1489, gpt-6-astra 229, Claude Fable 5.1 78, andere 8. Die eigenen Läufe des Archivs übernahmen einen Grundriss erst, nachdem er jedes Kriterium des Kriteriensatzes „${n.std}“ bestanden hatte; die 42 aus dem Design Studio tragen die Kriteriensätze, die sie erfüllen. Wer jeden entwarf und nach welchen Vorgaben, wird mit ihm aufbewahrt.`,
   },
   reading: {
     figure: (
@@ -190,14 +193,15 @@ export const ARCHIVE_HOW_DE: HowItWorks = {
       "Jede Linie im Diagramm ist ein Grundriss; Ziehen entlang einer Achse hält einen Bereich fest.",
       "Einen Kennwert im Panel wählen: Der Grundriss zeigt, woher sein Wert kommt.",
       "Die Balken vergleichen mit jedem Grundriss desselben Typs: länger ist besser.",
+      `Das Menü des Diagramms wählt den Kriteriensatz, den die Grundrisse erfüllen müssen, oder alle Grundrisse; es öffnet mit dem Kriteriensatz „${n.std}“.`,
     ],
   },
   limits: [
-    "Jeder Entwurf wurde durch die Prüfungen angenommen; kein Architekt hat jeden einzelnen geprüft.",
+    "Jeder Entwurf wurde durch die Prüfungen beurteilt; kein Architekt hat jeden einzelnen geprüft.",
     "Die Grundrisse sind im Raster von 0,625 m gezeichnet; Wände und Fenster folgen dem Raster.",
-    "Kennwerte und Kriterien sind die des Projekts, keine Prüfung nach Bauordnung.",
+    `Kennwerte und Kriterien sind die des Projekts, keine Prüfung nach Bauordnung. Der Kriteriensatz „${n.bav}“ ist die Auslegung der Bestimmungen durch das Projekt, keine amtliche Prüfung.`,
     "Die meisten Umrisse haben einen Grundriss, ein frei gezeichneter Umriss hat daher oft keinen.",
   ],
   sources: [...ARCHIVE_LINKS, ARCHIVE_PAPER],
-  more: { 2: IO_MORE, 3: STEPS_MORE, 4: ORIGIN_MORE, 5: READ_MORE, 6: LIMITS_MORE },
-};
+  more: { 2: IO_MORE, 3: STEPS_MORE(n), 4: ORIGIN_MORE(n), 5: READ_MORE, 6: LIMITS_MORE },
+});
