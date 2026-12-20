@@ -20,6 +20,13 @@ test("English reads as before, German says it whole", () => {
   assert.equal(de.takeOut("Kitchen", "Kitchen"), "Die Küchenzeile aus der Küche nehmen");
   assert.equal(en.furnishedIn(5, 349), "5 rooms furnished in 349 ms");
   assert.equal(de.furnishedIn(1, 349), "1 Raum in 349 ms möbliert");
+  // fallbacks: a smaller piece, a stand-in from another apartment type, two at once; the deduction as a range
+  assert.equal(en.rFallback([{ a: "Bathtube160", b: "Bathtube" }], 2), "A smaller bathtub 1.60 m instead of the bathtub, 2 points off");
+  assert.equal(de.rFallback([{ a: "Bathtube160", b: "Bathtube" }], 2), "Badewanne 1,60 m statt Badewanne, 2 Punkte Abzug");
+  assert.equal(en.rFallback([{ a: "Sofa", b: "Sofa", from: 2 }], 5), "The sofa of a 2-room apartment, 5 points off");
+  assert.equal(de.rFallback([{ a: "Sofa", b: "Sofa", from: 2 }, { a: "Dining", b: "Dining", from: 3 }], 10), "Sofa einer 2-Zimmer-Wohnung und Esstisch einer 3-Zimmer-Wohnung, 10 Punkte Abzug");
+  assert.equal(en.howFallbackText(2, 15), "a smaller piece when one fits nowhere, 2 to 15 points off");
+  assert.equal(de.howFallbackText(2, 2), "ein kleineres Möbelstück, wenn eines nirgends passt, 2 Punkte Abzug");
 });
 
 // The engine's piece names and fallback rules (furniture set furnisher-8130eaf) each have their German.

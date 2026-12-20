@@ -57,16 +57,19 @@ export function resized(v: Variant, W: number, D: number): Variant {
 const dims = (v: Variant, big = false) => { const e = extent(frameOf(v), (big ? v.bboxBig : v.bboxSmall).points); return `${num(e.u1 - e.u0, 2)} × ${num(e.t1 - e.t0, 2)}`; };
 
 /** The smaller piece the fallback rules put in place of `name` in this room and apartment type, if any. */
-function fallbackOf(r: Rules, key: string, cat: string, name: string, apt: number): { v: Variant; label: string } | null {
+function fallbackOf(r: Rules, key: string, cat: string, name: string, apt: number): { v: Variant; label: string; points: number } | null {
   for (const rule of r.fallbacks.rules) {
     const x = rule.replace[name];
     if (rule.room !== key || !rule.aptTypes.includes(apt) || !x) continue;
     const e = entryOf(r, cat, typeof x === "string" ? x : x.name, typeof x === "string" ? apt : x.aptType);
     const v = e?.pieces[0]?.variants[0];
-    if (v) return { v, label: fallbackLabel(rule.id, rule.label) };
+    if (v) return { v, label: fallbackLabel(rule.id, rule.label), points: rule.penaltyPoints ?? r.fallbacks.penaltyPoints };
   }
   return null;
 }
+
+/** The fewest and the most points a fallback rule takes off (each rule's own, else the set's). */
+const penaltyRange = (r: Rules): [number, number] => { const p = r.fallbacks.rules.map((x) => x.penaltyPoints ?? r.fallbacks.penaltyPoints); return p.length ? [Math.min(...p), Math.max(...p)] : [r.fallbacks.penaltyPoints, r.fallbacks.penaltyPoints]; };
 
 /** A piece that only stands in for another (a fallback rule's smaller piece). */
 const isFallbackPiece = (r: Rules, name: string) => r.fallbacks.rules.some((x) => Object.values(x.replace).some((v) => (typeof v === "string" ? v : v.name) === name));
@@ -143,7 +146,7 @@ export function RulesPanel({ base, rules, weights, apt, pdf, onRules, onWeights,
         <span>{t.howPositions}</span><span>{t.howPositionsText}</span>
         <span>{t.howVariant}</span><span>{t.howVariantText}</span>
         <span>{t.howOrder}</span><span>{t.howOrderText}</span>
-        <span>{t.howFallback}</span><span>{t.howFallbackText(r.fallbacks.penaltyPoints)}</span>
+        <span>{t.howFallback}</span><span>{t.howFallbackText(...penaltyRange(r))}</span>
         <button className="st-btn st-btn--ghost st-btn--sm fu-how-more" onClick={() => openHowItWorks(getLang() === "de" ? SCORE_SECTION_DE : SCORE_SECTION)}><Icon name="info" /><span>{t.howScoring}</span></button>
       </div>
       {/* the rooms as ui fold rows in a Section card (one panel behaviour 2026-12-15; sections as cards, ui 09f4790): the chevron says open, an opened room sits in ui's recessed strip; opening a room shows nothing on the canvas, so no selected mark */}
@@ -189,12 +192,12 @@ export function RulesPanel({ base, rules, weights, apt, pdf, onRules, onWeights,
                             </div>); })}
                           {fb ? (
                             <div className="fu-vtile fb" title={fb.label}>
-                              <div className="fu-vtile-art" data-room={roomGroup(rm.type)}><VariantSvg v={fb.v} w={60} h={52} /><Tag tone="warn">−{r.fallbacks.penaltyPoints}</Tag></div>
+                              <div className="fu-vtile-art" data-room={roomGroup(rm.type)}><VariantSvg v={fb.v} w={60} h={52} /><Tag tone="warn">−{fb.points}</Tag></div>
                               <span className="fu-vtile-dim">{dims(fb.v)}</span><span className="fu-vtile-free">{t.tileFree(dims(fb.v, true))}</span>
                             </div>
                           ) : null}
                         </div>
-                        {fb ? <span className="fu-small fu-warn-l">{t.ifNone(r.fallbacks.penaltyPoints)}</span> : null}
+                        {fb ? <span className="fu-small fu-warn-l">{t.ifNone(fb.points)}</span> : null}
                         <div className="fu-newvar">
                           <Tag title={t.placeTip}>{place === "free standing" ? t.freeStanding : t.againstWall}</Tag>
                           <button className="st-btn st-btn--ghost st-btn--sm" onClick={() => setNewMenu(newMenu === name ? null : name)} aria-expanded={newMenu === name}><Icon name="plus" /><span>{t.variantBtn}</span></button>

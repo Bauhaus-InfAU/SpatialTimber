@@ -27,7 +27,13 @@ const shortBy = (room: Room, pts: Pt[]) => { const r = Math.min(...ext(room.poly
 
 // ---- the reasons (room list D) ----------------------------------------------------------------------------------------
 /** One line per room, from the engine's answer: what keeps it below 100 (in the language now). */
-export function reasonOf(v: RoomVerdict): string | null {
+/** The apartment type a fallback rule takes `orig`'s stand-in from: another type for `{ name, aptType }`, else none. */
+function fbFrom(rules: Rules | null | undefined, v: RoomVerdict, orig: string): number | undefined {
+  const rule = rules?.fallbacks.rules.find((x) => x.id === v.out.fallback?.id), x = rule?.replace[orig];
+  return x && typeof x !== "string" ? x.aptType : undefined;
+}
+
+export function reasonOf(v: RoomVerdict, rules?: Rules | null): string | null {
   const t = tx();
   if (v.out.error) return t.rEngine;
   if (v.broken?.length) return v.broken.map((b) => t.rBroken(b.name, b.rules.join(", "))).join(" · ");
@@ -37,7 +43,7 @@ export function reasonOf(v: RoomVerdict): string | null {
   const one = ss.filter((s) => (s.usedFallback ? s.fallbackCount : s.preferredCount) === 1).map((s) => s.furnitureName);
   if (small.length) parts.push(t.rSmall(small));
   if (one.length) parts.push(t.rOne(one));
-  if (v.out.fallback) { const f = v.out.fallback.pieces[0]; parts.push(f ? t.rFallback(f.furnitureName, f.replaces, v.out.fallback.penaltyPoints) : t.rFallbackAny(v.out.fallback.penaltyPoints)); }
+  if (v.out.fallback) { const fp = v.out.fallback.pieces.map((f) => ({ a: f.furnitureName, b: f.replaces, from: fbFrom(rules, v, f.replaces) })); parts.push(fp.length ? t.rFallback(fp, v.out.fallback.penaltyPoints) : t.rFallbackAny(v.out.fallback.penaltyPoints)); }
   return parts.length ? parts.join(" · ") : null;
 }
 
@@ -80,13 +86,13 @@ export function ScoreLabel({ v, furnished }: { v: RoomVerdict | undefined; furni
 }
 
 // ---- the room list (boards R1, R3, R5): every room, its plan colour, name, area and its score label. This replaces the "score leads" list. The engine's reason shows as the row's tooltip.
-export function RoomList({ plan, verdict, selId, onSel }: { plan: Plan; verdict: Record<string, RoomVerdict>; selId: string | null; onSel: (id: string) => void }) {
+export function RoomList({ plan, verdict, rules, selId, onSel }: { plan: Plan; verdict: Record<string, RoomVerdict>; rules: Rules | null; selId: string | null; onSel: (id: string) => void }) {
   return (
     <div className="fu-rl st-rows">
       {plan.rooms.map((r) => {
         const v = verdict[r.id], f = !!furnisherName(r.type);
         return (
-            <button key={r.id} className={"fu-rl-row st-row" + (f ? "" : " plain")} data-selected={selId === r.id ? "" : undefined} onClick={() => onSel(r.id)} title={v ? reasonOf(v) ?? undefined : undefined}>
+            <button key={r.id} className={"fu-rl-row st-row" + (f ? "" : " plain")} data-selected={selId === r.id ? "" : undefined} onClick={() => onSel(r.id)} title={v ? reasonOf(v, rules) ?? undefined : undefined}>
               <i className="fu-swatch" data-room={roomGroup(r.type)} />
               <span className="fu-rl-name st-row-title">{roomLabel(r.type)}</span>
               <span className="fu-rl-area">{num(area(r.polygon), 1)} m²</span>
@@ -168,7 +174,7 @@ export function misfitsOf(room: Room, v: RoomVerdict, rules: Rules | null, apt: 
     const vs = e.pieces[0]?.variants ?? []; if (!vs.length) return;
     const failed = vs[0];
     let placed: Variant | null = null, placedNote = "";
-    if (!none && swapped) { const pe = libEntry(rules, room, st.furnitureName, apt); placed = pe?.pieces[0]?.variants[st.selectedVariant ?? 0] ?? null; placedNote = t.placedSmaller(v.out.fallback?.penaltyPoints ?? 0); }
+    if (!none && swapped) { const pe = libEntry(rules, room, st.furnitureName, fbFrom(rules, v, orig) ?? apt); placed = pe?.pieces[0]?.variants[st.selectedVariant ?? 0] ?? null; placedNote = t.placedSmaller(v.out.fallback?.penaltyPoints ?? 0); }
     else if (!none) { placed = vs[st.selectedVariant ?? 1] ?? vs[1] ?? null; placedNote = t.placedVariant; }
     const nm = pieceName(orig);
     let cause: string, text: string;
@@ -196,7 +202,7 @@ export function RoomDetail({ room, v, rules, apt, onType, onRules, onExplain }: 
           {v.out.error ? <div className="st-error"><span className="st-error-title">{t.engineCouldNotRoom}</span><span className="st-error-text">{v.out.error}</span></div> : null}
           <div className="fu-head-row">
             <div className="fu-head-num"><span className={"fu-head-big sm" + (v.ok ? "" : " warn")}>{v.ok ? fmt(v.score) : "–"}</span><span className="fu-head-of">{t.of100}</span></div>
-            <div className="fu-head-text"><b>{!v.ok ? t.notFurnished : v.score >= 100 ? t.withChoice : t.lessChoice}</b><span className="fu-muted">{reasonOf(v) ?? t.firstVariants}</span></div>
+            <div className="fu-head-text"><b>{!v.ok ? t.notFurnished : v.score >= 100 ? t.withChoice : t.lessChoice}</b><span className="fu-muted">{reasonOf(v, rules) ?? t.firstVariants}</span></div>
           </div>
           {mis.length ? (
             <div className="fu-mis">

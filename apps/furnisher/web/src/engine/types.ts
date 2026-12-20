@@ -17,7 +17,7 @@ export interface Answer { aptType: number; rooms: RoomOut[]; error?: string }
 export interface BboxDef { points: Pt[] }
 export interface Variant { linePlacement: { points: Pt[] }; bboxBig: BboxDef; bboxSmall: BboxDef; geometry: { closed: boolean; points: Pt[] }[] }
 export interface LibEntry { id: string; apartmentType: number; category: string; furnitureName: string; pieces: { variants: Variant[] }[] }
-export interface FallbackRule { id: string; room: string; aptTypes: number[]; replace: Record<string, string | { name: string; aptType: number }>; label: string }
+export interface FallbackRule { id: string; room: string; aptTypes: number[]; replace: Record<string, string | { name: string; aptType: number }>; label: string; penaltyPoints?: number }
 /** What one request runs with: the rules panel's rules and its weights per pipeline section (engine furnish(request, rules)). */
 export type RunRules = Partial<Rules> & { weights?: Record<string, number[]> };
 export interface Rules { library: { furniture: LibEntry[]; [k: string]: unknown }; pipeline: Record<string, string[][]>; fallbacks: { penaltyPoints: number; rules: FallbackRule[]; [k: string]: unknown } }
