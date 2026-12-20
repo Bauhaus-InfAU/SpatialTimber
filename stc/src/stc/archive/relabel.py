@@ -32,6 +32,11 @@ Blobs are content addressed and keep the labels they were written with (a check 
 Drawings, shapes, placements and every other table are not touched. Run again it changes nothing (idempotent); broken
 off half way it finishes. `--check` writes nothing and says what would change (exit 1 when something would).
 
+A change of the furniture set in force is another step, `set_change` (`stc archive relabel --set-change <map>`, a map
+of format `stc-set-change@1`): the new set answers some rooms differently, so only the facts whose answer is proven
+equal are carried to the new set and stamp, and every other fact of the old set and stamp is dropped from the store,
+to be measured again by `stc archive facts build` (the function's docstring names the rule).
+
 It refuses a home inside the studio's real home (a folder named `STC_studio`) or inside the old Building Composer clone
 (a folder holding `sources/caadria`): it runs on copies of an archive, and on the archive
 repository of the switch-over (R6).
@@ -417,10 +422,148 @@ def relabel_project(folder, map_name: str = "R3", write: bool = True, force_real
     return {"map": m["id"], "project": str(folder), "actions": acts, "written": bool(write and acts)}
 
 
+SET_CHANGE_FORMAT = "stc-set-change@1"
+SET_CHANGE_RULES = ("complete-without-clearance-warning",)
+CLEARANCE_WARNING = "interfere with clearance zones"
+
+
+def load_set_change(name: str) -> dict:
+    p = Path(name) if name.endswith(".json") else maps_dir() / f"{name}.json"
+    doc = json.loads(p.read_bytes().decode("utf-8"))
+    if doc.get("format") != SET_CHANGE_FORMAT:
+        raise RelabelError(f"{p}: not a set change map ({SET_CHANGE_FORMAT})")
+    if doc.get("rule") not in SET_CHANGE_RULES:
+        raise RelabelError(f"{p}: unknown rule {doc.get('rule')!r}; known: {', '.join(SET_CHANGE_RULES)}")
+    for side in ("old", "new"):
+        if not ((doc.get(side) or {}).get("set") and (doc.get(side) or {}).get("stamp")):
+            raise RelabelError(f"{p}: `{side}` must name a furniture set and a tools stamp")
+    return doc
+
+
+def carries(facts: dict | None) -> bool:
+    """The rule `complete-without-clearance-warning`: whether the facts of a placed plan are the same under the old and
+    the new furniture set of a set change that only adds fallback rules after the existing ones and lets a later rule
+    win over one that completes a room with the Furnisher's clearance warning (the living room fallbacks of 8b81e91).
+
+    True when the plan was measured with the furniture program without an error, every furnished room is complete, and
+    no room that needed a fallback carries the warning. Then every room got its answer from the regular pieces (the
+    first way tried, the same in both sets) or from a way of the old set that the new set tries in the same place and
+    takes for the same reason. Everything else is measured again: a plan with a room left incomplete (a new rule may
+    complete it), a fallback room with the warning (a later rule may win now), a plan without measures or without a
+    furniture answer."""
+    if not isinstance(facts, dict) or facts.get("furnished") is False:
+        return False
+    m = (facts.get("meas") or {}).get("m") if isinstance(facts.get("meas"), dict) else None
+    if not isinstance(m, dict):
+        return False
+    apt = (m.get("apartment") or {}).get("furn2")
+    if not isinstance(apt, dict) or apt.get("error") or apt.get("complete") is not True:
+        return False
+    rooms = m.get("rooms")
+    rooms = list(rooms.values()) if isinstance(rooms, dict) else list(rooms or [])
+    furnished = [r["furn2"] for r in rooms if isinstance(r, dict) and isinstance(r.get("furn2"), dict)]
+    if not furnished:
+        return False
+    for f in furnished:
+        if f.get("complete") is not True or f.get("error"):
+            return False
+        if f.get("fallback") and any(CLEARANCE_WARNING in str(w) for w in f.get("warnings") or []):
+            return False
+    return True
+
+
+def set_change(home, map_name: str, write: bool = True) -> dict:
+    """The facts of `home` (`archive/facts.sqlite`) brought from the old furniture set and tools stamp of a set change
+    map to the new ones, in place:
+
+    - a content row of the old set and stamp whose facts the map's rule carries (`carries`) is stored again with the new
+      set and stamp under the content key the code computes for it, and the index rows onto it (and an older index row
+      that holds such facts itself) are written under their new index keys;
+    - every other content and index row of the old set and stamp is dropped: its plan is measured again by
+      `stc archive facts build` (and by the studio when it places the plan), never read as a result of the new set;
+    - the lists kept per old stamp are dropped (made again without measuring).
+
+    The map's new stamp must be the stamp the code in force computes for the new set: the rule is proven for exactly
+    that pair of codes. Rows of other sets and stamps are not touched. Run again it changes nothing. Returns
+    {"map", "home", "actions", "written", "carried", "dropped"}."""
+    import sqlite3   # noqa: F401  (the store's own module; named for the reader)
+    from ..floorplan import compliance as CO
+    from ..floorplan import tools as T
+    home = Path(home)
+    why = refuse(home)
+    if why:
+        raise RelabelError(why)
+    m = load_set_change(map_name)
+    old_set, old_stamp, new_set, new_stamp = m["old"]["set"], m["old"]["stamp"], m["new"]["set"], m["new"]["stamp"]
+    have = T.tools_stamp(new_set)["id"]
+    if have != new_stamp:
+        raise RelabelError(f"the code in force gives the set {new_set} the tools stamp {have}, the map {m.get('id')} was made for {new_stamp}: "
+                           "nothing is carried; measure again (stc archive facts build)")
+    p = home / "archive" / "facts.sqlite"
+    out = {"map": m.get("id"), "home": str(home), "actions": [], "written": False, "carried": 0, "dropped": 0}
+    if not p.is_file():
+        return out
+    st = CO.FactsStore(p)
+    db = st.db
+    try:
+        crow = list(db.execute("SELECT ckey, zones, made, data FROM content WHERE fset=? AND stamp=?", (old_set, old_stamp)))
+        frow = list(db.execute("SELECT key, interior, shape, zones, made, data, ckey, over FROM facts WHERE fset=? AND stamp=?", (old_set, old_stamp)))
+        lists = [k for (k,) in db.execute("SELECT key FROM lists") if f"|{old_stamp}|{old_set}|" in k]
+        if not (crow or frow or lists):
+            return out
+        ck_new, c_drop = {}, 0
+        for ck, zk, made, data in crow:
+            f = st._unpack(data)
+            if f.get("stamp") != old_stamp or f.get("furniture_set") != old_set or f.get("zones_key") != zk:
+                raise RelabelError(f"facts.sqlite: content row {ck} does not carry the stamp, set and zones of its columns")
+            if CO.content_key_of(f) != ck:
+                raise RelabelError(f"facts.sqlite: content row {ck} is not under the key its facts give; nothing changed")
+            if not carries(f):
+                c_drop += 1
+                continue
+            f2 = dict(f, stamp=new_stamp, furniture_set=new_set)
+            ck_new[ck] = (CO.content_key_of(f2), zk, made, f2)
+        i_carry, i_drop = [], 0
+        for k, interior, shape, zk, made, data, ck, over in frow:
+            if k != CO.facts_key(interior, shape, old_stamp, old_set, zk):
+                raise RelabelError(f"facts.sqlite: index row {k} is not under its own key; nothing changed")
+            k2 = CO.facts_key(interior, shape, new_stamp, new_set, zk)
+            if ck is not None:
+                if ck in ck_new:
+                    i_carry.append((k2, interior, shape, new_stamp, new_set, zk, made, None, ck_new[ck][0], over))
+                else:
+                    i_drop += 1
+            else:
+                f = st._unpack(data) if data is not None else None
+                if carries(f) and f.get("stamp") == old_stamp and f.get("furniture_set") == old_set:
+                    i_carry.append((k2, interior, shape, new_stamp, new_set, zk, made, st._pack(dict(f, stamp=new_stamp, furniture_set=new_set)), None, over))
+                else:
+                    i_drop += 1
+        out["carried"], out["dropped"] = len(ck_new), c_drop
+        out["actions"] = [f"archive/facts.sqlite: {old_set} at {old_stamp} -> {new_set} at {new_stamp}: {len(ck_new)} content rows and "
+                          f"{len(i_carry)} index rows carried; {c_drop} content rows and {i_drop} index rows dropped, to be measured again; "
+                          f"{len(lists)} lists dropped"]
+        if not write:
+            return out
+        for ck, (ck2, zk, made, f2) in ck_new.items():
+            db.execute("INSERT OR IGNORE INTO content VALUES (?,?,?,?,?,?)", (ck2, new_stamp, new_set, zk, made, st._pack(f2)))
+        db.executemany("INSERT OR REPLACE INTO facts (key, interior, shape, stamp, fset, zones, made, data, ckey, over) VALUES (?,?,?,?,?,?,?,?,?,?)", i_carry)
+        db.executemany("DELETE FROM facts WHERE key=?", [(r[0],) for r in frow])
+        db.executemany("DELETE FROM content WHERE ckey=?", [(r[0],) for r in crow])
+        db.executemany("DELETE FROM lists WHERE key=?", [(k,) for k in lists])
+        db.commit()
+        out["written"] = True
+        return out
+    finally:
+        st.close()
+
+
 def run_cli(a) -> int:
     import sys
     try:
-        if getattr(a, "project", None):
+        if getattr(a, "set_change", None):
+            r = set_change(config.resolve_home(a.home).path, a.set_change, write=not a.check)
+        elif getattr(a, "project", None):
             r = relabel_project(a.project, a.map, write=not a.check, force_real=a.force_real)
             r["home"] = r["project"]
         elif getattr(a, "scratch", None):
@@ -435,7 +578,8 @@ def run_cli(a) -> int:
         print(json.dumps(r, indent=1))
     else:
         verb = "would change" if a.check else "changed"
-        print(f"relabel {r['map']} on {r['home']}: " + (f"{verb}:" if r["actions"] else "nothing to change (labels are the map's)"))
+        none = "nothing to change (no facts of the old set and stamp)" if getattr(a, "set_change", None) else "nothing to change (labels are the map's)"
+        print(f"relabel {r['map']} on {r['home']}: " + (f"{verb}:" if r["actions"] else none))
         for x in r["actions"]:
             print(f"  {x}")
     return 1 if (a.check and r["actions"]) else 0
