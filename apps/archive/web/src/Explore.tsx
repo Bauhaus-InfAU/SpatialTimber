@@ -155,6 +155,7 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
   const fill = plan ? measureFill(plan, x.measure, p) : undefined;
   const stage = useRef<HTMLDivElement>(null);
   const [plotH, setPlotH] = usePlotHeight();
+  const [plotOpen, setPlotOpen] = usePlotOpen();
   const grip = useRef<{ y: number; h: number } | null>(null);
   const gripDown = (e: React.PointerEvent) => { grip.current = { y: e.clientY, h: plotH }; (e.target as Element).setPointerCapture(e.pointerId); };
   const gripMove = (e: React.PointerEvent) => {
@@ -182,14 +183,18 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
   };
   return (
     <div className="st-ar-explore" ref={stage}>
-      <div className="st-ar-plot" ref={plotBox} onContextMenu={(e) => ctx.openAt(e, "plot", stage.current)}>
+      <div className="st-ar-plot" ref={plotBox} data-folded={!plotOpen} onContextMenu={(e) => ctx.openAt(e, "plot", stage.current)}>
+        {/* folded (Martin, 2026-12-20, variant A): the bar alone, its ranges still on (ui: .st-ar-plot[data-folded="true"]) */}
         <div className="st-ar-plotbar">
           <button type="button" className="st-ar-rangepill" aria-haspopup="menu" onClick={(e) => ctx.openAt(e, "plot", stage.current)}>
             <Icon name="more" /><b>{start ? t[start.label] : n ? t.yourRanges : t.noRanges}</b><span>{t.ranges(n)}</span>
           </button>
-          <PlotHint text={t.plotHint} />
+          {plotOpen ? <PlotHint text={t.plotHint} /> : <span className="st-ar-hint">{t.ofAll(count(x.inr.length, lang), count(x.pooled.length, lang))}</span>}
+          {plotOpen
+            ? <button type="button" className="st-side-fold" onClick={() => setPlotOpen(false)} aria-label={t.plotFold} title={t.plotFold} aria-expanded={true}><Icon name="chevronUp" /></button>
+            : <button type="button" className="st-shapes-btn" onClick={() => setPlotOpen(true)} aria-label={t.plotUnfold} title={t.plotUnfold} aria-expanded={false}>{t.plotOpen}<Icon name="chevron" /></button>}
         </div>
-        <ParallelPlot rows={x.pooled} ranges={x.ranges} onRanges={x.setRanges} picked={p} onPick={(r) => x.setPicked(r.id)} measure={x.measure} axes={x.axes} onAxes={x.setAxes} height={plotH} />
+        {plotOpen ? <ParallelPlot rows={x.pooled} ranges={x.ranges} onRanges={x.setRanges} picked={p} onPick={(r) => x.setPicked(r.id)} measure={x.measure} axes={x.axes} onAxes={x.setAxes} height={plotH} /> : null}
       </div>
       {ctx.menu ? <ContextMenu look="list" x={ctx.menu.x} y={ctx.menu.y} title={t.thePlot} sub={t.plotSub(t.ranges(n), count(x.inr.length, lang), count(x.pooled.length, lang))} onPick={pick} onClose={ctx.close}
         entries={[{ title: t.startFrom }, ...STARTS.map((q, i) => ({ id: `start:${i}`, label: t[q.label], checked: q === start })), "-",
@@ -197,11 +202,11 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
           { id: "pool:studio", label: t.studioBuildings, checked: x.pool.studio, disabled: x.pool.studio && !x.pool.archive }, "-",
           { id: "clear", label: t.clearRanges, danger: true, disabled: !n }]} /> : null}
       <div className="st-ar-below" style={{ position: "relative" }}>
-        <div className="st-bottom-grip" style={{ top: -11 }} onPointerDown={gripDown} onPointerMove={gripMove} onPointerUp={gripUp} onPointerCancel={gripUp}
-          onDoubleClick={() => setPlotH(PLOT_H)} title={t.grip} />
+        {plotOpen ? <div className="st-bottom-grip" style={{ top: -11 }} onPointerDown={gripDown} onPointerMove={gripMove} onPointerUp={gripUp} onPointerCancel={gripUp}
+          onDoubleClick={() => setPlotH(PLOT_H)} title={t.grip} /> : null}
         <div className="st-ar-view">
           {plan ? (
-            <ZoomCanvas zoomAt="bottom-right" legend={<PlanLegend plan={shown} measure={x.measure} detail={p ? x.details[p.id] : null} highlight={x.hl} onHighlight={x.setHl} />} bounds={bounds} fitKey={`${p?.id}:${plotH}`} level={(_z, s) => (detailLevel(1 / s) === 3 ? t.levelDetail : t.levelFurniture)} pad={95}>
+            <ZoomCanvas zoomAt="bottom-right" legend={<PlanLegend plan={shown} measure={x.measure} detail={p ? x.details[p.id] : null} highlight={x.hl} onHighlight={x.setHl} />} bounds={bounds} fitKey={`${p?.id}:${plotOpen ? plotH : 0}`} level={(_z, s) => (detailLevel(1 / s) === 3 ? t.levelDetail : t.levelFurniture)} pad={95}>
               {(_v, k) => <PlanDetail plan={shown!} k={k} fill={fill} highlight={x.hl} under={x.measure === "day" ? <DaylightUnder plan={shown!} detail={x.details[p!.id]} k={k} /> : x.measure === "eff" ? <EfficiencyUnder plan={shown!} detail={x.details[p!.id]} k={k} /> : x.measure === "win" ? <WindowsUnder plan={shown!} k={k} /> : undefined} score={(id) => { const r = plan.rooms.find((q) => q.id === id); return x.measure === "furn" && r?.score != null ? num(r.score, 0, lang) : undefined; }}><FurnitureLayer furniture={fu} look={x.measure ? "analysis" : undefined} /><MeasureOverlay plan={shown!} detail={x.details[p!.id]} measure={x.measure} k={k} /></PlanDetail>}
             </ZoomCanvas>
           ) : <div className="st-stage-fill st-canvas" />}
@@ -217,6 +222,12 @@ const PLOT_H = 300, PLOT_MIN = 200, PLOT_KEY = "spatialtimber.archive.plot.heigh
 function usePlotHeight(): [number, (h: number) => void] {
   const [h, setH] = useState(() => { const v = Number(localStorage.getItem(PLOT_KEY)); return v >= PLOT_MIN ? v : PLOT_H; });
   return [h, (v) => { setH(v); localStorage.setItem(PLOT_KEY, String(v)); }];
+}
+
+/** Whether the plot is shown or folded to its bar (its ranges stay on either way). Shown on every load and after Start
+ *  over (Martin, 2026-12-20), so not kept in the browser. */
+function usePlotOpen(): [boolean, (v: boolean) => void] {
+  return useState(true);
 }
 
 export function LoadError({ error, retry }: { error: string; retry: () => void }) {
