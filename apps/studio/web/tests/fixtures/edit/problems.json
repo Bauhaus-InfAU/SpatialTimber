@@ -192,7 +192,7 @@
     {
      "id": "furniture-quality-threshold",
      "title": "Furniture score",
-     "why": "D1a: fail: Living room 'l': the Sofa fits nowhere; the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); WC 'w': the Sinc fits nowhere; the furniture program places every piece of this room type in 3 x 3 with the door at a corner; 4 x 2 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); Children's room 'c': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 or 5 x 5 with the door at a corner; 6 x 4 or 5 x 5 or 4 x 7 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
+     "why": "D1a: fail: WC 'w': the Sinc fits nowhere; the furniture program places every piece of this room type in 3 x 3 with the door at a corner; 4 x 2 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); Children's room 'c': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 or 5 x 5 with the door at a corner; 6 x 4 or 5 x 5 or 4 x 7 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
      "rules": [
       "D1a"
      ]
@@ -307,11 +307,11 @@
       "apartment.furn2.complete",
       "apartment.furn2.score"
      ],
-     "text": "D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): the rule set's valid rules do not all pass; apartment.furn2.complete False (needs == True); apartment.furn2.score 77.09 (needs >= 90)"
+     "text": "D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): the rule set's valid rules do not all pass; apartment.furn2.complete False (needs == True); apartment.furn2.score 85.71 (needs >= 90)"
     }
    ],
    "furnisher": {
-    "score": 77.09,
+    "score": 85.71,
     "complete": false,
     "rooms": {
      "o": {
@@ -320,11 +320,26 @@
       "missing_steps": []
      },
      "l": {
-      "score": 50,
-      "complete": false,
-      "missing_steps": [
-       "Sofa"
-      ]
+      "score": 85,
+      "complete": true,
+      "missing_steps": [],
+      "fallback": {
+       "id": "living-smallest",
+       "label": "dining table for 4 (instead of 6) and sofa with coffee table, without armchairs",
+       "penalty": 15,
+       "score_before": 100,
+       "pieces": [
+        [
+         "Sofa",
+         "Sofa"
+        ],
+        [
+         "Dining4",
+         "Dining"
+        ]
+       ]
+      },
+      "fallback_words": "dining table for 4 (instead of 6) and sofa with coffee table, without armchairs, 15 points off the room score"
      },
      "b": {
       "score": 100,
@@ -581,7 +596,7 @@
     {
      "id": "furniture-quality-threshold",
      "title": "Furniture score",
-     "why": "D1a: fail: Living room 'l': the Sofa fits nowhere; the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); Bedroom 'd': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 with the door at a corner; 4 x 7 or 5 x 6 or 6 x 5 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); WC 'w': the Sinc fits nowhere; the furniture program places every piece of this room type in 3 x 3 with the door at a corner; 4 x 2 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); Children's room 'c': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 or 5 x 5 with the door at a corner; 6 x 4 or 5 x 5 or 4 x 7 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
+     "why": "D1a: fail: Bedroom 'd': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 with the door at a corner; 4 x 7 or 5 x 6 or 6 x 5 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); WC 'w': the Sinc fits nowhere; the furniture program places every piece of this room type in 3 x 3 with the door at a corner; 4 x 2 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); Children's room 'c': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 or 5 x 5 with the door at a corner; 6 x 4 or 5 x 5 or 4 x 7 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
      "rules": [
       "D1a"
      ]
@@ -724,11 +739,11 @@
       "apartment.furn2.complete",
       "apartment.furn2.score"
      ],
-     "text": "D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): the rule set's valid rules do not all pass; apartment.furn2.complete False (needs == True); apartment.furn2.score 73.82 (needs >= 90)"
+     "text": "D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): the rule set's valid rules do not all pass; apartment.furn2.complete False (needs == True); apartment.furn2.score 83.02 (needs >= 90)"
     }
    ],
    "furnisher": {
-    "score": 73.82,
+    "score": 83.02,
     "complete": false,
     "rooms": {
      "o": {
@@ -737,11 +752,26 @@
       "missing_steps": []
      },
      "l": {
-      "score": 50,
-      "complete": false,
-      "missing_steps": [
-       "Sofa"
-      ]
+      "score": 85,
+      "complete": true,
+      "missing_steps": [],
+      "fallback": {
+       "id": "living-smallest",
+       "label": "dining table for 4 (instead of 6) and sofa with coffee table, without armchairs",
+       "penalty": 15,
+       "score_before": 100,
+       "pieces": [
+        [
+         "Sofa",
+         "Sofa"
+        ],
+        [
+         "Dining4",
+         "Dining"
+        ]
+       ]
+      },
+      "fallback_words": "dining table for 4 (instead of 6) and sofa with coffee table, without armchairs, 15 points off the room score"
      },
      "b": {
       "score": 100,
@@ -972,7 +1002,7 @@
     {
      "id": "furniture-quality-threshold",
      "title": "Furniture score",
-     "why": "D1a: fail: Living room 'l': the Sofa fits nowhere; the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); Children's room 'c': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 or 5 x 5 with the door at a corner; 6 x 4 or 5 x 5 or 4 x 7 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
+     "why": "D1a: fail: Children's room 'c': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 or 5 x 5 with the door at a corner; 6 x 4 or 5 x 5 or 4 x 7 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
      "rules": [
       "D1a"
      ]
@@ -1115,11 +1145,11 @@
       "apartment.furn2.complete",
       "apartment.furn2.score"
      ],
-     "text": "D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): the rule set's valid rules do not all pass; apartment.furn2.complete False (needs == True); apartment.furn2.score 78.89 (needs >= 90)"
+     "text": "D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): the rule set's valid rules do not all pass; apartment.furn2.complete False (needs == True); apartment.furn2.score 87.51 (needs >= 90)"
     }
    ],
    "furnisher": {
-    "score": 78.89,
+    "score": 87.51,
     "complete": false,
     "rooms": {
      "o": {
@@ -1128,11 +1158,26 @@
       "missing_steps": []
      },
      "l": {
-      "score": 50,
-      "complete": false,
-      "missing_steps": [
-       "Sofa"
-      ]
+      "score": 85,
+      "complete": true,
+      "missing_steps": [],
+      "fallback": {
+       "id": "living-smallest",
+       "label": "dining table for 4 (instead of 6) and sofa with coffee table, without armchairs",
+       "penalty": 15,
+       "score_before": 100,
+       "pieces": [
+        [
+         "Sofa",
+         "Sofa"
+        ],
+        [
+         "Dining4",
+         "Dining"
+        ]
+       ]
+      },
+      "fallback_words": "dining table for 4 (instead of 6) and sofa with coffee table, without armchairs, 15 points off the room score"
      },
      "b": {
       "score": 100,
@@ -1413,7 +1458,7 @@
     {
      "id": "furniture-quality-threshold",
      "title": "Furniture score",
-     "why": "D1a: fail: Living room 'l': the Sofa fits nowhere; the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); WC 'w': the Sinc fits nowhere; the furniture program places every piece of this room type in 3 x 3 with the door at a corner; 4 x 2 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); Children's room 'c': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 or 5 x 5 with the door at a corner; 6 x 4 or 5 x 5 or 4 x 7 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
+     "why": "D1a: fail: WC 'w': the Sinc fits nowhere; the furniture program places every piece of this room type in 3 x 3 with the door at a corner; 4 x 2 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); Children's room 'c': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 or 5 x 5 with the door at a corner; 6 x 4 or 5 x 5 or 4 x 7 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
      "rules": [
       "D1a"
      ]
@@ -1558,11 +1603,11 @@
       "apartment.furn2.complete",
       "apartment.furn2.score"
      ],
-     "text": "D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): the rule set's valid rules do not all pass; apartment.furn2.complete False (needs == True); apartment.furn2.score 78.48 (needs >= 90)"
+     "text": "D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): the rule set's valid rules do not all pass; apartment.furn2.complete False (needs == True); apartment.furn2.score 86.58 (needs >= 90)"
     }
    ],
    "furnisher": {
-    "score": 78.48,
+    "score": 86.58,
     "complete": false,
     "rooms": {
      "o": {
@@ -1571,11 +1616,26 @@
       "missing_steps": []
      },
      "l": {
-      "score": 50,
-      "complete": false,
-      "missing_steps": [
-       "Sofa"
-      ]
+      "score": 85,
+      "complete": true,
+      "missing_steps": [],
+      "fallback": {
+       "id": "living-smallest",
+       "label": "dining table for 4 (instead of 6) and sofa with coffee table, without armchairs",
+       "penalty": 15,
+       "score_before": 100,
+       "pieces": [
+        [
+         "Sofa",
+         "Sofa"
+        ],
+        [
+         "Dining4",
+         "Dining"
+        ]
+       ]
+      },
+      "fallback_words": "dining table for 4 (instead of 6) and sofa with coffee table, without armchairs, 15 points off the room score"
      },
      "b": {
       "score": 100,
@@ -1829,7 +1889,7 @@
     {
      "id": "furniture-quality-threshold",
      "title": "Furniture score",
-     "why": "D1a: fail: Living room 'l': the Sofa, the Dining fit nowhere; the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); WC 'w': the Sinc fits nowhere; the furniture program places every piece of this room type in 3 x 3 with the door at a corner; 4 x 2 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); Children's room 'c': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 or 5 x 5 with the door at a corner; 6 x 4 or 5 x 5 or 4 x 7 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
+     "why": "D1a: fail: Living room 'l': the Sofa, the Dining fit nowhere; the furniture program places every piece of this room type in 7 x 5 or 5 x 8 or 6 x 7 with the door at a corner; 5 x 8 or 8 x 5 or 7 x 6 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); WC 'w': the Sinc fits nowhere; the furniture program places every piece of this room type in 3 x 3 with the door at a corner; 4 x 2 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); Children's room 'c': the Bed fits nowhere; the furniture program places every piece of this room type in 4 x 6 or 6 x 4 or 5 x 5 with the door at a corner; 6 x 4 or 5 x 5 or 4 x 7 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
      "rules": [
       "D1a"
      ]

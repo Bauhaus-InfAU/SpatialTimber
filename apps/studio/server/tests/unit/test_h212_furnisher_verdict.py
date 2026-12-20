@@ -77,7 +77,7 @@ def test_the_set_its_pins_and_gzip_copy():
 
 
 def test_not_in_force_and_its_own_ids():
-    assert TL.FURNITURE_SET == "furnisher-8130eaf"        # the orchestrator puts it in force, not H212
+    assert TL.FURNITURE_SET != SET        # never put in force (since 2026-12-20 the set in force is furnisher-8b81e91, before it furnisher-8130eaf)
     files = DF.load(DF.master_dir())
     assert TL.effective_ruleset(files, furniture_set=SET)["ruleset"] == f"{MASTER_ID}@{SET}"
     assert TL.tools_stamp(SET)["id"] != TL.tools_stamp("furnisher-8130eaf")["id"]
@@ -86,7 +86,7 @@ def test_not_in_force_and_its_own_ids():
 
 def test_which_sets_read_the_verdict():
     assert FS.reads_verdict(SET)
-    for n in ("pinned", "furnisher-8130eaf", "loose-a", "loose-b", "loose-c", None):
+    for n in ("pinned", "furnisher-8130eaf", "furnisher-8b81e91", "loose-a", "loose-b", "loose-c", None):
         assert not FS.reads_verdict(n)
 
 

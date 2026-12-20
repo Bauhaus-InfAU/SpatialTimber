@@ -33,7 +33,7 @@ HERE = Path(__file__).parent
 ZFX = HERE / "zones_fixtures"
 CFX = HERE / "clear_room_fixtures"
 H117 = "base-2026-10-21"
-IN_FORCE = "furnisher-8130eaf"        # the furniture set in force (IN47)
+IN_FORCE = "furnisher-8130eaf"        # the furniture set in force when these numbers were measured (IN47; until 2026-12-20)
 
 
 def _json(p: Path) -> dict:
