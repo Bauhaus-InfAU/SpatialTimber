@@ -28,8 +28,8 @@ from test_numbers_from_text import one_room  # noqa: E402
 
 # the effective rule set id of the master copy (the table, since d53c9f2f) before and after H192: pinned
 # H211 (IN48, IN49): the line furniture-dining-table-exception left again, the id is the one of before H206 (with the line, H206 to H208: fcccf5a2..; H196: BEDL and KOPEN, before: c45ce698..), and the
-# set in force furnisher-8130eaf names itself in the id (before H206 the set in force was pinned, which adds nothing)
-MASTER_ID = "base-2026-10-22+e6e9b922e29e64e79addadad37c353e4391df520142f75754593cc103c0684eb@furnisher-8130eaf"
+# set in force furnisher-8b81e91 names itself in the id (before 2026-12-20 furnisher-8130eaf; before H206 the set in force was pinned, which adds nothing)
+MASTER_ID = "base-2026-10-22+e6e9b922e29e64e79addadad37c353e4391df520142f75754593cc103c0684eb@furnisher-8b81e91"
 
 
 def master_text() -> str:
@@ -122,7 +122,7 @@ def test_the_old_form_is_read_as_before():
     old = DF.load(OLD)
     assert TL.table_of(old) is None
     assert not any("room_types" in x for x in old["criteria"])
-    assert TL.effective_ruleset(old)["ruleset"] == "base-2026-10-22+2421abe968a67ddbffaf50011322484702125f7ee1fc3d15e30fbbc48494d540@furnisher-8130eaf"  # H206: the set in force names itself (before: without @furnisher-8130eaf)
+    assert TL.effective_ruleset(old)["ruleset"] == "base-2026-10-22+2421abe968a67ddbffaf50011322484702125f7ee1fc3d15e30fbbc48494d540@furnisher-8b81e91"  # H206: the set in force names itself (before: without the set's name)
 
 
 # ── a changed cell changes the check and the id ──

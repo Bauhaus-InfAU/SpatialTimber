@@ -25,7 +25,7 @@ def _raw():
 
 def test_the_set_file_names_no_folder_and_the_ids_stay():
     assert "checkout" not in FS.load(SET)
-    assert TL.effective_ruleset(DF.load(DF.master_dir()))["ruleset"] == f"{MASTER_ID}@{SET}"
+    assert TL.effective_ruleset(DF.load(DF.master_dir()), furniture_set=SET)["ruleset"] == f"{MASTER_ID}@{SET}"
     assert FS.lock_pins(SET)["dist"][FN.CLI_REL] == CLI_SHA
 
 

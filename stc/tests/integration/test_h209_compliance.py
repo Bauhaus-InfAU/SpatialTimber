@@ -104,8 +104,15 @@ def test_the_verdicts_and_their_words(facts):
     assert v["outcome"] == "fails" and [x["id"] for x in v["failed"]] == ["bedroom-largest", "furniture-quality-threshold"]
     assert v["failed"][0]["why"].startswith("BEDL: fail") and v["rules_failed"] == ["BEDL", "D1a"] and v["furniture_fails"] is False
     assert T.judge(facts[BEDROOM_ONLY], untick("bedroom-largest"))["outcome"] == "complies"
-    v = T.judge(facts[DINING], files)
+    # 2026-12-20: the living room without its dining table is the plan under furnisher-8130eaf; under the set in force
+    # (furnisher-8b81e91, the living room fallbacks) the room takes a fallback and says so, as a bathroom does
+    b, p = fixture(DINING)["brief"], fixture(DINING)["plan"]
+    v = T.judge(T.facts_of(b, p, files, furniture_set="furnisher-8130eaf"), files)
     assert v["outcome"] == "fails" and v["dining_table_missing"] and "furniture-quality-threshold" in [x["id"] for x in v["failed"]]
+    v = T.judge(facts[DINING], files)
+    living = [x for x in v["fallbacks"] if "sofa" in x["label"] or "dining table" in x["label"]]
+    assert not v["dining_table_missing"] and len(living) == 1
+    assert living[0]["room"] and living[0]["penalty"] and living[0]["words"] == f"{living[0]['label']}, {living[0]['penalty']:g} points off the room score"
     # other zone list or no facts: not checked, with the reason
     f = dict(facts[COMPLIES], zones_key="0" * 16)
     assert T.judge(f, files)["verdict"] == "not checked" and "zone list" in T.judge(f, files)["reason"]

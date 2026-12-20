@@ -20,8 +20,8 @@ from stc.floorplan import tools as TL
 HERE = Path(__file__).resolve().parent
 OLD = HERE / "floorplan_fakes" / "design_old_form"
 # H211 (IN48, IN49): the line furniture-dining-table-exception left again, the id is the one of before H206 (with the line, H206 to H208: fcccf5a2..; H196: BEDL and KOPEN, before: c45ce698..), and the
-# set in force furnisher-8130eaf names itself in the id (before H206 the set in force was pinned, which adds nothing)
-MASTER_ID = "base-2026-10-22+e6e9b922e29e64e79addadad37c353e4391df520142f75754593cc103c0684eb@furnisher-8130eaf"
+# set in force furnisher-8b81e91 names itself in the id (before 2026-12-20 furnisher-8130eaf; before H206 the set in force was pinned, which adds nothing)
+MASTER_ID = "base-2026-10-22+e6e9b922e29e64e79addadad37c353e4391df520142f75754593cc103c0684eb@furnisher-8b81e91"
 # the five measures lines that held a target sentence until 2026-11-22 (IN35 put them back on the studio's branch, ac4c8d7e)
 TARGETS = {"apartment-furniture-score": "Target: at least **90**.", "zoning-paths": "Target: at most **0**.",
            "walk-through-rooms": "Target: at most **0**.", "wet-rooms-outside-wall": "Target: at least **100 %**.",
@@ -77,7 +77,7 @@ def test_the_status_of_the_old_form():
     assert st["table"] == [] and not any(f.endswith("line absent") for f in st["facts"])
     by = {x["id"]: x for x in st["lines"] if x["file"] == "criteria"}
     assert by["min-room-area"]["state"] == "script" and "14.68 m²" in by["min-room-area"]["numbers"]
-    assert st["ruleset"] == "base-2026-10-22+2421abe968a67ddbffaf50011322484702125f7ee1fc3d15e30fbbc48494d540@furnisher-8130eaf"  # H206: the set in force names itself (before: without @furnisher-8130eaf)
+    assert st["ruleset"] == "base-2026-10-22+2421abe968a67ddbffaf50011322484702125f7ee1fc3d15e30fbbc48494d540@furnisher-8b81e91"  # H206: the set in force names itself (before: without the set's name)
 
 
 def test_a_line_without_an_id_or_unknown_is_named_with_the_reason(tmp_path):
