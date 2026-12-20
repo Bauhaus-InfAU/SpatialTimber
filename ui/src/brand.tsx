@@ -85,6 +85,7 @@ const Ico = {
   back: <path d="M10 6l-6 6 6 6M4 12h16" />,
   layers: <path d="M12 3l9 5-9 5-9-5Z M3 13l9 5 9-5" />,
   chevron: <path d="M6 9l6 6 6-6" />,
+  chevronUp: <path d="M6 15l6-6 6 6" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   refresh: <path d="M20 11a8 8 0 0 0-14.3-4.3L4 8.5M4 4.5v4h4M4 13a8 8 0 0 0 14.3 4.3L20 15.5M20 19.5v-4h-4" />,
   info: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M12 11v5.5 M12 7.6v.2" />,

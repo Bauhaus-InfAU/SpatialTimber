@@ -693,6 +693,9 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
 .st-ar-tag { padding: 1px 6px; border-radius: 99px; background: var(--st-hair); color: var(--st-ink-2); font: 500 11px var(--st-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 78%; }
 .st-ar-plot { position: relative; }
 .st-ar-plotbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px 0; }
+/* the plot folded to its bar (Archive, 2026-12-20): set data-folded="true" on .st-ar-plot; the bar gets its bottom padding back and its count hint stands at the left */
+.st-ar-plot[data-folded="true"] .st-ar-plotbar { padding-bottom: 8px; }
+.st-ar-plot[data-folded="true"] .st-ar-plotbar > .st-ar-hint { margin-right: auto; }
 .st-ar-rangepill { appearance: none; display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px 0 8px; border-radius: 99px; border: 1px solid var(--st-clay); background: var(--st-hair); color: var(--st-ink); font: 12px var(--st-sans); cursor: pointer; }
 .st-ar-rangepill b { font-weight: 600; }
 .st-ar-rangepill span { font-family: var(--st-mono); color: var(--st-gray); }
