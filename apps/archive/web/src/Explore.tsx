@@ -183,16 +183,15 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
   };
   return (
     <div className="st-ar-explore" ref={stage}>
-      <div className="st-ar-plot" ref={plotBox} data-folded={plotOpen ? undefined : ""} onContextMenu={(e) => ctx.openAt(e, "plot", stage.current)}>
-        {/* folded (Martin, 2026-12-20, variant A): the bar alone, its ranges still on; paddingBottom and the turned chevron
-            stay inline until ui has them */}
-        <div className="st-ar-plotbar" style={plotOpen ? undefined : { paddingBottom: 8 }}>
+      <div className="st-ar-plot" ref={plotBox} data-folded={!plotOpen} onContextMenu={(e) => ctx.openAt(e, "plot", stage.current)}>
+        {/* folded (Martin, 2026-12-20, variant A): the bar alone, its ranges still on (ui: .st-ar-plot[data-folded="true"]) */}
+        <div className="st-ar-plotbar">
           <button type="button" className="st-ar-rangepill" aria-haspopup="menu" onClick={(e) => ctx.openAt(e, "plot", stage.current)}>
             <Icon name="more" /><b>{start ? t[start.label] : n ? t.yourRanges : t.noRanges}</b><span>{t.ranges(n)}</span>
           </button>
-          {plotOpen ? <PlotHint text={t.plotHint} /> : <span className="st-ar-hint" style={{ marginRight: "auto" }}>{t.ofAll(count(x.inr.length, lang), count(x.pooled.length, lang))}</span>}
+          {plotOpen ? <PlotHint text={t.plotHint} /> : <span className="st-ar-hint">{t.ofAll(count(x.inr.length, lang), count(x.pooled.length, lang))}</span>}
           {plotOpen
-            ? <button type="button" className="st-side-fold" onClick={() => setPlotOpen(false)} aria-label={t.plotFold} title={t.plotFold} aria-expanded={true}><span style={{ display: "grid", transform: "rotate(180deg)" }}><Icon name="chevron" /></span></button>
+            ? <button type="button" className="st-side-fold" onClick={() => setPlotOpen(false)} aria-label={t.plotFold} title={t.plotFold} aria-expanded={true}><Icon name="chevronUp" /></button>
             : <button type="button" className="st-shapes-btn" onClick={() => setPlotOpen(true)} aria-label={t.plotUnfold} title={t.plotUnfold} aria-expanded={false}>{t.plotOpen}<Icon name="chevron" /></button>}
         </div>
         {plotOpen ? <ParallelPlot rows={x.pooled} ranges={x.ranges} onRanges={x.setRanges} picked={p} onPick={(r) => x.setPicked(r.id)} measure={x.measure} axes={x.axes} onAxes={x.setAxes} height={plotH} /> : null}
