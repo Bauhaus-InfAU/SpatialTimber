@@ -224,11 +224,10 @@ function usePlotHeight(): [number, (h: number) => void] {
   return [h, (v) => { setH(v); localStorage.setItem(PLOT_KEY, String(v)); }];
 }
 
-/** Whether the plot is shown or folded to its bar (its ranges stay on either way), kept in this browser. */
-const OPEN_KEY = "spatialtimber.archive.plot.open";
+/** Whether the plot is shown or folded to its bar (its ranges stay on either way). Shown on every load and after Start
+ *  over (Martin, 2026-12-20), so not kept in the browser. */
 function usePlotOpen(): [boolean, (v: boolean) => void] {
-  const [o, setO] = useState(() => localStorage.getItem(OPEN_KEY) !== "0");
-  return [o, (v) => { setO(v); localStorage.setItem(OPEN_KEY, v ? "1" : "0"); }];
+  return useState(true);
 }
 
 export function LoadError({ error, retry }: { error: string; retry: () => void }) {
