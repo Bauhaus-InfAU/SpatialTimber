@@ -6,7 +6,7 @@
   "source": {
     "repo": "https://github.com/Bauhaus-InfAU/SpatialTimber-Furnisher",
     "commit": "8b81e91ccf675feb96aac00cf536dc12e805b4ea",
-    "branch": "living-room-fallbacks (made from 8130eaf0f9c18831df6d4dfab9348dc6e5b5ba9c; not on the public repository yet)",
+    "branch": "living-room-fallbacks (made from 8130eaf0f9c18831df6d4dfab9348dc6e5b5ba9c; on the public repository since 2026-12-20)",
     "built_from": "furnisher-for-rhino/engine-cli (npm run build), Node v20.11.0, esbuild 0.25.12"
   },
   "copied_from": {
