@@ -9,7 +9,7 @@
 // again). Only the newest table can be shown, and only while it is of the state that stands on the plan: a table made
 // before the last change of the criteria or the interiors says so, its switch off and disabled. A failing apartment's
 // line lights its tags on the plan while the pointer is on it, and a click selects the apartment.
-import { complianceNotes, complianceSummary, failWords } from "../studio/compliance";
+import { complianceNotes, complianceSummary, failWords, limitWords } from "../studio/compliance";
 import type { ComplianceCard, ComplianceRule } from "../studio/compliance";
 import { hideCompliance, hoverCompliance, offReason, pickRule, selectFailing, showCompliance, useComplyOverlay } from "./useComplyOverlay";
 import { useTexts } from "@spatialtimber/ui/lang";
@@ -58,7 +58,7 @@ function Row({ r, plan }: { r: ComplianceRule; plan: Plan }) {
       )}
       <span className="sn-comply-what" title={r.source}>
         {ruleName(r)}
-        {r.limit ? `: ${r.limit}` : ""}
+        {r.limit ? `: ${limitWords(r.limit)}` : ""}
         <small>{r.source}</small>
       </span>
       <span className="sn-comply-n" title={t.passTitle(r.pass, n, r.fail, r.unknown)}>

@@ -90,8 +90,14 @@ def test_the_wrappers_rows_stand_on_words_of_the_stamped_files():
         for ph in phrases:
             assert ph in src, (rel, ph)
     assert set(CW.SOURCES) <= {"floorplan/tools.py", "floorplan/zones.py", "evals/lightspace.py"}
+    for rel, phrases in CW.SOURCES_MORE.items():       # words of a file outside the stamp: held the same way
+        src = (SRC / rel).read_text(encoding="utf-8")
+        for ph in phrases:
+            assert ph in src, (rel, ph)
     codes = {code for _rx, code in CW.LINE_WHY}
     assert codes <= set(T.codes()) and len(codes) == len(CW.LINE_WHY) and CW.BRIEF_LACKS in T.codes()
+    fails = {code for _rx, code in CW.FAIL_WORDS}
+    assert fails <= set(T.codes()) and len(fails) == len(CW.FAIL_WORDS) and not fails & codes
     # the wrapper lives outside the stamp: the stamp hashes the three files alone
     assert {k for k in TL.tools_stamp() if k.endswith("_sha256")} == {"tools_sha256", "zones_sha256", "lightspace_sha256"}
 
@@ -109,6 +115,13 @@ def test_each_row_reads_its_sentence_and_says_it_again():
              ("no maximum for the room types of a, c", "check.why.no_maximum", {"rooms": "a, c"}),
              ("the plan's zones could not be read", "check.why.zones_unreadable", {}),
              ("no tool reports this line", "check.why.no_tool", {}),
+             # why a line does not apply to a plan
+             ("the plan has no bedroom or children's room", "check.why.no_sleeping", {}),
+             ("BEDL: not applicable: the plan has no bedroom or no children's room", "check.why.na.bedl", {"rules": "BEDL"}),
+             ("KOPEN: not applicable: the plan has no separate kitchen (none, or every kitchen open)", "check.why.na.kopen", {"rules": "KOPEN"}),
+             ("HALLF: not applicable: the plan has no room it concerns", "check.why.na.no_room", {"rules": "HALLF"}),
+             ("loggia 'g': the brief gives no edge kinds, so no facade is known", "check.why.zone_no_facade", {"zone": "loggia", "c": "g"}),
+             ("the plan has no loggia", "check.why.no_zone", {"zone": "loggia"}),
              ("a Bedroom 15.5 m2 > 14 m2 (room areas from the plan's cells)", "check.why.max_area.cells", {"c": "a", "type": "Bedroom", "a": 15.5, "mx": 14}),
              ("b Living room 30.25 m2 > 28.2 m2 (room areas inside the walls, the maxima less the wall allowance)", "check.why.max_area.inside",
               {"c": "b", "type": "Living room", "a": 30.25, "mx": 28.2})]
@@ -138,6 +151,22 @@ def test_each_row_reads_its_sentence_and_says_it_again():
     assert needs == set(T.names("en")["briefpart"]) == set(T.names("de")["briefpart"]), needs
     assert T.names("en")["briefpart"] == {"orientation": "orientation", "edges": "edges", "entrance": "entrance", "apartment_type": "apartment type"}
     assert T._doc("de")["names"]["briefpart"] == {"orientation": "Ausrichtung", "edges": "Wandarten", "entrance": "Eingang", "apartment_type": "Wohnungstyp"}
+    # why a line does not apply, in German: the zone by its name, the rule by its id
+    de = lambda text: T.say(CW.line_why_code(text)["code"], CW.line_why_code(text)["params"], "de")      # noqa: E731
+    assert de("the plan has no loggia") == "Grundriss ohne Loggia" and de("the plan has no storage room") == "Grundriss ohne Abstellraum"
+    assert de("the plan has no bedroom or children's room") == "der Grundriss hat kein Schlaf- oder Kinderzimmer"
+    assert de("BEDL: not applicable: the plan has no bedroom or no children's room") == "BEDL: nicht anwendbar, weil der Grundriss kein Schlafzimmer oder kein Kinderzimmer hat"
+    assert de("KOPEN: not applicable: the plan has no separate kitchen (none, or every kitchen open)") == \
+        "KOPEN: nicht anwendbar, weil der Grundriss keine separate Küche hat (keine Küche oder nur offene Küchen)"
+    assert de("ENTH: not applicable: the plan has no room it concerns") == "ENTH: nicht anwendbar, weil der Grundriss keinen Raum hat, den die Regel betrifft"
+    assert de("storage room 's': the brief gives no edge kinds, so no facade is known") == "Abstellraum „s“: keine Fassade bekannt, weil die Vorgaben keine Wandarten nennen"
+    # a zone of the project's own keeps its name; every zone line's type and every design rule's reason has its row
+    assert de("the plan has no wintergarten") == "Grundriss ohne wintergarten"
+    for zname, _part in TL.ZONE_LINES.values():
+        assert CW.line_why_code(f"the plan has no {zname.lower()}")["code"] == "check.why.no_zone" and zname.lower() in T.names("de")["roomlow"]
+    for rid in TL.DESIGN_RULES:
+        why = f"{rid}: not applicable: " + TL.DESIGN_NA.get(rid, "the plan has no room it concerns")
+        assert CW.line_why_code(why)["code"] in ("check.why.na.bedl", "check.why.na.kopen", "check.why.na.no_room"), why
     # without a row: a rule's status line, two rooms over their maximum (the card names each from the failing items)
     for text in ("R2, R3: fail, pass: bedroom 'a' 8.5 m2, needs 9.04", "a Bedroom 15 m2 > 14 m2; b WC 5 m2 > 4 m2 (room areas from the plan's cells)"):
         assert CW.line_why_code(text) == {"text": text, "code": None, "params": {}}
@@ -233,3 +262,50 @@ def test_the_piece_table_is_uis():
     assert len(ui) >= 16
     assert T.names("de")["piece"] == ui
     assert T.names("en")["piece"] == {k: k for k in ui}
+
+
+def test_a_failed_lines_words_of_the_whole_apartment_part_by_part():
+    """`fail_words`: what a mark on the plan and a compliance table show of a failed line, each part with its code."""
+    fw = CW.fail_words
+    de = lambda words: "; ".join(T.say(m["code"], m["params"], "de") for m in fw(words))      # noqa: E731
+    # the whole words where a row of LINE_WHY reads them
+    assert fw("the plan has no storage room") == [{"text": "the plan has no storage room", "code": "check.why.no_zone", "params": {"zone": "storage room"}}]
+    assert de("the plan has no storage room") == "Grundriss ohne Abstellraum"
+    # a status line: the head left out, a part a message
+    r1 = "R1: fail: a WC is missing (the table Room types in a 4-room apartment)"
+    assert fw(r1) == [{"text": "a WC is missing (the table Room types in a 4-room apartment)", "code": "check.fail.room_missing.apt", "params": {"room": "WC", "n": 4}}]
+    assert de(r1) == "WC fehlt (Tabelle Raumtypen, 4-Zimmer-Wohnung)"
+    both = "R1: fail: a Separate kitchen is missing (the table Room types in a 2-room apartment); zones: 0 loggia zone(s) where the table asks for 1 in a 2-room apartment"
+    assert [m["code"] for m in fw(both)] == ["check.fail.room_missing.apt", "check.fail.zone_count"]
+    assert fw(both)[0]["params"] == {"room": "Kitchen", "n": 2} and "; ".join(m["text"] for m in fw(both)) == both[len("R1: fail: "):].replace("; zones: ", "; ")
+    assert de(both) == "Küche fehlt (Tabelle Raumtypen, 2-Zimmer-Wohnung); Loggia: 0 vorhanden, die Tabelle verlangt 1 (2-Zimmer-Wohnung)"
+    # every row of the room types table is named by its id
+    for rid, shown in T.names("en")["roomtype"].items():
+        m = fw(f"a {shown} is missing (the table Room types)")[0]
+        assert m["code"] == "check.fail.room_missing" and m["params"] == {"room": rid}
+        assert T.say(m["code"], m["params"], "de") == f"{T.names('de')['roomtype'][rid]} fehlt (Tabelle Raumtypen)"
+    # the zones counted, as a compliance table cuts them out of the line
+    assert de("2 storage room zone(s) where the table asks for 1 in a 2-room apartment") == "Abstellraum: 2 vorhanden, die Tabelle verlangt 1 (2-Zimmer-Wohnung)"
+    assert de("0 loggia zone(s) where the table asks for at least 1 in a 3-room apartment") == "Loggia: 0 vorhanden, die Tabelle verlangt mindestens 1 (3-Zimmer-Wohnung)"
+    assert de("3 loggia zone(s) where the table asks for 1 to 2 in a 5-room apartment") == "Loggia: 3 vorhanden, die Tabelle verlangt 1 bis 2 (5-Zimmer-Wohnung)"
+    # the living area: the numbers with their comma
+    assert de("living area 34.92 m² is below 35 m²") == "Wohnfläche 34,92 m², Mindestwert 35 m²"
+    assert de("living area 111.87 m² is above 105 m² for 5 rooms") == "Wohnfläche 111,87 m², Höchstwert 105 m² für 5 Zimmer"
+    assert de("living area 41.5 m² is above 40 m² for 1 room") == "Wohnfläche 41,5 m², Höchstwert 40 m² für 1 Zimmer"
+    assert de("living area 36.2 m² (the loggia's 4.5 m² counted with half) is below 38 m²") == "Wohnfläche 36,2 m² (Loggia mit 4,5 m² zur Hälfte angerechnet), Mindestwert 38 m²"
+    assert de("living area 80.25 m² (the loggia's 6 m² counted with half) is above 78 m² for 3 rooms (75 m² and the loggia's counted 3 m²)") == \
+        "Wohnfläche 80,25 m² (Loggia mit 6 m² zur Hälfte angerechnet), Höchstwert 78 m² für 3 Zimmer (75 m² und 3 m² angerechnete Loggiafläche)"
+    assert de("living area 80.25 m² is above 78 m² for 3 rooms (75 m² and the loggia's counted 3 m²)") == "Wohnfläche 80,25 m², Höchstwert 78 m² für 3 Zimmer (75 m² und 3 m² angerechnete Loggiafläche)"
+    assert de("living area 80.25 m² (the loggia's 6 m² counted with half) is above 78 m² for 3 rooms") == "Wohnfläche 80,25 m² (Loggia mit 6 m² zur Hälfte angerechnet), Höchstwert 78 m² für 3 Zimmer"
+    # every code of the table says its English again and has its German
+    for m in fw(both) + fw("living area 34.92 m² is below 35 m²"):
+        assert T.say(m["code"], m["params"], "en") == m["text"] and T.say(m["code"], m["params"], "de") != m["text"]
+    # the checker's own judgement of the living area gives these words
+    from stc.floorplan import extra_checks as EX
+    assert EX.M2 == "m²"
+    # words no row reads: one message without a code (a page shows the English); a part without a code keeps its place
+    for words in ("R8: fail", "R2, R3: fail, pass: Bathroom 'c' 3.1 m² is below 3.42 m²", "Loggia 'g': the loggia is 1 m deep"):
+        assert fw(words) == [{"text": words, "code": None, "params": {}}]
+    mixed = fw("R1: fail: 2 kitchens where the line asks for exactly 1; zones: 0 loggia zone(s) where the table asks for 1 in a 2-room apartment")
+    assert [m["code"] for m in mixed] == [None, "check.fail.zone_count"] and mixed[0]["text"] == "2 kitchens where the line asks for exactly 1"
+    assert fw(None) == [] and fw("") == []

@@ -606,3 +606,55 @@ def test_the_subdivision_options_names_and_the_maps_sentences_carry_codes():
         "Keine Gebäudeumrisse und Flurstücksgrenzen und -nummern: die Kartendaten auf diesem Rechner enthalten sie hier nicht. "
         "Bäume: aus der Kopie auf diesem Rechner.")
     assert G.missing_words([], []) is None and T.messages_of(None) in (None, [])
+
+
+def test_why_a_line_does_not_apply_and_a_failed_lines_own_words_carry_codes():
+    """The German leftovers of 2026-12-21: why a line does not apply to an apartment (the Performance panel, a plan's
+    Check tab) and the check's own words of a failing apartment (a compliance table, the marks on the plan) go to the
+    page with their codes (`stc.text.checkwords`), the English beside them unchanged."""
+    from stc.floorplan import tools as TL
+    from stc_studio import comply as CP
+    from stc_studio import perf as PF
+    from stc_studio import sheet as SH
+    # the Performance panel: per apartment of a row
+    whys = ["the plan has no bedroom or children's room", "the brief lacks apartment_type", None, "the access graph has no entrance room"]
+    per = PF.text_codes({"rows": [{"per_apartment": [{"why": w} for w in whys]}]})["rows"][0]["per_apartment"]
+    assert [e["why_code"] and e["why_code"]["code"] for e in per] == ["check.why.no_sleeping", "check.why.brief_lacks", None, None]
+    assert per[0]["why"] == whys[0] and per[3]["why_code"] == {"text": whys[3], "code": None, "params": {}}
+    assert TX.say(per[0]["why_code"]["code"], per[0]["why_code"]["params"], "de") == "der Grundriss hat kein Schlaf- oder Kinderzimmer"
+    # a plan's Check tab: every line of the check file, the file's own dict left as it is
+    chk = {"valid": True, "lines": [{"file": "criteria", "id": "loggia-on-facade", "verdict": "not applicable", "why": "the plan has no loggia"},
+                                    {"file": "criteria", "id": "bedroom-largest", "verdict": "not applicable",
+                                     "why": "BEDL: not applicable: " + TL.DESIGN_NA["BEDL"]},
+                                    {"file": "criteria", "id": "min-room-area", "verdict": "met", "why": "R2: pass"},
+                                    {"file": "goals", "id": "little-hall-area", "verdict": "reported", "why": None}]}
+    got = SH._check_codes(chk)
+    assert "why_code" not in chk["lines"][0] and got["valid"] is True
+    assert [ln["why_code"] and ln["why_code"]["code"] for ln in got["lines"]] == ["check.why.no_zone", "check.why.na.bedl", None, None]
+    assert [ln["why"] for ln in got["lines"]] == [ln["why"] for ln in chk["lines"]]
+    assert TX.say("check.why.no_zone", got["lines"][0]["why_code"]["params"], "de") == "Grundriss ohne Loggia"
+    assert SH._check_codes(None) is None and SH._check_codes({"valid": False}) == {"valid": False}
+    # a failing apartment's words: the checker's by their parts, this module's own of the furniture line
+    de = lambda words: "; ".join(TX.say(m["code"], m["params"], "de") for m in CP.words_codes(words))      # noqa: E731
+    assert CP.words_codes("the plan has no storage room") == [{"text": "the plan has no storage room", "code": "check.why.no_zone", "params": {"zone": "storage room"}}]
+    assert de("R1: fail: a WC is missing (the table Room types in a 4-room apartment)") == "WC fehlt (Tabelle Raumtypen, 4-Zimmer-Wohnung)"
+    assert de("living area 34.92 m² is below 35 m²") == "Wohnfläche 34,92 m², Mindestwert 35 m²"
+    assert CP.words_codes("R8: fail") == [{"text": "R8: fail", "code": None, "params": {}}] and CP.words_codes(None) == []
+    furn = next(k for k, v in TL.CRITERIA_RULES.items() if "D1a" in v[0])
+    v = {"outcome": "fails", "failed": [{"id": furn, "why": "D1a: fail"}], "failures": [], "furniture_fails": True, "furniture": {"score": 55.5}}
+    with_limit, without = CP.rule_verdict(furn, v, None, 60)["words"], CP.rule_verdict(furn, v, None)["words"]
+    assert (with_limit, without) == ("furniture score 55.5 against at least 60", "furniture score 55.5")
+    assert CP.words_codes(with_limit) == [{"text": with_limit, "code": "comply.words.furniture.limit", "params": {"score": 55.5, "limit": 60}}]
+    assert CP.words_codes(without) == [{"text": without, "code": "comply.words.furniture", "params": {"score": 55.5}}]
+    assert de(with_limit) == "Möblierbarkeit 55,5 Punkte, verlangt sind mindestens 60" and de(without) == "Möblierbarkeit 55,5 Punkte"
+    # a zone row's verdict of a plan that is not measured: the same sentence as the checker's, the same code
+    lg = CP.zone_verdict("programme-rooms", {"id": "loggia", "name": "Loggia"}, None, {"legend": {"l": "Living room"}})
+    assert lg["words"] == "the plan has no loggia" and CP.words_codes(lg["words"])[0]["code"] == "check.why.no_zone"
+    # a compliance card as it is served: the codes beside the words of every failing apartment, the stored card untouched
+    card = {"type": "compliance", "id": 1, "rules": [{"rule": "12.9", "failing": [{"apartment": "F1-04", "words": "the plan has no storage room", "rooms": []},
+                                                                               {"apartment": "F1-05", "words": None, "rooms": [{"room": "a"}]}]},
+                                                     {"rule": "5.1", "criterion": None, "failing": []}]}
+    served = CP.text_codes(card)
+    assert "words_codes" not in card["rules"][0]["failing"][0] and served["id"] == 1 and served["rules"][1] == card["rules"][1]
+    assert [f["words_codes"] for f in served["rules"][0]["failing"]] == [CP.words_codes("the plan has no storage room"), []]
+    assert {k: v for k, v in served["rules"][0]["failing"][0].items() if k != "words_codes"} == card["rules"][0]["failing"][0]

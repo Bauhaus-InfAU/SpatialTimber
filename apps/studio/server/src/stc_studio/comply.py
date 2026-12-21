@@ -354,10 +354,43 @@ def failing_in_use(p, sid: str | None = None, only=None) -> dict:
             else:
                 reasons.append(dict(head, room=None, name=None, measured=rv.get("measured"), limit=rv.get("limit"), unit=rv.get("unit"),
                                     words=rv.get("words")))
+        for x in reasons:           # the check's own words with their codes, for a tag that shows them
+            x["words_codes"] = words_codes(x.get("words"))
         if not reasons:
             reasons = [dict(T.beside({"criterion": "does not comply", "title": C._title_coded("does not comply", titles)}, "title"),
-                            room=None, name=None, measured=None, limit=None, unit=None, words=None)]
+                            room=None, name=None, measured=None, limit=None, unit=None, words=None, words_codes=[])]
         out[r["apartment"]] = {"design": r["design"], "reasons": reasons}
+    return out
+
+
+_SCORE = r"-?\d+(?:\.\d+)?"
+# this module's own words of the furniture line (`rule_verdict`), named by their pattern: they are cut and joined on
+# their way into a record
+OWN_WORDS = [(re.compile(rf"furniture score (?P<score>{_SCORE}) against at least (?P<limit>{_SCORE})"), "comply.words.furniture.limit"),
+             (re.compile(rf"furniture score (?P<score>{_SCORE})"), "comply.words.furniture")]
+
+
+def words_codes(words) -> list:
+    """[{text, code, params}] of a failing apartment's `words` (the check's own words of the failed line, or this
+    module's), for a page that shows them in another language: `stc.text.checkwords.fail_words` (the status line's
+    parts, each with its code: a room that is missing, a zone counted wrong, the living area against its limit, a plan
+    without a zone), else this module's furniture words. Words without a code: the one message, `code` None (the page
+    shows the English). [] for no words."""
+    from stc.text import checkwords as CW
+    from . import texts as T
+    out = CW.fail_words(words)
+    if len(out) == 1 and out[0]["code"] is None:
+        return [T.message_of(T.matched(words, OWN_WORDS))]
+    return out
+
+
+def text_codes(card: dict) -> dict:
+    """A compliance record (`report`, a chat's card) with `words_codes` beside the `words` of every failing apartment
+    (`words_codes`): a copy, made where the card is served, so a stored record stays as it was written and a card of
+    an earlier version gets its codes too."""
+    out = dict(card)
+    out["rules"] = [dict(r, failing=[dict(f, words_codes=words_codes(f.get("words"))) if isinstance(f, dict) else f for f in r.get("failing") or []])
+                    if isinstance(r, dict) else r for r in card.get("rules") or []]
     return out
 
 

@@ -23,7 +23,7 @@ const titleOf = (r: FailReason): string => said(r.title ?? "", r.title_code).tri
 export function asFailingRoom(apartment: string, design: string, r: FailReason): FailingRoom {
   const numbers = typeof r.measured === "number" && typeof r.limit === "number";
   const base = { rule: r.criterion, criterion: r.criterion, apartment, design, floor: null, room: r.room ?? null, measured: numbers ? r.measured! : null, limit: numbers ? r.limit! : null, unit: r.unit ?? null };
-  if (r.room || r.name) return { ...base, name: r.name ?? null, words: r.words ?? null };
+  if (r.room || r.name) return { ...base, name: r.name ?? null, words: r.words ?? null, wordsCodes: r.words_codes ?? null };
   return numbers ? { ...base, name: titleOf(r), words: r.words ?? null } : { ...base, name: null, words: titleOf(r) };
 }
 

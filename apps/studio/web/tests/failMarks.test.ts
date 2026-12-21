@@ -9,7 +9,9 @@ import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement, Fragment } from "react";
 import { setLang } from "@spatialtimber/ui/lang";
-import { complianceOf } from "../src/studio/compliance";
+import { complianceOf, failingRooms } from "../src/studio/compliance";
+import { marksOf } from "../src/studio/complyMarks";
+import { setServerTables } from "../src/texts/server";
 import type { AptDesigns, FailReason } from "../src/studio/contract";
 import type { MarksModel } from "../src/studio/complyMarks";
 import { asFailingRoom, failLines, failMarks, failReasons, failTag, failTitle, failUnits, failsOf, notComplying } from "../src/studio/failMarks";
@@ -114,6 +116,39 @@ test("a reason names its room in the language shown, whatever name the check sho
   } finally {
     setLang("en");
   }
+});
+
+test("the check's own words on a mark and in its hover: by the codes the server sends beside them", () => {
+  const stc = (l: string) => JSON.parse(readFileSync(new URL(`../../../../stc/src/stc/text/${l}.json`, import.meta.url), "utf8")) as { sentences: Record<string, string>; names: Record<string, Record<string, string>> };
+  // a compliance table's failing apartments without a room: the words are the check's (`comply.words_codes`)
+  const fail = (apartment: string, words: string, words_codes: unknown[]) => ({ apartment, design: `J2/${apartment}/A`, floor: 1, words, rooms: [], words_codes });
+  const card = complianceOf({ type: "compliance", id: 7, document: "WFB 2023", apartments: { total: 3, checked: 3, ids: ["F1-01", "F1-02", "F2-01"] },
+    all: { rules: 1, pass: 0, fail: 3, unknown: 0 },
+    rules: [{ rule: "12.9", source: "A storage room", criterion: "programme-rooms", name: "Storage room", checkable: true, pass: 0, fail: 3, failing: [
+      fail("F1-01", "the plan has no storage room", [{ text: "the plan has no storage room", code: "check.why.no_zone", params: { zone: "storage room" } }]),
+      fail("F1-02", "living area 34.92 m² is below 35 m²", [{ text: "living area 34.92 m² is below 35 m²", code: "check.fail.living.below", params: { a: 34.92, lim: 35 } }]),
+      fail("F2-01", "R8: fail", [{ text: "R8: fail", code: null, params: {} }]),
+    ] }] })!;
+  const units = () => failingRooms(card).map((r) => ({ apartment: r.apartment, reasons: [r] }));
+  assert.deepEqual(units().map((u) => failReasons(u)), [["the plan has no storage room"], ["living area 34.92 m² is below 35 m²"], ["R8: fail"]]);
+  setServerTables({ lang: "de", sentences: stc("de").sentences, names: stc("de").names });
+  setLang("de");
+  try {
+    assert.deepEqual(units().map((u) => failReasons(u)), [["Grundriss ohne Abstellraum"], ["Wohnfläche 34,92 m², Mindestwert 35 m²"], ["R8: fail"]]);
+    assert.equal(failTitle(units()[0]), "F1-01 erfüllt die Kriterien nicht: Grundriss ohne Abstellraum");
+    assert.deepEqual(failLines(units()[1]), ["F1-02 · Wohnfläche 34,92 m², Mindestwert 35 m²"]);
+    // on the plan: the tag of the table's mark
+    assert.deepEqual(marksOf({ fails: units(), unchecked: [] }, MODEL).apartments.map((a) => a.inside), [["Grundriss ohne Abstellraum"], ["Wohnfläche 34,92 m², Mindestwert 35 m²"], ["R8: fail"]]);
+    // the always-on mark: a room's reason without numbers keeps its short words in German, a German sentence its capital
+    const r: FailReason = { criterion: "loggia-on-facade", title: "Every loggia lies on a facade.", room: "g", name: "Loggia", measured: null, limit: null, unit: null,
+      words: "the plan has no loggia", words_codes: [{ text: "the plan has no loggia", code: "check.why.no_zone", params: { zone: "loggia" } }] };
+    assert.deepEqual(failReasons({ apartment: "F3-04", reasons: [asFailingRoom("F3-04", "J2/F3-04/A", r)] }), ["Loggia: Grundriss ohne Loggia"]);
+    // without codes (a server before them): the words as sent, as before
+    assert.deepEqual(failReasons({ apartment: "F3-04", reasons: [asFailingRoom("F3-04", "J2/F3-04/A", { ...r, words_codes: undefined })] }), ["Loggia: the plan has no loggia"]);
+  } finally {
+    setLang("en");
+  }
+  assert.deepEqual(failReasons({ apartment: "F3-04", reasons: [asFailingRoom("F3-04", "J2/F3-04/A", { criterion: "x", room: "g", name: "Loggia", words: "The plan has no loggia", words_codes: [{ text: "The plan has no loggia", code: null }] })] }), ["Loggia: the plan has no loggia"]);
 });
 
 test("the marks: every failing apartment that shows its interior in use, its rooms by their letter", () => {

@@ -12,10 +12,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { applied, changeCardOf, changeCountOf, changeGroupOf, forgetChanges, ruleWords, setChangeHost } from "../src/studio/changeCommands";
 import type { ChangeCard } from "../src/studio/changeCommands";
-import { complianceNotes, complianceOf, complianceSummary, failWords, failingRooms } from "../src/studio/compliance";
+import { limitWords, complianceNotes, complianceOf, complianceSummary, failWords, failingRooms } from "../src/studio/compliance";
 import { normChat } from "../src/studio/normalize";
 import { ChangeCardView, ChangeCards, RUN_WAITS } from "../src/ui/ChangeCards";
 import { ComplianceCardView, ComplianceCards } from "../src/ui/ComplianceCard";
+import { setServerTables } from "../src/texts/server";
 
 const COUNT = { interiors: 18, before: 18, after: 15, unknown: 0, no_longer: ["F1-02"], newly: [], archive: null, words: "Interiors in use: 18 of 18 comply now, 15 of 18 would after this change." };
 const GROUP_COUNT = { ...COUNT, after: 11, archive: { complies: 546, interiors: 1762 }, words: "Interiors in use: 18 of 18 comply now, 11 of 18 would after all 2 changes. Archive: 546 of 1,762 interiors would comply." };
@@ -226,6 +227,57 @@ test("the headline and the notes say what was checked and what was not", () => {
     setLang("en");
   }
   assert.equal(failWords({ apartment: "F1-01", design: null, floor: null, words: "a wall steps aside", rooms: [], measured: null, limit: null, unit: null }), "a wall steps aside");
+});
+
+test("German: a number's unit and its decimal comma, and the check's own words by their codes", () => {
+  const stc = (l: string) => JSON.parse(readFileSync(new URL(`../../../../stc/src/stc/text/${l}.json`, import.meta.url), "utf8")) as { sentences: Record<string, string>; names: Record<string, Record<string, string>> };
+  const c = complianceOf(TABLE)!;
+  // the check's words of a failing apartment as the server sends them, part by part (`comply.words_codes`)
+  const missing = "R1: fail: a WC is missing (the table Room types in a 4-room apartment); zones: 0 loggia zone(s) where the table asks for 1 in a 4-room apartment";
+  const coded = complianceOf({ ...TABLE, rules: [{ ...TABLE.rules[0], fail: 3, failing: [
+    { apartment: "F1-04", design: "J1/F1-04/A", floor: 1, words: "the plan has no storage room", rooms: [],
+      words_codes: [{ text: "the plan has no storage room", code: "check.why.no_zone", params: { zone: "storage room" } }] },
+    { apartment: "F1-05", design: "J1/F1-05/A", floor: 1, words: "living area 34.92 m² is below 35 m²", rooms: [],
+      words_codes: [{ text: "living area 34.92 m² is below 35 m²", code: "check.fail.living.below", params: { a: 34.92, lim: 35 } }] },
+    { apartment: "F1-07", design: "J1/F1-07/A", floor: 1, words: missing, rooms: [],
+      words_codes: [{ text: "a WC is missing (the table Room types in a 4-room apartment)", code: "check.fail.room_missing.apt", params: { room: "WC", n: 4 } },
+                    { text: "0 loggia zone(s) where the table asks for 1 in a 4-room apartment", code: "check.fail.zone_count", params: { n: 0, zone: "loggia", lo: 1, k: 4 } }] },
+    // words the server has no code for: as sent
+    { apartment: "F1-08", design: "J1/F1-08/A", floor: 1, words: "R8: fail", rooms: [], words_codes: [{ text: "R8: fail", code: null, params: {} }] },
+  ] }] })!;
+  const fails = coded.rules[0].failing;
+  // English: the words as sent, whatever codes stand beside them
+  assert.deepEqual(fails.map(failWords), ["the plan has no storage room", "living area 34.92 m² is below 35 m²", missing, "R8: fail"]);
+  assert.equal(limitWords("2.5 m"), "2.5 m");
+  setServerTables({ lang: "de", sentences: stc("de").sentences, names: stc("de").names });
+  setLang("de");
+  try {
+    // "times" and "points" in German, the numbers with their comma
+    assert.equal(failWords(c.rules[1].failing[0]), "Wohn- und Schlafraum 2,05-fach gegenüber 2-fach");
+    assert.equal(failWords(c.rules[2].failing[0]), "96,25 gegenüber 97 Punkten");
+    assert.equal(failWords({ apartment: "F1-01", design: null, floor: null, words: null, rooms: [{ room: "b", name: "Bedroom", measured: 9, limit: 8, unit: "corners", words: null }], measured: null, limit: null, unit: null }), "Schlafzimmer 9 gegenüber 8 Ecken");
+    assert.equal(failWords({ apartment: "F1-01", design: null, floor: null, words: null, rooms: [{ room: "c", name: "Hall", measured: 1.05, limit: 1.1, unit: "m", words: null }], measured: null, limit: null, unit: null }), "Flur 1,05 gegenüber 1,1 m");
+    // the number a rule was checked at, as the line writes it
+    assert.equal(limitWords("2.5 m"), "2,5 m");
+    assert.equal(limitWords("35 m², 41.5 m²"), "35 m², 41,5 m²");
+    assert.equal(limitWords("60"), "60");
+    // the check's own words
+    assert.deepEqual(fails.map(failWords), [
+      "Grundriss ohne Abstellraum",
+      "Wohnfläche 34,92 m², Mindestwert 35 m²",
+      "WC fehlt (Tabelle Raumtypen, 4-Zimmer-Wohnung); Loggia: 0 vorhanden, die Tabelle verlangt 1 (4-Zimmer-Wohnung)",
+      "R8: fail",
+    ]);
+    // a table of a server before the codes: as sent
+    assert.equal(failWords({ ...fails[0], wordsCodes: null }), "the plan has no storage room");
+    // the table's row shows the limit with its comma
+    const html = renderToStaticMarkup(createElement(ComplianceCardView, { card: complianceOf({ ...TABLE, rules: [{ ...TABLE.rules[1], limit: "2.5" }] })! }));
+    assert.match(html, /: 2,5</);
+    assert.match(html, /Wohn- und Schlafraum 2,05-fach gegenüber 2-fach/);
+    assert.doesNotMatch(html, /against|: 2\.5</);
+  } finally {
+    setLang("en");
+  }
 });
 
 test("the table: one row a rule, the failing apartments folded, the rules without a check marked", () => {

@@ -1347,7 +1347,8 @@ def state(p, limit: int = 40) -> dict:
             elif c.get("type") == "approval":           # a kind of card older projects hold: no longer shown
                 continue
             elif c.get("type") == "compliance":         # a compliance table, and whether it is of an earlier state
-                v["cards"].append(dict(c, stale=not c.get("stamp") or c["stamp"] != stamp_now))
+                from . import comply as CP      # the failing apartments' words with their codes beside them
+                v["cards"].append(dict(CP.text_codes(c), stale=not c.get("stamp") or c["stamp"] != stamp_now))
             elif c.get("type") in ("research", "windows", "ui", "change_group"):   # research saved, a run of the
                 v["cards"].append(dict(c))     # automatic windows (H164), view commands (ui), a group of criteria cards
             elif c.get("type") == "change":             # a change of the project offered as a card (desk verb change)

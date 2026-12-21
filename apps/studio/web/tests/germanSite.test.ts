@@ -11,6 +11,7 @@ import { askStorey } from "../src/site/storeyAsk";
 import { tipOf, typeWords } from "../src/site/extension3d/hover";
 import { readFileSync } from "node:fs";
 import { said, setServerTables } from "../src/texts/server";
+import { areaMessage } from "../src/site/area";
 
 const german = <R,>(f: () => R): R => {
   setLang("de");
@@ -181,4 +182,23 @@ test("the map's credit: the holders and the licences stay, the words around them
   // the holder, the licence and the credit OpenStreetMap asks for stand in both
   for (const name of ["(c) Geoportal Berlin", "dl-de/zero-2.0"]) assert.ok(en["ground.licence.berlin"].includes(name) && de["ground.licence.berlin"].includes(name), name);
   for (const name of ["(c) OpenStreetMap", "ODbL"]) assert.ok(en["ground.licence.osm"].includes(name) && de["ground.licence.osm"].includes(name), name);
+});
+
+test("a place outside the preview area: the server's message by its code, in the language shown", () => {
+  const stc = (l: string) => JSON.parse(readFileSync(new URL(`../../../../stc/src/stc/text/${l}.json`, import.meta.url), "utf8")) as { sentences: Record<string, string>; names: Record<string, Record<string, string>> };
+  const text = stc("en").sentences["site.outside.area"];
+  const a = { message: text, message_code: { text, code: "site.outside.area", params: {} } };
+  assert.equal(text, "Outside the preview area: no buildings here. All of Berlin: see setup/README.md.");
+  setServerTables({ lang: "de", sentences: stc("de").sentences, names: stc("de").names });
+  assert.equal(areaMessage(a), text);
+  assert.equal(areaMessage({}), null);
+  german(() => {
+    assert.equal(areaMessage(a), stc("de").sentences["site.outside.area"]);
+    assert.equal(areaMessage(a), "Außerhalb des Vorschaugebiets: hier keine Gebäude. Ganz Berlin: siehe setup/README.md.");
+    // an answer of a server before the code: the English as sent
+    assert.equal(areaMessage({ message: text }), text);
+  });
+  // the scene shows what this gives, not the answer's English
+  const scene = readFileSync(new URL("../src/site/SiteScene.tsx", import.meta.url), "utf8");
+  assert.ok(scene.includes("onLoading(areaMessage(a))") && !scene.includes("onLoading(a.message"));
 });

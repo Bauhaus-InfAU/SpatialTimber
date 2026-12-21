@@ -28,6 +28,7 @@ import {
   stripEntries,
   stripSpec,
   titleOf,
+  stateWords,
 } from "../src/studio/perfView";
 import { targetOf } from "../src/studio/perfMark";
 import { setLang } from "@spatialtimber/ui/lang";
@@ -95,6 +96,37 @@ test("why a line does not apply is said in the language shown, by the code the s
     assert.equal(naSentence([coded(["orientation", "edges"])]), "1 Zeile nicht anwendbar: Nur nach Norden orientierte Räume (in den Vorgaben fehlt: Ausrichtung, Wandarten)");
     // an answer of a server before the code: the English as sent
     assert.equal(naSentence([row]), "1 Zeile nicht anwendbar: Nur nach Norden orientierte Räume (the brief lacks orientation)");
+  } finally {
+    setLang("en");
+  }
+});
+
+test("the other reasons why a line does not apply, in the language shown", () => {
+  const stc = (l: string) => JSON.parse(readFileSync(path.join(here, `../../../../stc/src/stc/text/${l}.json`), "utf8")) as { sentences: Record<string, string>; names: Record<string, Record<string, string>> };
+  const row = G.building.rows.find((r) => r.id === "north-only-rooms")!;
+  // the server's codes of the checker's sentences (`perf.text_codes`, stc.text.checkwords)
+  const sleeping = { text: "the plan has no bedroom or children's room", code: "check.why.no_sleeping", params: {} };
+  const loggia = { text: "the plan has no loggia", code: "check.why.no_zone", params: { zone: "loggia" } };
+  const facade = { text: "loggia 'g': the brief gives no edge kinds, so no facade is known", code: "check.why.zone_no_facade", params: { zone: "loggia", c: "g" } };
+  const bedl = { text: "BEDL: not applicable: the plan has no bedroom or no children's room", code: "check.why.na.bedl", params: { rules: "BEDL" } };
+  const kopen = { text: "KOPEN: not applicable: the plan has no separate kitchen (none, or every kitchen open)", code: "check.why.na.kopen", params: { rules: "KOPEN" } };
+  const none = { text: "ENTH: not applicable: the plan has no room it concerns", code: "check.why.na.no_room", params: { rules: "ENTH" } };
+  const words = (c: { text: string; code: string; params: Record<string, string> }) => stateWords({ state: "not applicable", why: c.text, why_code: c });
+  const coded = (c: typeof sleeping): PerfRow => ({ ...row, per_apartment: row.per_apartment.map((x) => (x.state === "not applicable" ? { ...x, why: c.text, why_code: c } : x)) });
+  for (const c of [sleeping, loggia, facade, bedl, kopen, none]) assert.equal(c.text, stc("en").sentences[c.code].replace(/\{(\w+)(:\w+)?\}/g, (_m, k: string) => (c.params as Record<string, string>)[k]), c.code);
+  assert.equal(words(sleeping), "does not apply (the plan has no bedroom or children's room)");
+  assert.equal(naSentence([coded(sleeping)]), "1 line does not apply: Rooms facing only north (the plan has no bedroom or children's room)");
+  setServerTables({ lang: "de", sentences: stc("de").sentences, names: stc("de").names });
+  setLang("de");
+  try {
+    assert.equal(words(sleeping), "nicht anwendbar (der Grundriss hat kein Schlaf- oder Kinderzimmer)");
+    assert.equal(words(loggia), "nicht anwendbar (Grundriss ohne Loggia)");
+    assert.equal(words({ ...loggia, text: "the plan has no storage room", params: { zone: "storage room" } }), "nicht anwendbar (Grundriss ohne Abstellraum)");
+    assert.equal(words(facade), "nicht anwendbar (Loggia „g“: keine Fassade bekannt, weil die Vorgaben keine Wandarten nennen)");
+    assert.equal(words(bedl), "nicht anwendbar (BEDL: nicht anwendbar, weil der Grundriss kein Schlafzimmer oder kein Kinderzimmer hat)");
+    assert.equal(words(kopen), "nicht anwendbar (KOPEN: nicht anwendbar, weil der Grundriss keine separate Küche hat (keine Küche oder nur offene Küchen))");
+    assert.equal(words(none), "nicht anwendbar (ENTH: nicht anwendbar, weil der Grundriss keinen Raum hat, den die Regel betrifft)");
+    assert.equal(naSentence([coded(sleeping)]), "1 Zeile nicht anwendbar: Nur nach Norden orientierte Räume (der Grundriss hat kein Schlaf- oder Kinderzimmer)");
   } finally {
     setLang("en");
   }

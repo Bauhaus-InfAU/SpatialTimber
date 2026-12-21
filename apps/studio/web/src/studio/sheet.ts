@@ -139,7 +139,7 @@ export function checkedNote(sh: JobSheet): string | null {
   return tx().checkedByTools;
 }
 
-type CheckLine = { file?: string; id?: string; covered?: boolean; verdict?: string | null; how?: string | null; why?: string | null };
+type CheckLine = { file?: string; id?: string; covered?: boolean; verdict?: string | null; how?: string | null; why?: string | null; why_code?: Code };
 type CheckDoc = { valid?: boolean | null; target?: boolean | null; failures?: string[]; lines?: CheckLine[] };
 
 const NOT_MET = "not met";            // not-text: a verdict's value as the check file writes it; `verdictWord` says it
@@ -147,6 +147,8 @@ const LEFT_TO_JUDGE = "left to judge";   // not-text: the value of a line no too
 /** A verdict of a check row ("met", "not met", "left to judge": the values the rows carry) in the language shown. */
 export const verdictWord = (v: string): string => tx().verdict(v);
 
+/** `why`: the checker's words of the line, in the language shown where the server names them by a code (why a line
+ *  does not apply, why it could not be judged); a rule's status line stays as the checker wrote it. */
 export type CheckRow = { key: string; file: string; id: string; name: string; tools: string; why: string | null; design: string | null; differs: boolean };
 
 /** The tools' verdict on every ticked line of criteria and goals (the plan's check file) with the designing agent's
@@ -162,7 +164,7 @@ export function checkRows(d: (PlanDetails & { check?: CheckDoc | null }) | null 
       const key = `${l.file}:${l.id}`;
       const tools = l.verdict ?? LEFT_TO_JUDGE;
       const design = status.get(key) ?? null;
-      return { key, file: l.file!, id: l.id!, name: lineSaid(l.file!, l.id, d?.lines?.[key] ?? l.id!), tools, why: l.why ?? null, design, differs: judged(tools) && judged(design) && tools !== design };
+      return { key, file: l.file!, id: l.id!, name: lineSaid(l.file!, l.id, d?.lines?.[key] ?? l.id!), tools, why: l.why ? said(l.why, l.why_code) : null, design, differs: judged(tools) && judged(design) && tools !== design };
     });
 }
 

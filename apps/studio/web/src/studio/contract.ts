@@ -463,7 +463,9 @@ export type JobSheet = {
 // ── designs and accept ───────────────────────────────────────────────────────────────────────────────────────────────
 /** Why an interior in use does not comply (2026-12-20, the server's `comply.failing_in_use`): one entry for each room a
  *  failed criteria line names, or for the line itself (`room` null); numbers where the check gives them. */
-export type FailReason = { criterion: string; title?: string | null; title_code?: Code; room?: string | null; name?: string | null; measured?: number | null; limit?: number | null; unit?: string | null; words?: string | null };
+export type FailReason = { criterion: string; title?: string | null; title_code?: Code; room?: string | null; name?: string | null; measured?: number | null; limit?: number | null; unit?: string | null; words?: string | null;
+  /** the codes of `words`, part by part (`comply.words_codes`; a server before them: absent) */
+  words_codes?: Code[] | null };
 export type AptFails = { design: string; reasons: FailReason[] };
 export type AptDesigns = {
   accepted: string | null;
