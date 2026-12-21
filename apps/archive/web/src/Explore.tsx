@@ -117,6 +117,9 @@ export function ExploreRight({ rows, x }: { rows: Row[]; x: ExploreState }) {
   const p = x.picked, plan = p ? x.plans[p.id] : undefined;
   const t = useTexts(T), lang = useLang(), { num } = useNumbers();
   useServerTexts();   // stc's names of the criteria sets
+  // the comparison speaks of the same plans as the list: those of the chosen criteria set, all plans under "All plans"
+  const crit = x.crit;
+  const cmp = useMemo(() => (crit === null ? rows : rows.filter((r) => r.meets?.includes(crit))), [rows, crit]);
   if (!p) return <p className="st-ar-note">{t.noneInRange}</p>;
   return (
     <div className="st-ar-right">
@@ -127,9 +130,9 @@ export function ExploreRight({ rows, x }: { rows: Row[]; x: ExploreState }) {
         {plan ? <RoomWaffle plan={plan} highlight={x.hl} onHighlight={x.setHl} /> : <p className="st-ar-note">{t.loadingPlan}</p>}
       </Section>
       <div className="st-ar-rule" />
-      <Section fold look="label" title={t.performance} note={t.against(rows.filter((r) => r.type === p.type).length, aptType(p.type, lang))} summary={perfSummary(x.pinned, p, lang)}>
-        <Performance row={p} rows={rows} measure={x.pinned} onMeasure={x.setMeasure} onPreview={x.setPreview} plan={plan} detail={x.details[p.id]}
-          rangeOf={(m) => measureRange(m, p, rows, x.ranges, (r) => { x.setPicked(p.id); x.setRanges(r); }, x.axes, x.setAxes, lang)} />
+      <Section fold look="label" title={t.performance} note={crit === null ? t.against(cmp.filter((r) => r.type === p.type).length, aptType(p.type, lang)) : t.againstSet(cmp.filter((r) => r.type === p.type).length, aptType(p.type, lang), setName(crit, lang))} summary={perfSummary(x.pinned, p, lang)}>
+        <Performance row={p} rows={cmp} measure={x.pinned} onMeasure={x.setMeasure} onPreview={x.setPreview} plan={plan} detail={x.details[p.id]}
+          rangeOf={(m) => measureRange(m, p, cmp, x.ranges, (r) => { x.setPicked(p.id); x.setRanges(r); }, x.axes, x.setAxes, lang)} />
       </Section>
       <div className="st-ar-fill" />
       <p className="st-ar-note">{t.barsNote}</p>

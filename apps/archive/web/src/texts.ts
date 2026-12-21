@@ -53,6 +53,7 @@ export const T = texts({
   loadingPlan: ["Loading the plan…", "Der Grundriss wird geladen…"],
   performance: ["Performance", "Kennwerte"],
   against: [(n: number, type: string) => `Against all ${n} ${type}. Pick one to colour the plans.`, (n: number, type: string) => `Verglichen mit allen ${n} Wohnungen (${type.replace(/ /g, "\u00a0")}). Wählen Sie einen Kennwert, um die Grundrisse einzufärben.`],
+  againstSet: [(n: number, type: string, set: string) => `Against the ${n} ${type} that meet the criteria set “${set}”. Pick one to colour the plans.`, (n: number, type: string, set: string) => `Verglichen mit den ${n} Wohnungen (${type.replace(/ /g, "\u00a0")}), die den Kriteriensatz „${set}“ erfüllen. Wählen Sie einen Kennwert, um die Grundrisse einzufärben.`],
   barsNote: ["Longer bars are better on every line. Point at a measure to see it on the plans; click to keep it and drag on its ramp for a range: the plot and the plans keep only what lies in it.", "Längere Balken sind in jeder Zeile besser. Zeigen Sie auf einen Kennwert, um ihn in den Grundrissen zu sehen; ein Klick hält ihn fest, Ziehen auf seiner Skala setzt einen Bereich: Diagramm und Grundrisse behalten nur, was darin liegt."],
   yourRanges: ["Your ranges", "Ihre Bereiche"],
   noRanges: ["No ranges", "Keine Bereiche"],
