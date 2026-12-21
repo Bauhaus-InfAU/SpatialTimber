@@ -5,6 +5,7 @@
 // failing apartments folded, and the failing rooms as one flat list for a drawing on the plan. The shapes are the
 // server's (changecmd.py, comply.py).
 import { test } from "node:test";
+import { setLang } from "@spatialtimber/ui/lang";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
@@ -215,6 +216,15 @@ test("the headline and the notes say what was checked and what was not", () => {
   assert.ok(complianceNotes(unmeasured).includes("18 interiors are not measured."));
   assert.equal(failWords(c.rules[1].failing[0]), "Studio 2.05 against 2 times");
   assert.equal(failWords(c.rules[2].failing[0]), "96.25 against 97 points");
+  // a room's name in the language shown: German by ui's name of the type, also for the names the checks show a type by
+  const kitchen = { apartment: "F3-04", design: null, floor: 2, words: null, rooms: [{ room: "g", name: "Open kitchen zone", measured: 4.2, limit: 6, unit: "m²", words: null }, { room: "c", name: "Hall", measured: null, limit: null, unit: null, words: null }], measured: null, limit: null, unit: null };
+  assert.equal(failWords(kitchen), "Open kitchen zone 4.2 against 6 m²; Hall");
+  setLang("de");
+  try {
+    assert.equal(failWords(kitchen), "Offene Küche 4,2 gegenüber 6 m²; Flur");
+  } finally {
+    setLang("en");
+  }
   assert.equal(failWords({ apartment: "F1-01", design: null, floor: null, words: "a wall steps aside", rooms: [], measured: null, limit: null, unit: null }), "a wall steps aside");
 });
 

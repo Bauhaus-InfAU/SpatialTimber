@@ -14,11 +14,17 @@ import { getLang, plural, texts, ROOM_NAME_DE, aptType, pieceName } from "@spati
 import type { Lang } from "@spatialtimber/ui/lang";
 
 // the canvas's short words for the room types (design/model.ts `roomShort`)
-const SHORT: Record<string, string> = { living: "Living room", bath: "Bathroom", hall: "Corridor", child: "Children" };
+const SHORT: Record<string, string> = {
+  living: "Living room", bath: "Bathroom", hall: "Corridor", child: "Children",      // not-text: room type ids
+  // the names the checks and the room types table show two types by (stc `roomtypes.SHOWN`, the name table `roomtype`
+  // of stc.text): a compliance mark's reason names its room so
+  "open kitchen zone": "Open kitchen", "separate kitchen": "Kitchen",      // not-text: room type ids
+};
 const TYPE_BY_LOWER: Record<string, string> = Object.fromEntries(Object.keys(ROOM_NAME_DE).map((k) => [k.toLowerCase(), k]));
 
 /** A room's German label from its English one: "the bedroom 2", "Bedroom 2", "Hall", "corridor" give "Schlafzimmer 2",
- *  "Flur"; a name that is no room type (a zone, a letter, a name already German) stays, with its capital. */
+ *  "Flur", and the checks' own names of a type ("Open kitchen zone", "Separate kitchen") give the type's German name; a
+ *  name that is no room type (a zone, a letter, a name already German) stays, with its capital. */
 export function roomDe(name: string): string {
   const n = name.trim().replace(/^the\s+/i, "");
   const m = /^(.*?)(\s+\d+)?$/.exec(n);

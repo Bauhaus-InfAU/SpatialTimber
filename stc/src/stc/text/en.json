@@ -239,7 +239,7 @@
   "check.why.malformed": "the plan is malformed: {what}",
   "check.why.not_cells": "the plan is not in the cell form: {what}",
   "check.why.brief": "the checker cannot read this brief: {what}",
-  "check.why.brief_lacks": "the brief lacks {what}",
+  "check.why.brief_lacks": "the brief lacks {what:commas:briefpart}",
   "check.why.not_computed": "the checker could not compute {rules}",
   "check.why.no_maximum": "no maximum for the room types of {rooms}",
   "check.why.zones_unreadable": "the plan's zones could not be read",
@@ -824,7 +824,9 @@
   "site.outside.area": "Outside the preview area: no buildings here. All of Berlin: see setup/README.md.",
   "ground.missing.net": "No {groups:list:mapgroup}: the Geoportal Berlin did not answer.",
   "ground.missing.local": "No {groups:list:mapgroup}: the map data on this computer does not have them here.",
-  "ground.offline": "The {groups:list:mapgroup} come from the copy on this computer."
+  "ground.offline": "The {groups:list:mapgroup} come from the copy on this computer.",
+  "ground.licence.berlin": "Geodata (c) Geoportal Berlin, dl-de/zero-2.0",
+  "ground.licence.osm": "benches, playgrounds (c) OpenStreetMap contributors, ODbL"
  },
  "names": {
   "room": {
@@ -1216,6 +1218,12 @@
   "criteriaset_long": {
    "standard": "The project's standard criteria",
    "bavaria-wfb-2023": "Bavarian housing subsidy rules 2023 (WFB 2023)"
+  },
+  "briefpart": {
+   "orientation": "orientation",
+   "edges": "edges",
+   "entrance": "entrance",
+   "apartment_type": "apartment type"
   }
  }
 }

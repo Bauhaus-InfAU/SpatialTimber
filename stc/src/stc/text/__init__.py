@@ -87,7 +87,8 @@ def names(lang: str = "en") -> dict:
     room", and the same with its article, "the living room"; German has the room's name for both). The titles a page shows by id: `goal` and `strategy` (the
     standard's goals and strategies, as `criterion`), `briefgroup` (the headings of the standard's four files, by the
     English heading), `pool` and `poolgroup` (the studio's pool of criteria of the Floor and Apartments steps, by a
-    criterion's id and by a group's English name)."""
+    criterion's id and by a group's English name), `briefpart` (the parts of a brief a check's line can lack, by the
+    checker's ids: orientation, edges, entrance, apartment_type; English names them for a reader, "apartment type")."""
     en, lo = _doc("en")["names"], _doc(lang)["names"]
     return {k: dict(t, **(lo.get(k) or {})) for k, t in en.items()}
 

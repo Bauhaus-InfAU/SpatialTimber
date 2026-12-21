@@ -239,7 +239,7 @@
   "check.why.malformed": "der Grundriss ist fehlerhaft: {what}",
   "check.why.not_cells": "der Grundriss ist nicht im Raster gezeichnet: {what}",
   "check.why.brief": "die Prüfung kann diese Vorgaben nicht lesen: {what}",
-  "check.why.brief_lacks": "den Vorgaben fehlt {what}",
+  "check.why.brief_lacks": "in den Vorgaben fehlt: {what:commas:briefpart}",
   "check.why.not_computed": "die Prüfung konnte {rules} nicht berechnen",
   "check.why.no_maximum": "kein Höchstwert für die Raumtypen von {rooms}",
   "check.why.zones_unreadable": "die Zonen des Grundrisses sind nicht lesbar",
@@ -824,7 +824,9 @@
   "site.outside.area": "Außerhalb des Vorschaugebiets: hier keine Gebäude. Ganz Berlin: siehe setup/README.md.",
   "ground.missing.net": "Keine {groups:list:mapgroup}: das Geoportal Berlin hat nicht geantwortet.",
   "ground.missing.local": "Keine {groups:list:mapgroup}: die Kartendaten auf diesem Rechner enthalten sie hier nicht.",
-  "ground.offline": "{groups:list:mapgroup}: aus der Kopie auf diesem Rechner."
+  "ground.offline": "{groups:list:mapgroup}: aus der Kopie auf diesem Rechner.",
+  "ground.licence.berlin": "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0",
+  "ground.licence.osm": "Bänke, Spielplätze (c) OpenStreetMap-Mitwirkende, ODbL"
  },
  "names": {
   "room": {
@@ -867,7 +869,7 @@
   },
   "roomshort": {
    "Living": "Wohnzimmer",
-   "Studio": "Wohnraum",
+   "Studio": "Wohn- und Schlafraum",
    "Bedroom": "Schlafzimmer",
    "Child": "Kinderzimmer",
    "Kitchen": "Küche",
@@ -1216,6 +1218,12 @@
   "criteriaset_long": {
    "standard": "Standardkriterien des Projekts",
    "bavaria-wfb-2023": "Wohnraumförderungsbestimmungen 2023 (WFB 2023, Bayern)"
+  },
+  "briefpart": {
+   "orientation": "Ausrichtung",
+   "edges": "Wandarten",
+   "entrance": "Eingang",
+   "apartment_type": "Wohnungstyp"
   }
  }
 }

@@ -18,6 +18,7 @@ import {
   designLabel,
   headline,
   idsWords,
+  naSentence,
   notAsBriefed,
   outlineLine,
   panelView,
@@ -29,6 +30,8 @@ import {
   titleOf,
 } from "../src/studio/perfView";
 import { targetOf } from "../src/studio/perfMark";
+import { setLang } from "@spatialtimber/ui/lang";
+import { setServerTables } from "../src/texts/server";
 import { PERF_SHOWN } from "../src/studio/settings";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -74,6 +77,27 @@ test("the rule of 1.3: the Check and the 8 kept lines by default, 4 outline fact
   assert.equal(v.na, "1 line does not apply: Rooms facing only north (the brief lacks orientation)");
   // 25 lines: 8 kept, 4 header, 4 More, 8 programme, 1 does not apply
   assert.equal(b.rows.length, 25);
+});
+
+test("why a line does not apply is said in the language shown, by the code the server sends beside it", () => {
+  const stc = (l: string) => JSON.parse(readFileSync(path.join(here, `../../../../stc/src/stc/text/${l}.json`), "utf8")) as { sentences: Record<string, string>; names: Record<string, Record<string, string>> };
+  const row = G.building.rows.find((r) => r.id === "north-only-rooms")!;
+  const e = row.per_apartment.find((x) => x.state === "not applicable")!;
+  assert.equal(e.why, "the brief lacks orientation");
+  // the server's code of the checker's sentence (`perf.text_codes`, stc.text.checkwords): the parts a brief lacks as a list
+  const coded = (parts: string[]): PerfRow => ({ ...row, per_apartment: row.per_apartment.map((x) => (x.state === "not applicable"
+    ? { ...x, why: `the brief lacks ${parts.join(", ")}`, why_code: { text: `the brief lacks ${parts.join(", ")}`, code: "check.why.brief_lacks", params: { what: parts } } } : x)) });
+  assert.equal(naSentence([coded(["orientation"])]), "1 line does not apply: Rooms facing only north (the brief lacks orientation)");
+  setServerTables({ lang: "de", sentences: stc("de").sentences, names: stc("de").names });
+  setLang("de");
+  try {
+    assert.equal(naSentence([coded(["orientation"])]), "1 Zeile nicht anwendbar: Nur nach Norden orientierte Räume (in den Vorgaben fehlt: Ausrichtung)");
+    assert.equal(naSentence([coded(["orientation", "edges"])]), "1 Zeile nicht anwendbar: Nur nach Norden orientierte Räume (in den Vorgaben fehlt: Ausrichtung, Wandarten)");
+    // an answer of a server before the code: the English as sent
+    assert.equal(naSentence([row]), "1 Zeile nicht anwendbar: Nur nach Norden orientierte Räume (the brief lacks orientation)");
+  } finally {
+    setLang("en");
+  }
 });
 
 test("the setting performance.shown moves a line between the default view and More; a line with a target always shows", () => {

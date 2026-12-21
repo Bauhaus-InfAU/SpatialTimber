@@ -15,6 +15,7 @@ import type { GroundData, GroundTheme, KeepOut } from "./ground";
 import { hexOf, look3d, onLook3d, over, parseCss } from "./look3d";
 import { useTexts } from "@spatialtimber/ui/lang";
 import { SITE } from "../texts/site";
+import { said, useServerTexts } from "../texts/server";
 import "../styles/site.css";
 
 let pathsMade = 0;
@@ -102,12 +103,14 @@ function useGround(site: SiteRef): { data: GroundData | null; failed: string | n
 export function GroundCredit({ site }: { site: SiteRef }) {
   const { data, failed } = useGround(site);
   const t = useTexts(SITE);
-  const note = failed ? t.noMap(failed) : data?.message ?? null;
+  const lang = useServerTexts();      // the server's sentences in the language shown (texts/server.ts)
+  // the message's sentences stand side by side, a space between them (`ground.missing_words`)
+  const note = failed ? t.noMap(failed) : data?.message ? said(data.message, data.message_codes, lang, " ") : null;
   if (!note && !data) return null;
   return (
     <span className="gm-foot">
       {note && <span className="gm-note" role="status">{note}</span>}
-      {data && <span className="gm-credit">{data.licence}</span>}
+      {data && <span className="gm-credit">{said(data.licence, data.licence_codes, lang)}</span>}
     </span>
   );
 }
