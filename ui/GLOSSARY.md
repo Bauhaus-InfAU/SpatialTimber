@@ -26,7 +26,7 @@ The project lead's decisions (2026-12-17): English is the default on a first vis
 | interior | Grundriss (with its rooms); Innenausbau is not meant | |
 | room | Raum; Zimmer for the rooms counted in a type | |
 | Living room | Wohnzimmer | `roomName(type)` in ui |
-| Studio (the one room of a 1r) | Wohn- und Schlafraum | in every place, the short name too; a plan label too narrow breaks it into two lines ("Wohn- und", "Schlafraum") or sets it smaller (2026-12-21) |
+| Studio (the one room of a 1r) | Wohn- und Schlafraum | in every place, the short name too; a plan label too narrow breaks it into two lines ("Wohn- und", "Schlafraum") or sets it smaller (2026-12-21); the walk-through's access tree names the use, not the room ("Wohnen" for Living room and Studio, "Schlafen", "Bad", "Flur"), agreed by the orchestrator |
 | Bedroom | Schlafzimmer | |
 | Children | Kinderzimmer | |
 | Kitchen | Küche | |
