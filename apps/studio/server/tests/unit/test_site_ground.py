@@ -78,7 +78,13 @@ def test_the_recorded_answers_become_every_layer_in_the_frame_clipped_to_the_box
     a = G.ground(X, Z, R)
     assert a["missing"] == [] and a["message"] is None
     assert a["sources"] == {**{g: "wfs" for g in G.GROUPS}, "furniture": "osm"}
-    assert a["unit"] == "dm" and a["licence"] == "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0; benches, playgrounds (c) OpenStreetMap contributors, ODbL"
+    assert a["unit"] == "dm" and a["licence"] == "Geodata (c) Geoportal Berlin, dl-de/zero-2.0; benches, playgrounds (c) OpenStreetMap contributors, ODbL"
+    # the credit's two sentences with their codes: the holders and licences stay, the words around them have their German
+    import stc.text as TX
+    assert [m["code"] for m in a["licence_codes"]] == ["ground.licence.berlin", "ground.licence.osm"]
+    assert "; ".join(m["text"] for m in a["licence_codes"]) == a["licence"]
+    assert "; ".join(TX.say(m["code"], m["params"], "de") for m in a["licence_codes"]) == (
+        "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0; Bänke, Spielplätze (c) OpenStreetMap-Mitwirkende, ODbL")
     assert len(a["bld"]) >= 30 and len(a["parE"]) > 0 and len(a["parL"]) > 0
     assert a["sb_fahrbahn"] and a["sb_gehweg"] and a["sb_parkflaeche"]
     assert a["sb_radweg"] == [] and a["sb_gleiskoerper"] == []
@@ -167,7 +173,8 @@ def test_without_the_wfs_or_the_geopackages_every_group_is_missing_and_said(wfs)
     assert a["missing"] == list(G.ALL_GROUPS) and a["sources"] == {}
     assert a["message"] == ("No building outlines, plot lines and numbers, street surfaces, street names and trees: the Geoportal Berlin did not "
                             "answer.")
-    assert a["licence"] == "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0"
+    assert a["licence"] == "Geodata (c) Geoportal Berlin, dl-de/zero-2.0"
+    assert a["licence_codes"] == [{"text": a["licence"], "code": "ground.licence.berlin", "params": {}}]
     assert all(a[k] == [] for ks in G.KEYS.values() for k in ks)
 
 
@@ -181,7 +188,7 @@ def test_by_default_nothing_is_asked_over_the_network_and_the_map_says_what_the_
     assert a["missing"] == list(G.ALL_GROUPS) and a["sources"] == {}
     assert a["message"] == ("No building outlines, plot lines and numbers, street surfaces, street names and trees: the map data on "
                             "this computer does not have them here.")
-    assert a["licence"] == "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0"
+    assert a["licence"] == "Geodata (c) Geoportal Berlin, dl-de/zero-2.0"
     for v in ("0", "", "yes"):
         monkeypatch.setenv(G.ENV_ONLINE, v)
         assert G.online() is False, v

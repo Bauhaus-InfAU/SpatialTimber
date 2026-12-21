@@ -93,7 +93,13 @@ def test_both_languages_hold_the_same_codes_slots_and_names():
             assert "\u2014" not in tpl, code
     assert {k: list(t) for k, t in en["names"].items()} == {k: list(t) for k, t in de["names"].items()}
     kinds = {m.group(4) for lang in (en, de) for tpl in lang["sentences"].values() for m in T.SLOT.finditer(tpl) if m.group(4)}
-    assert kinds - {"num", "m", "m2", "pct", "duration", "list", "room", "apt"} <= set(en["names"])   # every name kind has its table
+    assert kinds - {"num", "m", "m2", "pct", "duration", "list", "commas", "room", "apt"} <= set(en["names"])   # every name kind has its table
+    # the kind a list's items are named through ({name:list:kind}, {name:commas:kind}) has its table too
+    items = {m.group(5) for lang in (en, de) for tpl in lang["sentences"].values() for m in T.SLOT.finditer(tpl)
+             if m.group(4) in ("list", "commas") and m.group(5) and not m.group(5).lstrip("~").isdigit()}
+    assert "briefpart" in items and items - {"room", "apt"} <= set(en["names"]), items
+    # one room, one German name: the short table says a Studio as the room table (and ui) does
+    assert de["names"]["roomshort"]["Studio"] == de["names"]["room"]["Studio"] == "Wohn- und Schlafraum"
     assert set(T.names("de")) == set(T.names("en")) == set(en["names"])
     for k in ("room", "roomtype", "apt", "criterion", "measure", "rule"):
         assert T.names("de")[k] and all(isinstance(v, str) and v for v in T.names("de")[k].values())

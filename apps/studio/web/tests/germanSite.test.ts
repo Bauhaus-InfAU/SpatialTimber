@@ -9,6 +9,8 @@ import { menuLine } from "../src/site/pickRule";
 import { storeyPicks } from "../src/site/storeys";
 import { askStorey } from "../src/site/storeyAsk";
 import { tipOf, typeWords } from "../src/site/extension3d/hover";
+import { readFileSync } from "node:fs";
+import { said, setServerTables } from "../src/texts/server";
 
 const german = <R,>(f: () => R): R => {
   setLang("de");
@@ -156,4 +158,27 @@ test("the 3D hover label of a wall: its kind by the glossary", () => {
   assert.equal(de.tipUtilisation, "Ausnutzung");
   assert.equal(en.takenOut, "taken out");
   assert.equal(en.kept, "kept");
+});
+
+test("the map's credit: the holders and the licences stay, the words around them follow the language", () => {
+  const stc = (l: string) => JSON.parse(readFileSync(new URL(`../../../../stc/src/stc/text/${l}.json`, import.meta.url), "utf8")) as { sentences: Record<string, string>; names: Record<string, Record<string, string>> };
+  const en = stc("en").sentences, de = stc("de").sentences;
+  // the 3D site's credit is the page's, the same words as the server's for the 2D map
+  assert.equal(textsIn(T, "en").credit, en["ground.licence.berlin"]);
+  assert.equal(textsIn(T, "de").credit, de["ground.licence.berlin"]);
+  assert.equal(textsIn(T, "en").credit, "Geodata (c) Geoportal Berlin, dl-de/zero-2.0");
+  assert.equal(textsIn(T, "de").credit, "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0");
+  // the 2D map's credit as the server sends it (`ground.licence_codes`), said by its codes
+  const licence = "Geodata (c) Geoportal Berlin, dl-de/zero-2.0; benches, playgrounds (c) OpenStreetMap contributors, ODbL";
+  const codes = [{ text: en["ground.licence.berlin"], code: "ground.licence.berlin", params: {} }, { text: en["ground.licence.osm"], code: "ground.licence.osm", params: {} }];
+  assert.equal(codes.map((c) => c.text).join("; "), licence);
+  setServerTables({ lang: "de", sentences: de, names: stc("de").names });
+  assert.equal(said(licence, codes, "en"), licence);
+  assert.equal(said(licence, codes, "de"), "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0; Bänke, Spielplätze (c) OpenStreetMap-Mitwirkende, ODbL");
+  assert.equal(said(codes[0].text, [codes[0]], "de"), "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0");
+  // an answer of a server before the codes: as sent
+  assert.equal(said(licence, undefined, "de"), licence);
+  // the holder, the licence and the credit OpenStreetMap asks for stand in both
+  for (const name of ["(c) Geoportal Berlin", "dl-de/zero-2.0"]) assert.ok(en["ground.licence.berlin"].includes(name) && de["ground.licence.berlin"].includes(name), name);
+  for (const name of ["(c) OpenStreetMap", "ODbL"]) assert.ok(en["ground.licence.osm"].includes(name) && de["ground.licence.osm"].includes(name), name);
 });

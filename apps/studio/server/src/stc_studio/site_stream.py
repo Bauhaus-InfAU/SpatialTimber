@@ -724,7 +724,7 @@ def index() -> dict:
     built = {p.stem for p in d.glob("*.bin")} if d.exists() else set()
     tiles = [[te, tn, 1 if f"{te}_{tn}" in built else 0] for te, tn in sorted(_disk())]
     value = {"version": VERSION, "cell": CELL, "per": PER, "levels": LEVELS, "origin": [S.E0, S.N0], "tiles": tiles,
-             "built": sum(t[2] for t in tiles), "licence": "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0"}
+             "built": sum(t[2] for t in tiles), "licence": "Geodata (c) Geoportal Berlin, dl-de/zero-2.0"}
     with _guard:
         _index.update(at=now, folder=d, value=value)
     return value
@@ -766,7 +766,8 @@ def ground_cached(x: float, z: float, r: float) -> dict:
                 for k in G.KEYS[g]:
                     out[k] = []
         if any(out.get(k) for k in G.KEYS["furniture"]):
-            out["licence"] = f"{G.LICENCE}; {G.LICENCE_OSM}"
+            out["licence"] = G.LICENCE_BOTH
+        out["licence_codes"] = G.T.messages_of(out["licence"])
         missing = [g for g in G.ALL_GROUPS if g not in sources]
         out.update({"sources": sources, "missing": missing, "message": G.missing_words(missing, [])})
         out["message_codes"] = G.T.messages_of(out["message"])

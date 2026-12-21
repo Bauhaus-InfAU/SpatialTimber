@@ -242,7 +242,7 @@ def area(x: float, z: float, r: float = 200.0) -> dict:
     if near is None and md["kind"] == "preview":
         # 2026-12-15: the preview pack has no zips and no cadastre: no tile here means outside its area
         return {"source": "outside", "x": x, "z": z, "r": r, "ground": 0.0, "hit": None, "buildings": [],
-                "licence": "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0", "message": OUTSIDE_AREA_WORDS,
+                "licence": "Geodata (c) Geoportal Berlin, dl-de/zero-2.0", "message": OUTSIDE_AREA_WORDS,
                 "message_code": T.message_of(OUTSIDE_AREA_WORDS)}
     if near is not None:
         source = "lod2"
@@ -261,7 +261,7 @@ def area(x: float, z: float, r: float = 200.0) -> dict:
     hit = _hit(near, e, n)
     buildings = [{"id": b["id"], "p": _scene_rings(b["p"], zg)} for b in near]
     out = {"source": source, "x": x, "z": z, "r": r, "ground": round(zg, 2), "hit": hit, "buildings": buildings,
-           "licence": "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0"}
+           "licence": "Geodata (c) Geoportal Berlin, dl-de/zero-2.0"}
     if hit is None and in_preview(e, n, md) is False:
         out["message"] = OUTSIDE_AREA_WORDS
         out["message_code"] = T.message_of(OUTSIDE_AREA_WORDS)

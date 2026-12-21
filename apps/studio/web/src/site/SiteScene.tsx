@@ -373,7 +373,7 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
       )}
       {loadingArea && <div className="ss-hint ss-loading">{loadingArea}</div>}
       <Hint {...props} hidden={!!card || !!loadingArea} storeysOn={storeysOn && want === "3d"} />
-      <span className="ss-credit">{props.site.credit}</span>
+      <span className="ss-credit">{t.credit}</span>
     </div>
   );
 }

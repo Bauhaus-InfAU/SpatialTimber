@@ -8,6 +8,7 @@
 // needs: apartment, the interior's id, the room's letter in that interior, the measured number and its limit).
 import { textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
+import { roomFull } from "../texts/canvas";
 
 /** A room a failed rule names: the room's letter in the interior's plan, its name, and the check's numbers when it
  *  gives them. */
@@ -185,10 +186,12 @@ const leftWhy = (why: string): string => {
   return w ? ` (${w.length > 160 ? `${w.slice(0, 157)}...` : w})` : "";
 };
 
-/** One failing apartment in a line: its rooms with the measured number against the limit, or the check's words. */
+/** One failing apartment in a line: its rooms with the measured number against the limit, or the check's words. A
+ *  room's name in the language shown (German: ui's name of the type, as the marks on the plan say it). */
 export function failWords(f: ComplianceFail): string {
   const t = textsIn(CHAT);
-  const rooms = f.rooms.map((r) => (r.measured !== null && r.limit !== null ? `${r.name ?? t.roomWord} ${t.against(fmt(r.measured), fmt(r.limit), r.unit)}` : (r.name ?? t.roomWord)));
+  const named = (name: string | null): string => (name ? roomFull(name) : t.roomWord);
+  const rooms = f.rooms.map((r) => (r.measured !== null && r.limit !== null ? `${named(r.name)} ${t.against(fmt(r.measured), fmt(r.limit), r.unit)}` : named(r.name)));
   if (f.measured !== null && f.limit !== null && !rooms.length) return t.against(fmt(f.measured), fmt(f.limit), f.unit);
   return rooms.length ? rooms.join("; ") : (f.words ?? "");
 }

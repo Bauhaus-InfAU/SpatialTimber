@@ -91,7 +91,7 @@ def test_the_wrappers_rows_stand_on_words_of_the_stamped_files():
             assert ph in src, (rel, ph)
     assert set(CW.SOURCES) <= {"floorplan/tools.py", "floorplan/zones.py", "evals/lightspace.py"}
     codes = {code for _rx, code in CW.LINE_WHY}
-    assert codes <= set(T.codes()) and len(codes) == len(CW.LINE_WHY)
+    assert codes <= set(T.codes()) and len(codes) == len(CW.LINE_WHY) and CW.BRIEF_LACKS in T.codes()
     # the wrapper lives outside the stamp: the stamp hashes the three files alone
     assert {k for k in TL.tools_stamp() if k.endswith("_sha256")} == {"tools_sha256", "zones_sha256", "lightspace_sha256"}
 
@@ -104,7 +104,7 @@ def test_each_row_reads_its_sentence_and_says_it_again():
               {"what": "grid row 2 has 5 cells, row 0 has 6; no doors"}),
              ("the plan is not in the cell form: no grid", "check.why.not_cells", {"what": "no grid"}),
              ("the checker cannot read this brief: no outline", "check.why.brief", {"what": "no outline"}),
-             ("the brief lacks apartment_type, entrance", "check.why.brief_lacks", {"what": "apartment_type, entrance"}),
+             ("the brief lacks apartment_type, entrance", "check.why.brief_lacks", {"what": ["apartment_type", "entrance"]}),
              ("the checker could not compute R7, R10", "check.why.not_computed", {"rules": "R7, R10"}),
              ("no maximum for the room types of a, c", "check.why.no_maximum", {"rooms": "a, c"}),
              ("the plan's zones could not be read", "check.why.zones_unreadable", {}),
@@ -112,13 +112,32 @@ def test_each_row_reads_its_sentence_and_says_it_again():
              ("a Bedroom 15.5 m2 > 14 m2 (room areas from the plan's cells)", "check.why.max_area.cells", {"c": "a", "type": "Bedroom", "a": 15.5, "mx": 14}),
              ("b Living room 30.25 m2 > 28.2 m2 (room areas inside the walls, the maxima less the wall allowance)", "check.why.max_area.inside",
               {"c": "b", "type": "Living room", "a": 30.25, "mx": 28.2})]
-    assert {c for _t, c, _p in cases} == {code for _rx, code in CW.LINE_WHY}
+    assert {c for _t, c, _p in cases} == {code for _rx, code in CW.LINE_WHY} | {CW.BRIEF_LACKS}
     for text, code, params in cases:
         m = CW.line_why_code(text)
-        assert m == {"text": text, "code": code, "params": params}, text
-        assert T.say(code, params, "en") == text and T.say(code, params, "de") != text
+        # (what a brief lacks: the parts by their English names, the one English a page shows that is not the checker's)
+        assert m == {"text": CW.shown(text), "code": code, "params": params}, text
+        assert str(CW.line_why(text)) == text and T.say(code, params, "en") == CW.shown(text) and T.say(code, params, "de") != text
+        assert CW.shown(text) == text or code == CW.BRIEF_LACKS
     assert T.say("check.why.max_area.inside", cases[-1][2], "de") == \
         "b Wohnzimmer 30,25 m² über 28,2 m² (Raumflächen innerhalb der Wände, Höchstwerte abzüglich des Wandanteils)"
+    # what a brief lacks: each part named in the language shown (the name table `briefpart`), every part a line can need
+    assert T.say("check.why.brief_lacks", cases[6][2], "de") == "in den Vorgaben fehlt: Wohnungstyp, Eingang"
+    assert CW.line_why_code("the brief lacks orientation") == {"text": "the brief lacks orientation", "code": "check.why.brief_lacks", "params": {"what": ["orientation"]}}
+    assert T.say("check.why.brief_lacks", {"what": ["orientation", "edges"]}, "de") == "in den Vorgaben fehlt: Ausrichtung, Wandarten"
+    # the lookup goes by the checker's id; the English page names it without the underscore, for one part and several
+    assert CW.shown("the brief lacks apartment_type") == "the brief lacks apartment type"
+    assert CW.shown("the brief lacks apartment_type, entrance") == "the brief lacks apartment type, entrance"
+    assert CW.line_why_code("the brief lacks apartment_type, edges") == {"text": "the brief lacks apartment type, edges", "code": "check.why.brief_lacks",
+                                                                         "params": {"what": ["apartment_type", "edges"]}}
+    assert T.say("check.why.brief_lacks", {"what": ["apartment_type"]}, "de") == "in den Vorgaben fehlt: Wohnungstyp"
+    # a part the table does not know stays as the checker wrote it, and words that are no such sentence stay untouched
+    assert CW.shown("the brief lacks it") == "the brief lacks it" and CW.shown("no tool reports this line") == "no tool reports this line" and CW.shown(None) is None
+    needs = {p for d in (TL.MEASURE_NEEDS, {k: v[1] for k, v in TL.CRITERIA_RULES.items()}, {k: v[1] for k, v in TL.CRITERIA_RULES_BEFORE.items()},
+                         {k: v[1] for k, v in TL.GOAL_MEASURES.items()}) for ps in d.values() for p in ps}
+    assert needs == set(T.names("en")["briefpart"]) == set(T.names("de")["briefpart"]), needs
+    assert T.names("en")["briefpart"] == {"orientation": "orientation", "edges": "edges", "entrance": "entrance", "apartment_type": "apartment type"}
+    assert T._doc("de")["names"]["briefpart"] == {"orientation": "Ausrichtung", "edges": "Wandarten", "entrance": "Eingang", "apartment_type": "Wohnungstyp"}
     # without a row: a rule's status line, two rooms over their maximum (the card names each from the failing items)
     for text in ("R2, R3: fail, pass: bedroom 'a' 8.5 m2, needs 9.04", "a Bedroom 15 m2 > 14 m2; b WC 5 m2 > 4 m2 (room areas from the plan's cells)"):
         assert CW.line_why_code(text) == {"text": text, "code": None, "params": {}}
@@ -155,11 +174,11 @@ def test_the_real_checkers_whys_have_codes_or_are_status_lines():
             if ln.get("verdict") != "not met" and not broken:
                 continue
             m = CW.line_why_code(why)
-            assert m["text"] == why
+            assert m["text"] == CW.shown(why)
             if m["code"] is None:
                 assert STATUS_LINE.match(why), (ln["id"], why)
             else:
-                assert T.say(m["code"], m["params"], "en") == why
+                assert T.say(m["code"], m["params"], "en") == CW.shown(why)
                 seen.add(m["code"])
     assert seen == {"check.why.max_area.inside", "check.why.no_parse.line", "check.why.brief", "check.why.brief_lacks"}, seen
 

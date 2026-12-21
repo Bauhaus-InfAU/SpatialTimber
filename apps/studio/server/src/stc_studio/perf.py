@@ -622,8 +622,12 @@ def _note(c: dict, more=()) -> str:
 def text_codes(ans: dict) -> dict:
     """The answer of `performance` with the codes of its rows' own words beside them (the German version, merge 4): a
     figure's `label_code` and `rule_code`, the label of `worst`, `strip` and `help`, the row's `rule_code`, its
-    `note_codes` (the note's parts, joined with "; ") and its target's `why_code`. The labels and the rules' words are
+    `note_codes` (the note's parts, joined with "; ") and its target's `why_code`; per apartment of a row the
+    `why_code` of its `why` (why the line has no value there: this module's own sentence, or the checker's, named by
+    its pattern, `stc.text.checkwords`: "the brief lacks orientation"; there `why` names the parts as a page shows them,
+    "apartment type" for the checker's apartment_type). The labels and the rules' words are
     aggregate.json's and this module's: each is named by its whole words (`words.exact`). In place."""
+    from stc.text import checkwords as CW
     from . import words as WD
     lab = lambda d: d.update(label_code=T.message_of(WD.exact(d.get("label"), "perf.label.")))   # noqa: E731
     for r in ans.get("rows") or []:
@@ -640,6 +644,10 @@ def text_codes(ans: dict) -> dict:
         r["note_codes"] = T.messages_of(r.get("note"))
         if isinstance(r.get("target"), dict):
             r["target"]["why_code"] = T.message_of(r["target"].get("why"))
+        for e in r.get("per_apartment") or []:
+            if isinstance(e, dict):
+                e["why_code"] = CW.line_why_code(e.get("why"))
+                e["why"] = CW.shown(e.get("why"))          # what a brief lacks: its parts by their English names
     return ans
 
 

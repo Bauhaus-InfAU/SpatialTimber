@@ -4,6 +4,7 @@
 // and in German, the tags at each level of detail, that the layer gives way to a compliance table, and the counts of
 // the lines that say how many apartments are filled.
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement, Fragment } from "react";
@@ -11,7 +12,7 @@ import { setLang } from "@spatialtimber/ui/lang";
 import { complianceOf } from "../src/studio/compliance";
 import type { AptDesigns, FailReason } from "../src/studio/contract";
 import type { MarksModel } from "../src/studio/complyMarks";
-import { failLines, failMarks, failReasons, failTag, failTitle, failUnits, failsOf, notComplying } from "../src/studio/failMarks";
+import { asFailingRoom, failLines, failMarks, failReasons, failTag, failTitle, failUnits, failsOf, notComplying } from "../src/studio/failMarks";
 import type { LayerView } from "../src/studio/layers";
 import { NOTHING, fillSummary, fillWords, runHeadline } from "../src/studio/steps";
 import { CANVAS_LAYERS } from "../src/ui/canvasLayers";
@@ -83,6 +84,33 @@ test("the same in German", () => {
     assert.equal(failTag(by.get("F1-01")!), "F1-01 · 4 nicht erfüllt");
     assert.match(failTitle(by.get("F1-01")!), /^F1-01 erfüllt die Kriterien nicht: WC fehlt; Loggia fehlt; Abstellraum fehlt; /);
     assert.equal(failTag(by.get("F1-02")!), "F1-02 · 1 nicht erfüllt");
+  } finally {
+    setLang("en");
+  }
+});
+
+test("a reason names its room in the language shown, whatever name the check shows the type by", () => {
+  // the server names a failing room as the checks show its type (stc `roomtypes.SHOWN`: the name table `roomtype` of
+  // stc.text) or as the plan's zone is called (`roomshort`): each of those names has its German, the table's own
+  const stc = (l: string) => JSON.parse(readFileSync(new URL(`../../../../stc/src/stc/text/${l}.json`, import.meta.url), "utf8")) as { names: Record<string, Record<string, string>> };
+  const en = stc("en").names, de = stc("de").names;
+  const reason = (name: string, over: Partial<FailReason> = {}): FailReason => ({ criterion: "furniture-quality-threshold", title: "Furniture score.", room: "g", name, measured: null, limit: null, unit: null,
+    words: `${name} 'g': the Kitchen fits nowhere; the furniture program places every piece of this room type in 2 x 8`, ...over });
+  const words = (r: FailReason) => failReasons({ apartment: "F3-04", reasons: [asFailingRoom("F3-04", "J2/F3-04/A", r)] });
+  assert.deepEqual(words(reason("Open kitchen zone")), ["Open kitchen zone"]);
+  setLang("de");
+  try {
+    for (const [id, shown] of Object.entries(en.roomtype)) assert.deepEqual(words(reason(shown)), [de.roomtype[id]], shown);
+    for (const zone of ["Loggia", "Storage room"]) assert.deepEqual(words(reason(zone)), [de.roomshort[zone]], zone);
+    assert.deepEqual(words(reason("Open kitchen zone")), ["Offene Küche"]);
+    assert.deepEqual(words(reason("Separate kitchen")), ["Küche"]);
+    // counted and measured: the same name
+    assert.deepEqual(words(reason("Separate kitchen", { room: null, measured: 0, limit: 1, unit: "count" })), ["Küche fehlt"]);
+    assert.deepEqual(words(reason("Open kitchen zone", { measured: 4.2, limit: 6, unit: "m²" })), ["Offene Küche 4,2 m², mindestens 6"]);
+    assert.equal(failTitle({ apartment: "F3-04", reasons: [asFailingRoom("F3-04", "J2/F3-04/A", reason("Open kitchen zone"))] }), "F3-04 erfüllt die Kriterien nicht: Offene Küche");
+    assert.deepEqual(failLines({ apartment: "F3-04", reasons: [asFailingRoom("F3-04", "J2/F3-04/A", reason("Open kitchen zone"))] }), ["F3-04 · Offene Küche"]);
+    // a zone of the project's own keeps its name
+    assert.deepEqual(words(reason("Wintergarten")), ["Wintergarten"]);
   } finally {
     setLang("en");
   }

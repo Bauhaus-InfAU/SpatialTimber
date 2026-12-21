@@ -47,8 +47,12 @@ from . import site as S
 from . import texts as T
 
 PREFIX = S.PREFIX
-LICENCE = "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0"
-LICENCE_OSM = "benches, playgrounds (c) OpenStreetMap contributors, ODbL"
+# The map's credit, two sentences with their codes (`licence_codes` beside `licence`): the holders and the licences are
+# names and stay; "Geodata", "benches, playgrounds" and "contributors" are words and have their German in stc's table
+# ("(c) OpenStreetMap contributors" is the credit OpenStreetMap asks for, in German "OpenStreetMap-Mitwirkende").
+LICENCE = T.coded("Geodata (c) Geoportal Berlin, dl-de/zero-2.0", "ground.licence.berlin")
+LICENCE_OSM = T.coded("benches, playgrounds (c) OpenStreetMap contributors, ODbL", "ground.licence.osm")
+LICENCE_BOTH = T.joined("; ", [LICENCE, LICENCE_OSM])
 UA = "stc-studio-ground/1.0"
 TIMEOUT_S = 20.0
 GPKG_BUILDINGS = S.GPKG
@@ -601,7 +605,8 @@ def ground(x: float, z: float, r: float = R_DEFAULT) -> dict:
         for k in KEYS[g]:
             out[k] = []
     if any(out.get(k) for k in KEYS["furniture"]):
-        out["licence"] = f"{LICENCE}; {LICENCE_OSM}"
+        out["licence"] = LICENCE_BOTH
+    out["licence_codes"] = T.messages_of(out["licence"])
     out["sources"] = sources
     out["missing"] = missing
     out["message"] = missing_words(missing, [g for g in ALL_GROUPS if sources.get(g) == "gpkg"], net)

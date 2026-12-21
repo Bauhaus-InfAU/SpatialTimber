@@ -201,6 +201,9 @@ export const SITE = texts({
   ],
 
   // ---- the plan under the building -------------------------------------------------------------------------------------
+  /** the courtesy credit of the Berlin map data under the 3D site (the 2D map's credit comes with the server's answer,
+   *  by its codes): the holder and the licence are names and stay */
+  credit: ["Geodata (c) Geoportal Berlin, dl-de/zero-2.0", "Geodaten (c) Geoportal Berlin, dl-de/zero-2.0"],
   noMap: [(why: string) => `No map: the server did not answer (${why}).`, (why: string) => `Keine Karte: Der Server hat nicht geantwortet (${why}).`],
   northAria: [(deg: number) => `north, ${deg} degrees from the plan's up`, (deg: number) => `Norden, ${deg} Grad gegenüber oben im Plan`],
 
