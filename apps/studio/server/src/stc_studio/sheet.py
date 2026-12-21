@@ -215,7 +215,18 @@ def _plan_details(p, d: Path, pid: str) -> dict:
     return {"proposal": pid, "design": Q.load(res / f"{k}.design.json"), "review": Q.load(res / f"{k}.review.json"),
             "compare": Q.load(res / f"{k}.compare.json"), "measures": rows, "measures_note": note,
             "measures_problems": {x: (measures or {}).get(x) for x in ("brief_fit", "plan_problems", "parse_errors") if (measures or {}).get(x)},
-            "check": Q.load(res / f"{k}.check.json"), "lines": lines, "rooms": names}
+            "check": _check_codes(Q.load(res / f"{k}.check.json")), "lines": lines, "rooms": names}
+
+
+def _check_codes(chk):
+    """A plan's check file with `why_code` beside the `why` of every line (the checker's own words, named by their
+    pattern, `stc.text.checkwords`: why a line does not apply, why it could not be judged; a status line has no code
+    and stays English): a copy, the file stays as it is."""
+    if not isinstance(chk, dict) or not isinstance(chk.get("lines"), list):
+        return chk
+    from stc.text import checkwords as CW
+    return dict(chk, lines=[dict(ln, why_code=CW.line_why_code(ln.get("why")), why=CW.shown(ln.get("why"))) if isinstance(ln, dict) else ln
+                            for ln in chk["lines"]])
 
 
 def edit_inputs(d: Path) -> dict | None:

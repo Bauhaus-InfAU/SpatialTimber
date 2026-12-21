@@ -15,6 +15,7 @@ import { getLang, textsIn } from "@spatialtimber/ui/lang";
 import { COMPLY } from "../texts/comply";
 import type { Missed } from "../texts/comply";
 import { roomFull } from "../texts/canvas";
+import { said } from "../texts/server";
 
 /** A room's name as the check sent it, in the language shown (German: ui's name; its capital kept). */
 const roomSaid = (name: string): string => (getLang() === "de" ? roomFull(name) : name);
@@ -76,10 +77,12 @@ export function reasonWords(f: FailingRoom, max = 46): string {
     const unit = f.unit === "m²" && /per door/.test(f.words ?? "") ? "m² per door" : f.unit;      // not-text: the unit as the table takes it (texts/comply.ts says it in German)
     return T.reasonNumbers(name, f.measured, unit, f.measured > f.limit, f.limit);
   }
-  const words = (f.words ?? "").replace(/\s+/g, " ").trim();
+  // the check's own words: in the language shown where the server sent their codes, else as sent
+  const coded = getLang() !== "en" && !!f.wordsCodes?.length && said(f.words, f.wordsCodes) !== (f.words ?? "");
+  const words = said(f.words, f.wordsCodes ?? undefined).replace(/\s+/g, " ").trim();
   const cut = words.length > max ? `${words.slice(0, max - 1).trimEnd()}…` : words;
   if (!name) return cut || T.fails;
-  return cut && cut.length <= 28 ? `${name}: ${lower(cut)}` : name;      // not-text: the check's own words, as sent
+  return cut && cut.length <= 28 ? `${name}: ${coded ? cut : lower(cut)}` : name;      // not-text: the check's own words (a German sentence keeps its capital)
 }
 
 /** A reason in a few words for the apartment's tag: "hall too large", "studio too long", "living room too small". */

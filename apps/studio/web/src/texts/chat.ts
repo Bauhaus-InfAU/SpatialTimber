@@ -35,6 +35,9 @@ const listDe = (xs: readonly string[]): string => list([...xs], "de");
 /** a number as the English page writes it, with the decimal comma */
 const de = (v: number | string): string => String(v).replace(".", ",");
 
+/** the units a check sends with a number, after "gegenüber" (the limit's unit: "97 Punkten"); m and m² stay */
+const AGAINST_UNIT_DE: Readonly<Record<string, string>> = { points: "Punkten", corners: "Ecken" };
+
 const STEP_DE: Record<string, string> = { Building: "Gebäude", Floor: "Geschoss", Apartments: "Wohnungen", Walls: "Wände" };
 
 export const CHAT = texts({
@@ -329,7 +332,8 @@ export const CHAT = texts({
   /** a measured number against its limit: "2.5 against 2.75 m" */
   against: [
     (measured: string, limit: string, unit: string | null) => `${measured} against ${limit}${unit ? ` ${unit}` : ""}`,
-    (measured: string, limit: string, unit: string | null) => `${de(measured)} gegenüber ${de(limit)}${unit ? ` ${unit}` : ""}`,
+    (measured: string, limit: string, unit: string | null) =>
+      unit === "times" ? `${de(measured)}-fach gegenüber ${de(limit)}-fach` : `${de(measured)} gegenüber ${de(limit)}${unit ? ` ${AGAINST_UNIT_DE[unit] ?? unit}` : ""}`,      // not-text: the unit as the check sends it
   ],
   roomWord: ["room", "Raum"],
 

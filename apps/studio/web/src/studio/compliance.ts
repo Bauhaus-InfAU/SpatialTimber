@@ -9,12 +9,16 @@
 import { textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 import { roomFull } from "../texts/canvas";
+import { dot } from "../texts/performance";
+import { said } from "../texts/server";
+import type { Code } from "../texts/server";
 
 /** A room a failed rule names: the room's letter in the interior's plan, its name, and the check's numbers when it
  *  gives them. */
 export type ComplianceRoom = { room: string; name: string | null; measured: number | null; limit: number | null; unit: string | null; words: string | null };
-/** An apartment that fails a rule: its interior in use, the check's words, the rooms it names. */
-export type ComplianceFail = { apartment: string; design: string | null; floor: number | null; words: string | null; rooms: ComplianceRoom[]; measured: number | null; limit: number | null; unit: string | null };
+/** An apartment that fails a rule: its interior in use, the check's words (`wordsCodes`: their codes, part by part,
+ *  as the server sends them beside the words; absent on a table of a server before them), the rooms it names. */
+export type ComplianceFail = { apartment: string; design: string | null; floor: number | null; words: string | null; wordsCodes?: readonly Code[] | null; rooms: ComplianceRoom[]; measured: number | null; limit: number | null; unit: string | null };
 export type ComplianceRule = {
   rule: string;
   /** the rule in a few words, as the agent read it */
@@ -81,6 +85,7 @@ function failOf(raw: unknown): ComplianceFail | null {
     design: str(f.design),
     floor: num(f.floor),
     words: str(f.words),
+    wordsCodes: Array.isArray(f.words_codes) ? (f.words_codes as Code[]) : null,
     rooms: list(f.rooms).map(roomOf).filter((x): x is ComplianceRoom => !!x),
     measured: num(f.measured),
     limit: num(f.limit),
@@ -187,19 +192,25 @@ const leftWhy = (why: string): string => {
 };
 
 /** One failing apartment in a line: its rooms with the measured number against the limit, or the check's words. A
- *  room's name in the language shown (German: ui's name of the type, as the marks on the plan say it). */
+ *  room's name in the language shown (German: ui's name of the type, as the marks on the plan say it), a number's
+ *  unit too ("2,05-fach gegenüber 2-fach", "96,25 gegenüber 97 Punkten"), and the check's words by their codes. */
 export function failWords(f: ComplianceFail): string {
   const t = textsIn(CHAT);
   const named = (name: string | null): string => (name ? roomFull(name) : t.roomWord);
   const rooms = f.rooms.map((r) => (r.measured !== null && r.limit !== null ? `${named(r.name)} ${t.against(fmt(r.measured), fmt(r.limit), r.unit)}` : named(r.name)));
   if (f.measured !== null && f.limit !== null && !rooms.length) return t.against(fmt(f.measured), fmt(f.limit), f.unit);
-  return rooms.length ? rooms.join("; ") : (f.words ?? "");
+  return rooms.length ? rooms.join("; ") : said(f.words, f.wordsCodes ?? undefined);
 }
+
+/** The number a rule was checked at, as the line writes it ("2.5 m"), with the decimal comma on the German page. */
+export const limitWords = (limit: string): string => dot(limit);
 const fmt = (v: number): string => String(Math.round(v * 100) / 100);
 
 /** A failing room as a drawing on the plan needs it: where it is (apartment, interior, the room's letter in that
  *  interior), under which rule, and the number against its limit. */
-export type FailingRoom = { rule: string; criterion: string; apartment: string; design: string | null; floor: number | null; room: string | null; name: string | null; measured: number | null; limit: number | null; unit: string | null; words: string | null };
+export type FailingRoom = { rule: string; criterion: string; apartment: string; design: string | null; floor: number | null; room: string | null; name: string | null; measured: number | null; limit: number | null; unit: string | null; words: string | null;
+  /** the codes of `words`, part by part, where the server sent them (the check's own words in the language shown) */
+  wordsCodes?: readonly Code[] | null };
 
 /** Every failing room of the card (of one rule when `rule` is given), flat. An apartment that fails a rule without a
  *  room named (the furniture score of the whole apartment) gives one entry with `room` null. */
@@ -209,7 +220,7 @@ export function failingRooms(c: ComplianceCard, rule?: string): FailingRoom[] {
     if (!r.checkable || !r.criterion || (rule !== undefined && r.rule !== rule)) continue;
     for (const f of r.failing) {
       const base = { rule: r.rule, criterion: r.criterion, apartment: f.apartment, design: f.design, floor: f.floor };
-      if (!f.rooms.length) out.push({ ...base, room: null, name: null, measured: f.measured, limit: f.limit, unit: f.unit, words: f.words });
+      if (!f.rooms.length) out.push({ ...base, room: null, name: null, measured: f.measured, limit: f.limit, unit: f.unit, words: f.words, wordsCodes: f.wordsCodes ?? null });
       for (const x of f.rooms) out.push({ ...base, room: x.room, name: x.name, measured: x.measured, limit: x.limit, unit: x.unit, words: x.words });
     }
   }
