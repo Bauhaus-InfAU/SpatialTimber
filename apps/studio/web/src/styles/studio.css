@@ -345,7 +345,10 @@ body { margin: 0; background: var(--st-ground); font-family: var(--st-sans); col
 .viewer-grid .building-dims line { stroke: var(--plan-dim-line); }
 /* the grey of her apartment areas is fixed for a light ground: the ink of the theme, as the design canvas's own labels
    (`.dz-aptarea`); an area outside its band keeps her warning colour */
-.viewer-grid .unit:not(.invalid) .unit-label-area { fill: rgba(var(--sn-ink-rgb), .7); }
+.viewer-grid .unit:not(.invalid) .unit-label-area, .viewer-grid .shape-core .shape-label-area { fill: rgba(var(--sn-ink-rgb), .7); }
+.viewer-grid .shape-core .shape-label-name { fill: rgba(var(--sn-ink-rgb), .85); }
+/* a core's label where it does not fit its lobby (studio/coreLabel.ts CORE_LABEL_PX) */
+.sn-core-small > svg.viewer-grid .shape-core .shape-label { display: none; }
 /* R45 (H302; ui/PlanMarks.tsx): the grid of every step drawn under her canvas, hers switched off (its pattern ids are
    the page's first canvas's, the hidden one in Apartments and Walls); her overall dimensions switched off where the
    shared ones are drawn */

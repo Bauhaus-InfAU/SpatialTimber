@@ -104,7 +104,7 @@ import { aptOrigin } from "../studio/layoutSource";
 import { BOX_GAP, BOX_H, boxAbove, screenBox } from "../studio/boxPlace";
 import { aptChains, placeNumbers, roomChains } from "../studio/dims";
 import type { Box4, DimLine } from "../studio/dims";
-import { aptLabelBox, coreLabelBox, furnitureBoxes, roomLabelBox } from "../studio/coreLabel";
+import { CORE_LABEL_PX, aptLabelBox, coreLabelBox, furnitureBoxes, roomLabelBox } from "../studio/coreLabel";
 import { frameOf, frameUse } from "../studio/frame";
 import type { ColumnUse } from "../studio/frame";
 import { DimsSvg } from "./CanvasMarks";
@@ -1456,7 +1456,7 @@ function DesignCanvasDrawn({
   return (
     <section className={`sd-col sd-centre sn-planlayer${hidden ? " sn-off" : ""} ${reveal}`} aria-hidden={hidden || undefined}>
       <div
-        className={`sd-viewer viewer-surface sn-canvas sn-own-dims sn-pgrid-on st-zc t-${tool}${wallsView ? " wp-on" : ""}${fading ? " pf-fading" : ""}`}
+        className={`sd-viewer viewer-surface sn-canvas sn-own-dims sn-pgrid-on st-zc t-${tool}${wallsView ? " wp-on" : ""}${fading ? " pf-fading" : ""}${pxPerM(transform, size.w) < CORE_LABEL_PX ? " sn-core-small" : ""}`}
         ref={wrap}
         style={{ "--st-foot": `${FOOT_PX}px`, ...(cursor && tool === "select" ? { cursor } : {}) } as CSSProperties}
         onClickCapture={onClickCapture}

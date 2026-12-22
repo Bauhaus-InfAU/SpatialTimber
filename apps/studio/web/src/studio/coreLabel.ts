@@ -18,6 +18,9 @@ import type { Placed } from "../design/model";
 const CHAR = { name: 0.68, area: 0.58 };
 /** The margin around the label's box, px. */
 const MARGIN = 2;
+/** The least scale, in px a metre, at which a core's name and area stand clear of the door arrows and the wall in its
+ *  lobby; the label is not drawn below it (styles/studio.css `.sn-core-small`). */
+export const CORE_LABEL_PX = 18;
 
 /** The box [x0, y0, x1, y1] in world metres of a core's label as her canvas draws it, moved down by `dy` (the floor's
  *  place in the stack); null where she draws none (the core's centroid outside it, or no core). */
