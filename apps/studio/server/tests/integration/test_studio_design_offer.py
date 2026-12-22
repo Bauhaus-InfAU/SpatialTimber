@@ -316,6 +316,30 @@ def test_the_limits_and_the_retry_are_settings(env, monkeypatch, tmp_path):
     assert len(calls) == 5
 
 
+def test_the_check_limit_is_a_setting(env, monkeypatch, tmp_path):
+    """`design.max_checks` of the agent settings: the different drawings one designer run may check. A batch run gives
+    its designers more with `--design-checks` (measured on 2026-12-19: at low effort every run that ended by itself had
+    used its 5 checks); with nothing set, and for a job record of before the setting, it stays 5."""
+    p = env
+    monkeypatch.setenv("STC_STUDIO_AGENT_SETTINGS", str(tmp_path / "agent_settings.json"))
+
+    def checks(job, jid):
+        d = J.job_dir(p, jid)
+        cmd = FD.command(d, job, APT, d / "fast" / APT / "1", "low", 8.0, [])
+        return cmd[cmd.index("--max-checks") + 1]
+    jid, job = fast_job(p, [APT])
+    assert job["fast"]["max_checks"] == 5 and checks(job, jid) == "5"
+    del job["fast"]["max_checks"]                                              # a job record of before the setting
+    assert checks(job, jid) == "5"
+    (tmp_path / "agent_settings.json").write_text(json.dumps({"design.max_checks": 15}), encoding="utf-8")
+    jid2, job2 = fast_job(p, [APT2])
+    d2 = J.job_dir(p, jid2)
+    cmd = FD.command(d2, job2, APT2, d2 / "fast" / APT2 / "1", "low", 8.0, [])
+    assert job2["fast"]["max_checks"] == 15 and cmd[cmd.index("--max-checks") + 1] == "15"
+    (tmp_path / "agent_settings.json").write_text(json.dumps({"design.max_checks": 99}), encoding="utf-8")
+    assert FD.settings_of(1)["max_checks"] == 5, "a value outside 3 to 24 falls back to the default"
+
+
 # ------------------------------------------------------------------------------- fast designers side by side --
 
 def parallel_job(p, apts, at_once=3, parallel=2):

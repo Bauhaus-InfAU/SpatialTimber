@@ -14,6 +14,7 @@ page writes it. A missing or unreadable file, an unknown key or a value of the w
     design.first_min      4      the time limit of a fast designer's first attempt, in minutes (1 to 60)
     design.retry_min      15     the time limit of the fast designer's retry, in minutes (1 to 120)
     design.retries        1      retries of a fast design after a first attempt below TARGET (0 or 1)
+    design.max_checks     5      different drawings a fast designer may check in one attempt (3 to 24)
     chat.warm             true   the chat agent's first turn is prepared when a project is opened (`chatwarm`)
     chat.view_skip        true   the chat's view is not made again when nothing it is made from changed (`view.stamp`)
     chat.web              true   the chat agent may search and read the web (off: the tools are not offered and not allowed)
@@ -47,6 +48,7 @@ SPEC = {
     "design.first_min": (4.0, float, 1.0, 60.0),
     "design.retry_min": (15.0, float, 1.0, 120.0),
     "design.retries": (1, int, 0, 1),
+    "design.max_checks": (5, int, 3, 24),
     "chat.view_skip": (True, bool, None, None),
     "chat.warm": (True, bool, None, None),
     "chat.web": (True, bool, None, None),

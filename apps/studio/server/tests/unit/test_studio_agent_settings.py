@@ -22,6 +22,7 @@ def settings(tmp_path, monkeypatch):
 def test_the_defaults(settings):
     assert AGS.all_values() == {"adapt.fast": True, "adapt.limit_min": 4.0, "adapt.repair_rounds": 1, "adapt.max_checks": 9,
                                 "design.parallel": 2, "design.first_min": 4.0, "design.retry_min": 15.0, "design.retries": 1,
+                                "design.max_checks": 5,
                                 "chat.view_skip": True, "chat.warm": True, "chat.web": True, "bash.policy": True,
                                 "chat.lock_all_agents": False}
     # with nothing set, model and effort are the studio's rule, as before
@@ -31,6 +32,7 @@ def test_the_defaults(settings):
     f = FD.settings_of(3)
     assert (f["model"], f["effort"], f["retry_effort"], f["parallel"]) == ("opus", "low", "medium", 2)
     assert (f["soft_min"], f["retry_min"], f["retries"]) == (FD.SOFT_MIN, FD.RETRY_MIN, 1)      # the limits as before the settings
+    assert f["max_checks"] == FD.MAX_CHECKS == 5
 
 
 def test_model_and_effort_per_kind_of_job(settings):
