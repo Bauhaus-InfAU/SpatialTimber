@@ -221,6 +221,7 @@ test("a notice of the standard is German from its own record, English as the ser
 
 test("the words the engine's canvas writes itself, in German", () => {
   assert.equal(canvasWordDe("31.3"), "31,3");
+  assert.equal(canvasWordDe("4r"), "4 Zi.");
   assert.equal(canvasWordDe("Planned as 2r; the placed area fits a 3r"), "Geplant als 2-Zimmer-Wohnung; die Fläche entspricht einer 3-Zimmer-Wohnung");
   assert.equal(canvasWordDe("Planned as 2 Zi.; the placed area fits a 3 Zi."), "Geplant als 2-Zimmer-Wohnung; die Fläche entspricht einer 3-Zimmer-Wohnung");
   for (const same of ["31,3", " m²", "F1-01", "4 Zi.", "12", ""]) assert.equal(canvasWordDe(same), null);
