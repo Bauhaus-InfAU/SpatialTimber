@@ -404,7 +404,23 @@ RULE_WHY = [(re.compile(r"the Design Studio has no check that reads this line: (
 # a limit made of cells of the table Room types (`_many`, `criteria_text.cell_words` and `shown`), one cell
 _CELL = re.compile(r"(?P<row>[^,;]+), (?P<column>number|minimum area|minimum width|maximum area|may be drawn)"
                    r"(?: in (?:(?P<every>every apartment)|(?P<n>[1-5]) room apartments))? (?P<value>[^;]+)")
-CELL_WORDS = ("yes", "no", "not set", "none")
+CELL_WORDS = ("yes", "no", "not set", "none", "any", "0-1", "1+")
+# what the numbers in bold of a criteria line are, said after the line's name in a compliance table ("Bathrooms off the
+# hall: from 2 rooms on"; the line's own sentence, `criteria.md` and `extra_checks.CHECKS`): {the line: (the code of all
+# its numbers together, the units they carry, one code per number for a rule that sets one of several)}. A code names
+# them `a`, `b`, ... in their order.
+SETTINGS = {
+    "programme-rooms": ("programme", "", None), "max-hall-width": ("hall_width", "m", None), "short-hall": ("hall_per_door", "m²", None),
+    "max-corners": ("corners", "", None), "max-elongation": ("elongation", "", None), "no-wall-jog": ("wall_jog", "m", None),
+    "window-habitable": ("window", "m", None), "open-kitchen-contact": ("open_kitchen", "m", (None, None)), "reach-through-circulation": ("reach", "m", None),
+    "entrance-into-hall": ("from_rooms", "", None), "sanitary-rooms-off-the-hall": ("from_rooms", "", None),
+    "sleeping-rooms-off-the-hall": ("sleeping", "", None), "entrance-on-door-wall": ("entrance", "m", (None, None)),
+    "interior-door-form": ("door", "m", None), "one-door-per-room": ("one_way_in", "", None), "opening-width": ("width", "m", None),
+    "wall-beside-opening": ("wall_beside", "m", None), "free-wall-passage": ("width", "m", None), "furniture-quality-threshold": ("score", "", None),
+    "furniture-min-score": ("score", "", None), "apartment-living-area": ("living", "m²", ("living.min",) + ("living.max",) * 5),
+    "loggia-largest-area": ("loggia", "m²", ("loggia.small", "loggia.large")),
+}
+_SETTING = re.compile(r"(?P<n>\d+(?:[.,]\d+)?)\s*(?P<u>.*?)")
 
 
 def _runs(text: str, one) -> list | None:
@@ -510,9 +526,41 @@ def limit_codes(limit) -> list:
     return out
 
 
+def setting_codes(r: dict) -> list:
+    """[{text, code, params}] of what a rule's `limit` means when it is the numbers of its criteria line, one message
+    whose `text` is the English a page shows ("at least 90 points"), or [] for a limit nothing is known of (a line of the
+    project's own, a line under another title, a number with another unit). A rule that sets one of several numbers of a
+    line says which in `limit_number` (from 1; a table before 2026-12-22 does not, and shows the number alone). The
+    record keeps `limit` as the line writes it: that is what the agent reads."""
+    from stc import text as TX
+    from . import texts as T
+    spec, limit = SETTINGS.get(r.get("criterion")), r.get("limit")
+    if spec is None or not isinstance(limit, str) or r.get("zone") or not isinstance(T.matched_line(str(r.get("name")), r["criterion"]), T.Coded):
+        return []
+    code, unit, each = spec
+    values = []
+    for x in limit.split(", "):
+        m = _SETTING.fullmatch(x.strip())
+        if m is None or m.group("u").replace("m2", "m²") != unit:
+            return []
+        values.append(TX._read_value(m.group("n").replace(",", ".")))
+    params = dict(zip("abcdef", values))
+    if set(params) != TX.slots(TX.own("en")["comply.setting." + code]):
+        k = r.get("limit_number")
+        one = each[k - 1] if len(values) == 1 and isinstance(k, int) and each and 1 <= k <= len(each) else None
+        if one is None:
+            return []
+        code, params = one, {"a": values[0], **({"n": k - 1} if one == "living.max" else {})}
+    if code == "sleeping" and values[0] == 0:
+        code, params = "sleeping.all", {}
+    code = "comply.setting." + code
+    return [TX.message(TX.say(code, params, "en"), code, params)]
+
+
 def text_codes(card: dict) -> dict:
     """A compliance record (`report`, a chat's card) with the codes of its words beside them: `words_codes` beside the
-    `words` of every failing apartment (`words_codes`), a rule's `limit_codes` (a limit made of table cells) and
+    `words` of every failing apartment (`words_codes`), a rule's `limit_codes` (a limit made of table cells, or what the
+    numbers of its line mean, `setting_codes`: then their `text` is the English a page shows in the limit's place) and
     `source_codes` (the rule's own sentence, where it is of a regulation the studio holds: `regulations.source_codes`),
     `why_code` (why a rule that names a line is not checked; a rule without a line carries the agent's own words),
     and per apartment left out `why_codes` and `reason_codes` (`left_codes`). A copy, made where the card is served,
@@ -520,8 +568,11 @@ def text_codes(card: dict) -> dict:
     from . import regulations as RG
     out = dict(card)
     out["rules"] = [dict(r, source_codes=RG.source_codes(r.get("source")), failing=[dict(f, words_codes=words_codes(f.get("words"))) if isinstance(f, dict) else f for f in r.get("failing") or []],
-                         limit_codes=limit_codes(r.get("limit")), **_rule_why(r))
+                         limit_codes=limit_codes(r.get("limit")) or setting_codes(r), **_rule_why(r))
                     if isinstance(r, dict) else r for r in card.get("rules") or []]
+    for r in out["rules"]:      # a rule of one zone row of the table: a bare number is the line's own (its kitchens), not the zone's
+        if isinstance(r, dict) and r.get("zone") and not r["limit_codes"]:
+            r["limit"] = None
     ap = card.get("apartments")
     if isinstance(ap, dict) and isinstance(ap.get("left_out"), list):
         out["apartments"] = dict(ap, left_out=[dict(x, **left_codes(x.get("why"))) if isinstance(x, dict) else x for x in ap["left_out"]])
@@ -814,6 +865,8 @@ def _rule(p, k: int, raw, lines: dict, document: str) -> tuple[dict | None, str 
         index = got["index"]
         out["project"]["value"] = got["old"]
         out["limit"] = got["value"]
+        if len(x.get("bold") or []) > 1:        # which of the line's numbers it is (`setting_codes`)
+            out["limit_number"] = index + 1
         if got["value"] != got["old"]:
             edit.update(value=got["value"], index=index)
     elif x.get("bold"):

@@ -63,13 +63,13 @@ export const COMPLY = texts({
   failLayer: ["Does not comply", "Kriterien nicht erfüllt"],
   failLayerTitle: [
     "The apartments whose interior in use does not comply with the criteria, on the plan",
-    "Die Wohnungen, deren verwendeter Grundriss die Kriterien nicht erfüllt, im Grundriss",
+    "Die Wohnungen, deren eingesetzter Grundriss die Kriterien nicht erfüllt, im Grundriss",
   ],
   layer: ["Compliance", "Regelprüfung"],
   layerTitle: ["Where the design fails the rules of the compliance check shown, on the plan", "Wo der Entwurf die Regeln der angezeigten Regelprüfung nicht erfüllt, im Grundriss"],
   offStale: [
     "Made before the last change of the criteria or the interiors in use. Ask to check again.",
-    "Vor der letzten Änderung der Kriterien oder der verwendeten Grundrisse erstellt. Bitte erneut prüfen lassen.",
+    "Vor der letzten Änderung der Kriterien oder der eingesetzten Grundrisse erstellt. Bitte erneut prüfen lassen.",
   ],
   offNewer: ["A newer check stands below: that one can be shown.", "Weiter unten steht eine neuere Prüfung: Diese lässt sich anzeigen."],
   offNoRule: ["None of the rules was checked, so there is nothing to show.", "Keine der Regeln wurde geprüft, daher gibt es nichts anzuzeigen."],

@@ -152,14 +152,15 @@ function ReportTab({ d }: { d: PlanDetails | undefined }) {
   );
 }
 
-function CheckTab({ plan, d }: { plan: SheetPlan & CheckFields; d: PlanDetails | undefined }) {
+/** The Check tab of a plan without a review (exported for the tests: a tab opens on a click). */
+export function CheckTab({ plan, d }: { plan: SheetPlan & CheckFields; d: PlanDetails | undefined }) {
   const t = useTexts(DESIGNS);
   const c = checkOf(d);
   const chip = checkChip({ ...plan, valid: plan.valid ?? c?.valid ?? null, target: plan.target ?? c?.target ?? null });
   useServerTexts();
   const rows = checkRows(d);
   const failures = failureLines(c);
-  const nDiff = rows.filter((r) => r.differs).length;
+  const nDiff = rows.filter((r) => r.differs && !r.own).length;      // (the line speaks of the tools)
   return (
     <div className="ds-review">
       <div className={`ds-verdict v-${chip?.tone === "ok" ? "accepted" : chip?.tone === "warn" ? "rejected" : "plain"}`}>
@@ -167,7 +168,10 @@ function CheckTab({ plan, d }: { plan: SheetPlan & CheckFields; d: PlanDetails |
         <b>{chip?.text ?? t.notJudged}</b>
         {nDiff > 0 && <span className="ds-dis-count">{t.linesToolsDiffer(nDiff)}</span>}
       </div>
-      <p className="ds-concept">{t.noSecondAgent}</p>
+      <p className="ds-concept">
+        {t.noSecondAgent}
+        {rows.some((r) => r.own) && ` ${t.ownNote}`}
+      </p>
       {failures.length > 0 && (
         <ul className="ds-ul no">
           {failures.map((x, i) => <li key={i}>{x}</li>)}
@@ -191,10 +195,11 @@ function CheckTab({ plan, d }: { plan: SheetPlan & CheckFields; d: PlanDetails |
                 </td>
                 <td>
                   <span className={`ds-verd v-${r.tools.replace(/\s+/g, "-")}`}>{verdictWord(r.tools)}</span>
+                  {r.own && <span className="ds-how" title={t.ownCheckTitle}>{t.ownCheck}</span>}
                 </td>
                 <td>
                   <span className={`ds-verd v-${(r.design ?? "").replace(/\s+/g, "-")}`}>{r.design ? verdictWord(r.design) : "-"}</span>
-                  {r.differs && <span className="ds-dis" title={t.toolsDifferTitle}>{t.differs}</span>}
+                  {r.differs && <span className="ds-dis" title={r.own ? t.ownDiffersTitle : t.toolsDifferTitle}>{t.differs}</span>}
                 </td>
               </tr>
             ))}

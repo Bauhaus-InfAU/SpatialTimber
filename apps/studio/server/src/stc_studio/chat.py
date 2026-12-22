@@ -1349,8 +1349,11 @@ def state(p, limit: int = 40) -> dict:
             elif c.get("type") == "compliance":         # a compliance table, and whether it is of an earlier state
                 from . import comply as CP      # the failing apartments' words with their codes beside them
                 v["cards"].append(dict(CP.text_codes(c), stale=not c.get("stamp") or c["stamp"] != stamp_now))
-            elif c.get("type") in ("research", "windows", "ui", "change_group"):   # research saved, a run of the
-                v["cards"].append(dict(c))     # automatic windows (H164), view commands (ui), a group of criteria cards
+            elif c.get("type") in ("research", "windows", "ui"):   # research saved, a run of the automatic windows
+                v["cards"].append(dict(c))     # (H164), view commands (ui)
+            elif c.get("type") == "change_group":       # a group of criteria cards, its count with its codes
+                from . import changewords as CGW
+                v["cards"].append(dict(CGW.with_count(c)))
             elif c.get("type") == "change":             # a change of the project offered as a card (desk verb change)
                 v["cards"].append(CC.view(c))
             elif c.get("type") == "part":               # a card of a part of the studio (desk verb card, E0)

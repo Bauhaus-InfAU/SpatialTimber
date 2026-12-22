@@ -11,7 +11,7 @@
 // „Berechnen“. The names the settings give four parts of the page (`names`) are English words; German says the
 // glossary's. A line another part words (a job's kind and state, a step's name, a server's sentence) comes in as a
 // value and stays in the language that part wrote it in.
-import { list, num, plural, texts } from "@spatialtimber/ui/lang";
+import { aptType, list, num, plural, texts } from "@spatialtimber/ui/lang";
 
 type Names = { knowledge: string; task: string; tasks: string; sheet: string; performance: string; documents: string };
 type ChangeKind = "run" | "building" | "floor_plan" | "option" | "step_setting" | "criterion" | "room_type" | "mix_area" | "lock";
@@ -286,7 +286,7 @@ export const CHAT = texts({
   ],
   passTitle: [
     (pass: number, n: number, fail: number, unknown: number) => `${pass} of ${n} interiors in use pass, ${fail} fail${unknown ? `, ${unknown} not measured` : ""}`,
-    (pass: number, n: number, fail: number, unknown: number) => `${pass} von ${n} verwendeten Grundrissen bestehen, ${fail} nicht${unknown ? `, ${unknown} nicht gemessen` : ""}`,
+    (pass: number, n: number, fail: number, unknown: number) => `${pass} von ${n} eingesetzten Grundrissen bestehen, ${fail} nicht${unknown ? `, ${unknown} nicht gemessen` : ""}`,
   ],
   failing: [(n: number) => `${n} failing`, (n: number) => `${n} nicht bestanden`],
   clickSelects: ["Click selects the apartment on the plan", "Ein Klick wählt die Wohnung im Grundriss"],
@@ -297,23 +297,23 @@ export const CHAT = texts({
   ],
   showSwitchAria: [(on: boolean) => `Show on the plan: ${on ? "on" : "off"}`, (on: boolean) => `Im Grundriss anzeigen: ${on ? "ein" : "aus"}`],
   showOnPlan: ["Show on the plan", "Im Grundriss anzeigen"],
-  staleNote: ["Made before the last change of the criteria or the interiors in use.", "Erstellt vor der letzten Änderung der Kriterien oder der verwendeten Grundrisse."],
+  staleNote: ["Made before the last change of the criteria or the interiors in use.", "Erstellt vor der letzten Änderung der Kriterien oder der eingesetzten Grundrisse."],
   ruleAloneNote: [
     (rule: string | null) => (rule !== null ? `Rule ${rule} alone is on the plan: click it again for all rules.` : "A click on a rule shows only that rule on the plan."),
     (rule: string | null) => (rule !== null ? `Nur Regel ${rule} ist im Grundriss gezeigt: Ein weiterer Klick zeigt wieder alle Regeln.` : "Ein Klick auf eine Regel zeigt nur diese Regel im Grundriss."),
   ],
   checkedBy: [
     (reading: string) => `${reading} Checked by the Design Studio's own checks on the interiors in use. Nothing was changed.`,
-    (reading: string) => `${reading} Geprüft mit den eigenen Prüfungen des Design Studio an den verwendeten Grundrissen. Es wurde nichts geändert.`,
+    (reading: string) => `${reading} Geprüft mit den eigenen Prüfungen des Design Studio an den eingesetzten Grundrissen. Es wurde nichts geändert.`,
   ],
   summaryNoCheck: ["None of the document's rules has a check in the Design Studio.", "Für keine Regel des Dokuments gibt es eine Prüfung im Design Studio."],
-  summaryNoInterior: ["No interior is in use yet, so nothing was checked.", "Es wird noch kein Grundriss verwendet, daher wurde nichts geprüft."],
-  summaryNoMeasure: ["The interiors in use have no stored measurements, so nothing was checked.", "Zu den verwendeten Grundrissen sind keine Messwerte gespeichert, daher wurde nichts geprüft."],
+  summaryNoInterior: ["No interior is in use yet, so nothing was checked.", "Es ist noch kein Grundriss eingesetzt, daher wurde nichts geprüft."],
+  summaryNoMeasure: ["The interiors in use have no stored measurements, so nothing was checked.", "Zu den eingesetzten Grundrissen sind keine Messwerte gespeichert, daher wurde nichts geprüft."],
   summary: [
     (pass: number, measured: number, checked: number) =>
       `${pass} of ${measured} ${plural(measured, "interior", "interiors")} in use ${plural(pass, "meets", "meet")} ${checked === 1 ? "the one rule checked" : `all ${checked} rules checked`}.`,
     (pass: number, measured: number, checked: number) =>
-      `${pass} von ${measured} verwendeten ${plural(measured, "Grundriss", "Grundrissen")} ${pass === 1 ? "erfüllt" : "erfüllen"} ${checked === 1 ? "die eine geprüfte Regel" : `alle ${checked} geprüften Regeln`}.`,
+      `${pass} von ${measured} eingesetzten ${plural(measured, "Grundriss", "Grundrissen")} ${pass === 1 ? "erfüllt" : "erfüllen"} ${checked === 1 ? "die eine geprüfte Regel" : `alle ${checked} geprüften Regeln`}.`,
   ],
   noteNoCheck: [
     (n: number) => `${n} ${plural(n, "rule has", "rules have")} no check in the Design Studio and ${plural(n, "is", "are")} not counted.`,
@@ -324,7 +324,7 @@ export const CHAT = texts({
     (ids: readonly string[]) => `Locked, ${plural(ids.length, "does", "do")} not comply: ${ids.join(", ")}. A run keeps a locked apartment as it is.`,
     (ids: readonly string[]) => `Gesperrt, ${plural(ids.length, "erfüllt", "erfüllen")} die Kriterien nicht: ${ids.join(", ")}. Ein Durchlauf lässt eine gesperrte Wohnung unverändert.`,
   ],
-  noteLeftOut: [(items: string) => `Without an interior in use: ${items}.`, (items: string) => `Ohne verwendeten Grundriss: ${items}.`],
+  noteLeftOut: [(items: string) => `Without an interior in use: ${items}.`, (items: string) => `Ohne eingesetzten Grundriss: ${items}.`],
   noteKept: [
     (ids: readonly string[]) => `Not made anew: the last run of Apartments placed no interior for ${ids.join(", ")}, so ${plural(ids.length, "it keeps its", "they keep their")} earlier one.`,
     (ids: readonly string[]) => `Nicht neu erstellt: Der letzte Durchlauf von Wohnungen hat für ${ids.join(", ")} keinen Grundriss eingesetzt, daher ${plural(ids.length, "bleibt der frühere", "bleiben die früheren")} erhalten.`,
@@ -452,13 +452,13 @@ export const CHAT = texts({
   chStoreysRange: [(lo: number, hi: number) => `the storeys go from ${lo} to ${hi}`, (lo: number, hi: number) => `die Geschosse reichen von ${lo} bis ${hi}`],
   chPerCoreRange: [(lo: number, hi: number) => `the apartments per core go from ${lo} to ${hi}`, (lo: number, hi: number) => `die Wohnungen je Kern reichen von ${lo} bis ${hi}`],
   chCorridorRange: [(lo: number, hi: number) => `the corridor width goes from ${lo} to ${hi} m`, (lo: number, hi: number) => `die Flurbreite reicht von ${de(lo)} bis ${de(hi)} m`],
-  chMixTypes: [(types: readonly string[]) => `the mix of this building has the types ${listEn(types)}`, (types: readonly string[]) => `der Wohnungsmix dieses Gebäudes hat die Typen ${listDe(types)}`],
+  chMixTypes: [(types: readonly string[]) => `the mix of this building has the types ${listEn(types)}`, (types: readonly string[]) => `der Wohnungsmix dieses Gebäudes hat die Typen ${listDe(types.map((x) => aptType(x, "de")))}`],
   chBuildingNotSaved: ["the building was not saved", "das Gebäude wurde nicht gespeichert"],
   chBuildingStarted: [
     (now: string, was: string) => `Building ${now} started, a copy of ${was}, with the change. Floor, Apartments and Walls are empty until they run for it.`,
-    (now: string, was: string) => `Gebäude ${now} begonnen, eine Kopie von ${was}, mit der Änderung. Geschoss, Wohnungen und Wände sind leer, bis sie dafür berechnet werden.`,
+    (now: string, was: string) => `Gebäude ${now} begonnen, eine Kopie von ${was}, mit der Änderung. Die Schritte Geschoss, Wohnungen und Wände sind leer, bis sie dafür berechnet werden.`,
   ],
-  chBuildingHas: [(now: string) => `Building ${now} has the change. Floor runs for it with the next Run.`, (now: string) => `Gebäude ${now} enthält die Änderung. Geschoss wird dafür beim nächsten „Berechnen“ berechnet.`],
+  chBuildingHas: [(now: string) => `Building ${now} has the change. Floor runs for it with the next Run.`, (now: string) => `Gebäude ${now} enthält die Änderung. Der Schritt Geschoss wird dafür beim nächsten Durchlauf berechnet.`],
   /** why the Options panel is off, as another part words it in a sentence */
   chOptionsOff: [(why: string) => lowerFirst(why), (why: string) => why],
   chNotAmong: [
@@ -475,7 +475,7 @@ export const CHAT = texts({
   chPlanNotTaken: ["the floor plan was not taken", "der Geschossgrundriss wurde nicht übernommen"],
   chPlanNow: [
     (now: string, id: string) => `${now} (${id}) is the floor plan in use. Apartments and Walls are empty until they run for it.`,
-    (now: string, id: string) => `${now} (${id}) ist der verwendete Geschossgrundriss. Wohnungen und Wände sind leer, bis sie dafür berechnet werden.`,
+    (now: string, id: string) => `${now} (${id}) ist der verwendete Geschossgrundriss. Die Schritte Wohnungen und Wände sind leer, bis sie dafür berechnet werden.`,
   ],
   /** the message line after a walls proposal was accepted, and after an earlier floor plan was taken into use again */
   jobsDone: [
@@ -488,36 +488,36 @@ export const CHAT = texts({
   inUseAgainMade: [(id: string) => `${id} is in use again, with what was made for it`, (id: string) => `${id} wird wieder verwendet, mit allem, was dafür erstellt wurde`],
   chPlanAgain: [(now: string) => `${now} is the floor plan in use again, with what was made for it.`, (now: string) => `${now} ist wieder der verwendete Geschossgrundriss, mit allem, was dafür erstellt wurde.`],
   chAptNotIn: [(apartment: string) => `${apartment} is not in the floor plan in use`, (apartment: string) => `${apartment} ist nicht im verwendeten Geschossgrundriss`],
-  chDesignInUse: [(design: string, apartment: string) => `${design} is the interior in use of ${apartment}`, (design: string, apartment: string) => `${design} ist der verwendete Grundriss von ${apartment}`],
+  chDesignInUse: [(design: string, apartment: string) => `${design} is the interior in use of ${apartment}`, (design: string, apartment: string) => `${design} ist in ${apartment} bereits eingesetzt`],
   chDesignNotListed: [
     (design: string, apartment: string) => `${design} is not among the interiors listed for ${apartment}`,
     (design: string, apartment: string) => `${design} ist nicht unter den für ${apartment} aufgeführten Grundrissen`,
   ],
   chDesignNotUsed: [(design: string) => `${design} was not put in use`, (design: string) => `${design} wurde nicht übernommen`],
-  chDesignNow: [(design: string, apartment: string) => `${design} is in use for ${apartment}. Walls is out of date.`, (design: string, apartment: string) => `${design} wird für ${apartment} verwendet. Wände ist veraltet.`],
+  chDesignNow: [(design: string, apartment: string) => `${design} is in use for ${apartment}. Walls is out of date.`, (design: string, apartment: string) => `${design} ist in ${apartment} eingesetzt. Der Schritt Wände ist veraltet.`],
   chSettingsNotRead: ["the steps' settings are not read yet", "die Einstellungen der Schritte sind noch nicht gelesen"],
   chWallsTolerance: [
     (tolerance: number) => `Walls' tolerance is ${tolerance} %. Nothing ran: Run makes Walls with it.`,
-    (tolerance: number) => `Die Toleranz von Wände beträgt ${de(tolerance)} %. Es wurde nichts berechnet: „Berechnen“ erstellt Wände damit.`,
+    (tolerance: number) => `Die Toleranz des Schritts Wände beträgt ${de(tolerance)} %. Es wurde nichts berechnet: Erst „Berechnen“ wendet sie auf den Schritt Wände an.`,
   ],
   chApartmentsSettings: [
     "The Apartments card has the new settings. Nothing ran: Run makes Apartments with them.",
-    "Die Karte Wohnungen hat die neuen Einstellungen. Es wurde nichts berechnet: „Berechnen“ erstellt Wohnungen damit.",
+    "Die Karte Wohnungen hat die neuen Einstellungen. Es wurde nichts berechnet: Erst „Berechnen“ wendet sie auf den Schritt Wohnungen an.",
   ],
   chBriefRefused: ["the Design Brief did not take the change", "die Entwurfsvorgaben haben die Änderung nicht übernommen"],
   chCriterionOn: [(on: boolean) => `The criterion is ${on ? "on" : "off"} in the Design Brief.`, (on: boolean) => `Das Kriterium ist in den Entwurfsvorgaben ${on ? "aktiv" : "nicht aktiv"}.`],
-  chCriterionNumber: [(value: string) => `The criterion's number is ${value} in the Design Brief.`, (value: string) => `Die Zahl des Kriteriums ist in den Entwurfsvorgaben ${value}.`],
+  chCriterionNumber: [(value: string) => `The criterion's number is ${value} in the Design Brief.`, (value: string) => `Der Zahlenwert des Kriteriums beträgt in den Entwurfsvorgaben jetzt ${de(value)}.`],
   chRoomTypeAllowed: [(on: boolean) => `The table Room types ${on ? "allows" : "no longer allows"} this type.`, (on: boolean) => `Die Tabelle Raumtypen lässt diesen Typ ${on ? "zu" : "nicht mehr zu"}.`],
-  chRoomTypeCell: [(value: string | number) => `The table Room types has ${value} in this cell.`, (value: string | number) => `Die Tabelle Raumtypen hat in dieser Zelle ${value}.`],
+  chRoomTypeCell: [(value: string | number) => `The table Room types has ${value} in this cell.`, (value: string | number) => `In dieser Zelle der Tabelle Raumtypen steht jetzt ${de(value)}.`],
   chAreasStarted: [
     (type: string, min: number, target: number, max: number, now: string, was: string) =>
       `${type} has ${min} / ${target} / ${max} m². Building ${now} started, a copy of ${was}: Floor, Apartments and Walls are empty until they run for it.`,
     (type: string, min: number, target: number, max: number, now: string, was: string) =>
-      `${type} hat ${de(min)} / ${de(target)} / ${de(max)} m². Gebäude ${now} begonnen, eine Kopie von ${was}: Geschoss, Wohnungen und Wände sind leer, bis sie dafür berechnet werden.`,
+      `Flächen für ${aptType(type, "de")}: ${de(min)} / ${de(target)} / ${de(max)} m². Gebäude ${now} begonnen, eine Kopie von ${was}: Die Schritte Geschoss, Wohnungen und Wände sind leer, bis sie dafür berechnet werden.`,
   ],
   chAreasNext: [
     (type: string, min: number, target: number, max: number, now: string) => `${type} has ${min} / ${target} / ${max} m². Floor runs for building ${now} with the next Run.`,
-    (type: string, min: number, target: number, max: number, now: string) => `${type} hat ${de(min)} / ${de(target)} / ${de(max)} m². Geschoss wird für Gebäude ${now} beim nächsten „Berechnen“ berechnet.`,
+    (type: string, min: number, target: number, max: number, now: string) => `Flächen für ${aptType(type, "de")}: ${de(min)} / ${de(target)} / ${de(max)} m². Der Schritt Geschoss wird für Gebäude ${now} beim nächsten Durchlauf berechnet.`,
   ],
   chNotInPlan: [
     (ids: readonly string[]) => `${listEn(ids)} ${ids.length > 1 ? "are" : "is"} not in the floor plan in use`,

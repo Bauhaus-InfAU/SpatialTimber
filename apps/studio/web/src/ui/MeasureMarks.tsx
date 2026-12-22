@@ -107,5 +107,6 @@ export function LookLegend({ paint, daylight }: { paint: Paint | null; daylight?
   }
   if (look === "efficiency" || look === "walk" || look === "wet") return measureLegend(UI_MEASURE[look]);
   const r = rampLegend(paint);
+  if (r && "all" in r) return <span className="st-ramp-legend"><b>{r.all}</b></span>;
   return r ? <RampLegend label={r.label} lo={r.lo} hi={r.hi} /> : null;
 }

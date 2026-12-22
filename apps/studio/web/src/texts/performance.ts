@@ -462,6 +462,8 @@ export const PERF = texts({
   furniturePerRoom: ["Furniture score per room", "Möblierbarkeit je Raum"],
   rampPoor: [(end: string) => `poor ${end}`, (end: string) => `schlecht ${end}`],
   rampGood: [(end: string) => `${end} good`, (end: string) => `${end} gut`],
+  /** the legend of a measure with one value for every room or apartment it counts */
+  rampOne: [(value: string, about: boolean) => `${about ? "about " : ""}${value} everywhere`, (value: string, about: boolean) => `überall ${about ? "rund " : ""}${value}`],
   reach: [(poor: string, good: string) => `wet rooms: pale ${poor}, clay ${good}`, (poor: string, good: string) => `Nassräume: Hell ${poor}, Tonrot ${good}`],
   shaft: ["shaft", "Schacht"],
   drain: ["drain to its shaft", "Leitung zum Schacht"],

@@ -72,7 +72,7 @@ export const BRIEF = texts({
   setOf: [(set: string, total: string) => `${set} of ${total} set`, (set: string, total: string) => `${set} von ${total} festgelegt`],
   theMix: ["The mix", "Der Wohnungsmix"],
   strategiesFor: [(n: number) => `${n} for the studio agent`, (n: number) => `${n} für den Studio-Agenten`],
-  countedOver: [(n: number) => `Counted over the ${n} interiors in use.`, (n: number) => (n === 1 ? "Gezählt über den einen verwendeten Grundriss." : `Gezählt über die ${n} verwendeten Grundrisse.`)],
+  countedOver: [(n: number) => `Counted over the ${n} interiors in use.`, (n: number) => (n === 1 ? "Gezählt über den einen eingesetzten Grundriss." : `Gezählt über die ${n} eingesetzten Grundrisse.`)],
   notCheckedYetList: [
     (n: number, names: string) => `${n} ${n === 1 ? "criterion" : "criteria"} not checked yet (never counted as met): ${names}`,
     (n: number, names: string) => `${n} ${plural(n, "Kriterium", "Kriterien")} noch nicht geprüft (nie als erfüllt gezählt): ${names}`,

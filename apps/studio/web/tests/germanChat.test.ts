@@ -174,7 +174,7 @@ test("the chat's logic words follow the language shown; the English constants st
     assert.equal(settingsLineEnd({ id: "X1", text: "", undone: "X2", can_undo: false, undo_of: null, changed_again: [] }).note, "rückgängig gemacht");
     assert.equal(cardStatus(tool()), "Alle Prüfungen bestanden; es würde Version 1 als Version 2 ersetzen");
     assert.equal(lineWords(tool()), "Die Zeile „Hall share.“ der Kriterien");
-    assert.equal(complianceSummary(card()), "2 von 3 verwendeten Grundrissen erfüllen die eine geprüfte Regel.");
+    assert.equal(complianceSummary(card()), "2 von 3 eingesetzten Grundrissen erfüllen die eine geprüfte Regel.");
     assert.equal(complianceNotes(card())[2], "Gesperrt, erfüllt die Kriterien nicht: F1-02. Ein Durchlauf lässt eine gesperrte Wohnung unverändert.");
     assert.equal(checkFile({ name: "a.docx", size: 10 }), "a.docx: Diese Art von Datei können die Agenten noch nicht lesen; bitte als PDF oder als Bild speichern");
     assert.equal(researchBy({ job: "J4" }, "task"), "Auftrag J4");

@@ -40,7 +40,8 @@ export type ComplianceRule = {
   why: string | null;
   /** the code of `why` where it is the server's own sentence (a rule that names a line; a server before it: absent) */
   whyCode?: Code;
-  /** the codes of a `limit` made of cells of the table Room types, a cell a part (else empty or absent) */
+  /** the codes of what `limit` says: a cell of the table Room types a part, or what the numbers of the line mean, whose
+   *  `text` is the English shown in the bare number's place ("at least 90 points"); else empty or absent */
   limitCodes?: readonly Code[] | null;
   pass: number;
   fail: number;
@@ -234,9 +235,15 @@ export function failWords(f: ComplianceFail): string {
   return rooms.length ? rooms.join("; ") : said(f.words, f.wordsCodes ?? undefined);
 }
 
-/** The number a rule was checked at, as the line writes it ("2.5 m"), with the decimal comma on the German page; a
- *  limit made of table cells ("Loggia, number in every apartment 1") in the language shown, by the codes beside it. */
-export const limitWords = (limit: string, codes?: readonly Code[] | null): string => dot(codes?.length ? said(limit, codes) : limit);
+/** What a rule was checked at, after its criterion's name: what the line's number means ("at least 90 points", "ab 2
+ *  Zimmern"), or the cells of the table Room types ("Loggia, number in every apartment 1"), by the codes beside it in the
+ *  language shown; a limit without codes (a line of the project's own) as the line writes it, with the decimal comma on
+ *  the German page. */
+export const limitWords = (limit: string, codes?: readonly Code[] | null): string => {
+  if (!codes?.length) return dot(limit);
+  const en = codes.map((c) => c?.text ?? "").join("; ");      // the English a page shows: the cells as written, a number with its meaning
+  return dot(said(en, codes));
+};
 const fmt = (v: number): string => String(Math.round(v * 100) / 100);
 
 /** A failing room as a drawing on the plan needs it: where it is (apartment, interior, the room's letter in that

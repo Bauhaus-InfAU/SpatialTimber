@@ -21,6 +21,8 @@ import type { PipelineSettings, Source, StepId } from "./pipeline";
 import { CHAT } from "../texts/chat";
 import { getLang, textsIn } from "@spatialtimber/ui/lang";
 import type { Lang } from "@spatialtimber/ui/lang";
+import { said, saidError } from "../texts/server";
+import { dot } from "../texts/performance";
 import type { Code } from "../texts/server";
 
 export const CHANGE_COMMANDS = ["run", "building", "floor_plan", "option", "step_setting", "criterion", "room_type", "mix_area", "lock"] as const;
@@ -54,7 +56,9 @@ export type ChangeCommand =
 /** What a change of the criteria means for the design (server `comply.count`): the line a card shows, and the numbers
  *  behind it. Counted by the studio's checks on the stored facts; a number that could not be counted is null and the
  *  line says so. */
-export type ChangeCount = { words: string; interiors: number | null; before: number | null; after: number | null; unknown: number; archive: { complies: number; interiors: number } | null };
+export type ChangeCount = { words: string;
+  /** the codes of `words`, sentence by sentence (the server's `words_codes`; a server before them: absent) */
+  wordsCodes?: readonly Code[] | null; interiors: number | null; before: number | null; after: number | null; unknown: number; archive: { complies: number; interiors: number } | null };
 /** The rule of a document a criteria card comes from: the document's name, the rule's number or passage, the rule in a
  *  few words. */
 export type ChangeSource = { document: string; rule: string | null; words: string;
@@ -71,8 +75,11 @@ export type ChangeCard = {
   effect: string;
   state: ChangeState;
   outcome: string | null;
-  /** the outcome in German, when the page that applied the card said one (the server's `outcome_de`) */
+  /** the outcome in German, when the page that pressed the card said one (the server's `outcome_de`) */
   outcomeDe?: string;
+  /** the codes of the studio's own words on the card, read by the server from the words (`changewords.beside`), so a
+   *  card stored earlier has them too; `words` and `effect` sentence by sentence (a server before them: absent) */
+  codes?: { name?: Code; before?: Code; after?: Code; title?: Code; outcome?: Code; words?: readonly Code[]; effect?: readonly Code[] };
   command: ChangeCommand;
   name?: string;
   before?: string;
@@ -88,11 +95,24 @@ export type ChangeGroup = { id: number; title: string; cards: number[]; count: C
 
 /** What a pressed card did: applied with one line of what happened, or not, with the reason. */
 /** `words`: the line in English (kept with the card, read by the agent); `de`: the same in German, for a German page. */
-export type ChangeResult = { ok: true; words: string; de?: string } | { ok: false; why: string };
+export type ChangeResult = { ok: true; words: string; de?: string } | { ok: false; why: string; de?: string };
 export const applied = (words: string, de?: string): ChangeResult => (de && de !== words ? { ok: true, words, de } : { ok: true, words });
-/** A card's outcome line in the language shown: its German when the page shows German and the card holds one. */
-export const outcomeShown = (card: Pick<ChangeCard, "outcome" | "outcomeDe">, l: Lang = getLang()): string | null => (l === "de" && card.outcomeDe ? card.outcomeDe : card.outcome);
-export const notApplied = (why: string): ChangeResult => ({ ok: false, why });
+/** A card's outcome line in the language shown: by its code, else the German the page kept beside it, else the English. */
+export const outcomeShown = (card: Pick<ChangeCard, "outcome" | "outcomeDe" | "codes">, l: Lang = getLang()): string | null => {
+  if (l === "en" || !card.outcome) return card.outcome;
+  const byCode = said(card.outcome, card.codes?.outcome, l);
+  return dot(byCode !== card.outcome ? byCode : card.outcomeDe ?? card.outcome, l);
+};
+/** The studio's own words of a card in the language shown, by the codes the server sent beside them; a number keeps its
+ *  words and gets the decimal comma. English: every word as the server sent it. */
+export const cardSaid = (card: Pick<ChangeCard, "codes">, key: "name" | "before" | "after" | "title", text: string, l: Lang = getLang()): string => dot(said(text, card.codes?.[key], l), l);
+/** The same for what a card does and what it sets off: whole sentences, one after the other. */
+export const cardSentences = (card: Pick<ChangeCard, "codes">, key: "words" | "effect", text: string, l: Lang = getLang()): string => dot(said(text, card.codes?.[key], l, " "), l);
+/** The count of a card or of a group in the language shown. */
+export const countSaid = (c: Pick<ChangeCount, "words" | "wordsCodes">, l: Lang = getLang()): string => said(c.words, c.wordsCodes ?? undefined, l, " ");
+export const notApplied = (why: string, de?: string): ChangeResult => (de && de !== why ? { ok: false, why, de } : { ok: false, why });
+/** Why a card did not apply, in the language shown. */
+const whyShown = (r: { why: string; de?: string }): string => (getLang() === "de" && r.de ? r.de : r.why);
 
 type Raw = Record<string, unknown>;
 const obj = (x: unknown): Raw | null => (x && typeof x === "object" && !Array.isArray(x) ? (x as Raw) : null);
@@ -193,6 +213,10 @@ export function changeCardOf(raw: unknown): ChangeCard | null {
   if (!command) return null;
   const out: ChangeCard = { id: c.id, title: c.title, words: c.words, effect: c.effect, state: among(CHANGE_STATES, c.state) ? c.state : "open", outcome: str(c.outcome) ? c.outcome : null, command };
   if (str(c.outcome_de)) out.outcomeDe = c.outcome_de;
+  const codes: NonNullable<ChangeCard["codes"]> = {};
+  for (const k of ["name", "before", "after", "title", "outcome"] as const) if (obj(c[`${k}_code`])) codes[k] = c[`${k}_code`] as Code;
+  for (const k of ["words", "effect"] as const) if (Array.isArray(c[`${k}_codes`])) codes[k] = c[`${k}_codes`] as Code[];
+  if (Object.keys(codes).length) out.codes = codes;
   if (command.do !== "criterion" && command.do !== "room_type" && command.do !== "mix_area") return out;
   if (str(c.name)) out.name = c.name;
   if (str(c.before) && str(c.after)) {
@@ -214,7 +238,7 @@ export function changeCountOf(raw: unknown): ChangeCount | null {
   const n = (x: unknown): number | null => (whole(x, 0, Number.MAX_SAFE_INTEGER) ? x : null);
   const a = obj(c.archive);
   const archive = a && n(a.complies) !== null && n(a.interiors) !== null ? { complies: n(a.complies)!, interiors: n(a.interiors)! } : null;
-  return { words: c.words, interiors: n(c.interiors), before: n(c.before), after: n(c.after), unknown: n(c.unknown) ?? 0, archive };
+  return { words: c.words, ...(Array.isArray(c.words_codes) ? { wordsCodes: c.words_codes as Code[] } : {}), interiors: n(c.interiors), before: n(c.before), after: n(c.after), unknown: n(c.unknown) ?? 0, archive };
 }
 
 /** A turn card of type `change_group`: the heading over the criteria cards of one document; null for anything else. */
@@ -337,14 +361,14 @@ export async function applyCards(folder: string, cards: readonly ChangeCard[], d
         const hh = hostNow();
         const r = hh && hh.folder === folder ? await hh.run(card.command).catch((e) => notApplied(e instanceof Error ? e.message : String(e))) : notApplied(textsIn(CHAT).projectGone);
         try {
-          await deps.act(folder, card.id, r.ok ? "applied" : "failed", r.ok ? r.words : r.why, r.ok ? r.de : undefined);
+          await deps.act(folder, card.id, r.ok ? "applied" : "failed", r.ok ? r.words : r.why, r.de);
         } catch {
           /* the server keeps it as applying; it reads as failed after a while and can be looked at again */
         }
-        if (!r.ok) stopped = r.why;
+        if (!r.ok) stopped = whyShown(r);
       }
     } catch (e) {
-      stopped = e instanceof Error ? e.message : String(e);
+      stopped = saidError(e);
     } finally {
       busy.delete(key);
       tell();

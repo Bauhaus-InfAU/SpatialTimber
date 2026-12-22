@@ -443,6 +443,51 @@ def test_a_whole_why_part_by_part_for_the_check_tab():
         assert any(note == n for _r, _n, n in list(TL.CRITERIA_RULES.values()) + list(TL.CRITERIA_RULES_BEFORE.values())), note
 
 
+def test_every_verdict_of_the_studios_own_checks_has_its_code():
+    """`extra_checks.judge` on facts that meet a line, that do not, and that lack what it reads: every `why` it gives is
+    read by `why_codes`, says the English again and is German without a rest (the Check tab, a compliance table)."""
+    from stc.floorplan import designfiles as DF
+    from stc.floorplan import extra_checks as EX
+
+    def line(lid):
+        return next(x for x in DF.parse("# Criteria\n\n## X\n\n" + EX.file_line(lid), "criteria") if x.get("id") == lid)
+
+    def facts(n, rooms, zones=(), doors=(), entrance="h"):
+        return {"meas": {"m": {"rooms": [{"char": c, "type": t, "plan2": {"clear_area_m2": a}} for c, t, a in rooms],
+                               "apartment": {"type": f"{n}r" if n else None, "plan2": {"entrance_room": entrance, "doors": [{"rooms": list(d)} for d in doors]}}}},
+                "zones": {"list": {"types": [{"name": "Loggia", "outdoor": True, "counts": False}]},
+                          "judged": [{"type": "Loggia", "char": c, "area_m2": a, "doors": [{"from_type": t} for t in frm]} for c, a, frm in zones]}}
+    hall, living, bed, bath, wc = ("h", "Corridor", 6), ("a", "Living room", 25), ("b", "Bedroom", 15), ("c", "Bathroom", 6), ("w", "WC", 2)
+    child = ("d", "Children", 12)
+    cases = {
+        EX.AREA: [facts(2, [hall, living, bed]), facts(2, [hall, living, bed], [("g", 4.5, ["Living room"])]), facts(1, [hall]), facts(1, [hall, living, bed]),
+                  facts(6, [hall, living, bed]), facts(None, [hall, living]), facts(1, []), facts(1, [("a", "Studio", None)])],
+        EX.WALK: [facts(2, [hall, living, bed], (), ("ha", "hb")), facts(2, [hall, living, bed, bath], (), ("ha", "hb", "bc")),
+                  facts(2, [hall, living, bed, bath, wc], (), ("ha", "hb", "bc", "bw")), {}, facts(2, [living], (), (), "x")],
+        EX.SANI: [facts(1, [hall]), facts(2, [hall, living, bath], (), ("ha", "hc")), facts(2, [hall, living, bath], (), ("ha", "ac")),
+                  facts(3, [hall, living, child, bath], (), ("ha", "hd", "ac", "dc")), facts(2, [hall, living, bath], (), ("ha",))],
+        EX.LOGGIA: [facts(2, [living]), facts(2, [living], [("g", 4, ["Living room"])]), facts(2, [living], [("g", 4, ["Bedroom", "Children"])]),
+                    facts(2, [living], [("g", 4, [])]), {}],
+        EX.LOGGIA_MAX: [facts(2, [living]), facts(1, [living], [("g", 4.69, ["Studio"])]), facts(3, [living], [("g", 7.03, ["Living room"])]),
+                        facts(3, [living], [("g", None, ["Living room"])]), facts(None, [living], [("g", 4, ["Living room"])])]}
+    assert set(cases) == set(EX.ids())
+    read = set()
+    for lid, given in cases.items():
+        for f in given:
+            why = EX.judge(line(lid), f)["why"]
+            got = CW.why_codes(why)
+            assert got and all(m["code"] for m in got), why
+            assert "; ".join(m["text"] for m in got) == why
+            said = "; ".join(T.say(m["code"], m["params"], "de") for m in got)
+            assert said != why and "{" not in said, said
+            read |= {m["code"] for m in got}
+    own = {code for _rx, code, _kinds in CW.OWN_WORDS}
+    assert own - read == {"check.own.not_run", "check.own.no_facts"}, own - read
+    assert own <= set(T.codes()) and len(own) == len(CW.OWN_WORDS)
+    for why in ("the check could not run (KeyError: 'x')", "no measurements are stored for this plan, so the line has not been measured"):
+        assert CW.why_codes(why)[0]["code"] in own
+
+
 def test_why_a_design_rule_does_not_apply_without_the_words_not_applicable():
     """`na_short`, for a page that says "not applicable" itself (the Performance panel): the reason once."""
     for rid in TL.DESIGN_RULES:

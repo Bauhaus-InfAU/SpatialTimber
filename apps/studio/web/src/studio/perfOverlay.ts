@@ -234,7 +234,7 @@ export type DrawnApt = {
 };
 
 /** An apartment's value in its tag in the language shown: the Check's verdict, the server's own words by their code
- *  (Shafts: "own 2"), a number with the decimal comma in German. */
+ *  (Shafts: "needs 2", the fewest shafts the apartment needs when it shares none), a number with the decimal comma in German. */
 function wordsSaid(a: PerfOverlayApartment): string {
   const T = textsIn(PERF);
   if (getLang() === "en") return a.words ?? "";
