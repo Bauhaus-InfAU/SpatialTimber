@@ -16,6 +16,8 @@ type CoreTypeId = "stair-wrap" | "twin-lift";
 
 /** a length as the plan writes it ("9.37⁵"), with the decimal comma */
 const de = (s: string) => s.replace(/\./g, ",");
+/** a day the server writes ("2026-12-19", with or without a time after it) in German: "19.12.2026" */
+const dayDe = (s: string) => s.replace(/\b(\d{4})-(\d{2})-(\d{2})(?!\d)/, "$3.$2.$1");
 /** a core's name as the building holds it ("Core 2"), in German */
 const kern = (name: string) => name.replace(/^Core (\d+)$/, "Kern $1");
 
@@ -367,11 +369,11 @@ export const BRIEF = texts({
   fileMissing: ["The file is missing in the project.", "Die Datei fehlt im Projekt."],
   followsStandard: [
     (date: string | null) => `Follows the standard${date ? ` of ${date}` : ""}: a change of the standard reaches this project by itself.`,
-    (date: string | null) => `Folgt dem Standard${date ? ` vom ${date}` : ""}: Eine Änderung des Standards erreicht dieses Projekt von selbst.`,
+    (date: string | null) => `Folgt dem Standard${date ? ` vom ${dayDe(date)}` : ""}: Eine Änderung des Standards erreicht dieses Projekt von selbst.`,
   ],
   changedInProject: [
     (n: number, date: string | null, since: boolean) => `Changed in this project, so it keeps its own version; ${n} ${n === 1 ? "entry differs" : "entries differ"} from the standard${date ? ` of ${date}` : ""}.${since ? " The standard has changed since this project's version was made." : ""}`,
-    (n: number, date: string | null, since: boolean) => `In diesem Projekt geändert, daher behält es seine eigene Fassung; ${n} ${n === 1 ? "Eintrag weicht" : "Einträge weichen"} vom Standard${date ? ` vom ${date}` : ""} ab.${since ? " Der Standard wurde geändert, seit die Fassung dieses Projekts entstand." : ""}`,
+    (n: number, date: string | null, since: boolean) => `In diesem Projekt geändert, daher behält es seine eigene Fassung; ${n} ${n === 1 ? "Eintrag weicht" : "Einträge weichen"} vom Standard${date ? ` vom ${dayDe(date)}` : ""} ab.${since ? " Der Standard wurde geändert, seit die Fassung dieses Projekts entstand." : ""}`,
   ],
   replaceAsk: [
     (f: FileId) => `Replace this project's ${MANY_EN[f]} with the standard? Its own version is kept in brief/.history.`,
@@ -389,13 +391,14 @@ export const BRIEF = texts({
   measuringNewer: ["The interiors are being measured in the background for the newer file.", "Die Grundrisse werden im Hintergrund für die neuere Datei gemessen."],
   standardChanges: [(n: number) => `what the standard changed here (${n})`, (n: number) => `Änderungen des Standards hier (${n})`],
   /** a notice of the standard in German (brief/notice.ts words it from its record; the English is the server's line) */
+  noticeAt: [(at: string) => at.replace("T", " "), (at: string) => dayDe(at.replace("T", " "))],
   noticeHead: [
     (why: string | undefined) => (why === "take_over" ? "Took the standard over:" : "The standard has changed and this project follows it:"),
     (why: string | undefined) => (why === "take_over" ? "Vom Standard übernommen:" : "Der Standard hat sich geändert, und dieses Projekt folgt ihm:"),
   ],
   noticeFile: [
     (f: FileId, date: string | null, changes: string) => `${MANY_EN[f]}${date ? ` of ${date}` : ""} (${changes || "no line changed"})`,
-    (f: FileId, date: string | null, changes: string) => `${MANY_DE[f]}${date ? ` vom ${date}` : ""} (${changes || "keine Zeile geändert"})`,
+    (f: FileId, date: string | null, changes: string) => `${MANY_DE[f]}${date ? ` vom ${dayDe(date)}` : ""} (${changes || "keine Zeile geändert"})`,
   ],
   noticeChange: [
     (change: string) => ({ number: "changed", text: "reworded" } as Record<string, string>)[change] ?? change,
@@ -416,8 +419,8 @@ export const BRIEF = texts({
       const k = e.interiors - e.unknown.length;
       const of = e.unknown.length ? `${k} von ${e.interiors} Grundrissen des Projekts ${plural(k, "ist", "sind")} gemessen; davon` : `Von ${e.interiors} ${plural(e.interiors, "Grundriss", "Grundrissen")} des Projekts`;
       const out = [`${of} ${plural(e.pass_after, "erfüllt", "erfüllen")} jetzt ${e.pass_after} die Kriterien, vorher ${e.pass_before}`];
-      if (e.no_longer.length) out.push(`nicht mehr: ${e.no_longer.join(", ")}`);
-      if (e.newly.length) out.push(`neu: ${e.newly.join(", ")}`);
+      if (e.no_longer.length) out.push(`nicht mehr erfüllt: ${e.no_longer.join(", ")}`);
+      if (e.newly.length) out.push(`neu erfüllt: ${e.newly.join(", ")}`);
       if (e.unknown.length) out.push(measured ? `${e.unknown.length} ${plural(e.unknown.length, "ließ", "ließen")} sich nicht messen` : `${e.unknown.length} ${plural(e.unknown.length, "wird", "werden")} im Hintergrund gemessen`);
       return `${out.join("; ")}.`;
     },

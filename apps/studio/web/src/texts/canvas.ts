@@ -58,13 +58,16 @@ type Level = 0 | 1 | 2;
 const LEVEL_EN: Record<Level, string> = { 0: "apartments", 1: "rooms", 2: "furniture" };
 const LEVEL_DE: Record<Level, string> = { 0: "Wohnungen", 1: "Räume", 2: "Möbel" };
 
+/** an apartment type written out in German ("3 Zi.": "3-Zimmer-Wohnung"); another name stays */
+const flat = (type: string) => type.replace(/^(\d+) Zi\.$/, "$1-Zimmer-Wohnung");
+
 export const CANVAS = texts({
   /** the drawing's name for a screen reader, and the tooltip of an apartment marked * (the engine's canvas writes the
    *  English; the page sets the German, ui/useCanvasWords.ts) */
   drawingAria: ["Building layout drawing surface", "Zeichenfläche mit dem Grundriss des Gebäudes"],
   plannedAs: [
     (planned: string, fits: string) => `Planned as ${planned}; the placed area fits a ${fits}`,
-    (planned: string, fits: string) => `Geplant als ${planned}; die Fläche entspricht ${fits}`,
+    (planned: string, fits: string) => `Geplant als ${flat(planned)}; die Fläche entspricht einer ${flat(fits)}`,
   ],
   // ---- the tool bar, the zoom row, the floor switch -------------------------------------------------------------
   toolsAria: ["Canvas tools", "Werkzeuge der Zeichenfläche"],

@@ -307,7 +307,7 @@ function StandardBar({ b, file }: { b: BriefCtl; file: FileId }) {
         </button>
       )}
       {notes && ns.slice(0, 3).map((n, i) => (
-        <p key={`${n.at}-${i}`} className="sn-standard-notice"><span className="num">{n.at.replace("T", " ")}</span> {noticeSaid(n, lang)}</p>
+        <p key={`${n.at}-${i}`} className="sn-standard-notice"><span className="num">{t.noticeAt(n.at)}</span> {noticeSaid(n, lang)}</p>
       ))}
     </div>
   );

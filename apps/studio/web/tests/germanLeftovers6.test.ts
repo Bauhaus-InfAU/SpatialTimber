@@ -212,16 +212,16 @@ test("a notice of the standard is German from its own record, English as the ser
     changes: [ch("x", "number", "**Own line.** At least **2.5 m**.", "**Own line.** At least **2.75 m**."), ch("y", "text", "**Other line.** A **1**.", "**Other line.** The **1**.")],
     effect: { interiors: 22, pass_before: 1, pass_after: 1, no_longer: [], newly: [], unknown: Array(21).fill({}) } };
   assert.equal(noticeSaid(n, "en"), line);
-  assert.equal(noticeSaid(n, "de"), "Der Standard hat sich geändert, und dieses Projekt folgt ihm: Kriterien vom 2026-12-19 (geändert: Own line (2,5 m → 2,75 m); neu formuliert: Other line); Strategien vom 2026-12-19 (keine Zeile geändert). "
+  assert.equal(noticeSaid(n, "de"), "Der Standard hat sich geändert, und dieses Projekt folgt ihm: Kriterien vom 19.12.2026 (geändert: Own line (2,5 m → 2,75 m); neu formuliert: Other line); Strategien vom 19.12.2026 (keine Zeile geändert). "
     + "1 von 22 Grundrissen des Projekts ist gemessen; davon erfüllt jetzt 1 die Kriterien, vorher 1; 21 werden im Hintergrund gemessen. Die vorherige Fassung des Projekts liegt in brief/.history/20261221-012656.");
   const m: StandardNotice = { at: "", kind: "standard", line: "Measured ...", files: ["strategies", "measures"], measured: true, effect: { interiors: 21, pass_before: 11, pass_after: 9, no_longer: ["F1-01", "F1-02"], newly: [], unknown: [] } };
-  assert.equal(noticeSaid(m, "de"), "Im Hintergrund neu gemessen, weil sich der Standard geändert hat (Strategien und Kennwerte): Von 21 Grundrissen des Projekts erfüllen jetzt 9 die Kriterien, vorher 11; nicht mehr: F1-01, F1-02.");
+  assert.equal(noticeSaid(m, "de"), "Im Hintergrund neu gemessen, weil sich der Standard geändert hat (Strategien und Kennwerte): Von 21 Grundrissen des Projekts erfüllen jetzt 9 die Kriterien, vorher 11; nicht mehr erfüllt: F1-01, F1-02.");
   assert.equal(noticeSaid({ at: "", kind: "standard", line: "Something else" }, "de"), "Something else");
 });
 
 test("the words the engine's canvas writes itself, in German", () => {
   assert.equal(canvasWordDe("31.3"), "31,3");
-  assert.equal(canvasWordDe("Planned as 2r; the placed area fits a 3r"), "Geplant als 2 Zi.; die Fläche entspricht 3 Zi.");
-  assert.equal(canvasWordDe("Planned as 2 Zi.; the placed area fits a 3 Zi."), "Geplant als 2 Zi.; die Fläche entspricht 3 Zi.");
+  assert.equal(canvasWordDe("Planned as 2r; the placed area fits a 3r"), "Geplant als 2-Zimmer-Wohnung; die Fläche entspricht einer 3-Zimmer-Wohnung");
+  assert.equal(canvasWordDe("Planned as 2 Zi.; the placed area fits a 3 Zi."), "Geplant als 2-Zimmer-Wohnung; die Fläche entspricht einer 3-Zimmer-Wohnung");
   for (const same of ["31,3", " m²", "F1-01", "4 Zi.", "12", ""]) assert.equal(canvasWordDe(same), null);
 });
