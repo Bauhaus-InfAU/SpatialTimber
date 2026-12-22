@@ -209,7 +209,7 @@ function aptRow(d: AptDesigns | undefined, r: DesignRow): AptRow {
     tags,
     inUse,
     drawable: drawable(d, r),
-    why: r.fits === false ? r.why ?? t.otherOutline : r.why ?? null,
+    why: r.why ? said(r.why, r.why_code) : r.fits === false ? t.otherOutline : null,
     mirrored,
     score: typeof r.furniture_score === "number" ? r.furniture_score : null,
     ...measured(r),
@@ -280,7 +280,7 @@ export function aptHistory(tree: Tree | null, d: AptDesigns | undefined, apartme
       tags: now ? ["in use"] : [],      // not-text: a tag's id, said through OPTIONS.tag
       inUse: design === inUse,
       drawable: r ? drawable(d, r) : false,
-      why: r ? (r.fits === false ? r.why ?? t.otherOutline : r.why ?? null) : t.notListed,
+      why: r ? (r.why ? said(r.why, r.why_code) : r.fits === false ? t.otherOutline : null) : t.notListed,
       mirrored: !!r?.source?.mirrored,
       score: typeof r?.furniture_score === "number" ? r.furniture_score : null,
       ...measured(r),

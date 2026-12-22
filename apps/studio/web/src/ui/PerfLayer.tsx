@@ -206,9 +206,10 @@ export function legendLine(c: PerfCanvas): string | null {
   // a line without items of its own (Efficiency, the apartments' lines): the plan's colours are its legend (IN95); what
   // they mean stands beside these words in ui's marks or ramp (ui/MeasureMarks.tsx `LookLegend`)
   const paint = overlayLineNow().paint;
-  if (c.overlay && !c.overlay.overlay && paint && paint.line === c.line) return `${paint.title}: ${paint.units.length} coloured`;
+  const T = textsIn(PERF);
+  if (c.overlay && !c.overlay.overlay && paint && paint.line === c.line) return T.legendColoured(paint.title, paint.units.length);
   if (!c.overlay || !c.overlay.overlay) return null;
-  const extra = [c.computing > 0 ? `measuring ${c.computing}` : null, c.overlay.draft ? `${c.overlay.draft} draft` : null].filter(Boolean);
+  const extra = [c.computing > 0 ? T.measuringN(c.computing) : null, c.overlay.draft ? T.legendDraft(c.overlay.draft) : null].filter(Boolean);
   return [c.overlay.legend, ...extra].join(" · ");
 }
 

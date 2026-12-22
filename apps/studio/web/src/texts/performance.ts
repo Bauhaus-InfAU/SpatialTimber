@@ -444,6 +444,9 @@ export const PERF = texts({
     (title: string, bad: number) => (bad ? `${title}: ${bad} apartment${bad !== 1 ? "s" : ""}` : `${title}: no issues`),
     (title: string, bad: number) => (bad ? `${title}: ${bad} ${plural(bad, "Wohnung", "Wohnungen")}` : `${title}: keine Hinweise`),
   ],
+  /** the legend chip of a line the plan's colours show (no items of its own), and a draft counted in a legend */
+  legendColoured: [(title: string, n: number) => `${title}: ${n} coloured`, (title: string, n: number) => `${title}: ${n} eingefärbt`],
+  legendDraft: [(apartment: string) => `${apartment} draft`, (apartment: string) => `${apartment} Zwischenstand`],
   afterSaving: ["after saving", "nach dem Speichern"],
   measuredAfterSaving: ["measured after saving", "wird nach dem Speichern gemessen"],
   noLongerFits: ["no longer fits", "passt nicht mehr"],

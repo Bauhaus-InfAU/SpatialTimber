@@ -47,7 +47,7 @@ export function complyUnits(s: ComplyShown): ComplyUnits {
   for (const f of failingRooms(s.card, rule ?? undefined)) by.set(f.apartment, [...(by.get(f.apartment) ?? []), f]);
   const fails = [...by.entries()].map(([apartment, reasons]) => ({ apartment, reasons }));
   const unchecked = [
-    ...s.card.apartments.leftOut.map((x) => ({ apartment: x.apartment, why: x.why || textsIn(COMPLY).noInterior })),
+    ...s.card.apartments.leftOut.map((x) => ({ apartment: x.apartment, why: x.why ? said(x.why, x.whyCodes ?? undefined) : textsIn(COMPLY).noInterior })),
     ...s.card.all.notMeasured.map((apartment) => ({ apartment, why: textsIn(COMPLY).notMeasured })),
   ];
   const r = rule !== null ? s.card.rules.find((x) => x.rule === rule) : null;
@@ -179,15 +179,16 @@ export function complyPaint(s: ComplyShown): Paint {
   const u = complyUnits(s);
   const fails = new Map(u.fails.map((f) => [f.apartment, f] as const));
   const out = new Set(u.unchecked.map((x) => x.apartment));
+  const T = textsIn(COMPLY);
   return {
-    line: "compliance",
-    title: `Compliance: ${s.card.document}`,
-    ends: { poor: "fails", good: "passes" },
+    line: "compliance",      // not-text: the paint's id
+    title: T.paintTitle(s.card.document),
+    ends: { poor: T.fails, good: T.passes },
     units: s.card.apartments.ids
       .filter((a) => !out.has(a))
       .map((apartment) => {
         const f = fails.get(apartment);
-        return f ? { apartment, room: null, t: 1, miss: true, words: f.reasons.map((r) => reasonWords(r)).join("; ") } : { apartment, room: null, t: 0, miss: false, words: "passes" };
+        return f ? { apartment, room: null, t: 1, miss: true, words: f.reasons.map((r) => reasonWords(r)).join("; ") } : { apartment, room: null, t: 0, miss: false, words: T.passes };
       }),
   };
 }

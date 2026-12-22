@@ -122,16 +122,33 @@ def test_each_row_reads_its_sentence_and_says_it_again():
              ("HALLF: not applicable: the plan has no room it concerns", "check.why.na.no_room", {"rules": "HALLF"}),
              ("loggia 'g': the brief gives no edge kinds, so no facade is known", "check.why.zone_no_facade", {"zone": "loggia", "c": "g"}),
              ("the plan has no loggia", "check.why.no_zone", {"zone": "loggia"}),
+             # a line that is met or reported, a line no tool knows, why a measure has no value for a plan
+             ("the value is reported; a goal has no pass or fail", "check.why.reported", {}),
+             ("every room at or below its maximum (room areas inside the walls, the maxima less the wall allowance)", "check.why.max_area.ok.inside", {}),
+             ("every room at or below its maximum (room areas from the plan's cells)", "check.why.max_area.ok.cells", {}),
+             ("no tool knows this line (a line the project added or reworded under a new id); judge it yourself", "check.why.unknown_line", {}),
+             ("the access graph has no entrance room", "check.why.no_entrance_room", {}),
+             ("the furniture program did not run", "check.why.furniture_not_run", {}),
+             ("the computation failed: KeyError('rooms')", "check.why.failed", {"what": "KeyError('rooms')"}),
+             ("no tool computes this line", "check.why.no_measure_tool", {}),
+             ("the brief gives windows, but the tools use their window model (every straight piece of a room's outside wall of at least 1.25 m); "
+              "judge the line with the given windows yourself, the tool's value is a help", "check.why.window_note", {}),
+             ("the archive's measure code cannot read this brief: no outline", "check.why.measure_brief", {"what": "no outline"}),
              ("a Bedroom 15.5 m2 > 14 m2 (room areas from the plan's cells)", "check.why.max_area.cells", {"c": "a", "type": "Bedroom", "a": 15.5, "mx": 14}),
              ("b Living room 30.25 m2 > 28.2 m2 (room areas inside the walls, the maxima less the wall allowance)", "check.why.max_area.inside",
               {"c": "b", "type": "Living room", "a": 30.25, "mx": 28.2})]
     assert {c for _t, c, _p in cases} == {code for _rx, code in CW.LINE_WHY} | {CW.BRIEF_LACKS}
     for text, code, params in cases:
         m = CW.line_why_code(text)
-        # (what a brief lacks: the parts by their English names, the one English a page shows that is not the checker's)
+        # (the English a page shows is not the checker's in two cases: what a brief lacks, whose parts go by their English
+        # names, and a line the designing agent judges, which names the agent to its reader)
         assert m == {"text": CW.shown(text), "code": code, "params": params}, text
-        assert str(CW.line_why(text)) == text and T.say(code, params, "en") == CW.shown(text) and T.say(code, params, "de") != text
-        assert CW.shown(text) == text or code == CW.BRIEF_LACKS
+        assert str(CW.line_why(text)) == text and T.say(code, params, "en") == (CW.shown(text) if code == CW.BRIEF_LACKS else text) and T.say(code, params, "de") != text
+        assert CW.shown(text) == text or code in (CW.BRIEF_LACKS, "check.why.unknown_line", "check.why.window_note")
+        assert "yourself" not in CW.shown(text), text
+    assert CW.shown("no tool knows this line (a line the project added or reworded under a new id); judge it yourself") == \
+        "no tool knows this line (a line the project added or reworded under a new id); the design agent judges it"
+    assert CW.shown("loggia 'g': area 3 m2, at least 3.75 m2; judge yourself") == "loggia 'g': area 3 m2, at least 3.75 m2; judged by the design agent"
     assert T.say("check.why.max_area.inside", cases[-1][2], "de") == \
         "b Wohnzimmer 30,25 m² über 28,2 m² (Raumflächen innerhalb der Wände, Höchstwerte abzüglich des Wandanteils)"
     # what a brief lacks: each part named in the language shown (the name table `briefpart`), every part a line can need
@@ -304,8 +321,154 @@ def test_a_failed_lines_words_of_the_whole_apartment_part_by_part():
     from stc.floorplan import extra_checks as EX
     assert EX.M2 == "m²"
     # words no row reads: one message without a code (a page shows the English); a part without a code keeps its place
-    for words in ("R8: fail", "R2, R3: fail, pass: Bathroom 'c' 3.1 m² is below 3.42 m²", "Loggia 'g': the loggia is 1 m deep"):
+    for words in ("R8: fail", "R2, R3: fail, pass: bedroom 'a' 8.5 m2, needs 9.04", "Loggia 'g': the loggia is 1 m deep"):
         assert fw(words) == [{"text": words, "code": None, "params": {}}]
-    mixed = fw("R1: fail: 2 kitchens where the line asks for exactly 1; zones: 0 loggia zone(s) where the table asks for 1 in a 2-room apartment")
-    assert [m["code"] for m in mixed] == [None, "check.fail.zone_count"] and mixed[0]["text"] == "2 kitchens where the line asks for exactly 1"
+    mixed = fw("R1: fail: a Loft is missing somewhere; zones: 0 loggia zone(s) where the table asks for 1 in a 2-room apartment")
+    assert [m["code"] for m in mixed] == [None, "check.fail.zone_count"] and mixed[0]["text"] == "a Loft is missing somewhere"
     assert fw(None) == [] and fw("") == []
+    # the third round: a room under its minimum, the kitchens counted, the furniture with its sizes (a part that holds
+    # "; " itself) and the note at the line's end, which stays with the last part
+    assert de("R2, R3: fail, pass: Bathroom 'c' 3.1 m² is below 3.42 m²") == "Bad „c“: 3,1 m², Mindestwert 3,42 m²"
+    assert de("R3: fail: Hall 'h' is 0.47 m wide, below 1.1 m; Separate kitchen 'c' is 1.1 m wide, below 2.35 m") == \
+        "Flur „h“: 0,47 m breit, Mindestwert 1,1 m; Küche „c“: 1,1 m breit, Mindestwert 2,35 m"
+    assert de("R1: fail: 2 kitchens where the line asks for exactly 1") == "2 Küchen, das Kriterium verlangt genau 1"
+    furn = fw(f"D1a: fail: Living room 'b': the Sofa fits nowhere; {SIZES} ({TARGET_NOTE})")
+    assert [m["code"] for m in furn] == ["check.item.furniture.1", "check.noted"] and furn[1]["text"] == f"{SIZES} ({TARGET_NOTE})"
+    assert "; ".join(T.say(m["code"], m["params"], "de") for m in furn[:1]) == "Wohnzimmer „b“: kein Platz für: Sofa"
+
+
+SIZES = ("the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in "
+         "the middle of its wall (squares along the window wall x deep, the door opposite the window wall)")
+SIZES_DE = ("das Möblierungsprogramm bringt alle Möbel dieses Raumtyps in Räumen von 7 x 8 oder 8 x 7 unter (Tür in einer Ecke) und i"
+            "n Räumen von 8 x 7 oder 7 x 9 (Tür in der Wandmitte); Angaben in Rasterfeldern, entlang der Fensterwand x Tiefe, Tür gegenüber der Fensterwand")
+TARGET_NOTE = "the TARGET line: valid, every furnished room complete, score >= the gate"
+TARGET_NOTE_DE = "Ziel der Vorgaben: gültig, alle möblierten Räume vollständig möbliert, Punktzahl nicht unter dem Schwellenwert"
+
+
+def test_a_whole_why_part_by_part_for_the_check_tab():
+    """`why_codes`: a check line's whole `why` as the Check tab shows it, each part with its code; the texts joined
+    with "; " are the `why` as a page shows it, the English of every code is its part, and a part no row reads leaves the whole
+    without a code (a page shows the English)."""
+    wc = CW.why_codes
+
+    def de(why):
+        ms = wc(why)
+        assert "; ".join(m["text"] for m in ms) == CW.shown(why) and all(m["code"] for m in ms), (why, ms)
+        assert all(CW.shown(T.say(m["code"], m["params"], "en")) == m["text"] for m in ms), why
+        return "; ".join(T.say(m["code"], m["params"], "de") for m in ms)
+    # a status line: the rule ids stay, the states and the words after them are German
+    assert de("R1: pass") == "R1: erfüllt" and de("R4': fail") == "R4': nicht erfüllt"
+    assert de("DOOR, DOORW: pass, pass") == "DOOR, DOORW: erfüllt, erfüllt" and de("R8, R11: fail, pass") == "R8, R11: nicht erfüllt, erfüllt"
+    assert de("R8, R11: not_applicable, pass") == "R8, R11: nicht anwendbar, erfüllt"
+    assert wc("R1: pass") == [{"text": "R1: pass", "code": "check.status", "params": {"rules": "R1", "st": ["pass"]}}]
+    assert de("R2: fail: Bathroom 'c' 3.1 m² is below 3.42 m²") == "R2: nicht erfüllt: Bad „c“: 3,1 m², Mindestwert 3,42 m²"
+    assert de("R2: fail: Living room 'a' 14.43 m² is below 14.68 m²; Children's room 'd' 9.93 m² is below 10 m²") == \
+        "R2: nicht erfüllt: Wohnzimmer „a“: 14,43 m², Mindestwert 14,68 m²; Kinderzimmer „d“: 9,93 m², Mindestwert 10 m²"
+    assert de("R3: fail: Separate kitchen 'b' is 1.1 m wide, below 2.35 m") == "R3: nicht erfüllt: Küche „b“: 1,1 m breit, Mindestwert 2,35 m"
+    assert de("R1: fail: 2 kitchens where the line asks for exactly 1; rooms the table does not allow in a 2-room apartment: Children's room, WC") == \
+        "R1: nicht erfüllt: 2 Küchen, das Kriterium verlangt genau 1; Räume, die die Tabelle in einer 2-Zimmer-Wohnung nicht zulässt: Kinderzimmer, WC"
+    assert de("R1: fail: rooms the table does not allow: Open kitchen zone") == "R1: nicht erfüllt: Räume, die die Tabelle nicht zulässt: Offene Küche"
+    assert de("R1: fail: a WC is missing (the table Room types in a 5-room apartment); zones: 0 loggia zone(s) where the table asks for 1 in a "
+              "5-room apartment; 0 storage room zone(s) where the table asks for 1 in a 5-room apartment") == \
+        ("R1: nicht erfüllt: WC fehlt (Tabelle Raumtypen, 5-Zimmer-Wohnung); Zonen: Loggia: 0 vorhanden, die Tabelle verlangt 1 (5-Zimmer-Wohnung); "
+         "Abstellraum: 0 vorhanden, die Tabelle verlangt 1 (5-Zimmer-Wohnung)")
+    assert de("R1: pass; zones: 0 storage room zone(s) where the table asks for 1 in a 2-room apartment") == \
+        "R1: erfüllt; Zonen: Abstellraum: 0 vorhanden, die Tabelle verlangt 1 (2-Zimmer-Wohnung)"
+    # the furniture: the room, what finds no place, the sizes the furniture program needs, the note at the end
+    assert de(f"D1a: pass ({TARGET_NOTE})") == f"D1a: erfüllt ({TARGET_NOTE_DE})"
+    assert de(f"D1a: fail: Living room 'b': the Sofa fits nowhere; {SIZES} ({TARGET_NOTE})") == \
+        f"D1a: nicht erfüllt: Wohnzimmer „b“: kein Platz für: Sofa; {SIZES_DE} ({TARGET_NOTE_DE})"
+    two = de(f"D1a: fail: Bathroom 'd': the Toilet, the Sinc fit nowhere; {SIZES}; WC 'w': the Sinc fits nowhere ({TARGET_NOTE})")
+    assert two == f"D1a: nicht erfüllt: Bad „d“: kein Platz für: WC-Becken, Waschtisch; {SIZES_DE}; WC „w“: kein Platz für: Waschtisch ({TARGET_NOTE_DE})"
+    assert de("D1a: fail: Living room 'l' is not furnished: the Sofa and the Dining overlap by 0.43 m² (the furniture program found no free place "
+              "for one of them and put it on the other)") == \
+        ("D1a: nicht erfüllt: Wohnzimmer „l“ ist nicht möbliert: Sofa und Esstisch überlappen sich um 0,43 m² (das Möblierungsprogramm fand für eines "
+         "der beiden keinen freien Platz und stellte es auf das andere)")
+    assert de("R12: pass (with a fixed entrance (or only the building's door) the door wall is exactly those sides)") == \
+        "R12: erfüllt (bei festgelegtem Eingang (oder nur der Gebäudetür) besteht die Eingangswand genau aus diesen Seiten)"
+    # two design rules' words
+    assert de("HALLF: fail: Hall 'e' has 1.25 m of outside wall; a hall lies away from the facade") == \
+        "HALLF: nicht erfüllt: Flur „e“ hat 1,25 m Außenwand; ein Flur soll nicht an der Fassade liegen"
+    assert de("SLEEPH: fail: Bedroom 'a' is reached only through the living room 'e'; Children's room 'h' is reached only through the living room 'e'") == \
+        "SLEEPH: nicht erfüllt: Schlafzimmer „a“ ist nur über Wohnzimmer „e“ erreichbar; Kinderzimmer „h“ ist nur über Wohnzimmer „e“ erreichbar"
+    # a zone line's rows: one zone, several zones in one line, the directions of a facade by their German letters
+    assert de("loggia 'g': 4.375 m of facade (S 4.375 m)") == "Loggia „g“: 4,375 m Fassade (S 4,375 m)"
+    assert de("loggia 'b': 4.375 m of facade (N 2.5 m, E 1.875 m)") == "Loggia „b“: 4,375 m Fassade (N 2,5 m, O 1,875 m)"
+    assert de("loggia 'g': no piece of the zone's outline is facade") == "Loggia „g“: kein Abschnitt des Zonenumrisses liegt an der Fassade"
+    assert de("loggia 'g': the brief gives no edge kinds, so no facade is known; loggia 'h': the brief gives no edge kinds, so no facade is known") == \
+        "Loggia „g“: keine Fassade bekannt, weil die Vorgaben keine Wandarten nennen; Loggia „h“: keine Fassade bekannt, weil die Vorgaben keine Wandarten nennen"
+    assert de("storage room 'c': entered from 'e' (Corridor, 1.25 m)") == "Abstellraum „c“: Zugang von „e“ (Flur, 1,25 m)"
+    assert de("loggia 'g': entered from 'b' (Living room, 2.5 m open)") == "Loggia „g“: Zugang von „b“ (Wohnzimmer, 2,5 m, offen)"
+    assert de("loggia 'g': entered from 'e' (Bedroom), the line asks for the Living room") == \
+        "Loggia „g“: Zugang von „e“ (Schlafzimmer), das Kriterium verlangt den Zugang von: Wohnzimmer"
+    assert de("loggia 'g': depth (clear width) 1.25 m, at least 1.5 m; judge yourself") == "Loggia „g“: Tiefe (lichte Breite) 1,25 m, mindestens 1,5 m; vom Entwurfsagenten zu beurteilen"
+    assert de("loggia 'g': area 2.34 m2, at least 3 m2") == "Loggia „g“: Fläche 2,34 m², mindestens 3 m²"
+    # a goal's measures, each with why it has no value
+    assert de("zoning-paths: the plan has no bedroom or children's room; door-depth: the access graph has no entrance room") == \
+        "zoning-paths: der Grundriss hat kein Schlaf- oder Kinderzimmer; door-depth: der Erschließungsgraph hat keinen Raum am Eingang"
+    assert de("apartment-furniture-score: the furniture program did not run") == "apartment-furniture-score: das Möblierungsprogramm ist nicht gelaufen"
+    # the open kitchen's definition, with one kitchen and with two
+    head = "the definition of an open kitchen (a longest straight opening toward the living room or studio of at least 2.5 m), read, never failed: "
+    head_de = "Definition der offenen Küche (längste gerade Öffnung zum Wohnzimmer oder zum Wohn- und Schlafraum von mindestens 2,5 m), nur festgestellt, nicht als Kriterium gewertet: "
+    assert de(head + "kitchen 'c' opens onto 'a' over 3.125 m: an open kitchen") == head_de + "Küche „c“ öffnet sich auf 3,125 m zu „a“: offene Küche"
+    assert de(head + "kitchen 'e' opens over 0 m: a closed kitchen (its own window, the width of a kitchen); kitchen 'k' opens over 1.25 m onto 'a': "
+              "a closed kitchen (its own window, the width of a kitchen)") == \
+        (head_de + "Küche „e“ öffnet sich auf 0 m: separate Küche (eigenes Fenster, Breite einer Küche); Küche „k“ öffnet sich auf 1,25 m zu „a“: "
+         "separate Küche (eigenes Fenster, Breite einer Küche)")
+    assert de(head + "the plan has no kitchen") == head_de + "Grundriss ohne Küche"
+    # the whole where a row of LINE_WHY reads it, as `line_why_code` gives it
+    for why in ("the plan has no loggia", "the brief lacks apartment_type, entrance", "the value is reported; a goal has no pass or fail"):
+        assert wc(why) == [CW.line_why_code(why)]
+    # every part or none: a part no row reads, a name no table has, a note the table does not know
+    for why in ("R2, R3: fail, pass: bedroom 'a' 8.5 m2, needs 9.04", "R2: fail: Loft 'c' 3.1 m² is below 3.42 m²",
+                "R2: fail: Bathroom 'c' 3.1 m² is below 3.42 m²; something else", "R1: pass (a `programme` part is not read by the checker)",
+                "D1a: fail: Living room 'b': the Hammock fits nowhere", "loggia 'g': entered from 'x' (not a room), the line asks for the Living room",
+                "KOPEN: fail: Kitchen 'h' is reached only from the living room 'd' and is closed to it (it has only a door); open it as an open kitchen "
+                "or give it a door to the hall"):
+        assert wc(why) == [{"text": why, "code": None, "params": {}}], why
+    assert wc(None) == [] and wc("") == []
+    # the tables: every row's code is a sentence with its German, the states and the directions have their names
+    codes = {code for _rx, code, _k in CW.ITEM_WORDS} | {code for _rx, code, _i in CW.WRAPS} | set(CW.NOTES.values()) | set(CW.NA_SHORT.values())
+    have = set(T.codes()) | {"check.zone.facade"}           # the facade's code ends in the number of its pieces
+    assert codes <= have and {f"check.zone.facade.{n}" for n in (1, 2, 3, 4)} <= have and {f"check.sizes.{n}" for n in (1, 2, 3, 4)} <= have
+    assert set(T.names("de")["checkstatus"]) == {"pass", "fail", "not_applicable", "not_computable"}
+    assert T.names("en")["checkstatus"] == {k: k for k in T.names("de")["checkstatus"]} and T.names("en")["compass"] == {k: k for k in "NESW"}
+    assert T.names("de")["compass"] == {"N": "N", "E": "O", "S": "S", "W": "W"}
+    for note in CW.NOTES:
+        assert any(note == n for _r, _n, n in list(TL.CRITERIA_RULES.values()) + list(TL.CRITERIA_RULES_BEFORE.values())), note
+
+
+def test_why_a_design_rule_does_not_apply_without_the_words_not_applicable():
+    """`na_short`, for a page that says "not applicable" itself (the Performance panel): the reason once."""
+    for rid in TL.DESIGN_RULES:
+        why = f"{rid}: not applicable: " + TL.DESIGN_NA.get(rid, "the plan has no room it concerns")
+        short = CW.na_short(why)
+        m = T.message_of(short)
+        assert short == why.replace(": not applicable: ", ": ") and m["code"] == CW.NA_SHORT[CW.line_why_code(why)["code"]] and m["params"] == {"rules": rid}
+        assert "nicht anwendbar" not in T.say(m["code"], m["params"], "de") and T.say(m["code"], m["params"], "en") == short
+    assert T.say("check.why.na.kopen.short", {"rules": "KOPEN"}, "de") == "KOPEN: der Grundriss hat keine separate Küche (keine Küche oder nur offene Küchen)"
+    assert T.say("check.why.na.bedl.short", {"rules": "BEDL"}, "de") == "BEDL: der Grundriss hat kein Schlafzimmer oder kein Kinderzimmer"
+    assert T.say("check.why.na.no_room.short", {"rules": "ENTH"}, "de") == "ENTH: der Grundriss hat keinen Raum, den die Regel betrifft"
+    for why in ("the plan has no loggia", "R1: pass", None):
+        assert CW.na_short(why) is why
+
+
+def test_the_real_checkers_whys_read_part_by_part():
+    """Real checks of the tools under the master files: every `why` of a criteria line that the checker judged (met or
+    not met) reads part by part with a code, or is one of the kinds left without (`why_codes`)."""
+    brief, plan = _one_room("Studio", 6, 6, apt="1r")
+    chk = TL.check_plan(brief, plan, DF.load(DF.master_dir()))
+    coded, left = 0, []
+    for ln in chk["lines"]:
+        why = ln.get("why")
+        if not why:
+            continue
+        ms = CW.why_codes(why)
+        assert "; ".join(m["text"] for m in ms) == CW.shown(why)
+        if all(m["code"] for m in ms):
+            assert all(T.say(m["code"], m["params"], "en") == m["text"] for m in ms)
+            coded += 1
+        else:
+            left.append((ln["id"], why))
+    assert coded >= 10, (coded, left)
+    assert any(ln.get("why", "").startswith("R1: ") for ln in chk["lines"]) and not any(w.startswith(("R1: pass", "S1: ")) for _i, w in left), left

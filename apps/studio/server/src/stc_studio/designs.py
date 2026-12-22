@@ -387,7 +387,7 @@ def _entry(p, pid: str, sid: str, apt: str, key_now, jobs: dict, acc: dict | Non
             "picture": {"job": jid, "path": s["picture"]} if s.get("picture") else None,
             "accepted": isinstance(acc, dict) and acc.get("proposal") == pid,
             "accepted_before": [{"at": h.get("at"), "until": h.get("until")} for h in hist if h.get("proposal") == pid],
-            "fits": f["fits"], "why": f["why"], "source": s.get("source"), "unmet": s.get("unmet"), "measured": s.get("measured"),
+            "fits": f["fits"], "why": f["why"], "why_code": T.message_of(f["why"]), "source": s.get("source"), "unmet": s.get("unmet"), "measured": s.get("measured"),
             "edited_from": (s.get("adapted_from") or "new") if job.get("kind") == "edit" else None,
             "plan_flags": flags_of(p, pid)}
 

@@ -15,7 +15,7 @@ const COND_STATE_EN: Record<string, string> = { met: "met", "not met": "not met"
 const COND_STATE_DE: Record<string, string> = { met: "erfüllt", "not met": "nicht erfüllt", judge: "dem Agenten überlassen", "not evaluated": "nicht ausgewertet" };
 const FIT_EN: Record<string, string> = { shape: "exactly the same outline", outline: "the same outline", similar: "similar outlines" };
 /** The states of a measure row without a value of its own, as the server words them. */
-const MEASURE_STATE_DE: Record<string, string> = { "not applicable": "nicht anwendbar", "not computed": "nicht berechnet", "judge yourself": "selbst zu beurteilen" };
+const MEASURE_STATE_DE: Record<string, string> = { "not applicable": "nicht anwendbar", "not computed": "nicht berechnet", "judge yourself": "vom Entwurfsagenten zu beurteilen" };
 const FIT_DE: Record<string, string> = { shape: "genau derselbe Umriss", outline: "derselbe Umriss", similar: "ähnliche Umrisse" };
 type SourceKind = "archive" | "stretched" | "generated" | "project";
 const BADGE_EN: Record<SourceKind, string> = { archive: "archive", stretched: "stretched", generated: "generated", project: "project" };
@@ -245,7 +245,7 @@ export const DESIGNS = texts({
   byTool: [(tool: string) => `tool: ${tool}`, (tool: string) => `Werkzeug: ${tool}`],
   measuresSection: ["Measures", "Kennwerte"],
   /** a measure row's state where it has no value of its own (the server's words: not applicable, not computed, judge yourself) */
-  measureState: [(state: string) => state, (state: string) => MEASURE_STATE_DE[state] ?? state],
+  measureState: [(state: string) => (state === "judge yourself" ? "judged by the design agent" : state), (state: string) => MEASURE_STATE_DE[state] ?? state],
 
   // ---- the tabs of one plan ------------------------------------------------------------------------------------------
   capInBuilding: [(apt: string, design: string) => `${apt}, design ${design}, in the building`, (apt: string, design: string) => `${apt}, Entwurf ${design}, im Gebäude`],

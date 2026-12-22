@@ -617,7 +617,7 @@ def test_why_a_line_does_not_apply_and_a_failed_lines_own_words_carry_codes():
     from stc_studio import perf as PF
     from stc_studio import sheet as SH
     # the Performance panel: per apartment of a row
-    whys = ["the plan has no bedroom or children's room", "the brief lacks apartment_type", None, "the access graph has no entrance room"]
+    whys = ["the plan has no bedroom or children's room", "the brief lacks apartment_type", None, "the tools gave up for a reason of their own"]
     per = PF.text_codes({"rows": [{"per_apartment": [{"why": w} for w in whys]}]})["rows"][0]["per_apartment"]
     assert [e["why_code"] and e["why_code"]["code"] for e in per] == ["check.why.no_sleeping", "check.why.brief_lacks", None, None]
     assert per[0]["why"] == whys[0] and per[3]["why_code"] == {"text": whys[3], "code": None, "params": {}}
@@ -655,6 +655,149 @@ def test_why_a_line_does_not_apply_and_a_failed_lines_own_words_carry_codes():
                                                                                {"apartment": "F1-05", "words": None, "rooms": [{"room": "a"}]}]},
                                                      {"rule": "5.1", "criterion": None, "failing": []}]}
     served = CP.text_codes(card)
-    assert "words_codes" not in card["rules"][0]["failing"][0] and served["id"] == 1 and served["rules"][1] == card["rules"][1]
+    assert "words_codes" not in card["rules"][0]["failing"][0] and served["id"] == 1
+    # (since the third round a served rule also has `limit_codes` and `why_code`: nothing to say for this one)
+    assert served["rules"][1] == dict(card["rules"][1], limit_codes=[], why_code=None)
     assert [f["words_codes"] for f in served["rules"][0]["failing"]] == [CP.words_codes("the plan has no storage room"), []]
     assert {k: v for k, v in served["rules"][0]["failing"][0].items() if k != "words_codes"} == card["rules"][0]["failing"][0]
+
+
+SIZES = ("the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in "
+         "the middle of its wall (squares along the window wall x deep, the door opposite the window wall)")
+NOTE = "the TARGET line: valid, every furnished room complete, score >= the gate"
+# what the page's test reads (`apps/studio/web/tests/germanLeftovers3.test.ts`): the answers below, as the server gives them
+FIXTURE = Path(__file__).resolve().parents[3] / "web" / "tests" / "fixtures" / "german_leftovers3.json"
+
+
+def _third_round() -> dict:
+    """The third round's answers as the page gets them: a plan's check file, a row of the Performance panel, a
+    compliance table and a design's row, each through the function that serves it."""
+    from stc.floorplan import tools as TL
+    from stc_studio import comply as CP
+    from stc_studio import perf as PF
+    from stc_studio import sheet as SH
+    whys = ["R1: pass", "R2, R3: fail, pass: Bathroom 'c' 3.1 m² is below 3.42 m²",
+            "R3: fail: Hall 'h' is 0.47 m wide, below 1.1 m; Separate kitchen 'c' is 1.1 m wide, below 2.35 m",
+            "R1: fail: 2 kitchens where the line asks for exactly 1; rooms the table does not allow in a 2-room apartment: Children's room, WC",
+            "R1: fail: a WC is missing (the table Room types in a 5-room apartment); zones: 0 loggia zone(s) where the table asks for 1 in a 5-room apartment",
+            f"D1a: fail: Living room 'b': the Sofa fits nowhere; {SIZES} ({NOTE})",
+            "loggia 'g': the brief gives no edge kinds, so no facade is known; loggia 'h': the brief gives no edge kinds, so no facade is known",
+            "loggia 'b': 4.375 m of facade (N 2.5 m, E 1.875 m)", "loggia 'g': entered from 'e' (Bedroom), the line asks for the Living room",
+            "zoning-paths: the plan has no bedroom or children's room; door-depth: the access graph has no entrance room",
+            "the value is reported; a goal has no pass or fail", "KOPEN: not applicable: " + TL.DESIGN_NA["KOPEN"],
+            "R2: fail: Loft 'c' 3.1 m² is below 3.42 m²"]
+    chk = SH._check_codes({"valid": False, "lines": [{"file": "goals" if "-" in w.split(":")[0] and w[0].islower() and "'" not in w.split(":")[0] else "criteria",
+                                                      "id": f"line-{i}", "verdict": "not met", "why": w} for i, w in enumerate(whys)]})
+    states = [("not applicable", "KOPEN: not applicable: " + TL.DESIGN_NA["KOPEN"]), ("not applicable", "BEDL: not applicable: " + TL.DESIGN_NA["BEDL"]),
+              ("not applicable", "ENTH: not applicable: the plan has no room it concerns"), ("not applicable", "the plan has no loggia"),
+              ("not computed", "the access graph has no entrance room"), ("not computed", "the furniture program did not run"),
+              ("not computed", "the computation failed: KeyError('rooms')"), ("not computed", "no tool computes this line"),
+              ("judge", "the brief gives windows, but the tools use their window model (every straight piece of a room's outside wall of at least 1.25 m); "
+                        "judge the line with the given windows yourself, the tool's value is a help")]
+    per = PF.text_codes({"rows": [{"per_apartment": [{"state": st, "why": w} for st, w in states]}]})["rows"][0]["per_apartment"]
+    furn = f"Living room 'b': the Sofa fits nowhere; {SIZES}; WC 'w': the Sinc fits nowhere; {SIZES}"
+    card = {"type": "compliance", "id": 7, "document": "WFB 2023", "apartments": {"total": 4, "checked": 2, "ids": ["F1-01", "F1-02"], "left_out": [
+        {"apartment": "F1-03", "why": "no interior in use: 12 interiors of this shape, none complies; 3 more do not comply on their own shape and were not tried"},
+        {"apartment": "F1-04", "why": "its interior cannot be read"}, {"apartment": "F1-05", "why": "no interior in use"},
+        {"apartment": "F1-06", "why": "no interior in use: a reason nobody wrote a code for"}], "kept": []},
+        "rules": [{"rule": "12.6", "source": "a loggia in every apartment", "criterion": "programme-rooms", "name": "Loggia", "checkable": True,
+                   "limit": "Loggia, number in every apartment 1; Loggia, minimum area 3.75 m²; Storage room, may be drawn yes; WC, number in 4 room apartments 1",
+                   "why": None, "failing": [
+                       {"apartment": "F1-01", "words": "R1: fail: 2 kitchens where the line asks for exactly 1", "rooms": []},
+                       {"apartment": "F1-02", "words": furn[:CP.MAX_FAILING_WORDS], "rooms": []}]},
+                  {"rule": "12.7", "source": "a hall no wider than 2 m", "criterion": "max-hall-width", "name": "Hall width", "checkable": False, "limit": "2 m",
+                   "why": "the Design Studio has no check that reads this line: no tool knows this line (a line the project added or reworded under a new id); judge it yourself",
+                   "failing": []},
+                  {"rule": "5.1", "source": "barrier-free access", "criterion": None, "checkable": False, "limit": None, "why": "the studio draws no lift", "failing": []}]}
+    return {"check": chk, "perf": per, "card": CP.text_codes(card), "stored_card": card}
+
+
+def test_the_third_rounds_words_carry_codes_and_the_pages_fixture_is_what_the_server_gives():
+    """The German leftovers, third round (2026-12-22): a plan's Check tab gets every line's words part by part
+    (`why_codes`), the Performance panel a design rule's reason without a second "not applicable" and the reasons why
+    a measure has no value, a compliance table its limit of table cells, why a rule is not checked and why an apartment
+    is left out; the stored English is unchanged everywhere."""
+    import json
+    from stc_studio import comply as CP
+    got = _third_round()
+    de = lambda ms: "; ".join(TX.say(m["code"], m["params"], "de") for m in ms)      # noqa: E731
+    lines = got["check"]["lines"]
+    for ln in lines:
+        assert "; ".join(m["text"] for m in ln["why_codes"]) == ln["why"]
+    assert all(m["code"] for ln in lines[:-1] for m in ln["why_codes"]) and lines[-1]["why_codes"] == [{"text": lines[-1]["why"], "code": None, "params": {}}]
+    assert de(lines[0]["why_codes"]) == "R1: erfüllt"
+    assert de(lines[1]["why_codes"]) == "R2, R3: nicht erfüllt, erfüllt: Bad „c“: 3,1 m², Mindestwert 3,42 m²"
+    assert de(lines[6]["why_codes"]) == ("Loggia „g“: keine Fassade bekannt, weil die Vorgaben keine Wandarten nennen; "
+                                         "Loggia „h“: keine Fassade bekannt, weil die Vorgaben keine Wandarten nennen")
+    assert de(lines[9]["why_codes"]) == "zoning-paths: der Grundriss hat kein Schlaf- oder Kinderzimmer; door-depth: der Erschließungsgraph hat keinen Raum am Eingang"
+    # the Performance panel: the reason once, and every reason why a measure has no value has its code
+    per = got["perf"]
+    assert per[0]["why"] == "KOPEN: the plan has no separate kitchen (none, or every kitchen open)" and per[0]["why_code"]["code"] == "check.why.na.kopen.short"
+    assert [e["why_code"]["code"] for e in per] == ["check.why.na.kopen.short", "check.why.na.bedl.short", "check.why.na.no_room.short", "check.why.no_zone",
+                                                    "check.why.no_entrance_room", "check.why.furniture_not_run", "check.why.failed",
+                                                    "check.why.no_measure_tool", "check.why.window_note"]
+    from stc.text import checkwords as CW
+    assert all(CW.shown(TX.say(e["why_code"]["code"], e["why_code"]["params"], "en")) == e["why"] for e in per)
+    assert de([per[0]["why_code"]]) == "KOPEN: der Grundriss hat keine separate Küche (keine Küche oder nur offene Küchen)"
+    assert de([per[5]["why_code"]]) == "das Möblierungsprogramm ist nicht gelaufen" and de([per[6]["why_code"]]) == "die Berechnung ist fehlgeschlagen: KeyError('rooms')"
+    # a compliance table: the stored record untouched, the codes beside the words
+    card, stored = got["card"], got["stored_card"]
+    assert "limit_codes" not in stored["rules"][0] and "why_codes" not in stored["apartments"]["left_out"][0]
+    r0, r1, r2 = card["rules"]
+    assert "; ".join(m["text"] for m in r0["limit_codes"]) == r0["limit"]
+    assert de(r0["limit_codes"]) == ("Loggia, Anzahl in jeder Wohnung 1; Loggia, Mindestfläche 3.75 m²; Abstellraum, darf gezeichnet werden: ja; "
+                                     "WC, Anzahl in 4-Zimmer-Wohnungen 1")
+    assert r1["limit_codes"] == [] and r2["limit_codes"] == [] and CP.limit_codes("35 m², 41.5 m²") == [] and CP.limit_codes(None) == []
+    assert de([r1["why_code"]]) == ("das Design Studio hat keine Prüfung, die dieses Kriterium auswertet: für dieses Kriterium gibt es keine Prüfung (vom Projekt hinzugefügt "
+                                    "oder unter neuer Kennung umformuliert); der Entwurfsagent beurteilt es")
+    assert r1["why"].endswith("; the design agent judges it") and stored["rules"][1]["why"].endswith("; judge it yourself")
+    old = CP.text_codes({"rules": [dict(stored["rules"][1], why=stored["rules"][1]["why"].replace("the Design Studio", "the studio"))]})["rules"][0]
+    assert old["why"] == r1["why"] and old["why_code"] == r1["why_code"]          # a card written before the public name stood in it
+    assert r1["why_code"]["text"] == r1["why"] and r2["why_code"] is None        # a rule without a line: the agent's own words
+    assert CP.rule_why_code("the rule's numbers could not be set: the line has no number in bold") == {
+        "text": "the rule's numbers could not be set: the line has no number in bold", "code": "comply.why.numbers", "params": {"why": "the line has no number in bold"}}
+    # a failing apartment's words: the kitchens counted; the furniture's words cut at their greatest length keep the parts that are whole
+    assert de(r0["failing"][0]["words_codes"]) == "2 Küchen, das Kriterium verlangt genau 1"
+    cut = r0["failing"][1]
+    assert len(cut["words"]) == CP.MAX_FAILING_WORDS and [m["code"] for m in cut["words_codes"]] == ["check.item.furniture.1", "check.item.furniture.sizes", "check.item.furniture.1"]
+    # the apartments left out: the whole words part by part, and the run's reason alone
+    left = card["apartments"]["left_out"]
+    assert "; ".join(m["text"] for m in left[0]["why_codes"]) == left[0]["why"]
+    assert de(left[0]["why_codes"]) == ("kein Grundriss eingesetzt: 12 Grundrisse dieses Zuschnitts, keiner erfüllt die Kriterien; "
+                                        "3 weitere erfüllen die Kriterien auf ihrem eigenen Zuschnitt nicht und wurden nicht eingesetzt")
+    assert de(left[0]["reason_codes"]) == de(left[0]["why_codes"])[len("kein Grundriss eingesetzt: "):]
+    assert de(left[1]["why_codes"]) == de(left[1]["reason_codes"]) == "der Grundriss ist nicht lesbar"
+    assert de(left[2]["why_codes"]) == "kein Grundriss eingesetzt" and left[2]["reason_codes"] == []
+    assert left[3]["why_codes"] == [] and left[3]["reason_codes"] == []
+    # every reason a run of Apartments gives is read again by its pattern
+    from stc_studio import fill as F
+    for n in (1, 3):
+        why = "no interior in use: " + str(TX.coded(f"{n} complying {'interior' if n == 1 else 'interiors'}, none could be laid onto the building for the structural engine",
+                                                    "fill.reason.not_laid", n=n))
+        assert CP.left_codes(why)["reason_codes"][0]["code"] == "fill.reason.not_laid"
+    assert {code for _rx, code in CP.FILL_REASONS} <= set(TX.codes()) and F is not None
+    # the page's fixture is this answer
+    assert FIXTURE.read_text(encoding="utf-8") == _fixture_text(got), f"{FIXTURE.name} is not what the server gives: write it anew (write_fixture)"
+
+
+def _fixture_text(got: dict) -> str:
+    import json
+    return json.dumps(got, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+
+
+def write_fixture() -> None:
+    """Writes the page's fixture anew, after a wording changed on purpose (from this folder, with the tests' path:
+    python -c "import test_words as t; t.write_fixture()")."""
+    FIXTURE.write_bytes(_fixture_text(_third_round()).encode("utf-8"))
+
+
+def test_why_a_plan_cannot_be_used_carries_its_code(tmp_path):
+    """`jobs.proposal_problem`: each of its sentences with its code (a design's row and a job sheet's plan say it in the
+    language shown)."""
+    assert TX.say("job.problem.other_apartment", {"pid": "J1/F1-01/A", "a": "F1-01", "apt": "F1-02"}, "en") == "J1/F1-01/A is a plan of F1-01, not of F1-02"
+    assert TX.say("job.problem.other_apartment", {"pid": "J1/F1-01/A", "a": "F1-01", "apt": "F1-02"}, "de") == "J1/F1-01/A ist ein Grundriss von F1-01, nicht von F1-02"
+    assert TX.say("job.problem.missing", {"pid": "J1/F1-01/A"}, "de") == "J1/F1-01/A existiert nicht"
+    assert TX.say("job.problem.no_measures", {"pid": "J1/F1-01/A"}, "de") == "J1/F1-01/A hat keine Kennwerte"
+    src = (SRC / "jobs.py").read_text(encoding="utf-8")
+    for code in ("job.problem.other_apartment", "job.problem.other_subdivision", "job.problem.missing", "job.problem.no_measures", "refuse.accept.not_done"):
+        assert f'"{code}"' in src and code in TX.codes(), code

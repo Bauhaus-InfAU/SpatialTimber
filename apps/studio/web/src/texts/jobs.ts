@@ -23,7 +23,7 @@ const EFFORT_DE: Record<string, string> = { minimal: "minimal", low: "niedrig", 
 const effortDe = (e: string) => EFFORT_DE[e] ?? e;
 const CHANGE_EN: Record<string, string> = { ticked: "ticked", unticked: "unticked", number: "number", text: "reworded", added: "added", removed: "removed" };
 const CHANGE_DE: Record<string, string> = { ticked: "aktiviert", unticked: "deaktiviert", number: "Zahl", text: "umformuliert", added: "hinzugefügt", removed: "entfernt" };
-const VERDICT_DE: Record<string, string> = { met: "erfüllt", "not met": "nicht erfüllt", "left to judge": "dem Agenten überlassen", "not applicable": "nicht anwendbar" };
+const VERDICT_DE: Record<string, string> = { met: "erfüllt", "not met": "nicht erfüllt", "left to judge": "dem Agenten überlassen", "not applicable": "nicht anwendbar", reported: "ausgewiesen" };
 const CHECK_DE: Record<string, string> = { "not valid": "nicht gültig", "valid, target met": "gültig, Ziel erreicht", "valid, target not met": "gültig, Ziel nicht erreicht" };
 /** The tools' check of a plan, when it reaches the page as English words without a code (a walls option's designs). */
 const checkDe = (c: string) => CHECK_DE[c] ?? c;
