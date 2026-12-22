@@ -15,6 +15,7 @@ const COND_STATE_EN: Record<string, string> = { met: "met", "not met": "not met"
 const COND_STATE_DE: Record<string, string> = { met: "erfüllt", "not met": "nicht erfüllt", judge: "dem Agenten überlassen", "not evaluated": "nicht ausgewertet" };
 const FIT_EN: Record<string, string> = { shape: "exactly the same outline", outline: "the same outline", similar: "similar outlines" };
 /** The states of a measure row without a value of its own, as the server words them. */
+const OUTCOME_DE: Record<string, string> = { plan: "Grundriss", "best attempt": "bester Versuch", "no plan": "kein Grundriss" };
 const MEASURE_STATE_DE: Record<string, string> = { "not applicable": "nicht anwendbar", "not computed": "nicht berechnet", "judge yourself": "vom Entwurfsagenten zu beurteilen" };
 const FIT_DE: Record<string, string> = { shape: "genau derselbe Umriss", outline: "derselbe Umriss", similar: "ähnliche Umrisse" };
 type SourceKind = "archive" | "stretched" | "generated" | "project";
@@ -264,6 +265,8 @@ export const DESIGNS = texts({
   noMeasures: ["No measures: the plan has none yet, or the measures file ticks none.", "Keine Kennwerte: Der Grundriss hat noch keine, oder in der Kennwertdatei ist keiner aktiv."],
   noReport: ["The designer wrote no report for this plan.", "Der Entwurfsagent hat zu diesem Grundriss keinen Bericht geschrieben."],
   outcome: ["Outcome", "Ergebnis"],
+  /** what the design agent (or a run of Apartments) says it delivered, by the report's own three words */
+  outcomeSaid: [(outcome: string) => outcome, (outcome: string) => OUTCOME_DE[outcome] ?? outcome],
   asUnderstood: ["The instructions, as understood", "Die Anweisungen, wie verstanden"],
   concept: ["Concept", "Konzept"],
   strategy: ["Strategy", "Strategie"],

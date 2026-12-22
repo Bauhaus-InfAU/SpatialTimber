@@ -17,7 +17,7 @@
 // No React here: the reading, the bookkeeping, the planning of a zoom level, what the page says it shows (`screenOf`) and
 // the order of a run (`runCommands`).
 import type { PerfUnits } from "./contract";
-import { rangeScale } from "./perfRange";
+import { oneValue, rangeScale } from "./perfRange";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 
@@ -334,9 +334,10 @@ export function screenMeasures(
     const m: ScreenMeasure = { id: r.id, name: names[r.id] ?? r.title.replace(/[.\s]+$/, "") };
     const u = r.units;
     const s = u && u.values.length ? rangeScale(u) : null;
-    if (u && s) {
-      m.lo = round(Math.min(s.domain[0], s.domain[1]));
-      m.hi = round(Math.max(s.domain[0], s.domain[1]));
+    const one = u && !s ? oneValue(u) : null;      // one value everywhere: the span is that value
+    if (u && (s || one)) {
+      m.lo = round(s ? Math.min(s.domain[0], s.domain[1]) : one!.lo);
+      m.hi = round(s ? Math.max(s.domain[0], s.domain[1]) : one!.hi);
       m.unit = u.kind === "yesno" ? `0 is ${u.no ?? "no"}, 1 is ${u.yes ?? "yes"}` : u.percent ? "a share: 0.5 is 50 %" : u.value_unit || undefined;
     }
     out.push(m);

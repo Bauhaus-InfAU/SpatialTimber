@@ -6,7 +6,7 @@
 // keeps it, Escape leaves it; an empty name gives the variant its own name back). No toolbar, no
 // filters, no settings: the step bar's arrow opens and closes it, a press on a step or Escape returns to the plan.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { TREE_STEPS, layout, numbersLine, planBox, planOf } from "../studio/tree";
+import { TREE_STEPS, layout, madeByWords, numbersLine, planBox, planOf } from "../studio/tree";
 import type { SmallPlan, Tree, TreeNode } from "../studio/tree";
 import { typeColour } from "../studio/settings";
 import { useSettings } from "./useSettings";
@@ -117,7 +117,7 @@ function Card({ t, n, left, top, width, busy, ticked, onTick, onRename }: { t: T
   const line = numbersLine(t, n);
   const act = cardActs(n.id, isTicked, onTick, () => setEdit(n.name));
   return (
-    <div className={`sn-tnode${n.in_use ? " used" : ""}${current ? " now" : ""}${isTicked ? " ticked" : ""}`} style={{ left, top, width, height: ROW_H - 2 * PAD }} onClick={edit === null ? act.card : undefined} title={tt.showTitle(n.id, n.words ? say(n.words, n.words_code) : null)}>
+    <div className={`sn-tnode${n.in_use ? " used" : ""}${current ? " now" : ""}${isTicked ? " ticked" : ""}`} style={{ left, top, width, height: ROW_H - 2 * PAD }} onClick={edit === null ? act.card : undefined} title={tt.showTitle(n.id, madeByWords(n, say))}>
       <button type="button" className="sn-tnode-go" aria-pressed={isTicked} aria-label={tt.show(n.id)}>
         <SmallPlanSvg plan={planOf(t, n.id)} />
       </button>

@@ -6,7 +6,7 @@
 // the variant was made (H294, studio/variantRecord.ts: the indicators and the four main measures of interiors, the step-2
 // scores of a subdivision) come next; a variant made before they were recorded says "not recorded".
 import { useState } from "react";
-import { compare, planOf } from "../studio/tree";
+import { madeByWords, compare, planOf } from "../studio/tree";
 import type { Tree } from "../studio/tree";
 import { recordRows } from "../studio/variantRecord";
 import { SmallPlanSvg, variantName } from "./TreeView";
@@ -26,8 +26,6 @@ const when = (at: string | null | undefined, lang: Lang): string | null => {
   return Number.isNaN(d.getTime()) ? at : `${d.toLocaleDateString()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
 
-/** What the server writes, without a code, for a variant the Run button made: the page says it by its own pair (`byRun`). */
-const BY_RUN = "by Run";      // not-text: the server's words, compared, never shown
 const byWords = (by: Record<string, unknown> | null | undefined, words: string | null | undefined, madeBy: (who: string) => string): string | null => {
   if (words) return madeBy(words);
   if (!by) return null;
@@ -63,7 +61,7 @@ export function VariantPreview({ tree, id, busy, onUse, onClose }: { tree: Tree 
           {"×"}
         </button>
         <small>
-          {[byWords(n.by, n.words ? (n.words === BY_RUN && !n.words_code?.code ? tt.byRun : say(n.words, n.words_code)) : null, tt.madeBy), when(n.at, lang), isCur ? tt.inUse : null, n.brief?.older ? tt.briefChangedSince : null].filter(Boolean).join(" · ") || tt.madeUnknown}
+          {[byWords(n.by, madeByWords(n, say), tt.madeBy), when(n.at, lang), isCur ? tt.inUse : null, n.brief?.older ? tt.briefChangedSince : null].filter(Boolean).join(" · ") || tt.madeUnknown}
         </small>
       </header>
       <div className="sn-vpre-plans">

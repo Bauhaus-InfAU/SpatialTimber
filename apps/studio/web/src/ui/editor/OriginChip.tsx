@@ -8,6 +8,8 @@ import { useTexts } from "@spatialtimber/ui/lang";
 import { criteriaWords, unmetTitle, variantWords } from "../../studio/layoutSource";
 import type { AptOrigin } from "../../studio/layoutSource";
 import { EDITOR } from "../../texts/editor";
+import { useServerTexts } from "../../texts/server";
+import { titleSaid } from "../../texts/titles";
 
 /** The chip's origin: the apartment's AptOrigin and the step to a variant (`id`, the design to show). */
 export type ChipOrigin = AptOrigin & { onStep: (id: string) => void };
@@ -17,6 +19,7 @@ const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
 /** The clay count of the criteria not met, with its list on hover or click (GL-A); nothing when all are met or unchecked. */
 export function UnmetBadge({ origin }: { origin: AptOrigin }) {
   const [open, setOpen] = useState(false);
+  const lang = useServerTexts();
   const unmet = origin.unmet ?? [];
   if (!unmet.length) return null;
   const title = unmetTitle(unmet);
@@ -28,7 +31,7 @@ export function UnmetBadge({ origin }: { origin: AptOrigin }) {
       <span className="sn-chipunmet-list" role="note">
         <b>{title}</b>
         {unmet.map((c) => (
-          <span key={c.id} className="sn-chipunmet-item">{c.name}</span>
+          <span key={c.id} className="sn-chipunmet-item">{titleSaid("criterion", c.id, c.name, lang)}</span>
         ))}
       </span>
     </span>

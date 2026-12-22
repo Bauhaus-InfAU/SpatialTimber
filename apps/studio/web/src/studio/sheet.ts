@@ -37,7 +37,7 @@ export function inputsModel(sh: JobSheet): { summary: string; fields: Field[] } 
     const same = used && used.name === i.suggested.agent && (used.model ?? "") === (i.suggested.model ?? "") && (used.effort ?? null) === (i.suggested.effort ?? null);
     fields.push({ k: same ? t.fSuggestedKept : t.fSuggested, v: `${agentLine(i.suggested.agent, i.suggested.model, i.suggested.effort)}${i.suggested.why ? `: ${i.suggested.why}` : ""}` });
   }
-  return { summary: (i.summary ?? "").trim(), fields };
+  return { summary: said(i.summary ?? "", i.summary_codes ?? undefined).trim(), fields };
 }
 
 export function startText(start: string): string {
@@ -49,16 +49,16 @@ export function startText(start: string): string {
 
 export type ReportRow = { k: string; v?: string; items?: string[] };
 
-/** The general report: asked; done per apartment; what worked; what did not and why; summary. */
+/** The general report (what the studio wrote in it itself by its codes, an agent's words as written): asked; done per apartment; what worked; what did not and why; summary. */
 export function reportRows(sh: JobSheet): ReportRow[] {
   const r = sh.report ?? {};
   const t = tx();
   const rows: ReportRow[] = [];
-  if (r.asked) rows.push({ k: t.rAsked, v: r.asked });
-  if (r.done?.length) rows.push({ k: t.rDone, items: r.done.map((d) => t.rDoneItem(d.apartment, d.what, d.plans)) });
+  if (r.asked) rows.push({ k: t.rAsked, v: said(r.asked, r.asked_code) });
+  if (r.done?.length) rows.push({ k: t.rDone, items: r.done.map((d) => t.rDoneItem(d.apartment, said(d.what, d.what_codes ?? undefined), d.plans)) });
   if (r.worked?.length) rows.push({ k: t.rWorked, items: r.worked });
   if (r.did_not_work?.length) rows.push({ k: t.rDidNot, items: r.did_not_work.map((d) => `${d.what}: ${d.why}`) });
-  if (r.summary) rows.push({ k: t.rSummary, v: r.summary });
+  if (r.summary) rows.push({ k: t.rSummary, v: said(r.summary, r.summary_codes ?? undefined) });
   return rows;
 }
 

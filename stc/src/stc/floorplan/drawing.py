@@ -1,10 +1,13 @@
-"""The drawing of a plan (rooms as loops in the brief's frame) and the measure rows of a design, taken verbatim from the
-old studio's `stc.serve.studio.designs` (rebuild R1; its job queue stayed behind with the old studio)."""
+"""The drawing of a plan (rooms as loops in the brief's frame) and the measure rows of a design, taken from the old
+studio's `stc.serve.studio.designs` (rebuild R1; its job queue stayed behind with the old studio). The rows' words carry
+their codes (`measure_rows`), so the job sheet says them in English and German."""
 from __future__ import annotations
 
 import json
 import re
 from collections import defaultdict
+from .. import text as TX
+from ..text import checkwords as CW
 from . import designfiles as DF
 
 
@@ -131,81 +134,223 @@ def _r(v, n=2):
     return f"{v:.{n}f}"
 
 
-def _pct(v):
-    return f"{v * 100:.0f} %" if isinstance(v, (int, float)) else str(v)
+# ---- the words of a measure's value, each with its code ----------------------------------------------------------
+# The rows are read by the job sheet alone (`stc_studio.sheet`), never by an agent and never stored: a sentence is worded
+# here and wrapped at once (`stc.text.coded`, the codes `measure.*`), a value inside it by its own code, so the page says
+# it in the language shown. A number keeps the digits it is written with ("1.10" is 1,10 in German: `measure.n2`).
+
+_WRITTEN = re.compile(r"-?\d+(?:\.(\d{1,4}))?")
+_KEYED = re.compile(r"(?P<room>.+) \((?P<key>.)\)")
+_SEP = {"measure.join": ", ", "measure.join.items": ", ", "measure.join.semi": "; ", "measure.join.dot": " · "}
 
 
-def _fmt(mid: str, v, rn) -> tuple[str, str | None]:
-    """A measure's value in plain words with its unit, and a detail line (per room) where there is one."""
+def _c(text: str, code: str, **params) -> str:
+    """`text` with its code (`stc.text.coded`); a value that is a coded sentence itself goes as its message."""
+    return TX.coded(text, code, {k: TX.message_of(v) if isinstance(v, TX.Coded) else v for k, v in params.items()})
+
+
+def _w(written: str) -> str:
+    """A number as it is written, with the code of its digits after the point; other words as they are."""
+    m = _WRITTEN.fullmatch(written)
+    if m is None:
+        return written
+    n = len(m.group(1) or "")
+    return _c(written, f"measure.n{n}", v=float(written) if n else int(written))
+
+
+def _join(parts, code: str = "measure.join") -> str:
+    """Coded parts joined into one coded sentence; plain words when a part has no code."""
+    parts = list(parts)
+    if not all(isinstance(x, TX.Coded) for x in parts):
+        return _SEP[code].join(parts)
+    if len(parts) < 2:
+        return parts[0] if parts else ""
+    h = len(parts) // 2
+    a, b = _join(parts[:h], code), _join(parts[h:], code)
+    return _c(f"{a}{_SEP[code]}{b}", code, first=a, rest=b)
+
+
+def _room(name: str) -> str:
+    """A room's name as a sentence of its own ("Bedroom 2"; "Bedroom (b)" where only the measures' key tells it apart)."""
+    m = _KEYED.fullmatch(name)
+    return _c(name, "measure.room.key", room=m.group("room"), key=m.group("key")) if m else _c(name, "measure.room", room=name)
+
+
+def _items(d: dict, R, value) -> str:
+    """"Bedroom 2 12.5 m², ...": every room with its value (`value(x)`: the words after the name and their code)."""
+    out = []
+    for k, x in d.items():
+        words, code, params = value(x)
+        out.append(_c(f"{R(k)} {words}", code, room=R(k), **params))
+    return _join(out, "measure.join.items")
+
+
+def _fmt(mid: str, v, rn, main: str = "living") -> tuple[str, str | None]:
+    """A measure's value in plain words with its unit, and a detail line (per room) where there is one, each with its
+    code. `main`: the day room the sizes are compared with, "living" or "studio"."""
+    R = lambda k: _room(rn(k))   # noqa: E731
+    n2 = lambda x, n=2: _w(_r(x, n))   # noqa: E731
+    p0 = lambda x: _w(f"{x * 100:.0f}")   # noqa: E731
+    rooms = lambda ks: _join([R(k) for k in ks]) or None   # noqa: E731
     if mid == "apartment-type-drawn":
         s = f"{v['rooms']} rooms ({v['type']})"
-        return (s if v.get("same_as_briefed", True) else s + f", briefed {v.get('briefed_type')}"), None
+        if v.get("same_as_briefed", True):
+            return _c(s, "measure.type", n=v["rooms"], type=v["type"]), None
+        return _c(s + f", briefed {v.get('briefed_type')}", "measure.type.briefed", n=v["rooms"], type=v["type"], briefed=str(v.get("briefed_type"))), None
     if mid == "net-floor-area":
-        return f"{_r(v['area_m2'])} m²", None
+        a = n2(v["area_m2"])
+        return _c(f"{a} m²", "measure.m2", a=a), None
     if mid == "room-area":
-        return f"{_r(v['apartment_m2'])} m² in {len(v['rooms'])} rooms", ", ".join(f"{rn(k)} {_r(a)} m²" for k, a in v["rooms"].items())
+        a, n = n2(v["apartment_m2"]), len(v["rooms"])
+        return (_c(f"{a} m² in {n} rooms", "measure.area.rooms", a=a, n=n),
+                _items(v["rooms"], R, lambda x: (f"{n2(x)} m²", "measure.item.m2", {"a": n2(x)})))
     if mid == "room-width":
         cw = [x["clear_width_m"] for x in v.values() if isinstance(x, dict) and isinstance(x.get("clear_width_m"), (int, float))]
-        det = ", ".join(f"{rn(k)} {_r(x['rectangle_m'][0])} × {_r(x['rectangle_m'][1])} m, clear {_r(x['clear_width_m'])} m"
-                        for k, x in v.items() if isinstance(x, dict) and x.get("rectangle_m"))
-        return (f"narrowest clear width {_r(min(cw))} m" if cw else "-"), det
+        det = _items({k: x for k, x in v.items() if isinstance(x, dict) and x.get("rectangle_m")}, R,
+                     lambda x: (f"{n2(x['rectangle_m'][0])} × {n2(x['rectangle_m'][1])} m, clear {n2(x['clear_width_m'])} m", "measure.item.width",
+                                {"a": n2(x["rectangle_m"][0]), "b": n2(x["rectangle_m"][1]), "w": n2(x["clear_width_m"])}))
+        return (_c(f"narrowest clear width {n2(min(cw))} m", "measure.width", w=n2(min(cw))) if cw else "-"), det
     if mid == "room-roles":
-        g = v["groups"]
-        return (" · ".join(f"{k} {x['n_rooms']}" for k, x in g.items()),
-                ", ".join(f"{k}: {x['n_rooms']} rooms, {_r(x['area_m2'])} m² ({_pct(x['share'])})" for k, x in g.items()))
+        g = {(k, _c(k, f"measure.group.{k}")): x for k, x in v["groups"].items()}
+        return (_join([_c(f"{k} {x['n_rooms']}", "measure.role", group=c, n=x["n_rooms"]) for (k, c), x in g.items()], "measure.join.dot"),
+                _join([_c(f"{k}: {x['n_rooms']} rooms, {n2(x['area_m2'])} m² ({p0(x['share'])} %)", "measure.role.area", group=c, n=x["n_rooms"],
+                          a=n2(x["area_m2"]), p=p0(x["share"])) for (k, c), x in g.items()], "measure.join.items"))
     if mid == "room-count":
-        return f"{v['total']} rooms", ", ".join(f"{k} {n}" for k, n in v["by_type"].items() if n)
+        return (_c(f"{v['total']} rooms", "measure.rooms", n=v["total"]),
+                _items({k: n for k, n in v["by_type"].items() if n}, _room, lambda n: (f"{n}", "measure.item.count", {"n": n})))
     if mid == "wet-room-count":
-        return f"{v['bathrooms']} bathroom{'s' if v['bathrooms'] != 1 else ''}, {v['wcs']} WC{'s' if v['wcs'] != 1 else ''}", None
+        b, w = v["bathrooms"], v["wcs"]
+        return _c(f"{b} bathroom{'s' if b != 1 else ''}, {w} WC{'s' if w != 1 else ''}", "measure.wet", b=b, w=w), None
     if mid == "kitchen-kind":
-        ks = v.get("kitchens") or []
-        return ("; ".join(f"{k['kind']}, {_r(k['area_m2'])} m²" + (f", opens onto {rn(k['opens_onto'])}" if k.get("opens_onto") else "")
-                          for k in ks) or "no kitchen"), None
+        out = []
+        for k in v.get("kitchens") or []:
+            a, kind = n2(k["area_m2"]), "open" if k["kind"] == "open kitchen zone" else "separate"
+            if k.get("opens_onto"):
+                out.append(_c(f"{k['kind']}, {a} m², opens onto {R(k['opens_onto'])}", f"measure.kitchen.{kind}.onto", a=a, room=R(k["opens_onto"])))
+            else:
+                out.append(_c(f"{k['kind']}, {a} m²", f"measure.kitchen.{kind}", a=a))
+        return _join(out, "measure.join.semi") or _c("no kitchen", "measure.kitchen.none"), None
     if mid == "sleeping-places":
-        return f"{v['places']} places", f"{v.get('bedrooms', 0)} bedrooms, {v.get('childrens_rooms', 0)} children's rooms"
+        b, c = v.get("bedrooms", 0), v.get("childrens_rooms", 0)
+        return _c(f"{v['places']} places", "measure.places", n=v["places"]), _c(f"{b} bedrooms, {c} children's rooms", "measure.places.rooms", b=b, c=c)
     if mid == "room-outside-wall":
-        a = v["apartment"]
-        return (f"{_r(a['total_m'])} m", ", ".join(f"{d} {_r(m)} m" for d, m in a["by_direction_m"].items() if m)
-                + " · " + ", ".join(f"{rn(k)} {_r(x['total_m'])} m" for k, x in v["rooms"].items()))
+        a = n2(v["apartment"]["total_m"])
+        dirs = _join([_c(f"{d} {n2(m)} m", "measure.item.side", side=d, a=n2(m)) for d, m in v["apartment"]["by_direction_m"].items() if m])
+        per = _items(v["rooms"], R, lambda x: (f"{n2(x['total_m'])} m", "measure.item.m", {"a": n2(x["total_m"])}))
+        return _c(f"{a} m", "measure.m", a=a), _c(f"{dirs} · {per}", "measure.join.dot", first=dirs, rest=per)
     if mid == "door-tree":
-        ef = v.get("entered_from") or {}
-        return (f"entrance into {rn(v['entrance_room'])}" if v.get("entrance_room") else "no entrance found",
-                ", ".join(f"{rn(k)} from {'the entrance' if f == 'entrance' else rn(f) if f else 'nowhere (no door)'}" for k, f in ef.items()))
+        det = []
+        for k, f in (v.get("entered_from") or {}).items():
+            if f == "entrance":
+                det.append(_c(f"{R(k)} from the entrance", "measure.item.entrance", room=R(k)))
+            elif f:
+                det.append(_c(f"{R(k)} from {R(f)}", "measure.item.from", room=R(k), via=R(f)))
+            else:
+                det.append(_c(f"{R(k)} from nowhere (no door)", "measure.item.nowhere", room=R(k)))
+        e = v.get("entrance_room")
+        return (_c(f"entrance into {R(e)}", "measure.entrance", room=R(e)) if e else _c("no entrance found", "measure.entrance.none"),
+                _join(det, "measure.join.items"))
     if mid == "apartment-furniture-score":
-        n = v.get("n_rooms_where_a_piece_fits_nowhere") or 0
-        return (f"{_r(v['score'], 1)} of 100" + (f", {n} rooms where a piece fits nowhere" if n else ""),
-                ", ".join(f"{rn(k)} {s}" for k, s in (v.get("rooms") or {}).items()))
+        n, s = v.get("n_rooms_where_a_piece_fits_nowhere") or 0, n2(v["score"], 1)
+        return (_c(f"{s} of 100, {n} rooms where a piece fits nowhere", "measure.furniture.nowhere", s=s, n=n) if n else _c(f"{s} of 100", "measure.furniture", s=s),
+                _items(v.get("rooms") or {}, R, lambda x: (f"{x}", "measure.item.value", {"v": _w(str(x))})))
     if mid == "daylight-depth":
-        also = v.get("also_at") or {}
-        return (f"{_r(v['dark_area_m2'])} m² ({_pct(v['dark_share'])}) beyond {_r(v['depth_m'])} m, {v['rooms_with_dark_area']} rooms",
-                ", ".join(f"beyond {d} m: {_r(x['dark_area_m2'])} m²" for d, x in also.items()))
+        a, p, d, n = n2(v["dark_area_m2"]), p0(v["dark_share"]), n2(v["depth_m"]), v["rooms_with_dark_area"]
+        return (_c(f"{a} m² ({p} %) beyond {d} m, {n} rooms", "measure.dark", a=a, p=p, d=d, n=n),
+                _join([_c(f"beyond {k} m: {n2(x['dark_area_m2'])} m²", "measure.item.dark", d=_w(str(k)), a=n2(x["dark_area_m2"]))
+                       for k, x in (v.get("also_at") or {}).items()], "measure.join.items"))
     if mid == "hall-share":
-        return f"{_r(v['share'], 3)} ({_r(v['hall_area_m2'])} m² of hall)", None
+        s, a = n2(v["share"], 3), n2(v["hall_area_m2"])
+        return _c(f"{s} ({a} m² of hall)", "measure.hall_share", s=float(s), a=a), None
     if mid == "zoning-paths":
-        return f"{v['count']} sleeping rooms reached through the day zone", ", ".join(rn(k) for k in v.get("rooms") or []) or None
+        return _c(f"{v['count']} sleeping rooms reached through the day zone", "measure.zoning", n=v["count"]), rooms(v.get("rooms") or [])
     if mid == "walk-through-rooms":
-        return f"{v['count']} rooms", ", ".join(rn(k) for k in v.get("rooms") or []) or None
+        return _c(f"{v['count']} rooms", "measure.rooms", n=v["count"]), rooms(v.get("rooms") or [])
     if mid == "door-depth":
         s = v.get("shallowest_sleeping_room")
-        return ((f"shallowest sleeping room {s} doors deep" if s is not None else "no sleeping room")
-                + (", every sleeping room deeper than the living room" if v.get("every_sleeping_room_deeper_than_living") else
-                   ", not every sleeping room deeper than the living room" if s is not None else ""),
-                ", ".join(f"{rn(k)} {d if d is not None else 'not reached'}" for k, d in (v.get("depth") or {}).items()))
+        if s is None:
+            head = _c("no sleeping room", "measure.depth.none")
+        elif v.get("every_sleeping_room_deeper_than_living"):
+            head = _c(f"shallowest sleeping room {s} doors deep, every sleeping room deeper than the living room", "measure.depth.every", n=s)
+        else:
+            head = _c(f"shallowest sleeping room {s} doors deep, not every sleeping room deeper than the living room", "measure.depth.not_every", n=s)
+        return head, _join([_c(f"{R(k)} {d}", "measure.item.count", room=R(k), n=d) if d is not None else _c(f"{R(k)} not reached", "measure.item.not_reached", room=R(k))
+                            for k, d in (v.get("depth") or {}).items()], "measure.join.items")
     if mid == "window-directions":
-        return f"{v['kind']} ({', '.join(v.get('directions') or []) or 'none'})", None
+        kind, dirs = v["kind"], v.get("directions") or []
+        if not dirs:
+            return _c(f"{kind} (none)", f"measure.windows.{kind}.none"), None
+        return _c(f"{kind} ({', '.join(dirs)})", f"measure.windows.{kind}", dirs=list(dirs)), None
     if mid == "wet-rooms-outside-wall":
-        return f"{v['with_outside_wall']} of {v['n_wet_rooms']} with outside wall", None
+        return _c(f"{v['with_outside_wall']} of {v['n_wet_rooms']} with outside wall", "measure.wet_outside", k=v["with_outside_wall"], n=v["n_wet_rooms"]), None
     if mid == "hall-daylight":
-        return f"{_r(v['hall_area_beyond_m2'])} m² beyond {_r(v['depth_m'])} m; {v['status']}", None
+        a, d = n2(v["hall_area_beyond_m2"]), n2(v["depth_m"])
+        code = {"no hall": "none", "every hall owns outside wall": "every", "not every hall owns outside wall": "not_every"}.get(v["status"])
+        s = f"{a} m² beyond {d} m; {v['status']}"
+        return _c(s, f"measure.hall_light.{code}", a=a, d=d) if code else s, None
     if mid == "room-elongation":
-        return f"largest {_r(v['largest'])}", ", ".join(f"{rn(k)} {_r(x)}" for k, x in (v.get("rooms") or {}).items())
+        a = n2(v["largest"])
+        return _c(f"largest {a}", "measure.largest", v=a), _items(v.get("rooms") or {}, R, lambda x: (f"{n2(x)}", "measure.item.value", {"v": n2(x)}))
     if mid == "room-corners":
-        return (f"{v['rooms_over_4_corners']} rooms with more than 4 corners, largest {v['largest']}",
-                ", ".join(f"{rn(k)} {x}" for k, x in (v.get("rooms") or {}).items()))
+        n, m = v["rooms_over_4_corners"], v["largest"]
+        return (_c(f"{n} rooms with more than 4 corners, largest {m}", "measure.corners", n=n, m=m),
+                _items(v.get("rooms") or {}, R, lambda x: (f"{x}", "measure.item.count", {"n": x})))
     if mid == "sleeping-beside-day-zone":
-        return f"{v['count']} sleeping rooms", ", ".join(rn(k) for k in (v.get("rooms") or {})) or None
+        return _c(f"{v['count']} sleeping rooms", "measure.sleeping", n=v["count"]), rooms(v.get("rooms") or {})
     if mid == "interior-wall-length":
-        return f"{_r(v['m_per_m2'], 3)} m per m² ({_r(v['interior_wall_m'])} m of interior wall)", None
+        a, b = n2(v["m_per_m2"], 3), n2(v["interior_wall_m"])
+        return _c(f"{a} m per m² ({b} m of interior wall)", "measure.interior_wall", a=a, b=b), None
+    # the lines that were shown by their field names until 2026-12-22, in plain words
+    if mid == "north-only-rooms":
+        n, ks = v["count"], v.get("rooms") or []
+        s = f"{n} room{'s' if n != 1 else ''} facing only north"
+        if v.get("living_room_among_them"):
+            return _c(f"{s}, the {'studio' if main == 'studio' else 'living room'} among them", f"measure.north.{main}", n=n), rooms(ks)
+        return _c(s, "measure.north", n=n), rooms(ks)
+    if mid == "open-hall":
+        n, k, a = len(v["halls"]), v["count"], n2(v["open_m"])
+        if not n:
+            return _c("no hall", "measure.hall.none"), None
+        s = f"{k} of {n} hall{'s' if n != 1 else ''} open to the day zone"
+        return (_c(f"{s}, openings of {a} m in total", "measure.open_hall.length", k=k, n=n, a=a) if v["open_m"] else _c(s, "measure.open_hall", k=k, n=n),
+                _join([_c(f"{R(h)} to {R(o)}: {n2(m)} m", "measure.item.open", room=R(h), to=R(o), a=n2(m))
+                       for h, x in v["halls"].items() for o, m in x["open_to"].items()], "measure.join.items") or None)
+    if mid == "day-space-shape":
+        c, s, e = v["corners"], v["short_steps"], v.get("shortest_edge_m")
+        head = f"{c} corners, {s} step{'s' if s != 1 else ''} of at most 0.625 m"
+        return (_c(head, "measure.day_shape", c=c, s=s) if e is None else
+                _c(f"{head}, shortest edge {n2(e)} m", "measure.day_shape.edge", c=c, s=s, e=n2(e))), rooms(v["rooms"])
+    if mid == "wall-jogs":
+        n, by = v["count"], v["by_offset_m"]
+        return (_c(f"{n} wall jog{'s' if n != 1 else ''} of 0.625 m", "measure.jogs", n=n),
+                _join([_c(f"{x} of {k} m", "measure.item.jogs", n=x, d=_w(k)) for k, x in by.items() if k != "0.625"]) or None)
+    if mid == "hall-area-per-door":
+        if not v["halls"]:
+            return _c("no hall", "measure.hall.none"), None
+        det = []
+        for h, x in v["halls"].items():
+            n, a, q = x["doors_and_openings"], n2(x["area_m2"]), x["m2_per_door"]
+            if q is None:
+                det.append(_c(f"{R(h)}: {a} m², no door or opening", "measure.item.hall.no_door", room=R(h), a=a))
+            else:
+                det.append(_c(f"{R(h)}: {a} m², {n} {'doors and openings' if n != 1 else 'door or opening'}, {n2(q)} m² each", "measure.item.hall",
+                              room=R(h), a=a, n=n, q=n2(q)))
+        a = v["largest"]
+        return _c(f"largest {n2(a)} m² per door", "measure.per_door", a=n2(a)) if a is not None else "-", _join(det, "measure.join.semi")
+    if mid == "size-relations":
+        s, k, own = v["largest_sleeping_room_to_living"], v["kitchen_to_living"], _c("studio" if main == "studio" else "living room", f"measure.main.{main}")
+        if s is not None and k is not None:
+            head = _c(f"largest sleeping room {p0(s)} % of the area of the {own}, kitchen {p0(k)} %", "measure.sizes", s=p0(s), k=p0(k), main=own)
+        elif s is not None:
+            head = _c(f"largest sleeping room {p0(s)} % of the area of the {own}", "measure.sizes.sleeping", s=p0(s), main=own)
+        elif k is not None:
+            head = _c(f"kitchen {p0(k)} % of the area of the {own}", "measure.sizes.kitchen", k=p0(k), main=own)
+        else:
+            head = _c("no sleeping room and no kitchen to compare", "measure.sizes.none")
+        parts = [_c(f"{w} {p0(v[f])} %", f"measure.share.{c}", p=p0(v[f])) for f, c, w in
+                 (("living_share", main, str(own)), ("kitchen_share", "kitchen", "kitchen"), ("wet_share", "wet", "bathrooms and WCs")) if v.get(f) is not None]
+        det = _join(parts)
+        return head, _c(f"of the net floor area: {det}", "measure.shares", parts=det) if parts else None
     raise KeyError(mid)
 
 
@@ -217,13 +362,17 @@ def _generic(v) -> str:
     return json.dumps(v, ensure_ascii=False)[:200]
 
 
-def measure_room_names(plan: dict | None, m: dict | None, rooms: list) -> dict:
+def measure_room_names(plan: dict | None, m: dict | None, rooms: list, letters: dict | None = None) -> dict:
     """{measure room key: room name}. The measure code names the rooms `a`, `b`, ... in the order they first appear in
     the plan's rows (top row first, left to right), not by the plan's own letters; the order is checked against the
-    room types the measures report, and where it does not hold the measures' own keys are named by type."""
+    room types the measures report, and where it does not hold the measures' own keys are named by type.
+    `letters`: {measure room key: plan's letter} as recorded with the plan's values (`tools.run_letters`); it goes first
+    where its room types hold, so a plan with a loggia or a storage room (letters the measures do not count) is named too."""
     types = (((m or {}).get("measures") or {}).get("room-area") or {}).get("types") or {}
     by_char = {r["key"]: r["name"] for r in rooms}
     legend = (plan or {}).get("legend") or {}
+    if types and letters and all(k in letters and legend.get(letters[k]) == t for k, t in types.items()):
+        return {k: by_char.get(letters[k], t) for k, t in types.items()}
     order = []
     for row in (plan or {}).get("grid") or []:
         for ch in row:
@@ -236,8 +385,13 @@ def measure_room_names(plan: dict | None, m: dict | None, rooms: list) -> dict:
 
 
 def measure_rows(files: dict, m: dict | None, names: dict) -> list[dict]:
-    """The ticked lines of the run's measures file, in file order, each with its plain name and its value."""
+    """The ticked lines of the run's measures file, in file order, each with its plain name and its value. `value_code`
+    and `detail_code` ({text, code, params}, None for no words) beside the English say the same in the language a page
+    shows; a reason (not applicable, not computed, to judge) carries the checker's codes (`checkwords.line_why_code`) and
+    stands as a page shows it."""
     rn = lambda k: names.get(k, k)   # noqa: E731
+    said = [str(x) for x in names.values()]
+    main = "studio" if any(x.startswith("Studio") for x in said) and not any(x.startswith("Living room") for x in said) else "living"
     out = []
     meas = (m or {}).get("measures") or {}
     na = (m or {}).get("not_applicable") or {}
@@ -248,7 +402,9 @@ def measure_rows(files: dict, m: dict | None, names: dict) -> list[dict]:
         k = x["id"]
         if k in meas:
             try:
-                row["value"], row["detail"] = _fmt(k, meas[k], rn)
+                row["value"], row["detail"] = _fmt(k, meas[k], rn, main)
+            except AssertionError:   # (the tests: a template that does not give its sentence)
+                raise
             except Exception:   # noqa: BLE001  (an unknown or changed structure: shown as it is)
                 row["value"] = _generic(meas[k])
         elif k in na:
@@ -258,6 +414,9 @@ def measure_rows(files: dict, m: dict | None, names: dict) -> list[dict]:
         elif k in jy:
             row["state"], row["value"] = "judge yourself", str((jy[k] or {}).get("why") if isinstance(jy[k], dict) else jy[k])
         else:
-            row["state"], row["value"] = "not computed", "no value in the measures"
+            row["state"], row["value"] = "not computed", _c("no value in the measures", "measure.no_value")
+        coded = row["state"] == "computed" or isinstance(row["value"], TX.Coded)
+        row["value_code"] = TX.message_of(row["value"]) if coded else CW.line_why_code(row["value"])
+        row["value"], row["detail_code"] = row["value_code"]["text"] if row["value_code"] else None, TX.message_of(row["detail"])
         out.append(row)
     return out

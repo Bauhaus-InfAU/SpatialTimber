@@ -82,7 +82,7 @@ def test_the_sheet_shows_the_current_value_and_says_so_the_job_files_stay(two, m
     sh = ok("job_sheet", {"folder": str(p), "job": two["job"]})
     assert row(sh, old, "net-floor-area")["value"].startswith(f"{NOW_AREA:.2f}"), "the value of the current tools"
     assert sh["details"][old]["measures"] == two["rows"][old], "every line is what the current tools measure, as before the record was aged"
-    assert sh["details"][old]["measures_note"] == {"state": "again", "words": MN.AGAIN}
+    assert sh["details"][old]["measures_note"] == {"state": "again", "words": MN.AGAIN, "words_code": {"text": MN.AGAIN, "code": "measure.again", "params": {}}}
     assert "again" in MN.AGAIN and MN.AGAIN.startswith("Measured again with the current tools")
     # the plan whose record is of the current tools: its own file, no note
     assert sh["details"][cur]["measures"] == two["rows"][cur] and sh["details"][cur]["measures_note"] is None
@@ -110,7 +110,7 @@ def test_while_the_worker_is_on_it_the_jobs_value_with_a_note_then_the_new_one(t
     monkeypatch.setattr(PF, "compute", held)
     sh = ok("job_sheet", {"folder": str(p), "job": two["job"]})
     assert row(sh, old, "net-floor-area")["value"].startswith("1.00"), "still the run's value"
-    assert sh["details"][old]["measures_note"] == {"state": "computing", "words": MN.COMPUTING}
+    assert sh["details"][old]["measures_note"] == {"state": "computing", "words": MN.COMPUTING, "words_code": {"text": MN.COMPUTING, "code": "measure.computing", "params": {}}}
     gate.set()
     assert W.wait(PF.worker_key(p, old), timeout=60)
     sh = ok("job_sheet", {"folder": str(p), "job": two["job"]})

@@ -12,6 +12,10 @@
 // glossary's. A line another part words (a job's kind and state, a step's name, a server's sentence) comes in as a
 // value and stays in the language that part wrote it in.
 import { aptType, list, num, plural, texts } from "@spatialtimber/ui/lang";
+import type { UiCommand } from "../studio/uiCommands";
+import { roomFull } from "./canvas";
+import { lineName } from "./performance";
+import { documentSaid, ruleNoSaid } from "./titles";
 
 type Names = { knowledge: string; task: string; tasks: string; sheet: string; performance: string; documents: string };
 type ChangeKind = "run" | "building" | "floor_plan" | "option" | "step_setting" | "criterion" | "room_type" | "mix_area" | "lock";
@@ -39,6 +43,43 @@ const de = (v: number | string): string => String(v).replace(".", ",");
 const AGAINST_UNIT_DE: Readonly<Record<string, string>> = { points: "Punkten", corners: "Ecken" };
 
 const STEP_DE: Record<string, string> = { Building: "Gebäude", Floor: "Geschoss", Apartments: "Wohnungen", Walls: "Wände" };
+
+const UI_VIEW_DE = { plan: "Zum Grundriss gewechselt", "3d": "Zur 3D-Ansicht gewechselt", variants: "Zum Variantenbaum gewechselt" } as const;
+const UI_ZOOM_DE = { fit: "Grundriss eingepasst", apartments: "Auf die Wohnungen gezoomt", rooms: "Auf die Räume gezoomt", furniture: "Auf die Möbel gezoomt" } as const;
+const UI_PANEL_DE = { brief: "Entwurfsvorgaben", options: "Seitenleiste Varianten", performance: "Seitenleiste Kennwerte", chat: "Chat" } as const;
+const UI_SECTION_DE = { building: "Gebäude", programme: "Programm", criteria: "Kriterien", strategies: "Strategien" } as const;
+/** A command of the studio agent on the screen, done, in German; the document of a compliance table stands in the server's
+ *  words alone. */
+function uiDoneDe(c: UiCommand): string {
+  switch (c.do) {
+    case "view":
+      return UI_VIEW_DE[c.to];
+    case "floor":
+      return c.to === "all" ? "Alle Geschosse angezeigt" : `Geschoss ${c.to} angezeigt`;
+    case "zoom":
+      return UI_ZOOM_DE[c.to];
+    case "select":
+      if ("none" in c) return "Auswahl aufgehoben";
+      if ("room" in c) return `Ausgewählt: ${roomFull(c.room.name, "de")} in ${c.apartment}`;
+      return c.apartments.length <= 6 ? `Ausgewählt: ${list(c.apartments, "de")}` : `${c.apartments.length} Wohnungen ausgewählt`;
+    case "panel":
+      return `${UI_PANEL_DE[c.panel]} ${c.open ? "geöffnet" : "geschlossen"}${c.section ? `, Abschnitt ${UI_SECTION_DE[c.section]}` : ""}`;
+    case "performance": {
+      if (c.measure === null) return "Kein Kennwert mehr im Grundriss angezeigt";
+      const name = lineName(c.measure, c.name ?? c.measure, "de");
+      const n = (v: number) => String(Math.round(v * 1000) / 1000).replace(".", ",");
+      return c.range ? `${name} von ${n(c.range[0])} bis ${n(c.range[1])} angezeigt` : c.on ? `${name} im Grundriss angezeigt` : `${name} nicht mehr angezeigt`;
+    }
+    case "options":
+      return c.show === "table" ? "Varianten als Tabelle aufgelistet" : "Varianten als Kacheln aufgelistet";
+    case "analysis": {
+      if (!c.on) return "Regelprüfung nicht mehr im Grundriss angezeigt";
+      const doc = /"(.+)"/.exec(c.words)?.[1];
+      const of = doc ? ` „${documentSaid(doc, "de")}“` : "";
+      return c.rule !== null ? `Regel ${ruleNoSaid(c.rule, "de")}${of && ` aus${of}`} im Grundriss angezeigt` : `Regelprüfung${of} im Grundriss angezeigt`;
+    }
+  }
+}
 
 export const CHAT = texts({
   // ---- the names the settings give (knowledge, task, tasks, sheet, performance, documents) --------------------------
@@ -407,6 +448,10 @@ export const CHAT = texts({
   // ---- the research sheet -------------------------------------------------------------------------------------------
   research: ["Research", "Recherche"],
   asked: ["Asked", "Gefragt"],
+
+  /** what the studio agent set up on the screen, a line under its reply (ui/UiLines.tsx): English as the server words it,
+   *  German from the command itself (studio/uiCommands.ts) */
+  uiDone: [(c: UiCommand) => c.words, (c: UiCommand) => uiDoneDe(c)],
 
   // ---- what the page answers when the studio agent's commands run (ui/App.tsx; the line "not done: ...") --------------
   projectGone: ["the project is no longer open", "das Projekt ist nicht mehr geöffnet"],

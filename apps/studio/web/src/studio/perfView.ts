@@ -173,14 +173,14 @@ export function headline(r: PerfRow, entries: readonly StripEntry[], spec: Strip
     return T.noDesignMeasured(na);
   }
   const s: StripSpec = spec ?? { percent: false, integer: false, unit: r.unit, target: t, worse: null };
-  // a count keeps its unit in a headline without a target ("worst F1-04 2 doors"); against a target the rooms are named
+  // a count keeps its unit in a headline without a target ("worst F1-04: 2 doors"); against a target the rooms are named
   const words = (e: Pick<StripEntry, "value">) =>
     s.integer && s.unit && !t ? `${numWords(e.value)} ${unitSaid(s.unit, e.value, getLang(), r.id)}` : valueWords(e.value, s);
   const M = entries.length;
   if (t && t.factor !== null) {
     const order = worstFirst(entries, s);
     const misses = order.filter((e) => e.mark !== "good");
-    if (!misses.length) return T.allMeet(M, `${order[0].apartment} ${words(order[0])}`, na);
+    if (!misses.length) return T.allMeet(M, `${order[0].apartment}: ${words(order[0])}`, na);
     const named = misses.map((e) => (s.integer ? (e.value > 1 ? `${e.apartment} (${numWords(e.value)})` : e.apartment) : `${e.apartment} ${words(e)}`));
     // a systemic miss (every counted apartment misses) is one finding, not a list of failures
     if (misses.length === M && M > 1) return T.noneMeet(M, M >= SYSTEMIC, idsWords(named), na);
@@ -202,7 +202,7 @@ export function headline(r: PerfRow, entries: readonly StripEntry[], spec: Strip
   const bare = (v: number) => (s.percent ? dot(String(Math.round(v * 1000) / 10)) : numWords(v));
   const spread = M > 1 ? (hi - lo < 1e-9 ? T.allValue(words({ value: hi } as StripEntry)) : T.spread(bare(lo), words({ value: hi } as StripEntry))) : "";
   if (s.percent && /share of the total/i.test(r.rule ?? "") && num(r.value)) return `${T.ofTheFloor(pctWords(r.value))}${worst ? ` · ${T.worstOf(worst.apartment, words(worst))}` : ""}${na}`;
-  const parts = [worst ? T.worstOf(worst.apartment, words(worst)) : M === 1 ? `${entries[0].apartment} ${words(entries[0])}` : "", spread].filter(Boolean);
+  const parts = [worst ? T.worstOf(worst.apartment, words(worst)) : M === 1 ? `${entries[0].apartment}: ${words(entries[0])}` : "", spread].filter(Boolean);
   return `${parts.join(" · ")}${na}`;
 }
 

@@ -10,6 +10,7 @@
 // Pure: no React.
 import type { PerfUnits, PerfUnitValue } from "./contract";
 import { stripOf, unitKey } from "./perfBrush";
+import type { Strip } from "./perfBrush";
 import { unitValueWords } from "./perfHist";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { PERF, specWord } from "../texts/performance";
@@ -32,7 +33,26 @@ const num = (x: unknown): x is number => typeof x === "number" && Number.isFinit
 /** A unit's value on the ramp: a yes/no line counts 0 (the good answer, at the clay end) or 1. */
 export const rangeValue = (x: PerfUnitValue, u: Pick<PerfUnits, "kind">): number | null => (u.kind === "yesno" ? (x.yes ? 1 : 0) : num(x.value) ? x.value : null);
 
-/** The scale of a measure's units; null without a unit that has a value. */
+/** The two ends of a number line's scale, low to high: the strip's own (its fixed axis, else its values and its target);
+ *  a range target is placed by its distance on the strip, so here the values' own span. */
+function endsOnRamp(u: PerfUnits, s: Strip, values: readonly number[]): [number, number] {
+  return u.target?.better === "range" || s.lo === null || s.hi === null ? [Math.min(...values), Math.max(...values)] : [s.lo, s.hi];
+}
+
+/** The one value of a measure whose scale has no length: every unit has the same value (and the target, where there is
+ *  one, is that value too), or values that differ by less than the words show ("rund 0,3"). `words` names it once, as the
+ *  plan's legend does ("überall 2 Türen", perfBrush.ts `endsOf`); null for a measure with a scale. A scale with an end of
+ *  its own making would set the value at the poor end where lower is better, while the plan colours it good. */
+export function oneValue(u: PerfUnits): { words: string; lo: number; hi: number } | null {
+  if (u.kind === "yesno") return null;
+  const values = u.values.map((x) => rangeValue(x, u)).filter(num);
+  if (!values.length) return null;
+  const [lo, hi] = endsOnRamp(u, stripOf(u), values);
+  const said = unitValueWords(hi, u);
+  return unitValueWords(lo, u) === said ? { words: textsIn(PERF).rampOne(said, hi - lo > 1e-9), lo, hi } : null;
+}
+
+/** The scale of a measure's units; null without a unit that has a value, and for a measure with one value (`oneValue`). */
 export function rangeScale(u: PerfUnits): RangeScale | null {
   const values = u.values.map((x) => rangeValue(x, u)).filter(num);
   if (!values.length) return null;
@@ -44,11 +64,8 @@ export function rangeScale(u: PerfUnits): RangeScale | null {
     return { domain: [1, 0], ticks: [{ v: 1, label: yes }, { v: 0, label: no }], bins: 2, format: (v) => (v < 0.5 ? no : yes), series: [{ label: units, values }] };
   }
   const s = stripOf(u);
-  let lo = s.lo ?? Math.min(...values);
-  let hi = s.hi ?? Math.max(...values);
-  // a range target is placed by its distance on the strip: here the values' own span
-  if (u.target?.better === "range") [lo, hi] = [Math.min(...values), Math.max(...values)];
-  if (hi - lo < 1e-9) hi = lo + (Math.abs(lo) > 1e-9 ? Math.abs(lo) * 0.1 : 1);
+  if (oneValue(u)) return null;
+  const [lo, hi] = endsOnRamp(u, s, values);
   const domain: [number, number] = s.worse === "higher" ? [hi, lo] : [lo, hi];
   const format = (v: number) => unitValueWords(Math.max(lo, Math.min(hi, v)), u);
   const t = u.target && u.target.better !== "range" && num(u.target.value) && u.target.value > lo && u.target.value < hi ? u.target.value : null;

@@ -46,6 +46,7 @@ from . import chatlock as CLK
 from . import formats as FM
 from . import project as PJ
 from . import queue as Q
+from . import texts as T
 
 FORMAT = "stc-studio-criteria-checks@1"
 STATE_FORMAT = "stc-studio-criteria-state@1"
@@ -290,10 +291,11 @@ def criteria_state(p) -> dict:
     out = dict(st, unchecked=unchecked_lines(p))
     a = st.get("archive") or {}
     if a.get("state") == "done" and a.get("interiors"):
-        out["words"] = f"Criteria changed: {a['complies']:,} of {a['interiors']:,} archive interiors comply"
+        out["words"] = T.coded(f"Criteria changed: {a['complies']:,} of {a['interiors']:,} archive interiors comply", "criteria.changed",
+                               k=a["complies"], n=a["interiors"])
     elif a.get("state") == "checking":
-        out["words"] = "Criteria changed: the archive is being checked"
-    return out
+        out["words"] = T.coded("Criteria changed: the archive is being checked", "criteria.changed.checking")
+    return T.beside(out, "words") if "words" in out else out
 
 
 def rev(p) -> str:

@@ -4,6 +4,7 @@ import { ROOM_COLOUR_DARK, roomGroup } from "@spatialtimber/ui";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { settingsNow } from "../studio/settings";
 import { DESIGNS } from "../texts/designs";
+import type { Code } from "../texts/server";
 import { lineSaid } from "../texts/titles";
 
 export type XY = [number, number];
@@ -20,20 +21,23 @@ export type Placed = Extract<Drawing, { placed: true }>;
 
 export const isPlaced = (d: Drawing | null | undefined): d is Placed => !!d && d.placed === true;
 
-export type MeasureRow = { id: string; name: string; section: string | null; value: string | null; detail: string | null; state: string };
+/** `value_code`, `detail_code`: the codes of the value's words and of the detail line (a server before them: absent). */
+export type MeasureRow = { id: string; name: string; section: string | null; value: string | null; detail: string | null; state: string; value_code?: Code; detail_code?: Code };
 export type ReportItem = { file: string; id: string; status?: string; verdict?: string; how?: string; tool?: string; evidence?: string; value?: unknown };
 export type CompareLine = { file: string; id: string; design: string | null; design_how: string | null; review: string | null; review_how: string | null; agree: boolean };
 
 /** One plan's details in the shape of today's design_sheet answer (design, review, compare, measures, lines, rooms). */
 export type PlanDetails = {
   design: Record<string, unknown> | null;
+  /** the codes of the report's concept and strategy, where the studio wrote them (sentence by sentence) */
+  design_codes?: { concept?: readonly Code[] | null; strategy?: readonly Code[] | null };
   review: Record<string, unknown> | null;
   compare: { n_differ: number; differ: CompareLine[]; lines: CompareLine[] } | null;
   measures: MeasureRow[];
   measures_problems?: Record<string, unknown>;
   /** Set when the values shown are not those of the job's own record (T018 H106): `again` the current tools measured the plan
    *  again, `computing` the job's values stand while the worker measures them again; `words` is the line for small type. */
-  measures_note?: { state: "again" | "computing"; words: string } | null;
+  measures_note?: { state: "again" | "computing"; words: string; words_code?: Code } | null;
   lines: Record<string, string>;
   rooms: Record<string, string>;
   message?: string | null;

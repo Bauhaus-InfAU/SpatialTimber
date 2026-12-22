@@ -8,9 +8,11 @@ import type { UiCard } from "../studio/uiCommands";
 import { Icon } from "./Header";
 import { useTexts } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
+import { useServerTexts } from "../texts/server";
 
 export function UiLines({ card, folder }: { card: UiCard; folder: string | null }) {
   const t = useTexts(CHAT);
+  useServerTexts();      // a document's German name comes with the server's tables
   // the lines are read again when a card's results are kept
   useSyncExternalStore(onUiResults, uiResultsRev, uiResultsRev);
   return (
@@ -21,7 +23,7 @@ export function UiLines({ card, folder }: { card: UiCard; folder: string | null 
           <p key={i} className={`bc-passed bc-ui${why ? " not" : ""}`} data-ui={`${card.id}:${i}`}>
             {!why && <Icon name="check" />}
             <span>
-              {c.words}
+              {t.uiDone(c)}
               {why && <em className="bc-ui-why">{t.notDone(why)}</em>}
             </span>
           </p>

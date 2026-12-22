@@ -262,11 +262,17 @@ def _flag(part: str, x) -> dict | None:
     else:
         return None
     words = " ".join(words.split())[:MAX_FLAG_CHARS]
-    return {"part": part, "words": words, "tone": tone} if words else None
+    if not words:
+        return None
+    from . import texts as T
+    from . import words as WD
+    code = T.message_of(WD.flag(words))
+    return {"part": part, "words": words, "tone": tone, **({"words_code": code} if code["code"] else {})}
 
 
 def plan_flags(p, pid: str) -> list[dict]:
-    """Every part's lines about plan `pid` (EXTEND.md 3.4): `[{part, words, tone}]`, at most `MAX_FLAGS` per part, shown
+    """Every part's lines about plan `pid` (EXTEND.md 3.4): `[{part, words, tone}]`, with `words_code` where the words have
+    a code (`words.flag`), at most `MAX_FLAGS` per part, shown
     beside the tools' check and never part of it. A part that fails says so in one grey line."""
     out: list[dict] = []
     with _once("plan_flags") as first:

@@ -45,7 +45,7 @@ import type { HistBar } from "../studio/perfHist";
 import { panelView } from "../studio/perfView";
 import { goalMeasure, goalsByMeasure } from "../studio/goals";
 import { MAIN_NAMES, QUALITY_NAMES, figureAndWords, shortValue } from "../studio/perfPanel";
-import { apartmentValue, figureShare, keysIn, qualitySummary, rangeScale } from "../studio/perfRange";
+import { apartmentValue, figureShare, keysIn, oneValue, qualitySummary, rangeScale } from "../studio/perfRange";
 import type { Range } from "../studio/perfRange";
 import { indicesOf, paintOf, unitKey } from "../studio/perfBrush";
 import type { RowModel } from "../studio/perfView";
@@ -165,6 +165,7 @@ function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null 
   const kept = on || second;
   const u = r.units;
   const scale = useMemo(() => (u && u.values.length ? rangeScale(u) : null), [u]);
+  const only = u && !scale ? oneValue(u) : null;      // one value everywhere: the opened card says it and draws no scale
   const shift = useRef(false);
   const mine = c.brush && c.brush.line === r.id ? c.brush.keys : null;
   const range = mine && c.range && c.range.line === r.id ? c.range.value : null;
@@ -190,7 +191,8 @@ function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null 
         }
         {...figureAndWords(unitsBound(shortValue(r.headline)))}
         range={spec}
-        compare={kept ? undefined : r.quiet ? r.why || undefined : undefined}
+        meter={kept && only ? <></> : undefined}
+        compare={kept ? only?.words : r.quiet ? r.why || undefined : undefined}
         action={kept ? <InfoButton open={info} onToggle={toggleInfo} /> : undefined}
         onClick={() => onSelect(shift.current)}
       />

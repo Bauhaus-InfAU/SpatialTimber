@@ -61,6 +61,7 @@ import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import type { CSSProperties, ReactNode } from "react";
 import { aptType } from "@spatialtimber/ui";
 import { useLang, useTexts } from "@spatialtimber/ui/lang";
+import { useCanvasWords } from "./useCanvasWords";
 import { CANVAS, roomWord, shapesSaid } from "../texts/canvas";
 import { bandOf, clipOf, floorsShown, shiftView, unshiftView } from "../studio/floorView";
 import type { FloorShown } from "../studio/floorView";
@@ -326,6 +327,7 @@ function DesignCanvasDrawn({
   const [reveal] = useState(() => revealOnce("plan", "st-reveal d3"));
   const layers = wallsView ? NO_LAYERS : layersGiven;
   const wrap = useRef<HTMLDivElement>(null);
+  useCanvasWords(wrap);      // the engine's own words and numbers in German
   // the settings of the studio (H087): the zoom levels, the doors' drawn widths, the type colours, the names
   const S = useSettings();
   const tc = useTexts(CANVAS);
@@ -1468,6 +1470,7 @@ function DesignCanvasDrawn({
         {/* the grid of every step (R45, H302; ui/PlanMarks.tsx): her own is switched off, its ids are the hidden canvas's */}
         <PlanGrid transform={transform} />
         <Canvas
+          key={lang}
           shapes={herShapes}
           floors={building.program.floors}
           floorLayouts={herLayouts}

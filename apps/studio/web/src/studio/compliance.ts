@@ -9,6 +9,7 @@
 import { textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 import { roomFull } from "../texts/canvas";
+import { oneInterior } from "../texts/comply";
 import { dot } from "../texts/performance";
 import { said } from "../texts/server";
 import { nameSaid, titleSaid } from "../texts/titles";
@@ -204,7 +205,7 @@ export function complianceNotes(c: ComplianceCard): string[] {
  *  the language shown where the server sent the reason's codes. */
 const leftWhy = (why: string, codes?: readonly Code[] | null): string => {
   const en = why.replace(/^no interior in use:?\s*/i, "").replace(/\.$/, "");      // not-text: the server's words, to leave the head out
-  const w = en && codes?.length ? said(en, codes) : en;
+  const w = oneInterior(en && codes?.length ? said(en, codes) : en);
   return w ? ` (${w.length > 160 ? `${w.slice(0, 157)}...` : w})` : "";
 };
 

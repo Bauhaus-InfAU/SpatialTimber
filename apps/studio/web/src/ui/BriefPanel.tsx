@@ -20,6 +20,7 @@ import { entryTitle, nameSaid } from "../texts/titles";
 import { cellSaid, paraSaid, sentenceSaid } from "../texts/long";
 import { FILE_HINT, rowFacts, segmentsOf, changeKey, tableOf, cleanTitle, editSource, itemView, joinNumber, noticesOf, sections, splitNumber, standardSentence, toggleOpen } from "../brief/model";
 import type { Block, DesignFile, FileId, Item, LineCheck } from "../brief/model";
+import { noticeSaid } from "../brief/notice";
 import { CheckBadge } from "./CheckBadge";
 import type { BriefCtl } from "./useBrief";
 
@@ -263,7 +264,7 @@ function AddEntry({ file, section, b }: { file: FileId; section: string | null; 
 /** Over a file (IN75; IN121, H355): nothing while it follows the standard; where the project differs, one plain sentence
  *  in the normal text tone, "Use the standard" (asked once), and quietly what differs and what the standard changed. */
 function StandardBar({ b, file }: { b: BriefCtl; file: FileId }) {
-  const t = useTexts(BRIEF), say0 = useSaid();
+  const t = useTexts(BRIEF), say0 = useSaid(), lang = useServerTexts();
   const [show, setShow] = useState(false);
   const [ask, setAsk] = useState(false);
   const [notes, setNotes] = useState(false);
@@ -306,7 +307,7 @@ function StandardBar({ b, file }: { b: BriefCtl; file: FileId }) {
         </button>
       )}
       {notes && ns.slice(0, 3).map((n, i) => (
-        <p key={`${n.at}-${i}`} className="sn-standard-notice"><span className="num">{n.at.replace("T", " ")}</span> {say0(n.line, n.line_code)}</p>
+        <p key={`${n.at}-${i}`} className="sn-standard-notice"><span className="num">{t.noticeAt(n.at)}</span> {noticeSaid(n, lang)}</p>
       ))}
     </div>
   );

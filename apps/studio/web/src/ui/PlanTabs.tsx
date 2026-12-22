@@ -72,15 +72,16 @@ function PlanTab({ plan, d }: { plan: SheetPlan; d: PlanDetails | undefined }) {
 
 export function MeasuresTab({ d }: { d: PlanDetails | undefined }) {
   const t = useTexts(DESIGNS);
+  const say = useSaid();
   const lang = useLang();
   if (!d?.measures?.length) return <p className="ds-none">{t.noMeasures}</p>;
   // a row's name, its section and its state in the language shown: the name by the line's id while it is the standard's
-  // (or the name the studio shows the line by), the section by the brief's headings; the value and its detail are the
-  // server's words, sent without a code
+  // (or the name the studio shows the line by), the section by the brief's headings; the value and its detail by
+  // the codes the server sends beside them
   const nameOf = (m: { id: string; name: string }) => (SHOWN_TITLES[m.id] === m.name ? lineName(m.id, m.name, lang) : lineTitle(m.id, m.name, lang));
   return (
     <div className="ds-measures">
-      {d.measures_note?.words && <p className={`ds-mnote ${d.measures_note.state}`}>{d.measures_note.words}</p>}
+      {d.measures_note?.words && <p className={`ds-mnote ${d.measures_note.state}`}>{say(d.measures_note.words, d.measures_note.words_code)}</p>}
       {measureSections(d.measures).map((sec) => (
         <section key={sec.section}>
           <h3 className="ds-h">{nameSaid("briefgroup", sec.section, sec.section, lang)}</h3>
@@ -89,9 +90,9 @@ export function MeasuresTab({ d }: { d: PlanDetails | undefined }) {
               <div key={m.id} className={`ds-m st-${m.state.replace(/\s+/g, "-")}`}>
                 <dt>{nameOf(m)}</dt>
                 <dd>
-                  <span className="val">{m.value ?? "-"}</span>
+                  <span className="val">{m.value == null ? "-" : say(m.value, m.value_code)}</span>
                   {m.state !== "computed" && <span className="ds-mstate">{t.measureState(m.state)}</span>}
-                  {m.detail && <span className="det">{m.detail}</span>}
+                  {m.detail && <span className="det">{say(m.detail, m.detail_code)}</span>}
                 </dd>
               </div>
             ))}
@@ -102,19 +103,23 @@ export function MeasuresTab({ d }: { d: PlanDetails | undefined }) {
   );
 }
 
-function ReportTab({ d }: { d: PlanDetails | undefined }) {
+/** The design report of a plan (exported for the tests: a tab opens on a click). */
+export function ReportTab({ d }: { d: PlanDetails | undefined }) {
   const t = useTexts(DESIGNS);
+  const say = useSaid();
   const dr = d?.design;
+  // the words the studio itself wrote into a report (a plan placed from the archive) by their codes, an agent's own as written
+  const own = (k: "concept" | "strategy", v: unknown) => (typeof v === "string" ? say(v, d?.design_codes?.[k] ?? undefined) : str(v));
   if (!dr) return <p className="ds-none">{t.noReport}</p>;
   const worked = (dr.worked as string[] | undefined) ?? [];
   const didnt = (dr.did_not_work as { what: string; why: string }[] | undefined) ?? [];
   const attempts = (dr.attempts as { n: number; idea: string; result: string }[] | undefined) ?? [];
   return (
     <div className="ds-report">
-      {dr.outcome !== undefined && <Field k={t.outcome}>{str(dr.outcome)}</Field>}
+      {dr.outcome !== undefined && <Field k={t.outcome}>{typeof dr.outcome === "string" ? t.outcomeSaid(dr.outcome) : str(dr.outcome)}</Field>}
       {dr.message_read !== undefined && <Field k={t.asUnderstood}>{str(dr.message_read)}</Field>}
-      {dr.concept !== undefined && <Field k={t.concept}>{str(dr.concept)}</Field>}
-      {dr.strategy !== undefined && <Field k={t.strategy}>{str(dr.strategy)}</Field>}
+      {dr.concept !== undefined && <Field k={t.concept}>{own("concept", dr.concept)}</Field>}
+      {dr.strategy !== undefined && <Field k={t.strategy}>{own("strategy", dr.strategy)}</Field>}
       {dr.adapted_from !== undefined && <Field k={t.adaptedFrom}>{str(dr.adapted_from)}</Field>}
       {worked.length > 0 && (
         <Field k={t.whatWorked}>

@@ -321,6 +321,8 @@ def state(p, sid: str) -> dict:
     if out["state"] in WORKING:
         out.update(state="failed", **T.beside({"error": T.coded("the server stopped while this run worked; start the fill again",
                                                                  "fill.error.server_stopped")}, "error"))
+    from . import words as WD
+    out["message_codes"] = [m if not isinstance(m, dict) or m.get("code") else T.message_of(WD.fill_warning(m.get("text"))) for m in out["message_codes"] or []]
     return out
 
 
@@ -787,6 +789,8 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
         n_kept = sum(1 for a in redo if a in accepted and a not in replaced)       # 2026-12-20: the nearest one again
         redo_warn.insert(0, f"{len(redo)} interior{'s' if len(redo) > 1 else ''} no longer complied with the criteria: {n_new} replaced, "
                             f"{len(emptied)} left empty" + (f", {n_kept} kept as the nearest there is" if n_kept else ""))
+    from . import words as WD
+    gen_warn, redo_warn = [WD.fill_warning(w) for w in gen_warn], [WD.fill_warning(w) for w in redo_warn]
     run_failing: dict = {}
     run_facts: dict = {}
     for apt in ins:                     # an interior counted once per line: the apartments of one group share their judging
@@ -1481,7 +1485,17 @@ def _fill_read(query, body):
         p, sid, _b = _body(body)
     except (FillError, ValueError) as e:
         return 400, T.error(e)
-    return 200, read(p, sid)
+    return 200, _with_codes(read(p, sid))
+
+
+def _with_codes(doc: dict) -> dict:
+    """A run's log as it is served: a warning without a code (a log written earlier) named by its pattern; a copy."""
+    ws, cs = doc.get("warnings"), doc.get("warnings_codes")
+    if not isinstance(ws, list) or not ws:
+        return doc
+    from . import words as WD
+    cs = cs if isinstance(cs, list) and len(cs) == len(ws) else [None] * len(ws)
+    return dict(doc, warnings_codes=[c if isinstance(c, dict) and c.get("code") else T.message_of(WD.fill_warning(w)) for w, c in zip(ws, cs)])
 
 
 def _since(b) -> int:
