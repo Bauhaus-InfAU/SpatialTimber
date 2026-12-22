@@ -16,6 +16,7 @@ import { COMPLY } from "../texts/comply";
 import type { Missed } from "../texts/comply";
 import { roomFull } from "../texts/canvas";
 import { said } from "../texts/server";
+import { documentSaid, ruleNoSaid } from "../texts/titles";
 
 /** A room's name as the check sent it, in the language shown (German: ui's name; its capital kept). */
 const roomSaid = (name: string): string => (getLang() === "de" ? roomFull(name) : name);
@@ -108,7 +109,7 @@ export function aptTagWords(f: ComplyFail): string {
 export function complyLegend(s: ComplyShown): string {
   const u = complyUnits(s);
   const rule = ruleOf(s.card, s.rule);
-  return textsIn(COMPLY).legend(s.card.document, rule, u.failing, u.measured);
+  return textsIn(COMPLY).legend(documentSaid(s.card.document), rule === null ? null : ruleNoSaid(rule), u.failing, u.measured);
 }
 
 // ── on the canvas ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -182,7 +183,7 @@ export function complyPaint(s: ComplyShown): Paint {
   const T = textsIn(COMPLY);
   return {
     line: "compliance",      // not-text: the paint's id
-    title: T.paintTitle(s.card.document),
+    title: T.paintTitle(documentSaid(s.card.document)),
     ends: { poor: T.fails, good: T.passes },
     units: s.card.apartments.ids
       .filter((a) => !out.has(a))

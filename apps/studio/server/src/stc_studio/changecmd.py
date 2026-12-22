@@ -726,8 +726,14 @@ def outcome_of(card: dict, now: float | None = None) -> str | None:
 
 
 def view(card: dict) -> dict:
-    """The card as `chat_state` gives it to the page: its stored fields, the state as shown and the outcome line."""
-    return dict({k: v for k, v in card.items() if k not in ("started", "told")}, state=state_of(card), outcome=outcome_of(card))
+    """The card as `chat_state` gives it to the page: its stored fields, the state as shown and the outcome line; the
+    rule it comes from with the codes of its sentence beside it (`source.words_codes`, `regulations.words_codes`: a rule
+    of a regulation the studio holds; [] for a sentence of the agent's)."""
+    out = dict({k: v for k, v in card.items() if k not in ("started", "told")}, state=state_of(card), outcome=outcome_of(card))
+    if isinstance(out.get("source"), dict):
+        from . import regulations as RG
+        out["source"] = dict(out["source"], words_codes=RG.words_codes(out["source"].get("words")))
+    return out
 
 
 def act_state(card: dict, act: str, words=None, now: float | None = None, words_de=None) -> str | None:

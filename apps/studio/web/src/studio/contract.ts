@@ -790,6 +790,7 @@ export type PerfIssue = {
   rooms?: RoomRef[];
   /** "Kitchen: 5.9 m², at least 6 m²" in the edit card's words; without the apartment id (the page writes "F1-05 · " before it) */
   words: string;
+  words_code?: Code;
   /** the number the issues are sorted by (worst first), null without one */
   value: number | null;
   kind: PerfIssueKind;
@@ -845,7 +846,7 @@ export type PerfPerApartmentOverlayFields = {
  *  the unit has the line's finding (the left bar of a yes/no line); `miss` it misses the row's target read per unit (the
  *  same number), null without a target. */
 /** `words`: the unit's own words where its value alone says little (Shafts: "WC 3.1 m to S2"; IN95, H329). */
-export type PerfUnitValue = { apartment: string; design: string | null; room: RoomRef | null; value: number; yes: boolean; miss: boolean | null; words?: string | null };
+export type PerfUnitValue = { apartment: string; design: string | null; room: RoomRef | null; value: number; yes: boolean; miss: boolean | null; words?: string | null; words_code?: Code };
 /** What a line counts (PERFORMANCE.md 8.1): the unit's words, the kind of its values, where a number line's range starts,
  *  whole numbers or a share, the unit of the values, the worse end, the finding (`above` or `below` with its words), a
  *  yes/no line's two answers, how a unit is read against the row's target, the per-unit target on the values' axis (a
@@ -867,7 +868,7 @@ export type PerfUnits = {
   /** the strip's fixed axis (IN95, H329; Shafts: 0 to 3), else the values' own span */
   axis?: [number, number] | null;
   /** the axis cut into named bands, good first (Shafts: within reach up to 1, with a long pipe up to 2, beyond reach) */
-  bands?: { upto: number | null; words: string }[] | null;
+  bands?: { upto: number | null; words: string; words_code?: Code }[] | null;
   values: PerfUnitValue[];
 };
 
@@ -961,6 +962,8 @@ export type PerfOverlayApartment = {
   value: number | boolean | null;
   /** the value in a few words for the apartment's tag: "42 %", "2", "valid", "87" */
   words: string | null;
+  /** its code, where the words are more than a number (Shafts: "own 2") */
+  words_code?: Code;
   mark: PerfOverlayMark;
   preview: boolean;
   draft: boolean;
@@ -1035,6 +1038,8 @@ export type PerfOverlayAnswer = {
   issues: PerfIssue[];
   /** the legend chip's words: "Separation of day and sleeping zones: 2 apartments", "Check: 2 not valid" */
   legend: string;
+  /** its code (`perf.legend.*`, `shafts.legend*`); `params.title` is the row's English title */
+  legend_code?: Code;
   computing: number;
   stale: number;
   tools: string | null;

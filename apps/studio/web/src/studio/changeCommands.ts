@@ -21,6 +21,7 @@ import type { PipelineSettings, Source, StepId } from "./pipeline";
 import { CHAT } from "../texts/chat";
 import { getLang, textsIn } from "@spatialtimber/ui/lang";
 import type { Lang } from "@spatialtimber/ui/lang";
+import type { Code } from "../texts/server";
 
 export const CHANGE_COMMANDS = ["run", "building", "floor_plan", "option", "step_setting", "criterion", "room_type", "mix_area", "lock"] as const;
 /** The columns of the table Room types a `room_type` card sets (server `criteria_text.COLUMNS`). */
@@ -56,7 +57,9 @@ export type ChangeCommand =
 export type ChangeCount = { words: string; interiors: number | null; before: number | null; after: number | null; unknown: number; archive: { complies: number; interiors: number } | null };
 /** The rule of a document a criteria card comes from: the document's name, the rule's number or passage, the rule in a
  *  few words. */
-export type ChangeSource = { document: string; rule: string | null; words: string };
+export type ChangeSource = { document: string; rule: string | null; words: string;
+  /** the codes of `words`, part by part, where it is a rule of a regulation the studio holds (else empty or absent) */
+  wordsCodes?: readonly Code[] | null };
 
 /** A card as the chat shows it: its three lines, its state and, once it was pressed, what happened. A criteria card
  *  also carries the criterion's `name`, `before` and `after` (on, off, or the number with its unit), its `source`, the
@@ -197,7 +200,7 @@ export function changeCardOf(raw: unknown): ChangeCard | null {
     out.after = c.after;
   }
   const s = obj(c.source);
-  if (s && str(s.document) && str(s.words)) out.source = { document: s.document, rule: str(s.rule) ? s.rule : null, words: s.words };
+  if (s && str(s.document) && str(s.words)) out.source = { document: s.document, rule: str(s.rule) ? s.rule : null, words: s.words, ...(Array.isArray(s.words_codes) ? { wordsCodes: s.words_codes as Code[] } : {}) };
   const count = changeCountOf(c.count);
   if (count) out.count = count;
   if (whole(c.group, 1, Number.MAX_SAFE_INTEGER)) out.group = c.group;

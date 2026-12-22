@@ -656,8 +656,8 @@ def test_why_a_line_does_not_apply_and_a_failed_lines_own_words_carry_codes():
                                                      {"rule": "5.1", "criterion": None, "failing": []}]}
     served = CP.text_codes(card)
     assert "words_codes" not in card["rules"][0]["failing"][0] and served["id"] == 1
-    # (since the third round a served rule also has `limit_codes` and `why_code`: nothing to say for this one)
-    assert served["rules"][1] == dict(card["rules"][1], limit_codes=[], why_code=None)
+    # (since the third round a served rule also has `limit_codes` and `why_code`, since the fourth `source_codes`: nothing to say for this one)
+    assert served["rules"][1] == dict(card["rules"][1], source_codes=[], limit_codes=[], why_code=None)
     assert [f["words_codes"] for f in served["rules"][0]["failing"]] == [CP.words_codes("the plan has no storage room"), []]
     assert {k: v for k, v in served["rules"][0]["failing"][0].items() if k != "words_codes"} == card["rules"][0]["failing"][0]
 
@@ -789,6 +789,118 @@ def write_fixture() -> None:
     """Writes the page's fixture anew, after a wording changed on purpose (from this folder, with the tests' path:
     python -c "import test_words as t; t.write_fixture()")."""
     FIXTURE.write_bytes(_fixture_text(_third_round()).encode("utf-8"))
+    FIXTURE4.write_bytes(_fixture_text(_fourth_round()).encode("utf-8"))
+
+
+# ---- the fourth round (2026-12-22) ------------------------------------------------------------------------------------
+
+FIXTURE4 = FIXTURE.with_name("german_leftovers4.json")
+FURN_TITLE = "FAIL D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): "
+
+
+def _fourth_round() -> dict:
+    """The fourth round's answers as the page gets them: a plan's check file with its failures, the compliance table of
+    each regulation the studio holds and of a document of the agent's, the cards of their rules (one stored with an
+    earlier wording), the legend chip of each kind of row and the units of two rows."""
+    from stc_studio import changecmd as CC
+    from stc_studio import comply as CP
+    from stc_studio import overlay as OV
+    from stc_studio import perfunits as PU
+    from stc_studio import regulations as RG
+    from stc_studio import shafts as SF
+    from stc_studio import sheet as SH
+    from stc_studio import texts as T
+    chk = SH._check_codes({"valid": True, "target": False, "lines": [], "failures": [
+        FURN_TITLE + "apartment.furn2.complete False (needs == True); apartment.furn2.score 83.82 (needs >= 90)",
+        f"FAIL D1a Living room 'd': the Sofa fits nowhere; {SIZES}",
+        "FAIL R8/R9 room 'a' (Bedroom) entered from 'b' (Children), which is not a hub", "a line of another check"]})
+
+    def card(document, rules, n):
+        return {"type": "compliance", "id": n, "document": document, "apartments": {"total": 1, "checked": 1, "ids": ["F1-01"], "left_out": [], "kept": []},
+                "all": {"rules": 1, "pass": 1, "fail": 0, "unknown": 0, "failing": [], "not_measured": [], "locked": []},
+                "rules": [{"rule": r["rule"], "source": r["source"], "criterion": r["criterion"], "name": r["criterion"], "why": r.get("why"), "pass": 1, "fail": 0,
+                           "unknown": 0, "checkable": r["criterion"] is not None, "limit": None, "failing": []} for r in rules]}
+    docs = RG.registry()
+    stored = [card(c["document"], c["rules"], k) for k, c in enumerate((RG.comply_of(d) for d in docs), 1)]
+    stored.append(card("demo_rules.pdf", [{"rule": "3.2", "source": "Habitable rooms at most 2.0 times as long as wide", "criterion": "max-elongation"},
+                                          {"rule": "5.1", "source": "A lift from four storeys on", "criterion": None, "why": "the studio draws no lift"}], 9))
+
+    def change(source, n):
+        return {"type": "change", "id": n, "command": {"do": "criterion", "id": "x", "on": True}, "title": "t", "words": "w", "effect": "e", "state": "open", "source": source}
+    first = docs[0]
+    sources = [{"document": RG.document_name(first), **first["cards"]["criteria"][12]["source"]}, {"document": RG.document_name(first), **first["cards"]["mix"][1]["source"]},
+               {"document": RG.document_name(first), "rule": "12.2", "words": "Two rooms: living area at most 55 m²; the outline is larger by the walls and by the loggia, which may come on top"},
+               {"document": "demo_rules.pdf", "rule": "3.2", "words": "Habitable rooms at most 2.0 times as long as wide"}]
+    changes = [CC.view(change(x, n)) for n, x in enumerate(sources, 1)]
+    legends = []
+    for title, line, apts, issues in (("Daylight", "daylight-depth", [], [{"apartment": f"F1-0{i}"} for i in (1, 2, 2)]), ("Room proportions", "room-elongation", [], []),
+                                      ("Simple room shapes", "room-corners", [], [{"apartment": "F1-01"}]), ("Check", "check", [{"value": True}], []),
+                                      ("Check", "check", [{"value": False}, {"value": True}], []), ("A line of the project", "own-line", [], [])):
+        legends.append(T.beside({"line": line, "title": title, "legend": OV.legend_words(title, line, apts, issues)}, "legend"))
+    return {"check": chk, "cards": [CP.text_codes(c) for c in stored], "stored_cards": stored, "changes": changes, "legends": legends,
+            "bands": SF.BANDS, "jogs": PU.spec_of("wall-jogs", "places"), "sleep": PU.spec_of("sleeping-places", "places"), "halls": PU.spec_of("open-hall", "halls")}
+
+
+def test_the_fourth_rounds_words_carry_codes_and_the_pages_fixture_is_what_the_server_gives():
+    got = _fourth_round()
+    de = lambda ms: "; ".join(TX.say(m["code"], m["params"], "de") for m in ms)      # noqa: E731
+    fails = got["check"]["failures_codes"]
+    assert de(fails[0]) == "Möblierbarkeit 83,82 Punkte, verlangt sind mindestens 90; nicht alle Räume sind vollständig möbliert"
+    assert [m["text"] for m in fails[0]] == ["Furniture score 83.82, at least 90 required", "not every room is fully furnished"]
+    assert got["check"]["failures"][0].startswith(FURN_TITLE) and fails[3] == [{"text": "a line of another check", "code": None, "params": {}}]
+    # the tables: the stored records untouched, the agent's own rules without a code
+    for c, stored in zip(got["cards"], got["stored_cards"]):
+        assert all("source_codes" not in r for r in stored["rules"])
+        assert [{k: v for k, v in r.items() if k in q} for r, q in zip(c["rules"], stored["rules"])] == stored["rules"]
+    own = got["cards"][-1]["rules"]
+    assert [r["source_codes"] for r in own] == [[], []] and own[1]["why_code"] is None
+    assert [m["code"] for m in got["changes"][1]["source"]["words_codes"]] == ["reg.card.mix.2", "reg.card.outline"]
+    assert de(got["changes"][2]["source"]["words_codes"]).startswith("Zwei Zimmer: Wohnfläche höchstens 55 m²; der Umriss ist um")       # a card stored before
+    assert got["changes"][3]["source"]["words_codes"] == []
+    assert got["jogs"]["codes"]["value_unit"]["code"] == "perf.jogs.unit" and got["sleep"]["codes"]["value_unit"]["code"] == "perf.spec.value.places"
+    assert FIXTURE4.read_text(encoding="utf-8") == _fixture_text(got), f"{FIXTURE4.name} is not what the server gives: write it anew (write_fixture)"
+
+
+def test_every_sentence_of_the_held_regulations_has_its_german():
+    """The registry's English that reaches a page (a rule's words with the word of its force, why a rule is not checked,
+    a card's sentence, a rule's number with a word in it, a document's name): each has its code or its name in stc's
+    tables and its German; and no line of those tables is left without its sentence."""
+    from stc_studio import regulations as RG
+    en, de, used = TX.names("en"), TX.names("de"), set()
+    docs = RG.registry()
+    for d in docs:
+        texts = [r["words"] for r in d["rules"]] + [r["why"] for r in d["rules"] if r.get("criterion") is None]
+        texts += [c["source"]["words"] for part in RG.PARTS for c in d["cards"][part]]
+        for text in texts:
+            ms = RG.words_codes(text)
+            assert ms and "; ".join(m["text"] for m in ms) == text, (d["id"], text)
+            used |= {m["code"] for m in ms}
+        for r, x in zip(d["rules"], RG.comply_of(d)["rules"]):
+            ms = RG.source_codes(x["source"])
+            assert ms[0]["code"] == f"reg.force.{r['force']}" and "; ".join(m["text"] for m in ms) == x["source"]
+            assert "; ".join(TX.say(m["code"], m["params"], "en") for m in ms) == x["source"]
+            said = "; ".join(TX.say(m["code"], m["params"], "de") for m in ms)
+            assert said.startswith({"binding": "Muss: ", "should": "Soll: "}[r["force"]]), said
+        numbers = {r["rule"] for r in d["rules"]} | {c["source"]["rule"] for part in RG.PARTS for c in d["cards"][part]}
+        assert {n for n in numbers if re.search(r"[a-z]", n)} <= set(en["regrule"]), numbers
+        assert RG.document_name(d) in de["regdocument"]
+        if d["id"] in de["criteriaset"]:       # the name the Apartment Archive shows the same set by
+            assert de["regdocument"][RG.document_name(d)] == RG.document_name(d).replace(d["short"], de["criteriaset"][d["id"]])
+    assert set(en["regdocument"]) == {RG.document_name(d) for d in docs} and all(k == v for kind in ("regrule", "regdocument") for k, v in en[kind].items())
+    assert set(en["regrule"]) == {r["rule"] for d in docs for r in d["rules"] if re.search(r"[a-z]", r["rule"])}
+    # the numbers of a sentence are the same in both languages (a decimal comma in German)
+    for c in [c for c in TX.codes() if c.startswith("reg.")]:
+        if c.startswith("reg.force."):
+            continue
+        a, b = TX.own("en")[c], TX.own("de")[c]
+        nums = lambda t: sorted(re.findall(r"\d+(?:\.\d+)?(?= m²)", t))      # noqa: E731
+        assert nums(a) == nums(re.sub(r"(\d),(\d)", r"\1.\2", b)), (c, a, b)
+    # two wordings of a mix card before 2026-12-22 stand on cards stored then
+    assert {c for c in TX.codes() if c.startswith("reg.") and not c.startswith("reg.force.")} - used == {"reg.card.outline.on_top", "reg.card.outline.half"}
+    # a sentence of the agent's own, a half of one, no sentence
+    for x in ("Every hall has at most 2 m2 of floor per door", "Storage space inside the apartment; and more", "", None, 3):
+        assert RG.words_codes(x) == [] and RG.source_codes(x) == []
+    assert RG.source_codes("Binding: every flat has a lift") == []
 
 
 def test_why_a_plan_cannot_be_used_carries_its_code(tmp_path):

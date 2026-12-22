@@ -19,7 +19,7 @@ import { ApiError, call } from "../api";
 import type { Detail } from "../studio/canvasDraw";
 import type { EditOverlay, PerfOverlayAnswer } from "../studio/contract";
 import type { CanvasLayer, LayerView } from "../studio/layers";
-import { againMs, canvasOverlay, drawingOf, labelWidth, litOf, overlayBody, placesOf, roundedLine, roundedRing, scopeFor, selectionFor, spreadLabels, withDraft } from "../studio/perfOverlay";
+import { againMs, canvasOverlay, drawingOf, labelWidth, legendSaid, litOf, overlayBody, placesOf, roundedLine, roundedRing, scopeFor, selectionFor, spreadLabels, withDraft } from "../studio/perfOverlay";
 import type { Drawing, DrawnItem, DrawnLabel, Lit, Overlay, XY } from "../studio/perfOverlay";
 import { lookOf } from "../studio/measureLook";
 import type { ArchiveLook } from "../studio/measureLook";
@@ -28,6 +28,7 @@ import { OverMarks, drawnByMarks } from "./MeasureMarks";
 import { useEditorDraft, useEditorOverlay, wallsChangedOf } from "./editor/EditorLayer";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { PERF } from "../texts/performance";
+import { said, useServerTexts } from "../texts/server";
 import { overlayLineNow, usePerfOverlay } from "./usePerfOverlay";
 
 // ── the answer, asked by the canvas ──
@@ -110,6 +111,7 @@ export function usePerfCanvas(a: {
   enabled: boolean;
 }): PerfCanvas | null {
   const { view } = a;
+  const lang = useServerTexts();      // the tags are worded in the language shown: another language words them again
   const ol = usePerfOverlay();
   const got = useSyncExternalStore(subscribeFetched, fetchedNow, fetchedNow);
   const ed = useEditorOverlay();
@@ -167,7 +169,7 @@ export function usePerfCanvas(a: {
     const drawing = drawingOf(overlay, placesOf(view.model, ans.scope.apartments), a.detail, { after: new Set(afterKey ? afterKey.split(",") : []), fade });
     return { overlay, drawing };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ans, mine, afterKey, a.detail, view.model]);
+  }, [ans, mine, afterKey, a.detail, view.model, lang]);
   const ans2 = a.enabled && ol.second && got2.answer && got2.answer.line === ol.second && got2.answer.subdivision === view.subdivision ? got2.answer : null;
   const built2 = useMemo(() => {
     if (!ans2) return null;
@@ -175,7 +177,7 @@ export function usePerfCanvas(a: {
     const drawing = drawingOf(overlay, placesOf(view.model, ans2.scope.apartments), a.detail, { after: new Set(afterKey ? afterKey.split(",") : []) });
     return { overlay, drawing };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ans2, afterKey, a.detail, view.model]);
+  }, [ans2, afterKey, a.detail, view.model, lang]);
   const second = a.enabled && ol.line && ol.second ? { line: ol.second, overlay: built2?.overlay ?? null, drawing: built2?.drawing ?? null, computing: ans2?.computing ?? 0, error: got2.key === key2 ? got2.error : null } : null;
   const out: PerfCanvas | null = !a.enabled || !ol.line ? null : { line: ol.line, overlay: built?.overlay ?? null, drawing: built?.drawing ?? null, computing: ans?.computing ?? 0, error: got.key === key ? got.error : null, second };
   current = out;
@@ -210,7 +212,7 @@ export function legendLine(c: PerfCanvas): string | null {
   if (c.overlay && !c.overlay.overlay && paint && paint.line === c.line) return T.legendColoured(paint.title, paint.units.length);
   if (!c.overlay || !c.overlay.overlay) return null;
   const extra = [c.computing > 0 ? T.measuringN(c.computing) : null, c.overlay.draft ? T.legendDraft(c.overlay.draft) : null].filter(Boolean);
-  return [c.overlay.legend, ...extra].join(" · ");
+  return [legendSaid(c.overlay), ...extra].join(" · ");
 }
 
 // ── drawing ──
@@ -328,7 +330,7 @@ function PerfLabels({ d, view }: { d: Drawing; view: LayerView }) {
             type="button"
             className={`${cls} ref sn-hit-ignore`}
             style={{ left: x, top: y }}
-            title={textsIn(PERF).issueTitle(l.apartment, l.issue.words, !!l.room)}
+            title={textsIn(PERF).issueTitle(l.apartment, said(l.issue.words, l.issue.words_code), !!l.room)}
             onClick={(e) => {
               e.stopPropagation();
               view.select?.(selectionFor(l, designOf(view, l), view.selection, e.shiftKey));

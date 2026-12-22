@@ -16,6 +16,8 @@ import type { ApplyDeps, ChangeCard, ChangeGroup } from "../studio/changeCommand
 import { Icon } from "./Header";
 import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
+import { said, useServerTexts } from "../texts/server";
+import { documentSaid, ruleNoSaid } from "../texts/titles";
 
 /** Why a run waits for the cards of a document before it (the English; `runWaits` says it in the language shown). */
 export const RUN_WAITS = textsIn(CHAT, "en").runWaits;
@@ -24,6 +26,7 @@ export const runWaits = (): string => textsIn(CHAT).runWaits;
 
 export function ChangeCardView({ card, wait, busy, onApply, onNotNow, grouped, counted }: { card: ChangeCard; wait: string | null; busy: boolean; onApply: () => void; onNotNow: () => void; grouped?: boolean; counted?: boolean }) {
   const t = useTexts(CHAT);
+  useServerTexts();
   const state = busy && canApply(card) ? "applying" : card.state;
   const open = state === "open" || state === "failed";
   // a criteria card with its name and its before and after: these stand for the title and the sentence of what it does
@@ -32,7 +35,7 @@ export function ChangeCardView({ card, wait, busy, onApply, onNotNow, grouped, c
   return (
     <div className={`sn-archive sn-change s-${state}`} data-change={card.id}>
       <span className="sn-options-from">
-        {t.changeHead(t.changeKind(card.command.do), src?.rule ? t.ruleWords(src.rule) : null)}
+        {t.changeHead(t.changeKind(card.command.do), src?.rule ? t.ruleWords(ruleNoSaid(src.rule)) : null)}
       </span>
       <p className="sn-options-q">{delta ? card.name : card.title}</p>
       {delta ? (
@@ -45,9 +48,9 @@ export function ChangeCardView({ card, wait, busy, onApply, onNotNow, grouped, c
         <p className="sn-archive-note">{card.words}</p>
       )}
       {src && (
-        <p className="sn-chsource" title={src.document}>
-          {src.words}
-          {!grouped && ` (${src.document})`}
+        <p className="sn-chsource" title={documentSaid(src.document)}>
+          {said(src.words, src.wordsCodes)}
+          {!grouped && ` (${documentSaid(src.document)})`}
         </p>
       )}
       {/* the count was made when the card was offered: it stands only until a card of its document is applied or put aside */}
@@ -80,6 +83,7 @@ export function ChangeCardView({ card, wait, busy, onApply, onNotNow, grouped, c
 /** The cards of one turn. `deps`: the server's word and the chat read again (ui/useChat.ts gives them). */
 export function ChangeCards({ cards, groups, folder, deps, say }: { cards: readonly ChangeCard[]; groups?: readonly ChangeGroup[]; folder: string | null; deps: ApplyDeps; say?: (m: string, err?: boolean) => void }) {
   const t = useTexts(CHAT);
+  useServerTexts();
   // why the cards wait and which are being applied are read again when the page says so
   useSyncExternalStore(onChangeHost, changeHostRev, changeHostRev);
   if (!cards.length || !folder) return null;
@@ -132,7 +136,7 @@ export function ChangeCards({ cards, groups, folder, deps, say }: { cards: reado
         <span className="sn-options-from">
           {t.groupHead(g.kind === "mix", members.length)}
         </span>
-        <p className="sn-options-q">{g.title}</p>
+        <p className="sn-options-q">{documentSaid(g.title)}</p>
         <p className="sn-archive-note">{g.verified ? t.rulesVerified : t.rulesRead}</p>
         {g.count && fresh && <p className="sn-chcount">{g.count.words}</p>}
         {members.map(([x, k]) => view(x, k, true, fresh))}

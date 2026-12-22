@@ -13,6 +13,11 @@ should), the criteria line it maps to with the numbers or table cells it sets, a
 The registry also holds the two card groups of a document (`cards.criteria`, `cards.mix`): commands of
 `changecmd.py`, so each is a card the architect presses, never a change made here.
 
+The sentences are English, and the agent and every stored card keep them so. Their German is shown on the page only: it
+lies in `stc.text` (the codes `reg.*`, the names `regrule` and `regdocument`: a rule's number with a word in it and a
+document's name) and goes beside the English when a card is served (`words_codes`, `source_codes`); a sentence changed
+here needs its line there (`tests/unit/test_words.py` holds the two together).
+
 A document may hold `mix_ranges` (2026-12-19): the areas its mix cards carry as named variants (`variants`, per type
 min, target, max) and the key `use` that names the one in use; the cards in the file then carry no areas and get them
 here (`_mix_cards`). A variant with `engine_inside` asks the page to hand the Apartment Mix engine narrower ranges, so
@@ -175,6 +180,41 @@ def upload_of(p, uid: str) -> tuple[dict, dict | None, str | None]:
 
 def document_name(d: dict) -> str:
     return f"{d['short']}, {d['gazette']}"
+
+
+def words_codes(words) -> list:
+    """[{text, code, params}] of a sentence of the registry (a rule's `words` or `why`, a card's `source.words`), for a
+    page that shows it in another language: the sentence whole, or its halves as "; " joins them (a mix card's: the
+    rooms' area and what makes the outline larger). The codes are `reg.rule.*`, `reg.why.*` and `reg.card.*` of
+    `stc.text`, found by their English, so a card stored earlier has them too, also with the two earlier wordings of a
+    mix card. [] for any other sentence (one the agent wrote for a document of its own): it stays as written."""
+    if not isinstance(words, str) or not words:
+        return []
+    from stc import text as TX
+    if not _BY_WORDS:
+        _BY_WORDS.update({t: c for c, t in TX.own("en").items() if c.startswith(("reg.rule.", "reg.why.", "reg.card."))})
+    parts = [words] if words in _BY_WORDS else words.split("; ")
+    return [TX.message(x, _BY_WORDS[x]) for x in parts] if all(x in _BY_WORDS for x in parts) else []
+
+
+_BY_WORDS: dict = {}
+
+
+def source_codes(source) -> list:
+    """`words_codes` of a rule as the compliance table holds it (`comply_of`): "Binding: <words>", with the word of its
+    force before it."""
+    for force, word in FORCE_WORDS.items():
+        if isinstance(source, str) and source.startswith(f"{word}: "):
+            got = words_codes(source[len(word) + 2:])
+            if got:
+                return [_forced(force, word, got[0]), *got[1:]]
+            return []
+    return words_codes(source)
+
+
+def _forced(force: str, word: str, m: dict) -> dict:
+    from stc import text as TX
+    return TX.message(f"{word}: {m['text']}", f"reg.force.{force}", {"words": m})
 
 
 def changes_of(d: dict, part: str, p=None) -> dict:

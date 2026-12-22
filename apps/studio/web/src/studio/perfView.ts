@@ -29,7 +29,7 @@ import type { UnitFacts } from "./perfHist";
 import type { Code } from "../texts/server";
 import { lookUnits } from "./measureLook";
 import { PERF_SHOWN } from "./settings";
-import { textsIn } from "@spatialtimber/ui/lang";
+import { getLang, textsIn } from "@spatialtimber/ui/lang";
 import { PERF, dot, lineName, lineTitle, targetSaid, unitSaid } from "../texts/performance";
 import type { Miss } from "../texts/performance";
 import { said } from "../texts/server";
@@ -175,7 +175,7 @@ export function headline(r: PerfRow, entries: readonly StripEntry[], spec: Strip
   const s: StripSpec = spec ?? { percent: false, integer: false, unit: r.unit, target: t, worse: null };
   // a count keeps its unit in a headline without a target ("worst F1-04 2 doors"); against a target the rooms are named
   const words = (e: Pick<StripEntry, "value">) =>
-    s.integer && s.unit && !t ? `${numWords(e.value)} ${unitSaid(s.unit, e.value)}` : valueWords(e.value, s);
+    s.integer && s.unit && !t ? `${numWords(e.value)} ${unitSaid(s.unit, e.value, getLang(), r.id)}` : valueWords(e.value, s);
   const M = entries.length;
   if (t && t.factor !== null) {
     const order = worstFirst(entries, s);
@@ -267,7 +267,7 @@ export function oneValue(r: PerfRow, spec: StripSpec | null, t: Target | null): 
   if (num(v)) {
     const s = e.strip;
     // a count's unit is left out before the target ("1, target 0 · Bedroom"), else in the singular for 1 ("1 room")
-    const unit = !r.unit || (COUNT_UNIT.test(r.unit) && t) ? "" : ` ${COUNT_UNIT.test(r.unit) ? unitSaid(r.unit, v) : r.unit}`;
+    const unit = !r.unit || (COUNT_UNIT.test(r.unit) && t) ? "" : ` ${COUNT_UNIT.test(r.unit) ? unitSaid(r.unit, v, getLang(), r.id) : r.unit}`;
     w = spec?.percent && num(s) && Math.abs(s - v) < 1e-9 ? pctWords(v) : `${numWords(v)}${unit}`;
     if (spec?.percent && num(s) && Math.abs(s - v) >= 1e-9) w += ` (${pctWords(s)})`;
   } else w = formatValue(v, r.unit);

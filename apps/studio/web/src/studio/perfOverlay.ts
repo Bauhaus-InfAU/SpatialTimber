@@ -18,8 +18,12 @@
 // Pure functions: the layer (ui/PerfLayer.tsx) and the canvas (ui/DesignCanvas.tsx) draw what they return; tests in
 // tests/perfOverlay.test.ts on the golden answers (tests/fixtures/perf/overlay.json) and F1-04's (f1-04.json).
 import type { Detail } from "./canvasDraw";
-import { textsIn } from "@spatialtimber/ui/lang";
-import { PERF } from "../texts/performance";
+import { getLang, textsIn } from "@spatialtimber/ui/lang";
+import type { Lang } from "@spatialtimber/ui/lang";
+import { PERF, dot } from "../texts/performance";
+import { said } from "../texts/server";
+import type { Code } from "../texts/server";
+import { shownTitle } from "./perfView";
 import type { EditOverlay, PerfAccess, PerfFocus, PerfIssue, PerfIssueKind, PerfOverlayAnswer, PerfOverlayApartment, PerfOverlayItem, PerfPoint, RoomRef } from "./contract";
 
 export type XY = [number, number];
@@ -91,6 +95,16 @@ export function legendWords(title: string, line: string, apartments: readonly { 
   return textsIn(PERF).legendIssues(title, new Set(issues.map((i) => i.apartment)).size);
 }
 
+/** The legend chip's words in the language shown, the row by the name the panel shows it by: the server's by their code,
+ *  with a draft swapped in the page's own count. Read when the canvas draws, so a switch of the language shows at once. */
+export function legendSaid(ov: Pick<Overlay, "line" | "title" | "legend" | "legendCode" | "draft" | "apartments" | "issues">, l: Lang = getLang()): string {
+  if (l === "en") return ov.legend;
+  const title = shownTitle(ov.line, ov.title);
+  if (ov.draft) return legendWords(title, ov.line, ov.apartments, ov.issues);
+  const c = ov.legendCode;
+  return said(ov.legend, c?.params && "title" in c.params ? { ...c, params: { ...c.params, title } } : c, l);
+}
+
 /** The overlay of one row after the draft's swap: the apartments, items, focus and issues to draw (each item's `issue`
  *  an index into `issues`), the legend, and the apartment whose items are the draft's. */
 export type Overlay = {
@@ -101,7 +115,9 @@ export type Overlay = {
   items: PerfOverlayItem[];
   focus: PerfFocus[];
   issues: PerfIssue[];
+  /** the legend chip's words as the server sent them, in English, and their code; `legendSaid` says them */
   legend: string;
+  legendCode?: Code;
   computing: number;
   stale: number;
   /** the apartment whose items are the editor's draft (swapped in), else null */
@@ -112,7 +128,7 @@ export type Overlay = {
 
 /** The answer as it is, no draft swapped in. */
 export function overlayOf(a: PerfOverlayAnswer): Overlay {
-  return { line: a.line, title: a.title, overlay: a.overlay, apartments: a.apartments, items: a.items, focus: a.focus ?? [], issues: a.issues, legend: a.legend, computing: a.computing, stale: a.stale, draft: null, ...(a.access ? { access: a.access } : {}) };
+  return { line: a.line, title: a.title, overlay: a.overlay, apartments: a.apartments, items: a.items, focus: a.focus ?? [], issues: a.issues, legend: a.legend, legendCode: a.legend_code ?? null, computing: a.computing, stale: a.stale, draft: null, ...(a.access ? { access: a.access } : {}) };
 }
 
 /** The draft's swap (PERFORMANCE.md 5.4): the edited apartment's items, focus, issues, value, words and mark of this row
@@ -140,7 +156,7 @@ export function withDraft(a: PerfOverlayAnswer, edit: EditOverlay | null | undef
   const focus: PerfFocus[] = [...base.focus.filter((f) => f.apartment !== apt), ...(el.focus ?? []).map((f) => ({ ...f, apartment: apt }))];
   const apartments = a.apartments.map((x) =>
     x.apartment === apt
-      ? { ...x, design: "draft", state: el.value === null && !el.items.length && el.mark === "none" ? x.state : "ok", value: el.value, words: el.words, mark: el.mark, draft: true, preview: false, stale: false, issues: el.issues.length, why: null }
+      ? { ...x, design: "draft", state: el.value === null && !el.items.length && el.mark === "none" ? x.state : "ok", value: el.value, words: el.words, words_code: null, mark: el.mark, draft: true, preview: false, stale: false, issues: el.issues.length, why: null }
       : x,
   );
   // the ways from the entrance are the accepted design's: the draft's plan is being drawn, so it shows none
@@ -217,6 +233,15 @@ export type DrawnApt = {
   why: string | null;
 };
 
+/** An apartment's value in its tag in the language shown: the Check's verdict, the server's own words by their code
+ *  (Shafts: "own 2"), a number with the decimal comma in German. */
+function wordsSaid(a: PerfOverlayApartment): string {
+  const T = textsIn(PERF);
+  if (getLang() === "en") return a.words ?? "";
+  if (typeof a.value === "boolean") return a.value ? T.valid : T.notValid;
+  return dot(said(a.words, a.words_code));
+}
+
 /** The words of an apartment's tag for the row (`after`: its walls were moved and not saved yet, so its interior is
  *  measured after saving). */
 export function tagWords(a: PerfOverlayApartment, after = false): string | null {
@@ -224,7 +249,7 @@ export function tagWords(a: PerfOverlayApartment, after = false): string | null 
   if (after) return T.afterSaving;
   switch (a.state) {
     case "ok":
-      return a.words;
+      return a.words === null ? null : wordsSaid(a);
     case "not fitting":      // not-text: a state's id
       return T.noLongerFits;
     case "failed":

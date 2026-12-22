@@ -24,6 +24,8 @@ export type ComplianceRule = {
   rule: string;
   /** the rule in a few words, as the agent read it */
   source: string;
+  /** the codes of `source`, part by part, where it is a rule of a regulation the studio holds (else empty or absent) */
+  sourceCodes?: readonly Code[] | null;
   /** the line of the criteria it was mapped to; null: the studio has no check for this rule */
   criterion: string | null;
   name: string | null;
@@ -109,6 +111,7 @@ function ruleOf(raw: unknown): ComplianceRule | null {
   return {
     rule,
     source: str(r.source) ?? "",
+    sourceCodes: Array.isArray(r.source_codes) ? (r.source_codes as Code[]) : null,
     criterion,
     name: str(r.name),
     limit: str(r.limit),
@@ -212,8 +215,12 @@ export function ruleName(r: Pick<ComplianceRule, "name" | "criterion">): string 
   return title !== r.name ? title : nameSaid("cellrow", r.name);
 }
 
+/** The rule in a few words, in the language shown: a rule of a regulation the studio holds by its codes, the agent's
+ *  reading of another document as written. */
+export const ruleSource = (r: Pick<ComplianceRule, "source" | "sourceCodes">): string => said(r.source, r.sourceCodes ?? undefined);
+
 /** Why a rule is not checked, in the language shown: the server's own sentence by its code; the agent's words (a rule
- *  without a line) as written. */
+ *  without a line, of a document the studio does not hold) as written. */
 export const ruleWhy = (r: Pick<ComplianceRule, "why" | "whyCode">): string | null => (r.why ? said(r.why, r.whyCode ?? undefined) : null);
 
 /** One failing apartment in a line: its rooms with the measured number against the limit, or the check's words. A

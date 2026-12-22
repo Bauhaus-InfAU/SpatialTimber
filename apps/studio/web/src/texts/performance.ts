@@ -121,11 +121,16 @@ export const typeSaid = (name: string, l: Lang = getLang()): string => (l === "d
 const UNIT_DE: Readonly<Record<string, [string, string]>> = {
   rooms: ["Raum", "Räume"], doors: ["Tür", "Türen"], apartments: ["Wohnung", "Wohnungen"], places: ["Platz", "Plätze"], kitchens: ["Küche", "Küchen"],
   corners: ["Ecke", "Ecken"], halls: ["Flur", "Flure"], steps: ["Versprung", "Versprünge"],
-  Türen: ["Tür", "Türen"], Ecken: ["Ecke", "Ecken"],
+  Türen: ["Tür", "Türen"], Ecken: ["Ecke", "Ecken"], Flure: ["Flur", "Flure"], Plätze: ["Platz", "Plätze"], Versprünge: ["Versprung", "Versprünge"],
 };
-export function unitSaid(unit: string, n: number, l: Lang = getLang()): string {
+/** Whether a unit as the server names it counts things ("places", "halls"), so 1 of them is said in the singular. */
+export const isCount = (unit: string): boolean => unit in UNIT_DE;
+/** The lines whose places are not places to sleep: a place where a wall jogs is a jog. */
+const JOGS = "wall-jogs";
+/** `line`: the row's id, where the same unit means another thing by the row (its places). */
+export function unitSaid(unit: string, n: number, l: Lang = getLang(), line?: string): string {
   if (l === "de") {
-    const u = UNIT_DE[unit] ?? UNIT_DE[`${unit}s`];
+    const u = line === JOGS && /^places?$/.test(unit) ? UNIT_DE.steps : UNIT_DE[unit] ?? UNIT_DE[`${unit}s`];
     return u ? u[n === 1 ? 0 : 1] : unit;
   }
   return n === 1 ? unit.replace(/s$/, "") : unit;
